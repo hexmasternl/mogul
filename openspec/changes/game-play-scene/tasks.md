@@ -26,7 +26,7 @@
 
 ## 5. 3D assets (Blender MCP)
 
-- [ ] 5.1 Create the shared `MogulPalette.png` (256², swatches snow, sky shade, pine, bark, rock, timber, slate) and the Blender export conventions (1 unit = 1 m, Y-up FBX, `art/blender/` sources in LFS); verify a test cube exported to `game/Assets/Mogul/Content/Models/` imports at 1 m with the palette applied
+- [x] 5.1 Create the shared `MogulPalette.png` (256², swatches snow, sky shade, pine, bark, rock, timber, slate) and the Blender export conventions (1 unit = 1 m, Y-up FBX, `art/blender/` sources in LFS); verify a test cube exported to `game/Assets/Mogul/Content/Models/` imports at 1 m with the palette applied
 - [ ] 5.2 Model the snow-laden spruce (2), pine (2) and bare larch (1) with LOD0/LOD1 and crossed-quad impostors within the design §13 triangle budgets; verify with Blender `look` renders shown to the user for approval, then import as LODGroup prefabs and check triangle counts in the Unity mesh inspector
 - [ ] 5.3 Model the boulders (4) and outcrops (2) with LODs; verify `look` review and import as LODGroup prefabs within budget
 - [ ] 5.4 Model the mountain hut and hay barn with LODs, roofs assigned to `Mogul/SnowLit` with `_BaseSnow` 0.5; verify `look` review, import as prefabs, and in a test scene that roofs whiten fully at `_MogulNewSnowCm` = 5 while walls stay clear

@@ -1,0 +1,98 @@
+"""Mogul Blender conventions: palette, swatch UVs and FBX export for Unity.
+
+Run inside Blender (the MCP server execs this file, then calls the helpers).
+
+Conventions
+- 1 Blender unit = 1 metre, real sizes. Objects stand on the origin (pivot at ground level).
+- Every model uses the one material "MogulPalette" over game/Assets/Mogul/Content/Textures/MogulPalette.png
+  (256 x 256, 8 x 8 swatches of 32 px). Faces are coloured by putting all their UVs on a swatch centre.
+- LODs are separate objects named <Asset>_LOD0, <Asset>_LOD1, ... under one empty named <Asset>;
+  Unity builds the LODGroup from the _LOD suffixes.
+- Export: FBX, Y up, -Z forward, transforms applied, scale 1 (FBX units), one file per asset into
+  game/Assets/Mogul/Content/Models/{Nature,Buildings}/. Sources (.blend) live here in art/blender/ (LFS).
+"""
+import os
+import bpy
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+PALETTE_PNG = os.path.join(REPO, "game", "Assets", "Mogul", "Content", "Textures", "MogulPalette.png")
+MODELS = os.path.join(REPO, "game", "Assets", "Mogul", "Content", "Models")
+
+# index = row * 8 + col, row 0 at the bottom of the image (UV v = 0)
+SWATCHES = [
+    "snow", "snow-shade", "pine", "pine-light", "bark", "larch-twig", "rock", "rock-dark",
+    "timber", "timber-dark", "slate", "steel", "hay", "window", "lichen", "earth",
+]
+CELLS = 8
+
+
+def swatch_uv(name):
+    """UV of the centre of a swatch."""
+    i = SWATCHES.index(name)
+    col, row = i % CELLS, i // CELLS
+    return ((col + 0.5) / CELLS, (row + 0.5) / CELLS)
+
+
+def palette_material():
+    mat = bpy.data.materials.get("MogulPalette")
+    if mat is None:
+        mat = bpy.data.materials.new("MogulPalette")
+        mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    tex = next((n for n in nodes if n.type == "TEX_IMAGE"), None)
+    if tex is None:
+        tex = nodes.new("ShaderNodeTexImage")
+        mat.node_tree.links.new(tex.outputs[0], bsdf.inputs[0])
+    tex.image = bpy.data.images.load(PALETTE_PNG, check_existing=True)
+    tex.interpolation = "Closest"
+    bsdf.inputs["Roughness"].default_value = 0.9
+    return mat
+
+
+def paint(obj, swatch, faces=None):
+    """Puts the UVs of the given faces (all by default) on one swatch and assigns the palette."""
+    mesh = obj.data
+    if not mesh.uv_layers:
+        mesh.uv_layers.new(name="UVMap")
+    if not mesh.materials:
+        mesh.materials.append(palette_material())
+    uv = mesh.uv_layers.active.data
+    u, v = swatch_uv(swatch)
+    for poly in mesh.polygons:
+        if faces is None or poly.index in faces:
+            for li in poly.loop_indices:
+                uv[li].uv = (u, v)
+
+
+def triangles(obj):
+    obj.data.calc_loop_triangles()
+    return len(obj.data.loop_triangles)
+
+
+def export_fbx(root_name, subfolder):
+    """Exports the empty <root_name> and its children to Models/<subfolder>/<root_name>.fbx."""
+    root = bpy.data.objects[root_name]
+    bpy.ops.object.select_all(action="DESELECT")
+    root.select_set(True)
+    for child in root.children_recursive:
+        child.select_set(True)
+    folder = os.path.join(MODELS, subfolder)
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, root_name + ".fbx")
+    bpy.ops.export_scene.fbx(
+        filepath=path,
+        use_selection=True,
+        object_types={"EMPTY", "MESH"},
+        apply_unit_scale=True,
+        apply_scale_options="FBX_SCALE_UNITS",
+        axis_forward="-Z",
+        axis_up="Y",
+        bake_space_transform=True,
+        mesh_smooth_type="FACE",
+        use_mesh_modifiers=True,
+        add_leaf_bones=False,
+        path_mode="STRIP",
+        embed_textures=False,
+    )
+    return path
