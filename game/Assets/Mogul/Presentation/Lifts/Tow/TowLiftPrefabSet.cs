@@ -21,6 +21,9 @@ namespace Mogul.Presentation.Lifts.Tow
             public GameObject BaseStation;
             public GameObject TopStation;
 
+            /// <summary>The turning wheel, placed in each station at its pivot and spun by the cable offset.</summary>
+            public GameObject Bullwheel;
+
             /// <summary>Index = LOD. Mast is a 1 m unit tube; Head's pivot is the cable point.</summary>
             public Mesh[] PoleFoundation = new Mesh[LodCount];
             public Mesh[] PoleMast = new Mesh[LodCount];
@@ -34,6 +37,7 @@ namespace Mogul.Presentation.Lifts.Tow
 
         [SerializeField] private Kit[] _kits = Array.Empty<Kit>();
         [SerializeField] private Material _palette;
+        [SerializeField] private Material _cable;
 
         public Kit[] Kits
         {
@@ -46,6 +50,13 @@ namespace Mogul.Presentation.Lifts.Tow
         {
             get => _palette;
             set => _palette = value;
+        }
+
+        /// <summary>The Mogul/Cable material the cable ribbons are drawn with.</summary>
+        public Material Cable
+        {
+            get => _cable;
+            set => _cable = value;
         }
 
         public Kit Get(string typeId) => Array.Find(_kits, k => k.TypeId == typeId);

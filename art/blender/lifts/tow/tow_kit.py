@@ -180,13 +180,12 @@ def hut(bm, tags, x0, x1, y0, y1, wall_h, pitch=30.0, over=0.3, lod=0, door_side
 # --- stations ---------------------------------------------------------------------------------------------------
 
 
-def drive(bm, tags, gauge, colour, behind, lod=0):
-    """Bullwheel, shaft, gearbox, electric motor and the A-frame holding them. `behind` is -1 (base: frame on
-    the downhill side) or +1 (top: frame on the uphill side)."""
+def bullwheel(gauge, colour, lod=0):
+    """The turning bullwheel on its own (exported as the Bullwheel part so the lift view can spin it): rim with
+    the cable groove at radius gauge/2, hub and spokes. Pivot on the ground under the axis, like the stations."""
+    bm, tags = bmesh.new(), {}
     r = gauge / 2
-    b = behind
     seg = 24 if lod == 0 else 8
-    # Bullwheel: rim with the cable groove at radius r, hub and spokes.
     ring(bm, tags, (0, 0), r - 0.14, r + 0.06, WHEEL_HEIGHT - 0.13, WHEEL_HEIGHT + 0.13, seg, "galvanised")
     if lod > 0:
         # Far away: two bars across the wheel stand in for the hub and spokes.
@@ -204,6 +203,13 @@ def drive(bm, tags, gauge, colour, behind, lod=0):
             p0 = (-0.3 * math.cos(a), -0.3 * math.sin(a), WHEEL_HEIGHT)
             p1 = (-(r - 0.12) * math.cos(a), -(r - 0.12) * math.sin(a), WHEEL_HEIGHT)
             beam(bm, tags, p0, p1, 0.12, colour, 0.16)
+    return bm, tags
+
+
+def drive(bm, tags, gauge, colour, behind, lod=0):
+    """Shaft, gearbox, electric motor and the A-frame holding the bullwheel (a separate part). `behind` is -1
+    (base: frame on the downhill side) or +1 (top: frame on the uphill side)."""
+    b = behind
     # Shaft and right-angle gearbox above the hub.
     if lod == 0:
         cylinder(bm, tags, (0, 0, 0), "z", 0.13, WHEEL_HEIGHT + 0.25, 5.15, 8, "steel")

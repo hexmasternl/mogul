@@ -68,7 +68,7 @@ namespace Mogul.Editor.Import
             model.importLights = false;
             model.importAnimation = false;
             model.importBlendShapes = false;
-            model.isReadable = false;
+            model.isReadable = assetPath.StartsWith(LiftsFolder); // the lift view merges pole meshes at run time
             model.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             model.materialLocation = ModelImporterMaterialLocation.InPrefab;
 

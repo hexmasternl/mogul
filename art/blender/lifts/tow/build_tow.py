@@ -22,10 +22,11 @@ ASSEMBLY = "Assembly"
 EXPORT_FOLDER = os.path.join("Lifts", "Tow")
 
 STATIONS = ("BaseStation", "TopStation")
+WHEEL = ("Bullwheel",)
 POLE = ("PoleFoundation", "PoleMast", "PoleHead")
 CARRIER_PIECES = ("CarrierHead", "CarrierRod", "CarrierEnd")
 CARRIERS = ("CarrierEmpty", "CarrierRidden")
-PARTS = STATIONS + POLE + CARRIER_PIECES + CARRIERS
+PARTS = STATIONS + WHEEL + POLE + CARRIER_PIECES + CARRIERS
 
 # Design §6 authoring targets (spec caps in brackets): station 4,000 [4,000], pole 500 [600], carrier 120 [150].
 BUDGET = {"station": 4000, "pole": 500, "carrier": 120}
@@ -58,6 +59,8 @@ def _part_mesh(kind, part, lod):
         return k.base_station(g, c, lod)
     if part == "TopStation":
         return k.top_station(g, c, lod)
+    if part == "Bullwheel":
+        return k.bullwheel(g, c, lod)
     if part == "PoleFoundation":
         return k.pole_foundation(lod)
     if part == "PoleMast":
@@ -74,9 +77,10 @@ def _part_mesh(kind, part, lod):
 
 
 def _layout(kind, part):
-    """Review layout: one row per type, parts side by side (x), types 30 m apart (y)."""
+    """Review layout: one row per type, parts side by side (x), types 30 m apart (y); the bullwheel sits on the
+    base station it turns in."""
     row = list(k.TYPES).index(kind)
-    x = {"BaseStation": 0, "TopStation": 12, "PoleFoundation": 22, "PoleMast": 22, "PoleHead": 22,
+    x = {"BaseStation": 0, "TopStation": 12, "Bullwheel": 0, "PoleFoundation": 22, "PoleMast": 22, "PoleHead": 22,
          "CarrierHead": 28, "CarrierRod": 29, "CarrierEnd": 30, "CarrierEmpty": 32, "CarrierRidden": 34}[part]
     z = {"PoleHead": 6.0, "CarrierHead": 7.0, "CarrierRod": 7.0, "CarrierEnd": 7.0, "CarrierEmpty": 7.0, "CarrierRidden": 7.0}.get(part, 0.0)
     return Vector((x, -30.0 * row, z))
@@ -125,7 +129,7 @@ def _verts(obj, swatch):
 def measurements(kind):
     """Measured sizes for the report (spec 'Real scale')."""
     g = k.TYPES[kind]["gauge"]
-    st = _mesh(kind, "BaseStation", 0)
+    st = _mesh(kind, "Bullwheel", 0)
     rim = [p for p in _verts(st, "galvanised") if abs(p.z - k.WHEEL_HEIGHT) < 0.2 and math.hypot(p.x, p.y) < g]
     radii = sorted(math.hypot(p.x, p.y) for p in rim)
     groove = (radii[0] + radii[-1]) / 2 if radii else 0
@@ -161,7 +165,7 @@ def report():
             t0, t1 = _tris(kind, part, 0), _tris(kind, part, 1)
             dims = tuple(round(d, 2) for d in _mesh(kind, part, 0).dimensions)
             lines.append(f"  {part:16s} LOD0 {t0:5d}  LOD1 {t1:4d}  ({t1 / t0:4.0%})  {dims} m")
-        groups = {"station": [(p,) for p in STATIONS], "pole": [POLE], "carrier": [(p,) for p in CARRIERS]}
+        groups = {"station": [(p, "Bullwheel") for p in STATIONS], "pole": [POLE], "carrier": [(p,) for p in CARRIERS]}
         for group, sets in groups.items():
             for parts in sets:
                 t0 = sum(_tris(kind, p, 0) for p in parts)
@@ -238,6 +242,8 @@ def assemble(kind, length, slope_deg, origin, col, ridden_every=3):
 
     _instance(name_of(kind, "BaseStation", 0), col, Matrix.Translation(at(0, 0, ground(0))), f"{kind}_Base")
     _instance(name_of(kind, "TopStation", 0), col, Matrix.Translation(at(0, lh, ground(lh))), f"{kind}_Top")
+    _instance(name_of(kind, "Bullwheel", 0), col, Matrix.Translation(at(0, 0, ground(0))), f"{kind}_BaseWheel")
+    _instance(name_of(kind, "Bullwheel", 0), col, Matrix.Translation(at(0, lh, ground(lh))), f"{kind}_TopWheel")
     spans = max(1, round(length / 30.0))
     supports = [(0.0, ground(0) + k.WHEEL_HEIGHT)]
     for i in range(1, spans):

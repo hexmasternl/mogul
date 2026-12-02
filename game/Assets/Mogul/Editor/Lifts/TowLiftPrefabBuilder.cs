@@ -18,6 +18,7 @@ namespace Mogul.Editor.Lifts
         public const string ModelFolder = ModelImport.ModelsFolder + "Lifts/Tow/";
         public const string PrefabFolder = "Assets/Mogul/Content/Prefabs/Lifts/Tow/";
         public const string SetPath = PrefabFolder + "TowLiftPrefabSet.asset";
+        public const string CableMaterialPath = ModelImport.MaterialsFolder + "MogulCable.mat";
 
         /// <summary>Blender kit name per type id (art/blender/lifts/tow/tow_kit.py TYPES).</summary>
         public static readonly (string TypeId, string Kit)[] Types =
@@ -28,7 +29,7 @@ namespace Mogul.Editor.Lifts
 
         public static readonly string[] Parts =
         {
-            "BaseStation", "TopStation", "PoleFoundation", "PoleMast", "PoleHead",
+            "BaseStation", "TopStation", "Bullwheel", "PoleFoundation", "PoleMast", "PoleHead",
             "CarrierHead", "CarrierRod", "CarrierEnd", "CarrierEmpty", "CarrierRidden",
         };
 
@@ -41,6 +42,20 @@ namespace Mogul.Editor.Lifts
         /// <summary>The LOD mesh of a part from its FBX.</summary>
         public static Mesh LoadMesh(string kit, string part, int lod) =>
             AssetDatabase.LoadAllAssetsAtPath(ModelPath(kit, part)).OfType<Mesh>().FirstOrDefault(m => m.name == MeshName(kit, part, lod));
+
+        /// <summary>The dark cable material on Mogul/Cable (created if missing).</summary>
+        public static Material EnsureCableMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(CableMaterialPath);
+            if (material != null)
+            {
+                return material;
+            }
+
+            material = new Material(Shader.Find("Mogul/Cable")) { name = "MogulCable" };
+            AssetDatabase.CreateAsset(material, CableMaterialPath);
+            return material;
+        }
 
         [MenuItem("Mogul/Build tow lift prefabs")]
         public static void Build()
@@ -70,6 +85,7 @@ namespace Mogul.Editor.Lifts
                     TypeId = typeId,
                     BaseStation = prefabs["BaseStation"],
                     TopStation = prefabs["TopStation"],
+                    Bullwheel = prefabs["Bullwheel"],
                     PoleFoundation = Lods("PoleFoundation"),
                     PoleMast = Lods("PoleMast"),
                     PoleHead = Lods("PoleHead"),
@@ -88,6 +104,7 @@ namespace Mogul.Editor.Lifts
 
             set.Kits = kits.ToArray();
             set.Palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            set.Cable = EnsureCableMaterial();
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             Debug.Log($"[TowLifts] {kits.Count} kits, {kits.Count * Parts.Length} prefabs in {PrefabFolder}");

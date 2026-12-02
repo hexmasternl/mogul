@@ -16,6 +16,7 @@ MonoBehaviour:
   - TypeId: lift.tow.button
     BaseStation: {fileID: 5751070188180306226, guid: 53291d5665b1b6643b21c0947b0d8982, type: 3}
     TopStation: {fileID: 7375684675889506208, guid: e1632c159794525489d0c44c5b8d54c3, type: 3}
+    Bullwheel: {fileID: 3638483990737968673, guid: b39f900f827c98f4aa8ed1661e83f199, type: 3}
     PoleFoundation:
     - {fileID: 3770068658945834912, guid: b48a5333ee865c04fa7b810f7a44cfb3, type: 3}
     - {fileID: -3345288526763986502, guid: b48a5333ee865c04fa7b810f7a44cfb3, type: 3}
@@ -37,6 +38,7 @@ MonoBehaviour:
   - TypeId: lift.tow.tbar
     BaseStation: {fileID: 7960164094921123981, guid: 8bb57626ec8579041980d6c4e3b52548, type: 3}
     TopStation: {fileID: 3753183799593680984, guid: cbafb54ea56ef5748b812405883c89d5, type: 3}
+    Bullwheel: {fileID: 8181835380750967166, guid: 5caf2cabd736e8041aee05fb0753870d, type: 3}
     PoleFoundation:
     - {fileID: -3542727338156088588, guid: 8dda291133fad584eb0aa2c615a7bba7, type: 3}
     - {fileID: 2488521219161452242, guid: 8dda291133fad584eb0aa2c615a7bba7, type: 3}
@@ -56,3 +58,4 @@ MonoBehaviour:
     - {fileID: 2803976089609058490, guid: 7548ff3c7967c1248b9788b4bd6c06e0, type: 3}
     - {fileID: 7522731373113969669, guid: 7548ff3c7967c1248b9788b4bd6c06e0, type: 3}
   _palette: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  _cable: {fileID: 2100000, guid: 5a46d42f3ee3dc2449257ca12e18ad98, type: 2}

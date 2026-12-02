@@ -43,14 +43,18 @@ namespace Mogul.Tests.Content
         [TestCaseSource(nameof(Kits))]
         public void Bullwheel_DiameterIsTheGauge(string kit)
         {
+            // The wheel is its own part (the lift view spins it), pivot on the ground under the axis like the stations.
+            var wheel = Mesh(kit, "Bullwheel", 0);
+            var rim = wheel.vertices.Select(v => new Vector2(v.x, v.z).magnitude).Max();
+            var groove = rim - 0.06f; // the cable groove is 6 cm inside the rim's outer edge
+            Assert.AreEqual(Gauge(kit), 2f * groove, 0.01f, "the cables leave the wheel a gauge apart");
+            Assert.AreEqual(4.5f, wheel.bounds.center.y, 0.05f, "groove at 4.5 m");
+            Assert.AreEqual(0f, wheel.bounds.center.x, 0.01f, "centred on the axis");
+            Assert.AreEqual(0f, wheel.bounds.center.z, 0.01f, "centred on the axis");
             foreach (var station in new[] { "BaseStation", "TopStation" })
             {
-                var rim = Mesh(kit, station, 0).vertices
-                    .Where(v => Mathf.Abs(v.y - 4.5f) < 0.2f && new Vector2(v.x, v.z).magnitude < Gauge(kit) / 2f + 0.15f)
-                    .Select(v => new Vector2(v.x, v.z).magnitude).ToArray();
-                Assert.IsNotEmpty(rim, station);
-                var groove = rim.Max() - 0.06f; // the cable groove is 6 cm inside the rim's outer edge
-                Assert.AreEqual(Gauge(kit), 2f * groove, 0.01f, $"{station}: the cables leave the wheel a gauge apart");
+                var inWheel = Mesh(kit, station, 0).vertices.Count(v => Mathf.Abs(v.y - 4.5f) < 0.12f && new Vector2(v.x, v.z).magnitude is > 0.5f and < 1.7f);
+                Assert.AreEqual(0, inWheel, $"{station} leaves the wheel out");
             }
         }
 
@@ -85,7 +89,7 @@ namespace Mogul.Tests.Content
         {
             foreach (var station in new[] { "BaseStation", "TopStation" })
             {
-                AssertBudget(station, Triangles(kit, 0, station), Triangles(kit, 1, station), 4000);
+                AssertBudget(station, Triangles(kit, 0, station, "Bullwheel"), Triangles(kit, 1, station, "Bullwheel"), 4000);
             }
 
             var pole = new[] { "PoleFoundation", "PoleMast", "PoleHead" };
@@ -106,7 +110,7 @@ namespace Mogul.Tests.Content
         public void LongestTBar_StaysWithin60000Triangles()
         {
             const string kit = "TBar";
-            var stations = Triangles(kit, 0, "BaseStation", "TopStation");
+            var stations = Triangles(kit, 0, "BaseStation", "TopStation", "Bullwheel", "Bullwheel");
             var pole = Triangles(kit, 0, "PoleFoundation", "PoleMast", "PoleHead");
             var carrier = Mathf.Max(Triangles(kit, 0, "CarrierEmpty"), Triangles(kit, 0, "CarrierRidden"));
             const int poles = 49 + TowLineSolver.MaxInserts;
@@ -163,12 +167,14 @@ namespace Mogul.Tests.Content
             var set = AssetDatabase.LoadAssetAtPath<TowLiftPrefabSet>(TowLiftPrefabBuilder.SetPath);
             Assert.IsNotNull(set);
             Assert.IsNotNull(set.Palette);
+            Assert.AreEqual("Mogul/Cable", set.Cable.shader.name);
             foreach (var type in TowLiftCatalogue.All)
             {
                 var kit = set.Get(type.Id);
                 Assert.IsNotNull(kit, type.Id);
                 Assert.IsNotNull(kit.BaseStation);
                 Assert.IsNotNull(kit.TopStation);
+                Assert.IsNotNull(kit.Bullwheel);
                 foreach (var meshes in new[] { kit.PoleFoundation, kit.PoleMast, kit.PoleHead, kit.CarrierHead, kit.CarrierRod, kit.CarrierEnd })
                 {
                     Assert.AreEqual(TowLiftPrefabSet.LodCount, meshes.Length);
