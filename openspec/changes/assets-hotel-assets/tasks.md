@@ -2,16 +2,16 @@
 
 ## 1. Catalogue and add-ons
 
-- [ ] 1.1 Add `HotelSize`, `HotelVariant`, `HotelShape`, `HotelAddOn` (flags) and the `HotelDesign` struct in `Mogul.Simulation/Accommodation/Hotels/` (design §1); verify the project compiles and the assembly-boundary test still passes (no `UnityEngine` scene types referenced)
-- [ ] 1.2 Add `HotelCatalogue` with the 6 designs, ids `hotel.{size}.{variant}`, stories 4/8/20, guest floors 3/7/19, section limits 4/6/8 and allowed add-ons per variant; verify with edit-mode tests: 6 entries, unique ids matching a pinned list, stories and limits equal for both variants of a size, Regular allows exactly pool/sauna/bar/restaurant, Luxurious exactly those plus spa/massage salon/nightclub/sushi restaurant
-- [ ] 1.3 Add `HotelAddOns.TrySet`; verify with edit-mode tests that every allowed add-on can be switched on and off independently, a Luxurious-only add-on on a Regular design is refused with the set unchanged, and switching add-ons never changes room count
+- [x] 1.1 Add `HotelSize`, `HotelVariant`, `HotelShape`, `HotelAddOn` (flags) and the `HotelDesign` struct in `Mogul.Simulation/Accommodation/Hotels/` (design §1); verify the project compiles and the assembly-boundary test still passes (no `UnityEngine` scene types referenced)
+- [x] 1.2 Add `HotelCatalogue` with the 6 designs, ids `hotel.{size}.{variant}`, stories 4/8/20, guest floors 3/7/19, section limits 4/6/8 and allowed add-ons per variant; verify with edit-mode tests: 6 entries, unique ids matching a pinned list, stories and limits equal for both variants of a size, Regular allows exactly pool/sauna/bar/restaurant, Luxurious exactly those plus spa/massage salon/nightclub/sushi restaurant
+- [x] 1.3 Add `HotelAddOns.TrySet`; verify with edit-mode tests that every allowed add-on can be switched on and off independently, a Luxurious-only add-on on a Regular design is refused with the set unchanged, and switching add-ons never changes room count
 - [ ] 1.4 Add a "Hotel assets" entry to `docs/accomodations.md` §2 (3 sizes × 2 variants, stories, Straight/Angled, sections per wing, real room ranges 18–1,330, valley-only placement) and note the add-on list (spa and massage salon separate, nightclub and sushi restaurant new) under the services section for the later services change; verify the doc links to this change's specs and the tables render
 
 ## 2. Layout and capacity
 
-- [ ] 2.1 Add `HotelLayout` with `WithSections(side, delta)` clamped to `[0, MaxSectionsPerWing]` (design §2); verify with edit-mode tests that wings change independently, adding past the limit and removing below 0 return unchanged layouts with `false`, and the type exposes no way to change stories
-- [ ] 2.2 Add `HotelGeometry.Build` for Straight and Angled layouts (module dimensions 8/8/12 m, depth 16 m, angled wedge with 15° joint faces, outline polygon); verify with edit-mode tests: module order end cap → sections → entrance → sections → end cap, neighbouring joint edges coincide within 1 mm in both shapes, Straight fronts collinear, Angled wing directions 30° apart with the front on the inside of the bend, end caps at the wing ends after adding/removing sections, closed outline, identical output for repeated calls
-- [ ] 2.3 Add `HotelCapacity.Rooms` and `Guests`; verify with edit-mode tests: Small with no sections 18 rooms / 36 guests, Medium 2+3 sections 182 rooms in both shapes and variants, Large 8+8 sections 1,330 rooms
+- [x] 2.1 Add `HotelLayout` with `WithSections(side, delta)` clamped to `[0, MaxSectionsPerWing]` (design §2); verify with edit-mode tests that wings change independently, adding past the limit and removing below 0 return unchanged layouts with `false`, and the type exposes no way to change stories
+- [x] 2.2 Add `HotelGeometry.Build` for Straight and Angled layouts (module dimensions 8/8/12 m, depth 16 m, angled wedge with 15° joint faces, outline polygon); verify with edit-mode tests: module order end cap → sections → entrance → sections → end cap, neighbouring joint edges coincide within 1 mm in both shapes, Straight fronts collinear, Angled wing directions 30° apart with the front on the inside of the bend, end caps at the wing ends after adding/removing sections, closed outline, identical output for repeated calls
+- [x] 2.3 Add `HotelCapacity.Rooms` and `Guests`; verify with edit-mode tests: Small with no sections 18 rooms / 36 guests, Medium 2+3 sections 182 rooms in both shapes and variants, Large 8+8 sections 1,330 rooms
 
 ## 3. Placement solver
 
