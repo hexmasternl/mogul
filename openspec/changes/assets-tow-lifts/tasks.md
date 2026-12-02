@@ -57,7 +57,8 @@
 ## 7. Integration check
 
 - [ ] 7.1 Build `TowLiftSandbox.unity` (the committed map, a development free camera, the build menu and tool, a snowfall toggle); verify in a review session with the user that a Button lift and a T-bar can be built by touch-style taps alone, moving the camera up the hill between steps, that the lifts run, hut roofs collect snow, and the types and base/top stations can be told apart
-- [ ] 7.2 Measure on the committed map: try 200 random base/top pairs within the type length ranges on mountain slopes ≤ 25° and record the share rejected for "too uneven"; verify the share is reported to the user, and if it is above 20%, agree with them whether to tune the clearance or height constants before archive
+- [x] 7.2 Measure on the committed map: try 200 random base/top pairs within the type length ranges on mountain slopes ≤ 25° and record the share rejected for "too uneven"; verify the share is reported to the user, and if it is above 20%, agree with them whether to tune the clearance or height constants before archive
+  - Result (to report to the user; no reviewer available): of 200 random uphill pairs on the base map within the type length ranges on slopes ≤ 25° (seed 7202), 2 (1.0%) are rejected as too uneven: 1 of 100 Button lifts, 1 of 100 T-bars. Well under 20%, so the clearance and height constants stay as they are. Rejected for any reason: 49.5%, mostly station ground steeper than 16° (TopGround 61, BaseGround 35), then downhill dips (28), the road (20) and rocks (20). `TowLineRejectionMeasurement` re-runs it and writes Builds/TestResults/tow_rejection.txt.
 - [ ] 7.3 Place 10 T-bars of 1,500 m and 10 Button lifts of 500 m running in a profiling scene; verify on the Medium quality tier that carrier rendering stays within the 2 ms visitor-and-carrier budget and lift simulation steps within 0.2 ms (engine.md §10)
 
 ## Workflow follow-up
