@@ -43,7 +43,7 @@ namespace Mogul.Presentation.Lifts.Tow
         private readonly int[] _emptyCount = new int[Buckets];
         private readonly int[] _riddenCount = new int[Buckets];
         private readonly float[] _ridingHeights;
-        private Quaternion _lastYaw = Quaternion.identity;
+        private Vector3 _lastForward = Vector3.forward;
 
         /// <param name="terrain">Ground under ridden carriers; without it the rod is set for a 6 m cable.</param>
         public TowCarrierDrawer(TowLift lift, TowLiftPrefabSet.Kit kit, Material material, ITowTerrain terrain)
@@ -92,35 +92,70 @@ namespace Mogul.Presentation.Lifts.Tow
             var cameraLocal = localToWorld.inverse.MultiplyPoint3x4(cameraWorld);
             System.Array.Clear(_emptyCount, 0, Buckets);
             System.Array.Clear(_riddenCount, 0, Buckets);
-            var tilt = Quaternion.Euler(RiddenTiltDeg, 0f, 0f);
+            // The lift view only moves its root (Y = -ValleyFloor), so matrices are built directly with the offset
+            // added; any other transform falls back to a full multiply.
+            var translationOnly = localToWorld.m00 == 1f && localToWorld.m11 == 1f && localToWorld.m22 == 1f
+                                  && localToWorld.m01 == 0f && localToWorld.m02 == 0f && localToWorld.m10 == 0f
+                                  && localToWorld.m12 == 0f && localToWorld.m20 == 0f && localToWorld.m21 == 0f;
+            var offset = new Vector3(localToWorld.m03, localToWorld.m13, localToWorld.m23);
+            var sin = math.sin(math.radians(RiddenTiltDeg));
+            var cos = math.cos(math.radians(RiddenTiltDeg));
+            var up = Vector3.up;
             for (var i = 0; i < _lift.CarrierCount; i++)
             {
                 var point = path.Evaluate(_lift.CarrierArcLength(i, alpha));
                 Vector3 clamp = point.Position;
-                var flat = new Vector3(point.Tangent.x, 0f, point.Tangent.z);
-                var yaw = flat.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(flat) : _lastYaw;
-                _lastYaw = yaw;
+
+                // Yaw only: forward is the cable direction on the ground, right = up x forward.
+                var fx = point.Tangent.x;
+                var fz = point.Tangent.z;
+                var lengthSq = fx * fx + fz * fz;
+                Vector3 forward;
+                if (lengthSq > 1e-6f)
+                {
+                    var inv = 1f / math.sqrt(lengthSq);
+                    forward = new Vector3(fx * inv, 0f, fz * inv);
+                    _lastForward = forward;
+                }
+                else
+                {
+                    forward = _lastForward;
+                }
+
+                var right = new Vector3(forward.z, 0f, -forward.x);
                 var bucket = forceLod >= 0 ? forceLod : (clamp - cameraLocal).sqrMagnitude > Lod1Distance * Lod1Distance ? 1 : 0;
                 _ridingHeights[i] = float.NaN;
                 if (!(_lift.IsRidden(i) && point.Side == TowCableSide.Up))
                 {
-                    _empty[bucket][_emptyCount[bucket]++] = localToWorld * Matrix4x4.TRS(clamp, yaw, Vector3.one);
+                    _empty[bucket][_emptyCount[bucket]++] = Place(right, up, forward, clamp);
                     continue;
                 }
 
-                var rotation = yaw * tilt;
-                var down = rotation * Vector3.down;
+                // Leaning 20° back down the line: rotate about the carrier's right axis.
+                var hangerUp = up * cos + forward * sin;
+                var hangerForward = forward * cos - up * sin;
+                var down = -hangerUp;
                 var reach = HangerReach(clamp, down);
                 var rod = math.max(MinRod, reach - _endDrop - SpringBoxBottom);
                 var n = _riddenCount[bucket]++;
-                _heads[bucket][n] = localToWorld * Matrix4x4.TRS(clamp, rotation, Vector3.one);
-                _rods[bucket][n] = localToWorld * Matrix4x4.TRS(clamp + down * SpringBoxBottom, rotation, new Vector3(1f, rod, 1f));
-                _ends[bucket][n] = localToWorld * Matrix4x4.TRS(clamp + down * (SpringBoxBottom + rod), rotation, Vector3.one);
+                _heads[bucket][n] = Place(right, hangerUp, hangerForward, clamp);
+                _rods[bucket][n] = Place(right, hangerUp * rod, hangerForward, clamp + down * SpringBoxBottom);
+                _ends[bucket][n] = Place(right, hangerUp, hangerForward, clamp + down * (SpringBoxBottom + rod));
                 var riding = clamp + down * (SpringBoxBottom + rod + _endDrop);
                 _ridingHeights[i] = riding.y - Ground(riding);
             }
 
             InstanceCount = _lift.CarrierCount;
+
+            Matrix4x4 Place(Vector3 x, Vector3 y, Vector3 z, Vector3 p)
+            {
+                if (!translationOnly)
+                {
+                    return localToWorld * new Matrix4x4(x, y, z, new Vector4(p.x, p.y, p.z, 1f));
+                }
+
+                return new Matrix4x4(x, y, z, new Vector4(p.x + offset.x, p.y + offset.y, p.z + offset.z, 1f));
+            }
         }
 
         /// <summary>Distance along the hanger from the clamp to the riding point that puts it RiderHeight above the ground.</summary>
