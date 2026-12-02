@@ -49,7 +49,7 @@ namespace Mogul.Simulation.Terrain.Generation
     /// Used by the generator window, by tests on the coarse generator output, and by a test on the
     /// committed map. Each check is also callable on its own.
     /// </summary>
-    public static class MapAudit
+    public static partial class MapAudit
     {
         public const string MapSize = "Map size";
         public const string ValleyReference = "Valley reference altitude";
@@ -62,9 +62,18 @@ namespace Mogul.Simulation.Terrain.Generation
         public const string CliffDrop = "Cliffs and rock walls";
         public const string EasyCorridor = "Easy way down";
 
-        public static AuditReport Run(GeneratedMap map) => Run(new AuditSamples(map.Heights, map.Regions), Array.Empty<float2>());
+        public static AuditReport Run(GeneratedMap map) => Run(new AuditSamples(map.Heights, map.Regions), map.Cover);
 
-        public static AuditReport Run(AuditSamples samples, IReadOnlyList<float2> objectPositions)
+        /// <summary>Every base-terrain and terrain-cover check.</summary>
+        public static AuditReport Run(AuditSamples samples, MapCover cover)
+        {
+            var report = RunLandform(samples, cover.ObjectPositions());
+            AddCoverChecks(report, samples, cover);
+            return report;
+        }
+
+        /// <summary>The base-terrain checks only.</summary>
+        public static AuditReport RunLandform(AuditSamples samples, IReadOnlyList<float2> objectPositions)
         {
             var report = new AuditReport();
             report.Checks.Add(CheckMapSize(samples));

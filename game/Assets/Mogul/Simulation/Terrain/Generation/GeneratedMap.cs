@@ -28,13 +28,14 @@ namespace Mogul.Simulation.Terrain.Generation
         /// <summary>Centre line of the easy corridor from the apron up to the treeline (world X/Z).</summary>
         public List<float2> Corridor { get; } = new List<float2>();
 
-        /// <summary>The service road (first), its branch, and the walking paths.</summary>
-        public List<TerrainTrack> Tracks { get; } = new List<TerrainTrack>();
+        /// <summary>Roads, paths, shacks, viewpoints, trees and rocks.</summary>
+        public MapCover Cover { get; } = new MapCover();
 
-        public List<ShackPlacement> Shacks { get; } = new List<ShackPlacement>();
+        public List<TerrainTrack> Tracks => Cover.Tracks;
 
-        /// <summary>Places a walking path ends at that is not a shack: lookouts on the upper mountain.</summary>
-        public List<float2> Viewpoints { get; } = new List<float2>();
+        public List<ShackPlacement> Shacks => Cover.Shacks;
+
+        public List<float2> Viewpoints => Cover.Viewpoints;
 
         /// <summary>Per height sample, 0–1: how much the road (and its branch) shaped the ground here.</summary>
         public float[] RoadFootprint { get; }
@@ -55,9 +56,9 @@ namespace Mogul.Simulation.Terrain.Generation
         public const int SplatMeadow = 2;
         public const int SplatPacked = 3;
 
-        public List<TreePlacement> Trees { get; } = new List<TreePlacement>();
+        public List<TreePlacement> Trees => Cover.Trees;
 
-        public List<RockPlacement> Rocks { get; } = new List<RockPlacement>();
+        public List<RockPlacement> Rocks => Cover.Rocks;
 
         internal void SetSteepness(float[] steepness) => Steepness = steepness;
 

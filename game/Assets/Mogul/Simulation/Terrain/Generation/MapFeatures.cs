@@ -206,4 +206,36 @@ namespace Mogul.Simulation.Terrain.Generation
             return false;
         }
     }
+
+    /// <summary>
+    /// Everything on the base map besides the ground: roads and paths, shacks, viewpoints, trees and rocks.
+    /// Produced by the generator and stored with the committed map; the audit reads it.
+    /// </summary>
+    public sealed class MapCover
+    {
+        /// <summary>The service road (first), its branch, and the walking paths.</summary>
+        public List<TerrainTrack> Tracks { get; } = new List<TerrainTrack>();
+
+        public List<ShackPlacement> Shacks { get; } = new List<ShackPlacement>();
+
+        /// <summary>Places a walking path ends at that is not a shack: lookouts on the upper mountain.</summary>
+        public List<float2> Viewpoints { get; } = new List<float2>();
+
+        public List<TreePlacement> Trees { get; } = new List<TreePlacement>();
+
+        public List<RockPlacement> Rocks { get; } = new List<RockPlacement>();
+
+        /// <summary>The main service road, or null when there is none.</summary>
+        public TerrainTrack Road => Tracks.Find(t => t.Kind == TrackKind.Road);
+
+        /// <summary>Positions of every placed object: trees, rocks and shacks.</summary>
+        public List<float2> ObjectPositions()
+        {
+            var positions = new List<float2>(Trees.Count + Rocks.Count + Shacks.Count);
+            Trees.ForEach(t => positions.Add(t.Position));
+            Rocks.ForEach(r => positions.Add(r.Position));
+            Shacks.ForEach(s => positions.Add(s.Position));
+            return positions;
+        }
+    }
 }

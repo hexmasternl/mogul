@@ -118,6 +118,11 @@ The committed assets are never handed to a live `Terrain`.
 - path count and endpoints
 - shack count and placement
 
+As built, the object lists travel as one `MapCover` (tracks, shacks, viewpoints, trees and rocks). `GeneratedMap` owns one, and `BaseMap.asset` will store the same data. `MapAudit.Run(AuditSamples, MapCover)` returns all 23 checks: 10 for the landform and 13 for the cover. `RunLandform` runs the landform checks alone. Three rules are measured more precisely than listed above:
+- A sample counts as forest when a tree stands within 10 m of it.
+- "Within 6 m of a shack" means within 11 m of the shack's centre, which allows 5 m for the building itself.
+- The road check also covers its width, its start at the valley edge, a cross-fall of 3° or less, and a branch that ends at a shack.
+
 The generator window shows the report. An edit-mode test runs the audit on the **committed** map (bytes plus `BaseMap.asset` data), so a committed map that breaks the spec fails CI. A second set of tests runs the generator at 8 m resolution, to check determinism and the rules quickly.
 
 ### 9. One snow-coverage formula

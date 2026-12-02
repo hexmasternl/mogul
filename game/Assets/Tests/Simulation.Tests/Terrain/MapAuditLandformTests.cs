@@ -165,7 +165,7 @@ namespace Mogul.Tests.Terrain
         [Test]
         public void ReportListsEveryCheck()
         {
-            var report = MapAudit.Run(Build(Gentle), Array.Empty<float2>());
+            var report = MapAudit.RunLandform(Build(Gentle), Array.Empty<float2>());
             Assert.AreEqual(10, report.Checks.Count);
             StringAssert.Contains(MapAudit.EasyCorridor, report.ToString());
         }
