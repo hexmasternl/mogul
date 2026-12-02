@@ -265,13 +265,21 @@ def gable_wall(bm, tags, cx, cy, a, span, eave_z, ridge_z, along, swatch="timber
 def rafter_ends(bm, tags, length, span, eave_z, along, over_side=OVERHANG, count=None, cx=0.0, cy=0.0):
     """Exposed rafter ends under the eaves on both long sides."""
     n = count or max(3, int(length / 1.2))
-    for k in range(n + 1):
-        a = -length / 2 + k * length / n
+    t = math.tan(math.radians(PITCH))
+    reach = over_side - 0.08
+
+    def p(a, s, z):
+        return (cx + a, cy + s, z) if along == "x" else (cx + s, cy + a, z)
+
+    for i in range(n + 1):
+        a = -length / 2 + i * length / n
         for s in (-1, 1):
-            s0, s1 = s * span / 2, s * (span / 2 + over_side - 0.05)
-            lo = (cx + a - 0.07, cy + min(s0, s1), eave_z - 0.2) if along == "x" else (cx + min(s0, s1), cy + a - 0.07, eave_z - 0.2)
-            hi = (cx + a + 0.07, cy + max(s0, s1), eave_z - 0.04) if along == "x" else (cx + max(s0, s1), cy + a + 0.07, eave_z - 0.04)
-            box(bm, tags, lo, hi, "timber-dark")
+            # Sloped along the underside of the roof slab, so the ends never poke through it.
+            s0, s1 = s * span / 2, s * (span / 2 + reach)
+            z0, z1 = eave_z - 0.02, eave_z - reach * t - 0.02
+            hexa(bm, tags, [p(a - 0.07, s0, z0 - 0.16), p(a + 0.07, s0, z0 - 0.16), p(a + 0.07, s1, z1 - 0.16),
+                            p(a - 0.07, s1, z1 - 0.16), p(a - 0.07, s0, z0), p(a + 0.07, s0, z0), p(a + 0.07, s1, z1),
+                            p(a - 0.07, s1, z1)], "timber-dark")
 
 
 def chimney(bm, tags, x, y, z0, z1, detail=True):
