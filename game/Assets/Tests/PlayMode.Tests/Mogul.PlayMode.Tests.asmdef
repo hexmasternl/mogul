@@ -3,6 +3,8 @@
     "rootNamespace": "Mogul.Tests",
     "references": [
         "Mogul.Simulation",
+        "Unity.Mathematics",
+        "Mogul.Presentation",
         "Mogul.UI",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner"
