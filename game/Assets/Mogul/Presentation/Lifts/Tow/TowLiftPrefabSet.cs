@@ -33,6 +33,9 @@ namespace Mogul.Presentation.Lifts.Tow
             public Mesh[] CarrierHead = new Mesh[LodCount];
             public Mesh[] CarrierRod = new Mesh[LodCount];
             public Mesh[] CarrierEnd = new Mesh[LodCount];
+
+            /// <summary>The empty pose in one mesh (rod pulled up, disc or bar about 1.5 m under the cable).</summary>
+            public Mesh[] CarrierEmpty = new Mesh[LodCount];
         }
 
         [SerializeField] private Kit[] _kits = Array.Empty<Kit>();

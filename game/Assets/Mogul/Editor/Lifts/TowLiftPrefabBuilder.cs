@@ -92,6 +92,7 @@ namespace Mogul.Editor.Lifts
                     CarrierHead = Lods("CarrierHead"),
                     CarrierRod = Lods("CarrierRod"),
                     CarrierEnd = Lods("CarrierEnd"),
+                    CarrierEmpty = Lods("CarrierEmpty"),
                 });
             }
 

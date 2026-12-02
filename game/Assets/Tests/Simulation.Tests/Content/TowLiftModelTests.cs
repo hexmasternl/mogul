@@ -175,7 +175,7 @@ namespace Mogul.Tests.Content
                 Assert.IsNotNull(kit.BaseStation);
                 Assert.IsNotNull(kit.TopStation);
                 Assert.IsNotNull(kit.Bullwheel);
-                foreach (var meshes in new[] { kit.PoleFoundation, kit.PoleMast, kit.PoleHead, kit.CarrierHead, kit.CarrierRod, kit.CarrierEnd })
+                foreach (var meshes in new[] { kit.PoleFoundation, kit.PoleMast, kit.PoleHead, kit.CarrierHead, kit.CarrierRod, kit.CarrierEnd, kit.CarrierEmpty })
                 {
                     Assert.AreEqual(TowLiftPrefabSet.LodCount, meshes.Length);
                     Assert.IsTrue(meshes.All(m => m != null), type.Id);

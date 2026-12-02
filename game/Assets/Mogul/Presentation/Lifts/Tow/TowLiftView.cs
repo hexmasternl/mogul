@@ -44,17 +44,24 @@ namespace Mogul.Presentation.Lifts.Tow
         public float WheelAngleDegrees { get; private set; }
 
         /// <summary>Builds the view of a running lift (or, with <paramref name="lift"/> null, of a plan).</summary>
-        public static TowLiftView Create(Transform parent, TowLiftPrefabSet set, TowLinePlan plan, TowLift lift)
+        /// <param name="terrain">The ground under ridden carriers (optional; without it they ride as under a 6 m cable).</param>
+        public static TowLiftView Create(Transform parent, TowLiftPrefabSet set, TowLinePlan plan, TowLift lift, ITowTerrain terrain = null)
         {
             var go = new GameObject(lift != null ? $"Tow lift {lift.Id} ({plan.Type.DisplayName})" : $"Tow lift preview ({plan.Type.DisplayName})");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = new Vector3(0f, -MapAltitude.ValleyFloor, 0f);
             var view = go.AddComponent<TowLiftView>();
-            view.Build(set, plan, lift);
+            view.Build(set, plan, lift, terrain);
             return view;
         }
 
-        private void Build(TowLiftPrefabSet set, TowLinePlan plan, TowLift lift)
+        /// <summary>The carriers (null for a preview, which has none).</summary>
+        public TowCarrierDrawer Carriers { get; private set; }
+
+        /// <summary>Forces the carriers' LOD bucket (0 or 1), or -1 for the distance buckets.</summary>
+        public int ForceCarrierLod { get; set; } = -1;
+
+        private void Build(TowLiftPrefabSet set, TowLinePlan plan, TowLift lift, ITowTerrain terrain)
         {
             _set = set;
             _kit = set.Get(plan.Type.Id);
@@ -65,7 +72,24 @@ namespace Mogul.Presentation.Lifts.Tow
             TopStation = Station(_kit.TopStation, plan.Request.Top, plan.TopAltitude, yaw, "Top station", out _topWheel);
             BuildPoles(yaw);
             BuildCable();
+            if (lift != null)
+            {
+                Carriers = new TowCarrierDrawer(lift, _kit, set.Palette, terrain);
+            }
+
             UpdateWheels(0f);
+        }
+
+        /// <summary>Places and queues the carriers for this frame (called from LateUpdate; public for tests).</summary>
+        public void DrawCarriers(Vector3 cameraWorld, float alpha)
+        {
+            if (Carriers == null)
+            {
+                return;
+            }
+
+            Carriers.Prepare(transform.localToWorldMatrix, cameraWorld, alpha, ForceCarrierLod);
+            Carriers.Draw(Cable.bounds);
         }
 
         /// <summary>The cable loop the view draws (the lift's own, or one built from the plan for a preview).</summary>
@@ -176,12 +200,15 @@ namespace Mogul.Presentation.Lifts.Tow
         private void LateUpdate()
         {
             var runner = SimulationRunner.Current;
-            UpdateWheels(runner != null ? runner.Alpha : 0f);
+            var alpha = runner != null ? runner.Alpha : 0f;
+            UpdateWheels(alpha);
             var camera = Camera.main;
             if (camera != null)
             {
                 SetPoleLod(DistanceToLine(camera.transform.position) > PoleLod1Distance ? 1 : 0);
             }
+
+            DrawCarriers(camera != null ? camera.transform.position : transform.TransformPoint((Vector3)Plan.BaseWheel), alpha);
         }
 
         /// <summary>
