@@ -10,10 +10,19 @@ namespace Mogul.Presentation.Buildings
     /// </summary>
     public sealed class ApartmentSnowPresenter : MonoBehaviour, IBuildingSnowDebug
     {
+        [Tooltip("The apartment prefabs of this scene, for build tools and diagnostics.")]
+        [SerializeField] private ApartmentPrefabSet _prefabs;
+
         private bool _hasOverride;
         private ApartmentSnowLevel _override;
 
         public static ApartmentSnowPresenter Current { get; private set; }
+
+        public ApartmentPrefabSet Prefabs
+        {
+            get => _prefabs;
+            set => _prefabs = value;
+        }
 
         /// <summary>The level from the current snow depth.</summary>
         public ApartmentSnowLevel Level { get; private set; } = BuildingSnow.Classify(BuildingSnow.DepthCm(0f));

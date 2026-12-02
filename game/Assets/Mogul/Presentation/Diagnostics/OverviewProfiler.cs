@@ -1,11 +1,16 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Mogul.Presentation.Buildings;
 using Mogul.Presentation.Terrain;
 using Mogul.Presentation.Weather;
+using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Snow;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,6 +25,7 @@ namespace Mogul.Presentation.Diagnostics
     {
         private const string Flag = "-mogulProfileOverview";
         private const int Frames = 300;
+        private const int ApartmentCount = 200;
 
         private string _report;
 
@@ -74,6 +80,19 @@ namespace Mogul.Presentation.Diagnostics
 
             yield return Measure("Snow off", phases);
 
+            // 2b. 200 apartments at Heavy snow in view (apartment task 6.2), then removed again.
+            var apartments = PlaceApartments(loader, ApartmentCount);
+            yield return Measure($"Snow off, {apartments.Count} apartments at Heavy", phases);
+            var nearest = apartments.Count > 0 ? apartments.Min(a => Vector3.Distance(a.transform.position, Camera.main.transform.position)) : 0f;
+            phases.AppendLine(string.Format(CultureInfo.InvariantCulture, "  (apartments {0} m to {1} m from the camera)",
+                nearest, apartments.Count > 0 ? apartments.Max(a => Vector3.Distance(a.transform.position, Camera.main.transform.position)) : 0f));
+            foreach (var apartment in apartments)
+            {
+                Destroy(apartment.gameObject);
+            }
+
+            yield return null;
+
             // 3. Terrain trees and rocks off (both are terrain tree instances).
             loader.Trees.enabled = false;
 
@@ -102,6 +121,57 @@ namespace Mogul.Presentation.Diagnostics
             text.Append(phases);
             File.WriteAllText(_report, text.ToString());
             Application.Quit();
+        }
+
+        /// <summary>
+        /// Places up to <paramref name="count"/> apartments (all 8 designs in turn) at Heavy snow on valid ground in
+        /// the camera's view, nearest first, on a 30 m grid so they do not overlap.
+        /// </summary>
+        private static List<ApartmentView> PlaceApartments(BaseMapLoader loader, int count)
+        {
+            var placed = new List<ApartmentView>();
+            var prefabs = ApartmentSnowPresenter.Current != null ? ApartmentSnowPresenter.Current.Prefabs : null;
+            var camera = Camera.main;
+            if (prefabs == null || camera == null || loader.Heights == null)
+            {
+                return placed;
+            }
+
+            var field = loader.Heights;
+            var candidates = new List<(float Distance, float2 Centre)>();
+            for (var z = 60f; z < field.DepthMetres - 60f; z += 30f)
+            {
+                for (var x = 60f; x < field.WidthMetres - 60f; x += 30f)
+                {
+                    var world = new Vector3(x, BaseMapLoader.WorldY(field.AltitudeAt(x, z)), z);
+                    var viewport = camera.WorldToViewportPoint(world);
+                    if (viewport.z > 0f && viewport.x > 0.05f && viewport.x < 0.95f && viewport.y > 0.05f && viewport.y < 0.95f)
+                    {
+                        candidates.Add((viewport.z, new float2(x, z)));
+                    }
+                }
+            }
+
+            var designs = ApartmentCatalogue.All;
+            foreach (var (_, centre) in candidates.OrderBy(c => c.Distance))
+            {
+                var design = designs[placed.Count % designs.Count];
+                if (!ApartmentPlacement.Evaluate(field, design, centre, 180f).IsValid)
+                {
+                    continue;
+                }
+
+                var view = Instantiate(prefabs.Get(design.Id));
+                view.Place(field, centre, 180f);
+                view.SetSnowLevelOverride(ApartmentSnowLevel.Heavy);
+                placed.Add(view);
+                if (placed.Count >= count)
+                {
+                    break;
+                }
+            }
+
+            return placed;
         }
 
         private static IEnumerator Measure(string phase, StringBuilder into)

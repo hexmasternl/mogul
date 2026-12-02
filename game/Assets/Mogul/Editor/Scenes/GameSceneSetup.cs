@@ -71,10 +71,14 @@ namespace Mogul.Editor.Scenes
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Snow levels on apartments and other buildings (apartment design §5).
-            if (!weatherObject.TryGetComponent<ApartmentSnowPresenter>(out _))
+            if (!weatherObject.TryGetComponent<ApartmentSnowPresenter>(out var buildingSnow))
             {
-                weatherObject.AddComponent<ApartmentSnowPresenter>();
+                buildingSnow = weatherObject.AddComponent<ApartmentSnowPresenter>();
             }
+
+            buildingSnow.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(
+                "Assets/Mogul/Content/Prefabs/Buildings/Apartments/ApartmentPrefabSet.asset");
+            EditorUtility.SetDirty(buildingSnow);
 
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, definition);
