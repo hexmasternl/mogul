@@ -60,7 +60,7 @@ namespace Mogul.Tests.Terrain
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllBytes(path, TerrainPreview.Render(map, map.Heights.SizeX - 1).EncodeToPNG());
             var report = MapAudit.Run(map).ToString();
-            File.WriteAllText(Path.ChangeExtension(path, ".txt"), report + string.Join("\n", map.Warnings));
+            File.WriteAllText(Path.ChangeExtension(path, ".txt"), report + string.Join("\n", map.Warnings) + "\n" + string.Join("\n", map.Notes));
             TestContext.WriteLine(report);
         }
     }

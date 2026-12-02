@@ -53,9 +53,14 @@ namespace Mogul.Simulation.Terrain.Generation
         /// Finds the cheapest route from <paramref name="start"/> to the first cell that satisfies
         /// <paramref name="isGoal"/>. Returns world points from start to goal, or an empty list.
         /// </summary>
-        public List<float2> Find(float2 start, Func<int2, float, bool> isGoal, StepCost cost, Func<int2, bool> passable = null)
+        /// <param name="turnPenalty">
+        /// Extra cost (in metres) per 22.5° of change in heading. With a penalty the search tracks the
+        /// heading per cell, which turns tight zig-zags into long legs with few hairpins.
+        /// </param>
+        public List<float2> Find(float2 start, Func<int2, float, bool> isGoal, StepCost cost, Func<int2, bool> passable = null, float turnPenalty = 0f)
         {
-            var count = Size * Size;
+            var headings = turnPenalty > 0f ? Directions.Length : 1;
+            var count = Size * Size * headings;
             var best = new float[count];
             var from = new int[count];
             for (var i = 0; i < count; i++)
@@ -65,32 +70,37 @@ namespace Mogul.Simulation.Terrain.Generation
             }
 
             var startCell = ToCell(start);
-            var startIndex = startCell.y * Size + startCell.x;
-            best[startIndex] = 0f;
             var heap = new MinHeap(4096);
-            heap.Push(0f, startIndex);
-            var goal = -1;
+            for (var h = 0; h < headings; h++)
+            {
+                var state = (startCell.y * Size + startCell.x) * headings + h;
+                best[state] = 0f;
+                heap.Push(0f, state);
+            }
 
+            var goal = -1;
             while (heap.Count > 0)
             {
-                var (dist, index) = heap.Pop();
-                if (dist > best[index])
+                var (dist, state) = heap.Pop();
+                if (dist > best[state])
                 {
                     continue;
                 }
 
+                var index = state / headings;
+                var heading = state % headings;
                 var cell = new int2(index % Size, index / Size);
                 var altitude = _altitudes[index];
                 if (isGoal(cell, altitude))
                 {
-                    goal = index;
+                    goal = state;
                     break;
                 }
 
                 var p = ToWorld(cell);
-                foreach (var d in Directions)
+                for (var di = 0; di < Directions.Length; di++)
                 {
-                    var next = cell + d;
+                    var next = cell + Directions[di];
                     if (next.x < 0 || next.y < 0 || next.x >= Size || next.y >= Size)
                     {
                         continue;
@@ -109,19 +119,27 @@ namespace Mogul.Simulation.Terrain.Generation
                         continue;
                     }
 
-                    var candidate = dist + step;
-                    if (candidate < best[nextIndex])
+                    var nextState = nextIndex * headings + (headings > 1 ? di : 0);
+                    if (headings > 1 && from[state] >= 0)
                     {
-                        best[nextIndex] = candidate;
-                        from[nextIndex] = index;
-                        heap.Push(candidate, nextIndex);
+                        var turn = math.abs(di - heading);
+                        step += turnPenalty * math.min(turn, Directions.Length - turn);
+                    }
+
+                    var candidate = dist + step;
+                    if (candidate < best[nextState])
+                    {
+                        best[nextState] = candidate;
+                        from[nextState] = state;
+                        heap.Push(candidate, nextState);
                     }
                 }
             }
 
             var route = new List<float2>();
-            for (var i = goal; i >= 0; i = from[i])
+            for (var s = goal; s >= 0; s = from[s])
             {
+                var i = s / headings;
                 route.Add(ToWorld(new int2(i % Size, i / Size)));
             }
 

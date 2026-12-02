@@ -28,5 +28,8 @@ namespace Mogul.Simulation.Terrain.Generation
 
         /// <summary>Messages from passes that could not fully meet their goal; the audit decides if it matters.</summary>
         public List<string> Warnings { get; } = new List<string>();
+
+        /// <summary>Measurements from the passes, shown in the generator report.</summary>
+        public List<string> Notes { get; } = new List<string>();
     }
 }

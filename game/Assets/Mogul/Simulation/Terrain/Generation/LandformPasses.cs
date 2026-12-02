@@ -41,10 +41,11 @@ namespace Mogul.Simulation.Terrain.Generation
                     var ridgeNoise = 0.5f + 0.5f * noise.snoise(p / 1100f + ridgeOffset);
                     var ridgeHeight = s.SideRidgeHeight + s.SideRidgeVariation * (ridgeNoise - 0.5f) * 2f;
                     var edge = math.min(math.min(p.x, s.MapSize - p.x), s.MapSize - p.y);
-                    var ridge = ridgeHeight * Square(1f - math.smoothstep(0f, s.EdgeMargin, edge));
+                    var above = map.Regions.DistanceAboveValleyEdge(p.x, p.y);
+                    var ridgeGate = math.smoothstep(s.ApronDepth, s.ApronDepth + 400f, above);
+                    var ridge = ridgeHeight * Square(1f - math.smoothstep(0f, s.SideRidgeWidth, edge)) * ridgeGate;
 
                     // Gentle general rise northwards from the valley edge (the apron ramp).
-                    var above = map.Regions.DistanceAboveValleyEdge(p.x, p.y);
                     var ramp = ApronRamp(above, apronSlope, s.ApronRampLength);
 
                     var baseHeight = ramp + massif + ridge;
@@ -56,7 +57,7 @@ namespace Mogul.Simulation.Terrain.Generation
                         TerrainNoise.Fbm(p / s.WarpWavelength + warpOffsetB, 3)) * s.WarpAmplitude;
                     var rolling = s.RollingAmplitude * TerrainNoise.Fbm(p / s.RollingWavelength + rollingOffset, 3)
                                   * math.smoothstep(0f, 250f, above);
-                    var detail = s.DetailAmplitude * (TerrainNoise.Ridged((p + warp) / s.DetailWavelength + detailOffset, s.DetailOctaves) - 0.45f)
+                    var detail = s.DetailAmplitude * (TerrainNoise.Ridged((p + warp) / s.DetailWavelength + detailOffset, s.DetailOctaves, 2.03f, s.DetailGain) - 0.45f)
                                  * heightFactor * heightFactor;
 
                     field[xi, zi] = MapAltitude.ValleyFloor + math.max(0f, baseHeight + rolling + detail);
@@ -259,7 +260,8 @@ namespace Mogul.Simulation.Terrain.Generation
                     var grade = math.abs(b - a) / length;
                     var over = math.max(0f, grade - softGrade) / softGrade;
                     return length * (1f + 60f * over * over + 4f * over);
-                });
+                },
+                turnPenalty: s.CorridorTurnPenalty);
 
             if (route.Count < 2)
             {
@@ -267,10 +269,20 @@ namespace Mogul.Simulation.Terrain.Generation
                 return;
             }
 
-            var line = TrackCarver.Resample(TrackCarver.Smooth(route, 4), 4f);
-            var profile = TrackCarver.Profile(field, line, maxGrade, 30f, s.CorridorTopAltitude);
+            var line = TrackCarver.Resample(TrackCarver.Smooth(TrackCarver.Resample(route, 32f), 5), 4f);
+            var landings = TrackCarver.TurnLandings(line, s.CorridorHalfWidth * 1.5f, 0.2f);
+            var profile = TrackCarver.Profile(field, line, maxGrade, 30f, s.CorridorTopAltitude, landings);
             TrackCarver.Carve(field, line, profile, s.CorridorHalfWidth, s.CorridorBlend);
             map.Corridor.AddRange(line);
+
+            var steepest = 0f;
+            foreach (var p in line)
+            {
+                steepest = math.max(steepest, field.SteepnessAt(p.x, p.y));
+            }
+
+            map.Notes.Add($"Easy corridor: {TrackCarver.Length(line):0} m long, {profile[0]:0}–{profile[profile.Length - 1]:0} m, " +
+                          $"max grade {math.degrees(math.atan(TrackCarver.MaxGrade(field, line, 30f))):0.0}°, steepest ground on the line {steepest:0.0}°");
         }
     }
 }

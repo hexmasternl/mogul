@@ -62,21 +62,23 @@ namespace Mogul.Simulation.Terrain.Generation
         };
 
         public float MassifBlend = 80f;
-        public float SideRidgeHeight = 380f;
-        public float SideRidgeVariation = 160f;
+        public float SideRidgeHeight = 300f;
+        public float SideRidgeWidth = 700f;
+        public float SideRidgeVariation = 120f;
 
         public float RollingAmplitude = 110f;
         public float RollingWavelength = 1500f;
-        public float DetailAmplitude = 150f;
+        public float DetailAmplitude = 120f;
         public float DetailWavelength = 850f;
-        public int DetailOctaves = 6;
+        public int DetailOctaves = 5;
+        public float DetailGain = 0.42f;
         public float WarpAmplitude = 220f;
         public float WarpWavelength = 1300f;
 
         public float CliffMinAltitude = 1950f;
         public float CliffFullAltitude = 2150f;
         public float CliffWavelength = 650f;
-        public float CliffCoverage = 0.45f;
+        public float CliffCoverage = 0.3f;
         public float CliffStep = 115f;
         public float CliffSharpness = 0.78f;
         public float CliffStrength = 0.85f;
@@ -89,6 +91,7 @@ namespace Mogul.Simulation.Terrain.Generation
         public float CorridorMaxGradeDegrees = 19f;
         public float CorridorHalfWidth = 36f;
         public float CorridorBlend = 55f;
+        public float CorridorTurnPenalty = 25f;
 
         /// <summary>Grid spacing used for route planning, independent of the output resolution.</summary>
         public float PlanSpacing = 8f;

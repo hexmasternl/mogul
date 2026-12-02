@@ -89,7 +89,7 @@ namespace Mogul.Simulation.Terrain.Generation
         /// <paramref name="maxGrade"/> (rise over run). The first point keeps its ground altitude; the
         /// last keeps at least <paramref name="minEndAltitude"/>.
         /// </summary>
-        public static float[] Profile(HeightField field, IReadOnlyList<float2> points, float maxGrade, float smoothRadius, float minEndAltitude = float.MinValue)
+        public static float[] Profile(HeightField field, IReadOnlyList<float2> points, float maxGrade, float smoothRadius, float minEndAltitude = float.MinValue, float[] gradeScale = null)
         {
             var n = points.Count;
             var ground = new float[n];
@@ -121,12 +121,12 @@ namespace Mogul.Simulation.Terrain.Generation
                 var changed = false;
                 for (var i = 1; i < n - 1; i++)
                 {
-                    changed |= Limit(profile, i, i - 1, maxGrade * math.distance(points[i], points[i - 1]));
+                    changed |= Limit(profile, i, i - 1, GradeAt(i, i - 1) * math.distance(points[i], points[i - 1]));
                 }
 
                 for (var i = n - 2; i > 0; i--)
                 {
-                    changed |= Limit(profile, i, i + 1, maxGrade * math.distance(points[i], points[i + 1]));
+                    changed |= Limit(profile, i, i + 1, GradeAt(i, i + 1) * math.distance(points[i], points[i + 1]));
                 }
 
                 if (!changed)
@@ -136,6 +136,51 @@ namespace Mogul.Simulation.Terrain.Generation
             }
 
             return profile;
+
+            float GradeAt(int a, int b) => gradeScale == null ? maxGrade : maxGrade * math.min(gradeScale[a], gradeScale[b]);
+        }
+
+        /// <summary>
+        /// Per point, 1 on straight stretches falling to <paramref name="landing"/> where the line turns
+        /// back on itself within <paramref name="window"/> metres, so hairpins get near-level landings
+        /// and the two legs of a hairpin do not sit at very different heights side by side.
+        /// </summary>
+        public static float[] TurnLandings(IReadOnlyList<float2> points, float window, float landing)
+        {
+            var n = points.Count;
+            var scale = new float[n];
+            var step = math.max(1e-3f, AverageStep(points));
+            var reach = math.max(1, (int)math.round(window / step));
+            for (var i = 0; i < n; i++)
+            {
+                var a = points[math.max(0, i - reach)];
+                var b = points[i];
+                var c = points[math.min(n - 1, i + reach)];
+                var inDir = b - a;
+                var outDir = c - b;
+                var turn = 0f;
+                if (math.lengthsq(inDir) > 1e-6f && math.lengthsq(outDir) > 1e-6f)
+                {
+                    turn = math.degrees(math.acos(math.clamp(math.dot(math.normalize(inDir), math.normalize(outDir)), -1f, 1f)));
+                }
+
+                scale[i] = math.lerp(1f, landing, math.smoothstep(50f, 140f, turn));
+            }
+
+            // Spread each landing over the window so the legs leave it gently.
+            var spread = new float[n];
+            for (var i = 0; i < n; i++)
+            {
+                var m = scale[i];
+                for (var j = math.max(0, i - reach); j <= math.min(n - 1, i + reach); j++)
+                {
+                    m = math.min(m, scale[j]);
+                }
+
+                spread[i] = m;
+            }
+
+            return spread;
         }
 
         private static bool Limit(float[] profile, int i, int neighbour, float maxRise)
