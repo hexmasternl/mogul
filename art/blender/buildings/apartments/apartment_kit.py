@@ -454,6 +454,35 @@ def review_stage(size=400.0, ground_hex="e8eef5"):
     return sun, ground
 
 
+def render_review(path, eye, target, lens=35.0, resolution=(1600, 900)):
+    """Renders the scene from `eye` looking at `target` into a PNG (review images in art/)."""
+    scene = bpy.context.scene
+    cam = bpy.data.objects.get("ReviewCamera")
+    if cam is None:
+        cam = bpy.data.objects.new("ReviewCamera", bpy.data.cameras.new("ReviewCamera"))
+        scene.collection.objects.link(cam)
+    cam.data.lens = lens
+    cam.data.clip_end = 2000.0
+    cam.location = eye
+    direction = Vector(target) - Vector(eye)
+    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = resolution
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    return path
+
+
+def set_roof_look(snow):
+    """Review only: paints the roof slot white (Moderate) or slate (None); Unity swaps real materials."""
+    mat = roof_material()
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    if snow:
+        bsdf.inputs["Base Color"].default_value = (0.92, 0.95, 1.0, 1.0)
+
+
 def empty(name, collection=None):
     root = bpy.data.objects.get(name)
     if root is None:
