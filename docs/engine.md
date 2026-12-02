@@ -1,0 +1,312 @@
+# Engine: Unity 6.6
+
+> How Mogul is built with Unity: the editor version, project setup, packages, architecture, how each game system maps onto Unity, and how to build and ship.
+> Answers the engine question in §16 of the [game plan](game-plan.md). All other documents in `docs/` describe *what* the game does; this one describes *how* it is built.
+
+## 1. Decision
+
+Mogul is built with **Unity 6.6** (editor version `6000.6.x`, always the latest patch).
+
+Why Unity:
+
+- **Desktop now, mobile later** from one project: Windows, macOS and Linux first, Android and iOS without a rewrite (game plan §2).
+- **Terrain, trees, splines and cameras** are built in, which covers most of what a mountain builder needs.
+- **Universal Render Pipeline (URP)** scales from laptops to phones, which fits the "believable, not photoreal" art direction ([design system](../design-system/mogul-design.md)).
+- **C# with the Jobs system and the Burst compiler** gives the speed needed to simulate thousands of visitors ([simulator.md](simulator.md) §9).
+- **Touch input and scalable UI** are supported out of the box.
+
+### About the version
+
+Unity 6.6 is a **supported release**: Unity gives it LTS-level support until the next release, **Unity 6.7 LTS**, arrives. The plan:
+
+- Develop on **6.6** now.
+- Move to **6.7 LTS** when it is released and stable, and stay on LTS versions for shipping.
+- Write code that is ready for **Unity 7**, which is expected to remove domain reloads (§6).
+
+Always use the newest `6000.6` patch. Record the exact version in `ProjectSettings/ProjectVersion.txt`, which Unity writes for you, and update it on purpose, never by accident.
+
+## 2. Setting up the project
+
+### Install
+
+1. Install **Unity Hub**.
+2. Install **Unity 6.6** (`6000.6.x`, latest patch) with these modules:
+   - Windows Build Support (IL2CPP)
+   - Mac Build Support (IL2CPP)
+   - Linux Build Support (IL2CPP)
+   - Later: Android Build Support and iOS Build Support
+   - Documentation (optional)
+3. Use an IDE with Unity support: JetBrains Rider or Visual Studio (Code) with the Unity extension.
+
+### Create the project
+
+1. In Unity Hub, create a new project from the **Universal 3D** template, named `Mogul`.
+2. Place it in this repository under `game/` (the Unity project root), so `docs/`, `design-system/` and `openspec/` stay next to it.
+3. Apply the project settings in §3 and install the packages in §4 before writing code.
+
+### Version control
+
+The repository uses **Git with Git LFS**:
+
+- `.gitignore`: the standard Unity ignore list (`Library/`, `Temp/`, `Obj/`, `Build/`, `Builds/`, `Logs/`, `UserSettings/`, `*.csproj`, `*.sln`).
+- **Git LFS** for binary assets: `*.psd`, `*.png`, `*.tga`, `*.exr`, `*.fbx`, `*.blend`, `*.wav`, `*.ogg`, `*.ttf`, `*.otf`, `*.asset` files above a few MB (terrain data), and the like. Set this up before the first asset is committed.
+- **Editor settings:** Asset Serialization set to **Force Text**, and **Visible Meta Files**. Commit every `.meta` file.
+- **Merging:** configure Unity's **Smart Merge** (UnityYAMLMerge) as the merge tool for `.unity` and `.prefab` files.
+- Keep scenes small and split work into prefabs, so two people rarely edit the same file.
+
+## 3. Project settings
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Render pipeline | URP, with quality tiers Low / Medium / High | One pipeline for desktop and mobile |
+| Colour space | Linear | Correct lighting for snow and golden hour |
+| Scripting backend | IL2CPP for builds, Mono in the editor | Faster player code; required on iOS |
+| API compatibility | .NET Standard 2.1 | Portable across platforms |
+| Active input handling | Input System package only | One input path for mouse, keyboard and touch |
+| Enter Play Mode | Fast play mode (no domain reload), the default for new projects in 6.6 | Quick iteration, and ready for Unity 7 (§6) |
+| Asset serialization | Force Text | Readable diffs and merges |
+| Graphics APIs | Direct3D 12 / Vulkan (Windows), Metal (macOS, iOS), Vulkan (Linux, Android) | Modern APIs; keep fallbacks enabled while testing hardware |
+| Fixed timestep | Not used by the simulation | The simulation has its own clock (§6). Physics is barely used. |
+| Default resolution | Resizable window, any aspect ratio | UI must scale ([design system](../design-system/mogul-design.md)) |
+
+## 4. Packages
+
+Use the package versions that come with Unity 6.6 (the "verified" or "release" version in the Package Manager). Pin them in `Packages/manifest.json` and update them on purpose.
+
+| Package | Used for |
+| --- | --- |
+| **Universal RP** | Rendering |
+| **Input System** | Mouse, keyboard, touch, gestures (Enhanced Touch) |
+| **Cinemachine** (a core package in 6.6) | The orbit, pan, zoom and tilt camera rig, smooth camera moves for "Show me" |
+| **Splines** | Lift lines, cables, piste centre lines, paths |
+| **Burst**, **Collections**, **Mathematics**, **Jobs** | The fast parts of the simulation |
+| **UI Toolkit** (built in) | All game UI |
+| **Unity Test Framework** | Edit-mode and play-mode tests |
+| **Newtonsoft Json** (`com.unity.nuget.newtonsoft-json`) | Save games and data files |
+| **Timeline**, **Animation Rigging** (core packages in 6.6) | Skier and tutorial animations, later |
+| **Localization** | Later, when there is more than one language |
+| **Profile Analyzer**, **Memory Profiler** | Performance work |
+
+Avoid adding third-party plugins unless they solve something real. Every package must work on desktop and mobile.
+
+## 5. Project structure
+
+```
+game/
+  Assets/
+    Mogul/
+      Simulation/          Pure game logic: no MonoBehaviours, no rendering (§6)
+        Calendar/          seasons.md
+        Weather/           weather.md
+        Snow/
+        Network/           slopes, lifts, zones as a graph (simulator.md §4)
+        Visitors/          visitors.md
+        Lifts/             lifts.md
+        Economy/           financial.md
+        Accommodation/     accomodations.md
+        Services/          emergency-services.md
+        Validation/        network checks (simulator.md §8)
+        Simulation.asmdef
+      Presentation/        MonoBehaviours that show the simulation in 3D
+        Terrain/
+        Lifts/
+        Visitors/          Instanced skier rendering
+        Weather/           Sky, sun, particles, fog
+        Camera/
+        Presentation.asmdef
+      UI/                  UI Toolkit documents, styles, controllers
+        Tokens/            USS variables generated from the design system
+        UI.asmdef
+      Tools/               Build tools: slope creator, lift builder, previews
+        Tools.asmdef
+      Content/             Models, materials, textures, prefabs, scenes
+      Editor/              Editor scripts, build scripts, importers
+        Editor.asmdef
+    Tests/
+      Simulation.Tests/    Edit-mode tests (most tests live here)
+      PlayMode.Tests/      Play-mode tests
+  Packages/
+  ProjectSettings/
+```
+
+**Assembly definitions** keep the layers apart and speed up compiling:
+
+| Assembly | May reference | Must not reference |
+| --- | --- | --- |
+| `Mogul.Simulation` | Unity.Mathematics, Unity.Collections, Unity.Burst | UnityEngine rendering, UI, MonoBehaviours |
+| `Mogul.Presentation` | Simulation, URP, Splines, Cinemachine | UI |
+| `Mogul.UI` | Simulation (read-only views and commands) | Presentation internals |
+| `Mogul.Tools` | Simulation, Presentation, UI | — |
+| `Mogul.Editor` | Everything | Is never in a build |
+
+## 6. Architecture
+
+### Simulation and presentation are separate
+
+The most important rule: **the simulation does not know Unity's scene exists.** This follows directly from [simulator.md](simulator.md) §1, where the renderer only draws the state:
+
+```
+   Player input ──► Commands ──► ┌──────────────────────┐
+   (UI, tools, camera)           │      Simulation       │  plain C#, fixed time step,
+                                 │  state + systems      │  deterministic, saveable
+                                 └──────────┬───────────┘
+                                            │ read-only state, events
+                         ┌──────────────────┼──────────────────┐
+                         ▼                  ▼                  ▼
+                   Presentation            UI              Audio
+                   (3D world)       (panels, HUD,      (ambience,
+                                    notifications)      lifts, wind)
+```
+
+- **Simulation:** plain C# classes and Burst jobs in `Mogul.Simulation`. It owns the clock, all state and all rules. It can run without a scene: in tests, in headless balancing runs, and faster than real time ([simulator.md](simulator.md) §13–14).
+- **Commands:** the only way the player changes the simulation. "Build lift", "confirm slope", "set day pass price", "groom tonight". Commands are recorded, which gives replays and makes undo in the build tools simple.
+- **Presentation and UI:** read the state each frame, interpolate between simulation steps for smooth movement, and listen to simulation events (lift opened, visitor injured, notification raised).
+
+### The simulation loop
+
+- A **SimulationRunner** MonoBehaviour is the only bridge. In `Update`, it asks the simulation to advance by the game time that passed (real time × game speed, [seasons.md](seasons.md) §2), in whole fixed steps.
+- Steps run in the order from [simulator.md](simulator.md) §3.
+- Heavy work (moving thousands of visitors, route-table updates, snow per segment) runs as **Burst-compiled jobs** over `NativeArray` data.
+- If a frame's work is too large at high speed, the runner spreads steps over the following frames, and more visitors switch to the simple simulation ([simulator.md](simulator.md) §9).
+
+### Data layout
+
+- Visitors, segments and carriers are stored as **arrays of plain structs** (struct-of-arrays where it helps), not as GameObjects. A visitor is a row of data, not a scene object.
+- Systems that run every step use `NativeArray`, `NativeList` and `NativeParallelHashMap` so they can run in Burst jobs.
+- Rarely-changing data (the network graph, lift definitions, accommodation) can use normal C# classes.
+- Full Unity ECS (Entities) is not used at the start. The data-oriented layout keeps the door open if large resorts need it later.
+
+### Determinism
+
+[simulator.md](simulator.md) §12 asks for the same result from the same inputs:
+
+- **No `UnityEngine.Random`, no `Time.deltaTime` inside the simulation.** Each subsystem has its own seeded random stream (`Unity.Mathematics.Random`), and the simulation only knows its own fixed step.
+- **Ordered iteration:** never depend on dictionary or hash-set order in game logic.
+- **Jobs write to their own slots** and are combined in a fixed order.
+- Floating-point results can differ between CPU types, so **save games store the full state** rather than relying on replaying from the start. Replays for testing are run on the same machine.
+
+### Ready for Unity 7: no domain reload
+
+New Unity 6.6 projects use fast play mode, which does not reload scripts when entering Play mode. Unity 7 is expected to remove domain reloads completely. So:
+
+- Avoid static state. Where it is needed, reset it in a method marked `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`.
+- Unsubscribe static events when leaving Play mode.
+- The simulation is an object created per game session, never a static singleton.
+
+## 7. Game systems in Unity
+
+| System | Document | Unity implementation |
+| --- | --- | --- |
+| Calendar, clock, speed | [seasons.md](seasons.md) | Simulation `Clock`; UI time controls |
+| Sun position and lighting | [seasons.md](seasons.md) §3 | Solar calculation in the simulation drives one directional light; URP shadows with cascades; a sky shader with a golden-hour gradient; Adaptive Probe Volumes for ambient light |
+| Weather | [weather.md](weather.md) | Simulation `WeatherService`; presentation uses particle systems near the camera, URP volumetric-style fog through fog settings and cloud layers, wind zones for trees |
+| Snow on the ground | [weather.md](weather.md) §6, [slopes.md](slopes.md) §6 | Per-segment snow data in the simulation; a snow-cover mask texture on the terrain material; corduroy, ice and mogul detail via terrain layers and decals |
+| Terrain | [slopes.md](slopes.md) §2 | Unity Terrain, split into tiles for large maps. Heightmap, terrain layers (rock, meadow, snow), tree instances, detail objects. |
+| Trees and rocks | [slopes.md](slopes.md) §2 | Terrain tree instances (removable by index) and GPU-instanced rock prefabs with LODs and impostors for distance |
+| Slope creator | [slopes.md](slopes.md) §5 | A tool in `Mogul.Tools`. The preview uses a projected decal and a shader overlay plus marked trees, and **does not touch `TerrainData`**. On Confirm, the command applies `TerrainData.SetHeights` in the outline, removes tree instances and updates the network. |
+| Lifts | [lifts.md](lifts.md) | Splines for the line; pole and station prefabs; carriers drawn with GPU instancing; cable sag from a catenary curve |
+| Lift and slope placement | [lifts.md](lifts.md) §4, [slopes.md](slopes.md) §5 | Raycasts on the terrain for placement; validity checks in the simulation; preview with Confirm and Cancel buttons in UI Toolkit |
+| Visitors | [visitors.md](visitors.md) | Simulation data; skiers rendered with `Graphics.RenderMeshIndirect` and a few LOD meshes, clothing colours from palette indices in a shared texture ([visitors.md](visitors.md) §2) |
+| Routing and validation | [simulator.md](simulator.md) §7–8 | Graph algorithms in the simulation, Burst where it pays off |
+| Accommodation, services, economy | [accomodations.md](accomodations.md), [emergency-services.md](emergency-services.md), [financial.md](financial.md) | Simulation only; buildings are prefabs placed by the presentation |
+| UI | [design system](../design-system/mogul-design.md) | UI Toolkit (§8) |
+| Camera | Game plan §14 | Cinemachine orbit rig; Input System gestures (§9) |
+| Saving | [simulator.md](simulator.md) §12 | Serialize the simulation state to versioned JSON (Newtonsoft), compressed. Terrain changes are saved as edits on top of the map's original heightmap. |
+| Audio | — | Ambient wind and village sounds, lift machinery, groomers at night; Unity's audio mixer with weather-driven snapshots |
+
+## 8. UI with UI Toolkit
+
+All game UI is built with **UI Toolkit** (UXML layouts, USS styles):
+
+- **Design tokens become USS variables.** An editor script generates `Tokens/mogul-tokens.uss` from the design system's tokens (`design-system/mogul-design.md` and the published `tokens.json`): `--color-ink`, `--color-surface-200`, `--space-4`, `--radius-md` and so on, with a Day and a Night theme. UI styles only use these variables, never hard-coded colours.
+- **Fonts:** Barlow and Barlow Condensed are imported as font assets (SIL Open Font License) and bundled with the game ([design system](../design-system/mogul-design.md), Typography).
+- **Scaling:** Panel Settings use "Scale with screen size", so the UI keeps its proportions from small laptops to large monitors and later tablets.
+- **Touch rules** from the design constraints: hit targets at least 44 × 44 px at mobile scale, no hover-only information, no right-click, Confirm and Cancel for every placement.
+- **Safe areas:** the root layout respects `Screen.safeArea`, ready for phones with notches.
+- In-world labels (lift names, wait times, piste names) are drawn as world-space UI or screen-space labels that follow objects, limited to what is near the camera.
+
+## 9. Input and camera
+
+- The **Input System** with action maps: `Camera`, `Build`, `UI`. Mouse, keyboard and touch share the same actions.
+- **Touch gestures** (Enhanced Touch): one-finger drag to pan, two-finger pinch to zoom, two-finger twist to rotate, two-finger vertical drag to tilt.
+- **On-screen camera controls** for every gesture, as required by the design constraints.
+- **Keyboard shortcuts** are optional extras on top of the UI.
+- The camera rig keeps the ground in view, avoids going under the terrain, and limits zoom per platform.
+
+## 10. Performance budgets
+
+Target: **60 fps** on a mid-range laptop with integrated graphics (2022 or newer) at 1080p on Medium, and 30 fps on low settings later on mobile.
+
+| Area | Budget per frame (60 fps) |
+| --- | --- |
+| Simulation (at 1× speed) | 3 ms |
+| Visitor and carrier rendering | 2 ms |
+| Terrain, trees, buildings | 4 ms |
+| Weather effects, sky | 1 ms |
+| UI | 1 ms |
+| Everything else and headroom | Remaining time |
+
+How to stay within it:
+
+- GPU instancing for skiers, carriers, trees and rocks; LODs and impostors in the distance.
+- One directional light with shadows; few other real-time lights (village lights and floodlights at night are emissive and baked where possible).
+- Particles only near the camera.
+- Few texture atlases, shared materials, and the palette texture for clothing.
+- Profile with the Unity Profiler, Profile Analyzer and Memory Profiler for every milestone. Use 6.6's **Build Analysis** window to keep build size in check.
+
+## 11. Testing
+
+- **Edit-mode tests** cover the simulation, which needs no scene: the solar calculation against the table in [seasons.md](seasons.md) §3, lift capacity formulas ([lifts.md](lifts.md) §3), piste colours from steepness ([slopes.md](slopes.md) §3), route planning and network validation ([simulator.md](simulator.md) §7–8), value-for-money decisions ([financial.md](financial.md) §7) and determinism (same seed → same result).
+- **Play-mode tests** cover the build flows (place a lift, draw a slope, Confirm), saving and loading, and a smoke test that runs a few game days.
+- **Headless balancing runs:** a batch-mode command runs a whole season without rendering and writes statistics, for tuning the economy, weather and visitor numbers.
+
+## 12. Building
+
+### Build profiles
+
+Unity 6 uses **Build Profiles** (File > Build Profiles). Create and commit one profile per target:
+
+| Profile | Platform | Notes |
+| --- | --- | --- |
+| `Windows` | Windows, x64 | IL2CPP |
+| `macOS` | macOS, Apple Silicon and Intel | IL2CPP; signing and notarization for release |
+| `Linux` | Linux, x64 | IL2CPP |
+| `Development` | Current platform | Development build, profiler connection, script debugging |
+| Later: `Android`, `iOS` | Mobile | Touch-only test builds |
+
+### Command-line builds
+
+Builds run from a script, so they can run on a build server:
+
+```
+Unity -batchmode -quit -projectPath game -buildTarget Win64 \
+      -executeMethod Mogul.Editor.Build.BuildWindows -logFile build-windows.log
+```
+
+- `Mogul.Editor.Build` holds one method per profile. Each sets the version number from the Git tag, builds to `Builds/<platform>/`, and fails the build on errors.
+- Tests run before every build in the same batch mode (`-runTests`).
+- A build server (Unity Build Automation, or GitHub Actions with a Unity runner image) builds every merge to `main` for Windows, macOS and Linux, and keeps the logs and Build Analysis reports.
+
+### Versioning
+
+- The game version follows `major.minor.patch` and comes from Git tags.
+- Save files carry the version they were written with, and the loader upgrades old saves step by step.
+
+## 13. First milestones
+
+The MVP (game plan §15) built in this order:
+
+1. **Project skeleton:** Unity 6.6 project in `game/`, settings, packages, assemblies, Git LFS, the UI token generator, an empty scene with the camera rig and touch controls.
+2. **Terrain and time:** one mountain with a gentle base ([slopes.md](slopes.md) §2), the clock and calendar, the sun moving across the sky, simple weather.
+3. **Slope creator:** draw, clear, smooth, preview cost, Confirm; colours from steepness.
+4. **Drag lift:** base station → poles → end station, validity checks, carriers moving.
+5. **Visitors:** day visitors arriving, queueing, riding, skiing their level, leaving.
+6. **Money and notifications:** passes with value-for-money, upkeep, network checks, the price monitor.
+7. **Tutorial, saving, one area unlock and one research item.**
+
+## 14. Open questions
+
+- Should the project move to Unity's Entities (ECS) once resorts reach tens of thousands of visitors, or will Jobs and Burst over plain arrays be enough?
+- Should terrain come from real elevation data imported into Unity Terrain, or from hand-made heightmaps (game plan §16)?
+- Which build server: Unity Build Automation or GitHub Actions?
+- Should 6.6's new content directories be used for loading maps and assets, or Addressables?
