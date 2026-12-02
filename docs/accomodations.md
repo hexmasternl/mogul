@@ -1,0 +1,335 @@
+# Accommodation
+
+> Where visitors stay: the types of accommodation, the services each can offer, what services cost and earn, and how the game rates every accommodation and shows it as 1 to 5 stars.
+> Builds on [financial.md](financial.md) (costs, prices, value for money), [visitors.md](visitors.md) (stay guests and bookings), [simulator.md](simulator.md) (spending decisions, price monitor) and [seasons.md](seasons.md) (season periods).
+
+## 1. Overview
+
+Stay guests ([visitors.md](visitors.md) §5) need somewhere to sleep. The player builds **accommodation** in the villages, and later some on the mountain. Every accommodation is defined by:
+
+| Property | Meaning |
+| --- | --- |
+| **Type** | Hotel, apartments, chalet, guesthouse, hostel and so on (§2) |
+| **Size** | Number of rooms, apartments or beds |
+| **Room standard** | How well the rooms are finished: basic to luxury (§3) |
+| **Services** | Pool, sauna, restaurant, bar, ski room and many more (§4). The player turns them on or off. |
+| **Location** | Distance to lifts and pistes, view, noise. Set by where it is built. |
+| **Condition** | Kept up by maintenance ([financial.md](financial.md) §4) |
+| **Staff** | Reception, housekeeping, kitchen, spa. Hired with the services. |
+| **Prices** | Per room type and per season period, set by the player |
+
+From all of this, the game calculates a **quality score** behind the scenes. The player sees it as a **star rating from 1 to 5 stars**, like real hotels and holiday homes (§5). Stars decide which visitors look at the accommodation and how much they are willing to pay.
+
+The trade-off for the player:
+
+- **More services and a better standard** cost more to build and more to run.
+- In return, they raise the quality score and the stars. Visitors value the accommodation higher and accept higher prices, and richer visitors start booking.
+
+## 2. Types of accommodation
+
+| Type | Units | Sleeps per unit | Size range | Where | Typical guests | Character |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Winter campsite** | Pitches for camper vans | 2–4 | 10–60 pitches | Village edge | Friends, couples, young budget visitors | Cheapest beds in the resort. Needs a heated sanitary block. |
+| **Hostel** | Dormitory beds and a few private rooms | 1 per bed | 20–120 beds | Village | Friends, solo, young visitors, school groups | Cheap, social, shared bathrooms. Bar and common room matter. |
+| **Mountain hut** | Dormitory beds and small rooms | 1 per bed | 10–40 beds | On the mountain, at a lift top or piste | Experts, adventurous couples, friends | Unique: sleep at altitude, first tracks in the morning. Always has a restaurant. Hard to supply. |
+| **Guesthouse (B&B)** | Rooms | 1–4 | 5–15 rooms | Village | Couples, families, older visitors | Small, family-run feeling. Breakfast included. Cheap to run. |
+| **Apartment building** | Apartments with a kitchen | 2–6 | 4–60 apartments | Village, near pistes | Families, friends | Self-catering. Guests cook, so they spend more in shops and less in the building. Low staff needs. |
+| **Aparthotel** | Apartments with hotel services | 2–6 | 20–100 apartments | Village | Families, couples | Apartments plus reception, restaurant and wellness. In between apartments and a hotel. |
+| **Chalet** | A whole house | 6–12 | 1 house | Village edge, on the piste | Large families, friends, wealthy groups | Private. Can range from a simple wooden house to a luxury chalet with a chef and hot tub. |
+| **Hotel** | Rooms and suites | 1–4 per room | 15–250 rooms | Village, ski-in sites | Everyone, depending on stars | The most flexible type: every service is possible. |
+
+Types unlock through research and progression (game plan §8, §11). The guesthouse and apartment building come first; the luxury chalet and large hotels later.
+
+**Staff housing** is a separate, non-visitor building: staff need somewhere to live, especially when the resort grows (see [financial.md](financial.md) §5). It is not described further here.
+
+### Room and unit types
+
+| Type | Unit | Sleeps |
+| --- | --- | --- |
+| Hotel, guesthouse, aparthotel | Single room | 1 |
+| | Double room | 2 |
+| | Family room | 3–4 |
+| | Suite | 2–4, needs standard Superior or higher |
+| Apartments, aparthotel | Studio | 2 |
+| | 1-bedroom apartment | 2–4 |
+| | 2-bedroom apartment | 4–6 |
+| Hostel, mountain hut | Dormitory bed | 1 |
+| | Private room | 2 |
+
+The player chooses the mix of units when building, and can change it later in a renovation. Families look for family rooms and apartments; couples for double rooms and suites.
+
+## 3. Room standard
+
+Every accommodation has a **room standard**, which sets how well the rooms are finished and furnished:
+
+| Standard | Rooms are | Build cost | Running cost | Effect on quality |
+| --- | --- | --- | --- | --- |
+| **Basic** | Simple, small, partly shared bathrooms | × 0.7 | × 0.8 | Low |
+| **Standard** | Plain, own bathroom | × 1.0 | × 1.0 | Medium |
+| **Comfort** | Bigger, better beds, balcony | × 1.4 | × 1.2 | Good |
+| **Superior** | Spacious, quality materials, views | × 2.0 | × 1.5 | High; allows suites |
+| **Luxury** | Large, designer interiors, every detail | × 3.0 | × 2.0 | Very high |
+
+The multipliers apply to the building's base cost per unit ([financial.md](financial.md) §4). The standard can be raised later through a **renovation**, which is done in the off-season ([seasons.md](seasons.md) §7) or closes the building during the works.
+
+## 4. Services
+
+Services are what make an accommodation more than a bed. The player turns each service on when building or later in the building's details panel. Each service has:
+
+- A **one-off cost** to build or fit it out.
+- A **running cost** per day it is open: staff, energy, supplies.
+- An **effect on the quality score** (§5).
+- An **appeal** for certain visitors, who value it more and choose accommodation that has it ([visitors.md](visitors.md) §2).
+- **Requirements**: some services need a minimum building size, space, or another service.
+
+### Food and drink
+
+| Service | Available for | Build cost | Running cost / day | Quality | Appeals most to | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Breakfast** | All except campsite | Tl 30,000 | Tl 8 per guest + staff | Medium | Everyone | Expected from 2 stars in hotels and guesthouses |
+| **Half board (dinner)** | Hotel, aparthotel, guesthouse, mountain hut, chalet | Needs a restaurant | Tl 18 per guest + staff | Medium | Families, older visitors | Earns extra income per guest per night ([financial.md](financial.md) §6) |
+| **Restaurant** | Hotel, aparthotel, mountain hut, hostel | Tl 250,000+ | Tl 600 + per cover | High | Couples, premium guests | Also serves non-guests, which earns extra income |
+| **Bar / lounge** | Hotel, aparthotel, hostel, mountain hut | Tl 80,000 | Tl 250 | Medium | Friends, couples | Expected from 3 stars in hotels |
+| **Après-ski bar** | Hotel, hostel, mountain hut (near the piste) | Tl 120,000 | Tl 350 | Medium | Friends, young visitors | Loud: lowers the score for "quiet"-loving guests in the same building |
+| **Room service** | Hotel | Tl 20,000 | Tl 300 | Medium | Premium, luxury | Needs a restaurant. Expected at 5 stars. |
+| **Private chef** | Chalet | — | Tl 450 when booked | High | Luxury groups | |
+| **Grocery delivery** | Apartments, chalet | — | Tl 60 | Low | Families | |
+
+### Wellness
+
+| Service | Available for | Build cost | Running cost / day | Quality | Appeals most to | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Sauna** | Hotel, aparthotel, apartments, chalet, guesthouse | Tl 60,000 | Tl 120 | Medium | Couples, older visitors | Cheap wellness; popular after skiing |
+| **Steam bath** | Hotel, aparthotel | Tl 70,000 | Tl 140 | Low | Couples | Needs a sauna |
+| **Hot tub** | Chalet, hotel, aparthotel | Tl 40,000 | Tl 90 | Medium | Friends, couples | Outdoor hot tub with a mountain view is a strong draw |
+| **Indoor pool** | Hotel, aparthotel (40+ units) | Tl 900,000 | Tl 700 (heating, water, lifeguard) | High | Families | The best bad-weather facility. Energy cost rises in cold weather. |
+| **Outdoor heated pool** | Hotel (60+ rooms) | Tl 1,200,000 | Tl 1,100 | High | Premium, luxury | Spectacular, very expensive to heat in midwinter |
+| **Spa (massage, treatments)** | Hotel, aparthotel | Tl 350,000 | Tl 500 + therapists | High | Couples, premium, luxury | Needs a sauna. Earns extra per treatment, also from non-guests. |
+| **Fitness room** | Hotel, aparthotel | Tl 50,000 | Tl 60 | Low | Solo, younger visitors | |
+
+### Skiing
+
+| Service | Available for | Build cost | Running cost / day | Quality | Appeals most to | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Ski room with boot heaters** | All except campsite | Tl 40,000 | Tl 30 | Medium | Everyone who skis | Expected from 3 stars |
+| **Ski rental desk** | Hotel, aparthotel, hostel | Tl 60,000 | Tl 150 + staff | Low | Rental visitors | Earns rental income in the building |
+| **Ski pass desk** | Hotel, aparthotel, apartments | Tl 10,000 | Tl 140 (staff) | Low | Families | Guests skip the ticket-office queue. Sells passes directly. |
+| **Ski shuttle** | Any (far from lifts) | Tl 120,000 (bus) | Tl 400 | Medium | Everyone in that building | Removes most of the penalty for being far from a lift |
+| **Ski-school meeting point** | Hotel, aparthotel | Tl 15,000 | — | Low | Families with children | Needs a ski school in the resort |
+
+### Family and comfort
+
+| Service | Available for | Build cost | Running cost / day | Quality | Appeals most to | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Kids club / childcare** | Hotel, aparthotel | Tl 90,000 | Tl 350 | Medium | Families | Parents ski longer, spend more and are happier |
+| **Playroom** | Hotel, aparthotel, apartments, hostel | Tl 25,000 | Tl 20 | Low | Families | |
+| **24-hour reception** | Hotel, aparthotel | — | Tl 400 (staff) | Medium | Premium, luxury, late arrivals | Expected from 4 stars |
+| **Lift (elevator)** | Buildings with 3+ floors | Tl 150,000 | Tl 40 | Low | Older visitors, families | Missing it in a tall building lowers the score |
+| **Laundry** | Apartments, hostel, campsite | Tl 20,000 | Tl 30 | Low | Long stays | |
+| **Pet-friendly** | Any | — | Tl 20 (cleaning) | Low | Some visitors strongly | Some guests avoid it; it is a choice |
+
+### Getting there
+
+| Service | Available for | Build cost | Running cost / day | Quality | Appeals most to |
+| --- | --- | --- | --- | --- | --- |
+| **Outdoor parking** | Any | Tl 3,000 per space | Snow clearing | Low | Car arrivals |
+| **Underground garage** | Hotel, aparthotel, apartments (20+ units) | Tl 25,000 per space | Tl 80 | Medium | Premium, luxury |
+| **EV charging** | Any with parking | Tl 8,000 per charger | Energy, earns per charge | Low | Some visitors |
+
+The costs are starting values for balancing, in Taler ([financial.md](financial.md) §1).
+
+### Turning services on and off
+
+- A service can be **closed** to save its running cost, for example the outdoor pool in January's cold or the spa in a quiet week. The build cost is not refunded.
+- Guests booked the accommodation as it was listed. Closing a service **during their stay** disappoints them: lower satisfaction and worse reviews, unless the closure is short and explained (maintenance).
+- A closed service still counts as **missing** for the quality score and the stars at the next rating update (§5). Closing services for a long time costs stars.
+- **Space:** each building has a number of service slots based on its size. A small guesthouse cannot fit a pool; a large hotel can have almost everything. Building an **annex** adds slots (later research).
+
+## 5. Quality score and star rating
+
+### What the player sees
+
+Every accommodation shows a **star rating from 1 to 5 stars** on its label in the world, in its details panel and in the booking lists visitors see. A brand-new building shows its expected stars, marked "provisional", until its first guests have stayed and reviewed it.
+
+| Stars | Meaning for visitors |
+| --- | --- |
+| ★ | Simple and cheap: a bed and the basics |
+| ★★ | Plain but comfortable |
+| ★★★ | Good, with the expected services |
+| ★★★★ | Very good: high standard and many services |
+| ★★★★★ | Luxury: the best rooms, service and facilities |
+
+New and very poorly kept buildings with a score below the 1-star line show **"Unrated"**.
+
+### What the game calculates
+
+Behind the stars is a **quality score from 0 to 100**. It is recalculated once a week, so stars are stable and do not jump day to day. It combines:
+
+| Part | Weight | Comes from |
+| --- | --- | --- |
+| **Room standard** | 25% | Basic to Luxury (§3), and the unit mix (suites, family rooms) |
+| **Services** | 30% | Each service adds points, weighed by how much guests expect it at this level (below) |
+| **Condition** | 15% | Maintenance ([financial.md](financial.md) §4). A run-down building loses points fast. |
+| **Service quality** | 10% | Enough staff for the services and guests. An understaffed restaurant or a crowded pool scores worse. |
+| **Location** | 10% | Distance to the nearest lift and piste, ski-in/ski-out, view, noise (après-ski bars, roads) |
+| **Guest reviews** | 10% | The day and visit ratings of guests who stayed in the last weeks ([visitors.md](visitors.md) §8) |
+
+How services add up:
+
+- **Expected services count most.** Each star level comes with services guests take for granted (see the requirements below). Missing an expected service costs more points than adding an extra one earns.
+- **Diminishing returns.** The first wellness service adds a lot; the fifth adds little.
+- **Fit with the type.** An indoor pool in a hostel adds less than in a family hotel. A private chef only makes sense in a chalet.
+- **Capacity matters.** A pool or restaurant too small for the number of guests counts for less, because guests find it crowded.
+
+Reviews make the score respond to how guests actually experience the stay. A beautiful hotel with too few staff, long waits for dinner and a broken lift loses points even though its services look good on paper.
+
+### From score to stars
+
+| Quality score | Stars |
+| --- | --- |
+| Below 15 | Unrated |
+| 15–34 | ★ |
+| 35–54 | ★★ |
+| 55–71 | ★★★ |
+| 72–86 | ★★★★ |
+| 87–100 | ★★★★★ |
+
+### Minimum requirements
+
+Like real-world classification, a score alone is not enough. Each star level has **minimum requirements**, per type. If any requirement is missing, the stars are capped below that level, however high the score. Examples for hotels:
+
+| To reach | A hotel needs at least |
+| --- | --- |
+| ★★ | Own bathrooms (standard Standard), breakfast |
+| ★★★ | Standard Comfort, bar, ski room, reception with daytime hours |
+| ★★★★ | Standard Superior, restaurant, 24-hour reception, sauna or other wellness, lift in buildings over 2 floors |
+| ★★★★★ | Standard Luxury, suites, room service, spa, indoor or outdoor pool, condition above 80% |
+
+Apartments, chalets and guesthouses have their own requirement lists. A 5-star chalet needs a hot tub or sauna, a private chef option and Luxury standard; a 4-star apartment building needs a ski room, parking, a sauna and Superior standard. Hostels, mountain huts and campsites can reach at most 3 stars.
+
+The details panel always shows **what is needed for the next star**: "Add a restaurant to reach ★★★★ (score already 78)."
+
+### Stars drop too
+
+- Low condition, too few staff, closed services and bad reviews lower the score.
+- Stars only change at the weekly update, and a drop is announced: "Hotel Alpenrose dropped to ★★★: condition 54%, sauna closed for 3 weeks."
+
+## 6. Stars and visitors
+
+### Who books what
+
+Visitors look at accommodation that fits their **budget** ([visitors.md](visitors.md) §2):
+
+| Budget | Looks at |
+| --- | --- |
+| Economy | Unrated to ★★ (campsite, hostel, simple guesthouses and apartments) |
+| Standard | ★★ to ★★★ |
+| Premium | ★★★ to ★★★★ |
+| Luxury | ★★★★ to ★★★★★ |
+
+A luxury visitor will not book a 2-star guesthouse at any price, and an economy visitor cannot pay for a 5-star hotel. If the resort has no accommodation at the stars a visitor looks for, that visitor books elsewhere ("missed bookings", [visitors.md](visitors.md) §5). The finance panel shows missed bookings **per budget**, which tells the player what kind of accommodation the resort is missing.
+
+Within their range, visitors also look at services that match their group and preferences:
+
+| Group | Looks for |
+| --- | --- |
+| Families | Family rooms or apartments, pool, kids club, playroom, half board, ski-school meeting point |
+| Couples | Double rooms, suites, spa, sauna, restaurant, view |
+| Friends | Cheap beds, bar, après-ski, hot tub, apartments to share |
+| Older visitors | Quiet, lift (elevator), half board, wellness, close to the lifts |
+| Solo | Hostel, fitness, bar |
+
+### Value: what visitors are willing to pay
+
+The stars set the **base value** of a room or unit: what a typical visitor thinks a night there is worth. Real prices then come from the value-for-money rules in [financial.md](financial.md) §7.
+
+Base value per night, standard period, before location, resort attractiveness and season demand:
+
+| Stars | Double room (hotel) | Apartment for 4 | Chalet for 8 | Hostel bed |
+| --- | --- | --- | --- | --- |
+| Unrated | Tl 50 | Tl 70 | — | Tl 25 |
+| ★ | Tl 70 | Tl 90 | Tl 300 | Tl 35 |
+| ★★ | Tl 95 | Tl 120 | Tl 400 | Tl 45 |
+| ★★★ | Tl 150 | Tl 170 | Tl 550 | Tl 60 |
+| ★★★★ | Tl 260 | Tl 260 | Tl 850 | — |
+| ★★★★★ | Tl 450 | Tl 400 | Tl 1,600 | — |
+
+Inside a star band, the exact score still counts: a strong 4-star (score 85) is worth a bit more than a weak one (score 73). On top of that, a visitor who particularly wants a service the accommodation has (a family and the pool) values it about 5–15% higher.
+
+The full value is:
+
+```
+room value = base value for the stars and unit type   (table above, adjusted by the exact score)
+           × location                                  (distance to lifts, ski-in/ski-out, view)
+           × resort attractiveness                     (financial.md §7)
+           × season demand                             (financial.md §7: Christmas 1.6 … January 0.8)
+           × personal fit                              (services this visitor wants)
+```
+
+Visitors then compare the price with this value, and refuse when it is too high. Refusals per building and room type feed the price monitor, which tells the player when a price keeps driving guests away ([simulator.md](simulator.md) §12).
+
+## 7. Is a service worth it? An example
+
+A 40-room hotel with standard Comfort, breakfast, bar, ski room and daytime reception. Quality score 66: **★★★**. Double rooms are worth about Tl 150 a night in a standard week.
+
+**Option 1: add a sauna and steam bath.** Build cost Tl 130,000, running cost Tl 260 a day. The score rises to 70, still ★★★. The rooms are worth about Tl 155: with 32 rooms full, that is Tl 160 more a night. It pays for its running costs but takes years to pay back the build cost. Not a strong investment on its own.
+
+**Option 2: go for 4 stars.**
+
+- Add a sauna and a restaurant with half board, renovate to Superior, and switch to 24-hour reception.
+- That costs about Tl 2.4 M plus about Tl 2,100 a day more to run, including staff.
+- The score rises to 79: **★★★★**.
+- Rooms are now worth about Tl 260 a night, before half board.
+- Premium visitors start booking, the restaurant earns from non-guests, and the hotel fills better in peak weeks.
+- With 32 rooms full, room income rises by about Tl 3,500 a night, plus dinner income.
+
+The step up in stars is what makes the investment pay. This is the decision the game wants the player to think about: **services matter most when they lift the accommodation to the next star level, and when they suit the guests who come**.
+
+## 8. Running accommodation
+
+- **Staff:** reception, housekeeping (1 per about 8 rooms per day), kitchen and service staff for food services, therapists for the spa, lifeguards for pools ([financial.md](financial.md) §5). Too few staff lowers the service-quality part of the score.
+- **Change-over day:** most week guests leave and arrive on Saturday ([visitors.md](visitors.md) §5). Housekeeping has the most work that day. Too few staff means rooms are not ready in time and arriving guests start unhappy.
+- **Occupancy:** the details panel shows occupancy per night, and booked nights ahead. Empty rooms still cost money: maintenance, insurance and core staff.
+- **Bad-weather days:** guests who stay in use the pool, spa, bar and restaurant ([visitors.md](visitors.md) §7). Wellness facilities can get crowded, which lowers satisfaction if they are too small.
+- **Energy:** heating, pools and saunas use more energy on cold days ([weather.md](weather.md) §3).
+- **Off-season:** buildings close from May to October. Only maintenance, insurance and year-round staff cost money. Renovations and new services are installed then ([seasons.md](seasons.md) §7).
+- **Condition:** every building and service ages and needs maintenance hours ([financial.md](financial.md) §4). Pools and spas need more care than rooms.
+
+## 9. Building and managing accommodation
+
+**Building** follows the same pattern as everything else: a preview with **Confirm** and **Cancel**, all by touch.
+
+1. Choose the type and place the building. The preview shows the location rating: distance to the nearest lift and piste, view, noise.
+2. Choose the size and the mix of rooms or apartments.
+3. Choose the room standard.
+4. Choose services. As the player turns services on or off, the panel updates live:
+   - Build cost and running cost per day.
+   - The **expected stars** and score, and what is missing for the next star.
+   - Which visitors it will appeal to.
+5. Confirm. The building is built over some weeks of game time.
+
+**The details panel** of an accommodation shows:
+
+- Stars, the quality score and how each part contributes.
+- What is needed for the next star.
+- Occupancy (tonight, this week, the season), income, running costs and profit.
+- Prices per room type and period, with a link to the pricing panel ([financial.md](financial.md) §8).
+- Recent guest reviews as short lines, for example "Lovely pool, but dinner took an hour." "Five minutes to the lift, perfect."
+- Services, each with an on/off switch, its usage and its cost.
+- Buttons to renovate, expand, add services and demolish.
+
+## 10. Scope
+
+The first playable version has no accommodation ([visitors.md](visitors.md) §12). The suggested order after the MVP:
+
+1. **Guesthouse and apartment building**, with room standard Basic to Comfort, a few services (breakfast, ski room, sauna, parking), the quality score and stars up to ★★★.
+2. **Hotels**, the full service list, stars up to ★★★★★, reviews and the minimum requirements.
+3. **Hostel, chalet and aparthotel.**
+4. **Mountain hut and winter campsite**, annexes, and staff housing.
+
+## 11. Open questions
+
+- Should the player be able to let a third party build and run accommodation (for example a hotel chain), taking a share of its income instead of building it themselves?
+- Should star ratings be public "official" classifications, with an inspection visit as an event, or a running rating that updates weekly as described here?
+- Should guests be able to book only the room (no lift pass), for example non-skiers who come for the spa?
+- Should private second homes exist: owners who come a few weeks a year and pay a yearly fee?

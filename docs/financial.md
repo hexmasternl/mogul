@@ -1,0 +1,345 @@
+# Finances
+
+> The money side of Mogul: the game currency, what costs money, what earns it, and how visitors decide whether a price is worth paying.
+> Builds on §10 of the [game plan](game-plan.md), [seasons.md](seasons.md), [weather.md](weather.md), [visitors.md](visitors.md), [lifts.md](lifts.md) and [simulator.md](simulator.md).
+
+## 1. The currency
+
+Mogul has its own currency, the **Taler** (plural: Taler), written **Tl**. All money in the game is in Taler: the player's balance, every cost, every price and every visitor's budget.
+
+- One Taler is worth about one euro, so prices feel familiar: a day pass costs about Tl 50, a hotel room about Tl 150 a night. Real-world euro figures used for balancing in the other documents (for example lift build costs in [lifts.md](lifts.md) §9) carry over one to one.
+- Amounts are whole Taler, shown with thousands separators: **Tl 12,480**. Large amounts are shortened in tight spaces: Tl 1.2 M.
+- The HUD shows the balance with tabular figures, and income flashes in `ember` ([design system](../design-system/mogul-design.md)).
+
+Earlier documents and the design showcase use € in examples. Read those amounts as Taler.
+
+## 2. How money flows
+
+```
+          ┌──────────── Income ────────────┐
+          │ Lift passes                    │
+          │ Accommodation                  │
+          │ Food & drink, rental, school,  │
+          │ shops, parking, spa, après-ski │
+          └───────────────┬────────────────┘
+                          ▼
+                    Player balance
+                          │
+     ┌────────────────────┼──────────────────────┐
+     ▼                    ▼                      ▼
+ Building             Running                Maintaining
+ (one-off)            (every day open)       (every day, all year)
+ lifts, pistes,       energy, operating      maintenance crews,
+ snowmaking,          staff, food stock,     spare parts, services,
+ buildings, roads     grooming fuel          insurance, loans
+```
+
+The player's job is to keep income above running and maintenance costs over a whole season, and to save up for building in the off-season ([seasons.md](seasons.md) §7).
+
+## 3. Starting money, loans and debt
+
+- **Starting capital:** about **Tl 1,000,000** in the normal difficulty. That is enough for the first drag lift, its pistes, a ticket office and a small reserve for running costs. Easier and harder starts change this amount.
+- **Bank loans:** the player can borrow to build faster. A loan has a size, an interest rate and a term in seasons. The bank lends more as the resort's value and profit grow. Repayments are taken each month.
+- **Negative balance:** the balance can briefly go below zero (an overdraft) at a high interest rate. While it is negative, the player cannot start new construction. After 30 days below zero, the bank forces a loan on worse terms. Running out of credit completely ends the game in the normal difficulty; sandbox mode has no bankruptcy.
+
+## 4. Costs
+
+### Building (one-off)
+
+Everything the player places costs money once, when they confirm the build:
+
+| Asset | Cost is based on | Rough reference |
+| --- | --- | --- |
+| **Lift** | Type, a cost per station, a cost per metre of line, terrain (rock, forest clearing), altitude | See [lifts.md](lifts.md) §9: Tl 0.1 M for a rope tow up to Tl 40 M for a gondola |
+| **Piste** | Trees and boulders removed, area smoothed (m²), earth moved (m³), crossings, markers; +30% for earthworks in winter. Shown live in the slope creator and paid on Confirm ([slopes.md](slopes.md) §5). | Tl 35,000 (meadow nursery slope) to Tl 300,000+ (rocky black slope) |
+| **Snowmaking** | Number of snow cannons, pipes along the piste, water reservoir, pumping station | Tl 30,000 per cannon plus pipes; a reservoir costs Tl 1–3 M |
+| **Accommodation** | Type, stars, number of rooms or apartments, facilities | A 20-room 3-star hotel: about Tl 4 M |
+| **Other buildings** | Type and size | Ticket office Tl 80,000, mountain restaurant Tl 1.5–3 M, rental shop Tl 250,000 |
+| **Infrastructure** | Roads, parking (per space), bus stops, paths | Parking space Tl 3,000 |
+| **Land and permits** | Area unlocks (game plan §11) | Grows with each unlock |
+
+Building takes game time ([lifts.md](lifts.md) §4). Money is paid when building starts. Cancelling a build refunds part of it.
+
+**Demolishing** an asset returns a small salvage value (about 10% of its current value) and costs a demolition fee for large buildings.
+
+### Running (every day the asset is open)
+
+| Cost | Applies to | Depends on |
+| --- | --- | --- |
+| **Energy** | Lifts, snowmaking, buildings | Lifts: people carried × vertical rise, plus a base load per hour. Snowmaking: water pumped. Buildings: size, heating, more on cold days. |
+| **Operating staff** | Lift operators, ticket sellers, ski patrol, groomer drivers, hotel and restaurant staff, ski instructors | Number of staff × daily wage (§5) |
+| **Grooming** | Pistes groomed each night | Fuel and machine hours per hectare |
+| **Food and drink stock** | Restaurants, bars, hotels with board | A share of what is sold (about 30% of food income) |
+| **Rental stock** | Rental shops | Wear and replacement of skis and boards |
+| **Marketing** | Optional | Raises reputation and day visitors in the catchment ([visitors.md](visitors.md) §6) |
+
+Closing a lift for the day saves its energy and most operator time. A closed hotel saves little: most of its costs are maintenance and core staff.
+
+### Maintaining (every day, all year)
+
+Every asset slowly loses **condition** as it is used and as it ages. Maintenance keeps condition up. Without it, things break.
+
+- **Maintenance crews** (service mechanics) do the work. The player hires them (§5). Each mechanic works an 8-hour shift, but **travel time between assets counts against it**, so spread-out resorts need more mechanics. See [emergency-services.md](emergency-services.md) §3 for wear, travel and workload.
+- **Every asset needs maintenance hours** each week, more for big, complex or old assets:
+
+| Asset | Maintenance hours per week (guide) |
+| --- | --- |
+| Rope tow / button lift | 4 |
+| T-bar | 8 |
+| Fixed-grip chairlift | 16 |
+| Detachable chairlift | 30 |
+| Gondola | 40 |
+| Snow groomer | 6 each |
+| Snowmaking system | 2 per cannon |
+| Hotel (20 rooms) | 20 |
+| Mountain restaurant | 12 |
+
+- **Assigning crews:** by default, crews spread their hours over all assets by priority (lifts first, because breakdowns strand visitors). The player can set priorities.
+- **Not enough crew:** assets lose condition. For lifts, low condition means lower reliability and more breakdowns ([lifts.md](lifts.md) §8). For accommodation and restaurants, low condition lowers their rating, the prices visitors accept (§7) and satisfaction.
+- **Spare parts and services:** each maintenance hour also uses spare parts, a cost per hour. Big jobs (a lift's yearly major service, a hotel renovation) are scheduled in the off-season and cost a lump sum.
+- **Insurance:** a yearly cost per asset, paid monthly, higher for lifts and for assets in poor condition.
+
+## 5. Staff
+
+Staff are hired by role. Each role has a daily wage and a contract type.
+
+| Role | Needed for | Wage per day (guide) |
+| --- | --- | --- |
+| Lift operator | 1–2 per lift station while open | Tl 170 |
+| Maintenance technician | Maintenance crews (8 maintenance hours per day each) | Tl 230 |
+| Ski patrol | Safety, closing sweeps, rescues ([simulator.md](simulator.md) §8) | Tl 200 |
+| Groomer driver | Night grooming | Tl 210 |
+| Snowmaker | Snowmaking at night | Tl 200 |
+| Ticket seller | Ticket offices | Tl 140 |
+| Ski instructor | Ski school, per group of up to 8 | Tl 190 |
+| Hotel staff | 1 per 4 rooms (more for higher stars) | Tl 130 |
+| Restaurant staff | Per seats | Tl 130 |
+| Manager | One per 25 staff; without enough managers, staff work less efficiently | Tl 300 |
+
+Contracts:
+
+- **Seasonal staff** are paid from 1 November to 30 April (or from opening to closing day). Most operators, instructors and hotel staff are seasonal.
+- **Year-round staff** are paid all year, including the off-season. Maintenance technicians and managers are usually year-round, because the big maintenance jobs happen in summer.
+- **Understaffing:** a lift without an operator cannot open. A hotel with too few staff loses rating. A ski school with too few instructors turns visitors away.
+
+## 6. Income
+
+### Lift passes
+
+The biggest income for most resorts. The player sets the prices.
+
+| Pass | Who buys it | Notes |
+| --- | --- | --- |
+| **Day pass** | Day visitors, stay guests skiing one day | The reference price for everything else |
+| **Afternoon pass** | From 12:30 | About 70% of the day price |
+| **Multi-day pass** (2–7 days, plus 14) | Stay guests | Cheaper per day the longer it is |
+| **Season pass** | Locals, regulars | Sold before the season; about 10–12 day passes |
+| **Beginner pass** | Beginners on the nursery lifts only | Cheap or free. Bringing beginners in and getting them hooked is worth it. |
+| **Pedestrian ticket** | Non-skiers on gondolas and cable cars | Later, once those lifts exist |
+
+Discount rules (child, youth, senior, family, group) are set as percentages of the adult price. The player sets prices per **period**: peak, standard and low ([seasons.md](seasons.md) §6).
+
+### Accommodation
+
+Stay guests pay per night for a room, apartment or chalet ([visitors.md](visitors.md) §5).
+
+| Type | Sleeps | Typical price per night (standard period) |
+| --- | --- | --- |
+| Hostel bed | 1 | Tl 35–60 |
+| Apartment | 2–6 | Tl 90–400 per apartment |
+| Chalet | 6–12 | Tl 300–1,600 per chalet |
+| Hotel double room | 2 | Tl 70 (★) to Tl 450+ (★★★★★) |
+
+Stars are not bought: they are earned from a quality score based on room standard, services, condition, staffing, location and reviews ([accomodations.md](accomodations.md) §5). Hotels with half board earn extra per guest per night from dinner. Prices are set per room type and per period (§8). How much visitors accept depends on the stars, the location and the time in the season (§7).
+
+### Other income
+
+| Source | Earns from | Notes |
+| --- | --- | --- |
+| **Food and drink** | Restaurants, mountain huts, cafés, bars | Lunch, coffee, après-ski. More on cold and bad-weather days. |
+| **Rental** | Visitors without their own gear | Per day, skis or board, boots, helmet |
+| **Ski school** | Beginners and children | Per lesson day; group or private |
+| **Shops** | Clothing, souvenirs | Small but steady |
+| **Parking** | Day visitors by car | Per car per day; optional |
+| **Spa and pool** | Stay guests | Later buildings; earns most on bad-weather days |
+
+## 7. Will visitors pay? Value for money
+
+Visitors do not pay any price. Every purchase is a decision: the visitor compares the **price** with the **value** they see in it **right now**, for **themselves**, and with what their **budget** allows. A very expensive pass for a resort with one slope finds almost no buyers. The same price for a large ski area on a powder day sells out.
+
+### The basic rule
+
+For each purchase, the game calculates a **value** in Taler: what this visitor thinks the thing is worth today. Then it compares the price with that value:
+
+| Price compared to value | Chance the visitor buys |
+| --- | --- |
+| Below 80% ("a bargain") | Almost certain, and a small mood boost |
+| 80–100% ("fair") | Very likely |
+| 100–120% ("a bit expensive") | Likely, with a small mood loss |
+| 120–150% ("expensive") | About half buy; the rest choose something cheaper or nothing |
+| 150–200% ("rip-off") | Few buy, and those who do are unhappy |
+| Above 200% | Nobody buys |
+
+Each visitor's **budget** ([visitors.md](visitors.md) §2) moves these limits: economy visitors refuse sooner, luxury visitors much later. Price sensitivity also varies a little per visitor.
+
+### Lift pass value
+
+The value of a lift pass depends on **what this visitor can actually ski, today**:
+
+```
+pass value = reference value of the terrain this visitor can ski
+           × lift quality
+           × conditions today
+           × reputation
+```
+
+- **Terrain this visitor can ski:** only open pistes within their level count ([simulator.md](simulator.md) §4). A resort with 2 km of green and 15 km of black is worth a lot to an expert and little to a beginner. The reference value grows with the kilometres of piste, the vertical drop, and variety:
+
+| Open piste the visitor can ski | Reference day-pass value |
+| --- | --- |
+| 1 short piste (< 1 km) | Tl 10–15 |
+| 2–5 km | Tl 20–30 |
+| 5–20 km | Tl 30–45 |
+| 20–60 km | Tl 45–60 |
+| 60–150 km | Tl 60–75 |
+| More than 150 km (a big linked area) | Tl 75–85 |
+
+- **Lift quality:** fast, comfortable lifts with short queues raise the value. Only drag lifts and long queues lower it.
+- **Conditions today:** good snow and sun raise the value; poor visibility, rain or many lifts closed for wind lower it ([weather.md](weather.md) §7). On a powder day, the value can be 20–30% higher than normal.
+- **Reputation:** a known, well-liked resort is worth more.
+
+**Example:** the resort has one drag lift and one 600 m green piste. The pass value is about Tl 12. A pass at Tl 50 costs more than four times its value, so almost nobody buys it. Visitors turn back at the ticket office, and their thoughts say "Tl 50 for one slope? No thanks." At Tl 12 most of them buy, and at Tl 9 they feel it is a bargain.
+
+### What happens when visitors refuse
+
+| Visitor | If the pass is too expensive |
+| --- | --- |
+| Day visitor, deciding at home | Does not come. The generator already lowers day visitors when passes are too expensive compared to the region ([visitors.md](visitors.md) §6). |
+| Day visitor at the ticket office | Turns around, or buys an afternoon or beginner pass instead. Leaves unhappy. Lowers reputation. |
+| Stay guest | Buys fewer days (skips a day and does something else), buys a cheaper pass type, or skips skiing completely. Unhappy guests leave bad reviews and book elsewhere next time. |
+| Anyone | May still spend money in the village: food, shops, spa. |
+
+### Changing value during a stay
+
+Multi-day passes are bought for the whole stay. If the conditions turn bad (rain, many closures), guests who bought an expensive pass feel cheated and lose mood. The player can set a **conditions policy**: an automatic discount or a refund voucher when more than a set share of the terrain is closed. It costs money, but protects reputation.
+
+### Accommodation value
+
+Room value depends on the room, its building and the season. The full model is in [accomodations.md](accomodations.md) §6:
+
+```
+room value = base value for the stars and unit type
+           × location
+           × resort attractiveness
+           × season demand
+           × personal fit
+```
+
+- **Stars:** services, room standard and condition raise the quality score and the stars, which set the base value ([accomodations.md](accomodations.md) §5–6). They are not counted again as separate multipliers.
+- **Location:** ski-in, ski-out adds about 25%, under 300 m to a lift about 10%, a mountain view about 10%. Far from the lifts lowers the value, unless there is a ski shuttle.
+- **Personal fit:** a visitor who particularly wants a service the building has (a family and the pool) values it 5–15% higher.
+- **Resort attractiveness:** a bigger, better resort makes every room in it worth more, the same way as for lift passes.
+- **Season demand:** the time in the season matters most for accommodation. Value follows the season phases ([seasons.md](seasons.md) §6):
+
+| Period | Season demand factor |
+| --- | --- |
+| Christmas and New Year | 1.6 |
+| February holidays | 1.4 |
+| Easter | 1.25 |
+| Standard weeks | 1.0 |
+| January | 0.8 |
+| Early December, late April | 0.65 |
+
+When the resort is nearly full in a busy week, the value rises further: guests compete for the last rooms. When it is empty, they compare with accommodation in neighbouring towns, and a high price sends them away. Booking decisions use the same price-to-value rule as passes. If no room in the resort is acceptable, the booking is lost ("missed bookings", [visitors.md](visitors.md) §5).
+
+### Food, drink and services
+
+- **Mountain restaurants** can charge more than village ones: visitors up the mountain have little choice. Up to about 30% more is accepted without complaint. Beyond that, visitors still eat when they are hungry or cold, but lose mood. Some bring their own lunch.
+- **Hunger and cold raise the value** of food and hot drinks. A cold, windy day is a good day for restaurants.
+- **Rental** value depends on the gear's condition. **Ski school** value depends on group size and instructor quality.
+- Crowded restaurants with no free tables lose sales: visitors move on or go hungry.
+
+## 8. Setting prices
+
+The **pricing panel** lists every product: pass types, accommodation types, food price level, rental, ski school, parking. For each one, it shows:
+
+- The current price for each period (peak, standard, low).
+- A **market band:** the range most visitors would accept right now, calculated from the value rules in §7. Prices inside the band sell well; above it, the panel warns how many visitors refused yesterday.
+- **Yesterday's results:** how many bought, how many refused, income.
+
+Rules:
+
+- Price changes take effect **the next morning**. Stay guests keep the price they booked at.
+- Discounts for children, seniors, families and groups are set once as percentages.
+- Later research item: **dynamic pricing**, which adjusts accommodation and pass prices automatically within limits the player sets.
+
+## 9. Reports
+
+| Report | Shows |
+| --- | --- |
+| **HUD** | Balance and today's income, with a flash for each sale |
+| **Daily report** (each night) | Income and costs by category, visitors, refusals, weather, notes such as "34 visitors refused the day pass (price far above value)" |
+| **Finance panel** | Income and costs per day, week and season, as charts and tables; balance and loans |
+| **Per-asset profit** | Income and costs for each lift, building and piste. Pass income is shared over the lifts by rides and vertical metres, so the player can see which lifts earn their keep. |
+| **Season summary** | Profit, best and worst assets, comparison with last season ([seasons.md](seasons.md) §7) |
+| **Resort value** | Value of all assets (by condition), minus loans. The bank uses it to decide how much to lend. |
+
+## 10. The off-season
+
+From May to October there is no income, but some costs continue:
+
+- Year-round staff wages.
+- Insurance and loan repayments.
+- Major services and renovations (lump sums).
+- Building projects for next season.
+
+The season summary shows the expected off-season costs, so the player knows how much of the season's profit is free to spend. Season passes for next winter go on sale at the end of the off-season and bring in early money.
+
+## 11. A first season, roughly
+
+An example to check that the numbers make sense. It assumes the MVP resort: one T-bar (1,100 p/h), two pistes, ticket office, day visitors only.
+
+| | Amount |
+| --- | --- |
+| Starting capital | Tl 1,000,000 |
+| T-bar, 640 m | −Tl 700,000 |
+| Two pistes, ticket office | −Tl 150,000 |
+| **Left after building** | **Tl 150,000** |
+| Season income: about 140 open days × 250 visitors × Tl 22 pass | +Tl 770,000 |
+| Operators, ticket sellers, patrol (seasonal) | −Tl 230,000 |
+| Maintenance crew (year-round, 1 technician) | −Tl 85,000 |
+| Energy, grooming, insurance, parts | −Tl 120,000 |
+| **End of first season** | **about Tl 485,000** |
+
+That leaves enough for a second lift or the first research by the second season. This is a starting point for balancing, not a promise.
+
+## 12. MVP scope
+
+The first playable version (game plan §15) needs:
+
+- **In:**
+  - The Taler and the HUD balance.
+  - Starting capital.
+  - Build costs for drag lifts and pistes.
+  - Lift energy and operator wages.
+  - One maintenance crew with condition and reliability.
+  - A day pass with one price.
+  - The value-for-money rule for the pass, based on open terrain within the visitor's level and today's conditions.
+  - Refusals at the ticket office, with a thought and a count in the daily report.
+  - A simple finance panel.
+- **Later:**
+  - Accommodation and its value model.
+  - Food, rental, ski school, shops and other buildings.
+  - Multi-day and season passes, discounts and price periods.
+  - Loans and overdraft.
+  - Staff roles beyond operators and technicians.
+  - The pricing panel with market band.
+  - Dynamic pricing.
+  - Per-asset profit and resort value.
+
+## 13. Open questions
+
+- Is "Taler" the right name, or should the currency be named after the region or the resort?
+- Should the player be able to sell or lease out land and buildings, for example let a hotel chain build and run a hotel for a share of the profit?
+- Should prices and wages rise over many seasons (inflation), or stay fixed?
+- How harsh should bankruptcy be in the normal difficulty: game over, or a forced sale of assets?
