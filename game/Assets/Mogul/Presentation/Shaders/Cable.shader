@@ -39,7 +39,7 @@ Shader "Mogul/Cable"
         // World size of one screen pixel at this point (perspective or orthographic).
         float PixelSize(float distance)
         {
-            float viewHeight = unity_OrthoParams.w > 0.5 ? 2.0 * unity_OrthoParams.y : 2.0 * distance / UNITY_MATRIX_P._m11;
+            float viewHeight = unity_OrthoParams.w > 0.5 ? 2.0 * unity_OrthoParams.y : 2.0 * distance / abs(UNITY_MATRIX_P._m11); // _m11 is negative when the projection is flipped (render textures on D3D)
             return viewHeight / _ScreenParams.y;
         }
 

@@ -24,6 +24,7 @@ namespace Mogul.Presentation.Lifts.Tow
         private TowLiftPrefabSet.Kit _kit;
         private TowLiftPrefabSet _set;
         private MeshRenderer[] _poleRenderers = new MeshRenderer[0];
+        private Mesh _cableMesh;
         private Transform _baseWheel;
         private Transform _topWheel;
 
@@ -63,7 +64,28 @@ namespace Mogul.Presentation.Lifts.Tow
             BaseStation = Station(_kit.BaseStation, plan.Request.Base, plan.BaseAltitude, yaw, "Base station", out _baseWheel);
             TopStation = Station(_kit.TopStation, plan.Request.Top, plan.TopAltitude, yaw, "Top station", out _topWheel);
             BuildPoles(yaw);
+            BuildCable();
             UpdateWheels(0f);
+        }
+
+        /// <summary>The cable loop the view draws (the lift's own, or one built from the plan for a preview).</summary>
+        public TowCablePath Path { get; private set; }
+
+        /// <summary>The cable ribbon: one closed loop, one renderer, one material (one draw call).</summary>
+        public MeshRenderer Cable { get; private set; }
+
+        private void BuildCable()
+        {
+            Path = Lift != null ? Lift.Path : new TowCablePath(Plan);
+            var go = new GameObject("Cable");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = _cableMesh = TowCableMesh.Build(Path);
+            Cable = go.AddComponent<MeshRenderer>();
+            Cable.sharedMaterial = _set.Cable;
+            Cable.shadowCastingMode = ShadowCastingMode.Off;
+            Cable.receiveShadows = false;
+            Cable.lightProbeUsage = LightProbeUsage.Off;
+            Cable.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
         private GameObject Station(GameObject prefab, float2 at, float altitude, Quaternion yaw, string name, out Transform wheel)
@@ -187,6 +209,11 @@ namespace Mogul.Presentation.Lifts.Tow
                 {
                     Destroy(mesh);
                 }
+            }
+
+            if (_cableMesh != null)
+            {
+                Destroy(_cableMesh);
             }
         }
     }
