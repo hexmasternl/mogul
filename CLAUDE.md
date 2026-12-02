@@ -1,0 +1,25 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project status
+
+Mogul is a 3D ski resort building and management simulator. The repository is in the **pre-code design phase**: there is no source code, build system, or test suite yet. The engine is **Unity 6.6** (`6000.6.x`, moving to 6.7 LTS when available); see `docs/engine.md` for project setup, packages, architecture and builds. The Unity project will live in `game/`.
+
+- `docs/game-plan.md` — the authoritative game design document (vision, gameplay loop, lifts, pistes, economy, MVP scope, open questions). Read it before proposing features.
+- `openspec/` — OpenSpec spec-driven workflow (`schema: spec-driven`). Changes are proposed under `openspec/changes/`, archived to `openspec/changes/archive/`, and accepted specs live in `openspec/specs/`. Use the `openspec-*` skills (propose, apply, archive, sync) to work through changes rather than editing specs ad hoc.
+
+## Design constraints that apply to all work
+
+These come from the game plan and should shape every feature, spec, and implementation:
+
+- **Desktop first, touch-ready from day one.** Target is Windows/macOS/Linux with mouse + keyboard, but every interaction must also work with touch alone so a later mobile port needs no redesign:
+  - No hover-only interactions (tooltips, menus, info must be reachable by click/tap; inspect via a details panel).
+  - Right-click is never required; any right-click shortcut needs an on-screen button or long-press equivalent.
+  - Keyboard shortcuts are optional extras — every action must be reachable through the UI.
+  - Hit targets ~44×44 px at mobile scale; UI scales with resolution and uses edge-anchored, collapsible panels.
+  - Object placement uses a preview with explicit **Confirm / Cancel**, not cursor position.
+  - Camera: pan/rotate/zoom/tilt each map to a touch gesture or on-screen control.
+- **Lift building always follows: base station → support poles → end station**, with validity feedback (too steep, too far apart, obstacles).
+- **Piste difficulty derives from slope steepness** (green/blue/red/black).
+- **MVP scope** (§15) is the first target: one mountain + village, touch-compatible camera, drag-lift build flow, simple piste drawing, basic skier simulation, lift-pass income/upkeep, first-lift tutorial, one area unlock and one research item. Keep early work within this scope unless asked otherwise.
