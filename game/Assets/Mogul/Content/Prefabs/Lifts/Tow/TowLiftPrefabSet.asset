@@ -65,3 +65,6 @@ MonoBehaviour:
     - {fileID: -5160537876072495662, guid: aede6a13981bed34bbc211c2c3eec3da, type: 3}
   _palette: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
   _cable: {fileID: 2100000, guid: 5a46d42f3ee3dc2449257ca12e18ad98, type: 2}
+  _ghost: {fileID: 2100000, guid: 3766d93d409f0044cac1d673400c4071, type: 2}
+  _ghostInvalid: {fileID: 2100000, guid: 74e520f9605da96439134f79e34ffc07, type: 2}
+  _marker: {fileID: 2100000, guid: af9c4a9a3c13890479b357520e6ea809, type: 2}

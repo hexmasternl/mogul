@@ -13,7 +13,7 @@ namespace Mogul.Presentation.Lifts.Tow
     /// the cable offset, and the poles merged into one mesh per LOD (poles never move). The view's root sits at
     /// Y = -ValleyFloor so everything below it is placed by altitude, as the simulation stores it.
     /// </summary>
-    public sealed class TowLiftView : MonoBehaviour
+    public sealed partial class TowLiftView : MonoBehaviour
     {
         /// <summary>Head reaches this far below the cable point; the mast ends there (tow_kit.HEAD_DROP).</summary>
         public const float HeadDrop = 1f;
@@ -209,6 +209,10 @@ namespace Mogul.Presentation.Lifts.Tow
             }
 
             DrawCarriers(camera != null ? camera.transform.position : transform.TransformPoint((Vector3)Plan.BaseWheel), alpha);
+            if (camera != null)
+            {
+                FaceWarnings(camera.transform.position);
+            }
         }
 
         /// <summary>
@@ -237,6 +241,8 @@ namespace Mogul.Presentation.Lifts.Tow
                     Destroy(mesh);
                 }
             }
+
+            DestroyPreviewMeshes();
 
             if (_cableMesh != null)
             {

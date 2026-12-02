@@ -44,6 +44,59 @@ namespace Mogul.Editor.Lifts
             AssetDatabase.LoadAllAssetsAtPath(ModelPath(kit, part)).OfType<Mesh>().FirstOrDefault(m => m.name == MeshName(kit, part, lod));
 
         /// <summary>The dark cable material on Mogul/Cable (created if missing).</summary>
+        public const string GhostMaterialPath = ModelImport.MaterialsFolder + "MogulGhost.mat";
+        public const string GhostInvalidMaterialPath = ModelImport.MaterialsFolder + "MogulGhostInvalid.mat";
+        public const string MarkerMaterialPath = ModelImport.MaterialsFolder + "MogulMarker.mat";
+
+        /// <summary>The design system's invalid colour (UI/Tokens/mogul-tokens.uss --color-invalid), at the ghost opacity.</summary>
+        public static readonly Color InvalidColour = new Color(0xc4 / 255f, 0x2b / 255f, 0x1c / 255f, 1f);
+
+        /// <summary>Preview opacity (design §7: 60%).</summary>
+        public const float GhostAlpha = 0.6f;
+
+        /// <summary>URP Lit over the palette, transparent at <see cref="GhostAlpha"/>, tinted by <paramref name="tint"/>.</summary>
+        public static Material EnsureGhostMaterial(string path, string name, Color tint)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+            {
+                return material;
+            }
+
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ModelImport.PaletteTexturePath));
+            material.SetColor("_BaseColor", new Color(tint.r, tint.g, tint.b, GhostAlpha));
+            material.SetFloat("_Smoothness", 0.1f);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        /// <summary>URP Unlit marker; each ring or warning sign sets its own colour.</summary>
+        public static Material EnsureMarkerMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(MarkerMaterialPath);
+            if (material != null)
+            {
+                return material;
+            }
+
+            material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "MogulMarker" };
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Cull", 0f);
+            AssetDatabase.CreateAsset(material, MarkerMaterialPath);
+            return material;
+        }
+
         public static Material EnsureCableMaterial()
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(CableMaterialPath);
@@ -106,6 +159,9 @@ namespace Mogul.Editor.Lifts
             set.Kits = kits.ToArray();
             set.Palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
             set.Cable = EnsureCableMaterial();
+            set.Ghost = EnsureGhostMaterial(GhostMaterialPath, "MogulGhost", Color.white);
+            set.GhostInvalid = EnsureGhostMaterial(GhostInvalidMaterialPath, "MogulGhostInvalid", InvalidColour);
+            set.Marker = EnsureMarkerMaterial();
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             Debug.Log($"[TowLifts] {kits.Count} kits, {kits.Count * Parts.Length} prefabs in {PrefabFolder}");

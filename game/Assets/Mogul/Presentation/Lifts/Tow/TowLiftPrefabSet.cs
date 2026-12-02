@@ -41,6 +41,9 @@ namespace Mogul.Presentation.Lifts.Tow
         [SerializeField] private Kit[] _kits = Array.Empty<Kit>();
         [SerializeField] private Material _palette;
         [SerializeField] private Material _cable;
+        [SerializeField] private Material _ghost;
+        [SerializeField] private Material _ghostInvalid;
+        [SerializeField] private Material _marker;
 
         public Kit[] Kits
         {
@@ -60,6 +63,27 @@ namespace Mogul.Presentation.Lifts.Tow
         {
             get => _cable;
             set => _cable = value;
+        }
+
+        /// <summary>Previews: the palette at 60% opacity.</summary>
+        public Material Ghost
+        {
+            get => _ghost;
+            set => _ghost = value;
+        }
+
+        /// <summary>Previews: the ghost tinted with the design system's invalid colour (#c42b1c).</summary>
+        public Material GhostInvalid
+        {
+            get => _ghostInvalid;
+            set => _ghostInvalid = value;
+        }
+
+        /// <summary>Previews: unlit marker for cleared-tree rings and warning signs (colour set per renderer).</summary>
+        public Material Marker
+        {
+            get => _marker;
+            set => _marker = value;
         }
 
         public Kit Get(string typeId) => Array.Find(_kits, k => k.TypeId == typeId);
