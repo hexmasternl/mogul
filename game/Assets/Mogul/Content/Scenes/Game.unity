@@ -325,6 +325,7 @@ GameObject:
   m_Component:
   - component: {fileID: 423412328}
   - component: {fileID: 423412329}
+  - component: {fileID: 423412330}
   m_Layer: 0
   m_Name: Weather
   m_TagString: Untagged
@@ -361,6 +362,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Weather.SnowPresenter
   _flakeMaterial: {fileID: 2100000, guid: f6823b0d5fea20147863ad63d3c6e9fd, type: 2}
   _camera: {fileID: 0}
+--- !u!114 &423412330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 423412327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a74c20e9c771ac46a8ef78e6cfa483b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.ApartmentSnowPresenter
 --- !u!1 &697769848
 GameObject:
   m_ObjectHideFlags: 0

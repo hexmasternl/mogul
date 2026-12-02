@@ -22,6 +22,7 @@ namespace Mogul.UI.Game
         public const string StopName = "snow-stop";
         public const string ResetName = "snow-reset";
         public const string StatusName = "snow-status";
+        public const string ApartmentCycleName = "snow-apartment-cycle";
 
         private readonly VisualElement _panel;
         private readonly Label _status;
@@ -61,6 +62,11 @@ namespace Mogul.UI.Game
             row.Add(Action(HeavyName, "Heavy snow", () => SnowControls.Current?.SetRate(HeavyRate)));
             row.Add(Action(StopName, "Stop", () => SnowControls.Current?.SetRate(0f)));
             row.Add(Action(ResetName, "Reset", () => SnowControls.Current?.ResetSnow()));
+            row.Add(Action(ApartmentCycleName, "Apartment snow: cycle", () =>
+            {
+                BuildingSnowDebug.Current?.CycleOverride();
+                UpdateStatus();
+            }));
             body.Add(row);
             _panel.Add(body);
 
@@ -113,6 +119,13 @@ namespace Mogul.UI.Game
                 : controls.RateCmPerHour > 0f
                     ? $"Snowing {controls.RateCmPerHour:0.#} cm/h · {controls.NewSnowCm:0.0} cm new"
                     : $"Not snowing · {controls.NewSnowCm:0.0} cm new";
+            var buildings = BuildingSnowDebug.Current;
+            if (buildings != null)
+            {
+                _status.text += buildings.Override is { } level
+                    ? $"\nApartments: {level} (override)"
+                    : $"\nApartments: {buildings.DepthLevel}";
+            }
         }
     }
 }

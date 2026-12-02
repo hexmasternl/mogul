@@ -1,6 +1,7 @@
 using System.IO;
 using Mogul.Editor.Import;
 using Mogul.Editor.Maps;
+using Mogul.Presentation.Buildings;
 using Mogul.Presentation.Terrain;
 using Mogul.Presentation.Weather;
 using Mogul.Simulation.Terrain;
@@ -68,6 +69,12 @@ namespace Mogul.Editor.Scenes
             var serialized = new SerializedObject(presenter);
             serialized.FindProperty("_flakeMaterial").objectReferenceValue = EnsureFlakeMaterial();
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            // Snow levels on apartments and other buildings (apartment design §5).
+            if (!weatherObject.TryGetComponent<ApartmentSnowPresenter>(out _))
+            {
+                weatherObject.AddComponent<ApartmentSnowPresenter>();
+            }
 
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, definition);
