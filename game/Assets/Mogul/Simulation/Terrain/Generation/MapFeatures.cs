@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Terrain.Generation
+{
+    public enum TrackKind : byte
+    {
+        Road = 0,
+        Path = 1,
+    }
+
+    /// <summary>A road or walking path: its centre line (world X/Z, metres) and width.</summary>
+    [Serializable]
+    public sealed class TerrainTrack
+    {
+        public TrackKind Kind;
+        public float Width;
+        public List<float2> Points = new List<float2>();
+
+        public TerrainTrack(TrackKind kind, float width, IEnumerable<float2> points)
+        {
+            Kind = kind;
+            Width = width;
+            Points.AddRange(points);
+        }
+
+        public float2 Start => Points[0];
+        public float2 End => Points[Points.Count - 1];
+    }
+
+    public enum ShackKind : byte
+    {
+        MountainHut = 0,
+        HayBarn = 1,
+    }
+
+    [Serializable]
+    public struct ShackPlacement
+    {
+        public ShackKind Kind;
+        public float2 Position;
+        public float Altitude;
+
+        /// <summary>Yaw in degrees; the front faces downhill.</summary>
+        public float RotationDegrees;
+    }
+
+    /// <summary>
+    /// Fast nearest-distance queries against a set of polylines, bucketed on a uniform grid.
+    /// </summary>
+    public sealed class PolylineIndex
+    {
+        private readonly float _cell;
+        private readonly Dictionary<int2, List<(float2 a, float2 b, int owner)>> _buckets = new Dictionary<int2, List<(float2, float2, int)>>();
+
+        public PolylineIndex(float cell = 32f) => _cell = cell;
+
+        public void Add(IReadOnlyList<float2> points, int owner = 0)
+        {
+            for (var i = 0; i < points.Count - 1; i++)
+            {
+                var a = points[i];
+                var b = points[i + 1];
+                var min = (int2)math.floor(math.min(a, b) / _cell);
+                var max = (int2)math.floor(math.max(a, b) / _cell);
+                for (var y = min.y; y <= max.y; y++)
+                {
+                    for (var x = min.x; x <= max.x; x++)
+                    {
+                        var key = new int2(x, y);
+                        if (!_buckets.TryGetValue(key, out var list))
+                        {
+                            list = new List<(float2, float2, int)>();
+                            _buckets[key] = list;
+                        }
+
+                        list.Add((a, b, owner));
+                    }
+                }
+            }
+        }
+
+        /// <summary>Distance to the nearest segment within <paramref name="maxDistance"/>, else +∞.</summary>
+        public float Distance(float2 p, float maxDistance) => Nearest(p, maxDistance).distance;
+
+        public (float distance, int owner) Nearest(float2 p, float maxDistance)
+        {
+            var (distance, owner, _) = NearestPoint(p, maxDistance);
+            return (distance, owner);
+        }
+
+        /// <summary>Nearest segment within <paramref name="maxDistance"/>: its distance, owner and the closest point on it.</summary>
+        public (float distance, int owner, float2 point) NearestPoint(float2 p, float maxDistance)
+        {
+            var best = float.PositiveInfinity;
+            var owner = -1;
+            var point = p;
+            var min = (int2)math.floor((p - maxDistance) / _cell);
+            var max = (int2)math.floor((p + maxDistance) / _cell);
+            for (var y = min.y; y <= max.y; y++)
+            {
+                for (var x = min.x; x <= max.x; x++)
+                {
+                    if (!_buckets.TryGetValue(new int2(x, y), out var list))
+                    {
+                        continue;
+                    }
+
+                    foreach (var (a, b, o) in list)
+                    {
+                        var ab = b - a;
+                        var t = math.saturate(math.dot(p - a, ab) / math.max(math.lengthsq(ab), 1e-6f));
+                        var q = a + ab * t;
+                        var d = math.distance(p, q);
+                        if (d < best)
+                        {
+                            best = d;
+                            owner = o;
+                            point = q;
+                        }
+                    }
+                }
+            }
+
+            return best <= maxDistance ? (best, owner, point) : (float.PositiveInfinity, -1, p);
+        }
+    }
+}

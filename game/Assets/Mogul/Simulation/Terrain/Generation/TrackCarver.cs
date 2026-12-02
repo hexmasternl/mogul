@@ -268,19 +268,28 @@ namespace Mogul.Simulation.Terrain.Generation
         }
 
         /// <summary>The largest gradient (rise over run) over any stretch of <paramref name="stretch"/> metres.</summary>
-        public static float MaxGrade(HeightField field, IReadOnlyList<float2> points, float stretch)
+        public static float MaxGrade(HeightField field, IReadOnlyList<float2> points, float stretch) => SteepestStretch(field, points, stretch).grade;
+
+        /// <summary>The steepest stretch of <paramref name="stretch"/> metres and where it starts.</summary>
+        public static (float grade, float2 at) SteepestStretch(HeightField field, IReadOnlyList<float2> points, float stretch)
         {
             var even = Resample(points, 1f);
             var steps = math.max(1, (int)math.round(stretch));
             var worst = 0f;
+            var at = even.Count > 0 ? even[0] : float2.zero;
             for (var i = 0; i + steps < even.Count; i++)
             {
                 var a = field.AltitudeAt(even[i].x, even[i].y);
                 var b = field.AltitudeAt(even[i + steps].x, even[i + steps].y);
-                worst = math.max(worst, math.abs(b - a) / steps);
+                var grade = math.abs(b - a) / steps;
+                if (grade > worst)
+                {
+                    worst = grade;
+                    at = even[i];
+                }
             }
 
-            return worst;
+            return (worst, at);
         }
     }
 }

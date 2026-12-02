@@ -272,7 +272,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var line = TrackCarver.Resample(TrackCarver.Smooth(TrackCarver.Resample(route, 32f), 5), 4f);
             var landings = TrackCarver.TurnLandings(line, s.CorridorHalfWidth * 1.5f, 0.2f);
             var profile = TrackCarver.Profile(field, line, maxGrade, 30f, s.CorridorTopAltitude, landings);
-            TrackCarver.Carve(field, line, profile, s.CorridorHalfWidth, s.CorridorBlend);
+            TrackCarver.Carve(field, line, profile, s.CorridorHalfWidth, s.CorridorBlend, footprint: map.CorridorFootprint);
             map.Corridor.AddRange(line);
 
             var steepest = 0f;

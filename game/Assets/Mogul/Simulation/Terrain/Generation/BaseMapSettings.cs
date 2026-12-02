@@ -56,7 +56,7 @@ namespace Mogul.Simulation.Terrain.Generation
 
         public MassifElement[] Massif =
         {
-            new MassifElement(new float2(2300f, 3350f), new float2(2700f, 2650f), 0f, 1.0f, 2.0f),
+            new MassifElement(new float2(2300f, 3350f), new float2(2800f, 2700f), 0f, 1.0f, 1.4f),
             new MassifElement(new float2(3350f, 2450f), new float2(1100f, 1650f), -35f, 0.60f, 1.7f),
             new MassifElement(new float2(1050f, 2600f), new float2(1150f, 1500f), 30f, 0.55f, 1.7f),
         };
@@ -68,7 +68,7 @@ namespace Mogul.Simulation.Terrain.Generation
 
         public float RollingAmplitude = 110f;
         public float RollingWavelength = 1500f;
-        public float DetailAmplitude = 120f;
+        public float DetailAmplitude = 100f;
         public float DetailWavelength = 850f;
         public int DetailOctaves = 5;
         public float DetailGain = 0.42f;
@@ -78,7 +78,7 @@ namespace Mogul.Simulation.Terrain.Generation
         public float CliffMinAltitude = 1950f;
         public float CliffFullAltitude = 2150f;
         public float CliffWavelength = 650f;
-        public float CliffCoverage = 0.3f;
+        public float CliffCoverage = 0.22f;
         public float CliffStep = 115f;
         public float CliffSharpness = 0.78f;
         public float CliffStrength = 0.85f;
@@ -92,6 +92,24 @@ namespace Mogul.Simulation.Terrain.Generation
         public float CorridorHalfWidth = 36f;
         public float CorridorBlend = 55f;
         public float CorridorTurnPenalty = 25f;
+
+        public float RoadStartX = 2650f;
+        public float RoadTopAltitude = 2240f;
+        public float RoadMaxGround = 50f;
+        public float RoadWidth = 5.5f;
+        public float RoadEmbankment = 6f;
+        public float RoadMaxGrade = 0.115f;
+        public float RoadPlanGrade = 0.10f;
+        public float RoadHardGrade = 0.35f;
+        public float RoadTurnPenalty = 60f;
+        public float RoadPlanSpacing = 24f;
+
+        public float PathWidth = 2f;
+        public float PathPlanGrade = 0.25f;
+        public float PathHardGrade = 0.7f;
+
+        /// <summary>How far short of a shack a road branch or path ends (its door), in metres.</summary>
+        public float ShackSetback = 9f;
 
         /// <summary>Grid spacing used for route planning, independent of the output resolution.</summary>
         public float PlanSpacing = 8f;

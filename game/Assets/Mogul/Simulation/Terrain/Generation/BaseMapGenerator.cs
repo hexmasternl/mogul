@@ -24,7 +24,9 @@ namespace Mogul.Simulation.Terrain.Generation
             Step(progress, "Settling slopes", 0.35f, () => LandformPasses.ThermalErosion(map));
             Step(progress, "Setting the summit", 0.55f, () => LandformPasses.NormaliseSummit(map));
             Step(progress, "Levelling the valley and apron", 0.6f, () => LandformPasses.ValleyAndApron(map));
-            Step(progress, "Carving the easy corridor", 0.7f, () => LandformPasses.EasyCorridor(map));
+            Step(progress, "Carving the easy corridor", 0.65f, () => LandformPasses.EasyCorridor(map));
+            Step(progress, "Building the service road", 0.8f, () => CoverPasses.ServiceRoad(map));
+            Step(progress, "Placing shacks and paths", 0.9f, () => CoverPasses.ShacksAndPaths(map));
             progress?.Invoke("Done", 1f);
             return map;
         }

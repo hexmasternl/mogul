@@ -54,10 +54,14 @@ namespace Mogul.Simulation.Terrain.Generation
         /// <paramref name="isGoal"/>. Returns world points from start to goal, or an empty list.
         /// </summary>
         /// <param name="turnPenalty">
-        /// Extra cost (in metres) per 22.5° of change in heading. With a penalty the search tracks the
+        /// Extra cost (in metres) per 22.5° of change in heading beyond the first. With a penalty the search tracks the
         /// heading per cell, which turns tight zig-zags into long legs with few hairpins.
         /// </param>
-        public List<float2> Find(float2 start, Func<int2, float, bool> isGoal, StepCost cost, Func<int2, bool> passable = null, float turnPenalty = 0f)
+        /// <param name="maxTurnSteps">
+        /// Largest heading change per step, in 22.5° steps (needs a turn penalty). Limiting it to 4 (90°)
+        /// makes every hairpin take a full sideways step, so its two legs are at least one cell apart.
+        /// </param>
+        public List<float2> Find(float2 start, Func<int2, float, bool> isGoal, StepCost cost, Func<int2, bool> passable = null, float turnPenalty = 0f, int maxTurnSteps = 8)
         {
             var headings = turnPenalty > 0f ? Directions.Length : 1;
             var count = Size * Size * headings;
@@ -123,7 +127,13 @@ namespace Mogul.Simulation.Terrain.Generation
                     if (headings > 1 && from[state] >= 0)
                     {
                         var turn = math.abs(di - heading);
-                        step += turnPenalty * math.min(turn, Directions.Length - turn);
+                        if (math.min(turn, Directions.Length - turn) > maxTurnSteps)
+                        {
+                            continue;
+                        }
+
+                        // Neighbouring headings are free: following a contour between two grid headings alternates them.
+                        step += turnPenalty * math.max(0, math.min(turn, Directions.Length - turn) - 1);
                     }
 
                     var candidate = dist + step;

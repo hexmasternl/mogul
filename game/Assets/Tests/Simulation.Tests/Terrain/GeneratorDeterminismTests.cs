@@ -130,6 +130,36 @@ namespace Mogul.Tests.Terrain
                 texture.SetPixel((int)(p.x / scale), (int)(p.y / scale), Color.blue);
             }
 
+            foreach (var track in map.Tracks)
+            {
+                var colour = track.Kind == TrackKind.Road ? Color.red : new Color(1f, 0.55f, 0f);
+                foreach (var p in track.Points)
+                {
+                    texture.SetPixel((int)(p.x / scale), (int)(p.y / scale), colour);
+                }
+            }
+
+            void Mark(float2 p, Color colour)
+            {
+                for (var dy = -2; dy <= 2; dy++)
+                {
+                    for (var dx = -2; dx <= 2; dx++)
+                    {
+                        texture.SetPixel((int)(p.x / scale) + dx, (int)(p.y / scale) + dy, colour);
+                    }
+                }
+            }
+
+            foreach (var shack in map.Shacks)
+            {
+                Mark(shack.Position, Color.magenta);
+            }
+
+            foreach (var v in map.Viewpoints)
+            {
+                Mark(v, Color.cyan);
+            }
+
             texture.Apply();
             return texture;
         }
