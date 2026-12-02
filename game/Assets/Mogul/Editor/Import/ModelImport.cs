@@ -20,6 +20,24 @@ namespace Mogul.Editor.Import
         public const string ImpostorMaterialName = "MogulImpostor";
         public const string NatureFolder = ModelsFolder + "Nature/";
         public const string NaturePrefabFolder = "Assets/Mogul/Content/Prefabs/Nature/";
+        public const string BuildingsFolder = ModelsFolder + "Buildings/";
+        public const string BuildingPrefabFolder = "Assets/Mogul/Content/Prefabs/Buildings/";
+        public const string MaterialsFolder = "Assets/Mogul/Content/Materials/";
+
+        /// <summary>Roof materials on Mogul/SnowLit, by Blender material name, with their base colour (palette).</summary>
+        public static readonly (string Name, string Hex)[] RoofMaterials =
+        {
+            ("MogulRoofSlate", "3d4a57"),
+            ("MogulRoofTimber", "5e3b1e"),
+        };
+
+        /// <summary>Standing snow on shack roofs at the start (SnowCoverage.ShackBaseSnow).</summary>
+        public const float RoofBaseSnow = 0.5f;
+
+        /// <summary>Buildings: LOD0 up close, LOD1 until culled (an 8 m hut at about 2.5 km).</summary>
+        public static readonly float[] BuildingLodHeights = { 0.06f, 0.002f };
+
+        public static string RoofMaterialPath(string name) => MaterialsFolder + name + ".mat";
 
         /// <summary>
         /// Screen-relative heights where each LOD hands over: full model up close, LOD1 in the middle
@@ -61,17 +79,27 @@ namespace Mogul.Editor.Import
             {
                 model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), ImpostorMaterialName), impostor);
             }
+
+            foreach (var (name, _) in RoofMaterials)
+            {
+                var roof = AssetDatabase.LoadAssetAtPath<Material>(RoofMaterialPath(name));
+                if (roof != null)
+                {
+                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), roof);
+                }
+            }
         }
 
         private void OnPostprocessModel(GameObject root)
         {
-            if (!assetPath.StartsWith(NatureFolder) || !root.TryGetComponent<LODGroup>(out var group))
+            var nature = assetPath.StartsWith(NatureFolder);
+            if (!(nature || assetPath.StartsWith(BuildingsFolder)) || !root.TryGetComponent<LODGroup>(out var group))
             {
                 return;
             }
 
             var lods = group.GetLODs();
-            var heights = lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
+            var heights = !nature ? BuildingLodHeights : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
             for (var i = 0; i < lods.Length && i < heights.Length; i++)
             {
                 lods[i].screenRelativeTransitionHeight = heights[i];
@@ -147,27 +175,57 @@ namespace Mogul.Editor.Import
             return material;
         }
 
+        /// <summary>Creates the SnowLit roof materials (base colour, standing snow 0.5) if they are missing.</summary>
+        public static void EnsureRoofMaterials()
+        {
+            foreach (var (name, hex) in RoofMaterials)
+            {
+                if (AssetDatabase.LoadAssetAtPath<Material>(RoofMaterialPath(name)) != null)
+                {
+                    continue;
+                }
+
+                ColorUtility.TryParseHtmlString("#" + hex, out var colour);
+                var material = new Material(Shader.Find("Mogul/SnowLit")) { name = name };
+                material.SetColor("_BaseColor", colour);
+                material.SetFloat("_BaseSnow", RoofBaseSnow);
+                AssetDatabase.CreateAsset(material, RoofMaterialPath(name));
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>
-        /// Creates the impostor material, re-imports the nature models so they pick it up, and saves one
-        /// LODGroup prefab per model in Content/Prefabs/Nature (the terrain uses these as tree prototypes).
+        /// Creates the shared materials, re-imports the nature and building models so they pick them up, and
+        /// saves one LODGroup prefab per model in Content/Prefabs/{Nature,Buildings}. Trees and rocks are the
+        /// terrain's tree prototypes; the shacks are placed as prefab instances.
         /// </summary>
-        [MenuItem("Mogul/Build nature prefabs")]
-        public static void BuildNaturePrefabs()
+        [MenuItem("Mogul/Build model prefabs")]
+        public static void BuildModelPrefabs()
         {
             EnsurePaletteMaterial();
             EnsureImpostorMaterial();
-            System.IO.Directory.CreateDirectory(NaturePrefabFolder);
-            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { NatureFolder.TrimEnd('/') }))
+            EnsureRoofMaterials();
+            BuildPrefabs(NatureFolder, NaturePrefabFolder);
+            BuildPrefabs(BuildingsFolder, BuildingPrefabFolder);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Kept for the earlier batch command line; builds every model prefab.</summary>
+        public static void BuildNaturePrefabs() => BuildModelPrefabs();
+
+        private static void BuildPrefabs(string modelFolder, string prefabFolder)
+        {
+            System.IO.Directory.CreateDirectory(prefabFolder);
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { modelFolder.TrimEnd('/') }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
-                PrefabUtility.SaveAsPrefabAsset(instance, NaturePrefabFolder + model.name + ".prefab");
+                PrefabUtility.SaveAsPrefabAsset(instance, prefabFolder + model.name + ".prefab");
                 Object.DestroyImmediate(instance);
             }
-
-            AssetDatabase.SaveAssets();
         }
     }
 }
