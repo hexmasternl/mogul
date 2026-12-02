@@ -130,7 +130,7 @@ namespace Mogul.Presentation.Diagnostics
         private static List<ApartmentView> PlaceApartments(BaseMapLoader loader, int count)
         {
             var placed = new List<ApartmentView>();
-            var prefabs = ApartmentSnowPresenter.Current != null ? ApartmentSnowPresenter.Current.Prefabs : null;
+            var prefabs = BuildingSnowPresenter.Current != null ? BuildingSnowPresenter.Current.Prefabs : null;
             var camera = Camera.main;
             if (prefabs == null || camera == null || loader.Heights == null)
             {
@@ -163,7 +163,7 @@ namespace Mogul.Presentation.Diagnostics
 
                 var view = Instantiate(prefabs.Get(design.Id));
                 view.Place(field, centre, 180f);
-                view.SetSnowLevelOverride(ApartmentSnowLevel.Heavy);
+                view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
                 placed.Add(view);
                 if (placed.Count >= count)
                 {

@@ -53,7 +53,7 @@ namespace Mogul.Editor.Buildings
         public static string ModelPath(ApartmentDesign d) => $"{ModelFolder}Apartment_{d.Size}_{d.Variant}.fbx";
 
         /// <summary>Atlas cell of a design and level: column = catalogue index, row = level.</summary>
-        public static RectInt Cell(int designIndex, ApartmentSnowLevel level) =>
+        public static RectInt Cell(int designIndex, BuildingSnowLevel level) =>
             new RectInt(designIndex * CellSize, (int)level * CellSize, CellSize, CellSize);
 
         [MenuItem("Mogul/Apartments/Build prefabs")]
@@ -63,7 +63,7 @@ namespace Mogul.Editor.Buildings
             ShaderUtil.allowAsyncCompilation = false; // bake every snow level with its compiled variant
             Directory.CreateDirectory(PrefabFolder);
             var roofs = Enumerable.Range(0, 4)
-                .Select(i => AssetDatabase.LoadAssetAtPath<Material>(ApartmentContent.RoofMaterialPath((ApartmentSnowLevel)i))).ToArray();
+                .Select(i => AssetDatabase.LoadAssetAtPath<Material>(ApartmentContent.RoofMaterialPath((BuildingSnowLevel)i))).ToArray();
             var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
 
             var previous = SceneManager.GetActiveScene().path;
@@ -112,8 +112,8 @@ namespace Mogul.Editor.Buildings
                     var meshes = new Mesh[4];
                     for (var level = 0; level < 4; level++)
                     {
-                        var mesh = ImpostorMesh(box, Cell(i, (ApartmentSnowLevel)level), atlas.width, atlas.height);
-                        mesh.name = $"Apartment_{design.Size}_{design.Variant}_Impostor_{(ApartmentSnowLevel)level}";
+                        var mesh = ImpostorMesh(box, Cell(i, (BuildingSnowLevel)level), atlas.width, atlas.height);
+                        mesh.name = $"Apartment_{design.Size}_{design.Variant}_Impostor_{(BuildingSnowLevel)level}";
                         if (impostorMeshes.Count == 0)
                         {
                             AssetDatabase.CreateAsset(mesh, ImpostorMeshesPath);
@@ -198,7 +198,7 @@ namespace Mogul.Editor.Buildings
                 r.sharedMaterials = new[] { palette };
             }
 
-            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("ApartmentRoof_"));
+            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof_"));
             box = body0.bounds;
             box.Encapsulate(cap0.bounds);
 
@@ -294,7 +294,7 @@ namespace Mogul.Editor.Buildings
 
             try
             {
-                foreach (ApartmentSnowLevel level in System.Enum.GetValues(typeof(ApartmentSnowLevel)))
+                foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
                 {
                     view.SetSnowLevelOverride(level);
                     var cell = Cell(designIndex, level);

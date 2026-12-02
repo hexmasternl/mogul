@@ -22,8 +22,9 @@
 
 ## 4. Shared building snow
 
-- [ ] 4.1 Check whether `assets-apartment-assets` §3 and `game-play-scene` snow/palette tasks are done; create or rename to `BuildingSnowLevel`, `BuildingSnow.Classify`, `BuildingRoof_{None,Light,Moderate,Heavy}.mat` and the `FIXED` `SnowLit` mode exactly as design §7 describes; verify the `BuildingSnow` threshold tests (0, 0.99, 1, 9.99, 10, 29.99, 30, 45 cm) and the `SnowLit` `FIXED` play-mode test pass
-- [ ] 4.2 Add `IBuildingSnowView` and `BuildingSnowPresenter` (replacing or creating instead of `ApartmentSnowPresenter`); verify with a play-mode test that a registered fake view gets Moderate in a new game, Heavy after 15 cm of new snow, and that a view with an override keeps its level
+- [x] 4.1 Check whether `assets-apartment-assets` §3 and `game-play-scene` snow/palette tasks are done; create or rename to `BuildingSnowLevel`, `BuildingSnow.Classify`, `BuildingRoof_{None,Light,Moderate,Heavy}.mat` and the `FIXED` `SnowLit` mode exactly as design §7 describes; verify the `BuildingSnow` threshold tests (0, 0.99, 1, 9.99, 10, 29.99, 30, 45 cm) and the `SnowLit` `FIXED` play-mode test pass
+- [x] 4.2 Add `IBuildingSnowView` and `BuildingSnowPresenter` (replacing or creating instead of `ApartmentSnowPresenter`); verify with a play-mode test that a registered fake view gets Moderate in a new game, Heavy after 15 cm of new snow, and that a view with an override keeps its level
+  - Result: `assets-apartment-assets` §3 and the `game-play-scene` SnowLit/palette tasks were done, so these are renames in the apartment code: `ApartmentSnowLevel` → `BuildingSnowLevel`, `ApartmentRoof_*.mat` → `BuildingRoof_*.mat` (GUIDs kept, so prefabs and FBX remaps still point at them), `ApartmentSnowPresenter` → `BuildingSnowPresenter` (script GUID kept, so the scenes keep the component). The roof materials and coverage moved to `Mogul.Editor.Buildings.BuildingContent`; `ApartmentContent` forwards to it. FBX roof slots named `MogulBuildingRoof` (hotels) or `MogulApartmentRoof` (apartments) both import as `BuildingRoof_Moderate`. Views register in `BuildingSnowViews`; `ApartmentView` implements `IBuildingSnowView`. Threshold, FIXED-mode, apartment view, impostor and presenter tests pass.
 
 ## 5. Modular kit and models
 

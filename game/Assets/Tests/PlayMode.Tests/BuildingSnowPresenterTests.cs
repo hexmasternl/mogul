@@ -13,8 +13,8 @@ using Object = UnityEngine.Object;
 
 namespace Mogul.Tests
 {
-    /// <summary>The apartment snow presenter and its debug cycle (apartment task 5.4).</summary>
-    public sealed class ApartmentSnowPresenterTests
+    /// <summary>The building snow presenter and its debug cycle (apartment task 5.4, hotel task 4.2).</summary>
+    public sealed class BuildingSnowPresenterTests
     {
         private sealed class FakeSnow : ISnowControls
         {
@@ -27,6 +27,26 @@ namespace Mogul.Tests
             }
 
             public void ResetSnow() => NewSnowCm = 0f;
+        }
+
+        /// <summary>A building view with no scene objects: the presenter only sees the interface.</summary>
+        private sealed class FakeView : IBuildingSnowView
+        {
+            private BuildingSnowLevel _depth = BuildingSnowLevel.None;
+
+            public BuildingSnowLevel SnowLevel => SnowLevelOverride ?? _depth;
+
+            public BuildingSnowLevel? SnowLevelOverride { get; private set; }
+
+            public int Pushes { get; private set; }
+
+            public void SetSnowLevel(BuildingSnowLevel level)
+            {
+                _depth = level;
+                Pushes++;
+            }
+
+            public void SetSnowLevelOverride(BuildingSnowLevel? level) => SnowLevelOverride = level;
         }
 
         private readonly System.Collections.Generic.List<Object> _created = new System.Collections.Generic.List<Object>();
@@ -77,31 +97,69 @@ namespace Mogul.Tests
             SnowControls.Current = snow;
             var presenterObject = new GameObject("Apartment snow");
             _created.Add(presenterObject);
-            var presenter = presenterObject.AddComponent<ApartmentSnowPresenter>();
+            var presenter = presenterObject.AddComponent<BuildingSnowPresenter>();
             var view = MakeView();
             yield return null;
 
-            Assert.AreEqual(ApartmentSnowLevel.Moderate, presenter.Level, "a new game");
-            Assert.AreEqual(ApartmentSnowLevel.Moderate, view.SnowLevel);
+            Assert.AreEqual(BuildingSnowLevel.Moderate, presenter.Level, "a new game");
+            Assert.AreEqual(BuildingSnowLevel.Moderate, view.SnowLevel);
 
             snow.NewSnowCm = 15f;
             yield return null;
-            Assert.AreEqual(ApartmentSnowLevel.Heavy, presenter.Level);
-            Assert.AreEqual(ApartmentSnowLevel.Heavy, view.SnowLevel, "15 cm of new snow");
+            Assert.AreEqual(BuildingSnowLevel.Heavy, presenter.Level);
+            Assert.AreEqual(BuildingSnowLevel.Heavy, view.SnowLevel, "15 cm of new snow");
             Assert.IsTrue(view.HeavyCap.activeSelf);
 
             // Cycle to the None override: null → None.
             Assert.AreSame(presenter, BuildingSnowDebug.Current);
             BuildingSnowDebug.Current.CycleOverride();
-            Assert.AreEqual(ApartmentSnowLevel.None, presenter.Override);
-            Assert.AreEqual(ApartmentSnowLevel.None, view.SnowLevel);
+            Assert.AreEqual(BuildingSnowLevel.None, presenter.Override);
+            Assert.AreEqual(BuildingSnowLevel.None, view.SnowLevel);
 
             snow.NewSnowCm = 40f;
             yield return null;
             snow.NewSnowCm = 0f;
             yield return null;
-            Assert.AreEqual(ApartmentSnowLevel.None, view.SnowLevel, "the override holds regardless of depth");
+            Assert.AreEqual(BuildingSnowLevel.None, view.SnowLevel, "the override holds regardless of depth");
             Assert.IsFalse(view.HeavyCap.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator ARegisteredFakeView_GetsModerateThenHeavy_AndAnOverrideKeepsItsLevel()
+        {
+            var snow = new FakeSnow();
+            SnowControls.Current = snow;
+            var presenterObject = new GameObject("Building snow");
+            _created.Add(presenterObject);
+            var presenter = presenterObject.AddComponent<BuildingSnowPresenter>();
+            var view = new FakeView();
+            var pinned = new FakeView();
+            pinned.SetSnowLevelOverride(BuildingSnowLevel.Light);
+            BuildingSnowViews.Register(view);
+            BuildingSnowViews.Register(pinned);
+            try
+            {
+                yield return null;
+                Assert.AreEqual(BuildingSnowLevel.Moderate, view.SnowLevel, "a new game");
+                Assert.AreEqual(BuildingSnowLevel.Light, pinned.SnowLevel);
+
+                snow.NewSnowCm = 15f;
+                yield return null;
+                Assert.AreEqual(BuildingSnowLevel.Heavy, presenter.Level);
+                Assert.AreEqual(BuildingSnowLevel.Heavy, view.SnowLevel, "15 cm of new snow");
+                Assert.AreEqual(BuildingSnowLevel.Light, pinned.SnowLevel, "the override keeps its level");
+
+                var pushes = view.Pushes;
+                yield return null;
+                Assert.AreEqual(pushes, view.Pushes, "pushed only when the level changes");
+            }
+            finally
+            {
+                BuildingSnowViews.Unregister(view);
+                BuildingSnowViews.Unregister(pinned);
+            }
+
+            Assert.IsFalse(BuildingSnowViews.All.Contains(view));
         }
 
         [UnityTest]
@@ -111,10 +169,10 @@ namespace Mogul.Tests
             SnowControls.Current = snow;
             var presenterObject = new GameObject("Apartment snow");
             _created.Add(presenterObject);
-            presenterObject.AddComponent<ApartmentSnowPresenter>();
+            presenterObject.AddComponent<BuildingSnowPresenter>();
             yield return null;
             var view = MakeView();
-            Assert.AreEqual(ApartmentSnowLevel.Heavy, view.SnowLevel);
+            Assert.AreEqual(BuildingSnowLevel.Heavy, view.SnowLevel);
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -123,7 +181,7 @@ namespace Mogul.Tests
         {
             var presenterObject = new GameObject("Apartment snow");
             _created.Add(presenterObject);
-            presenterObject.AddComponent<ApartmentSnowPresenter>();
+            presenterObject.AddComponent<BuildingSnowPresenter>();
             yield return null;
             var host = new VisualElement();
             var panel = SnowDebugPanel.Attach(host);

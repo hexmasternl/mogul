@@ -75,7 +75,7 @@ namespace Mogul.Tests.Content
             var lod1 = Triangles(lods[1].renderers);
             Assert.LessOrEqual(lod0, Budget(design), "LOD0 with the Heavy cap");
             Assert.LessOrEqual(lod1, Budget(design) * 0.3f, "LOD1 with the Heavy cap");
-            foreach (ApartmentSnowLevel level in System.Enum.GetValues(typeof(ApartmentSnowLevel)))
+            foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
             {
                 var mesh = Prefab(id).ImpostorMesh(level);
                 Assert.IsNotNull(mesh, $"impostor at {level}");
@@ -88,7 +88,7 @@ namespace Mogul.Tests.Content
         {
             var view = Prefab(id);
             var allowed = new HashSet<string>(new[] { "MogulPalette", "ApartmentImpostor" }
-                .Concat(System.Enum.GetNames(typeof(ApartmentSnowLevel)).Select(l => "ApartmentRoof_" + l)));
+                .Concat(System.Enum.GetNames(typeof(BuildingSnowLevel)).Select(l => "BuildingRoof_" + l)));
             foreach (var r in view.GetComponentsInChildren<Renderer>(true))
             {
                 foreach (var m in r.sharedMaterials)
@@ -148,7 +148,7 @@ namespace Mogul.Tests.Content
             for (var i = 0; i < ApartmentCatalogue.All.Count; i++)
             {
                 var view = Prefab(ApartmentCatalogue.All[i].Id);
-                foreach (ApartmentSnowLevel level in System.Enum.GetValues(typeof(ApartmentSnowLevel)))
+                foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
                 {
                     var mesh = view.ImpostorMesh(level);
                     meshes.Add(mesh);

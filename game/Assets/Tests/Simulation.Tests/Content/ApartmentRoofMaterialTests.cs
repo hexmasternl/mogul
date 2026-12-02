@@ -9,11 +9,11 @@ namespace Mogul.Tests.Content
     /// <summary>The four apartment roof materials (apartment task 3.4) and the palette swatches they rely on.</summary>
     public sealed class ApartmentRoofMaterialTests
     {
-        [TestCase(ApartmentSnowLevel.None, 0f)]
-        [TestCase(ApartmentSnowLevel.Light, 0.35f)]
-        [TestCase(ApartmentSnowLevel.Moderate, 1f)]
-        [TestCase(ApartmentSnowLevel.Heavy, 1f)]
-        public void RoofMaterial_IsFixedWithCoverage(ApartmentSnowLevel level, float coverage)
+        [TestCase(BuildingSnowLevel.None, 0f)]
+        [TestCase(BuildingSnowLevel.Light, 0.35f)]
+        [TestCase(BuildingSnowLevel.Moderate, 1f)]
+        [TestCase(BuildingSnowLevel.Heavy, 1f)]
+        public void RoofMaterial_IsFixedWithCoverage(BuildingSnowLevel level, float coverage)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(ApartmentContent.RoofMaterialPath(level));
             Assert.IsNotNull(material, level.ToString());

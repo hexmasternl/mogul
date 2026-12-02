@@ -93,13 +93,14 @@ namespace Mogul.Editor.Import
                 }
             }
 
-            // Apartment roofs import as the Moderate material; ApartmentView swaps the level at run time.
-            var apartmentRoof = AssetDatabase.LoadAssetAtPath<Material>(
-                Buildings.ApartmentContent.RoofMaterialPath(Simulation.Snow.ApartmentSnowLevel.Moderate));
-            if (apartmentRoof != null)
+            // Apartment and hotel roofs import as the shared Moderate roof material; the building views swap the
+            // level at run time.
+            var buildingRoof = AssetDatabase.LoadAssetAtPath<Material>(
+                Buildings.BuildingContent.RoofMaterialPath(Simulation.Snow.BuildingSnowLevel.Moderate));
+            if (buildingRoof != null)
             {
-                model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Buildings.ApartmentContent.BlenderRoofMaterial),
-                    apartmentRoof);
+                model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Buildings.ApartmentContent.BlenderRoofMaterial), buildingRoof);
+                model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Buildings.BuildingContent.BlenderRoofMaterial), buildingRoof);
             }
         }
 

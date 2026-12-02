@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MogulBuildingRoof
+    second: {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MogulImpostor
     second: {fileID: 2100000, guid: 4dee4a41ae720a748a51bdc48623b762, type: 2}
   - first:

@@ -44,7 +44,7 @@ namespace Mogul.Tests.Content
             Assert.AreEqual(0f, body.bounds.center.x, 1.5f, "pivot near the footprint centre (X)");
             var renderer = model.GetComponentsInChildren<MeshRenderer>().First(r => r.name == name + "_LOD0");
             var materials = renderer.sharedMaterials.Select(m => m.name).ToArray();
-            CollectionAssert.AreEquivalent(new[] { "MogulPalette", $"ApartmentRoof_{ApartmentSnowLevel.Moderate}" }, materials);
+            CollectionAssert.AreEquivalent(new[] { "MogulPalette", $"BuildingRoof_{BuildingSnowLevel.Moderate}" }, materials);
         }
 
         [Test]

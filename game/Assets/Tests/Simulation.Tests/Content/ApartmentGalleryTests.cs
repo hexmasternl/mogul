@@ -33,9 +33,9 @@ namespace Mogul.Tests.Content
             foreach (var design in ApartmentCatalogue.All)
             {
                 var levels = placed.Where(v => v.DesignId == design.Id).Select(v => v.SnowLevelOverride).OrderBy(l => l).ToArray();
-                CollectionAssert.AreEqual(new ApartmentSnowLevel?[]
+                CollectionAssert.AreEqual(new BuildingSnowLevel?[]
                 {
-                    ApartmentSnowLevel.None, ApartmentSnowLevel.Light, ApartmentSnowLevel.Moderate, ApartmentSnowLevel.Heavy,
+                    BuildingSnowLevel.None, BuildingSnowLevel.Light, BuildingSnowLevel.Moderate, BuildingSnowLevel.Heavy,
                 }, levels, design.Id);
             }
         }
@@ -77,7 +77,7 @@ namespace Mogul.Tests.Content
             var field = ApartmentGallery.Field();
             for (var i = 0; i < ApartmentCatalogue.All.Count; i++)
             {
-                foreach (ApartmentSnowLevel level in System.Enum.GetValues(typeof(ApartmentSnowLevel)))
+                foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
                 {
                     var result = ApartmentPlacement.Evaluate(field, ApartmentCatalogue.All[i], ApartmentGallery.Slot(i, level), ApartmentGallery.Yaw);
                     Assert.IsTrue(result.IsValid, $"{ApartmentCatalogue.All[i].Id} at {level}: {result.Issue}");

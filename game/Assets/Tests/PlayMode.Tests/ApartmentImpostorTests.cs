@@ -47,13 +47,13 @@ namespace Mogul.Tests
             _instance = view.gameObject;
             yield return null;
 
-            view.SetSnowLevelOverride(ApartmentSnowLevel.Moderate);
+            view.SetSnowLevelOverride(BuildingSnowLevel.Moderate);
             var moderate = UvRect(view.Impostor.sharedMesh);
-            Assert.AreSame(view.ImpostorMesh(ApartmentSnowLevel.Moderate), view.Impostor.sharedMesh);
+            Assert.AreSame(view.ImpostorMesh(BuildingSnowLevel.Moderate), view.Impostor.sharedMesh);
 
-            view.SetSnowLevelOverride(ApartmentSnowLevel.Heavy);
+            view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
             var heavy = UvRect(view.Impostor.sharedMesh);
-            Assert.AreSame(view.ImpostorMesh(ApartmentSnowLevel.Heavy), view.Impostor.sharedMesh);
+            Assert.AreSame(view.ImpostorMesh(BuildingSnowLevel.Heavy), view.Impostor.sharedMesh);
 
             Assert.AreNotEqual(moderate, heavy);
             Assert.AreEqual(moderate.xMin, heavy.xMin, 1e-6f, "same design column");

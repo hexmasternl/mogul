@@ -68,7 +68,7 @@ namespace Mogul.Tests
             yield return null;
             var before = Resources.FindObjectsOfTypeAll<Material>().Length;
 
-            foreach (ApartmentSnowLevel level in System.Enum.GetValues(typeof(ApartmentSnowLevel)))
+            foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
             {
                 view.SetSnowLevelOverride(level);
                 Assert.AreEqual(level, view.SnowLevel);
@@ -77,7 +77,7 @@ namespace Mogul.Tests
                     Assert.AreSame(roofs[(int)level], r.sharedMaterials[1], $"{level} roof material");
                 }
 
-                Assert.AreEqual(level == ApartmentSnowLevel.Heavy, cap.activeSelf, $"{level} cap");
+                Assert.AreEqual(level == BuildingSnowLevel.Heavy, cap.activeSelf, $"{level} cap");
             }
 
             Assert.AreEqual(before, Resources.FindObjectsOfTypeAll<Material>().Length, "no material instances");
@@ -88,12 +88,12 @@ namespace Mogul.Tests
         {
             var (view, _, _, cap) = Make();
             yield return null;
-            view.SetSnowLevelOverride(ApartmentSnowLevel.None);
-            view.SetSnowLevel(ApartmentSnowLevel.Heavy);
-            Assert.AreEqual(ApartmentSnowLevel.None, view.SnowLevel);
+            view.SetSnowLevelOverride(BuildingSnowLevel.None);
+            view.SetSnowLevel(BuildingSnowLevel.Heavy);
+            Assert.AreEqual(BuildingSnowLevel.None, view.SnowLevel);
             Assert.IsFalse(cap.activeSelf);
             view.SetSnowLevelOverride(null);
-            Assert.AreEqual(ApartmentSnowLevel.Heavy, view.SnowLevel);
+            Assert.AreEqual(BuildingSnowLevel.Heavy, view.SnowLevel);
             Assert.IsTrue(cap.activeSelf);
         }
 

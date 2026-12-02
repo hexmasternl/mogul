@@ -35,7 +35,7 @@ namespace Mogul.Editor.Buildings
         private const int SizeZ = 201;
 
         /// <summary>Map position of a design (column) at a snow level (row; None is furthest uphill).</summary>
-        public static float2 Slot(int designIndex, ApartmentSnowLevel level) =>
+        public static float2 Slot(int designIndex, BuildingSnowLevel level) =>
             new float2(26f + designIndex * ColumnSpacing, 160f - (int)level * RowSpacing);
 
         /// <summary>Where the invalid example stands: on the steep bank in the front-left corner.</summary>
@@ -98,7 +98,7 @@ namespace Mogul.Editor.Buildings
             for (var i = 0; i < ApartmentCatalogue.All.Count; i++)
             {
                 var design = ApartmentCatalogue.All[i];
-                foreach (ApartmentSnowLevel level in System.Enum.GetValues(typeof(ApartmentSnowLevel)))
+                foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
                 {
                     var view = Spawn(set, design, root);
                     view.name = $"{view.name} ({level})";
@@ -115,11 +115,11 @@ namespace Mogul.Editor.Buildings
             var invalid = Spawn(set, ApartmentCatalogue.Get(ApartmentSize.Medium, ApartmentVariant.Regular), root);
             invalid.name = "Invalid placement";
             var issue = invalid.Place(field, InvalidSlot, Yaw);
-            invalid.SetSnowLevelOverride(ApartmentSnowLevel.Moderate);
+            invalid.SetSnowLevelOverride(BuildingSnowLevel.Moderate);
             Label(root, $"Can't build here: {Reason(issue.Issue)}",
                 new Vector3(InvalidSlot.x + 16f, invalid.transform.position.y + 12f, InvalidSlot.y));
 
-            foreach (ApartmentSnowLevel level in System.Enum.GetValues(typeof(ApartmentSnowLevel)))
+            foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
             {
                 var slot = Slot(ApartmentCatalogue.All.Count - 1, level) + new float2(26f, 0f);
                 Label(root, level.ToString(), new Vector3(slot.x,

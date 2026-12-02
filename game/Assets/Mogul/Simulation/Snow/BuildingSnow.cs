@@ -1,7 +1,7 @@
 namespace Mogul.Simulation.Snow
 {
-    /// <summary>The four snow looks of an apartment (apartment-models spec).</summary>
-    public enum ApartmentSnowLevel
+    /// <summary>The four snow looks of a building roof (apartment-models and hotel-models specs).</summary>
+    public enum BuildingSnowLevel
     {
         None,
         Light,
@@ -24,10 +24,10 @@ namespace Mogul.Simulation.Snow
 
         public static float DepthCm(float newSnowCm) => StandingDepthCm + (newSnowCm > 0f ? newSnowCm : 0f);
 
-        public static ApartmentSnowLevel Classify(float depthCm) =>
-            depthCm < LightFromCm ? ApartmentSnowLevel.None
-            : depthCm < ModerateFromCm ? ApartmentSnowLevel.Light
-            : depthCm < HeavyFromCm ? ApartmentSnowLevel.Moderate
-            : ApartmentSnowLevel.Heavy;
+        public static BuildingSnowLevel Classify(float depthCm) =>
+            depthCm < LightFromCm ? BuildingSnowLevel.None
+            : depthCm < ModerateFromCm ? BuildingSnowLevel.Light
+            : depthCm < HeavyFromCm ? BuildingSnowLevel.Moderate
+            : BuildingSnowLevel.Heavy;
     }
 }

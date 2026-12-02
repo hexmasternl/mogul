@@ -13,7 +13,7 @@ namespace Mogul.Presentation.Buildings
     /// mesh baked for that level, and stands on poles built from the placement solver. No material instances or
     /// property blocks are created, so the SRP batcher keeps batching every apartment.
     /// </summary>
-    public sealed class ApartmentView : MonoBehaviour
+    public sealed class ApartmentView : MonoBehaviour, IBuildingSnowView
     {
         private static readonly List<ApartmentView> Registered = new List<ApartmentView>();
 
@@ -29,12 +29,12 @@ namespace Mogul.Presentation.Buildings
         [Tooltip("Impostor box per snow level: None, Light, Moderate, Heavy (each maps to its atlas cell).")]
         [SerializeField] private Mesh[] _impostorMeshes = new Mesh[4];
 
-        private ApartmentSnowLevel _depthLevel = ApartmentSnowLevel.Moderate;
+        private BuildingSnowLevel _depthLevel = BuildingSnowLevel.Moderate;
         [Tooltip("A fixed level (gallery, previews) that ignores the snow depth.")]
         [SerializeField] private bool _hasOverride;
-        [SerializeField] private ApartmentSnowLevel _override;
+        [SerializeField] private BuildingSnowLevel _override;
         private bool _applied;
-        private ApartmentSnowLevel _shown;
+        private BuildingSnowLevel _shown;
 
         /// <summary>Every enabled apartment view, for the snow presenter.</summary>
         public static IReadOnlyList<ApartmentView> All => Registered;
@@ -44,9 +44,9 @@ namespace Mogul.Presentation.Buildings
         public ApartmentDesign Design => ApartmentCatalogue.Get(_designId);
 
         /// <summary>The level being shown: the override if there is one, otherwise the level from the snow depth.</summary>
-        public ApartmentSnowLevel SnowLevel => _hasOverride ? _override : _depthLevel;
+        public BuildingSnowLevel SnowLevel => _hasOverride ? _override : _depthLevel;
 
-        public ApartmentSnowLevel? SnowLevelOverride => _hasOverride ? _override : (ApartmentSnowLevel?)null;
+        public BuildingSnowLevel? SnowLevelOverride => _hasOverride ? _override : (BuildingSnowLevel?)null;
 
         public GameObject HeavyCap => _heavyCap;
 
@@ -58,9 +58,9 @@ namespace Mogul.Presentation.Buildings
 
         public MeshFilter Impostor => _impostor;
 
-        public Material RoofMaterial(ApartmentSnowLevel level) => _roofMaterials[(int)level];
+        public Material RoofMaterial(BuildingSnowLevel level) => _roofMaterials[(int)level];
 
-        public Mesh ImpostorMesh(ApartmentSnowLevel level) =>
+        public Mesh ImpostorMesh(BuildingSnowLevel level) =>
             _impostorMeshes != null && _impostorMeshes.Length > (int)level ? _impostorMeshes[(int)level] : null;
 
         /// <summary>Sets up a view in code (prefab builder, tests).</summary>
@@ -81,14 +81,14 @@ namespace Mogul.Presentation.Buildings
         }
 
         /// <summary>The level from the snow depth (pushed by the snow presenter); ignored while an override is set.</summary>
-        public void SetSnowLevel(ApartmentSnowLevel level)
+        public void SetSnowLevel(BuildingSnowLevel level)
         {
             _depthLevel = level;
             Apply();
         }
 
         /// <summary>Sets a level directly (previews, gallery, debugging), or clears it with null.</summary>
-        public void SetSnowLevelOverride(ApartmentSnowLevel? level)
+        public void SetSnowLevelOverride(BuildingSnowLevel? level)
         {
             _hasOverride = level.HasValue;
             _override = level ?? default;
@@ -122,16 +122,21 @@ namespace Mogul.Presentation.Buildings
                 Registered.Add(this);
             }
 
-            if (ApartmentSnowPresenter.Current != null)
+            if (BuildingSnowPresenter.Current != null)
             {
-                _depthLevel = ApartmentSnowPresenter.Current.Level;
+                _depthLevel = BuildingSnowPresenter.Current.Level;
             }
 
             _applied = false;
             Apply();
+            BuildingSnowViews.Register(this);
         }
 
-        private void OnDisable() => Registered.Remove(this);
+        private void OnDisable()
+        {
+            Registered.Remove(this);
+            BuildingSnowViews.Unregister(this);
+        }
 
         private void Apply()
         {
@@ -162,9 +167,9 @@ namespace Mogul.Presentation.Buildings
                 }
             }
 
-            if (_heavyCap != null && _heavyCap.activeSelf != (level == ApartmentSnowLevel.Heavy))
+            if (_heavyCap != null && _heavyCap.activeSelf != (level == BuildingSnowLevel.Heavy))
             {
-                _heavyCap.SetActive(level == ApartmentSnowLevel.Heavy);
+                _heavyCap.SetActive(level == BuildingSnowLevel.Heavy);
             }
 
             var impostor = ImpostorMesh(level);
