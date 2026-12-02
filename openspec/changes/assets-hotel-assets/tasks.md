@@ -15,7 +15,7 @@
 
 ## 3. Placement solver
 
-- [ ] 3.1 Add `IMapRegions` and implement it on `MapRegions` without changing its behaviour; verify the existing terrain generation and `MapAudit` tests still pass
+- [x] 3.1 Add `IMapRegions` and implement it on `MapRegions` without changing its behaviour; verify the existing terrain generation and `MapAudit` tests still pass
 - [ ] 3.2 Implement `HotelPlacement.Evaluate` with `HotelPlacementResult` and `HotelPlacementIssue` (design §5: per-module quads, 2 m sampling, valley check, 5° at field-spacing baseline, 1.5 m range, priority OutsideMap > OutsideValley > TooSteep > TooUneven, floor at the highest sample, outline returned); verify with edit-mode tests on synthetic fields and regions: flat valley valid, 2° with 0.8 m relief valid, end cap on apron → OutsideValley, wing off the map → OutsideMap, 8° bank under one wing → TooSteep, wide Large on an even 3° slope dropping 2.5 m → TooUneven, an Angled hotel whose angled wing alone reaches a steep patch → TooSteep while the same Straight layout is valid, adding a section onto a slope turns valid into TooSteep and removing it restores validity, floor equals the highest sample with no sample above it, two identical calls equal
 - [ ] 3.3 Add a performance test evaluating a widest Large placement 1,000 times; verify the mean is under 0.3 ms per call in the editor
 
