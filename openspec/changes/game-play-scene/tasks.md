@@ -35,7 +35,7 @@
 
 - [x] 6.1 Implement `BaseMapDefinition` and the editor window **Mogul ▸ Generate base terrain** (run at full 2 m resolution, preview, audit report, refuse to write on audit failure without explicit override) writing the four `TerrainData` tiles with layers and tree prototypes, `BaseHeights.bytes`, `SnowMask.png`, `Backdrop.asset` and `BaseMap.asset`; verify a run writes all assets and a second run with the same settings leaves `git diff --stat` empty for heights within the 1 cm tolerance check
 - [x] 6.2 Generate the final map, tune the seed for look (screenshots from the overview; tuned without the user, who asked for autonomous work), and commit the assets; verify `git lfs ls-files` lists the tiles, `BaseHeights.bytes` and `Backdrop.asset`
-- [ ] 6.3 Add the edit-mode test that runs the full `MapAudit` against the committed map (`BaseHeights.bytes` plus `BaseMap.asset` data); verify it passes, and fails when a tree is temporarily moved above 2,200 m in a copy of the data
+- [x] 6.3 Add the edit-mode test that runs the full `MapAudit` against the committed map (`BaseHeights.bytes` plus `BaseMap.asset` data); verify it passes, and fails when a tree is temporarily moved above 2,200 m in a copy of the data
 
 ## 7. Game scene
 
