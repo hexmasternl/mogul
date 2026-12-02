@@ -1,0 +1,298 @@
+using System;
+using System.IO;
+using Mogul.Editor.Import;
+using Mogul.Presentation.Terrain;
+using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Terrain.Generation;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+
+namespace Mogul.Editor.Maps
+{
+    /// <summary>
+    /// Writes a generated base map to the committed assets in Content/Maps/Base (design §6): the four
+    /// TerrainData tiles with layers and tree prototypes, BaseHeights.bytes, SnowMask.png, Backdrop.asset and
+    /// BaseMap.asset. Existing assets are updated in place, so their GUIDs stay the same and a second run with
+    /// the same settings changes nothing.
+    /// </summary>
+    public static class BaseMapWriter
+    {
+        public const string Folder = "Assets/Mogul/Content/Maps/Base/";
+        public const string SettingsPath = Folder + "BaseMapSettings.asset";
+        public const string DefinitionPath = Folder + "BaseMap.asset";
+        public const string HeightsPath = Folder + "BaseHeights.bytes";
+        public const string SnowMaskPath = Folder + "SnowMask.png";
+        public const string BackdropPath = Folder + "Backdrop.asset";
+
+        /// <summary>Tree prototypes in order; the definition records what each one stands for.</summary>
+        public static readonly (string Prefab, PrototypeKind Kind)[] Prototypes =
+        {
+            ("Spruce_A", PrototypeKind.Spruce), ("Spruce_B", PrototypeKind.Spruce), ("Spruce_C", PrototypeKind.Spruce),
+            ("Pine_A", PrototypeKind.Pine), ("Pine_B", PrototypeKind.Pine), ("Pine_C", PrototypeKind.Pine),
+            ("Larch_A", PrototypeKind.Larch), ("Larch_B", PrototypeKind.Larch),
+            ("Boulder_A", PrototypeKind.Boulder), ("Boulder_B", PrototypeKind.Boulder),
+            ("Boulder_C", PrototypeKind.Boulder), ("Boulder_D", PrototypeKind.Boulder),
+            ("Outcrop_A", PrototypeKind.Outcrop), ("Outcrop_B", PrototypeKind.Outcrop),
+        };
+
+        public static string TilePath(int tx, int tz) => $"{Folder}Tile_{tx}_{tz}.asset";
+
+        public static BaseMapSettingsAsset LoadOrCreateSettings()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<BaseMapSettingsAsset>(SettingsPath);
+            if (asset == null)
+            {
+                Directory.CreateDirectory(Folder);
+                asset = ScriptableObject.CreateInstance<BaseMapSettingsAsset>();
+                AssetDatabase.CreateAsset(asset, SettingsPath);
+                AssetDatabase.SaveAssets();
+            }
+
+            return asset;
+        }
+
+        public static BaseMapDefinition Write(GeneratedMap map, AuditReport report, BaseMapSettingsAsset settings)
+        {
+            var field = map.Heights;
+            var cells = field.SizeX - 1;
+            if (field.SizeX != field.SizeZ || cells % BaseMapDefinition.TilesPerSide != 0 || !math.ispow2(cells / BaseMapDefinition.TilesPerSide))
+            {
+                throw new ArgumentException($"A {field.SizeX}² grid cannot be split into {BaseMapDefinition.TilesPerSide}² power-of-two tiles.");
+            }
+
+            Directory.CreateDirectory(Folder);
+            try
+            {
+                EditorUtility.DisplayProgressBar("Writing base map", "Shared assets", 0f);
+                var layers = TerrainAssetFactory.EnsureLayers();
+                var terrainMaterial = TerrainAssetFactory.EnsureTerrainMaterial();
+                var backdropMaterial = TerrainAssetFactory.EnsureBackdropMaterial();
+                var prototypes = LoadPrototypes();
+
+                EditorUtility.DisplayProgressBar("Writing base map", "Heights", 0.1f);
+                File.WriteAllBytes(HeightsPath, field.ToBytes());
+                AssetDatabase.ImportAsset(HeightsPath, ImportAssetOptions.ForceUpdate);
+
+                EditorUtility.DisplayProgressBar("Writing base map", "Snow mask", 0.2f);
+                WriteSnowMask(map);
+
+                var definition = LoadOrCreate<BaseMapDefinition>(DefinitionPath);
+                for (var tz = 0; tz < BaseMapDefinition.TilesPerSide; tz++)
+                {
+                    for (var tx = 0; tx < BaseMapDefinition.TilesPerSide; tx++)
+                    {
+                        EditorUtility.DisplayProgressBar("Writing base map", $"Tile {tx},{tz}", 0.3f + 0.15f * (tz * 2 + tx));
+                        definition.Tiles[tz * BaseMapDefinition.TilesPerSide + tx] = WriteTile(map, tx, tz, layers, prototypes);
+                    }
+                }
+
+                EditorUtility.DisplayProgressBar("Writing base map", "Backdrop", 0.9f);
+                var backdrop = WriteBackdrop(map.Settings);
+
+                definition.SettingsHash = BaseMapSettingsAsset.Hash(map.Settings);
+                definition.GeneratorVersion = BaseMapSettings.GeneratorVersion;
+                definition.Seed = map.Settings.Seed;
+                definition.Settings = settings;
+                definition.TerrainMaterial = terrainMaterial;
+                definition.Heights = AssetDatabase.LoadAssetAtPath<TextAsset>(HeightsPath);
+                definition.SnowMask = AssetDatabase.LoadAssetAtPath<Texture2D>(SnowMaskPath);
+                definition.Backdrop = backdrop;
+                definition.BackdropMaterial = backdropMaterial;
+                definition.MountainHut = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.BuildingPrefabFolder + "MountainHut.prefab");
+                definition.HayBarn = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.BuildingPrefabFolder + "HayBarn.prefab");
+                definition.PrototypeKinds = Array.ConvertAll(Prototypes, p => p.Kind);
+                definition.Tracks = new System.Collections.Generic.List<TerrainTrack>(map.Tracks);
+                definition.Shacks = new System.Collections.Generic.List<ShackPlacement>(map.Shacks);
+                definition.Viewpoints = new System.Collections.Generic.List<float2>(map.Viewpoints);
+                definition.Corridor = new System.Collections.Generic.List<float2>(map.Corridor);
+                definition.AuditPassed = report.Passed;
+                definition.AuditReport = report.ToString();
+                EditorUtility.SetDirty(definition);
+                AssetDatabase.SaveAssets();
+                return definition;
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+        }
+
+        private static GameObject[] LoadPrototypes()
+        {
+            var prefabs = new GameObject[Prototypes.Length];
+            for (var i = 0; i < Prototypes.Length; i++)
+            {
+                var path = ModelImport.NaturePrefabFolder + Prototypes[i].Prefab + ".prefab";
+                prefabs[i] = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefabs[i] == null)
+                {
+                    throw new FileNotFoundException("Build the model prefabs first (Mogul > Build model prefabs).", path);
+                }
+            }
+
+            return prefabs;
+        }
+
+        private static TerrainData WriteTile(GeneratedMap map, int tx, int tz, TerrainLayer[] layers, GameObject[] prototypes)
+        {
+            var field = map.Heights;
+            var cells = (field.SizeX - 1) / BaseMapDefinition.TilesPerSide;
+            var resolution = cells + 1;
+            var data = LoadOrCreate<TerrainData>(TilePath(tx, tz));
+
+            data.heightmapResolution = resolution;
+            data.size = new Vector3(BaseMapDefinition.TileSize, BaseMapDefinition.TileHeight, BaseMapDefinition.TileSize);
+            var heights = new float[resolution, resolution];
+            for (var z = 0; z < resolution; z++)
+            {
+                for (var x = 0; x < resolution; x++)
+                {
+                    var altitude = field[tx * cells + x, tz * cells + z];
+                    heights[z, x] = math.saturate((altitude - MapAltitude.StoredMin) / BaseMapDefinition.TileHeight);
+                }
+            }
+
+            data.SetHeights(0, 0, heights);
+
+            // One splat pixel per grid cell, taking the cell's south-west sample.
+            data.terrainLayers = layers;
+            data.alphamapResolution = cells;
+            data.baseMapResolution = math.min(1024, cells);
+            var alphas = new float[cells, cells, 4];
+            for (var z = 0; z < cells; z++)
+            {
+                for (var x = 0; x < cells; x++)
+                {
+                    var i = ((tz * cells + z) * field.SizeX + tx * cells + x) * 4;
+                    for (var l = 0; l < 4; l++)
+                    {
+                        alphas[z, x, l] = map.Splat[i + l] / 255f;
+                    }
+                }
+            }
+
+            data.SetAlphamaps(0, 0, alphas);
+
+            data.treePrototypes = Array.ConvertAll(prototypes, p => new TreePrototype { prefab = p });
+            var origin = BaseMapDefinition.TileOrigin(tx, tz);
+            var instances = new System.Collections.Generic.List<TreeInstance>();
+            foreach (var tree in map.Trees)
+            {
+                if (InTile(tree.Position, tx, tz))
+                {
+                    instances.Add(Instance(field, origin, tree.Position, PrototypeFor((PrototypeKind)(byte)tree.Species, tree.Position),
+                        tree.Scale, tree.RotationDegrees));
+                }
+            }
+
+            foreach (var rock in map.Rocks)
+            {
+                if (InTile(rock.Position, tx, tz))
+                {
+                    var kind = rock.Kind == RockKind.Boulder ? PrototypeKind.Boulder : PrototypeKind.Outcrop;
+                    instances.Add(Instance(field, origin, rock.Position, PrototypeFor(kind, rock.Position), rock.Scale, rock.RotationDegrees));
+                }
+            }
+
+            data.SetTreeInstances(instances.ToArray(), false);
+            data.RefreshPrototypes();
+            EditorUtility.SetDirty(data);
+            return data;
+        }
+
+        private static bool InTile(float2 p, int tx, int tz) =>
+            math.clamp((int)(p.x / BaseMapDefinition.TileSize), 0, 1) == tx &&
+            math.clamp((int)(p.y / BaseMapDefinition.TileSize), 0, 1) == tz;
+
+        /// <summary>The variant of a kind is picked from a hash of the position, so variants mix evenly and never change.</summary>
+        public static int PrototypeFor(PrototypeKind kind, float2 position)
+        {
+            var first = Array.FindIndex(Prototypes, p => p.Kind == kind);
+            var count = Array.FindAll(Prototypes, p => p.Kind == kind).Length;
+            var hash = math.hash(new int2((int)math.round(position.x * 10f), (int)math.round(position.y * 10f)));
+            return first + (int)(hash % (uint)count);
+        }
+
+        private static TreeInstance Instance(HeightField field, Vector3 origin, float2 position, int prototype, float scale, float yawDegrees)
+        {
+            var altitude = field.AltitudeAt(position.x, position.y);
+            return new TreeInstance
+            {
+                prototypeIndex = prototype,
+                position = new Vector3(
+                    (position.x - origin.x) / BaseMapDefinition.TileSize,
+                    math.saturate((altitude - MapAltitude.StoredMin) / BaseMapDefinition.TileHeight),
+                    (position.y - origin.z) / BaseMapDefinition.TileSize),
+                widthScale = scale,
+                heightScale = scale,
+                rotation = math.radians(yawDegrees),
+                color = Color.white,
+                lightmapColor = Color.white,
+            };
+        }
+
+        private static void WriteSnowMask(GeneratedMap map)
+        {
+            const int size = SnowMaskBuilder.DefaultSize;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+            texture.SetPixelData(SnowMaskBuilder.Build(map, size), 0);
+            texture.Apply();
+            File.WriteAllBytes(SnowMaskPath, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(SnowMaskPath, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(SnowMaskPath);
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = false;
+            importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.isReadable = true;
+            importer.SaveAndReimport();
+        }
+
+        private static Mesh WriteBackdrop(BaseMapSettings settings)
+        {
+            var (vertices, triangles) = BackdropBuilder.Build(settings);
+            var mesh = LoadOrCreate<Mesh>(BackdropPath);
+            mesh.Clear();
+            mesh.name = "Backdrop";
+            mesh.vertices = Array.ConvertAll(vertices, v => new Vector3(v.x, v.y, v.z));
+
+            // Make sure the faces point at the map: flip the winding if the first face looks away from it.
+            var centre = new Vector3(settings.MapSize * 0.5f, 0f, settings.MapSize * 0.5f);
+            var a = mesh.vertices[triangles[0]];
+            var normal = Vector3.Cross(mesh.vertices[triangles[1]] - a, mesh.vertices[triangles[2]] - a);
+            if (Vector3.Dot(normal, centre - a) < 0f)
+            {
+                for (var t = 0; t < triangles.Length; t += 3)
+                {
+                    (triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
+                }
+            }
+
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private static T LoadOrCreate<T>(string path) where T : UnityEngine.Object, new()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null)
+            {
+                return asset;
+            }
+
+            asset = typeof(ScriptableObject).IsAssignableFrom(typeof(T))
+                ? (T)(UnityEngine.Object)ScriptableObject.CreateInstance(typeof(T))
+                : new T();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+    }
+}
