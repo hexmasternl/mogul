@@ -91,6 +91,17 @@ namespace Mogul.Editor.Scenes
             runner.Loader = loader;
             EditorUtility.SetDirty(runner);
 
+            // Tow lift views and cleared trees (tow lifts design §7).
+            var liftsObject = Child(world.transform, "Lifts");
+            if (!liftsObject.TryGetComponent<Presentation.Lifts.Tow.TowLiftPresenter>(out var lifts))
+            {
+                lifts = liftsObject.AddComponent<Presentation.Lifts.Tow.TowLiftPresenter>();
+            }
+
+            lifts.Runner = runner;
+            lifts.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
+            EditorUtility.SetDirty(lifts);
+
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, definition);
             SetUpSkyAndFog(sun);

@@ -123,6 +123,97 @@ namespace Mogul.Presentation.Terrain
             }
         }
 
+        private TreeInstance[][] _originalTrees;
+        private List<(int Tile, int Instance)> _treeIndex;
+        private HashSet<int>[] _removedTrees;
+
+        /// <summary>
+        /// Where cover tree <paramref name="coverIndex"/> (<c>MapCover.Trees</c>, as <see cref="BaseMapDefinition.BuildCover"/>
+        /// lists them: tiles row by row, each tile's instances in order, rocks skipped) lives in the terrain tiles.
+        /// </summary>
+        public (int Tile, int Instance) TreeInstanceOf(int coverIndex)
+        {
+            EnsureTreeIndex();
+            return _treeIndex[coverIndex];
+        }
+
+        /// <summary>Number of cover trees (standing or removed); equals <c>MapCover.Trees.Count</c>.</summary>
+        public int CoverTreeCount
+        {
+            get
+            {
+                EnsureTreeIndex();
+                return _treeIndex.Count;
+            }
+        }
+
+        /// <summary>
+        /// Takes these cover trees off the terrain (tow lifts task 5.4: a lift corridor was cleared) and redraws the
+        /// forest. Indices keep meaning the same trees however many are removed. Returns how many were standing.
+        /// </summary>
+        public int RemoveTrees(IEnumerable<int> coverIndices)
+        {
+            EnsureTreeIndex();
+            var touched = new HashSet<int>();
+            var removed = 0;
+            foreach (var index in coverIndices)
+            {
+                var (tile, instance) = _treeIndex[index];
+                if (_removedTrees[tile].Add(instance))
+                {
+                    touched.Add(tile);
+                    removed++;
+                }
+            }
+
+            foreach (var tile in touched)
+            {
+                var original = _originalTrees[tile];
+                var standing = new List<TreeInstance>(original.Length);
+                for (var i = 0; i < original.Length; i++)
+                {
+                    if (!_removedTrees[tile].Contains(i))
+                    {
+                        standing.Add(original[i]);
+                    }
+                }
+
+                Terrains[tile].terrainData.SetTreeInstances(standing.ToArray(), false);
+            }
+
+            if (removed > 0)
+            {
+                Trees.Refresh();
+            }
+
+            return removed;
+        }
+
+        private void EnsureTreeIndex()
+        {
+            if (_treeIndex != null)
+            {
+                return;
+            }
+
+            _originalTrees = new TreeInstance[Terrains.Length][];
+            _removedTrees = new HashSet<int>[Terrains.Length];
+            _treeIndex = new List<(int, int)>();
+            for (var tile = 0; tile < Terrains.Length; tile++)
+            {
+                _removedTrees[tile] = new HashSet<int>();
+                _originalTrees[tile] = Terrains[tile] != null ? Terrains[tile].terrainData.treeInstances : new TreeInstance[0];
+                for (var i = 0; i < _originalTrees[tile].Length; i++)
+                {
+                    var kind = _map.PrototypeKinds[_originalTrees[tile][i].prototypeIndex];
+                    if (kind != PrototypeKind.Boulder && kind != PrototypeKind.Outcrop)
+                    {
+                        _treeIndex.Add((tile, i));
+                    }
+                }
+            }
+        }
+
         private void CreateShacks()
         {
             var root = new GameObject("Shacks");
