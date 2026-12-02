@@ -18,6 +18,11 @@ namespace Mogul.UI.Game
 
         public VisualElement Root => _document != null ? _document.rootVisualElement : null;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>The development snow controls (absent from release builds).</summary>
+        public SnowDebugPanel SnowDebug { get; private set; }
+#endif
+
         private void Awake()
         {
             _document = GetComponent<UIDocument>();
@@ -29,6 +34,9 @@ namespace Mogul.UI.Game
         {
             _app.Ui.Register(_document);
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            SnowDebug = SnowDebugPanel.Attach(_document.rootVisualElement.Q("safe-area"));
+#endif
         }
 
         private void OnDestroy()
