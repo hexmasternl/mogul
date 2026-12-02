@@ -37,7 +37,7 @@ The trade-off for the player:
 | **Holiday apartments** | One standalone holiday home (two for the Double) | 6–18 | 1 building | Valley and mountain, on poles where the ground is uneven | Families, friends | 4 sizes × Regular/Luxurious with fixed services; see *Holiday apartments* below. |
 | **Aparthotel** | Apartments with hotel services | 2–6 | 20–100 apartments | Village | Families, couples | Apartments plus reception, restaurant and wellness. In between apartments and a hotel. |
 | **Chalet** | A whole house | 6–12 | 1 house | Village edge, on the piste | Large families, friends, wealthy groups | Private. Can range from a simple wooden house to a luxury chalet with a chef and hot tub. |
-| **Hotel** | Rooms and suites | 1–4 per room | 15–250 rooms | Village, ski-in sites | Everyone, depending on stars | The most flexible type: every service is possible. |
+| **Hotel** | Rooms and suites | 1–4 per room | 15–250 rooms | Village, ski-in sites | Everyone, depending on stars | The most flexible type: every service is possible. The buildable hotels reach 18–1,330 rooms; see *Hotel assets* below. |
 
 Types unlock through research and progression (game plan §8, §11). The guesthouse and apartment building come first; the luxury chalet and large hotels later.
 
@@ -58,6 +58,34 @@ Standalone holiday homes, the first accommodation the player can build. Unlike t
 | Luxurious | Same living levels on a stone garage level | Regular's plus whirlpool, private indoor pool and butler |
 
 **Placement on poles:** an apartment can stand in the valley or on the mountain where the ground under its footprint is no steeper than 15° and drops no more than 3 m. Its bottom sits level at the highest terrain point under it; timber poles reach down to the ground everywhere else.
+
+### Hotel assets
+
+The hotels the player can build, each a modular building whose width is chosen when placing it. Specs: [hotel-catalogue](../openspec/changes/assets-hotel-assets/specs/hotel-catalogue/spec.md), [hotel-layout](../openspec/changes/assets-hotel-assets/specs/hotel-layout/spec.md), [hotel-models](../openspec/changes/assets-hotel-assets/specs/hotel-models/spec.md), [hotel-placement](../openspec/changes/assets-hotel-assets/specs/hotel-placement/spec.md).
+
+A hotel is, from left to right: an end cap, the left wing's sections, a central entrance block, the right wing's sections and an end cap. While placing it, the player adds or removes identical sections on each wing independently; once built, the layout and the number of stories never change. Every module is 16 m deep: end caps and sections are 8 m wide, the entrance block 12 m.
+
+| Size | Stories | Guest floors | Sections per wing | Rooms (no sections – full width) | Guests (2 per room) |
+| --- | --- | --- | --- | --- | --- |
+| Small | 4 | 3 | 0–4 | 18–114 | 36–228 |
+| Medium | 8 | 7 | 0–6 | 42–378 | 84–756 |
+| Large | 20 | 19 | 0–8 | 114–1,330 | 228–2,660 |
+
+Rooms per guest floor: 2 per end cap, 2 in the entrance block and 4 per section. The real range, 18 to 1,330 rooms, goes well beyond the 15–250 in the table above; balancing the large hotels (price, staff, demand) is a later change.
+
+| Shape | Layout |
+| --- | --- |
+| Straight | All modules on one line, every front facing the same way. |
+| Angled | One 30° bend at the entrance block: each wing turns 15° toward the front, so the front is on the inside of the bend. |
+
+| Variant | Outside | Add-ons the player can switch on |
+| --- | --- | --- |
+| Regular | Plastered ground floor, light timber above, small balconies, a flat entrance canopy | Swimming pool, sauna, bar, restaurant |
+| Luxurious | Stone ground floor, dark timber and plaster, deeper glass balconies, a porte-cochère with copper trim | Regular's plus spa, massage salon, nightclub and sushi restaurant |
+
+Add-ons do not change how the hotel looks or how many rooms it has.
+
+**Valley only:** a hotel can stand only with its whole footprint in the valley, on ground no steeper than 5° that varies by no more than 1.5 m under it. Its ground floor sits level at the highest terrain point under it, and a stone plinth closes the gap down to the ground.
 
 **Staff housing** is a separate, non-visitor building: staff need somewhere to live, especially when the resort grows (see [financial.md](financial.md) §5). It is not described further here.
 
@@ -125,6 +153,8 @@ Services are what make an accommodation more than a bed. The player turns each s
 | **Outdoor heated pool** | Hotel (60+ rooms) | Tl 1,200,000 | Tl 1,100 | High | Premium, luxury | Spectacular, very expensive to heat in midwinter |
 | **Spa (massage, treatments)** | Hotel, aparthotel | Tl 350,000 | Tl 500 + therapists | High | Couples, premium, luxury | Needs a sauna. Earns extra per treatment, also from non-guests. |
 | **Fitness room** | Hotel, aparthotel | Tl 50,000 | Tl 60 | Low | Solo, younger visitors | |
+
+**Hotel add-ons** (from [hotel assets](#hotel-assets), for the later services change): hotels list their optional add-ons as swimming pool, sauna, bar and restaurant for every hotel, and spa, massage salon, nightclub and sushi restaurant for Luxurious hotels only. Spa and massage salon are separate add-ons there, unlike the combined *Spa (massage, treatments)* row above. Nightclub and sushi restaurant are new services that have no row yet. Prices, running costs and effects on guests are not set yet.
 
 ### Skiing
 
