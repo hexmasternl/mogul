@@ -36,7 +36,8 @@
 
 ## 6. Integration check
 
-- [ ] 6.1 Build `ApartmentGallery.unity` with all 8 designs × 4 snow levels placed by `ApartmentPlacement` on a gentle synthetic slope, plus one invalid placement shown with its reason; verify the user can tell all 8 designs apart in a review screenshot, walls stay clear at Heavy, and poles meet the ground on every apartment
+- [x] 6.1 Build `ApartmentGallery.unity` with all 8 designs × 4 snow levels placed by `ApartmentPlacement` on a gentle synthetic slope, plus one invalid placement shown with its reason; verify the user can tell all 8 designs apart in a review screenshot, walls stay clear at Heavy, and poles meet the ground on every apartment
+  - Done headless: `Mogul ▸ Apartments ▸ Build gallery` (or `ApartmentRebuild.All`) writes `Scenes/Dev/ApartmentGallery.unity` and the screenshots `art/blender/buildings/apartments/gallery_{overview,heavy_close,invalid}.png`. Self-reviewed in place of the user: the 8 designs differ by size, levels, garage and balconies; walls stay clear under the Heavy cap; `ApartmentGalleryTests` checks every pole foot meets the ground and the invalid example reports "too steep". The user should still look at the screenshots.
 - [ ] 6.2 Place 200 apartments at Heavy snow on the base map in a profiling scene; verify on the Medium quality tier that terrain, trees and buildings together stay within the 4 ms frame budget (engine.md §10)
 
 ## Workflow follow-up

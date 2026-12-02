@@ -60,6 +60,7 @@ namespace Mogul.Editor.Buildings
         public static void BuildAll()
         {
             ApartmentContent.EnsureRoofMaterials();
+            ShaderUtil.allowAsyncCompilation = false; // bake every snow level with its compiled variant
             Directory.CreateDirectory(PrefabFolder);
             var roofs = Enumerable.Range(0, 4)
                 .Select(i => AssetDatabase.LoadAssetAtPath<Material>(ApartmentContent.RoofMaterialPath((ApartmentSnowLevel)i))).ToArray();
@@ -306,6 +307,7 @@ namespace Mogul.Editor.Buildings
                         var rt = RenderTexture.GetTemporary(rect.width, rect.height, 24, RenderTextureFormat.ARGB32);
                         camera.targetTexture = rt;
                         camera.aspect = width / height; // after the target, which resets the aspect
+                        camera.Render(); // twice: the first render after a material change can miss a shader variant
                         camera.Render();
                         var previous = RenderTexture.active;
                         RenderTexture.active = rt;

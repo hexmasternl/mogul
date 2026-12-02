@@ -30,8 +30,9 @@ namespace Mogul.Presentation.Buildings
         [SerializeField] private Mesh[] _impostorMeshes = new Mesh[4];
 
         private ApartmentSnowLevel _depthLevel = ApartmentSnowLevel.Moderate;
-        private bool _hasOverride;
-        private ApartmentSnowLevel _override;
+        [Tooltip("A fixed level (gallery, previews) that ignores the snow depth.")]
+        [SerializeField] private bool _hasOverride;
+        [SerializeField] private ApartmentSnowLevel _override;
         private bool _applied;
         private ApartmentSnowLevel _shown;
 
