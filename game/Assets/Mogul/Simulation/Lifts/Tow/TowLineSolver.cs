@@ -31,6 +31,9 @@ namespace Mogul.Simulation.Lifts.Tow
         public const float MinSplitSpan = 15f;
         public const int MaxInserts = 8;
 
+        /// <summary>Length of the pieces a footprint or corridor is cut into for obstacle queries (m).</summary>
+        public const float ObstacleQueryPiece = 32f;
+
         // Checks.
         public const float MinRise = 5f;
         public const float GradientWindow = 10f;
@@ -340,16 +343,13 @@ namespace Mogul.Simulation.Lifts.Tow
                 Deviation = deviation;
             }
 
-            public double Violation { get; }
-            public double Deviation { get; }
+            public readonly double Violation;
+            public readonly double Deviation;
 
             public static Cost operator +(Cost a, Cost b) => new Cost(a.Violation + b.Violation, a.Deviation + b.Deviation);
 
-            public int CompareTo(Cost other)
-            {
-                var v = Violation.CompareTo(other.Violation);
-                return v != 0 ? v : Deviation.CompareTo(other.Deviation);
-            }
+            public int CompareTo(Cost other) =>
+                Violation < other.Violation ? -1 : Violation > other.Violation ? 1 : Deviation < other.Deviation ? -1 : Deviation > other.Deviation ? 1 : 0;
         }
 
         private static float HeightOf(int option) => MinPoleHeight + option * PoleHeightStep;
@@ -357,7 +357,7 @@ namespace Mogul.Simulation.Lifts.Tow
         private static int OptionOf(float height) => (int)math.round((height - MinPoleHeight) / PoleHeightStep);
 
         /// <summary>Both halves of span <paramref name="k"/> would be at least 15 m long, measured along the ground.</summary>
-        private static bool CanSplit(List<float> supports, float[] ground, int k)
+        private static bool CanSplit(List<float> supports, List<float> ground, int k)
         {
             var length = math.length(new float2(supports[k + 1] - supports[k], ground[k + 1] - ground[k]));
             return length >= 2f * MinSplitSpan - 0.05f;
@@ -376,60 +376,90 @@ namespace Mogul.Simulation.Lifts.Tow
             }
 
             var halfGauge = type.Gauge * 0.5f;
-            float[] ground = null;
-            Cost[][,] spanCost = null;
-            float[] heights = null;
-            Cost total = Cost.Infinite;
-            for (var inserts = 0; ; inserts++)
+            var ground = new List<float>(supports.Count + MaxInserts);
+            for (var i = 0; i < supports.Count; i++)
             {
-                ground = new float[supports.Count];
-                for (var i = 0; i < supports.Count; i++)
+                var p = frame.ToMap(new float2(0f, supports[i]));
+                ground.Add(i == 0 ? plan.BaseAltitude : i == supports.Count - 1 ? plan.TopAltitude : terrain.AltitudeAt(p.x, p.y));
+            }
+
+            // Span tables are kept across splits; a split only recomputes the two new halves.
+            var spanCost = new List<SpanTable>(supports.Count + MaxInserts);
+            for (var k = 0; k < supports.Count - 1; k++)
+            {
+                spanCost.Add(SpanCosts(MakeSpan(frame, terrain, supports[k], supports[k + 1], halfGauge), ground[k], ground[k + 1], k == 0, k == supports.Count - 2));
+            }
+
+            float[] heights;
+            Cost total;
+            void Split(int k)
+            {
+                var da = supports[k];
+                var db = supports[k + 1];
+                var dm = (da + db) * 0.5f;
+                var pm = frame.ToMap(new float2(0f, dm));
+                var gm = terrain.AltitudeAt(pm.x, pm.y);
+                var last = k == spanCost.Count - 1;
+                supports.Insert(k + 1, dm);
+                ground.Insert(k + 1, gm);
+                spanCost[k] = SpanCosts(MakeSpan(frame, terrain, da, dm, halfGauge), ground[k], gm, k == 0, false);
+                spanCost.Insert(k + 1, SpanCosts(MakeSpan(frame, terrain, dm, db, halfGauge), gm, ground[k + 2], false, last));
+            }
+
+            var inserts = 0;
+            while (true)
+            {
+                // A span no height pair can serve: split it straight away, no need to solve the heights first.
+                var failing = spanCost.FindIndex(s => !s.AnyFeasible);
+                if (failing >= 0 && inserts < MaxInserts && CanSplit(supports, ground, failing))
                 {
-                    var p = frame.ToMap(new float2(0f, supports[i]));
-                    ground[i] = i == 0 ? plan.BaseAltitude : i == supports.Count - 1 ? plan.TopAltitude : terrain.AltitudeAt(p.x, p.y);
+                    Split(failing);
+                    inserts++;
+                    continue;
                 }
 
-                spanCost = new Cost[supports.Count - 1][,];
-                var failing = -1;
-                for (var k = 0; k < supports.Count - 1; k++)
-                {
-                    var span = MakeSpan(frame, terrain, supports[k], supports[k + 1], halfGauge);
-                    spanCost[k] = SpanCosts(span, ground[k], ground[k + 1], k == 0, k == supports.Count - 2, out var anyFeasible);
-                    if (!anyFeasible && failing < 0)
-                    {
-                        failing = k;
-                    }
-                }
-
-                heights = Viterbi(supports, ground, spanCost, out total);
-                if (failing < 0 && total.Violation > 1e-9)
-                {
-                    // Every span works on its own, but not together: split the long-enough span that breaks the
-                    // clearance most under the best heights found.
-                    var worstViolation = 0.0;
-                    for (var k = 0; k < supports.Count - 1; k++)
-                    {
-                        if (!CanSplit(supports, ground, k))
-                        {
-                            continue;
-                        }
-
-                        var v = spanCost[k][OptionOf(heights[k]), OptionOf(heights[k + 1])].Violation;
-                        if (v > worstViolation)
-                        {
-                            worstViolation = v;
-                            failing = k;
-                        }
-                    }
-                }
-
-                if (failing < 0 || inserts >= MaxInserts || !CanSplit(supports, ground, failing))
+                heights = Viterbi(supports, spanCost, out total);
+                if (failing >= 0 || total.Violation <= 1e-9 || inserts >= MaxInserts)
                 {
                     break;
                 }
 
-                supports.Insert(failing + 1, (supports[failing] + supports[failing + 1]) * 0.5f);
+                // Every span works on its own, but not together: split the long-enough spans that break the
+                // clearance under the best heights found, worst first, within the insert budget.
+                var violating = new List<(double Violation, int Span)>();
+                for (var k = 0; k < supports.Count - 1; k++)
+                {
+                    var v = spanCost[k].Costs[OptionOf(heights[k]) * PoleHeightCount + OptionOf(heights[k + 1])].Violation;
+                    if (v > 0 && CanSplit(supports, ground, k))
+                    {
+                        violating.Add((v, k));
+                    }
+                }
+
+                if (violating.Count == 0)
+                {
+                    break;
+                }
+
+                violating.Sort((x, y) => x.Violation != y.Violation ? y.Violation.CompareTo(x.Violation) : x.Span.CompareTo(y.Span));
+                var take = math.min(violating.Count, MaxInserts - inserts);
+                var chosen = new List<int>(take);
+                for (var i = 0; i < take; i++)
+                {
+                    chosen.Add(violating[i].Span);
+                }
+
+                // Split from the far end so the earlier indices stay valid.
+                chosen.Sort();
+                for (var i = chosen.Count - 1; i >= 0; i--)
+                {
+                    Split(chosen[i]);
+                }
+
+                inserts += chosen.Count;
             }
+
+
             var poles = new TowPole[supports.Count - 2];
             for (var i = 1; i < supports.Count - 1; i++)
             {
@@ -445,9 +475,11 @@ namespace Mogul.Simulation.Lifts.Tow
             var worstAt = 0f;
             var worstValue = 0f;
             var worstLimit = 0f;
+            var cableSupports = plan.Supports();
+            var from = 0;
             for (var i = 1; i < track.D.Length - 1; i++)
             {
-                var c = plan.CableAltitudeAt(track.D[i]) - track.Ground[i];
+                var c = TowLinePlan.CableAltitudeAt(cableSupports, track.D[i], ref from) - track.Ground[i];
                 minClear = math.min(minClear, c);
                 maxClear = math.max(maxClear, c);
                 var v = math.max(MinClearance - c, c - MaxClearance);
@@ -521,42 +553,155 @@ namespace Mogul.Simulation.Lifts.Tow
         }
 
         /// <summary>Cost of every height pair over one span; stations only take the 4.5 m option (index 0).</summary>
-        private static Cost[,] SpanCosts(in Span span, float groundA, float groundB, bool aIsStation, bool bIsStation, out bool anyFeasible)
+        private sealed class SpanTable
+        {
+            public Cost[] Costs = new Cost[PoleHeightCount * PoleHeightCount];
+
+            /// <summary>Cable angle (degrees) leaving the near support and arriving at the far one, per height pair.</summary>
+            public float[] StartDeg = new float[PoleHeightCount * PoleHeightCount];
+
+            public float[] EndDeg = new float[PoleHeightCount * PoleHeightCount];
+
+            public bool AnyFeasible;
+        }
+
+        private static SpanTable SpanCosts(in Span span, float groundA, float groundB, bool aIsStation, bool bIsStation)
         {
             var na = aIsStation ? 1 : PoleHeightCount;
             var nb = bIsStation ? 1 : PoleHeightCount;
-            var costs = new Cost[PoleHeightCount, PoleHeightCount];
-            anyFeasible = false;
+            var table = new SpanTable();
+            var costs = table.Costs;
+            var anyFeasible = false;
             var sag = SagFraction * 4f * span.Length;
-            for (var i = 0; i < PoleHeightCount; i++)
+            var run = math.max(span.Length, 1e-3f);
+
+            // The cable angles depend only on the height difference j − i, so 2 × 23 arc tangents cover all pairs.
+            var offset = PoleHeightCount - 1;
+            var startByDiff = new float[2 * PoleHeightCount - 1];
+            var endByDiff = new float[2 * PoleHeightCount - 1];
+            for (var diff = -offset; diff <= offset; diff++)
             {
-                for (var j = 0; j < PoleHeightCount; j++)
+                var slope = (groundB - groundA + diff * PoleHeightStep) / run;
+                startByDiff[diff + offset] = math.degrees(math.atan(slope - SagFraction * 4f));
+                endByDiff[diff + offset] = math.degrees(math.atan(slope + SagFraction * 4f));
+            }
+
+            for (var i = 0; i < na; i++)
+            {
+                for (var j = 0; j < nb; j++)
                 {
-                    if (i >= na || j >= nb)
+                    table.StartDeg[i * PoleHeightCount + j] = startByDiff[j - i + offset];
+                    table.EndDeg[i * PoleHeightCount + j] = endByDiff[j - i + offset];
+                }
+            }
+            // Clearance at sample s for pole heights (ha, hb = ha + Δ): c = ha + w, with w = Δ·t + r and r the
+            // ground chord minus sag minus the ground. For each of the 23 height differences Δ the w are sorted
+            // once with prefix sums of w and w², which give every pair's squared band violation and squared
+            // deviation from the 6 m target in closed form.
+            var count = span.T.Length;
+            var r = new double[count];
+            for (var s = 0; s < count; s++)
+            {
+                var t = span.T[s];
+                var u = 1f - t;
+                r[s] = groundA * u + groundB * t - sag * t * u - span.Ground[s];
+            }
+
+            for (var i = 0; i < PoleHeightCount * PoleHeightCount; i++)
+            {
+                costs[i] = Cost.Infinite;
+            }
+
+            var w = new double[count];
+            var order = new int[count];
+            for (var s = 0; s < count; s++)
+            {
+                order[s] = s;
+            }
+
+            var sumW = new double[count + 1];
+            var sumW2 = new double[count + 1];
+            for (var diff = -offset; diff <= offset; diff++)
+            {
+                var iFrom = math.max(0, -diff);
+                var iTo = math.min(na, nb - diff);
+                if (iFrom >= iTo)
+                {
+                    continue;
+                }
+
+                var delta = diff * (double)PoleHeightStep;
+                // Insertion sort that starts from the previous difference's order, which is nearly right.
+                for (var s = 0; s < count; s++)
+                {
+                    var index = order[s];
+                    var value = delta * span.T[index] + r[index];
+                    var at = s;
+                    while (at > 0 && w[at - 1] > value)
                     {
-                        costs[i, j] = Cost.Infinite;
-                        continue;
+                        w[at] = w[at - 1];
+                        order[at] = order[at - 1];
+                        at--;
                     }
 
-                    var ca = groundA + HeightOf(i);
-                    var cb = groundB + HeightOf(j);
+                    w[at] = value;
+                    order[at] = index;
+                }
+                for (var s = 0; s < count; s++)
+                {
+                    sumW[s + 1] = sumW[s] + w[s];
+                    sumW2[s + 1] = sumW2[s] + w[s] * w[s];
+                }
+
+                for (var i = iFrom; i < iTo; i++)
+                {
+                    double ha = HeightOf(i);
+
+                    // Samples below the band: w < 3.5 − ha; above it: w > 8 − ha.
+                    var low = MinClearance - ha;
+                    var nLow = 0;
+                    while (nLow < count && w[nLow] < low)
+                    {
+                        nLow++;
+                    }
+
+                    var high = MaxClearance - ha;
+                    var nHigh = count;
+                    while (nHigh > nLow && w[nHigh - 1] > high)
+                    {
+                        nHigh--;
+                    }
+
                     double violation = 0;
-                    double deviation = 0;
-                    for (var s = 0; s < span.T.Length; s++)
+                    if (nLow > 0)
                     {
-                        var t = span.T[s];
-                        var c = ca + (cb - ca) * t - sag * t * (1f - t) - span.Ground[s];
-                        var v = math.max(0f, math.max(MinClearance - c, c - MaxClearance));
-                        violation += v * v;
-                        deviation += (c - TargetClearance) * (c - TargetClearance);
+                        violation += nLow * low * low - 2.0 * low * sumW[nLow] + sumW2[nLow];
                     }
 
-                    costs[i, j] = new Cost(violation, deviation);
+                    if (nHigh < count)
+                    {
+                        var above = count - nHigh;
+                        violation += sumW2[count] - sumW2[nHigh] - 2.0 * high * (sumW[count] - sumW[nHigh]) + above * high * high;
+                    }
+
+                    if (nLow == 0 && nHigh == count)
+                    {
+                        violation = 0;
+                    }
+                    else if (violation <= 0)
+                    {
+                        violation = 1e-12; // rounding: a sample is outside, so the pair is not feasible
+                    }
+
+                    var e = ha - TargetClearance;
+                    var deviation = count * e * e + 2.0 * e * sumW[count] + sumW2[count];
+                    costs[i * PoleHeightCount + i + diff] = new Cost(violation, math.max(0.0, deviation));
                     anyFeasible |= violation <= 0;
                 }
             }
 
-            return costs;
+            table.AnyFeasible = anyFeasible;
+            return table;
         }
 
         private static float BendDeg(float da, float ca, float db, float cb, float dc, float cc)
@@ -566,64 +711,129 @@ namespace Mogul.Simulation.Lifts.Tow
             return math.degrees(math.abs(math.atan(slopeIn) - math.atan(slopeOut)));
         }
 
-        private static float[] Viterbi(List<float> d, float[] ground, Cost[][,] spanCost, out Cost total)
+        private static float[] Viterbi(List<float> d, List<SpanTable> spanCost, out Cost total)
         {
             var n = d.Count; // supports
             const int h = PoleHeightCount;
-            // dp[k][a, b]: best cost of supports 0..k with height option a at k-1 and b at k.
-            var dp = new Cost[n][,];
-            var back = new int[n][,];
-            dp[1] = new Cost[h, h];
-            back[1] = new int[h, h];
-            for (var a = 0; a < h; a++)
+            const int hh = h * h;
+
+            // State (a, b): height option a at support k − 1 and b at support k. The cost is kept as two plain
+            // arrays (violation, then deviation, compared in that order) and back[k] holds the best a.
+            var prevV = new double[hh];
+            var prevD = new double[hh];
+            var nextV = new double[hh];
+            var nextD = new double[hh];
+            var back = new int[n][];
+            for (var s = 0; s < hh; s++)
             {
-                for (var b = 0; b < h; b++)
-                {
-                    dp[1][a, b] = a == 0 ? spanCost[0][0, b] : Cost.Infinite;
-                }
+                var a = s / h;
+                var first = spanCost[0].Costs[s % h];
+                prevV[s] = a == 0 ? first.Violation : double.PositiveInfinity;
+                prevD[s] = a == 0 ? first.Deviation : double.PositiveInfinity;
             }
 
+            var order = new int[h];
             for (var k = 1; k < n - 1; k++)
             {
-                dp[k + 1] = new Cost[h, h];
-                back[k + 1] = new int[h, h];
-                for (var b = 0; b < h; b++)
+                var incoming = spanCost[k - 1];
+                var outgoing = spanCost[k];
+                var nextBack = back[k + 1] = new int[hh];
+                for (var s = 0; s < hh; s++)
                 {
-                    for (var c = 0; c < h; c++)
-                    {
-                        dp[k + 1][b, c] = Cost.Infinite;
-                    }
+                    nextV[s] = double.PositiveInfinity;
+                    nextD[s] = double.PositiveInfinity;
                 }
 
-                for (var a = 0; a < h; a++)
+                for (var b = 0; b < h; b++)
                 {
-                    for (var b = 0; b < h; b++)
+                    // Predecessors in order of cost (ties by index). The cheapest one is the best choice for every
+                    // next height it does not bend the cable too much for; elsewhere the search walks up the order
+                    // and stops once a predecessor's cost alone cannot beat the best found (the bend penalty is
+                    // never negative).
+                    var count = 0;
+                    for (var a = 0; a < h; a++)
                     {
-                        var current = dp[k][a, b];
-                        if (double.IsPositiveInfinity(current.Violation))
+                        var v = prevV[a * h + b];
+                        if (double.IsPositiveInfinity(v))
                         {
                             continue;
                         }
 
-                        for (var c = 0; c < h; c++)
+                        var dev = prevD[a * h + b];
+                        var at = count++;
+                        while (at > 0)
                         {
-                            var span = spanCost[k][b, c];
-                            if (double.IsPositiveInfinity(span.Violation))
+                            var o = order[at - 1] * h + b;
+                            if (v < prevV[o] || (v == prevV[o] && dev < prevD[o]))
                             {
-                                continue;
+                                order[at] = order[at - 1];
+                                at--;
                             }
-
-                            var bend = BendDeg(d[k - 1], ground[k - 1] + HeightOf(a), d[k], ground[k] + HeightOf(b), d[k + 1], ground[k + 1] + HeightOf(c));
-                            var excess = math.max(0f, bend - MaxBendDeg) * BendWeight;
-                            var candidate = current + span + new Cost(excess * excess, 0);
-                            if (candidate.CompareTo(dp[k + 1][b, c]) < 0)
+                            else
                             {
-                                dp[k + 1][b, c] = candidate;
-                                back[k + 1][b, c] = a;
+                                break;
                             }
                         }
+
+                        order[at] = a;
+                    }
+
+                    if (count == 0)
+                    {
+                        continue;
+                    }
+
+                    var bestPrev = order[0];
+                    for (var c = 0; c < h; c++)
+                    {
+                        var span = outgoing.Costs[b * h + c];
+                        if (double.IsPositiveInfinity(span.Violation))
+                        {
+                            continue;
+                        }
+
+                        var target = b * h + c;
+                        var start = outgoing.StartDeg[target];
+                        if (math.abs(incoming.EndDeg[bestPrev * h + b] - start) <= MaxBendDeg)
+                        {
+                            nextV[target] = prevV[bestPrev * h + b] + span.Violation;
+                            nextD[target] = prevD[bestPrev * h + b] + span.Deviation;
+                            nextBack[target] = bestPrev;
+                            continue;
+                        }
+
+                        var bestV = double.PositiveInfinity;
+                        var bestD = double.PositiveInfinity;
+                        var bestFrom = bestPrev;
+                        for (var o = 0; o < count; o++)
+                        {
+                            var a = order[o];
+                            var baseV = prevV[a * h + b] + span.Violation;
+                            var baseD = prevD[a * h + b] + span.Deviation;
+                            if (baseV > bestV || (baseV == bestV && baseD >= bestD))
+                            {
+                                break;
+                            }
+
+                            var bend = math.abs(incoming.EndDeg[a * h + b] - start);
+                            var excess = bend > MaxBendDeg ? (bend - MaxBendDeg) * BendWeight : 0f;
+                            var candV = baseV + excess * excess;
+                            if (candV < bestV || (candV == bestV && baseD < bestD))
+                            {
+                                bestV = candV;
+                                bestD = baseD;
+                                bestFrom = a;
+                            }
+                        }
+
+                        nextV[target] = bestV;
+                        nextD[target] = bestD;
+                        nextBack[target] = bestFrom;
                     }
                 }
+
+                (prevV, nextV) = (nextV, prevV);
+                (prevD, nextD) = (nextD, prevD);
             }
 
             // The top station has option 0 only.
@@ -631,9 +841,10 @@ namespace Mogul.Simulation.Lifts.Tow
             total = Cost.Infinite;
             for (var a = 0; a < h; a++)
             {
-                if (dp[n - 1][a, 0].CompareTo(total) < 0)
+                var candidate = new Cost(prevV[a * h], prevD[a * h]);
+                if (candidate.CompareTo(total) < 0)
                 {
-                    total = dp[n - 1][a, 0];
+                    total = candidate;
                     bestA = a;
                 }
             }
@@ -643,7 +854,7 @@ namespace Mogul.Simulation.Lifts.Tow
             options[n - 2] = bestA;
             for (var k = n - 1; k >= 2; k--)
             {
-                options[k - 2] = back[k][options[k - 1], options[k]];
+                options[k - 2] = back[k][options[k - 1] * h + options[k]];
             }
 
             var heights = new float[n];
@@ -654,6 +865,7 @@ namespace Mogul.Simulation.Lifts.Tow
 
             return heights;
         }
+
 
         private static (float Distance, float Degrees) SharpestBend(TowLinePlan plan)
         {
@@ -680,8 +892,17 @@ namespace Mogul.Simulation.Lifts.Tow
             var found = new List<TowObstacle>();
             foreach (var rect in rects)
             {
-                var (min, max) = rect.Bounds();
-                terrain.QueryObstacles(min, max, found);
+                // Query in pieces along the rectangle: the bounding box of a whole diagonal corridor would cover
+                // a large part of the map's forest.
+                var pieces = math.max(1, (int)math.ceil(rect.HalfLength * 2f / ObstacleQueryPiece));
+                var pieceHalf = rect.HalfLength / pieces;
+                for (var i = 0; i < pieces; i++)
+                {
+                    var centre = rect.Centre + rect.AxisZ * (-rect.HalfLength + pieceHalf * (2 * i + 1));
+                    var piece = new OrientedRect(centre, rect.AxisZ, pieceHalf, rect.HalfWidth);
+                    var (min, max) = piece.Bounds();
+                    terrain.QueryObstacles(min, max, found);
+                }
             }
 
             var frame = plan.Frame;
@@ -749,13 +970,32 @@ namespace Mogul.Simulation.Lifts.Tow
 
         private static float2? RoadHit(OrientedRect[] rects, ITowTerrain terrain)
         {
+            const float coarse = 8f;
             foreach (var rect in rects)
             {
                 var nz = (int)math.ceil(rect.HalfLength * 2f / SampleStep);
                 var nx = (int)math.ceil(rect.HalfWidth * 2f / SampleStep);
                 var radius = SampleStep * 0.75f;
+                var coarseRadius = math.length(new float2(rect.HalfWidth, coarse * 0.5f)) + radius;
+                var piece = -1;
+                var near = false;
                 for (var iz = 0; iz <= nz; iz++)
                 {
+                    // A coarse pass along the centre line first: skip each 8 m piece the road is nowhere near.
+                    var z = -rect.HalfLength + iz * rect.HalfLength * 2f / math.max(nz, 1);
+                    var index = (int)math.floor((z + rect.HalfLength) / coarse);
+                    if (index != piece)
+                    {
+                        piece = index;
+                        var pieceCentre = -rect.HalfLength + (index + 0.5f) * coarse;
+                        near = terrain.RoadWithin(rect.Centre + rect.AxisZ * pieceCentre, coarseRadius);
+                    }
+
+                    if (!near)
+                    {
+                        continue;
+                    }
+
                     for (var ix = 0; ix <= nx; ix++)
                     {
                         var local = new float2(-rect.HalfWidth + ix * rect.HalfWidth * 2f / math.max(nx, 1),

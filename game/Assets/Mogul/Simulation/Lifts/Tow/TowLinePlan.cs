@@ -173,20 +173,30 @@ namespace Mogul.Simulation.Lifts.Tow
         /// <summary>Cable altitude of the up side at a horizontal distance along the line (chord plus sag per span).</summary>
         public float CableAltitudeAt(float distanceAlong)
         {
-            var supports = Supports();
-            for (var i = 0; i < supports.Length - 1; i++)
+            var from = 0;
+            return CableAltitudeAt(Supports(), distanceAlong, ref from);
+        }
+
+        /// <summary>
+        /// Cable altitude over <paramref name="supports"/>; the search starts at span <paramref name="from"/> and leaves it
+        /// at the span found, so walking up the line in order costs one step per sample.
+        /// </summary>
+        public static float CableAltitudeAt((float Distance, float Cable)[] supports, float distanceAlong, ref int from)
+        {
+            for (var i = math.min(from, supports.Length - 2); i < supports.Length - 1; i++)
             {
                 var (da, ca) = supports[i];
                 var (db, cb) = supports[i + 1];
                 if (distanceAlong <= db || i == supports.Length - 2)
                 {
+                    from = i;
                     var span = db - da;
                     var t = span > 0f ? math.saturate((distanceAlong - da) / span) : 0f;
                     return ca + (cb - ca) * t - TowLineSolver.SagFraction * 4f * span * t * (1f - t);
                 }
             }
 
-            return BaseWheel.y;
+            return supports.Length > 0 ? supports[0].Cable : 0f;
         }
 
         /// <summary>(distance along, cable altitude) for the base wheel, every pole and the top wheel.</summary>
