@@ -2,7 +2,7 @@
 
 ## 1. Foundations
 
-- [ ] 1.1 Add LFS rules to `.gitattributes` for `game/Assets/Mogul/Content/Maps/**/Tile_*.asset`, `game/Assets/Mogul/Content/Maps/**/Backdrop.asset` and `*.bytes` (binary, no merge driver); verify with `git check-attr -a game/Assets/Mogul/Content/Maps/Base/Tile_0_0.asset game/Assets/Mogul/Content/Maps/Base/BaseHeights.bytes` showing `filter: lfs`
+- [x] 1.1 Add LFS rules to `.gitattributes` for `game/Assets/Mogul/Content/Maps/**/Tile_*.asset`, `game/Assets/Mogul/Content/Maps/**/Backdrop.asset` and `*.bytes` (binary, no merge driver); verify with `git check-attr -a game/Assets/Mogul/Content/Maps/Base/Tile_0_0.asset game/Assets/Mogul/Content/Maps/Base/BaseHeights.bytes` showing `filter: lfs`
 - [ ] 1.2 Add `MapAltitude` (valley reference 1,200 m, `Altitude = Y + 1,200`, treeline 2,200 m, summit 2,800 m) and the `HeightField` reader (raw `ushort` grid plus header, bilinear `AltitudeAt`, 30 m fall-line `SteepnessAt`) in `Mogul.Simulation/Terrain/`; verify with edit-mode tests on a small synthetic grid (known plane at 10° returns 10° ±0.2, header round trip, out-of-bounds clamps) and the assembly-boundary test still passing
 
 ## 2. Landform generator
