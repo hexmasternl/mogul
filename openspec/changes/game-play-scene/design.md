@@ -151,6 +151,8 @@ Global shader properties: `_MogulNewSnowCm`, `_MogulSnowMask` (texture) and `_Mo
 The terrain needs URP's terrain lighting with four layers plus the snow overlay. The first task is a spike: build it with Shader Graph's terrain material support in URP 17.6 (if it is available). If that cannot sample the four layers plus the snow mask while keeping instancing, the fallback is to copy URP's `TerrainLit` shader into `Mogul/Presentation/Shaders/` and add the `MogulSnow.hlsl` call in the albedo step. `Mogul/SnowLit` is a Shader Graph Lit graph with a Custom Function node that calls the same include.
 *Why:* Shader Graph is easier to maintain, and the HLSL copy is a known way that works. Deciding it in a spike avoids guessing.
 
+**Spike outcome: Shader Graph.** URP 17.6 has a Terrain Lit sub-target (`UniversalTerrainLitSubTarget`) and ships the graph template "Terrain Standard 4 Layers URP". `Mogul/Presentation/Shaders/Terrain.shadergraph` is that template with its path set to `Mogul`, so the shader is named `Mogul/Terrain`. It imports cleanly. A play-mode test (`TerrainShaderTests`) renders a test terrain with `drawInstanced` on and one layer per quadrant, and all four layers come through. The template already contains a Custom Function node (its normal fix-up), which shows that the terrain target takes file-based custom functions. The snow overlay therefore goes in as a Custom Function that calls `MogulSnow.hlsl`, and the snow mask is a global texture sampled inside that include. The HLSL fallback is not needed.
+
 ### 11. Snowfall input, placeholder and accumulation
 
 `Mogul.Simulation/Snow/`:
