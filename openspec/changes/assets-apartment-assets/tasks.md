@@ -16,7 +16,7 @@
 - [x] 3.1 Add `BuildingSnow` (`StandingDepthCm` 15, `DepthCm`, `Classify` with thresholds 1/10/30 cm) and `ApartmentSnowLevel` in `Mogul.Simulation/Snow/`; verify with edit-mode tests at 0, 0.99, 1, 9.99, 10, 29.99, 30 and 45 cm, and that `Classify(DepthCm(0))` is Moderate and `Classify(DepthCm(15))` is Heavy
 - [x] 3.2 Confirm game-play-scene tasks for `MogulSnow.hlsl`, `Mogul/SnowLit` and `MogulPalette.png` are done; if not, build them first exactly as game-play-scene design §9 and §13 describe; verify that change's `SnowLit` play-mode test passes
 - [x] 3.3 Add the `_SnowMode` keyword (`GLOBAL` default, `FIXED` with `_FixedCoverage`) to `Mogul/SnowLit` without changing the `GLOBAL` path; verify the existing SnowLit play-mode test still passes and a new one renders a flat and a vertical patch in `FIXED` mode at coverage 0, 0.35 and 1.0 and reads back no snow on the vertical patch, bare/patchy/full on the flat patch
-- [ ] 3.4 Create `ApartmentRoof_{None,Light,Moderate,Heavy}.mat` (`FIXED`, coverage 0 / 0.35 / 1.0 / 1.0) and add the timber, plaster, stone, slate, glass and steel swatches to `MogulPalette.png` if missing; verify an editor test that the four materials exist with the right keyword and coverage
+- [x] 3.4 Create `ApartmentRoof_{None,Light,Moderate,Heavy}.mat` (`FIXED`, coverage 0 / 0.35 / 1.0 / 1.0) and add the timber, plaster, stone, slate, glass and steel swatches to `MogulPalette.png` if missing; verify an editor test that the four materials exist with the right keyword and coverage
 
 ## 4. Modular kit and models
 

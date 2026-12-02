@@ -23,6 +23,8 @@ SWATCHES = [
     "snow", "snow-shade", "pine", "pine-light", "bark", "larch-twig", "rock", "rock-dark",
     "timber", "timber-dark", "slate", "steel", "hay", "window", "lichen", "earth",
     "pine-dark", "bark-red",
+    # Apartments (assets-apartment-assets task 3.4)
+    "plaster", "stone", "glass", "timber-light",
 ]
 COLOURS = {
     "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
@@ -30,6 +32,7 @@ COLOURS = {
     "timber": "8a5a32", "timber-dark": "5e3b1e", "slate": "3d4a57", "steel": "8a96a3",
     "hay": "c8a45a", "window": "f5b942", "lichen": "8e9a6a", "earth": "6b5a44",
     "pine-dark": "1f3329", "bark-red": "9a5a3a",
+    "plaster": "e6dcc8", "stone": "8f8780", "glass": "5d7a8f", "timber-light": "b07a4a",
 }
 UNUSED = "ff00ff"
 CELLS = 8
