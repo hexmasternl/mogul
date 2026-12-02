@@ -23,6 +23,7 @@ namespace Mogul.Editor.Import
         public const string BuildingsFolder = ModelsFolder + "Buildings/";
         public const string BuildingPrefabFolder = "Assets/Mogul/Content/Prefabs/Buildings/";
         public const string LiftsFolder = ModelsFolder + "Lifts/";
+        public const string HotelsFolder = BuildingsFolder + "Hotels/";
         public const string MaterialsFolder = "Assets/Mogul/Content/Materials/";
 
         /// <summary>Roof materials on Mogul/SnowLit, by Blender material name, with their base colour (palette).</summary>
@@ -68,7 +69,8 @@ namespace Mogul.Editor.Import
             model.importLights = false;
             model.importAnimation = false;
             model.importBlendShapes = false;
-            model.isReadable = assetPath.StartsWith(LiftsFolder); // the lift view merges pole meshes at run time
+            // The lift view merges pole meshes and the hotel assembler merges kit pieces at run time.
+            model.isReadable = assetPath.StartsWith(LiftsFolder) || assetPath.StartsWith(HotelsFolder);
             model.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             model.materialLocation = ModelImporterMaterialLocation.InPrefab;
 
