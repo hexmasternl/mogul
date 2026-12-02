@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Main menu background</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<!--
+  Preview of the layered main-menu background (openspec change game-main-menu-improvements).
+  Loads the same SVG files the game imports, and runs the same motion and fit maths as
+  Mogul.UI.MainMenu.ParallaxMotion / CoverFit. Regenerate the art with:
+    node design-system/main-menu-background/generate.mjs
+  A design tool only; not shipped with the game.
+-->
+<style>
+  :root {
+    --snow: #ffffff; --surface-100: #f4f9fe; --surface-200: #eaf3fc; --surface-300: #d3e4f5;
+    --line: #b4cbe3; --ink: #0d2a4a; --ink-muted: #3d5a7a; --brand: #1f5fa8; --on-brand: #ffffff;
+    --dusk: #13345c; --gold: #f5b942;
+    --shadow-panel: 0 2px 8px rgba(13,42,74,.16);
+  }
+  .night {
+    --surface-100: #0b1a2e; --surface-200: #12263f; --surface-300: #1a3352; --line: #2b4a70;
+    --ink: #e4eefa; --ink-muted: #a9c0da; --brand: #5aa2e6; --on-brand: #0b1a2e; --dusk: #1d4778;
+    --shadow-panel: 0 2px 8px rgba(0,0,0,.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05070a; color: var(--ink); font-family: Barlow, system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 16px;
+    background: var(--surface-200); border-bottom: 1px solid var(--line); font-size: 14px;
+  }
+  .toolbar strong { font-family: "Barlow Condensed", sans-serif; font-size: 18px; margin-right: 8px; }
+  .toolbar button {
+    min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--surface-100); color: var(--ink); font: 500 14px Barlow, sans-serif; cursor: pointer;
+  }
+  .toolbar button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  .toolbar .group { display: flex; gap: 4px; align-items: center; margin-right: 12px; }
+  .toolbar .readout { margin-left: auto; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .viewport { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 12px; }
+  .stage { position: relative; overflow: hidden; background: #000; width: 100%; height: 100%; }
+  .stack { position: absolute; inset: 0; transition: opacity .6s ease; }
+  .stack img { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; user-select: none; }
+  .safe { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .panel { width: 400px; max-width: calc(100% - 32px); border-radius: 12px; overflow: hidden; background: var(--surface-200);
+           border: 1px solid var(--line); box-shadow: var(--shadow-panel); pointer-events: auto; }
+  .panel__title { background: var(--dusk); color: var(--gold); text-align: center; padding: 8px 16px;
+                  font: 800 64px/60px "Barlow Condensed", sans-serif; letter-spacing: .01em; }
+  .panel__body { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .action { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-200);
+            color: var(--ink); font: 500 20px Barlow, sans-serif; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; }
+  .action { padding: 4px 0; }
+  .action--disabled { color: var(--ink-muted); }
+  .action small { font: 400 13px/18px Barlow, sans-serif; color: var(--ink-muted); }
+  .version { position: absolute; right: 24px; bottom: 24px; background: var(--surface-200); color: var(--ink-muted);
+             border-radius: 999px; padding: 4px 8px; font: 400 13px/18px Barlow, sans-serif; }
+  .hide-ui .safe, .hide-ui .version { display: none; }
+</style>
+</head>
+<body>
+<div class="toolbar" id="toolbar">
+  <strong>Main menu background</strong>
+  <span class="group" role="group" aria-label="Theme">
+    <button data-theme="day" aria-pressed="true">Day</button>
+    <button data-theme="night" aria-pressed="false">Night</button>
+  </span>
+  <span class="group" role="group" aria-label="Aspect ratio">
+    <button data-aspect="fill" aria-pressed="true">Window</button>
+    <button data-aspect="1.3333">4:3</button>
+    <button data-aspect="1.7778">16:9</button>
+    <button data-aspect="2.3889">21:9</button>
+  </span>
+  <span class="group">
+    <button id="motion" aria-pressed="true">Motion</button>
+    <button id="extremes" aria-pressed="false" title="Hold every layer at its largest displacement">Extremes</button>
+    <button id="ui" aria-pressed="true">Menu</button>
+  </span>
+  <span class="readout" id="readout"></span>
+</div>
+<div class="viewport" id="viewport">
+  <div class="stage" id="stage">
+    <div class="stack" id="stack-day"></div>
+    <div class="stack" id="stack-night" style="opacity:0"></div>
+    <div class="safe">
+      <div class="panel">
+        <div class="panel__title">MOGUL</div>
+        <div class="panel__body">
+          <div class="action">New game<small>Nothing better than fresh snow</small></div>
+          <div class="action action--disabled">Continue<small>No saved games yet</small></div>
+          <div class="action">Settings<small>Theme, display and UI scale</small></div>
+          <div class="action">Quit<small>See you on the slopes</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="version">v0.0.0-dev</div>
+  </div>
+</div>
+<script>
+// Same table and constants as Mogul.UI.MainMenu.ParallaxMotion (game) and generate.mjs (art).
+const ART = { width: 2560, height: 1280 };
+const LAYERS = [
+  ['10-sky', 0], ['20-far-range', 0.15], ['30-hero-peak', 0.3], ['40-clouds', 0.42],
+  ['50-mid-ridge-forest', 0.55], ['60-village-lift', 0.7], ['70-near-pines', 0.85], ['80-foreground-snow', 1],
+];
+const DRIFT = 0.012;          // ambient drift amplitude, fraction of screen width (x); y uses half
+const POINTER = 0.008;        // pointer parallax amplitude, fraction of screen width
+const PERIOD_X = 47, PERIOD_Y = 31, PHASE_Y = 0.7; // seconds, radians
+const EASE_TAU = 0.12;        // pointer easing time constant, seconds
+const OVERSCAN = 0.03;        // per side, fraction of screen width: max displacement 2% + 1% margin
+const SRC = '../game/Assets/Mogul/Content/UI/MainMenu/Background/';
+
+const stage = document.getElementById('stage');
+const viewport = document.getElementById('viewport');
+const stacks = {};
+for (const [theme, folder] of [['day', 'Day'], ['night', 'Night']]) {
+  const el = document.getElementById('stack-' + theme);
+  stacks[theme] = LAYERS.map(([file, depth]) => {
+    const img = new Image();
+    img.src = `${SRC}${folder}/${file}.svg`;
+    img.alt = '';
+    img.draggable = false;
+    el.appendChild(img);
+    return { img, depth };
+  });
+}
+
+let aspect = 'fill', motion = true, extremes = false, theme = 'day';
+let pointerTarget = [0, 0], pointer = [0, 0], t0 = performance.now(), paused = 0, last = performance.now();
+
+function fitStage() {
+  const vw = viewport.clientWidth - 24, vh = viewport.clientHeight - 24;
+  if (aspect === 'fill') { stage.style.width = vw + 'px'; stage.style.height = vh + 'px'; return; }
+  const a = parseFloat(aspect);
+  const w = Math.min(vw, vh * a);
+  stage.style.width = Math.floor(w) + 'px';
+  stage.style.height = Math.floor(w / a) + 'px';
+}
+
+// CoverFit: scale the artboard to cover the screen plus the overscan margin, centred.
+function coverFit(w, h) {
+  const m = OVERSCAN * w;
+  const s = Math.max((w + 2 * m) / ART.width, (h + 2 * m) / ART.height);
+  return { s, x: (w - ART.width * s) / 2, y: (h - ART.height * s) / 2 };
+}
+
+stage.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return; // touch never moves the scene
+  const r = stage.getBoundingClientRect();
+  pointerTarget = [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1];
+});
+stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') pointerTarget = [0, 0]; });
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (!motion) paused += dt;
+  const t = (now - t0) / 1000 - paused;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const k = 1 - Math.exp(-dt / EASE_TAU);
+  pointer = [pointer[0] + (pointerTarget[0] - pointer[0]) * k, pointer[1] + (pointerTarget[1] - pointer[1]) * k];
+
+  let dx, dy;
+  if (extremes) {
+    dx = (DRIFT + POINTER) * w; dy = (DRIFT * 0.5 + POINTER) * w;
+  } else {
+    dx = DRIFT * w * Math.sin(2 * Math.PI * t / PERIOD_X) - POINTER * w * pointer[0];
+    dy = DRIFT * 0.5 * w * Math.sin(2 * Math.PI * t / PERIOD_Y + PHASE_Y) - POINTER * w * pointer[1];
+  }
+  const fit = coverFit(w, h);
+  for (const key of ['day', 'night']) {
+    for (const { img, depth } of stacks[key]) {
+      img.style.width = ART.width * fit.s + 'px';
+      img.style.height = ART.height * fit.s + 'px';
+      img.style.transform = `translate(${fit.x + depth * dx}px, ${fit.y + depth * dy}px)`;
+    }
+  }
+  document.getElementById('readout').textContent =
+    `${w}×${h} · foreground offset ${dx.toFixed(1)}, ${dy.toFixed(1)} px (max ${(0.02 * w).toFixed(1)})`;
+  requestAnimationFrame(frame);
+}
+
+function press(selector, active) {
+  document.querySelectorAll(selector).forEach((b) => b.setAttribute('aria-pressed', String(b === active)));
+}
+document.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
+  theme = b.dataset.theme;
+  press('[data-theme]', b);
+  document.body.classList.toggle('night', theme === 'night');
+  // Cross-fade: the incoming stack fades in over the outgoing one, which stays opaque underneath.
+  const incoming = document.getElementById('stack-' + theme);
+  const outgoing = document.getElementById('stack-' + (theme === 'day' ? 'night' : 'day'));
+  incoming.parentNode.insertBefore(incoming, outgoing.nextSibling);
+  outgoing.style.opacity = 1;
+  requestAnimationFrame(() => { incoming.style.opacity = 1; });
+  setTimeout(() => { if (theme !== (outgoing.id === 'stack-day' ? 'day' : 'night')) outgoing.style.opacity = 0; }, 650);
+}));
+document.querySelectorAll('[data-aspect]').forEach((b) => b.addEventListener('click', () => {
+  aspect = b.dataset.aspect; press('[data-aspect]', b); fitStage();
+}));
+const toggle = (id, fn) => document.getElementById(id).addEventListener('click', (e) => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', String(on)); fn(on);
+});
+toggle('motion', (on) => { motion = on; });
+toggle('extremes', (on) => { extremes = on; });
+toggle('ui', (on) => { stage.classList.toggle('hide-ui', !on); });
+window.addEventListener('resize', fitStage);
+fitStage();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

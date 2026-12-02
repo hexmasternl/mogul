@@ -136,6 +136,17 @@ Type rules: display styles for headings only; everything read in sentences or nu
 - Focus and selection use a 3px `brand` ring, which also marks the selected 3D object.
 - Inspect info lives in a details panel opened by click or tap, never in a hover tooltip.
 
+## Illustration: main menu background
+
+The title screen sits on a layered alpine scene that drifts slowly, with nearer layers moving more, so it reads as depth. Preview it, including Day/Night, aspect-ratio crops and full displacement, in [main-menu-background.html](main-menu-background.html).
+
+- **Layers, back to front:** sky, far range, hero peak, clouds, mid ridge with forest, village and drag lift, near pines, foreground snow. Each is one SVG on a shared 2560 × 1280 artboard in `game/Assets/Mogul/Content/UI/MainMenu/Background/{Day,Night}/`.
+- **Generated, not hand-edited:** `node design-system/main-menu-background/generate.mjs` writes all 16 files from `tokens.json`. Day and Night share the same geometry; change the generator, not the SVGs.
+- **Palette:** token colours only. Lighter and darker tints come from opacity and gradients between tokens, never new hex values. An edit-mode test enforces this.
+- **Day** is a golden-hour afternoon: low sun on the right, `gold`/`ember` alpenglow on sunlit faces, `sky` shade on the others, timber chalets (`heading`) with snow roofs. **Night** is night skiing: moon and stars, moonlit faces on the left, `gold` windows, floodlit piste and lift.
+- **Composition:** anything that must stay visible sits inside x 540–2020, y 190–1090. That is what remains on screen at 4:3 and 21:9 with every layer at its largest displacement.
+- **SVG subset:** shapes, paths and gradients with presentation attributes only. No CSS, filters, masks, text or images, so Unity's importer draws them the same as a browser.
+
 ## Voice
 
 Write like a resort manager's notes: short, concrete, with units. "Queue at Dorfbahn: 14 min. Add capacity or a second lift." beats "Uh oh, skiers are getting impatient!" Use metres, km/h, people per hour, € and °C. Sentence case on buttons ("Open lift", "Confirm placement").
