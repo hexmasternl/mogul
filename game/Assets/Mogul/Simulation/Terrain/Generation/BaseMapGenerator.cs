@@ -1,0 +1,38 @@
+using System;
+
+namespace Mogul.Simulation.Terrain.Generation
+{
+    /// <summary>
+    /// Builds the base map from its settings. Runs in the editor (to write the committed assets) and
+    /// in edit-mode tests (at a coarse resolution); never in the game itself.
+    /// </summary>
+    public static class BaseMapGenerator
+    {
+        public static GeneratedMap Generate(BaseMapSettings settings, Action<string, float> progress = null)
+        {
+            if (settings == null)
+            {
+                throw new ArgumentNullException(nameof(settings));
+            }
+
+            var size = settings.SamplesPerSide;
+            var field = new HeightField(size, size, settings.Spacing) { GeneratorVersion = BaseMapSettings.GeneratorVersion };
+            var map = new GeneratedMap(settings, field);
+
+            Step(progress, "Shaping the mountain", 0.0f, () => LandformPasses.Shape(map));
+            Step(progress, "Cutting rock bands", 0.25f, () => LandformPasses.RockBands(map));
+            Step(progress, "Settling slopes", 0.35f, () => LandformPasses.ThermalErosion(map));
+            Step(progress, "Setting the summit", 0.55f, () => LandformPasses.NormaliseSummit(map));
+            Step(progress, "Levelling the valley and apron", 0.6f, () => LandformPasses.ValleyAndApron(map));
+            Step(progress, "Carving the easy corridor", 0.7f, () => LandformPasses.EasyCorridor(map));
+            progress?.Invoke("Done", 1f);
+            return map;
+        }
+
+        private static void Step(Action<string, float> progress, string label, float at, Action pass)
+        {
+            progress?.Invoke(label, at);
+            pass();
+        }
+    }
+}

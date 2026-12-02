@@ -7,7 +7,7 @@
 
 ## 2. Landform generator
 
-- [ ] 2.1 Implement `BaseMapSettings`, `GeneratedMap` and the seeded grid pipeline passes 1–7 (macro shape, detail noise, rock bands, thermal erosion, valley/apron fix-up, easy corridor, summit normalisation) in `Mogul.Simulation/Terrain/Generation/`, resolution-independent; verify an edit-mode test at 8 m resolution produces the same heights twice for the same seed and different heights for another seed
+- [x] 2.1 Implement `BaseMapSettings`, `GeneratedMap` and the seeded grid pipeline passes 1–7 (macro shape, detail noise, rock bands, thermal erosion, valley/apron fix-up, easy corridor, summit normalisation) in `Mogul.Simulation/Terrain/Generation/`, resolution-independent; verify an edit-mode test at 8 m resolution produces the same heights twice for the same seed and different heights for another seed
 - [ ] 2.2 Implement `MapAudit` landform checks (summit, valley area/flatness, apron run, steepness band shares, steeper-above-treeline, largest cliff drop, 25° corridor search, emptiness of valley) with a readable report; verify edit-mode tests feed it hand-made grids that pass and that fail each check individually
 - [ ] 2.3 Tune the default settings until the 8 m generator output passes every landform audit check; verify with an edit-mode test `Generator_DefaultSettings_PassesLandformAudit`
 
