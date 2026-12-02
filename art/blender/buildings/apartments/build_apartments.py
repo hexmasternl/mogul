@@ -288,7 +288,12 @@ def report():
 
 
 def export_all():
-    """FBX per design into Content/Models/Buildings/Apartments (root at the origin while exporting)."""
+    """FBX per design into Content/Models/Buildings/Apartments (root at the origin while exporting).
+
+    The exporter (forward -Z, up Y) maps Blender +Y to Unity +Z, so the mesh data is turned 180 deg about Z for
+    the export: the front (Blender -Y) then faces Unity +Z as design §6 requires. The .blend keeps the -Y front."""
+    from mathutils import Matrix
+    turn = Matrix.Rotation(math.pi, 4, "Z")
     show(lod=0, heavy=True)
     col = bpy.data.collections[COLLECTION]
     for o in col.objects:
@@ -300,8 +305,56 @@ def export_all():
             root = bpy.data.objects[name_of(size, variant)]
             saved = root.location.copy()
             root.location = (0.0, 0.0, 0.0)
+            meshes = [c.data for c in root.children]
+            for me in meshes:
+                me.transform(turn)
             bpy.context.view_layer.update()
-            paths.append(mb.export_fbx(root.name, os.path.join("Buildings", "Apartments")))
-            root.location = saved
+            try:
+                paths.append(mb.export_fbx(root.name, os.path.join("Buildings", "Apartments")))
+            finally:
+                for me in meshes:
+                    me.transform(turn)
+                root.location = saved
     show(lod=0, heavy=False)
     return paths
+
+
+def render_reviews(folder=HERE):
+    """Every review image in art/blender/buildings/apartments (tasks 4.2-4.4)."""
+    col = bpy.data.collections[COLLECTION]
+    kit = bpy.data.collections.get("Kit")
+    if kit is not None:
+        kit.hide_viewport = kit.hide_render = True
+    k.review_stage()
+    bpy.context.scene.eevee.taa_render_samples = 32
+    out = []
+    # 4.2: the Regular set with the Heavy cap, front and back
+    show(lod=0, heavy=True)
+    for o in col.objects:
+        if "Luxurious" in o.name and o.type == "MESH":
+            o.hide_render = True
+    out.append(k.render_review(os.path.join(folder, "regular_heavy_front.png"), (40, -95, 38), (42, 0, 3.0), lens=30))
+    out.append(k.render_review(os.path.join(folder, "regular_heavy_back.png"), (44, 95, 38), (42, 0, 3.0), lens=30))
+    # 4.3: Regular / Luxurious pairs side by side, bare roofs
+    show(lod=0, heavy=False)
+    saved = {}
+    for i, size in enumerate(SIZES):
+        for j, variant in enumerate(VARIANTS):
+            r = bpy.data.objects[name_of(size, variant)]
+            saved[r.name] = r.location.copy()
+            r.location = (i * 52 + j * 24, 0, 0)
+    out.append(k.render_review(os.path.join(folder, "pairs_regular_luxurious.png"), (90, -190, 60), (90, 0, 4.0),
+                               lens=34, resolution=(2200, 800)))
+    for n, loc in saved.items():
+        bpy.data.objects[n].location = loc
+    # 4.4: all 8 at Moderate from the default game camera (pitch 42 deg, FOV 60 deg) at 350 m and 150 m
+    k.set_roof_look(True)
+    c = (42.0, 16.0, 3.0)
+    pitch = math.radians(42)
+    lens = 18 / math.tan(math.radians(30))
+    for dist in (350, 150):
+        eye = (c[0], c[1] - dist * math.cos(pitch), c[2] + dist * math.sin(pitch))
+        out.append(k.render_review(os.path.join(folder, f"moderate_game_camera_{dist}m.png"), eye, c, lens=lens,
+                                   resolution=(1920, 1080)))
+    k.set_roof_look(False)
+    return out

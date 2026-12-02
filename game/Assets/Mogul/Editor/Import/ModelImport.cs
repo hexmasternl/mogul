@@ -88,6 +88,15 @@ namespace Mogul.Editor.Import
                     model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), roof);
                 }
             }
+
+            // Apartment roofs import as the Moderate material; ApartmentView swaps the level at run time.
+            var apartmentRoof = AssetDatabase.LoadAssetAtPath<Material>(
+                Buildings.ApartmentContent.RoofMaterialPath(Simulation.Snow.ApartmentSnowLevel.Moderate));
+            if (apartmentRoof != null)
+            {
+                model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Buildings.ApartmentContent.BlenderRoofMaterial),
+                    apartmentRoof);
+            }
         }
 
         private void OnPostprocessModel(GameObject root)
@@ -223,6 +232,11 @@ namespace Mogul.Editor.Import
             foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { modelFolder.TrimEnd('/') }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (path.Substring(modelFolder.Length).Contains("/"))
+                {
+                    continue; // subfolders (Apartments, Lifts, ...) have their own prefab builders
+                }
+
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);

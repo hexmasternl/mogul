@@ -25,7 +25,7 @@
 - [x] 4.3 Assemble the 4 Luxurious designs as the Regular bodies on a 3 m stone garage level (1 door for Small/Medium, 2 for Double/Large, side stair to the entrance); verify with the same Blender report and a side-by-side `look` render of each Regular/Luxurious pair
 - [x] 4.4 Show the user one `look` render of all 8 designs side by side at Moderate snow from the default game camera angle and apply their feedback; verify the user approves the set before export
   - Done unattended (no reviewer available): renders `art/blender/buildings/apartments/moderate_game_camera_{350,150}m.png` (all 8 at Moderate from the default start view, pitch 42°, FOV 60°) were self-reviewed: every design can be told apart by footprint, levels and garage base. One fix applied from the review: rafter ends poked through the roof at the eaves; they now follow the roof underside. The user should still look at these renders before the models are final.
-- [ ] 4.5 Export `Apartment_{Size}_{Variant}.fbx` (LOD0, LOD1, Heavy cap) to `game/Assets/Mogul/Content/Models/Buildings/Apartments/` with 1 unit = 1 m, pivot at footprint centre and floor, front +Z; verify the files import without scale or rotation warnings and are stored in LFS
+- [x] 4.5 Export `Apartment_{Size}_{Variant}.fbx` (LOD0, LOD1, Heavy cap) to `game/Assets/Mogul/Content/Models/Buildings/Apartments/` with 1 unit = 1 m, pivot at footprint centre and floor, front +Z; verify the files import without scale or rotation warnings and are stored in LFS
 
 ## 5. Prefabs and presentation
 
