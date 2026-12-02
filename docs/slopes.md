@@ -1,0 +1,285 @@
+# Slopes
+
+> What a slope (piste) is, how the terrain shapes it, how its difficulty is calculated, and how the player builds one with the slope creator.
+> Builds on §3 and §7 of the [game plan](game-plan.md), [simulator.md](simulator.md) (network, routing, validation), [lifts.md](lifts.md) (stations), [emergency-services.md](emergency-services.md) (grooming, moguls), [weather.md](weather.md) (snow) and [financial.md](financial.md) (costs).
+
+In these documents, **slope** and **piste** mean the same thing: a prepared run that visitors ski down.
+
+## 1. What a slope is
+
+A slope has three parts. The simulator keeps all three:
+
+| Part | What it is |
+| --- | --- |
+| **Start zone** | An area at the top where the slope begins. It is wider than the slope itself, so a lift's end station can be placed inside it. Visitors arriving at the zone can choose any slope that starts there. |
+| **Path** | The slope itself: a strip of prepared terrain running downhill from the start zone to the end zone, with a centre line and a width. It is divided into **segments** of about 10 m, each with its own steepness, width and snow. |
+| **End zone** | An area at the bottom where the slope ends: at a lift's queue, in the village, or where it joins another slope. |
+
+```
+        ┌───────────── start zone ─────────────┐
+        │   [lift end station]                 │
+        │        ●───────┬───────────●         │
+        └────────────────┼──────────────────────┘
+                 slope A │ │ slope B
+                         │  ╲
+                         │   ╲
+        ┌────────────────┼────╲─────────────────┐
+        │                ●     ●   [lift queue] │
+        └───────────── end zone ────────────────┘
+```
+
+**Zones are shared.** Several slopes can start in the same start zone and end in the same end zone. One lift can serve a green, a blue and a red slope from its top, and several slopes can all lead to the queue of one lift. In the simulator's network ([simulator.md](simulator.md) §4), zones are the nodes where visitors choose, and slope segments are the edges between them.
+
+### Properties
+
+| Property | Meaning |
+| --- | --- |
+| **Name** | Generated from the place ("Kälberhang"), editable |
+| **Groomed colour** | Difficulty from its steepest section (§3) |
+| **Effective colour** | Today's difficulty, which can be harder because of moguls ([emergency-services.md](emergency-services.md) §4) |
+| **Length** | Along the centre line (m) |
+| **Vertical drop** | Height difference between the start and end zones (m) |
+| **Average and steepest gradient** | In degrees, with the location of the steepest section |
+| **Width** | Per segment; minimum and average |
+| **Area** | Length × width (hectares). Sets grooming time and snowmaking needs. |
+| **Altitude range and aspect** | Which way it faces. North faces keep snow longer; south faces get sun and soften ([weather.md](weather.md) §6). |
+| **Shelter** | Share of the slope lined by forest. Sheltered slopes ski better in wind and flat light ([weather.md](weather.md) §5). |
+| **Surface quality** | How smooth the shaped ground is under the snow (§5). Smooth slopes need less snow to open. |
+| **Snow state** | Base depth, surface type, mogul level, conditions score ([weather.md](weather.md) §6–7) |
+| **Status** | Open, closed (and why), under construction |
+| **Grooming plan** | Every night, every other night, automatic, never ([emergency-services.md](emergency-services.md) §4) |
+| **Capacity** | How many skiers it can take comfortably, from its width and length. Above it, the slope counts as crowded. |
+
+## 2. The terrain
+
+The mountain is built in **altitude bands** with a clear rule: **the base is gentle, and the variety grows with height**. This guarantees that every resort can start with easy slopes for everyone, and that the player has to go higher to build harder ones.
+
+| Band | Typical altitude | Typical steepness | Ground | Slopes it allows |
+| --- | --- | --- | --- | --- |
+| **Valley floor and base** | Village level (around 1,200 m) | 0–10°, wide and open | Meadows, fences, barns, a stream, single trees | Green; flat run-outs to lifts and village |
+| **Lower mountain** | Up to about 1,600 m | 5–18° | Mixed forest and clearings | Green and blue |
+| **Mid-mountain** | 1,600 m to the treeline (about 2,000 m) | 10–28° | Dense forest, rocky outcrops, gullies | Blue and red, some black pitches |
+| **Upper mountain** | Above the treeline to about 2,600 m | 15–38°, very varied | Open alpine meadows, boulders, scree, rock bands | Red and black, some long blue routes along ridges and bowls |
+| **Summit and ridges** | Highest parts | Over 38°, cliffs | Rock, cornices | Not skiable as a slope; lift tops and viewpoints. Off-piste later. |
+
+Rules the terrain always follows:
+
+- **A gentle base.** Around every village and at the foot of every mountain, there is a wide area under 10° that reaches several hundred metres from the village. Beginners can always ski here, and the first drag lift and nursery slope always have room (game plan §5).
+- **Easy ways down exist, but they have to be found.** The lower and mid mountain always contain at least one corridor gentle enough for a blue slope back to the base, often winding through forest. The player has to find it and pay to clear it.
+- **Variety high up.** Higher bands have a wider range of steepness close together. On the upper mountain, a gentle bowl can sit next to a steep face, so the player can build several difficulty levels from the same lift top.
+- **Harder places cost more.** Steeper, rockier and higher terrain costs more to clear and shape (§5), and building at altitude costs more in general (game plan §3).
+
+The same rules apply to hand-made and generated maps.
+
+### What covers the terrain
+
+The mountain is decorated with what naturally grows and lies there. Everything that blocks a slope has to be removed by the player, and removing costs money:
+
+| Object | Where | Removable | How |
+| --- | --- | --- | --- |
+| **Conifers** (spruce, pine, larch) | Lower and mid mountain, thinning towards the treeline | Yes | Felling and stump removal, per tree |
+| **Deciduous trees and shrubs** | Valley and lower mountain | Yes | Clearing, per area |
+| **Stumps and dead wood** | Forests | Yes | Part of clearing |
+| **Small rocks and scree** | Everywhere, more above the treeline | Yes | Removed when the surface is smoothed |
+| **Boulders** | Mid and upper mountain | Yes | Blasting and removal, per boulder |
+| **Rock outcrops** | Mid and upper mountain | Partly: small ones only | Blasting, expensive |
+| **Cliffs and rock bands** | Upper mountain, ridges | No | The slope must go around them |
+| **Streams and gullies** | Valleys, lower mountain | No, but can be crossed | Culvert or bridge |
+| **Fences, barns, hay huts** | Valley meadows | Yes | Removed or moved |
+| **Roads and buildings** | Village | No (not by the slope tool) | Cross with a bridge or tunnel (later), or go around |
+
+Trees left beside a slope are useful. They give **shelter** and **contrast** in flat light. A slope cut too wide through a forest loses both.
+
+## 3. Difficulty
+
+### Steepness decides the colour
+
+Each segment's steepness is measured along the fall line, over a stretch of about 30 m, so a single small bump does not count. Every segment gets a colour:
+
+| Colour | Difficulty | Steepness of the segment |
+| --- | --- | --- |
+| **Green** | Very easy | Up to 12° (about 21%) |
+| **Blue** | Easy | 12–20° (about 21–36%) |
+| **Red** | Regular | 20–28° (about 36–53%) |
+| **Black** | Advanced | 28–38° (about 53–78%) |
+| — | Not skiable as a slope | Over 38°. The slope tool does not allow it. |
+
+### The steepest section decides the slope
+
+**A slope's colour is the colour of its hardest segment.** A long, gentle slope with one 22° pitch is a red slope, because a blue-level visitor cannot get past that pitch. Visitors use this colour to choose where to ski ([simulator.md](simulator.md) §4, §7).
+
+The slope creator always shows **where the steepest section is** and what it would take to make it easier: a different line around it, or regrading (§5).
+
+### Other things that matter
+
+| Feature | Effect |
+| --- | --- |
+| **Flat sections** (under 3°) | Not harder, but slow. Skiers have to push; snowboarders get stuck and have to unstrap ([weather.md](weather.md) §7). The tool warns about long flat stretches. |
+| **Uphill sections** | Not allowed. A slope must always go down or stay level. |
+| **Narrow sections** | A segment under 15 m wide on a blue or steeper pitch is harder to ski and gets crowded. The tool warns about it. Cat tracks (narrow ski paths) are allowed if they are gentle; they count as green. |
+| **Moguls** | Make the slope one colour harder on the day, until it is groomed ([emergency-services.md](emergency-services.md) §4) |
+
+## 4. Zones
+
+### Start zone
+
+- A start zone is a round or oval area at the top of a slope, about **1.5 to 2 times the slope's width**, and at least 40 m across.
+- It is placed by the player when starting a new slope. If the player starts inside an existing zone, the new slope **joins that zone** instead of making a new one.
+- A **lift's end station connects to a start zone** when its exit lies inside the zone ([lifts.md](lifts.md) §4). Visitors leaving the lift arrive in the zone and choose one of the slopes that start there.
+- A start zone can also sit at the **village** or at another lift's mid-station.
+
+### End zone
+
+- An end zone is the area at the bottom of a slope. It connects to:
+  - The **queue of a lift** whose base-station entrance lies in the zone.
+  - The **village**, a building entrance or a path.
+  - **Another slope**: the end zone then becomes a **junction** on that slope (see below).
+- Several slopes can end in the same end zone. A popular lift's base often collects three or four slopes.
+
+### Junctions
+
+Slopes can split and join along the way:
+
+- When the player starts a slope on the path of an existing slope, a **junction zone** is created there. The new slope branches off.
+- When a slope ends on the path of another slope, it **joins** it at a junction zone.
+- In the network, junctions are nodes like any other zone. Visitors choose again at each junction ([simulator.md](simulator.md) §7).
+
+The network checks ([simulator.md](simulator.md) §8) look at every zone. A zone with nothing leaving it is a dead end. A zone where all ways on are harder than the slope arriving there is a difficulty trap, for example a green slope ending in a junction with only a red way down.
+
+## 5. The slope creator
+
+The **slope creator** is the tool for making and changing slopes. It works fully by touch: dragging, tapping handles and on-screen buttons, with no right-click or hover needed.
+
+### Step by step
+
+1. **Place the start zone.** Tap where the slope begins. The zone snaps to nearby existing zones and lift end stations.
+2. **Draw the path.** Drag down the mountain to draw the centre line, or tap to place waypoints. Waypoints have handles that can be moved later. The line can only go downhill or stay level.
+3. **Set the width.** A width slider for the whole slope (15–80 m) and handles to widen or narrow it at any point.
+4. **Place the end zone.** Tap where the slope ends: at a lift's queue, in the village, or on another slope. It snaps to zones and lift entrances.
+5. **Shape the terrain** inside the slope's outline with the shaping tools (below).
+6. **Review** the preview: colour, steepest section, warnings and the total cost.
+7. **Confirm** to pay and build, or **Cancel** to throw it all away.
+
+### Shaping tools
+
+| Tool | What it does | Cost based on |
+| --- | --- | --- |
+| **Clear** | Removes trees, shrubs, stumps, boulders and other removable objects inside the outline. Clearing is on by default for the whole outline; the player can leave groups of trees standing as islands. | Per tree, per boulder, per m² of shrubs |
+| **Smooth** | Evens out the ground: removes small rocks, fills holes, flattens bumps. Raises surface quality. | Per m² |
+| **Regrade** | Moves earth to soften a steep pitch or level a side slope. Can lower a pitch by a few degrees, at high cost. Cannot change the mountain's overall shape. | Per m³ of earth moved; much more in rock |
+| **Cross** | Adds a culvert or bridge where the slope crosses a stream or gully | Per crossing |
+| **Auto-shape** | Suggests the cheapest clearing and smoothing for the drawn path, and, if the player picks a **target colour**, the regrading needed to reach it, or tells the player it is not possible here | Shows the cost before applying |
+
+Every slope also gets **piste markers and signs** automatically: a small cost per 100 m.
+
+### Nothing happens until Confirm
+
+While the player uses the slope creator, **nothing is changed and nothing is paid**. The tool shows a **preview**:
+
+- The slope outline on the terrain, coloured **segment by segment** by steepness, with the steepest section marked: "Steepest: 22° at 420 m → **red**".
+- Trees and boulders that will be removed, marked with a cross. Trees that will stay are shown normally.
+- Smoothed and regraded ground, shaded so the player can see the difference.
+- Warnings from the network checks ([simulator.md](simulator.md) §8): dead ends, difficulty traps, long flat sections, narrow pitches.
+- A **cost panel** that updates live as the player draws, widens and shapes:
+
+```
+  Kälberhang (preview)                        blue
+  ─────────────────────────────────────────────────
+  Clearing      1,050 trees, 14 boulders  Tl 126,000
+  Smoothing     38,400 m²                 Tl  38,400
+  Regrading     2,600 m³                  Tl  31,200
+  Crossings     1 culvert                 Tl  15,000
+  Markers       1.2 km                    Tl   3,600
+  ─────────────────────────────────────────────────
+  Total                                   Tl 214,200
+  Balance after                           Tl 735,800
+  Build time    6 days
+
+            [ Cancel ]            [ Confirm ]
+```
+
+- **Undo and redo** for every change in the session.
+- If the balance is too low, **Confirm** is disabled and shows the reason: "You need Tl 38,000 more."
+
+When the player taps **Confirm**:
+
+1. The money is paid ([financial.md](financial.md) §4).
+2. The terrain changes are applied: trees and rocks are removed, the ground is smoothed and regraded.
+3. The slope is **under construction** for its build time, then becomes a slope in the network with its zones.
+4. The slope opens once its snow base is deep enough (§6).
+
+**Cancel** discards everything. No money is spent and the terrain is unchanged.
+
+### Editing an existing slope
+
+The same tool edits existing slopes: widen a narrow section, regrade a pitch to change the colour, add a branch, or re-route around a problem. **Only the new changes cost money**, and they are shown and paid the same way: preview first, pay on Confirm.
+
+**Demolishing** a slope removes it from the network and closes it. The cleared land stays cleared; trees regrow only over many seasons.
+
+### Build cost guide
+
+| Work | Starting value |
+| --- | --- |
+| Tree removal | Tl 100 per tree (dense forest has about 300 trees per hectare) |
+| Shrubs and dead wood | Tl 0.5 per m² |
+| Boulder | Tl 1,500 each |
+| Smoothing | Tl 1 per m², Tl 2 on rocky ground |
+| Regrading | Tl 12 per m³ of earth, Tl 40 per m³ of rock |
+| Culvert / small bridge | Tl 15,000 / Tl 60,000 |
+| Markers and signs | Tl 3,000 per km |
+| Winter surcharge | +30% for regrading and smoothing between November and April, when the ground is frozen and covered in snow |
+
+Example costs:
+
+- A 600 m green nursery slope on a valley meadow, 50 m wide: about **Tl 35,000**.
+- A 1.2 km blue slope through forest, 40 m wide: about **Tl 200,000–250,000**.
+- A black slope on the upper mountain with boulders and regrading: Tl 300,000 or more.
+
+The winter surcharge rewards planning: heavy shaping is cheaper in the off-season ([seasons.md](seasons.md) §7).
+
+## 6. Snow and slopes
+
+- A slope needs a minimum **snow base** to open. Smooth ground needs less snow than rough ground:
+
+| Surface quality | Snow base needed to open |
+| --- | --- |
+| Smoothed (meadow or graded) | About 30 cm |
+| Cleared but rough (stumps, stones) | About 50 cm |
+| Rocky, little smoothing | About 70 cm |
+
+  Smoothing a slope therefore lets it open earlier in the season and stay open longer in spring ([weather.md](weather.md) §6).
+- **Snowmaking** (cannons and pipes along the slope) can be added later with its own tool ([financial.md](financial.md) §4).
+- **Grooming** keeps the surface smooth and stops moguls from forming ([emergency-services.md](emergency-services.md) §4). Grooming time depends on the slope's area: wide slopes take longer.
+- **Aspect and altitude** decide how long the snow lasts: low, south-facing slopes lose their snow first in spring.
+
+## 7. Player information
+
+- **Tap a slope** to open its details panel: name, groomed and effective colour, length, vertical drop, steepest section, width, snow base, surface, conditions score, grooming plan, skiers today, injuries this week, and the zones it connects. Buttons: edit, open or close, groom tonight, demolish.
+- **Tap a zone** to see every slope and lift that starts or ends there.
+- **Overlays** (game plan §14): steepness (a colour map of the terrain, useful before drawing), snow depth, effective colours, crowding.
+- The **steepness overlay** turns on automatically while the slope creator is open, so the player can see where each colour is possible.
+
+## 8. Scope
+
+The first playable version (game plan §15) needs:
+
+- **In:**
+  - Terrain with a gentle base and steeper upper areas.
+  - Trees and rocks.
+  - The slope creator with start zone, path, width, end zone, clear and smooth.
+  - The live cost preview, paid on Confirm.
+  - Segment colours with the steepest section deciding the slope's colour.
+  - Shared zones connecting to lift stations and queues.
+- **Later:**
+  - Regrading and auto-shape with a target colour.
+  - Crossings, junctions in the middle of slopes, tree islands.
+  - The winter surcharge.
+  - Editing existing slopes.
+  - Snowmaking.
+  - Off-piste and snow parks.
+
+## 9. Open questions
+
+- Should the player be able to override the colour (for example mark a slope as red although it is blue), as real resorts sometimes do?
+- Should cutting forest have consequences beyond cost, such as more wind exposure or a higher avalanche risk on steep slopes below?
+- Should the terrain be generated, hand-crafted or based on real elevation data (game plan §16)? The altitude-band rules apply to all three.

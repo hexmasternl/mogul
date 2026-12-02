@@ -1,0 +1,264 @@
+# Lifts
+
+> What a lift is, how each type performs, how lifts are built and run, and how visitors queue and ride.
+> Builds on §5–6 of the [game plan](game-plan.md), [seasons.md](seasons.md) (lift hours), [weather.md](weather.md) (wind, lightning, icing) and [visitors.md](visitors.md) (how visitors choose and react).
+
+## 1. What a lift is
+
+A **lift** brings visitors up the mountain. It runs between a **base station** and an **end station** along a **line** held up by **support poles** (or, for a funicular, on a track). Visitors join the lift's **queue** at the base station, **board** a carrier, **ride** up and **unload** at the top, where a piste or a path continues.
+
+Every lift is the same kind of object with different values per type:
+
+| Property | Meaning |
+| --- | --- |
+| **Length** | Distance along the line from base to end station (m). Set by where the player places the stations. |
+| **Vertical rise** | Height difference between the stations (m). |
+| **Gradient** | Average and steepest slope along the line. Limited per type. |
+| **Line speed** | How fast the carriers move along the line (m/s). The player can lower it below the type's maximum. |
+| **Carrier** | What visitors ride: a drag hanger, a chair, a cabin. Each type has a fixed number of people per carrier. |
+| **Carrier interval** | Seconds between two carriers passing the loading point. |
+| **Capacity** | How many people per hour it can carry up (p/h). Follows from the two values above (§3). |
+| **Ride time** | Length divided by line speed, plus slow sections in the stations. |
+| **Stations** | Base, end and optional mid-stations. Each has an entry, a queue area and an exit. |
+| **Reliability** | Chance of breakdowns. Falls with age and wear, rises with maintenance. |
+| **Build cost, upkeep, staff, energy** | What the lift costs to build and run (§9). |
+| **Noise and visual impact** | Matters later for village reputation and permits (game plan §6). |
+| **Name** | Generated from the place (e.g. "Dorfbahn"), editable by the player. |
+
+## 2. Lift types
+
+Lift types unlock through research, in the tiers from game plan §6. The values below are starting points for balancing, based on typical real lifts.
+
+| Tier | Type | Carrier | Max line speed | Typical interval | Capacity | Length | Max gradient | Pole spacing |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Rope tow / button lift** | 1 person | 2.5 m/s | 5–6 s | 600–720 p/h | 50–500 m | 30° | 30–80 m |
+| 2 | **T-bar lift** | 2 people | 3 m/s | 6.5–8 s | 900–1,100 p/h | 300–1,500 m | 30° | 50–120 m |
+| 3 | **Fixed-grip chairlift** | 2–4 seats | 2.5 m/s | 6–8 s | 1,000–2,400 p/h | 300–2,000 m | 45° | 80–250 m |
+| 4 | **Detachable chairlift** | 4–8 seats | 5 m/s | 6–8 s | 2,400–3,600 p/h | 800–3,000 m | 45° | 100–300 m |
+| 5 | **Gondola** | 8–10 per cabin | 6 m/s | 10–15 s | 2,000–3,600 p/h | 1,000–5,000 m | 45° | 100–400 m |
+| 6 | **Cable car** | 2 cabins of 60–150 | 12 m/s | 2 cabins shuttling | 500–1,200 p/h | 1,000–3,500 m | 60° | 0–3 towers, spans up to 2,500 m |
+| 7 | **Funicular** | 1–2 trains of 100–400 | 12 m/s | 2 trains shuttling | 1,000–2,000 p/h | 500–3,000 m | 60° (tunnels allowed) | Track, no poles |
+
+### What each type is like
+
+- **Rope tow and button lift:** cheap, short and easy to build. Beginners use them on the nursery slope. Visitors are pulled on their skis, so the track needs snow, must be groomed and cannot be steep. Beginners and snowboarders fall off sometimes (§6). This is the first lift in the game and in the tutorial.
+- **T-bar lift:** a longer drag lift for two people. Good capacity for its cost, but still tiring and awkward for snowboarders. Like all drag lifts, it closes when the track has too little snow.
+- **Fixed-grip chairlift:** the chair stays clamped to the moving cable, so it moves at the same slow speed through the station. Visitors sit, so the track does not need snow and the line can cross any terrain. Loading at full speed is hard for beginners, which causes stops (§6).
+- **Detachable chairlift:** chairs detach from the cable in the stations and slow down for easy loading, then speed up to a fast line speed. High capacity, short ride times, comfortable. Upgrades: bubble covers, heated seats.
+- **Gondola:** closed cabins, detachable like the chairlift. Pedestrians and non-skiers can ride, it works in poor weather, it can run downhill too, and it can have mid-stations. The main lift for linking villages and carrying people from the valley.
+- **Cable car:** two large cabins on a fixed track rope, going back and forth. Very long spans with few towers. Low capacity, but it reaches places no other lift can: peaks, glaciers, the next mountain.
+- **Funicular:** trains on a track, often in tunnels. Prestige transport, unaffected by wind, high capacity per trip. Later in the game.
+
+### Up, down, or both
+
+- Drag lifts and chairlifts carry visitors **up** only. Chairlifts can be set to also carry people down for pedestrians, at a lower capacity.
+- Gondolas, cable cars and funiculars carry visitors **both ways**. This matters at the end of the day and in spring, when the lower pistes may have no snow and visitors ride down instead (see [weather.md](weather.md) §6).
+
+## 3. Capacity, speed and ride time
+
+### Capacity
+
+For lifts with many carriers on a moving cable (all types except cable cars and funiculars):
+
+```
+capacity (p/h) = people per carrier × 3600 / carrier interval (s)
+```
+
+Examples:
+
+- T-bar, 2 people, a hanger every 6.5 s: 2 × 3600 / 6.5 ≈ **1,100 p/h**.
+- Detachable 6-seat chair, a chair every 7.2 s: 6 × 3600 / 7.2 = **3,000 p/h**.
+
+The interval comes from the line speed and the spacing of the carriers on the cable. The player can **add carriers** (up to the type's limit) to raise capacity, or **remove** them to save upkeep.
+
+For **cable cars and funiculars**, two cabins or trains shuttle back and forth:
+
+```
+trip time = length / speed + time in the stations (loading, unloading, slowing down)
+capacity  = cabin size × 3600 / trip time
+```
+
+A 2,500 m cable car at 10 m/s takes 250 s plus about 150 s in the stations, so about 400 s per trip. With 100-person cabins, that is 100 × 3600 / 400 = **900 p/h** uphill.
+
+### Effective capacity
+
+The theoretical capacity is rarely reached. The real throughput is lower because:
+
+- **Not every seat is filled.** Groups ride together and leave seats empty. Typical fill is 70–90%. A **single-rider lane** (upgrade) fills empty seats and raises the fill rate.
+- **Stops.** Falls on drag lifts, misloads on chairs and breakdowns stop or slow the line (§6).
+- **Reduced speed** for wind ([weather.md](weather.md) §8) or set by the player.
+
+The lift panel shows both numbers: the theoretical capacity and the actual throughput today.
+
+### Ride time
+
+```
+ride time = length / line speed + time in the stations
+```
+
+The Dorfbahn T-bar (640 m at 3 m/s) takes about 3.5 minutes. A 2,500 m detachable chair at 5 m/s takes about 9 minutes. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
+
+### Speed setting
+
+The player can lower the line speed of any lift. A slower lift uses less energy, wears less and is easier for beginners, but carries fewer people and takes longer. In the stations, detachable lifts and gondolas slow down to walking speed regardless of the line speed.
+
+## 4. Building a lift
+
+Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch.
+
+1. **Base station.** The player places it at the bottom. It needs a flat enough area for the station and its queue area, and a way in from a piste, path or the village.
+2. **Support poles.** The game suggests pole positions along the line; the player can move, add or remove them. Each pole is checked (below).
+3. **End station.** The player places it at the top. The line from the last pole to the station is checked too. The station's exit connects to a slope **start zone** when it lies inside one ([slopes.md](slopes.md) §4), and the tool snaps to nearby zones. If the exit leads nowhere, the game warns that visitors will have nowhere to go. In the same way, a base station connects to every slope end zone its queue entrance lies in.
+4. **Optional mid-station** (gondolas, some chairlifts, later research).
+
+After confirming, the lift is built over some days of game time, depending on its size. The tutorial's first drag lift is built quickly.
+
+### Validity checks
+
+Every part of the line gets immediate feedback, with a colour, an icon and a reason, never colour alone ([design system](../design-system/mogul-design.md)):
+
+| Check | Example message |
+| --- | --- |
+| Line gradient too steep for the type | "Too steep: 38°, max 30° for a drag lift." |
+| Poles too far apart | "Gap 180 m, max 120 m." |
+| Cable too close to the ground between poles | "Chairs would touch the snow here. Add a pole or a taller one." |
+| Too sharp a bend over a pole | "The line bends too much at pole 4. Move it or add a pole." |
+| Obstacle on the line | "A building is in the way." "Trees must be cleared (+€ 4,000)." |
+| Crossing a piste or another lift | "Line crosses the Kälberhang piste: needs a 5 m clearance." |
+| Station on uneven ground | "Ground too steep for the base station." |
+| Track without snow cover (drag lifts) | "Drag lifts need snow on the whole track." |
+| Line too long for the type | "Max length for a T-bar is 1,500 m." |
+| Locked area | "This area is not unlocked yet." |
+
+Lifts can be **upgraded** (more carriers, bubbles, heated seats, single-rider lane, automatic gates, snowmaking along a drag-lift track), **repaired**, and **replaced** by a better type along the same line. Replacing keeps the queue area and station positions where possible.
+
+## 5. Queues
+
+Every lift has a queue at each boarding station. The queue is a real place in the world: a fenced queue area (a "maze" of lanes) in front of the loading point.
+
+### How the queue works
+
+- **Visitors have positions.** Each visitor in a queue occupies a spot along the queue lanes and shuffles forward as the line moves. The game always knows exactly where each visitor stands, so the queue looks and behaves like a real one. Groups stand together.
+- **Boarding.** At the front, visitors board in order. Groups try to fill one carrier together (a family of four takes a 4-seat chair). Single riders fill the gaps if a single-rider lane exists.
+- **Queue area size.** The queue area holds a limited number of people. When it is full, the queue spills out behind it onto the piste or path, where it blocks other skiers and annoys everyone more. The player can enlarge the queue area.
+- **Wait time.** The estimated wait is the number of people in the queue divided by the effective capacity. It is shown on a board at the entrance and in the lift's details panel. Visitors read it when choosing a lift ([visitors.md](visitors.md) §7), and long waits lower their mood ([visitors.md](visitors.md) §8).
+- **Leaving the queue.** Impatient visitors may give up and choose another lift. Visitors can also leave a queue when the lift stops for a long time.
+
+### Opening and closing
+
+Lift hours follow daylight by default ([seasons.md](seasons.md) §5). Each lift has three times:
+
+| Time | What happens |
+| --- | --- |
+| **Opening** | The queue entrance opens and the lift starts carrying visitors. |
+| **Queue closes** | **30 minutes before the lift closes.** The entrance gate closes, and no one new can join. Visitors already in the queue still ride. |
+| **Lift closes** | The last visitor in the queue has boarded and reached the top. The lift stops. Ski patrol sweeps the pistes it serves. |
+
+Example: in December, with lifts closing at 16:15, queues close at 15:45.
+
+- The 30 minutes can be changed per lift, but shorter is risky: visitors may still be in a long queue when the lift should stop.
+- If the queue is longer than 30 minutes at queue closing, the lift runs late until it is empty, which costs staff overtime.
+- **Return lifts.** Some lifts are needed to get back to the village, for example over a ridge or from a neighbouring valley. The game marks them as return lifts. Visitors plan around their closing times, and the details panel shows "Last ride back at 15:45". Visitors who miss the last return lift are stranded; they need a taxi or bus and lose a lot of satisfaction.
+- **Last descent.** Gondolas and cable cars keep running downhill after the uphill queue closes, until the last pedestrians and stranded skiers are down.
+
+### Queue simulation and performance
+
+A detailed queue is the most visible part of the lift for the player, so it gets real positions near the camera. Away from the camera, a queue is just an ordered list with a count and a wait time. Visitors switch between the two without the player noticing ([visitors.md](visitors.md) §9).
+
+## 6. Riding
+
+### Loading
+
+- **Drag lifts:** visitors grab the hanger and are pulled along on their skis or board. There is a chance they fall off, which is higher for beginners, snowboarders, icy tracks and bumpy, steep tracks. A visitor who falls off has to ski down to a piste or walk back to the queue. A fall near the bottom can stop the lift for a moment.
+- **Fixed-grip chairs:** visitors board a chair moving at full line speed. Beginners and children sometimes misload, and the operator stops the lift for some seconds. On busy days this lowers throughput noticeably. Slowing the lift reduces misloads.
+- **Detachable lifts and gondolas:** carriers slow to walking speed in the station. Loading is easy for everyone and the line hardly ever stops.
+- **Cable cars and funiculars:** everyone boards together while the cabin waits.
+
+### On the lift
+
+- Visitors cannot do anything while riding. They feel the weather: wind, cold and snow lower their warmth on open chairs, much less in bubbles and cabins.
+- In the 3D world, carriers move along the cable at the line speed, with riders visible in their clothing colours ([visitors.md](visitors.md) §2).
+- If a lift stops for a long time (breakdown, lightning), riders get cold and unhappy. If it cannot restart, the lift must be **evacuated**, which is a costly event, slow on long chairlifts, and bad for reputation.
+
+### Unloading
+
+At the top, visitors leave the station onto a piste, a path, a mid-station connection or a restaurant. If the exit area is crowded, unloading slows down. Mid-stations let visitors get on or off halfway.
+
+## 7. Weather and conditions
+
+Lifts react to the weather service ([weather.md](weather.md) §8):
+
+| Condition | Effect |
+| --- | --- |
+| Wind above the type's limit | The lift runs slower, then closes. Exposed lifts on ridges reach the limits first. |
+| Lightning within about 10 km | All lifts stop and unload. They reopen 30 minutes after the last strike in range. |
+| Freezing rain or rime ice | De-icing before opening. Opening is delayed. |
+| Whiteout on the upper mountain | Upper lifts close. |
+| Avalanche danger 4–5 | Exposed lifts stay closed until avalanche control is done. |
+| Not enough snow on the track | Drag lifts close. Chairs, gondolas and cable cars are not affected. |
+| Heavy overnight snow | Stations and tracks need clearing; opening may be late. |
+
+When a lift closes during the day, visitors on it are unloaded at the top, and visitors in its queue look for another lift ([visitors.md](visitors.md) §7).
+
+## 8. Breakdowns and maintenance
+
+- Each lift has a **reliability** value. Every operating hour carries a small chance of a breakdown. That chance rises with age, wear (hours run, people carried) and cold, and falls with maintenance.
+- A breakdown stops the lift for minutes to hours, depending on the fault. A long stop with riders on the line becomes an evacuation (§6).
+- **Maintenance** costs money and is done overnight or in the off-season ([seasons.md](seasons.md) §7). A major service in the off-season restores most reliability.
+- The details panel shows reliability, the next service and recent stops.
+
+## 9. Costs and staff
+
+Each lift has:
+
+- **Build cost:** a base cost per station plus a cost per metre of line. Expensive terrain (rock, forest clearing, high altitude) costs more. Altitude is more expensive to build on (game plan §3).
+- **Upkeep per day:** maintenance, insurance and a share of the major service.
+- **Staff:** operators at the base and end stations, more for big stations. Staff costs run during operating hours.
+- **Energy:** grows with the number of people carried, the vertical rise and the hours run.
+
+Rough real-world reference points for balancing (game prices will be tuned):
+
+| Type | Typical real build cost |
+| --- | --- |
+| Rope tow / button lift | € 0.1–0.5 million |
+| T-bar lift | € 0.5–1.5 million |
+| Fixed-grip chairlift | € 2–5 million |
+| Detachable chairlift | € 8–15 million |
+| Gondola | € 15–40 million |
+| Cable car | € 20–60 million |
+| Funicular | € 30–100 million |
+
+## 10. Player information
+
+- **Tap a lift** (station, pole or cable) to open its details panel. It shows: name, type, status (open, slowed, closed and why), length, vertical rise, capacity and today's throughput, queue length and wait, ride time, opening and queue-closing times, reliability, upkeep, and the pistes it serves. The panel in the [design system showcase](../design-system/showcase.html) is this panel.
+- **Controls** in the panel, all on-screen buttons: open or close, speed, opening hours, queue-closing time, upgrade, repair, replace, demolish.
+- **Queue overlay** (game plan §14): wait times at every lift on the map, coloured and labelled.
+- **Notifications:** lift closed by wind, lightning or breakdown; queue longer than 15 minutes; queue area full; return lift closing soon.
+
+## 11. MVP scope
+
+The first playable version (game plan §15) needs:
+
+- **In:**
+  - The rope tow / button lift and the T-bar (one as the start lift, one as the research unlock).
+  - The base station → poles → end station build flow with preview, Confirm and Cancel, and validity checks.
+  - Length, vertical rise, speed, capacity, ride time.
+  - Queues with real visitor positions and a wait time.
+  - Opening hours, with queues closing 30 minutes before the lift.
+  - Falling off drag lifts.
+  - Closing in strong wind.
+  - Upkeep.
+  - The lift details panel.
+- **Later:**
+  - Chairlifts, gondolas, cable cars, funiculars.
+  - Mid-stations, carrying people down, return lifts, single-rider lanes and other upgrades.
+  - Breakdowns, evacuations and maintenance.
+  - Lightning and icing.
+  - Replacing a lift along the same line.
+
+## 12. Open questions
+
+- How hands-on should operations be: should the player adjust speed and staff per lift, or set a policy once?
+- Should breakdowns need a repair crew that moves through the world, or just a repair timer?
+- Should lifts age visibly and become a reason to replace them, as in real resorts?
+- Should the player set lift-pass access per lift, for example a cheaper beginners' pass that covers only the nursery lifts?

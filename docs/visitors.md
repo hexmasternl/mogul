@@ -1,0 +1,367 @@
+# Visitors
+
+> Who comes to the resort, how the game creates them, and how they decide each day whether to ski, stay in, or come at all.
+> Builds on [seasons.md](seasons.md) (calendar, phases, lift hours), [weather.md](weather.md) (weather, snow and piste conditions) and §9 of the [game plan](game-plan.md).
+
+## 1. Overview
+
+A **visitor** is one person who visits the resort. Every skier on the slopes, every guest in a hotel and every family eating at a mountain hut is a visitor.
+
+There are two kinds of visitor:
+
+| Kind | Who | Arrives | Main driver |
+| --- | --- | --- | --- |
+| **Stay guests** | People staying in the resort's accommodation for several nights | On their arrival day, booked in advance | Accommodation, season phase, reputation, prices |
+| **Day visitors** | People from the surrounding region who come for one day and drive or travel home in the evening | Each morning, decided the evening before or that morning | Forecast and conditions, weekend, season phase, reputation |
+
+The **visitor generator** creates both kinds. It runs every day:
+
+1. **Bookings:** new stay guests are created when they book, days or weeks before they arrive (§5).
+2. **Morning:** the generator decides how many day visitors come today and creates them (§6).
+3. **During the day:** all visitors in the resort decide what to do hour by hour, based on the weather and their own state (§7).
+4. **Evening:** day visitors leave, stay guests return to their accommodation, and everyone's satisfaction for the day is recorded (§8).
+
+## 2. The visitor profile
+
+Each visitor is a record with these fields. Some are fixed for the visit and some change during it.
+
+### Who they are (fixed)
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `id` | Unique number | Stable for the save game |
+| `name` | First name and surname initial, e.g. "Lena K." | Shown in the details panel. Names make visitors feel like real people. |
+| `age` | 2–85 | Drawn per group (§3) |
+| `sex` | Female, male | Picks the body model and name list. Neither changes behaviour. |
+| `origin` | Local (< 30 min), regional (< 2 h), national, international | Decides day visitor or stay guest, and how far they plan ahead |
+| `group` | Group id and role (parent, child, partner, friend, solo) | Most visitors come in groups (§3) |
+| `returning` | Number of earlier visits | Returning visitors know the resort and expect what they liked last time |
+
+### What they do (fixed for the visit, skill can grow)
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `sport` | Ski, snowboard, none | "None" means a non-skiing companion: walking, sledging, spa, restaurants |
+| `skill` | 0–100, shown as a level | See the skill table below. Beginners in ski school improve a few points per day. |
+| `equipment` | Own or rental | Rental visitors pay the rental shop every day |
+| `pass` | Day, multi-day, season, none | Season-pass holders are mostly locals |
+| `ski school` | None, group lessons, private lessons | Most beginners and many children |
+
+| Level | Skill | Pistes they choose | Pistes they can handle | Typical share |
+| --- | --- | --- | --- | --- |
+| Beginner | 0–19 | Nursery slope, drag lift | Green | 10% |
+| Novice | 20–39 | Green, easy blue | Blue | 20% |
+| Intermediate | 40–64 | Blue, easy red | Red | 40% |
+| Advanced | 65–84 | Red, black | Black | 22% |
+| Expert | 85–100 | Black, ungroomed, off-piste | Everything | 8% |
+
+A visitor who ends up on a piste above their level (for example after a lift took them to the wrong place) skis slowly, falls more and loses satisfaction.
+
+### What they want (fixed)
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `budget` | Economy, standard, premium, luxury | How much they spend per day, and which accommodation they book |
+| `preferences` | Weights for: groomed pistes, powder, moguls, snow park, long runs, scenery, food, après-ski, quiet | Two or three strong preferences per visitor, the rest neutral |
+| `patience` | 0–100 | How long a queue they accept before getting annoyed (§8) |
+| `cold tolerance` | 0–100 | How cold it can feel before they head indoors |
+| `motivation` | 0–100 | How keen they are to get out whatever the weather. Stay guests start higher than day visitors (§7). |
+| `early bird` | First lift, normal, late start | When they like to start the day |
+
+### How they are now (changes during the day)
+
+| Field | Range | Changes with |
+| --- | --- | --- |
+| `energy` | 0–100 | Falls with skiing (faster for beginners and on hard snow), recovers with breaks and a night's sleep |
+| `hunger` | 0–100 | Rises through the day; a meal resets it |
+| `warmth` | 0–100 | Falls in cold, wind and wet; recovers indoors |
+| `mood` | 0–100 | Reacts to everything that happens: good runs, queues, falls, weather, prices |
+| `activity` | Current action | In accommodation, walking, queueing, riding, skiing, eating, in ski school, après-ski, leaving |
+| `location` | Position in the world | Updated by the agent simulation |
+| `spent today` | € | Pass, rental, food, lessons, shops |
+| `thoughts` | Last few events | Short lines for the details panel, e.g. "Waited 20 minutes at Dorfbahn." |
+
+### What they look like (fixed)
+
+| Field | Values |
+| --- | --- |
+| `height` and `build` | From age and sex, with variation |
+| `colour set` | Jacket, trousers, helmet or hat, accent (gloves and backpack), skis or board. See below. |
+| `outfit style` | Two-piece, one-piece suit (mostly children and some retro fans), baggy (mostly snowboarders), rental (matching ski-school or rental colours) |
+
+**Colour sets** are picked from a small number of palettes, so groups and ages look believable:
+
+| Palette | Used by | Example colours |
+| --- | --- | --- |
+| Classic | Adults, often older visitors | Navy, black, red, white, grey |
+| Bright | Young adults and teenagers | Lemon yellow, turquoise, pink, orange, lime |
+| Earth | Snowboarders, freeriders | Olive, sand, rust, brown, black |
+| Kids | Children | Bright primaries, patterns; helmets always |
+| Rental | Visitors with rental clothing, ski school instructors (fixed colours) | Uniform resort colours |
+
+Rules:
+
+- Jackets are usually bright or strongly coloured, so skiers stay easy to follow on white snow (see art direction in the [design system](../design-system/mogul-design.md)).
+- About 1 in 5 families match: children in the same colours, or parents with the same jacket.
+- Helmets: almost all children and most adults wear one. Older visitors sometimes wear a hat.
+- Colours are stored as small indices into a shared palette texture, not as separate materials, so thousands of visitors stay cheap to render.
+
+## 3. Groups
+
+Most visitors come with others. The generator always creates a **group** first and then its members.
+
+| Group | Share of groups | Members | Behaviour |
+| --- | --- | --- | --- |
+| **Family** | 35% | 1–2 adults (30–55) and 1–3 children (3–16) | Starts later, takes long lunches. Young children go to ski school in the morning. Parents split by skill and meet again for lunch. |
+| **Couple** | 25% | 2 adults, any age from 20 | Ski together, usually at the level of the weaker skier. |
+| **Friends** | 25% | 3–8 adults, often 18–40 | Ski together in sub-groups by level. More après-ski and nightlife. Snowboard share is high. |
+| **Solo** | 10% | 1 adult | Keen skiers and locals. Often first lift, few breaks. |
+| **Club or school group** | 5% (later than MVP) | 10–40 with 1–4 leaders | Arrive by coach, book group lessons, eat at set times. |
+
+Group members share a lot: the same origin, budget, accommodation, arrival and departure. Members do not share skill, sport or energy, which is why groups split up during the day and meet again at set times (lunch, end of day).
+
+### Age and sport
+
+The generator draws ages from the group type. Across all visitors, the shares come out at roughly:
+
+| Age | Share | Snowboard share among skiers and boarders | Notes |
+| --- | --- | --- | --- |
+| 2–5 | 3% | 0% | Mostly ski kindergarten or not skiing |
+| 6–12 | 12% | 15% | Mostly in families, many in ski school |
+| 13–17 | 9% | 40% | Teenagers, mostly with families or school groups |
+| 18–29 | 20% | 40% | Friends groups and couples |
+| 30–44 | 25% | 20% | Families and couples |
+| 45–59 | 20% | 7% | Families, couples, solo |
+| 60+ | 11% | 2% | Couples, more often in quieter weeks such as January and March |
+
+About 6% of visitors are non-skiers. Most are adults travelling with a family or partner, or very young children.
+
+Skill depends on age and origin. Locals and returning visitors are more skilled on average. Children and visitors from far away are more often beginners.
+
+## 4. How many visitors?
+
+The total number of visitors on a day is the sum of stay guests in the resort and today's day visitors. Both are driven by the same base factors, and then they differ in how they react to weather.
+
+| Factor | Stay guests | Day visitors |
+| --- | --- | --- |
+| Season phase demand ([seasons.md](seasons.md) §6) | Yes, at booking time | Yes, on the day |
+| Weekend and holidays | Saturday change-over, holiday weeks | Strong: weekends roughly +40% to +100% |
+| Reputation (game plan §9) | Yes | Yes |
+| Prices (passes, accommodation) | Yes | Yes (pass price only) |
+| Accommodation capacity | Hard limit | No |
+| Access capacity (parking, road, bus or train) | No | Hard limit |
+| Forecast and conditions | Weak (only the snow situation in the weeks before arrival) | **Strong** (§6) |
+
+## 5. Stay guests
+
+### Bookings
+
+Stay guests are created when they **book**, not when they arrive. Each day, the generator creates bookings for future dates:
+
+- **Lead time:** most bookings are made 2 to 12 weeks ahead. Christmas, February holidays and Easter fill up earliest. Last-minute bookings (within a week) are common in January and March.
+- **Length of stay:**
+
+| Stay | Share | Arrival |
+| --- | --- | --- |
+| Week (7 nights) | 55% | Saturday (change-over day) |
+| Short break (3–4 nights) | 25% | Any day, often Thursday or Sunday |
+| Weekend (2 nights) | 15% | Friday |
+| Long stay (10–14 nights) | 5% | Saturday |
+
+- **Accommodation:** each booking picks accommodation that matches its budget and group size and has room on every night of the stay. If nothing fits, the booking is lost. The finance panel can show this as "missed bookings", which tells the player to build more accommodation.
+- **Snow situation:** when the snow is bad in the weeks before (a mild season, a thin base, many pistes closed), fewer people book and some cancel, mostly short breaks. Week guests have usually paid and come anyway.
+
+### Arrival and departure
+
+- Arriving guests appear in the afternoon and evening of their arrival day: by car at the village parking, or by bus or train at the station once that exists.
+- On their departure day, they usually ski in the morning and leave from early afternoon. Some leave in the morning without skiing.
+- A booking can stay unfilled if the guests cancel; that night's accommodation is lost income.
+
+### Motivation
+
+Stay guests have paid for their holiday and have limited days. They go out in worse weather than day visitors, and their motivation rises as their stay runs out: on the last full day, almost everyone skis unless the weather is truly bad.
+
+## 6. Day visitors
+
+Day visitors come from a **catchment**: the towns and cities within about 2 hours of the resort. The catchment has a fixed potential size per map. Each morning, the generator works out how many of them come.
+
+### Daily number
+
+```
+day visitors = catchment potential
+             × season phase demand        (seasons.md §6)
+             × day-of-week factor         (Mon–Fri 1.0, Sat 2.0, Sun 1.8; holiday weeks 1.5 every day)
+             × conditions factor          (table below)
+             × reputation factor          (0.3 for an unknown resort up to 1.5 for a famous one)
+             × price factor               (pass price compared to the region)
+             → capped by access capacity  (parking, roads, public transport)
+```
+
+### Conditions factor
+
+Day visitors decide based on the **forecast** from the evening before and the **morning conditions**. The better the conditions, the more of them come:
+
+| Day | Example | Conditions factor |
+| --- | --- | --- |
+| **Bluebird powder day** | 20+ cm fresh snow overnight, then sun | 1.8 |
+| **Bluebird** | Sun, good groomed snow | 1.4 |
+| **Good** | Mixed cloud and sun, good snow | 1.1 |
+| **Average** | Overcast, flat light, or snow showers | 0.9 |
+| **Poor** | Steady snow, poor visibility, strong wind, or very cold (feels like below −20 °C) | 0.5 |
+| **Bad** | Rain in the village, or most of the upper mountain closed | 0.2 |
+| **Storm** | Storm warning, most lifts closed | 0.05 |
+
+On top of this:
+
+- Snow on the ground in the catchment matters: early and late in the season, fewer people think about skiing when there is no snow at home.
+- The forecast can be wrong ([weather.md](weather.md) §9). If a bluebird day was forecast and it rains, the visitors still came. They are disappointed and lose more satisfaction.
+- Local season-pass holders behave the same way, but are more sensitive to conditions. They come mostly on powder days and on good weekends.
+
+### Arrival and departure
+
+- Day visitors arrive in a wave between about **07:45 and 10:30**, peaking around 09:00. On powder days, the wave starts earlier and comes faster.
+- Parking fills in the order of arrival. When it is full, late visitors are turned away or park further down the valley, and they lose satisfaction.
+- They leave between about **15:00 and 16:30**, and earlier when the weather turns or they are tired. That gives a traffic peak just after lift closing.
+
+## 7. A day in the resort
+
+### Morning: going out or staying in
+
+When lifts open ([seasons.md](seasons.md) §5), each stay guest decides whether to go out and when. Day visitors have already decided to come, so they almost always go out, unless the weather turned worse than forecast.
+
+For each visitor, the decision compares **how attractive skiing is right now** with **how much they want to ski**:
+
+- **Attractiveness** comes from the conditions score for their sport and skill ([weather.md](weather.md) §7), the feels-like temperature against their cold tolerance, visibility, precipitation, and whether the lifts and pistes they want are open.
+- **Willingness** comes from motivation, energy, days left of their stay, and their group (families follow the parents; friends follow the keenest).
+
+The more willing a visitor is, the worse the conditions they accept. If the attractiveness falls short of what they need, they do something else today or start later. Typical results:
+
+| Morning weather | Stay guests who go out by noon |
+| --- | --- |
+| Bluebird | 95% |
+| Good | 90% |
+| Light snow or overcast | 80% |
+| Heavy snow, poor visibility | 50% (beginners and families stay in; experts go for powder) |
+| Rain in the village | 25% |
+| Storm, most lifts closed | 10% |
+
+Start times spread out: early birds and experts at the first lift, most around 09:30, families and late starters around 10:00 to 10:30.
+
+### During the day
+
+Visitors re-think their plans regularly: at every lift top, every piste end and every hour. They keep skiing while their state and the conditions are good enough. Otherwise they change plan:
+
+| Trigger | What they do |
+| --- | --- |
+| Weather gets worse (heavy snow, whiteout, strong wind) | Ski down to lower, sheltered pistes or among the trees. If it stays bad, go to a mountain restaurant or back to their accommodation. |
+| Rain starts | Most head down and indoors within an hour. |
+| Lightning nearby | Lifts stop ([weather.md](weather.md) §8). Everyone heads for the nearest shelter. |
+| Their lift closes (wind, breakdown) | Take another route down or around. If there is none, wait or ski down, losing satisfaction. |
+| Weather improves | Visitors who stayed in may still go out, if enough of the day is left. |
+| Low energy | Take a break at a restaurant, ski easier pistes, or stop for the day. |
+| Hunger | Eat. Most lunch between 12:00 and 14:00, which makes mountain restaurants busy. |
+| Cold | Warm up indoors (restaurant, hut). Cold, windy days mean more breaks and more food and drink income. |
+| Group meeting time | Go to the meeting place (lunch spot, base station). |
+
+On their way, visitors choose pistes by matching their skill, preferences and the conditions score, and choose lifts by queue length and where the lift leads. This is the agent behaviour described in game plan §9.
+
+### Not skiing
+
+Visitors who stay in, or come back early, still do things, and many of them still spend money:
+
+- Restaurants, cafés and bars in the village.
+- Spa and swimming pool (later buildings).
+- Shopping and the rental shop.
+- Walking, sledging or watching from the terrace (non-skiers do this all day).
+- Staying in their room, which earns nothing extra.
+
+This gives the player a reason to build non-skiing facilities: they keep income going on bad-weather days.
+
+### Evening
+
+- Lifts close. Visitors ski down to the village; the last ones are swept by ski patrol.
+- Après-ski from about 16:00 to 19:00. Friends groups go most often.
+- Dinner in the village or in their accommodation.
+- Day visitors leave.
+- Overnight, energy recovers. Visitors who skied very hard start the next day a little tired.
+
+## 8. Satisfaction
+
+Each visitor keeps a **mood** during the day. At the end of the day, their mood becomes a **day rating**. At the end of their visit, all their day ratings become a **visit rating** that feeds into reputation (game plan §9).
+
+| Raises mood | Lowers mood |
+| --- | --- |
+| Good conditions on pistes that suit them | Queues longer than their patience |
+| Short queues | Pistes too hard or too easy for them, or closed |
+| Powder (for those who like it) | Being too cold or wet |
+| Sun and views | Expensive passes, food or lessons compared to their budget |
+| Good food and a free table | Full restaurants, nowhere to sit |
+| Ski school progress (beginners) | Falls, ice, slush, thin snow |
+| Après-ski and a nice accommodation | A forecast that promised more than the day delivered |
+|  | Lifts closing while they are up the mountain |
+|  | No parking (day visitors) |
+
+The visitor's `thoughts` record the moments that mattered most, so the player can tap a skier and read why they are happy or not ("Perfect corduroy on the Wiese this morning.", "No free table at the hut.").
+
+Satisfied visitors:
+
+- Raise the resort's reputation.
+- Come back next season (returning visitors) and recommend the resort, which raises bookings from their region.
+
+Unhappy visitors lower reputation and are unlikely to return. Stay guests can leave early in extreme cases (most pistes closed for days).
+
+## 9. Scale and performance
+
+A big resort can have tens of thousands of visitors on a busy day. Not all of them need full simulation:
+
+- **Visitor records** (the profile in §2) are small and exist for everyone in the resort.
+- **Full agents** with movement and decisions are simulated for visitors near the camera and in places the player is watching.
+- **Off-screen visitors** are simulated in a simpler way: counts per lift, piste and building, moving between them by statistics. A visitor switches between full and simple simulation without the player noticing.
+- **Rendering** is capped. Distant skiers use simple models and impostors ([design system](../design-system/mogul-design.md), art direction).
+- Stay-guest records are deleted (or archived as statistics) after departure, except for what is needed for returning visitors.
+
+| Stage | Visitors per day |
+| --- | --- |
+| MVP | Up to about 500 |
+| Mid-game resort | 2,000–5,000 |
+| Large linked ski area | 10,000+ (most simulated in the simpler way) |
+
+## 10. Determinism
+
+Like the weather ([weather.md](weather.md) §11), the generator is **seeded** from the save game. Reloading a save gives the same visitors with the same names, looks and plans. Visitors' decisions still change when the player changes the resort, because they react to what is there.
+
+## 11. Player information
+
+- **Tap a visitor** in the 3D world to open their details panel: name, age, group, sport and level, mood, current activity, today's spending and their latest thoughts. There is no hover-only information.
+- **Visitors panel:** today's numbers (stay guests out, staying in, day visitors), arrivals and departures, occupancy, missed bookings, parking.
+- **Charts:** visitors per day through the season, split into stay guests and day visitors, with the weather each day. This shows the player how strongly day visitors follow the conditions.
+- **Distributions:** skill levels, ages, sports, budgets. These help the player build the right pistes and facilities.
+- **Overlay** (game plan §14): guest density.
+
+## 12. MVP scope
+
+The first playable version (game plan §15) has no accommodation yet, so it needs a small part of this:
+
+- **In:**
+  - Day visitors only, generated each morning from the catchment, season phase, weekday and a simple conditions factor.
+  - Groups of 1–4 with age, sex, sport, skill and a colour set.
+  - Energy and mood.
+  - Arrive, ride, ski down, leave (game plan §15).
+  - Go home early in bad weather.
+  - A simple day rating.
+  - The tap-a-visitor details panel.
+- **Later:**
+  - Stay guests, bookings and accommodation.
+  - Full preferences, hunger, warmth, thoughts.
+  - Ski school.
+  - Non-skiing activities, après-ski.
+  - Returning visitors.
+  - Club and school groups.
+  - The simpler off-screen simulation for large resorts.
+
+## 13. Open questions
+
+- Should visitors have more of an identity, such as nationality or language, or would that add little?
+- Should the player be able to follow one visitor or family through their whole stay, as a feature?
+- How visible should individual dissatisfaction be? Thoughts per visitor are fun, but large resorts will need summaries.
+- Should children grow up and return as adult visitors over many seasons?
