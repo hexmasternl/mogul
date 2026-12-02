@@ -40,9 +40,9 @@ Weather depends heavily on altitude. Numbers in this document use this reference
 | Level | Altitude | Example |
 | --- | --- | --- |
 | Valley and village | 1,200 m | Village, base stations, first drag lift |
-| Mid-mountain | 1,800 m | Treeline is around 1,900–2,000 m |
-| Upper mountain | 2,400 m | Top of the first mountain |
-| Summit | 3,000 m | Highest peaks, glaciers on later maps |
+| Mid-mountain | 1,800 m | Treeline is around 2,200 m |
+| Upper mountain | 2,400 m | Above the treeline; high lift tops |
+| Summit | 2,800 m | Top of the base map; higher peaks and glaciers on later maps |
 
 Maps can have other altitudes; the service works for any height.
 

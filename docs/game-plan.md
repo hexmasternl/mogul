@@ -179,7 +179,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 
 - ~~Engine / technology choice~~ Decided: Unity 6.6. See [engine.md](engine.md).
 - ~~Art style~~ Decided: believable but performance-first, see the [design system](../design-system/mogul-design.md).
-- Terrain: hand-crafted mountains, procedurally generated, or based on real elevation data?
+- ~~Terrain: hand-crafted mountains, procedurally generated, or based on real elevation data?~~ Decided: procedurally generated once, from a fixed seed, by an editor tool; the output is committed and every game starts on that map (valley 1,200 m, treeline 2,200 m, summit 2,800 m). See [slopes.md](slopes.md) §2 and [engine.md](engine.md) §7.
 - Fixed map or multiple maps/scenarios?
 - Save system and possible cloud saves.
 - Monetisation model (premium, demo, etc.).

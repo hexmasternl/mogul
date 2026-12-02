@@ -46,7 +46,7 @@
 
 ## 8. Documentation
 
-- [ ] 8.1 Update `docs/slopes.md` §2 (altitude bands for this map: valley 1,200 m, treeline 2,200 m, summit 2,800 m; the base map's valley floor is empty) and §9, `docs/weather.md` §2 (reference mountain: summit 2,800 m, treeline about 2,200 m), `docs/engine.md` §7 (2×2 tiles, rocks as terrain tree instances, snow mask and `MogulSnow.hlsl`, `BaseHeights.bytes`) and §14, and `docs/game-plan.md` §16 (terrain question answered: seeded generator, committed output); verify every altitude mentioned in those sections agrees with `MapAltitude`
+- [x] 8.1 Update `docs/slopes.md` §2 (altitude bands for this map: valley 1,200 m, treeline 2,200 m, summit 2,800 m; the base map's valley floor is empty) and §9, `docs/weather.md` §2 (reference mountain: summit 2,800 m, treeline about 2,200 m), `docs/engine.md` §7 (2×2 tiles, rocks as terrain tree instances, snow mask and `MogulSnow.hlsl`, `BaseHeights.bytes`) and §14, and `docs/game-plan.md` §16 (terrain question answered: seeded generator, committed output); verify every altitude mentioned in those sections agrees with `MapAltitude`
 
 ## 9. Integration check
 

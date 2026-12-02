@@ -202,9 +202,9 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Calendar, clock, speed | [seasons.md](seasons.md) | Simulation `Clock`; UI time controls |
 | Sun position and lighting | [seasons.md](seasons.md) §3 | Solar calculation in the simulation drives one directional light; URP shadows with cascades; a sky shader with a golden-hour gradient; Adaptive Probe Volumes for ambient light |
 | Weather | [weather.md](weather.md) | Simulation `WeatherService`; presentation uses particle systems near the camera, URP volumetric-style fog through fog settings and cloud layers, wind zones for trees |
-| Snow on the ground | [weather.md](weather.md) §6, [slopes.md](slopes.md) §6 | Per-segment snow data in the simulation; a snow-cover mask texture on the terrain material; corduroy, ice and mogul detail via terrain layers and decals |
-| Terrain | [slopes.md](slopes.md) §2 | Unity Terrain, split into tiles for large maps. Heightmap, terrain layers (rock, meadow, snow), tree instances, detail objects. |
-| Trees and rocks | [slopes.md](slopes.md) §2 | Terrain tree instances (removable by index) and GPU-instanced rock prefabs with LODs and impostors for distance |
+| Snow on the ground | [weather.md](weather.md) §6, [slopes.md](slopes.md) §6 | Per-segment snow data in the simulation. One coverage formula in `MogulSnow.hlsl`, shared by the `Mogul/Terrain` and `Mogul/SnowLit` shaders and mirrored by `SnowCoverage` in the simulation. It reads a map-wide snow mask (`SnowMask.png`: R = susceptibility, G = standing base cover, B = rock) and the global `_MogulNewSnowCm`, so new snow builds up on the ground, trees and roofs without touching the terrain data. Corduroy, ice and mogul detail via terrain layers and decals later |
+| Terrain | [slopes.md](slopes.md) §2 | Unity Terrain in **2 × 2 tiles** of 2,048 m (the 4 × 4 km base map, 2 m height grid), with four terrain layers (snow, rock, meadow, packed). The base map is generated once in the editor (**Mogul ▸ Generate base terrain**, pure C# in `Mogul.Simulation`, checked by `MapAudit`) and committed under `Content/Maps/Base/` (tiles, `BaseHeights.bytes` and the backdrop in Git LFS). `BaseHeights.bytes` is the simulation's exact height field; `BaseMapLoader` clones the tiles for every game, so play never changes the committed assets. |
+| Trees and rocks | [slopes.md](slopes.md) §2 | Both are **terrain tree instances** (removable by index) of LODGroup prefabs modelled in Blender: trees with a crossed-quad impostor as their last LOD, rocks (boulders and outcrops) with two LODs. Shacks are ordinary prefab instances. |
 | Slope creator | [slopes.md](slopes.md) §5 | A tool in `Mogul.Tools`. The preview uses a projected decal and a shader overlay plus marked trees, and **does not touch `TerrainData`**. On Confirm, the command applies `TerrainData.SetHeights` in the outline, removes tree instances and updates the network. |
 | Lifts | [lifts.md](lifts.md) | Splines for the line; pole and station prefabs; carriers drawn with GPU instancing; cable sag from a catenary curve |
 | Lift and slope placement | [lifts.md](lifts.md) §4, [slopes.md](slopes.md) §5 | Raycasts on the terrain for placement; validity checks in the simulation; preview with Confirm and Cancel buttons in UI Toolkit |
@@ -311,6 +311,6 @@ The MVP (game plan §15) built in this order:
 ## 14. Open questions
 
 - Should the project move to Unity's Entities (ECS) once resorts reach tens of thousands of visitors, or will Jobs and Burst over plain arrays be enough?
-- Should terrain come from real elevation data imported into Unity Terrain, or from hand-made heightmaps (game plan §16)?
+- ~~Should terrain come from real elevation data imported into Unity Terrain, or from hand-made heightmaps?~~ Decided: a seeded generator in the editor writes the base map, and the output is committed (game plan §16, §7 above).
 - Which build server: Unity Build Automation or GitHub Actions?
 - Should 6.6's new content directories be used for loading maps and assets, or Addressables?
