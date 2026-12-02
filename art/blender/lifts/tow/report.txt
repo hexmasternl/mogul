@@ -1,0 +1,48 @@
+== Button (gauge 2.5 m, frames lift-yellow) ==
+  gauge                                  2.5
+  rim inner-outer                        (2.22, 2.62)
+  groove diameter                        2.5
+  sheaves at x                           (-1.25, 1.25)
+  sheave tops z                          0.0
+  disc/bar width                         0.3
+  ridden end above ground (6 m cable)    0.75
+  BaseStation      LOD0  1070  LOD1  242  ( 23%)  (8.4, 9.7, 6.58) m
+  TopStation       LOD0   974  LOD1  230  ( 24%)  (7.7, 8.7, 6.58) m
+  PoleFoundation   LOD0    72  LOD1    4  (  6%)  (1.2, 1.2, 0.78) m
+  PoleMast         LOD0    44  LOD1    8  ( 18%)  (0.34, 0.34, 5.0) m
+  PoleHead         LOD0   292  LOD1   48  ( 16%)  (3.4, 1.56, 1.0) m
+  CarrierHead      LOD0    52  LOD1   12  ( 23%)  (0.22, 0.32, 0.8) m
+  CarrierRod       LOD0    16  LOD1    6  ( 38%)  (0.05, 0.05, 1.0) m
+  CarrierEnd       LOD0    48  LOD1    8  ( 17%)  (0.3, 0.29, 0.11) m
+  CarrierEmpty     LOD0   116  LOD1   26  ( 22%)  (0.3, 0.32, 1.57) m
+  CarrierRidden    LOD0   116  LOD1   26  ( 22%)  (0.3, 0.32, 5.33) m
+  check station  BaseStation                              LOD0  1070 <=  4000, LOD1  242 <= 30% (23%)  ok
+  check station  TopStation                               LOD0   974 <=  4000, LOD1  230 <= 30% (24%)  ok
+  check pole     PoleFoundation+PoleMast+PoleHead         LOD0   408 <=   500, LOD1   60 <= 30% (15%)  ok
+  check carrier  CarrierEmpty                             LOD0   116 <=   120, LOD1   26 <= 30% (22%)  ok
+  check carrier  CarrierRidden                            LOD0   116 <=   120, LOD1   26 <= 30% (22%)  ok
+== TBar (gauge 3.2 m, frames lift-orange) ==
+  gauge                                  3.2
+  rim inner-outer                        (2.92, 3.32)
+  groove diameter                        3.2
+  sheaves at x                           (-1.6, 1.6)
+  sheave tops z                          0.0
+  disc/bar width                         1.06
+  ridden end above ground (6 m cable)    0.73
+  BaseStation      LOD0  1070  LOD1  242  ( 23%)  (8.4, 9.7, 6.58) m
+  TopStation       LOD0   974  LOD1  230  ( 24%)  (7.9, 8.7, 6.58) m
+  PoleFoundation   LOD0    72  LOD1    4  (  6%)  (1.2, 1.2, 0.78) m
+  PoleMast         LOD0    44  LOD1    8  ( 18%)  (0.34, 0.34, 5.0) m
+  PoleHead         LOD0   292  LOD1   48  ( 16%)  (4.1, 1.56, 1.0) m
+  CarrierHead      LOD0    36  LOD1   12  ( 33%)  (0.26, 0.32, 0.8) m
+  CarrierRod       LOD0     8  LOD1    6  ( 75%)  (0.02, 0.02, 1.0) m
+  CarrierEnd       LOD0    72  LOD1   12  ( 17%)  (1.06, 0.15, 0.62) m
+  CarrierEmpty     LOD0   116  LOD1   30  ( 26%)  (1.06, 0.32, 1.67) m
+  CarrierRidden    LOD0   116  LOD1   30  ( 26%)  (1.06, 0.32, 5.42) m
+  check station  BaseStation                              LOD0  1070 <=  4000, LOD1  242 <= 30% (23%)  ok
+  check station  TopStation                               LOD0   974 <=  4000, LOD1  230 <= 30% (24%)  ok
+  check pole     PoleFoundation+PoleMast+PoleHead         LOD0   408 <=   500, LOD1   60 <= 30% (15%)  ok
+  check carrier  CarrierEmpty                             LOD0   116 <=   120, LOD1   30 <= 30% (26%)  ok
+  check carrier  CarrierRidden                            LOD0   116 <=   120, LOD1   30 <= 30% (26%)  ok
+  longest T-bar at full detail: 2044 + 57 x 408 + 150 x 116 + 2000 = 44700 (spec <= 60,000)
+ALL OK

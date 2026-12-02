@@ -25,6 +25,8 @@ SWATCHES = [
     "pine-dark", "bark-red",
     # Apartments (assets-apartment-assets task 3.4)
     "plaster", "stone", "glass", "timber-light",
+    # Tow lifts (assets-tow-lifts task 4.2): frame colours per type, drive and ground parts
+    "lift-yellow", "lift-orange", "galvanised", "motor-green", "concrete", "rubber",
 ]
 COLOURS = {
     "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
@@ -33,6 +35,8 @@ COLOURS = {
     "hay": "c8a45a", "window": "f5b942", "lichen": "8e9a6a", "earth": "6b5a44",
     "pine-dark": "1f3329", "bark-red": "9a5a3a",
     "plaster": "e6dcc8", "stone": "8f8780", "glass": "5d7a8f", "timber-light": "b07a4a",
+    "lift-yellow": "e8b422", "lift-orange": "d9622b", "galvanised": "b9c1c8", "motor-green": "3e6b4c",
+    "concrete": "a7a39b", "rubber": "2a2a2a",
 }
 UNUSED = "ff00ff"
 CELLS = 8
