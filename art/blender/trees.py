@@ -173,7 +173,9 @@ def spruce(name, seed, height, lod, width=0.24, crown_base=0.08, snow=0.7, droop
                 continue
             a = spin + 2 * math.pi * i / count + rng.uniform(-0.25, 0.25)
             length = reach * rng.uniform(0.8, 1.1)
-            _frond(bm, tags, rng, axis.copy(), a, length, length * droop * rng.uniform(0.7, 1.3), snow, simple)
+            # The lowest tiers rest on the snow rather than droop into the ground.
+            sag = min(length * droop * rng.uniform(0.7, 1.3), max(0.0, axis.z - 0.1 - 0.05 * length))
+            _frond(bm, tags, rng, axis.copy(), a, length, sag, snow, simple)
     # Dark core so the gaps between fronds read as depth, not sky; a snow-capped leader on top.
     _tube(bm, tags, trunk[0] + UP * z0, _at_height(trunk, height * 0.95), height * width * (0.4 if not simple else 0.25),
           0.05, 8 if not simple else 5, "pine-dark" if not simple else "pine", cap=False)
