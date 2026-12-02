@@ -126,4 +126,84 @@ namespace Mogul.Simulation.Terrain.Generation
             return best <= maxDistance ? (best, owner, point) : (float.PositiveInfinity, -1, p);
         }
     }
+
+    public enum TreeSpecies : byte
+    {
+        Spruce = 0,
+        Pine = 1,
+        Larch = 2,
+    }
+
+    /// <summary>One tree: kind, position on the ground (world X/Z), size and yaw.</summary>
+    [Serializable]
+    public struct TreePlacement
+    {
+        public TreeSpecies Species;
+        public float2 Position;
+        public float Scale;
+        public float RotationDegrees;
+    }
+
+    public enum RockKind : byte
+    {
+        Boulder = 0,
+        Outcrop = 1,
+    }
+
+    [Serializable]
+    public struct RockPlacement
+    {
+        public RockKind Kind;
+        public float2 Position;
+        public float Scale;
+        public float RotationDegrees;
+    }
+
+    /// <summary>Points bucketed on a uniform grid, for "is anything within r metres" queries.</summary>
+    public sealed class PointGrid
+    {
+        private readonly float _cell;
+        private readonly Dictionary<int2, List<float2>> _buckets = new Dictionary<int2, List<float2>>();
+
+        public PointGrid(float cell) => _cell = cell;
+
+        public void Add(float2 p)
+        {
+            var key = (int2)math.floor(p / _cell);
+            if (!_buckets.TryGetValue(key, out var list))
+            {
+                list = new List<float2>();
+                _buckets[key] = list;
+            }
+
+            list.Add(p);
+        }
+
+        public bool AnyWithin(float2 p, float radius)
+        {
+            var min = (int2)math.floor((p - radius) / _cell);
+            var max = (int2)math.floor((p + radius) / _cell);
+            var r2 = radius * radius;
+            for (var y = min.y; y <= max.y; y++)
+            {
+                for (var x = min.x; x <= max.x; x++)
+                {
+                    if (!_buckets.TryGetValue(new int2(x, y), out var list))
+                    {
+                        continue;
+                    }
+
+                    foreach (var q in list)
+                    {
+                        if (math.distancesq(p, q) <= r2)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+    }
 }

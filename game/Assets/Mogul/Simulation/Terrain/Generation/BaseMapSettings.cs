@@ -114,6 +114,38 @@ namespace Mogul.Simulation.Terrain.Generation
         /// <summary>Grid spacing used for route planning, independent of the output resolution.</summary>
         public float PlanSpacing = 8f;
 
+        // Pass 12: splat
+        public float RockMixStart = 35f;
+        public float RockFull = 40f;
+
+        // Pass 13: trees
+        public float TreeCell = 9.5f;
+        public float TreeJitter = 0.35f;
+        public float StandWavelength = 320f;
+
+        /// <summary>Share of the forest belt's ground that lies in a stand; the rest are clearings.</summary>
+        public float StandCoverage = 0.7f;
+        public float StandDensity = 0.85f;
+        public float TreeFadeStart = 1900f;
+
+        /// <summary>How far below 2,200 m the noisy treeline may end, which makes its edge ragged.</summary>
+        public float TreelineRaggedness = 90f;
+        public float TreeMaxSteepness = 38f;
+        public float TreeRoadClearance = 3f;
+        public float TreePathClearance = 1.5f;
+
+        /// <summary>Centre distance kept clear around a shack: its half-size plus the spec's 6 m.</summary>
+        public float ShackClearance = 11f;
+
+        // Pass 13: rocks
+        public float BoulderCell = 18f;
+        public float BoulderDensityLow = 0.04f;
+        public float BoulderDensityHigh = 0.3f;
+        public float BoulderMaxSteepness = 38f;
+        public float OutcropCell = 30f;
+        public float OutcropCliffSteepness = 48f;
+        public float OutcropChance = 0.6f;
+
         public int SamplesPerSide => (int)math.round(MapSize / Spacing) + 1;
 
         public BaseMapSettings Clone()

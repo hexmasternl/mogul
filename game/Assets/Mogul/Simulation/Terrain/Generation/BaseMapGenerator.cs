@@ -26,7 +26,11 @@ namespace Mogul.Simulation.Terrain.Generation
             Step(progress, "Levelling the valley and apron", 0.6f, () => LandformPasses.ValleyAndApron(map));
             Step(progress, "Carving the easy corridor", 0.65f, () => LandformPasses.EasyCorridor(map));
             Step(progress, "Building the service road", 0.8f, () => CoverPasses.ServiceRoad(map));
-            Step(progress, "Placing shacks and paths", 0.9f, () => CoverPasses.ShacksAndPaths(map));
+            Step(progress, "Placing shacks and paths", 0.85f, () => CoverPasses.ShacksAndPaths(map));
+            Step(progress, "Measuring steepness", 0.88f, () => SurfacePasses.SteepnessGrid(map));
+            Step(progress, "Painting the ground layers", 0.9f, () => SurfacePasses.Splat(map));
+            Step(progress, "Planting the forest", 0.93f, () => ObjectPasses.Trees(map));
+            Step(progress, "Scattering rocks", 0.97f, () => ObjectPasses.Rocks(map));
             progress?.Invoke("Done", 1f);
             return map;
         }

@@ -14,7 +14,7 @@
 ## 3. Cover generator
 
 - [x] 3.1 Implement passes 8–10 (service road A* with 12% gradient limit, switchbacks, cut/fill and embankments, shack branch; shack pads; walking paths) and store their polylines and placements in `GeneratedMap`; verify edit-mode tests that the 8 m output's road rises above 2,200 m with no 20 m stretch steeper than 12%, has ≥2 paths ending at a shack or viewpoint, and 3–6 shacks on ≤10° ground within 15 m of road/path
-- [ ] 3.2 Implement passes 11–13 (steepness grid; splat for Snow/Rock/Meadow/Packed; Poisson-disc trees by species with treeline fade, boulders and outcrops with exclusions); verify edit-mode tests: no tree above 2,200 m, upper-band density ≤ half of 1,700–1,900 m, forest share ≥40%, each species ≥10%, no object in valley/apron/roads/paths/>40°/6 m around shacks, more boulders per hectare above the treeline
+- [x] 3.2 Implement passes 11–13 (steepness grid; splat for Snow/Rock/Meadow/Packed; Poisson-disc trees by species with treeline fade, boulders and outcrops with exclusions); verify edit-mode tests: no tree above 2,200 m, upper-band density ≤ half of 1,700–1,900 m, forest share ≥40%, each species ≥10%, no object in valley/apron/roads/paths/>40°/6 m around shacks, more boulders per hectare above the treeline
 - [ ] 3.3 Extend `MapAudit` with all `terrain-cover` checks and make the generator window's report list them; verify the 8 m default output passes the full audit in an edit-mode test
 
 ## 4. Snow model and shaders

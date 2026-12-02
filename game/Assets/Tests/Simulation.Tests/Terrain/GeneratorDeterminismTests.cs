@@ -125,6 +125,17 @@ namespace Mogul.Tests.Terrain
                 }
             }
 
+            var treeColours = new[] { new Color(0.1f, 0.35f, 0.15f), new Color(0.2f, 0.45f, 0.1f), new Color(0.55f, 0.45f, 0.15f) };
+            foreach (var tree in map.Trees)
+            {
+                texture.SetPixel((int)(tree.Position.x / scale), (int)(tree.Position.y / scale), treeColours[(int)tree.Species]);
+            }
+
+            foreach (var rock in map.Rocks)
+            {
+                texture.SetPixel((int)(rock.Position.x / scale), (int)(rock.Position.y / scale), rock.Kind == RockKind.Boulder ? new Color(0.25f, 0.25f, 0.28f) : Color.black);
+            }
+
             foreach (var p in map.Corridor)
             {
                 texture.SetPixel((int)(p.x / scale), (int)(p.y / scale), Color.blue);
