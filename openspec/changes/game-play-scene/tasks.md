@@ -21,7 +21,7 @@
 
 - [x] 4.1 Implement `ISnowfallSource`, `PlaceholderSnowfallSource` (0 at start), `SnowAccumulator` (`Advance`, `Reset`, no melt) and `SnowCoverage` (ground and object formulas from design §9) in `Mogul.Simulation/Snow/`; verify edit-mode tests for every `snow-cover` number: valley standing share in 30–60%, 3 cm partial, ≥95% at 10 cm, no fall and ≤15 pp rise per 0.5 cm step, roofs partial at 2 cm and full at 5 cm, walls never covered, rock ≥40° never covered, cover kept after rate returns to 0
 - [x] 4.2 Spike: build the four-layer terrain material in Shader Graph (URP 17.6) with a snow-mask sample and instancing; decide Shader Graph versus a copied `TerrainLit` HLSL and record the outcome in design.md §10; verify the chosen shader renders a test terrain with four layers in the editor with draw-instanced on
-- [ ] 4.3 Write `MogulSnow.hlsl` (the shared formula, `snow`→`sky` shading by light and north-facing, colours as material properties from tokens) and the terrain shader using it; verify on a test terrain that raising `_MogulNewSnowCm` from 0 to 10 grows valley patches and leaves >40° rock bare
+- [x] 4.3 Write `MogulSnow.hlsl` (the shared formula, `snow`→`sky` shading by light and north-facing, colours as material properties from tokens) and the terrain shader using it; verify on a test terrain that raising `_MogulNewSnowCm` from 0 to 10 grows valley patches and leaves >40° rock bare
 - [ ] 4.4 Build `Mogul/SnowLit` (Shader Graph Lit + Custom Function calling `MogulSnow.hlsl`, `_BaseSnow`, roof mask from normal); add a play-mode test that renders a flat patch and a vertical patch with known inputs and reads back pixels to confirm shader coverage matches `SnowCoverage` (±5%) at 0, 2, 5 and 10 cm; verify it passes
 
 ## 5. 3D assets (Blender MCP)

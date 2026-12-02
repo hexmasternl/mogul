@@ -29,6 +29,7 @@ namespace Mogul.Tests
         [TearDown]
         public void TearDown()
         {
+            Shader.SetGlobalVector("_MogulSnowMaskBounds", Vector4.zero);
             foreach (var o in _created)
             {
                 Object.Destroy(o);
@@ -49,6 +50,14 @@ namespace Mogul.Tests
             var shader = Shader.Find("Mogul/Terrain");
             Assert.IsNotNull(shader, "Mogul/Terrain shader is in the project");
             Assert.IsTrue(shader.isSupported, "Mogul/Terrain compiles for this platform");
+
+            // A mask with no standing snow, so the layers show through the snow overlay.
+            var mask = Track(new Texture2D(1, 1, TextureFormat.RGBA32, false, true));
+            mask.SetPixel(0, 0, new Color(1f, 0f, 0f, 1f));
+            mask.Apply();
+            Shader.SetGlobalTexture("_MogulSnowMask", mask);
+            Shader.SetGlobalVector("_MogulSnowMaskBounds", new Vector4(0f, 0f, Size, Size));
+            Shader.SetGlobalFloat("_MogulNewSnowCm", 0f);
 
             var terrain = BuildTerrain(shader);
             Assert.IsTrue(terrain.drawInstanced);

@@ -1,0 +1,98 @@
+// The one snow-coverage formula (design §9), shared by Mogul/Terrain and Mogul/SnowLit.
+// Mirrors Mogul.Simulation.Snow.SnowCoverage; keep the two in step (a play-mode test compares them).
+#ifndef MOGUL_SNOW_INCLUDED
+#define MOGUL_SNOW_INCLUDED
+
+// Globals, set by the snow presenter.
+float _MogulNewSnowCm;            // new snow since the start of the game, in cm
+float4 _MogulSnowMaskBounds;      // xy = world X/Z of the mask's corner, zw = its size in metres
+float4 _MogulSnowColour;          // design token `snow`, alpha 1 when set
+float4 _MogulSnowShadeColour;     // design token `sky`, alpha 1 when set
+TEXTURE2D(_MogulSnowMask);        // R = susceptibility, G = standing base cover, B = rock blocker
+SAMPLER(sampler_MogulSnowMask);
+
+#define MOGUL_SNOW_EDGE 0.05
+#define MOGUL_GROUND_FULL_CM 10.0
+#define MOGUL_OBJECT_FULL_CM 5.0
+
+float MogulSnowRemap(float noise)
+{
+    return MOGUL_SNOW_EDGE + saturate(noise) * (1.0 - 2.0 * MOGUL_SNOW_EDGE);
+}
+
+float MogulGroundLevel(float groundBase, float newSnowCm)
+{
+    return saturate(groundBase + (1.0 - groundBase) * max(0.0, newSnowCm) / MOGUL_GROUND_FULL_CM);
+}
+
+// rock: 1 where the ground is steeper than 40° (the mask's B channel).
+float MogulGroundCoverage(float groundBase, float susceptibility, float rock, float newSnowCm)
+{
+    float s = MogulSnowRemap(susceptibility);
+    float c = MogulGroundLevel(groundBase, newSnowCm);
+    return smoothstep(s - MOGUL_SNOW_EDGE, s + MOGUL_SNOW_EDGE, c) * (1.0 - saturate(rock));
+}
+
+float MogulRoof(float normalY)
+{
+    return smoothstep(0.55, 0.75, normalY);
+}
+
+float MogulObjectLevel(float baseSnow, float newSnowCm)
+{
+    return saturate(baseSnow + (1.0 - baseSnow) * max(0.0, newSnowCm) / MOGUL_OBJECT_FULL_CM);
+}
+
+float MogulObjectCoverage(float normalY, float baseSnow, float noise, float newSnowCm)
+{
+    float n = MogulSnowRemap(noise);
+    return MogulRoof(normalY) * smoothstep(n - MOGUL_SNOW_EDGE, n + MOGUL_SNOW_EDGE, MogulObjectLevel(baseSnow, newSnowCm));
+}
+
+// Snow albedo: token `snow` in sunlight towards token `sky` in shade and on north faces (+Z is north).
+float3 MogulSnowAlbedo(float3 normalWS)
+{
+    float3 snow = _MogulSnowColour.a > 0.0 ? _MogulSnowColour.rgb : float3(1.0, 1.0, 1.0);
+    float3 shade = _MogulSnowShadeColour.a > 0.0 ? _MogulSnowShadeColour.rgb : float3(0.612, 0.784, 0.933);
+    float3 n = normalize(normalWS);
+#if defined(SHADERGRAPH_PREVIEW)
+    float3 l = normalize(float3(0.5, 0.7, -0.5));
+#else
+    float3 l = normalize(_MainLightPosition.xyz);
+#endif
+    float sun = saturate(dot(n, l));
+    float north = saturate(n.z);
+    float t = saturate((1.0 - sun) * 0.75 + north * 0.35);
+    return lerp(snow, shade, t);
+}
+
+// The mask at a world position; without a mask the whole map counts as snowed-in mountain.
+float4 MogulSnowMaskAt(float3 positionWS)
+{
+    if (_MogulSnowMaskBounds.z <= 0.0)
+    {
+        return float4(0.5, 1.0, 0.0, 0.0);
+    }
+
+    float2 uv = (positionWS.xz - _MogulSnowMaskBounds.xy) / _MogulSnowMaskBounds.zw;
+    return SAMPLE_TEXTURE2D(_MogulSnowMask, sampler_MogulSnowMask, uv);
+}
+
+// Shader Graph entry point for the terrain.
+void MogulTerrainSnow_float(float3 BaseColor, float3 PositionWS, float3 NormalWS, out float3 Color, out float Coverage)
+{
+    float4 mask = MogulSnowMaskAt(PositionWS);
+    Coverage = MogulGroundCoverage(mask.g, mask.r, mask.b, _MogulNewSnowCm);
+    Color = lerp(BaseColor, MogulSnowAlbedo(NormalWS), Coverage);
+}
+
+void MogulTerrainSnow_half(half3 BaseColor, half3 PositionWS, half3 NormalWS, out half3 Color, out half Coverage)
+{
+    float3 c;
+    float cov;
+    MogulTerrainSnow_float(BaseColor, PositionWS, NormalWS, c, cov);
+    Color = c;
+    Coverage = cov;
+}
+
+#endif

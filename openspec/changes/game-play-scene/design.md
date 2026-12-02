@@ -144,7 +144,9 @@ For objects, the shader `Mogul/SnowLit` uses `roof = smoothstep(0.55, 0.75, norm
 
 The formula lives in one HLSL include, `MogulSnow.hlsl`, used by both shaders, and in `Mogul.Simulation/Snow/SnowCoverage` (C#). Edit-mode tests check the spec's thresholds against the C# version. A play-mode test renders a small patch with known inputs and reads back the pixels to confirm that the HLSL matches.
 
-Global shader properties: `_MogulNewSnowCm`, `_MogulSnowMask` (texture) and `_MogulSnowMaskBounds`. The snow colours (`snow` white, `sky` shade) are material properties taken from the design tokens. They are not hard-coded.
+Global shader properties: `_MogulNewSnowCm`, `_MogulSnowMask` (texture) and `_MogulSnowMaskBounds`. The snow colours (`snow` white, `sky` shade) are taken from the design tokens and are not hard-coded.
+
+As built: the colours are globals, `_MogulSnowColour` and `_MogulSnowShadeColour`, so that the terrain and every `SnowLit` material share them. The snow presenter sets them from the tokens. Until a colour is set (alpha 0), the include falls back to the token values. Without a mask (bounds of zero size), the whole map counts as snowed-in mountain. In `Mogul/Terrain`, the `MogulTerrainSnow` Custom Function sits between the template's blended base colour and the BaseColor output. It takes the absolute world position and the world normal. The albedo moves from `snow` towards `sky` with less sunlight and on north-facing (+Z) slopes, and URP's lighting then shades the result as usual.
 
 ### 10. Terrain shader: try Shader Graph first, fall back to HLSL
 
