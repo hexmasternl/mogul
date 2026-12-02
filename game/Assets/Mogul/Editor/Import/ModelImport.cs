@@ -22,6 +22,7 @@ namespace Mogul.Editor.Import
         public const string NaturePrefabFolder = "Assets/Mogul/Content/Prefabs/Nature/";
         public const string BuildingsFolder = ModelsFolder + "Buildings/";
         public const string BuildingPrefabFolder = "Assets/Mogul/Content/Prefabs/Buildings/";
+        public const string LiftsFolder = ModelsFolder + "Lifts/";
         public const string MaterialsFolder = "Assets/Mogul/Content/Materials/";
 
         /// <summary>Roof materials on Mogul/SnowLit, by Blender material name, with their base colour (palette).</summary>
@@ -36,6 +37,9 @@ namespace Mogul.Editor.Import
 
         /// <summary>Buildings: LOD0 up close, LOD1 until culled (an 8 m hut at about 2.5 km).</summary>
         public static readonly float[] BuildingLodHeights = { 0.06f, 0.002f };
+
+        /// <summary>Lift stations and parts: LOD0 up close, LOD1 until culled (a 7 m station at about 2 km).</summary>
+        public static readonly float[] LiftLodHeights = { 0.05f, 0.002f };
 
         public static string RoofMaterialPath(string name) => MaterialsFolder + name + ".mat";
 
@@ -102,13 +106,14 @@ namespace Mogul.Editor.Import
         private void OnPostprocessModel(GameObject root)
         {
             var nature = assetPath.StartsWith(NatureFolder);
-            if (!(nature || assetPath.StartsWith(BuildingsFolder)) || !root.TryGetComponent<LODGroup>(out var group))
+            var lifts = assetPath.StartsWith(LiftsFolder);
+            if (!(nature || lifts || assetPath.StartsWith(BuildingsFolder)) || !root.TryGetComponent<LODGroup>(out var group))
             {
                 return;
             }
 
             var lods = group.GetLODs();
-            var heights = !nature ? BuildingLodHeights : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
+            var heights = lifts ? LiftLodHeights : !nature ? BuildingLodHeights : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
             for (var i = 0; i < lods.Length && i < heights.Length; i++)
             {
                 lods[i].screenRelativeTransitionHeight = heights[i];

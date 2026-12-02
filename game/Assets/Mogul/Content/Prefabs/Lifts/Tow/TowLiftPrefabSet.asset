@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51c2165c7fd6c9c4e8d398a8d14ff9a7, type: 3}
+  m_Name: TowLiftPrefabSet
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Tow.TowLiftPrefabSet
+  _kits:
+  - TypeId: lift.tow.button
+    BaseStation: {fileID: 5751070188180306226, guid: 53291d5665b1b6643b21c0947b0d8982, type: 3}
+    TopStation: {fileID: 7375684675889506208, guid: e1632c159794525489d0c44c5b8d54c3, type: 3}
+    PoleFoundation:
+    - {fileID: 3770068658945834912, guid: b48a5333ee865c04fa7b810f7a44cfb3, type: 3}
+    - {fileID: -3345288526763986502, guid: b48a5333ee865c04fa7b810f7a44cfb3, type: 3}
+    PoleMast:
+    - {fileID: 7548681383324304755, guid: f51ed59b12a0a2246b05371a6a394348, type: 3}
+    - {fileID: 625051903347425567, guid: f51ed59b12a0a2246b05371a6a394348, type: 3}
+    PoleHead:
+    - {fileID: -4471789561136805335, guid: 458fc989efc0df043852415bccca3334, type: 3}
+    - {fileID: 84371892320685189, guid: 458fc989efc0df043852415bccca3334, type: 3}
+    CarrierHead:
+    - {fileID: -3861428942480753869, guid: b7bd75a094cc43140a9da7959927bfbc, type: 3}
+    - {fileID: 3604404060226009049, guid: b7bd75a094cc43140a9da7959927bfbc, type: 3}
+    CarrierRod:
+    - {fileID: 3355386123321312024, guid: df6c3617b4d243241881408bde3a3c25, type: 3}
+    - {fileID: -2073650465397124592, guid: df6c3617b4d243241881408bde3a3c25, type: 3}
+    CarrierEnd:
+    - {fileID: 2477002881490924642, guid: 1c95e62bcb92f98459ee1315ac6b8f28, type: 3}
+    - {fileID: 3619562235602396463, guid: 1c95e62bcb92f98459ee1315ac6b8f28, type: 3}
+  - TypeId: lift.tow.tbar
+    BaseStation: {fileID: 7960164094921123981, guid: 8bb57626ec8579041980d6c4e3b52548, type: 3}
+    TopStation: {fileID: 3753183799593680984, guid: cbafb54ea56ef5748b812405883c89d5, type: 3}
+    PoleFoundation:
+    - {fileID: -3542727338156088588, guid: 8dda291133fad584eb0aa2c615a7bba7, type: 3}
+    - {fileID: 2488521219161452242, guid: 8dda291133fad584eb0aa2c615a7bba7, type: 3}
+    PoleMast:
+    - {fileID: 7193557595931684072, guid: 793e0cd26bee531498c409819366daf5, type: 3}
+    - {fileID: -2934916520073356446, guid: 793e0cd26bee531498c409819366daf5, type: 3}
+    PoleHead:
+    - {fileID: -4960799107914091619, guid: 3c3fe67e24453cb4ba2ba58a3b5ec3c8, type: 3}
+    - {fileID: -4153219384453652952, guid: 3c3fe67e24453cb4ba2ba58a3b5ec3c8, type: 3}
+    CarrierHead:
+    - {fileID: 3403931916318277019, guid: 315193a1c301fcf48bca24628cbfc577, type: 3}
+    - {fileID: 8958658424170733261, guid: 315193a1c301fcf48bca24628cbfc577, type: 3}
+    CarrierRod:
+    - {fileID: -2243879345427983915, guid: cc104e5c48691484189e6151b52ac967, type: 3}
+    - {fileID: 6971709478825561541, guid: cc104e5c48691484189e6151b52ac967, type: 3}
+    CarrierEnd:
+    - {fileID: 2803976089609058490, guid: 7548ff3c7967c1248b9788b4bd6c06e0, type: 3}
+    - {fileID: 7522731373113969669, guid: 7548ff3c7967c1248b9788b4bd6c06e0, type: 3}
+  _palette: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
