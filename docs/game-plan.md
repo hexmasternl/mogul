@@ -1,0 +1,185 @@
+# Mogul — Game Plan
+
+> A 3D ski resort building and management simulator.
+
+## 1. Vision
+
+Mogul lets the player grow a quiet mountain village into a large, connected wintersports area. The player starts with one small drag lift at the foot of a mountain. They finish with a resort that spans several mountains and links multiple villages through lifts and pistes.
+
+The fun comes from three things:
+
+- **Building**: placing lifts, pistes and buildings on real 3D terrain.
+- **Growing**: unlocking more of the mountain, new technology and bigger lifts.
+- **Managing**: keeping guests happy and the books balanced while the resort expands.
+
+## 2. Platform & Input Principles
+
+| Topic | Decision |
+|---|---|
+| Target platform | Desktop (Windows / macOS / Linux) |
+| Future platform | Mobile (tablets first, then phones) |
+| Primary input | Mouse + keyboard |
+| Input design rule | Every interaction must also work with touch alone |
+
+The game is desktop-only at launch, but it is designed for touch from day one so a mobile port needs no redesign:
+
+- **No hover-dependent interactions.** Hover can never be the only way to reveal information, open menus or show tooltips. Use tap/click to select and a details panel to inspect.
+- **Click = tap.** All actions are click/tap, drag, or click/tap-and-hold. Right-click is never required; where a right-click shortcut exists, there is also an on-screen button or a long press that does the same.
+- **Keyboard shortcuts are optional extras.** Every action can also be done through the UI.
+- **Large hit targets.** Buttons and selectable objects have a minimum touch-friendly size (about 44×44 px at mobile scale). The UI scales with resolution.
+- **Camera controls map to gestures.** Pan (drag / one-finger drag), rotate (right-drag or on-screen control / two-finger twist), zoom (scroll / pinch), tilt (on-screen control / two-finger vertical drag).
+- **Confirm-based placement.** Placing an object shows a preview with explicit *Confirm* / *Cancel* buttons, instead of relying on cursor position under the pointer.
+- **Responsive layout.** UI panels are anchored to screen edges and can collapse, so they also fit smaller and portrait screens.
+
+## 3. The World
+
+- A **mountain range** of several large mountains next to each other.
+- Each mountain has **one or more villages** at its base. These are the entry points for guests.
+- The terrain has varied slopes, ridges, valleys, forests, rocks and cliffs. Steepness decides what can be built where and how hard a piste is.
+- **Altitude matters**: higher areas have more reliable snow but cost more to build on and are harder to reach.
+- At the start, most of the world is **locked** (fogged or greyed out). The player unlocks areas as they progress.
+
+## 4. Core Gameplay Loop
+
+```
+Build lifts & pistes ─► Skiers arrive ─► Earn money ─► Research & build facilities
+        ▲                                                         │
+        └──────────── Unlock new areas & lift types ◄─────────────┘
+```
+
+1. **Build** lifts and the pistes they serve.
+2. **Skiers arrive** from the village, buy lift passes, ride lifts and ski down.
+3. **Earn money** from lift passes, lodging, food and other services.
+4. **Spend** it on research, new lifts, accommodation, restaurants and services.
+5. **Progress** unlocks new mountain areas and better technology, and the loop repeats on a bigger scale.
+
+## 5. Tutorial & Early Game
+
+The game opens at the base of the first mountain, next to the first village. A guided tutorial teaches the basics:
+
+1. **Build a base station** — choose a valid spot at the bottom of the slope.
+2. **Place support poles** — set the lift line up the slope. The game shows valid and invalid placements (too steep, too far apart, obstacles).
+3. **Build the end station** — finish the line at the top.
+4. **Open the lift** — the first skiers arrive and start riding.
+5. **Create a piste** — mark a run back down to the base station.
+6. **Earn your first income** — introduce the money and lift-pass price UI.
+7. **First research** — spend money on the first upgrade or new building.
+
+At the start, only the **small drag lift** (T-bar/button lift) is available.
+
+## 6. Lifts
+
+Lift building always follows the same steps: **base station → support poles → end station**. Lift types unlock through research:
+
+| Tier | Lift type | Notes |
+|---|---|---|
+| 1 | Rope tow / small drag lift | Cheap, short, low capacity; beginners only |
+| 2 | T-bar lift | Longer, moderate capacity |
+| 3 | Fixed-grip chairlift (2–4 seats) | Longer distances, more expensive |
+| 4 | Detachable chairlift (4–8 seats) | Fast, high capacity, optional covers/heated seats |
+| 5 | Gondola | All-weather, can carry pedestrians, links villages |
+| 6 | Cable car / aerial tramway | Very long spans; links peaks and neighbouring mountains |
+| 7 | Funicular / mountain railway | Prestige transport through tunnels or up steep faces |
+
+Lift properties include length, vertical rise, capacity (people per hour), speed, build cost, upkeep, reliability and noise/visual impact. Lifts can be upgraded, repaired and replaced. See [lifts.md](lifts.md) for lift types, capacity, building, queues and operations.
+
+## 7. Pistes & Terrain
+
+- **Pistes** are drawn by the player between lift exits and lift entrances or the village. See [slopes.md](slopes.md) for terrain, difficulty, zones and the slope creator.
+- Difficulty comes from slope steepness: **green / blue / red / black** (plus off-piste and freeride zones later).
+- Pistes need **grooming** (snow groomers) and **snowmaking** (snow cannons) to stay in good condition.
+- Optional terrain features later: snow parks, cross-country trails, sledging runs, kids' areas.
+- Balance matters: a resort needs a good mix of difficulty levels for its guests.
+- Pistes must connect in a logical skill pattern (a green piste should not run into a red one). See [simulator.md](simulator.md) for how visitors are routed by skill and how the game warns about dead ends and difficulty traps.
+
+## 8. Buildings & Services
+
+Buildings are unlocked through research and progression:
+
+| Category | Examples |
+|---|---|
+| Accommodation | Apartments, chalets, hotels (1–5 stars), hostels |
+| Food & drink | Snack bars, mountain huts, restaurants, après-ski bars |
+| Services | Ski rental, ski school, lift pass office, first aid, lockers |
+| Infrastructure | Parking, roads, bus stops, snow groomer garage, snowmaking reservoir |
+| Leisure | Shops, spa/wellness, ice rink, events |
+
+Buildings can go in the villages and, for some types, on the mountain (huts and restaurants at lift stations, for example). See [accomodations.md](accomodations.md) for accommodation types, services and the star rating.
+
+## 9. Guests (Skiers)
+
+- Guests are simulated agents with a **skill level** (beginner → expert), **budget** and **preferences**.
+- They arrive in the village, stay in accommodation, buy passes, ride lifts, ski pistes that match their ability, eat and relax.
+- **Guest satisfaction** depends on queue times, piste quality and variety, prices, food and lodging, and snow conditions.
+- Satisfaction drives **resort reputation**, which drives how many (and which) guests arrive.
+- See [visitors.md](visitors.md) for the visitor profile, the daily visitor generator, stay guests and day visitors.
+
+## 10. Economy
+
+**Income**
+
+- Lift passes (day / week / season; the player sets prices)
+- Accommodation
+- Food & drink, rentals, ski school, shops
+
+**Expenses**
+
+- Construction
+- Upkeep and staff for lifts and buildings
+- Grooming and snowmaking
+- Research
+
+The player can see income, expenses and trends in a simple finance panel. See [financial.md](financial.md) for the game currency (Taler), costs, staff, income and how visitors judge value for money.
+
+## 11. Research & Progression
+
+- **Research tree** with branches such as *Lifts*, *Pistes & Snow*, *Hospitality*, *Infrastructure* and *Operations*.
+- Research costs money (and possibly time) and unlocks new lift types, buildings, upgrades and efficiencies.
+- **Area unlocks**: new parts of the mountain open as the player reaches milestones (reputation, guest count, number of lifts) or buys land and permits.
+- **Progression arc:**
+  1. Bunny hill at the village base
+  2. Lower mountain
+  3. Mid-mountain and the first peak
+  4. Full mountain
+  5. Connections to other villages on the same mountain
+  6. Connections to neighbouring mountains, forming one large linked ski area
+
+## 12. Seasons, Time & Weather
+
+- Time runs in days within a **winter season** (1 November – 30 April). Between seasons there is a summary and an off-season build phase. See [seasons.md](seasons.md) for the calendar, daylight and season phases.
+- **Weather** (snowfall, sun, storms, wind, temperature) affects snow quality, guest numbers and lift operations. Strong wind can close exposed lifts. See [weather.md](weather.md) for the weather service, snow conditions and skiing conditions.
+- Later option: summer season with hiking, mountain biking and summer lift operation.
+
+## 13. Win Conditions & Goals
+
+- Mogul is mainly a **sandbox with goals**. There is no hard end.
+- Milestones and objectives guide the player: "Reach 1,000 daily skiers", "Connect to the neighbouring village", "Build a gondola to the summit".
+- The long-term goal is to develop the **whole region** into one large, connected ski resort.
+
+## 14. Camera & UI
+
+- Free 3D camera: orbit, pan, zoom and tilt, with touch-friendly equivalents (see §2).
+- **Build menu** in a bottom or side bar with large, tappable icons.
+- **Selection model**: tap/click an object to open its details panel (stats, upgrades, demolish).
+- **Overlays** you can toggle with buttons (not hover): slope steepness, snow depth, guest density, queue times, locked areas.
+- Notifications for important events (lift breakdown, weather warning, milestone reached).
+
+## 15. MVP Scope (First Playable)
+
+1. One mountain with one village and simple terrain
+2. Touch-compatible camera controls
+3. Drag lift building flow: base station → poles → end station
+4. Simple piste drawing
+5. Basic skier simulation (arrive, ride, ski down, leave)
+6. Money: lift pass income and lift upkeep
+7. Tutorial for the first lift
+8. One area unlock and one research item (for example the T-bar lift)
+
+## 16. Open Questions
+
+- ~~Engine / technology choice~~ Decided: Unity 6.6. See [engine.md](engine.md).
+- ~~Art style~~ Decided: believable but performance-first, see the [design system](../design-system/mogul-design.md).
+- Terrain: hand-crafted mountains, procedurally generated, or based on real elevation data?
+- Fixed map or multiple maps/scenarios?
+- Save system and possible cloud saves.
+- Monetisation model (premium, demo, etc.).
