@@ -45,6 +45,12 @@
     opacity: 1;
 }
 
+/* Focus thickens the border from 1px to 3px; take the 2px back from the padding so the action keeps its height. */
+.menu-action:focus {
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
 .menu-action__label {
     -unity-font-definition: url("../../Content/Fonts/Barlow-Medium.asset");
     font-size: 20px;

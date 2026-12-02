@@ -21,6 +21,9 @@ namespace Mogul.Tests
     /// </summary>
     public sealed class BaseMapGameTests : MogulUiFixture
     {
+        [UnityTearDown]
+        public IEnumerator LeaveTheGame() => LeaveToEmptyScene();
+
         private static BaseMapLoader Loader => Object.FindAnyObjectByType<BaseMapLoader>();
 
         private IEnumerator NewGame()

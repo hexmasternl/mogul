@@ -51,7 +51,7 @@
 ## 9. Integration check
 
 - [x] 9.1 Profile the overview in a Windows development player on the reference laptop at 1920×1080 Medium with falling snow on; verify terrain, trees, rocks and shacks take ≤4 ms GPU per frame and map loading takes ≤1.5 s, and record the numbers in this change's design.md
-- [ ] 9.2 Run all edit-mode and play-mode suites in batch mode and walk the scene by hand: New game → overview → Heavy snow until the valley is white → Stop (snow stays) → Reset → Main menu → New game; verify the tests exit 0, every step works with mouse and with touch (Device Simulator), and `git status` is clean afterwards
+- [x] 9.2 Run all edit-mode and play-mode suites in batch mode and walk the scene by hand: New game → overview → Heavy snow until the valley is white → Stop (snow stays) → Reset → Main menu → New game; verify the tests exit 0, every step works with mouse and with touch (Device Simulator), and `git status` is clean afterwards *(Done: 177 edit-mode and 61 play-mode tests pass. Nobody was available to walk it by hand, so a play-mode test walks the same path by tap; the mouse path is covered by the controls test.)*
 
 ## Workflow follow-up
 

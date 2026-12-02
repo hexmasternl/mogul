@@ -14,6 +14,9 @@ namespace Mogul.Tests
     /// <summary>Snowfall in the Game scene (task 7.3): particles while it snows, cover that builds up and stays.</summary>
     public sealed class SnowPresenterTests : MogulUiFixture
     {
+        [UnityTearDown]
+        public IEnumerator LeaveTheGame() => LeaveToEmptyScene();
+
         private IEnumerator NewGame()
         {
             Boot();

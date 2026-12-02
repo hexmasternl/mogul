@@ -135,8 +135,37 @@ namespace Mogul.Tests
 
         protected static Button Q(string name) => Menu.Root.Q<Button>(name);
 
+        /// <summary>The buttons that are shown: neither they nor any parent is display: none.</summary>
         protected static List<Button> Buttons(VisualElement root) =>
-            root.Query<Button>().Where(b => b.resolvedStyle.display == DisplayStyle.Flex).ToList();
+            root.Query<Button>().Where(IsShown).ToList();
+
+        protected static bool IsShown(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+            {
+                if (e.resolvedStyle.display == DisplayStyle.None)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Leaves whatever scene a test loaded for a new empty one, so its lighting, fog and objects do not reach the next test.</summary>
+        protected static IEnumerator LeaveToEmptyScene()
+        {
+            var empty = SceneManager.CreateScene("Empty " + Guid.NewGuid().ToString("N"));
+            SceneManager.SetActiveScene(empty);
+            for (var i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene != empty)
+                {
+                    yield return SceneManager.UnloadSceneAsync(scene);
+                }
+            }
+        }
 
         /// <summary>Clicks (or taps) an element through real pointer events at its centre.</summary>
         protected static void Click(VisualElement element, bool touch = false)

@@ -84,6 +84,8 @@ namespace Mogul.Presentation.Weather
             {
                 SnowControls.Current = null;
             }
+
+            SnowGlobals.SetNewSnow(0f);
         }
 
         private void Update()

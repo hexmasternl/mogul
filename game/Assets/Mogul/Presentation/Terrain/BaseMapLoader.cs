@@ -179,6 +179,10 @@ namespace Mogul.Presentation.Terrain
             }
 
             _clones.Clear();
+            if (IsLoaded)
+            {
+                SnowGlobals.Clear(); // leave no map-wide snow state behind for the next scene
+            }
         }
     }
 }

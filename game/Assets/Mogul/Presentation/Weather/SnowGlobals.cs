@@ -29,6 +29,16 @@ namespace Mogul.Presentation.Weather
             Shader.SetGlobalVector(ShadeColour, ShadeColourToken);
         }
 
+        /// <summary>Back to no mask (the shaders then treat everything as snowed-in mountain), default colours and no new snow.</summary>
+        public static void Clear()
+        {
+            Shader.SetGlobalTexture(Mask, Texture2D.blackTexture);
+            Shader.SetGlobalVector(MaskBounds, Vector4.zero);
+            Shader.SetGlobalVector(Colour, Vector4.zero);
+            Shader.SetGlobalVector(ShadeColour, Vector4.zero);
+            Shader.SetGlobalFloat(NewSnowCm, 0f);
+        }
+
         public static void SetNewSnow(float centimetres) => Shader.SetGlobalFloat(NewSnowCm, Mathf.Max(0f, centimetres));
 
         public static float NewSnow => Shader.GetGlobalFloat(NewSnowCm);

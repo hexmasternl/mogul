@@ -1,6 +1,7 @@
 using System.Collections;
 using Mogul.Presentation.Terrain;
 using Mogul.Presentation.Weather;
+using Mogul.Simulation.Snow;
 using Mogul.UI.Game;
 using Mogul.UI.Shell;
 using NUnit.Framework;
@@ -15,6 +16,9 @@ namespace Mogul.Tests
     /// <summary>The development snow controls (task 7.4), driven through pointer events with mouse and touch.</summary>
     public sealed class SnowDebugControlsTests : MogulUiFixture
     {
+        [UnityTearDown]
+        public IEnumerator LeaveTheGame() => LeaveToEmptyScene();
+
         private IEnumerator NewGame()
         {
             Boot();
@@ -32,6 +36,51 @@ namespace Mogul.Tests
 
         [UnityTest]
         public IEnumerator TheControlsDriveTheSnowfallByTouch() => Drive(touch: true);
+
+        /// <summary>
+        /// The integration walk-through (task 9.2): New game → overview → Heavy snow until the valley is white →
+        /// Stop (the snow stays) → Reset → Main menu → New game (fresh snow state), all by tap.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WalkThroughHeavySnowStopResetAndANewGame()
+        {
+            yield return NewGame();
+            Assert.That(Camera.main.transform.position.z, Is.LessThan(0f), "the overview camera looks at the valley from the south");
+            Click(HudButton(SnowDebugPanel.ToggleName), touch: true);
+            yield return null;
+            Click(HudButton(SnowDebugPanel.HeavyName), touch: true);
+
+            // The valley is white once the new snow fills its standing cover up to full (10 cm).
+            var full = SnowCoverage.GroundFullCm;
+            var waited = 0f;
+            while (SnowGlobals.NewSnow < full && waited < 30f)
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.That(SnowGlobals.NewSnow, Is.GreaterThanOrEqualTo(full), $"after {waited:F0} s of heavy snow");
+            Assert.That(SnowCoverage.Ground(SnowCoverage.GroundBase(1f), 1f, 0f, SnowGlobals.NewSnow), Is.EqualTo(1f).Within(0.001f), "the valley is white");
+
+            Click(HudButton(SnowDebugPanel.StopName), touch: true);
+            var kept = SnowGlobals.NewSnow;
+            yield return new WaitForSeconds(1f);
+            Assert.That(SnowGlobals.NewSnow, Is.EqualTo(kept).Within(0.001f), "Stop: the snow stays");
+
+            Click(HudButton(SnowDebugPanel.ResetName), touch: true);
+            yield return null;
+            Assert.That(SnowGlobals.NewSnow, Is.Zero, "Reset");
+
+            Click(GameUi.Root.Q<Button>("main-menu"), touch: true);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu");
+            yield return null;
+            Click(Q("new-game"), touch: true);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && SnowPresenter.Current != null &&
+                                       Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }, "second game");
+            yield return null;
+            Assert.That(SnowPresenter.Current.RateCmPerHour, Is.Zero, "a new game starts without snowfall");
+            Assert.That(SnowGlobals.NewSnow, Is.Zero, "and with the standing cover only");
+        }
 
         private IEnumerator Drive(bool touch)
         {
