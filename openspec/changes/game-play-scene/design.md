@@ -138,6 +138,7 @@ cov   = smoothstep(s(p) − e, s(p) + e, c(p)) · (1 − rock(p))
 - `base` is 0.45 on the valley floor (a standing share of 30–60%, inside the spec's limits), 1.0 on the mountain, and in between on the apron.
 - `rock` is 1 where the ground is steeper than 40°.
 - Road and path splat is covered by fresh snow by the same `c`.
+- As built, `s` and the object noise are remapped from 0–1 into [e, 1 − e] (e = 0.05), so a level of 1 covers everything fully. The standing valley share is then 44%. `rock` has a 1° soft edge below 40°.
 
 For objects, the shader `Mogul/SnowLit` uses `roof = smoothstep(0.55, 0.75, normalWS.y)` together with `c_obj = saturate(_BaseSnow + (1 − _BaseSnow) · newSnowCm / 5)` and a world-space noise threshold. Roofs therefore fill up by 5 cm, and walls (normal.y ≈ 0) never get snow. Shacks use `_BaseSnow` = 0.5.
 
