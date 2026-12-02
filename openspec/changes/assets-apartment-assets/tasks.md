@@ -2,7 +2,7 @@
 
 ## 1. Catalogue
 
-- [ ] 1.1 Add `ApartmentSize`, `ApartmentVariant`, `ApartmentService` (flags) and the `ApartmentDesign` struct in `Mogul.Simulation/Accommodation/Apartments/` (design §1); verify the project compiles and the assembly-boundary test still passes (no `UnityEngine` scene types referenced)
+- [x] 1.1 Add `ApartmentSize`, `ApartmentVariant`, `ApartmentService` (flags) and the `ApartmentDesign` struct in `Mogul.Simulation/Accommodation/Apartments/` (design §1); verify the project compiles and the assembly-boundary test still passes (no `UnityEngine` scene types referenced)
 - [ ] 1.2 Add `ApartmentCatalogue` with the 8 designs, string ids `apartment.{size}.{variant}`, footprints, levels, units and services from the design §1 table; verify with edit-mode tests: 8 entries, unique ids that match a pinned list, capacities 6/8/16/18 for both variants, Double = 2 × 8, Medium and Double footprints equal, Luxurious = Regular + garage level, and exact service sets per variant
 - [ ] 1.3 Add a "Holiday apartments" entry to `docs/accomodations.md` §2 (4 sizes × 2 variants, capacities, fixed services per variant, placement on poles) next to the existing "Apartment building" row; verify the doc links to this change's specs and the table renders
 
