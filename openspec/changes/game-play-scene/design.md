@@ -146,6 +146,8 @@ The formula lives in one HLSL include, `MogulSnow.hlsl`, used by both shaders, a
 
 Global shader properties: `_MogulNewSnowCm`, `_MogulSnowMask` (texture) and `_MogulSnowMaskBounds`. The snow colours (`snow` white, `sky` shade) are taken from the design tokens and are not hard-coded.
 
+`Mogul/SnowLit` as built is the URP Lit graph with two properties, `_BaseColor` (main colour) and `_BaseSnow` (default 0.5, the shack value). The `MogulObjectSnow` Custom Function sits in front of BaseColor. Its world-space noise is a hash per 1/3 m cell, so it is spread evenly and the covered share of a roof follows `SnowCoverage` exactly. A play-mode test confirms that share within 5% at 0, 2, 5 and 10 cm, and that walls stay clear.
+
 As built: the colours are globals, `_MogulSnowColour` and `_MogulSnowShadeColour`, so that the terrain and every `SnowLit` material share them. The snow presenter sets them from the tokens. Until a colour is set (alpha 0), the include falls back to the token values. Without a mask (bounds of zero size), the whole map counts as snowed-in mountain. In `Mogul/Terrain`, the `MogulTerrainSnow` Custom Function sits between the template's blended base colour and the BaseColor output. It takes the absolute world position and the world normal. The albedo moves from `snow` towards `sky` with less sunlight and on north-facing (+Z) slopes, and URP's lighting then shades the result as usual.
 
 ### 10. Terrain shader: try Shader Graph first, fall back to HLSL

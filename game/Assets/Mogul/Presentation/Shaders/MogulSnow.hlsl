@@ -95,4 +95,33 @@ void MogulTerrainSnow_half(half3 BaseColor, half3 PositionWS, half3 NormalWS, ou
     Coverage = cov;
 }
 
+// Evenly spread noise in 0–1, constant over world cells of 1/3 m, so roofs fill in small patches and
+// the covered share follows SnowCoverage exactly.
+float MogulObjectNoise(float3 positionWS)
+{
+    int3 cell = (int3)floor(positionWS * 3.0);
+    uint h = (uint)cell.x * 73856093u ^ (uint)cell.y * 19349663u ^ (uint)cell.z * 83492791u;
+    uint state = h * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    word = (word >> 22u) ^ word;
+    return (word & 0xFFFFFFu) / 16777216.0;
+}
+
+// Shader Graph entry point for Mogul/SnowLit: roofs and other upward faces collect snow, walls never do.
+void MogulObjectSnow_float(float3 BaseColor, float3 PositionWS, float3 NormalWS, float BaseSnow, out float3 Color, out float Coverage)
+{
+    float3 n = normalize(NormalWS);
+    Coverage = MogulObjectCoverage(n.y, BaseSnow, MogulObjectNoise(PositionWS), _MogulNewSnowCm);
+    Color = lerp(BaseColor, MogulSnowAlbedo(n), Coverage);
+}
+
+void MogulObjectSnow_half(half3 BaseColor, half3 PositionWS, half3 NormalWS, half BaseSnow, out half3 Color, out half Coverage)
+{
+    float3 c;
+    float cov;
+    MogulObjectSnow_float(BaseColor, PositionWS, NormalWS, BaseSnow, c, cov);
+    Color = c;
+    Coverage = cov;
+}
+
 #endif
