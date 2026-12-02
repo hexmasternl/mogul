@@ -59,6 +59,9 @@ namespace Mogul.Tests.Terrain
             var path = Path.Combine(ProjectPaths.Repository, "Builds", "TestResults", "terrain-preview.png");
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllBytes(path, TerrainPreview.Render(map, map.Heights.SizeX - 1).EncodeToPNG());
+            var report = MapAudit.Run(map).ToString();
+            File.WriteAllText(Path.ChangeExtension(path, ".txt"), report + string.Join("\n", map.Warnings));
+            TestContext.WriteLine(report);
         }
     }
 
