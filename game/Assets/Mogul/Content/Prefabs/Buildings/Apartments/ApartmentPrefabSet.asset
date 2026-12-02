@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eadd36fadb6cb344d994980cbb8566a4, type: 3}
+  m_Name: ApartmentPrefabSet
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.ApartmentPrefabSet
+  _entries:
+  - DesignId: apartment.small.regular
+    Prefab: {fileID: 902378336418464471, guid: f2b4671edcd454e428f0f2e8b4abae20, type: 3}
+  - DesignId: apartment.small.luxurious
+    Prefab: {fileID: 8082299134834269487, guid: b89a64efb74164749a5c63e15023303b, type: 3}
+  - DesignId: apartment.medium.regular
+    Prefab: {fileID: 3020857089065616223, guid: 7a01768e908465d47907bbdf0129ace3, type: 3}
+  - DesignId: apartment.medium.luxurious
+    Prefab: {fileID: 973188539326485455, guid: 2450c62046168c249b8a3d174633015c, type: 3}
+  - DesignId: apartment.double.regular
+    Prefab: {fileID: 4538212055675834932, guid: 9f679d1f178e2334a90a32c301ef15c5, type: 3}
+  - DesignId: apartment.double.luxurious
+    Prefab: {fileID: 7521070916662438631, guid: 3937bca4376418c48ae6d9d378892046, type: 3}
+  - DesignId: apartment.large.regular
+    Prefab: {fileID: 3457063211019207047, guid: dc882239d804e034893701d75809af4e, type: 3}
+  - DesignId: apartment.large.luxurious
+    Prefab: {fileID: 4966922679511759885, guid: 07c49f07ade34a74bb481f9190c5a9a6, type: 3}
