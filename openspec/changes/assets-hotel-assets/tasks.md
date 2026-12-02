@@ -40,9 +40,9 @@
 
 ## 6. Assembly and presentation
 
-- [ ] 6.1 Implement `HotelAssembler` (design §4: stack Ground, Guest × guest floors, Roof, SnowCap per module from `HotelGeometry`; combine into LOD0/LOD1 body and SnowCap meshes with 32-bit indices; generated LOD2 boxes; `LODGroup` 20% / 5% / 0.5%); verify with play-mode tests: widest Large LOD0 ≤ 120,000 triangles including SnowCap, LOD1 ≤ 25% of LOD0, LOD2 ≤ 64 triangles per module, one renderer per LOD with two submeshes, and rebuilding after a section change replaces the meshes without leaking the old ones
-- [ ] 6.2 Add the plinth skirt along the placement outline (design §6) merged into the body mesh; verify with a play-mode test on a field varying 1 m that the skirt bottom is at or below the terrain along the whole outline and its top equals the floor altitude
-- [ ] 6.3 Add `HotelView` (layout, add-ons, `IBuildingSnowView`, `SetSnowLevelOverride`) that swaps the roof submesh `sharedMaterial` on all LODs and toggles SnowCap; verify with play-mode tests that each level gives the right shared material and cap state on every LOD, no material instances are created, and add-on changes leave the meshes untouched
+- [x] 6.1 Implement `HotelAssembler` (design §4: stack Ground, Guest × guest floors, Roof, SnowCap per module from `HotelGeometry`; combine into LOD0/LOD1 body and SnowCap meshes with 32-bit indices; generated LOD2 boxes; `LODGroup` 20% / 5% / 0.5%); verify with play-mode tests: widest Large LOD0 ≤ 120,000 triangles including SnowCap, LOD1 ≤ 25% of LOD0, LOD2 ≤ 64 triangles per module, one renderer per LOD with two submeshes, and rebuilding after a section change replaces the meshes without leaking the old ones
+- [x] 6.2 Add the plinth skirt along the placement outline (design §6) merged into the body mesh; verify with a play-mode test on a field varying 1 m that the skirt bottom is at or below the terrain along the whole outline and its top equals the floor altitude
+- [x] 6.3 Add `HotelView` (layout, add-ons, `IBuildingSnowView`, `SetSnowLevelOverride`) that swaps the roof submesh `sharedMaterial` on all LODs and toggles SnowCap; verify with play-mode tests that each level gives the right shared material and cap state on every LOD, no material instances are created, and add-on changes leave the meshes untouched
 
 ## 7. Integration check
 
