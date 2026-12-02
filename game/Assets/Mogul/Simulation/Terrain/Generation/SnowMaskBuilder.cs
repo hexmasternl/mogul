@@ -70,12 +70,12 @@ namespace Mogul.Simulation.Terrain.Generation
             return bytes;
         }
 
-        /// <summary>1 on the valley floor, falling to 0 across the apron; 0 on the mountain and the side ridges.</summary>
+        /// <summary>1 on the valley floor, falling to 0 over the lower half of the apron (the base area reads as snowed in); 0 on the mountain and the side ridges.</summary>
         public static float ValleyWeight(MapRegions regions, BaseMapSettings settings, float x, float z)
         {
             var side = math.saturate(regions.DistanceInsideSideMargins(x) / 60f);
             var above = regions.DistanceAboveValleyEdge(x, z);
-            var apron = 1f - math.saturate(above / settings.ApronDepth);
+            var apron = 1f - math.smoothstep(0f, settings.ApronDepth * 0.5f, above);
             return side * apron;
         }
 

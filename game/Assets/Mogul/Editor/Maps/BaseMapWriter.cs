@@ -88,7 +88,7 @@ namespace Mogul.Editor.Maps
                 }
 
                 EditorUtility.DisplayProgressBar("Writing base map", "Backdrop", 0.9f);
-                var backdrop = WriteBackdrop(map.Settings);
+                var backdrop = WriteBackdrop(map);
 
                 definition.SettingsHash = BaseMapSettingsAsset.Hash(map.Settings);
                 definition.GeneratorVersion = BaseMapSettings.GeneratorVersion;
@@ -253,19 +253,18 @@ namespace Mogul.Editor.Maps
             importer.SaveAndReimport();
         }
 
-        private static Mesh WriteBackdrop(BaseMapSettings settings)
+        private static Mesh WriteBackdrop(GeneratedMap map)
         {
-            var (vertices, triangles) = BackdropBuilder.Build(settings);
+            var (vertices, triangles) = BackdropBuilder.Build(map.Settings, map.Heights);
             var mesh = LoadOrCreate<Mesh>(BackdropPath);
             mesh.Clear();
             mesh.name = "Backdrop";
             mesh.vertices = Array.ConvertAll(vertices, v => new Vector3(v.x, v.y, v.z));
 
-            // Make sure the faces point at the map: flip the winding if the first face looks away from it.
-            var centre = new Vector3(settings.MapSize * 0.5f, 0f, settings.MapSize * 0.5f);
+            // Make sure the faces point up (Unity's front faces wind clockwise): flip the winding if the first one looks down.
             var a = mesh.vertices[triangles[0]];
             var normal = Vector3.Cross(mesh.vertices[triangles[1]] - a, mesh.vertices[triangles[2]] - a);
-            if (Vector3.Dot(normal, centre - a) < 0f)
+            if (normal.y < 0f)
             {
                 for (var t = 0; t < triangles.Length; t += 3)
                 {

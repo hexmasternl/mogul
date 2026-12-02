@@ -1,5 +1,6 @@
 using System.Linq;
 using Mogul.Simulation.Snow;
+using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Terrain.Generation;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -93,49 +94,54 @@ namespace Mogul.Tests.Terrain
         }
 
         [Test]
-        public void TheBackdropRingsTheMapFacingInwards()
+        public void TheBackdropStartsAtTheMapEdgeUnderTheTerrainAndFacesUp()
         {
-            var settings = GeneratorFixture.CoarseSettings();
-            var (vertices, triangles) = BackdropBuilder.Build(settings);
+            var map = GeneratorFixture.Coarse;
+            var (vertices, triangles) = BackdropBuilder.Build(map.Settings, map.Heights);
+            const int rings = 6;
+            Assert.That(vertices.Length, Is.EqualTo((BackdropBuilder.Segments + 1) * rings));
             Assert.That(triangles.Length % 3, Is.Zero);
             Assert.That(triangles.All(t => t >= 0 && t < vertices.Length), Is.True);
 
-            var centre = new float2(settings.MapSize * 0.5f);
-            var halfDiagonal = settings.MapSize * math.SQRT2 * 0.5f;
-            foreach (var v in vertices)
+            var size = map.Settings.MapSize;
+            for (var s = 0; s <= BackdropBuilder.Segments; s++)
             {
-                Assert.That(math.distance(v.xz, centre), Is.GreaterThan(halfDiagonal + 2000f), "beyond the map corners");
+                // The inner ring lies on the map's edge, just under the terrain there.
+                var edge = vertices[s * rings];
+                var onEdge = math.min(math.min(edge.x, size - edge.x), math.min(edge.z, size - edge.z));
+                Assert.That(onEdge, Is.EqualTo(BackdropBuilder.EdgeTuck).Within(0.01f), $"segment {s} on the edge");
+                var ground = map.Heights.AltitudeAt(edge.x, edge.z) - MapAltitude.ValleyFloor;
+                Assert.That(edge.y, Is.EqualTo(ground - BackdropBuilder.EdgeTuck).Within(0.01f), $"segment {s} under the terrain edge");
+
+                // The outer rings lie well beyond the map corners.
+                var centre = new float2(size * 0.5f);
+                for (var r = 1; r < rings; r++)
+                {
+                    Assert.That(math.distance(vertices[s * rings + r].xz, centre), Is.GreaterThan(size * math.SQRT2 * 0.5f + 2000f));
+                }
             }
 
             for (var t = 0; t < triangles.Length; t += 3)
             {
                 var a = vertices[triangles[t]];
-                var b = vertices[triangles[t + 1]];
-                var c = vertices[triangles[t + 2]];
-                var normal = math.cross(b - a, c - a);
-                Assert.That(normal.y, Is.GreaterThan(0f), $"triangle {t / 3} faces the sky");
-
-                // The slopes in front of the crest (the first two ring gaps of each segment) face the map.
-                var gap = t / 3 % 8 / 2;
-                if (gap < 2)
-                {
-                    var inward = centre - (a.xz + b.xz + c.xz) / 3f;
-                    Assert.That(math.dot(normal.xz, inward), Is.GreaterThan(0f), $"triangle {t / 3} faces the map");
-                }
+                var normal = math.cross(vertices[triangles[t + 1]] - a, vertices[triangles[t + 2]] - a);
+                Assert.That(normal.y, Is.Not.EqualTo(0f), $"triangle {t / 3} is not edge-on");
+                Assert.That(math.sign(normal.y), Is.EqualTo(math.sign(math.cross(vertices[triangles[1]] - vertices[triangles[0]], vertices[triangles[2]] - vertices[triangles[0]]).y)),
+                    $"triangle {t / 3} winds like the others");
             }
         }
 
         [Test]
         public void TheBackdropIsTallerBehindTheMountainAndDeterministic()
         {
-            var settings = GeneratorFixture.CoarseSettings();
-            var (vertices, _) = BackdropBuilder.Build(settings);
-            var centre = new float2(settings.MapSize * 0.5f);
+            var map = GeneratorFixture.Coarse;
+            var (vertices, _) = BackdropBuilder.Build(map.Settings, map.Heights);
+            var centre = new float2(map.Settings.MapSize * 0.5f);
             var north = vertices.Where(v => v.z - centre.y > 5000f).Max(v => v.y);
             var south = vertices.Where(v => centre.y - v.z > 5000f).Max(v => v.y);
             Assert.That(north, Is.GreaterThan(south));
             Assert.That(north, Is.LessThan(4000f), "a backdrop, not a wall");
-            Assert.That(BackdropBuilder.Build(settings).vertices, Is.EqualTo(vertices));
+            Assert.That(BackdropBuilder.Build(map.Settings, map.Heights).vertices, Is.EqualTo(vertices));
         }
 
         private static System.Collections.Generic.IEnumerable<(int index, float2 world)> Pixels(GeneratedMap map)
