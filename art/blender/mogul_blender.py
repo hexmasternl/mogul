@@ -22,7 +22,16 @@ MODELS = os.path.join(REPO, "game", "Assets", "Mogul", "Content", "Models")
 SWATCHES = [
     "snow", "snow-shade", "pine", "pine-light", "bark", "larch-twig", "rock", "rock-dark",
     "timber", "timber-dark", "slate", "steel", "hay", "window", "lichen", "earth",
+    "pine-dark", "bark-red",
 ]
+COLOURS = {
+    "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
+    "bark": "5a3d2b", "larch-twig": "7a6550", "rock": "6e6a68", "rock-dark": "4a4746",
+    "timber": "8a5a32", "timber-dark": "5e3b1e", "slate": "3d4a57", "steel": "8a96a3",
+    "hay": "c8a45a", "window": "f5b942", "lichen": "8e9a6a", "earth": "6b5a44",
+    "pine-dark": "1f3329", "bark-red": "9a5a3a",
+}
+UNUSED = "ff00ff"
 CELLS = 8
 
 
@@ -31,6 +40,32 @@ def swatch_uv(name):
     i = SWATCHES.index(name)
     col, row = i % CELLS, i // CELLS
     return ((col + 0.5) / CELLS, (row + 0.5) / CELLS)
+
+
+def write_palette(path=PALETTE_PNG):
+    """Writes the palette PNG from COLOURS: 32 px swatches, unused cells magenta so a wrong UV shows up."""
+    size, cell = CELLS * 32, 32
+    img = bpy.data.images.new("MogulPaletteOut", size, size, alpha=True)
+    px = [0.0] * (size * size * 4)
+
+    def rgb(hexcode):
+        return [int(hexcode[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+
+    for i in range(CELLS * CELLS):
+        colour = rgb(COLOURS[SWATCHES[i]] if i < len(SWATCHES) else UNUSED) + [1.0]
+        col, row = i % CELLS, i // CELLS
+        for y in range(row * cell, (row + 1) * cell):
+            start = (y * size + col * cell) * 4
+            px[start:start + cell * 4] = colour * cell
+    img.pixels = px
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    existing = bpy.data.images.get(os.path.basename(path))
+    if existing is not None:
+        existing.reload()
+    return path
 
 
 def palette_material():
