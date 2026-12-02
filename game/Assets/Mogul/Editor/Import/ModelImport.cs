@@ -148,6 +148,7 @@ namespace Mogul.Editor.Import
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexturePath));
             material.SetColor("_BaseColor", Color.white);
             material.SetFloat("_Smoothness", 0.1f);
+            material.enableInstancing = true; // terrain trees batch only with instancing (task 9.1)
             AssetDatabase.CreateAsset(material, PaletteMaterialPath);
             AssetDatabase.SaveAssets();
             return material;
@@ -170,6 +171,7 @@ namespace Mogul.Editor.Import
             material.EnableKeyword("_ALPHATEST_ON");
             material.SetFloat("_Cull", 0f);
             material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            material.enableInstancing = true;
             AssetDatabase.CreateAsset(material, ImpostorMaterialPath);
             AssetDatabase.SaveAssets();
             return material;
@@ -189,6 +191,7 @@ namespace Mogul.Editor.Import
                 var material = new Material(Shader.Find("Mogul/SnowLit")) { name = name };
                 material.SetColor("_BaseColor", colour);
                 material.SetFloat("_BaseSnow", RoofBaseSnow);
+                material.enableInstancing = true;
                 AssetDatabase.CreateAsset(material, RoofMaterialPath(name));
             }
 

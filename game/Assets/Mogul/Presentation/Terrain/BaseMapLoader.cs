@@ -42,6 +42,9 @@ namespace Mogul.Presentation.Terrain
 
         public IReadOnlyList<GameObject> Shacks => _shacks;
 
+        /// <summary>Draws the tiles' trees and rocks (the terrain's own tree drawing is off).</summary>
+        public TerrainTreeRenderer Trees { get; private set; }
+
         public GameObject Backdrop { get; private set; }
 
         /// <summary>How long <see cref="Load"/> took, in seconds.</summary>
@@ -69,6 +72,8 @@ namespace Mogul.Presentation.Terrain
 
             var watch = Stopwatch.StartNew();
             CreateTiles();
+            Trees = gameObject.AddComponent<TerrainTreeRenderer>();
+            Trees.Initialise(Terrains);
             CreateShacks();
             CreateBackdrop();
             Heights = _map.LoadHeightField();

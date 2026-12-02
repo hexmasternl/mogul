@@ -76,6 +76,7 @@ namespace Mogul.Editor.Maps
                 material = new Material(Shader.Find("Mogul/SnowLit")) { name = "MogulBackdrop" };
                 material.SetColor("_BaseColor", Hex("5b5f66"));
                 material.SetFloat("_BaseSnow", 1f);
+                material.enableInstancing = true;
                 AssetDatabase.CreateAsset(material, BackdropMaterialPath);
             }
 

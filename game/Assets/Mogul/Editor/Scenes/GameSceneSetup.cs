@@ -104,6 +104,7 @@ namespace Mogul.Editor.Scenes
             try
             {
                 camera.targetTexture = target;
+                loader.Trees.Submit(camera);
                 camera.Render();
                 RenderTexture.active = target;
                 var image = new Texture2D(width, height, TextureFormat.RGB24, false);

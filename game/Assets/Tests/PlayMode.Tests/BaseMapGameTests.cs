@@ -50,6 +50,11 @@ namespace Mogul.Tests
             Assert.That(loader.Terrains[0].topNeighbor, Is.SameAs(loader.Terrains[2]));
             Assert.That(loader.Shacks.Count, Is.EqualTo(map.Shacks.Count).And.InRange(3, 6));
             Assert.That(loader.Backdrop, Is.Not.Null);
+
+            // Trees and rocks stay in the terrain data but are drawn by the instanced renderer.
+            Assert.That(loader.Terrains.All(t => !t.drawTreesAndFoliage), "terrain tree drawing is off");
+            Assert.That(loader.Trees.InstanceCount, Is.EqualTo(loader.Terrains.Sum(t => t.terrainData.treeInstanceCount)));
+            Assert.That(loader.Trees.VisiblePerLod.Sum(), Is.GreaterThan(10000), "the overview shows the forest");
             Assert.That(loader.Heights, Is.Not.Null);
             Assert.That(Shader.GetGlobalTexture("_MogulSnowMask"), Is.SameAs(map.SnowMask));
 

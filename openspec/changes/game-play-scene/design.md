@@ -68,6 +68,7 @@ The generator runs these passes in order, each on the 2,049² global grid:
 Trees, boulders and outcrops are all **terrain tree prototypes**: LODGroup prefabs, instanced by Terrain, with random Y rotation and scale. Shacks (fewer than 10) are prefab instances under the map root. Roads and paths exist only as splat and heights, and their polylines are stored for later systems.
 *Why:* Terrain already draws, culls and LODs tree instances. Removing an object by index is exactly what the slope creator needs for rocks as well as trees (slopes.md §2).
 *Alternative:* a custom GPU-instanced renderer for rocks, which engine.md §7 lists. It is deferred: rocks count only a few thousand, and Terrain trees are cheaper to build now. engine.md §7 is updated to match.
+*Changed during profiling (task 9.1):* the instances stay in the terrain, but Terrain no longer **draws** them. Unity's terrain tree renderer handles LODGroup prototypes one instance at a time, which cost about 19 ms of CPU and 9 ms of GPU per frame for the base map's 54,644 trees and rocks. `TerrainTreeRenderer` (created by the loader) turns `drawTreesAndFoliage` off, buckets the instances in 256 m cells for frustum culling, picks each instance's LOD from its prefab's LODGroup the way Unity does, and draws every prototype, LOD and sub-mesh with `Graphics.RenderMeshInstanced`. It rebuilds its draw lists only when the camera moves or after `Refresh()`, which the slope creator will call after it removes instances. Only LOD0 and LOD1 cast shadows.
 
 ### 5. The height field the simulation can read
 
@@ -224,6 +225,24 @@ Development builds and the editor (`UNITY_EDITOR || DEVELOPMENT_BUILD`) get a sm
 - Reset
 
 All buttons are at least 44 × 44, click or tap. If `game-player-hud` has landed by then, they go into its Debug panel as a section. Otherwise they sit in a separate bottom-right toggle that later moves into that panel.
+
+### 15. Measured performance (task 9.1)
+
+Measured on 2 December 2026 from the fixed overview camera, at 1920 × 1080, Medium quality and vSync off.
+- **Build:** made with **Mogul ▸ Build ▸ Windows profiling player** and run with `-mogulProfileOverview`. It is a Mono development build, because this machine has no IL2CPP module.
+- **Machine:** Lenovo laptop, Intel Core i7-14700HX, NVIDIA RTX 1000 Ada Laptop GPU, Direct3D 12. This is not the reference laptop's integrated GPU, so the GPU numbers are a lower bound for it.
+
+| Phase (300 frames each) | CPU frame, median / p95 | GPU frame, median / p95 |
+| --- | --- | --- |
+| Everything, heavy snow (14,000 flakes) | 3.38 / 4.26 ms | 2.49 / 3.45 ms |
+| Snow off | 2.87 / 3.98 ms | 2.32 / 3.17 ms |
+| Snow off, no trees or rocks | 1.34 / 2.28 ms | 1.27 / 2.09 ms |
+| Sky and UI only (no terrain, shacks or backdrop) | 0.64 / 1.04 ms | 0.38 / 0.43 ms |
+
+- **Terrain, trees, rocks and shacks:** about 1.9 ms GPU (snow off minus sky and UI only), within the 4 ms budget. Trees and rocks take about 1.0 ms of that. From the overview, 1,402 instances draw at LOD1, 47,522 draw as impostors, and the rest are culled.
+- **Falling snow:** at 4 cm/h it costs about 0.2 ms GPU and 0.5 ms CPU.
+- **Map loading:** `BaseMapLoader` takes 0.13 s. That covers cloning the four tiles, placing the shacks and the backdrop, building the 2 m height field and filling the tree renderer's cells. The whole Game scene loads in 0.23 s, against a 1.5 s budget.
+- **Before the tree renderer:** with Unity's own terrain tree drawing, the same overview took 21 ms CPU and 10.1 ms GPU per frame.
 
 ## Risks / Trade-offs
 
