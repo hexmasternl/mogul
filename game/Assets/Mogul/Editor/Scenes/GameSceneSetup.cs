@@ -2,6 +2,7 @@ using System.IO;
 using Mogul.Editor.Import;
 using Mogul.Editor.Maps;
 using Mogul.Presentation.Terrain;
+using Mogul.Presentation.Weather;
 using Mogul.Simulation.Terrain;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -20,6 +21,8 @@ namespace Mogul.Editor.Scenes
     {
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Game.unity";
         public const string SkyMaterialPath = ModelImport.MaterialsFolder + "MogulSky.mat";
+        public const string FlakeMaterialPath = ModelImport.MaterialsFolder + "MogulSnowflake.mat";
+        public const string FlakeTexturePath = "Assets/Mogul/Content/Textures/Snowflake.png";
         public const string WorldName = "World";
 
         /// <summary>The overview camera stands 300 m south of the map, at 1,450 m altitude (design §12).</summary>
@@ -55,6 +58,17 @@ namespace Mogul.Editor.Scenes
             loader.Map = definition;
             EditorUtility.SetDirty(loader);
 
+            var weatherObject = Child(world.transform, "Weather");
+            var presenter = weatherObject.GetComponent<SnowPresenter>();
+            if (presenter == null)
+            {
+                presenter = weatherObject.AddComponent<SnowPresenter>();
+            }
+
+            var serialized = new SerializedObject(presenter);
+            serialized.FindProperty("_flakeMaterial").objectReferenceValue = EnsureFlakeMaterial();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, definition);
             SetUpSkyAndFog(sun);
@@ -74,6 +88,9 @@ namespace Mogul.Editor.Scenes
 
         [MenuItem("Mogul/Capture overview")]
         public static void CaptureOverview() => Capture(Path.Combine("..", "Builds", "TestResults", "overview.png"), 1920, 1080, 0f);
+
+        [MenuItem("Mogul/Capture overview after 10 cm of snow")]
+        public static void CaptureSnowedOverview() => Capture(Path.Combine("..", "Builds", "TestResults", "overview-10cm.png"), 1920, 1080, 10f);
 
         /// <summary>Renders the Game scene's overview camera, with the base map loaded, to a PNG.</summary>
         public static void Capture(string path, int width, int height, float newSnowCm)
@@ -105,6 +122,58 @@ namespace Mogul.Editor.Scenes
                 // Throw the loaded map away again: reopen the scene from disk.
                 EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             }
+        }
+
+        /// <summary>A soft white dot on URP's unlit particle shader, alpha blended.</summary>
+        public static Material EnsureFlakeMaterial()
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(FlakeTexturePath);
+            if (texture == null)
+            {
+                const int size = 32;
+                var dot = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (var y = 0; y < size; y++)
+                {
+                    for (var x = 0; x < size; x++)
+                    {
+                        var d = new Vector2(x + 0.5f - size * 0.5f, y + 0.5f - size * 0.5f).magnitude / (size * 0.5f);
+                        var a = Mathf.Clamp01(1f - Mathf.SmoothStep(0.35f, 1f, d));
+                        dot.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+
+                Directory.CreateDirectory(Path.GetDirectoryName(FlakeTexturePath));
+                File.WriteAllBytes(FlakeTexturePath, dot.EncodeToPNG());
+                Object.DestroyImmediate(dot);
+                AssetDatabase.ImportAsset(FlakeTexturePath);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(FlakeTexturePath);
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+                texture = AssetDatabase.LoadAssetAtPath<Texture2D>(FlakeTexturePath);
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(FlakeMaterialPath);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = "MogulSnowflake" };
+                AssetDatabase.CreateAsset(material, FlakeMaterialPath);
+            }
+
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Surface", 1f); // transparent
+            material.SetFloat("_Blend", 0f);   // alpha
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static Light SetUpSun(Scene scene, Transform world)
