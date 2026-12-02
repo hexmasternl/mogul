@@ -27,6 +27,11 @@ namespace Mogul.Editor.Import
         /// </summary>
         public static readonly float[] NatureLodHeights = { 0.15f, 0.025f, 0.002f };
 
+        /// <summary>
+        /// Rocks have no impostor: LOD0 up close, then LOD1 until it is culled (a 2 m boulder at about 850 m).
+        /// </summary>
+        public static readonly float[] RockLodHeights = { 0.05f, 0.002f };
+
         private void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(ModelsFolder) || assetImporter is not ModelImporter model)
@@ -66,9 +71,10 @@ namespace Mogul.Editor.Import
             }
 
             var lods = group.GetLODs();
-            for (var i = 0; i < lods.Length && i < NatureLodHeights.Length; i++)
+            var heights = lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
+            for (var i = 0; i < lods.Length && i < heights.Length; i++)
             {
-                lods[i].screenRelativeTransitionHeight = NatureLodHeights[i];
+                lods[i].screenRelativeTransitionHeight = heights[i];
             }
 
             group.SetLODs(lods);

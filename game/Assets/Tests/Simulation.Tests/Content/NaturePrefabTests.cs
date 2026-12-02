@@ -67,6 +67,42 @@ namespace Mogul.Tests.Content
             Assert.AreEqual(prefab.transform.position.y, bounds.min.y, 0.3f, "the trunk starts at the pivot");
         }
 
+        private static readonly string[] Rocks =
+        {
+            "Boulder_A", "Boulder_B", "Boulder_C", "Boulder_D", "Outcrop_A", "Outcrop_B",
+        };
+
+        [TestCaseSource(nameof(Rocks))]
+        public void RockPrefab_HasTwoLods_WithinBudget(string rock)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.NaturePrefabFolder + rock + ".prefab");
+            Assert.IsNotNull(prefab, rock);
+            Assert.IsTrue(prefab.TryGetComponent<LODGroup>(out var group), "has a LODGroup");
+
+            var lods = group.GetLODs();
+            Assert.AreEqual(2, lods.Length, "LOD0 and LOD1, no impostor");
+            for (var i = 0; i < lods.Length; i++)
+            {
+                Assert.AreEqual(ModelImport.RockLodHeights[i], lods[i].screenRelativeTransitionHeight, 1e-4f, $"LOD{i} hand-over");
+                Assert.AreEqual(1, lods[i].renderers.Length, $"LOD{i} has one renderer");
+            }
+
+            var boulder = rock.StartsWith("Boulder");
+            Assert.LessOrEqual(Triangles(lods[0]), boulder ? 400 : 1500, "LOD0 triangles");
+            Assert.LessOrEqual(Triangles(lods[1]), boulder ? 120 : 400, "LOD1 triangles");
+            Assert.Less(Triangles(lods[1]), Triangles(lods[0]), "LOD1 is simpler than LOD0");
+
+            var palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            Assert.AreSame(palette, lods[0].renderers[0].sharedMaterial);
+            Assert.AreSame(palette, lods[1].renderers[0].sharedMaterial);
+
+            // Real size, sunk into the ground so it sits on slopes (outcrops up to 38°) without a gap.
+            var bounds = lods[0].renderers[0].bounds;
+            Assert.That(bounds.size.y, boulder ? Is.InRange(0.8f, 3f) : Is.InRange(3f, 9f), "height in metres");
+            Assert.That(bounds.min.y - prefab.transform.position.y, boulder ? Is.InRange(-1f, -0.1f) : Is.InRange(-3f, -0.3f),
+                "sunk below the pivot");
+        }
+
         private static int Triangles(LOD lod)
         {
             var mesh = lod.renderers[0].GetComponent<MeshFilter>().sharedMesh;
