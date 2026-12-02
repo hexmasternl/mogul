@@ -34,11 +34,30 @@ The trade-off for the player:
 | **Mountain hut** | Dormitory beds and small rooms | 1 per bed | 10–40 beds | On the mountain, at a lift top or piste | Experts, adventurous couples, friends | Unique: sleep at altitude, first tracks in the morning. Always has a restaurant. Hard to supply. |
 | **Guesthouse (B&B)** | Rooms | 1–4 | 5–15 rooms | Village | Couples, families, older visitors | Small, family-run feeling. Breakfast included. Cheap to run. |
 | **Apartment building** | Apartments with a kitchen | 2–6 | 4–60 apartments | Village, near pistes | Families, friends | Self-catering. Guests cook, so they spend more in shops and less in the building. Low staff needs. |
+| **Holiday apartments** | One standalone holiday home (two for the Double) | 6–18 | 1 building | Valley and mountain, on poles where the ground is uneven | Families, friends | 4 sizes × Regular/Luxurious with fixed services; see *Holiday apartments* below. |
 | **Aparthotel** | Apartments with hotel services | 2–6 | 20–100 apartments | Village | Families, couples | Apartments plus reception, restaurant and wellness. In between apartments and a hotel. |
 | **Chalet** | A whole house | 6–12 | 1 house | Village edge, on the piste | Large families, friends, wealthy groups | Private. Can range from a simple wooden house to a luxury chalet with a chef and hot tub. |
 | **Hotel** | Rooms and suites | 1–4 per room | 15–250 rooms | Village, ski-in sites | Everyone, depending on stars | The most flexible type: every service is possible. |
 
 Types unlock through research and progression (game plan §8, §11). The guesthouse and apartment building come first; the luxury chalet and large hotels later.
+
+### Holiday apartments
+
+Standalone holiday homes, the first accommodation the player can build. Unlike the *Apartment building*, their services are fixed by the variant and cannot be switched on or off. Specs: [apartment-catalogue](../openspec/changes/assets-apartment-assets/specs/apartment-catalogue/spec.md), [apartment-models](../openspec/changes/assets-apartment-assets/specs/apartment-models/spec.md), [apartment-placement](../openspec/changes/assets-apartment-assets/specs/apartment-placement/spec.md).
+
+| Size | Footprint | Living levels | Units × guests | Max guests |
+| --- | --- | --- | --- | --- |
+| Small | 9 × 8 m | 1 | 1 × 6 | 6 |
+| Medium | 12 × 9 m | 1 | 1 × 8 | 8 |
+| Double | 12 × 9 m | 2 | 2 × 8 | 16 |
+| Large | 15 × 11 m | 3 | 1 × 18 | 18 |
+
+| Variant | Outside | Included services |
+| --- | --- | --- |
+| Regular | Living levels only | Sauna, extra bathroom, breakfast |
+| Luxurious | Same living levels on a stone garage level | Regular's plus whirlpool, private indoor pool and butler |
+
+**Placement on poles:** an apartment can stand in the valley or on the mountain where the ground under its footprint is no steeper than 15° and drops no more than 3 m. Its bottom sits level at the highest terrain point under it; timber poles reach down to the ground everywhere else.
 
 **Staff housing** is a separate, non-visitor building: staff need somewhere to live, especially when the resort grows (see [financial.md](financial.md) §5). It is not described further here.
 
