@@ -31,8 +31,8 @@ Lift types unlock through research, in the tiers from game plan §6. The values 
 
 | Tier | Type | Carrier | Max line speed | Typical interval | Capacity | Length | Max gradient | Pole spacing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Rope tow / button lift** | 1 person | 2.5 m/s | 5–6 s | 600–720 p/h | 50–500 m | 30° | 30–80 m |
-| 2 | **T-bar lift** | 2 people | 3 m/s | 6.5–8 s | 900–1,100 p/h | 300–1,500 m | 30° | 50–120 m |
+| 1 | **Button lift** (rope tow) | 1 person | 2.5 m/s | 5.6 s (14 m spacing) | about 640 p/h | 50–500 m | 30° | about 30 m (automatic) |
+| 2 | **T-bar** | 2 people | 3 m/s | 6.7 s (20 m spacing) | 1,080 p/h | 300–1,500 m | 30° | about 30 m (automatic) |
 | 3 | **Fixed-grip chairlift** | 2–4 seats | 2.5 m/s | 6–8 s | 1,000–2,400 p/h | 300–2,000 m | 45° | 80–250 m |
 | 4 | **Detachable chairlift** | 4–8 seats | 5 m/s | 6–8 s | 2,400–3,600 p/h | 800–3,000 m | 45° | 100–300 m |
 | 5 | **Gondola** | 8–10 per cabin | 6 m/s | 10–15 s | 2,000–3,600 p/h | 1,000–5,000 m | 45° | 100–400 m |
@@ -41,8 +41,8 @@ Lift types unlock through research, in the tiers from game plan §6. The values 
 
 ### What each type is like
 
-- **Rope tow and button lift:** cheap, short and easy to build. Beginners use them on the nursery slope. Visitors are pulled on their skis, so the track needs snow, must be groomed and cannot be steep. Beginners and snowboarders fall off sometimes (§6). This is the first lift in the game and in the tutorial.
-- **T-bar lift:** a longer drag lift for two people. Good capacity for its cost, but still tiring and awkward for snowboarders. Like all drag lifts, it closes when the track has too little snow.
+- **Button lift (rope tow):** cheap, short and easy to build. Beginners use them on the nursery slope. Visitors are pulled on their skis, so the track needs snow, must be groomed and cannot be steep. Beginners and snowboarders fall off sometimes (§6). This is the first lift in the game and in the tutorial.
+- **T-bar:** a longer drag lift for two people. Good capacity for its cost, but still tiring and awkward for snowboarders. Like all drag lifts, it closes when the track has too little snow.
 - **Fixed-grip chairlift:** the chair stays clamped to the moving cable, so it moves at the same slow speed through the station. Visitors sit, so the track does not need snow and the line can cross any terrain. Loading at full speed is hard for beginners, which causes stops (§6).
 - **Detachable chairlift:** chairs detach from the cable in the stations and slow down for easy loading, then speed up to a fast line speed. High capacity, short ride times, comfortable. Upgrades: bubble covers, heated seats.
 - **Gondola:** closed cabins, detachable like the chairlift. Pedestrians and non-skiers can ride, it works in poor weather, it can run downhill too, and it can have mid-stations. The main lift for linking villages and carrying people from the valley.
@@ -104,10 +104,10 @@ The player can lower the line speed of any lift. A slower lift uses less energy,
 
 ## 4. Building a lift
 
-Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch.
+Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch. For the two tow lifts (Button lift and T-bar) step 2 is automatic: the player places only the two stations, and the game places the poles about every 30 m (see the [tow lift line spec](../openspec/changes/assets-tow-lifts/specs/tow-lift-line/spec.md) and the [build tool spec](../openspec/changes/assets-tow-lifts/specs/tow-lift-build-tool/spec.md)).
 
 1. **Base station.** The player places it at the bottom. It needs a flat enough area for the station and its queue area, and a way in from a piste, path or the village.
-2. **Support poles.** The game suggests pole positions along the line; the player can move, add or remove them. Each pole is checked (below).
+2. **Support poles.** The game suggests pole positions along the line; the player can move, add or remove them. Each pole is checked (below). Tow lifts: the poles are placed automatically, evenly about every 30 m, with an extra pole where a span needs one (down to 15 m), and heights of 4.5–10 m chosen so the up cable stays 3.5–8 m above the track. The line keeps a corridor clear from station to station, 4 m to the right of the line (track side) and 3 m to the left; trees in it are cleared.
 3. **End station.** The player places it at the top. The line from the last pole to the station is checked too. The station's exit connects to a slope **start zone** when it lies inside one ([slopes.md](slopes.md) §4), and the tool snaps to nearby zones. If the exit leads nowhere, the game warns that visitors will have nowhere to go. In the same way, a base station connects to every slope end zone its queue entrance lies in.
 4. **Optional mid-station** (gondolas, some chairlifts, later research).
 
@@ -119,15 +119,15 @@ Every part of the line gets immediate feedback, with a colour, an icon and a rea
 
 | Check | Example message |
 | --- | --- |
-| Line gradient too steep for the type | "Too steep: 38°, max 30° for a drag lift." |
+| Line gradient too steep for the type | "Too steep: 34°, max 30° for a tow lift." |
 | Poles too far apart | "Gap 180 m, max 120 m." |
-| Cable too close to the ground between poles | "Chairs would touch the snow here. Add a pole or a taller one." |
+| Cable too close to the ground between poles | "Chairs would touch the snow here. Add a pole or a taller one." Tow lifts: "The ground is too uneven for the cable" |
 | Too sharp a bend over a pole | "The line bends too much at pole 4. Move it or add a pole." |
 | Obstacle on the line | "A building is in the way." "Trees must be cleared (+€ 4,000)." |
 | Crossing a piste or another lift | "Line crosses the Kälberhang piste: needs a 5 m clearance." |
 | Station on uneven ground | "Ground too steep for the base station." |
 | Track without snow cover (drag lifts) | "Drag lifts need snow on the whole track." |
-| Line too long for the type | "Max length for a T-bar is 1,500 m." |
+| Line too long for the type | "Too long: 620 m, max 500 m for a Button lift." |
 | Locked area | "This area is not unlocked yet." |
 
 Lifts can be **upgraded** (more carriers, bubbles, heated seats, single-rider lane, automatic gates, snowmaking along a drag-lift track), **repaired**, and **replaced** by a better type along the same line. Replacing keeps the queue area and station positions where possible.

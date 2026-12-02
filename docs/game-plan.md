@@ -58,7 +58,7 @@ Build lifts & pistes ─► Skiers arrive ─► Earn money ─► Research & bu
 The game opens at the base of the first mountain, next to the first village. A guided tutorial teaches the basics:
 
 1. **Build a base station** — choose a valid spot at the bottom of the slope.
-2. **Place support poles** — set the lift line up the slope. The game shows valid and invalid placements (too steep, too far apart, obstacles).
+2. **Place support poles** — set the lift line up the slope. The game shows valid and invalid placements (too steep, too far apart, obstacles). For the tow lifts (Button lift and T-bar) the game places the poles automatically about every 30 m, so the player places only the base and top station ([lifts.md](lifts.md) §4).
 3. **Build the end station** — finish the line at the top.
 4. **Open the lift** — the first skiers arrive and start riding.
 5. **Create a piste** — mark a run back down to the base station.
@@ -69,7 +69,7 @@ At the start, only the **small drag lift** (T-bar/button lift) is available.
 
 ## 6. Lifts
 
-Lift building always follows the same steps: **base station → support poles → end station**. Lift types unlock through research:
+Lift building always follows the same steps: **base station → support poles → end station**; for tow lifts the poles are placed automatically about every 30 m, keeping the cable 3.5–8 m above the track. Lift types unlock through research:
 
 | Tier | Lift type | Notes |
 |---|---|---|

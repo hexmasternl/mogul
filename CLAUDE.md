@@ -20,6 +20,6 @@ These come from the game plan and should shape every feature, spec, and implemen
   - Hit targets ~44×44 px at mobile scale; UI scales with resolution and uses edge-anchored, collapsible panels.
   - Object placement uses a preview with explicit **Confirm / Cancel**, not cursor position.
   - Camera: pan/rotate/zoom/tilt each map to a touch gesture or on-screen control.
-- **Lift building always follows: base station → support poles → end station**, with validity feedback (too steep, too far apart, obstacles).
+- **Lift building always follows: base station → support poles → end station**, with validity feedback (too steep, too far apart, obstacles). For tow lifts (Button lift, T-bar) the poles are placed automatically about every 30 m; the player places only the two stations.
 - **Piste difficulty derives from slope steepness** (green/blue/red/black).
 - **MVP scope** (§15) is the first target: one mountain + village, touch-compatible camera, drag-lift build flow, simple piste drawing, basic skier simulation, lift-pass income/upkeep, first-lift tutorial, one area unlock and one research item. Keep early work within this scope unless asked otherwise.

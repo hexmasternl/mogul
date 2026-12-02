@@ -3,7 +3,7 @@
 ## 1. Catalogue and docs
 
 - [x] 1.1 Add `TowLiftType`, `TowLiftCatalogue` (ids `lift.tow.button`, `lift.tow.tbar`) and `TowLiftFigures` in `Mogul.Simulation/Lifts/Tow/` (design §1); verify with edit-mode tests: exactly two types with the spec table values, pinned ids, capacity 643 p/h (Button, 2.5 m/s) and 1,080 p/h (T-bar, 3.0 m/s), 540 p/h at 1.5 m/s, ride time 120 s for 300 m at 2.5 m/s, and the assembly-boundary test still passes
-- [ ] 1.2 Update `docs/lifts.md` §2 and §4, `docs/game-plan.md` §5–6 and the lift-building rule in `CLAUDE.md` (design §9: Button lift and T-bar names, automatic poles about every 30 m, player places only the two stations, 3.5–8 m cable clearance, corridor); verify the tables render and the docs link to this change's specs
+- [x] 1.2 Update `docs/lifts.md` §2 and §4, `docs/game-plan.md` §5–6 and the lift-building rule in `CLAUDE.md` (design §9: Button lift and T-bar names, automatic poles about every 30 m, player places only the two stations, 3.5–8 m cable clearance, corridor); verify the tables render and the docs link to this change's specs
 
 ## 2. Line solver
 
