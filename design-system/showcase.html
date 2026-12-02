@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mogul design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tokens: mirror of mogul-design.md. Day is the default theme, Night skiing via data-theme="dark". */
+:root{
+  --snow:#ffffff;--surface-100:#f4f9fe;--surface-200:#eaf3fc;--surface-300:#d3e4f5;--line:#b4cbe3;
+  --ink:#0d2a4a;--ink-muted:#3d5a7a;--brand:#1f5fa8;--on-brand:#ffffff;--dusk:#13345c;--gold:#f5b942;
+  --heading:#a85400;--ember:#e07a1f;--sky:#9cc8ee;--valid:#23863a;--invalid:#c42b1c;
+  --piste-green:#2f9e44;--piste-blue:#1c6fd6;--piste-red:#d0342c;--piste-black:#14181d;
+  --shadow-panel:0 2px 8px rgba(13,42,74,.16);
+  --space-1:4px;--space-2:8px;--space-4:16px;--space-6:24px;--space-8:32px;
+  --radius-sm:6px;--radius-md:12px;--radius-pill:999px;
+  --hit-target:44px;--icon:24px;--build-tile:72px;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;--font-body:Barlow,system-ui,sans-serif;
+}
+:root[data-theme=dark]{
+  --surface-100:#0b1a2e;--surface-200:#12263f;--surface-300:#1a3352;--line:#2b4a70;--ink:#e4eefa;--ink-muted:#a9c0da;
+  --brand:#5aa2e6;--on-brand:#0b1a2e;--dusk:#1d4778;--heading:#f5b942;--ember:#f08c32;--sky:#2c5d8f;--valid:#4cc265;--invalid:#ff6b5b;
+  --piste-green:#3fb757;--piste-blue:#3d8bf0;--piste-red:#ef4a40;--piste-black:#05070a;--shadow-panel:0 2px 8px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:var(--surface-100);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+h1,h2,h3{font-family:var(--font-display);margin:0}
+section{padding-block:40px;border-top:1px solid var(--line)}
+section>.wrap>h2{font-size:36px;line-height:40px;font-weight:700;color:var(--heading)}
+.lead{margin:var(--space-2) 0 var(--space-6);max-width:68ch;color:var(--ink-muted)}
+code{font:500 13px/1 ui-monospace,Consolas,monospace;background:var(--surface-300);padding:2px 5px;border-radius:4px}
+
+/* Hero: the mountain at golden hour */
+.hero{background:var(--dusk);color:var(--snow);position:relative;overflow:hidden}
+.hero .wrap{position:relative;z-index:1;padding-block:56px 150px;display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-4);flex-wrap:wrap}
+.hero h1{font-size:clamp(64px,11vw,128px);line-height:.9;font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:var(--gold)}
+.hero p{margin:var(--space-2) 0 0;color:#d6e4f4;max-width:44ch}
+.hero .meta{font-size:13px;color:#b9cde4;margin-top:var(--space-4)}
+.hero svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:220px}
+.toggle{display:flex;background:rgba(255,255,255,.1);border-radius:var(--radius-pill);padding:4px;gap:4px}
+.toggle button{min-height:var(--hit-target);padding:0 var(--space-4);border:0;border-radius:var(--radius-pill);background:transparent;color:var(--snow);font:500 14px/20px var(--font-body);cursor:pointer}
+.toggle button[aria-pressed=true]{background:var(--snow);color:#13345c}
+
+/* Principles */
+.cols4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--space-4)}
+.pr{background:var(--surface-200);border-radius:var(--radius-md);padding:var(--space-4)}
+.pr h3{font-size:20px;line-height:24px;font-weight:600;color:var(--heading);letter-spacing:.02em;margin-bottom:var(--space-1)}
+.pr p{margin:0;font-size:15px}
+
+/* Colour */
+.swgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:var(--space-4)}
+.sw{background:var(--surface-200);border-radius:var(--radius-md);overflow:hidden;break-inside:avoid}
+.chips{display:grid;grid-template-columns:2fr 1fr;height:84px;border-bottom:1px solid var(--line)}
+.chips div{display:flex;align-items:flex-end;padding:6px 8px;font:500 12px/1 var(--font-body)}
+.sw .t{padding:var(--space-2) var(--space-4) var(--space-4)}
+.sw b{font:600 16px/22px var(--font-body)}
+.sw .hex{font-size:13px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.sw .u{margin:var(--space-1) 0 0;font-size:13px;line-height:18px}
+.grp{font:600 20px/24px var(--font-display);letter-spacing:.02em;color:var(--heading);margin:var(--space-6) 0 var(--space-2)}
+
+/* Signature pairing */
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--space-4)}
+.demo{border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-panel);background:var(--surface-200)}
+.demo .bar{background:var(--dusk);padding:var(--space-2) var(--space-4);font:600 26px/30px var(--font-display);color:var(--gold)}
+.demo .in{padding:var(--space-4)}
+.ratio{display:inline-block;margin-top:var(--space-2);font:600 13px/18px var(--font-body);padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-300)}
+.bad{outline:2px dashed var(--invalid);outline-offset:-2px}
+
+/* Type */
+.spec{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--space-4);align-items:baseline;padding-block:var(--space-4);border-bottom:1px solid var(--line);break-inside:avoid}
+.spec .k{font-size:13px;line-height:18px;color:var(--ink-muted)}
+.spec .k b{display:block;color:var(--ink);font-size:15px}
+.fonts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--space-4);margin-bottom:var(--space-4)}
+.font{background:var(--dusk);color:var(--snow);border-radius:var(--radius-md);padding:var(--space-4) var(--space-6)}
+.font .big{font-size:88px;line-height:1;color:var(--gold)}
+.font .abc{font-size:20px;line-height:28px;overflow-wrap:anywhere}
+.font small{display:block;color:#b9cde4;font-size:13px;margin-top:var(--space-2)}
+
+/* Scales */
+.scales{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--space-4)}
+.box{background:var(--surface-200);border-radius:var(--radius-md);padding:var(--space-4);break-inside:avoid}
+.box h3{font-size:20px;line-height:24px;font-weight:600;color:var(--heading);margin-bottom:var(--space-2)}
+.srow{display:grid;grid-template-columns:76px 1fr 44px;gap:var(--space-2);align-items:center;font-size:13px;padding-block:6px}
+.srow i{display:block;height:16px;background:var(--brand);border-radius:2px}
+.rrow{display:flex;gap:var(--space-4);flex-wrap:wrap}
+.rrow div{width:72px;text-align:center;font-size:13px}
+.rrow span{display:block;height:56px;background:var(--sky);border:2px solid var(--brand);margin-bottom:var(--space-1)}
+.tgt{display:flex;gap:var(--space-4);align-items:flex-end;flex-wrap:wrap;font-size:13px;text-align:center}
+.tgt span{display:block;border:2px dashed var(--brand);margin:0 auto var(--space-1);border-radius:var(--radius-sm)}
+
+/* UI sketches */
+.ui{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:var(--space-6);align-items:start;background:linear-gradient(var(--sky),var(--snow));border-radius:var(--radius-md);padding:var(--space-6)}
+.panel{background:var(--surface-200);border-radius:var(--radius-md);box-shadow:var(--shadow-panel);overflow:hidden}
+.panel .bar{background:var(--dusk);display:flex;align-items:center;justify-content:space-between;padding-left:var(--space-4)}
+.panel .bar h3{font-size:26px;line-height:30px;font-weight:600;color:var(--gold)}
+.x{width:var(--hit-target);height:var(--hit-target);border:0;background:transparent;color:var(--snow);font-size:20px}
+.panel .in{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4)}
+.panel h4{margin:0;font:600 20px/24px var(--font-display);letter-spacing:.02em;color:var(--heading)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:var(--space-1) var(--space-4)}
+.kv span:nth-child(odd){color:var(--ink-muted);font-size:14px}
+.kv span:nth-child(even){font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pistes{display:flex;gap:var(--space-2) var(--space-4);flex-wrap:wrap;font:500 14px/20px var(--font-body)}
+.pb{display:inline-flex;align-items:center;gap:6px}
+.pb i{width:18px;height:18px;border-radius:var(--radius-sm);border:2px solid var(--snow);box-shadow:0 0 0 1px var(--line)}
+.btns{display:flex;gap:var(--space-2)}
+.btn{flex:1;min-height:var(--hit-target);border-radius:var(--radius-md);font:500 14px/20px var(--font-body);padding:0 var(--space-4)}
+.pri{background:var(--brand);color:var(--on-brand);border:0}
+.sec{background:var(--snow);color:#0d2a4a;border:1px solid var(--ink-muted)}
+.focus{outline:3px solid var(--brand);outline-offset:2px}
+.stack{display:flex;flex-direction:column;gap:var(--space-4)}
+.hud{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.cnt{display:inline-flex;align-items:center;gap:var(--space-2);background:var(--dusk);color:var(--snow);border-radius:var(--radius-pill);padding:var(--space-2) var(--space-4);font:600 20px/24px var(--font-body);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cnt small{font:400 13px/18px var(--font-body);color:#b9cde4}
+.gain{background:var(--ember);color:#0d2a4a;border-radius:var(--radius-pill);padding:0 var(--space-2);font-size:14px}
+.st{display:flex;gap:var(--space-2);align-items:center;font-weight:600}
+.dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;flex:none}
+.why{margin:-6px 0 0 32px;font-size:13px;line-height:18px;color:var(--ink-muted)}
+.tiles{display:flex;gap:var(--space-2);background:var(--surface-200);border-radius:var(--radius-md);box-shadow:var(--shadow-panel);padding:var(--space-2);flex-wrap:wrap}
+.tile{width:var(--build-tile);height:var(--build-tile);border-radius:var(--radius-md);background:var(--snow);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 12px/16px var(--font-body);position:relative}
+.tile svg{width:28px;height:28px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile.on{border:3px solid var(--brand)}
+.tile.lock{opacity:.5}
+.tile .new{position:absolute;top:-6px;right:-6px;background:var(--ember);color:#0d2a4a;border-radius:var(--radius-pill);font-size:11px;padding:0 6px}
+
+/* Art direction */
+.art{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4)}
+.art ul{margin:0;padding:var(--space-4) var(--space-4) var(--space-4) 36px;border-radius:var(--radius-md);background:var(--surface-200)}
+.art li{margin-bottom:6px}
+.art h3{font-size:20px;color:var(--heading);margin-bottom:var(--space-2)}
+footer{padding-block:24px;font-size:13px;color:var(--ink-muted);border-top:1px solid var(--line)}
+@media(max-width:640px){.spec{grid-template-columns:1fr;gap:var(--space-1)}.art{grid-template-columns:1fr}.font .big{font-size:64px}}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{font-size:13px}
+  .toggle{display:none}
+  section{padding-block:20px;break-inside:auto}
+  section>.wrap>h2{break-after:avoid}
+  .hero .wrap{padding-block:32px 120px}
+  .hero svg{height:160px}
+  .pr,.sw,.box,.panel,.demo,.font,.spec,.art ul,.ui{break-inside:avoid}
+  .pagebreak{break-before:page}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Mogul</h1>
+      <p>Design system for a ski resort building and management game. Snow, sky and the last light on the peaks.</p>
+      <div class="meta">Version 1 · 2 December 2026 · Source of truth: mogul-design.md</div>
+    </div>
+    <div class="toggle" role="group" aria-label="Theme">
+      <button type="button" data-t="light" aria-pressed="true">Day</button>
+      <button type="button" data-t="dark" aria-pressed="false">Night skiing</button>
+    </div>
+  </div>
+  <svg viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="snowg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe3f6"/></linearGradient></defs>
+    <circle cx="930" cy="70" r="46" fill="#f5b942"/>
+    <path d="M0 220 L0 150 L140 90 L240 140 L380 60 L520 150 L640 110 L760 160 L900 80 L1040 150 L1200 100 L1200 220Z" fill="#2c5d8f" opacity=".7"/>
+    <path d="M0 220 L0 180 L180 110 L300 170 L460 70 L600 190 L760 120 L880 180 L1020 90 L1200 170 L1200 220Z" fill="url(#snowg)"/>
+    <path d="M460 70 L600 190 L560 190 L470 110Z M1020 90 L1200 170 L1200 190 L1040 120Z M180 110 L300 170 L260 175 L190 130Z" fill="#9cc8ee" opacity=".7"/>
+    <path d="M460 70 L430 95 L452 92 L470 110 Z M1020 90 L990 115 L1015 110 Z" fill="#f5b942" opacity=".55"/>
+    <g fill="#13345c">
+      <path d="M140 220 l12 -34 12 34z M168 220 l10 -28 10 28z M1080 220 l12 -34 12 34z M1106 220 l10 -26 10 26z M640 220 l9 -24 9 24z"/>
+    </g>
+    <g stroke="#13345c" stroke-width="2" fill="none"><path d="M330 214 L470 96"/></g>
+    <g fill="#13345c"><rect x="364" y="180" width="3" height="10"/><rect x="404" y="146" width="3" height="10"/><rect x="444" y="112" width="3" height="10"/><rect x="322" y="206" width="16" height="12" rx="2"/></g>
+  </svg>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Principles</h2>
+    <p class="lead">The interface should feel like the resort's own signage and office paperwork: calm, readable, with numbers you can trust, so the player feels like the owner.</p>
+    <div class="cols4">
+      <div class="pr"><h3>Snow and sky first</h3><p>Panels are very light blue with dark-blue text, so they sit on the snow without glaring.</p></div>
+      <div class="pr"><h3>Gold marks what matters</h3><p>Headings take the golden-hour colour. Gold is for titles only, never body text or buttons.</p></div>
+      <div class="pr"><h3>Believable, not photoreal</h3><p>Real proportions and simple shading, so it runs smoothly on a laptop and later a tablet.</p></div>
+      <div class="pr"><h3>Every action works by touch</h3><p>44px targets, no hover-only info, no right-click, explicit Confirm and Cancel.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Colour</h2>
+    <p class="lead">Each swatch shows Day (large) and Night skiing (small). Token names are what code and specs use.</p>
+    <div id="colours"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Golden headings, readable everywhere</h2>
+    <p class="lead">True golden-hour yellow is unreadable on light blue. Put it on a dusk title bar, and use the deeper amber for headings on light panels.</p>
+    <div class="pair">
+      <div class="demo"><div class="bar">Gold on dusk</div><div class="in">The signature panel header. <code>gold</code> on <code>dusk</code><br><span class="ratio">7.1 : 1 · use</span></div></div>
+      <div class="demo"><div class="in"><h3 style="font-size:26px;line-height:30px;font-weight:600;color:var(--heading)">Heading on a light panel</h3><code>heading</code> on <code>surface-200</code><br><span class="ratio">4.8 : 1 · use</span></div></div>
+      <div class="demo bad"><div class="in" style="background:#eaf3fc"><h3 style="font-size:26px;line-height:30px;font-weight:600;color:#f5b942">Gold on light blue</h3><span style="color:#0d2a4a"><code>gold</code> on <code>surface-200</code></span><br><span class="ratio" style="color:#c42b1c;background:#fff">1.6 : 1 · never</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <div class="wrap">
+    <h2>Typography</h2>
+    <p class="lead">Barlow Condensed for titles and headers, Barlow for body text and numbers. One superfamily, free on Google Fonts, bundled with the shipped game.</p>
+    <div class="fonts">
+      <div class="font"><div class="big" style="font-family:var(--font-display);font-weight:800">Aa</div><div class="abc" style="font-family:var(--font-display);font-weight:600">Barlow Condensed<br>ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789</div><small>Display · 600, 700, 800 · titles and headers</small></div>
+      <div class="font"><div class="big" style="font-family:var(--font-body);font-weight:500;color:var(--snow)">Aa</div><div class="abc">Barlow<br>abcdefghijklmnopqrstuvwxyz 0123456789 € °C</div><small>Body · 400, 500, 600 · text, labels, numbers</small></div>
+    </div>
+    <div id="type"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Pistes and placement</h2>
+    <p class="lead">Piste colours follow the European system, set by slope steepness, always with a 2px snow outline. Placement feedback always pairs colour with an icon and a reason.</p>
+    <div class="scales">
+      <div class="box"><h3>Piste difficulty</h3><div class="pistes" style="flex-direction:column;gap:12px">
+        <span class="pb"><i style="background:var(--piste-green)"></i>Green · beginner · gentlest</span>
+        <span class="pb"><i style="background:var(--piste-blue)"></i>Blue · easy</span>
+        <span class="pb"><i style="background:var(--piste-red)"></i>Red · intermediate</span>
+        <span class="pb"><i style="background:var(--piste-black)"></i>Black · expert · steepest</span></div></div>
+      <div class="box"><h3>Placement feedback</h3><div class="stack" style="gap:12px">
+        <div class="st"><span class="dot" style="background:var(--valid)">✓</span>Base station placed</div>
+        <div class="st"><span class="dot" style="background:var(--invalid)">✕</span>Pole 4 blocked</div>
+        <p class="why">Too steep: 38°, max 30° for a drag lift.</p>
+        <div class="st"><span class="dot" style="background:var(--invalid)">✕</span>Poles too far apart</div>
+        <p class="why">Gap 180 m, max 120 m.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Spacing, radius, shadow, touch</h2>
+    <p class="lead">Small scales on purpose: fewer choices, more consistent panels.</p>
+    <div class="scales">
+      <div class="box"><h3>Spacing</h3><div id="space"></div></div>
+      <div class="box"><h3>Radius</h3><div class="rrow">
+        <div><span style="border-radius:var(--radius-sm)"></span>radius-sm<br>6px</div>
+        <div><span style="border-radius:var(--radius-md)"></span>radius-md<br>12px</div>
+        <div><span style="border-radius:var(--radius-pill)"></span>radius-pill<br>999px</div></div>
+        <h3 style="margin-top:var(--space-4)">Shadow</h3>
+        <div style="display:flex;gap:var(--space-4);align-items:center;font-size:13px"><span style="width:96px;height:56px;background:var(--surface-200);border-radius:var(--radius-md);box-shadow:var(--shadow-panel);border:1px solid var(--line)"></span>shadow-panel<br>one level only</div></div>
+      <div class="box"><h3>Touch sizes</h3><div class="tgt">
+        <div><span style="width:24px;height:24px"></span>icon<br>24px</div>
+        <div><span style="width:44px;height:44px"></span>hit-target<br>44px</div>
+        <div><span style="width:72px;height:72px"></span>build-tile<br>72px</div></div>
+        <p style="font-size:13px;margin:var(--space-4) 0 0;color:var(--ink-muted)">Every tappable thing is at least 44 × 44px, with 8px between neighbours.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <div class="wrap">
+    <h2>In the game</h2>
+    <p class="lead">First sketches of the core UI, built only from the tokens above. Not yet specified as components.</p>
+    <div class="ui">
+      <div class="panel">
+        <div class="bar"><h3>Dorfbahn</h3><button class="x" type="button" aria-label="Close">✕</button></div>
+        <div class="in">
+          <h4>Drag lift · open</h4>
+          <div class="kv"><span>Length</span><span>640 m</span><span>Vertical rise</span><span>212 m</span><span>Capacity</span><span>1,100 p/h</span><span>Queue</span><span>14 min</span><span>Upkeep</span><span>€ 180 / day</span></div>
+          <div class="pistes"><span class="pb"><i style="background:var(--piste-green)"></i>Wiese</span><span class="pb"><i style="background:var(--piste-blue)"></i>Kälberhang</span><span class="pb"><i style="background:var(--piste-red)"></i>Steilkante</span></div>
+          <p style="margin:0">Skiers are queueing at the base station. Raise capacity or build a second lift.</p>
+          <div class="btns"><button class="btn sec" type="button">Close lift</button><button class="btn pri focus" type="button">Upgrade</button></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="hud">
+          <span class="cnt">€ 12,480 <span class="gain">+ 640</span></span>
+          <span class="cnt">318 <small>skiers</small></span>
+          <span class="cnt">−4 °C <small>62 cm</small></span>
+        </div>
+        <div class="panel"><div class="in">
+          <h4>Place support poles</h4>
+          <div class="st"><span class="dot" style="background:var(--valid)">✓</span>Pole 3 placed</div>
+          <div class="st"><span class="dot" style="background:var(--invalid)">✕</span>Pole 4 blocked</div>
+          <p class="why">Too steep: 38°, max 30° for a drag lift.</p>
+          <div class="btns"><button class="btn sec" type="button">Cancel</button><button class="btn pri" type="button">Confirm</button></div>
+        </div></div>
+        <div class="tiles" aria-label="Build menu">
+          <div class="tile on"><svg viewBox="0 0 24 24"><path d="M4 20 L20 4"/><path d="M8 16v4M14 10v4"/><rect x="2" y="18" width="5" height="4"/></svg>Drag lift</div>
+          <div class="tile"><svg viewBox="0 0 24 24"><path d="M3 20 C8 14 12 16 21 4"/></svg>Piste</div>
+          <div class="tile"><svg viewBox="0 0 24 24"><path d="M3 11 L12 4 L21 11"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Chalet<span class="new">New</span></div>
+          <div class="tile lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Chairlift</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Art direction</h2>
+    <p class="lead">Realistic enough to believe you own the resort, simple enough to stay fast.</p>
+    <div class="art">
+      <div><h3>Do</h3><ul>
+        <li>Real proportions for lifts, chalets, pylons and people</li>
+        <li>Low-to-mid poly, smooth normals, clean silhouettes</li>
+        <li>Shared palette atlas: snow, timber, slate, steel, pine</li>
+        <li>One warm sun, a cool sky fill, baked lighting</li>
+        <li>Golden-hour tint at dawn and dusk</li>
+        <li>Instanced trees and skiers, LODs and impostors far away</li>
+        <li>Snow shaded from white to sky blue on north faces</li></ul></div>
+      <div><h3>Avoid</h3><ul>
+        <li>Cartoon exaggeration</li>
+        <li>High-poly or photogrammetry assets</li>
+        <li>A unique texture per object</li>
+        <li>Many dynamic lights, real-time GI</li>
+        <li>Heavy bloom, grain or post-processing</li>
+        <li>Full-detail animated crowds</li>
+        <li>Flat pure-white snow</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">Mogul design system · version 1 · full specification in mogul-design.md</div></footer>
+
+<script>
+{
+  const C = [
+    ['Surfaces and text', [
+      ['snow','#ffffff','#ffffff','Highlights, input fields, text on brand and dusk.'],
+      ['surface-100','#f4f9fe','#0b1a2e','App chrome and full-screen menus.'],
+      ['surface-200','#eaf3fc','#12263f','The reading ground for every panel.'],
+      ['surface-300','#d3e4f5','#1a3352','Insets, hovered and selected rows.'],
+      ['line','#b4cbe3','#2b4a70','Hairlines between rows and around panels.'],
+      ['ink','#0d2a4a','#e4eefa','Dark-blue body text, 12:1 by day.'],
+      ['ink-muted','#3d5a7a','#a9c0da','Secondary text, units, input borders.']]],
+    ['Brand and golden hour', [
+      ['brand','#1f5fa8','#5aa2e6','Alpine blue: primary buttons, selection, focus.'],
+      ['on-brand','#ffffff','#0b1a2e','Text and icons on brand.'],
+      ['dusk','#13345c','#1d4778','Title bars and the HUD strip.'],
+      ['gold','#f5b942','#f5b942','Headings on dusk and at night.'],
+      ['heading','#a85400','#f5b942','Headings on light panels.'],
+      ['ember','#e07a1f','#f08c32','Accent fill: unlocks, income, milestones.'],
+      ['sky','#9cc8ee','#2c5d8f','Decorative: tracks, map, illustration.']]],
+    ['Pistes and states', [
+      ['piste-green','#2f9e44','#3fb757','Beginner piste.'],
+      ['piste-blue','#1c6fd6','#3d8bf0','Easy piste.'],
+      ['piste-red','#d0342c','#ef4a40','Intermediate piste.'],
+      ['piste-black','#14181d','#05070a','Expert piste.'],
+      ['valid','#23863a','#4cc265','Placement OK, with a check icon.'],
+      ['invalid','#c42b1c','#ff6b5b','Placement blocked, with icon and reason.']]]
+  ];
+  const lum = h => { const v=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
+  const fg = h => lum(h) > .25 ? '#0d2a4a' : '#ffffff';
+  document.getElementById('colours').innerHTML = C.map(([g, list]) => `<div class="grp">${g}</div><div class="swgrid">` + list.map(([n,d,k,u]) => `
+    <div class="sw"><div class="chips"><div style="background:${d};color:${fg(d)}">Day</div><div style="background:${k};color:${fg(k)}">Night</div></div>
+    <div class="t"><b>${n}</b> <span class="hex">${d} · ${k}</span><p class="u">${u}</p></div></div>`).join('') + '</div>').join('');
+
+  const T = [
+    ['title','display','64 / 60 · 800','MOGUL','font-size:64px;line-height:60px;font-weight:800;letter-spacing:.01em;color:var(--heading)'],
+    ['h1','display','36 / 40 · 700','Season one, week three','font-size:36px;line-height:40px;font-weight:700;color:var(--heading)'],
+    ['h2','display','26 / 30 · 600','Drag lift: Dorfbahn','font-size:26px;line-height:30px;font-weight:600;color:var(--heading)'],
+    ['h3','display','20 / 24 · 600','Capacity and upkeep','font-size:20px;line-height:24px;font-weight:600;letter-spacing:.02em;color:var(--heading)'],
+    ['body','body','16 / 24 · 400','Skiers are queueing at the base station. Add a second lift or raise capacity.','font-size:16px;line-height:24px'],
+    ['body-strong','body','16 / 24 · 600','Open the lift to welcome your first skiers.','font-size:16px;line-height:24px;font-weight:600'],
+    ['figure','body','20 / 24 · 600 tabular','€ 12,480 · 1,100 p/h · −4 °C','font-size:20px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums'],
+    ['label','body','14 / 20 · 500','Lift-pass price','font-size:14px;line-height:20px;font-weight:500'],
+    ['caption','body','13 / 18 · 400','Vertical rise 212 m · 1,100 p/h','font-size:13px;line-height:18px;color:var(--ink-muted)']
+  ];
+  document.getElementById('type').innerHTML = T.map(([n,f,m,s,st]) => `<div class="spec"><div class="k"><b>${n}</b>${f === 'display' ? 'Barlow Condensed' : 'Barlow'} · ${m}</div><div style="font-family:var(--font-${f});${st}">${s}</div></div>`).join('');
+
+  document.getElementById('space').innerHTML = [['space-1',4],['space-2',8],['space-4',16],['space-6',24],['space-8',32]]
+    .map(([n,v]) => `<div class="srow"><span>${n}</span><i style="width:${v*4}px;max-width:100%"></i><span>${v}px</span></div>`).join('');
+
+  const btns = document.querySelectorAll('.toggle button');
+  btns.forEach(b => b.addEventListener('click', () => {
+    document.documentElement.dataset.theme = b.dataset.t;
+    btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+}
+</script>
+</body>
+</html>
