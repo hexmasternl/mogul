@@ -185,17 +185,22 @@ Models are made in Blender through the MCP server (`execute_blender_code`, check
 
 | Asset | Variants | Triangles (LOD0 / LOD1 / impostor) |
 | --- | --- | --- |
-| Spruce, snow-laden | 2 | ≤ 1,500 / ≤ 500 / 4 (crossed quads) |
-| Pine, snow-laden | 2 | ≤ 1,500 / ≤ 500 / 4 |
-| Larch, bare with snow | 1 | ≤ 1,200 / ≤ 400 / 4 |
+| Spruce, snow-laden | 3 | ≤ 1,500 / ≤ 500 / 4 (crossed quads) |
+| Pine, snow-laden | 3 | ≤ 1,500 / ≤ 500 / 4 |
+| Larch, bare with snow | 2 | ≤ 1,200 / ≤ 400 / 4 |
 | Boulder | 4 | ≤ 400 / ≤ 120 |
 | Rock outcrop | 2 | ≤ 1,500 / ≤ 400 |
 | Mountain hut, hay barn | 1 each | ≤ 3,000 / ≤ 800 |
 
 - **Materials:** all models share one 256² palette atlas, `MogulPalette.png`, with swatches for snow, pine, bark, rock, timber and slate. The snow on trees is baked into the model's palette UVs. Hut and barn roofs use `Mogul/SnowLit`.
-- **Palette as built:** 8 × 8 swatches of 32 px, filled from the bottom-left. Unused cells are magenta, so that a wrong UV shows up. `snow` (#ffffff) and `snow-shade` (#9cc8ee) are the design tokens `snow` and `sky`. The other swatches are art colours chosen to sit with the tokens: `pine` #2e4a3a, `pine-light` #3f6b4f, `bark` #5a3d2b, `larch-twig` #7a6550, `rock` #6e6a68, `rock-dark` #4a4746, `timber` #8a5a32, `timber-dark` #5e3b1e, `slate` #3d4a57, `steel` #8a96a3, `hay` #c8a45a, `window` #f5b942 (token `gold`), `lichen` #8e9a6a and `earth` #6b5a44. The user reviews these together with the first model renders.
+- **Palette as built:** 8 × 8 swatches of 32 px, filled from the bottom-left. Unused cells are magenta, so that a wrong UV shows up. `snow` (#ffffff) and `snow-shade` (#9cc8ee) are the design tokens `snow` and `sky`. The other swatches are art colours chosen to sit with the tokens: `pine` #2e4a3a, `pine-light` #3f6b4f, `bark` #5a3d2b, `larch-twig` #7a6550, `rock` #6e6a68, `rock-dark` #4a4746, `timber` #8a5a32, `timber-dark` #5e3b1e, `slate` #3d4a57, `steel` #8a96a3, `hay` #c8a45a, `window` #f5b942 (token `gold`), `lichen` #8e9a6a, `earth` #6b5a44, `pine-dark` #1f3329 and `bark-red` #9a5a3a (the last two were added with the trees). `mogul_blender.write_palette()` writes the PNG from the `COLOURS` table. The user reviews these together with the first model renders.
 - **Conventions as built:** `art/blender/mogul_blender.py` holds the swatch table and the helpers `paint` (UVs to a swatch), `palette_material` and `export_fbx`. Its docstring states the rules: metres, pivot at ground level, `<Asset>_LOD<n>` meshes under an empty, and FBX with Y up and -Z forward. `Mogul.Editor/Import/ModelImport` imports everything under `Content/Models/` at scale 1 with no cameras or lights, and remaps the `MogulPalette` material to the shared `Content/Materials/MogulPalette.mat` (URP Lit). It also keeps the palette texture point-filtered and uncompressed. An edit-mode test imports `Models/Test/PaletteCube.fbx` and checks that it is 1 m on every axis, stands on its pivot and uses the shared material.
-- **Impostors:** rendered from the LOD0 model into a small atlas.
+- **Trees as built:** `art/blender/trees.py` builds every tree from a fixed seed and a few shape settings, so the set can be rebuilt exactly. The first set of 2/2/1 looked too much alike. At the user's request it became 3/3/2 with more detail:
+  - Spruce_A is tall and slender with heavy snow, Spruce_B is broad and full to the ground, and Spruce_C is young and dense. Each is 15 tiers of drooping fronds around a dark core, with snow pillows on top and green tips and undersides.
+  - Pine_A is a tall Scots pine with an umbrella crown, Pine_B has a fuller crown lower down, and Pine_C is bent by the wind at the treeline. Each has a bent trunk that turns red-brown higher up, and limbs ending in snow-topped cushions of needles.
+  - Larch_A is tall and narrow, and Larch_B is old, broad and crooked. Each has drooping branches with side twigs, and a stripe of snow on the upper faces.
+  - LOD0 is 950–1,180 triangles and LOD1 is 170–440. `art/blender/nature/trees_review.png` is the review render. The generator still places a species only. Presentation picks the variant per tree from a hash of its position, so the variants mix evenly.
+- **Impostors as built:** `trees.render_impostors()` renders each LOD0 from the side, orthographic and transparent, into a 256 × 512 tile. `build_impostors()` packs the tiles into `Content/Textures/TreeImpostors.png`, 8 slots in `TREES` order, and adds a crossed-quad `<Tree>_LOD2` that uses the `MogulImpostor` material. In Unity that material is URP Unlit, alpha-clipped at 0.5 and double-sided. `ModelImport` sets the LOD hand-overs for `Models/Nature` to 15%, 2.5% and 0.2% of the screen height. `Mogul > Build nature prefabs` saves one LODGroup prefab per tree in `Content/Prefabs/Nature/`.
 - **Files:** the sources go to `art/blender/` at the repository root, outside `game/` so Unity does not try to import them. They are in LFS. The FBX exports go to `game/Assets/Mogul/Content/Models/{Nature,Buildings}/`.
 - **Reuse:** if Poly Haven or Poly Pizza (`search_assets`) has a CC0 model that fits the rules, it can be imported and reworked. `generate_3d` is not used, because it costs the user credits and its results do not fit the palette.
 
