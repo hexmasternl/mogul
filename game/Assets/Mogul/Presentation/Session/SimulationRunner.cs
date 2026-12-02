@@ -1,0 +1,95 @@
+using Mogul.Presentation.Terrain;
+using Mogul.Simulation.Session;
+using UnityEngine;
+
+namespace Mogul.Presentation.Session
+{
+    /// <summary>
+    /// The only bridge between Unity's frames and the simulation (engine.md §6): creates the game session on the
+    /// loaded base map and, every frame, advances it by the game time that passed in whole fixed steps.
+    /// Presenters read <see cref="Session"/> and draw between steps with <see cref="Alpha"/>.
+    /// </summary>
+    [DefaultExecutionOrder(-400)]
+    public sealed class SimulationRunner : MonoBehaviour
+    {
+        [SerializeField] private BaseMapLoader _loader;
+
+        [Tooltip("Game seconds per real second.")]
+        [SerializeField] private float _gameSpeed = 1f;
+
+        /// <summary>The runner in the loaded game scene, if any (reset when play mode starts; no domain reload).</summary>
+        public static SimulationRunner Current { get; private set; }
+
+        public GameSession Session { get; private set; }
+
+        public float GameSpeed
+        {
+            get => _gameSpeed;
+            set => _gameSpeed = Mathf.Max(0f, value);
+        }
+
+        /// <summary>Progress towards the next simulation step, 0..1, for smooth drawing.</summary>
+        public float Alpha => Session?.Clock.Alpha ?? 0f;
+
+        public BaseMapLoader Loader
+        {
+            get => _loader;
+            set => _loader = value;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Current = null;
+
+        private void Awake()
+        {
+            Current = this;
+            EnsureSession();
+        }
+
+        /// <summary>Creates the session once the base map is loaded (safe to call more than once).</summary>
+        public GameSession EnsureSession()
+        {
+            if (Session != null)
+            {
+                return Session;
+            }
+
+            if (_loader == null)
+            {
+                _loader = FindFirstObjectByType<BaseMapLoader>();
+            }
+
+            if (_loader == null)
+            {
+                return null;
+            }
+
+            _loader.Load();
+            if (!_loader.IsLoaded)
+            {
+                return null;
+            }
+
+            Session = GameSession.FromMap(_loader.Heights, _loader.Map.BuildCover());
+            return Session;
+        }
+
+        private void Update()
+        {
+            if (EnsureSession() == null)
+            {
+                return;
+            }
+
+            Session.Advance(Time.deltaTime * _gameSpeed);
+        }
+
+        private void OnDestroy()
+        {
+            if (Current == this)
+            {
+                Current = null;
+            }
+        }
+    }
+}

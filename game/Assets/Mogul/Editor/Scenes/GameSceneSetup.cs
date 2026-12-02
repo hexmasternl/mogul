@@ -2,6 +2,7 @@ using System.IO;
 using Mogul.Editor.Import;
 using Mogul.Editor.Maps;
 using Mogul.Presentation.Buildings;
+using Mogul.Presentation.Session;
 using Mogul.Presentation.Terrain;
 using Mogul.Presentation.Weather;
 using Mogul.Simulation.Terrain;
@@ -79,6 +80,16 @@ namespace Mogul.Editor.Scenes
             buildingSnow.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(
                 "Assets/Mogul/Content/Prefabs/Buildings/Apartments/ApartmentPrefabSet.asset");
             EditorUtility.SetDirty(buildingSnow);
+
+            // The simulation runner advances the game session (tow lifts design §5).
+            var simulationObject = Child(world.transform, "Simulation");
+            if (!simulationObject.TryGetComponent<SimulationRunner>(out var runner))
+            {
+                runner = simulationObject.AddComponent<SimulationRunner>();
+            }
+
+            runner.Loader = loader;
+            EditorUtility.SetDirty(runner);
 
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, definition);
