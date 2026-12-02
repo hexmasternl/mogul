@@ -1,0 +1,211 @@
+# Design
+
+## Context
+
+The Unity 6.6 project from `game-engine-scaffolding` has a `Game` scene that holds only UI, and the assemblies `Mogul.Simulation` (plain C#, Unity.Mathematics, Collections and Burst only), `Mogul.Presentation`, `Mogul.UI`, `Mogul.Tools` and `Mogul.Editor`. URP 17.6, Splines 2.9.2 and the Terrain module are installed. Shader Graph comes with URP. `.gitattributes` puts images, FBX and `.blend` files in LFS, but not `*.asset` or `*.bytes`.
+
+Constraints from `docs/engine.md`: the simulation must not depend on Unity scene objects (§6), it must be deterministic and use seeded randomness, terrain uses Unity Terrain split into tiles (§7), and terrain, trees and buildings get a budget of 4 ms per frame (§10). Art direction (`design-system/mogul-design.md`): low-to-mid poly, a shared palette, snow shaded from white to `sky`, and LODs with impostors in the distance.
+
+The user's choices for this change: heights are measured from the valley (valley floor at 1,200 m, summit at 2,800 m, treeline at 2,200 m), the map is made by a seeded editor generator whose output is committed, and the map is 4 × 4 km. The requirements are in `specs/base-terrain`, `specs/terrain-cover` and `specs/snow-cover`.
+
+## Goals / Non-Goals
+
+**Goals:**
+- A generator whose output is checked by tests against the spec numbers, so that tuning the look can never quietly break a rule.
+- A height field that the simulation can read without Unity Terrain, because slopes, piste colours and weather by altitude will need it.
+- One snow-coverage formula, shared by the terrain shader, the building shader and the tests.
+
+**Non-Goals:**
+- Runtime terrain editing tools (the slope creator), or saving terrain edits.
+- A per-cell snowpack simulation. This change keeps a single global "new snow" value. The weather change replaces the placeholder that drives it.
+- Streaming or more than one map.
+
+## Decisions
+
+### 1. Coordinates and tiles
+
+The world's X and Z run from 0 to 4,096 m, with south at Z = 0. The valley lies along the south side and the mountain rises to the north. The summit is at roughly (2,300, 3,300). **Altitude = world Y + 1,200 m**, so the valley floor sits near Y = 0. The `MapAltitude` constants in `Mogul.Simulation` hold this offset, and nothing else hard-codes 1,200.
+
+The map is **2 × 2 Unity Terrain tiles** of 2,048 m each. Each tile has a 1,025² heightmap (2 m spacing), a 1,024² alphamap and a height range of 1,700 m. The tile base is at Y = −50, which covers altitudes 1,150–2,850 m. The tiles are set as neighbours and use instanced drawing.
+*Why:* 2 m spacing is fine enough for 30 m steepness checks and road cuts. Four tiles keep each `TerrainData` small enough to load and clone quickly, as engine.md §7 asks.
+*Alternative:* one 4,097² tile. Rejected, because it is one 32 MB heightmap, culls poorly, and goes against engine.md.
+
+### 2. Generation is pure C#, written to assets by an editor window
+
+`Mogul.Simulation/Terrain/Generation/` holds the generator as plain C#: float grids, Unity.Mathematics noise and `Random`, and ordered loops, with no UnityEngine objects. It takes a `BaseMapSettings` (seed and parameters) and returns a `GeneratedMap`: the height grid, the masks, the object lists, and the road and path polylines. Grids can use Burst jobs where speed matters. Every job writes to its own cells, so the result does not depend on thread order.
+
+`Mogul.Editor/Maps/BaseMapGeneratorWindow` (**Mogul ▸ Generate base terrain**) runs the generator. It shows the audit report (decision 8) and writes the assets (decision 6). It refuses to write if the audit fails, unless the developer overrides that explicitly.
+*Why:* the same code can then run in edit-mode tests at low resolution, the rules are checked outside Unity, and it obeys the assembly boundaries.
+*Alternative:* sculpting by hand, or generating in Blender. Rejected by the user's choice, and neither can be tested against the spec.
+
+### 3. Generation pipeline
+
+The generator runs these passes in order, each on the 2,049² global grid:
+
+1. **Macro shape.** A flat valley band covering the south third, about 1,300 m deep and the full width. Then the apron, a gentle ramp of 5–8°. Then the mountain, built from a peak function with an east ridge and a west ridge that enclose two bowls. The radial profile is concave: gentle at the foot and steep near the top. The outer 300 m of the east, west and north edges rise into side ridges, so the map does not end in a cut.
+2. **Detail.** Domain-warped ridged fBm noise. Its amplitude is scaled by height above the valley: none on the valley floor, little on the apron, the most near the summit.
+3. **Rock bands.** A cliff mask (thresholded noise, mostly above 2,100 m) applies a terrace step function, which creates rock walls with drops of at least 80 m.
+4. **Thermal erosion.** A few passes limit steepness to about 38° outside the cliff mask, so the slopes look settled.
+5. **Valley and apron fix-up.** The valley is pulled to 1,200 m with no more than ±1 m of undulation. The apron is clamped to 10° or less along the fall line.
+6. **Easy corridor.** A least-cost search from 2,200 m down to the apron, where the cost grows with steepness. The best route is relaxed (smoothed and lowered) until every 30 m stretch along it is 25° or less, across 30 m of width. This makes "An easy way down exists" true by construction, not by luck.
+7. **Summit normalisation.** The heights above the apron are rescaled so the highest point is exactly 2,800 m.
+8. **Service road.** A* search over the grid with a gradient limit of 12%, penalties for turns and steepness, and a target point at about 2,350 m. The route becomes a spline. Heights are cut and filled across its 5.5 m width, and 6 m embankments blend into the slope. A branch connects to a shack site.
+9. **Shack sites.** 3–6 spots of 10° or less, near the road or a planned path, at different altitudes below and just above the treeline. Each gets a levelled 12 × 12 m pad.
+10. **Paths.** A* searches with a looser limit of 30%, from the apron or the road to each shack and to one viewpoint. They are 2 m wide with light smoothing.
+11. **Steepness grid.** Fall-line steepness over 30 m for every cell. It is used by the masks, the audit and the runtime query.
+12. **Masks and splat.** Four terrain layers, which fit one splat texture and so one shader pass: `Snow`, `Rock` (steeper than 40°, mixed between 35° and 40°), `Meadow` (frozen grass and earth, valley and apron only), and `Packed` (road and paths).
+13. **Objects.** Poisson-disc placement:
+    - **Trees:** density is full below 1,900 m and fades to 0 at 2,200 m, with noise so the edge is ragged. Stand noise leaves clearings. Exclusions follow the spec. The mix of kinds depends on altitude: mostly spruce low down, pine in the middle, larch near the treeline. The target is about 50,000 trees.
+    - **Boulders:** density grows with altitude and steepness.
+    - **Outcrops:** along cliff edges and feet.
+
+### 4. Trees and rocks are terrain tree instances; shacks are prefabs
+
+Trees, boulders and outcrops are all **terrain tree prototypes**: LODGroup prefabs, instanced by Terrain, with random Y rotation and scale. Shacks (fewer than 10) are prefab instances under the map root. Roads and paths exist only as splat and heights, and their polylines are stored for later systems.
+*Why:* Terrain already draws, culls and LODs tree instances. Removing an object by index is exactly what the slope creator needs for rocks as well as trees (slopes.md §2).
+*Alternative:* a custom GPU-instanced renderer for rocks, which engine.md §7 lists. It is deferred: rocks count only a few thousand, and Terrain trees are cheaper to build now. engine.md §7 is updated to match.
+
+### 5. The height field the simulation can read
+
+The generator also writes `BaseHeights.bytes`: the 2,049² grid as raw little-endian `ushort` values, scaled to 1,150–2,850 m (resolution about 2.6 cm), with a small header holding the size, spacing, altitude range and generator version. `Mogul.Simulation/Terrain/HeightField` loads it from a `byte[]` and offers `AltitudeAt(x, z)` (bilinear) and `SteepnessAt(x, z)` (30 m fall line). The presentation passes it the bytes from a `TextAsset`.
+*Why:* the simulation must not touch `TerrainData`. engine.md §7 already says terrain edits are saved on top of "the map's original heightmap", and this file is that heightmap.
+*Alternative:* reading heights from the cloned `TerrainData` at runtime. Rejected, because it ties the simulation to the scene.
+
+### 6. Committed assets and LFS
+
+Everything goes under `game/Assets/Mogul/Content/Maps/Base/`:
+- `BaseMapSettings.asset`: the seed and parameters, small, in text.
+- `BaseMap.asset`: a `BaseMapDefinition` ScriptableObject with the settings hash, generator version, tile references, valley, apron and corridor polygons, road and path polylines, shack placements and audit results.
+- `Tile_0_0.asset` … `Tile_1_1.asset`: the `TerrainData` tiles.
+- `BaseHeights.bytes`.
+- `SnowMask.png`: 1,024², R = snow susceptibility, G = base cover, B = rock blocker. See decision 9.
+- `Backdrop.asset`: a low-poly ring of distant ridges, 8 km out, with no collider.
+
+`.gitattributes` gets `game/Assets/Mogul/Content/Maps/**/Tile_*.asset`, `*.bytes` and `Backdrop.asset` as LFS (binary, no merge). Regenerating replaces them all together. Expected size is 30–60 MB.
+
+### 7. Loading: every game gets a clone
+
+`Mogul.Presentation/Terrain/BaseMapLoader` sits in the `Game` scene and references `BaseMap.asset`. On `Awake` it does the following:
+1. It clones each tile with `Object.Instantiate(terrainData)` and creates the `Terrain` objects from the clones.
+2. It sets the neighbours.
+3. It instantiates the shacks and the backdrop.
+4. It builds the `HeightField`.
+5. It sets the snow globals (decision 9).
+
+The committed assets are never handed to a live `Terrain`.
+*Why:* in the editor, a `Terrain` that uses the asset directly writes edits back to disk during Play mode. Cloning makes the spec's "Play never changes the committed map" true in the editor too. A play-mode test checks it with a hash of the asset before and after.
+*Trade-off:* cloning four tiles takes memory and some load time. The target is under 1.5 s on the reference laptop. It is measured in the profiling task.
+
+### 8. One audit, used by the window and by the tests
+
+`Mogul.Simulation/Terrain/Generation/MapAudit` computes every number the specs state from a `GeneratedMap` or a `HeightField` with its object lists:
+- summit altitude
+- valley area and flatness
+- apron run
+- the steepness band shares
+- the steepness share above and below the treeline
+- the largest cliff drop
+- the corridor route
+- forest share and density by band
+- the share of each tree kind
+- exclusion violations
+- rock density by band
+- road gradient and highest altitude
+- path count and endpoints
+- shack count and placement
+
+The generator window shows the report. An edit-mode test runs the audit on the **committed** map (bytes plus `BaseMap.asset` data), so a committed map that breaks the spec fails CI. A second set of tests runs the generator at 8 m resolution, to check determinism and the rules quickly.
+
+### 9. One snow-coverage formula
+
+Snow is shown where `coverage(p) > 0.5`, with a soft edge. Coverage is defined as:
+
+```
+c(p)  = saturate(base(p) + (1 − base(p)) · newSnowCm / 10)   // 10 cm → fully covered
+cov   = smoothstep(s(p) − e, s(p) + e, c(p)) · (1 − rock(p))
+```
+
+- `s` is a **susceptibility** noise, histogram-equalised over the valley so that it is spread evenly. Because of that, the share of the valley showing snow equals `c`. Patches grow and join smoothly as `newSnowCm` rises, with no jumps.
+- `base` is 0.45 on the valley floor (a standing share of 30–60%, inside the spec's limits), 1.0 on the mountain, and in between on the apron.
+- `rock` is 1 where the ground is steeper than 40°.
+- Road and path splat is covered by fresh snow by the same `c`.
+
+For objects, the shader `Mogul/SnowLit` uses `roof = smoothstep(0.55, 0.75, normalWS.y)` together with `c_obj = saturate(_BaseSnow + (1 − _BaseSnow) · newSnowCm / 5)` and a world-space noise threshold. Roofs therefore fill up by 5 cm, and walls (normal.y ≈ 0) never get snow. Shacks use `_BaseSnow` = 0.5.
+
+The formula lives in one HLSL include, `MogulSnow.hlsl`, used by both shaders, and in `Mogul.Simulation/Snow/SnowCoverage` (C#). Edit-mode tests check the spec's thresholds against the C# version. A play-mode test renders a small patch with known inputs and reads back the pixels to confirm that the HLSL matches.
+
+Global shader properties: `_MogulNewSnowCm`, `_MogulSnowMask` (texture) and `_MogulSnowMaskBounds`. The snow colours (`snow` white, `sky` shade) are material properties taken from the design tokens. They are not hard-coded.
+
+### 10. Terrain shader: try Shader Graph first, fall back to HLSL
+
+The terrain needs URP's terrain lighting with four layers plus the snow overlay. The first task is a spike: build it with Shader Graph's terrain material support in URP 17.6 (if it is available). If that cannot sample the four layers plus the snow mask while keeping instancing, the fallback is to copy URP's `TerrainLit` shader into `Mogul/Presentation/Shaders/` and add the `MogulSnow.hlsl` call in the albedo step. `Mogul/SnowLit` is a Shader Graph Lit graph with a Custom Function node that calls the same include.
+*Why:* Shader Graph is easier to maintain, and the HLSL copy is a known way that works. Deciding it in a spike avoids guessing.
+
+### 11. Snowfall input, placeholder and accumulation
+
+`Mogul.Simulation/Snow/`:
+- `ISnowfallSource { float RateCmPerHour { get; } }`
+- `SnowAccumulator`: holds `NewSnowCm`, with `Advance(gameHours, rate)` and `Reset()`.
+- `PlaceholderSnowfallSource`: a settable rate, 0 at the start.
+
+`Mogul.Presentation/Weather/SnowPresenter` advances the accumulator each frame by placeholder game time, at **1 game hour per 6 real seconds**, so that 2 cm/h makes the valley white in about 30 s of testing. It then pushes `_MogulNewSnowCm` and drives the falling-snow particles. The clock change will replace the placeholder time with simulation steps. The accumulator does not change.
+
+Falling snow is one `ParticleSystem` that follows the camera. It fills a 60 × 40 × 60 m box in world simulation space. Its emission scales with the rate, from 0 up to about 4,000 particles per second at 4 cm/h. Each particle lives at most 4 s, so the snow has fully faded within 5 s after the emission stops.
+
+### 12. Overview view and lighting
+
+The `Game` scene gets a `World` root holding the following:
+- `BaseMapLoader`.
+- One directional light: a fixed afternoon sun from the south-west at 25° elevation, warm white, with three shadow cascades and a shadow distance of 1,500 m on Medium.
+- A procedural gradient sky.
+- Linear distance fog in `sky` blue.
+- A **fixed overview camera** at about (2,048, Y for 1,450 m, −300), looking north, so the valley is in front and the summit is in view.
+
+The camera-rig change replaces this camera. No new code depends on it.
+
+### 13. Blender assets via the Blender MCP server
+
+Models are made in Blender through the MCP server (`execute_blender_code`, checked with `look`). The scale is 1 unit = 1 m, with real sizes.
+
+| Asset | Variants | Triangles (LOD0 / LOD1 / impostor) |
+| --- | --- | --- |
+| Spruce, snow-laden | 2 | ≤ 1,500 / ≤ 500 / 4 (crossed quads) |
+| Pine, snow-laden | 2 | ≤ 1,500 / ≤ 500 / 4 |
+| Larch, bare with snow | 1 | ≤ 1,200 / ≤ 400 / 4 |
+| Boulder | 4 | ≤ 400 / ≤ 120 |
+| Rock outcrop | 2 | ≤ 1,500 / ≤ 400 |
+| Mountain hut, hay barn | 1 each | ≤ 3,000 / ≤ 800 |
+
+- **Materials:** all models share one 256² palette atlas, `MogulPalette.png`, with swatches for snow, pine, bark, rock, timber and slate. The snow on trees is baked into the model's palette UVs. Hut and barn roofs use `Mogul/SnowLit`.
+- **Impostors:** rendered from the LOD0 model into a small atlas.
+- **Files:** the sources go to `art/blender/` at the repository root, outside `game/` so Unity does not try to import them. They are in LFS. The FBX exports go to `game/Assets/Mogul/Content/Models/{Nature,Buildings}/`.
+- **Reuse:** if Poly Haven or Poly Pizza (`search_assets`) has a CC0 model that fits the rules, it can be imported and reworked. `generate_3d` is not used, because it costs the user credits and its results do not fit the palette.
+
+### 14. Debug snowfall controls
+
+Development builds and the editor (`UNITY_EDITOR || DEVELOPMENT_BUILD`) get a small "Snow (debug)" panel in `Mogul.UI`, with these buttons:
+- Light snow (1 cm/h)
+- Heavy snow (4 cm/h)
+- Stop
+- Reset
+
+All buttons are at least 44 × 44, click or tap. If `game-player-hud` has landed by then, they go into its Debug panel as a section. Otherwise they sit in a separate bottom-right toggle that later moves into that panel.
+
+## Risks / Trade-offs
+
+- [Shader Graph terrain support in URP 17.6 may not support four layers plus a custom mask] → Spike first (decision 10). The HLSL copy of `TerrainLit` is a proven fallback. Its cost is merging changes when URP updates, so keep the change to one include call.
+- [About 50,000 tree instances may exceed the 4 ms budget on integrated GPUs] → Use impostors beyond 400 m, a tree distance of 4 km, and the overview profiled in the integration task. The audit's forest minimum (40%) allows lowering density before area. If that is still not enough, lower the target number in `BaseMapSettings` and regenerate.
+- [`TerrainData` in Force Text serialisation is huge and diffs badly] → LFS plus binary for the tile assets (decision 6). Nobody hand-merges them, because they are always regenerated.
+- [Floating-point results may differ between CPUs, so a regenerated map may differ slightly] → The committed output is what counts. The determinism test compares two runs on the same machine. The committed-map audit checks rules, not bytes.
+- [Snow-covered valley with patches may look like noise rather than drifts] → The susceptibility noise is biased by local hollows and sheltered (north-facing) spots before equalisation. This is tuned visually in the generator window's preview.
+- [Blender MCP results may need several passes to look right] → Each asset has a fixed triangle budget and palette, is reviewed with `look`, and the user gets a short visual review before export.
+- [The placeholder time scale (1 h per 6 s) may be taken for the real pace] → It lives in `SnowPresenter` only and is named as a placeholder there. The clock change removes it.
+
+## Migration Plan
+
+No existing data or saves are affected. To roll back, remove the `World` root from `Game.unity` and delete `Content/Maps/Base/`, the models, and the snow shaders. Regenerating the map later invalidates any terrain edits saved on top of it. That is not a concern until saving exists, and from then on the generator version in `BaseMap.asset` lets save loading detect it.
+
+## Open Questions
+
+- Exact seed and tuning values. These are picked in the generator window by look, within the audit's limits.
+- Whether the backdrop ring should show the neighbouring mountains of later map expansions. It is cosmetic for now.
