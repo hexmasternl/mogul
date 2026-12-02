@@ -1,9 +1,21 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mogul="Mogul.UI.Shell">
     <Style src="GameHud.uss" />
+    <Style src="../Build/Build.uss" />
     <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
         <mogul:SafeAreaContainer name="safe-area">
             <ui:VisualElement name="content" class="content game-hud" picking-mode="Ignore">
-                <ui:Button name="main-menu" text="Main menu" class="mogul-button game-hud__main-menu" />
+                <ui:VisualElement name="hud-top" class="game-hud__top" picking-mode="Ignore">
+                    <ui:Button name="main-menu" text="Main menu" class="mogul-button game-hud__main-menu" />
+                </ui:VisualElement>
+                <ui:VisualElement name="build-tool-layer" class="build-tool-layer" picking-mode="Ignore" />
+                <ui:VisualElement name="hud-bottom" class="game-hud__bottom" picking-mode="Ignore">
+                    <ui:VisualElement name="build-menu" class="panel build-menu build--hidden">
+                        <ui:Label text="Build" class="h3 build-menu__title" />
+                        <ui:VisualElement name="build-menu-entries" class="build-menu__entries" />
+                        <ui:Button name="build-menu-close" text="Close" class="mogul-button build-menu__close" />
+                    </ui:VisualElement>
+                    <ui:Button name="build" text="Build" class="mogul-button game-hud__build" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </mogul:SafeAreaContainer>
     </ui:VisualElement>

@@ -6,6 +6,7 @@
         "Unity.Mathematics",
         "Mogul.Presentation",
         "Mogul.UI",
+        "Mogul.Tools",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner"
     ],

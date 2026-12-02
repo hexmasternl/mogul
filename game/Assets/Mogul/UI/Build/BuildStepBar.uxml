@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Build.uss" />
+    <ui:VisualElement name="step-bar" class="panel step-bar">
+        <ui:Label name="step-bar-title" text="Place the base station" class="h3 step-bar__title" />
+        <ui:Label name="step-bar-figures" text="" class="body step-bar__figures" />
+        <ui:VisualElement name="step-bar-state" class="step-bar__state">
+            <ui:Label name="step-bar-icon" text="!" class="step-bar__icon" />
+            <ui:Label name="step-bar-reason" text="" class="body step-bar__reason" />
+        </ui:VisualElement>
+        <ui:VisualElement name="step-bar-buttons" class="step-bar__buttons">
+            <ui:Button name="step-bar-back" text="Back" class="mogul-button step-bar__button" />
+            <ui:Button name="step-bar-confirm" text="Confirm" class="mogul-button step-bar__button" />
+            <ui:Button name="step-bar-cancel" text="Cancel" class="mogul-button step-bar__button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

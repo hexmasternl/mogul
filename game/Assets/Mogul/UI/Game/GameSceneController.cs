@@ -1,3 +1,4 @@
+using Mogul.UI.Build;
 using Mogul.UI.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -18,6 +19,9 @@ namespace Mogul.UI.Game
 
         public VisualElement Root => _document != null ? _document.rootVisualElement : null;
 
+        /// <summary>The Build button and menu; tools register with it (tow lifts design §8).</summary>
+        public BuildMenu BuildMenu { get; private set; }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>The development snow controls (absent from release builds).</summary>
         public SnowDebugPanel SnowDebug { get; private set; }
@@ -34,6 +38,8 @@ namespace Mogul.UI.Game
         {
             _app.Ui.Register(_document);
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
+            BuildMenu = new BuildMenu(_document.rootVisualElement);
+            BuildMenu.Publish(BuildMenu);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             SnowDebug = SnowDebugPanel.Attach(_document.rootVisualElement.Q("safe-area"));
 #endif

@@ -1,8 +1,23 @@
 .game-hud {
     padding: var(--space-6);
+    align-items: stretch;
+    justify-content: space-between;
+}
+
+.game-hud__top {
+    flex-direction: row;
     align-items: flex-start;
 }
 
 .game-hud__main-menu {
+    min-width: 140px;
+}
+
+.game-hud__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.game-hud__build {
     min-width: 140px;
 }

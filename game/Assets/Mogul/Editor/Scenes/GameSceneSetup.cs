@@ -102,6 +102,15 @@ namespace Mogul.Editor.Scenes
             lifts.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
             EditorUtility.SetDirty(lifts);
 
+            // The Lifts build tool (tow lifts design §8), registered with the HUD's build menu at start.
+            if (!liftsObject.TryGetComponent<Tools.Lifts.TowLiftBuildTool>(out var tool))
+            {
+                tool = liftsObject.AddComponent<Tools.Lifts.TowLiftBuildTool>();
+            }
+
+            ConfigureTowLiftTool(tool, runner);
+            EditorUtility.SetDirty(tool);
+
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, definition);
             SetUpSkyAndFog(sun);
@@ -110,6 +119,18 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] World set up in " + ScenePath);
+        }
+
+        public const string TowLiftPickerPath = "Assets/Mogul/UI/Build/TowLift/TowLiftTypePicker.uxml";
+        public const string BuildStepBarPath = "Assets/Mogul/UI/Build/BuildStepBar.uxml";
+
+        /// <summary>Points the tow lift build tool at its UI, prefabs and runner.</summary>
+        public static void ConfigureTowLiftTool(Tools.Lifts.TowLiftBuildTool tool, SimulationRunner runner)
+        {
+            tool.Runner = runner;
+            tool.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
+            tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(TowLiftPickerPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
         }
 
         /// <summary>Batch mode: set up the scene, then capture the overview.</summary>

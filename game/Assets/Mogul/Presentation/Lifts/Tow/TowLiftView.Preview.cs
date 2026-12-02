@@ -205,6 +205,8 @@ namespace Mogul.Presentation.Lifts.Tow
         }
 
         /// <summary>A 2.4 m warning sign in the XY plane: a triangle with an exclamation mark cut as a bar and a dot.</summary>
+        public static Mesh CreateWarningMesh() => WarningMesh();
+
         private static Mesh WarningMesh()
         {
             const float s = 2.4f;
