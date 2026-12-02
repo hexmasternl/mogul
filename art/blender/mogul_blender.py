@@ -27,6 +27,8 @@ SWATCHES = [
     "plaster", "stone", "glass", "timber-light",
     # Tow lifts (assets-tow-lifts task 4.2): frame colours per type, drive and ground parts
     "lift-yellow", "lift-orange", "galvanised", "motor-green", "concrete", "rubber",
+    # Hotels (assets-hotel-assets task 5.2): Luxurious roof trim and name board
+    "copper", "brass",
 ]
 COLOURS = {
     "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
@@ -37,6 +39,7 @@ COLOURS = {
     "plaster": "e6dcc8", "stone": "8f8780", "glass": "5d7a8f", "timber-light": "b07a4a",
     "lift-yellow": "e8b422", "lift-orange": "d9622b", "galvanised": "b9c1c8", "motor-green": "3e6b4c",
     "concrete": "a7a39b", "rubber": "2a2a2a",
+    "copper": "b8693d", "brass": "c9a646",
 }
 UNUSED = "ff00ff"
 CELLS = 8
