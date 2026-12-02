@@ -1,0 +1,72 @@
+/*
+ * Main menu (spec main-menu): one panel centred in the safe area over the layered background, with a dusk
+ * title bar carrying MOGUL in gold and the actions on a surface-200 body; the version sits bottom-right.
+ */
+
+.main-menu {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8);
+}
+
+.main-menu__frame {
+    width: 400px;
+    max-width: 100%;
+}
+
+.main-menu__title-bar {
+    align-items: center;
+    padding: var(--space-2) var(--space-4);
+}
+
+.main-menu__title {
+    margin: 0;
+    padding: 0;
+}
+
+.main-menu__actions {
+    padding: var(--space-4);
+}
+
+/* Two lines per action: the name, and a smaller caption below it. Same structure, so the same height. */
+.menu-action {
+    margin-bottom: var(--space-2);
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+    font-size: 20px;
+}
+
+/*
+ * A disabled action stays fully opaque on the menu: ink-muted text and the caption already mark it as
+ * unavailable, and fading it would drop its label below 4.5:1 contrast on surface-200.
+ */
+.menu-action:disabled {
+    opacity: 1;
+}
+
+.menu-action__label {
+    -unity-font-definition: url("../../Content/Fonts/Barlow-Medium.asset");
+    font-size: 20px;
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin: 0;
+}
+
+.menu-action__caption {
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin: 0;
+}
+
+/* Version: a small opaque pill, so it reads over any part of the scene. */
+.main-menu__version {
+    position: absolute;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-200);
+    color: var(--color-ink-muted);
+}

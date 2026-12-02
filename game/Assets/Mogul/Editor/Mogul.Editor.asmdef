@@ -1,0 +1,23 @@
+{
+    "name": "Mogul.Editor",
+    "rootNamespace": "Mogul.Editor",
+    "references": [
+        "Mogul.Presentation",
+        "Mogul.Simulation",
+        "Mogul.Tools",
+        "Mogul.UI",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

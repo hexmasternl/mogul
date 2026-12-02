@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mogul="Mogul.UI.Shell">
+    <Style src="GameHud.uss" />
+    <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
+        <mogul:SafeAreaContainer name="safe-area">
+            <ui:VisualElement name="content" class="content game-hud" picking-mode="Ignore">
+                <ui:Button name="main-menu" text="Main menu" class="mogul-button game-hud__main-menu" />
+            </ui:VisualElement>
+        </mogul:SafeAreaContainer>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,21 @@
+{
+    "name": "Mogul.Tools",
+    "rootNamespace": "Mogul.Tools",
+    "references": [
+        "Mogul.Presentation",
+        "Mogul.Simulation",
+        "Mogul.UI",
+        "Unity.InputSystem",
+        "Unity.Mathematics",
+        "Unity.Splines"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

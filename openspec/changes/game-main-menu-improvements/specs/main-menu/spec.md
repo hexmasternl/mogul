@@ -24,6 +24,27 @@ The centred group SHALL sit on a panel in the design-system style: a `dusk` titl
 - **WHEN** the main menu is shown in the Day theme and then in the Night theme
 - **THEN** the title and every action label meet at least 4.5:1 contrast against the panel colours behind them
 
+### Requirement: Two-line actions
+Every main-menu action SHALL show two lines: its name in the larger button style, and below it a one-line caption in the `caption` style. All actions SHALL have the same height, so the list reads as an even column. The captions SHALL be: New game "Nothing better than fresh snow"; Continue "No saved games yet" without a save, or "Pick up where you left off" with one; Settings "Theme, display and UI scale"; Quit "See you on the slopes". Tapping or clicking either line SHALL activate the action.
+
+#### Scenario: Every action has a name and caption
+- **WHEN** the main menu is shown
+- **THEN** each action shows a non-empty name above a non-empty caption, and the name is set in a larger size than the caption
+
+#### Scenario: Equal heights
+- **WHEN** the main menu is shown at 1920×1080
+- **THEN** every action's height is within 0.5 reference px of the others
+
+#### Scenario: Continue caption follows the save state
+- **WHEN** no save exists
+- **THEN** Continue is disabled and its caption reads "No saved games yet"
+- **WHEN** a save exists
+- **THEN** Continue is enabled and its caption reads "Pick up where you left off"
+
+#### Scenario: Caption is part of the control
+- **WHEN** the player taps the caption of an action
+- **THEN** the action activates as if the name had been tapped
+
 ### Requirement: Version number shown
 
 The main menu SHALL show the running game version in the bottom-right corner, inside the safe area with a `space-6` inset, in the `caption` style, prefixed with "v" (for example "v0.3.1" or "v0.0.0-dev"). The version MUST be the same one the build was stamped with, and the label MUST NOT be focusable or interactive.

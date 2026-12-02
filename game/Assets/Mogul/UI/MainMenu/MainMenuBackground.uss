@@ -1,0 +1,93 @@
+/*
+ * Main-menu background layers (spec main-menu-background). Each layer is one SVG imported as a vector image
+ * on the shared 2560×1280 artboard; MainMenuBackground sizes, positions and moves them. No colours here.
+ */
+
+.menu-background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.menu-background__stack {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.menu-background__layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.bg-day-10-sky {
+    background-image: url("../../Content/UI/MainMenu/Background/Day/10-sky.svg");
+}
+
+.bg-day-20-far-range {
+    background-image: url("../../Content/UI/MainMenu/Background/Day/20-far-range.svg");
+}
+
+.bg-day-30-hero-peak {
+    background-image: url("../../Content/UI/MainMenu/Background/Day/30-hero-peak.svg");
+}
+
+.bg-day-40-clouds {
+    background-image: url("../../Content/UI/MainMenu/Background/Day/40-clouds.svg");
+}
+
+.bg-day-50-mid-ridge-forest {
+    background-image: url("../../Content/UI/MainMenu/Background/Day/50-mid-ridge-forest.svg");
+}
+
+.bg-day-60-village-lift {
+    background-image: url("../../Content/UI/MainMenu/Background/Day/60-village-lift.svg");
+}
+
+.bg-day-70-near-pines {
+    background-image: url("../../Content/UI/MainMenu/Background/Day/70-near-pines.svg");
+}
+
+.bg-day-80-foreground-snow {
+    background-image: url("../../Content/UI/MainMenu/Background/Day/80-foreground-snow.svg");
+}
+
+.bg-night-10-sky {
+    background-image: url("../../Content/UI/MainMenu/Background/Night/10-sky.svg");
+}
+
+.bg-night-20-far-range {
+    background-image: url("../../Content/UI/MainMenu/Background/Night/20-far-range.svg");
+}
+
+.bg-night-30-hero-peak {
+    background-image: url("../../Content/UI/MainMenu/Background/Night/30-hero-peak.svg");
+}
+
+.bg-night-40-clouds {
+    background-image: url("../../Content/UI/MainMenu/Background/Night/40-clouds.svg");
+}
+
+.bg-night-50-mid-ridge-forest {
+    background-image: url("../../Content/UI/MainMenu/Background/Night/50-mid-ridge-forest.svg");
+}
+
+.bg-night-60-village-lift {
+    background-image: url("../../Content/UI/MainMenu/Background/Night/60-village-lift.svg");
+}
+
+.bg-night-70-near-pines {
+    background-image: url("../../Content/UI/MainMenu/Background/Night/70-near-pines.svg");
+}
+
+.bg-night-80-foreground-snow {
+    background-image: url("../../Content/UI/MainMenu/Background/Night/80-foreground-snow.svg");
+}
+

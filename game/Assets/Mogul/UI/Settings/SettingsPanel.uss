@@ -1,0 +1,24 @@
+.settings-panel {
+    flex-shrink: 1;
+    width: 480px;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.setting {
+    margin-bottom: var(--space-4);
+}
+
+.setting__label {
+    margin-bottom: var(--space-2);
+    padding: 0;
+}
+
+.settings-panel__footer {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.settings-panel__close {
+    min-width: 120px;
+}

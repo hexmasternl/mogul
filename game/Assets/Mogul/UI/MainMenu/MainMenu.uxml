@@ -1,0 +1,64 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mogul="Mogul.UI.Shell">
+    <Style src="MainMenu.uss" />
+    <Style src="MainMenuBackground.uss" />
+    <ui:VisualElement name="screen" class="screen">
+        <!-- Layered alpine scene, back to front; driven by MainMenuBackground. Decorative: never picked or focused. -->
+        <ui:VisualElement name="background" class="menu-background" picking-mode="Ignore">
+            <ui:VisualElement name="bg-day" class="menu-background__stack" picking-mode="Ignore">
+                <ui:VisualElement name="10-sky" class="menu-background__layer bg-day-10-sky" picking-mode="Ignore" />
+                <ui:VisualElement name="20-far-range" class="menu-background__layer bg-day-20-far-range" picking-mode="Ignore" />
+                <ui:VisualElement name="30-hero-peak" class="menu-background__layer bg-day-30-hero-peak" picking-mode="Ignore" />
+                <ui:VisualElement name="40-clouds" class="menu-background__layer bg-day-40-clouds" picking-mode="Ignore" />
+                <ui:VisualElement name="50-mid-ridge-forest" class="menu-background__layer bg-day-50-mid-ridge-forest" picking-mode="Ignore" />
+                <ui:VisualElement name="60-village-lift" class="menu-background__layer bg-day-60-village-lift" picking-mode="Ignore" />
+                <ui:VisualElement name="70-near-pines" class="menu-background__layer bg-day-70-near-pines" picking-mode="Ignore" />
+                <ui:VisualElement name="80-foreground-snow" class="menu-background__layer bg-day-80-foreground-snow" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="bg-night" class="menu-background__stack" picking-mode="Ignore">
+                <ui:VisualElement name="10-sky" class="menu-background__layer bg-night-10-sky" picking-mode="Ignore" />
+                <ui:VisualElement name="20-far-range" class="menu-background__layer bg-night-20-far-range" picking-mode="Ignore" />
+                <ui:VisualElement name="30-hero-peak" class="menu-background__layer bg-night-30-hero-peak" picking-mode="Ignore" />
+                <ui:VisualElement name="40-clouds" class="menu-background__layer bg-night-40-clouds" picking-mode="Ignore" />
+                <ui:VisualElement name="50-mid-ridge-forest" class="menu-background__layer bg-night-50-mid-ridge-forest" picking-mode="Ignore" />
+                <ui:VisualElement name="60-village-lift" class="menu-background__layer bg-night-60-village-lift" picking-mode="Ignore" />
+                <ui:VisualElement name="70-near-pines" class="menu-background__layer bg-night-70-near-pines" picking-mode="Ignore" />
+                <ui:VisualElement name="80-foreground-snow" class="menu-background__layer bg-night-80-foreground-snow" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <mogul:SafeAreaContainer name="safe-area">
+            <ui:VisualElement name="content" class="content">
+                <ui:VisualElement name="main-menu" class="main-menu">
+                    <ui:VisualElement name="menu-frame" class="panel-frame main-menu__frame">
+                        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+                        <ui:VisualElement name="menu-panel" class="panel main-menu__panel">
+                            <ui:VisualElement name="title-bar" class="panel__title-bar main-menu__title-bar">
+                                <ui:Label name="title" text="MOGUL" class="title panel__title main-menu__title" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="actions" class="panel__body main-menu__actions">
+                                <!-- Every action has a name and a one-line caption, so all actions are the same height. -->
+                                <ui:Button name="new-game" class="mogul-button menu-action">
+                                    <ui:Label name="new-game-label" text="New game" class="menu-action__label" picking-mode="Ignore" />
+                                    <ui:Label name="new-game-caption" text="Nothing better than fresh snow" class="caption menu-action__caption" picking-mode="Ignore" />
+                                </ui:Button>
+                                <ui:Button name="continue" class="mogul-button menu-action">
+                                    <ui:Label name="continue-label" text="Continue" class="menu-action__label" picking-mode="Ignore" />
+                                    <ui:Label name="continue-caption" text="No saved games yet" class="caption menu-action__caption" picking-mode="Ignore" />
+                                </ui:Button>
+                                <ui:Button name="settings" class="mogul-button menu-action">
+                                    <ui:Label name="settings-label" text="Settings" class="menu-action__label" picking-mode="Ignore" />
+                                    <ui:Label name="settings-caption" text="Theme, display and UI scale" class="caption menu-action__caption" picking-mode="Ignore" />
+                                </ui:Button>
+                                <ui:Button name="quit" class="mogul-button menu-action">
+                                    <ui:Label name="quit-label" text="Quit" class="menu-action__label" picking-mode="Ignore" />
+                                    <ui:Label name="quit-caption" text="See you on the slopes" class="caption menu-action__caption" picking-mode="Ignore" />
+                                </ui:Button>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="version" text="v0.0.0-dev" class="caption main-menu__version" picking-mode="Ignore" focusable="false" />
+                <ui:VisualElement name="overlay" class="overlay" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </mogul:SafeAreaContainer>
+    </ui:VisualElement>
+</ui:UXML>

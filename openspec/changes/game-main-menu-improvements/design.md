@@ -31,7 +31,7 @@ Each layer is an SVG imported by Unity's SVG importer as a **UI Toolkit Vector I
 ### 2. One shared artboard, one fit, per-layer offsets
 
 All layers share one `viewBox` of **2560 × 1280 (2:1)**. One plain-C# `CoverFit` computes, for the current panel size, the scale that covers the screen plus an overscan margin, and every layer gets the same size and centre. Composition rules for the art:
-- The hero peak and everything that must stay visible sit inside the central 4:3 region (1707 × 1280); at 21:9 about 84% of the height is visible, so nothing important lives in the top or bottom 8%.
+- The hero peak and everything that must stay visible sit inside the **composition-safe box** x 540–2020, y 190–1090. That is what stays on screen in the worst cases (4:3 and 21:9 windows with every layer at its largest displacement, after the overscan below), so nothing important lives outside it.
 - Every land layer is filled down to the artboard's bottom edge, so a layer's movement never reveals a gap below it.
 - Overscan is the maximum total displacement (2% of width per side, §3) plus 1%, so even the largest offset never shows an edge.
 
@@ -61,11 +61,11 @@ A small `MenuPointerSource` reads `Mouse.current` each frame. It reports a targe
 
 ### 5. Driver and lifetime
 
-A `MainMenuBackground` MonoBehaviour in the `MainMenu` scene owns the layer elements and calls `ParallaxMotion` in `Update`. It lives and dies with the scene, so leaving the menu stops all background work. It skips updates while `Application.isFocused` is false (minimised or in the background). No static state.
+`MainMenuBackground` is a plain class owned by `MainMenuController`, which ticks it from its own `Update` with unscaled delta time. It lives and dies with the menu scene, so leaving the menu stops all background work, and no new component has to be added to the scene. It skips motion while `Application.isFocused` is false (minimised or in the background). No static state. Each layer element is wired to its SVG in `MainMenuBackground.uss` (`background-image: url(...)`), so the art references live in UXML/USS rather than in serialized scene fields.
 
 ### 6. Day and Night as two stacks with a cross-fade
 
-The UXML holds two layer stacks, `bg-day` and `bg-night`, which share the same motion offsets. On start-up, the controller shows only the stack for the current theme (`display: none` on the other, so it is neither drawn nor tessellated), so Night shows from the first frame. On `ThemeService` change, the incoming stack is shown at opacity 0 above the outgoing one and fades to 1 with a 0.6 s USS `opacity` transition; on `TransitionEndEvent` (or a 1 s fallback timer) the outgoing stack is set to `display: none`. The outgoing stack stays fully opaque underneath, so there is never a blank frame.
+The UXML holds two layer stacks, `bg-day` and `bg-night`, which share the same motion offsets. On start-up, the controller shows only the stack for the current theme (`display: none` on the other, so it is neither drawn nor tessellated), so Night shows from the first frame. On `ThemeService` change, the incoming stack is shown at opacity 0 above the outgoing one and fades to 1 over 0.6 s (smoothstep, computed in the tick rather than a USS transition so the timing is deterministic and testable); when it reaches 1 the outgoing stack is set to `display: none`. The outgoing stack stays fully opaque underneath, so there is never a blank frame.
 *Alternative:* hiding the inactive stack purely with `.theme-night` USS rules. Rejected: both stacks would be drawn all the time.
 
 ### 7. SVG authoring subset and palette, enforced by a lint test
@@ -92,7 +92,7 @@ A non-focusable `Label` (`focusable = false`, `pickingMode = Ignore`) absolutely
 ## Risks / Trade-offs
 
 - [SVG importer misses a feature (for example gradients on some paths, `clipPath`)] → The lint subset is conservative; the first art task imports one layer of each kind into Unity and compares it to the browser preview before the rest are drawn. If gradients fail, fall back to banded flat fills.
-- [Tessellation of detailed layers (forest, village) is heavy] → Keep each layer under ~2 000 path vertices, check the triangle count in the Frame Debugger, and tune the importer's step distance. Measured on the reference laptop before finishing.
+- [Tessellation of detailed layers (forest, village) is heavy] → An edit-mode test tessellates every layer with the import settings and fails above 12 000 vertices per layer (about 75 000 for a whole stack). Two lessons are built in: the importer's step distance also splits straight edges, so it is set very high and curves are bounded by cord deviation and tangent angle instead; and every `<circle>` becomes ~70 segments whatever its size, so stars, sparkles and glows are drawn as small polygons. Frame cost is still measured on the reference laptop (task 6.2).
 - [Two stacks double memory and import time] → Only one stack is drawn outside a cross-fade; vector meshes are small (tens of KB each).
 - [Motion bothers motion-sensitive players] → Amplitude and speed are far below common thresholds (≤ 2% of width, ≈ 3 px/s ambient). A "reduce motion" setting is listed below as an open question.
 - [Browser and Unity render SVG slightly differently] → The Unity look is the reference; the preview is for composition and motion, not pixel matching.

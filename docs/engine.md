@@ -73,19 +73,21 @@ The repository uses **Git with Git LFS**:
 
 Use the package versions that come with Unity 6.6 (the "verified" or "release" version in the Package Manager). Pin them in `Packages/manifest.json` and update them on purpose.
 
-| Package | Used for |
-| --- | --- |
-| **Universal RP** | Rendering |
-| **Input System** | Mouse, keyboard, touch, gestures (Enhanced Touch) |
-| **Cinemachine** (a core package in 6.6) | The orbit, pan, zoom and tilt camera rig, smooth camera moves for "Show me" |
-| **Splines** | Lift lines, cables, piste centre lines, paths |
-| **Burst**, **Collections**, **Mathematics**, **Jobs** | The fast parts of the simulation |
-| **UI Toolkit** (built in) | All game UI |
-| **Unity Test Framework** | Edit-mode and play-mode tests |
-| **Newtonsoft Json** (`com.unity.nuget.newtonsoft-json`) | Save games and data files |
-| **Timeline**, **Animation Rigging** (core packages in 6.6) | Skier and tutorial animations, later |
-| **Localization** | Later, when there is more than one language |
-| **Profile Analyzer**, **Memory Profiler** | Performance work |
+| Package | Pinned (6000.6.10f1) | Used for |
+| --- | --- | --- |
+| **Universal RP** | 17.6.0 | Rendering |
+| **Input System** | 1.20.1 | Mouse, keyboard, touch, gestures (Enhanced Touch) |
+| **Cinemachine** (a core package in 6.6) | 6.6.0 | The orbit, pan, zoom and tilt camera rig, smooth camera moves for "Show me" |
+| **Splines** | 2.9.2 | Lift lines, cables, piste centre lines, paths |
+| **Burst**, **Collections**, **Mathematics**, **Jobs** | 2.0.0, 6.6.0, 1.4.0, built in | The fast parts of the simulation |
+| **UI Toolkit** (built in) | — | All game UI |
+| **Unity Test Framework** | 1.8.0 | Edit-mode and play-mode tests |
+| **Newtonsoft Json** (`com.unity.nuget.newtonsoft-json`) | 3.2.2 | Save games and data files |
+| **Timeline**, **Animation Rigging** (core packages in 6.6) | later | Skier and tutorial animations, later |
+| **Localization** | later | Later, when there is more than one language |
+| **Profile Analyzer**, **Memory Profiler** | later | Performance work |
+
+The IDE integration packages (Rider, Visual Studio) are also kept, for §2 step 3.
 
 Avoid adding third-party plugins unless they solve something real. Every package must work on desktop and mobile.
 
@@ -106,22 +108,22 @@ game/
         Accommodation/     accomodations.md
         Services/          emergency-services.md
         Validation/        network checks (simulator.md §8)
-        Simulation.asmdef
+        Mogul.Simulation.asmdef
       Presentation/        MonoBehaviours that show the simulation in 3D
         Terrain/
         Lifts/
         Visitors/          Instanced skier rendering
         Weather/           Sky, sun, particles, fog
         Camera/
-        Presentation.asmdef
+        Mogul.Presentation.asmdef
       UI/                  UI Toolkit documents, styles, controllers
         Tokens/            USS variables generated from the design system
-        UI.asmdef
+        Mogul.UI.asmdef
       Tools/               Build tools: slope creator, lift builder, previews
-        Tools.asmdef
+        Mogul.Tools.asmdef
       Content/             Models, materials, textures, prefabs, scenes
       Editor/              Editor scripts, build scripts, importers
-        Editor.asmdef
+        Mogul.Editor.asmdef
     Tests/
       Simulation.Tests/    Edit-mode tests (most tests live here)
       PlayMode.Tests/      Play-mode tests
@@ -218,7 +220,9 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 
 All game UI is built with **UI Toolkit** (UXML layouts, USS styles):
 
-- **Design tokens become USS variables.** An editor script generates `Tokens/mogul-tokens.uss` from the design system's tokens (`design-system/mogul-design.md` and the published `tokens.json`): `--color-ink`, `--color-surface-200`, `--space-4`, `--radius-md` and so on, with a Day and a Night theme. UI styles only use these variables, never hard-coded colours.
+- **Design tokens become USS variables.** An editor script (**Mogul ▸ Generate UI tokens**) generates `UI/Tokens/mogul-tokens.uss` from `design-system/tokens.json`, which an edit-mode test keeps equal to the tables in `design-system/mogul-design.md`: `--color-ink`, `--color-surface-200`, `--space-4`, `--radius-md`, `--size-hit-target` and so on. Day values sit on `:root`, Night overrides under `.theme-night`, which the theme service toggles on each document root. UI styles only use these variables, never hard-coded colours (also checked by a test).
+- **No `box-shadow` in UI Toolkit (6.6).** `shadow-panel` is drawn as a soft 9-slice sprite behind each panel, tinted with the generated `--shadow-panel-color`.
+- **Theme stylesheet:** `MogulTheme.tss` imports the tokens and `mogul-base.uss` only, not Unity's default runtime theme, so the base styles also stretch each `UIDocument` root over the panel.
 - **Fonts:** Barlow and Barlow Condensed are imported as font assets (SIL Open Font License) and bundled with the game ([design system](../design-system/mogul-design.md), Typography).
 - **Scaling:** Panel Settings use "Scale with screen size", so the UI keeps its proportions from small laptops to large monitors and later tablets.
 - **Touch rules** from the design constraints: hit targets at least 44 × 44 px at mobile scale, no hover-only information, no right-click, Confirm and Cancel for every placement.
@@ -264,7 +268,7 @@ How to stay within it:
 
 ### Build profiles
 
-Unity 6 uses **Build Profiles** (File > Build Profiles). Create and commit one profile per target:
+Unity 6 uses **Build Profiles** (File > Build Profiles). One profile per target is committed in `game/Assets/Settings/Build Profiles/`; they use the global scene list (`MainMenu`, `Game`):
 
 | Profile | Platform | Notes |
 | --- | --- | --- |

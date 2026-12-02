@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="SettingsPanel.uss" />
+    <ui:VisualElement name="settings-frame" class="panel-frame settings-panel">
+        <ui:VisualElement name="settings-shadow" class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="settings-panel" class="panel">
+            <ui:VisualElement name="title-bar" class="panel__title-bar">
+                <ui:Label name="settings-title" text="Settings" class="h2 panel__title" />
+            </ui:VisualElement>
+            <ui:VisualElement class="panel__body">
+                <ui:VisualElement name="theme-setting" class="setting">
+                    <ui:Label text="Theme" class="label setting__label" />
+                    <ui:VisualElement name="theme-options" class="segmented" />
+                </ui:VisualElement>
+                <ui:VisualElement name="display-mode-setting" class="setting">
+                    <ui:Label text="Display mode" class="label setting__label" />
+                    <ui:VisualElement name="display-mode-options" class="segmented" />
+                </ui:VisualElement>
+                <ui:VisualElement name="ui-scale-setting" class="setting">
+                    <ui:Label text="UI scale" class="label setting__label" />
+                    <ui:VisualElement name="ui-scale-options" class="segmented" />
+                </ui:VisualElement>
+                <ui:VisualElement class="settings-panel__footer">
+                    <ui:Button name="close" text="Close" class="mogul-button settings-panel__close" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

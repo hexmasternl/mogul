@@ -1,0 +1,208 @@
+/*
+ * Mogul base styles: text styles from the design system and shared controls.
+ * Colours come only from token variables (mogul-tokens.uss); a test fails on colour literals.
+ */
+
+:root {
+    -unity-font-definition: url("../../Content/Fonts/Barlow-Regular.asset");
+    font-size: 16px;
+    color: var(--color-ink);
+}
+
+/*
+ * The Mogul theme does not import Unity's default runtime theme, so it must stretch each
+ * UIDocument root over the whole panel itself (the default theme normally does this).
+ */
+.unity-ui-document__root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ---------- Text styles (design system, Typography) ---------- */
+
+.title {
+    -unity-font-definition: url("../../Content/Fonts/BarlowCondensed-ExtraBold.asset");
+    font-size: 64px;
+    letter-spacing: 0.64px;
+    color: var(--color-heading);
+    -unity-text-align: middle-center;
+}
+
+.h1 {
+    -unity-font-definition: url("../../Content/Fonts/BarlowCondensed-Bold.asset");
+    font-size: 36px;
+    color: var(--color-heading);
+}
+
+.h2 {
+    -unity-font-definition: url("../../Content/Fonts/BarlowCondensed-SemiBold.asset");
+    font-size: 26px;
+    color: var(--color-heading);
+}
+
+.h3 {
+    -unity-font-definition: url("../../Content/Fonts/BarlowCondensed-SemiBold.asset");
+    font-size: 20px;
+    letter-spacing: 0.4px;
+    color: var(--color-heading);
+}
+
+.body {
+    -unity-font-definition: url("../../Content/Fonts/Barlow-Regular.asset");
+    font-size: 16px;
+    color: var(--color-ink);
+}
+
+.label {
+    -unity-font-definition: url("../../Content/Fonts/Barlow-Medium.asset");
+    font-size: 14px;
+    color: var(--color-ink);
+}
+
+.caption {
+    -unity-font-definition: url("../../Content/Fonts/Barlow-Regular.asset");
+    font-size: 13px;
+    color: var(--color-ink-muted);
+}
+
+/* ---------- Buttons: at least hit-target square, 3px brand focus ring ---------- */
+
+.mogul-button {
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin: 0;
+    padding: 0 var(--space-4);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-200);
+    color: var(--color-ink);
+    -unity-font-definition: url("../../Content/Fonts/Barlow-Medium.asset");
+    font-size: 16px;
+    -unity-text-align: middle-center;
+    justify-content: center;
+    align-items: center;
+}
+
+.mogul-button:hover {
+    background-color: var(--color-surface-300);
+}
+
+.mogul-button:active {
+    background-color: var(--color-surface-300);
+    border-color: var(--color-ink-muted);
+}
+
+.mogul-button:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.mogul-button:disabled {
+    background-color: var(--color-surface-200);
+    border-color: var(--color-line);
+    color: var(--color-ink-muted);
+    opacity: 0.7;
+}
+
+/* ---------- Segmented choices (settings) ---------- */
+
+.segmented {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.segment {
+    margin-right: var(--space-2);
+    margin-bottom: var(--space-2);
+    min-width: 88px;
+}
+
+.segment--selected {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-on-brand);
+}
+
+.segment--selected:hover {
+    background-color: var(--color-brand);
+}
+
+/* A brand ring would vanish on a brand fill, so a focused selected segment shows an ink ring. */
+.segment--selected:focus {
+    border-color: var(--color-ink);
+}
+
+/* ---------- Panels: dusk title bar with gold heading over a surface-200 body ---------- */
+
+/*
+ * shadow-panel (0 2px 8px): UI Toolkit has no box-shadow, so a frame holds a soft 9-slice sprite
+ * behind the panel, grown by the 8px blur and shifted down 2px, tinted with the token's colour.
+ */
+.panel-frame {
+    position: relative;
+}
+
+.panel-shadow {
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    top: -6px;
+    bottom: -10px;
+    background-image: url("../../Content/Textures/panel-shadow.png");
+    -unity-slice-left: 20;
+    -unity-slice-right: 20;
+    -unity-slice-top: 20;
+    -unity-slice-bottom: 20;
+    -unity-background-image-tint-color: var(--shadow-panel-color);
+}
+
+.panel {
+    background-color: var(--color-surface-200);
+    border-radius: var(--radius-md);
+    border-width: 1px;
+    border-color: var(--color-line);
+    overflow: hidden;
+}
+
+.panel__title-bar {
+    background-color: var(--color-dusk);
+    padding: var(--space-2) var(--space-4);
+}
+
+.panel__title {
+    color: var(--color-gold);
+}
+
+.panel__body {
+    padding: var(--space-4);
+}
+
+/* ---------- Screen layout ---------- */
+
+.screen {
+    flex-grow: 1;
+    background-color: var(--color-surface-100);
+}
+
+.screen--transparent {
+    flex-grow: 1;
+}
+
+.content {
+    flex-grow: 1;
+    position: relative;
+}
+
+.overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}

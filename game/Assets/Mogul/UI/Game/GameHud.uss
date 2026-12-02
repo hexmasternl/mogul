@@ -1,0 +1,8 @@
+.game-hud {
+    padding: var(--space-6);
+    align-items: flex-start;
+}
+
+.game-hud__main-menu {
+    min-width: 140px;
+}

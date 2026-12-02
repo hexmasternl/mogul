@@ -1,0 +1,182 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Mogul.UI.Game;
+using Mogul.UI.MainMenu;
+using Mogul.UI.Settings;
+using Mogul.UI.Shell;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace Mogul.Tests
+{
+    /// <summary>A catalog with a saved game, until the save system exists.</summary>
+    public sealed class OneSaveCatalog : ISaveCatalog
+    {
+        public bool HasAnySave => true;
+    }
+
+    public sealed class FakePlatform : IPlatformInfo
+    {
+        public FakePlatform(bool mobile) => Mobile = mobile;
+        public bool Mobile { get; }
+        public bool SupportsQuit => !Mobile;
+        public bool SupportsDisplayMode => !Mobile;
+        public int QuitCalls { get; private set; }
+        public void Quit() => QuitCalls++;
+    }
+
+    public sealed class RecordingDisplayMode : IDisplayModeApplier
+    {
+        public List<DisplayMode> Applied { get; } = new();
+        public void Apply(DisplayMode mode) => Applied.Add(mode);
+    }
+
+    /// <summary>
+    /// Boots a fresh <see cref="AppRoot"/> with a temp settings directory and fake platform services,
+    /// so tests never touch the real player settings or quit the editor.
+    /// </summary>
+    public abstract class MogulUiFixture
+    {
+        protected string SettingsDirectory { get; private set; }
+        protected AppRoot App { get; private set; }
+        protected FakePlatform Platform { get; private set; }
+        protected RecordingDisplayMode DisplayModes { get; private set; }
+
+        [SetUp]
+        public void CreateSettingsDirectory()
+        {
+            SettingsDirectory = Path.Combine(Path.GetTempPath(), "mogul-playmode-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(SettingsDirectory);
+        }
+
+        [TearDown]
+        public void DeleteSettingsDirectory()
+        {
+            if (App != null && App.Ui.Panel != null)
+            {
+                App.Ui.Panel.targetTexture = null;
+            }
+
+            if (Directory.Exists(SettingsDirectory))
+            {
+                Directory.Delete(SettingsDirectory, true);
+            }
+        }
+
+        protected void WriteSettings(GameSettings settings) =>
+            new SettingsStore(SettingsDirectory).Save(settings);
+
+        protected AppRoot Boot(bool mobile = false, bool hasSave = false)
+        {
+            Platform = new FakePlatform(mobile);
+            DisplayModes = new RecordingDisplayMode();
+            App = AppRoot.Boot(new AppRootOptions
+            {
+                SettingsDirectory = SettingsDirectory,
+                Platform = Platform,
+                SaveCatalog = hasSave ? new OneSaveCatalog() : (ISaveCatalog)new EmptySaveCatalog(),
+                DisplayModeApplier = DisplayModes,
+            });
+            return App;
+        }
+
+        /// <summary>Renders the shared panel into a texture of this size, standing in for a screen resolution.</summary>
+        protected RenderTexture UseScreenSize(int width, int height)
+        {
+            var texture = new RenderTexture(width, height, 0);
+            App.Ui.Panel.targetTexture = texture;
+            return texture;
+        }
+
+        protected IEnumerator LoadMainMenu()
+        {
+            yield return LoadScene(SceneNavigator.MainMenuScene);
+            yield return WaitFor(() => Menu != null && Menu.SettingsPanel != null, "main menu to start");
+            yield return null; // first layout pass
+        }
+
+        protected IEnumerator LoadScene(string scene)
+        {
+            var op = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+            yield return new WaitUntil(() => op.isDone);
+        }
+
+        protected static IEnumerator WaitFor(Func<bool> condition, string what, int maxFrames = 300)
+        {
+            for (var i = 0; i < maxFrames; i++)
+            {
+                if (condition())
+                {
+                    yield break;
+                }
+
+                yield return null;
+            }
+
+            Assert.Fail("Timed out waiting for " + what);
+        }
+
+        protected static IEnumerator Frames(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                yield return null;
+            }
+        }
+
+        protected static MainMenuController Menu => Object.FindAnyObjectByType<MainMenuController>();
+        protected static GameSceneController GameUi => Object.FindAnyObjectByType<GameSceneController>();
+
+        protected static Button Q(string name) => Menu.Root.Q<Button>(name);
+
+        protected static List<Button> Buttons(VisualElement root) =>
+            root.Query<Button>().Where(b => b.resolvedStyle.display == DisplayStyle.Flex).ToList();
+
+        /// <summary>Clicks (or taps) an element through real pointer events at its centre.</summary>
+        protected static void Click(VisualElement element, bool touch = false)
+        {
+            var position = element.worldBound.center;
+            if (touch)
+            {
+                var t = new Touch { fingerId = 0, position = position, phase = TouchPhase.Began };
+                using (var down = PointerDownEvent.GetPooled(t))
+                {
+                    element.SendEvent(down);
+                }
+
+                t.phase = TouchPhase.Ended;
+                using (var up = PointerUpEvent.GetPooled(t))
+                {
+                    element.SendEvent(up);
+                }
+
+                return;
+            }
+
+            var mouseDown = new Event { type = EventType.MouseDown, mousePosition = position, button = 0, clickCount = 1 };
+            using (var down = PointerDownEvent.GetPooled(mouseDown))
+            {
+                element.SendEvent(down);
+            }
+
+            var mouseUp = new Event { type = EventType.MouseUp, mousePosition = position, button = 0, clickCount = 1 };
+            using (var up = PointerUpEvent.GetPooled(mouseUp))
+            {
+                element.SendEvent(up);
+            }
+        }
+
+        protected static void AssertInside(Rect outer, Rect inner, string what, float tolerance = 0.5f)
+        {
+            Assert.That(inner.xMin >= outer.xMin - tolerance && inner.yMin >= outer.yMin - tolerance &&
+                        inner.xMax <= outer.xMax + tolerance && inner.yMax <= outer.yMax + tolerance,
+                $"{what} {inner} is not inside {outer}");
+        }
+    }
+}

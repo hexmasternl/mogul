@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1280" width="2560" height="1280">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13345c"/><stop offset="0.22" stop-color="#1f5fa8"/><stop offset="0.37" stop-color="#9cc8ee"/><stop offset="0.44" stop-color="#f4f9fe"/><stop offset="0.51" stop-color="#f5b942"/><stop offset="1" stop-color="#e07a1f"/></linearGradient><radialGradient id="sun-glow" cx="1960" cy="520" r="380" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="0.16" stop-color="#f4f9fe" stop-opacity="0.75"/><stop offset="0.3" stop-color="#f5b942" stop-opacity="0.35"/><stop offset="0.55" stop-color="#f4f9fe" stop-opacity="0.18"/><stop offset="1" stop-color="#f4f9fe" stop-opacity="0"/></radialGradient></defs>
+<rect x="-40" y="-40" width="2640" height="1360" fill="url(#sky)"/>
+<rect x="-40" y="-40" width="2640" height="1360" fill="url(#sun-glow)"/>
+<circle cx="1960" cy="520" r="46" fill="#ffffff" fill-opacity="0.95"/>
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1280" width="2560" height="1280">
+<defs><linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c5d8f" stop-opacity="0.55"/><stop offset="1" stop-color="#12263f" stop-opacity="0.4"/></linearGradient></defs>
+<ellipse cx="55.7" cy="650.5" rx="120.4" ry="18.5" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="120.5" cy="622.2" rx="120.4" ry="37.1" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="217.7" cy="632.5" rx="168.2" ry="32.8" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="292.4" cy="649.2" rx="165.2" ry="18.5" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="390.4" cy="654.5" rx="197.2" ry="23.5" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="477.8" cy="651.4" rx="194.3" ry="34.4" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="555.1" cy="645.7" rx="180.1" ry="18.2" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="620.5" cy="648.5" rx="103.1" ry="23.4" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="724.7" cy="646.3" rx="97.1" ry="38.1" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="1424.3" cy="630.7" rx="145.2" ry="31.4" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="1487.7" cy="586.7" rx="129.5" ry="45" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="1570.8" cy="585.4" rx="109.3" ry="34.6" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="1675.3" cy="618.4" rx="209.8" ry="44.6" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="1733.6" cy="591.1" rx="189.8" ry="48.3" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="1838.5" cy="627" rx="229.3" ry="29.8" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="1898.1" cy="630" rx="219.8" ry="44" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="1982.5" cy="603" rx="213.3" ry="45.9" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2076.6" cy="603.5" rx="129.1" ry="44.4" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2164.3" cy="591.6" rx="107.5" ry="45.2" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2246.5" cy="609" rx="125.6" ry="35.1" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2078.3" cy="460.9" rx="75.9" ry="17.2" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2155.6" cy="470" rx="88.3" ry="16.8" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2226.4" cy="479" rx="86" ry="15.6" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2307" cy="472" rx="100.7" ry="11.4" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2352.2" cy="479.9" rx="82.2" ry="14.4" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="2428.3" cy="472.6" rx="60.4" ry="15.2" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="532.3" cy="421.3" rx="70.3" ry="15.7" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="626.8" cy="429.1" rx="87.3" ry="12.5" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="704.6" cy="429.4" rx="125.7" ry="12" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="783.4" cy="419.9" rx="106.2" ry="15.4" fill="url(#cloud)" fill-opacity="0.4"/>
+<ellipse cx="865.5" cy="429.9" rx="63.9" ry="15.7" fill="url(#cloud)" fill-opacity="0.4"/>
+</svg>
