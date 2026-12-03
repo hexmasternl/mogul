@@ -28,8 +28,8 @@ namespace Mogul.UI.Game
         /// <summary>This game's HUD data: the placeholder sources until the simulation exists (game-player-hud design §7).</summary>
         public HudSession Session { get; private set; }
 
-        /// <summary>The Build button and menu; tools register with it (tow lifts design §8).</summary>
-        public BuildMenu BuildMenu { get; private set; }
+        /// <summary>The Build button and its row of categories; tools register with <see cref="HudSession.Tools"/>.</summary>
+        public BuildMenuController BuildMenu { get; private set; }
 
         /// <summary>The on-screen camera controls (navigation design §10).</summary>
         public CameraControlsPanel CameraControlsPanel { get; private set; }
@@ -59,8 +59,8 @@ namespace Mogul.UI.Game
             Hud = new HudController(_document.rootVisualElement);
             Hud.Bind(Session);
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
-            BuildMenu = new BuildMenu(_document.rootVisualElement);
-            BuildMenu.Publish(BuildMenu);
+            BuildMenu = new BuildMenuController(_document.rootVisualElement, Session.Tools);
+            BuildToolRegistry.Publish(Session.Tools);
             CameraControlsPanel = CameraControlsPanel.Attach(_document.rootVisualElement);
             PointerQuery = new HudPointerQuery(_document.rootVisualElement);
             PointerOverUi.Current = PointerQuery;
@@ -93,6 +93,11 @@ namespace Mogul.UI.Game
 
         private void OnDestroy()
         {
+            if (Session != null && BuildToolRegistry.Current == Session.Tools)
+            {
+                BuildToolRegistry.Publish(null);
+            }
+
             if (PointerQuery != null && PointerOverUi.Current == PointerQuery)
             {
                 PointerOverUi.Current = null;

@@ -66,10 +66,6 @@ namespace Mogul.Tools.Lifts
         private bool _grabbed;
         private Vector2 _pressStart;
 
-        public string Id => "lifts";
-
-        public string Label => "Lifts";
-
         public bool IsActive => State != TowLiftToolState.Idle;
 
         public event Action Ended;
@@ -143,19 +139,19 @@ namespace Mogul.Tools.Lifts
                 _runner = FindFirstObjectByType<SimulationRunner>();
             }
 
-            if (BuildMenu.Current != null)
+            if (BuildToolRegistry.Current != null)
             {
-                BuildMenu.Current.Register(this);
+                Register(BuildToolRegistry.Current);
             }
 
-            BuildMenu.Ready += Register;
+            BuildToolRegistry.Ready += Register;
         }
 
-        private void Register(BuildMenu menu) => menu.Register(this);
+        private void Register(BuildToolRegistry registry) => registry.Register(BuildCategory.Lifts, this);
 
         private void OnDestroy()
         {
-            BuildMenu.Ready -= Register;
+            BuildToolRegistry.Ready -= Register;
             DisposePreviews();
         }
 

@@ -10,12 +10,6 @@ namespace Mogul.UI.Build
     /// </summary>
     public interface IBuildTool
     {
-        /// <summary>Stable id, e.g. "lifts" (used by the old build menu until task 5.2 replaces it).</summary>
-        string Id { get; }
-
-        /// <summary>The old build menu's entry text (until task 5.2).</summary>
-        string Label { get; }
-
         bool IsActive { get; }
 
         /// <summary>Starts the tool; its UI goes into <paramref name="layer"/> (a full-screen, safe-area layer).</summary>

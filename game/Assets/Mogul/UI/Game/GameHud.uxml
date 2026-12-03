@@ -92,12 +92,30 @@
                         <ui:Button name="main-menu" text="Main menu" class="mogul-button game-hud__main-menu" />
                     </ui:VisualElement>
                     <ui:VisualElement name="hud-bottom-centre" class="hud-bottom__centre" picking-mode="Ignore">
-                        <ui:VisualElement name="build-menu" class="panel build-menu build--hidden">
-                            <ui:Label text="Build" class="h3 build-menu__title" />
-                            <ui:VisualElement name="build-menu-entries" class="build-menu__entries" />
-                            <ui:Button name="build-menu-close" text="Close" class="mogul-button build-menu__close" />
+                        <!-- Build menu (spec build-menu): the row folds up above the Build button. -->
+                        <ui:VisualElement name="build-group" class="build-group" picking-mode="Ignore">
+                            <ui:VisualElement name="build-row" class="build-row hud-fade hud-fade--out" picking-mode="Ignore">
+                                <ui:Button name="build-tile-slopes" class="mogul-button build-tile">
+                                    <ui:VisualElement class="hud-icon hud-icon--slopes build-tile__icon" picking-mode="Ignore" />
+                                    <ui:Label text="Slopes" class="label build-tile__label" picking-mode="Ignore" />
+                                    <ui:Label class="caption build-tile__soon" picking-mode="Ignore" />
+                                </ui:Button>
+                                <ui:Button name="build-tile-lifts" class="mogul-button build-tile">
+                                    <ui:VisualElement class="hud-icon hud-icon--lifts build-tile__icon" picking-mode="Ignore" />
+                                    <ui:Label text="Lifts" class="label build-tile__label" picking-mode="Ignore" />
+                                    <ui:Label class="caption build-tile__soon" picking-mode="Ignore" />
+                                </ui:Button>
+                                <ui:Button name="build-tile-accommodation" class="mogul-button build-tile">
+                                    <ui:VisualElement class="hud-icon hud-icon--accommodation build-tile__icon" picking-mode="Ignore" />
+                                    <ui:Label text="Accommodation" class="label build-tile__label" picking-mode="Ignore" />
+                                    <ui:Label class="caption build-tile__soon" picking-mode="Ignore" />
+                                </ui:Button>
+                            </ui:VisualElement>
+                            <ui:Button name="build" class="mogul-button game-hud__build build-button">
+                                <ui:VisualElement class="hud-icon hud-icon--build build-button__icon" picking-mode="Ignore" />
+                                <ui:Label name="build-label" text="Build" class="build-button__label" picking-mode="Ignore" />
+                            </ui:Button>
                         </ui:VisualElement>
-                        <ui:Button name="build" text="Build" class="mogul-button game-hud__build" />
                     </ui:VisualElement>
                     <ui:VisualElement name="hud-bottom-right" class="hud-slot hud-slot--right hud-bottom__side" picking-mode="Ignore" />
                 </ui:VisualElement>

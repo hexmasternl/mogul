@@ -10,6 +10,7 @@ using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain;
 using Mogul.Tools.Dev;
 using Mogul.Tools.Lifts;
+using Mogul.UI.Build;
 using Mogul.UI.Game;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -64,7 +65,7 @@ namespace Mogul.Tests
             var menu = Hud.BuildMenu;
             Click(menu.BuildButton, touch: true);
             yield return null;
-            Click(menu.EntryOf("lifts"), touch: true);
+            Click(menu.TileOf(BuildCategory.Lifts), touch: true);
             yield return null;
             Click(Tool.Picker.CardOf(type), touch: true);
             yield return null;

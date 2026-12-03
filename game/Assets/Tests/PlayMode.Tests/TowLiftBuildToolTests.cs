@@ -58,7 +58,7 @@ namespace Mogul.Tests
             var menu = Hud.BuildMenu;
             Click(menu.BuildButton);
             yield return null; // the menu lays out before its entries can be clicked
-            Click(menu.EntryOf("lifts"));
+            Click(menu.TileOf(BuildCategory.Lifts));
             yield return null;
             Click(Tool.Picker.CardOf(type));
             yield return null;
@@ -104,8 +104,8 @@ namespace Mogul.Tests
             Click(menu.BuildButton, touch: true);
             Assert.IsTrue(menu.IsOpen, "the build menu opens");
             yield return null;
-            Assert.IsNotNull(menu.EntryOf("lifts"), "Lifts is in the menu");
-            Click(menu.EntryOf("lifts"), touch: true);
+            Assert.IsNotNull(menu.TileOf(BuildCategory.Lifts), "Lifts is in the menu");
+            Click(menu.TileOf(BuildCategory.Lifts), touch: true);
             yield return null;
 
             Assert.IsTrue(Tool.IsActive);
@@ -128,7 +128,7 @@ namespace Mogul.Tests
             var menu = Hud.BuildMenu;
             Click(menu.BuildButton);
             yield return null;
-            Click(menu.EntryOf("lifts"));
+            Click(menu.TileOf(BuildCategory.Lifts));
             yield return null;
 
             var picker = Tool.Picker;

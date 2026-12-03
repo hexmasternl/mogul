@@ -28,14 +28,14 @@ namespace Mogul.Tests
             var build = GameUi.BuildMenu.BuildButton;
             Assert.AreEqual(Hex("#eaf3fc"), pill.resolvedStyle.backgroundColor, "Day surface-200");
             Assert.AreEqual(Hex("#e07a1f"), line.resolvedStyle.backgroundColor, "Day ember");
-            Assert.AreEqual(Hex("#eaf3fc"), build.resolvedStyle.backgroundColor, "Day surface-200");
+            Assert.AreEqual(Hex("#1f5fa8"), build.resolvedStyle.backgroundColor, "Day brand");
 
             App.Settings.Set(App.Settings.Current.WithTheme(Theme.Night));
             yield return null; // one frame: style resolution runs once for the whole panel
 
             Assert.AreEqual(Hex("#12263f"), pill.resolvedStyle.backgroundColor, "Night surface-200 on the pill");
             Assert.AreEqual(Hex("#f08c32"), line.resolvedStyle.backgroundColor, "Night ember on the line");
-            Assert.AreEqual(Hex("#12263f"), build.resolvedStyle.backgroundColor, "Night surface-200 on Build");
+            Assert.AreEqual(Hex("#5aa2e6"), build.resolvedStyle.backgroundColor, "Night brand on Build");
             Assert.AreEqual(Hex("#e4eefa"), Hud.Money.Value.Label.resolvedStyle.color, "Night ink on the figure");
         }
     }
