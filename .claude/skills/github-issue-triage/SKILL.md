@@ -47,7 +47,30 @@ Merge both lists, drop duplicates, and drop any issue that already has `triaging
 
 If nothing is left, tell the user there is nothing to triage and stop.
 
-Triage the issues **one at a time**, oldest first, running steps 2 to 7 for each before starting the next. Each issue gets its own OpenSpec change.
+Each issue gets its own OpenSpec change.
+
+## Parallel triage with the `issue-triager` subagent
+
+Triage the issues **in parallel**: start one `issue-triager` subagent (`.claude/agents/issue-triager.md`) per issue, all in a single message so they run at the same time. The work is split like this:
+
+| Who                        | Steps                                                                 |
+|----------------------------|-----------------------------------------------------------------------|
+| You (the orchestrator)     | 0 and 1, then 5.4, 6 and 7 for each issue, one issue at a time, and the report |
+| `issue-triager` (one per issue) | 2, 3, 4 and 5.1 to 5.3: label `triaging`, understand, flesh out the issue, write and validate the change. No git writes. |
+
+The subagents share this repository folder and the `development` checkout, so only you touch git: parallel commits would fight over the index and parallel pushes would reject each other.
+
+1. **Fan out.** For each issue, start an `issue-triager` with a prompt that gives the issue number, the numbers and titles of the other issues in this run (so it can spot overlaps), and the scratchpad path. Keep the prompt to that: the agent's own definition holds the instructions. With many issues, start them in batches of at most 8.
+2. **Collect.** Each agent ends with a `TRIAGE-RESULT` block. As each one finishes, handle it right away (step 3 below); don't wait for the whole batch.
+3. **Commit, push and link, one issue at a time.** For a result with `status: proposed`:
+   1. Check with `git status --porcelain` that the agent only added `openspec/changes/<change-name>/`, and that the proposal's first line under `# Proposal` links back to issue `<N>`. If the agent touched anything else, leave that alone, don't commit it, and report it.
+   2. Run step 5.4 (commit and push to `development`, staging only that change folder). If the push is rejected because `development` moved, `git pull --rebase origin development` and push again.
+   3. Run steps 6 and 7. For step 6, take the current body (`gh issue view <N> --repo hexmasternl/mogul --json body -q .body`), replace the `_Pending..._` line, and re-apply it with `--body-file`.
+
+   For `status: existing`, skip 5.4 and run steps 6 and 7 against the existing change. For `status: failed`, leave the issue on `triaging` and carry the failure into the report.
+4. **Overlaps.** When agents report that their issues overlap, still commit each change, but say so in the report so the team can merge or drop one.
+
+When the user names a single issue, you can still use one `issue-triager`, or run steps 2 to 7 yourself.
 
 ## 2. Mark the issue as being triaged
 
@@ -156,7 +179,7 @@ gh issue edit <N> --repo hexmasternl/mogul --remove-label triaging --add-label t
 
 ## When triage fails
 
-If any step fails for an issue (push rejected, validation keeps failing, `gh` errors), leave the issue on `triaging` so it is visible that it needs attention, don't add `triaged`, and continue with the next issue. Report the failure and its cause to the user. A later triage run can pick a `triaging` issue up again when the user names it.
+If any step fails for an issue (push rejected, validation keeps failing, `gh` errors, or its `issue-triager` reports `status: failed`), leave the issue on `triaging` so it is visible that it needs attention, don't add `triaged`, and continue with the other issues. Report the failure and its cause to the user. A later triage run can pick a `triaging` issue up again when the user names it.
 
 ## Report
 
