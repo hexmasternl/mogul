@@ -45,7 +45,7 @@ MonoBehaviour:
       x: 1800
       y: 900
     FocusMax:
-      x: 2500
+      x: 2200
       y: 1050
     HeadingFrom: 340
     HeadingTo: 20
