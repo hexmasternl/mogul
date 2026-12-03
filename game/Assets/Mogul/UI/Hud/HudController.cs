@@ -96,8 +96,11 @@ namespace Mogul.UI.Hud
             Poll();
         }
 
-        /// <summary>Reads the status source once and updates every pill.</summary>
-        public void Poll()
+        /// <summary>Reads the status source once, outside the clock (no income flash).</summary>
+        public void Poll() => Poll(double.NaN);
+
+        /// <summary>Reads the status source at real time <paramref name="now"/> (s) and updates every pill.</summary>
+        public void Poll(double now)
         {
             if (Status == null)
             {
@@ -106,7 +109,7 @@ namespace Mogul.UI.Hud
 
             Polls++;
             var status = Status.Current;
-            Money.Show(status.BalanceTaler);
+            Money.Show(status.BalanceTaler, now);
             Weather.Show(status.VillageTemperatureC, status.SnowDepthTopCm, status.SnowDepthValleyCm);
             Visitors.Show(status.VisitorsInResort, status.VisitorsOnSlopes);
         }
@@ -117,8 +120,10 @@ namespace Mogul.UI.Hud
             if (Status != null && realSeconds >= _nextPoll)
             {
                 _nextPoll = realSeconds + PollSeconds;
-                Poll();
+                Poll(realSeconds);
             }
+
+            Money.Tick(realSeconds);
         }
     }
 }
