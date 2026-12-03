@@ -73,6 +73,13 @@ namespace Mogul.Presentation.Terrain
 
         public int InstanceCount { get; private set; }
 
+        /// <summary>How many times the draw lists were rebuilt, and how long the last rebuild took (diagnostics).</summary>
+        public int RebuildCount { get; private set; }
+
+        public double LastRebuildMilliseconds { get; private set; }
+
+        private readonly System.Diagnostics.Stopwatch _rebuildWatch = new System.Diagnostics.Stopwatch();
+
         /// <summary>Takes over drawing the trees of these terrains (which must share their tree prototypes).</summary>
         public void Initialise(UnityEngine.Terrain[] terrains)
         {
@@ -172,6 +179,20 @@ namespace Mogul.Presentation.Terrain
         }
 
         private void RebuildDrawLists(Camera camera)
+        {
+            _rebuildWatch.Restart();
+            try
+            {
+                Rebuild(camera);
+            }
+            finally
+            {
+                LastRebuildMilliseconds = _rebuildWatch.Elapsed.TotalMilliseconds;
+                RebuildCount++;
+            }
+        }
+
+        private void Rebuild(Camera camera)
         {
             _camera = camera;
             _lastPosition = camera.transform.position;

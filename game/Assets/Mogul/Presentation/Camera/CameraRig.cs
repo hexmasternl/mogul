@@ -40,7 +40,10 @@ namespace Mogul.Presentation.Viewing
         private float3 _anchor;
 
         private bool _started;
-        private Func<float2, float> _ground;
+        private Func<float2, float> _groundFunction;
+
+        // Also set up outside Play mode (Mogul ▸ Capture overview poses the rig without Awake).
+        private Func<float2, float> Ground => _groundFunction ??= GroundY;
 
         /// <summary>The game camera of the running game, or null.</summary>
         public static CameraRig Current { get; private set; }
@@ -110,7 +113,6 @@ namespace Mogul.Presentation.Viewing
 
         private void Awake()
         {
-            _ground = GroundY;
             if (_camera == null)
             {
                 _camera = GetComponent<CinemachineCamera>();
@@ -192,7 +194,7 @@ namespace Mogul.Presentation.Viewing
             }
 
             var target = TargetView;
-            var zoomed = CameraRigMath.ZoomAbout(target, GroundY(target.Focus), _targetTilt, _ground, anchor, screen, Frame, k, Limits, IgnoreLimits);
+            var zoomed = CameraRigMath.ZoomAbout(target, GroundY(target.Focus), _targetTilt, Ground, anchor, screen, Frame, k, Limits, IgnoreLimits);
             _targetFocus = zoomed.Focus;
             _targetDistance = zoomed.Distance;
             _targetTilt = CameraRigMath.TiltOffsetFor(zoomed.Pitch, zoomed.Distance, Limits);
@@ -248,7 +250,7 @@ namespace Mogul.Presentation.Viewing
             _grabbing = false;
             var view = View;
             var y = _focusY;
-            if (!CameraRigMath.Reground(ref view, ref y, _ground))
+            if (!CameraRigMath.Reground(ref view, ref y, Ground))
             {
                 return;
             }
@@ -345,13 +347,13 @@ namespace Mogul.Presentation.Viewing
         {
             var pitch = Pitch(_distance, _tilt);
             var view = new CameraView(_focus, CameraRigMath.WrapHeading(_heading), pitch + eased, _distance);
-            if (CameraRigMath.IsClear(view, _focusY, _ground, Limits.Clearance))
+            if (CameraRigMath.IsClear(view, _focusY, Ground, Limits.Clearance))
             {
                 return eased;
             }
 
             view.Pitch = pitch;
-            return CameraRigMath.ApplyClearance(view, _focusY, _ground, Limits.Clearance) - pitch;
+            return CameraRigMath.ApplyClearance(view, _focusY, Ground, Limits.Clearance) - pitch;
         }
 
         private float Pitch(float distance, float tilt) => CameraRigMath.EffectivePitch(distance, tilt, Limits, IgnoreLimits);
@@ -384,7 +386,7 @@ namespace Mogul.Presentation.Viewing
         private bool GroundUnder(float2 screen, out float3 point)
         {
             CameraRigMath.ScreenRay(View, _focusY, screen, Frame, out var origin, out var direction);
-            return CameraRigMath.RaycastGround(origin, direction, _ground, out point);
+            return CameraRigMath.RaycastGround(origin, direction, Ground, out point);
         }
     }
 }

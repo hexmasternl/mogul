@@ -8,6 +8,7 @@ using System.Text;
 using Mogul.Presentation.Buildings;
 using Mogul.Presentation.Buildings.Hotels;
 using Mogul.Presentation.Terrain;
+using Mogul.Presentation.Viewing;
 using Mogul.Presentation.Weather;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Accommodation.Hotels;
@@ -69,6 +70,9 @@ namespace Mogul.Presentation.Diagnostics
 
             var sceneSeconds = watch.Elapsed.TotalSeconds;
             var loader = FindAnyObjectByType<BaseMapLoader>();
+
+            // The overview pose of game-play-scene, so the numbers stay comparable (navigation design §14).
+            CameraOverview.Apply(CameraRig.Current, loader.Heights);
             SnowPresenter.Current.SetRate(SnowPresenter.HeavyRateCmPerHour);
             yield return new WaitForSecondsRealtime(5f); // the snow fills its box (4 s lifetime) or dies out
 
@@ -113,6 +117,20 @@ namespace Mogul.Presentation.Diagnostics
                 Destroy(hotel.gameObject);
             }
 
+            yield return null;
+
+            // 2d. The start view of a new game, still and during a continuous 5 s pan (navigation task 6.1), then back
+            // to the overview for the phases below.
+            var rig = CameraRig.Current;
+            rig.IgnoreLimits = false;
+            var lens = rig.VirtualCamera.Lens;
+            lens.FieldOfView = 50f;
+            rig.VirtualCamera.Lens = lens;
+            rig.SetView(rig.Settings.StartView);
+            yield return Measure("Start view, snow off", phases);
+            phases.AppendLine("  (trees and rocks per LOD: " + string.Join(" / ", loader.Trees.VisiblePerLod) + ")");
+            yield return MeasurePan(rig, loader.Trees, phases);
+            CameraOverview.Apply(rig, loader.Heights);
             yield return null;
 
             // 3. Terrain trees and rocks off (both are terrain tree instances).
@@ -316,6 +334,47 @@ namespace Mogul.Presentation.Diagnostics
             into.AppendLine(phase + ":");
             into.AppendLine("  " + Line("CPU frame", cpu));
             into.AppendLine("  " + Line("GPU frame", gpu));
+        }
+
+        /// <summary>
+        /// Pans the start view east and back west for 5 s (keyboard pan at half speed, so about ±125 m) and records the
+        /// frame times and the tree renderer's draw-list rebuilds, which run on every frame the camera moves.
+        /// </summary>
+        private static IEnumerator MeasurePan(CameraRig rig, TerrainTreeRenderer trees, StringBuilder into)
+        {
+            const float seconds = 5f;
+            var cpu = new List<double>();
+            var gpu = new List<double>();
+            var rebuilds = new List<double>();
+            var timings = new FrameTiming[1];
+            var lastCount = trees.RebuildCount;
+            var frames = 0;
+            var elapsed = 0f;
+            while (elapsed < seconds)
+            {
+                var dt = Time.unscaledDeltaTime;
+                rig.KeyPan(new float2(math.cos(elapsed / seconds * 2f * math.PI) * 0.5f, 0f), dt);
+                yield return null;
+                elapsed += Time.unscaledDeltaTime;
+                frames++;
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, timings) > 0)
+                {
+                    cpu.Add(timings[0].cpuFrameTime);
+                    gpu.Add(timings[0].gpuFrameTime);
+                }
+
+                if (trees.RebuildCount != lastCount)
+                {
+                    rebuilds.Add(trees.LastRebuildMilliseconds);
+                    lastCount = trees.RebuildCount;
+                }
+            }
+
+            into.AppendLine("Start view, continuous 5 s pan:");
+            into.AppendLine("  " + Line("CPU frame", cpu.ToArray()));
+            into.AppendLine("  " + Line("GPU frame", gpu.ToArray()));
+            into.AppendLine("  " + Line("Tree draw-list rebuild", rebuilds.ToArray()) + string.Format(CultureInfo.InvariantCulture, "; rebuilt on {0} of {1} frames", rebuilds.Count, frames));
         }
 
         private static string Line(string what, double[] values)

@@ -158,13 +158,20 @@ namespace Mogul.Editor.Scenes
         [MenuItem("Mogul/Capture overview after 10 cm of snow")]
         public static void CaptureSnowedOverview() => Capture(Path.Combine("..", "Builds", "TestResults", "overview-10cm.png"), 1920, 1080, 10f);
 
-        /// <summary>Renders the Game scene's overview camera, with the base map loaded, to a PNG.</summary>
+        /// <summary>Renders the Game scene's camera at the overview pose, with the base map loaded, to a PNG.</summary>
         public static void Capture(string path, int width, int height, float newSnowCm)
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             var loader = Object.FindAnyObjectByType<BaseMapLoader>();
             var camera = Find(scene, "Main Camera").GetComponent<Camera>();
             loader.Load();
+
+            // The overview pose through the game camera, with Ignore limits on (navigation design §14). The Brain does
+            // not run inside this call, so the output camera takes the rig's pose and lens directly.
+            var rig = Object.FindAnyObjectByType<CameraRig>();
+            CameraOverview.Apply(rig, loader.Heights);
+            camera.transform.SetPositionAndRotation(rig.VirtualCamera.transform.position, rig.VirtualCamera.transform.rotation);
+            camera.fieldOfView = rig.VirtualCamera.Lens.FieldOfView;
             Mogul.Presentation.Weather.SnowGlobals.SetNewSnow(newSnowCm);
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             try
