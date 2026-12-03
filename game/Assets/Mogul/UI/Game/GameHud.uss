@@ -266,6 +266,7 @@
     margin: 0;
     padding: 0;
     white-space: normal;
+    flex-shrink: 0; /* grow past the viewport so the scroll view scrolls */
 }
 
 .notification-drawer__footer {

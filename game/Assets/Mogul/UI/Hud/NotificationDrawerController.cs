@@ -45,6 +45,7 @@ namespace Mogul.UI.Hud
             DismissButton.clicked += () => Queue.Dismiss();
             CloseButton.clicked += Close;
             _screen.RegisterCallback<GeometryChangedEvent>(_ => FitMessage());
+            Message.RegisterCallback<GeometryChangedEvent>(_ => KeepMessageHeight());
 
             HudFade.HideNow(Line);
             HudFade.HideNow(Drawer);
@@ -137,6 +138,7 @@ namespace Mogul.UI.Hud
                 DrawerSeverity.text = SeverityLabel(shown.Severity);
                 DrawerTitle.text = shown.Title;
                 Message.text = shown.Message;
+                KeepMessageHeight();
                 Time.text = HudFormat.GameTime(shown.RaisedAtGameTime);
                 Scroll.scrollOffset = UnityEngine.Vector2.zero;
             }
@@ -163,6 +165,26 @@ namespace Mogul.UI.Hud
             foreach (var s in Severities)
             {
                 icon.EnableInClassList(IconClass(s), s == severity);
+            }
+        }
+
+        /// <summary>
+        /// Holds the message at its full text height. Yoga measures a text leaf under a capped ancestor with an "at most"
+        /// bound, which would squeeze a long message to the scroll view's height instead of letting it scroll.
+        /// </summary>
+        private void KeepMessageHeight()
+        {
+            var width = Message.layout.width;
+            if (float.IsNaN(width) || width <= 0)
+            {
+                return;
+            }
+
+            var height = Message.MeasureTextSize(Message.text, width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
+            var current = Message.style.minHeight;
+            if (current.keyword != StyleKeyword.Undefined || UnityEngine.Mathf.Abs(current.value.value - height) > 0.5f)
+            {
+                Message.style.minHeight = height;
             }
         }
 
