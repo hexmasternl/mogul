@@ -53,3 +53,19 @@
     background-image: url("../../Content/UI/Icons/build.svg");
 }
 
+
+.hud-icon--resort {
+    background-image: url("../../Content/UI/Icons/resort.svg");
+}
+
+.hud-icon--chevron {
+    background-image: url("../../Content/UI/Icons/chevron.svg");
+}
+
+.hud-icon--settings {
+    background-image: url("../../Content/UI/Icons/settings.svg");
+}
+
+.hud-icon--save {
+    background-image: url("../../Content/UI/Icons/save.svg");
+}
