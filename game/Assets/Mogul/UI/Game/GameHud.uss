@@ -75,12 +75,17 @@
        the pill uses half its 46 px height (44 px hit target + 1 px borders) instead of 999 px. */
     border-radius: 23px;
     background-color: var(--color-surface-200);
+}
+
+/* Income flash (spec game-hud): the money pill turns ember for well under a second; text stays ink. The transition
+   is only on while flashing and fading back, so a theme switch recolours the pill in the same frame as everything else. */
+.hud-pill--flash > .hud-pill__body,
+.hud-pill--flash-fading > .hud-pill__body {
     transition-property: background-color;
     transition-duration: 200ms;
     transition-timing-function: ease-out;
 }
 
-/* Income flash (spec game-hud): the money pill turns ember for well under a second; text stays ink. */
 .hud-pill--flash > .hud-pill__body {
     background-color: var(--color-ember);
 }

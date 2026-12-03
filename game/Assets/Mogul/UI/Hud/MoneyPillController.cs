@@ -13,6 +13,12 @@ namespace Mogul.UI.Hud
         /// <summary>The class that turns the pill <c>ember</c> while it flashes (spec game-hud, Income flash).</summary>
         public const string FlashClass = "hud-pill--flash";
 
+        /// <summary>Keeps the colour transition on while the pill fades back from <c>ember</c>.</summary>
+        public const string FadingClass = "hud-pill--flash-fading";
+
+        /// <summary>How long the fade back takes (s), a little over the 200 ms transition.</summary>
+        public const double FadeSeconds = 0.25;
+
         /// <summary>How long the pill stays <c>ember</c> before fading back (s); with the 200 ms transitions well under 1 s.</summary>
         public const double FlashHoldSeconds = 0.4;
 
@@ -23,6 +29,7 @@ namespace Mogul.UI.Hud
 
         private double _lastFlash = double.NegativeInfinity;
         private double _flashEnds = double.NegativeInfinity;
+        private double _fadeEnds = double.NegativeInfinity;
 
         public MoneyPillController(VisualElement pill)
         {
@@ -61,6 +68,7 @@ namespace Mogul.UI.Hud
                 _lastFlash = now;
                 _flashEnds = now + FlashHoldSeconds;
                 Flashes++;
+                Root.RemoveFromClassList(FadingClass);
                 Root.AddToClassList(FlashClass);
             }
 
@@ -79,6 +87,12 @@ namespace Mogul.UI.Hud
             if (IsFlashing && now >= _flashEnds)
             {
                 Root.RemoveFromClassList(FlashClass);
+                Root.AddToClassList(FadingClass);
+                _fadeEnds = now + FadeSeconds;
+            }
+            else if (now >= _fadeEnds && Root.ClassListContains(FadingClass))
+            {
+                Root.RemoveFromClassList(FadingClass);
             }
         }
     }
