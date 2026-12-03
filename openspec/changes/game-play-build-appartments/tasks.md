@@ -3,7 +3,7 @@
 ## 1. Placement rules in the simulation
 
 - [x] 1.1 Add `PlacementIssue.SpaceTaken` and an `ApartmentPlacement.Evaluate` overload that takes built footprints and a tree index: separating-axis overlap with 1 cm tolerance, run after the slope checks, and `Trees` (indices of trunks inside the rotated footprint); keep the old overload's behaviour; add edit-mode tests for the apartment-placement delta scenarios (same spot, rotated 45° overlap, side by side 0.5 m apart, 3 trees in / 1 just outside, reason order) and verify they and the existing `ApartmentPlacementTests` pass
-- [ ] 1.2 Add the tree grid index built once from the map's tree positions, and a test that a Large check with the index stays under 1 ms on the base map; verify the test passes
+- [x] 1.2 Add the tree grid index built once from the map's tree positions, and a test that a Large check with the index stays under 1 ms on the base map; verify the test passes
 
 ## 2. Apartments in the session
 
