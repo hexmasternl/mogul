@@ -16,7 +16,7 @@
     - at 5 cm, ground at 42° shows snow and ground at 52° does not
     - decoding an encoded steepness gives the original within 0.2°
     - the new mask's R and G channels are byte-identical to the previous mask's
-- [ ] 1.3 Check the formula on the committed map.
+- [x] 1.3 Check the formula on the committed map.
   - Verify with edit-mode tests over the mountain's mask pixels:
     - at 0 cm, no pixel steeper than 40° shows snow (unchanged standing cover)
     - at 10 cm, at least 98% of the pixels flatter than 55° show snow
