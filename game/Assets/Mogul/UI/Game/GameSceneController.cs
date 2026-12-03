@@ -43,6 +43,9 @@ namespace Mogul.UI.Game
 
         /// <summary>The development camera read-out (absent from release builds).</summary>
         public CameraDebugPanel CameraDebug { get; private set; }
+
+        /// <summary>The development HUD controls: sample notifications and balance nudges (absent from release builds).</summary>
+        public HudDebugPanel HudDebug { get; private set; }
 #endif
 
         private void Awake()
@@ -68,6 +71,7 @@ namespace Mogul.UI.Game
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
             SnowDebug = SnowDebugPanel.Attach(stack);
+            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble);
 #endif
         }
 

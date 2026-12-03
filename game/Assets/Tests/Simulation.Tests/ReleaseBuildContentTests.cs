@@ -10,7 +10,8 @@ namespace Mogul.Tests
 {
     /// <summary>
     /// Development-only code stays out of release builds (task 7.4): the player scripts compiled as a release
-    /// build (what Mogul.Editor.Build ships) have no snow debug panel and no camera read-out; a development build has it.
+    /// build (what Mogul.Editor.Build ships) have no snow debug panel, no camera read-out and no HUD debug panel; a
+    /// development build has them.
     /// </summary>
     public sealed class ReleaseBuildContentTests
     {
@@ -24,6 +25,11 @@ namespace Mogul.Tests
         [Test]
         [Category("Slow")]
         public void TheCameraDebugPanelIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds("CameraDebugPanel");
+
+        /// <summary>The HUD's sample notifications and balance nudges (game-player-hud task 6.1) are development-only too.</summary>
+        [Test]
+        [Category("Slow")]
+        public void TheHudDebugPanelIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds("HudDebugPanel");
 
         private static void AssertOnlyInDevelopmentBuilds(string type)
         {
