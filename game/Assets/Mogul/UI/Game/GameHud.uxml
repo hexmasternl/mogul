@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mogul="Mogul.UI.Shell">
     <Style src="GameHud.uss" />
     <Style src="../Build/Build.uss" />
+    <ui:Template src="CameraControls.uxml" name="CameraControls" />
     <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
         <mogul:SafeAreaContainer name="safe-area">
             <ui:VisualElement name="content" class="content game-hud" picking-mode="Ignore">
@@ -17,6 +18,7 @@
                     <ui:Button name="build" text="Build" class="mogul-button game-hud__build" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:Instance template="CameraControls" name="camera-controls-instance" class="camera-controls-instance" picking-mode="Ignore" />
         </mogul:SafeAreaContainer>
     </ui:VisualElement>
 </ui:UXML>

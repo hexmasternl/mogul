@@ -1,0 +1,47 @@
+/* The on-screen camera controls (navigation design §10): a strip at the right edge, centred vertically inside the
+   safe area, clear of the top and bottom HUD rows. */
+
+.camera-controls {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: var(--space-6);
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.camera-controls__strip {
+    padding: var(--space-1);
+    align-items: center;
+}
+
+.camera-controls__body {
+    align-items: center;
+}
+
+.camera-controls__row {
+    flex-direction: row;
+}
+
+/* 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off. */
+.camera-button {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+    margin: var(--space-1) 0;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.camera-controls__row > .camera-button {
+    margin: var(--space-1) 2px;
+}
+
+.camera-icon {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    color: var(--color-ink);
+}
