@@ -2,7 +2,7 @@
 
 ## 1. Flatten maths (Simulation)
 
-- [ ] 1.1 Add `Mogul.Simulation/Terrain/Editing/` with `FlattenLimits` (size list 4–20 m in 2 m steps and 24–80 m in 4 m steps, default 16 m, band minimum 6 m and maximum 30 m, depth limit 8 m), `FlattenPlan` and `TerrainFlatten.Plan` (design §1). `Plan` snaps the centre to a sample and the side to whole cells, takes the mean of the square as the flat height, blends with a Euclidean-distance smoothstep band whose width is `clamp(max(side/2, 6, 2.5 × depth), 6, 30)`, and computes cut, fill, deepest change and the affected rectangle. Add `FlattenPlan.ApplyTo(HeightField)`.
+- [x] 1.1 Add `Mogul.Simulation/Terrain/Editing/` with `FlattenLimits` (size list 4–20 m in 2 m steps and 24–80 m in 4 m steps, default 16 m, band minimum 6 m and maximum 30 m, depth limit 8 m), `FlattenPlan` and `TerrainFlatten.Plan` (design §1). `Plan` snaps the centre to a sample and the side to whole cells, takes the mean of the square as the flat height, blends with a Euclidean-distance smoothstep band whose width is `clamp(max(side/2, 6, 2.5 × depth), 6, 30)`, and computes cut, fill, deepest change and the affected rectangle. Add `FlattenPlan.ApplyTo(HeightField)`.
   - Verify with edit-mode tests:
     - on a uniform 10° slope with a 20 m square, every sample in the square is within 0.05 m of the old mean
     - on level ground, nothing moves and the volume is 0 m³
