@@ -9,7 +9,7 @@
 
 ## 2. Catalogue
 
-- [ ] 2.1 Add `DetachableLiftType` and `DetachableLiftCatalogue` in `Mogul.Simulation/Lifts/Detachable/` with Quad, Six, Eight, pinned ids `lift.detachable.quad/six/eight`, speeds, station factor 0.2, spacings, gauges, limits, comfort 60 / 80 and covered exposure 0.3 (design §1); verify with edit-mode tests: exactly three types, ids match, every spec table value, every detachable max above every fixed-grip and tow max and below 6 m/s
+- [x] 2.1 Add `DetachableLiftType` and `DetachableLiftCatalogue` in `Mogul.Simulation/Lifts/Detachable/` with Quad, Six, Eight, pinned ids `lift.detachable.quad/six/eight`, speeds, station factor 0.2, spacings, gauges, limits, comfort 60 / 80 and covered exposure 0.3 (design §1); verify with edit-mode tests: exactly three types, ids match, every spec table value, every detachable max above every fixed-grip and tow max and below 6 m/s
 - [ ] 2.2 Add `DetachableLiftFigures` on `CarrierLiftFigures` (length, rise, gradients, towers, chairs, capacity, ride time from the track, covers); verify with edit-mode tests: intervals 6.0 / 7.2 / 8.0 s and capacities 2,400 / 3,000 / 3,600 p/h at 5.0 m/s, Six at 3.0 m/s → 1,800 p/h with 36 m spacing, 1,500 m Six ride time 305.6 s at 5.0 and 611.2 s at 2.5, two computations of one line equal
 - [ ] 2.3 Update `docs/lifts.md` §2 detachable row and description and §3 station speed (design §9); verify the table renders and its values agree with the catalogue tests
 
