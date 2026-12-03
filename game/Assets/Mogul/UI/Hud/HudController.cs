@@ -16,6 +16,9 @@ namespace Mogul.UI.Hud
         /// <summary>How often the status source is read, in real seconds (design §3: shown within 0.5 s).</summary>
         public const double PollSeconds = 0.25;
 
+        /// <summary>Below this width (reference px) the centre slot gives the notification line a row of its own (design §2).</summary>
+        public const float MinCentreWidth = 240f;
+
         private double _nextPoll = double.NegativeInfinity;
         private double _now;
         private System.Action _stopListening;
@@ -42,6 +45,7 @@ namespace Mogul.UI.Hud
             Visitors = new VisitorsPillController(VisitorsPill);
             Notifications = new NotificationQueue(() => _now);
             Drawer = new NotificationDrawerController(root, Notifications);
+            TopCentre.RegisterCallback<GeometryChangedEvent>(_ => UpdateWrap());
         }
 
         public VisualElement Root { get; }
@@ -85,6 +89,9 @@ namespace Mogul.UI.Hud
 
         /// <summary>The collapsed line and the open drawer.</summary>
         public NotificationDrawerController Drawer { get; }
+
+        /// <summary>True while the notification line sits on its own row under the pills.</summary>
+        public bool LineWrapped { get; private set; }
 
         /// <summary>Where the pills read their figures from.</summary>
         public IResortStatusSource Status { get; private set; }
@@ -130,6 +137,29 @@ namespace Mogul.UI.Hud
             Money.Show(status.BalanceTaler, now);
             Weather.Show(status.VillageTemperatureC, status.SnowDepthTopCm, status.SnowDepthValleyCm);
             Visitors.Show(status.VisitorsInResort, status.VisitorsOnSlopes);
+        }
+
+        /// <summary>
+        /// Moves the notification line under the pills when the centre slot is narrower than <see cref="MinCentreWidth"/>,
+        /// and back when it is wide enough again. The slot keeps its flex share either way, so its width is the test.
+        /// </summary>
+        public void UpdateWrap()
+        {
+            var width = TopCentre.layout.width;
+            if (float.IsNaN(width))
+            {
+                return;
+            }
+
+            var wrap = width < MinCentreWidth;
+            if (wrap == LineWrapped)
+            {
+                return;
+            }
+
+            LineWrapped = wrap;
+            (wrap ? TopSecondRow : TopCentre).Add(Drawer.Line);
+            TopSecondRow.EnableInClassList("hud--hidden", !wrap);
         }
 
         /// <summary>Advances the HUD by real (unscaled) time; called once per frame.</summary>
