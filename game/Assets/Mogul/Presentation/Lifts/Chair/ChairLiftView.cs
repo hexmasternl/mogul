@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Mogul.Presentation.Lifts.Tow;
 using Mogul.Presentation.Session;
 using Mogul.Simulation.Lifts.Chair;
 using Mogul.Simulation.Terrain;
@@ -23,6 +24,7 @@ namespace Mogul.Presentation.Lifts.Chair
         private MeshRenderer[] _towerRenderers = new MeshRenderer[0];
         private Transform _baseWheel;
         private Transform _topWheel;
+        private Mesh _cableMesh;
 
         public ChairLift Lift { get; private set; }
 
@@ -66,13 +68,27 @@ namespace Mogul.Presentation.Lifts.Chair
             UpdateWheels(0f);
         }
 
-        partial void BuildCable();
-
         partial void BuildChairs();
 
         partial void DrawChairs(Vector3 cameraWorld, float alpha, float dt);
 
-        partial void DestroyExtras();
+        partial void DestroyChairs();
+
+        /// <summary>The cable ribbon: one closed loop round both bullwheels and every sheave, one renderer (one draw call).</summary>
+        public MeshRenderer Cable { get; private set; }
+
+        private void BuildCable()
+        {
+            var go = new GameObject("Cable");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = _cableMesh = TowCableMesh.Build(Lift.Loop);
+            Cable = go.AddComponent<MeshRenderer>();
+            Cable.sharedMaterial = _info.Cable;
+            Cable.shadowCastingMode = ShadowCastingMode.Off;
+            Cable.receiveShadows = false;
+            Cable.lightProbeUsage = LightProbeUsage.Off;
+            Cable.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
 
         private GameObject Station(GameObject prefab, float2 at, float altitude, Quaternion yaw, string name, out Transform wheel)
         {
@@ -207,7 +223,12 @@ namespace Mogul.Presentation.Lifts.Chair
                 }
             }
 
-            DestroyExtras();
+            if (_cableMesh != null)
+            {
+                Destroy(_cableMesh);
+            }
+
+            DestroyChairs();
         }
     }
 }

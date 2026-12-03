@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Mogul.Simulation.Lifts.Cable;
 using Mogul.Simulation.Lifts.Tow;
 using Unity.Mathematics;
 using UnityEngine;
@@ -25,7 +26,10 @@ namespace Mogul.Presentation.Lifts.Tow
         public const float BoundsMargin = 12f;
 
         /// <summary>The path sample indices the ribbon runs through, in loop order (the closing sample is dropped).</summary>
-        public static int[] Simplify(TowCablePath path, float tolerance = Tolerance)
+        public static int[] Simplify(TowCablePath path, float tolerance = Tolerance) => Simplify(path.Loop, tolerance);
+
+        /// <summary>The same for any cable loop (shared with chairlifts, chair design §7).</summary>
+        public static int[] Simplify(CableLoopPath path, float tolerance = Tolerance)
         {
             var n = path.SampleCount;
             if (n > 1 && math.distance(path.SampleAt(n - 1), path.SampleAt(0)) < 1e-3f)
@@ -50,7 +54,7 @@ namespace Mogul.Presentation.Lifts.Tow
             return kept.ToArray();
         }
 
-        private static bool Fits(TowCablePath path, int a, int c, float tolerance)
+        private static bool Fits(CableLoopPath path, int a, int c, float tolerance)
         {
             var p = path.SampleAt(a);
             var d = path.SampleAt(c) - p;
@@ -69,7 +73,10 @@ namespace Mogul.Presentation.Lifts.Tow
         }
 
         /// <summary>Builds the closed ribbon in the path's own coordinates (x, altitude, z).</summary>
-        public static Mesh Build(TowCablePath path, float tolerance = Tolerance)
+        public static Mesh Build(TowCablePath path, float tolerance = Tolerance) => Build(path.Loop, tolerance);
+
+        /// <summary>The ribbon of any cable loop (shared with chairlifts, chair design §7).</summary>
+        public static Mesh Build(CableLoopPath path, float tolerance = Tolerance)
         {
             var kept = Simplify(path, tolerance);
             var m = kept.Length;
