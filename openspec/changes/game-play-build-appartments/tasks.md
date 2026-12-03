@@ -7,7 +7,7 @@
 
 ## 2. Apartments in the session
 
-- [ ] 2.1 Make `GameSession` keep the height field and tree index from `FromMap`; add `ApartmentRegistry`, `BuiltApartment`, `CheckApartment(design, centre, yaw)` and the `ApartmentBuilt` event; verify the project compiles and the assembly-boundary test still passes
+- [x] 2.1 Make `GameSession` keep the height field and tree index from `FromMap`; add `ApartmentRegistry`, `BuiltApartment`, `CheckApartment(design, centre, yaw)` and the `ApartmentBuilt` event; verify the project compiles and the assembly-boundary test still passes
 - [ ] 2.2 Add `BuildApartmentCommand` (re-check, add, remove trees, raise `TreesCleared` then `ApartmentBuilt`; invalid changes nothing); add edit-mode tests: valid build adds one apartment and removes exactly its trees, invalid build changes nothing, `CheckApartment` alone removes no tree, a second build on the same spot is refused with `SpaceTaken`; verify they pass
 
 ## 3. Presentation

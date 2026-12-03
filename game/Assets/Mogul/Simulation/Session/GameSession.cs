@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Resort;
@@ -19,20 +20,50 @@ namespace Mogul.Simulation.Session
 
         /// <param name="towTerrain">Terrain for the tow line solver.</param>
         /// <param name="removedTrees">The removed-tree set <paramref name="towTerrain"/> reads, so cleared trees drop out of later checks.</param>
-        public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees)
+        /// <param name="field">The map's heights for buildings; defaults to the tow terrain's when it is a <see cref="MapTowTerrain"/>.</param>
+        /// <param name="trees">The map's trees for buildings; none when null.</param>
+        public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null)
         {
             TowTerrain = towTerrain ?? throw new ArgumentNullException(nameof(towTerrain));
             _removedTrees = removedTrees ?? throw new ArgumentNullException(nameof(removedTrees));
+            Field = field ?? (towTerrain as MapTowTerrain)?.Field;
+            Trees = trees ?? new TreeGridIndex(null);
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
         public static GameSession FromMap(HeightField field, MapCover cover)
         {
             var removed = new HashSet<int>();
-            return new GameSession(new MapTowTerrain(field, cover, removed), removed);
+            return new GameSession(new MapTowTerrain(field, cover, removed), removed, field, TreeGridIndex.FromCover(cover));
         }
 
         public ITowTerrain TowTerrain { get; }
+
+        /// <summary>The map's height field (a reference to the loaded one, not a copy); null in sessions without a map.</summary>
+        public HeightField Field { get; }
+
+        /// <summary>The map's tree trunks, indexed for placement checks.</summary>
+        public TreeGridIndex Trees { get; }
+
+        /// <summary>The apartments built in this game (game-play-build-appartments).</summary>
+        public ApartmentRegistry Apartments { get; } = new ApartmentRegistry();
+
+        /// <summary>Raised after an apartment is added to <see cref="Apartments"/> (after <see cref="TreesCleared"/>).</summary>
+        public event Action<BuiltApartment> ApartmentBuilt;
+
+        /// <summary>
+        /// Checks an apartment placement against the terrain, the built apartments and the standing trees, without
+        /// changing anything (for previews; design §1).
+        /// </summary>
+        public ApartmentPlacementResult CheckApartment(in ApartmentDesign design, Unity.Mathematics.float2 centre, float yawDegrees)
+        {
+            if (Field == null)
+            {
+                throw new InvalidOperationException("This session has no height field to place buildings on.");
+            }
+
+            return ApartmentPlacement.Evaluate(Field, design, centre, yawDegrees, Apartments.Footprints, Trees, _removedTrees);
+        }
 
         /// <summary>Indices into <c>MapCover.Trees</c> removed by building, in no particular order.</summary>
         public IEnumerable<int> RemovedTrees => _removedTrees;
@@ -125,6 +156,23 @@ namespace Mogul.Simulation.Session
             }
 
             return lift;
+        }
+
+        internal BuiltApartment AddApartment(string designId, Unity.Mathematics.float2 centre, float yawDegrees, in ApartmentPlacementResult placement)
+        {
+            var apartment = Apartments.Add(designId, centre, yawDegrees, placement);
+            foreach (var tree in placement.Trees)
+            {
+                _removedTrees.Add(tree);
+            }
+
+            if (placement.Trees.Length > 0)
+            {
+                TreesCleared?.Invoke(placement.Trees);
+            }
+
+            ApartmentBuilt?.Invoke(apartment);
+            return apartment;
         }
     }
 }
