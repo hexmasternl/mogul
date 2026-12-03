@@ -50,5 +50,5 @@
 
 ## 5. Docs and checks
 
-- [ ] 5.1 Add the Resort pill and menu to the HUD section of the design docs where the HUD is described (`docs/game-plan.md` §14, UI notes). Note the resort name and slug for the save system (`docs/engine.md` §7, Saving row).
+- [x] 5.1 Add the Resort pill and menu to the HUD section of the design docs where the HUD is described (`docs/game-plan.md` §14, UI notes). Note the resort name and slug for the save system (`docs/engine.md` §7, Saving row).
 - [ ] 5.2 Re-run the HUD profiling test, and check the HUD still stays within the 1 ms UI budget with the menu closed and with it open.

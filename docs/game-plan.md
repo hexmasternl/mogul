@@ -163,6 +163,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 - **Selection model**: tap/click an object to open its details panel (stats, upgrades, demolish).
 - **Overlays** you can toggle with buttons (not hover): slope steepness, snow depth, guest density, queue times, locked areas.
 - Notifications for important events (lift breakdown, weather warning, milestone reached).
+- **Resort pill and menu**: a Resort pill in the top-right group of the HUD (left of the weather pill) opens a drop-down Resort menu by tap or click, never on hover. Its first entry, **Settings**, opens the Resort settings panel where the player names the resort; the save file name (`<slug>.mgl`) is previewed live. Later entries (Save, Finances, …) plug into the same menu. Only one top popup (Resort menu, notification drawer, build row) is open at a time.
 
 ## 15. MVP Scope (First Playable)
 

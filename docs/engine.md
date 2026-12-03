@@ -213,7 +213,7 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Accommodation, services, economy | [accomodations.md](accomodations.md), [emergency-services.md](emergency-services.md), [financial.md](financial.md) | Simulation only; buildings are prefabs placed by the presentation |
 | UI | [design system](../design-system/mogul-design.md) | UI Toolkit (§8) |
 | Camera | Game plan §14 | Cinemachine orbit rig; Input System gestures (§9) |
-| Saving | [simulator.md](simulator.md) §12 | Serialize the simulation state to versioned JSON (Newtonsoft), compressed. Terrain changes are saved as edits on top of the map's original heightmap. |
+| Saving | [simulator.md](simulator.md) §12 | Serialize the simulation state to versioned JSON (Newtonsoft), compressed. Terrain changes are saved as edits on top of the map's original heightmap. The save file is named after the resort's slug (`<slug>.mgl`), derived from the resort name and unique among the player's saves (`ResortSlug`, game-hud-resort-menu); renaming the resort raises `ResortRenamed` so the save system can move the file. |
 | Audio | — | Ambient wind and village sounds, lift machinery, groomers at night; Unity's audio mixer with weather-driven snapshots |
 
 ## 8. UI with UI Toolkit
