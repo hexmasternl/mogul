@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12e92f0034affe44ba2bdb0c69ee126a, type: 3}
+  m_Name: QuadLine
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Detachable.DetachableLiftLineAsset
+  _typeId: lift.detachable.quad
+  _base: {x: 480, y: 720}
+  _top: {x: 719.64526, y: 1690.8606}
+  _towers:
+  - DistanceAlong: 32
+    Height: 8
+    Compression: 0
+  - DistanceAlong: 219.20001
+    Height: 8
+    Compression: 0
+  - DistanceAlong: 406.40002
+    Height: 8
+    Compression: 0
+  - DistanceAlong: 593.60004
+    Height: 8
+    Compression: 1
+  - DistanceAlong: 780.80005
+    Height: 18
+    Compression: 0
+  - DistanceAlong: 968.00006
+    Height: 18
+    Compression: 0
+  _covered: 0
