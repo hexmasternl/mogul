@@ -48,30 +48,26 @@ namespace Mogul.Tests
             Click(Q("new-game"));
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current != null, "Game scene with the HUD");
-            EnsureToolInScene();
             yield return null;
             yield return null; // first layout pass, and the tool registers
         }
 
-        /// <summary>Adds the tool and presenter when the scene does not have them yet (the scene wiring is task 5.3).</summary>
-        private static void EnsureToolInScene()
+        [UnityTest]
+        public IEnumerator TheGameScene_HasTheApartmentToolAndPresenter_Wired()
         {
-            if (Object.FindAnyObjectByType<ApartmentBuildTool>() == null)
-            {
-                var tool = new GameObject("Apartment build tool").AddComponent<ApartmentBuildTool>();
-                tool.PickerAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/Mogul/UI/Build/Apartment/ApartmentDesignPicker.uxml");
-                tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/Mogul/UI/Build/BuildStepBar.uxml");
-                tool.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(ApartmentPresenterTests.PrefabSetPath);
-                tool.Marker = AssetDatabase.LoadAssetAtPath<TowLiftPrefabSet>(ApartmentPresenterTests.TowPrefabSetPath).Marker;
-                tool.Runner = SimulationRunner.Current;
-            }
-
-            if (Object.FindAnyObjectByType<ApartmentPresenter>() == null)
-            {
-                var presenter = new GameObject("Apartments").AddComponent<ApartmentPresenter>();
-                presenter.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(ApartmentPresenterTests.PrefabSetPath);
-                presenter.Runner = SimulationRunner.Current;
-            }
+            yield return NewGame();
+            var tool = Tool;
+            Assert.IsNotNull(tool, "the Game scene has the apartment build tool");
+            Assert.AreEqual("Buildings", tool.gameObject.name);
+            Assert.IsNotNull(tool.PickerAsset);
+            Assert.IsNotNull(tool.StepBarAsset);
+            Assert.IsNotNull(tool.Prefabs);
+            Assert.IsNotNull(tool.Marker);
+            Assert.AreSame(SimulationRunner.Current, tool.Runner);
+            var presenter = Object.FindAnyObjectByType<ApartmentPresenter>();
+            Assert.IsNotNull(presenter, "the Game scene shows built apartments");
+            Assert.AreSame(tool.Prefabs, presenter.Prefabs);
+            Assert.AreSame(SimulationRunner.Current, presenter.Runner);
         }
 
         private static IEnumerator StartTool()

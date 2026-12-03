@@ -446,6 +446,7 @@ Transform:
   - {fileID: 2086872759}
   - {fileID: 1787625314}
   - {fileID: 798493649}
+  - {fileID: 985864558}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &798493648
@@ -649,6 +650,71 @@ Transform:
   m_Children: []
   m_Father: {fileID: 697769849}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &985864557
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 985864558}
+  - component: {fileID: 985864560}
+  - component: {fileID: 985864559}
+  m_Layer: 0
+  m_Name: Buildings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &985864558
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985864557}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 697769849}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &985864559
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985864557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 354c66a4226510249a41f4d45e4ec169, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Tools::Mogul.Tools.Buildings.ApartmentBuildTool
+  _pickerAsset: {fileID: 9197481963319205126, guid: 437afc976b1142b4dbdd50bd3d64aabe, type: 3}
+  _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
+  _prefabs: {fileID: 11400000, guid: beeb60a61bbbd174492043ded381c243, type: 2}
+  _marker: {fileID: 2100000, guid: af9c4a9a3c13890479b357520e6ea809, type: 2}
+  _runner: {fileID: 2088036624}
+  _camera: {fileID: 0}
+--- !u!114 &985864560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985864557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 150477423166a1d49904410cd2f41210, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.ApartmentPresenter
+  _prefabs: {fileID: 11400000, guid: beeb60a61bbbd174492043ded381c243, type: 2}
+  _runner: {fileID: 2088036624}
 --- !u!1 &1410109020
 GameObject:
   m_ObjectHideFlags: 0

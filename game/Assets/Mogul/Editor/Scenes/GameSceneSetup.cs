@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Mogul.Editor.Import;
 using Mogul.Editor.Maps;
 using Mogul.Presentation.Buildings;
@@ -123,6 +124,8 @@ namespace Mogul.Editor.Scenes
             ConfigureTowLiftTool(tool, runner);
             EditorUtility.SetDirty(tool);
 
+            SetUpApartments(world.transform, runner);
+
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, loader);
             SetUpSkyAndFog(sun);
@@ -143,6 +146,52 @@ namespace Mogul.Editor.Scenes
             tool.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
             tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(TowLiftPickerPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+        }
+
+        public const string ApartmentPickerPath = "Assets/Mogul/UI/Build/Apartment/ApartmentDesignPicker.uxml";
+        public const string ApartmentPrefabSetPath = "Assets/Mogul/Content/Prefabs/Buildings/Apartments/ApartmentPrefabSet.asset";
+        public const string BuildingsName = "Buildings";
+
+        /// <summary>
+        /// The built apartments (ApartmentPresenter) and the apartment build tool, registered with the HUD's build menu
+        /// as its Accommodation tool (game-play-build-appartments task 5.3), on a "Buildings" object under the world.
+        /// </summary>
+        public static void SetUpApartments(Transform world, SimulationRunner runner)
+        {
+            var buildings = Child(world, BuildingsName);
+            if (!buildings.TryGetComponent<Presentation.Buildings.ApartmentPresenter>(out var presenter))
+            {
+                presenter = buildings.AddComponent<Presentation.Buildings.ApartmentPresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(ApartmentPrefabSetPath);
+            EditorUtility.SetDirty(presenter);
+
+            if (!buildings.TryGetComponent<Tools.Buildings.ApartmentBuildTool>(out var tool))
+            {
+                tool = buildings.AddComponent<Tools.Buildings.ApartmentBuildTool>();
+            }
+
+            tool.Runner = runner;
+            tool.Prefabs = presenter.Prefabs;
+            tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
+            tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ApartmentPickerPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(tool);
+        }
+
+        /// <summary>Batch mode: adds the apartment presenter and tool to the saved Game scene without regenerating the rest.</summary>
+        public static void AddApartmentsFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            var runner = Object.FindAnyObjectByType<SimulationRunner>();
+            SetUpApartments(world.transform, runner);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Apartments added to " + ScenePath);
         }
 
         /// <summary>Batch mode: set up the scene, then capture the overview.</summary>
