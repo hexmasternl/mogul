@@ -61,7 +61,7 @@ namespace Mogul.Simulation.Lifts.Tow
         public const string TBarId = "lift.tow.tbar";
 
         /// <summary>Slowest settable line speed (m/s).</summary>
-        public const float MinSpeed = 0.5f;
+        public const float MinSpeed = Cable.CableDrive.MinSpeed;
 
         public static readonly TowLiftType Button = new TowLiftType(ButtonId, "Button lift", 1, 2.5f, 14f, 50f, 500f, 30f, 30f, 2.5f);
 
@@ -94,15 +94,15 @@ namespace Mogul.Simulation.Lifts.Tow
     public static class TowLiftFigures
     {
         /// <summary>Seconds between two carriers passing a point.</summary>
-        public static float IntervalSeconds(float spacing, float speed) => speed > 0f ? spacing / speed : float.PositiveInfinity;
+        public static float IntervalSeconds(float spacing, float speed) => Cable.CarrierLiftFigures.IntervalSeconds(spacing, speed);
 
         /// <summary>People per hour: riders per carrier × 3600 / interval.</summary>
         public static float Capacity(in TowLiftType type, float speed, float spacing) =>
-            speed > 0f ? type.RidersPerCarrier * 3600f / IntervalSeconds(spacing, speed) : 0f;
+            Cable.CarrierLiftFigures.Capacity(type.RidersPerCarrier, speed, spacing);
 
         /// <summary>Capacity of a type before it is built: nominal spacing at full speed.</summary>
         public static float NominalCapacity(in TowLiftType type) => Capacity(type, type.MaxSpeed, type.NominalSpacing);
 
-        public static float RideTimeSeconds(float length, float speed) => speed > 0f ? length / speed : float.PositiveInfinity;
+        public static float RideTimeSeconds(float length, float speed) => Cable.CarrierLiftFigures.RideTimeSeconds(length, speed);
     }
 }

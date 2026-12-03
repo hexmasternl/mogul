@@ -1,24 +1,9 @@
 using System.Collections;
+using Mogul.Simulation.Lifts.Cable;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Lifts.Tow
 {
-    /// <summary>What changes every step on a running tow lift (design §5).</summary>
-    public struct TowLiftState
-    {
-        /// <summary>How far the cable has moved round the loop, wrapped to [0, loop length) (m).</summary>
-        public double CableOffset;
-
-        /// <summary>Current cable speed (m/s, never negative).</summary>
-        public float Speed;
-
-        /// <summary>The line speed setting, [0.5 m/s, type maximum].</summary>
-        public float TargetSpeed;
-
-        /// <summary>Whether the lift is switched on; a stopped lift slows to 0.</summary>
-        public bool Running;
-    }
-
     /// <summary>
     /// A built tow lift (design §5): the solved line, the cable loop, the carriers spread evenly over it, and the
     /// state the <see cref="TowLiftSystem"/> advances. All carriers move with the one cable, so a single offset
@@ -33,10 +18,9 @@ namespace Mogul.Simulation.Lifts.Tow
             Id = id;
             Plan = plan;
             Path = new TowCablePath(plan);
-            CarrierCount = math.max(1, (int)math.floor(Path.Length / plan.Type.NominalSpacing));
-            CarrierSpacing = Path.Length / CarrierCount;
+            Ring = new CarrierRing(Path.Length, plan.Type.NominalSpacing);
             _ridden = new BitArray(CarrierCount);
-            State = new TowLiftState { Running = true, TargetSpeed = plan.Type.MaxSpeed };
+            State = CableDrive.StartedAt(plan.Type.MaxSpeed);
         }
 
         public int Id { get; }
@@ -47,12 +31,16 @@ namespace Mogul.Simulation.Lifts.Tow
 
         public TowCablePath Path { get; }
 
-        public int CarrierCount { get; }
+        /// <summary>The carriers spread over the loop (chair design §2).</summary>
+        public CarrierRing Ring { get; }
+
+        public int CarrierCount => Ring.Count;
 
         /// <summary>Actual spacing: the loop divided evenly, never below the type's nominal spacing.</summary>
-        public double CarrierSpacing { get; }
+        public double CarrierSpacing => Ring.Spacing;
 
-        public TowLiftState State;
+        /// <summary>The shared cable drive (chair design §2).</summary>
+        public CableDrive State;
 
         /// <summary>The cable offset before the last step, for smooth drawing between steps.</summary>
         public double PreviousOffset { get; internal set; }
@@ -62,7 +50,7 @@ namespace Mogul.Simulation.Lifts.Tow
         public float RideTimeSeconds => TowLiftFigures.RideTimeSeconds(Plan.Length, State.TargetSpeed);
 
         /// <summary>Sets the line speed, clamped to [0.5 m/s, the type's maximum]; the cable eases towards it.</summary>
-        public void SetTargetSpeed(float speed) => State.TargetSpeed = math.clamp(speed, Type.MinSpeed, Type.MaxSpeed);
+        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(speed, Type.MaxSpeed);
 
         public void Start() => State.Running = true;
 

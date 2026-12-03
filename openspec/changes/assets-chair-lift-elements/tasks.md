@@ -2,9 +2,12 @@
 
 ## 1. Shared cable-loop core
 
-- [ ] 1.1 Check whether `assets-tow-lifts` is implemented and whether `GameSession`/`SimulationRunner` exist; create `Mogul.Simulation/Lifts/Cable/` with `CableLoopPath`, `CableDrive` and `CarrierRing` (design §2), or refactor the tow lift's `TowCablePath`/`TowLiftState` onto them if they exist; verify with edit-mode tests: a closed path of two wheels and one sag span has loop ≈ 2L + πD, `Evaluate` returns the marked wheel tangents, the drive ramps at ≤ 0.5 m/s² and clamps to [0.5, max], `CarrierRing` gives floor(loop / nominal) carriers, and every existing tow lift test still passes
-- [ ] 1.2 Add `Lifts/CarrierLiftFigures` (capacity, interval, ride time from people per carrier, speed, spacing, length) and switch `TowLiftFigures` to it if it exists; verify with edit-mode tests for the tow values (643 / 1,080 p/h) and the chair values in task 2.2
-- [ ] 1.3 Add the minimal `GameSession` (terrain, lift list, fixed 0.1 s step) and `SimulationRunner` if task 1.1 found none, in the shape of engine.md §6; verify with a play-mode test that 60 s of game time gives the same number of steps at 30 and 144 frames per second
+- [x] 1.1 Check whether `assets-tow-lifts` is implemented and whether `GameSession`/`SimulationRunner` exist; create `Mogul.Simulation/Lifts/Cable/` with `CableLoopPath`, `CableDrive` and `CarrierRing` (design §2), or refactor the tow lift's `TowCablePath`/`TowLiftState` onto them if they exist; verify with edit-mode tests: a closed path of two wheels and one sag span has loop ≈ 2L + πD, `Evaluate` returns the marked wheel tangents, the drive ramps at ≤ 0.5 m/s² and clamps to [0.5, max], `CarrierRing` gives floor(loop / nominal) carriers, and every existing tow lift test still passes
+  - Result: `assets-tow-lifts` was implemented, with `GameSession` and `SimulationRunner`. `Lifts/Cable/` now holds `CableLoopBuilder`/`CableLoopPath` (sides, marks, `Evaluate`), `CableDrive` and `CarrierRing`; `TowCablePath` wraps a `CableLoopPath`, `TowLift.State` is a `CableDrive` and its carriers a `CarrierRing`. `CableLoopTests` plus all 73 lift edit-mode tests and the tow view play-mode tests pass.
+- [x] 1.2 Add `Lifts/CarrierLiftFigures` (capacity, interval, ride time from people per carrier, speed, spacing, length) and switch `TowLiftFigures` to it if it exists; verify with edit-mode tests for the tow values (643 / 1,080 p/h) and the chair values in task 2.2
+  - Result: `CarrierLiftFigures` in `Lifts/Cable/CableDrive.cs`; `TowLiftFigures` forwards to it (643 / 1,080 p/h unchanged). Chair values are tested with task 2.2.
+- [x] 1.3 Add the minimal `GameSession` (terrain, lift list, fixed 0.1 s step) and `SimulationRunner` if task 1.1 found none, in the shape of engine.md §6; verify with a play-mode test that 60 s of game time gives the same number of steps at 30 and 144 frames per second
+  - Result: not needed: `GameSession` (fixed 0.1 s `FixedStepClock`) and `SimulationRunner` exist from `assets-tow-lifts`, with their frame-rate test. Chairlifts join the session in task 3.2.
 
 ## 2. Catalogue
 

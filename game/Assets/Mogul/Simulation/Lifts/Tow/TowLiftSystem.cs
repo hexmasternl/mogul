@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Mogul.Simulation.Lifts.Cable;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Lifts.Tow
@@ -11,7 +12,7 @@ namespace Mogul.Simulation.Lifts.Tow
     public static class TowLiftSystem
     {
         /// <summary>Most the cable speed changes per second (m/s²).</summary>
-        public const float MaxAcceleration = 0.5f;
+        public const float MaxAcceleration = CableDrive.MaxAcceleration;
 
         public static void Step(IReadOnlyList<TowLift> lifts, float dt)
         {
@@ -24,11 +25,7 @@ namespace Mogul.Simulation.Lifts.Tow
         public static void Step(TowLift lift, float dt)
         {
             ref var state = ref lift.State;
-            var target = state.Running ? state.TargetSpeed : 0f;
-            var change = MaxAcceleration * dt;
-            state.Speed = state.Speed < target ? math.min(target, state.Speed + change) : math.max(target, state.Speed - change);
-
-            var moved = (double)state.Speed * dt;
+            var moved = state.StepSpeed(dt);
             lift.PreviousOffset = state.CableOffset;
             if (moved <= 0.0)
             {
