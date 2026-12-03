@@ -154,6 +154,46 @@ namespace Mogul.Tests
             Assert.That(math.distance(screen, pointer), Is.LessThan(4f), $"the shack is at {screen}, the pointer at {pointer}");
         }
 
+        /// <summary>
+        /// Typing "wasd" into a focused UI text field (the resort name) leaves the camera where it was
+        /// (game-hud-resort-menu task 4.2). The UI sets <see cref="TextInputFocus"/> on focus; ResortMenuTests checks
+        /// that focusing the name field does.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TypingWasd_WhileATextFieldHasFocus_DoesNotMoveTheCamera()
+        {
+            yield return Build();
+            Rig.SetView(new CameraView(new float2(2048f, 600f), 90f, 40f, 300f));
+            yield return _h.Settle();
+            var before = Rig.TargetView;
+            TextInputFocus.Active = true;
+            try
+            {
+                foreach (var key in new[] { _keyboard.wKey, _keyboard.aKey, _keyboard.sKey, _keyboard.dKey, _keyboard.qKey, _keyboard.rKey })
+                {
+                    Press(key, queueEventOnly: true);
+                    yield return Hold(0.15f);
+                    Release(key, queueEventOnly: true);
+                    yield return null;
+                }
+
+                yield return _h.Settle();
+                Assert.That(math.distance(Rig.TargetView.Focus, before.Focus), Is.LessThan(0.01f), "the focus stays");
+                Assert.That(Rig.TargetView.Heading, Is.EqualTo(before.Heading).Within(0.01f), "the heading stays");
+                Assert.That(Rig.TargetView.Pitch, Is.EqualTo(before.Pitch).Within(0.01f), "the tilt stays");
+            }
+            finally
+            {
+                TextInputFocus.Active = false;
+            }
+
+            Press(_keyboard.wKey, queueEventOnly: true);
+            yield return Hold(0.3f);
+            Release(_keyboard.wKey, queueEventOnly: true);
+            yield return _h.Settle();
+            Assert.That(math.distance(Rig.TargetView.Focus, before.Focus), Is.GreaterThan(1f), "the keys move the camera again after the field loses focus");
+        }
+
         [UnityTest]
         public IEnumerator HoldingW_AtHeading90_MovesTheFocusEast()
         {

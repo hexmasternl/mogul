@@ -169,6 +169,12 @@ namespace Mogul.Presentation.Viewing
 
         private void Keys(float dt)
         {
+            // Typing in a UI text field (the resort name) never moves the camera (game-hud-resort-menu design §10).
+            if (TextInputFocus.Active)
+            {
+                return;
+            }
+
             var camera = _actions.Camera;
             var move = (float2)camera.Move.ReadValue<Vector2>();
             if (math.lengthsq(move) > 1e-6f)

@@ -45,7 +45,7 @@
   - a live `Save file: <slug>.mgl` caption that uses the same `MakeUnique` call as Apply
   - Apply / Cancel, with Enter and Escape as shortcuts
   - Verify with play-mode tests for every scenario under "Resort settings panel", "Live save-file preview", "Apply and Cancel" and "Invalid names cannot be applied".
-- [ ] 4.2 Add `UiService.IsTextInputFocused`, and make `CameraInput` ignore keyboard input while it is true (design §10).
+- [x] 4.2 Add `UiService.IsTextInputFocused`, and make `CameraInput` ignore keyboard input while it is true (design §10).
   - Verify: a play-mode test where typing "wasd" in the focused field leaves the camera where it was.
 
 ## 5. Docs and checks
