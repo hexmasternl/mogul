@@ -5,17 +5,65 @@
     <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
         <mogul:SafeAreaContainer name="safe-area">
             <ui:VisualElement name="content" class="content game-hud" picking-mode="Ignore">
-                <ui:VisualElement name="hud-top" class="game-hud__top" picking-mode="Ignore">
-                    <ui:Button name="main-menu" text="Main menu" class="mogul-button game-hud__main-menu" />
-                </ui:VisualElement>
-                <ui:VisualElement name="build-tool-layer" class="build-tool-layer" picking-mode="Ignore" />
-                <ui:VisualElement name="hud-bottom" class="game-hud__bottom" picking-mode="Ignore">
-                    <ui:VisualElement name="build-menu" class="panel build-menu build--hidden">
-                        <ui:Label text="Build" class="h3 build-menu__title" />
-                        <ui:VisualElement name="build-menu-entries" class="build-menu__entries" />
-                        <ui:Button name="build-menu-close" text="Close" class="mogul-button build-menu__close" />
+                <!-- Top bar (game-player-hud design §2): money left, notification line centre, weather and visitors right. -->
+                <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left" picking-mode="Ignore">
+                        <ui:VisualElement name="money-pill" class="hud-pill">
+                            <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
+                            <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
+                                <ui:VisualElement name="money-warning" class="hud-icon hud-icon--warning hud--hidden" picking-mode="Ignore" />
+                                <ui:Label name="money-value" text="Tl 0" class="figure hud-pill__figure" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:Button name="build" text="Build" class="mogul-button game-hud__build" />
+                    <ui:VisualElement name="hud-top-centre" class="hud-slot hud-slot--centre" picking-mode="Ignore" />
+                    <ui:VisualElement name="hud-top-right" class="hud-slot hud-slot--right" picking-mode="Ignore">
+                        <ui:VisualElement name="weather-pill" class="hud-pill">
+                            <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
+                            <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
+                                <ui:VisualElement class="hud-icon hud-icon--temperature" picking-mode="Ignore" />
+                                <ui:Label name="weather-temperature" text="0 °C" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                <ui:VisualElement class="hud-pill__divider" picking-mode="Ignore" />
+                                <ui:VisualElement class="hud-icon hud-icon--top" picking-mode="Ignore" />
+                                <ui:Label text="Top" class="caption hud-pill__caption" picking-mode="Ignore" />
+                                <ui:Label name="weather-snow-top" text="0 cm" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                <ui:VisualElement class="hud-icon hud-icon--valley hud-pill__gap" picking-mode="Ignore" />
+                                <ui:Label text="Valley" class="caption hud-pill__caption" picking-mode="Ignore" />
+                                <ui:Label name="weather-snow-valley" text="0 cm" class="figure hud-pill__figure" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="visitors-pill" class="hud-pill hud-pill--last">
+                            <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
+                            <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
+                                <ui:VisualElement class="hud-icon hud-icon--visitors" picking-mode="Ignore" />
+                                <ui:Label text="Resort" class="caption hud-pill__caption" picking-mode="Ignore" />
+                                <ui:Label name="visitors-resort" text="0" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                <ui:VisualElement class="hud-icon hud-icon--skier hud-pill__gap" picking-mode="Ignore" />
+                                <ui:Label text="Slopes" class="caption hud-pill__caption" picking-mode="Ignore" />
+                                <ui:Label name="visitors-slopes" text="0" class="figure hud-pill__figure" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <!-- Second row the notification line moves to when the centre slot is too narrow (task 4.3). -->
+                <ui:VisualElement name="hud-top-second-row" class="hud-top-second-row hud--hidden" picking-mode="Ignore" />
+                <ui:VisualElement name="build-tool-layer" class="build-tool-layer" picking-mode="Ignore" />
+                <!-- Expanded notification drawer: an overlay at the top centre, under the top bar. -->
+                <ui:VisualElement name="hud-drawer-overlay" class="hud-drawer-overlay" picking-mode="Ignore" />
+                <!-- Bottom bar: Main menu left, Build (with its row above) centre, right kept free for the debug stack. -->
+                <ui:VisualElement name="hud-bottom" class="hud-bottom" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-bottom-left" class="hud-slot hud-slot--left hud-bottom__side" picking-mode="Ignore">
+                        <ui:Button name="main-menu" text="Main menu" class="mogul-button game-hud__main-menu" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="hud-bottom-centre" class="hud-bottom__centre" picking-mode="Ignore">
+                        <ui:VisualElement name="build-menu" class="panel build-menu build--hidden">
+                            <ui:Label text="Build" class="h3 build-menu__title" />
+                            <ui:VisualElement name="build-menu-entries" class="build-menu__entries" />
+                            <ui:Button name="build-menu-close" text="Close" class="mogul-button build-menu__close" />
+                        </ui:VisualElement>
+                        <ui:Button name="build" text="Build" class="mogul-button game-hud__build" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="hud-bottom-right" class="hud-slot hud-slot--right hud-bottom__side" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Instance template="CameraControls" name="camera-controls-instance" class="camera-controls-instance" picking-mode="Ignore" />

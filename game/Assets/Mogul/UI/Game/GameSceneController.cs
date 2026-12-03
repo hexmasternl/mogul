@@ -1,5 +1,6 @@
 using Mogul.Simulation.Viewing;
 using Mogul.UI.Build;
+using Mogul.UI.Hud;
 using Mogul.UI.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -19,6 +20,9 @@ namespace Mogul.UI.Game
         private bool _leaving;
 
         public VisualElement Root => _document != null ? _document.rootVisualElement : null;
+
+        /// <summary>The in-game HUD: status pills, notification drawer and bottom bar (game-player-hud).</summary>
+        public HudController Hud { get; private set; }
 
         /// <summary>The Build button and menu; tools register with it (tow lifts design §8).</summary>
         public BuildMenu BuildMenu { get; private set; }
@@ -47,6 +51,7 @@ namespace Mogul.UI.Game
         private void Start()
         {
             _app.Ui.Register(_document);
+            Hud = new HudController(_document.rootVisualElement);
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
             BuildMenu = new BuildMenu(_document.rootVisualElement);
             BuildMenu.Publish(BuildMenu);
@@ -74,6 +79,11 @@ namespace Mogul.UI.Game
             return stack;
         }
 #endif
+
+        private void Update()
+        {
+            Hud?.Tick(Time.unscaledTimeAsDouble);
+        }
 
         private void OnDestroy()
         {

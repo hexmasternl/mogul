@@ -1,21 +1,152 @@
+/* The in-game HUD (game-player-hud design §2). Layout by flexbox inside the safe area, inset by space-6; every
+   container ignores picking so the map between HUD elements stays the camera's. Tokens only. */
+
 .game-hud {
     padding: var(--space-6);
     align-items: stretch;
     justify-content: space-between;
 }
 
-.game-hud__top {
+.hud--hidden {
+    display: none;
+}
+
+/* ---------- Top bar: left slot, centre slot (shrinks, never overlaps), right slot ---------- */
+
+.hud-top {
     flex-direction: row;
     align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.hud-slot {
+    flex-direction: row;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.hud-slot--centre {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    justify-content: center;
+    margin-left: var(--space-4);
+    margin-right: var(--space-4);
+}
+
+.hud-slot--right {
+    justify-content: flex-end;
+}
+
+.hud-top-second-row {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: var(--space-2);
+    flex-shrink: 0;
+}
+
+/* ---------- Status pills: surface-200, pill radius, shadow-panel, figure numbers ---------- */
+
+.hud-pill {
+    position: relative;
+    flex-shrink: 0;
+    margin-right: var(--space-2);
+}
+
+.hud-pill--last {
+    margin-right: 0;
+}
+
+/* The shared shadow sprite has a 12 px corner; pulled in a little so it hugs the pill's rounder ends. */
+.hud-pill__shadow {
+    left: -6px;
+    right: -6px;
+}
+
+.hud-pill__body {
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--size-hit-target);
+    padding: 0 var(--space-4);
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-200);
+}
+
+.hud-pill__figure {
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+}
+
+.hud-pill__caption {
+    margin: 0 var(--space-1) 0 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.hud-pill__divider {
+    width: 1px;
+    height: var(--size-icon);
+    margin: 0 var(--space-2);
+    background-color: var(--color-line);
+}
+
+.hud-pill__gap {
+    margin-left: var(--space-4);
+}
+
+.hud-icon {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    min-width: var(--size-icon);
+    flex-shrink: 0;
+    margin-right: var(--space-1);
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-ink-muted);
+}
+
+.hud-icon--warning {
+    -unity-background-image-tint-color: var(--color-invalid);
+}
+
+/* ---------- Expanded drawer overlay ---------- */
+
+.hud-drawer-overlay {
+    position: absolute;
+    left: var(--space-6);
+    right: var(--space-6);
+    top: var(--space-6);
+    align-items: center;
+}
+
+/* ---------- Bottom bar: equal side slots keep the centre group centred ---------- */
+
+.hud-bottom {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.hud-bottom__side {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    align-items: flex-end;
+}
+
+.hud-bottom__centre {
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .game-hud__main-menu {
     min-width: 140px;
-}
-
-.game-hud__bottom {
-    flex-direction: column;
-    align-items: flex-start;
 }
 
 .game-hud__build {

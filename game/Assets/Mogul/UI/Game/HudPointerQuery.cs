@@ -7,7 +7,7 @@ namespace Mogul.UI.Game
 {
     /// <summary>
     /// Tells the camera whether a screen point is over a HUD element that takes input (navigation design §8): a
-    /// button, a field or anything inside a <c>panel</c>. The HUD's full-screen containers do not count, so the map
+    /// button, a field, a HUD pill or anything inside a <c>panel</c>. The HUD's full-screen containers do not count, so the map
     /// between the HUD elements stays the camera's.
     /// </summary>
     public sealed class HudPointerQuery : IPointerOverUi
@@ -40,7 +40,7 @@ namespace Mogul.UI.Game
 
             for (var e = panel.Pick(panelPoint); e != null; e = e.parent)
             {
-                if (e is Button || e is IBindable || e.ClassListContains("panel"))
+                if (e is Button || e is IBindable || e.ClassListContains("panel") || e.ClassListContains(Hud.HudController.PickableClass))
                 {
                     return true;
                 }
