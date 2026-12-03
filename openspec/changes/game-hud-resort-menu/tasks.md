@@ -17,7 +17,7 @@
 
 ## 2. Save catalog slugs
 
-- [ ] 2.1 Add `IReadOnlyCollection<string> Slugs` to `ISaveCatalog`, empty in `EmptySaveCatalog`. Create the session's identity with `ResortIdentity.NewGame(catalog.Slugs)` where `GameSceneController` creates the game (design §5, §6).
+- [x] 2.1 Add `IReadOnlyCollection<string> Slugs` to `ISaveCatalog`, empty in `EmptySaveCatalog`. Create the session's identity with `ResortIdentity.NewGame(catalog.Slugs)` where `GameSceneController` creates the game (design §5, §6).
   - Verify: a play-mode test that starting a new game gives "New Resort".
 
 ## 3. Resort pill and menu (UI)

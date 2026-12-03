@@ -19,6 +19,8 @@ namespace Mogul.Tests
     public sealed class OneSaveCatalog : ISaveCatalog
     {
         public bool HasAnySave => true;
+
+        public System.Collections.Generic.IReadOnlyCollection<string> Slugs { get; set; } = new[] { "saved-resort" };
     }
 
     public sealed class FakePlatform : IPlatformInfo
@@ -72,7 +74,7 @@ namespace Mogul.Tests
         protected void WriteSettings(GameSettings settings) =>
             new SettingsStore(SettingsDirectory).Save(settings);
 
-        protected AppRoot Boot(bool mobile = false, bool hasSave = false)
+        protected AppRoot Boot(bool mobile = false, bool hasSave = false, ISaveCatalog catalog = null)
         {
             Platform = new FakePlatform(mobile);
             DisplayModes = new RecordingDisplayMode();
@@ -80,7 +82,7 @@ namespace Mogul.Tests
             {
                 SettingsDirectory = SettingsDirectory,
                 Platform = Platform,
-                SaveCatalog = hasSave ? new OneSaveCatalog() : (ISaveCatalog)new EmptySaveCatalog(),
+                SaveCatalog = catalog ?? (hasSave ? new OneSaveCatalog() : (ISaveCatalog)new EmptySaveCatalog()),
                 DisplayModeApplier = DisplayModes,
             });
             return App;
