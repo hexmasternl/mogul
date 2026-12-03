@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Resort;
 using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Terrain.Generation;
 
@@ -45,6 +46,45 @@ namespace Mogul.Simulation.Session
 
         /// <summary>Raised after a lift is added to <see cref="Lifts"/>.</summary>
         public event Action<TowLift> TowLiftBuilt;
+
+        /// <summary>The resort's name and file-safe slug (resort-identity spec). "New Resort" until set or renamed.</summary>
+        public ResortIdentity Resort { get; private set; } = ResortIdentity.NewGame(Array.Empty<string>());
+
+        /// <summary>Raised when <see cref="Rename"/> changed the name or the slug.</summary>
+        public event Action<ResortRenamed> ResortRenamed;
+
+        /// <summary>
+        /// Sets the identity without raising <see cref="ResortRenamed"/>: for a new game (made unique against the saved
+        /// resorts) and when a saved game is restored.
+        /// </summary>
+        public void SetResort(ResortIdentity identity) => Resort = identity ?? throw new ArgumentNullException(nameof(identity));
+
+        /// <summary>
+        /// Renames the resort (design §1, §4): normalises and validates the name, re-derives the slug and makes it
+        /// unique among <paramref name="takenSlugs"/> (the resort's own slug never counts as taken). An invalid name
+        /// changes nothing; a rename that changes neither the name nor the slug raises nothing.
+        /// </summary>
+        public ResortRenameResult Rename(string name, IReadOnlyCollection<string> takenSlugs)
+        {
+            var issue = ResortName.Validate(name);
+            if (issue != ResortNameIssue.Ok)
+            {
+                return ResortRenameResult.Invalid(issue);
+            }
+
+            var normalised = ResortName.Normalise(name);
+            var slug = ResortSlug.MakeUnique(ResortSlug.From(normalised), takenSlugs, Resort.Slug);
+            var next = new ResortIdentity(normalised, slug);
+            if (next.Equals(Resort))
+            {
+                return ResortRenameResult.Unchanged;
+            }
+
+            var previous = Resort;
+            Resort = next;
+            ResortRenamed?.Invoke(new ResortRenamed(previous, next));
+            return ResortRenameResult.Renamed;
+        }
 
         /// <summary>Solves a line against this session's terrain and built lifts without changing anything (for previews).</summary>
         public TowLinePlan PlanTowLine(in TowLiftType type, Unity.Mathematics.float2 basePosition, Unity.Mathematics.float2 topPosition) =>

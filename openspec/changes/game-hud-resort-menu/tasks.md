@@ -7,7 +7,7 @@
     - accents, punctuation, transliteration, the empty result and reserved names
     - the length cut at a hyphen and the hard cut
     - suffixes `-2` and `-3`, a suffix within 40 characters, the case-insensitive match and the own slug
-- [ ] 1.2 Add the `ResortIdentity` record, `ResortIdentity.NewGame(taken)` and the `ResortRenamed` event args. Add `Resort`, `Rename(name, takenSlugs)` (result `Renamed` / `Unchanged` / `Invalid(reason)`) and `event ResortRenamed` to `GameSession` (design §1, §5).
+- [x] 1.2 Add the `ResortIdentity` record, `ResortIdentity.NewGame(taken)` and the `ResortRenamed` event args. Add `Resort`, `Rename(name, takenSlugs)` (result `Renamed` / `Unchanged` / `Invalid(reason)`) and `event ResortRenamed` to `GameSession` (design §1, §5).
   - Verify with edit-mode tests:
     - a new game is "New Resort" / `new-resort`, or `new-resort-2` when taken
     - a rename raises the event with the old and new slug
