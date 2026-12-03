@@ -8,6 +8,7 @@
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner",
         "Mogul.Presentation",
+        "Mogul.Tools",
         "Unity.Mathematics"
     ],
     "includePlatforms": [
