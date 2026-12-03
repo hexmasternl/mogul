@@ -144,10 +144,11 @@ namespace Mogul.Tests.Viewing
                 CameraRigMath.ScreenRay(view, focusY, pointer, Frame, out var origin, out var direction);
                 Assert.IsTrue(CameraRigMath.RaycastGround(origin, direction, ground, out var anchor));
                 var before = view.Distance;
-                view = CameraRigMath.ZoomAbout(view, tilt, ground, anchor, pointer, Frame, 0.85f, Limits);
-                Assert.That(view.Distance, Is.EqualTo(before * 0.85f).Within(0.01f));
+                view = CameraRigMath.ZoomAbout(view, focusY, tilt, ground, anchor, pointer, Frame, 0.85f, Limits);
+                Assert.That(view.Distance / before, Is.EqualTo(0.85f).Within(0.03f), "about one notch (the focus slides onto the ground)");
+                Assert.That(view.Pitch, Is.EqualTo(CameraRigMath.EffectivePitch(before * 0.85f, tilt, Limits)).Within(0.01f), "the pitch follows the zoom");
                 Assert.IsTrue(CameraRigMath.WorldToScreen(view, ground(view.Focus), anchor, Frame, out var screen));
-                Assert.That(math.distance(screen, pointer), Is.LessThan(4f), $"step {step}: anchor at {screen}, pointer at {pointer}");
+                Assert.That(math.distance(screen, pointer), Is.LessThan(1f), $"step {step}: anchor at {screen}, pointer at {pointer}");
             }
         }
 
@@ -156,7 +157,7 @@ namespace Mogul.Tests.Viewing
         {
             var view = new CameraView(new float2(500f, 500f), 0f, 30f, 45f);
             var anchor = new float3(520f, 0f, 520f);
-            view = CameraRigMath.ZoomAbout(view, 0f, Flat, anchor, new float2(960f, 540f), Frame, 0.5f, Limits);
+            view = CameraRigMath.ZoomAbout(view, 0f, 0f, Flat, anchor, new float2(960f, 540f), Frame, 0.5f, Limits);
             Assert.That(view.Distance, Is.EqualTo(Limits.MinDistance).Within(1e-3f));
         }
 

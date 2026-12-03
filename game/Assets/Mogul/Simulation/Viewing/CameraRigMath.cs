@@ -243,23 +243,41 @@ namespace Mogul.Simulation.Viewing
 
         /// <summary>
         /// Zooms by <paramref name="k"/> (&lt; 1 = closer) about the ground point <paramref name="anchor"/> under
-        /// <paramref name="pointer"/> (design §5): the camera scales around the anchor, the pitch follows the new
-        /// distance, and a pan correction puts the anchor back under the pointer.
+        /// <paramref name="pointer"/> (design §5). The camera scales around the anchor (the focus altitude too, so the
+        /// anchor stays exactly in place), the pitch follows the new distance with a pan correction at that altitude,
+        /// and then <see cref="Reground"/> slides the focus along the view ray onto the ground without moving the
+        /// camera. The returned pitch is the effective pitch; its distance can differ a little from k · distance.
         /// </summary>
-        public static CameraView ZoomAbout(CameraView view, float tiltOffset, Func<float2, float> groundY, float3 anchor, float2 pointer,
-            ScreenFrame frame, float k, CameraLimits limits, bool free = false)
+        public static CameraView ZoomAbout(CameraView view, float focusY, float tiltOffset, Func<float2, float> groundY, float3 anchor,
+            float2 pointer, ScreenFrame frame, float k, CameraLimits limits, bool free = false)
         {
             k = ClampZoomFactor(view.Distance, k, limits, free);
             var result = view;
             result.Distance = view.Distance * k;
             result.Focus = anchor.xz + k * (view.Focus - anchor.xz);
+            var y = anchor.y + k * (focusY - anchor.y);
             result.Pitch = EffectivePitch(result.Distance, tiltOffset, limits, free);
-            for (var i = 0; i < 3; i++)
+            result = Pan(result, y, anchor, pointer, frame);
+            Reground(ref result, ref y, groundY);
+            return result;
+        }
+
+        /// <summary>
+        /// Moves the focus along the camera's centre ray onto the ground, keeping the camera's position and
+        /// orientation, so nothing moves on screen. False (and no change) when the ray does not reach the ground.
+        /// </summary>
+        public static bool Reground(ref CameraView view, ref float focusY, Func<float2, float> groundY)
+        {
+            var camera = CameraPosition(view, focusY);
+            if (!RaycastGround(camera, Forward(view.Heading, view.Pitch), groundY, out var hit))
             {
-                result = Pan(result, groundY(result.Focus), anchor, pointer, frame);
+                return false;
             }
 
-            return result;
+            view.Focus = hit.xz;
+            view.Distance = math.distance(camera, hit);
+            focusY = hit.y;
+            return true;
         }
 
         // --- terrain clearance ------------------------------------------------------------------------------------

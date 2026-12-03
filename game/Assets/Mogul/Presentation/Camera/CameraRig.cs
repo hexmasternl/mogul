@@ -192,9 +192,10 @@ namespace Mogul.Presentation.Viewing
             }
 
             var target = TargetView;
-            var zoomed = CameraRigMath.ZoomAbout(target, _targetTilt, _ground, anchor, screen, Frame, k, Limits, IgnoreLimits);
+            var zoomed = CameraRigMath.ZoomAbout(target, GroundY(target.Focus), _targetTilt, _ground, anchor, screen, Frame, k, Limits, IgnoreLimits);
             _targetFocus = zoomed.Focus;
             _targetDistance = zoomed.Distance;
+            _targetTilt = CameraRigMath.TiltOffsetFor(zoomed.Pitch, zoomed.Distance, Limits);
             ConfineTarget();
         }
 
@@ -233,7 +234,33 @@ namespace Mogul.Presentation.Viewing
             MoveFocusDirectly(panned.Focus);
         }
 
-        public void EndDrag() => _grabbing = false;
+        /// <summary>
+        /// Ends a drag or gesture. The focus altitude was frozen while grabbing; the focus now slides along the view
+        /// ray onto the ground, so the picture does not move when the pointer lets go.
+        /// </summary>
+        public void EndDrag()
+        {
+            if (!_grabbing)
+            {
+                return;
+            }
+
+            _grabbing = false;
+            var view = View;
+            var y = _focusY;
+            if (!CameraRigMath.Reground(ref view, ref y, _ground))
+            {
+                return;
+            }
+
+            var pitch = view.Pitch - _raise;
+            _focus = view.Focus;
+            _focusY = y;
+            _distance = _targetDistance = view.Distance;
+            _tilt = _targetTilt = CameraRigMath.TiltOffsetFor(pitch, view.Distance, Limits);
+            _targetFocus = _focus;
+            ConfineTarget();
+        }
 
         /// <summary>
         /// One frame of a two-finger gesture (design §8): zoom by <paramref name="k"/> and turn by
