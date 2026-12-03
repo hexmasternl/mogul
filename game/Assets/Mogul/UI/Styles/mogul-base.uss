@@ -68,6 +68,13 @@
     color: var(--color-ink-muted);
 }
 
+/* HUD numbers (design system `figure`: body family, 20px, weight 600). Barlow's default digits are tabular. */
+.figure {
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset");
+    font-size: 20px;
+    color: var(--color-ink);
+}
+
 /* ---------- Buttons: at least hit-target square, 3px brand focus ring ---------- */
 
 .mogul-button {
