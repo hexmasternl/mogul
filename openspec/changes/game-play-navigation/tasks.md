@@ -12,7 +12,8 @@
 ## 2. Settings assets
 
 - [x] 2.1 Add `CameraSettingsAsset` (limits, easing τ, scroll step 0.85, key speeds, drag threshold 8 px, held-button repeat, `StartView`) and `PlayAreaSettingsAsset` (areas as point lists, start id, reveal order, conversion to `PlayAreaDefinition`) in `Mogul.Presentation/Camera/`; create `Content/Settings/CameraSettings.asset` and `PlayAreaSettings.asset` with the placeholder values from design §11–12; verify a play-mode test that loads both assets, the start area is under 25 % of the map, and the start view's focus is inside it
-- [ ] 2.2 Add the `CameraSettingsAsset` custom inspector in `Mogul.Editor` with **Paste start view** (parses the clipboard with `CameraViewText`, shows an error on bad text) and **Use current view** (enabled in Play mode, reads `ICameraControls.Current`); verify by pasting a copied line in the editor and seeing `StartView` update, and that bad text leaves the asset unchanged
+- [x] 2.2 Add the `CameraSettingsAsset` custom inspector in `Mogul.Editor` with **Paste start view** (parses the clipboard with `CameraViewText`, shows an error on bad text) and **Use current view** (enabled in Play mode, reads `ICameraControls.Current`); verify by pasting a copied line in the editor and seeing `StartView` update, and that bad text leaves the asset unchanged
+  - Checked with edit-mode tests that drive the inspector's paste path (`CameraSettingsAssetEditor.PasteStartView`) with a copied line and with bad text, since nobody can click the button in batch mode.
 
 ## 3. Camera rig and input (Presentation)
 
