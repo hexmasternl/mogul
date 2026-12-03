@@ -30,8 +30,9 @@
 
 - [x] 2.1 Give the boulder and outcrop models a `Mogul/SnowLit` material with their current palette colours and `_BaseSnow = 0` (design §3).
   - Verify with a play-mode test: at 0 cm a boulder's top shows no snow, at 5 cm its upward faces show full cover and its sides do not.
-- [ ] 2.2 Look at boulders and outcrops at impostor distance after 10 cm of new snow. If the impostors stand out against the white ground, give them a lighter-topped version.
+- [x] 2.2 Look at boulders and outcrops at impostor distance after 10 cm of new snow. If the impostors stand out against the white ground, give them a lighter-topped version.
   - Record the result with a screenshot in the PR.
+  - Result (auto-coder session): rocks have no impostor (LOD0, then LOD1 until culled; `NaturePrefabTests` asserts two LODs), and LOD1 uses the same SnowLit swatch materials as LOD0 (asserted per LOD), so far rocks collect snow like near ones and no lighter-topped impostor is needed. `RockSnowTests` writes top and side renders at 0 and 5 cm to `Builds/TestResults/`.
 
 ## 3. Docs and check
 
