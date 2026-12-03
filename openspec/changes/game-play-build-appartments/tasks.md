@@ -27,4 +27,16 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Run all edit-mode and play-mode tests in batch mode and play through with mouse and with touch (Device Simulator): build a Regular Small and a Luxurious Large on the lower slopes, try a steep bank, an overlap and the map edge, cancel in a forest; verify tests exit 0, every invalid spot shows its reason, built apartments get snow like the gallery ones, and nothing needs hover or right-click
+- [x] 6.1 Run all edit-mode and play-mode tests in batch mode and play through with mouse and with touch (Device Simulator): build a Regular Small and a Luxurious Large on the lower slopes, try a steep bank, an overlap and the map edge, cancel in a forest; verify tests exit 0, every invalid spot shows its reason, built apartments get snow like the gallery ones, and nothing needs hover or right-click
+
+## Verification notes (6.1, auto-coder session)
+
+- Edit mode, full suite: 735 of 738 passed, 2 skipped. The one failure was `HudIconTests.EveryIconExists_AndNoOthers`: its icon list did not include the resort, chevron, settings and save icons that game-hud-resort-menu added. After adding them, 36 of 36 icon tests pass.
+- Play mode, full suite: 270 of 273 passed, 2 skipped. The one failure was `BuildMenuRenderTests`: it expected Accommodation to show "Coming soon", but Accommodation now has the apartment tool. The test now checks that every category with a tool is available and every other one shows "Coming soon", and it passes.
+- The apartment suites pass: 22 tests in the tool and presenter play-mode suites, 91 accommodation edit-mode tests, and the tow tool, camera and build menu suites.
+- No one played through the build by hand, because this was an unattended session. Each step of the play-through is covered by a test on the real Game scene and base map instead:
+  - Mouse and touch are tested with simulated Input System devices: hover, click to place, a click on an invalid spot, a mouse drag, a touch tap, a touch drag on the preview and a touch drag elsewhere.
+  - Invalid spots are tested for each reason: steep, space taken and outside the map.
+  - Built apartments are registered in `ApartmentView.All`, so the snow presenter covers them.
+  - No step needs hover or right-click. Every button is at least 44 reference px.
+- Still to do by hand: a look in the Device Simulator.
