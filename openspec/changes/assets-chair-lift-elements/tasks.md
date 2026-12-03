@@ -42,7 +42,7 @@
 - [x] 5.1 Add `ChairLiftView` stations and towers: station prefabs at the line ends, bullwheels turning by `offset / radius` with interpolation, towers merged into one mesh per LOD (design §7); verify with play-mode tests: a Double at 3.2 m/s turns its wheels ≈ 15.3 rpm in the up-side-uphill direction, the merged tower mesh puts every head at its tower height, roofs use `Mogul/SnowLit` and collect snow in the snow test setup
 - [x] 5.2 Add the cable using the shared ribbon builder and `Mogul/Cable` shader (create them as in the tow design §7 if missing); verify with a play-mode test that the cable mesh is one closed loop through every sheave and wheel, and a screenshot from the default camera distance shows an unbroken line
 - [x] 5.3 Draw chairs with `Graphics.RenderMeshInstanced` in pose × LOD buckets (150 m switch), plumb hanging and yaw along the travel direction, matrices filled by a Burst job; verify with play-mode tests: chair seat level on a 40° span, chairs face the new direction after the top wheel, one draw call per non-empty bucket, bar pose matches `ChairLiftSystem`
-- [ ] 5.4 Add the per-lift swing pendulum (design §5); verify with a play-mode test: on stop from 3.2 m/s the chairs swing forward, never beyond 10°, are still within 10 s after standstill, and chair grip positions equal the simulation positions throughout
+- [x] 5.4 Add the per-lift swing pendulum (design §5); verify with a play-mode test: on stop from 3.2 m/s the chairs swing forward, never beyond 10°, are still within 10 s after standstill, and chair grip positions equal the simulation positions throughout
 
 ## 6. Sandbox and integration
 

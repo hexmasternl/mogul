@@ -11,15 +11,25 @@ namespace Mogul.Presentation.Lifts.Chair
         /// <summary>Forces the chairs' LOD bucket (0 or 1), or -1 for the distance buckets.</summary>
         public int ForceChairLod { get; set; } = -1;
 
-        /// <summary>The swing angle the chairs were last drawn with (radians, positive: seats forward).</summary>
-        public float SwingRadians { get; private set; }
+        /// <summary>The lift's chair swing (one pendulum for every chair).</summary>
+        public ChairSwing Swing { get; } = new ChairSwing();
+
+        /// <summary>The swing angle the chairs are drawn with (radians, positive: seats forward).</summary>
+        public float SwingRadians => Swing.Theta;
+
+        /// <summary>Advances the swing by a frame under the cable's current acceleration.</summary>
+        public void StepSwing(float dt) => Swing.Step(ChairSwing.CableAcceleration(Lift.State), dt);
 
         partial void BuildChairs() => Chairs = new ChairDrawer(Lift, _kit, _info.Palette);
 
-        partial void DrawChairs(Vector3 cameraWorld, float alpha, float dt) => PlaceChairs(cameraWorld, alpha, dt, true);
+        partial void DrawChairs(Vector3 cameraWorld, float alpha, float dt)
+        {
+            StepSwing(dt);
+            PlaceChairs(cameraWorld, alpha, true);
+        }
 
         /// <summary>Places the chairs for this frame and, when <paramref name="draw"/>, queues them (public for tests).</summary>
-        public void PlaceChairs(Vector3 cameraWorld, float alpha, float dt, bool draw)
+        public void PlaceChairs(Vector3 cameraWorld, float alpha, bool draw)
         {
             Chairs.Prepare(transform.localToWorldMatrix, cameraWorld, alpha, SwingRadians, ForceChairLod);
             if (draw)

@@ -46,7 +46,7 @@ namespace Mogul.Tests
             var lift = ChairViewLines.Even(ChairLiftCatalogue.QuadId, 400f, ChairViewLines.Slope(40f), 100f, 10);
             var view = View(lift);
             yield return null;
-            view.PlaceChairs(view.BaseStation.transform.position, 1f, 0f, false);
+            view.PlaceChairs(view.BaseStation.transform.position, 1f, false);
 
             var info = ChairViewLines.LoadInfo();
             var seats = info.Get(ChairLiftCatalogue.QuadId).SittingPoints;
@@ -86,7 +86,7 @@ namespace Mogul.Tests
             var view = View(lift);
             yield return null;
             view.ForceChairLod = 0;
-            view.PlaceChairs(view.BaseStation.transform.position, 1f, 0f, false);
+            view.PlaceChairs(view.BaseStation.transform.position, 1f, false);
 
             var forward = new Vector3(lift.Line.Frame.Forward.x, 0f, lift.Line.Frame.Forward.y);
             var chairs = view.Chairs;
@@ -144,7 +144,7 @@ namespace Mogul.Tests
             Assert.IsTrue(kit.ChairBarUp.Concat(kit.ChairBarDown).All(m => m.subMeshCount == 1), "one sub-mesh per chair mesh");
 
             // Camera at the base: the near chairs use LOD0, the far ones LOD1.
-            view.PlaceChairs(view.BaseStation.transform.position + Vector3.up * 20f, 1f, 0f, true);
+            view.PlaceChairs(view.BaseStation.transform.position + Vector3.up * 20f, 1f, true);
             var chairs = view.Chairs;
             var barDown = Enumerable.Range(0, lift.ChairCount).Count(i => lift.IsBarDown(i));
             Assert.Greater(barDown, 5, "riders with the bar down");
