@@ -38,7 +38,7 @@
 
 ## 4. Resort settings panel (UI)
 
-- [ ] 4.1 Add `ResortSettingsPanel.uxml`/USS/controller (design §9). It has:
+- [x] 4.1 Add `ResortSettingsPanel.uxml`/USS/controller (design §9). It has:
   - a modal over a scrim, with a `dusk` title bar
   - a name field that is focused with its text selected
   - a validation message
