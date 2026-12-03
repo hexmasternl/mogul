@@ -161,6 +161,7 @@ namespace Mogul.UI.Build
             Close();
             BuildButton.Focus();
             evt.StopPropagation();
+            Group.focusController?.IgnoreEvent(evt);
         }
 
         private void OnMove(NavigationMoveEvent evt)
@@ -197,6 +198,7 @@ namespace Mogul.UI.Build
             {
                 next.Focus();
                 evt.StopPropagation();
+                Group.focusController?.IgnoreEvent(evt); // keep the panel's own spatial navigation from moving focus again
             }
         }
     }
