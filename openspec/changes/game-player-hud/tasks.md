@@ -5,7 +5,7 @@ Prerequisite: `game-engine-scaffolding` is implemented (Unity project, Game scen
 ## 1. Contracts and formatting
 
 - [x] 1.1 Add `Mogul.Simulation/Views/` with `ResortStatus` (readonly struct, field meanings documented per design §3), `IResortStatusSource`, `NotificationSeverity`, `Notification` and `INotificationFeed`; verify the project compiles and the assembly-boundary test still passes (no `UnityEngine.Object` types in Simulation)
-- [ ] 1.2 Implement `HudFormat` in `Mogul.UI` (Taler with separators and `M` shortening at ≥100,000,000, negative as `−Tl`, temperature `−4 °C`, snow `114 cm`, counts `1,240`, U+2212 minus, midpoint-away-from-zero rounding, no `−0`); add edit-mode tests for every formatting scenario in `specs/game-hud/spec.md` plus −4.5 °C, −0.4 °C, 99,999,999 and 100,000,000 Taler; verify they pass
+- [x] 1.2 Implement `HudFormat` in `Mogul.UI` (Taler with separators and `M` shortening at ≥100,000,000, negative as `−Tl`, temperature `−4 °C`, snow `114 cm`, counts `1,240`, U+2212 minus, midpoint-away-from-zero rounding, no `−0`); add edit-mode tests for every formatting scenario in `specs/game-hud/spec.md` plus −4.5 °C, −0.4 °C, 99,999,999 and 100,000,000 Taler; verify they pass
 - [ ] 1.3 Render `−4 °C`, `−Tl 3,200` and `114 cm` in Barlow in a test panel and check U+2212 and `°` draw as real glyphs (no missing-glyph box); if not, switch `HudFormat` to the ASCII fallback (design risk) and update the tests; verify by screenshot in the editor
 
 ## 2. HUD shell and layout
