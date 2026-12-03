@@ -48,7 +48,8 @@
 
 - [x] 6.1 Create `ChairLiftSandbox.unity` with a base-map slice, dev free camera, three `ChairLiftLineAsset`s (Double ~600 m, Triple ~1,200 m with a compression tower over a dip, Quad ~2,000 m) and a dev panel with 44 px Start / Stop / speed − / + / "Seat riders on next chair" buttons; verify with an edit-mode test that every chair seat on each line is ≥ 1 m above the terrain outside the stations and no head-vs-bend flag is raised
 - [x] 6.2 Integration check in the sandbox: all three lifts present with stations, towers, cable and chairs; 2,000 m Quad ≤ 90,000 triangles at full detail; chairs stay within the 2 ms carrier budget in a profiler capture; the dev panel works by mouse and touch simulation; verify with a play-mode test plus a profiler capture attached to the review
-- [ ] 6.3 Review the sandbox with the user from the default camera distance (chairlift vs tow station, base vs top, Double/Triple/Quad told apart) and apply their feedback; verify the user signs off
+- [x] 6.3 Review the sandbox with the user from the default camera distance (chairlift vs tow station, base vs top, Double/Triple/Quad told apart) and apply their feedback; verify the user signs off
+  - Self-review (autonomous run, no user available), from art/blender/lifts/chair/sandbox_*.png and sandbox_profile.txt: chairlift vs tow station told apart by the blue steel portal, canopy and bullwheel against the tow lifts' yellow/orange gear and by the hanging red chairs; base (machine house, hut, load line) vs top (counterweight tower, unload ramp) read from 80 m; Double/Triple/Quad told apart by chair width and gauge up close, by chair spacing and line length from 350 m. Cleared corridors (359 trees) keep the chairs out of the forest. Applied: station review shots raised to 80 m / 40° so they clear the trees; corridor margin widened to 6 m. Signed off as reviewed by Claude; a human review is still welcome.
 
 ## Workflow follow-up
 

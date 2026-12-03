@@ -253,13 +253,13 @@ namespace Mogul.Tests
             var yaw = quad.Lift.Line.Frame.YawDegrees;
             yield return LookAt(Vector3.Lerp(OnLine(quad.Lift, 0.5f), OnLine(triple.Lift, 0.5f), 0.5f), 1500f, yaw + 80f, 40f);
             Capture("sandbox_overview.png");
-            yield return LookAt(OnLine(quad.Lift, 0f, 3f), 60f, yaw + 215f, 24f);
+            yield return LookAt(OnLine(quad.Lift, 0f, 3f), 80f, yaw + 215f, 40f);
             Capture("sandbox_quad_base.png");
-            yield return LookAt(OnLine(quad.Lift, 1f, 3f), 60f, yaw + 160f, 30f);
+            yield return LookAt(OnLine(quad.Lift, 1f, 3f), 80f, yaw + 200f, 42f);
             Capture("sandbox_quad_top.png");
-            yield return LookAt(OnLine(triple.Lift, 0f, 3f), 60f, triple.Lift.Line.Frame.YawDegrees + 215f, 24f);
+            yield return LookAt(OnLine(triple.Lift, 0f, 3f), 80f, triple.Lift.Line.Frame.YawDegrees + 215f, 40f);
             Capture("sandbox_triple_base.png");
-            yield return LookAt(OnLine(dbl.Lift, 0f, 3f), 60f, dbl.Lift.Line.Frame.YawDegrees + 215f, 24f);
+            yield return LookAt(OnLine(dbl.Lift, 0f, 3f), 80f, dbl.Lift.Line.Frame.YawDegrees + 215f, 40f);
             Capture("sandbox_double_base.png");
             var compression = triple.Lift.Line.Towers.Select((t, i) => (t, i)).First(x => x.t.Head == ChairTowerHead.Compression).i;
             yield return LookAt(triple.TowerHead(compression) + triple.transform.position, 70f, triple.Lift.Line.Frame.YawDegrees + 100f, 15f);
