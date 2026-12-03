@@ -125,6 +125,7 @@ namespace Mogul.Editor.Scenes
             EditorUtility.SetDirty(tool);
 
             SetUpApartments(world.transform, runner);
+            SetUpTerrainEditor(world.transform, runner);
 
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, loader);
@@ -192,6 +193,36 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] Apartments added to " + ScenePath);
+        }
+
+        public const string TerrainEditsName = "Terrain edits";
+
+        /// <summary>
+        /// The terrain editor (game-play-terrain-editor): TerrainEditPresenter draws edits into the tiles and clears cover,
+        /// on a "Terrain edits" object under the world.
+        /// </summary>
+        public static void SetUpTerrainEditor(Transform world, SimulationRunner runner)
+        {
+            var edits = Child(world, TerrainEditsName);
+            if (!edits.TryGetComponent<TerrainEditPresenter>(out var presenter))
+            {
+                presenter = edits.AddComponent<TerrainEditPresenter>();
+            }
+
+            presenter.Runner = runner;
+            EditorUtility.SetDirty(presenter);
+        }
+
+        /// <summary>Batch mode: adds the terrain editor objects to the saved Game scene without regenerating the rest.</summary>
+        public static void AddTerrainEditorFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpTerrainEditor(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Terrain editor added to " + ScenePath);
         }
 
         /// <summary>Batch mode: set up the scene, then capture the overview.</summary>
