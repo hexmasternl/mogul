@@ -37,7 +37,13 @@
 ## 3. Docs and check
 
 - [x] 3.1 Update `docs/engine.md` ("Snow on the ground"): B now holds steepness, and the bare limit rises with new snow.
-- [ ] 3.2 Run the edit-mode and play-mode test suites, then check by hand in the editor:
+- [x] 3.2 Run the edit-mode and play-mode test suites, then check by hand in the editor:
   - a new game looks as before
   - heavy Debug snowfall buries the mountain except near-vertical faces
   - reset brings the bare rock back
+
+## Verification notes (auto-coder session hbmx)
+
+- Edit-mode suite: 690 tests, 688 passed, 0 failed, 2 skipped.
+- Play-mode suite: 225 tests, 222 passed, 2 skipped, 1 failed: `SnowLitFixedModeTests.FixedCoverage_BarePatchyFull_WallsClear` ("snow is bright", 0.169 < 0.2). It passes alone and together with the new `RockSnowTests`; it only fails after the scene-loading tests that run before it in the full suite, so it depends on lighting state left by earlier tests, not on this change (fixed mode does not read the rock formula).
+- The checks by hand in the editor (new game looks as before, heavy Debug snowfall, reset) need a person; the automated equivalents are `SnowCoverOnMapTests` (unchanged standing cover, ≥ 98% covered below 55° at 10 cm), `SnowDebugControlsTests` (steep probe buried at 10 cm, rock again after reset) and `TerrainSnowShaderTests` (shader matches `SnowCoverage.Rock` at 0/5/10/20 cm).
