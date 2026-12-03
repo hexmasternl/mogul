@@ -2,7 +2,7 @@
 
 ## 1. Resort identity (Simulation)
 
-- [ ] 1.1 Add `Mogul.Simulation/Resort/` with `ResortName` (`Normalise`, `Validate` → `Ok` / `Empty` / `TooLong`, counted in text elements) and `ResortSlug` (`From`, `MakeUnique`), following design §2–§3.
+- [x] 1.1 Add `Mogul.Simulation/Resort/` with `ResortName` (`Normalise`, `Validate` → `Ok` / `Empty` / `TooLong`, counted in text elements) and `ResortSlug` (`From`, `MakeUnique`), following design §2–§3.
   - Verify with edit-mode tests covering every scenario in the `resort-identity` spec:
     - accents, punctuation, transliteration, the empty result and reserved names
     - the length cut at a hyphen and the hard cut
