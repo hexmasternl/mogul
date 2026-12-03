@@ -89,3 +89,11 @@ The scaffolding's Game-scene Main menu button moves into the HUD's bottom bar, l
 ## Migration Plan
 
 Greenfield on top of `game-engine-scaffolding`; no data migration. Rollback is reverting this change's commits; the Main menu button returns to its scaffolding position with that revert.
+
+## Implementation notes
+
+Decisions taken while applying the tasks, where the code base or the spec left a choice:
+
+- **One HUD document, the existing one.** The Game scene already had `UI/Game/GameHud.uxml`, owned by `GameSceneController` (which registers it with `UiService` and so with `ThemeService`). That document was restructured into the top bar, drawer overlay and bottom bar instead of adding a second `Hud.uxml`. `HudController` is a plain C# class in `Mogul.UI.Hud` that `GameSceneController` creates and ticks with unscaled time; `HudSession` (plain C#, per game) is the "session object" of §7.
+- **Pill ends.** UI Toolkit scales an oversized border radius on both axes, so `radius-pill` (999 px) draws an ellipse. Pills use half their height (23 px) for fully round ends.
+- **Info fade timer.** The 8 seconds of an unopened Info notification count from when it becomes the shown notification, not from when it was raised, so an Info queued behind an Urgent or Warning still gets its turn on screen. An open notification is never swapped for a more urgent arrival while the player reads it.
