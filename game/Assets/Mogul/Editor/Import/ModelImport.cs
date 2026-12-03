@@ -44,6 +44,14 @@ namespace Mogul.Editor.Import
 
         public static string RoofMaterialPath(string name) => MaterialsFolder + name + ".mat";
 
+        /// <summary>The see-through chair cover material (detachable chairlifts), by Blender material name.</summary>
+        public const string CoverMaterialName = "MogulCoverGlass";
+
+        public const string CoverMaterialPath = MaterialsFolder + CoverMaterialName + ".mat";
+
+        /// <summary>Smoked orange, partly see-through (sRGB, alpha).</summary>
+        public static readonly Color CoverColour = new Color(0.78f, 0.36f, 0.1f, 0.42f);
+
         /// <summary>
         /// Screen-relative heights where each LOD hands over: full model up close, LOD1 in the middle
         /// distance, the crossed-quad impostor far away (a 15 m tree is about 0.02 of the screen at 400 m).
@@ -93,6 +101,12 @@ namespace Mogul.Editor.Import
                 {
                     model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), roof);
                 }
+            }
+
+            var cover = AssetDatabase.LoadAssetAtPath<Material>(CoverMaterialPath);
+            if (cover != null)
+            {
+                model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), CoverMaterialName), cover);
             }
 
             // Apartment and hotel roofs import as the shared Moderate roof material; the building views swap the
@@ -194,6 +208,39 @@ namespace Mogul.Editor.Import
             return material;
         }
 
+        /// <summary>
+        /// Creates the chair cover material if it is missing: URP Lit, transparent (alpha blended, no depth write),
+        /// both faces, low smoothness, no shadow caster pass, so the covers tint the view without casting shadows.
+        /// </summary>
+        public static Material EnsureCoverMaterial()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(CoverMaterialPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = CoverMaterialName };
+            material.SetColor("_BaseColor", CoverColour);
+            material.SetFloat("_Smoothness", 0.25f);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_Cull", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.SetShaderPassEnabled("ShadowCaster", false);
+            material.enableInstancing = true;
+            AssetDatabase.CreateAsset(material, CoverMaterialPath);
+            AssetDatabase.SaveAssets();
+            return material;
+        }
+
         /// <summary>Creates the SnowLit roof materials (base colour, standing snow 0.5) if they are missing.</summary>
         public static void EnsureRoofMaterials()
         {
@@ -226,6 +273,7 @@ namespace Mogul.Editor.Import
             EnsurePaletteMaterial();
             EnsureImpostorMaterial();
             EnsureRoofMaterials();
+            EnsureCoverMaterial();
             BuildPrefabs(NatureFolder, NaturePrefabFolder);
             BuildPrefabs(BuildingsFolder, BuildingPrefabFolder);
             AssetDatabase.SaveAssets();
