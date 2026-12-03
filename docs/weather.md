@@ -328,7 +328,7 @@ Research can raise these limits a little, for example with wind-resistant cabins
 ## 9. Forecast and player information
 
 - **Forecast panel:** 5 days ahead, by morning and afternoon. It shows sky, temperature range at village and summit, wind, fresh snow and thunder risk. Each day carries a **confidence** level: high for tomorrow, low for days 4 and 5. Forecasts can be wrong in believable ways: a front arrives half a day early, or more snow falls than expected.
-- **Current conditions:** a compact HUD weather widget showing the sky icon, temperature and wind. Tapping it opens the full weather panel; nothing is hover-only.
+- **Current conditions:** the HUD weather pill (top right, [game-hud spec](../openspec/specs/game-hud/spec.md)) shows the village air temperature in whole degrees Celsius and the snow depth at the Top and in the Valley in whole centimetres, Top first, each with a visible label so they are told apart without hover. A sky icon, wind and tapping the pill to open the full weather panel come later, with the weather panel itself; nothing is hover-only.
 - **Overlays** (game plan §14), toggled with buttons: snow depth, snow surface, wind, visibility and avalanche danger.
 - **Warnings** appear as notifications: storm, strong wind, heavy snow, thunder, avalanche danger 3 or higher, and thaw (rain or heavy melt on the lower mountain).
 - **Daily report:** the day's weather, fresh snow and the conditions per piste, in the voice of a resort manager ("Fresh 25 cm above 1,800 m. Upper lifts on wind hold until 10:30.").

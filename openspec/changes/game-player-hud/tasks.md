@@ -53,7 +53,8 @@ Prerequisite: `game-engine-scaffolding` is implemented (Unity project, Game scen
 
 - [x] 6.1 Add the development-only Debug button and panel (`UNITY_EDITOR || DEVELOPMENT_BUILD`) that raises sample Info, Warning and Urgent notifications, nudges the balance up and down, and shows a "Preview data" label; verify it appears in a Development build and is absent from a release build made with `Mogul.Editor.Build`
   - Note: the debug stack (bottom right) gains a "HUD (debug)" toggle above an always-visible "Preview data" caption; the panel has Info / Warning / Urgent buttons (sample titles rotate) and −/+ Tl 5,000 nudges. Covered by `HudDebugPanelTests` (mouse and touch). The release check is `ReleaseBuildContentTests.TheHudDebugPanelIsOnlyInDevelopmentBuilds`, which compiles the player scripts as release and as development (CompilePlayerScripts, Mono) because this machine has no IL2CPP module; the type is absent from the release Mogul.UI.dll. Buttons stay on one row: a wrapped row pushed "Urgent" below the screen edge.
-- [ ] 6.2 Update `docs/weather.md` §9 (HUD weather pill: temperature plus Top/Valley snow depth; weather panel and wind come later) and `docs/financial.md` §9 (HUD shows the balance; today's income is a later addition); verify the documents match `specs/game-hud/spec.md`
+- [x] 6.2 Update `docs/weather.md` §9 (HUD weather pill: temperature plus Top/Valley snow depth; weather panel and wind come later) and `docs/financial.md` §9 (HUD shows the balance; today's income is a later addition); verify the documents match `specs/game-hud/spec.md`
+  - Note: weather.md §9 "Current conditions" and the financial.md §9 HUD row now describe exactly what the game-hud spec requires and name what comes later. Both link to `openspec/specs/game-hud/spec.md`, which exists once this change is archived.
 
 ## 7. Integration check
 
