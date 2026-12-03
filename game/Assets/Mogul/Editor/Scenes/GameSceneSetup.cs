@@ -4,8 +4,10 @@ using Mogul.Editor.Maps;
 using Mogul.Presentation.Buildings;
 using Mogul.Presentation.Session;
 using Mogul.Presentation.Terrain;
+using Mogul.Presentation.Viewing;
 using Mogul.Presentation.Weather;
 using Mogul.Simulation.Terrain;
+using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -16,8 +18,9 @@ namespace Mogul.Editor.Scenes
 {
     /// <summary>
     /// Mogul ▸ Set up Game scene world (design §12): gives <c>Game.unity</c> its <c>World</c> root with the base map
-    /// loader, the afternoon sun, the gradient sky, the distance fog and the fixed overview camera. Safe to run
-    /// again: it updates what is there. Mogul ▸ Capture overview renders that camera's view to a PNG.
+    /// loader, the afternoon sun, the gradient sky, the distance fog, the play area and the game camera (a Cinemachine
+    /// Brain on <c>Main Camera</c> and the "Game Camera" rig, navigation design §14). Safe to run again: it updates
+    /// what is there. Mogul ▸ Capture overview renders the overview pose to a PNG.
     /// </summary>
     public static class GameSceneSetup
     {
@@ -27,10 +30,18 @@ namespace Mogul.Editor.Scenes
         public const string FlakeTexturePath = "Assets/Mogul/Content/Textures/Snowflake.png";
         public const string WorldName = "World";
 
-        /// <summary>The overview camera stands 300 m south of the map, at 1,450 m altitude (design §12).</summary>
-        public static readonly Vector3 OverviewPosition = new Vector3(MapAltitude.MapSize * 0.5f, 1450f - MapAltitude.ValleyFloor, -300f);
+        /// <summary>The overview pose stands 300 m south of the map, at 1,450 m altitude (design §12).</summary>
+        public static readonly Vector3 OverviewPosition = CameraOverview.Position;
 
-        public const float OverviewFieldOfView = 60f;
+        public const float OverviewFieldOfView = CameraOverview.FieldOfView;
+
+        public const string GameCameraName = "Game Camera";
+        public const string PlayAreaName = "Play area";
+
+        /// <summary>The game camera's lens (navigation design §2).</summary>
+        public const float GameFieldOfView = 50f;
+        public const float GameNearClip = 0.5f;
+        public const float GameFarClip = 12000f;
 
         // Day palette: horizon and fog in the `sky` token, a deeper zenith.
         private static readonly Color Horizon = new Color32(0x9c, 0xc8, 0xee, 0xff);
@@ -113,7 +124,7 @@ namespace Mogul.Editor.Scenes
             EditorUtility.SetDirty(tool);
 
             var sun = SetUpSun(scene, world.transform);
-            SetUpCamera(scene, world.transform, definition);
+            SetUpCamera(scene, world.transform, loader);
             SetUpSkyAndFog(sun);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -249,8 +260,9 @@ namespace Mogul.Editor.Scenes
             return light;
         }
 
-        private static void SetUpCamera(Scene scene, Transform world, BaseMapDefinition definition)
+        private static void SetUpCamera(Scene scene, Transform world, BaseMapLoader loader)
         {
+            // The output camera: the Brain renders whatever Cinemachine camera is live.
             var go = Find(scene, "Main Camera");
             if (go == null)
             {
@@ -259,40 +271,69 @@ namespace Mogul.Editor.Scenes
 
             go.transform.SetParent(world, false);
             var camera = go.GetComponent<Camera>();
-            camera.fieldOfView = OverviewFieldOfView;
-            camera.nearClipPlane = 1f;
-            camera.farClipPlane = 12000f;
+            camera.fieldOfView = GameFieldOfView;
+            camera.nearClipPlane = GameNearClip;
+            camera.farClipPlane = GameFarClip;
             camera.clearFlags = CameraClearFlags.Skybox;
-            go.transform.SetPositionAndRotation(OverviewPosition, Quaternion.Euler(OverviewPitch(definition), 0f, 0f));
+            if (!go.TryGetComponent<CinemachineBrain>(out var brain))
+            {
+                brain = go.AddComponent<CinemachineBrain>();
+            }
+
             EditorUtility.SetDirty(camera);
+            EditorUtility.SetDirty(brain);
+
+            // The play area of the running game (navigation design §11).
+            var areaObject = Child(world, PlayAreaName);
+            if (!areaObject.TryGetComponent<PlayAreaHost>(out var host))
+            {
+                host = areaObject.AddComponent<PlayAreaHost>();
+            }
+
+            host.Settings = Viewing.CameraContent.EnsurePlayAreaSettings();
+            EditorUtility.SetDirty(host);
+
+            // The game camera: a Cinemachine camera with no position or aim components, posed by the rig.
+            var rigObject = Child(world, GameCameraName);
+            if (!rigObject.TryGetComponent<CinemachineCamera>(out var virtualCamera))
+            {
+                virtualCamera = rigObject.AddComponent<CinemachineCamera>();
+            }
+
+            var lens = virtualCamera.Lens;
+            lens.FieldOfView = GameFieldOfView;
+            lens.NearClipPlane = GameNearClip;
+            lens.FarClipPlane = GameFarClip;
+            virtualCamera.Lens = lens;
+            if (!rigObject.TryGetComponent<CameraRig>(out var rig))
+            {
+                rig = rigObject.AddComponent<CameraRig>();
+            }
+
+            var settings = Viewing.CameraContent.EnsureCameraSettings();
+            rig.Settings = settings;
+            rig.Loader = loader;
+            rig.VirtualCamera = virtualCamera;
+            if (!rigObject.TryGetComponent<CameraInput>(out _))
+            {
+                rigObject.AddComponent<CameraInput>();
+            }
+
+            // Start where a new game starts, so the scene view shows it too.
+            var start = settings.StartView;
+            var focus = new Vector3(start.Focus.x, BaseMapLoader.WorldY(loader.Map.LoadHeightField().AltitudeAt(start.Focus.x, start.Focus.y)), start.Focus.y);
+            var rotation = Quaternion.Euler(start.Pitch, start.Heading, 0f);
+            rigObject.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * start.Distance, rotation);
+            go.transform.SetPositionAndRotation(rigObject.transform.position, rotation);
+            EditorUtility.SetDirty(virtualCamera);
+            EditorUtility.SetDirty(rig);
         }
 
         /// <summary>
         /// Looking north, tilted so the summit sits just below the top of the picture; the valley then fills the
         /// lower part of the view (positive = down, as Unity's X rotation).
         /// </summary>
-        public static float OverviewPitch(BaseMapDefinition definition)
-        {
-            var field = definition.LoadHeightField();
-            var summit = Vector3.zero;
-            var best = float.MinValue;
-            for (var z = 0; z < field.SizeZ; z += 4)
-            {
-                for (var x = 0; x < field.SizeX; x += 4)
-                {
-                    var altitude = field.Heights[z * field.SizeX + x];
-                    if (altitude > best)
-                    {
-                        best = altitude;
-                        summit = new Vector3(x * field.Spacing, altitude - MapAltitude.ValleyFloor, z * field.Spacing);
-                    }
-                }
-            }
-
-            var toSummit = summit - OverviewPosition;
-            var up = Mathf.Atan2(toSummit.y, new Vector2(toSummit.x, toSummit.z).magnitude) * Mathf.Rad2Deg;
-            return -(up - (OverviewFieldOfView * 0.5f - 5f));
-        }
+        public static float OverviewPitch(BaseMapDefinition definition) => CameraOverview.Pitch(definition.LoadHeightField());
 
         private static void SetUpSkyAndFog(Light sun)
         {

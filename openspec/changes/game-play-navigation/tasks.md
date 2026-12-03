@@ -26,7 +26,8 @@
 
 ## 4. Game scene wiring
 
-- [ ] 4.1 Add `PlayAreaHost` (creates `PlayArea` from `PlayAreaSettingsAsset` when a game starts, sets and clears `PlayArea.Current`) and update `GameSceneSetup` to build the `CinemachineBrain` on `Main Camera`, the "Game Camera" `CinemachineCamera` (FOV 50°, near 0.5 m, far 12 km), `CameraRig`, `CameraInput` and `PlayAreaHost` with both settings assets; run **Mogul ▸ Set up Game scene world** and verify the existing Game-scene play-mode tests still pass and a new test confirms a new game reveals only the start area
+- [x] 4.1 Add `PlayAreaHost` (creates `PlayArea` from `PlayAreaSettingsAsset` when a game starts, sets and clears `PlayArea.Current`) and update `GameSceneSetup` to build the `CinemachineBrain` on `Main Camera`, the "Game Camera" `CinemachineCamera` (FOV 50°, near 0.5 m, far 12 km), `CameraRig`, `CameraInput` and `PlayAreaHost` with both settings assets; run **Mogul ▸ Set up Game scene world** and verify the existing Game-scene play-mode tests still pass and a new test confirms a new game reveals only the start area
+  - The base map checks of game-play-scene (`BaseMapGameTests`) now put the rig at the overview pose first (`CameraOverview.Apply`), and the snow walk-through checks that the start view looks north instead of that the camera stands south of the map.
 - [ ] 4.2 Update `OverviewProfiler` and **Mogul ▸ Capture overview** to turn on Ignore limits and `SetView` to the overview pose (`OverviewPosition`, pitched at the summit); verify **Capture overview** writes the same framing as before (compared by eye with the last capture) and `-mogulProfileOverview` still runs
 
 ## 5. On-screen controls and read-out (UI)

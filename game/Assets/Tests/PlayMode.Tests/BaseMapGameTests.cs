@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using Mogul.Presentation.Terrain;
+using Mogul.Presentation.Viewing;
 using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Terrain.Generation;
 using Mogul.UI.Shell;
@@ -41,6 +42,7 @@ namespace Mogul.Tests
             yield return NewGame();
             var loader = Loader;
             var map = loader.Map;
+            yield return ShowTheOverview(loader);
             Assert.That(loader.Terrains.All(t => t != null), "four tiles");
             Assert.That(loader.Terrains.Select(t => t.terrainData).Distinct().Count(), Is.EqualTo(4));
             for (var i = 0; i < 4; i++)
@@ -84,11 +86,24 @@ namespace Mogul.Tests
             Assert.That(loader.Heights.SteepnessAt(apron.x, apron.z), Is.LessThanOrEqualTo(10f));
         }
 
+        /// <summary>
+        /// The base map's own checks look from the overview pose of game-play-scene; a new game now opens at the start
+        /// view, so they put the camera rig there first (with Ignore limits, as the profiler does).
+        /// </summary>
+        private static IEnumerator ShowTheOverview(BaseMapLoader loader)
+        {
+            Assert.That(CameraRig.Current, Is.Not.Null, "the Game scene has the camera rig");
+            CameraOverview.Apply(CameraRig.Current, loader.Heights);
+            yield return null;
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator TheOverviewShowsTheValleyInFrontAndTheSummit()
         {
             yield return NewGame();
             var loader = Loader;
+            yield return ShowTheOverview(loader);
             var camera = Camera.main;
             Assert.That(camera, Is.Not.Null);
 

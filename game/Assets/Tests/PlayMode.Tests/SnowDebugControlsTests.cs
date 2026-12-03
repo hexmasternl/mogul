@@ -45,7 +45,7 @@ namespace Mogul.Tests
         public IEnumerator WalkThroughHeavySnowStopResetAndANewGame()
         {
             yield return NewGame();
-            Assert.That(Camera.main.transform.position.z, Is.LessThan(0f), "the overview camera looks at the valley from the south");
+            Assert.That(Camera.main.transform.forward.z, Is.GreaterThan(0.5f), "the start view looks north, up the valley");
             Click(HudButton(SnowDebugPanel.ToggleName), touch: true);
             yield return null;
             Click(HudButton(SnowDebugPanel.HeavyName), touch: true);
