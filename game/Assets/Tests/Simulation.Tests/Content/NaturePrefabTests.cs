@@ -92,15 +92,68 @@ namespace Mogul.Tests.Content
             Assert.LessOrEqual(Triangles(lods[1]), boulder ? 120 : 400, "LOD1 triangles");
             Assert.Less(Triangles(lods[1]), Triangles(lods[0]), "LOD1 is simpler than LOD0");
 
-            var palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
-            Assert.AreSame(palette, lods[0].renderers[0].sharedMaterial);
-            Assert.AreSame(palette, lods[1].renderers[0].sharedMaterial);
+            // One SnowLit material per palette swatch (game-snow-cover-steep-ground task 2.1).
+            var rockMaterials = new System.Collections.Generic.HashSet<Material>();
+            foreach (var (_, name, _) in ModelImport.RockSwatches)
+            {
+                rockMaterials.Add(AssetDatabase.LoadAssetAtPath<Material>(ModelImport.RockMaterialPath(name)));
+            }
+
+            for (var i = 0; i < lods.Length; i++)
+            {
+                var materials = lods[i].renderers[0].sharedMaterials;
+                Assert.That(materials.Length, Is.EqualTo(lods[i].renderers[0].GetComponent<MeshFilter>().sharedMesh.subMeshCount), $"LOD{i} one material per submesh");
+                foreach (var material in materials)
+                {
+                    Assert.That(rockMaterials.Contains(material), Is.True, $"LOD{i} uses a rock snow material, not {material?.name}");
+                }
+            }
 
             // Real size, sunk into the ground so it sits on slopes (outcrops up to 38°) without a gap.
             var bounds = lods[0].renderers[0].bounds;
             Assert.That(bounds.size.y, boulder ? Is.InRange(0.8f, 3f) : Is.InRange(3f, 9f), "height in metres");
             Assert.That(bounds.min.y - prefab.transform.position.y, boulder ? Is.InRange(-1f, -0.1f) : Is.InRange(-3f, -0.3f),
                 "sunk below the pivot");
+        }
+
+        /// <summary>
+        /// Per face, through the shared object formula with no standing snow (game-snow-cover-steep-ground task 2.1):
+        /// bare at 0 cm, upward faces fully covered at 5 cm, steep sides never covered.
+        /// </summary>
+        [TestCaseSource(nameof(Rocks))]
+        public void RockFaces_CollectSnowLikeRoofs(string rock)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.NaturePrefabFolder + rock + ".prefab");
+            var lods = prefab.GetComponent<LODGroup>().GetLODs();
+            var renderer = lods[0].renderers[0];
+            var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+            var vertices = mesh.vertices;
+            var triangles = mesh.triangles;
+            int upward = 0, steep = 0;
+            for (var t = 0; t < triangles.Length; t += 3)
+            {
+                var a = vertices[triangles[t]];
+                var n = renderer.transform.TransformDirection(Vector3.Cross(vertices[triangles[t + 1]] - a, vertices[triangles[t + 2]] - a).normalized);
+                for (var noise = 0.05f; noise < 1f; noise += 0.1f)
+                {
+                    Assert.That(Mogul.Simulation.Snow.SnowCoverage.Object(n.y, 0f, noise, 0f), Is.Zero, "no standing snow");
+                    var at5 = Mogul.Simulation.Snow.SnowCoverage.Object(n.y, 0f, noise, 5f);
+                    if (n.y >= 0.75f)
+                    {
+                        Assert.That(at5, Is.EqualTo(1f).Within(1e-4f), "an upward face is fully covered at 5 cm");
+                    }
+                    else if (n.y <= 0.55f)
+                    {
+                        Assert.That(at5, Is.Zero, "a steep side is not covered");
+                    }
+                }
+
+                upward += n.y >= 0.75f ? 1 : 0;
+                steep += n.y <= 0.55f ? 1 : 0;
+            }
+
+            Assert.That(upward, Is.GreaterThan(0), "the rock has upward faces");
+            Assert.That(steep, Is.GreaterThan(0), "the rock has steep sides");
         }
 
         private static int Triangles(LOD lod)

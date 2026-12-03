@@ -28,7 +28,7 @@
 
 ## 2. Boulders and outcrops collect snow
 
-- [ ] 2.1 Give the boulder and outcrop models a `Mogul/SnowLit` material with their current palette colours and `_BaseSnow = 0` (design §3).
+- [x] 2.1 Give the boulder and outcrop models a `Mogul/SnowLit` material with their current palette colours and `_BaseSnow = 0` (design §3).
   - Verify with a play-mode test: at 0 cm a boulder's top shows no snow, at 5 cm its upward faces show full cover and its sides do not.
 - [ ] 2.2 Look at boulders and outcrops at impostor distance after 10 cm of new snow. If the impostors stand out against the white ground, give them a lighter-topped version.
   - Record the result with a screenshot in the PR.
