@@ -4,16 +4,16 @@ using UnityEngine.UIElements;
 namespace Mogul.UI.Build
 {
     /// <summary>
-    /// A tool started from the build menu (tow lifts design §8; a stand-in until game-player-hud brings its own
-    /// tool registry). While a tool runs the Build button is hidden; the tool raises <see cref="Ended"/> when it is
-    /// done (built, cancelled or ended from outside) and the Build button comes back.
+    /// A tool started from the build menu (game-player-hud design §6), registered for a <see cref="BuildCategory"/>
+    /// with the game's <see cref="BuildToolRegistry"/>. While it runs the Build button is hidden; the tool raises
+    /// <see cref="Ended"/> when it is done (built, cancelled or ended from outside) and the Build button comes back.
     /// </summary>
     public interface IBuildTool
     {
-        /// <summary>Stable id, e.g. "lifts".</summary>
+        /// <summary>Stable id, e.g. "lifts" (used by the old build menu until task 5.2 replaces it).</summary>
         string Id { get; }
 
-        /// <summary>The build menu entry, e.g. "Lifts".</summary>
+        /// <summary>The old build menu's entry text (until task 5.2).</summary>
         string Label { get; }
 
         bool IsActive { get; }

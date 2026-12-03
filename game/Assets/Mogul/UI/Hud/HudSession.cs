@@ -1,4 +1,5 @@
 using Mogul.Simulation.Views;
+using Mogul.UI.Build;
 
 namespace Mogul.UI.Hud
 {
@@ -15,11 +16,15 @@ namespace Mogul.UI.Hud
             PlaceholderNotifications = new PlaceholderNotificationFeed();
             Status = PlaceholderStatus;
             Notifications = PlaceholderNotifications;
+            Tools = new BuildToolRegistry();
         }
 
         public IResortStatusSource Status { get; }
 
         public INotificationFeed Notifications { get; }
+
+        /// <summary>The build tools of this game (design §6).</summary>
+        public BuildToolRegistry Tools { get; }
 
         /// <summary>The placeholder behind <see cref="Status"/>, for the Debug panel.</summary>
         public PlaceholderResortStatusSource PlaceholderStatus { get; }
