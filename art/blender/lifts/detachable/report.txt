@@ -1,0 +1,120 @@
+Detachable chairlift kit report (assets-detachable-chair-lift-models 4.1-4.5)
+
+  ok   Tower_MastSegment_L: LOD0 30, LOD1 8 (27%)
+Quad (gauge 5.6 m, 4 seats)
+  ok   bullwheel diameter 5.600 m
+  ok   head sheaves at x = +-2.800 m
+  ok   rail at the attach/detach point x = 2.800 m (cable line)
+  ok   seat width 2.31 m (spec 2.2-2.5)
+  ok   seat 0.490 m above the loading zone
+  ok   grip to seat 2.900 m
+  ok   passing covered chairs 3.09 m apart
+  ok   4 sitting points
+  ok   BaseTerminal: LOD0 1598 + wheel = 1994 <= 9000
+  ok   BaseTerminal: LOD1 406 (25% of LOD0)
+  ok   TopTerminal: LOD0 1398 + wheel = 1794 <= 9000
+  ok   TopTerminal: LOD1 406 (29% of LOD0)
+  --   Bullwheel: LOD0 396
+  ok   Bullwheel: LOD1 104 (26% of LOD0)
+  --   TowerHead_Support: LOD0 244
+  ok   TowerHead_Support: LOD1 68 (28% of LOD0)
+  --   TowerHead_Compression: LOD0 256
+  ok   TowerHead_Compression: LOD1 68 (27% of LOD0)
+  ok   Chair_BarUp: LOD0 276 <= 290
+  ok   Chair_BarUp: LOD1 48 (17% of LOD0)
+  ok   Chair_BarUp: cover submesh absent
+  ok   Chair_BarDown: LOD0 276 <= 290
+  ok   Chair_BarDown: LOD1 48 (17% of LOD0)
+  ok   Chair_BarDown: cover submesh absent
+  ok   Chair_BarUp_CoverOpen: LOD0 312 <= 400
+  ok   Chair_BarUp_CoverOpen: LOD1 52 (17% of LOD0)
+  ok   Chair_BarUp_CoverOpen: cover submesh present
+  ok   Chair_BarDown_CoverOpen: LOD0 312 <= 400
+  ok   Chair_BarDown_CoverOpen: LOD1 52 (17% of LOD0)
+  ok   Chair_BarDown_CoverOpen: cover submesh present
+  ok   Chair_BarDown_CoverClosed: LOD0 312 <= 400
+  ok   Chair_BarDown_CoverClosed: LOD1 52 (17% of LOD0)
+  ok   Chair_BarDown_CoverClosed: cover submesh present
+  ok   Chair_BarUp_CoverClosed: LOD0 312 <= 400
+  ok   Chair_BarUp_CoverClosed: LOD1 52 (17% of LOD0)
+  ok   Chair_BarUp_CoverClosed: cover submesh present
+  ok   25 m tower 974 <= 1100 (LOD1 264)
+Six (gauge 6.2 m, 6 seats)
+  ok   bullwheel diameter 6.200 m
+  ok   head sheaves at x = +-3.100 m
+  ok   rail at the attach/detach point x = 3.100 m (cable line)
+  ok   seat width 3.41 m (spec 3.2-3.6)
+  ok   seat 0.490 m above the loading zone
+  ok   grip to seat 2.900 m
+  ok   passing covered chairs 2.59 m apart
+  ok   6 sitting points
+  ok   BaseTerminal: LOD0 1598 + wheel = 1994 <= 9000
+  ok   BaseTerminal: LOD1 406 (25% of LOD0)
+  ok   TopTerminal: LOD0 1398 + wheel = 1794 <= 9000
+  ok   TopTerminal: LOD1 406 (29% of LOD0)
+  --   Bullwheel: LOD0 396
+  ok   Bullwheel: LOD1 104 (26% of LOD0)
+  --   TowerHead_Support: LOD0 244
+  ok   TowerHead_Support: LOD1 68 (28% of LOD0)
+  --   TowerHead_Compression: LOD0 256
+  ok   TowerHead_Compression: LOD1 68 (27% of LOD0)
+  ok   Chair_BarUp: LOD0 324 <= 360
+  ok   Chair_BarUp: LOD1 48 (15% of LOD0)
+  ok   Chair_BarUp: cover submesh absent
+  ok   Chair_BarDown: LOD0 324 <= 360
+  ok   Chair_BarDown: LOD1 48 (15% of LOD0)
+  ok   Chair_BarDown: cover submesh absent
+  ok   Chair_BarUp_CoverOpen: LOD0 360 <= 500
+  ok   Chair_BarUp_CoverOpen: LOD1 52 (14% of LOD0)
+  ok   Chair_BarUp_CoverOpen: cover submesh present
+  ok   Chair_BarDown_CoverOpen: LOD0 360 <= 500
+  ok   Chair_BarDown_CoverOpen: LOD1 52 (14% of LOD0)
+  ok   Chair_BarDown_CoverOpen: cover submesh present
+  ok   Chair_BarDown_CoverClosed: LOD0 360 <= 500
+  ok   Chair_BarDown_CoverClosed: LOD1 52 (14% of LOD0)
+  ok   Chair_BarDown_CoverClosed: cover submesh present
+  ok   Chair_BarUp_CoverClosed: LOD0 360 <= 500
+  ok   Chair_BarUp_CoverClosed: LOD1 52 (14% of LOD0)
+  ok   Chair_BarUp_CoverClosed: cover submesh present
+  ok   25 m tower 974 <= 1100 (LOD1 264)
+Eight (gauge 6.8 m, 8 seats)
+  ok   bullwheel diameter 6.800 m
+  ok   head sheaves at x = +-3.400 m
+  ok   rail at the attach/detach point x = 3.400 m (cable line)
+  ok   seat width 4.56 m (spec 4.3-4.8)
+  ok   seat 0.490 m above the loading zone
+  ok   grip to seat 2.900 m
+  ok   passing covered chairs 2.04 m apart
+  ok   8 sitting points
+  ok   BaseTerminal: LOD0 1598 + wheel = 1994 <= 9000
+  ok   BaseTerminal: LOD1 406 (25% of LOD0)
+  ok   TopTerminal: LOD0 1398 + wheel = 1794 <= 9000
+  ok   TopTerminal: LOD1 406 (29% of LOD0)
+  --   Bullwheel: LOD0 396
+  ok   Bullwheel: LOD1 104 (26% of LOD0)
+  --   TowerHead_Support: LOD0 244
+  ok   TowerHead_Support: LOD1 68 (28% of LOD0)
+  --   TowerHead_Compression: LOD0 256
+  ok   TowerHead_Compression: LOD1 68 (27% of LOD0)
+  ok   Chair_BarUp: LOD0 372 <= 430
+  ok   Chair_BarUp: LOD1 48 (13% of LOD0)
+  ok   Chair_BarUp: cover submesh absent
+  ok   Chair_BarDown: LOD0 372 <= 430
+  ok   Chair_BarDown: LOD1 48 (13% of LOD0)
+  ok   Chair_BarDown: cover submesh absent
+  ok   Chair_BarUp_CoverOpen: LOD0 408 <= 610
+  ok   Chair_BarUp_CoverOpen: LOD1 52 (13% of LOD0)
+  ok   Chair_BarUp_CoverOpen: cover submesh present
+  ok   Chair_BarDown_CoverOpen: LOD0 408 <= 610
+  ok   Chair_BarDown_CoverOpen: LOD1 52 (13% of LOD0)
+  ok   Chair_BarDown_CoverOpen: cover submesh present
+  ok   Chair_BarDown_CoverClosed: LOD0 408 <= 610
+  ok   Chair_BarDown_CoverClosed: LOD1 52 (13% of LOD0)
+  ok   Chair_BarDown_CoverClosed: cover submesh present
+  ok   Chair_BarUp_CoverClosed: LOD0 408 <= 610
+  ok   Chair_BarUp_CoverClosed: LOD1 52 (13% of LOD0)
+  ok   Chair_BarUp_CoverClosed: cover submesh present
+  ok   25 m tower 974 <= 1100 (LOD1 264)
+  ok   materials ['MogulCoverGlass', 'MogulPalette', 'MogulRoofSlate']
+
+ALL OK
