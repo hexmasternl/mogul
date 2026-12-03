@@ -1,4 +1,5 @@
 using Mogul.Simulation.Views;
+using Unity.Profiling;
 using UnityEngine.UIElements;
 
 namespace Mogul.UI.Hud
@@ -18,6 +19,11 @@ namespace Mogul.UI.Hud
 
         /// <summary>Below this width (reference px) the centre slot gives the notification line a row of its own (design §2).</summary>
         public const float MinCentreWidth = 240f;
+
+        /// <summary>Profiler marker around <see cref="Tick"/>; the HUD's share of the 1 ms UI budget (design: UI budget).</summary>
+        public const string TickMarkerName = "Mogul.Hud.Tick";
+
+        private static readonly ProfilerMarker TickMarker = new(TickMarkerName);
 
         private double _nextPoll = double.NegativeInfinity;
         private double _now;
@@ -165,6 +171,7 @@ namespace Mogul.UI.Hud
         /// <summary>Advances the HUD by real (unscaled) time; called once per frame.</summary>
         public void Tick(double realSeconds)
         {
+            using var _ = TickMarker.Auto();
             _now = realSeconds;
             if (Status != null && realSeconds >= _nextPoll)
             {
