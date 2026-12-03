@@ -100,6 +100,8 @@ namespace Mogul.Tests
             Assert.AreEqual(0.2f, lods[0].screenRelativeTransitionHeight, 1e-4f);
             Assert.AreEqual(0.05f, lods[1].screenRelativeTransitionHeight, 1e-4f);
             Assert.AreEqual(0.005f, lods[2].screenRelativeTransitionHeight, 1e-4f);
+            Assert.AreEqual(view.Meshes.Body[0].bounds.size.y, view.Group.size, 1e-3f, "LODs switch by the hotel's height, not its width");
+            Assert.Less(view.Group.size, view.Meshes.Body[0].bounds.size.x);
             for (var lod = 0; lod < 3; lod++)
             {
                 Assert.AreEqual(1, lods[lod].renderers.Count(r => r == view.Body(lod)), $"one body renderer at LOD{lod}");

@@ -6,10 +6,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Mogul.Presentation.Buildings;
+using Mogul.Presentation.Buildings.Hotels;
 using Mogul.Presentation.Terrain;
 using Mogul.Presentation.Weather;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Hotels;
 using Mogul.Simulation.Snow;
+using Mogul.Simulation.Terrain.Generation;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -26,6 +29,8 @@ namespace Mogul.Presentation.Diagnostics
         private const string Flag = "-mogulProfileOverview";
         private const int Frames = 300;
         private const int ApartmentCount = 200;
+        private const int WidestLargeCount = 10;
+        private const int MixedHotelCount = 30;
 
         private string _report;
 
@@ -89,6 +94,23 @@ namespace Mogul.Presentation.Diagnostics
             foreach (var apartment in apartments)
             {
                 Destroy(apartment.gameObject);
+            }
+
+            yield return null;
+
+            // 2c. 10 widest Large and 30 mixed hotels at Heavy snow in view (hotel task 7.2), then removed again.
+            var hotels = PlaceHotels(loader, WidestLargeCount, MixedHotelCount, out var hotelNote);
+            yield return Measure($"Snow off, {hotels.Count} hotels at Heavy ({hotelNote})", phases);
+            if (hotels.Count > 0)
+            {
+                var eye = Camera.main.transform.position;
+                phases.AppendLine(string.Format(CultureInfo.InvariantCulture, "  (hotels {0:F0} m to {1:F0} m from the camera)",
+                    hotels.Min(h => Vector3.Distance(h.transform.position, eye)), hotels.Max(h => Vector3.Distance(h.transform.position, eye))));
+            }
+
+            foreach (var hotel in hotels)
+            {
+                Destroy(hotel.gameObject);
             }
 
             yield return null;
@@ -171,6 +193,102 @@ namespace Mogul.Presentation.Diagnostics
                 }
             }
 
+            return placed;
+        }
+
+        /// <summary>
+        /// Places <paramref name="widest"/> widest Large hotels (8 + 8 sections, both variants and shapes in turn)
+        /// and then <paramref name="mixed"/> hotels of every design, shape and width at Heavy snow on valid valley
+        /// ground, nearest to the camera first and without overlapping. Where the view runs out of flat ground the
+        /// rest go anywhere valid in the valley; the note says how many are in view.
+        /// </summary>
+        private static List<HotelView> PlaceHotels(BaseMapLoader loader, int widest, int mixed, out string note)
+        {
+            var placed = new List<HotelView>();
+            var kit = BuildingSnowPresenter.Current != null ? BuildingSnowPresenter.Current.HotelKit : null;
+            var camera = Camera.main;
+            note = "no hotel kit";
+            if (kit == null || camera == null || loader.Heights == null || loader.Map == null || loader.Map.Settings == null)
+            {
+                return placed;
+            }
+
+            var field = loader.Heights;
+            var regions = new MapRegions(loader.Map.Settings.Settings);
+            var candidates = new List<(bool InView, float Distance, float2 At)>();
+            for (var z = 40f; z < field.DepthMetres - 40f; z += 20f)
+            {
+                for (var x = 40f; x < field.WidthMetres - 40f; x += 20f)
+                {
+                    if (regions.Classify(x, z) != MapRegion.Valley)
+                    {
+                        continue;
+                    }
+
+                    var world = new Vector3(x, BaseMapLoader.WorldY(field.AltitudeAt(x, z)), z);
+                    var viewport = camera.WorldToViewportPoint(world);
+                    var inView = viewport.z > 0f && viewport.x > 0.02f && viewport.x < 0.98f && viewport.y > 0.02f && viewport.y < 0.98f;
+                    candidates.Add((inView, inView ? viewport.z : 1e6f + Vector3.Distance(world, camera.transform.position), new float2(x, z)));
+                }
+            }
+
+            var ordered = candidates.OrderBy(c => c.Distance).ToArray();
+            var taken = new List<(float2 Centre, float Radius)>();
+            var inViewCount = 0;
+            var layouts = new List<HotelLayout>();
+            var shapes = new[] { HotelShape.Straight, HotelShape.Angled };
+            var variants = new[] { HotelVariant.Regular, HotelVariant.Luxurious };
+            for (var i = 0; i < widest; i++)
+            {
+                var design = HotelCatalogue.Get(HotelSize.Large, variants[i % 2]);
+                layouts.Add(new HotelLayout(design, shapes[(i / 2) % 2], design.MaxSectionsPerWing, design.MaxSectionsPerWing));
+            }
+
+            for (var i = 0; i < mixed; i++)
+            {
+                var design = HotelCatalogue.All[i % HotelCatalogue.All.Count];
+                var left = i * 7 % (design.MaxSectionsPerWing + 1);
+                var right = i * 3 % (design.MaxSectionsPerWing + 1);
+                layouts.Add(new HotelLayout(design, shapes[(i / HotelCatalogue.All.Count) % 2], left, right));
+            }
+
+            var yaws = new[] { 180f, 0f, 90f, 270f };
+            foreach (var layout in layouts)
+            {
+                var geometry = HotelGeometry.Build(layout);
+                var localCentre = new float2(0f, -12f);
+                var radius = geometry.Outline.Max(p => math.distance(p, localCentre)) + 6f;
+                foreach (var (inView, _, at) in ordered)
+                {
+                    var found = false;
+                    foreach (var yaw in yaws)
+                    {
+                        var centre = HotelPlacement.ToWorld(at, yaw, localCentre);
+                        if (taken.Any(t => math.distance(t.Centre, centre) < t.Radius + radius)
+                            || !HotelPlacement.Evaluate(field, regions, geometry, at, yaw).IsValid)
+                        {
+                            continue;
+                        }
+
+                        var view = new GameObject($"Hotel {layout}").AddComponent<HotelView>();
+                        view.Configure(kit, layout);
+                        view.Place(field, regions, at, yaw);
+                        view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
+                        placed.Add(view);
+                        taken.Add((centre, radius));
+                        inViewCount += inView ? 1 : 0;
+                        found = true;
+                        break;
+                    }
+
+                    if (found)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            note = $"{placed.Count(v => v.Layout.LeftSections == 8 && v.Design.Size == HotelSize.Large)} widest Large, {inViewCount} of {placed.Count} in view";
             return placed;
         }
 

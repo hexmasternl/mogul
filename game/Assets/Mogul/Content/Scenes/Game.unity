@@ -375,6 +375,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.ApartmentSnowPresenter
   _prefabs: {fileID: 11400000, guid: beeb60a61bbbd174492043ded381c243, type: 2}
+  _hotelKit: {fileID: 11400000, guid: 29fa68d77e1d9104d840e1f976e88d4a, type: 2}
 --- !u!1 &697769848
 GameObject:
   m_ObjectHideFlags: 0

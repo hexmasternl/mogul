@@ -192,6 +192,9 @@ namespace Mogul.Presentation.Buildings.Hotels
 
             old?.Dispose();
             _group.RecalculateBounds();
+            // The LOD switches are fractions of the screen height (design §7): size the group by the hotel's height,
+            // not its largest extent, or a 156 m wide slab keeps LOD0 far into the distance.
+            _group.size = _meshes.Body[0].bounds.size.y;
             Apply();
         }
 
@@ -224,7 +227,12 @@ namespace Mogul.Presentation.Buildings.Hotels
             {
                 _caps[lod] = Child($"LOD{lod} SnowCap");
                 _caps[lod].sharedMaterial = _kit.Palette;
+                // A thin layer on the roof: its shadow is hidden under the roof's own.
+                _caps[lod].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+
+            // LOD2 is below 5% of the screen height: its shadow is a few pixels, not worth a shadow pass per cascade.
+            _bodies[2].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             if (!TryGetComponent(out _group))
             {

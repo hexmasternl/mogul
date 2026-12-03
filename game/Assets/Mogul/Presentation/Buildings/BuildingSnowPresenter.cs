@@ -14,6 +14,9 @@ namespace Mogul.Presentation.Buildings
         [Tooltip("The apartment prefabs of this scene, for build tools and diagnostics.")]
         [SerializeField] private ApartmentPrefabSet _prefabs;
 
+        [Tooltip("The hotel kit of this scene, for build tools and diagnostics.")]
+        [SerializeField] private Hotels.HotelKitSet _hotelKit;
+
         private bool _hasOverride;
         private BuildingSnowLevel _override;
 
@@ -23,6 +26,12 @@ namespace Mogul.Presentation.Buildings
         {
             get => _prefabs;
             set => _prefabs = value;
+        }
+
+        public Hotels.HotelKitSet HotelKit
+        {
+            get => _hotelKit;
+            set => _hotelKit = value;
         }
 
         /// <summary>The level from the current snow depth.</summary>

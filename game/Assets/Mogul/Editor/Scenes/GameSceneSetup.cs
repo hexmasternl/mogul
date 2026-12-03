@@ -79,6 +79,7 @@ namespace Mogul.Editor.Scenes
 
             buildingSnow.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(
                 "Assets/Mogul/Content/Prefabs/Buildings/Apartments/ApartmentPrefabSet.asset");
+            buildingSnow.HotelKit = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Hotels.HotelKitSet>(Buildings.HotelContent.KitSetPath);
             EditorUtility.SetDirty(buildingSnow);
 
             // The simulation runner advances the game session (tow lifts design §5).
