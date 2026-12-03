@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2ca6f17190520e4484f60c96874722b, type: 3}
+  m_Name: PlayAreaSettings
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Viewing.PlayAreaSettingsAsset
+  Areas:
+  - Id: foot
+    Name: Foot of the mountain
+    Outline:
+    - {x: 1448, y: 150}
+    - {x: 2648, y: 150}
+    - {x: 2648, y: 1050}
+    - {x: 1448, y: 1050}
+  - Id: lower-slopes
+    Name: Lower slopes
+    Outline:
+    - {x: 1248, y: 1050}
+    - {x: 2848, y: 1050}
+    - {x: 2848, y: 1800}
+    - {x: 1248, y: 1800}
+  - Id: west-flank
+    Name: West flank
+    Outline:
+    - {x: 600, y: 400}
+    - {x: 1448, y: 400}
+    - {x: 1448, y: 2200}
+    - {x: 600, y: 2200}
+  - Id: east-flank
+    Name: East flank
+    Outline:
+    - {x: 2648, y: 400}
+    - {x: 3500, y: 400}
+    - {x: 3500, y: 2200}
+    - {x: 2648, y: 2200}
+  - Id: upper-mountain
+    Name: Upper mountain
+    Outline:
+    - {x: 900, y: 1800}
+    - {x: 3200, y: 1800}
+    - {x: 3200, y: 3000}
+    - {x: 900, y: 3000}
+  - Id: summit
+    Name: Summit
+    Outline:
+    - {x: 600, y: 3000}
+    - {x: 3500, y: 3000}
+    - {x: 3500, y: 3900}
+    - {x: 600, y: 3900}
+  StartAreaId: foot
+  RevealOrder:
+  - lower-slopes
+  - west-flank
+  - east-flank
+  - upper-mountain
+  - summit
