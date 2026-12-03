@@ -156,3 +156,13 @@ Decisions made while building the change:
 - **The build tools' pointer claim.** `Mogul.Tools.BuildPointer.Claimed` now forwards to `CameraInput.PointerClaimed`, because the camera input in Presentation cannot see the Tools assembly. A drag that a build tool claims never pans the camera.
 - **Input wrapper.** `InputSystem_Actions` generates `MogulInputActions` (namespace `Mogul.Presentation.Viewing`) into `Presentation/Camera/`. `CameraInput` creates its own instance and enables only the `Camera` map, so the input test fixture and the project-wide actions do not get in each other's way.
 - **Zoom about a point and the end of a drag (decisions 4–5).** Zooming scales the camera about the anchor, focus altitude included, so the anchor stays exactly in place. Then `CameraRigMath.Reground` slides the focus along the camera's centre ray onto the ground without moving the camera. The design's pan-correction loop with the ground altitude converged too slowly on slopes: a scroll over a mountain hut ended 7.6 px off. With `Reground` the result is exact, and the distance can come out a little different from `k · distance`. When a drag or two-finger gesture ends, the frozen focus altitude is fixed the same way rather than eased, so the picture does not move when the pointer lets go.
+- **Performance (task 6.1).** Measured on 2026-12-03 with `Mogul.Editor.ProfilingBuild.BuildAndProfile` in the Windows **Mono** profiling player: this editor has no IL2CPP player module. The machine was an i7-14700HX with an RTX 1000 Ada Laptop GPU running Direct3D 12, at 1920 × 1080, quality Medium, vSync off and snow off. The full output is in `Builds/TestResults/overview-profile.txt`.
+
+  | Case | CPU frame ms (median / p95 / max) | GPU frame ms (median / p95 / max) |
+  |---|---|---|
+  | Start view (300 frames) | 2.14 / 2.55 / 9.89 | 2.05 / 2.09 / 2.13 |
+  | Continuous 5 s keyboard pan from the start view (2015 frames) | 2.30 / 3.51 / 49.93 | 2.07 / 2.16 / 2.32 |
+  | Sky and UI only, for reference | 1.38 / 2.43 / 3.67 | 0.39 / 0.40 / 0.42 |
+
+  - At the start view the trees and rocks drawn per LOD are 0 / 1874 / 327. The whole GPU frame is about 2.1 ms. Taking away the sky and UI (0.4 ms) leaves about 1.7 ms for terrain and objects, well within the 4 ms budget.
+  - `TerrainTreeRenderer` rebuilt its draw lists on 733 of the 2015 pan frames: median 0.32 ms, p95 0.40 ms, max 0.81 ms. That is under the 1 ms limit, so none of the mitigations in "Risks" were needed. The single 49.9 ms CPU frame in the pan is not a tree rebuild (that frame's rebuild maximum is 0.81 ms).
