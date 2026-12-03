@@ -23,7 +23,7 @@
     - sampled every 0.5 cm from 0 to 10 cm, the share of 40°–55° pixels showing snow never falls and never rises by more than 15 percentage points
   - Update `MapAudit.Cover` and any existing snow tests that count snow-free steep ground.
 - [x] 1.4 Update the play-mode test that compares `SnowCoverage` with `MogulSnow.hlsl`, so it covers the new rock factor at 0, 5, 10 and 20 cm.
-- [ ] 1.5 Check that the Debug reset restores the standing cover on steep ground.
+- [x] 1.5 Check that the Debug reset restores the standing cover on steep ground.
   - Verify with a play-mode test: after 10 cm and a reset, a probe on ground steeper than 40° reads as rock.
 
 ## 2. Boulders and outcrops collect snow
