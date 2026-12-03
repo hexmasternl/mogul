@@ -4,7 +4,7 @@
 
 - [x] 1.1 Reproduce issue #7 (design §4). In the editor, start a new game, start heavy Debug snowfall and let 20 cm fall. Capture a screenshot of the upper mountain and a debug view of the snow mask's B channel. Confirm that the bare spots that remain are ground steeper than 40° and boulders or outcrops.
   - If other bare spots show up, list them in `design.md` and adjust the design before continuing.
-- [ ] 1.2 Change the snow formula (design §1–2).
+- [x] 1.2 Change the snow formula (design §1–2).
   - `SnowMaskBuilder` writes the ground's steepness to B, encoded linearly from 30° to 70°. R and G stay as they are.
   - `SnowCoverage` gets the new constants. `Rock(steepness, newSnowCm)` uses the bare limit that rises from 40° to 55.5° over 10 cm with a 1° edge, and `Ground(...)` passes new snow through.
   - `MogulSnow.hlsl` decodes B to steepness and mirrors the same formula.

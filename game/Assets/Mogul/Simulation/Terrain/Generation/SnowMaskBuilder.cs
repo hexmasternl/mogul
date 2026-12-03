@@ -6,7 +6,7 @@ namespace Mogul.Simulation.Terrain.Generation
 {
     /// <summary>
     /// Builds the snow mask the snow shaders sample (design §9): R = susceptibility, G = standing base
-    /// cover, B = rock blocker. Square, covering the whole map, row 0 at the south edge, RGBA 8 bit.
+    /// cover, B = ground steepness (<see cref="SnowCoverage.EncodeSteepness"/>, 30°–70° → 0–1). Square, covering the whole map, row 0 at the south edge, RGBA 8 bit.
     /// </summary>
     public static class SnowMaskBuilder
     {
@@ -59,10 +59,10 @@ namespace Mogul.Simulation.Terrain.Generation
                     var p = new float2(x + 0.5f, z + 0.5f) * cell;
                     var s = valleyNoise.Count > 0 ? Rank(valleyNoise, noiseValues[i]) : math.saturate(noiseValues[i] * 0.5f + 0.5f);
                     var groundBase = SnowCoverage.GroundBase(valleyWeight[i]);
-                    var rock = SnowCoverage.Rock(map.Heights.SteepnessAt(p.x, p.y));
+                    var steepness = SnowCoverage.EncodeSteepness(map.Heights.SteepnessAt(p.x, p.y));
                     bytes[i * 4 + 0] = ToByte(s);
                     bytes[i * 4 + 1] = ToByte(groundBase);
-                    bytes[i * 4 + 2] = ToByte(rock);
+                    bytes[i * 4 + 2] = ToByte(steepness);
                     bytes[i * 4 + 3] = 255;
                 }
             }

@@ -132,6 +132,51 @@ namespace Mogul.Editor.Maps
             Debug.Log($"[BaseMap] Written in {watch.Elapsed.TotalSeconds:F0} s total");
         }
 
+        /// <summary>
+        /// Batch mode: regenerates the committed map and rewrites only SnowMask.png. Exits with 1 when the
+        /// regenerated heights differ from BaseHeights.bytes, or when the R or G channel would change (only B,
+        /// the steepness, may change; game-snow-cover-steep-ground task 1.2).
+        /// </summary>
+        public static void RewriteSnowMaskFromCommandLine()
+        {
+            var asset = BaseMapWriter.LoadOrCreateSettings();
+            var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
+            settings.Spacing = 2f;
+            var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[SnowMask] {at:P0} {label}"));
+            var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPath);
+            if (!System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes()))
+            {
+                Debug.LogError("[SnowMask] The regenerated heights differ from BaseHeights.bytes; nothing was written.");
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            var old = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            old.LoadImage(System.IO.File.ReadAllBytes(BaseMapWriter.SnowMaskPath));
+            var before = old.GetPixels32();
+            Object.DestroyImmediate(old);
+            var after = SnowMaskBuilder.Build(map);
+            var changedRg = 0;
+            var changedB = 0;
+            for (var p = 0; p < before.Length && p * 4 < after.Length; p++)
+            {
+                var i = p * 4;
+                changedRg += before[p].r != after[i] || before[p].g != after[i + 1] ? 1 : 0;
+                changedB += before[p].b != after[i + 2] ? 1 : 0;
+            }
+
+            Debug.Log($"[SnowMask] {changedRg} pixels with a different R or G, {changedB} with a different B, of {after.Length / 4}");
+            if (before.Length * 4 != after.Length || changedRg != 0)
+            {
+                Debug.LogError("[SnowMask] R or G would change; nothing was written.");
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            BaseMapWriter.WriteSnowMask(map);
+            Debug.Log("[SnowMask] Written.");
+        }
+
         /// <summary>A quick shaded relief with trees, rocks, roads and shacks, for the window.</summary>
         public static Texture2D Preview(GeneratedMap map, int pixels)
         {

@@ -99,13 +99,65 @@ namespace Mogul.Tests.Snow
         }
 
         [Test]
-        public void Rock_SteeperThanFortyDegrees_NeverCovered()
+        public void Rock_SteeperThanFortyDegrees_BareWithoutNewSnow()
         {
-            foreach (var cm in new[] { 0f, 10f, 50f })
+            Assert.AreEqual(0f, GroundShare(SnowCoverage.GroundBase(0f), 0f, 40.5f), "mountain rock at 0 cm");
+            Assert.AreEqual(0f, GroundShare(SnowCoverage.GroundBase(1f), 0f, 60f), "valley rock at 0 cm");
+        }
+
+        [Test]
+        public void Rock_SteeperThanTheRaisedLimit_NeverCovered()
+        {
+            foreach (var cm in new[] { 10f, 20f, 50f })
             {
-                Assert.AreEqual(0f, GroundShare(SnowCoverage.GroundBase(0f), cm, 40.5f), $"mountain rock at {cm} cm");
+                Assert.AreEqual(0f, GroundShare(SnowCoverage.GroundBase(0f), cm, 56f), $"mountain rock at {cm} cm");
                 Assert.AreEqual(0f, GroundShare(SnowCoverage.GroundBase(1f), cm, 60f), $"valley rock at {cm} cm");
             }
+        }
+
+        [Test]
+        public void Rock_AtZeroCentimetres_IsTheOldFortyDegreeBlocker()
+        {
+            for (var steepness = 30f; steepness <= 70f; steepness += 0.25f)
+            {
+                var old = Unity.Mathematics.math.smoothstep(39f, 40f, steepness);
+                Assert.AreEqual(old, SnowCoverage.Rock(steepness, 0f), 1e-6f, $"at {steepness}°");
+            }
+        }
+
+        [Test]
+        public void Rock_AtTenCentimetres_CoversUpTo55Degrees()
+        {
+            Assert.IsTrue(SnowCoverage.Shown(SnowCoverage.Ground(SnowCoverage.GroundBase(0f), 0.5f, 54.8f, 10f)), "54.8° shows snow");
+            Assert.IsFalse(SnowCoverage.Shown(SnowCoverage.Ground(SnowCoverage.GroundBase(0f), 0.5f, 55f, 10f)), "55° does not");
+        }
+
+        [Test]
+        public void Rock_AtTwentyCentimetres_SixtyDegreesStaysRock()
+        {
+            Assert.IsFalse(SnowCoverage.Shown(SnowCoverage.Ground(SnowCoverage.GroundBase(0f), 0.5f, 60f, 20f)));
+            Assert.AreEqual(1f, SnowCoverage.Rock(60f, 20f));
+        }
+
+        [Test]
+        public void Rock_AtFiveCentimetres_FillsGentlerSteepGroundFirst()
+        {
+            Assert.IsTrue(SnowCoverage.Shown(SnowCoverage.Ground(SnowCoverage.GroundBase(0f), 0.5f, 42f, 5f)), "42° shows snow");
+            Assert.IsFalse(SnowCoverage.Shown(SnowCoverage.Ground(SnowCoverage.GroundBase(0f), 0.5f, 52f, 5f)), "52° does not");
+        }
+
+        [Test]
+        public void Steepness_EncodeDecode_WithinAFifthOfADegree()
+        {
+            for (var steepness = 30f; steepness <= 70f; steepness += 0.1f)
+            {
+                // Through the 8-bit mask, as the shader sees it.
+                var b = (byte)Unity.Mathematics.math.round(SnowCoverage.EncodeSteepness(steepness) * 255f);
+                Assert.AreEqual(steepness, SnowCoverage.DecodeSteepness(b / 255f), 0.2f, $"at {steepness}°");
+            }
+
+            Assert.AreEqual(0f, SnowCoverage.EncodeSteepness(10f));
+            Assert.AreEqual(1f, SnowCoverage.EncodeSteepness(85f));
         }
 
         [Test]
