@@ -33,7 +33,7 @@ Lift types unlock through research, in the tiers from game plan §6. The values 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Button lift** (rope tow) | 1 person | 2.5 m/s | 5.6 s (14 m spacing) | about 640 p/h | 50–500 m | 30° | about 30 m (automatic) |
 | 2 | **T-bar** | 2 people | 3 m/s | 6.7 s (20 m spacing) | 1,080 p/h | 300–1,500 m | 30° | about 30 m (automatic) |
-| 3 | **Fixed-grip chairlift** | 2–4 seats | 2.5 m/s | 6–8 s | 1,000–2,400 p/h | 300–2,000 m | 45° | 80–250 m |
+| 3 | **Fixed-grip chairlift**: Double, Triple, Quad | 2–4 seats | 3.2 m/s | 7–8 s (22.4 / 24.0 / 25.6 m spacing) | 1,000–1,800 p/h (1,029 / 1,440 / 1,800) | 300–2,000 m | 45° | spans up to 250 m |
 | 4 | **Detachable chairlift** | 4–8 seats | 5 m/s | 6–8 s | 2,400–3,600 p/h | 800–3,000 m | 45° | 100–300 m |
 | 5 | **Gondola** | 8–10 per cabin | 6 m/s | 10–15 s | 2,000–3,600 p/h | 1,000–5,000 m | 45° | 100–400 m |
 | 6 | **Cable car** | 2 cabins of 60–150 | 12 m/s | 2 cabins shuttling | 500–1,200 p/h | 1,000–3,500 m | 60° | 0–3 towers, spans up to 2,500 m |
@@ -43,7 +43,7 @@ Lift types unlock through research, in the tiers from game plan §6. The values 
 
 - **Button lift (rope tow):** cheap, short and easy to build. Beginners use them on the nursery slope. Visitors are pulled on their skis, so the track needs snow, must be groomed and cannot be steep. Beginners and snowboarders fall off sometimes (§6). This is the first lift in the game and in the tutorial.
 - **T-bar:** a longer drag lift for two people. Good capacity for its cost, but still tiring and awkward for snowboarders. Like all drag lifts, it closes when the track has too little snow.
-- **Fixed-grip chairlift:** the chair stays clamped to the moving cable, so it moves at the same slow speed through the station. Visitors sit, so the track does not need snow and the line can cross any terrain. Loading at full speed is hard for beginners, which causes stops (§6).
+- **Fixed-grip chairlift** (Double, Triple, Quad: 2, 3 or 4 seats, cable gauge 4.0 / 4.6 / 5.2 m): the chair stays clamped to the moving cable, so it moves at the line speed of 3.2 m/s through the stations and around both bullwheels. The base station is the drive station (bullwheel under a canopy, machine house with motor and gearbox, operator hut, loading area with a load line); the top station is the return station (the same bullwheel and canopy, a counterweight tower that keeps the cable tight, operator hut, unloading ramp). Towers of 6–20 m carry support or compression sheaves. Visitors sit, so the track does not need snow and the line can cross any terrain. Loading at full speed is hard for beginners, which causes stops (§6).
 - **Detachable chairlift:** chairs detach from the cable in the stations and slow down for easy loading, then speed up to a fast line speed. High capacity, short ride times, comfortable. Upgrades: bubble covers, heated seats.
 - **Gondola:** closed cabins, detachable like the chairlift. Pedestrians and non-skiers can ride, it works in poor weather, it can run downhill too, and it can have mid-stations. The main lift for linking villages and carrying people from the valley.
 - **Cable car:** two large cabins on a fixed track rope, going back and forth. Very long spans with few towers. Low capacity, but it reaches places no other lift can: peaks, glaciers, the next mountain.
