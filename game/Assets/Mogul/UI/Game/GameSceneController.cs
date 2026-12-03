@@ -8,8 +8,9 @@ using UnityEngine.UIElements;
 namespace Mogul.UI.Game
 {
     /// <summary>
-    /// The Game scene's UI: the Main menu button, the Build menu, the on-screen camera controls and, in development
-    /// builds, the debug panels. It also tells the camera which screen points are over the HUD.
+    /// The Game scene's UI: the HUD (status pills, notification drawer, Main menu button bottom left), the Build
+    /// menu, the on-screen camera controls and, in development builds, the debug panels. It also tells the camera
+    /// which screen points are over the HUD.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     [DefaultExecutionOrder(-1000)] // attach the shared panel before UIDocument enables
@@ -23,6 +24,9 @@ namespace Mogul.UI.Game
 
         /// <summary>The in-game HUD: status pills, notification drawer and bottom bar (game-player-hud).</summary>
         public HudController Hud { get; private set; }
+
+        /// <summary>This game's HUD data: the placeholder sources until the simulation exists (game-player-hud design §7).</summary>
+        public HudSession Session { get; private set; }
 
         /// <summary>The Build button and menu; tools register with it (tow lifts design §8).</summary>
         public BuildMenu BuildMenu { get; private set; }
@@ -51,7 +55,9 @@ namespace Mogul.UI.Game
         private void Start()
         {
             _app.Ui.Register(_document);
+            Session = new HudSession();
             Hud = new HudController(_document.rootVisualElement);
+            Hud.Bind(Session);
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
             BuildMenu = new BuildMenu(_document.rootVisualElement);
             BuildMenu.Publish(BuildMenu);

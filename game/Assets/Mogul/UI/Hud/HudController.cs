@@ -1,3 +1,4 @@
+using Mogul.Simulation.Views;
 using UnityEngine.UIElements;
 
 namespace Mogul.UI.Hud
@@ -11,6 +12,11 @@ namespace Mogul.UI.Hud
     {
         /// <summary>Elements with this class take pointer input, so the camera ignores presses on them.</summary>
         public const string PickableClass = "hud-pill";
+
+        /// <summary>How often the status source is read, in real seconds (design §3: shown within 0.5 s).</summary>
+        public const double PollSeconds = 0.25;
+
+        private double _nextPoll = double.NegativeInfinity;
 
         public HudController(VisualElement root)
         {
@@ -29,6 +35,9 @@ namespace Mogul.UI.Hud
             WeatherPill = root.Q("weather-pill");
             VisitorsPill = root.Q("visitors-pill");
             MainMenuButton = root.Q<Button>("main-menu");
+            Money = new MoneyPillController(MoneyPill);
+            Weather = new WeatherPillController(WeatherPill);
+            Visitors = new VisitorsPillController(VisitorsPill);
         }
 
         public VisualElement Root { get; }
@@ -61,9 +70,55 @@ namespace Mogul.UI.Hud
 
         public Button MainMenuButton { get; }
 
+        public MoneyPillController Money { get; }
+
+        public WeatherPillController Weather { get; }
+
+        public VisitorsPillController Visitors { get; }
+
+        /// <summary>Where the pills read their figures from.</summary>
+        public IResortStatusSource Status { get; private set; }
+
+        /// <summary>How many times the status source was read (for tests).</summary>
+        public int Polls { get; private set; }
+
+        /// <summary>Reads figures from <paramref name="status"/> from now on, starting with the next tick.</summary>
+        public void UseStatus(IResortStatusSource status)
+        {
+            Status = status;
+            _nextPoll = double.NegativeInfinity;
+        }
+
+        /// <summary>Connects the HUD to a game's data and shows it straight away.</summary>
+        public void Bind(HudSession session)
+        {
+            UseStatus(session.Status);
+            Poll();
+        }
+
+        /// <summary>Reads the status source once and updates every pill.</summary>
+        public void Poll()
+        {
+            if (Status == null)
+            {
+                return;
+            }
+
+            Polls++;
+            var status = Status.Current;
+            Money.Show(status.BalanceTaler);
+            Weather.Show(status.VillageTemperatureC, status.SnowDepthTopCm, status.SnowDepthValleyCm);
+            Visitors.Show(status.VisitorsInResort, status.VisitorsOnSlopes);
+        }
+
         /// <summary>Advances the HUD by real (unscaled) time; called once per frame.</summary>
         public void Tick(double realSeconds)
         {
+            if (Status != null && realSeconds >= _nextPoll)
+            {
+                _nextPoll = realSeconds + PollSeconds;
+                Poll();
+            }
         }
     }
 }

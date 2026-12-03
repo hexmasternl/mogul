@@ -58,10 +58,10 @@
     margin-right: 0;
 }
 
-/* The shared shadow sprite has a 12 px corner; pulled in a little so it hugs the pill's rounder ends. */
+/* The shared shadow sprite has square-ish 12 px corners; pulled inside the round ends so they never poke out. */
 .hud-pill__shadow {
-    left: -6px;
-    right: -6px;
+    left: 10px;
+    right: 10px;
 }
 
 .hud-pill__body {
@@ -71,7 +71,9 @@
     padding: 0 var(--space-4);
     border-width: 1px;
     border-color: var(--color-line);
-    border-radius: var(--radius-pill);
+    /* radius-pill means "fully round ends". UI Toolkit scales an oversized radius on both axes into an ellipse, so
+       the pill uses half its 46 px height (44 px hit target + 1 px borders) instead of 999 px. */
+    border-radius: 23px;
     background-color: var(--color-surface-200);
 }
 
