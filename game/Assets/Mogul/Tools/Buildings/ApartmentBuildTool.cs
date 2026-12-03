@@ -147,6 +147,11 @@ namespace Mogul.Tools.Buildings
         {
             BuildToolRegistry.Ready -= Register;
             DisposePreview();
+            if (IsActive)
+            {
+                BuildPointer.Claimed = false;
+                BuildPointer.RotateKeysClaimed = false;
+            }
         }
 
         // --- tool lifecycle ---------------------------------------------------------------------------------------
@@ -316,8 +321,8 @@ namespace Mogul.Tools.Buildings
             StepBar = null;
             RotateLeftButton = null;
             RotateRightButton = null;
-            ResetPointer();
             ShowPicker();
+            ResetPointer();
         }
 
         /// <summary>Keyboard Submit: places when Place is enabled.</summary>

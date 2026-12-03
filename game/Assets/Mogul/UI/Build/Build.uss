@@ -184,6 +184,7 @@
 }
 
 .apartment-picker__title {
+    flex-shrink: 0;
     margin-bottom: var(--space-2);
 }
 
@@ -214,6 +215,7 @@
 
 .apartment-picker__cancel {
     align-self: center;
+    flex-shrink: 0;
     min-width: 140px;
     min-height: var(--size-hit-target);
     margin-top: var(--space-2);

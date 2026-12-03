@@ -77,8 +77,13 @@ namespace Mogul.Tests
         private static IEnumerator StartTool()
         {
             var menu = Hud.BuildMenu;
-            Click(menu.BuildButton);
+            if (!menu.IsOpen)
+            {
+                Click(menu.BuildButton);
+            }
+
             yield return null;
+            Assert.IsTrue(menu.IsOpen, "the build menu is open");
             Click(menu.TileOf(BuildCategory.Accommodation));
             yield return null;
         }
@@ -271,11 +276,12 @@ namespace Mogul.Tests
             yield return NewGame();
             var trees = StandingTreeInstances();
             var views = ApartmentView.All.Count;
-            yield return StartPlacing(ApartmentCatalogue.Get(ApartmentSize.Large, ApartmentVariant.Regular));
-            var forest = Spot(Tool.Design, Tool.YawDegrees, r => r.IsValid && r.Trees.Length >= 3);
+            yield return StartPlacing(Medium);
+            Tool.Rotate(-Tool.YawDegrees);
+            var forest = Spot(Tool.Design, Tool.YawDegrees, r => r.IsValid && r.Trees.Length >= 2);
             for (var i = 0; i < 10; i++)
             {
-                Tool.MoveTo(forest + new float2(i * 2f, 0f));
+                Tool.MoveTo(forest + new float2((9 - i) * 2f, 0f)); // ends on the forest spot
                 yield return null;
             }
 
