@@ -76,7 +76,11 @@ namespace Mogul.Simulation.Lifts.Cable
         /// One side through supports (distance along, cable altitude) in order of travel: upwards from the first to the
         /// last, or downwards from the last to the first. Each span sags by <paramref name="sagFraction"/> of its length at mid-span.
         /// </summary>
-        public void Side(float x, IReadOnlyList<(float Along, float Altitude)> supports, bool upwards, float sagFraction)
+        public void Side(float x, IReadOnlyList<(float Along, float Altitude)> supports, bool upwards, float sagFraction) =>
+            Side(x, supports, upwards, sagFraction, null);
+
+        /// <summary>The same with a sag fraction per span (index = span from the first support); null uses <paramref name="sagFraction"/> everywhere.</summary>
+        public void Side(float x, IReadOnlyList<(float Along, float Altitude)> supports, bool upwards, float sagFraction, IReadOnlyList<float> spanSag)
         {
             for (var n = 0; n < supports.Count - 1; n++)
             {
@@ -84,11 +88,12 @@ namespace Mogul.Simulation.Lifts.Cable
                 var (da, ca) = supports[k];
                 var (db, cb) = supports[k + 1];
                 var span = db - da;
+                var sag = spanSag != null ? spanSag[k] : sagFraction;
                 var pieces = math.max(1, (int)math.ceil(math.length(new float2(span, cb - ca)) * 1.02f / CableLoopPath.MaxSampleSpacing));
                 for (var i = 0; i <= pieces; i++)
                 {
                     var t = upwards ? (float)i / pieces : 1f - (float)i / pieces;
-                    var altitude = ca + (cb - ca) * t - sagFraction * 4f * span * t * (1f - t);
+                    var altitude = ca + (cb - ca) * t - sag * 4f * span * t * (1f - t);
                     Add(new float2(x, da + span * t), altitude);
                 }
             }

@@ -83,6 +83,12 @@ namespace Mogul.Simulation.Lifts.Cable
                 previous = tower.DistanceAlong;
             }
 
+            return CheckLine(out error);
+        }
+
+        /// <summary>Further checks of a line family (e.g. towers clear of the terminals); called last by <see cref="IsWellFormed"/>.</summary>
+        protected virtual bool CheckLine(out string error)
+        {
             error = null;
             return true;
         }
