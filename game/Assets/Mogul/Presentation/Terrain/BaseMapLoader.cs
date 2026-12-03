@@ -125,6 +125,7 @@ namespace Mogul.Presentation.Terrain
 
         private TreeInstance[][] _originalTrees;
         private List<(int Tile, int Instance)> _treeIndex;
+        private List<(int Tile, int Instance)> _rockIndex;
         private HashSet<int>[] _removedTrees;
 
         /// <summary>
@@ -154,11 +155,45 @@ namespace Mogul.Presentation.Terrain
         public int RemoveTrees(IEnumerable<int> coverIndices)
         {
             EnsureTreeIndex();
+            return RemoveCover(coverIndices, _treeIndex);
+        }
+
+        /// <summary>
+        /// Takes these cover rocks (<c>MapCover.Rocks</c> indices: boulders and outcrops in the order
+        /// <see cref="BaseMapDefinition.BuildCover"/> lists them) off the terrain (game-play-terrain-editor: a flatten
+        /// cleared them). Returns how many were standing.
+        /// </summary>
+        public int RemoveRocks(IEnumerable<int> rockIndices)
+        {
+            EnsureTreeIndex();
+            return RemoveCover(rockIndices, _rockIndex);
+        }
+
+        /// <summary>Where cover rock <paramref name="rockIndex"/> lives in the terrain tiles.</summary>
+        public (int Tile, int Instance) RockInstanceOf(int rockIndex)
+        {
+            EnsureTreeIndex();
+            return _rockIndex[rockIndex];
+        }
+
+        /// <summary>Number of cover rocks (standing or removed); equals <c>MapCover.Rocks.Count</c>.</summary>
+        public int CoverRockCount
+        {
+            get
+            {
+                EnsureTreeIndex();
+                return _rockIndex.Count;
+            }
+        }
+
+        /// <summary>The one cover-removal path over all tree instances, trees and rocks alike.</summary>
+        private int RemoveCover(IEnumerable<int> indices, List<(int Tile, int Instance)> index)
+        {
             var touched = new HashSet<int>();
             var removed = 0;
-            foreach (var index in coverIndices)
+            foreach (var i in indices)
             {
-                var (tile, instance) = _treeIndex[index];
+                var (tile, instance) = index[i];
                 if (_removedTrees[tile].Add(instance))
                 {
                     touched.Add(tile);
@@ -199,6 +234,7 @@ namespace Mogul.Presentation.Terrain
             _originalTrees = new TreeInstance[Terrains.Length][];
             _removedTrees = new HashSet<int>[Terrains.Length];
             _treeIndex = new List<(int, int)>();
+            _rockIndex = new List<(int, int)>();
             for (var tile = 0; tile < Terrains.Length; tile++)
             {
                 _removedTrees[tile] = new HashSet<int>();
@@ -209,6 +245,10 @@ namespace Mogul.Presentation.Terrain
                     if (kind != PrototypeKind.Boulder && kind != PrototypeKind.Outcrop)
                     {
                         _treeIndex.Add((tile, i));
+                    }
+                    else
+                    {
+                        _rockIndex.Add((tile, i));
                     }
                 }
             }

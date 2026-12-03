@@ -32,7 +32,7 @@
 
 ## 2. Applying to the drawn terrain (Presentation)
 
-- [ ] 2.1 Generalise `BaseMapLoader`'s tree removal into one cover-removal method over all tree instances, with `RemoveTrees` and a new `RemoveRocks(IEnumerable<int> rockIndices)`. `RemoveRocks` maps `MapCover.Rocks` indices to boulder and outcrop instances in the same order `BaseMapDefinition.BuildCover` lists them.
+- [x] 2.1 Generalise `BaseMapLoader`'s tree removal into one cover-removal method over all tree instances, with `RemoveTrees` and a new `RemoveRocks(IEnumerable<int> rockIndices)`. `RemoveRocks` maps `MapCover.Rocks` indices to boulder and outcrop instances in the same order `BaseMapDefinition.BuildCover` lists them.
   - Verify a play-mode test: removing rock 0 hides exactly that instance, and the tree indices still mean the same trees afterwards.
 - [ ] 2.2 Add `TerrainEditPresenter`. On `TerrainEdited` it converts the region to tile-local samples per overlapping tile (writing shared border samples in both tiles), writes normalised heights with `SetHeightsDelayLOD` and calls `SyncHeightmap` once per tile. It also handles `TreesCleared` and `RocksCleared` through the loader. Add it to the Game scene in `GameSceneSetup`.
   - Verify play-mode tests:
