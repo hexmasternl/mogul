@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="ResortSettingsPanel.uss" />
+    <!-- Resort settings (game-hud-resort-menu design §9): a modal over a scrim, centred in the safe area. -->
+    <ui:VisualElement name="resort-settings-scrim" class="resort-settings-scrim hud-blocker">
+        <ui:VisualElement name="resort-settings-frame" class="panel-frame resort-settings">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+            <ui:VisualElement name="resort-settings-panel" class="panel">
+                <ui:VisualElement class="panel__title-bar" picking-mode="Ignore">
+                    <ui:Label name="resort-settings-title" text="Resort settings" class="h2 panel__title" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel__body">
+                    <ui:Label text="Resort name" class="label resort-settings__label" picking-mode="Ignore" />
+                    <ui:TextField name="resort-name" max-length="60" class="resort-settings__field" />
+                    <ui:Label name="resort-name-issue" class="caption resort-settings__issue hud--hidden" picking-mode="Ignore" />
+                    <ui:Label name="resort-save-file" class="caption resort-settings__save-file" picking-mode="Ignore" />
+                    <ui:VisualElement class="resort-settings__footer" picking-mode="Ignore">
+                        <ui:Button name="resort-settings-cancel" text="Cancel" class="mogul-button resort-settings__button" />
+                        <ui:Button name="resort-settings-apply" text="Apply" class="mogul-button resort-settings__button resort-settings__apply" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

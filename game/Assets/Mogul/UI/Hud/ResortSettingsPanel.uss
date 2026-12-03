@@ -1,0 +1,85 @@
+/* Resort settings panel (game-hud-resort-menu design §9). Tokens only. */
+
+.resort-settings-scrim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--shadow-panel-color);
+}
+
+.resort-settings {
+    width: 480px;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.resort-settings__label {
+    margin: 0 0 var(--space-2) 0;
+    padding: 0;
+}
+
+.resort-settings__field {
+    margin: 0;
+    min-height: var(--size-hit-target);
+}
+
+.resort-settings__field > .unity-base-text-field__input,
+.resort-settings__field > .unity-text-field__input {
+    min-height: var(--size-hit-target);
+    padding: 0 var(--space-2);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-100);
+    color: var(--color-ink);
+    font-size: 16px;
+    -unity-text-align: middle-left;
+}
+
+.resort-settings__field:focus > .unity-base-text-field__input,
+.resort-settings__field:focus > .unity-text-field__input {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.resort-settings__issue {
+    margin: var(--space-2) 0 0 0;
+    padding: 0;
+    color: var(--color-invalid);
+    -unity-font-style: bold;
+}
+
+.resort-settings__save-file {
+    margin: var(--space-2) 0 var(--space-4) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.resort-settings__footer {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.resort-settings__button {
+    min-width: 120px;
+    margin-left: var(--space-2);
+}
+
+.resort-settings__apply {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-on-brand);
+}
+
+.resort-settings__apply:hover,
+.resort-settings__apply:active {
+    background-color: var(--color-brand);
+}
+
+.resort-settings__apply:focus {
+    border-color: var(--color-ink);
+}

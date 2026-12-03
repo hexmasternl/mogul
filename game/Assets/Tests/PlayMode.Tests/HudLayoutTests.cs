@@ -41,6 +41,7 @@ namespace Mogul.Tests
             var result = new Dictionary<string, Rect>
             {
                 ["money pill"] = Hud.MoneyPill.worldBound,
+                ["Resort pill"] = HudRoot.Q("resort-pill").worldBound,
                 ["weather pill"] = Hud.WeatherPill.worldBound,
                 ["visitors pill"] = Hud.VisitorsPill.worldBound,
                 ["notification line"] = Hud.Drawer.Line.worldBound,
@@ -144,7 +145,7 @@ namespace Mogul.Tests
             var scale = screen.width / 1280f;
             var expected = new Rect(inset.x * scale, (720 - inset.yMax) * scale, inset.width * scale, inset.height * scale);
             Assert.AreEqual(expected.xMin, SafeContent.xMin, 1f, "the HUD content starts at the safe area");
-            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertInside(expected, pill.worldBound, pill.name);
             }
@@ -187,7 +188,7 @@ namespace Mogul.Tests
             var texture = UseClearedScreenSize(1440, 1080);
             yield return Frames(4);
             var line = Hud.Drawer.Line.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "line and " + pill.name);
             }
@@ -207,7 +208,7 @@ namespace Mogul.Tests
             Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
             Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
             var line = Hud.Drawer.Line.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
                 Assert.GreaterOrEqual(line.yMin, pill.worldBound.yMax, "the line is under the pills");

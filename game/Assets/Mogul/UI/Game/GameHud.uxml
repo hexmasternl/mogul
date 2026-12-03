@@ -3,8 +3,11 @@
     <Style src="../Hud/HudIcons.uss" />
     <Style src="../Build/Build.uss" />
     <ui:Template src="CameraControls.uxml" name="CameraControls" />
+    <ui:Template src="../Hud/ResortSettingsPanel.uxml" name="ResortSettingsPanel" />
     <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
         <mogul:SafeAreaContainer name="safe-area">
+            <!-- Catches taps on the world while the Resort menu is open; HUD controls lie above it and keep working. -->
+            <ui:VisualElement name="resort-menu-dismiss" class="hud-popup-layer__fill hud-blocker hud--hidden" />
             <ui:VisualElement name="content" class="content game-hud" picking-mode="Ignore">
                 <ui:VisualElement name="hud-top-area" class="hud-top-area" picking-mode="Ignore">
                     <!-- Top bar (game-player-hud design §2): money left, notification line centre, weather and visitors right. -->
@@ -32,6 +35,15 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="hud-top-right" class="hud-slot hud-slot--right" picking-mode="Ignore">
+                            <!-- Resort pill (game-hud-resort-menu design §7): one button that opens the Resort menu below it. -->
+                            <ui:Button name="resort-pill" class="hud-pill resort-pill">
+                                <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
+                                <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
+                                    <ui:VisualElement class="hud-icon hud-icon--resort" picking-mode="Ignore" />
+                                    <ui:Label text="Resort" class="caption hud-pill__caption resort-pill__caption" picking-mode="Ignore" />
+                                    <ui:VisualElement name="resort-pill-chevron" class="hud-icon hud-icon--chevron resort-pill__chevron" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                            </ui:Button>
                             <ui:VisualElement name="weather-pill" class="hud-pill">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
@@ -121,6 +133,11 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Instance template="CameraControls" name="camera-controls-instance" class="camera-controls-instance" picking-mode="Ignore" />
+            <!-- Top popups over everything else (design §7–§9): the Resort menu and the Resort settings modal. -->
+            <ui:VisualElement name="hud-popup-layer" class="hud-popup-layer" picking-mode="Ignore">
+                <ui:VisualElement name="resort-menu" class="panel resort-menu hud-fade hud-fade--out" />
+                <ui:Instance template="ResortSettingsPanel" name="resort-settings-instance" class="hud-popup-layer__fill hud--hidden" />
+            </ui:VisualElement>
         </mogul:SafeAreaContainer>
     </ui:VisualElement>
 </ui:UXML>

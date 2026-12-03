@@ -23,7 +23,7 @@
 ## 3. Resort pill and menu (UI)
 
 - [x] 3.1 Draw the resort, settings and chevron icons (24 px grid, 2 px line) under `Content/UI/Icons/`, tinted from USS tokens.
-- [ ] 3.2 Add the `resort-pill` button as the first child of `hud-top-right` in `GameHud.uxml`, and add the `resort-menu` panel and the `dismiss-layer` to the top overlay, with styles in the HUD USS (design §7).
+- [x] 3.2 Add the `resort-pill` button as the first child of `hud-top-right` in `GameHud.uxml`, and add the `resort-menu` panel and the `dismiss-layer` to the top overlay, with styles in the HUD USS (design §7).
   - Verify with play-mode tests:
     - the pill sits directly left of the weather pill at 1920×1080
     - the pill and its menu entries are at least 44×44 reference pixels
