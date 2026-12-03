@@ -12,7 +12,7 @@
     - `Plan` does not change the field
     - the size steps go 16 → 18 and 20 → 24 and clamp at 4 and 80
     - the assembly-boundary test still passes
-- [ ] 1.2 Add `IFlattenObstacles` and `FlattenCheck.Issues` (design §2), returning in order: outside the map/play area, lift in the way (station, tower or line corridor), building in the way, too deep (> 8 m).
+- [x] 1.2 Add `IFlattenObstacles` and `FlattenCheck.Issues` (design §2), returning in order: outside the map/play area, lift in the way (station, tower or line corridor), building in the way, too deep (> 8 m).
   - Implement `SessionFlattenObstacles` over `LiftRegistry` (stations, towers and the corridor capsule) and `MapCover.Shacks`.
   - Verify with edit-mode tests on a synthetic field:
     - a mask over a tow lift's base station, over its mid-line corridor and over a shack gives the matching issue
