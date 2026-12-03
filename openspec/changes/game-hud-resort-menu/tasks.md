@@ -30,7 +30,7 @@
     - the narrow-window test (1440×1080 at the largest UI scale) passes with no overlaps, now including the Resort pill
 - [x] 3.3 Add `ResortMenuController` with the entry list (Settings first), open and close on pill tap, entry choice, outside tap (consumed) and Escape, and the chevron and selected states (design §7, §8).
   - Verify with play-mode tests for each scenario under "Resort menu opens downward" and "Resort menu closes", including that an outside tap does not reach the world (`HudPointerQuery`) and that hover does not open the menu.
-- [ ] 3.4 Add the `HudPopups` coordinator, and register the Resort menu, the notification drawer and the build row with it (design §8).
+- [x] 3.4 Add the `HudPopups` coordinator, and register the Resort menu, the notification drawer and the build row with it (design §8).
   - Verify with play-mode tests:
     - opening the menu collapses an expanded drawer
     - tapping Build closes the menu

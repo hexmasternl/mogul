@@ -81,9 +81,23 @@ namespace Mogul.UI.Build
             }
 
             IsOpen = true;
+            _popups?.Opened(HudPopup.BuildRow);
             BuildButton.AddToClassList(SelectedClass);
             HudFade.Show(Row);
         }
+
+        /// <summary>The top popups the build row takes part in (game-hud-resort-menu design §8); null outside the HUD.</summary>
+        public HudPopups Popups
+        {
+            get => _popups;
+            set
+            {
+                _popups = value;
+                _popups?.Register(HudPopup.BuildRow, Close);
+            }
+        }
+
+        private HudPopups _popups;
 
         public void Close()
         {
@@ -92,6 +106,7 @@ namespace Mogul.UI.Build
                 return;
             }
 
+            _popups?.Closed(HudPopup.BuildRow);
             IsOpen = false;
             BuildButton.RemoveFromClassList(SelectedClass);
             HudFade.Hide(Row);
@@ -140,6 +155,7 @@ namespace Mogul.UI.Build
             if (running)
             {
                 IsOpen = false;
+                _popups?.Closed(HudPopup.BuildRow);
                 BuildButton.RemoveFromClassList(SelectedClass);
                 HudFade.HideNow(Row);
             }
