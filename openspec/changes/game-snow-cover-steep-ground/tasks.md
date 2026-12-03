@@ -36,7 +36,7 @@
 
 ## 3. Docs and check
 
-- [ ] 3.1 Update `docs/engine.md` ("Snow on the ground"): B now holds steepness, and the bare limit rises with new snow.
+- [x] 3.1 Update `docs/engine.md` ("Snow on the ground"): B now holds steepness, and the bare limit rises with new snow.
 - [ ] 3.2 Run the edit-mode and play-mode test suites, then check by hand in the editor:
   - a new game looks as before
   - heavy Debug snowfall buries the mountain except near-vertical faces
