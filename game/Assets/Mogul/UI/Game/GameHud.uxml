@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mogul="Mogul.UI.Shell">
     <Style src="GameHud.uss" />
+    <Style src="../Hud/HudIcons.uss" />
     <Style src="../Build/Build.uss" />
     <ui:Template src="CameraControls.uxml" name="CameraControls" />
     <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
