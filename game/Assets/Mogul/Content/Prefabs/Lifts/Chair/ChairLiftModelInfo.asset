@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb1e653072fba2a49a766b9f178b8484, type: 3}
+  m_Name: ChairLiftModelInfo
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Chair.ChairLiftModelInfo
+  _kits:
+  - TypeId: lift.chair.double
+    BaseStation: {fileID: 6707300574830440419, guid: d086877d64c1b7f45be8517f21b8e196, type: 3}
+    TopStation: {fileID: 3521275806285011020, guid: 88b67fd9293c701499409305a9de7a68, type: 3}
+    Bullwheel: {fileID: 3074140458459487708, guid: 86e3e616a4bf43e4f9eb7cc012994084, type: 3}
+    HeadSupport:
+    - {fileID: 8284563726171596248, guid: d02d84683c73c7d49be48a2dacd1d983, type: 3}
+    - {fileID: -4686828346647303893, guid: d02d84683c73c7d49be48a2dacd1d983, type: 3}
+    HeadCompression:
+    - {fileID: 801860059149257889, guid: 6c14925c5d678544b9153607443c2587, type: 3}
+    - {fileID: -5405888095161948066, guid: 6c14925c5d678544b9153607443c2587, type: 3}
+    ChairBarUp:
+    - {fileID: 5375517777607600988, guid: 3630d9dae43e47941a9a378affa2d0b6, type: 3}
+    - {fileID: 8963080480113479248, guid: 3630d9dae43e47941a9a378affa2d0b6, type: 3}
+    ChairBarDown:
+    - {fileID: -219438939709429593, guid: e0527b7676e063b4ca30f5982943d8fc, type: 3}
+    - {fileID: 4808409890105143573, guid: e0527b7676e063b4ca30f5982943d8fc, type: 3}
+    SittingPoints:
+    - {x: -0.3, y: -2.7, z: 0.02}
+    - {x: 0.3, y: -2.7, z: 0.02}
+    SeatWidth: 1.16
+  - TypeId: lift.chair.triple
+    BaseStation: {fileID: 3528290546373761394, guid: 785381fbf1092c94bb7a88c7ddf21a2e, type: 3}
+    TopStation: {fileID: 234901966056251151, guid: bed6917c3393fb84195329d185d2af73, type: 3}
+    Bullwheel: {fileID: 5986067840213797887, guid: 65b2e2e61a8c7b6408c46b37a4d363df, type: 3}
+    HeadSupport:
+    - {fileID: 6514486297382914007, guid: f651c5ce237f291469d8462a7152eaae, type: 3}
+    - {fileID: 2986494884359078933, guid: f651c5ce237f291469d8462a7152eaae, type: 3}
+    HeadCompression:
+    - {fileID: -4820570277899323504, guid: ef964a09d9ab85740b7d4ff8862fa2ad, type: 3}
+    - {fileID: 5843242075767962656, guid: ef964a09d9ab85740b7d4ff8862fa2ad, type: 3}
+    ChairBarUp:
+    - {fileID: 7756192402671119365, guid: bcc98f6638d69e54cb5e2f5d765d8bfa, type: 3}
+    - {fileID: -5904463851035703370, guid: bcc98f6638d69e54cb5e2f5d765d8bfa, type: 3}
+    ChairBarDown:
+    - {fileID: 961323593053811174, guid: 58ecf5ea69f1b7546963fe0150ff21fe, type: 3}
+    - {fileID: 8193071792205165965, guid: 58ecf5ea69f1b7546963fe0150ff21fe, type: 3}
+    SittingPoints:
+    - {x: -0.5833333, y: -2.7, z: 0.02}
+    - {x: 0, y: -2.7, z: 0.02}
+    - {x: 0.5833333, y: -2.7, z: 0.02}
+    SeatWidth: 1.71
+  - TypeId: lift.chair.quad
+    BaseStation: {fileID: 6084037743300645375, guid: e193934221ae1cd4582ba7f5cf59c70a, type: 3}
+    TopStation: {fileID: 6940285503554913259, guid: a5efe4b68e01f0e4c999740d56e6bceb, type: 3}
+    Bullwheel: {fileID: 4966591523382020156, guid: 937beafbe2a4169478d68fdc79547122, type: 3}
+    HeadSupport:
+    - {fileID: 6051560631285799684, guid: a909ec057f1eb7f4abe01760bdfb2c2b, type: 3}
+    - {fileID: 7615888115005019320, guid: a909ec057f1eb7f4abe01760bdfb2c2b, type: 3}
+    HeadCompression:
+    - {fileID: -5980058871705230048, guid: e5e004495f0d39c4481200b2b79d29b3, type: 3}
+    - {fileID: -7433792315870726568, guid: e5e004495f0d39c4481200b2b79d29b3, type: 3}
+    ChairBarUp:
+    - {fileID: -7457112967499971240, guid: 53dcfff7c16a7314b91c42009982615d, type: 3}
+    - {fileID: -3746154369592032997, guid: 53dcfff7c16a7314b91c42009982615d, type: 3}
+    ChairBarDown:
+    - {fileID: 2445384249544212802, guid: d3030bc9e6be56849add66d27b6994f2, type: 3}
+    - {fileID: 54120042162465518, guid: d3030bc9e6be56849add66d27b6994f2, type: 3}
+    SittingPoints:
+    - {x: -0.8625, y: -2.7, z: 0.02}
+    - {x: -0.2875, y: -2.7, z: 0.02}
+    - {x: 0.2875, y: -2.7, z: 0.02}
+    - {x: 0.8625, y: -2.7, z: 0.02}
+    SeatWidth: 2.26
+  _towerFoundation:
+  - {fileID: -5792981928346591301, guid: 7baffc35eb884924f96c72dc1bf3d089, type: 3}
+  - {fileID: -737798195789550038, guid: 7baffc35eb884924f96c72dc1bf3d089, type: 3}
+  _towerMastSegment:
+  - {fileID: 1827869422598782377, guid: c474593dfa9f7e34db046acf488f78d8, type: 3}
+  - {fileID: -1005385436309889201, guid: c474593dfa9f7e34db046acf488f78d8, type: 3}
+  _gripToSeat: 2.7
+  _palette: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  _cable: {fileID: 2100000, guid: 5a46d42f3ee3dc2449257ca12e18ad98, type: 2}
