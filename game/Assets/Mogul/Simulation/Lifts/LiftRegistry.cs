@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Mogul.Simulation.Lifts.Chair;
 using Mogul.Simulation.Lifts.Tow;
 
 namespace Mogul.Simulation.Lifts
@@ -10,10 +11,14 @@ namespace Mogul.Simulation.Lifts
     public sealed class LiftRegistry : ILiftOccupancy
     {
         private readonly List<TowLift> _towLifts = new List<TowLift>();
+        private readonly List<ChairLift> _chairLifts = new List<ChairLift>();
         private readonly List<OrientedRect> _occupied = new List<OrientedRect>();
         private int _nextId = 1;
 
         public IReadOnlyList<TowLift> TowLifts => _towLifts;
+
+        /// <summary>Fixed-grip chairlifts (chair design §4); not in the occupancy yet, the line-solver change adds that.</summary>
+        public IReadOnlyList<ChairLift> ChairLifts => _chairLifts;
 
         public IReadOnlyList<OrientedRect> Occupied => _occupied;
 
@@ -32,5 +37,15 @@ namespace Mogul.Simulation.Lifts
         }
 
         public TowLift Find(int id) => _towLifts.Find(l => l.Id == id);
+
+        /// <summary>Adds a chairlift on a built cable path and returns it.</summary>
+        public ChairLift AddChairLift(ChairCablePath path)
+        {
+            var lift = new ChairLift(_nextId++, path);
+            _chairLifts.Add(lift);
+            return lift;
+        }
+
+        public ChairLift FindChairLift(int id) => _chairLifts.Find(l => l.Id == id);
     }
 }

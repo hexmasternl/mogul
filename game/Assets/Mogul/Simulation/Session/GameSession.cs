@@ -63,7 +63,11 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>One fixed simulation step.</summary>
-        public void Step() => TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);
+        public void Step()
+        {
+            TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);
+            Mogul.Simulation.Lifts.Chair.ChairLiftSystem.Step(Lifts.ChairLifts, Clock.StepSeconds);
+        }
 
         internal TowLift AddTowLift(TowLinePlan plan)
         {
