@@ -35,8 +35,8 @@ MonoBehaviour:
   ButtonTiltStep: 5
   StartView:
     Focus:
-      x: 2048
-      y: 700
+      x: 1980
+      y: 1000
     Heading: 0
-    Pitch: 42.1
-    Distance: 350
+    Pitch: 25
+    Distance: 450

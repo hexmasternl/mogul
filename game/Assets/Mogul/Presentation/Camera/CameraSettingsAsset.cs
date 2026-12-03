@@ -56,7 +56,7 @@ namespace Mogul.Presentation.Viewing
         [Tooltip("The view a new game opens at. Paste a line copied from the camera read-out with the button below.")]
         public CameraView StartView = DefaultStartView;
 
-        /// <summary>The placeholder start view: the apron from close by, looking north, pitch from the zoom.</summary>
-        public static CameraView DefaultStartView => new CameraView(new float2(2048f, 700f), 0f, 42.1f, 350f);
+        /// <summary>The start view: the top of the foot area, looking north up the lower slopes.</summary>
+        public static CameraView DefaultStartView => new CameraView(new float2(1980f, 1000f), 0f, 25f, 450f);
     }
 }
