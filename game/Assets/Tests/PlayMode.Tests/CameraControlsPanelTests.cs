@@ -195,7 +195,7 @@ namespace Mogul.Tests
             yield return NewGame(width, 1080);
             var strip = Panel.Strip.worldBound;
             AssertInside(GameUi.Root.worldBound, strip, $"the strip at {width}x1080");
-            foreach (var name in new[] { "main-menu", "build", SnowDebugPanel.ToggleName })
+            foreach (var name in new[] { "main-menu", "build", SnowDebugPanel.ToggleName, CameraDebugPanel.ToggleName })
             {
                 var other = GameUi.Root.Q<Button>(name);
                 Assert.That(other, Is.Not.Null, name);

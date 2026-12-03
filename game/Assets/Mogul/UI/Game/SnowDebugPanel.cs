@@ -30,9 +30,6 @@ namespace Mogul.UI.Game
         private SnowDebugPanel(VisualElement host)
         {
             Root = new VisualElement { name = "snow-debug", pickingMode = PickingMode.Ignore };
-            Root.style.position = Position.Absolute;
-            Root.style.right = 24;
-            Root.style.bottom = 24;
             Root.style.alignItems = Align.FlexEnd;
 
             _panel = new VisualElement { name = PanelName };
@@ -95,7 +92,7 @@ namespace Mogul.UI.Game
             }
         }
 
-        /// <summary>Adds the controls to the HUD (inside its safe area).</summary>
+        /// <summary>Adds the controls to the HUD's debug stack (bottom right, inside its safe area).</summary>
         public static SnowDebugPanel Attach(VisualElement host) => new SnowDebugPanel(host);
 
         private static Button Action(string name, string text, System.Action clicked)

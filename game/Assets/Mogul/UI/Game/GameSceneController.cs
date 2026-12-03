@@ -32,6 +32,9 @@ namespace Mogul.UI.Game
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>The development snow controls (absent from release builds).</summary>
         public SnowDebugPanel SnowDebug { get; private set; }
+
+        /// <summary>The development camera read-out (absent from release builds).</summary>
+        public CameraDebugPanel CameraDebug { get; private set; }
 #endif
 
         private void Awake()
@@ -51,9 +54,26 @@ namespace Mogul.UI.Game
             PointerQuery = new HudPointerQuery(_document.rootVisualElement);
             PointerOverUi.Current = PointerQuery;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            SnowDebug = SnowDebugPanel.Attach(_document.rootVisualElement.Q("safe-area"));
+            var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
+            CameraDebug = CameraDebugPanel.Attach(stack);
+            SnowDebug = SnowDebugPanel.Attach(stack);
 #endif
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>The bottom-right row the development panels sit in, each a toggle with its panel above it.</summary>
+        private static VisualElement DebugStack(VisualElement host)
+        {
+            var stack = new VisualElement { name = "debug-stack", pickingMode = PickingMode.Ignore };
+            stack.style.position = Position.Absolute;
+            stack.style.right = 24;
+            stack.style.bottom = 24;
+            stack.style.flexDirection = FlexDirection.Row;
+            stack.style.alignItems = Align.FlexEnd;
+            host.Add(stack);
+            return stack;
+        }
+#endif
 
         private void OnDestroy()
         {

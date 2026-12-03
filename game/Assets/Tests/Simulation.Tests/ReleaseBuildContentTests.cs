@@ -10,7 +10,7 @@ namespace Mogul.Tests
 {
     /// <summary>
     /// Development-only code stays out of release builds (task 7.4): the player scripts compiled as a release
-    /// build (what Mogul.Editor.Build ships) have no snow debug panel; a development build has it.
+    /// build (what Mogul.Editor.Build ships) have no snow debug panel and no camera read-out; a development build has it.
     /// </summary>
     public sealed class ReleaseBuildContentTests
     {
@@ -18,7 +18,14 @@ namespace Mogul.Tests
 
         [Test]
         [Category("Slow")]
-        public void TheSnowDebugPanelIsOnlyInDevelopmentBuilds()
+        public void TheSnowDebugPanelIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds(PanelType);
+
+        /// <summary>The camera read-out (navigation task 5.2) is development-only too.</summary>
+        [Test]
+        [Category("Slow")]
+        public void TheCameraDebugPanelIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds("CameraDebugPanel");
+
+        private static void AssertOnlyInDevelopmentBuilds(string type)
         {
             // The defines (DEVELOPMENT_BUILD or not) do not depend on the scripting backend; compile with Mono when
             // this editor has no IL2CPP player module, and put the project's setting back afterwards.
@@ -27,8 +34,8 @@ namespace Mogul.Tests
             try
             {
                 PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.Mono2x);
-                Assert.That(Contains(ScriptCompilationOptions.None, PanelType), Is.False, "release build");
-                Assert.That(Contains(ScriptCompilationOptions.DevelopmentBuild, PanelType), Is.True, "development build");
+                Assert.That(Contains(ScriptCompilationOptions.None, type), Is.False, "release build");
+                Assert.That(Contains(ScriptCompilationOptions.DevelopmentBuild, type), Is.True, "development build");
             }
             finally
             {
