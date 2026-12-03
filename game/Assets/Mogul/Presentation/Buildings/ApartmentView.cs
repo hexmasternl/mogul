@@ -115,8 +115,38 @@ namespace Mogul.Presentation.Buildings
 
         public int BuildPoles(PoleSpec[] poles) => _poles != null ? ApartmentPoles.Build(_poles, poles, _poleMaterial) : 0;
 
+        /// <summary>Puts the apartment where a placement check put it: floor altitude, yaw and poles as given (a built apartment).</summary>
+        public void PlaceAt(float2 centre, float yawDegrees, float floorAltitude, PoleSpec[] poles)
+        {
+            transform.SetPositionAndRotation(
+                new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y),
+                Quaternion.Euler(0f, yawDegrees, 0f));
+            BuildPoles(poles);
+        }
+
+        /// <summary>
+        /// True for a build preview (game-play-build-appartments design §3): it is not in <see cref="All"/> nor in the
+        /// building snow views, so snow and other systems ignore it.
+        /// </summary>
+        public bool IsPreview { get; private set; }
+
+        /// <summary>Makes this view a preview; call before it is first enabled, or it is taken out of the lists now.</summary>
+        public void MarkAsPreview()
+        {
+            IsPreview = true;
+            Registered.Remove(this);
+            BuildingSnowViews.Unregister(this);
+        }
+
         private void OnEnable()
         {
+            if (IsPreview)
+            {
+                _applied = false;
+                Apply();
+                return;
+            }
+
             if (!Registered.Contains(this))
             {
                 Registered.Add(this);

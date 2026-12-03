@@ -12,7 +12,7 @@
 
 ## 3. Presentation
 
-- [ ] 3.1 Add `ApartmentPresenter` that spawns the prefab from `ApartmentPrefabSet` for each `ApartmentBuilt` at the stored centre, yaw, floor altitude and poles; add a play-mode test that building through the session puts an `ApartmentView` of the right design at the floor altitude with its poles reaching the ground; verify it passes
+- [x] 3.1 Add `ApartmentPresenter` that spawns the prefab from `ApartmentPrefabSet` for each `ApartmentBuilt` at the stored centre, yaw, floor altitude and poles; add a play-mode test that building through the session puts an `ApartmentView` of the right design at the floor altitude with its poles reaching the ground; verify it passes
 - [ ] 3.2 Add `ApartmentPreview` (one prefab instance, colliders off, not registered in `ApartmentView.All`, invalid tint via property block from the `invalid` token colour, tree marks); add a play-mode test that showing and moving a preview leaves `ApartmentView.All` and the removed-tree set unchanged and that the invalid state tints it; verify it passes
 
 ## 4. UI: design picker and texts
