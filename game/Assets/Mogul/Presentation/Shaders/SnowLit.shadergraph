@@ -8,9 +8,16 @@
         },
         {
             "m_Id": "f991c2c69832cf2c4fe8b94ec350924b"
+        },
+        {
+            "m_Id": "a7f3c2d1e4b5469788a9b0c1d2e3f401"
         }
     ],
-    "m_Keywords": [],
+    "m_Keywords": [
+        {
+            "m_Id": "b8e4d3c2f5a6470899b0c1d2e3f40512"
+        }
+    ],
     "m_Dropdowns": [],
     "m_CategoryData": [
         {
@@ -18,6 +25,9 @@
         }
     ],
     "m_Nodes": [
+        {
+            "m_Id": "d2e3f4a5b6c7489900aabbccddeeff07"
+        },
         {
             "m_Id": "03460de5612c481ea9b90e67f6f3fa25"
         },
@@ -67,6 +77,20 @@
     "m_GroupDatas": [],
     "m_StickyNoteDatas": [],
     "m_Edges": [
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "d2e3f4a5b6c7489900aabbccddeeff07"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "e87d81e23035c1b7febd54dcf78bbe60"
+                },
+                "m_SlotId": 6
+            }
+        },
         {
             "m_OutputSlot": {
                 "m_Node": {
@@ -332,6 +356,12 @@
         },
         {
             "m_Id": "f991c2c69832cf2c4fe8b94ec350924b"
+        },
+        {
+            "m_Id": "a7f3c2d1e4b5469788a9b0c1d2e3f401"
+        },
+        {
+            "m_Id": "b8e4d3c2f5a6470899b0c1d2e3f40512"
         }
     ]
 }
@@ -1257,6 +1287,9 @@
             "m_Id": "bb8963cbeb69c58e9764e9f607cd382d"
         },
         {
+            "m_Id": "c1d2e3f4a5b6478899aabbccddeeff06"
+        },
+        {
             "m_Id": "587260d47a121ce17ed34b8af8ffaef6"
         },
         {
@@ -1402,3 +1435,123 @@
     "m_DefaultValue": 0,
     "m_Labels": []
 }
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "a7f3c2d1e4b5469788a9b0c1d2e3f401",
+    "m_Guid": {
+        "m_GuidSerialized": "6c0d9a51-2f3e-4b7a-9c1d-5e8f7a6b4c32"
+    },
+    "m_Name": "Fixed Coverage",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Fixed Coverage",
+    "m_DefaultReferenceName": "_Fixed_Coverage",
+    "m_OverrideReferenceName": "_FixedCoverage",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_Value": 0.0,
+    "m_FloatType": 1,
+    "m_RangeValues": {
+        "x": 0,
+        "y": 1
+    }
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.ShaderKeyword",
+    "m_ObjectId": "b8e4d3c2f5a6470899b0c1d2e3f40512",
+    "m_Guid": {
+        "m_GuidSerialized": "9e2a7b63-4d1c-4f8e-a2b5-7c3d9e1f0a64"
+    },
+    "m_Name": "Snowmode Fixed",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Snowmode Fixed",
+    "m_DefaultReferenceName": "_SNOWMODE_FIXED",
+    "m_OverrideReferenceName": "",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_KeywordType": 0,
+    "m_KeywordDefinition": 0,
+    "m_KeywordScope": 0,
+    "m_KeywordStages": 63,
+    "m_Entries": [],
+    "m_Value": 0,
+    "m_IsEditable": true
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "c1d2e3f4a5b6478899aabbccddeeff06",
+    "m_Id": 6,
+    "m_DisplayName": "FixedCoverage",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "FixedCoverage",
+    "m_StageCapability": 3,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "d2e3f4a5b6c7489900aabbccddeeff07",
+    "m_Group": {
+        "m_Id": ""
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -800,
+            "y": 260,
+            "width": 208,
+            "height": 130
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "e3f4a5b6c7d8490011aabbccddeeff08"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "a7f3c2d1e4b5469788a9b0c1d2e3f401"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "e3f4a5b6c7d8490011aabbccddeeff08",
+    "m_Id": 0,
+    "m_DisplayName": "Fixed Coverage",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": 0,
+    "m_DefaultValue": 0,
+    "m_Labels": []
+}
+

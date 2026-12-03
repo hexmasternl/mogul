@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="CameraControls.uss" />
+    <ui:VisualElement name="camera-controls" class="camera-controls" picking-mode="Ignore">
+        <ui:VisualElement name="camera-controls-strip" class="panel camera-controls__strip">
+            <ui:Button name="camera-compass" tooltip="Turn to north" class="mogul-button camera-button" />
+            <ui:VisualElement name="camera-controls-body" class="camera-controls__body" picking-mode="Ignore">
+                <ui:Button name="camera-zoom-in" tooltip="Zoom in" class="mogul-button camera-button" />
+                <ui:Button name="camera-zoom-out" tooltip="Zoom out" class="mogul-button camera-button" />
+                <ui:VisualElement class="camera-controls__row" picking-mode="Ignore">
+                    <ui:Button name="camera-rotate-left" tooltip="Rotate left" class="mogul-button camera-button" />
+                    <ui:Button name="camera-rotate-right" tooltip="Rotate right" class="mogul-button camera-button" />
+                </ui:VisualElement>
+                <ui:VisualElement class="camera-controls__row" picking-mode="Ignore">
+                    <ui:Button name="camera-tilt-up" tooltip="Tilt up" class="mogul-button camera-button" />
+                    <ui:Button name="camera-tilt-down" tooltip="Tilt down" class="mogul-button camera-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Button name="camera-collapse" tooltip="Hide camera controls" class="mogul-button camera-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

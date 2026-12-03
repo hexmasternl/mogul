@@ -277,7 +277,7 @@ Rules:
 
 | Report | Shows |
 | --- | --- |
-| **HUD** | Balance and today's income, with a flash for each sale |
+| **HUD** | The balance in Taler (`Tl 1,000,000`, tabular figures; a negative balance gets a minus sign and a warning icon), with an `ember` flash when it rises, at most once a second ([game-hud spec](../openspec/specs/game-hud/spec.md)). Today’s income on the HUD is a later addition. |
 | **Daily report** (each night) | Income and costs by category, visitors, refusals, weather, notes such as "34 visitors refused the day pass (price far above value)" |
 | **Finance panel** | Income and costs per day, week and season, as charts and tables; balance and loans |
 | **Per-asset profit** | Income and costs for each lift, building and piste. Pass income is shared over the lifts by rides and vertical metres, so the player can see which lifts earn their keep. |

@@ -1,0 +1,9 @@
+Detachable sandbox profile, 120 frames, editor play mode (Mono, Intel(R) Core(TM) i7-14700HX, NVIDIA RTX 1000 Ada Generation Laptop GPU), quality Medium
+  Detachable Eight: 2431 m, 12 towers, 128 chairs, 3596 p/h, ride 8.3 min, covered, comfort 80
+  Detachable Six: 1519 m, 10 towers, 91 chairs, 2979 p/h, ride 5.3 min, covered, comfort 80
+  Detachable Quad: 1017 m, 6 towers, 74 chairs, 2376 p/h, ride 3.5 min, open, comfort 60
+  trees cleared from the three corridors: 460
+  covered 3,000 m Eight (synthetic) at full detail: terminals 3,788 + towers 10,712 + cable 682 + 156 chairs 63,648 = 78,830 triangles (cap 160,000)
+  sandbox Eight (2400 m) covered at full detail: 64,182 triangles
+  chairs placed (Burst job) and submitted: 0.077 ms; camera render with minus without chairs: 0.163 ms
+  chair rendering total: 0.240 ms (budget 2 ms); 18 instanced draw calls, 14,940 chair and cover triangles

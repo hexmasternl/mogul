@@ -1,0 +1,241 @@
+/* Build button and row (game-player-hud design §6), tool layer, tow lift type picker and step bar (tow lifts design §8). Tokens only; every control
+   is at least the 44 px hit target, and valid / invalid states carry an icon and text, never colour alone. */
+
+.build--hidden {
+    display: none;
+}
+
+.build-tool-layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: flex-end;
+    align-items: center;
+    padding: var(--space-6);
+}
+
+/* ---------- Build button and the row that folds up above it ---------- */
+
+.build-group {
+    flex-direction: column;
+    align-items: center;
+}
+
+.build-row {
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: var(--space-2);
+}
+
+/* The row folds up from behind the Build button (the shared fade slides down instead of up). */
+.build-row.hud-fade--out {
+    translate: 0 16px;
+}
+
+.build-tile {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--size-build-tile);
+    min-height: var(--size-build-tile);
+    margin: 0 var(--space-1);
+    padding: var(--space-2);
+    white-space: nowrap;
+}
+
+.build-tile__icon {
+    margin: 0 0 var(--space-1) 0;
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+.build-tile__label,
+.build-tile__soon {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.build-tile:disabled .build-tile__icon {
+    -unity-background-image-tint-color: var(--color-ink-muted);
+}
+
+/* Build: a brand primary button. A brand focus ring would vanish on the brand fill, so focus shows an ink ring. */
+.build-button {
+    flex-direction: row;
+    min-width: 140px;
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+}
+
+.build-button:hover,
+.build-button:active {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+}
+
+.build-button:focus {
+    border-color: var(--color-ink);
+}
+
+/* Open: the button reads as pressed (dusk fill, gold ring and text). */
+.build-button--selected,
+.build-button--selected:hover,
+.build-button--selected:active {
+    background-color: var(--color-dusk);
+    border-width: 3px;
+    border-color: var(--color-gold);
+}
+
+.build-button__icon {
+    margin-right: var(--space-2);
+    -unity-background-image-tint-color: var(--color-on-brand);
+}
+
+.build-button__label {
+    margin: 0;
+    padding: 0;
+    color: var(--color-on-brand);
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset");
+    font-size: 16px;
+}
+
+.build-button--selected .build-button__icon {
+    -unity-background-image-tint-color: var(--color-gold);
+}
+
+.build-button--selected .build-button__label {
+    color: var(--color-gold);
+}
+
+/* Type picker: two cards and Cancel. */
+
+.tow-picker {
+    padding: var(--space-4);
+    align-items: stretch;
+    max-width: 720px;
+}
+
+.tow-picker__title {
+    margin-bottom: var(--space-2);
+}
+
+.tow-picker__cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.tow-picker__card {
+    flex-direction: row;
+    align-items: center;
+    min-width: 280px;
+    min-height: var(--size-build-tile);
+    margin: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    white-space: normal;
+}
+
+.tow-picker__icon {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: var(--radius-pill);
+    margin-right: var(--space-4);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    font-size: 24px;
+    color: var(--color-ink);
+}
+
+.tow-picker__icon--button {
+    background-color: var(--color-gold); /* Button lift frames are yellow */
+}
+
+.tow-picker__icon--tbar {
+    background-color: var(--color-ember); /* T-bar frames are orange */
+}
+
+.tow-picker__text {
+    flex-direction: column;
+    flex-shrink: 1;
+}
+
+.tow-picker__name {
+    -unity-font-style: bold;
+}
+
+.tow-picker__cancel {
+    align-self: center;
+    min-width: 140px;
+    min-height: var(--size-hit-target);
+    margin-top: var(--space-2);
+}
+
+/* Step bar: title, figures, state line, Back / Confirm / Cancel. */
+
+.step-bar {
+    padding: var(--space-4);
+    align-items: stretch;
+    min-width: 520px;
+    max-width: 960px;
+}
+
+.step-bar__figures {
+    margin-top: var(--space-1);
+    white-space: normal;
+}
+
+.step-bar__state {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-2);
+    min-height: var(--size-icon);
+}
+
+.step-bar__icon {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    min-width: var(--size-icon);
+    margin-right: var(--space-2);
+    border-radius: var(--radius-pill);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    color: var(--color-on-brand);
+}
+
+.step-bar__state--valid .step-bar__icon {
+    background-color: var(--color-valid);
+}
+
+.step-bar__state--valid .step-bar__reason {
+    color: var(--color-valid);
+}
+
+.step-bar__state--invalid .step-bar__icon {
+    background-color: var(--color-invalid);
+}
+
+.step-bar__state--invalid .step-bar__reason {
+    color: var(--color-invalid);
+}
+
+.step-bar__reason {
+    flex-shrink: 1;
+    white-space: normal;
+    -unity-font-style: bold;
+}
+
+.step-bar__buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: var(--space-2);
+}
+
+.step-bar__button {
+    min-width: 120px;
+    min-height: var(--size-hit-target);
+    margin-left: var(--space-2);
+}

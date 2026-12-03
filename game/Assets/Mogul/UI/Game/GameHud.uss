@@ -1,8 +1,327 @@
+/* The in-game HUD (game-player-hud design §2). Layout by flexbox inside the safe area, inset by space-6; every
+   container ignores picking so the map between HUD elements stays the camera's. Tokens only. */
+
 .game-hud {
     padding: var(--space-6);
+    align-items: stretch;
+    justify-content: space-between;
+}
+
+.hud--hidden {
+    display: none;
+}
+
+/* ---------- Top bar: left slot, centre slot (shrinks, never overlaps), right slot ---------- */
+
+.hud-top {
+    flex-direction: row;
     align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.hud-slot {
+    flex-direction: row;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.hud-slot--centre {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    justify-content: center;
+    margin-left: var(--space-4);
+    margin-right: var(--space-4);
+}
+
+.hud-slot--right {
+    justify-content: flex-end;
+}
+
+.hud-top-second-row {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: var(--space-2);
+    flex-shrink: 0;
+}
+
+/* ---------- Status pills: surface-200, pill radius, shadow-panel, figure numbers ---------- */
+
+.hud-pill {
+    position: relative;
+    flex-shrink: 0;
+    margin-right: var(--space-2);
+}
+
+.hud-pill--last {
+    margin-right: 0;
+}
+
+/* The shared shadow sprite has square-ish 12 px corners; pulled inside the round ends so they never poke out. */
+.hud-pill__shadow {
+    left: 10px;
+    right: 10px;
+}
+
+.hud-pill__body {
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--size-hit-target);
+    padding: 0 var(--space-4);
+    border-width: 1px;
+    border-color: var(--color-line);
+    /* radius-pill means "fully round ends". UI Toolkit scales an oversized radius on both axes into an ellipse, so
+       the pill uses half its 46 px height (44 px hit target + 1 px borders) instead of 999 px. */
+    border-radius: 23px;
+    background-color: var(--color-surface-200);
+}
+
+/* Income flash (spec game-hud): the money pill turns ember for well under a second; text stays ink. The transition
+   is only on while flashing and fading back, so a theme switch recolours the pill in the same frame as everything else. */
+.hud-pill--flash > .hud-pill__body,
+.hud-pill--flash-fading > .hud-pill__body {
+    transition-property: background-color;
+    transition-duration: 200ms;
+    transition-timing-function: ease-out;
+}
+
+.hud-pill--flash > .hud-pill__body {
+    background-color: var(--color-ember);
+}
+
+.hud-pill__figure {
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+}
+
+.hud-pill__caption {
+    margin: 0 var(--space-1) 0 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.hud-pill__divider {
+    width: 1px;
+    height: var(--size-icon);
+    margin: 0 var(--space-2);
+    background-color: var(--color-line);
+}
+
+.hud-pill__gap {
+    margin-left: var(--space-4);
+}
+
+.hud-icon {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    min-width: var(--size-icon);
+    flex-shrink: 0;
+    margin-right: var(--space-1);
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-ink-muted);
+}
+
+.hud-icon--warning {
+    -unity-background-image-tint-color: var(--color-invalid);
+}
+
+/* ---------- Show and hide (design §5): fade and slide; the controller sets display: none once hidden ---------- */
+
+.hud-fade {
+    transition-property: opacity, translate;
+    transition-duration: 200ms;
+    transition-timing-function: ease-out;
+}
+
+.hud-fade--out {
+    opacity: 0;
+    translate: 0 -8px;
+}
+
+/* ---------- Collapsed notification line: ember fill, ink text, one line ---------- */
+
+.notification {
+    flex-direction: row;
+    align-items: stretch;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 640px;
+    border-radius: 23px;
+    background-color: var(--color-ember);
+}
+
+.notification__line,
+.notification__dismiss {
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--size-hit-target);
+    margin: 0;
+    border-width: 0;
+    border-radius: 23px;
+    background-color: var(--color-ember);
+    color: var(--color-ink);
+}
+
+.notification__line {
+    flex-shrink: 1;
+    min-width: 0;
+    padding: 0 var(--space-2) 0 var(--space-4);
+}
+
+/* 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off. */
+.notification__dismiss {
+    flex-shrink: 0;
+    width: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+    justify-content: center;
+}
+
+.notification__line {
+    min-height: 48px;
+}
+
+.notification__line:focus,
+.notification__dismiss:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.notification__icon {
+    -unity-background-image-tint-color: var(--color-ink);
+    margin-right: var(--space-2);
+}
+
+.notification__dismiss > .notification__icon {
+    margin-right: 0;
+}
+
+.notification__title {
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    color: var(--color-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-overflow-position: end;
+}
+
+.notification__more {
+    flex-shrink: 0;
+    margin: 0 0 0 var(--space-2);
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-dusk);
+    color: var(--color-gold);
+    -unity-font-style: bold;
+}
+
+/* ---------- Expanded drawer: hangs under the top rows, top centre ---------- */
+
+.hud-top-area {
+    flex-shrink: 0;
+}
+
+.hud-drawer-anchor {
+    height: 0;
+    overflow: visible;
+}
+
+.hud-drawer-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--space-2);
+    align-items: center;
+}
+
+.notification-drawer {
+    width: 640px;
+    max-width: 100%;
+}
+
+.notification-drawer__severity {
+    flex-direction: row;
+    align-items: center;
+}
+
+.notification-drawer__icon {
+    -unity-background-image-tint-color: var(--color-gold);
+}
+
+.notification-drawer__severity-label {
+    margin: 0;
+    padding: 0;
+}
+
+.notification-drawer__title {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.notification-drawer__message {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+    flex-shrink: 0; /* grow past the viewport so the scroll view scrolls */
+}
+
+.notification-drawer__footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--space-4);
+}
+
+.notification-drawer__time {
+    margin: 0;
+    padding: 0;
+}
+
+.notification-drawer__close {
+    min-width: 120px;
+    min-height: 48px;
+}
+
+/* ---------- Bottom bar: equal side slots keep the centre group centred ---------- */
+
+.hud-bottom {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.hud-bottom__side {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    align-items: flex-end;
+}
+
+.hud-bottom__centre {
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .game-hud__main-menu {
     min-width: 140px;
+}
+
+/* The camera controls' template fills the safe area; the strip inside it sits at the right edge (CameraControls.uss). */
+.camera-controls-instance {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
 }

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cc405d39f852484d9c680312f8da42f, type: 3}
+  m_Name: DoubleLine
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Chair.ChairLiftLineAsset
+  _typeId: lift.chair.double
+  _base: {x: 1232, y: 1808}
+  _top: {x: 1623.8062, y: 2262.4094}
+  _towers:
+  - DistanceAlong: 40
+    Height: 8
+    Compression: 0
+  - DistanceAlong: 170
+    Height: 8
+    Compression: 1
+  - DistanceAlong: 300
+    Height: 8
+    Compression: 1
+  - DistanceAlong: 430
+    Height: 19
+    Compression: 0
+  - DistanceAlong: 560
+    Height: 19
+    Compression: 0

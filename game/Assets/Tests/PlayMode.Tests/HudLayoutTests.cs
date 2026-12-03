@@ -1,0 +1,228 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Mogul.Simulation.Views;
+using Mogul.UI.Hud;
+using Mogul.UI.Settings;
+using Mogul.UI.Shell;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Mogul.Tests
+{
+    /// <summary>
+    /// Where the HUD sits and that nothing overlaps at any supported window shape and UI scale (spec game-hud,
+    /// player-notifications; game-player-hud tasks 2.4 and 4.3).
+    /// </summary>
+    public sealed class HudLayoutTests : HudFixture
+    {
+        private const string LongTitle =
+            "Queue at Dorfbahn valley station is now 16 minutes long and still growing while the lift runs at half speed";
+
+        private static readonly Vector2Int[] Screens =
+        {
+            new(1280, 720), new(1920, 1080), new(3840, 2160), new(1440, 1080), new(2560, 1080),
+        };
+
+        private static int SmallestScale => GameSettings.AllowedUiScales[0];
+
+        private static int LargestScale => GameSettings.AllowedUiScales[GameSettings.AllowedUiScales.Count - 1];
+
+        /// <summary>The safe area inside the HUD's padding: content minus nothing (content is the safe-area child).</summary>
+        private static Rect SafeContent => HudRoot.Q("content").worldBound;
+
+        private void SetScale(int percent) => App.Settings.Set(App.Settings.Current.WithUiScale(percent));
+
+        private static Dictionary<string, Rect> Elements()
+        {
+            var result = new Dictionary<string, Rect>
+            {
+                ["money pill"] = Hud.MoneyPill.worldBound,
+                ["weather pill"] = Hud.WeatherPill.worldBound,
+                ["visitors pill"] = Hud.VisitorsPill.worldBound,
+                ["notification line"] = Hud.Drawer.Line.worldBound,
+                ["Build button"] = GameUi.BuildMenu.BuildButton.worldBound,
+                ["Main menu button"] = Hud.MainMenuButton.worldBound,
+                ["camera controls"] = HudRoot.Q("camera-controls-strip").worldBound,
+            };
+            var debug = HudRoot.Q("debug-stack");
+            if (debug != null)
+            {
+                for (var i = 0; i < debug.childCount; i++)
+                {
+                    var shown = debug[i].Query<Button>().Where(IsShown).ToList();
+                    result["debug " + debug[i].name] = shown[shown.Count - 1].worldBound; // the toggle; its panel is closed
+                }
+            }
+
+            return result;
+        }
+
+        private static void AssertLaidOutWithoutOverlap(string where)
+        {
+            Assert.IsTrue(Hud.Drawer.LineVisible, $"{where}: the notification line shows");
+            var safe = SafeContent;
+            var elements = new List<KeyValuePair<string, Rect>>(Elements());
+            foreach (var (name, rect) in elements)
+            {
+                Assert.Greater(rect.width, 0f, $"{where}: {name} has a size");
+                AssertInside(safe, rect, $"{where}: {name}");
+            }
+
+            for (var i = 0; i < elements.Count; i++)
+            {
+                for (var j = i + 1; j < elements.Count; j++)
+                {
+                    Assert.IsFalse(elements[i].Value.Overlaps(elements[j].Value),
+                        $"{where}: {elements[i].Key} {elements[i].Value} overlaps {elements[j].Key} {elements[j].Value}");
+                }
+            }
+
+            // The title is cut off on one line, never wrapped: the line is no taller than a hit target plus a little.
+            Assert.LessOrEqual(Hud.Drawer.LineTitle.layout.height, 30f, $"{where}: the title stays on one line");
+        }
+
+        private IEnumerator NewGameWithLongNotification()
+        {
+            yield return NewGame();
+            var feed = new PlaceholderNotificationFeed();
+            Hud.UseNotifications(feed);
+            feed.Raise(NotificationSeverity.Warning, LongTitle, "Details.");
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+
+        [UnityTest]
+        public IEnumerator HudShowsInTheGame_AndNotOnTheMainMenu()
+        {
+            Boot();
+            yield return LoadMainMenu();
+            Assert.IsNull(Menu.Root.panel.visualTree.Q("hud-top"), "no HUD on the main menu");
+            Click(Q("new-game"));
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Hud != null, "Game scene");
+            yield return Frames(2);
+            foreach (var element in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill, GameUi.BuildMenu.BuildButton })
+            {
+                Assert.IsTrue(IsShown(element) && element.worldBound.width > 0, element.name + " is shown");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Pills_SitInTheCorners_24PxFromTheSafeArea()
+        {
+            yield return NewGame();
+            var texture = UseClearedScreenSize(1920, 1080);
+            yield return Frames(3);
+
+            var safe = SafeContent;
+            var money = Hud.MoneyPill.worldBound;
+            var weather = Hud.WeatherPill.worldBound;
+            var visitors = Hud.VisitorsPill.worldBound;
+            Assert.AreEqual(safe.xMin + 24f, money.xMin, 0.5f, "money left");
+            Assert.AreEqual(safe.yMin + 24f, money.yMin, 0.5f, "money top");
+            Assert.AreEqual(safe.xMax - 24f, visitors.xMax, 0.5f, "visitors right");
+            Assert.AreEqual(safe.yMin + 24f, visitors.yMin, 0.5f, "visitors top");
+            Assert.AreEqual(visitors.xMin - 8f, weather.xMax, 0.5f, "weather directly left of visitors (space-2 gap)");
+            Assert.AreEqual(visitors.yMin, weather.yMin, 0.5f, "side by side");
+            Object.Destroy(texture);
+        }
+
+        [UnityTest]
+        public IEnumerator NotchedScreen_KeepsEveryPillInsideTheSafeArea()
+        {
+            yield return NewGame();
+            var texture = UseClearedScreenSize(1280, 720);
+            var inset = new Rect(120, 40, 1280 - 120 - 30, 720 - 60 - 40);
+            App.Ui.SafeAreaSource = () => new SafeAreaInfo(inset, new Vector2(1280, 720));
+            yield return new WaitForSecondsRealtime(0.4f); // the safe-area container re-reads every 0.25 s
+            yield return Frames(2);
+
+            var screen = HudRoot.panel.visualTree.worldBound;
+            var safe = HudRoot.Q("safe-area").contentRect;
+            var scale = screen.width / 1280f;
+            var expected = new Rect(inset.x * scale, (720 - inset.yMax) * scale, inset.width * scale, inset.height * scale);
+            Assert.AreEqual(expected.xMin, SafeContent.xMin, 1f, "the HUD content starts at the safe area");
+            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            {
+                AssertInside(expected, pill.worldBound, pill.name);
+            }
+
+            Assert.AreEqual(expected.xMin + 24f, Hud.MoneyPill.worldBound.xMin, 1f);
+            Assert.AreEqual(expected.yMin + 24f, Hud.MoneyPill.worldBound.yMin, 1f);
+            Assert.AreEqual(expected.xMax - 24f, Hud.VisitorsPill.worldBound.xMax, 1f);
+            Capture(texture, "hud-notched");
+            _ = safe;
+        }
+
+        [UnityTest]
+        public IEnumerator NothingOverlaps_AtEverySupportedShape_AtTheSmallestAndLargestUiScale()
+        {
+            yield return NewGameWithLongNotification();
+            foreach (var scale in new[] { SmallestScale, LargestScale })
+            {
+                SetScale(scale);
+                foreach (var size in Screens)
+                {
+                    var texture = UseClearedScreenSize(size.x, size.y);
+                    yield return Frames(4);
+                    AssertLaidOutWithoutOverlap($"{size.x}×{size.y} at {scale}%");
+                    if (scale == LargestScale && (size.x == 1440 || size.x == 2560))
+                    {
+                        Capture(texture, $"hud-layout-{size.x}x{size.y}-{scale}");
+                    }
+
+                    App.Ui.Panel.targetTexture = null;
+                    Object.Destroy(texture);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NarrowWindow_LineStaysClearOfThePills_At1440x1080LargestScale()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(1440, 1080);
+            yield return Frames(4);
+            var line = Hud.Drawer.Line.worldBound;
+            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            {
+                AssertNoOverlap(line, pill.worldBound, "line and " + pill.name);
+            }
+
+            Assert.IsTrue(Hud.Drawer.Line.worldBound.width >= 200f, "the line keeps a readable width");
+            Object.Destroy(texture);
+        }
+
+        [UnityTest]
+        public IEnumerator TooNarrowForTheCentreSlot_LineMovesUnderThePills_AndBack()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(800, 1000); // narrower than any supported shape (portrait), to force the wrap
+            yield return Frames(4);
+
+            Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
+            Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
+            var line = Hud.Drawer.Line.worldBound;
+            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            {
+                AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
+                Assert.GreaterOrEqual(line.yMin, pill.worldBound.yMax, "the line is under the pills");
+            }
+
+            Assert.AreEqual(Hud.TopSecondRow.worldBound.center.x, line.center.x, 1f, "centred on its row");
+            Capture(texture, "hud-layout-wrapped");
+
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+            texture = UseClearedScreenSize(1920, 1080);
+            yield return Frames(4);
+            Assert.IsFalse(Hud.LineWrapped, "back in the top bar when there is room");
+            Assert.AreSame(Hud.TopCentre, Hud.Drawer.Line.parent);
+            Object.Destroy(texture);
+        }
+    }
+}

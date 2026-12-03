@@ -1,0 +1,536 @@
+using System;
+using System.Globalization;
+using Mogul.Presentation.Lifts.Tow;
+using Mogul.Presentation.Session;
+using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Terrain.Generation;
+using Mogul.UI.Build;
+using Mogul.UI.Build.TowLift;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Mogul.Tools.Lifts
+{
+    public enum TowLiftToolState
+    {
+        Idle,
+        ChooseType,
+        PlaceBase,
+        PlaceTop,
+    }
+
+    /// <summary>
+    /// The Lifts build tool for tow lifts (tow lifts design §8, spec tow-lift-build-tool): choose Button lift or
+    /// T-bar, place the base station (step 1), then the top station while the line is solved and previewed live
+    /// (step 2), and confirm to build. Taps move the active station preview, a drag that starts on it moves it, any
+    /// other drag is left to the camera. Previews never touch the session; Cancel leaves the world as it was.
+    /// Pointer and keyboard input end in the public methods below, which the tests drive directly.
+    /// </summary>
+    public sealed class TowLiftBuildTool : MonoBehaviour, IBuildTool
+    {
+        public const string StepBaseTitle = "Place the base station";
+        public const string StepTopTitle = "Place the top station";
+        public const string BaseValidText = "Good spot for the base station.";
+        public const string LineValidText = "Ready to build.";
+
+        /// <summary>A press that moves less than this is a tap (reference pixels).</summary>
+        public const float TapSlopPixels = 10f;
+
+        /// <summary>The line is solved again once the top station moved this far (design §8).</summary>
+        public const float SolveStepMetres = 0.5f;
+
+        /// <summary>A press within this distance of the active preview drags it (or 44 px on screen, whichever is larger).</summary>
+        public const float GrabRadiusMetres = 6f;
+
+        public const float GrabRadiusPixels = 44f;
+
+        private static readonly CultureInfo Numbers = CultureInfo.GetCultureInfo("en-GB");
+
+        [SerializeField] private VisualTreeAsset _pickerAsset;
+        [SerializeField] private VisualTreeAsset _stepBarAsset;
+        [SerializeField] private TowLiftPrefabSet _prefabs;
+        [SerializeField] private SimulationRunner _runner;
+        [SerializeField] private Camera _camera;
+
+        private VisualElement _layer;
+        private MapCover _cover;
+        private float2 _solvedTop = new float2(float.NaN, float.NaN);
+
+        // Pointer state.
+        private bool _pressing;
+        private bool _pressOverUi;
+        private bool _dragging;
+        private bool _grabbed;
+        private Vector2 _pressStart;
+
+        public bool IsActive => State != TowLiftToolState.Idle;
+
+        public event Action Ended;
+
+        public TowLiftToolState State { get; private set; }
+
+        public TowLiftType Type { get; private set; }
+
+        public float2 BasePosition { get; private set; }
+
+        public float2 TopPosition { get; private set; }
+
+        /// <summary>The issues of the base spot in step 1.</summary>
+        public System.Collections.Generic.IReadOnlyList<TowLineIssue> BaseIssues { get; private set; } = Array.Empty<TowLineIssue>();
+
+        /// <summary>The line solved for the current top position (step 2).</summary>
+        public TowLinePlan Plan { get; private set; }
+
+        public TowLiftTypePicker Picker { get; private set; }
+
+        public BuildStepBar StepBar { get; private set; }
+
+        public TowStationPreview BasePreview { get; private set; }
+
+        public TowLiftView LinePreview { get; private set; }
+
+        /// <summary>How many times the line was solved this step (for the debounce).</summary>
+        public int Solves { get; private set; }
+
+        /// <summary>The lift the last Confirm built, if any.</summary>
+        public TowLift Built { get; private set; }
+
+        public VisualTreeAsset PickerAsset
+        {
+            get => _pickerAsset;
+            set => _pickerAsset = value;
+        }
+
+        public VisualTreeAsset StepBarAsset
+        {
+            get => _stepBarAsset;
+            set => _stepBarAsset = value;
+        }
+
+        public TowLiftPrefabSet Prefabs
+        {
+            get => _prefabs;
+            set => _prefabs = value;
+        }
+
+        public SimulationRunner Runner
+        {
+            get => _runner;
+            set => _runner = value;
+        }
+
+        public Camera Camera
+        {
+            get => _camera != null ? _camera : Camera.main;
+            set => _camera = value;
+        }
+
+        private GameSession Session => _runner != null ? _runner.EnsureSession() : null;
+
+        private ITowTerrain Terrain => Session.TowTerrain;
+
+        private void Start()
+        {
+            if (_runner == null)
+            {
+                _runner = FindFirstObjectByType<SimulationRunner>();
+            }
+
+            if (BuildToolRegistry.Current != null)
+            {
+                Register(BuildToolRegistry.Current);
+            }
+
+            BuildToolRegistry.Ready += Register;
+        }
+
+        private void Register(BuildToolRegistry registry) => registry.Register(BuildCategory.Lifts, this);
+
+        private void OnDestroy()
+        {
+            BuildToolRegistry.Ready -= Register;
+            DisposePreviews();
+        }
+
+        // --- tool lifecycle ---------------------------------------------------------------------------------------
+
+        public void Begin(VisualElement layer)
+        {
+            if (IsActive)
+            {
+                return;
+            }
+
+            _layer = layer;
+            State = TowLiftToolState.ChooseType;
+            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All);
+            Picker.Chosen += ChooseType;
+            Picker.Cancelled += End;
+            _layer.Add(Picker.Root);
+            Picker.Focus();
+        }
+
+        public void End()
+        {
+            if (!IsActive)
+            {
+                return;
+            }
+
+            DisposePreviews();
+            Picker?.Root.RemoveFromHierarchy();
+            StepBar?.Root.RemoveFromHierarchy();
+            Picker = null;
+            StepBar = null;
+            Plan = null;
+            State = TowLiftToolState.Idle;
+            BuildPointer.Claimed = false;
+            _pressing = false;
+            Ended?.Invoke();
+        }
+
+        public void ChooseType(TowLiftType type)
+        {
+            if (State != TowLiftToolState.ChooseType)
+            {
+                return;
+            }
+
+            Type = type;
+            Picker.Root.RemoveFromHierarchy();
+            Picker = null;
+            StepBar = new BuildStepBar(_stepBarAsset);
+            StepBar.Confirmed += Confirm;
+            StepBar.Back += Back;
+            StepBar.Cancelled += End;
+            _layer.Add(StepBar.Root);
+            _cover ??= _runner.Loader != null && _runner.Loader.Map != null ? _runner.Loader.Map.BuildCover() : null;
+
+            BasePreview = TowStationPreview.Create(transform, _prefabs, type.Id, false);
+            State = TowLiftToolState.PlaceBase;
+            var start = ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit) ? hit : Terrain.Size * 0.5f;
+            PlaceBase(start);
+        }
+
+        // --- steps ------------------------------------------------------------------------------------------------
+
+        /// <summary>Step 1: moves the base station preview (facing uphill) and checks the spot.</summary>
+        public void PlaceBase(float2 position)
+        {
+            if (State != TowLiftToolState.PlaceBase)
+            {
+                return;
+            }
+
+            BasePosition = position;
+            var issues = TowLineSolver.CheckBase(position, Terrain, Session.Lifts);
+            BaseIssues = issues;
+            var valid = issues.Count == 0;
+            BasePreview.Place(position, Terrain.AltitudeAt(position.x, position.y), UphillYaw(position), valid);
+            StepBar.SetStep(StepBaseTitle, false);
+            StepBar.SetFigures(null);
+            StepBar.SetState(valid, valid ? BaseValidText : TowLineIssueText.Format(issues[0], Type));
+        }
+
+        /// <summary>Step 2: moves the top station and, once it moved 0.5 m since the last solve, solves the line again.</summary>
+        public void PlaceTop(float2 position, bool force = false)
+        {
+            if (State != TowLiftToolState.PlaceTop)
+            {
+                return;
+            }
+
+            TopPosition = position;
+            if (!force && math.all(math.isfinite(_solvedTop)) && math.distance(position, _solvedTop) < SolveStepMetres)
+            {
+                return;
+            }
+
+            _solvedTop = position;
+            Solves++;
+            Plan = Session.PlanTowLine(Type, BasePosition, position);
+            LinePreview?.Dispose();
+            var cover = _cover;
+            LinePreview = TowLiftView.CreatePreview(transform, _prefabs, Plan, Terrain, cover != null ? i => cover.Trees[i].Position : null);
+            StepBar.SetStep(StepTopTitle, true);
+            StepBar.SetFigures(FiguresText(Plan));
+            StepBar.SetState(Plan.IsValid, Plan.IsValid ? LineValidText : TowLineIssueText.Format(Plan.Issues[0], Type));
+        }
+
+        /// <summary>Moves whichever station preview is active.</summary>
+        public void MoveActiveStation(float2 position)
+        {
+            if (State == TowLiftToolState.PlaceBase)
+            {
+                PlaceBase(position);
+            }
+            else if (State == TowLiftToolState.PlaceTop)
+            {
+                PlaceTop(position);
+            }
+        }
+
+        public void Confirm()
+        {
+            if (State == TowLiftToolState.PlaceBase && BaseIssues.Count == 0)
+            {
+                State = TowLiftToolState.PlaceTop;
+                BasePreview.SetVisible(false);
+                Solves = 0;
+                _solvedTop = new float2(float.NaN, float.NaN);
+                var uphill = math.radians(BasePreview.YawDegrees);
+                var reach = Type.Id == TowLiftCatalogue.ButtonId ? 200f : 500f;
+                var top = math.clamp(BasePosition + new float2(math.sin(uphill), math.cos(uphill)) * reach, 8f, Terrain.Size - 8f);
+                PlaceTop(top, true);
+            }
+            else if (State == TowLiftToolState.PlaceTop && Plan != null && Plan.IsValid)
+            {
+                if (math.distance(TopPosition, _solvedTop) > 1e-4f)
+                {
+                    PlaceTop(TopPosition, true); // build exactly what is shown
+                    if (!Plan.IsValid)
+                    {
+                        return;
+                    }
+                }
+
+                var result = new BuildTowLiftCommand(Type.Id, BasePosition, TopPosition).Execute(Session);
+                Built = result.Lift;
+                End();
+            }
+        }
+
+        /// <summary>Step 2 back to step 1, keeping the base station where it was.</summary>
+        public void Back()
+        {
+            if (State != TowLiftToolState.PlaceTop)
+            {
+                return;
+            }
+
+            LinePreview?.Dispose();
+            LinePreview = null;
+            Plan = null;
+            State = TowLiftToolState.PlaceBase;
+            BasePreview.SetVisible(true);
+            PlaceBase(BasePosition);
+        }
+
+        /// <summary>Keyboard Submit: confirms when Confirm is enabled.</summary>
+        public void Submit()
+        {
+            if (State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop)
+            {
+                StepBar.Submit();
+            }
+        }
+
+        /// <summary>Keyboard Cancel: Back in step 2, Cancel in step 1 and in the type choice.</summary>
+        public void CancelAction()
+        {
+            if (State == TowLiftToolState.PlaceTop)
+            {
+                Back();
+            }
+            else
+            {
+                End();
+            }
+        }
+
+        // --- pointer ----------------------------------------------------------------------------------------------
+
+        /// <summary>A tap (click or touch) on the screen: moves the active station preview to the terrain there.</summary>
+        public void TapScreen(Vector2 screen)
+        {
+            if (ScreenToMap(screen, out var map))
+            {
+                MoveActiveStation(map);
+            }
+        }
+
+        /// <summary>Whether a press at this screen point starts on the active station preview (and so drags it).</summary>
+        public bool IsOnActiveStation(Vector2 screen)
+        {
+            var camera = Camera;
+            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop))
+            {
+                return false;
+            }
+
+            var at = State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
+            var world = new Vector3(at.x, Terrain.AltitudeAt(at.x, at.y) - Mogul.Simulation.Terrain.MapAltitude.ValleyFloor + 2f, at.y);
+            var centre = camera.WorldToScreenPoint(world);
+            if (centre.z <= 0f)
+            {
+                return false;
+            }
+
+            var edge = camera.WorldToScreenPoint(world + camera.transform.right * GrabRadiusMetres);
+            var radius = Mathf.Max(GrabRadiusPixels * UiScale, Vector2.Distance(centre, edge));
+            return Vector2.Distance(centre, screen) <= radius;
+        }
+
+        private static float UiScale => Mathf.Max(1f, Screen.height / 1080f);
+
+        public bool ScreenToMap(Vector2 screen, out float2 map)
+        {
+            map = default;
+            var camera = Camera;
+            if (camera == null)
+            {
+                return false;
+            }
+
+            var ray = camera.ScreenPointToRay(screen);
+            foreach (var hit in Physics.RaycastAll(ray, 20000f))
+            {
+                if (hit.collider is TerrainCollider)
+                {
+                    map = new float2(hit.point.x, hit.point.z);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void Update()
+        {
+            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop))
+            {
+                return;
+            }
+
+            ReadKeyboard();
+            ReadPointer();
+        }
+
+        private void ReadKeyboard()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                return;
+            }
+
+            if (keyboard.escapeKey.wasPressedThisFrame)
+            {
+                CancelAction();
+                return;
+            }
+
+            // Enter on a focused tool button is handled by the button itself.
+            var focused = _layer?.panel?.focusController?.focusedElement as VisualElement;
+            var onToolButton = focused is Button && _layer.Contains(focused);
+            if (!onToolButton && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+            {
+                Submit();
+            }
+        }
+
+        private void ReadPointer()
+        {
+            var pointer = Pointer.current;
+            if (pointer == null)
+            {
+                return;
+            }
+
+            var position = pointer.position.ReadValue();
+            if (pointer.press.wasPressedThisFrame)
+            {
+                _pressing = true;
+                _dragging = false;
+                _pressStart = position;
+                _pressOverUi = IsOverUi(position);
+                _grabbed = !_pressOverUi && IsOnActiveStation(position);
+                BuildPointer.Claimed = _grabbed;
+            }
+
+            if (!_pressing)
+            {
+                return;
+            }
+
+            if (pointer.press.isPressed)
+            {
+                if (!_dragging && Vector2.Distance(position, _pressStart) > TapSlopPixels * UiScale)
+                {
+                    _dragging = true;
+                }
+
+                if (_dragging && _grabbed)
+                {
+                    TapScreen(position);
+                }
+            }
+
+            if (pointer.press.wasReleasedThisFrame)
+            {
+                if (!_pressOverUi && !_dragging)
+                {
+                    TapScreen(position);
+                }
+
+                _pressing = false;
+                _grabbed = false;
+                BuildPointer.Claimed = false;
+            }
+        }
+
+        private bool IsOverUi(Vector2 screen)
+        {
+            var panel = _layer?.panel;
+            if (panel == null)
+            {
+                return false;
+            }
+
+            var picked = panel.Pick(RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y)));
+            for (var e = picked; e != null; e = e.parent)
+            {
+                if (e is Button || e.ClassListContains("panel"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // --- helpers ----------------------------------------------------------------------------------------------
+
+        /// <summary>The steepest uphill direction of the ground at a point, as a yaw (degrees, 0 = +Z).</summary>
+        public float UphillYaw(float2 at)
+        {
+            const float h = 4f;
+            var dx = Terrain.AltitudeAt(at.x + h, at.y) - Terrain.AltitudeAt(at.x - h, at.y);
+            var dz = Terrain.AltitudeAt(at.x, at.y + h) - Terrain.AltitudeAt(at.x, at.y - h);
+            return math.lengthsq(new float2(dx, dz)) < 1e-8f ? 0f : math.degrees(math.atan2(dx, dz));
+        }
+
+        public static string FiguresText(TowLinePlan plan) =>
+            $"{plan.Length.ToString("N0", Numbers)} m long · rises {plan.Rise.ToString("N0", Numbers)} m · steepest {plan.SteepestGradientDeg:0}° · "
+            + $"{plan.Poles.Length} poles · {plan.CapacityAtFullSpeed.ToString("N0", Numbers)} skiers per hour";
+
+        private void DisposePreviews()
+        {
+            if (BasePreview != null)
+            {
+                BasePreview.Dispose();
+            }
+
+            if (LinePreview != null)
+            {
+                LinePreview.Dispose();
+            }
+
+            BasePreview = null;
+            LinePreview = null;
+        }
+    }
+}

@@ -73,19 +73,52 @@ namespace Mogul.Simulation.Terrain.Generation
         };
 
         /// <summary>Roads stay off the easy corridor (they would ride its bench), rock bands and very steep ground, where switchback legs would stack up.</summary>
-        private static System.Func<int2, bool> RoadGround(GeneratedMap map, PathPlanner planner) => cell =>
+        private static System.Func<int2, bool> RoadGround(GeneratedMap map, PathPlanner planner)
         {
-            var p = planner.ToWorld(cell);
-            var i = SampleIndex(map.Heights, p);
-            return map.CliffMask[i] < 0.2f && map.CorridorFootprint[i] <= 0f && map.Heights.SteepnessAt(p.x, p.y) <= map.Settings.RoadMaxGround;
-        };
+            var corridor = CorridorIndex(map);
+            var clearance = CorridorClearance(map.Settings);
+            return cell =>
+            {
+                var p = planner.ToWorld(cell);
+                var i = SampleIndex(map.Heights, p);
+                return map.CliffMask[i] < 0.2f && map.CorridorFootprint[i] <= 0f && corridor.Distance(p, clearance) >= clearance &&
+                       map.Heights.SteepnessAt(p.x, p.y) <= map.Settings.RoadMaxGround;
+            };
+        }
 
-        /// <summary>Makes steps on the easy corridor expensive, so the road crosses its bench instead of riding along it.</summary>
-        private static PathPlanner.StepCost AvoidCorridor(GeneratedMap map, PathPlanner.StepCost cost) => (from, to, length, a, b) =>
+        /// <summary>
+        /// Keeps the road, its embankments and the smoothing of its line clear of the easy corridor and its blend:
+        /// a step whose midpoint comes too close is not allowed (the planner only tests cells 24 m apart).
+        /// </summary>
+        private static PathPlanner.StepCost AvoidCorridor(GeneratedMap map, PathPlanner.StepCost cost)
         {
-            var step = cost(from, to, length, a, b);
-            return map.CorridorFootprint[SampleIndex(map.Heights, to)] > 0.3f ? step * 20f : step;
-        };
+            var corridor = CorridorIndex(map);
+            var clearance = CorridorClearance(map.Settings);
+            return (from, to, length, a, b) =>
+            {
+                if (corridor.Distance((from + to) * 0.5f, clearance) < clearance)
+                {
+                    return float.PositiveInfinity;
+                }
+
+                var step = cost(from, to, length, a, b);
+                return map.CorridorFootprint[SampleIndex(map.Heights, to)] > 0.3f ? step * 20f : step;
+            };
+        }
+
+        /// <summary>Distance the road centre line keeps from the corridor centre line: the corridor bench and blend, the road and its embankment, and 20 m to spare.</summary>
+        public static float CorridorClearance(BaseMapSettings s) => s.CorridorHalfWidth + s.CorridorBlend + s.RoadWidth * 0.5f + s.RoadEmbankment + 20f;
+
+        private static PolylineIndex CorridorIndex(GeneratedMap map)
+        {
+            var index = new PolylineIndex(64f);
+            if (map.Corridor.Count > 1)
+            {
+                index.Add(map.Corridor);
+            }
+
+            return index;
+        }
 
         private static void CarveRoad(GeneratedMap map, List<float2> line, float width, bool[] locked = null, float gradeScale = 1f)
         {
@@ -94,11 +127,16 @@ namespace Mogul.Simulation.Terrain.Generation
             var landings = TrackCarver.TurnLandings(line, 20f, 0.15f);
             var profile = TrackCarver.Profile(field, line, s.RoadMaxGrade * gradeScale, 20f, float.MinValue, landings);
 
-            // At coarse test resolutions the level part must still cover the sample under the centre line.
-            var half = math.max(width * 0.5f, field.Spacing * 1.5f);
+            var half = RoadLevelHalf(width, field.Spacing);
             var blend = math.max(s.RoadEmbankment, field.Spacing * 1.5f);
             TrackCarver.Carve(field, line, profile, half, blend, locked, map.RoadFootprint);
         }
+
+        /// <summary>
+        /// Half the width of the level part of a road: one grid cell more than half the road, so the road edges
+        /// (sampled between grid points) only read level cells; at coarse test resolutions at least 1.5 cells.
+        /// </summary>
+        private static float RoadLevelHalf(float width, float spacing) => math.max(width * 0.5f + spacing, spacing * 1.5f);
 
         /// <summary>The spec limit for any 20 m stretch of road (12%).</summary>
         private const float RoadGradeLimit = 0.12f;
@@ -175,7 +213,7 @@ namespace Mogul.Simulation.Terrain.Generation
             bool IsJunction(int2 cell) => segments.Distance(planner.ToWorld(cell), 6f) < 6f && InJunctionZone(cell);
 
             // The road and its embankments (wider at coarse test resolutions): a branch only enters them where it joins.
-            var band = math.max(s.RoadWidth * 0.5f, field.Spacing * 1.5f) + math.max(s.RoadEmbankment, field.Spacing * 1.5f) + field.Spacing;
+            var band = RoadLevelHalf(s.RoadWidth, field.Spacing) + math.max(s.RoadEmbankment, field.Spacing * 1.5f) + field.Spacing;
             bool InJunctionZone(int2 cell)
             {
                 var p = planner.ToWorld(cell);
@@ -183,7 +221,13 @@ namespace Mogul.Simulation.Terrain.Generation
                 return distance <= band && clearance[segment] > 40f && float.IsPositiveInfinity(hairpins.Distance(p, 60f));
             }
 
-            bool BranchGround(int2 cell) => float.IsPositiveInfinity(segments.Distance(planner.ToWorld(cell), band)) || InJunctionZone(cell);
+            var corridor = CorridorIndex(map);
+            var corridorGap = CorridorClearance(s);
+            bool BranchGround(int2 cell)
+            {
+                var p = planner.ToWorld(cell);
+                return corridor.Distance(p, corridorGap) >= corridorGap && (float.IsPositiveInfinity(segments.Distance(p, band)) || InJunctionZone(cell));
+            }
 
             var roadCost = RoadCost(s.RoadPlanGrade, s.RoadHardGrade);
             float BranchCost(float2 from, float2 to, float length, float a, float b) =>
@@ -420,6 +464,8 @@ namespace Mogul.Simulation.Terrain.Generation
         {
             var field = map.Heights;
             var list = new List<Candidate>();
+            var corridor = CorridorIndex(map);
+            var corridorGap = CorridorClearance(map.Settings);
             for (var z = 0; z < planner.Size; z++)
             {
                 for (var x = 0; x < planner.Size; x++)
@@ -430,8 +476,9 @@ namespace Mogul.Simulation.Terrain.Generation
                         continue;
                     }
 
+                    // A shack's pad (and a branch to it) must not reshape the easy corridor or its blend.
                     var steepness = field.SteepnessAt(p.x, p.y);
-                    if (steepness > 22f)
+                    if (steepness > 22f || corridor.Distance(p, corridorGap) < corridorGap)
                     {
                         continue;
                     }

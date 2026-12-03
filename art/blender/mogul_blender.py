@@ -1,0 +1,150 @@
+"""Mogul Blender conventions: palette, swatch UVs and FBX export for Unity.
+
+Run inside Blender (the MCP server execs this file, then calls the helpers).
+
+Conventions
+- 1 Blender unit = 1 metre, real sizes. Objects stand on the origin (pivot at ground level).
+- Every model uses the one material "MogulPalette" over game/Assets/Mogul/Content/Textures/MogulPalette.png
+  (256 x 256, 8 x 8 swatches of 32 px). Faces are coloured by putting all their UVs on a swatch centre.
+- LODs are separate objects named <Asset>_LOD0, <Asset>_LOD1, ... under one empty named <Asset>;
+  Unity builds the LODGroup from the _LOD suffixes.
+- Export: FBX, Y up, -Z forward, transforms applied, scale 1 (FBX units), one file per asset into
+  game/Assets/Mogul/Content/Models/{Nature,Buildings}/. Sources (.blend) live here in art/blender/ (LFS).
+"""
+import os
+import bpy
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+PALETTE_PNG = os.path.join(REPO, "game", "Assets", "Mogul", "Content", "Textures", "MogulPalette.png")
+MODELS = os.path.join(REPO, "game", "Assets", "Mogul", "Content", "Models")
+
+# index = row * 8 + col, row 0 at the bottom of the image (UV v = 0)
+SWATCHES = [
+    "snow", "snow-shade", "pine", "pine-light", "bark", "larch-twig", "rock", "rock-dark",
+    "timber", "timber-dark", "slate", "steel", "hay", "window", "lichen", "earth",
+    "pine-dark", "bark-red",
+    # Apartments (assets-apartment-assets task 3.4)
+    "plaster", "stone", "glass", "timber-light",
+    # Tow lifts (assets-tow-lifts task 4.2): frame colours per type, drive and ground parts
+    "lift-yellow", "lift-orange", "galvanised", "motor-green", "concrete", "rubber",
+    # Hotels (assets-hotel-assets task 5.2): Luxurious roof trim and name board
+    "copper", "brass",
+    # Fixed-grip chairlifts (assets-chair-lift-elements task 4.5): steel, seat cushion, counterweight
+    "chair-steel", "cushion", "counterweight",
+    # Detachable chairlifts (assets-detachable-chair-lift-models task 4.5): steel, seat padding, conveyor tyre,
+    # terminal cladding. Chair covers use the extra transparent material MogulCoverGlass (smoked orange, no shadows).
+    "detachable-steel", "seat-padding", "tyre", "cladding",
+]
+COLOURS = {
+    "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
+    "bark": "5a3d2b", "larch-twig": "7a6550", "rock": "6e6a68", "rock-dark": "4a4746",
+    "timber": "8a5a32", "timber-dark": "5e3b1e", "slate": "3d4a57", "steel": "8a96a3",
+    "hay": "c8a45a", "window": "f5b942", "lichen": "8e9a6a", "earth": "6b5a44",
+    "pine-dark": "1f3329", "bark-red": "9a5a3a",
+    "plaster": "e6dcc8", "stone": "8f8780", "glass": "5d7a8f", "timber-light": "b07a4a",
+    "lift-yellow": "e8b422", "lift-orange": "d9622b", "galvanised": "b9c1c8", "motor-green": "3e6b4c",
+    "concrete": "a7a39b", "rubber": "2a2a2a",
+    "copper": "b8693d", "brass": "c9a646",
+    "chair-steel": "2f5d8a", "cushion": "b03a2e", "counterweight": "7d7a74",
+    "detachable-steel": "4a5560", "seat-padding": "1f4f7a", "tyre": "1a1a1a", "cladding": "c4cbd2",
+}
+UNUSED = "ff00ff"
+CELLS = 8
+
+
+def swatch_uv(name):
+    """UV of the centre of a swatch."""
+    i = SWATCHES.index(name)
+    col, row = i % CELLS, i // CELLS
+    return ((col + 0.5) / CELLS, (row + 0.5) / CELLS)
+
+
+def write_palette(path=PALETTE_PNG):
+    """Writes the palette PNG from COLOURS: 32 px swatches, unused cells magenta so a wrong UV shows up."""
+    size, cell = CELLS * 32, 32
+    img = bpy.data.images.new("MogulPaletteOut", size, size, alpha=True)
+    px = [0.0] * (size * size * 4)
+
+    def rgb(hexcode):
+        return [int(hexcode[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+
+    for i in range(CELLS * CELLS):
+        colour = rgb(COLOURS[SWATCHES[i]] if i < len(SWATCHES) else UNUSED) + [1.0]
+        col, row = i % CELLS, i // CELLS
+        for y in range(row * cell, (row + 1) * cell):
+            start = (y * size + col * cell) * 4
+            px[start:start + cell * 4] = colour * cell
+    img.pixels = px
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    existing = bpy.data.images.get(os.path.basename(path))
+    if existing is not None:
+        existing.reload()
+    return path
+
+
+def palette_material():
+    mat = bpy.data.materials.get("MogulPalette")
+    if mat is None:
+        mat = bpy.data.materials.new("MogulPalette")
+        mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    tex = next((n for n in nodes if n.type == "TEX_IMAGE"), None)
+    if tex is None:
+        tex = nodes.new("ShaderNodeTexImage")
+        mat.node_tree.links.new(tex.outputs[0], bsdf.inputs[0])
+    tex.image = bpy.data.images.load(PALETTE_PNG, check_existing=True)
+    tex.interpolation = "Closest"
+    bsdf.inputs["Roughness"].default_value = 0.9
+    return mat
+
+
+def paint(obj, swatch, faces=None):
+    """Puts the UVs of the given faces (all by default) on one swatch and assigns the palette."""
+    mesh = obj.data
+    if not mesh.uv_layers:
+        mesh.uv_layers.new(name="UVMap")
+    if not mesh.materials:
+        mesh.materials.append(palette_material())
+    uv = mesh.uv_layers.active.data
+    u, v = swatch_uv(swatch)
+    for poly in mesh.polygons:
+        if faces is None or poly.index in faces:
+            for li in poly.loop_indices:
+                uv[li].uv = (u, v)
+
+
+def triangles(obj):
+    obj.data.calc_loop_triangles()
+    return len(obj.data.loop_triangles)
+
+
+def export_fbx(root_name, subfolder):
+    """Exports the empty <root_name> and its children to Models/<subfolder>/<root_name>.fbx."""
+    root = bpy.data.objects[root_name]
+    bpy.ops.object.select_all(action="DESELECT")
+    root.select_set(True)
+    for child in root.children_recursive:
+        child.select_set(True)
+    folder = os.path.join(MODELS, subfolder)
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, root_name + ".fbx")
+    bpy.ops.export_scene.fbx(
+        filepath=path,
+        use_selection=True,
+        object_types={"EMPTY", "MESH"},
+        apply_unit_scale=True,
+        apply_scale_options="FBX_SCALE_UNITS",
+        axis_forward="-Z",
+        axis_up="Y",
+        bake_space_transform=True,
+        mesh_smooth_type="FACE",
+        use_mesh_modifiers=True,
+        add_leaf_bones=False,
+        path_mode="STRIP",
+        embed_textures=False,
+    )
+    return path

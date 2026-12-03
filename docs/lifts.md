@@ -31,20 +31,20 @@ Lift types unlock through research, in the tiers from game plan §6. The values 
 
 | Tier | Type | Carrier | Max line speed | Typical interval | Capacity | Length | Max gradient | Pole spacing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Rope tow / button lift** | 1 person | 2.5 m/s | 5–6 s | 600–720 p/h | 50–500 m | 30° | 30–80 m |
-| 2 | **T-bar lift** | 2 people | 3 m/s | 6.5–8 s | 900–1,100 p/h | 300–1,500 m | 30° | 50–120 m |
-| 3 | **Fixed-grip chairlift** | 2–4 seats | 2.5 m/s | 6–8 s | 1,000–2,400 p/h | 300–2,000 m | 45° | 80–250 m |
-| 4 | **Detachable chairlift** | 4–8 seats | 5 m/s | 6–8 s | 2,400–3,600 p/h | 800–3,000 m | 45° | 100–300 m |
+| 1 | **Button lift** (rope tow) | 1 person | 2.5 m/s | 5.6 s (14 m spacing) | about 640 p/h | 50–500 m | 30° | about 30 m (automatic) |
+| 2 | **T-bar** | 2 people | 3 m/s | 6.7 s (20 m spacing) | 1,080 p/h | 300–1,500 m | 30° | about 30 m (automatic) |
+| 3 | **Fixed-grip chairlift**: Double, Triple, Quad | 2–4 seats | 3.2 m/s | 7–8 s (22.4 / 24.0 / 25.6 m spacing) | 1,000–1,800 p/h (1,029 / 1,440 / 1,800) | 300–2,000 m | 45° | spans up to 250 m |
+| 4 | **Detachable chairlift**: Detachable Quad, Six, Eight | 4–8 seats | 5 m/s | 6–8 s (30 / 36 / 40 m spacing) | 2,400–3,600 p/h (2,400 / 3,000 / 3,600) | 800–3,000 m | 45° | spans up to 300 m |
 | 5 | **Gondola** | 8–10 per cabin | 6 m/s | 10–15 s | 2,000–3,600 p/h | 1,000–5,000 m | 45° | 100–400 m |
 | 6 | **Cable car** | 2 cabins of 60–150 | 12 m/s | 2 cabins shuttling | 500–1,200 p/h | 1,000–3,500 m | 60° | 0–3 towers, spans up to 2,500 m |
 | 7 | **Funicular** | 1–2 trains of 100–400 | 12 m/s | 2 trains shuttling | 1,000–2,000 p/h | 500–3,000 m | 60° (tunnels allowed) | Track, no poles |
 
 ### What each type is like
 
-- **Rope tow and button lift:** cheap, short and easy to build. Beginners use them on the nursery slope. Visitors are pulled on their skis, so the track needs snow, must be groomed and cannot be steep. Beginners and snowboarders fall off sometimes (§6). This is the first lift in the game and in the tutorial.
-- **T-bar lift:** a longer drag lift for two people. Good capacity for its cost, but still tiring and awkward for snowboarders. Like all drag lifts, it closes when the track has too little snow.
-- **Fixed-grip chairlift:** the chair stays clamped to the moving cable, so it moves at the same slow speed through the station. Visitors sit, so the track does not need snow and the line can cross any terrain. Loading at full speed is hard for beginners, which causes stops (§6).
-- **Detachable chairlift:** chairs detach from the cable in the stations and slow down for easy loading, then speed up to a fast line speed. High capacity, short ride times, comfortable. Upgrades: bubble covers, heated seats.
+- **Button lift (rope tow):** cheap, short and easy to build. Beginners use them on the nursery slope. Visitors are pulled on their skis, so the track needs snow, must be groomed and cannot be steep. Beginners and snowboarders fall off sometimes (§6). This is the first lift in the game and in the tutorial.
+- **T-bar:** a longer drag lift for two people. Good capacity for its cost, but still tiring and awkward for snowboarders. Like all drag lifts, it closes when the track has too little snow.
+- **Fixed-grip chairlift** (Double, Triple, Quad: 2, 3 or 4 seats, cable gauge 4.0 / 4.6 / 5.2 m): the chair stays clamped to the moving cable, so it moves at the line speed of 3.2 m/s through the stations and around both bullwheels. The base station is the drive station (bullwheel under a canopy, machine house with motor and gearbox, operator hut, loading area with a load line); the top station is the return station (the same bullwheel and canopy, a counterweight tower that keeps the cable tight, operator hut, unloading ramp). Towers of 6–20 m carry support or compression sheaves. Visitors sit, so the track does not need snow and the line can cross any terrain. Loading at full speed is hard for beginners, which causes stops (§6).
+- **Detachable chairlift** (Detachable Quad, Six, Eight: 4, 6 or 8 seats, cable gauge 5.6 / 6.2 / 6.8 m): on the line the chairs are clamped to a cable running at up to 5 m/s. In each terminal a chair lets go of the cable, slows on a tyre conveyor to one fifth of the line speed (1 m/s, walking pace, at full speed) for loading or unloading and the turnaround, then speeds up and clamps back on as it leaves. Chairs bunch up in the terminals (about 6 m apart in a Quad's loading zone) and leave evenly spaced, so the stations do not change the capacity; they add about 6 s to the ride. The terminals are long and roofed over the whole chair rail; the base terminal holds the drive, the top terminal a tensioning carriage. Towers of 6–25 m. High capacity, short ride times, comfortable (comfort 60). Optional weather covers ("bubbles"), fitted or removed at any time: riders pull the tinted hood down once on their way, it opens before unloading and stays closed on the way down so the seats stay dry. Covers raise comfort to 80 and cut the weather a rider feels to 0.3. Later upgrade: heated seats.
 - **Gondola:** closed cabins, detachable like the chairlift. Pedestrians and non-skiers can ride, it works in poor weather, it can run downhill too, and it can have mid-stations. The main lift for linking villages and carrying people from the valley.
 - **Cable car:** two large cabins on a fixed track rope, going back and forth. Very long spans with few towers. Low capacity, but it reaches places no other lift can: peaks, glaciers, the next mountain.
 - **Funicular:** trains on a track, often in tunnels. Prestige transport, unaffected by wind, high capacity per trip. Later in the game.
@@ -100,14 +100,14 @@ The Dorfbahn T-bar (640 m at 3 m/s) takes about 3.5 minutes. A 2,500 m detachabl
 
 ### Speed setting
 
-The player can lower the line speed of any lift. A slower lift uses less energy, wears less and is easier for beginners, but carries fewer people and takes longer. In the stations, detachable lifts and gondolas slow down to walking speed regardless of the line speed.
+The player can lower the line speed of any lift. A slower lift uses less energy, wears less and is easier for beginners, but carries fewer people and takes longer. In the stations, detachable chairlifts slow their chairs to one fifth of the line speed: walking pace (1 m/s) at the full 5 m/s, slower on a slowed lift (0.6 m/s at 3 m/s), never below 0.2 m/s since the line speed can only be lowered to 1 m/s. Gondolas slow down to walking speed in the stations.
 
 ## 4. Building a lift
 
-Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch.
+Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch. For the two tow lifts (Button lift and T-bar) step 2 is automatic: the player places only the two stations, and the game places the poles about every 30 m (see the [tow lift line spec](../openspec/changes/assets-tow-lifts/specs/tow-lift-line/spec.md) and the [build tool spec](../openspec/changes/assets-tow-lifts/specs/tow-lift-build-tool/spec.md)).
 
 1. **Base station.** The player places it at the bottom. It needs a flat enough area for the station and its queue area, and a way in from a piste, path or the village.
-2. **Support poles.** The game suggests pole positions along the line; the player can move, add or remove them. Each pole is checked (below).
+2. **Support poles.** The game suggests pole positions along the line; the player can move, add or remove them. Each pole is checked (below). Tow lifts: the poles are placed automatically, evenly about every 30 m, with an extra pole where a span needs one (down to 15 m), and heights of 4.5–10 m chosen so the up cable stays 3.5–8 m above the track. The line keeps a corridor clear from station to station, 4 m to the right of the line (track side) and 3 m to the left; trees in it are cleared.
 3. **End station.** The player places it at the top. The line from the last pole to the station is checked too. The station's exit connects to a slope **start zone** when it lies inside one ([slopes.md](slopes.md) §4), and the tool snaps to nearby zones. If the exit leads nowhere, the game warns that visitors will have nowhere to go. In the same way, a base station connects to every slope end zone its queue entrance lies in.
 4. **Optional mid-station** (gondolas, some chairlifts, later research).
 
@@ -119,15 +119,15 @@ Every part of the line gets immediate feedback, with a colour, an icon and a rea
 
 | Check | Example message |
 | --- | --- |
-| Line gradient too steep for the type | "Too steep: 38°, max 30° for a drag lift." |
+| Line gradient too steep for the type | "Too steep: 34°, max 30° for a tow lift." |
 | Poles too far apart | "Gap 180 m, max 120 m." |
-| Cable too close to the ground between poles | "Chairs would touch the snow here. Add a pole or a taller one." |
+| Cable too close to the ground between poles | "Chairs would touch the snow here. Add a pole or a taller one." Tow lifts: "The ground is too uneven for the cable" |
 | Too sharp a bend over a pole | "The line bends too much at pole 4. Move it or add a pole." |
 | Obstacle on the line | "A building is in the way." "Trees must be cleared (+€ 4,000)." |
 | Crossing a piste or another lift | "Line crosses the Kälberhang piste: needs a 5 m clearance." |
 | Station on uneven ground | "Ground too steep for the base station." |
 | Track without snow cover (drag lifts) | "Drag lifts need snow on the whole track." |
-| Line too long for the type | "Max length for a T-bar is 1,500 m." |
+| Line too long for the type | "Too long: 620 m, max 500 m for a Button lift." |
 | Locked area | "This area is not unlocked yet." |
 
 Lifts can be **upgraded** (more carriers, bubbles, heated seats, single-rider lane, automatic gates, snowmaking along a drag-lift track), **repaired**, and **replaced** by a better type along the same line. Replacing keeps the queue area and station positions where possible.

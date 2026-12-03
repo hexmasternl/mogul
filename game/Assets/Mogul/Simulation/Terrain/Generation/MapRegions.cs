@@ -13,7 +13,7 @@ namespace Mogul.Simulation.Terrain.Generation
     /// Where the valley floor, the apron and the mountain are. A pure function of the settings, so
     /// the committed map can be classified again later without storing a region raster.
     /// </summary>
-    public sealed class MapRegions
+    public sealed class MapRegions : IMapRegions
     {
         private readonly BaseMapSettings _settings;
         private readonly float _edgeNoiseOffset;

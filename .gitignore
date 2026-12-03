@@ -73,3 +73,9 @@ crashlytics-build.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# Git worktrees (one per change, see .claude/skills/git-workflow)
+/worktrees/
+
+# Auto-coder session logs
+/auto-coder/logs/

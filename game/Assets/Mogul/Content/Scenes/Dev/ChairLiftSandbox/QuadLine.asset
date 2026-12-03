@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cc405d39f852484d9c680312f8da42f, type: 3}
+  m_Name: QuadLine
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Chair.ChairLiftLineAsset
+  _typeId: lift.chair.quad
+  _base: {x: 752, y: 752}
+  _top: {x: 1398.8828, y: 2644.4963}
+  _towers:
+  - DistanceAlong: 40
+    Height: 8
+    Compression: 0
+  - DistanceAlong: 177.14285
+    Height: 8
+    Compression: 1
+  - DistanceAlong: 314.2857
+    Height: 8
+    Compression: 0
+  - DistanceAlong: 451.42856
+    Height: 8
+    Compression: 0
+  - DistanceAlong: 588.5714
+    Height: 8
+    Compression: 1
+  - DistanceAlong: 725.71423
+    Height: 12
+    Compression: 0
+  - DistanceAlong: 862.8571
+    Height: 12
+    Compression: 0
+  - DistanceAlong: 999.99994
+    Height: 8
+    Compression: 1
+  - DistanceAlong: 1137.1428
+    Height: 8
+    Compression: 0
+  - DistanceAlong: 1274.2856
+    Height: 12
+    Compression: 1
+  - DistanceAlong: 1411.4285
+    Height: 12
+    Compression: 0
+  - DistanceAlong: 1548.5713
+    Height: 8
+    Compression: 1
+  - DistanceAlong: 1685.7142
+    Height: 8
+    Compression: 1
+  - DistanceAlong: 1822.857
+    Height: 14
+    Compression: 0
+  - DistanceAlong: 1959.9999
+    Height: 14
+    Compression: 0

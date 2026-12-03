@@ -3,9 +3,15 @@
     "rootNamespace": "Mogul.Tests",
     "references": [
         "Mogul.Simulation",
+        "Unity.Mathematics",
+        "Mogul.Presentation",
         "Mogul.UI",
+        "Mogul.Tools",
         "UnityEditor.TestRunner",
-        "UnityEngine.TestRunner"
+        "UnityEngine.TestRunner",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "Unity.Cinemachine"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

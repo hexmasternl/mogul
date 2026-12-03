@@ -6,7 +6,11 @@
         "Mogul.Simulation",
         "Mogul.UI",
         "UnityEditor.TestRunner",
-        "UnityEngine.TestRunner"
+        "UnityEngine.TestRunner",
+        "Mogul.Presentation",
+        "Mogul.Tools",
+        "Unity.Mathematics",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

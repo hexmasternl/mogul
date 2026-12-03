@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 356f00917e27450418de09b3d9e7eff5, type: 3}
+  m_Name: BaseMapSettings
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Terrain.BaseMapSettingsAsset
+  Settings:
+    Seed: 20261202
+    Spacing: 2
+    MapSize: 4096
+    EdgeMargin: 300
+    ValleyDepth: 560
+    ValleyEdgeWobble: 50
+    ValleyEdgeWavelength: 900
+    ApronDepth: 320
+    ApronBlend: 320
+    ApronGradeDegrees: 5
+    ApronRampLength: 700
+    ValleyMicroRelief: 0.8
+    Massif:
+    - Centre:
+        x: 2300
+        y: 3350
+      Radius:
+        x: 2800
+        y: 2700
+      RotationDegrees: 0
+      RelativeHeight: 1
+      Exponent: 1.4
+    - Centre:
+        x: 3350
+        y: 2450
+      Radius:
+        x: 1100
+        y: 1650
+      RotationDegrees: -35
+      RelativeHeight: 0.6
+      Exponent: 1.7
+    - Centre:
+        x: 1050
+        y: 2600
+      Radius:
+        x: 1150
+        y: 1500
+      RotationDegrees: 30
+      RelativeHeight: 0.55
+      Exponent: 1.7
+    MassifBlend: 80
+    SideRidgeHeight: 300
+    SideRidgeWidth: 700
+    SideRidgeVariation: 120
+    RollingAmplitude: 110
+    RollingWavelength: 1500
+    DetailAmplitude: 100
+    DetailWavelength: 850
+    DetailOctaves: 5
+    DetailGain: 0.42
+    WarpAmplitude: 220
+    WarpWavelength: 1300
+    CliffMinAltitude: 1950
+    CliffFullAltitude: 2150
+    CliffWavelength: 650
+    CliffCoverage: 0.22
+    CliffStep: 115
+    CliffSharpness: 0.78
+    CliffStrength: 0.85
+    ErosionIterations: 12
+    TalusDegrees: 38
+    CorridorStart:
+      x: 1700
+      y: 0
+    CorridorTopAltitude: 2245
+    CorridorMaxGradeDegrees: 19
+    CorridorHalfWidth: 36
+    CorridorBlend: 55
+    CorridorTurnPenalty: 25
+    RoadStartX: 2650
+    RoadTopAltitude: 2240
+    RoadMaxGround: 50
+    RoadWidth: 5.5
+    RoadEmbankment: 6
+    RoadMaxGrade: 0.115
+    RoadPlanGrade: 0.1
+    RoadHardGrade: 0.35
+    RoadTurnPenalty: 60
+    RoadPlanSpacing: 24
+    PathWidth: 2
+    PathPlanGrade: 0.25
+    PathHardGrade: 0.7
+    ShackSetback: 9
+    PlanSpacing: 8
+    RockMixStart: 35
+    RockFull: 40
+    TreeCell: 9.5
+    TreeJitter: 0.35
+    StandWavelength: 320
+    StandCoverage: 0.7
+    StandDensity: 0.85
+    TreeFadeStart: 1900
+    TreelineRaggedness: 90
+    TreeMaxSteepness: 38
+    TreeRoadClearance: 3
+    TreePathClearance: 1.5
+    ShackClearance: 11
+    BoulderCell: 18
+    BoulderDensityLow: 0.04
+    BoulderDensityHigh: 0.3
+    BoulderMaxSteepness: 38
+    OutcropCell: 30
+    OutcropCliffSteepness: 48
+    OutcropChance: 0.6

@@ -66,6 +66,16 @@ namespace Mogul.Simulation.Snow
             return Roof(normalY) * math.smoothstep(n - Edge, n + Edge, ObjectLevel(baseSnow, newSnowCm));
         }
 
+        /// <summary>
+        /// Object coverage in the FIXED snow mode (<c>_SNOWMODE_FIXED</c>): the material's coverage replaces the
+        /// level from new snow, so 0 is bare, 0.35 patchy and 1 fully white on upward faces.
+        /// </summary>
+        public static float ObjectFixed(float normalY, float fixedCoverage, float noise)
+        {
+            var n = Remap(noise);
+            return Roof(normalY) * math.smoothstep(n - Edge, n + Edge, math.saturate(fixedCoverage));
+        }
+
         public static bool Shown(float coverage) => coverage > ShownThreshold;
 
         /// <summary>Keeps thresholds inside [e, 1 − e], so a level of 1 covers everything fully.</summary>

@@ -1,0 +1,423 @@
+using System.IO;
+using Mogul.Editor.Import;
+using Mogul.Editor.Maps;
+using Mogul.Presentation.Buildings;
+using Mogul.Presentation.Session;
+using Mogul.Presentation.Terrain;
+using Mogul.Presentation.Viewing;
+using Mogul.Presentation.Weather;
+using Mogul.Simulation.Terrain;
+using Unity.Cinemachine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Mogul.Editor.Scenes
+{
+    /// <summary>
+    /// Mogul ▸ Set up Game scene world (design §12): gives <c>Game.unity</c> its <c>World</c> root with the base map
+    /// loader, the afternoon sun, the gradient sky, the distance fog, the play area and the game camera (a Cinemachine
+    /// Brain on <c>Main Camera</c> and the "Game Camera" rig, navigation design §14). Safe to run again: it updates
+    /// what is there. Mogul ▸ Capture overview renders the overview pose to a PNG.
+    /// </summary>
+    public static class GameSceneSetup
+    {
+        public const string ScenePath = "Assets/Mogul/Content/Scenes/Game.unity";
+        public const string SkyMaterialPath = ModelImport.MaterialsFolder + "MogulSky.mat";
+        public const string FlakeMaterialPath = ModelImport.MaterialsFolder + "MogulSnowflake.mat";
+        public const string FlakeTexturePath = "Assets/Mogul/Content/Textures/Snowflake.png";
+        public const string WorldName = "World";
+
+        /// <summary>The overview pose stands 300 m south of the map, at 1,450 m altitude (design §12).</summary>
+        public static readonly Vector3 OverviewPosition = CameraOverview.Position;
+
+        public const float OverviewFieldOfView = CameraOverview.FieldOfView;
+
+        public const string GameCameraName = "Game Camera";
+        public const string PlayAreaName = "Play area";
+
+        /// <summary>The game camera's lens (navigation design §2).</summary>
+        public const float GameFieldOfView = 50f;
+        public const float GameNearClip = 0.5f;
+        public const float GameFarClip = 12000f;
+
+        // Day palette: horizon and fog in the `sky` token, a deeper zenith.
+        private static readonly Color Horizon = new Color32(0x9c, 0xc8, 0xee, 0xff);
+        private static readonly Color Zenith = new Color32(0x4a, 0x8a, 0xcc, 0xff);
+        private static readonly Color BelowHorizon = new Color32(0xc6, 0xd8, 0xea, 0xff);
+        private static readonly Color SunColour = new Color(1f, 0.94f, 0.84f);
+
+        [MenuItem("Mogul/Set up Game scene world")]
+        public static void SetUp()
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.Folder + "BaseMap.asset");
+            if (definition == null)
+            {
+                throw new FileNotFoundException("Generate the base map first (Mogul > Generate base terrain).");
+            }
+
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = Find(scene, WorldName) ?? new GameObject(WorldName);
+
+            var mapObject = Child(world.transform, "Base map");
+            var loader = mapObject.GetComponent<BaseMapLoader>();
+            if (loader == null)
+            {
+                loader = mapObject.AddComponent<BaseMapLoader>();
+            }
+
+            loader.Map = definition;
+            EditorUtility.SetDirty(loader);
+
+            var weatherObject = Child(world.transform, "Weather");
+            var presenter = weatherObject.GetComponent<SnowPresenter>();
+            if (presenter == null)
+            {
+                presenter = weatherObject.AddComponent<SnowPresenter>();
+            }
+
+            var serialized = new SerializedObject(presenter);
+            serialized.FindProperty("_flakeMaterial").objectReferenceValue = EnsureFlakeMaterial();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            // Snow levels on apartments and other buildings (apartment design §5).
+            if (!weatherObject.TryGetComponent<BuildingSnowPresenter>(out var buildingSnow))
+            {
+                buildingSnow = weatherObject.AddComponent<BuildingSnowPresenter>();
+            }
+
+            buildingSnow.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(
+                "Assets/Mogul/Content/Prefabs/Buildings/Apartments/ApartmentPrefabSet.asset");
+            buildingSnow.HotelKit = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Hotels.HotelKitSet>(Buildings.HotelContent.KitSetPath);
+            EditorUtility.SetDirty(buildingSnow);
+
+            // The simulation runner advances the game session (tow lifts design §5).
+            var simulationObject = Child(world.transform, "Simulation");
+            if (!simulationObject.TryGetComponent<SimulationRunner>(out var runner))
+            {
+                runner = simulationObject.AddComponent<SimulationRunner>();
+            }
+
+            runner.Loader = loader;
+            EditorUtility.SetDirty(runner);
+
+            // Tow lift views and cleared trees (tow lifts design §7).
+            var liftsObject = Child(world.transform, "Lifts");
+            if (!liftsObject.TryGetComponent<Presentation.Lifts.Tow.TowLiftPresenter>(out var lifts))
+            {
+                lifts = liftsObject.AddComponent<Presentation.Lifts.Tow.TowLiftPresenter>();
+            }
+
+            lifts.Runner = runner;
+            lifts.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
+            EditorUtility.SetDirty(lifts);
+
+            // The Lifts build tool (tow lifts design §8), registered with the HUD's build menu at start.
+            if (!liftsObject.TryGetComponent<Tools.Lifts.TowLiftBuildTool>(out var tool))
+            {
+                tool = liftsObject.AddComponent<Tools.Lifts.TowLiftBuildTool>();
+            }
+
+            ConfigureTowLiftTool(tool, runner);
+            EditorUtility.SetDirty(tool);
+
+            var sun = SetUpSun(scene, world.transform);
+            SetUpCamera(scene, world.transform, loader);
+            SetUpSkyAndFog(sun);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] World set up in " + ScenePath);
+        }
+
+        public const string TowLiftPickerPath = "Assets/Mogul/UI/Build/TowLift/TowLiftTypePicker.uxml";
+        public const string BuildStepBarPath = "Assets/Mogul/UI/Build/BuildStepBar.uxml";
+
+        /// <summary>Points the tow lift build tool at its UI, prefabs and runner.</summary>
+        public static void ConfigureTowLiftTool(Tools.Lifts.TowLiftBuildTool tool, SimulationRunner runner)
+        {
+            tool.Runner = runner;
+            tool.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
+            tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(TowLiftPickerPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+        }
+
+        /// <summary>Batch mode: set up the scene, then capture the overview.</summary>
+        public static void SetUpFromCommandLine()
+        {
+            SetUp();
+            CaptureOverview();
+        }
+
+        [MenuItem("Mogul/Capture overview")]
+        public static void CaptureOverview() => Capture(Path.Combine("..", "Builds", "TestResults", "overview.png"), 1920, 1080, 0f);
+
+        [MenuItem("Mogul/Capture overview after 10 cm of snow")]
+        public static void CaptureSnowedOverview() => Capture(Path.Combine("..", "Builds", "TestResults", "overview-10cm.png"), 1920, 1080, 10f);
+
+        /// <summary>Renders the Game scene's camera at the overview pose, with the base map loaded, to a PNG.</summary>
+        public static void Capture(string path, int width, int height, float newSnowCm)
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var loader = Object.FindAnyObjectByType<BaseMapLoader>();
+            var camera = Find(scene, "Main Camera").GetComponent<Camera>();
+            loader.Load();
+
+            // The overview pose through the game camera, with Ignore limits on (navigation design §14). The Brain does
+            // not run inside this call, so the output camera takes the rig's pose and lens directly.
+            var rig = Object.FindAnyObjectByType<CameraRig>();
+            CameraOverview.Apply(rig, loader.Heights);
+            camera.transform.SetPositionAndRotation(rig.VirtualCamera.transform.position, rig.VirtualCamera.transform.rotation);
+            camera.fieldOfView = rig.VirtualCamera.Lens.FieldOfView;
+            Mogul.Presentation.Weather.SnowGlobals.SetNewSnow(newSnowCm);
+            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            try
+            {
+                camera.targetTexture = target;
+                loader.Trees.Submit(camera);
+                camera.Render();
+                RenderTexture.active = target;
+                var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+                image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                image.Apply();
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+                File.WriteAllBytes(path, image.EncodeToPNG());
+                Object.DestroyImmediate(image);
+                Debug.Log($"[GameScene] Overview captured to {Path.GetFullPath(path)}; map loaded in {loader.LoadSeconds:F2} s");
+            }
+            finally
+            {
+                camera.targetTexture = null;
+                RenderTexture.active = null;
+                Object.DestroyImmediate(target);
+                // Throw the loaded map away again: reopen the scene from disk.
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+        }
+
+        /// <summary>A soft white dot on URP's unlit particle shader, alpha blended.</summary>
+        public static Material EnsureFlakeMaterial()
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(FlakeTexturePath);
+            if (texture == null)
+            {
+                const int size = 32;
+                var dot = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (var y = 0; y < size; y++)
+                {
+                    for (var x = 0; x < size; x++)
+                    {
+                        var d = new Vector2(x + 0.5f - size * 0.5f, y + 0.5f - size * 0.5f).magnitude / (size * 0.5f);
+                        var a = Mathf.Clamp01(1f - Mathf.SmoothStep(0.35f, 1f, d));
+                        dot.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+
+                Directory.CreateDirectory(Path.GetDirectoryName(FlakeTexturePath));
+                File.WriteAllBytes(FlakeTexturePath, dot.EncodeToPNG());
+                Object.DestroyImmediate(dot);
+                AssetDatabase.ImportAsset(FlakeTexturePath);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(FlakeTexturePath);
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+                texture = AssetDatabase.LoadAssetAtPath<Texture2D>(FlakeTexturePath);
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(FlakeMaterialPath);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = "MogulSnowflake" };
+                AssetDatabase.CreateAsset(material, FlakeMaterialPath);
+            }
+
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Surface", 1f); // transparent
+            material.SetFloat("_Blend", 0f);   // alpha
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Light SetUpSun(Scene scene, Transform world)
+        {
+            var go = Find(scene, "Sun") ?? new GameObject("Sun", typeof(Light));
+            go.transform.SetParent(world, false);
+            // From the south-west at 25° elevation: the light travels north-east and down.
+            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(25f, 45f, 0f));
+            var light = go.GetComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = SunColour;
+            light.useColorTemperature = false;
+            light.intensity = 1.6f;
+            light.shadows = LightShadows.Soft;
+            light.shadowStrength = 0.85f;
+            EditorUtility.SetDirty(light);
+            return light;
+        }
+
+        private static void SetUpCamera(Scene scene, Transform world, BaseMapLoader loader)
+        {
+            // The output camera: the Brain renders whatever Cinemachine camera is live.
+            var go = Find(scene, "Main Camera");
+            if (go == null)
+            {
+                go = new GameObject("Main Camera", typeof(Camera)) { tag = "MainCamera" };
+            }
+
+            go.transform.SetParent(world, false);
+            var camera = go.GetComponent<Camera>();
+            camera.fieldOfView = GameFieldOfView;
+            camera.nearClipPlane = GameNearClip;
+            camera.farClipPlane = GameFarClip;
+            camera.clearFlags = CameraClearFlags.Skybox;
+            if (!go.TryGetComponent<CinemachineBrain>(out var brain))
+            {
+                brain = go.AddComponent<CinemachineBrain>();
+            }
+
+            EditorUtility.SetDirty(camera);
+            EditorUtility.SetDirty(brain);
+
+            // The play area of the running game (navigation design §11).
+            var areaObject = Child(world, PlayAreaName);
+            if (!areaObject.TryGetComponent<PlayAreaHost>(out var host))
+            {
+                host = areaObject.AddComponent<PlayAreaHost>();
+            }
+
+            host.Settings = Viewing.CameraContent.EnsurePlayAreaSettings();
+            EditorUtility.SetDirty(host);
+
+            // The game camera: a Cinemachine camera with no position or aim components, posed by the rig.
+            var rigObject = Child(world, GameCameraName);
+            if (!rigObject.TryGetComponent<CinemachineCamera>(out var virtualCamera))
+            {
+                virtualCamera = rigObject.AddComponent<CinemachineCamera>();
+            }
+
+            var lens = virtualCamera.Lens;
+            lens.FieldOfView = GameFieldOfView;
+            lens.NearClipPlane = GameNearClip;
+            lens.FarClipPlane = GameFarClip;
+            virtualCamera.Lens = lens;
+            if (!rigObject.TryGetComponent<CameraRig>(out var rig))
+            {
+                rig = rigObject.AddComponent<CameraRig>();
+            }
+
+            var settings = Viewing.CameraContent.EnsureCameraSettings();
+            rig.Settings = settings;
+            rig.Loader = loader;
+            rig.VirtualCamera = virtualCamera;
+            if (!rigObject.TryGetComponent<CameraInput>(out _))
+            {
+                rigObject.AddComponent<CameraInput>();
+            }
+
+            // Start where a new game starts, so the scene view shows it too.
+            var start = settings.StartView;
+            var focus = new Vector3(start.Focus.x, BaseMapLoader.WorldY(loader.Map.LoadHeightField().AltitudeAt(start.Focus.x, start.Focus.y)), start.Focus.y);
+            var rotation = Quaternion.Euler(start.Pitch, start.Heading, 0f);
+            rigObject.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * start.Distance, rotation);
+            go.transform.SetPositionAndRotation(rigObject.transform.position, rotation);
+            EditorUtility.SetDirty(virtualCamera);
+            EditorUtility.SetDirty(rig);
+        }
+
+        /// <summary>
+        /// Looking north, tilted so the summit sits just below the top of the picture; the valley then fills the
+        /// lower part of the view (positive = down, as Unity's X rotation).
+        /// </summary>
+        public static float OverviewPitch(BaseMapDefinition definition) => CameraOverview.Pitch(definition.LoadHeightField());
+
+        private static void SetUpSkyAndFog(Light sun)
+        {
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(SkyMaterialPath);
+            if (sky == null)
+            {
+                sky = new Material(Shader.Find("Mogul/GradientSky")) { name = "MogulSky" };
+                AssetDatabase.CreateAsset(sky, SkyMaterialPath);
+            }
+
+            sky.SetColor("_ZenithColour", Zenith);
+            sky.SetColor("_HorizonColour", Horizon);
+            sky.SetColor("_GroundColour", BelowHorizon);
+            EditorUtility.SetDirty(sky);
+
+            RenderSettings.skybox = sky;
+            RenderSettings.sun = sun;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = Horizon;
+            RenderSettings.fogStartDistance = 2500f;
+            RenderSettings.fogEndDistance = 12000f;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.72f, 0.85f);
+            RenderSettings.ambientEquatorColor = new Color(0.58f, 0.62f, 0.68f);
+            RenderSettings.ambientGroundColor = new Color(0.42f, 0.42f, 0.44f);
+        }
+
+        private static GameObject Find(Scene scene, string name)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.name == name)
+                {
+                    return root;
+                }
+
+                var child = FindIn(root.transform, name);
+                if (child != null)
+                {
+                    return child.gameObject;
+                }
+            }
+
+            return null;
+        }
+
+        private static Transform FindIn(Transform parent, string name)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child.name == name)
+                {
+                    return child;
+                }
+
+                var deeper = FindIn(child, name);
+                if (deeper != null)
+                {
+                    return deeper;
+                }
+            }
+
+            return null;
+        }
+
+        private static GameObject Child(Transform parent, string name)
+        {
+            var existing = parent.Find(name);
+            if (existing != null)
+            {
+                return existing.gameObject;
+            }
+
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            return go;
+        }
+    }
+}

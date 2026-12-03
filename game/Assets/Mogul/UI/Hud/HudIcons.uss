@@ -1,0 +1,55 @@
+/* HUD icons (game-player-hud design §8): placeholder line icons, 2 px strokes on a 24 px grid, drawn white and
+   tinted from USS with a token colour so they follow the theme. Swapping the files changes no code. */
+
+.hud-icon--temperature {
+    background-image: url("../../Content/UI/Icons/temperature.svg");
+}
+
+.hud-icon--top {
+    background-image: url("../../Content/UI/Icons/top.svg");
+}
+
+.hud-icon--valley {
+    background-image: url("../../Content/UI/Icons/valley.svg");
+}
+
+.hud-icon--visitors {
+    background-image: url("../../Content/UI/Icons/visitors.svg");
+}
+
+.hud-icon--skier {
+    background-image: url("../../Content/UI/Icons/skier.svg");
+}
+
+.hud-icon--warning {
+    background-image: url("../../Content/UI/Icons/warning.svg");
+}
+
+.hud-icon--info {
+    background-image: url("../../Content/UI/Icons/info.svg");
+}
+
+.hud-icon--urgent {
+    background-image: url("../../Content/UI/Icons/urgent.svg");
+}
+
+.hud-icon--dismiss {
+    background-image: url("../../Content/UI/Icons/dismiss.svg");
+}
+
+.hud-icon--slopes {
+    background-image: url("../../Content/UI/Icons/slopes.svg");
+}
+
+.hud-icon--lifts {
+    background-image: url("../../Content/UI/Icons/lifts.svg");
+}
+
+.hud-icon--accommodation {
+    background-image: url("../../Content/UI/Icons/accommodation.svg");
+}
+
+.hud-icon--build {
+    background-image: url("../../Content/UI/Icons/build.svg");
+}
+

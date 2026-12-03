@@ -108,18 +108,26 @@ float MogulObjectNoise(float3 positionWS)
 }
 
 // Shader Graph entry point for Mogul/SnowLit: roofs and other upward faces collect snow, walls never do.
-void MogulObjectSnow_float(float3 BaseColor, float3 PositionWS, float3 NormalWS, float BaseSnow, out float3 Color, out float Coverage)
+// _SNOWMODE_FIXED (material keyword) switches from the global formula to FixedCoverage (the _FixedCoverage
+// property; apartment design §4): the material sets the level itself and the global new snow is ignored.
+// Mirrors SnowCoverage.ObjectFixed (SnowLitFixedModeTests compares them).
+void MogulObjectSnow_float(float3 BaseColor, float3 PositionWS, float3 NormalWS, float BaseSnow, float FixedCoverage, out float3 Color, out float Coverage)
 {
     float3 n = normalize(NormalWS);
+#if defined(_SNOWMODE_FIXED)
+    float threshold = MogulSnowRemap(MogulObjectNoise(PositionWS));
+    Coverage = MogulRoof(n.y) * smoothstep(threshold - MOGUL_SNOW_EDGE, threshold + MOGUL_SNOW_EDGE, saturate(FixedCoverage));
+#else
     Coverage = MogulObjectCoverage(n.y, BaseSnow, MogulObjectNoise(PositionWS), _MogulNewSnowCm);
+#endif
     Color = lerp(BaseColor, MogulSnowAlbedo(n), Coverage);
 }
 
-void MogulObjectSnow_half(half3 BaseColor, half3 PositionWS, half3 NormalWS, half BaseSnow, out half3 Color, out half Coverage)
+void MogulObjectSnow_half(half3 BaseColor, half3 PositionWS, half3 NormalWS, half BaseSnow, half FixedCoverage, out half3 Color, out half Coverage)
 {
     float3 c;
     float cov;
-    MogulObjectSnow_float(BaseColor, PositionWS, NormalWS, BaseSnow, c, cov);
+    MogulObjectSnow_float(BaseColor, PositionWS, NormalWS, BaseSnow, FixedCoverage, c, cov);
     Color = c;
     Coverage = cov;
 }

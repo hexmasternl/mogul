@@ -1,0 +1,9 @@
+Apartment_Small_Regular      walls 9.0x8.0  roof overhang 1.00 m  levels 1 x 3.0 m  ridge 5.32 m  tris LOD0 1672 / 4000  LOD1 300 / 1200  ok
+Apartment_Small_Luxurious    walls 9.0x8.0  roof overhang 1.00 m  levels 2 x 3.0 m  ridge 8.32 m  tris LOD0 2728 / 4000  LOD1 396 / 1200  ok
+Apartment_Medium_Regular     walls 12.0x9.0  roof overhang 1.00 m  levels 1 x 3.0 m  ridge 5.32 m  tris LOD0 2332 / 4000  LOD1 372 / 1200  ok
+Apartment_Medium_Luxurious   walls 12.0x9.0  roof overhang 1.00 m  levels 2 x 3.0 m  ridge 8.32 m  tris LOD0 3424 / 4000  LOD1 468 / 1200  ok
+Apartment_Double_Regular     walls 12.0x9.0  roof overhang 1.00 m  levels 2 x 3.0 m  ridge 8.32 m  tris LOD0 3616 / 6000  LOD1 500 / 1800  ok
+Apartment_Double_Luxurious   walls 12.0x9.0  roof overhang 1.00 m  levels 3 x 3.0 m  ridge 11.32 m  tris LOD0 5032 / 6000  LOD1 692 / 1800  ok
+Apartment_Large_Regular      walls 15.0x11.0  roof overhang 1.00 m  levels 3 x 3.0 m  ridge 11.78 m  tris LOD0 6320 / 8000  LOD1 772 / 2400  ok
+Apartment_Large_Luxurious    walls 15.0x11.0  roof overhang 1.00 m  levels 4 x 3.0 m  ridge 14.78 m  tris LOD0 7368 / 8000  LOD1 904 / 2400  ok
+ALL OK
