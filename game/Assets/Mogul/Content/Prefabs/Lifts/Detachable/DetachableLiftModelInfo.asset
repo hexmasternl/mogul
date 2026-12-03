@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cb4ebb66d37a3d44b627866a76aae1d, type: 3}
+  m_Name: DetachableLiftModelInfo
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Detachable.DetachableLiftModelInfo
+  _kits:
+  - TypeId: lift.detachable.quad
+    BaseTerminal: {fileID: 2150645400808696874, guid: a92c610262e320f4097a054f203d299d, type: 3}
+    TopTerminal: {fileID: 8903723273926233779, guid: 4aa773a2d3f19cb44b0d5076c48503a1, type: 3}
+    Bullwheel: {fileID: 1006859953752808632, guid: 737b97b3d0435ad41938bd1526f5f9c1, type: 3}
+    HeadSupport:
+    - {fileID: 7301852979449220231, guid: 248a36d35a2d10d4390d4908468c2eb0, type: 3}
+    - {fileID: -7413153805138944124, guid: 248a36d35a2d10d4390d4908468c2eb0, type: 3}
+    HeadCompression:
+    - {fileID: -3292961851538773055, guid: 23466ae8e8bb9ed4d8b05ce9ba8ed7dc, type: 3}
+    - {fileID: 3634785019854914350, guid: 23466ae8e8bb9ed4d8b05ce9ba8ed7dc, type: 3}
+    Chairs:
+    - {fileID: 5376350531303454107, guid: 6a3d4ba797d608940ad6f622c6cafe70, type: 3}
+    - {fileID: -2130481171829665299, guid: 6a3d4ba797d608940ad6f622c6cafe70, type: 3}
+    - {fileID: -2941013992616723431, guid: 3fe4f676fad9b1d4fa84886987a6a000, type: 3}
+    - {fileID: -1781508434554521791, guid: 3fe4f676fad9b1d4fa84886987a6a000, type: 3}
+    - {fileID: 6771493861965983250, guid: f250e58acd7407741b7ced3cc0052633, type: 3}
+    - {fileID: -681917507524040322, guid: f250e58acd7407741b7ced3cc0052633, type: 3}
+    - {fileID: -8248347312246295197, guid: 8c13d0a024aaf7c41a900d6fa40c3d65, type: 3}
+    - {fileID: -4789116860779834373, guid: 8c13d0a024aaf7c41a900d6fa40c3d65, type: 3}
+    - {fileID: 3939475754340922689, guid: c20d11f9926d60847a86a111192d5cf4, type: 3}
+    - {fileID: 5824919087696670725, guid: c20d11f9926d60847a86a111192d5cf4, type: 3}
+    - {fileID: 949570355735953486, guid: 387ce95b70f7c51469ae5d982a1718e8, type: 3}
+    - {fileID: -4095864938976496885, guid: 387ce95b70f7c51469ae5d982a1718e8, type: 3}
+    CoverSubmesh: 1
+    SittingPoints:
+    - {x: -0.88125, y: -2.9, z: 0.02}
+    - {x: -0.29375, y: -2.9, z: 0.02}
+    - {x: 0.29375, y: -2.9, z: 0.02}
+    - {x: 0.88125, y: -2.9, z: 0.02}
+    SeatWidth: 2.31
+  - TypeId: lift.detachable.six
+    BaseTerminal: {fileID: 212050368752103853, guid: b90c0fd29c0e1574a8a78b6d59526ed2, type: 3}
+    TopTerminal: {fileID: 1779220009882194207, guid: 34310502e399bfa4d8330040b8682167, type: 3}
+    Bullwheel: {fileID: 2801596961120497267, guid: 28fdafcb20374504cbd0e0a01d5a20bf, type: 3}
+    HeadSupport:
+    - {fileID: 213570377525421978, guid: 2aff94333e1c2fc47a2f34f1ae87d0cf, type: 3}
+    - {fileID: -2964534475196720827, guid: 2aff94333e1c2fc47a2f34f1ae87d0cf, type: 3}
+    HeadCompression:
+    - {fileID: 8626547759499318544, guid: a1554186fc9a281468d8c62a9e521f0a, type: 3}
+    - {fileID: -4896830161670110266, guid: a1554186fc9a281468d8c62a9e521f0a, type: 3}
+    Chairs:
+    - {fileID: -1738468055708770705, guid: 2cca98640e2339c43b04aa6882b55f8a, type: 3}
+    - {fileID: -1757914219043924854, guid: 2cca98640e2339c43b04aa6882b55f8a, type: 3}
+    - {fileID: 7890339931199074710, guid: c1a299fcd867c86489db1c3df500b12c, type: 3}
+    - {fileID: 5890891961079293889, guid: c1a299fcd867c86489db1c3df500b12c, type: 3}
+    - {fileID: 8267725793412756087, guid: a1bcf295246b2544c964e2e8f4eee2fa, type: 3}
+    - {fileID: -8438170882905095661, guid: a1bcf295246b2544c964e2e8f4eee2fa, type: 3}
+    - {fileID: -5860338368263728472, guid: f8cdc2a76e9afa941abac4919b305d48, type: 3}
+    - {fileID: 4842158295529492564, guid: f8cdc2a76e9afa941abac4919b305d48, type: 3}
+    - {fileID: -4976812204834949612, guid: 7869e333cad542a41a9b3f2d8d13861e, type: 3}
+    - {fileID: 1755320752513121844, guid: 7869e333cad542a41a9b3f2d8d13861e, type: 3}
+    - {fileID: -3231304357068159647, guid: 313966f63c0889842a3b1941d2f7de19, type: 3}
+    - {fileID: 4408817516322361553, guid: 313966f63c0889842a3b1941d2f7de19, type: 3}
+    CoverSubmesh: 1
+    SittingPoints:
+    - {x: -1.4375, y: -2.9, z: 0.02}
+    - {x: -0.8625, y: -2.9, z: 0.02}
+    - {x: -0.2875, y: -2.9, z: 0.02}
+    - {x: 0.2875, y: -2.9, z: 0.02}
+    - {x: 0.8625, y: -2.9, z: 0.02}
+    - {x: 1.4375, y: -2.9, z: 0.02}
+    SeatWidth: 3.41
+  - TypeId: lift.detachable.eight
+    BaseTerminal: {fileID: 3035521236753066977, guid: 55846b30491f36a41bf9d3fc7194cadc, type: 3}
+    TopTerminal: {fileID: 5900684212335276505, guid: dffc988bc0f7c9141b50593a0509d793, type: 3}
+    Bullwheel: {fileID: 1460093022230981668, guid: 31bcc623c776cc647adbeabd18dca838, type: 3}
+    HeadSupport:
+    - {fileID: 3300692031327470112, guid: f95cc145fa899e84292537e9920d8c5b, type: 3}
+    - {fileID: 4542991060861043060, guid: f95cc145fa899e84292537e9920d8c5b, type: 3}
+    HeadCompression:
+    - {fileID: -2879444084365069566, guid: 161244fef01c7864d93b737e81614edd, type: 3}
+    - {fileID: 8146200014005994302, guid: 161244fef01c7864d93b737e81614edd, type: 3}
+    Chairs:
+    - {fileID: 6774058030535518562, guid: cdfff635924173c4b87ceddcfc2196de, type: 3}
+    - {fileID: 6742176922913995267, guid: cdfff635924173c4b87ceddcfc2196de, type: 3}
+    - {fileID: 5630615879456463711, guid: e0a9faf140d6def40a2201b819a400d7, type: 3}
+    - {fileID: 6576974264091552723, guid: e0a9faf140d6def40a2201b819a400d7, type: 3}
+    - {fileID: 5767928891917701286, guid: 433ee5a8d7cebc74ba740a71a15c2ffa, type: 3}
+    - {fileID: -7970007004299711006, guid: 433ee5a8d7cebc74ba740a71a15c2ffa, type: 3}
+    - {fileID: 2324698003472983572, guid: dfbaeb39f8503094ab6d2024e16dad85, type: 3}
+    - {fileID: 9038126640544820767, guid: dfbaeb39f8503094ab6d2024e16dad85, type: 3}
+    - {fileID: 8871939315993586995, guid: 43f0729d6c575674b87627b6db571ac4, type: 3}
+    - {fileID: -159768200864496910, guid: 43f0729d6c575674b87627b6db571ac4, type: 3}
+    - {fileID: 7096175512992028708, guid: edae3e13557bba4488fd01e4788b4253, type: 3}
+    - {fileID: -4717305481878513181, guid: edae3e13557bba4488fd01e4788b4253, type: 3}
+    CoverSubmesh: 1
+    SittingPoints:
+    - {x: -2.0125, y: -2.9, z: 0.02}
+    - {x: -1.4375, y: -2.9, z: 0.02}
+    - {x: -0.8625, y: -2.9, z: 0.02}
+    - {x: -0.2875, y: -2.9, z: 0.02}
+    - {x: 0.2875, y: -2.9, z: 0.02}
+    - {x: 0.8625, y: -2.9, z: 0.02}
+    - {x: 1.4375, y: -2.9, z: 0.02}
+    - {x: 2.0125, y: -2.9, z: 0.02}
+    SeatWidth: 4.56
+  _towerFoundation:
+  - {fileID: -5792981928346591301, guid: 7baffc35eb884924f96c72dc1bf3d089, type: 3}
+  - {fileID: -737798195789550038, guid: 7baffc35eb884924f96c72dc1bf3d089, type: 3}
+  _towerMastSegment:
+  - {fileID: 7612271645746401288, guid: e8bcb2bce2941e143a8e4f34465cc76c, type: 3}
+  - {fileID: -1026048035274992442, guid: e8bcb2bce2941e143a8e4f34465cc76c, type: 3}
+  _gripToSeat: 2.9
+  _palette: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  _cable: {fileID: 2100000, guid: 5a46d42f3ee3dc2449257ca12e18ad98, type: 2}
+  _cover: {fileID: 2100000, guid: acbbb7351fb5cd8428e8478a7192d695, type: 2}
