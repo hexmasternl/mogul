@@ -63,10 +63,14 @@ namespace Mogul.Tests
         private IEnumerator BuildByTaps(TowLiftType type, float2 basePosition, float2 top)
         {
             var menu = Hud.BuildMenu;
+            // Each tap waits until its target is shown and laid out: the build group comes back when the previous
+            // lift's tool ends, and a tap on it before its first layout pass (zero bounds) does not click.
+            yield return WaitFor(() => menu.BuildButtonVisible && menu.BuildButton.worldBound.width > 0f, "the Build button");
             Click(menu.BuildButton, touch: true);
-            yield return null;
-            Click(menu.TileOf(BuildCategory.Lifts), touch: true);
-            yield return null;
+            var tile = menu.TileOf(BuildCategory.Lifts);
+            yield return WaitFor(() => menu.IsOpen && tile.worldBound.width > 0f, "the build row");
+            Click(tile, touch: true);
+            yield return WaitFor(() => Tool.IsActive && Tool.Picker != null, "the lift tool");
             Click(Tool.Picker.CardOf(type), touch: true);
             yield return null;
 

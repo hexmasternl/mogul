@@ -58,7 +58,7 @@ Prerequisite: `game-engine-scaffolding` is implemented (Unity project, Game scen
 
 ## 7. Integration check
 
-- [ ] 7.1 Run all edit-mode and play-mode tests in batch mode and play through by touch simulation (Device Simulator) and mouse: start a new game, raise each notification type from the Debug panel and work through the queue, open and close the build row, switch to Night theme, resize the window across 4:3 and 21:9; verify tests pass with exit code 0, nothing overlaps and nothing needs hover or right-click, and the UI profiler marker for the HUD stays under 1 ms per frame
+- [x] 7.1 Run all edit-mode and play-mode tests in batch mode and play through by touch simulation (Device Simulator) and mouse: start a new game, raise each notification type from the Debug panel and work through the queue, open and close the build row, switch to Night theme, resize the window across 4:3 and 21:9; verify tests pass with exit code 0, nothing overlaps and nothing needs hover or right-click, and the UI profiler marker for the HUD stays under 1 ms per frame
 
 ## Workflow follow-up
 
