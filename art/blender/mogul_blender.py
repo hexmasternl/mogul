@@ -29,6 +29,8 @@ SWATCHES = [
     "lift-yellow", "lift-orange", "galvanised", "motor-green", "concrete", "rubber",
     # Hotels (assets-hotel-assets task 5.2): Luxurious roof trim and name board
     "copper", "brass",
+    # Fixed-grip chairlifts (assets-chair-lift-elements task 4.5): steel, seat cushion, counterweight
+    "chair-steel", "cushion", "counterweight",
 ]
 COLOURS = {
     "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
@@ -40,6 +42,7 @@ COLOURS = {
     "lift-yellow": "e8b422", "lift-orange": "d9622b", "galvanised": "b9c1c8", "motor-green": "3e6b4c",
     "concrete": "a7a39b", "rubber": "2a2a2a",
     "copper": "b8693d", "brass": "c9a646",
+    "chair-steel": "2f5d8a", "cushion": "b03a2e", "counterweight": "7d7a74",
 }
 UNUSED = "ff00ff"
 CELLS = 8
