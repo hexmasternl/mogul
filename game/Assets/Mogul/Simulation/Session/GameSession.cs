@@ -5,6 +5,7 @@ using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Resort;
 using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Terrain.Editing;
 using Mogul.Simulation.Terrain.Generation;
 
 namespace Mogul.Simulation.Session
@@ -22,19 +23,140 @@ namespace Mogul.Simulation.Session
         /// <param name="removedTrees">The removed-tree set <paramref name="towTerrain"/> reads, so cleared trees drop out of later checks.</param>
         /// <param name="field">The map's heights for buildings; defaults to the tow terrain's when it is a <see cref="MapTowTerrain"/>.</param>
         /// <param name="trees">The map's trees for buildings; none when null.</param>
-        public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null)
+        /// <param name="cover">The map's cover (shacks and rocks for terrain edits); none when null.</param>
+        /// <param name="removedRocks">The removed-rock set <paramref name="towTerrain"/> reads; a new set when null.</param>
+        public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null,
+            MapCover cover = null, ISet<int> removedRocks = null)
         {
             TowTerrain = towTerrain ?? throw new ArgumentNullException(nameof(towTerrain));
             _removedTrees = removedTrees ?? throw new ArgumentNullException(nameof(removedTrees));
+            _removedRocks = removedRocks ?? new HashSet<int>();
             Field = field ?? (towTerrain as MapTowTerrain)?.Field;
             Trees = trees ?? new TreeGridIndex(null);
+            Cover = cover;
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
         public static GameSession FromMap(HeightField field, MapCover cover)
         {
             var removed = new HashSet<int>();
-            return new GameSession(new MapTowTerrain(field, cover, removed), removed, field, TreeGridIndex.FromCover(cover));
+            var removedRocks = new HashSet<int>();
+            return new GameSession(new MapTowTerrain(field, cover, removed, removedRocks), removed, field, TreeGridIndex.FromCover(cover),
+                cover, removedRocks);
+        }
+
+        private readonly ISet<int> _removedRocks;
+        private readonly List<FlattenOperation> _flattens = new List<FlattenOperation>();
+
+        /// <summary>The map's cover (a reference to the loaded one); null in sessions without a map.</summary>
+        public MapCover Cover { get; }
+
+        /// <summary>Indices into <c>MapCover.Rocks</c> removed by terrain edits.</summary>
+        public IEnumerable<int> RemovedRocks => _removedRocks;
+
+        /// <summary>The flattens applied so far, in order (game-play-terrain-editor design §8): replayed on load by a future save.</summary>
+        public IReadOnlyList<FlattenOperation> Flattens => _flattens;
+
+        /// <summary>The flatten limits (sizes, band, depth).</summary>
+        public FlattenLimits FlattenLimits { get; set; } = FlattenLimits.Default;
+
+        /// <summary>Whether a map point lies in the area the player may build in; by default the revealed play area (or anywhere without one).</summary>
+        public Func<Unity.Mathematics.float2, bool> InPlayArea { get; set; } =
+            p => Mogul.Simulation.Viewing.PlayArea.Current == null || Mogul.Simulation.Viewing.PlayArea.Current.Contains(p);
+
+        /// <summary>Raised with the sample region a terrain edit changed in <see cref="Field"/>.</summary>
+        public event Action<SampleRect> TerrainEdited;
+
+        /// <summary>Raised with the rock indices (ascending) a terrain edit removed.</summary>
+        public event Action<int[]> RocksCleared;
+
+        /// <summary>Plans a flatten on the current ground; changes nothing.</summary>
+        public FlattenPlan PlanFlatten(Unity.Mathematics.float2 centre, float side) => TerrainFlatten.Plan(RequireField(), centre, side, FlattenLimits);
+
+        /// <summary>The reasons a planned flatten cannot be applied (empty when it can).</summary>
+        public IReadOnlyList<FlattenIssue> CheckFlatten(FlattenPlan plan) =>
+            FlattenCheck.Issues(plan, new SessionFlattenObstacles(Lifts, ShackPositions(), Apartments), InPlayArea, FlattenLimits);
+
+        /// <summary>
+        /// Applies a flatten (design §3): plans it again on the current ground and checks it; when valid, writes the
+        /// height field, removes the trees and rocks in the square and band, records the operation and raises
+        /// <see cref="TerrainEdited"/>, <see cref="TreesCleared"/> and <see cref="RocksCleared"/>. An invalid one changes nothing.
+        /// </summary>
+        public FlattenResult Flatten(FlattenPlan plan)
+        {
+            var fresh = PlanFlatten(plan.Centre, plan.Side);
+            var issues = CheckFlatten(fresh);
+            if (issues.Count > 0)
+            {
+                return new FlattenResult(fresh, issues, false);
+            }
+
+            fresh.ApplyTo(Field);
+            fresh.Bounds(out var min, out var max);
+            var trees = new List<int>();
+            var candidates = new List<int>();
+            Trees.Query(min, max, candidates);
+            foreach (var i in candidates)
+            {
+                if (!_removedTrees.Contains(i) && fresh.Affects(Trees.Position(i)))
+                {
+                    trees.Add(i);
+                }
+            }
+
+            var rocks = new List<int>();
+            if (Cover != null)
+            {
+                for (var i = 0; i < Cover.Rocks.Count; i++)
+                {
+                    if (!_removedRocks.Contains(i) && fresh.Affects(Cover.Rocks[i].Position))
+                    {
+                        rocks.Add(i);
+                    }
+                }
+            }
+
+            trees.Sort();
+            foreach (var t in trees)
+            {
+                _removedTrees.Add(t);
+            }
+
+            foreach (var r in rocks)
+            {
+                _removedRocks.Add(r);
+            }
+
+            _flattens.Add(new FlattenOperation(fresh.Centre, fresh.Side));
+            TerrainEdited?.Invoke(fresh.Region);
+            if (trees.Count > 0)
+            {
+                TreesCleared?.Invoke(trees.ToArray());
+            }
+
+            if (rocks.Count > 0)
+            {
+                RocksCleared?.Invoke(rocks.ToArray());
+            }
+
+            return new FlattenResult(fresh, issues, true);
+        }
+
+        private HeightField RequireField() =>
+            Field ?? throw new InvalidOperationException("This session has no height field to edit.");
+
+        private List<Unity.Mathematics.float2> ShackPositions()
+        {
+            var shacks = new List<Unity.Mathematics.float2>();
+            if (Cover != null)
+            {
+                foreach (var shack in Cover.Shacks)
+                {
+                    shacks.Add(shack.Position);
+                }
+            }
+
+            return shacks;
         }
 
         public ITowTerrain TowTerrain { get; }

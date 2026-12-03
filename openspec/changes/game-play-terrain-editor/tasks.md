@@ -19,7 +19,7 @@
     - a mask whose band crosses the play-area edge is rejected
     - an 80 m square on a 30° slope is too deep, and the largest valid size below it is accepted
     - a clear spot gives no issues
-- [ ] 1.3 Add `GameSession.Flatten(FlattenPlan)` (design §3).
+- [x] 1.3 Add `GameSession.Flatten(FlattenPlan)` (design §3).
   - It re-checks the plan, applies it to the session's height field, adds the trees and the rocks in the square plus band to the removed sets, records a `FlattenOperation` (centre, side) and raises `TerrainEdited(RectInt)`, `TreesCleared` and the new `RocksCleared`.
   - Extend `MapTowTerrain` so removed rocks stop being obstacles.
   - Verify with edit-mode tests:
