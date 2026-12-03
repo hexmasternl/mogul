@@ -1,5 +1,7 @@
 # Proposal
 
+> GitHub issue: [#3 Terrain editor: flatten surface](https://github.com/hexmasternl/mogul/issues/3)
+
 ## Why
 
 The base map is generated once and fixed, so a station spot, a building plot or a slope landing can only go where the ground already happens to be gentle enough. The player needs a way to shape the ground. The first and most-needed shaping tool is making a patch of ground flat, with the edges blended smoothly into the slope around it.

@@ -1,5 +1,7 @@
 # Proposal
 
+> GitHub issue: [#2 Build apartments from the build menu](https://github.com/hexmasternl/mogul/issues/2)
+
 ## Why
 
 All 8 apartment designs exist as catalogue entries, prefabs and a placement check (`apartment-catalogue`, `apartment-models`, `apartment-placement`), but the player cannot build one: the build menu offers only Lifts. Apartments are the first accommodation the player can add, and the MVP needs a village that grows, so they are the next thing to put in the build menu.
