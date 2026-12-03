@@ -39,67 +39,19 @@ namespace Mogul.Simulation.Lifts.Chair
     /// ground points on the map (the bullwheel axes) and the towers between them. Same line frame as tow lifts:
     /// +Z up the line, the up cable at x = +gauge/2.
     /// </summary>
-    public sealed class ChairLiftLine
+    public sealed class ChairLiftLine : CableLiftLine
     {
         public ChairLiftLine(string typeId, float2 baseGround, float2 topGround, IReadOnlyList<ChairTower> towers)
+            : base(typeId, baseGround, topGround, towers, ChairTower.MinHeight, ChairTower.MaxHeight)
         {
-            TypeId = typeId;
-            BaseGround = baseGround;
-            TopGround = topGround;
-            Towers = towers ?? Array.Empty<ChairTower>();
         }
-
-        public string TypeId { get; }
 
         public ChairLiftType Type => ChairLiftCatalogue.Get(TypeId);
 
-        public float2 BaseGround { get; }
-
-        public float2 TopGround { get; }
-
-        /// <summary>Towers in order up the line.</summary>
-        public IReadOnlyList<ChairTower> Towers { get; }
-
-        public LineFrame Frame => new LineFrame(BaseGround, TopGround);
-
-        public float HorizontalLength => math.distance(BaseGround, TopGround);
-
-        /// <summary>Whether the line can be built into a cable path: a known type, towers 6–20 m inside the line, in order.</summary>
-        public bool IsWellFormed(out string error)
+        protected override bool IsKnownType(out string error)
         {
-            if (!ChairLiftCatalogue.TryGet(TypeId, out _))
-            {
-                error = $"Unknown chairlift type '{TypeId}'.";
-                return false;
-            }
-
-            if (HorizontalLength < 1f)
-            {
-                error = "The stations are on the same spot.";
-                return false;
-            }
-
-            var previous = 0f;
-            for (var i = 0; i < Towers.Count; i++)
-            {
-                var tower = Towers[i];
-                if (tower.Height < ChairTower.MinHeight || tower.Height > ChairTower.MaxHeight)
-                {
-                    error = $"Tower {i + 1} is {tower.Height} m; towers are {ChairTower.MinHeight}–{ChairTower.MaxHeight} m.";
-                    return false;
-                }
-
-                if (tower.DistanceAlong <= previous || tower.DistanceAlong >= HorizontalLength)
-                {
-                    error = $"Tower {i + 1} at {tower.DistanceAlong} m is not between its neighbours.";
-                    return false;
-                }
-
-                previous = tower.DistanceAlong;
-            }
-
-            error = null;
-            return true;
+            error = ChairLiftCatalogue.TryGet(TypeId, out _) ? null : $"Unknown chairlift type '{TypeId}'.";
+            return error == null;
         }
     }
 
@@ -162,49 +114,16 @@ namespace Mogul.Simulation.Lifts.Chair
             }
 
             var type = line.Type;
-            var frame = line.Frame;
-            var length = line.HorizontalLength;
-            var supports = new (float Along, float Altitude)[line.Towers.Count + 2];
-            var ground = new float[line.Towers.Count];
-            supports[0] = (0f, terrain.AltitudeAt(line.BaseGround.x, line.BaseGround.y) + ChairLiftCatalogue.StationCableHeight);
-            for (var i = 0; i < line.Towers.Count; i++)
-            {
-                var tower = line.Towers[i];
-                var at = frame.ToMap(new float2(0f, tower.DistanceAlong));
-                ground[i] = terrain.AltitudeAt(at.x, at.y);
-                supports[i + 1] = (tower.DistanceAlong, ground[i] + tower.Height);
-            }
-
-            supports[supports.Length - 1] = (length, terrain.AltitudeAt(line.TopGround.x, line.TopGround.y) + ChairLiftCatalogue.StationCableHeight);
-            var loop = CableLoopBuilder.Loop(frame, supports, type.Gauge * 0.5f, SagFraction);
-
-            var bad = new List<int>();
-            for (var i = 0; i < line.Towers.Count; i++)
-            {
-                var bend = Bend(supports, i + 1);
-                var head = line.Towers[i].Head;
-                if ((head == ChairTowerHead.Support && bend > 1e-4f) || (head == ChairTowerHead.Compression && bend < -1e-4f))
-                {
-                    bad.Add(i);
-                }
-            }
-
-            return new ChairCablePath(line, type, loop, supports, ground, bad.ToArray());
+            var supports = line.Supports(terrain, ChairLiftCatalogue.StationCableHeight, out var ground);
+            var loop = CableLoopBuilder.Loop(line.Frame, supports, type.Gauge * 0.5f, SagFraction);
+            return new ChairCablePath(line, type, loop, supports, ground, line.HeadMismatches(supports, SagFraction));
         }
 
         /// <summary>
         /// Change of cable slope over support <paramref name="k"/>: the outgoing span's slope at its start minus the
         /// incoming span's slope at its end, sag included. Positive is an upward bend (the cable would lift off a support head).
         /// </summary>
-        public static float Bend(IReadOnlyList<(float Along, float Altitude)> supports, int k)
-        {
-            var (da, ca) = supports[k - 1];
-            var (db, cb) = supports[k];
-            var (dc, cc) = supports[k + 1];
-            var incoming = (cb - ca) / (db - da) + 4f * SagFraction;
-            var outgoing = (cc - cb) / (dc - db) - 4f * SagFraction;
-            return outgoing - incoming;
-        }
+        public static float Bend(IReadOnlyList<(float Along, float Altitude)> supports, int k) => CableLiftLine.Bend(supports, k, SagFraction);
 
         /// <summary>Cable altitude on the up side at horizontal distance <paramref name="along"/>.</summary>
         public float CableAltitudeAt(float along)

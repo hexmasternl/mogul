@@ -2,8 +2,10 @@
 
 ## 1. Shared lift core
 
-- [ ] 1.1 Check which of `assets-tow-lifts` and `assets-chair-lift-elements` are implemented; if `Mogul.Simulation/Lifts/Cable/` (`CableLoopPath`, `CableDrive`, `CarrierRing`), `CarrierLiftFigures` and `GameSession`/`SimulationRunner` are missing, create them exactly as the fixed-grip design §2 and §4 describe; verify with the edit-mode tests that design lists for them (loop ≈ 2L + πD, ramp ≤ 0.5 m/s², `floor(loop / nominal)` carriers, 30 vs 144 Hz same step count) and that any existing tow or fixed-grip tests still pass
-- [ ] 1.2 Add the shared `CableLiftLine` record (type id, base and top ground, towers with distance, height, head; height range from the catalogue) or adopt the fixed-grip `ChairLiftLine` as it (design §3); verify with edit-mode tests that heights outside a type's range are refused and that existing fixed-grip line tests still pass
+- [x] 1.1 Check which of `assets-tow-lifts` and `assets-chair-lift-elements` are implemented; if `Mogul.Simulation/Lifts/Cable/` (`CableLoopPath`, `CableDrive`, `CarrierRing`), `CarrierLiftFigures` and `GameSession`/`SimulationRunner` are missing, create them exactly as the fixed-grip design §2 and §4 describe; verify with the edit-mode tests that design lists for them (loop ≈ 2L + πD, ramp ≤ 0.5 m/s², `floor(loop / nominal)` carriers, 30 vs 144 Hz same step count) and that any existing tow or fixed-grip tests still pass
+  - Result: all present from assets-tow-lifts and assets-chair-lift-elements (`Lifts/Cable/CableLoopPath`, `CableDrive`, `CarrierRing`, `CarrierLiftFigures`, `GameSession`, `SimulationRunner`); nothing created. Their edit-mode tests (loop length, 0.5 m/s² ramp, carrier count, 30 vs 144 Hz) and the tow and fixed-grip tests pass (110 lift tests).
+- [x] 1.2 Add the shared `CableLiftLine` record (type id, base and top ground, towers with distance, height, head; height range from the catalogue) or adopt the fixed-grip `ChairLiftLine` as it (design §3); verify with edit-mode tests that heights outside a type's range are refused and that existing fixed-grip line tests still pass
+  - Result: `Lifts/Cable/CableLiftLine` holds the type id, stations, towers (`ChairTower`) and the height range, with the shared support builder and head-vs-bend check; `ChairLiftLine` derives from it (6–20 m) and the detachable line uses 6–25 m.
 
 ## 2. Catalogue
 
