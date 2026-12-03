@@ -32,6 +32,18 @@ namespace Mogul.Tests
             yield return Frames(2); // first layout pass
         }
 
+        /// <summary>Renders the panel into a texture of this size that is cleared every frame, for pictures.</summary>
+        protected RenderTexture UseClearedScreenSize(int width, int height)
+        {
+            // Depth 24 brings a stencil buffer: `overflow: hidden` on rounded panels masks with it, and without one
+            // every child of a panel is clipped away in the picture.
+            var texture = new RenderTexture(width, height, 24);
+            App.Ui.Panel.targetTexture = texture;
+            App.Ui.Panel.clearColor = true;
+            App.Ui.Panel.colorClearValue = new Color(0.55f, 0.62f, 0.68f, 1f); // a neutral stand-in for the world
+            return texture;
+        }
+
         /// <summary>Writes what the panel shows to Logs/&lt;name&gt;.png for a person to look at.</summary>
         protected static void Capture(RenderTexture texture, string name)
         {

@@ -17,6 +17,8 @@ namespace Mogul.UI.Hud
         public const double PollSeconds = 0.25;
 
         private double _nextPoll = double.NegativeInfinity;
+        private double _now;
+        private System.Action _stopListening;
 
         public HudController(VisualElement root)
         {
@@ -38,6 +40,8 @@ namespace Mogul.UI.Hud
             Money = new MoneyPillController(MoneyPill);
             Weather = new WeatherPillController(WeatherPill);
             Visitors = new VisitorsPillController(VisitorsPill);
+            Notifications = new NotificationQueue(() => _now);
+            Drawer = new NotificationDrawerController(root, Notifications);
         }
 
         public VisualElement Root { get; }
@@ -76,6 +80,12 @@ namespace Mogul.UI.Hud
 
         public VisitorsPillController Visitors { get; }
 
+        /// <summary>The unread notifications and the drawer's rules.</summary>
+        public NotificationQueue Notifications { get; }
+
+        /// <summary>The collapsed line and the open drawer.</summary>
+        public NotificationDrawerController Drawer { get; }
+
         /// <summary>Where the pills read their figures from.</summary>
         public IResortStatusSource Status { get; private set; }
 
@@ -89,10 +99,18 @@ namespace Mogul.UI.Hud
             _nextPoll = double.NegativeInfinity;
         }
 
+        /// <summary>Takes notifications from <paramref name="feed"/> from now on (and no longer from the previous feed).</summary>
+        public void UseNotifications(INotificationFeed feed)
+        {
+            _stopListening?.Invoke();
+            _stopListening = feed != null ? Notifications.Listen(feed) : null;
+        }
+
         /// <summary>Connects the HUD to a game's data and shows it straight away.</summary>
         public void Bind(HudSession session)
         {
             UseStatus(session.Status);
+            UseNotifications(session.Notifications);
             Poll();
         }
 
@@ -117,6 +135,7 @@ namespace Mogul.UI.Hud
         /// <summary>Advances the HUD by real (unscaled) time; called once per frame.</summary>
         public void Tick(double realSeconds)
         {
+            _now = realSeconds;
             if (Status != null && realSeconds >= _nextPoll)
             {
                 _nextPoll = realSeconds + PollSeconds;
@@ -124,6 +143,7 @@ namespace Mogul.UI.Hud
             }
 
             Money.Tick(realSeconds);
+            Notifications.Tick();
         }
     }
 }

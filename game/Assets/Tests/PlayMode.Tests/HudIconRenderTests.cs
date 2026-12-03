@@ -23,7 +23,7 @@ namespace Mogul.Tests
         public IEnumerator Icons_RenderAsVectors_AndRetintWithTheTheme()
         {
             yield return NewGame();
-            var texture = UseScreenSize(1280, 720);
+            var texture = UseClearedScreenSize(1280, 720);
 
             // A row of every icon at the top centre, on a pill, for the pictures.
             var row = new VisualElement { name = "icon-showcase" };

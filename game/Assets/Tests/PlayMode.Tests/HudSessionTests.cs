@@ -16,7 +16,7 @@ namespace Mogul.Tests
         public IEnumerator NewGame_ShowsThePlaceholderFigures_AndMainMenuSitsBottomLeft()
         {
             yield return NewGame();
-            var texture = UseScreenSize(1920, 1080);
+            var texture = UseClearedScreenSize(1920, 1080);
             yield return Frames(3);
 
             Assert.IsInstanceOf<PlaceholderResortStatusSource>(Hud.Status);

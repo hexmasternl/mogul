@@ -123,14 +123,166 @@
     -unity-background-image-tint-color: var(--color-invalid);
 }
 
-/* ---------- Expanded drawer overlay ---------- */
+/* ---------- Show and hide (design §5): fade and slide; the controller sets display: none once hidden ---------- */
+
+.hud-fade {
+    transition-property: opacity, translate;
+    transition-duration: 200ms;
+    transition-timing-function: ease-out;
+}
+
+.hud-fade--out {
+    opacity: 0;
+    translate: 0 -8px;
+}
+
+/* ---------- Collapsed notification line: ember fill, ink text, one line ---------- */
+
+.notification {
+    flex-direction: row;
+    align-items: stretch;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 640px;
+    border-radius: 23px;
+    background-color: var(--color-ember);
+}
+
+.notification__line,
+.notification__dismiss {
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--size-hit-target);
+    margin: 0;
+    border-width: 0;
+    border-radius: 23px;
+    background-color: var(--color-ember);
+    color: var(--color-ink);
+}
+
+.notification__line {
+    flex-shrink: 1;
+    min-width: 0;
+    padding: 0 var(--space-2) 0 var(--space-4);
+}
+
+/* 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off. */
+.notification__dismiss {
+    flex-shrink: 0;
+    width: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+    justify-content: center;
+}
+
+.notification__line {
+    min-height: 48px;
+}
+
+.notification__line:focus,
+.notification__dismiss:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.notification__icon {
+    -unity-background-image-tint-color: var(--color-ink);
+    margin-right: var(--space-2);
+}
+
+.notification__dismiss > .notification__icon {
+    margin-right: 0;
+}
+
+.notification__title {
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    color: var(--color-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-overflow-position: end;
+}
+
+.notification__more {
+    flex-shrink: 0;
+    margin: 0 0 0 var(--space-2);
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-dusk);
+    color: var(--color-gold);
+    -unity-font-style: bold;
+}
+
+/* ---------- Expanded drawer: hangs under the top rows, top centre ---------- */
+
+.hud-top-area {
+    flex-shrink: 0;
+}
+
+.hud-drawer-anchor {
+    height: 0;
+    overflow: visible;
+}
 
 .hud-drawer-overlay {
     position: absolute;
-    left: var(--space-6);
-    right: var(--space-6);
-    top: var(--space-6);
+    left: 0;
+    right: 0;
+    top: var(--space-2);
     align-items: center;
+}
+
+.notification-drawer {
+    width: 640px;
+    max-width: 100%;
+}
+
+.notification-drawer__severity {
+    flex-direction: row;
+    align-items: center;
+}
+
+.notification-drawer__icon {
+    -unity-background-image-tint-color: var(--color-gold);
+}
+
+.notification-drawer__severity-label {
+    margin: 0;
+    padding: 0;
+}
+
+.notification-drawer__title {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.notification-drawer__message {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.notification-drawer__footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--space-4);
+}
+
+.notification-drawer__time {
+    margin: 0;
+    padding: 0;
+}
+
+.notification-drawer__close {
+    min-width: 120px;
+    min-height: 48px;
 }
 
 /* ---------- Bottom bar: equal side slots keep the centre group centred ---------- */
