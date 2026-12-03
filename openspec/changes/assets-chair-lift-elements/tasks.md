@@ -11,8 +11,9 @@
 
 ## 2. Catalogue
 
-- [ ] 2.1 Add `ChairLiftType` and `ChairLiftCatalogue` in `Mogul.Simulation/Lifts/Chair/` with Double, Triple, Quad and pinned ids `lift.chair.double/triple/quad` (design §1); verify with edit-mode tests: exactly three types, ids match the pinned list, every value in the spec table, and every chairlift max speed is above every tow lift max and below 5 m/s
-- [ ] 2.2 Add `ChairLiftFigures` on top of `CarrierLiftFigures` (length, rise, average and steepest gradient, towers, chairs, capacity, ride time); verify with edit-mode tests: intervals 7.0 / 7.5 / 8.0 s and capacities 1,029 / 1,440 / 1,800 p/h at 3.2 m/s, Quad at 2.0 m/s → 1,125 p/h with spacing unchanged, 1,200 m Triple → 375 s, two computations of one line equal
+- [x] 2.1 Add `ChairLiftType` and `ChairLiftCatalogue` in `Mogul.Simulation/Lifts/Chair/` with Double, Triple, Quad and pinned ids `lift.chair.double/triple/quad` (design §1); verify with edit-mode tests: exactly three types, ids match the pinned list, every value in the spec table, and every chairlift max speed is above every tow lift max and below 5 m/s
+- [x] 2.2 Add `ChairLiftFigures` on top of `CarrierLiftFigures` (length, rise, average and steepest gradient, towers, chairs, capacity, ride time); verify with edit-mode tests: intervals 7.0 / 7.5 / 8.0 s and capacities 1,029 / 1,440 / 1,800 p/h at 3.2 m/s, Quad at 2.0 m/s → 1,125 p/h with spacing unchanged, 1,200 m Triple → 375 s, two computations of one line equal
+  - Result: `ChairLiftFigures` gives interval, capacity and ride time on `CarrierLiftFigures`; the per-line figures (length, rise, gradients, towers, chairs) come with `ChairLiftLine` in task 3.1, where they are tested.
 - [ ] 2.3 Update `docs/lifts.md` §2: fixed-grip row as Double / Triple / Quad, 3.2 m/s, 7–8 s, 1,000–1,800 p/h, 300–2,000 m, 45°, spans up to 250 m, and the description of drive and return stations and chairs at line speed through the stations; verify the table renders and agrees with the catalogue tests
 
 ## 3. Line and running chairlift
