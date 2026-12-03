@@ -8,6 +8,7 @@ Mogul is a 3D ski resort building and management simulator. The repository is in
 
 - `docs/game-plan.md` — the authoritative game design document (vision, gameplay loop, lifts, pistes, economy, MVP scope, open questions). Read it before proposing features.
 - `openspec/` — OpenSpec spec-driven workflow (`schema: spec-driven`). Changes are proposed under `openspec/changes/`, archived to `openspec/changes/archive/`, and accepted specs live in `openspec/specs/`. Use the `openspec-*` skills (propose, apply, archive, sync) to work through changes rather than editing specs ad hoc.
+- `.claude/skills/git-workflow/` — the git workflow to follow for all git work. Work happens on `development` or on branches taken from it. A proposal or archive is committed and pushed to `development` straight away. A change is applied in its own worktree under `worktrees/`, with at least one commit per task and a PR into `development`.
 
 ## Design constraints that apply to all work
 
