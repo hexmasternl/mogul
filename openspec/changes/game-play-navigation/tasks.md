@@ -44,7 +44,8 @@
 
 - [x] 6.1 Profile the start view and a continuous 5 s pan in the Windows profiling player at 1920 × 1080 Medium (the Mono profiling player, as recorded for this machine); verify terrain and objects stay within 4 ms GPU, and the `TerrainTreeRenderer` rebuild stays under 1 ms CPU per frame while panning; if not, apply the mitigations in design "Risks" and record the measurements in design.md
   - Note: measured in the Mono profiling player (no IL2CPP module on this machine). Terrain and objects take about 1.7 ms of GPU, and tree rebuilds take at most 0.81 ms CPU while panning, so no mitigation was needed. The numbers are in design.md, Implementation Notes.
-- [ ] 6.2 Update `docs/engine.md` §9 with the bindings and gestures as built, the on-screen controls, the camera and play-area settings assets and how to use the read-out to find a start view; verify every binding in the doc matches the `Camera` action map
+- [x] 6.2 Update `docs/engine.md` §9 with the bindings and gestures as built, the on-screen controls, the camera and play-area settings assets and how to use the read-out to find a start view; verify every binding in the doc matches the `Camera` action map
+  - Note: checked with a script that compares the docs table with the `Camera` map in `InputSystem_Actions.inputactions`. All 8 actions and 22 bindings (composite parts included) are documented.
 - [ ] 6.3 Run all edit-mode and play-mode suites and play a new game in the editor with mouse and with simulated touch (Device Simulator); verify every suite passes and the `camera-navigation` and `play-area-bounds` scenarios hold by hand
 
 ## Workflow follow-up

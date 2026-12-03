@@ -231,11 +231,81 @@ All game UI is built with **UI Toolkit** (UXML layouts, USS styles):
 
 ## 9. Input and camera
 
-- The **Input System** with action maps: `Camera`, `Build`, `UI`. Mouse, keyboard and touch share the same actions.
-- **Touch gestures** (Enhanced Touch): one-finger drag to pan, two-finger pinch to zoom, two-finger twist to rotate, two-finger vertical drag to tilt.
-- **On-screen camera controls** for every gesture, as required by the design constraints.
-- **Keyboard shortcuts** are optional extras on top of the UI.
-- The camera rig keeps the ground in view, avoids going under the terrain, and limits zoom per platform.
+The camera is a focus-point orbit rig. It looks at a point on the ground from a heading, a pitch and a distance. Its maths is in `Mogul.Simulation.Viewing` (`CameraRigMath`, `CameraView`, `PlayArea`). The scene side is in `Mogul.Presentation.Viewing`: `CameraRig` poses a Cinemachine camera that has no body or aim components, `CameraInput` reads mouse and keyboard, and `TouchGestures` reads touch. The UI drives the rig only through `ICameraControls` (`CameraControls.Current`). The camera asks the UI whether a point is over the HUD through `IPointerOverUi` (`PointerOverUi.Current`). A press or scroll that starts over a HUD button or panel never moves the camera. Neither does a drag that a build tool claims (`BuildPointer.Claimed`).
+
+### Mouse and keyboard (the `Camera` action map)
+
+The `Camera` map is in `Assets/InputSystem_Actions.inputactions`. It generates the `MogulInputActions` wrapper. The other maps are `Player` and `UI`.
+
+| Action | Binding | What it does |
+|---|---|---|
+| `Point` | `<Pointer>/position` | The pointer position used by every mouse action |
+| `Drag` | `<Mouse>/leftButton` | Drag the map to pan. The ground point you grabbed stays under the pointer. A press that moves less than the drag threshold (8 px) is a click and does not pan. |
+| `Orbit` | `<Mouse>/rightButton`, `<Mouse>/middleButton` | Drag sideways to rotate about the focus |
+| `TiltModifier` | `<Keyboard>/ctrl` | Held with `Orbit`: drag up or down to tilt |
+| `Zoom` | `<Mouse>/scroll/y` | Zoom about the point under the pointer, one notch per wheel step |
+| `Move` | `W` `A` `S` `D` and the arrow keys (2D vector) | Pan relative to the view |
+| `Rotate` | `Q` (left) / `E` (right) | Rotate about the focus |
+| `Tilt` | `F` (flatter) / `R` (steeper) | Tilt |
+
+The keys and the right and middle buttons are extras. Every camera action can also be done with the left button and the on-screen controls (see `LeftButtonOnlyTests`).
+
+### Touch gestures (Enhanced Touch)
+
+- **One finger:** drag to pan, with the grabbed ground point staying under the finger.
+- **Two fingers:** pinch to zoom and twist to rotate about the midpoint, while the midpoint pans. The dead zones are 2 % for pinch and 2° for twist.
+- **Two fingers moving vertically together** (12 px, spacing within 10 %, twist under 5°): this locks the gesture into tilt until the fingers lift.
+- **Lifting one of two fingers** carries on as a one-finger pan from where that finger is. Fingers that land on the HUD are ignored.
+
+### On-screen controls
+
+`CameraControlsPanel` (`Mogul.UI/Game/CameraControls.uxml` and `.uss`) is a strip at the right edge of the HUD with these buttons:
+
+- the compass, which shows north and turns the view back to north when tapped
+- zoom in and zoom out
+- rotate left and right
+- tilt up (flatter) and tilt down (steeper)
+- a chevron that collapses the strip to the compass and the chevron
+
+Each button is 48 × 48 reference px. A tap is one step: one zoom notch, 15° of rotation or 5° of tilt. Holding repeats after 0.3 s at 5 notches/s, 90°/s or 40°/s. These steps are fixed in the panel. The UI assembly cannot read the camera settings asset, so the asset's `ButtonRotateStep` and `ButtonTiltStep` only document the same values.
+
+### Limits and the play area
+
+- The zoom runs from 40 m to 1800 m from the focus.
+- The pitch runs from 15° to 80°, and by default it follows the zoom: 25° when close in, 55° when far out, plus the player's tilt.
+- The camera keeps 12 m clear of the terrain. Where it would not be clear, it raises the pitch.
+- The focus stays inside the revealed areas of the play area (`PlayArea.Current`). Panning against an edge stops at the edge, and a diagonal drag slides along it. The camera itself and the scenery may lie outside.
+
+### Settings assets
+
+- **`Assets/Mogul/Content/Settings/CameraSettings.asset`** (`CameraSettingsAsset`) holds:
+  - the limits
+  - the easing time
+  - the scroll step
+  - the key pan, rotate and tilt speeds
+  - the orbit and tilt degrees per pixel
+  - the drag threshold
+  - the **start view**
+- **`Assets/Mogul/Content/Settings/PlayAreaSettings.asset`** (`PlayAreaSettingsAsset`) holds the area outlines in map metres, the start area and the reveal order. It starts with placeholder rectangles.
+- **Mogul ▸ Create camera and play-area settings** creates both assets if they are missing. **Mogul ▸ Set up Game scene world** builds these objects in the Game scene: the main camera with its `CinemachineBrain`, the `Game Camera` (rig and input) and the `Play area` host.
+
+### Finding a start view with the read-out
+
+In the editor and in development builds, the HUD's bottom-right debug stack has a **Camera (debug)** toggle (`CameraDebugPanel`). It is not in release builds. It shows:
+
+- the focus and camera positions, with map altitudes
+- the heading, pitch and distance
+- the zoom %
+- the revealed areas
+
+Its buttons are **Copy view**, **Ignore limits**, **Reveal next area** and **Reset areas**. To set a new start view:
+
+1. Play a new game.
+2. Open **Camera (debug)**. Turn on **Ignore limits** if the view you want lies outside the current limits or areas.
+3. Frame the view and press **Copy view**. The clipboard now holds a line such as `view focus=2048.00,700.00 heading=0.00 pitch=42.10 distance=350.00`.
+4. Select `CameraSettings.asset` and press **Paste start view** in its inspector. While playing, you can use **Use current view** instead.
+
+Use the same read-out to check area outlines and the reveal order: **Reveal next area** opens the next area and **Reset areas** goes back to the start area.
 
 ## 10. Performance budgets
 
