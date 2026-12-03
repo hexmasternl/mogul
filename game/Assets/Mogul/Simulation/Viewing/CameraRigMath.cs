@@ -35,6 +35,9 @@ namespace Mogul.Simulation.Viewing
 
         public const int ClearanceIterations = 40;
 
+        /// <summary>Step of the clearance raise after the 40 fine steps.</summary>
+        public const float CoarseClearanceStep = 2f;
+
         /// <summary>The camera–focus midpoint must stay at least this far above the ground (m).</summary>
         public const float MidpointClearance = 1f;
 
@@ -262,14 +265,14 @@ namespace Mogul.Simulation.Viewing
         // --- terrain clearance ------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The pitch, raised in 0.5° steps (at most 40), at which the camera is at least <paramref name="clearance"/>
+        /// The pitch, raised in 0.5° steps (40 of them, then 2° steps), at which the camera is at least <paramref name="clearance"/>
         /// above the ground below it and the camera–focus midpoint is above the ground (design §7). Distance, focus
         /// and heading stay; the caller keeps its tilt offset.
         /// </summary>
         public static float ApplyClearance(CameraView view, float focusY, Func<float2, float> groundY, float clearance, float maxPitch = CameraLimits.FreeMaxPitch)
         {
             var pitch = view.Pitch;
-            for (var i = 0; i < ClearanceIterations && pitch < maxPitch; i++)
+            for (var i = 0; pitch < maxPitch; i++)
             {
                 view.Pitch = pitch;
                 if (IsClear(view, focusY, groundY, clearance))
@@ -277,7 +280,9 @@ namespace Mogul.Simulation.Viewing
                     return pitch;
                 }
 
-                pitch = math.min(pitch + ClearanceStep, maxPitch);
+                // Fine steps first; past them (a slope steeper than 20° above the view) coarse ones, so the camera
+                // never ends inside the terrain.
+                pitch = math.min(pitch + (i < ClearanceIterations ? ClearanceStep : CoarseClearanceStep), maxPitch);
             }
 
             return pitch;

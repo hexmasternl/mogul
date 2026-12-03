@@ -145,3 +145,13 @@ The plain `Main Camera` is replaced by running **Mogul ▸ Set up Game scene wor
 
 - The final start view, the zoom and pitch limits, the area outlines and the reveal order. The user will find these with the read-out. They only change asset values.
 - Whether locked areas should later also stop the camera *position* (not only the focus) from going far outside. This can be added as a limit in `CameraLimits` without changing the approach.
+
+## Implementation Notes
+
+Decisions made while building the change:
+
+- **Namespaces.** The Presentation and Editor camera code lives in `Mogul.Presentation.Viewing` and `Mogul.Editor.Viewing` (the folders stay `Presentation/Camera/` and `Editor/Viewing/`). A namespace ending in `.Camera` would shadow `UnityEngine.Camera` in every other `Mogul.Presentation.*` and `Mogul.Editor.*` file.
+- **`CameraView` is a plain `[Serializable]` struct with public fields**, not a readonly struct, so `CameraSettingsAsset.StartView` can store it. Its `Pitch` is the effective pitch on screen (with the clearance raise). The rig keeps the player's tilt as an offset, and `SetView` turns the given pitch back into an offset.
+- **Clearance raise (decision 7).** After the 40 fine steps of 0.5° the raise goes on in 2° steps up to 89°. With only 40 steps the raise stops at +20°, and on the slope above the apron the camera then ended 16 m inside the terrain (found by the 3.2 orbit test). The rig raises the pitch at once when the camera would not be clear, and eases the raise back down when it is no longer needed.
+- **The build tools' pointer claim.** `Mogul.Tools.BuildPointer.Claimed` now forwards to `CameraInput.PointerClaimed`, because the camera input in Presentation cannot see the Tools assembly. A drag that a build tool claims never pans the camera.
+- **Input wrapper.** `InputSystem_Actions` generates `MogulInputActions` (namespace `Mogul.Presentation.Viewing`) into `Presentation/Camera/`. `CameraInput` creates its own instance and enables only the `Camera` map, so the input test fixture and the project-wide actions do not get in each other's way.

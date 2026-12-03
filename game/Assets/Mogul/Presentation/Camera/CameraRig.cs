@@ -1,0 +1,363 @@
+using System;
+using Mogul.Presentation.Terrain;
+using Mogul.Simulation.Viewing;
+using Unity.Cinemachine;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace Mogul.Presentation.Viewing
+{
+    /// <summary>
+    /// The game camera (navigation design §1–7, spec camera-navigation). It owns the current and the target view: input
+    /// changes the target, and the current view eases towards it, frame-rate independent. A drag or a two-finger
+    /// gesture moves both at once, so the ground stays under the pointer. Every frame it applies the zoom and pitch
+    /// limits, keeps the target focus inside the play area, raises the pitch to keep the terrain clearance, and writes
+    /// the <see cref="CinemachineCamera"/>'s transform for the Brain to render.
+    /// </summary>
+    [DefaultExecutionOrder(-100)] // LateUpdate before the CinemachineBrain reads the camera
+    public sealed class CameraRig : MonoBehaviour, ICameraControls
+    {
+        [SerializeField] private CameraSettingsAsset _settings;
+        [SerializeField] private BaseMapLoader _loader;
+        [SerializeField] private CinemachineCamera _camera;
+
+        // The target: what input asks for.
+        private float2 _targetFocus;
+        private float _targetHeading; // not wrapped, so the easing never turns the long way
+        private float _targetDistance;
+        private float _targetTilt;
+
+        // The current view on screen.
+        private float2 _focus;
+        private float _heading;
+        private float _distance;
+        private float _tilt;
+        private float _focusY;
+        private float _raise; // pitch added for the terrain clearance (design §7)
+
+        // A drag or gesture in progress: the grabbed ground point and the frozen focus altitude.
+        private bool _grabbing;
+        private float3 _anchor;
+
+        private bool _started;
+        private Func<float2, float> _ground;
+
+        /// <summary>The game camera of the running game, or null.</summary>
+        public static CameraRig Current { get; private set; }
+
+        public CameraSettingsAsset Settings
+        {
+            get => _settings;
+            set => _settings = value;
+        }
+
+        public BaseMapLoader Loader
+        {
+            get => _loader;
+            set => _loader = value;
+        }
+
+        public CinemachineCamera VirtualCamera
+        {
+            get => _camera;
+            set => _camera = value;
+        }
+
+        /// <summary>Build tools turn this off while they own the pointer drag (design "Risks").</summary>
+        public bool PanEnabled { get; set; } = true;
+
+        public bool IgnoreLimits { get; set; }
+
+        public bool IsGrabbing => _grabbing;
+
+        public CameraLimits Limits => _settings != null ? _settings.Limits : CameraLimits.Default;
+
+        private float EasingTime => _settings != null ? _settings.EasingTime : 0.08f;
+
+        private float ScrollStep => _settings != null ? _settings.ScrollStep : 0.85f;
+
+        public CameraView View => new CameraView(_focus, CameraRigMath.WrapHeading(_heading), Pitch(_distance, _tilt) + _raise, _distance);
+
+        public CameraView TargetView =>
+            new CameraView(_targetFocus, CameraRigMath.WrapHeading(_targetHeading), Pitch(_targetDistance, _targetTilt), _targetDistance);
+
+        public float3 FocusPosition => new float3(_focus.x, _focusY, _focus.y);
+
+        public float3 CameraPosition => CameraRigMath.CameraPosition(View, _focusY);
+
+        public float ZoomLevel => CameraRigMath.ZoomLevel(_distance, Limits);
+
+        /// <summary>The focus altitude the camera uses now (world Y); frozen during a drag.</summary>
+        public float FocusY => _focusY;
+
+        /// <summary>The pitch added to keep the terrain clearance.</summary>
+        public float ClearanceRaise => _raise;
+
+        /// <summary>The screen the view is drawn to: the output camera's pixels and the lens's field of view.</summary>
+        public ScreenFrame Frame
+        {
+            get
+            {
+                var output = UnityEngine.Camera.main;
+                var size = output != null ? new float2(output.pixelWidth, output.pixelHeight) : new float2(Screen.width, Screen.height);
+                return new ScreenFrame(size, _camera != null ? _camera.Lens.FieldOfView : 50f);
+            }
+        }
+
+        /// <summary>The ground's world Y at a map point (0 before the map is loaded).</summary>
+        public float GroundY(float2 at) =>
+            _loader != null && _loader.IsLoaded ? BaseMapLoader.WorldY(_loader.Heights.AltitudeAt(at.x, at.y)) : 0f;
+
+        private void Awake()
+        {
+            _ground = GroundY;
+            if (_camera == null)
+            {
+                _camera = GetComponent<CinemachineCamera>();
+            }
+
+            if (_loader == null)
+            {
+                _loader = FindAnyObjectByType<BaseMapLoader>();
+            }
+        }
+
+        private void OnEnable()
+        {
+            Current = this;
+            CameraControls.Current = this;
+        }
+
+        private void OnDisable()
+        {
+            if (Current == this)
+            {
+                Current = null;
+            }
+
+            if (CameraControls.Current == (ICameraControls)this)
+            {
+                CameraControls.Current = null;
+            }
+        }
+
+        private void Start()
+        {
+            if (!_started)
+            {
+                SetView(_settings != null ? _settings.StartView : CameraSettingsAsset.DefaultStartView);
+            }
+        }
+
+        private void LateUpdate() => Step(Time.unscaledDeltaTime);
+
+        // --- ICameraControls ----------------------------------------------------------------------------------
+
+        public void SetView(CameraView view)
+        {
+            _started = true;
+            _targetFocus = view.Focus;
+            _targetHeading = view.Heading;
+            _targetDistance = view.Distance;
+            _targetTilt = CameraRigMath.TiltOffsetFor(view.Pitch, view.Distance, Limits);
+            ApplyLimitsToTarget();
+            _focus = _targetFocus;
+            _heading = _targetHeading;
+            _distance = _targetDistance;
+            _tilt = _targetTilt;
+            _focusY = GroundY(_focus);
+            _raise = RequiredRaise(0f);
+            _grabbing = false;
+            WriteTransform();
+        }
+
+        public void Zoom(float steps) => ScaleTarget(math.pow(ScrollStep, steps));
+
+        public void Rotate(float degrees) => _targetHeading += degrees;
+
+        public void Tilt(float degrees) => _targetTilt = CameraRigMath.Tilt(_targetTilt, degrees, _targetDistance, Limits, IgnoreLimits);
+
+        public void ResetHeading() => _targetHeading = _heading + CameraRigMath.DeltaHeading(CameraRigMath.WrapHeading(_heading), 0f);
+
+        // --- input from CameraInput and TouchGestures ----------------------------------------------------------
+
+        /// <summary>Zooms by scroll notches about the ground under a screen point (design §5).</summary>
+        public void ZoomAt(float2 screen, float notches)
+        {
+            var k = math.pow(ScrollStep, notches);
+            if (!GroundUnder(screen, out var anchor))
+            {
+                ScaleTarget(k);
+                return;
+            }
+
+            var target = TargetView;
+            var zoomed = CameraRigMath.ZoomAbout(target, _targetTilt, _ground, anchor, screen, Frame, k, Limits, IgnoreLimits);
+            _targetFocus = zoomed.Focus;
+            _targetDistance = zoomed.Distance;
+            ConfineTarget();
+        }
+
+        /// <summary>Keyboard pan: <paramref name="move"/> is right / forward, −1..1, relative to the heading.</summary>
+        public void KeyPan(float2 move, float dt)
+        {
+            var speed = (_settings != null ? _settings.KeyPanSpeed : 0.9f) * _targetDistance * dt;
+            var h = math.radians(_targetHeading);
+            var forward = new float2(math.sin(h), math.cos(h));
+            var right = new float2(math.cos(h), -math.sin(h));
+            _targetFocus += (right * move.x + forward * move.y) * speed;
+            ConfineTarget();
+        }
+
+        /// <summary>Starts a drag pan: grabs the ground under <paramref name="screen"/>. False when it is sky.</summary>
+        public bool BeginDrag(float2 screen)
+        {
+            if (!PanEnabled || !GroundUnder(screen, out _anchor))
+            {
+                return false;
+            }
+
+            _grabbing = true;
+            return true;
+        }
+
+        /// <summary>Keeps the grabbed ground point under the pointer (design §4); current and target move together.</summary>
+        public void Drag(float2 screen)
+        {
+            if (!_grabbing)
+            {
+                return;
+            }
+
+            var panned = CameraRigMath.Pan(View, _focusY, _anchor, screen, Frame);
+            MoveFocusDirectly(panned.Focus);
+        }
+
+        public void EndDrag() => _grabbing = false;
+
+        /// <summary>
+        /// One frame of a two-finger gesture (design §8): zoom by <paramref name="k"/> and turn by
+        /// <paramref name="degrees"/> about the grabbed point, then pan it under <paramref name="centroid"/>.
+        /// </summary>
+        public void Gesture(float2 centroid, float k, float degrees)
+        {
+            if (!_grabbing)
+            {
+                return;
+            }
+
+            var a = _anchor.xz;
+            if (math.abs(k - 1f) > 1e-5f)
+            {
+                k = CameraRigMath.ClampZoomFactor(_distance, k, Limits, IgnoreLimits);
+                _focus = a + k * (_focus - a);
+                _focusY = _anchor.y + k * (_focusY - _anchor.y);
+                _distance *= k;
+                _targetDistance = _distance;
+            }
+
+            if (math.abs(degrees) > 1e-5f)
+            {
+                var r = math.radians(degrees);
+                var d = _focus - a;
+                _focus = a + new float2(d.x * math.cos(r) + d.y * math.sin(r), -d.x * math.sin(r) + d.y * math.cos(r));
+                _heading += degrees;
+                _targetHeading = _heading;
+            }
+
+            var panned = CameraRigMath.Pan(View, _focusY, _anchor, centroid, Frame);
+            MoveFocusDirectly(panned.Focus);
+        }
+
+        // --- per frame ------------------------------------------------------------------------------------------
+
+        /// <summary>Eases the current view towards the target and writes the camera; public so tests can pick dt.</summary>
+        public void Step(float dt)
+        {
+            ApplyLimitsToTarget();
+            var t = 1f - math.exp(-math.max(dt, 0f) / math.max(EasingTime, 1e-4f));
+            if (!_grabbing)
+            {
+                _focus = math.lerp(_focus, _targetFocus, t);
+                _focusY = math.lerp(_focusY, GroundY(_focus), t);
+            }
+
+            _heading = math.lerp(_heading, _targetHeading, t);
+            _distance = math.lerp(_distance, _targetDistance, t);
+            _tilt = math.lerp(_tilt, _targetTilt, t);
+
+            // Keep the heading numbers small without changing the view.
+            if (math.abs(_heading) > 3600f)
+            {
+                var wrap = _heading - CameraRigMath.WrapHeading(_heading);
+                _heading -= wrap;
+                _targetHeading -= wrap;
+            }
+
+            _raise = RequiredRaise(math.lerp(_raise, 0f, t));
+            WriteTransform();
+        }
+
+        private void WriteTransform()
+        {
+            if (_camera == null)
+            {
+                return;
+            }
+
+            var view = View;
+            var position = CameraRigMath.CameraPosition(view, _focusY);
+            _camera.transform.SetPositionAndRotation(position, Quaternion.Euler(view.Pitch, view.Heading, 0f));
+        }
+
+        /// <summary>
+        /// The clearance raise: eases down towards <paramref name="eased"/> but never below what keeps the camera
+        /// clear, so it rises at once and settles smoothly.
+        /// </summary>
+        private float RequiredRaise(float eased)
+        {
+            var pitch = Pitch(_distance, _tilt);
+            var view = new CameraView(_focus, CameraRigMath.WrapHeading(_heading), pitch + eased, _distance);
+            if (CameraRigMath.IsClear(view, _focusY, _ground, Limits.Clearance))
+            {
+                return eased;
+            }
+
+            view.Pitch = pitch;
+            return CameraRigMath.ApplyClearance(view, _focusY, _ground, Limits.Clearance) - pitch;
+        }
+
+        private float Pitch(float distance, float tilt) => CameraRigMath.EffectivePitch(distance, tilt, Limits, IgnoreLimits);
+
+        private void ScaleTarget(float k) =>
+            _targetDistance *= CameraRigMath.ClampZoomFactor(_targetDistance, k, Limits, IgnoreLimits);
+
+        private void MoveFocusDirectly(float2 focus)
+        {
+            _targetFocus = focus;
+            ConfineTarget();
+            _focus = _targetFocus;
+        }
+
+        private void ApplyLimitsToTarget()
+        {
+            _targetDistance = CameraRigMath.ClampDistance(_targetDistance, Limits, IgnoreLimits);
+            _targetTilt = CameraRigMath.Tilt(_targetTilt, 0f, _targetDistance, Limits, IgnoreLimits);
+            ConfineTarget();
+        }
+
+        private void ConfineTarget()
+        {
+            if (!IgnoreLimits && PlayArea.Current != null)
+            {
+                _targetFocus = PlayArea.Current.ClosestPointInside(_targetFocus);
+            }
+        }
+
+        private bool GroundUnder(float2 screen, out float3 point)
+        {
+            CameraRigMath.ScreenRay(View, _focusY, screen, Frame, out var origin, out var direction);
+            return CameraRigMath.RaycastGround(origin, direction, _ground, out point);
+        }
+    }
+}
