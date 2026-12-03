@@ -17,7 +17,7 @@
 
 ## 4. UI: design picker and texts
 
-- [ ] 4.1 Add `ApartmentDesignPicker` (UXML + USS in `Build.uss`, token colours only) with 8 cards in catalogue order showing name, guests, levels, footprint and services, and Cancel; add `ApartmentIssueText` for the four reasons and the valid text; add edit-mode tests for the card texts (Luxurious Large: 18 guests, 4 levels, 15 × 11 m, six services) and the reason texts; verify they and the colour-literal scan pass
+- [x] 4.1 Add `ApartmentDesignPicker` (UXML + USS in `Build.uss`, token colours only) with 8 cards in catalogue order showing name, guests, levels, footprint and services, and Cancel; add `ApartmentIssueText` for the four reasons and the valid text; add edit-mode tests for the card texts (Luxurious Large: 18 guests, 4 levels, 15 × 11 m, six services) and the reason texts; verify they and the colour-literal scan pass
 
 ## 5. The build tool
 
