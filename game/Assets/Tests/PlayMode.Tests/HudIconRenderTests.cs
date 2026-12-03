@@ -39,7 +39,9 @@ namespace Mogul.Tests
             Hud.TopCentre.Add(row);
             yield return Frames(3);
 
-            var icons = HudRoot.Query(className: "hud-icon").ToList();
+            // Every icon that names a glyph (hud-icon--{name}); the notification line's icon slot has none while the
+            // queue is empty, and gets its severity's class when a notification shows.
+            var icons = HudRoot.Query(className: "hud-icon").Where(i => i.GetClasses().Any(c => c.StartsWith("hud-icon--"))).ToList();
             Assert.GreaterOrEqual(icons.Count, Names.Length + 6);
             foreach (var icon in icons)
             {
