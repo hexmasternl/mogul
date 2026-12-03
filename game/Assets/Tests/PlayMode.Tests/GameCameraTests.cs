@@ -45,6 +45,7 @@ namespace Mogul.Tests
             Assert.That(view.Pitch, Is.EqualTo(start.Pitch).Within(0.5f), "pitch");
             Assert.That(view.Distance, Is.EqualTo(start.Distance).Within(1f), "distance");
             Assert.That(CameraControls.Current, Is.SameAs(rig));
+            Assert.That(rig.Bounds, Is.EqualTo(rig.Settings.StartBounds), "a new game starts with the start bounds");
 
             var area = PlayArea.Current;
             Assert.That(area, Is.Not.Null, "the Game scene sets the play area");

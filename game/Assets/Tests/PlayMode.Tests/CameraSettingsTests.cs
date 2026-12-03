@@ -33,6 +33,8 @@ namespace Mogul.Tests
             var limits = camera.Limits;
             Assert.That(camera.StartView.Distance, Is.InRange(limits.MinDistance, limits.MaxDistance));
             Assert.That(camera.StartView.Pitch, Is.InRange(limits.MinPitch, limits.MaxPitch));
+            Assert.IsTrue(camera.StartBounds.ContainsFocus(camera.StartView.Focus), $"start view focus {camera.StartView.Focus} is in the start bounds");
+            Assert.IsTrue(camera.StartBounds.ContainsHeading(camera.StartView.Heading), $"start view heading {camera.StartView.Heading} is in the start bounds");
             Assert.That(limits.MinDistance, Is.LessThan(limits.MaxDistance));
             Assert.That(definition.Areas.Select(a => a.Id), Is.Unique);
         }

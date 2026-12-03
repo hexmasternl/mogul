@@ -56,6 +56,9 @@ namespace Mogul.Presentation.Viewing
         [Tooltip("The view a new game opens at. Paste a line copied from the camera read-out with the button below.")]
         public CameraView StartView = DefaultStartView;
 
+        [Tooltip("Where a new game lets the camera look: the focus rectangle (map metres x, z) and the heading arc, clockwise from From to To.")]
+        public CameraBounds StartBounds = CameraBounds.Start;
+
         /// <summary>The start view: the top of the foot area, looking north up the lower slopes.</summary>
         public static CameraView DefaultStartView => new CameraView(new float2(1980f, 1000f), 0f, 25f, 450f);
     }

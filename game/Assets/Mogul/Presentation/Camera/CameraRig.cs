@@ -11,7 +11,8 @@ namespace Mogul.Presentation.Viewing
     /// The game camera (navigation design §1–7, spec camera-navigation). It owns the current and the target view: input
     /// changes the target, and the current view eases towards it, frame-rate independent. A drag or a two-finger
     /// gesture moves both at once, so the ground stays under the pointer. Every frame it applies the zoom and pitch
-    /// limits, keeps the target focus inside the play area, raises the pitch to keep the terrain clearance, and writes
+    /// limits, keeps the target focus inside the play area and the target focus and heading inside the
+    /// <see cref="Bounds"/>, raises the pitch to keep the terrain clearance, and writes
     /// the <see cref="CinemachineCamera"/>'s transform for the Brain to render.
     /// </summary>
     [DefaultExecutionOrder(-100)] // LateUpdate before the CinemachineBrain reads the camera
@@ -70,6 +71,18 @@ namespace Mogul.Presentation.Viewing
         public bool PanEnabled { get; set; } = true;
 
         public bool IgnoreLimits { get; set; }
+
+        /// <summary>
+        /// Where the camera may look now: the focus rectangle and the heading arc. A new game starts with the
+        /// settings' start bounds; progression sets wider ones. Ignore limits turns them off too.
+        /// </summary>
+        public CameraBounds Bounds
+        {
+            get => _bounds ?? (_settings != null ? _settings.StartBounds : CameraBounds.Start);
+            set => _bounds = value;
+        }
+
+        private CameraBounds? _bounds;
 
         public bool IsGrabbing => _grabbing;
 
@@ -285,6 +298,13 @@ namespace Mogul.Presentation.Viewing
                 _targetDistance = _distance;
             }
 
+            if (!IgnoreLimits)
+            {
+                // Turn only as far as the heading arc allows, so the focus does not swing about the grabbed point.
+                var wrapped = CameraRigMath.WrapHeading(_heading);
+                degrees = CameraRigMath.DeltaHeading(wrapped, Bounds.ClampHeading(wrapped + degrees));
+            }
+
             if (math.abs(degrees) > 1e-5f)
             {
                 var r = math.radians(degrees);
@@ -377,10 +397,20 @@ namespace Mogul.Presentation.Viewing
 
         private void ConfineTarget()
         {
-            if (!IgnoreLimits && PlayArea.Current != null)
+            if (IgnoreLimits)
+            {
+                return;
+            }
+
+            if (PlayArea.Current != null)
             {
                 _targetFocus = PlayArea.Current.ClosestPointInside(_targetFocus);
             }
+
+            var bounds = Bounds;
+            _targetFocus = bounds.ClampFocus(_targetFocus);
+            var heading = CameraRigMath.WrapHeading(_targetHeading);
+            _targetHeading += CameraRigMath.DeltaHeading(heading, bounds.ClampHeading(heading));
         }
 
         private bool GroundUnder(float2 screen, out float3 point)

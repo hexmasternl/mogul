@@ -275,6 +275,7 @@ Each button is 48 × 48 reference px. A tap is one step: one zoom notch, 15° of
 - The pitch runs from 15° to 80°, and by default it follows the zoom: 25° when close in, 55° when far out, plus the player's tilt.
 - The camera keeps 12 m clear of the terrain. Where it would not be clear, it raises the pitch.
 - The focus stays inside the revealed areas of the play area (`PlayArea.Current`). Panning against an edge stops at the edge, and a diagonal drag slides along it. The camera itself and the scenery may lie outside.
+- On top of that, the rig's `Bounds` (`CameraBounds`) keep the focus in a rectangle and the heading on an arc. A new game starts with the settings' **start bounds**: focus x 1800–2500 m and z 900–1050 m, heading 340°–20° (north ± 20°). Progression can set wider bounds on the rig. Turning past an end of the arc stops at that end. **Ignore limits** lifts the bounds as well.
 
 ### Settings assets
 
@@ -286,6 +287,7 @@ Each button is 48 × 48 reference px. A tap is one step: one zoom notch, 15° of
   - the orbit and tilt degrees per pixel
   - the drag threshold
   - the **start view**
+  - the **start bounds**
 - **`Assets/Mogul/Content/Settings/PlayAreaSettings.asset`** (`PlayAreaSettingsAsset`) holds the area outlines in map metres, the start area and the reveal order. It starts with placeholder rectangles.
 - **Mogul ▸ Create camera and play-area settings** creates both assets if they are missing. **Mogul ▸ Set up Game scene world** builds these objects in the Game scene: the main camera with its `CinemachineBrain`, the `Game Camera` (rig and input) and the `Play area` host.
 

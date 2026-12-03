@@ -66,6 +66,7 @@ namespace Mogul.Tests
             h.Rig.Settings = h.Settings;
             h.Rig.Loader = h.Loader;
             h.Rig.VirtualCamera = virtualCamera;
+            h.Rig.Bounds = CameraBounds.Unbounded; // the rig tests move and turn freely; CameraBoundsTests put the start bounds back
             if (withInput)
             {
                 h.Input = h._game.AddComponent<CameraInput>();
