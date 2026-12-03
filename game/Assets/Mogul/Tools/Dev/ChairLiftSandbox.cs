@@ -31,7 +31,7 @@ namespace Mogul.Tools.Dev
         public const float SpeedStep = 0.4f;
 
         /// <summary>Trees this far beyond the outer cable are cleared.</summary>
-        public const float CorridorMargin = 4f;
+        public const float CorridorMargin = 6f;
 
         [SerializeField] private ChairLiftLineAsset[] _lines = new ChairLiftLineAsset[0];
         [SerializeField] private ChairLiftModelInfo _info;
@@ -61,6 +61,9 @@ namespace Mogul.Tools.Dev
         public int Selected { get; private set; }
 
         public bool IsBuilt { get; private set; }
+
+        /// <summary>Trees taken off the terrain in the lift corridors.</summary>
+        public int ClearedTrees { get; private set; }
 
         public VisualElement Panel { get; private set; }
 
@@ -105,7 +108,7 @@ namespace Mogul.Tools.Dev
                 CorridorTrees(session.TowTerrain, path, obstacles, trees);
             }
 
-            loader.RemoveTrees(trees);
+            ClearedTrees = loader.RemoveTrees(trees);
             IsBuilt = true;
         }
 

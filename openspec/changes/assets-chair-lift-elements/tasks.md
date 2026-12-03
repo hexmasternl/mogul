@@ -47,7 +47,7 @@
 ## 6. Sandbox and integration
 
 - [x] 6.1 Create `ChairLiftSandbox.unity` with a base-map slice, dev free camera, three `ChairLiftLineAsset`s (Double ~600 m, Triple ~1,200 m with a compression tower over a dip, Quad ~2,000 m) and a dev panel with 44 px Start / Stop / speed − / + / "Seat riders on next chair" buttons; verify with an edit-mode test that every chair seat on each line is ≥ 1 m above the terrain outside the stations and no head-vs-bend flag is raised
-- [ ] 6.2 Integration check in the sandbox: all three lifts present with stations, towers, cable and chairs; 2,000 m Quad ≤ 90,000 triangles at full detail; chairs stay within the 2 ms carrier budget in a profiler capture; the dev panel works by mouse and touch simulation; verify with a play-mode test plus a profiler capture attached to the review
+- [x] 6.2 Integration check in the sandbox: all three lifts present with stations, towers, cable and chairs; 2,000 m Quad ≤ 90,000 triangles at full detail; chairs stay within the 2 ms carrier budget in a profiler capture; the dev panel works by mouse and touch simulation; verify with a play-mode test plus a profiler capture attached to the review
 - [ ] 6.3 Review the sandbox with the user from the default camera distance (chairlift vs tow station, base vs top, Double/Triple/Quad told apart) and apply their feedback; verify the user signs off
 
 ## Workflow follow-up
