@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Tow;
 
 namespace Mogul.Simulation.Lifts
@@ -12,6 +13,7 @@ namespace Mogul.Simulation.Lifts
     {
         private readonly List<TowLift> _towLifts = new List<TowLift>();
         private readonly List<ChairLift> _chairLifts = new List<ChairLift>();
+        private readonly List<DetachableLift> _detachableLifts = new List<DetachableLift>();
         private readonly List<OrientedRect> _occupied = new List<OrientedRect>();
         private int _nextId = 1;
 
@@ -19,6 +21,9 @@ namespace Mogul.Simulation.Lifts
 
         /// <summary>Fixed-grip chairlifts (chair design §4); not in the occupancy yet, the line-solver change adds that.</summary>
         public IReadOnlyList<ChairLift> ChairLifts => _chairLifts;
+
+        /// <summary>Detachable chairlifts (detachable design §4); not in the occupancy yet, the line-solver change adds that.</summary>
+        public IReadOnlyList<DetachableLift> DetachableLifts => _detachableLifts;
 
         public IReadOnlyList<OrientedRect> Occupied => _occupied;
 
@@ -47,5 +52,15 @@ namespace Mogul.Simulation.Lifts
         }
 
         public ChairLift FindChairLift(int id) => _chairLifts.Find(l => l.Id == id);
+
+        /// <summary>Adds a detachable chairlift on a built cable path and returns it.</summary>
+        public DetachableLift AddDetachableLift(DetachableCablePath path)
+        {
+            var lift = new DetachableLift(_nextId++, path);
+            _detachableLifts.Add(lift);
+            return lift;
+        }
+
+        public DetachableLift FindDetachableLift(int id) => _detachableLifts.Find(l => l.Id == id);
     }
 }
