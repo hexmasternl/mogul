@@ -1,0 +1,1101 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Economy.ResortValue;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>
+    /// The agents (design §4, visitor-day-routine and visitor-movement specs): arrivals, going out, walking, queues,
+    /// rides, skiing, slope choice, the 16:00 homeward rule, evening venues, the night and departures, and stuck
+    /// detection. Decisions draw from the agent stream; visitors are handled in id order.
+    /// </summary>
+    public sealed partial class VisitorSystem
+    {
+        private const byte ToNode = 0;
+        private const byte ToHome = 1;
+        private const byte ToVenue = 2;
+
+        /// <summary>Seconds between retries of a visitor with no way on.</summary>
+        private const double RetrySeconds = 30.0;
+
+        /// <summary>A stable key for a node of any network build: kind, place kind and lift, zone or place id.</summary>
+        public static long KeyOf(NetworkNode node) =>
+            node == null ? -1L : ((long)node.Kind << 40) | ((long)node.PlaceKind << 32) | (uint)node.RefId;
+
+        private static string StuckPlaceName(NetworkNode node) => node == null ? "an unknown place"
+            : node.Kind == NetworkNodeKind.LiftExit ? "the top of " + node.Name
+            : node.Kind == NetworkNodeKind.LiftBase ? "the bottom of " + node.Name
+            : node.Name;
+
+        // --- groups ----------------------------------------------------------------------------------------------
+
+        private void UpdateGroups(IVisitorWorld world, long now)
+        {
+            var hour = HourOf(now);
+            var day = DayOf(now);
+            List<int> leaving = null;
+            foreach (var group in Registry.Groups)
+            {
+                if (!group.HasArrived)
+                {
+                    if (group.ArriveAt <= now)
+                    {
+                        Arrive(world, group, now);
+                    }
+
+                    continue;
+                }
+
+                // Going out (stay guests at their start time, day visitors on arrival), only with a ski loop.
+                if (!double.IsNaN(group.GoOutAt) && group.GoOutAt <= now)
+                {
+                    if (hour >= Tuning.HomewardHour || hour >= Tuning.NightHour)
+                    {
+                        group.GoOutAt = double.NaN;
+                    }
+                    else if (_network.HasSkiLoop)
+                    {
+                        group.GoOutAt = double.NaN;
+                        foreach (var id in group.Members)
+                        {
+                            var v = Registry.Find(id);
+                            if (v.State == VisitorState.InAccommodation)
+                            {
+                                GoOut(v, now);
+                            }
+                        }
+                    }
+                }
+
+                if (group.Kind == VisitorKind.DayVisitor)
+                {
+                    if (!double.IsNaN(group.LeaveAt) && now >= group.LeaveAt && AllHome(group))
+                    {
+                        (leaving ??= new List<int>()).Add(group.Id);
+                    }
+
+                    continue;
+                }
+
+                // Evening: from 16:00 some stay guests visit one or two venues.
+                if (hour >= Tuning.HomewardHour && hour < Tuning.NightHour && group.EveningPlannedDay != day)
+                {
+                    group.EveningPlannedDay = day;
+                    foreach (var id in group.Members)
+                    {
+                        var v = Registry.Find(id);
+                        if (world.Venues.Count > 0 && _agentRandom.NextFloat() < Tuning.EveningVenueChance)
+                        {
+                            v.VenuesLeft = _agentRandom.NextInt(Tuning.EveningVenuesMin, Tuning.EveningVenuesMax + 1);
+                            v.WaitUntil = now + _agentRandom.NextFloat(0f, 3600f);
+                        }
+                    }
+                }
+
+                foreach (var id in group.Members)
+                {
+                    var v = Registry.Find(id);
+                    if (hour >= Tuning.NightHour || world.Venues.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    if (v.State == VisitorState.InAccommodation && v.VenuesLeft > 0 && v.WaitUntil <= now && hour >= Tuning.HomewardHour)
+                    {
+                        WalkToVenue(world, v);
+                    }
+                    else if (v.State == VisitorState.InVenue && v.WaitUntil <= now)
+                    {
+                        v.VenuesLeft--;
+                        if (v.VenuesLeft > 0)
+                        {
+                            WalkToVenue(world, v);
+                        }
+                        else
+                        {
+                            WalkHome(world, v);
+                        }
+                    }
+                }
+            }
+
+            if (leaving != null)
+            {
+                foreach (var g in leaving)
+                {
+                    RemoveGroup(g);
+                }
+            }
+        }
+
+        private bool AllHome(VisitorGroup group)
+        {
+            foreach (var id in group.Members)
+            {
+                if (Registry.Find(id).State != VisitorState.InAccommodation)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void Arrive(IVisitorWorld world, VisitorGroup group, long now)
+        {
+            group.HasArrived = true;
+            var home = HomePosition(world, group.HomeKind, group.HomeId);
+            foreach (var id in group.Members)
+            {
+                var v = Registry.Find(id);
+                v.State = VisitorState.InAccommodation;
+                v.Position = v.PreviousPosition = home;
+                v.Node = -1;
+                v.Edge = -1;
+            }
+
+            Pay(world, group, now);
+            var day = DayOf(now);
+            group.MorningPlannedDay = day;
+            if (group.Kind == VisitorKind.DayVisitor)
+            {
+                group.GoOutAt = now;
+            }
+            else
+            {
+                group.GoOutAt = HourOf(now) >= Tuning.LateArrivalHour
+                    ? double.NaN
+                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftOpenHour, Tuning.GoOutLatestHour)));
+            }
+
+            GroupArrived?.Invoke(group);
+        }
+
+        private void RemoveGroup(int groupId)
+        {
+            var group = Registry.FindGroup(groupId);
+            if (group == null)
+            {
+                return;
+            }
+
+            foreach (var id in group.Members)
+            {
+                var v = Registry.Find(id);
+                if (v != null)
+                {
+                    LeaveQueue(v);
+                    ClearStuck(v);
+                }
+            }
+
+            Registry.RemoveGroup(groupId);
+        }
+
+        // --- fixed times -----------------------------------------------------------------------------------------
+
+        private void Depart(long time)
+        {
+            var day = DayOf(time);
+            var gone = new List<int>();
+            foreach (var group in Registry.Groups)
+            {
+                if (group.Kind == VisitorKind.StayGuest && group.HasArrived && group.DepartureDay <= day)
+                {
+                    gone.Add(group.Id);
+                }
+            }
+
+            foreach (var g in gone)
+            {
+                RemoveGroup(g);
+            }
+        }
+
+        private void Homeward(IVisitorWorld world, long time)
+        {
+            foreach (var group in Registry.Groups)
+            {
+                group.GoOutAt = double.NaN;
+            }
+
+            // Visitors waiting with no way on look again now (the way home may exist).
+            foreach (var v in Registry.All)
+            {
+                if (!double.IsNaN(v.NoWaySince))
+                {
+                    v.WaitUntil = time;
+                }
+            }
+        }
+
+        private void ReturnStuck(IVisitorWorld world, long time)
+        {
+            var day = DayOf(time);
+            if (StatsDay != day)
+            {
+                StatsDay = day;
+                StuckToday = 0;
+            }
+
+            foreach (var v in Registry.All)
+            {
+                if (v.State == VisitorState.Stuck)
+                {
+                    StuckToday++;
+                    SendHome(world, v);
+                }
+            }
+        }
+
+        private void Night(IVisitorWorld world, long time)
+        {
+            var dayGroups = new List<int>();
+            foreach (var group in Registry.Groups)
+            {
+                if (group.Kind == VisitorKind.DayVisitor)
+                {
+                    dayGroups.Add(group.Id);
+                }
+            }
+
+            foreach (var g in dayGroups)
+            {
+                RemoveGroup(g);
+            }
+
+            foreach (var v in Registry.All)
+            {
+                v.VenuesLeft = 0;
+                if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation)
+                {
+                    SendHome(world, v);
+                }
+            }
+
+            Queues.Clear();
+            Stuck.Clear();
+        }
+
+        /// <summary>Puts a visitor in their accommodation at once (18:00 stuck return, the night).</summary>
+        private void SendHome(IVisitorWorld world, Visitor v)
+        {
+            LeaveQueue(v);
+            ClearStuck(v);
+            v.State = VisitorState.InAccommodation;
+            v.Position = v.PreviousPosition = HomePosition(world, v.HomeKind, v.HomeId);
+            v.Node = v.Edge = -1;
+            v.VenueId = -1;
+            v.Route.Clear();
+        }
+
+        // --- network ---------------------------------------------------------------------------------------------
+
+        private ResortNetwork _previousNetwork;
+
+        private void OnNetworkChanged(long now)
+        {
+            var old = _previousNetwork;
+            _previousNetwork = _network;
+            if (old == null)
+            {
+                return;
+            }
+
+            var stuck = new List<Visitor>();
+            foreach (var v in Registry.All)
+            {
+                v.Route.Clear();
+                switch (v.State)
+                {
+                    case VisitorState.Riding:
+                    case VisitorState.Skiing:
+                    {
+                        var e = old.Edge(v.Edge);
+                        var mapped = e == null ? -1 : FindEdge(_network, e.Kind, e.RefId);
+                        if (mapped < 0)
+                        {
+                            v.Edge = -1;
+                            v.Node = NearestNode(v.Position);
+                            v.State = VisitorState.Walking;
+                            v.WalkPurpose = ToNode;
+                            v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
+                        }
+                        else
+                        {
+                            v.Edge = mapped;
+                            v.Node = _network.Edges[mapped].To;
+                        }
+
+                        break;
+                    }
+
+                    case VisitorState.Walking when v.WalkPurpose == ToNode:
+                    case VisitorState.Queueing:
+                    case VisitorState.Stuck:
+                        v.Node = MapNode(old, v.Node);
+                        v.Edge = -1;
+                        if (v.Node < 0 && v.State == VisitorState.Walking)
+                        {
+                            v.Node = NearestNode(v.Position);
+                            v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
+                        }
+
+                        break;
+                }
+
+                if (!double.IsNaN(v.NoWaySince) || v.State == VisitorState.Stuck)
+                {
+                    stuck.Add(v);
+                }
+            }
+
+            // Queues of lifts that are gone empty out; their visitors decide again.
+            var goneLifts = new List<int>();
+            foreach (var pair in Queues)
+            {
+                if (!_network.Lifts.ContainsKey(pair.Key))
+                {
+                    goneLifts.Add(pair.Key);
+                }
+            }
+
+            foreach (var lift in goneLifts)
+            {
+                foreach (var id in Queues[lift])
+                {
+                    var v = Registry.Find(id);
+                    if (v != null)
+                    {
+                        v.State = VisitorState.Walking;
+                        v.Node = NearestNode(v.Position);
+                        v.WalkPurpose = ToNode;
+                        v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
+                    }
+                }
+
+                Queues.Remove(lift);
+            }
+
+            // Visitors with no way on try again at once: a new lift or slope may free them.
+            foreach (var v in stuck)
+            {
+                v.WaitUntil = now;
+            }
+        }
+
+        private int MapNode(ResortNetwork old, int index)
+        {
+            var node = old.Node(index);
+            if (node == null)
+            {
+                return -1;
+            }
+
+            return node.Kind switch
+            {
+                NetworkNodeKind.LiftBase => _network.LiftBase(node.RefId),
+                NetworkNodeKind.LiftExit => _network.LiftExit(node.RefId),
+                NetworkNodeKind.Zone => _network.Zone(node.RefId),
+                _ => _network.Place(node.PlaceKind, node.RefId),
+            };
+        }
+
+        private static int FindEdge(ResortNetwork net, NetworkEdgeKind kind, int refId)
+        {
+            foreach (var e in net.Edges)
+            {
+                if (e.Kind == kind && e.RefId == refId)
+                {
+                    return e.Index;
+                }
+            }
+
+            return -1;
+        }
+
+        private int NearestNode(float2 p)
+        {
+            var best = -1;
+            var bestD = float.MaxValue;
+            foreach (var n in _network.Nodes)
+            {
+                if (n.Kind == NetworkNodeKind.Building || n.Kind == NetworkNodeKind.ParkingLot)
+                {
+                    continue;
+                }
+
+                var d = math.distancesq(p, n.Position);
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = n.Index;
+                }
+            }
+
+            return best;
+        }
+
+        private static float2 HomePosition(IVisitorWorld world, VisitorHomeKind kind, int id)
+        {
+            var list = kind == VisitorHomeKind.ParkingLot ? world.ParkingLots : world.Accommodations;
+            foreach (var h in list)
+            {
+                if (h.Kind == kind && h.Id == id)
+                {
+                    return h.Position;
+                }
+            }
+
+            return float2.zero;
+        }
+
+        private int HomeNode(Visitor v) => _network.Place(v.HomeKind switch
+        {
+            VisitorHomeKind.Hotel => NetworkPlaceKind.Hotel,
+            VisitorHomeKind.ParkingLot => NetworkPlaceKind.ParkingLot,
+            _ => NetworkPlaceKind.Apartment,
+        }, v.HomeId);
+
+        // --- moving ----------------------------------------------------------------------------------------------
+
+        private void Move(IVisitorWorld world, long before, long now)
+        {
+            var any = false;
+            foreach (var v in Registry.All)
+            {
+                v.PreviousPosition = v.Position;
+                any |= v.IsOutside;
+            }
+
+            if (!any)
+            {
+                return;
+            }
+
+            for (double t = before; t < now;)
+            {
+                var dt = math.min(1.0, now - t);
+                t += dt;
+                Board(t, dt);
+                foreach (var v in Registry.All)
+                {
+                    if (v.IsOutside)
+                    {
+                        StepVisitor(world, v, t, (float)dt);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Lifts board riders from the front of their queue at their capacity, from lift opening.</summary>
+        private void Board(double t, double dt)
+        {
+            if (HourOf((long)t) < Tuning.LiftOpenHour)
+            {
+                return;
+            }
+
+            foreach (var pair in Queues)
+            {
+                var queue = pair.Value;
+                if (queue.Count == 0 || !_network.Lifts.TryGetValue(pair.Key, out var lift))
+                {
+                    BoardingCredit.Remove(pair.Key);
+                    continue;
+                }
+
+                var capacity = lift.CapacityPerHour > 0f ? lift.CapacityPerHour : Tuning.DefaultLiftCapacity;
+                BoardingCredit.TryGetValue(pair.Key, out var credit);
+                credit = math.min(credit + capacity / 3600.0 * dt, math.max(1.0, capacity / 3600.0));
+                var ride = FindEdge(_network, NetworkEdgeKind.Ride, pair.Key);
+                while (credit >= 1.0 && queue.Count > 0)
+                {
+                    credit -= 1.0;
+                    var v = Registry.Find(queue[0]);
+                    queue.RemoveAt(0);
+                    if (v == null || ride < 0)
+                    {
+                        continue;
+                    }
+
+                    v.State = VisitorState.Riding;
+                    v.Edge = ride;
+                    v.Node = _network.Edges[ride].To;
+                    v.Along = 0f;
+                }
+
+                BoardingCredit[pair.Key] = credit;
+            }
+        }
+
+        private void StepVisitor(IVisitorWorld world, Visitor v, double t, float dt)
+        {
+            // A visitor with no way on retries now and then and is stuck after the wait.
+            if (!double.IsNaN(v.NoWaySince))
+            {
+                if (t >= v.WaitUntil)
+                {
+                    v.WaitUntil = t + RetrySeconds;
+                    Decide(world, v, t);
+                }
+
+                if (!double.IsNaN(v.NoWaySince) && v.State != VisitorState.Stuck && t - v.NoWaySince >= Tuning.StuckWaitSeconds)
+                {
+                    BecomeStuck(v, t);
+                }
+
+                return;
+            }
+
+            switch (v.State)
+            {
+                case VisitorState.Walking:
+                {
+                    var to = v.WalkTarget - v.Position;
+                    var d = math.length(to);
+                    var step = Tuning.WalkSpeed * dt;
+                    if (d > step)
+                    {
+                        v.Position += to / d * step;
+                        break;
+                    }
+
+                    v.Position = v.WalkTarget;
+                    v.Edge = -1;
+                    if (v.WalkPurpose == ToHome)
+                    {
+                        v.State = VisitorState.InAccommodation;
+                        v.Node = -1;
+                        v.Route.Clear();
+                    }
+                    else if (v.WalkPurpose == ToVenue)
+                    {
+                        v.State = VisitorState.InVenue;
+                        v.WaitUntil = t + _agentRandom.NextFloat(Tuning.VenueMinMinutes, Tuning.VenueMaxMinutes) * 60f;
+                    }
+                    else if (v.Node >= 0 && _network.Nodes[v.Node].Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot
+                             && v.Node == HomeNode(v))
+                    {
+                        v.State = VisitorState.InAccommodation;
+                        v.Node = -1;
+                        v.Route.Clear();
+                    }
+                    else
+                    {
+                        Decide(world, v, t);
+                    }
+
+                    break;
+                }
+
+                case VisitorState.Riding:
+                {
+                    var e = _network.Edge(v.Edge);
+                    if (e == null || !_network.Lifts.TryGetValue(e.RefId, out var lift))
+                    {
+                        v.Edge = -1;
+                        Decide(world, v, t);
+                        break;
+                    }
+
+                    v.Along += (lift.Speed > 0f ? lift.Speed : Tuning.RideSpeed) * dt;
+                    if (v.Along >= e.Length)
+                    {
+                        v.Position = lift.Exit;
+                        v.Edge = -1;
+                        v.Node = e.To;
+                        Decide(world, v, t);
+                    }
+                    else
+                    {
+                        v.Position = math.lerp(lift.Entrance, lift.Exit, e.Length > 0f ? v.Along / e.Length : 1f);
+                    }
+
+                    break;
+                }
+
+                case VisitorState.Skiing:
+                {
+                    var e = _network.Edge(v.Edge);
+                    if (e == null || !_network.Slopes.TryGetValue(e.RefId, out var slope))
+                    {
+                        v.Edge = -1;
+                        Decide(world, v, t);
+                        break;
+                    }
+
+                    v.Along += Tuning.SkiSpeed(v.Skill) * dt;
+                    if (v.Along >= slope.Length)
+                    {
+                        v.Edge = -1;
+                        v.Node = e.To;
+                        v.Position = _network.Nodes[e.To].Position;
+                        Decide(world, v, t);
+                    }
+                    else
+                    {
+                        var p = slope.PointAt(v.Along, out var dir);
+                        v.Position = p + new float2(-dir.y, dir.x) * (v.Offset * slope.HalfWidth * Tuning.SkiSpread);
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Picks the visitor's next move at its node (design §4).</summary>
+        private void Decide(IVisitorWorld world, Visitor v, double t)
+        {
+            var node = _network.Node(v.Node);
+            if (node == null)
+            {
+                NoWay(v, t);
+                return;
+            }
+
+            v.Position = node.Position;
+            var homeward = HourOf((long)t) >= Tuning.HomewardHour;
+            if (!homeward && v.Kind == VisitorKind.DayVisitor)
+            {
+                var g = Registry.FindGroup(v.GroupId);
+                homeward = g != null && !double.IsNaN(g.LeaveAt) && t >= g.LeaveAt;
+            }
+
+            if (homeward)
+            {
+                if (v.Route.Count == 0 && !PlanHome(v))
+                {
+                    NoWay(v, t);
+                    return;
+                }
+
+                var next = v.Route[0];
+                v.Route.RemoveAt(0);
+                Travel(v, _network.Edges[next]);
+                Way(v);
+                return;
+            }
+
+            switch (node.Kind)
+            {
+                case NetworkNodeKind.LiftBase:
+                    if (_network.LiftAllowed(node.RefId, v.Skill))
+                    {
+                        Join(v, node.RefId);
+                        Way(v);
+                        return;
+                    }
+
+                    break;
+
+                case NetworkNodeKind.LiftExit:
+                case NetworkNodeKind.Zone:
+                {
+                    var choice = ChooseOnMountain(v, node);
+                    if (choice >= 0)
+                    {
+                        Travel(v, _network.Edges[choice]);
+                        Way(v);
+                        return;
+                    }
+
+                    break;
+                }
+
+                default:
+                {
+                    var choice = NearestStart(v, node);
+                    if (choice >= 0)
+                    {
+                        Travel(v, _network.Edges[choice]);
+                        Way(v);
+                        return;
+                    }
+
+                    break;
+                }
+            }
+
+            // No way on during the day: walk home if there is a way, otherwise wait (and get stuck).
+            if (PlanHome(v))
+            {
+                var next = v.Route[0];
+                v.Route.RemoveAt(0);
+                Travel(v, _network.Edges[next]);
+                Way(v);
+                return;
+            }
+
+            NoWay(v, t);
+        }
+
+        /// <summary>From a building or lot: the nearest allowed lift base or zone with a slope at the visitor's level.</summary>
+        private int NearestStart(Visitor v, NetworkNode node)
+        {
+            var best = -1;
+            var bestLength = float.MaxValue;
+            foreach (var ei in node.Out)
+            {
+                var e = _network.Edges[ei];
+                if (e.Kind != NetworkEdgeKind.Walk || e.Length >= bestLength)
+                {
+                    continue;
+                }
+
+                var to = _network.Nodes[e.To];
+                var ok = to.Kind == NetworkNodeKind.LiftBase ? _network.LiftAllowed(to.RefId, v.Skill)
+                    : to.Kind == NetworkNodeKind.Zone && HasSkiableSlope(v, to);
+                if (ok)
+                {
+                    best = ei;
+                    bestLength = e.Length;
+                }
+            }
+
+            return best;
+        }
+
+        private bool HasSkiableSlope(Visitor v, NetworkNode zone)
+        {
+            foreach (var ei in zone.Out)
+            {
+                var e = _network.Edges[ei];
+                if (e.Kind == NetworkEdgeKind.Slope && SlopeAllowed(v, e))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool SlopeAllowed(Visitor v, NetworkEdge e) =>
+            VisitorSkills.CanSki(v.Skill, e.Colour) && (_network.CanGetDown(e.To, v.Skill) || _network.EasiestWayDown[e.To] == -1);
+
+        /// <summary>
+        /// At a lift exit or zone: a slope the visitor can ski (enjoyed colours weigh more), else the nearest allowed
+        /// lift through a connection or walk, else (a lift exit) the connection into its zone.
+        /// </summary>
+        private int ChooseOnMountain(Visitor v, NetworkNode node)
+        {
+            var total = 0f;
+            foreach (var ei in node.Out)
+            {
+                var e = _network.Edges[ei];
+                if (e.Kind == NetworkEdgeKind.Slope && SlopeAllowed(v, e))
+                {
+                    total += VisitorSkills.Enjoys(v.Skill, e.Colour) ? Tuning.EnjoyedColourWeight : 1f;
+                }
+            }
+
+            if (total > 0f)
+            {
+                var roll = _agentRandom.NextFloat() * total;
+                var last = -1;
+                foreach (var ei in node.Out)
+                {
+                    var e = _network.Edges[ei];
+                    if (e.Kind != NetworkEdgeKind.Slope || !SlopeAllowed(v, e))
+                    {
+                        continue;
+                    }
+
+                    last = ei;
+                    roll -= VisitorSkills.Enjoys(v.Skill, e.Colour) ? Tuning.EnjoyedColourWeight : 1f;
+                    if (roll < 0f)
+                    {
+                        return ei;
+                    }
+                }
+
+                return last;
+            }
+
+            var best = -1;
+            var bestLength = float.MaxValue;
+            foreach (var ei in node.Out)
+            {
+                var e = _network.Edges[ei];
+                if (e.Kind is not (NetworkEdgeKind.Connect or NetworkEdgeKind.Walk) || e.Length >= bestLength)
+                {
+                    continue;
+                }
+
+                var to = _network.Nodes[e.To];
+                var ok = to.Kind == NetworkNodeKind.LiftBase ? _network.LiftAllowed(to.RefId, v.Skill)
+                    : to.Kind == NetworkNodeKind.Zone && node.Kind == NetworkNodeKind.LiftExit && (HasSkiableSlope(v, to) || HasAllowedLift(v, to));
+                if (ok)
+                {
+                    best = ei;
+                    bestLength = e.Length;
+                }
+            }
+
+            return best;
+        }
+
+        private bool HasAllowedLift(Visitor v, NetworkNode zone)
+        {
+            foreach (var ei in zone.Out)
+            {
+                var to = _network.Nodes[_network.Edges[ei].To];
+                if (to.Kind == NetworkNodeKind.LiftBase && _network.LiftAllowed(to.RefId, v.Skill))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The shortest way home over slopes the visitor can ski, connections and walks (no rides).</summary>
+        private bool PlanHome(Visitor v)
+        {
+            v.Route.Clear();
+            var home = HomeNode(v);
+            if (home < 0 || v.Node < 0)
+            {
+                return false;
+            }
+
+            if (home == v.Node)
+            {
+                return false;
+            }
+
+            var n = _network.Nodes.Count;
+            var dist = new float[n];
+            var via = new int[n];
+            var done = new bool[n];
+            for (var i = 0; i < n; i++)
+            {
+                dist[i] = float.MaxValue;
+                via[i] = -1;
+            }
+
+            dist[v.Node] = 0f;
+            while (true)
+            {
+                var u = -1;
+                for (var i = 0; i < n; i++)
+                {
+                    if (!done[i] && dist[i] < float.MaxValue && (u < 0 || dist[i] < dist[u]))
+                    {
+                        u = i;
+                    }
+                }
+
+                if (u < 0 || u == home)
+                {
+                    break;
+                }
+
+                done[u] = true;
+                foreach (var ei in _network.Nodes[u].Out)
+                {
+                    var e = _network.Edges[ei];
+                    if (e.Kind == NetworkEdgeKind.Ride || (e.Kind == NetworkEdgeKind.Slope && !VisitorSkills.CanSki(v.Skill, e.Colour)))
+                    {
+                        continue;
+                    }
+
+                    // Walks end at buildings only when the building is home.
+                    var to = _network.Nodes[e.To];
+                    if ((to.Kind == NetworkNodeKind.Building || to.Kind == NetworkNodeKind.ParkingLot) && e.To != home)
+                    {
+                        continue;
+                    }
+
+                    var d = dist[u] + e.Length;
+                    if (d < dist[e.To])
+                    {
+                        dist[e.To] = d;
+                        via[e.To] = ei;
+                    }
+                }
+            }
+
+            if (via[home] < 0)
+            {
+                return false;
+            }
+
+            for (var at = home; at != v.Node; at = _network.Edges[via[at]].From)
+            {
+                v.Route.Insert(0, via[at]);
+            }
+
+            return true;
+        }
+
+        private void Travel(Visitor v, NetworkEdge e)
+        {
+            Way(v);
+            v.Edge = e.Index;
+            v.Along = 0f;
+            v.Node = e.To;
+            if (e.Kind == NetworkEdgeKind.Slope)
+            {
+                v.State = VisitorState.Skiing;
+            }
+            else if (e.Kind == NetworkEdgeKind.Ride)
+            {
+                v.State = VisitorState.Riding;
+            }
+            else
+            {
+                v.State = VisitorState.Walking;
+                v.WalkPurpose = ToNode;
+                v.WalkTarget = _network.Nodes[e.To].Position;
+            }
+        }
+
+        private void Join(Visitor v, int liftId)
+        {
+            Way(v);
+            if (!Queues.TryGetValue(liftId, out var queue))
+            {
+                Queues[liftId] = queue = new List<int>();
+            }
+
+            v.State = VisitorState.Queueing;
+            v.Edge = -1;
+            queue.Add(v.Id);
+        }
+
+        private void LeaveQueue(Visitor v)
+        {
+            if (v.State != VisitorState.Queueing)
+            {
+                return;
+            }
+
+            foreach (var queue in Queues.Values)
+            {
+                if (queue.Remove(v.Id))
+                {
+                    return;
+                }
+            }
+        }
+
+        /// <summary>The visitor found a way: clears any wait and stuck state.</summary>
+        private void Way(Visitor v)
+        {
+            if (!double.IsNaN(v.NoWaySince))
+            {
+                ClearStuck(v);
+            }
+        }
+
+        private void NoWay(Visitor v, double t)
+        {
+            if (double.IsNaN(v.NoWaySince))
+            {
+                v.NoWaySince = t;
+                v.WaitUntil = t + RetrySeconds;
+                v.State = VisitorState.Walking;
+                v.WalkPurpose = ToNode;
+                v.WalkTarget = v.Position;
+                v.Edge = -1;
+            }
+        }
+
+        private void BecomeStuck(Visitor v, double t)
+        {
+            v.State = VisitorState.Stuck;
+            var node = _network.Node(v.Node);
+            var name = StuckPlaceName(node);
+            Raise(Stuck.Add(KeyOf(node), name, node?.Position ?? v.Position, t, NextNotificationId));
+        }
+
+        private void ClearStuck(Visitor v)
+        {
+            if (v.State == VisitorState.Stuck)
+            {
+                var node = _network.Node(v.Node);
+                Stuck.Remove(KeyOf(node), StuckPlaceName(node));
+                v.State = VisitorState.Walking;
+            }
+
+            v.NoWaySince = double.NaN;
+        }
+
+        /// <summary>
+        /// Puts a visitor at network node <paramref name="node"/> of the world's network and lets it decide (tests and
+        /// development tools).
+        /// </summary>
+        public void DropAt(IVisitorWorld world, int visitorId, int node, long now)
+        {
+            SyncNetwork(world, now);
+            var v = Registry.Find(visitorId);
+            if (v == null || _network.Node(node) == null)
+            {
+                return;
+            }
+
+            LeaveQueue(v);
+            ClearStuck(v);
+            v.Route.Clear();
+            v.Node = node;
+            v.Edge = -1;
+            v.State = VisitorState.Walking;
+            v.Position = v.PreviousPosition = _network.Nodes[node].Position;
+            Decide(world, v, now);
+        }
+
+        private void SyncNetwork(IVisitorWorld world, long now)
+        {
+            if (!ReferenceEquals(world.Network ?? ResortNetwork.Empty, _network))
+            {
+                _network = world.Network ?? ResortNetwork.Empty;
+                OnNetworkChanged(now);
+            }
+        }
+
+        // --- out and about ---------------------------------------------------------------------------------------
+
+        private void GoOut(Visitor v, double t)
+        {
+            var home = HomeNode(v);
+            if (home < 0)
+            {
+                return;
+            }
+
+            v.Node = home;
+            v.State = VisitorState.Walking;
+            v.Route.Clear();
+            var choice = NearestStart(v, _network.Nodes[home]);
+            if (choice < 0)
+            {
+                v.State = VisitorState.InAccommodation;
+                v.Node = -1;
+                return;
+            }
+
+            Travel(v, _network.Edges[choice]);
+        }
+
+        private void WalkToVenue(IVisitorWorld world, Visitor v)
+        {
+            var venue = world.Venues[_agentRandom.NextInt(0, world.Venues.Count)];
+            v.VenueId = venue.Id;
+            v.State = VisitorState.Walking;
+            v.WalkPurpose = ToVenue;
+            v.WalkTarget = venue.Position;
+            v.Node = v.Edge = -1;
+        }
+
+        private void WalkHome(IVisitorWorld world, Visitor v)
+        {
+            v.VenueId = -1;
+            v.State = VisitorState.Walking;
+            v.WalkPurpose = ToHome;
+            v.WalkTarget = HomePosition(world, v.HomeKind, v.HomeId);
+            v.Node = v.Edge = -1;
+        }
+    }
+}

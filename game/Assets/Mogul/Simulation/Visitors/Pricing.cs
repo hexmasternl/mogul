@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Structures;
+using Mogul.Simulation.Views;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>
+    /// The nightly price per guest of every apartment and hotel (accommodation-pricing spec, design §5): whole Taler
+    /// from 0 to 9,999, set by the player; an accommodation the player never priced costs its nightly value rounded.
+    /// </summary>
+    public sealed class PriceBook
+    {
+        public const int MinPrice = 0;
+        public const int MaxPrice = 9_999;
+
+        private readonly SortedDictionary<StructureRef, int> _prices = new SortedDictionary<StructureRef, int>();
+
+        public event Action<StructureRef> Changed;
+
+        /// <summary>The prices the player set, by accommodation (for saving).</summary>
+        public IReadOnlyDictionary<StructureRef, int> Set => _prices;
+
+        public static int Clamp(int price) => Math.Min(MaxPrice, Math.Max(MinPrice, price));
+
+        /// <summary>The default price: the nightly value rounded to whole Taler.</summary>
+        public static int DefaultFor(double nightlyValue) => Clamp((int)Math.Round(nightlyValue, MidpointRounding.AwayFromZero));
+
+        /// <summary>The nightly price of <paramref name="structure"/> whose nightly value is <paramref name="nightlyValue"/>.</summary>
+        public int PriceOf(StructureRef structure, double nightlyValue) =>
+            _prices.TryGetValue(structure, out var price) ? price : DefaultFor(nightlyValue);
+
+        public bool IsSet(StructureRef structure) => _prices.ContainsKey(structure);
+
+        /// <summary>Sets the price (clamped); returns what was stored.</summary>
+        public int SetPrice(StructureRef structure, int price)
+        {
+            var clamped = Clamp(price);
+            if (!_prices.TryGetValue(structure, out var old) || old != clamped)
+            {
+                _prices[structure] = clamped;
+                Changed?.Invoke(structure);
+            }
+
+            return clamped;
+        }
+
+        internal void Clear() => _prices.Clear();
+    }
+
+    /// <summary>The accept rule (design §5).</summary>
+    public static class PriceRules
+    {
+        /// <summary>The reputation every price is compared at: an average resort.</summary>
+        public const float AverageReputation = 50f;
+
+        /// <summary>
+        /// What a group will pay per guest per night: the nightly value × the reputation factor × its tolerance. The
+        /// factor is taken relative to an average resort (reputation 50), so that at average reputation most groups
+        /// accept a price equal to the nightly value, as the "Fair price" scenario requires; a famous resort can ask
+        /// more, an unknown one less.
+        /// </summary>
+        public static double WillingToPay(double nightlyValue, float reputationFactor, float averageFactor, float tolerance) =>
+            nightlyValue * (averageFactor > 0f ? reputationFactor / averageFactor : reputationFactor) * tolerance;
+
+        public static bool Accepts(int price, double nightlyValue, float reputationFactor, float averageFactor, float tolerance) =>
+            price <= WillingToPay(nightlyValue, reputationFactor, averageFactor, tolerance) + 1e-9;
+    }
+
+    /// <summary>
+    /// Counts refusals per accommodation (design §5) and raises one Warning with Show me at 3 refusals within 7 days.
+    /// It warns again only after the price changed or 7 more days passed.
+    /// </summary>
+    public sealed class RefusalMonitor
+    {
+        private readonly SortedDictionary<StructureRef, Ring> _rings = new SortedDictionary<StructureRef, Ring>();
+
+        public sealed class Ring
+        {
+            public List<long> Days = new List<long>();
+            public long WarnedDay = long.MinValue;
+            public int WarnedPrice = -1;
+        }
+
+        public IReadOnlyDictionary<StructureRef, Ring> Rings => _rings;
+
+        public static string Title(string name) => "Guests find the " + name + " too expensive";
+
+        public static string Message(string name) =>
+            $"Arriving guests turned down the {name}'s nightly price. Lower the price in its details panel to fill its beds.";
+
+        /// <summary>Refusals counted at <paramref name="structure"/> within the window ending on <paramref name="day"/>.</summary>
+        public int CountOn(StructureRef structure, long day, int windowDays) =>
+            _rings.TryGetValue(structure, out var ring) ? ring.Days.FindAll(d => d > day - windowDays).Count : 0;
+
+        /// <summary>
+        /// Records a refusal on <paramref name="day"/> at <paramref name="price"/>; returns the Warning to raise, or null.
+        /// </summary>
+        public Notification Refused(StructureRef structure, long day, int price, string name, float2 location, double gameTime, long notificationId,
+            VisitorTuning tuning)
+        {
+            if (!_rings.TryGetValue(structure, out var ring))
+            {
+                _rings[structure] = ring = new Ring();
+            }
+
+            ring.Days.Add(day);
+            ring.Days.RemoveAll(d => d <= day - tuning.RefusalWindowDays);
+            if (ring.Days.Count < tuning.RefusalsToWarn)
+            {
+                return null;
+            }
+
+            var rearmed = ring.WarnedDay == long.MinValue || ring.WarnedPrice != price || day >= ring.WarnedDay + tuning.RefusalWindowDays;
+            if (!rearmed)
+            {
+                return null;
+            }
+
+            ring.WarnedDay = day;
+            ring.WarnedPrice = price;
+            return new Notification(notificationId, NotificationSeverity.Warning, Title(name), Message(name), gameTime, location);
+        }
+
+        internal void Restore(StructureRef structure, Ring ring) => _rings[structure] = ring;
+
+        internal void Clear() => _rings.Clear();
+    }
+
+    /// <summary>
+    /// Picks lift passes (design §6): the cheapest set of 1-, 3-, 5- and 7-day passes whose days add up to exactly the
+    /// stay; ties go to the fewest passes, then to the longest passes first.
+    /// </summary>
+    public static class PassPlanner
+    {
+        public static readonly int[] PassDays = { 1, 3, 5, 7 };
+
+        /// <summary>The passes (days of each, longest first) and their total price for a stay of <paramref name="days"/>.</summary>
+        public static (int[] Passes, long Total) Cheapest(int days, IReadOnlyList<int> prices)
+        {
+            if (days <= 0)
+            {
+                return (Array.Empty<int>(), 0);
+            }
+
+            var cost = new long[days + 1];
+            var count = new int[days + 1];
+            var pick = new int[days + 1];
+            for (var n = 1; n <= days; n++)
+            {
+                cost[n] = long.MaxValue;
+                // Longest passes are tried first so they win exact ties.
+                for (var k = PassDays.Length - 1; k >= 0; k--)
+                {
+                    var d = PassDays[k];
+                    if (d > n || cost[n - d] == long.MaxValue)
+                    {
+                        continue;
+                    }
+
+                    var c = cost[n - d] + prices[k];
+                    var m = count[n - d] + 1;
+                    if (c < cost[n] || (c == cost[n] && m < count[n]))
+                    {
+                        cost[n] = c;
+                        count[n] = m;
+                        pick[n] = d;
+                    }
+                }
+            }
+
+            var passes = new List<int>();
+            for (var n = days; n > 0; n -= pick[n])
+            {
+                passes.Add(pick[n]);
+            }
+
+            passes.Sort((a, b) => b.CompareTo(a));
+            return (passes.ToArray(), cost[days]);
+        }
+
+        /// <summary>The current prices in pass order (1, 3, 5, 7 days).</summary>
+        public static int[] PricesOf(Economy.PassPrices prices) => new[]
+        {
+            prices.Get(Economy.PassPrices.OneDayId), prices.Get(Economy.PassPrices.ThreeDayId),
+            prices.Get(Economy.PassPrices.FiveDayId), prices.Get(Economy.PassPrices.SevenDayId),
+        };
+    }
+
+    /// <summary>What visitors paid (design §6): accommodation and lift-pass income, today, this season and per accommodation.</summary>
+    public sealed class VisitorIncome
+    {
+        private readonly SortedDictionary<StructureRef, long> _byAccommodationToday = new SortedDictionary<StructureRef, long>();
+        private readonly SortedDictionary<StructureRef, long> _byAccommodationSeason = new SortedDictionary<StructureRef, long>();
+
+        public long AccommodationToday;
+        public long AccommodationSeason;
+        public long LiftPassToday;
+        public long LiftPassSeason;
+
+        /// <summary>The day index the "today" figures belong to.</summary>
+        public long Day = -1;
+
+        public IReadOnlyDictionary<StructureRef, long> ByAccommodationToday => _byAccommodationToday;
+
+        public IReadOnlyDictionary<StructureRef, long> ByAccommodationSeason => _byAccommodationSeason;
+
+        public void StartDay(long day)
+        {
+            if (day == Day)
+            {
+                return;
+            }
+
+            Day = day;
+            AccommodationToday = 0;
+            LiftPassToday = 0;
+            _byAccommodationToday.Clear();
+        }
+
+        public void Accommodation(StructureRef structure, long taler)
+        {
+            AccommodationToday += taler;
+            AccommodationSeason += taler;
+            _byAccommodationToday.TryGetValue(structure, out var t);
+            _byAccommodationToday[structure] = t + taler;
+            _byAccommodationSeason.TryGetValue(structure, out var s);
+            _byAccommodationSeason[structure] = s + taler;
+        }
+
+        public void LiftPass(long taler)
+        {
+            LiftPassToday += taler;
+            LiftPassSeason += taler;
+        }
+
+        internal void RestoreSeason(StructureRef structure, long taler) => _byAccommodationSeason[structure] = taler;
+
+        internal void RestoreToday(StructureRef structure, long taler) => _byAccommodationToday[structure] = taler;
+
+        internal void Clear()
+        {
+            AccommodationToday = AccommodationSeason = LiftPassToday = LiftPassSeason = 0;
+            Day = -1;
+            _byAccommodationToday.Clear();
+            _byAccommodationSeason.Clear();
+        }
+    }
+}

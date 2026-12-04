@@ -18,9 +18,9 @@
 
 ## 4. Pricing and passes
 
-- [ ] 4.1 Add the `PriceBook` (default = rounded nightly value, range 0–9,999) and the accept rule. Verify with tests: a new hotel at value Tl 75 is priced Tl 75; at price Tl 300 / value 75 / reputation 50, all 20 groups refuse; at price = value, most accept.
-- [ ] 4.2 Add the stay payment (price × guests × nights) and `RefusalMonitor` (3 in 7 days, one Warning with location, re-raised only after a price change or 7 days). Verify with tests: a group of 2 for 7 nights at Tl 80 adds Tl 1,120 as accommodation income; the third refusal raises exactly one Warning; a price change re-arms it.
-- [ ] 4.3 Add `PassPlanner.Cheapest` and pass sales for day visitors and stay guests through the economy ledger. Verify with tests for 1–14 days at the default prices (10 → 7 + 3 for Tl 370, 14 → 7 + 7 for Tl 500, 4 → 3 + 1 for Tl 165), the fewest-passes tie-break, and the price at purchase being kept.
+- [x] 4.1 Add the `PriceBook` (default = rounded nightly value, range 0–9,999) and the accept rule. Verify with tests: a new hotel at value Tl 75 is priced Tl 75; at price Tl 300 / value 75 / reputation 50, all 20 groups refuse; at price = value, most accept.
+- [x] 4.2 Add the stay payment (price × guests × nights) and `RefusalMonitor` (3 in 7 days, one Warning with location, re-raised only after a price change or 7 days). Verify with tests: a group of 2 for 7 nights at Tl 80 adds Tl 1,120 as accommodation income; the third refusal raises exactly one Warning; a price change re-arms it.
+- [x] 4.3 Add `PassPlanner.Cheapest` and pass sales for day visitors and stay guests through the economy ledger. Verify with tests for 1–14 days at the default prices (10 → 7 + 3 for Tl 370, 14 → 7 + 7 for Tl 500, 4 → 3 + 1 for Tl 165), the fewest-passes tie-break, and the price at purchase being kept.
 - [ ] 4.4 Add the nightly price row (− / + / field, nightly value beside it, shortcut suppression) to the accommodation details panel. Verify with play-mode tests: three taps on + take Tl 75 to Tl 78, buttons are at least 44 × 44 px, typing digits does not move the camera.
 
 ## 5. Generator
