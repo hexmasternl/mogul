@@ -39,4 +39,4 @@
 
 ## 7. Integration check
 
-- [ ] 7.1 Play a new game: build a tow lift and an apartment, advance several nights, save, load, and reopen the panel. Verify that the value, reputation and trend behave as `docs/resort-value.md` predicts, with mouse only and with touch simulation only.
+- [x] 7.1 Play a new game: build a tow lift and an apartment, advance several nights, save, load, and reopen the panel. Verify that the value, reputation and trend behave as `docs/resort-value.md` predicts, with mouse only and with touch simulation only.
