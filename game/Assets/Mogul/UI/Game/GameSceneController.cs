@@ -65,6 +65,8 @@ namespace Mogul.UI.Game
 
         private System.Action _stopMaintenanceNotifications;
 
+        private System.Action _stopVisitorNotifications;
+
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
 
@@ -118,7 +120,7 @@ namespace Mogul.UI.Game
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
             SnowDebug = SnowDebugPanel.Attach(stack);
-            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night());
+            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night(), () => _game?.SpawnTestVisitors());
 #endif
         }
 
@@ -224,6 +226,8 @@ namespace Mogul.UI.Game
         {
             _stopMaintenanceNotifications?.Invoke();
             _stopMaintenanceNotifications = null;
+            _stopVisitorNotifications?.Invoke();
+            _stopVisitorNotifications = null;
             MaintenanceNotifications?.Dispose();
             MaintenanceNotifications = null;
             if (game == null || Hud == null)
@@ -233,6 +237,7 @@ namespace Mogul.UI.Game
 
             MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds);
             _stopMaintenanceNotifications = Hud.Notifications.Listen(MaintenanceNotifications);
+            _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
         }
     }
 }

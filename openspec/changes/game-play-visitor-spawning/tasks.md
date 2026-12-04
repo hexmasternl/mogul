@@ -27,7 +27,7 @@
 
 - [x] 5.1 Implement the daily generator: season phase demand with the fixed opening day, weekday factors, the reputation factor, stay-guest candidates per accommodation with groups that fit the free beds, stay length from the reputation-weighted draw, and day visitors capped by parking capacity and only with a ski loop. Verify with tests: nothing in November or with demand 0; nothing when all beds are full; no day visitors without a parking lot; stays always 3–14 days with a longer mean at reputation 90 than at 10; more arrivals at reputation 90 than at 10; arrival and leave times in their windows.
 - [x] 5.2 Make the generator deterministic on its own saved stream. Verify with a test that two runs from the same save to noon give the same visitors, appearances and positions.
-- [ ] 5.3 Add the development-build spawn command. Verify in a play-mode test that it spawns a stay group in a hotel and a day group at a parking lot on 2 November.
+- [x] 5.3 Add the development-build spawn command. Verify in a play-mode test that it spawns a stay group in a hotel and a day group at a parking lot on 2 November.
 
 ## 6. Agents and movement
 

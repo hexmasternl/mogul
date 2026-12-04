@@ -81,6 +81,38 @@ namespace Mogul.Simulation.Session
         public int SetNightlyPrice(Mogul.Simulation.Structures.StructureRef accommodation, int price) =>
             Visitors.Prices.SetPrice(accommodation, price);
 
+        /// <summary>
+        /// Development spawn (task 5.3): a stay group of 2 for 7 nights in the first hotel (else apartment) and a day group
+        /// of 3 at the first parking lot, arriving now whatever the season. Either is null when there is no such place.
+        /// </summary>
+        public (VisitorGroup Stay, VisitorGroup Day) SpawnTestVisitors()
+        {
+            var world = VisitorWorld;
+            var now = Calendar.GameSeconds;
+            VisitorGroup stay = null;
+            VisitorGroup day = null;
+            VisitorHome? home = null;
+            foreach (var h in world.Accommodations)
+            {
+                if (home == null || (h.Kind == VisitorHomeKind.Hotel && home.Value.Kind != VisitorHomeKind.Hotel))
+                {
+                    home = h;
+                }
+            }
+
+            if (home != null)
+            {
+                stay = Visitors.Spawn(world, VisitorKind.StayGuest, home.Value, 2, 7, now);
+            }
+
+            if (world.ParkingLots.Count > 0)
+            {
+                day = Visitors.Spawn(world, VisitorKind.DayVisitor, world.ParkingLots[0], 3, 1, now);
+            }
+
+            return (stay, day);
+        }
+
         private void StepVisitors(long before, long now)
         {
             Visitors.Tuning = VisitorTuning;
