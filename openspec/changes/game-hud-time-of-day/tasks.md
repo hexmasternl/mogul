@@ -58,7 +58,7 @@
     - the round trip of a session advanced to Wed 9 Dec 2026 14:37 plus a partial step is byte-identical on re-encode
     - a v1 body migrates to 08:00 on 1 November 2026
     - the save-completeness test passes
-- [ ] 5.2 Verify with a play-mode test that saving at a set time and then continuing resumes the pill and lighting at that moment.
+- [x] 5.2 Verify with a play-mode test that saving at a set time and then continuing resumes the pill and lighting at that moment.
 
 ## 6. Wrap-up
 
