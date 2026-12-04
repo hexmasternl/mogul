@@ -269,6 +269,75 @@ namespace Mogul.Tests
             Assert.AreEqual(1, tool.Slope.Step, "Draw slope starts again at step 1");
         }
 
+        // --- 5.2 ---------------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Zones_FollowTheMouse_ResizeByWheel_PlaceByTap_CheckEndBelowStart_AndGoBack()
+        {
+            yield return StartGame();
+            var (start, end) = FindSlopeSpot();
+            yield return Frame(start, end);
+            yield return OpenTerrain();
+            var startScreen = ScreenOf(start);
+            var endScreen = ScreenOf(end);
+
+            yield return MouseTo(startScreen);
+            Assert.Less(math.distance(Slope.Preview.Centre, start), 3f, "the zone follows the cursor");
+            Assert.IsTrue(BuildPointer.ScrollClaimed, "steps 1–2 own the wheel");
+            var distance = Rig.TargetView.Distance;
+            _input.Set(_mouse.scroll, new Vector2(0f, 1f), queueEventOnly: true);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(70f, Slope.ZoneDiameter, "one notch, one 10 m step");
+            Assert.AreEqual("Zone 70 m", Tool.Panel.SizeText);
+            Assert.AreEqual(distance, Rig.TargetView.Distance, 0.001f, "the camera does not zoom");
+            Click(Tool.Panel.SmallerButton);
+            yield return null;
+            Assert.AreEqual(60f, Slope.ZoneDiameter, "Smaller");
+
+            yield return Tap(startScreen);
+            Assert.AreEqual(2, Slope.Step, "a tap places the start zone");
+            Assert.AreEqual(SlopeEditText.EndZoneTitle, Tool.StepBar.Title);
+            Assert.AreEqual(DisplayStyle.Flex, Tool.StepBar.BackButton.resolvedStyle.display, "Back shows from step 2");
+
+            yield return Tap(startScreen);
+            Assert.AreEqual(2, Slope.Step, "an end no lower than the start is refused");
+            Assert.AreEqual(SlopeTexts.Issue(SlopeIssueKind.EndNotLower), Tool.StepBar.Reason);
+
+            yield return Tap(endScreen);
+            Assert.AreEqual(3, Slope.Step, "a tap places the end zone");
+            Assert.IsFalse(BuildPointer.ScrollClaimed, "step 3 leaves the wheel to the camera");
+            Assert.AreEqual("Width 30 m", Tool.Panel.SizeText);
+            Assert.AreEqual(SlopeEditText.Narrower, Tool.Panel.SmallerButton.text);
+
+            Click(Tool.StepBar.BackButton);
+            yield return null;
+            Assert.AreEqual(2, Slope.Step, "Back to the end zone");
+            Click(Tool.StepBar.BackButton);
+            yield return null;
+            Assert.AreEqual(1, Slope.Step, "Back to the start zone");
+        }
+
+        [UnityTest]
+        public IEnumerator Zones_ShowTheLiftTheyConnectTo_AndSnapToExistingZones()
+        {
+            yield return StartGame();
+            var (top, bottom, liftId) = BuildTBar();
+            yield return OpenTerrain();
+            Tool.Follow(top);
+            Assert.AreEqual(1, Slope.PreviewConnections.Count, "a start zone over the top exit connects");
+            StringAssert.Contains("T-bar", Tool.StepBar.Figures);
+
+            var request = SlopeBesideTBar(top, bottom);
+            Game.BuildSlope(request);
+            Assert.AreEqual(1, Game.SlopeNetwork.Slopes.Count, "a slope to snap to");
+            Tool.Follow(request.StartCentre + new float2(5f, 5f));
+            Assert.IsTrue(Slope.Preview.Joins, "the preview snaps to the existing zone");
+            Assert.AreEqual(request.StartCentre, Slope.Preview.Centre);
+            StringAssert.Contains(SlopeEditText.JoinedZone, Tool.StepBar.Figures);
+            Assert.IsTrue(Game.SlopeNetwork.Zones.Any(z => z.ExitLifts.Contains(liftId)), "the network links the lift");
+        }
+
         // --- helpers -----------------------------------------------------------------------------------------------
 
         /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>
