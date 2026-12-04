@@ -35,6 +35,9 @@ namespace Mogul.Presentation.Diagnostics
         private const int ApartmentCount = 200;
         private const int WidestLargeCount = 10;
         private const int MixedHotelCount = 30;
+        private const int VenueCount = 40;
+        /// <summary>Mountain venues in the venue phase stand on ground at least this steep.</summary>
+        private const float SteepVenueDegrees = 20f;
 
         private string _report;
 
@@ -122,6 +125,21 @@ namespace Mogul.Presentation.Diagnostics
 
             yield return null;
 
+            // 2c'. 40 food and drink venues (all 11 designs, mountain ones on steep valid ground, terraces downhill) at
+            // Heavy snow in view (assets-restaurants-and-bars task 5.2), then removed again.
+            yield return Measure("Snow off (again, before the venues)", phases);
+            var venues = PlaceVenues(loader, VenueCount, out var venueNote);
+            yield return Measure($"Snow off, {venues.Count} venues at Heavy ({venueNote})", phases);
+            phases.AppendLine(string.Format(CultureInfo.InvariantCulture, "  (venue poles: {0} instances, braces: {1}, {2} instanced calls)",
+                Buildings.FoodAndDrink.VenuePoles.LastPoleInstances, Buildings.FoodAndDrink.VenuePoles.LastBraceInstances,
+                Buildings.FoodAndDrink.VenuePoles.LastDrawCalls));
+            foreach (var venue in venues)
+            {
+                Destroy(venue.gameObject);
+            }
+
+            yield return null;
+
             // 2d. The start view of a new game, still and during a continuous 5 s pan (navigation task 6.1), then back
             // to the overview for the phases below.
             var rig = CameraRig.Current;
@@ -147,6 +165,20 @@ namespace Mogul.Presentation.Diagnostics
             if (skiRoot != null)
             {
                 skiRoot.gameObject.SetActive(false);
+            }
+
+            // 2f. The 40 venues again, nearest the start view, where the mountain venues show their poles and braces
+            // (at the overview every venue is at its impostor level and draws no poles).
+            rig.SetView(rig.Settings.StartView);
+            yield return Measure("Start view, snow off (again, before the venues)", phases);
+            var nearVenues = PlaceVenues(loader, VenueCount, out var nearNote);
+            yield return Measure($"Start view, snow off, {nearVenues.Count} venues at Heavy ({nearNote})", phases);
+            phases.AppendLine(string.Format(CultureInfo.InvariantCulture, "  (venue poles: {0} instances, braces: {1}, {2} instanced calls)",
+                Buildings.FoodAndDrink.VenuePoles.LastPoleInstances, Buildings.FoodAndDrink.VenuePoles.LastBraceInstances,
+                Buildings.FoodAndDrink.VenuePoles.LastDrawCalls));
+            foreach (var venue in nearVenues)
+            {
+                Destroy(venue.gameObject);
             }
 
             CameraOverview.Apply(rig, loader.Heights);
@@ -180,6 +212,98 @@ namespace Mogul.Presentation.Diagnostics
             text.Append(phases);
             File.WriteAllText(_report, text.ToString());
             Application.Quit();
+        }
+
+        /// <summary>
+        /// Places <paramref name="count"/> venues, the 11 designs in turn, at Heavy snow on valid ground in the camera's
+        /// view, nearest first, on a 40 m grid so they do not overlap: valley designs where <c>VenuePlacement</c> accepts
+        /// them, mountain designs only where the ground is at least <see cref="SteepVenueDegrees"/> steep, terrace facing
+        /// down the fall line (or across it when that is too uneven).
+        /// </summary>
+        private static List<Buildings.FoodAndDrink.VenueView> PlaceVenues(BaseMapLoader loader, int count, out string note)
+        {
+            var placed = new List<Buildings.FoodAndDrink.VenueView>();
+            var set = BuildingSnowPresenter.Current != null ? BuildingSnowPresenter.Current.Venues : null;
+            var camera = Camera.main;
+            note = "no venue prefab set";
+            if (set == null || camera == null || loader.Heights == null || loader.Map == null || loader.Map.Settings == null)
+            {
+                return placed;
+            }
+
+            var field = loader.Heights;
+            var regions = new MapRegions(loader.Map.Settings.Settings);
+            var candidates = new List<(float Distance, float2 At)>();
+            for (var z = 60f; z < field.DepthMetres - 60f; z += 40f)
+            {
+                for (var x = 60f; x < field.WidthMetres - 60f; x += 40f)
+                {
+                    var viewport = camera.WorldToViewportPoint(new Vector3(x, BaseMapLoader.WorldY(field.AltitudeAt(x, z)), z));
+                    if (viewport.z > 0f && viewport.x > 0.05f && viewport.x < 0.95f && viewport.y > 0.05f && viewport.y < 0.95f)
+                    {
+                        candidates.Add((viewport.z, new float2(x, z)));
+                    }
+                }
+            }
+
+            var free = candidates.OrderBy(c => c.Distance).ToList();
+            var designs = Simulation.Services.FoodAndDrink.VenueCatalogue.All;
+            var mountain = 0;
+            var poles = 0;
+            var tallest = 0f;
+            for (var k = 0; k < count; k++)
+            {
+                var design = designs[k % designs.Count];
+                var isMountain = design.PlacementClass == Simulation.Services.FoodAndDrink.VenuePlacementClass.Mountain;
+                for (var c = 0; c < free.Count; c++)
+                {
+                    var at = free[c].At;
+                    if (isMountain && field.SteepnessAt(at.x, at.y) < SteepVenueDegrees)
+                    {
+                        continue;
+                    }
+
+                    var fall = field.FallDirectionAt(at.x, at.y);
+                    var downhill = math.lengthsq(fall) < 1e-8f ? 180f : math.degrees(math.atan2(fall.x, fall.y));
+                    Simulation.Services.FoodAndDrink.VenuePlacementResult result = default;
+                    var yaw = downhill;
+                    foreach (var turn in new[] { 0f, 90f, -90f })
+                    {
+                        yaw = downhill + turn;
+                        result = Simulation.Services.FoodAndDrink.VenuePlacement.Evaluate(field, regions, design, at, yaw);
+                        if (result.IsValid)
+                        {
+                            break;
+                        }
+                    }
+
+                    if (!result.IsValid)
+                    {
+                        continue;
+                    }
+
+                    var view = Instantiate(set.Get(design.Id));
+                    view.PlaceAt(result, at, yaw);
+                    view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
+                    placed.Add(view);
+                    free.RemoveAt(c);
+                    if (isMountain)
+                    {
+                        mountain++;
+                        poles += view.PoleMatrices.Count;
+                        tallest = math.max(tallest, result.FloorAltitude - result.MinGroundAltitude);
+                    }
+
+                    break;
+                }
+            }
+
+            var eye = camera.transform.position;
+            note = placed.Count == 0 ? "no valid ground in view" : string.Format(CultureInfo.InvariantCulture,
+                "{0} on the mountain with {1} poles, floors up to {2:F1} m above the ground; {3:F0} m to {4:F0} m from the camera",
+                mountain, poles, tallest, placed.Min(v => Vector3.Distance(v.transform.position, eye)),
+                placed.Max(v => Vector3.Distance(v.transform.position, eye)));
+            return placed;
         }
 
         /// <summary>
