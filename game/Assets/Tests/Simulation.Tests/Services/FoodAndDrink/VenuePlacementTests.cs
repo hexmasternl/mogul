@@ -93,6 +93,7 @@ namespace Mogul.Tests.Services.FoodAndDrink
             var r = Check("venue.restaurant.alpine-hut", Slope(30f), AllMountain);
             Assert.AreEqual(VenuePlacementIssue.None, r.Issue);
             Assert.AreEqual(High - (At.y - 9f) * math.tan(math.radians(30f)), r.FloorAltitude, 0.01f, "floor at the uphill edge");
+            Assert.Greater(r.Poles.Length, 0);
         }
 
         [Test]

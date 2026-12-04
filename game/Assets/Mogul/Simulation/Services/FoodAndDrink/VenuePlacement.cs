@@ -227,7 +227,7 @@ namespace Mogul.Simulation.Services.FoodAndDrink
                 issue = VenuePlacementIssue.TooUneven;
             }
 
-            VenuePole[] poles = null; // The mountain pole grid follows in task 2.2.
+            var poles = cls == VenuePlacementClass.Mountain ? Poles(field, design, centre, yawDegrees, max) : null;
             return new VenuePlacementResult(issue, cls, max, min, outline, poles);
 
             float2 World(float2 local) => centre + new float2(local.x * cos + local.y * sin, -local.x * sin + local.y * cos);
@@ -266,6 +266,98 @@ namespace Mogul.Simulation.Services.FoodAndDrink
             }
 
             return ((a ? at : after) - (b ? at : before)) / (step * (a || b ? 1f : 2f));
+        }
+
+        /// <summary>
+        /// The pole grid (design §3): one grid under the building and one under the terrace, each inset
+        /// <see cref="PoleInsetM"/> from its edges with rows and columns at most <see cref="PoleMaxSpacingM"/> apart,
+        /// so every corner of both has a pole. Poles over <see cref="BraceAboveM"/> are braced to the grid neighbour
+        /// with the lowest ground (downhill along the fall line), or along the row when none is lower.
+        /// </summary>
+        private static VenuePole[] Poles(HeightField field, in VenueDesign design, float2 centre, float yawDegrees, float floor)
+        {
+            GridSize(design.BuildingSize, out var bCols, out var bRows);
+            var terraceCount = 0;
+            int tCols = 0, tRows = 0;
+            if (design.HasTerrace)
+            {
+                GridSize(design.TerraceSize, out tCols, out tRows);
+                terraceCount = tCols * tRows;
+            }
+
+            var poles = new VenuePole[bCols * bRows + terraceCount];
+            Fill(field, poles, 0, design.BuildingCentre, design.BuildingSize, bCols, bRows, centre, yawDegrees, floor);
+            if (terraceCount > 0)
+            {
+                Fill(field, poles, bCols * bRows, design.TerraceCentre, design.TerraceSize, tCols, tRows, centre, yawDegrees, floor);
+            }
+
+            return poles;
+        }
+
+        private static void GridSize(float2 size, out int cols, out int rows)
+        {
+            cols = (int)math.ceil((size.x - 2f * PoleInsetM) / PoleMaxSpacingM) + 1;
+            rows = (int)math.ceil((size.y - 2f * PoleInsetM) / PoleMaxSpacingM) + 1;
+        }
+
+        private static void Fill(HeightField field, VenuePole[] poles, int start, float2 rectCentre, float2 rectSize, int cols, int rows,
+            float2 centre, float yawDegrees, float floor)
+        {
+            var min = rectCentre - rectSize * 0.5f + PoleInsetM;
+            var span = rectSize - 2f * PoleInsetM;
+            var step = new float2(span.x / (cols - 1), span.y / (rows - 1));
+            for (var r = 0; r < rows; r++)
+            {
+                for (var c = 0; c < cols; c++)
+                {
+                    var local = min + new float2(c, r) * step;
+                    var world = ToWorld(centre, yawDegrees, local);
+                    var ground = field.AltitudeAt(world.x, world.y);
+                    poles[start + r * cols + c] = new VenuePole(local, world, ground, floor, ground - PoleEmbedM, floor - ground < PoleHiddenBelowM, -1);
+                }
+            }
+
+            for (var r = 0; r < rows; r++)
+            {
+                for (var c = 0; c < cols; c++)
+                {
+                    var i = start + r * cols + c;
+                    var p = poles[i];
+                    if (p.VisibleLength <= BraceAboveM)
+                    {
+                        continue;
+                    }
+
+                    var best = -1;
+                    var bestGround = p.GroundAltitude - 1e-4f;
+                    Consider(c - 1, r);
+                    Consider(c + 1, r);
+                    Consider(c, r - 1);
+                    Consider(c, r + 1);
+                    if (best < 0)
+                    {
+                        best = start + r * cols + (c + 1 < cols ? c + 1 : c - 1);
+                    }
+
+                    poles[i] = new VenuePole(p.LocalPosition, p.Position, p.GroundAltitude, p.TopAltitude, p.FootAltitude, p.Hidden, best);
+
+                    void Consider(int cc, int rr)
+                    {
+                        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows)
+                        {
+                            return;
+                        }
+
+                        var j = start + rr * cols + cc;
+                        if (poles[j].GroundAltitude < bestGround)
+                        {
+                            bestGround = poles[j].GroundAltitude;
+                            best = j;
+                        }
+                    }
+                }
+            }
         }
     }
 }
