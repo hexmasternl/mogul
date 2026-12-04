@@ -69,3 +69,7 @@
 .hud-icon--save {
     background-image: url("../../Content/UI/Icons/save.svg");
 }
+
+.hud-icon--flatten {
+    background-image: url("../../Content/UI/Icons/flatten.svg");
+}
