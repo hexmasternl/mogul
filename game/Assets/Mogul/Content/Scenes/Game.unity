@@ -183,6 +183,85 @@ MonoBehaviour:
   _graded: {fileID: 2100000, guid: 19c94ea8bc235b04b8b5146c8a2815f4, type: 2}
   _runner: {fileID: 2088036624}
   _camera: {fileID: 0}
+--- !u!1 &172900607
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 172900608}
+  - component: {fileID: 172900611}
+  - component: {fileID: 172900610}
+  - component: {fileID: 172900609}
+  m_Layer: 0
+  m_Name: Ski school
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &172900608
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172900607}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 697769849}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &172900609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172900607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e7cb0b627b770f4abaded0ddb24c17b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Tools::Mogul.Tools.Services.SkiSchoolBuildMode
+  _tool: {fileID: 1650190109}
+  _prefabs: {fileID: 11400000, guid: b5ef57f7c0aafaf4391a77bff9fd20e8, type: 2}
+  _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
+  _runner: {fileID: 2088036624}
+  _camera: {fileID: 0}
+--- !u!114 &172900610
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172900607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b23b3156605e2a541843cdc69651db8f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.SkiInstructorPresenter
+  _prefabs: {fileID: 11400000, guid: b5ef57f7c0aafaf4391a77bff9fd20e8, type: 2}
+  _runner: {fileID: 2088036624}
+--- !u!114 &172900611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172900607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8da66d148f6b3db4797d22b52f5f9624, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.SkiSchoolPresenter
+  _prefabs: {fileID: 11400000, guid: b5ef57f7c0aafaf4391a77bff9fd20e8, type: 2}
+  _runner: {fileID: 2088036624}
 --- !u!1 &229237377
 GameObject:
   m_ObjectHideFlags: 0
@@ -513,6 +592,7 @@ Transform:
   - {fileID: 985864558}
   - {fileID: 18161179}
   - {fileID: 1650190108}
+  - {fileID: 172900608}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &798493648

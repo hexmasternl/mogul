@@ -129,6 +129,7 @@ namespace Mogul.Editor.Scenes
 
             SetUpApartments(world.transform, runner);
             SetUpServices(world.transform, runner);
+            SetUpSkiSchool(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
 
             var sun = SetUpSun(scene, world.transform);
@@ -268,6 +269,61 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] Service buildings added to " + ScenePath);
+        }
+
+
+        public const string SkiSchoolPrefabSetPath = "Assets/Mogul/Content/Prefabs/Services/SkiSchool/SkiSchoolPrefabSet.asset";
+        public const string SkiSchoolName = "Ski school";
+
+        /// <summary>
+        /// The built ski gardens and schools (SkiSchoolPresenter), their instructors (SkiInstructorPresenter) and the
+        /// ski garden / ski school placement mode added to the one Services build tool (assets-ski-school task 5.4), on a
+        /// "Ski school" object under the world. Call after <see cref="SetUpServices"/>.
+        /// </summary>
+        public static void SetUpSkiSchool(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, SkiSchoolName);
+            var prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.SkiSchoolPrefabSet>(SkiSchoolPrefabSetPath);
+            if (!root.TryGetComponent<Presentation.Buildings.Services.SkiSchoolPresenter>(out var presenter))
+            {
+                presenter = root.AddComponent<Presentation.Buildings.Services.SkiSchoolPresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = prefabs;
+            EditorUtility.SetDirty(presenter);
+
+            if (!root.TryGetComponent<Presentation.Buildings.Services.SkiInstructorPresenter>(out var instructors))
+            {
+                instructors = root.AddComponent<Presentation.Buildings.Services.SkiInstructorPresenter>();
+            }
+
+            instructors.Runner = runner;
+            instructors.Prefabs = prefabs;
+            EditorUtility.SetDirty(instructors);
+
+            if (!root.TryGetComponent<Tools.Services.SkiSchoolBuildMode>(out var mode))
+            {
+                mode = root.AddComponent<Tools.Services.SkiSchoolBuildMode>();
+            }
+
+            mode.Runner = runner;
+            mode.Prefabs = prefabs;
+            mode.Tool = world.Find(ServiceBuildingsName).GetComponent<Tools.Services.ServiceBuildTool>();
+            mode.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(mode);
+        }
+
+        /// <summary>Batch mode: adds the ski school presenters and placement mode to the saved Game scene without regenerating the rest.</summary>
+        public static void AddSkiSchoolFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpSkiSchool(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Ski school added to " + ScenePath);
         }
 
         public const string TerrainEditsName = "Terrain edits";
