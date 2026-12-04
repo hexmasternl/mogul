@@ -202,9 +202,10 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Calendar, clock, speed | [seasons.md](seasons.md) | Simulation `Clock`; UI time controls |
 | Sun position and lighting | [seasons.md](seasons.md) §3 | Solar calculation in the simulation drives one directional light; URP shadows with cascades; a sky shader with a golden-hour gradient; Adaptive Probe Volumes for ambient light |
 | Weather | [weather.md](weather.md) | Simulation `WeatherService`; presentation uses particle systems near the camera, URP volumetric-style fog through fog settings and cloud layers, wind zones for trees |
-| Snow on the ground | [weather.md](weather.md) §6, [slopes.md](slopes.md) §6 | Per-segment snow data in the simulation. One coverage formula in `MogulSnow.hlsl`, shared by the `Mogul/Terrain` and `Mogul/SnowLit` shaders and mirrored by `SnowCoverage` in the simulation. It reads a map-wide snow mask (`SnowMask.png`: R = susceptibility, G = standing base cover, B = rock) and the global `_MogulNewSnowCm`, so new snow builds up on the ground, trees and roofs without touching the terrain data. Corduroy, ice and mogul detail via terrain layers and decals later |
+| Snow on the ground | [weather.md](weather.md) §6, [slopes.md](slopes.md) §6 | Per-segment snow data in the simulation. One coverage formula in `MogulSnow.hlsl`, shared by the `Mogul/Terrain` and `Mogul/SnowLit` shaders and mirrored by `SnowCoverage` in the simulation. It reads a map-wide snow mask (`SnowMask.png`: R = susceptibility, G = standing base cover, B = ground steepness, 30°–70° linear) and the global `_MogulNewSnowCm`, so new snow builds up on the ground, trees, roofs, boulders and outcrops without touching the terrain data. Ground steeper than the bare limit shows rock; the limit is 40° with no new snow and rises linearly to 55.5° at 10 cm (1° soft edge), so heavy snow buries the mountain except near-vertical faces. Boulders and outcrops use `Mogul/SnowLit` with no standing snow (one material per palette swatch). Corduroy, ice and mogul detail via terrain layers and decals later |
 | Terrain | [slopes.md](slopes.md) §2 | Unity Terrain in **2 × 2 tiles** of 2,048 m (the 4 × 4 km base map, 2 m height grid), with four terrain layers (snow, rock, meadow, packed). The base map is generated once in the editor (**Mogul ▸ Generate base terrain**, pure C# in `Mogul.Simulation`, checked by `MapAudit`) and committed under `Content/Maps/Base/` (tiles, `BaseHeights.bytes` and the backdrop in Git LFS). `BaseHeights.bytes` is the simulation's exact height field; `BaseMapLoader` clones the tiles for every game, so play never changes the committed assets. |
 | Trees and rocks | [slopes.md](slopes.md) §2 | Both are **terrain tree instances** (removable by index) of LODGroup prefabs modelled in Blender: trees with a crossed-quad impostor as their last LOD, rocks (boulders and outcrops) with two LODs. The terrain holds them but does not draw them: `TerrainTreeRenderer` culls them in 256 m cells, picks each one's LOD from its LODGroup and draws them with `Graphics.RenderMeshInstanced`. Unity's own terrain tree drawing cost about 20 ms of CPU per frame for 54,000 LODGroup instances. Shacks are ordinary prefab instances. |
+| Terrain editor | [slopes.md](slopes.md) §5, below | `TerrainEditorTool` in `Mogul.Tools.Terrain`, the build menu's Slopes tool. Flatten surface is its first option. Edits go through `GameSession.Flatten` and `TerrainEditPresenter` writes them into the cloned tiles. See "The terrain editor" below. |
 | Slope creator | [slopes.md](slopes.md) §5 | A tool in `Mogul.Tools`. The preview uses a projected decal and a shader overlay plus marked trees, and **does not touch `TerrainData`**. On Confirm, the command applies `TerrainData.SetHeights` in the outline, removes tree instances and updates the network. |
 | Lifts | [lifts.md](lifts.md) | Splines for the line; pole and station prefabs; carriers drawn with GPU instancing; cable sag from a catenary curve |
 | Lift and slope placement | [lifts.md](lifts.md) §4, [slopes.md](slopes.md) §5 | Raycasts on the terrain for placement; validity checks in the simulation; preview with Confirm and Cancel buttons in UI Toolkit |
@@ -213,8 +214,70 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Accommodation, services, economy | [accomodations.md](accomodations.md), [emergency-services.md](emergency-services.md), [financial.md](financial.md) | Simulation only; buildings are prefabs placed by the presentation |
 | UI | [design system](../design-system/mogul-design.md) | UI Toolkit (§8) |
 | Camera | Game plan §14 | Cinemachine orbit rig; Input System gestures (§9) |
-| Saving | [simulator.md](simulator.md) §12 | Serialize the simulation state to versioned JSON (Newtonsoft), compressed. Terrain changes are saved as edits on top of the map's original heightmap. |
+| Saving | [simulator.md](simulator.md) §12, game-save-game | `GameSession.Capture` copies the whole state into plain `SaveSnapshot` records (`Mogul.Simulation.Saving`); `GameSession.Restore` rebuilds it through the normal build paths, so presenters draw a loaded game from the usual events. **File:** `<slug>.mgl` in the per-user data folder + `Mogul/SaveGames` (Windows `%APPDATA%`, macOS `~/Library/Application Support`, Linux `$XDG_DATA_HOME` or `~/.local/share`; `SavePaths`). **Format:** `"MOGL"`, uint16 format version, header JSON (name, slug, game version, saved-at, game time, map id, codec), body length, body CRC32, then the compressed snapshot JSON (Newtonsoft, fixed order, invariant culture, round-trip floats, packed int/short arrays as base64). **Codec:** Brotli when a start-up trial round trip works, otherwise Deflate; the codec id is in the header. **Terrain:** only the 64 × 64-sample blocks that differ from the base map, as int16 centimetre differences; edits are rounded to whole cm from the base map when applied, so a reload gives the same field. **Writing:** `SaveService` snapshots on the main thread and writes on a worker: `.mgl.tmp`, flush, then `File.Replace` keeping the previous save as `.mgl.bak`; one save at a time, later requests coalesce. **When:** Resort ▸ Save, Main menu (save, then leave), quit (`Application.wantsToQuit`), and every 5 minutes of real time (waits while a build tool is open). Renaming moves the files (`ResortRenamed`). **Continue** loads the newest save (`FileSaveCatalog`), falls back to `.bak`, and refuses damaged, newer-version or other-map saves with a message. A reflection test fails on game state that is neither saved nor marked `[NotSaved("reason")]`. |
 | Audio | — | Ambient wind and village sounds, lift machinery, groomers at night; Unity's audio mixer with weather-driven snapshots |
+
+### The terrain editor
+
+The terrain editor (game-play-terrain-editor) shapes the ground outside any slope. It is the build menu's **Slopes** tool, because the HUD's build categories are fixed (Slopes, Lifts, Accommodation).
+
+**Tool and options.** `TerrainEditorTool` (id `terrain`, label "Terrain") shows three things:
+- an options bar
+- the size control: Smaller, "16 × 16 m", Larger
+- Close
+
+The step bar appears once the mask is pinned. Each option implements `ITerrainEditOption`. There is one so far, **Flatten surface** (`FlattenSurfaceOption`); the next option is a new class plus an options-bar entry. The selected option is marked by a ring and a check mark.
+
+The tool has two states:
+- **Following:** the mask follows the pointer. Following needs no plan.
+- **Pinned:** entered with a tap or click. The flatten is planned, previewed and checked.
+
+While pinned:
+- A tap elsewhere moves the pin.
+- A drag that starts on the square moves it; `BuildPointer.Claimed` keeps the camera off it. Any other drag moves the camera.
+- Confirm (or Enter) applies the flatten and the editor stays open, following again.
+- Cancel or Escape unpins.
+
+Escape while following closes the editor, and so does Close in any state.
+
+**Mask sizes and blend band** (`FlattenLimits`, all tunable):
+
+| Value | Default | Meaning |
+| --- | --- | --- |
+| Sizes | 4–20 m in 2 m steps, then 24–80 m in 4 m steps (24 sizes) | The square's side. The wheel, `[` / `]` and Smaller / Larger move one entry and clamp at both ends. |
+| `DefaultSide` | 16 m | The side when the editor opens |
+| `BandMin` | 6 m | The blend band is at least this wide, and at least half the side |
+| `BandPerDepth` | 2.5 | The band is at least this many times the deepest change in the square |
+| `MaxBandSteepnessDegrees` | 30° | The band widens until no point in it is steeper than this, or than the original ground |
+| `BandMax` | 30 m | The band never gets wider than this |
+| `MaxDepth` | 8 m | A flatten that raises or lowers any ground point by more than this is refused |
+
+The square is set to one flat height: the average of the untouched ground inside it. Across the band, a smoothstep eases the ground back to the original. Ground beyond the band never changes. The largest flatten (80 m square, 30 m band) touches 71 × 71 samples.
+
+**Validity** (`FlattenCheck`, the reasons the step bar shows, in this priority):
+
+| Issue | Text |
+| --- | --- |
+| The square or band reaches outside the play area or the map | "Outside the area you can build in." |
+| It covers a lift: a station, a tower or the line between them | "A lift is in the way." |
+| It covers a shack or an apartment | "A building is in the way." |
+| It moves ground by more than `MaxDepth` | "Too steep to flatten this much. Try a smaller square." |
+
+An invalid mask has a dashed outline and a hatched square, in red; a valid one has a solid dark-blue outline. Validity never rests on colour alone.
+
+**Preview.** `FlattenMaskView` drapes the square and band outlines on the current ground. `FlattenPreview` is a translucent mesh built from the planned heights, raised 0.05 m. `TerrainTreeRenderer`'s highlight hook tints the trees and rocks that would go, using `GameSession.CoverToClear`, the same set that `Flatten` removes, and puts an amber ring under each. None of this touches the session, the tiles or the cover.
+
+**Apply path.** `GameSession.Flatten(plan)` plans again on the current ground and checks the result. If it is valid it:
+1. writes the height field
+2. removes the trees and rocks in the square and band
+3. records the operation
+4. raises `TerrainEdited(region)`, `TreesCleared` and `RocksCleared`
+
+`TerrainEditPresenter` then copies the region into every tile it overlaps with `SetHeightsDelayLOD`, writing shared border samples in each tile, and takes the cover instances off the terrain. It syncs one tile per frame (§10, "Terrain edits"). The camera and the simulation read the height field, so they see the new ground at once.
+
+**The wheel claim.** While Flatten surface is active it sets `BuildPointer.ScrollClaimed`, which forwards to `CameraInput.ScrollClaimed`. The camera then skips its wheel zoom, while pinch and the on-screen zoom buttons still work. The tool reads the wheel through the camera's own `Zoom` action and `CameraInput.ScrollNotches`, so ±1 and ±120 deltas are handled in one place. Partial notches add up until they make a full step. The claim is released when the option ends.
+
+**Edits in saves.** A save stores the ground as height differences, not as operations (game-save-game design §4): before an edit first touches a 64 × 64-sample block, the session keeps a copy of that block's base heights, and after each flatten it rounds the edited samples to whole centimetres from the base map. A save writes only the blocks that still differ, as int16 cm. `GameSession.Flattens` (centre, side of every applied `FlattenOperation`) is saved too, for the record, but loading applies the blocks; it does not replay the list.
 
 ## 8. UI with UI Toolkit
 
@@ -330,6 +393,31 @@ How to stay within it:
 - Few texture atlases, shared materials, and the palette texture for clothing.
 - Profile with the Unity Profiler, Profile Analyzer and Memory Profiler for every milestone. Use 6.6's **Build Analysis** window to keep build size in check.
 
+### Terrain edits (flatten)
+
+The largest flatten in the terrain editor (80 m square, 30 m band, 71 × 71 samples) placed over the four-tile corner writes all four tiles. `TerrainEditProfilingTests` measures it and writes the numbers to `Builds/TestResults/flatten-profile.txt`. Measured in the editor in batch mode, December 2026:
+
+| Step | First edit | Second edit |
+| --- | --- | --- |
+| Plan (runs while the mask is pinned, not on the apply frame) | 1.07 ms | 0.99 ms |
+| Apply to the height field and write four tiles (`SetHeightsDelayLOD`) | 0.43 ms | 0.40 ms |
+| `SyncHeightmap`, per tile | 1.9–2.0 ms | 2.1–2.4 ms |
+
+Writing and syncing all four tiles in one frame cost 10–14 ms, which is over the 8 ms limit in the design. `TerrainEditPresenter` therefore writes every tile on the edit frame and syncs **one tile per frame** in the frames after it. Height sampling (the camera, `SampleHeight`) reads the new heights straight away. Only the drawn LOD lags, and only for up to four frames.
+
+### Saving
+
+A save takes its snapshot on the main thread and does everything else on a worker (game-save-game design §6). `SaveProfilingTests` builds an MVP-size resort on the base map (6 tow lifts, 3 flattens, 2 minutes of play) and writes the numbers to `Builds/TestResults/save-profile.txt`. Measured in the editor in batch mode, December 2026:
+
+| Step | Measured | Budget |
+| --- | --- | --- |
+| Snapshot (`Capture` plus map, snow and camera view) | 0.16 ms mean, 0.22 ms worst | 8 ms |
+| The `Save()` call on the main thread | 0.24 ms | snapshot + 2 ms |
+| Worst frame while the worker writes | 0.72 ms (2.22 ms before the save) | +16 ms |
+| File size | 5.7 KB (Brotli) | — |
+
+The reference save of `SaveSizeTests` (three T-bars and one 40 m flatten on the test slope) is 50.5 KB of JSON, 2.1 KB with Deflate and 1.7 KB with Brotli, far under the 100 KB target.
+
 ## 11. Testing
 
 - **Edit-mode tests** cover the simulation, which needs no scene: the solar calculation against the table in [seasons.md](seasons.md) §3, lift capacity formulas ([lifts.md](lifts.md) §3), piste colours from steepness ([slopes.md](slopes.md) §3), route planning and network validation ([simulator.md](simulator.md) §7–8), value-for-money decisions ([financial.md](financial.md) §7) and determinism (same seed → same result).
@@ -366,7 +454,7 @@ Unity -batchmode -quit -projectPath game -buildTarget Win64 \
 ### Versioning
 
 - The game version follows `major.minor.patch` and comes from Git tags.
-- Save files carry the version they were written with, and the loader upgrades old saves step by step.
+- Save files carry the format version they were written with (`SaveFormat.Current`, 1) and the game version in their header. On load, `Migrations` (an ordered list of `JObject` steps, one per version after the first) upgrades an older body step by step before it becomes records. A save with a newer format version is refused, and the message names the game version that wrote it. Every format version ships a fixture, `Tests/Simulation.Tests/Saving/Fixtures/vN.mgl`, and a test loads all of them; `Fixtures/Refused/` holds a damaged file, a version-99 file and a save of another map. A fixture is never rewritten once shipped.
 
 ## 13. First milestones
 

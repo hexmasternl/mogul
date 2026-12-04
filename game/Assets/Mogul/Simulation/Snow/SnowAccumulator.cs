@@ -33,5 +33,8 @@ namespace Mogul.Simulation.Snow
 
         /// <summary>Back to the standing cover a game starts with.</summary>
         public void Reset() => NewSnowCm = 0f;
+
+        /// <summary>Puts back the new snow a saved game had (game-save-game).</summary>
+        public void Restore(float newSnowCm) => NewSnowCm = math.max(0f, newSnowCm);
     }
 }

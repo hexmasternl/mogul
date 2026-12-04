@@ -129,6 +129,11 @@ namespace Mogul.Editor.Import
                 return;
             }
 
+            if (nature && IsRock(assetPath))
+            {
+                SplitRockBySwatch(root);
+            }
+
             var lods = group.GetLODs();
             var heights = lifts ? LiftLodHeights : !nature ? BuildingLodHeights : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
             for (var i = 0; i < lods.Length && i < heights.Length; i++)
@@ -274,9 +279,146 @@ namespace Mogul.Editor.Import
             EnsureImpostorMaterial();
             EnsureRoofMaterials();
             EnsureCoverMaterial();
+            EnsureRockMaterials();
             BuildPrefabs(NatureFolder, NaturePrefabFolder);
             BuildPrefabs(BuildingsFolder, BuildingPrefabFolder);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// The palette swatches the rock models use (art/blender/rocks.py), by palette index (row * 8 + col, row 0 at
+        /// v = 0), with their colour. Each gets a Mogul/SnowLit material with no standing snow
+        /// (game-snow-cover-steep-ground design §3), so boulders and outcrops collect new snow like roofs.
+        /// </summary>
+        public static readonly (int Index, string Name, string Hex)[] RockSwatches =
+        {
+            (0, "snow", "ffffff"),
+            (6, "rock", "6e6a68"),
+            (7, "rock-dark", "4a4746"),
+            (14, "lichen", "8e9a6a"),
+        };
+
+        /// <summary>Palette cells per side (mogul_blender.CELLS).</summary>
+        public const int PaletteCells = 8;
+
+        public static string RockMaterialPath(string swatch) => MaterialsFolder + "MogulRockSnow_" + swatch + ".mat";
+
+        public static bool IsRock(string path)
+        {
+            var name = System.IO.Path.GetFileNameWithoutExtension(path);
+            return name.StartsWith("Boulder_") || name.StartsWith("Outcrop_");
+        }
+
+        /// <summary>Creates the SnowLit rock materials (palette colour, no standing snow) if they are missing.</summary>
+        public static void EnsureRockMaterials()
+        {
+            foreach (var (_, name, hex) in RockSwatches)
+            {
+                if (AssetDatabase.LoadAssetAtPath<Material>(RockMaterialPath(name)) != null)
+                {
+                    continue;
+                }
+
+                ColorUtility.TryParseHtmlString("#" + hex, out var colour);
+                var material = new Material(Shader.Find("Mogul/SnowLit")) { name = "MogulRockSnow_" + name };
+                material.SetColor("_BaseColor", colour);
+                material.SetFloat("_BaseSnow", 0f);
+                material.enableInstancing = true;
+                AssetDatabase.CreateAsset(material, RockMaterialPath(name));
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Batch mode: creates the rock materials and re-imports the boulder and outcrop models so they use them
+        /// (game-snow-cover-steep-ground task 2.1).
+        /// </summary>
+        public static void ReimportRocks()
+        {
+            EnsureRockMaterials();
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { NatureFolder.TrimEnd('/') }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (IsRock(path))
+                {
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Splits each rock mesh into one submesh per palette swatch (read from the triangle's UVs) and gives each
+        /// the swatch's SnowLit material. Mogul/SnowLit has a colour, not a texture, so this keeps the rock's
+        /// colours while every face collects snow. Skipped (palette look kept) while the materials are missing.
+        /// </summary>
+        private void SplitRockBySwatch(GameObject root)
+        {
+            var materials = new Material[RockSwatches.Length];
+            for (var s = 0; s < RockSwatches.Length; s++)
+            {
+                materials[s] = AssetDatabase.LoadAssetAtPath<Material>(RockMaterialPath(RockSwatches[s].Name));
+                if (materials[s] == null)
+                {
+                    return;
+                }
+            }
+
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (mesh == null || renderer == null)
+                {
+                    continue;
+                }
+
+                var uvs = mesh.uv;
+                var triangles = mesh.triangles;
+                var groups = new System.Collections.Generic.List<int>[RockSwatches.Length];
+                for (var s = 0; s < groups.Length; s++)
+                {
+                    groups[s] = new System.Collections.Generic.List<int>();
+                }
+
+                for (var t = 0; t < triangles.Length; t += 3)
+                {
+                    var uv = uvs.Length == 0 ? Vector2.zero : (uvs[triangles[t]] + uvs[triangles[t + 1]] + uvs[triangles[t + 2]]) / 3f;
+                    var index = Mathf.Clamp((int)(uv.y * PaletteCells), 0, PaletteCells - 1) * PaletteCells +
+                                Mathf.Clamp((int)(uv.x * PaletteCells), 0, PaletteCells - 1);
+                    var swatch = System.Array.FindIndex(RockSwatches, r => r.Index == index);
+                    if (swatch < 0)
+                    {
+                        Debug.LogWarning($"{assetPath}: palette cell {index} is not a rock swatch; drawn as rock.");
+                        swatch = 1;
+                    }
+
+                    groups[swatch].Add(triangles[t]);
+                    groups[swatch].Add(triangles[t + 1]);
+                    groups[swatch].Add(triangles[t + 2]);
+                }
+
+                var used = new System.Collections.Generic.List<int>();
+                for (var s = 0; s < groups.Length; s++)
+                {
+                    if (groups[s].Count > 0)
+                    {
+                        used.Add(s);
+                    }
+                }
+
+                mesh.subMeshCount = used.Count;
+                var shared = new Material[used.Count];
+                for (var k = 0; k < used.Count; k++)
+                {
+                    mesh.SetTriangles(groups[used[k]], k, true);
+                    shared[k] = materials[used[k]];
+                }
+
+                renderer.sharedMaterials = shared;
+            }
         }
 
         /// <summary>Kept for the earlier batch command line; builds every model prefab.</summary>

@@ -31,6 +31,30 @@ namespace Mogul.Tests
 
         private static Button HudButton(string name) => GameUi.Root.Q<Button>(name);
 
+        /// <summary>
+        /// A pixel of the game's snow mask (the global the shaders sample) on the mountain (G = 1) whose steepness is
+        /// between 42° and 50°: rock at the start, snow-covered after 10 cm (game-snow-cover-steep-ground task 1.5).
+        /// </summary>
+        private static (float susceptibility, float steepness) SteepMountainProbe()
+        {
+            var mask = Shader.GetGlobalTexture(SnowGlobals.Mask) as Texture2D;
+            Assert.That(mask, Is.Not.Null, "the game's snow mask");
+            foreach (var p in mask.GetPixels32())
+            {
+                var steepness = SnowCoverage.DecodeSteepness(p.b / 255f);
+                if (p.g == 255 && steepness > 42f && steepness < 50f)
+                {
+                    return (p.r / 255f, steepness);
+                }
+            }
+
+            Assert.Fail("no mountain pixel between 42° and 50°");
+            return default;
+        }
+
+        private static bool ProbeShowsSnow((float susceptibility, float steepness) probe) =>
+            SnowCoverage.Shown(SnowCoverage.Ground(SnowCoverage.GroundBase(0f), probe.susceptibility, probe.steepness, SnowGlobals.NewSnow));
+
         [UnityTest]
         public IEnumerator TheControlsDriveTheSnowfallWithTheMouse() => Drive(touch: false);
 
@@ -61,6 +85,8 @@ namespace Mogul.Tests
 
             Assert.That(SnowGlobals.NewSnow, Is.GreaterThanOrEqualTo(full), $"after {waited:F0} s of heavy snow");
             Assert.That(SnowCoverage.Ground(SnowCoverage.GroundBase(1f), 1f, 0f, SnowGlobals.NewSnow), Is.EqualTo(1f).Within(0.001f), "the valley is white");
+            var probe = SteepMountainProbe();
+            Assert.That(ProbeShowsSnow(probe), Is.True, $"steep ground ({probe.steepness:F1}°) is buried at {SnowGlobals.NewSnow:F1} cm");
 
             Click(HudButton(SnowDebugPanel.StopName), touch: true);
             var kept = SnowGlobals.NewSnow;
@@ -70,6 +96,7 @@ namespace Mogul.Tests
             Click(HudButton(SnowDebugPanel.ResetName), touch: true);
             yield return null;
             Assert.That(SnowGlobals.NewSnow, Is.Zero, "Reset");
+            Assert.That(ProbeShowsSnow(probe), Is.False, $"after the reset, steep ground ({probe.steepness:F1}°) reads as rock again");
 
             Click(GameUi.Root.Q<Button>("main-menu"), touch: true);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu");

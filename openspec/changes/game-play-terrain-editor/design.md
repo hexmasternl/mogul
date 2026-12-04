@@ -31,7 +31,7 @@
 **Non-Goals:**
 - Undo or history of edits. Confirm-before-apply is the safety net.
 - Repainting the terrain textures (splat) on flattened ground. The ground keeps its layers; a "graded ground" layer can follow with the slope creator.
-- Saving edits. There is no save system yet. When one comes, edits are replayed as a list of flatten operations (see Decision 8).
+- Saving edits. There was no save system when this change was made; game-save-game now saves edits as height differences (see Decision 8).
 - Pricing (proposal: free for now) and any change to the `game-player-hud` build row.
 - Rotated masks. The camera heading is limited to north ± 20° at the start, so an axis-aligned square already reads as square on screen.
 
@@ -127,7 +127,9 @@ The size list is 4, 6 … 20 (2 m steps), then 24, 28 … 80 (4 m steps): 24 siz
 
 ### 8. Edits are recorded as operations
 
-`GameSession` keeps a list of applied `FlattenOperation` (centre, side). The planned heights are not stored. A future save can store the list and replay it on load from the committed map. Replaying is deterministic because `Plan` depends only on the field and the operation.
+`GameSession` keeps a list of applied `FlattenOperation` (centre, side). The planned heights are not stored.
+
+**Superseded by game-save-game (design §4): saves store height differences.** The save system stores the ground as the 64 × 64-sample blocks that differ from the base map, as int16 centimetre differences, and loading applies those blocks instead of replaying the list. Simulator.md asks for the full state, and an operation list would grow without limit as the player keeps reshaping. To make the differences exact, `GameSession.Flatten` rounds the edited samples to whole centimetres from the base map after `FlattenPlan.ApplyTo`. The operation list is still kept and saved, for the record.
 
 ## Risks / Trade-offs
 

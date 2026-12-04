@@ -1,0 +1,450 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Lifts;
+using Mogul.Simulation.Lifts.Cable;
+using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
+using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Resort;
+using Mogul.Simulation.Saving;
+using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Terrain.Editing;
+using Mogul.Simulation.Terrain.Generation;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Session
+{
+    /// <summary>
+    /// Saving and restoring (game-save-game design §1, §4). <see cref="Capture"/> copies the state into a
+    /// <see cref="SaveSnapshot"/>; <see cref="RestoreFrom"/> rebuilds it through the normal build paths, so presenters
+    /// draw a loaded game from the usual events. The base map's heights are kept only for the 64 × 64 blocks an edit
+    /// touched (copied before the first change), so the terrain is saved as differences without a second map in memory.
+    /// </summary>
+    public sealed partial class GameSession
+    {
+        private readonly Dictionary<int, float[]> _baseBlocks = new Dictionary<int, float[]>();
+
+        /// <summary>The resort's money (Taler). Nothing spends it yet; it is saved so the economy can build on it.</summary>
+        public long BalanceTaler { get; set; } = StartingBalanceTaler;
+
+        public const long StartingBalanceTaler = 1_000_000;
+
+        /// <summary>A copy of the state as plain data. Snow, the camera view and the map reference are Presentation's to fill.</summary>
+        public SaveSnapshot Capture()
+        {
+            var s = new SaveSnapshot
+            {
+                Resort = new ResortSnapshot { Name = Resort.Name, Slug = Resort.Slug },
+                Clock = new ClockSnapshot { Steps = Clock.Steps, StepSeconds = Clock.StepSeconds, Accumulated = Clock.Accumulated },
+                Economy = new EconomySnapshot { BalanceTaler = BalanceTaler },
+                NextLiftId = Lifts.NextId,
+            };
+
+            foreach (var lift in Lifts.TowLifts)
+            {
+                s.TowLifts.Add(new TowLiftSnapshot
+                {
+                    Id = lift.Id,
+                    Plan = SavePlan(lift.Plan),
+                    Drive = SaveDrive(lift.State, lift.PreviousOffset),
+                    Ridden = PackBits(lift.CarrierCount, lift.IsRidden),
+                });
+            }
+
+            foreach (var lift in Lifts.ChairLifts)
+            {
+                s.ChairLifts.Add(new ChairLiftSnapshot
+                {
+                    Id = lift.Id,
+                    TypeId = lift.Path.Line.TypeId,
+                    BaseGround = V(lift.Path.Line.BaseGround),
+                    TopGround = V(lift.Path.Line.TopGround),
+                    Towers = lift.Path.Line.Towers.Select(SaveTower).ToList(),
+                    Drive = SaveDrive(lift.State, lift.PreviousOffset),
+                    Riders = lift.RiderBytes.ToArray(),
+                });
+            }
+
+            foreach (var lift in Lifts.DetachableLifts)
+            {
+                s.DetachableLifts.Add(new DetachableLiftSnapshot
+                {
+                    Id = lift.Id,
+                    TypeId = lift.Line.TypeId,
+                    BaseGround = V(lift.Line.BaseGround),
+                    TopGround = V(lift.Line.TopGround),
+                    Towers = lift.Line.Towers.Select(SaveTower).ToList(),
+                    Drive = SaveDrive(lift.State, lift.PreviousOffset),
+                    CableTravel = lift.CableTravel,
+                    PreviousCableTravel = lift.PreviousCableTravel,
+                    HasCovers = lift.HasCovers,
+                    Riders = lift.RiderBytes.ToArray(),
+                    WantsCover = PackBits(lift.ChairCount, lift.WantsCover),
+                });
+            }
+
+            foreach (var a in Apartments.All)
+            {
+                s.Apartments.Add(new ApartmentSnapshot
+                {
+                    Id = a.Id,
+                    DesignId = a.DesignId,
+                    Centre = V(a.Centre),
+                    YawDegrees = a.YawDegrees,
+                    FloorAltitude = a.FloorAltitude,
+                    Poles = a.Poles.Select(p => new PoleSnapshot
+                    {
+                        LocalPosition = V(p.LocalPosition),
+                        WorldPosition = V(p.WorldPosition),
+                        GroundAltitude = p.GroundAltitude,
+                        Length = p.Length,
+                        Hidden = p.Hidden,
+                    }).ToList(),
+                });
+            }
+
+            s.Terrain = CaptureTerrain();
+            s.Cover = new CoverSnapshot
+            {
+                RemovedTrees = _removedTrees.OrderBy(i => i).ToArray(),
+                RemovedRocks = _removedRocks.OrderBy(i => i).ToArray(),
+            };
+            return s;
+        }
+
+        /// <summary>A session on a fresh copy of <paramref name="baseField"/>, restored from <paramref name="snapshot"/> (for tests and tools).</summary>
+        public static GameSession Restore(SaveSnapshot snapshot, HeightField baseField, MapCover cover)
+        {
+            var session = FromMap(baseField.Clone(), cover);
+            session.RestoreFrom(snapshot);
+            return session;
+        }
+
+        /// <summary>
+        /// Restores <paramref name="snapshot"/> into this new session (its field must still be the base map). Order:
+        /// terrain blocks (<see cref="TerrainEdited"/> per block), lifts in id order through the build path
+        /// (<see cref="TowLiftBuilt"/>), apartments (<see cref="ApartmentBuilt"/>), then the rest of the removed cover
+        /// (<see cref="TreesCleared"/>, <see cref="RocksCleared"/>), the running state, the clock and the identity.
+        /// </summary>
+        public void RestoreFrom(SaveSnapshot snapshot)
+        {
+            if (snapshot == null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
+
+            if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count > 0 || Clock.Steps > 0)
+            {
+                throw new InvalidOperationException("A save can only be restored into a new session.");
+            }
+
+            RestoreTerrain(snapshot.Terrain);
+
+            var lifts = snapshot.TowLifts.Select(l => (l.Id, Kind: 0, Index: snapshot.TowLifts.IndexOf(l)))
+                .Concat(snapshot.ChairLifts.Select(l => (l.Id, Kind: 1, Index: snapshot.ChairLifts.IndexOf(l))))
+                .Concat(snapshot.DetachableLifts.Select(l => (l.Id, Kind: 2, Index: snapshot.DetachableLifts.IndexOf(l))))
+                .OrderBy(l => l.Id);
+            foreach (var (id, kind, index) in lifts)
+            {
+                Lifts.NextId = id;
+                switch (kind)
+                {
+                    case 0:
+                        RestoreTowLift(snapshot.TowLifts[index]);
+                        break;
+                    case 1:
+                        RestoreChairLift(snapshot.ChairLifts[index]);
+                        break;
+                    default:
+                        RestoreDetachableLift(snapshot.DetachableLifts[index]);
+                        break;
+                }
+            }
+
+            Lifts.NextId = snapshot.NextLiftId;
+
+            foreach (var a in snapshot.Apartments.OrderBy(a => a.Id))
+            {
+                var poles = a.Poles.Select(p => new PoleSpec(F(p.LocalPosition), F(p.WorldPosition), p.GroundAltitude, p.Length, p.Hidden)).ToArray();
+                Apartments.NextId = a.Id;
+                AddApartment(a.DesignId, F(a.Centre), a.YawDegrees, new ApartmentPlacementResult(PlacementIssue.None, a.FloorAltitude, a.FloorAltitude, poles, Array.Empty<int>()));
+            }
+
+            var trees = snapshot.Cover.RemovedTrees.Where(t => _removedTrees.Add(t)).ToArray();
+            if (trees.Length > 0)
+            {
+                TreesCleared?.Invoke(trees);
+            }
+
+            var rocks = snapshot.Cover.RemovedRocks.Where(r => _removedRocks.Add(r)).ToArray();
+            if (rocks.Length > 0)
+            {
+                RocksCleared?.Invoke(rocks);
+            }
+
+            foreach (var f in snapshot.Terrain.Flattens)
+            {
+                _flattens.Add(new FlattenOperation(F(f.Centre), f.Side));
+            }
+
+            Clock.Restore(snapshot.Clock.Steps, snapshot.Clock.Accumulated);
+            BalanceTaler = snapshot.Economy.BalanceTaler;
+            if (!string.IsNullOrEmpty(snapshot.Resort.Name))
+            {
+                SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
+            }
+        }
+
+        // --- terrain -------------------------------------------------------------------------------------------
+
+        private int BlocksX => Field == null ? 0 : (Field.SizeX + TerrainSnapshot.BlockSize - 1) / TerrainSnapshot.BlockSize;
+
+        private SampleRect BlockRect(int key)
+        {
+            const int size = TerrainSnapshot.BlockSize;
+            var bx = key % BlocksX;
+            var by = key / BlocksX;
+            var x0 = bx * size;
+            var y0 = by * size;
+            return new SampleRect(x0, y0, Math.Min(size, Field.SizeX - x0), Math.Min(size, Field.SizeZ - y0));
+        }
+
+        /// <summary>Copies the base heights of every block <paramref name="region"/> touches that has not been edited yet.</summary>
+        private void RememberBase(SampleRect region)
+        {
+            const int size = TerrainSnapshot.BlockSize;
+            for (var by = region.YMin / size; by <= (region.YMax - 1) / size; by++)
+            {
+                for (var bx = region.XMin / size; bx <= (region.XMax - 1) / size; bx++)
+                {
+                    var key = by * BlocksX + bx;
+                    if (_baseBlocks.ContainsKey(key))
+                    {
+                        continue;
+                    }
+
+                    var r = BlockRect(key);
+                    var copy = new float[r.Width * r.Height];
+                    for (var z = 0; z < r.Height; z++)
+                    {
+                        Array.Copy(Field.Heights, (r.YMin + z) * Field.SizeX + r.XMin, copy, z * r.Width, r.Width);
+                    }
+
+                    _baseBlocks.Add(key, copy);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Rounds the edited samples of <paramref name="region"/> to whole centimetres from the base map (design §4), so
+        /// the saved int16 differences restore the field exactly.
+        /// </summary>
+        private void RoundToCentimetres(SampleRect region)
+        {
+            for (var z = region.YMin; z < region.YMax; z++)
+            {
+                for (var x = region.XMin; x < region.XMax; x++)
+                {
+                    var b = BaseAt(x, z);
+                    var i = z * Field.SizeX + x;
+                    Field.Heights[i] = b + (short)math.round((Field.Heights[i] - b) * 100f) * 0.01f;
+                }
+            }
+        }
+
+        private float BaseAt(int x, int z)
+        {
+            const int size = TerrainSnapshot.BlockSize;
+            var key = z / size * BlocksX + x / size;
+            if (!_baseBlocks.TryGetValue(key, out var block))
+            {
+                return Field.Heights[z * Field.SizeX + x];
+            }
+
+            var r = BlockRect(key);
+            return block[(z - r.YMin) * r.Width + (x - r.XMin)];
+        }
+
+        private TerrainSnapshot CaptureTerrain()
+        {
+            var terrain = new TerrainSnapshot();
+            foreach (var key in _baseBlocks.Keys.OrderBy(k => k))
+            {
+                var r = BlockRect(key);
+                var block = _baseBlocks[key];
+                var delta = new short[block.Length];
+                var any = false;
+                for (var z = 0; z < r.Height; z++)
+                {
+                    for (var x = 0; x < r.Width; x++)
+                    {
+                        var i = z * r.Width + x;
+                        var d = (short)math.round((Field.Heights[(r.YMin + z) * Field.SizeX + r.XMin + x] - block[i]) * 100f);
+                        delta[i] = d;
+                        any |= d != 0;
+                    }
+                }
+
+                if (any)
+                {
+                    terrain.Blocks.Add(new TerrainBlockSnapshot { BX = key % BlocksX, BY = key / BlocksX, DeltaCm = delta });
+                }
+            }
+
+            foreach (var f in _flattens)
+            {
+                terrain.Flattens.Add(new FlattenSnapshot { Centre = V(f.Centre), Side = f.Side });
+            }
+
+            return terrain;
+        }
+
+        private void RestoreTerrain(TerrainSnapshot terrain)
+        {
+            foreach (var b in terrain.Blocks)
+            {
+                var key = b.BY * BlocksX + b.BX;
+                var r = BlockRect(key);
+                if (b.DeltaCm.Length != r.Width * r.Height)
+                {
+                    throw new InvalidOperationException($"Terrain block {b.BX}, {b.BY} has {b.DeltaCm.Length} samples, expected {r.Width * r.Height}.");
+                }
+
+                RememberBase(r);
+                var block = _baseBlocks[key];
+                for (var z = 0; z < r.Height; z++)
+                {
+                    for (var x = 0; x < r.Width; x++)
+                    {
+                        var i = z * r.Width + x;
+                        Field.Heights[(r.YMin + z) * Field.SizeX + r.XMin + x] = block[i] + b.DeltaCm[i] * 0.01f;
+                    }
+                }
+
+                TerrainEdited?.Invoke(r);
+            }
+        }
+
+        // --- lifts ---------------------------------------------------------------------------------------------
+
+        private void RestoreTowLift(TowLiftSnapshot s)
+        {
+            var lift = AddTowLift(LoadPlan(s.Plan));
+            ApplyDrive(ref lift.State, s.Drive);
+            lift.PreviousOffset = s.Drive.PreviousOffset;
+            for (var i = 0; i < lift.CarrierCount; i++)
+            {
+                lift.RestoreRidden(i, Bit(s.Ridden, i));
+            }
+        }
+
+        private void RestoreChairLift(ChairLiftSnapshot s)
+        {
+            var line = new ChairLiftLine(s.TypeId, F(s.BaseGround), F(s.TopGround), s.Towers.Select(LoadTower).ToList());
+            var lift = Lifts.AddChairLift(ChairCablePath.Build(line, RequireField()));
+            ApplyDrive(ref lift.State, s.Drive);
+            lift.PreviousOffset = s.Drive.PreviousOffset;
+            lift.RestoreRiders(s.Riders);
+        }
+
+        private void RestoreDetachableLift(DetachableLiftSnapshot s)
+        {
+            var line = new DetachableLiftLine(s.TypeId, F(s.BaseGround), F(s.TopGround), s.Towers.Select(LoadTower).ToList());
+            var lift = Lifts.AddDetachableLift(DetachableCablePath.Build(line, RequireField()));
+            ApplyDrive(ref lift.State, s.Drive);
+            lift.PreviousOffset = s.Drive.PreviousOffset;
+            lift.CableTravel = s.CableTravel;
+            lift.PreviousCableTravel = s.PreviousCableTravel;
+            lift.SetCovers(s.HasCovers); // before the riders: fitting covers changes nobody's wish then
+            lift.RestoreRiders(s.Riders, i => Bit(s.WantsCover, i));
+        }
+
+        private static CableDriveSnapshot SaveDrive(in CableDrive d, double previous) => new CableDriveSnapshot
+        {
+            CableOffset = d.CableOffset, Speed = d.Speed, TargetSpeed = d.TargetSpeed, Running = d.Running, PreviousOffset = previous,
+        };
+
+        private static void ApplyDrive(ref CableDrive d, CableDriveSnapshot s)
+        {
+            d.CableOffset = s.CableOffset;
+            d.Speed = s.Speed;
+            d.TargetSpeed = s.TargetSpeed;
+            d.Running = s.Running;
+        }
+
+        private static ChairTowerSnapshot SaveTower(ChairTower t) =>
+            new ChairTowerSnapshot { DistanceAlong = t.DistanceAlong, Height = t.Height, Head = (int)t.Head };
+
+        private static ChairTower LoadTower(ChairTowerSnapshot t) => new ChairTower(t.DistanceAlong, t.Height, (ChairTowerHead)t.Head);
+
+        private static TowPlanSnapshot SavePlan(TowLinePlan p) => new TowPlanSnapshot
+        {
+            TypeId = p.Type.Id,
+            Base = V(p.Request.Base),
+            Top = V(p.Request.Top),
+            BaseAltitude = p.BaseAltitude,
+            TopAltitude = p.TopAltitude,
+            Length = p.Length,
+            SteepestGradientDeg = p.SteepestGradientDeg,
+            Poles = p.Poles.Select(q => new TowPoleSnapshot { DistanceAlong = q.DistanceAlong, Position = V(q.Position), GroundAltitude = q.GroundAltitude, Height = q.Height }).ToList(),
+            MinClearance = p.MinClearance,
+            MaxClearance = p.MaxClearance,
+            BaseFootprint = R(p.BaseFootprint),
+            TopFootprint = R(p.TopFootprint),
+            Corridor = R(p.Corridor),
+            ClearedTrees = p.ClearedTrees.ToArray(),
+            LoopLength = p.LoopLength,
+        };
+
+        private static TowLinePlan LoadPlan(TowPlanSnapshot s)
+        {
+            var plan = new TowLinePlan(new TowLineRequest(TowLiftCatalogue.Get(s.TypeId), F(s.Base), F(s.Top)))
+            {
+                BaseAltitude = s.BaseAltitude,
+                TopAltitude = s.TopAltitude,
+                Length = s.Length,
+                SteepestGradientDeg = s.SteepestGradientDeg,
+                Poles = s.Poles.Select(q => new TowPole(q.DistanceAlong, F(q.Position), q.GroundAltitude, q.Height)).ToArray(),
+                MinClearance = s.MinClearance,
+                MaxClearance = s.MaxClearance,
+                BaseFootprint = R(s.BaseFootprint),
+                TopFootprint = R(s.TopFootprint),
+                Corridor = R(s.Corridor),
+                ClearedTrees = s.ClearedTrees.ToArray(),
+                LoopLength = s.LoopLength,
+            };
+            return plan;
+        }
+
+        // --- small conversions -----------------------------------------------------------------------------------
+
+        private static Vec2 V(float2 v) => new Vec2 { X = v.x, Y = v.y };
+
+        private static float2 F(Vec2 v) => new float2(v.X, v.Y);
+
+        private static OrientedRectSnapshot R(OrientedRect r) => new OrientedRectSnapshot
+        {
+            Centre = V(r.Centre), AxisZ = V(r.AxisZ), HalfLength = r.HalfLength, HalfWidth = r.HalfWidth,
+        };
+
+        private static OrientedRect R(OrientedRectSnapshot r) => new OrientedRect(F(r.Centre), F(r.AxisZ), r.HalfLength, r.HalfWidth);
+
+        private static byte[] PackBits(int count, Func<int, bool> bit)
+        {
+            var bytes = new byte[(count + 7) / 8];
+            for (var i = 0; i < count; i++)
+            {
+                if (bit(i))
+                {
+                    bytes[i >> 3] |= (byte)(1 << (i & 7));
+                }
+            }
+
+            return bytes;
+        }
+
+        private static bool Bit(byte[] bytes, int i) => (i >> 3) < bytes.Length && (bytes[i >> 3] & (1 << (i & 7))) != 0;
+    }
+}

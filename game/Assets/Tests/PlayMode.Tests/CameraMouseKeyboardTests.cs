@@ -41,6 +41,7 @@ namespace Mogul.Tests
         {
             PointerOverUi.Current = null;
             CameraInput.PointerClaimed = false;
+            CameraInput.ScrollClaimed = false;
             _h?.Dispose();
             _h = null;
             base.TearDown();
@@ -154,6 +155,46 @@ namespace Mogul.Tests
             Assert.That(math.distance(screen, pointer), Is.LessThan(4f), $"the shack is at {screen}, the pointer at {pointer}");
         }
 
+        /// <summary>
+        /// Typing "wasd" into a focused UI text field (the resort name) leaves the camera where it was
+        /// (game-hud-resort-menu task 4.2). The UI sets <see cref="TextInputFocus"/> on focus; ResortMenuTests checks
+        /// that focusing the name field does.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TypingWasd_WhileATextFieldHasFocus_DoesNotMoveTheCamera()
+        {
+            yield return Build();
+            Rig.SetView(new CameraView(new float2(2048f, 600f), 90f, 40f, 300f));
+            yield return _h.Settle();
+            var before = Rig.TargetView;
+            TextInputFocus.Active = true;
+            try
+            {
+                foreach (var key in new[] { _keyboard.wKey, _keyboard.aKey, _keyboard.sKey, _keyboard.dKey, _keyboard.qKey, _keyboard.rKey })
+                {
+                    Press(key, queueEventOnly: true);
+                    yield return Hold(0.15f);
+                    Release(key, queueEventOnly: true);
+                    yield return null;
+                }
+
+                yield return _h.Settle();
+                Assert.That(math.distance(Rig.TargetView.Focus, before.Focus), Is.LessThan(0.01f), "the focus stays");
+                Assert.That(Rig.TargetView.Heading, Is.EqualTo(before.Heading).Within(0.01f), "the heading stays");
+                Assert.That(Rig.TargetView.Pitch, Is.EqualTo(before.Pitch).Within(0.01f), "the tilt stays");
+            }
+            finally
+            {
+                TextInputFocus.Active = false;
+            }
+
+            Press(_keyboard.wKey, queueEventOnly: true);
+            yield return Hold(0.3f);
+            Release(_keyboard.wKey, queueEventOnly: true);
+            yield return _h.Settle();
+            Assert.That(math.distance(Rig.TargetView.Focus, before.Focus), Is.GreaterThan(1f), "the keys move the camera again after the field loses focus");
+        }
+
         [UnityTest]
         public IEnumerator HoldingW_AtHeading90_MovesTheFocusEast()
         {
@@ -228,6 +269,37 @@ namespace Mogul.Tests
             yield return null;
             Assert.That(Rig.TargetView.Pitch, Is.Not.EqualTo(turned.Pitch).Within(1f), "Ctrl + right-drag up tilts");
             Assert.That(Rig.TargetView.Heading, Is.EqualTo(turned.Heading).Within(0.01f), "and does not turn");
+        }
+
+        /// <summary>
+        /// While a build tool claims the wheel (game-play-terrain-editor task 4.1), a notch leaves the camera alone but
+        /// the on-screen zoom (the zoom buttons call <see cref="CameraRig.Zoom"/>) still works; cleared, the wheel zooms again.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WithTheScrollClaimed_TheWheelDoesNotZoom_ButTheZoomButtonsDo()
+        {
+            yield return Build();
+            var size = _h.ScreenSize;
+            yield return _h.Settle();
+            yield return MoveMouse(size * 0.5f);
+            Tools.BuildPointer.ScrollClaimed = true;
+            Assert.IsTrue(CameraInput.ScrollClaimed, "BuildPointer forwards to the camera");
+            var distance = Rig.TargetView.Distance;
+            Set(_mouse.scroll, new Vector2(0f, 1f), queueEventOnly: true);
+            yield return null;
+            yield return null;
+            Assert.That(Rig.TargetView.Distance, Is.EqualTo(distance).Within(0.001f), "a claimed notch does not zoom");
+
+            Rig.Zoom(1f);
+            yield return null;
+            Assert.That(Rig.TargetView.Distance, Is.LessThan(distance - 1f), "the zoom-in button still zooms");
+
+            var zoomed = Rig.TargetView.Distance;
+            Tools.BuildPointer.ScrollClaimed = false;
+            Set(_mouse.scroll, new Vector2(0f, 1f), queueEventOnly: true);
+            yield return null;
+            yield return null;
+            Assert.That(Rig.TargetView.Distance, Is.LessThan(zoomed - 1f), "after the claim is cleared the wheel zooms");
         }
 
         [UnityTest]

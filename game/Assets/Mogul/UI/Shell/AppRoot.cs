@@ -16,7 +16,7 @@ namespace Mogul.UI.Shell
         {
             SettingsDirectory = Application.persistentDataPath,
             Platform = new DefaultPlatformInfo(),
-            SaveCatalog = new EmptySaveCatalog(),
+            SaveCatalog = new FileSaveCatalog(),
             DisplayModeApplier = new ScreenDisplayModeApplier(),
         };
     }

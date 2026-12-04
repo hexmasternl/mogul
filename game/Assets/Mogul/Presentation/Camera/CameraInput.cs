@@ -34,6 +34,21 @@ namespace Mogul.Presentation.Viewing
         /// </summary>
         public static bool PointerClaimed { get; set; }
 
+        /// <summary>
+        /// True while a build tool uses the rotate keys (Q / E) for its preview (game-play-build-appartments design §7):
+        /// the camera does not rotate on them. On-screen camera rotation still works.
+        /// </summary>
+        public static bool RotateKeysClaimed { get; set; }
+
+        /// <summary>
+        /// True while a build tool uses the mouse wheel (game-play-terrain-editor design §6: the flatten mask's size): the
+        /// camera skips its wheel zoom. Pinch and the on-screen zoom buttons still work.
+        /// </summary>
+        public static bool ScrollClaimed { get; set; }
+
+        /// <summary>Wheel notches in a raw <c>Zoom</c> value: ±1 per notch with uniform scroll deltas, ±120 with raw platform deltas.</summary>
+        public static float ScrollNotches(float scroll) => math.abs(scroll) > 3f ? scroll / 120f : scroll;
+
         /// <summary>UI scale: reference pixels (1920 × 1080, matched half by width, half by height) to screen pixels.</summary>
         public static float ReferenceScale => math.sqrt(math.max(Screen.width, 1) / 1920f * (math.max(Screen.height, 1) / 1080f));
 
@@ -47,7 +62,12 @@ namespace Mogul.Presentation.Viewing
         private float DragThreshold => (Settings != null ? Settings.DragThreshold : 8f) * ReferenceScale;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => PointerClaimed = false;
+        private static void ResetStatics()
+        {
+            PointerClaimed = false;
+            RotateKeysClaimed = false;
+            ScrollClaimed = false;
+        }
 
         private void Awake()
         {
@@ -159,16 +179,20 @@ namespace Mogul.Presentation.Viewing
 
             // Wheel: zoom about the pointer.
             var scroll = camera.Zoom.ReadValue<float>();
-            if (math.abs(scroll) > 1e-3f && !PointerOverUi.Check(pointer))
+            if (!ScrollClaimed && math.abs(scroll) > 1e-3f && !PointerOverUi.Check(pointer))
             {
-                // One notch is ±1 with uniform scroll deltas; raw platform deltas are ±120.
-                var notches = math.abs(scroll) > 3f ? scroll / 120f : scroll;
-                _rig.ZoomAt(pointer, notches);
+                _rig.ZoomAt(pointer, ScrollNotches(scroll));
             }
         }
 
         private void Keys(float dt)
         {
+            // Typing in a UI text field (the resort name) never moves the camera (game-hud-resort-menu design §10).
+            if (TextInputFocus.Active)
+            {
+                return;
+            }
+
             var camera = _actions.Camera;
             var move = (float2)camera.Move.ReadValue<Vector2>();
             if (math.lengthsq(move) > 1e-6f)
@@ -176,7 +200,7 @@ namespace Mogul.Presentation.Viewing
                 _rig.KeyPan(math.lengthsq(move) > 1f ? math.normalize(move) : move, dt);
             }
 
-            var rotate = camera.Rotate.ReadValue<float>();
+            var rotate = RotateKeysClaimed ? 0f : camera.Rotate.ReadValue<float>();
             if (math.abs(rotate) > 1e-3f)
             {
                 _rig.Rotate(rotate * (Settings != null ? Settings.KeyRotateSpeed : 90f) * dt);

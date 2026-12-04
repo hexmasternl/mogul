@@ -14,7 +14,7 @@ namespace Mogul.UI.Build
     {
         private readonly Dictionary<BuildCategory, IBuildTool> _tools = new Dictionary<BuildCategory, IBuildTool>();
 
-        /// <summary>Raised when a category gains or changes its tool.</summary>
+        /// <summary>Raised when a category gains, changes or loses its tool.</summary>
         public event Action<BuildCategory> Registered;
 
         /// <summary>Raised when a tool starts or ends; <see cref="Active"/> holds the new state.</summary>
@@ -43,6 +43,19 @@ namespace Mogul.UI.Build
 
             _tools[category] = tool;
             Registered?.Invoke(category);
+        }
+
+        /// <summary>Removes the category's tool (its option turns inert); false if it had none or the tool is running.</summary>
+        public bool Unregister(BuildCategory category)
+        {
+            if (!_tools.TryGetValue(category, out var tool) || tool == Active)
+            {
+                return false;
+            }
+
+            _tools.Remove(category);
+            Registered?.Invoke(category);
+            return true;
         }
 
         public bool IsAvailable(BuildCategory category) => _tools.ContainsKey(category);

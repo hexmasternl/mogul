@@ -18,9 +18,17 @@ namespace Mogul.Tests
         private const double BudgetNs = 1_000_000;
 
         [UnityTest]
-        public IEnumerator Tick_StaysUnderOneMillisecond_PerFrame()
+        public IEnumerator Tick_StaysUnderOneMillisecond_PerFrame([Values(false, true)] bool resortMenuOpen)
         {
             yield return NewGame();
+            if (resortMenuOpen)
+            {
+                // game-hud-resort-menu task 5.2: the budget holds with the Resort menu open as well.
+                Click(GameUi.ResortMenu.Pill);
+                yield return Frames(20);
+                Assert.IsTrue(GameUi.ResortMenu.IsOpen);
+            }
+
             var source = new FakeStatusSource();
             Hud.UseStatus(source);
             var session = GameUi.Session;
@@ -51,7 +59,7 @@ namespace Mogul.Tests
 
             Assert.Greater(samples, 100, "the marker is recorded every frame");
             var average = total / (double)samples;
-            Debug.Log($"HUD tick: average {average / 1000:0.0} µs, worst {worst / 1000:0.0} µs over {samples} frames");
+            Debug.Log($"HUD tick (Resort menu {(resortMenuOpen ? "open" : "closed")}): average {average / 1000:0.0} µs, worst {worst / 1000:0.0} µs over {samples} frames");
             Assert.Less(average, BudgetNs, "average HUD tick");
             Assert.Less(worst, BudgetNs, "worst HUD tick");
         }

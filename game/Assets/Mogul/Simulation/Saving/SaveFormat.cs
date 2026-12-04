@@ -1,0 +1,457 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>The small, uncompressed part of a save that lists it (design §3).</summary>
+    public sealed class SaveHeader
+    {
+        public string Name = "";
+        public string Slug = "";
+        public string GameVersion = "";
+        public string SavedAtUtc = "";
+        public double GameTime;
+        public string MapId = "";
+
+        /// <summary>Body compression: <see cref="SaveFormat.Brotli"/> or <see cref="SaveFormat.Deflate"/>.</summary>
+        public string Codec = SaveFormat.Deflate;
+
+        /// <summary>The format version read from the file (not written into the header JSON).</summary>
+        [JsonIgnore]
+        public int FormatVersion;
+
+        public DateTime SavedAt => DateTime.TryParse(SavedAtUtc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t)
+            ? t
+            : DateTime.MinValue;
+    }
+
+    /// <summary>Why a save could not be read.</summary>
+    public enum SaveReadIssue
+    {
+        None,
+        Damaged,
+        NewerVersion,
+        WrongMap,
+    }
+
+    public sealed class SaveFormatException : Exception
+    {
+        public SaveFormatException(SaveReadIssue issue, string message) : base(message) => Issue = issue;
+
+        public SaveReadIssue Issue { get; }
+    }
+
+    /// <summary>
+    /// The save file layout (game-save-game design §3):
+    /// <code>
+    /// "MOGL" | version (uint16 LE) | header length H (uint32) | header JSON | body length B (uint32) | body CRC32 (uint32) | body
+    /// </code>
+    /// The body is the compressed UTF-8 JSON of <see cref="SaveSnapshot"/>, written with a fixed property order,
+    /// invariant culture and round-trip floats, so encoding a decoded save gives the same bytes. Pure C#: no Unity I/O.
+    /// </summary>
+    public static class SaveFormat
+    {
+        public const int Current = 1;
+        public const string Brotli = "br";
+        public const string Deflate = "deflate";
+
+        private static readonly byte[] Magic = { (byte)'M', (byte)'O', (byte)'G', (byte)'L' };
+
+        /// <summary>The codec new saves use: the smaller one this runtime offers (task 2.2).</summary>
+        public static string PreferredCodec => IsBrotliAvailable ? Brotli : Deflate;
+
+        /// <summary>
+        /// Whether Brotli works here: the type must exist and a trial round trip must succeed, because a player's class
+        /// library can carry <c>BrotliStream</c> without the native library behind it. Probed once.
+        /// </summary>
+        public static bool IsBrotliAvailable => BrotliWorks.Value;
+
+        private static readonly Lazy<bool> BrotliWorks = new Lazy<bool>(() =>
+        {
+            try
+            {
+                if (BrotliType() == null)
+                {
+                    return false;
+                }
+
+                var sample = Encoding.UTF8.GetBytes("{\"probe\":\"Mogul Mogul Mogul\"}");
+                var back = Decompress(Compress(sample, Brotli), Brotli);
+                return back.Length == sample.Length && Encoding.UTF8.GetString(back) == Encoding.UTF8.GetString(sample);
+            }
+            catch (Exception)
+            {
+                return false; // DllNotFoundException, EntryPointNotFoundException, TypeInitializationException, …
+            }
+        });
+
+        private static Type BrotliType() => Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression")
+                                            ?? Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression.Brotli");
+
+        public static JsonSerializerSettings Settings { get; } = new JsonSerializerSettings
+        {
+            Culture = CultureInfo.InvariantCulture,
+            Formatting = Formatting.None,
+            NullValueHandling = NullValueHandling.Include,
+            DefaultValueHandling = DefaultValueHandling.Include,
+            FloatFormatHandling = FloatFormatHandling.String,
+            ContractResolver = new DefaultContractResolver(),
+            Converters = { new RoundTripFloatConverter(), new PackedArrayConverter() },
+        };
+
+        public static string ToJson(SaveSnapshot snapshot) => JsonConvert.SerializeObject(snapshot, Settings);
+
+        public static SaveSnapshot FromJson(string json) => JsonConvert.DeserializeObject<SaveSnapshot>(json, Settings);
+
+        /// <summary>Encodes a whole save file.</summary>
+        public static byte[] Encode(SaveHeader header, SaveSnapshot snapshot, string codec = null)
+        {
+            header.Codec = codec ?? header.Codec ?? PreferredCodec;
+            var body = Compress(Encoding.UTF8.GetBytes(ToJson(snapshot)), header.Codec);
+            var head = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(header, Settings));
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, Encoding.UTF8, true))
+            {
+                w.Write(Magic);
+                w.Write((ushort)Current);
+                w.Write((uint)head.Length);
+                w.Write(head);
+                w.Write((uint)body.Length);
+                w.Write(Crc32.Compute(body));
+                w.Write(body);
+            }
+
+            return stream.ToArray();
+        }
+
+        /// <summary>Reads only the header (a few hundred bytes); throws <see cref="SaveFormatException"/> on a bad file.</summary>
+        public static SaveHeader ReadHeader(Stream stream)
+        {
+            using var r = new BinaryReader(stream, Encoding.UTF8, true);
+            return ReadHeader(r);
+        }
+
+        public static SaveHeader ReadHeader(byte[] file)
+        {
+            using var stream = new MemoryStream(file, false);
+            return ReadHeader(stream);
+        }
+
+        /// <summary>Decodes a whole file: header, CRC, body, migrations. Throws <see cref="SaveFormatException"/>.</summary>
+        public static (SaveHeader Header, SaveSnapshot Snapshot) Decode(byte[] file)
+        {
+            using var stream = new MemoryStream(file, false);
+            using var r = new BinaryReader(stream, Encoding.UTF8, true);
+            var header = ReadHeader(r);
+            if (header.FormatVersion > Current)
+            {
+                throw new SaveFormatException(SaveReadIssue.NewerVersion,
+                    $"This save was made with a newer version of Mogul ({header.GameVersion}).");
+            }
+
+            if (header.FormatVersion < 1)
+            {
+                throw new SaveFormatException(SaveReadIssue.Damaged, "The save is damaged (no format version).");
+            }
+
+            try
+            {
+                var length = r.ReadUInt32();
+                var crc = r.ReadUInt32();
+                var body = r.ReadBytes((int)length);
+                if (body.Length != length || Crc32.Compute(body) != crc)
+                {
+                    throw new SaveFormatException(SaveReadIssue.Damaged, "The save is damaged (checksum mismatch).");
+                }
+
+                var json = Encoding.UTF8.GetString(Decompress(body, header.Codec));
+                var tree = JObject.Parse(json);
+                tree = Migrations.Run(tree, header.FormatVersion);
+                var snapshot = tree.ToObject<SaveSnapshot>(JsonSerializer.Create(Settings));
+                return (header, snapshot);
+            }
+            catch (SaveFormatException)
+            {
+                throw;
+            }
+            catch (Exception e) when (!(e is SaveFormatException) && !(e is OutOfMemoryException))
+            {
+                throw new SaveFormatException(SaveReadIssue.Damaged, "The save is damaged: " + e.Message);
+            }
+        }
+
+        private static SaveHeader ReadHeader(BinaryReader r)
+        {
+            try
+            {
+                var magic = r.ReadBytes(4);
+                if (magic.Length != 4 || magic[0] != Magic[0] || magic[1] != Magic[1] || magic[2] != Magic[2] || magic[3] != Magic[3])
+                {
+                    throw new SaveFormatException(SaveReadIssue.Damaged, "Not a Mogul save.");
+                }
+
+                var version = r.ReadUInt16();
+                var length = r.ReadUInt32();
+                if (length > 1 << 20)
+                {
+                    throw new SaveFormatException(SaveReadIssue.Damaged, "The save header is damaged.");
+                }
+
+                var bytes = r.ReadBytes((int)length);
+                var header = JsonConvert.DeserializeObject<SaveHeader>(Encoding.UTF8.GetString(bytes), Settings)
+                             ?? throw new SaveFormatException(SaveReadIssue.Damaged, "The save header is empty.");
+                header.FormatVersion = version;
+                return header;
+            }
+            catch (SaveFormatException)
+            {
+                throw;
+            }
+            catch (Exception e) when (e is IOException || e is JsonException || e is EndOfStreamException || e is DecoderFallbackException)
+            {
+                throw new SaveFormatException(SaveReadIssue.Damaged, "The save header is damaged: " + e.Message);
+            }
+        }
+
+        public static byte[] Compress(byte[] data, string codec)
+        {
+            using var output = new MemoryStream();
+            using (var stream = CompressionStream(output, codec, CompressionMode.Compress))
+            {
+                stream.Write(data, 0, data.Length);
+            }
+
+            return output.ToArray();
+        }
+
+        public static byte[] Decompress(byte[] data, string codec)
+        {
+            using var input = new MemoryStream(data, false);
+            using var stream = CompressionStream(input, codec, CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            stream.CopyTo(output);
+            return output.ToArray();
+        }
+
+        private static Stream CompressionStream(Stream inner, string codec, CompressionMode mode)
+        {
+            if (codec == Brotli)
+            {
+                var type = BrotliType()
+                           ?? throw new SaveFormatException(SaveReadIssue.Damaged, "Brotli is not available on this platform.");
+                return mode == CompressionMode.Compress
+                    ? (Stream)Activator.CreateInstance(type, inner, CompressionLevel.Optimal, true)
+                    : (Stream)Activator.CreateInstance(type, inner, CompressionMode.Decompress, true);
+            }
+
+            if (codec == Deflate)
+            {
+                return mode == CompressionMode.Compress
+                    ? new DeflateStream(inner, CompressionLevel.Optimal, true)
+                    : new DeflateStream(inner, CompressionMode.Decompress, true);
+            }
+
+            throw new SaveFormatException(SaveReadIssue.Damaged, $"Unknown save codec '{codec}'.");
+        }
+    }
+
+    /// <summary>Floats and doubles as round-trip ("R") numbers in invariant culture, so re-encoding is byte-exact.</summary>
+    public sealed class RoundTripFloatConverter : JsonConverter
+    {
+        public override bool CanConvert(Type objectType) => objectType == typeof(float) || objectType == typeof(double);
+
+        public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
+        {
+            var d = value is float f ? f : (double)value;
+            var text = value is float g ? g.ToString("R", CultureInfo.InvariantCulture) : d.ToString("R", CultureInfo.InvariantCulture);
+            if (double.IsNaN(d) || double.IsInfinity(d))
+            {
+                writer.WriteValue(text); // "NaN", "Infinity": strings, as JSON has no such numbers
+            }
+            else if (d == 0 && double.IsNegative(d))
+            {
+                writer.WriteValue("-0"); // as a number, every reader (Mono's double.Parse too) drops the sign
+            }
+            else
+            {
+                writer.WriteRawValue(text);
+            }
+        }
+
+        public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
+        {
+            var d = reader.Value switch
+            {
+                double v => v,
+                long v => v,
+                string s => s == "-0" ? -0.0 : double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture),
+                _ => Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture),
+            };
+            return objectType == typeof(float) ? (object)(float)d : d;
+        }
+    }
+
+    /// <summary>
+    /// Large numeric arrays as base64 of packed bytes inside the JSON (design §4): <c>int[]</c> as delta-encoded
+    /// zig-zag varints (sorted index lists shrink to about a byte each), <c>short[]</c> as little-endian int16.
+    /// <c>byte[]</c> is base64 already.
+    /// </summary>
+    public sealed class PackedArrayConverter : JsonConverter
+    {
+        public override bool CanConvert(Type objectType) => objectType == typeof(int[]) || objectType == typeof(short[]);
+
+        public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
+        {
+            using var stream = new MemoryStream();
+            if (value is int[] ints)
+            {
+                var previous = 0;
+                foreach (var v in ints)
+                {
+                    WriteVarint(stream, ZigZag(v - previous));
+                    previous = v;
+                }
+            }
+            else
+            {
+                foreach (var v in (short[])value)
+                {
+                    stream.WriteByte((byte)(v & 0xff));
+                    stream.WriteByte((byte)((v >> 8) & 0xff));
+                }
+            }
+
+            writer.WriteValue(Convert.ToBase64String(stream.ToArray()));
+        }
+
+        public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
+        {
+            var bytes = Convert.FromBase64String((string)reader.Value ?? string.Empty);
+            if (objectType == typeof(short[]))
+            {
+                if (bytes.Length % 2 != 0)
+                {
+                    throw new JsonSerializationException("A packed int16 array has an odd length.");
+                }
+
+                var shorts = new short[bytes.Length / 2];
+                for (var i = 0; i < shorts.Length; i++)
+                {
+                    shorts[i] = (short)(bytes[2 * i] | (bytes[2 * i + 1] << 8));
+                }
+
+                return shorts;
+            }
+
+            var list = new System.Collections.Generic.List<int>();
+            var pos = 0;
+            var previous = 0;
+            while (pos < bytes.Length)
+            {
+                previous += UnZigZag(ReadVarint(bytes, ref pos));
+                list.Add(previous);
+            }
+
+            return list.ToArray();
+        }
+
+        private static uint ZigZag(int v) => (uint)((v << 1) ^ (v >> 31));
+
+        private static int UnZigZag(uint v) => (int)(v >> 1) ^ -(int)(v & 1);
+
+        private static void WriteVarint(Stream s, uint v)
+        {
+            while (v >= 0x80)
+            {
+                s.WriteByte((byte)(v | 0x80));
+                v >>= 7;
+            }
+
+            s.WriteByte((byte)v);
+        }
+
+        private static uint ReadVarint(byte[] bytes, ref int pos)
+        {
+            uint result = 0;
+            for (var shift = 0; shift < 35; shift += 7)
+            {
+                if (pos >= bytes.Length)
+                {
+                    throw new JsonSerializationException("A packed varint array ends early.");
+                }
+
+                var b = bytes[pos++];
+                result |= (uint)(b & 0x7f) << shift;
+                if ((b & 0x80) == 0)
+                {
+                    return result;
+                }
+            }
+
+            throw new JsonSerializationException("A packed varint is too long.");
+        }
+    }
+
+    /// <summary>CRC-32 (IEEE 802.3, the zlib polynomial).</summary>
+    public static class Crc32
+    {
+        private static readonly uint[] Table = BuildTable();
+
+        public static uint Compute(byte[] data) => Compute(data, 0, data.Length);
+
+        public static uint Compute(byte[] data, int offset, int count)
+        {
+            var crc = 0xffffffffu;
+            for (var i = offset; i < offset + count; i++)
+            {
+                crc = Table[(crc ^ data[i]) & 0xff] ^ (crc >> 8);
+            }
+
+            return ~crc;
+        }
+
+        private static uint[] BuildTable()
+        {
+            var table = new uint[256];
+            for (uint i = 0; i < 256; i++)
+            {
+                var c = i;
+                for (var k = 0; k < 8; k++)
+                {
+                    c = (c & 1) != 0 ? 0xedb88320u ^ (c >> 1) : c >> 1;
+                }
+
+                table[i] = c;
+            }
+
+            return table;
+        }
+    }
+
+    /// <summary>
+    /// Format upgrades (design §10): an ordered list of steps, step <c>i</c> turning a version <c>i + 1</c> body into
+    /// version <c>i + 2</c>. Run in order on the decoded JSON before it becomes records.
+    /// </summary>
+    public static class Migrations
+    {
+        private static readonly Func<JObject, JObject>[] Steps = Array.Empty<Func<JObject, JObject>>();
+
+        public static int Count => Steps.Length;
+
+        public static JObject Run(JObject body, int fromVersion)
+        {
+            for (var v = fromVersion; v < SaveFormat.Current; v++)
+            {
+                body = Steps[v - 1](body);
+            }
+
+            return body;
+        }
+    }
+}

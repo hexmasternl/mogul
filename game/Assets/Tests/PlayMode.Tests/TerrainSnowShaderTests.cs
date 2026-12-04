@@ -10,7 +10,8 @@ namespace Mogul.Tests
 {
     /// <summary>
     /// Mogul/Terrain's snow overlay (MogulSnow.hlsl): valley patches grow with new snow and rock steeper
-    /// than 40° stays bare. West half: flat valley ground. East half: a 56° ramp marked as rock in the mask.
+    /// than the bare limit stays bare. West half: flat valley ground. East half: a 56° ramp whose mask B
+    /// channel encodes steepness (70° by default, so rock at any new snow).
     /// </summary>
     public sealed class TerrainSnowShaderTests
     {
@@ -63,6 +64,57 @@ namespace Mogul.Tests
             Assert.LessOrEqual(rock10, 0.02f, "rock steeper than 40° stays bare at 10 cm");
         }
 
+        /// <summary>
+        /// The shader's rock factor matches <see cref="Mogul.Simulation.Snow.SnowCoverage.Rock"/> at 0, 5, 10 and 20 cm
+        /// (game-snow-cover-steep-ground task 1.4). The east half's mask encodes a steepness rising from 38° in the
+        /// south to 60° in the north, on mountain ground (G = 1), so each mask row shows snow exactly where the C#
+        /// formula says it does.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RockFactor_MatchesTheSimulationFormula_AsNewSnowFalls()
+        {
+            var shader = Shader.Find("Mogul/Terrain");
+            Assert.IsNotNull(shader);
+            BuildTerrain(shader);
+            SetMask(SteepnessForRow);
+            yield return null;
+
+            foreach (var cm in new[] { 0f, 5f, 10f, 20f })
+            {
+                Shader.SetGlobalFloat("_MogulNewSnowCm", cm);
+                var pixels = Render($"terrain-rock-{cm:0}cm.png");
+                int compared = 0, wrong = 0;
+                for (var y = 2; y < Pixels - 2; y++)
+                {
+                    var row = (int)((y + 0.5f) / Pixels * MaskSize);
+                    var coverage = 1f - Mogul.Simulation.Snow.SnowCoverage.Rock(EncodedSteepness(row), cm);
+                    if (coverage > 0.1f && coverage < 0.9f)
+                    {
+                        continue; // the 1° soft edge
+                    }
+
+                    for (var x = Pixels / 2 + 8; x < Pixels - 4; x++)
+                    {
+                        compared++;
+                        var snow = pixels[y * Pixels + x].b > 0.45f;
+                        wrong += snow != coverage >= 0.9f ? 1 : 0;
+                    }
+                }
+
+                Assert.That(compared, Is.GreaterThan(1000), $"{cm} cm compared pixels");
+                Assert.That(wrong / (float)compared, Is.LessThanOrEqualTo(0.02f), $"{cm} cm: shader and SnowCoverage.Rock disagree");
+            }
+        }
+
+        private static float SteepnessForRow(int row) => 38f + 22f * (row + 0.5f) / MaskSize;
+
+        /// <summary>The steepness the shader sees for a mask row: through the 8-bit B channel.</summary>
+        private static float EncodedSteepness(int row)
+        {
+            var b = Mathf.Round(Mogul.Simulation.Snow.SnowCoverage.EncodeSteepness(SteepnessForRow(row)) * 255f) / 255f;
+            return Mogul.Simulation.Snow.SnowCoverage.DecodeSteepness(b);
+        }
+
         private void BuildTerrain(Shader shader)
         {
             var data = Track(new TerrainData { heightmapResolution = 129 });
@@ -98,21 +150,23 @@ namespace Mogul.Tests
             light.transform.rotation = Quaternion.Euler(60f, -30f, 0f);
         }
 
-        private void SetMask()
+        /// <param name="eastSteepness">Steepness per mask row on the east half; by default 70° (B = 1, always rock).</param>
+        private void SetMask(System.Func<int, float> eastSteepness = null)
         {
             var mask = Track(new Texture2D(MaskSize, MaskSize, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp });
             var random = new System.Random(7);
-            var colours = new Color[MaskSize * MaskSize];
+            var colours = new Color32[MaskSize * MaskSize];
             for (var z = 0; z < MaskSize; z++)
             {
+                var b = eastSteepness == null ? (byte)255 : (byte)Mathf.Round(Mogul.Simulation.Snow.SnowCoverage.EncodeSteepness(eastSteepness(z)) * 255f);
                 for (var x = 0; x < MaskSize; x++)
                 {
                     var east = x >= MaskSize / 2;
-                    colours[z * MaskSize + x] = new Color((float)random.NextDouble(), east ? 1f : 0.45f, east ? 1f : 0f, 1f);
+                    colours[z * MaskSize + x] = new Color32((byte)random.Next(256), east ? (byte)255 : (byte)115, east ? b : (byte)0, 255);
                 }
             }
 
-            mask.SetPixels(colours);
+            mask.SetPixels32(colours);
             mask.Apply();
             Shader.SetGlobalTexture("_MogulSnowMask", mask);
             Shader.SetGlobalVector("_MogulSnowMaskBounds", new Vector4(0f, 0f, Size, Size));

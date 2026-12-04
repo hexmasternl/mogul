@@ -83,9 +83,10 @@ offset  content
   - The height field is split into 64 × 64-sample blocks.
   - Only blocks that differ from the base map are stored, each as int16 centimetre differences. The edit limits (8 m) fit easily.
   - On load each stored block is applied to a fresh copy of the base heights, and the drawn tiles are refreshed through the terrain editor's existing apply path (`TerrainEdited`).
-  - Edits are snapped to the 2 m grid, so heights are exact to 1 cm. The editor's results are rounded to cm when applied, so a save and a reload give the same field. That rounding is a one-line addition to `FlattenPlan.ApplyTo`.
+  - Edits are snapped to the 2 m grid, so heights are exact to 1 cm. The editor's results are rounded to cm when applied, so a save and a reload give the same field. That rounding is done by `GameSession.Flatten` right after `FlattenPlan.ApplyTo` (applied: the plan stays a pure calculation, and the session is the one place edits are applied).
   - *Alternative:* replay the list of flatten operations (terrain-editor Decision 8). Rejected: simulator.md §13 asks for the full state, and a list grows without limit as the player keeps reshaping.
 - **Compression:** the body is compressed with Brotli (`BrotliStream`, quality 11) if the Unity 6.6 scripting profile provides it, and with Deflate (`DeflateStream`, `CompressionLevel.Optimal`) otherwise. The codec id goes in the header (`codec: "br"` or `"deflate"`), so both can be read. Task 2.2 measures both on the reference save and records the result here.
+  - **Measured (task 2.2, Unity 6000.6.10f1 editor, Mono):** the reference save (three T-bars, one 40 m flatten, 601² test slope) is 50,540 B of JSON; Deflate (Optimal) 2,134 B; Brotli (`CompressionLevel.Optimal`) 1,690 B. Brotli is used when a trial round trip succeeds at start-up (a class library can carry `BrotliStream` without the native library behind it); otherwise Deflate. Quality 11 is not reachable through `BrotliStream`'s constructor, and the files are far under the target either way.
 - **Size target:** a new resort with three tow lifts and one 40 m flatten is under 100 KB. An edit-mode test asserts this.
 
 ### 5. Where files go

@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Build.uss" />
+    <Style src="../../Hud/HudIcons.uss" />
+    <Style src="TerrainEditor.uss" />
+    <ui:VisualElement name="terrain-editor" class="panel terrain-editor">
+        <ui:VisualElement name="terrain-options" class="terrain-options">
+            <ui:Button name="terrain-option-flatten" class="mogul-button terrain-option">
+                <ui:VisualElement class="hud-icon hud-icon--flatten terrain-option__icon" picking-mode="Ignore" />
+                <ui:Label text="Flatten surface" class="body terrain-option__label" picking-mode="Ignore" />
+                <ui:Label name="terrain-option-flatten-check" text="✓" class="terrain-option__check" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement name="terrain-size" class="terrain-size">
+            <ui:Button name="terrain-size-smaller" text="Smaller" class="mogul-button terrain-size__button" />
+            <ui:Label name="terrain-size-label" text="16 × 16 m" class="body terrain-size__label" />
+            <ui:Button name="terrain-size-larger" text="Larger" class="mogul-button terrain-size__button" />
+        </ui:VisualElement>
+        <ui:Button name="terrain-close" text="Close" class="mogul-button terrain-close" />
+    </ui:VisualElement>
+</ui:UXML>

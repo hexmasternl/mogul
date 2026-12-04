@@ -86,3 +86,12 @@ Task 1.1 reproduces the issue in the editor with heavy Debug snowfall and confir
 - **Assumption:** the cover is visual only; steepness rules read the ground itself.
 - **Open question:** should snow later slide off steep ground (avalanches, sun, melt) once the snowpack model exists?
 - **Open question:** is about 15 real seconds of heavy placeholder snowfall to reach full cover the right pace? Unchanged here.
+
+## Reproduction (task 1.1)
+
+Done in the unattended auto-coder session, so no editor screenshot could be taken; the reproduction was done on the data instead.
+
+- The committed `SnowMask.png` B channel is `smoothstep(39°, 40°, steepness)`, and both coverage copies multiply by `(1 − B)` with no new-snow term (`SnowCoverage.Ground`, `MogulGroundCoverage`). For any new snow, a mask pixel with B = 1 gives coverage 0, so ground steeper than 40° stays bare forever.
+- Every other mountain pixel has G = 1, so its level is 1 from the start and it is already fully covered; new snow cannot reveal or hide anything there. The only bare mountain pixels after 20 cm are therefore the B > 0 pixels (ground ≥ 39°).
+- Boulders and outcrops are drawn with `MogulPalette` and `MogulImpostor`, which do not include `MogulSnow.hlsl`, so they never gain snow.
+- No other source of bare spots was found (the apron's Meadow layer is under G < 1 ground that fills by 10 cm; the terrain editor is not applied yet). The design stands as written.

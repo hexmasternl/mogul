@@ -119,6 +119,20 @@ namespace Mogul.Simulation.Lifts.Chair
 
         internal void ClearRiders(int index) => _riders[index] = 0;
 
+        /// <summary>The riders per chair, for a save.</summary>
+        internal System.ReadOnlySpan<byte> RiderBytes => _riders;
+
+        /// <summary>Puts the riders back as a save recorded them (one byte per chair).</summary>
+        internal void RestoreRiders(byte[] riders)
+        {
+            if (riders == null || riders.Length != _riders.Length)
+            {
+                throw new System.ArgumentException($"Expected {_riders.Length} chairs, the save has {riders?.Length ?? 0}.", nameof(riders));
+            }
+
+            System.Array.Copy(riders, _riders, riders.Length);
+        }
+
         private static double Wrap2Pi(double angle)
         {
             const double twoPi = 2.0 * math.PI_DBL;

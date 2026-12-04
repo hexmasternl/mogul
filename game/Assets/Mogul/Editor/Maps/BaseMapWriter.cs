@@ -232,7 +232,7 @@ namespace Mogul.Editor.Maps
             };
         }
 
-        private static void WriteSnowMask(GeneratedMap map)
+        public static void WriteSnowMask(GeneratedMap map)
         {
             const int size = SnowMaskBuilder.DefaultSize;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, true);

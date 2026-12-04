@@ -17,6 +17,13 @@ namespace Mogul.Simulation.Lifts
         private readonly List<OrientedRect> _occupied = new List<OrientedRect>();
         private int _nextId = 1;
 
+        /// <summary>The id the next lift gets; a restored game sets it so ids continue where the save left them.</summary>
+        internal int NextId
+        {
+            get => _nextId;
+            set => _nextId = value;
+        }
+
         public IReadOnlyList<TowLift> TowLifts => _towLifts;
 
         /// <summary>Fixed-grip chairlifts (chair design §4); not in the occupancy yet, the line-solver change adds that.</summary>

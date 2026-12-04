@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections;
 using Mogul.UI.Build;
 using NUnit.Framework;
@@ -11,7 +12,7 @@ namespace Mogul.Tests
     public sealed class BuildMenuRenderTests : HudFixture
     {
         [UnityTest]
-        public IEnumerator Row_ShowsLiftsAvailable_AndTheOthersComingSoon()
+        public IEnumerator Row_ShowsCategoriesWithAToolAvailable_AndTheOthersComingSoon()
         {
             yield return NewGame();
             var texture = UseClearedScreenSize(1920, 1080);
@@ -27,9 +28,11 @@ namespace Mogul.Tests
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.IsTrue(menu.IsOpen);
 
-            // The tow-lift tool from the tow-lifts change registers for Lifts; Slopes and Accommodation have no tool yet.
+            // Lifts has the tow-lift tool and Accommodation the apartment tool; a category without a tool says Coming soon.
             Assert.IsTrue(menu.TileOf(BuildCategory.Lifts).enabledSelf, "Lifts has the tow-lift tool");
-            foreach (var category in new[] { BuildCategory.Slopes, BuildCategory.Accommodation })
+            Assert.IsTrue(menu.TileOf(BuildCategory.Accommodation).enabledSelf, "Accommodation has the apartment tool");
+            Assert.IsFalse(IsShown(menu.TileOf(BuildCategory.Accommodation).Q<Label>(className: "build-tile__soon")));
+            foreach (var category in BuildMenuController.Order.Where(c => !menu.Registry.IsAvailable(c)))
             {
                 var tile = menu.TileOf(category);
                 Assert.IsFalse(tile.enabledSelf, category + " is disabled");

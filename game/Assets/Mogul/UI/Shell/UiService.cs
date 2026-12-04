@@ -1,4 +1,5 @@
 using System;
+using Mogul.Simulation.Viewing;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
@@ -47,6 +48,10 @@ namespace Mogul.UI.Shell
             Attach(document);
             var root = document.rootVisualElement;
             _theme.Register(root);
+            root.UnregisterCallback<FocusInEvent>(OnFocusIn, TrickleDown.TrickleDown);
+            root.UnregisterCallback<FocusOutEvent>(OnFocusOut, TrickleDown.TrickleDown);
+            root.RegisterCallback<FocusInEvent>(OnFocusIn, TrickleDown.TrickleDown);
+            root.RegisterCallback<FocusOutEvent>(OnFocusOut, TrickleDown.TrickleDown);
             root.Query<SafeAreaContainer>().ForEach(c =>
             {
                 c.Source = () => SafeAreaSource();
@@ -59,6 +64,29 @@ namespace Mogul.UI.Shell
             if (document != null && document.rootVisualElement != null)
             {
                 _theme.Unregister(document.rootVisualElement);
+                document.rootVisualElement.UnregisterCallback<FocusInEvent>(OnFocusIn, TrickleDown.TrickleDown);
+                document.rootVisualElement.UnregisterCallback<FocusOutEvent>(OnFocusOut, TrickleDown.TrickleDown);
+            }
+
+            TextInputFocus.Active = false;
+        }
+
+        /// <summary>
+        /// True while a text field in a registered document has keyboard focus (game-hud-resort-menu design §10); game
+        /// keyboard shortcuts such as the camera keys ignore keys then. Mirrored to <see cref="TextInputFocus"/>.
+        /// </summary>
+        public bool IsTextInputFocused => TextInputFocus.Active;
+
+        private static bool IsTextInput(IEventHandler target) =>
+            target is VisualElement element && (element is TextField || element.GetFirstAncestorOfType<TextField>() != null);
+
+        private static void OnFocusIn(FocusInEvent evt) => TextInputFocus.Active = IsTextInput(evt.target);
+
+        private static void OnFocusOut(FocusOutEvent evt)
+        {
+            if (IsTextInput(evt.target) && !IsTextInput(evt.relatedTarget))
+            {
+                TextInputFocus.Active = false;
             }
         }
 

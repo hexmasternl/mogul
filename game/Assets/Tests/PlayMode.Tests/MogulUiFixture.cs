@@ -19,6 +19,8 @@ namespace Mogul.Tests
     public sealed class OneSaveCatalog : ISaveCatalog
     {
         public bool HasAnySave => true;
+
+        public System.Collections.Generic.IReadOnlyCollection<string> Slugs { get; set; } = new[] { "saved-resort" };
     }
 
     public sealed class FakePlatform : IPlatformInfo
@@ -44,6 +46,9 @@ namespace Mogul.Tests
     public abstract class MogulUiFixture
     {
         protected string SettingsDirectory { get; private set; }
+
+        /// <summary>Where this test's saves go (inside the temp settings folder).</summary>
+        protected string SavesDirectory => Path.Combine(SettingsDirectory, "SaveGames");
         protected AppRoot App { get; private set; }
         protected FakePlatform Platform { get; private set; }
         protected RecordingDisplayMode DisplayModes { get; private set; }
@@ -53,11 +58,14 @@ namespace Mogul.Tests
         {
             SettingsDirectory = Path.Combine(Path.GetTempPath(), "mogul-playmode-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(SettingsDirectory);
+            // Saves made by any UI test (Main menu saves, autosaves) go to the temp folder, never the player's.
+            Mogul.Simulation.Saving.SavePaths.Override = SavesDirectory;
         }
 
         [TearDown]
         public void DeleteSettingsDirectory()
         {
+            Mogul.Simulation.Saving.SavePaths.Override = null;
             if (App != null && App.Ui.Panel != null)
             {
                 App.Ui.Panel.targetTexture = null;
@@ -72,7 +80,7 @@ namespace Mogul.Tests
         protected void WriteSettings(GameSettings settings) =>
             new SettingsStore(SettingsDirectory).Save(settings);
 
-        protected AppRoot Boot(bool mobile = false, bool hasSave = false)
+        protected AppRoot Boot(bool mobile = false, bool hasSave = false, ISaveCatalog catalog = null)
         {
             Platform = new FakePlatform(mobile);
             DisplayModes = new RecordingDisplayMode();
@@ -80,7 +88,7 @@ namespace Mogul.Tests
             {
                 SettingsDirectory = SettingsDirectory,
                 Platform = Platform,
-                SaveCatalog = hasSave ? new OneSaveCatalog() : (ISaveCatalog)new EmptySaveCatalog(),
+                SaveCatalog = catalog ?? (hasSave ? new OneSaveCatalog() : (ISaveCatalog)new EmptySaveCatalog()),
                 DisplayModeApplier = DisplayModes,
             });
             return App;
