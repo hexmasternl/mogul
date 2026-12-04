@@ -338,6 +338,59 @@ namespace Mogul.Tests
             Assert.IsTrue(Game.SlopeNetwork.Zones.Any(z => z.ExitLifts.Contains(liftId)), "the network links the lift");
         }
 
+        // --- 5.3 ---------------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Shape_DragBends_SelectAndRemove_Width_Undo_AndPanAwayFromTheLine()
+        {
+            yield return StartGame();
+            yield return ToShapeStep();
+            var plan = Slope.Plan;
+            var middle = plan.Profile.PointAt(plan.Length * 0.5f);
+            var along = math.normalize(plan.Profile.PointAt(plan.Length * 0.5f + 5f) - middle);
+            var side = new float2(-along.y, along.x);
+
+            // Drag the line: a bend point.
+            var target = middle + side * 35f;
+            yield return TouchDrag(ScreenOf(middle), ScreenOf(target));
+            Assert.AreEqual(1, Slope.Bends.Count, "a drag on the line adds a bend point");
+            Assert.Less(math.distance(Slope.Bends[0], target), 6f, "where the drag ended");
+            Assert.IsNotNull(Slope.Estimate, "replanned in full on release");
+
+            // Drag the bend point: it moves.
+            var moved = middle + side * 20f;
+            yield return TouchDrag(ScreenOf(Slope.Bends[0]), ScreenOf(moved));
+            Assert.AreEqual(1, Slope.Bends.Count, "still one bend point");
+            Assert.Less(math.distance(Slope.Bends[0], moved), 6f, "the bend point moved");
+
+            // Tap it, then Remove point.
+            yield return Tap(ScreenOf(Slope.Bends[0]));
+            Assert.AreEqual(0, Slope.Selected, "a tap selects the bend point");
+            Assert.IsTrue(Tool.ActionButtons["slope-remove-point"].enabledSelf, "Remove point is enabled");
+            Click(Tool.ActionButtons["slope-remove-point"]);
+            yield return null;
+            Assert.AreEqual(0, Slope.Bends.Count, "Remove point");
+
+            // Wider, then Undo.
+            Click(Tool.Panel.LargerButton);
+            yield return null;
+            Assert.AreEqual(35f, Slope.Width, "Wider: 5 m");
+            Assert.AreEqual("Width 35 m", Tool.Panel.SizeText);
+            Click(Tool.ActionButtons["slope-undo"]);
+            yield return null;
+            Assert.AreEqual(30f, Slope.Width, "Undo the width");
+            Click(Tool.ActionButtons["slope-undo"]);
+            yield return null;
+            Assert.AreEqual(1, Slope.Bends.Count, "Undo the removal");
+
+            // A drag away from the line pans the camera.
+            var focus = Rig.TargetView.Focus;
+            var away = middle + side * 160f;
+            yield return TouchDrag(ScreenOf(away), ScreenOf(away) + new Vector2(Screen.width * 0.1f, 0f));
+            Assert.AreEqual(1, Slope.Bends.Count, "no bend point from a pan");
+            Assert.Greater(math.distance(focus, Rig.TargetView.Focus), 1f, "the camera panned");
+        }
+
         // --- helpers -----------------------------------------------------------------------------------------------
 
         /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>
