@@ -17,7 +17,7 @@
 ## 3. Animation clips
 
 - [x] 3.1 Author the 20 clips on the rig (design §4: standing and walking with gear, two rest clips, ready, Button, T-bar, chair, straight and left and right runs, each in ski and snowboard versions where the stance differs), with seamless loops and corrected for both proportions; verify with `look` renders of a skier and a snowboarder of each sex in every pose, and a Blender check that each loop's first and last frame match
-- [ ] 3.2 Fit the ride clips to the chair sitting point and tow carrier ridden height using the existing chair and T-bar models; verify with `look` renders of four riders of different heights on a Quad chair with the bar down and two riders on a T-bar showing no clipping
+- [x] 3.2 Fit the ride clips to the chair sitting point and tow carrier ridden height using the existing chair and T-bar models; verify with `look` renders of four riders of different heights on a Quad chair with the bar down and two riders on a T-bar showing no clipping
 
 ## 4. Export and baking
 
