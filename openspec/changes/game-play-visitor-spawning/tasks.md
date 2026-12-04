@@ -38,7 +38,7 @@
 ## 7. Show me and rendering
 
 - [x] 7.1 Add the optional `WorldFocus` on `Notification`, `CameraRig.FocusOn`, and the Show me button in the open drawer. Verify with play-mode tests: Show me centres the location and marks the notification read; no button appears without a location; the button is at least 44 × 44 px.
-- [ ] 7.2 Add `VisitorRenderSource` feeding `VisitorRenderer` with interpolated positions, poses and palette indices, with visitors inside buildings hidden. Verify in a play-mode test that a skiing visitor is drawn on the slope and a guest in a hotel is not drawn.
+- [x] 7.2 Add `VisitorRenderSource` feeding `VisitorRenderer` with interpolated positions, poses and palette indices, with visitors inside buildings hidden. Verify in a play-mode test that a skiing visitor is drawn on the slope and a guest in a hotel is not drawn.
 
 ## 8. Integration check
 

@@ -54,6 +54,10 @@ namespace Mogul.Presentation.Session
         {
             Current = this;
             EnsureSession();
+            if (GetComponent<Mogul.Presentation.Visitors.VisitorRenderSource>() == null)
+            {
+                gameObject.AddComponent<Mogul.Presentation.Visitors.VisitorRenderSource>(); // draws the visitors (game-play-visitor-spawning 7.2)
+            }
         }
 
         /// <summary>Creates the session once the base map is loaded (safe to call more than once).</summary>
