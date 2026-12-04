@@ -65,9 +65,9 @@ namespace Mogul.Simulation.Saving
         /// and the "lift-breakdowns" random stream (game-play-lift-maintenance). 7: adds the resort reputation
         /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details). 9: adds slope zones
         /// and slopes (game-play-slope-creator). 10: adds parking lots, hotel and venue positions and the visitor simulation
-        /// (game-play-visitor-spawning).
+        /// (game-play-visitor-spawning). 11: adds the season opening to the visitors (game-play-resort-opening).
         /// </summary>
-        public const int Current = 10;
+        public const int Current = 11;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -450,7 +450,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11 };
 
         public static int Count => Steps.Length;
 
@@ -626,6 +626,21 @@ namespace Mogul.Simulation.Saving
             if (!(body["Visitors"] is JObject))
             {
                 body["Visitors"] = JObject.FromObject(new VisitorsSnapshot(), JsonSerializer.Create(SaveFormat.Settings));
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 11 adds the season opening (game-play-resort-opening). An older game gets none: the visitor simulation
+        /// works it out on its first step (open from the first Saturday of December when that has passed, or from the load
+        /// day when the resort is ready; no announcement).
+        /// </summary>
+        private static JObject V10ToV11(JObject body)
+        {
+            if (body["Visitors"] is JObject visitors)
+            {
+                visitors.Remove("Opening");
             }
 
             return body;

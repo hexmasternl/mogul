@@ -43,7 +43,14 @@
 ## 8. Integration check
 
 - [x] 8.1 In a play-mode scenario with a hotel, a parking lot, one tow lift and one slope loop, run a game day from 06:00 to 21:00. Verify that guests leave the hotel, ride and ski, stop at 16:00, walk home, day visitors leave from the lot by 18:00, and balance and income rise by the expected accommodation and pass amounts.
-- [ ] 8.2 Profile 500 visitors on the Medium tier with the Mono profiling player. Verify the frame-rate target is kept and record the numbers in the change's notes.
+- [x] 8.2 Profile 500 visitors on the Medium tier with the Mono profiling player. Verify the frame-rate target is kept and record the numbers in the change's notes.
+  - Measured on 2026-12-04 with the Windows Mono profiling player (`Mogul.Editor.ProfilingBuild.BuildAndProfileVisitors`, flag `-mogulProfileVisitors`; no IL2CPP module on this machine), Medium tier at 1920×1080, i7-14700HX with an RTX 1000 Ada laptop GPU (D3D12). `VisitorSimulationProfiler` loads the Game scene, builds three T-bar loops on the real terrain near the start view (330 m at 7.9° with a red slope, 400 m at 11.2° red, 330 m at 14.1° blue; network 15 nodes, 18 edges) with a small hotel beside each, puts 500 stay guests (groups of 4, all Expert so every slope colour is open to them) in the hotels at 19:00 the evening before Tuesday 12 January 2027, runs the night through and measures 600 frames each with the camera 260 m from the first loop. The profiler advances the session itself to time the simulation step.
+  - Fast-forward 19:00 → 10:30: 2,800 steps in 1.56 s, **0.56 ms per simulation step** with 500 visitors (at 10:30: 72 in, 66 walking, 241 queueing, 93 riding, 28 skiing — three T-bars cannot carry 500 guests, so queues are long).
+  - No visitors (loops built): CPU frame median 2.43 ms (p95 3.68), GPU 2.35 ms.
+  - 500 visitors at 10:30, 1×: CPU frame median 2.86 ms (p95 3.92, max 4.97), GPU 2.27 ms; simulation mean 0.02 ms per frame (max 1.79 ms on a frame with a step); visitor fill + draw median 0.25 ms (p95 0.29), 428 visitors drawn.
+  - 500 visitors, 3×: CPU frame median 2.86 ms (p95 4.35, max 5.16), GPU 2.29 ms; simulation mean 0.06 ms (p95 0.65, max 1.77); fill + draw 0.25 ms.
+  - 15:54 into the homeward walk, 1× (all 500 outside and drawn): CPU frame median 2.87 ms (p95 4.16, one 12.8 ms hitch), GPU 2.27 ms; simulation max 1.79 ms; fill + draw median 0.27 ms.
+  - Result: well within the 60 fps target (16.7 ms) and the budgets of engine.md §10 (simulation 3 ms: worst step 1.8 ms; visitor rendering 2 ms: 0.25–0.3 ms CPU, GPU unchanged within noise). Not measured: the integrated-graphics target device, and speeds above 3×. The build also contained the in-progress `game-play-resort-opening` code; the January date makes that resort open without an announcement, so it does not change these numbers.
 
 ## Workflow follow-up
 

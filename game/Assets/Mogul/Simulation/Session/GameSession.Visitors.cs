@@ -176,6 +176,8 @@ namespace Mogul.Simulation.Session
 
             public void Receive(long taler) => _s.Ledger.Receive(taler);
 
+            public string ResortName => _s.Resort.Name;
+
             private long Signature()
             {
                 unchecked

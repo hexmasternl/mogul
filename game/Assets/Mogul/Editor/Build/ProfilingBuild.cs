@@ -28,12 +28,17 @@ namespace Mogul.Editor
         }
 
         /// <summary>Batch mode: build, run the profile at 1920x1080 and print the report.</summary>
-        public static void BuildAndProfile()
+        public static void BuildAndProfile() => BuildAndRun("-mogulProfileOverview", "overview-profile.txt");
+
+        /// <summary>Batch mode: build, run 500 visitors as full agents (game-play-visitor-spawning 8.2) and print the report.</summary>
+        public static void BuildAndProfileVisitors() => BuildAndRun("-mogulProfileVisitors", "visitor-profile.txt");
+
+        private static void BuildAndRun(string flag, string reportName)
         {
             var ok = BuildPlayer();
             if (ok)
             {
-                var report = Path.Combine(Build.RepositoryRoot, "Builds", "TestResults", "overview-profile.txt");
+                var report = Path.Combine(Build.RepositoryRoot, "Builds", "TestResults", reportName);
                 if (File.Exists(report))
                 {
                     File.Delete(report);
@@ -42,7 +47,7 @@ namespace Mogul.Editor
                 var player = Process.Start(new ProcessStartInfo
                 {
                     FileName = Path.Combine(OutputFolder, "Mogul.exe"),
-                    Arguments = $"-screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -mogulProfileOverview \"{report}\"",
+                    Arguments = $"-screen-width 1920 -screen-height 1080 -screen-fullscreen 0 {flag} \"{report}\"",
                     UseShellExecute = false,
                 });
                 ok = player.WaitForExit(5 * 60 * 1000) && File.Exists(report);

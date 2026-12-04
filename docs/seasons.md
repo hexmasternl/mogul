@@ -140,8 +140,8 @@ The season is a sequence of phases. Each sets base guest demand (as a share of t
 
 | Phase | Dates (typical) | Base demand | What happens |
 | --- | --- | --- | --- |
-| **Preparation** | 1 Nov → opening day | 0 | Lifts are closed. The player builds, makes snow and grooms. Good snowfall may allow an early opening. The first season's tutorial takes place here. |
-| **Opening and early season** | Opening day (target: first Saturday of December) → 19 Dec | 0.3 | Few guests and a thin snow base. Not every piste can open. |
+| **Preparation** | 1 Nov → opening day | 0 | Lifts are closed. The player builds, makes snow and grooms. The phase ends early as soon as the resort is ready (see below). The first season's tutorial takes place here. |
+| **Opening and early season** | Opening day (the first day the resort is ready, the first Saturday of December at the latest) → 19 Dec | 0.3 | Few guests and a thin snow base. Not every piste can open. |
 | **Christmas and New Year** | 20 Dec → 6 Jan | 1.0 | The busiest weeks. Queues, full hotels and the highest prices. The shortest days of the year. |
 | **January** | 7 Jan → end of January | 0.5 | Cold, quiet, usually the best snow. Good for discount weeks and groups. |
 | **February holidays** | About 1 Feb → 10 Mar | 0.9 | School holidays in rolling waves. A long, high peak. |
@@ -149,7 +149,9 @@ The season is a sequence of phases. Each sets base guest demand (as a share of t
 | **Easter** | Good Friday → Easter Monday, plus the week around it | 0.8 | A short peak. Easter moves between 22 March and 25 April (2027: 28 March; 2028: 16 April; 2029: 1 April), so some seasons have Easter in deep spring snow and others in slush. |
 | **Closing** | Last 2 weeks of April | 0.25 | Low runs close as the snow fails; high runs carry on. The season ends on 30 April at the latest. |
 
-The player chooses the **opening day** and the **closing day**. The game shows whether the snow base allows them. Opening late loses income; opening on thin snow hurts reputation.
+**What the game does now:** the resort opens by itself on the first game day it is **ready**: it has at least one ski loop (a lift whose top connects to a slope that leads back to a lift) and at least one apartment, hotel or parking lot. When that day comes before the first Saturday of December, it becomes the opening day, and from then until 19 December the early-season demand of 0.3 applies. A resort that is never ready in November opens on the first Saturday of December. Once open, it stays open for the rest of the season, also when the loop is broken later (guests then stay in). On the opening day the day's arrivals come at once, and for the first 7 days at least one stay-guest group arrives each day ([visitors.md](visitors.md) §5). The player gets one notification that the resort is open. There is no snow-base check yet. See the [resort-opening](../openspec/changes/game-play-resort-opening/specs/resort-opening/spec.md) spec.
+
+**Later:** the player chooses the **opening day** and the **closing day**, and can keep a ready resort closed. The game shows whether the snow base allows them. Opening late loses income; opening on thin snow hurts reputation. The automatic opening above is the default such a control overrides.
 
 ### Weekly rhythm
 

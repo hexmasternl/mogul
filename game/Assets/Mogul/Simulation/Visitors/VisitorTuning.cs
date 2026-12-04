@@ -56,6 +56,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The opening day is the first Saturday of December from this day of the month on (1).</summary>
         public int OpeningEarliestDecemberDay;
 
+        /// <summary>
+        /// For this many generation days from the opening day, a run that created no stay-guest group draws one more
+        /// (game-play-resort-opening).
+        /// </summary>
+        public int GuaranteeDays;
+
         // --- the day ---------------------------------------------------------------------------------------------
 
         /// <summary>When lifts take riders (seasons.md §5: 08:30).</summary>
@@ -145,6 +151,7 @@ namespace Mogul.Simulation.Visitors
             DayLeaveFromHour = 16f,
             DayLeaveToHour = 18f,
             OpeningEarliestDecemberDay = 1,
+            GuaranteeDays = 7,
             LiftOpenHour = 8.5f,
             GoOutLatestHour = 11f,
             HomewardHour = 16f,

@@ -133,9 +133,10 @@ namespace Mogul.Tests
             yield return NewGame();
             yield return StartTool();
             var cards = Tool.Picker.Cards.Children().ToList();
-            Assert.AreEqual(5, cards.Count, "three buildings, then the ski garden and ski school (assets-ski-school)");
-            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[3]);
-            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[4]);
+            Assert.AreEqual(6, cards.Count, "three buildings, the parking lot (game-play-visitor-spawning), then the ski garden and ski school (assets-ski-school)");
+            Assert.AreSame(Tool.Picker.CardOf(ServiceBuildTool.ParkingLotCard.Key), cards[3]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[4]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[5]);
             Assert.AreSame(Tool.Picker.CardOf(Garage), cards[0]);
             Assert.AreSame(Tool.Picker.CardOf(Rescue), cards[1]);
             Assert.AreSame(Tool.Picker.CardOf(Medical), cards[2]);
@@ -478,7 +479,7 @@ namespace Mogul.Tests
             {
                 yield return StartTool();
                 var names = Tool.Picker.Cards.Children().Select(c => c.Q<Label>("service-card-name").text).ToArray();
-                CollectionAssert.AreEqual(new[] { "Maintenance garage", "Rescue station", "Medical centre", "Ski garden", "Ski school", "Fake garden", "Fake school" }, names);
+                CollectionAssert.AreEqual(new[] { "Maintenance garage", "Rescue station", "Medical centre", "Parking lot", "Ski garden", "Ski school", "Fake garden", "Fake school" }, names);
 
                 Assert.IsTrue(Tool.Choose("fake-school"), "the card belongs to the mode");
                 yield return null;
