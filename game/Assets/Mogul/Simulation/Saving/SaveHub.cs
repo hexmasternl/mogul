@@ -63,11 +63,17 @@ namespace Mogul.Simulation.Saving
 
         public static void RaiseCompleted(SaveResult result) => Completed?.Invoke(result);
 
+        /// <summary>Raised when Continue could not load the save; the HUD goes back to the main menu, which shows <see cref="LastLoadError"/>.</summary>
+        public static event Action<string> LoadFailed;
+
+        public static void RaiseLoadFailed(string reason) => LoadFailed?.Invoke(reason);
+
         /// <summary>Clears every field and listener (play mode start, no domain reload).</summary>
         public static void Reset()
         {
             Handler = null;
             Completed = null;
+            LoadFailed = null;
             PendingLoad = null;
             LastLoadError = null;
             PreviewActive = false;

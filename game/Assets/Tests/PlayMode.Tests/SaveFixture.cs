@@ -81,6 +81,28 @@ namespace Mogul.Tests
 
         protected string TempFile => SavePaths.TempFor(SavesDirectory, Game.Resort.Slug);
 
+        /// <summary>A spot where a flatten of <paramref name="side"/> m is allowed (searched from the map's middle outwards).</summary>
+        protected static Unity.Mathematics.float2 FindFlattenSpot(float side)
+        {
+            var field = Game.Field;
+            var centre = new Unity.Mathematics.float2(field.WidthMetres, field.DepthMetres) * 0.5f;
+            for (var ring = 0; ring < 40; ring++)
+            {
+                for (var k = 0; k < 12; k++)
+                {
+                    var angle = k * Unity.Mathematics.math.PI / 6f;
+                    var spot = centre + new Unity.Mathematics.float2(Unity.Mathematics.math.cos(angle), Unity.Mathematics.math.sin(angle)) * (60f * ring);
+                    if (Game.CheckFlatten(Game.PlanFlatten(spot, side)).Count == 0)
+                    {
+                        return spot;
+                    }
+                }
+            }
+
+            Assert.Fail("no spot on the base map takes a flatten");
+            return default;
+        }
+
         /// <summary>A file standing where the save folder should be, so every save fails.</summary>
         protected string UnwritableFolder()
         {

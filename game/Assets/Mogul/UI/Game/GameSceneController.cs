@@ -150,7 +150,10 @@ namespace Mogul.UI.Game
             }
 
             _game = game;
-            game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
+            if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
+            {
+                game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
+            }
         }
     }
 }

@@ -132,6 +132,12 @@ namespace Mogul.Presentation.Saving
         /// <summary>Starts a save, or queues one more after the running one (coalesced).</summary>
         public void Save(SaveReason reason, Action<SaveResult> done = null)
         {
+            if (LoadFailed)
+            {
+                done?.Invoke(new SaveResult(reason, false, null, "the save could not be loaded, so nothing is saved"));
+                return;
+            }
+
             if (_writing != null)
             {
                 if (!_pending || Priority(reason) > Priority(_pendingReason))

@@ -16,6 +16,7 @@ namespace Mogul.UI.Saving
         public const string Stay = "Stay";
         public const string Quit = "Quit";
         public const string Cancel = "Cancel";
+        public const string Ok = "OK";
 
         public static string Saved(string path) =>
             string.IsNullOrEmpty(path) ? "Your resort is saved." : "Your resort is saved as " + Path.GetFileName(path) + ".";
@@ -25,6 +26,18 @@ namespace Mogul.UI.Saving
 
         public static string LeaveWithoutSaving(string reason) =>
             "The game could not be saved (" + (string.IsNullOrEmpty(reason) ? "unknown error" : reason) + "). Leave anyway and lose the progress since the last save?";
+
+        /// <summary>The reason a save could not be loaded, as a sentence.</summary>
+        public static string LoadFailed(string reason)
+        {
+            if (string.IsNullOrEmpty(reason))
+            {
+                return "The save could not be read. The files were not changed.";
+            }
+
+            var sentence = char.ToUpperInvariant(reason[0]) + reason.Substring(1);
+            return (sentence.EndsWith(".") ? sentence : sentence + ".") + " The files were not changed.";
+        }
 
         public static string QuitWithoutSaving(string reason) =>
             "The game could not be saved (" + (string.IsNullOrEmpty(reason) ? "unknown error" : reason) + "). Quit anyway and lose the progress since the last save?";

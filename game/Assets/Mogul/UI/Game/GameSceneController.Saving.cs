@@ -29,6 +29,7 @@ namespace Mogul.UI.Game
             Message = new MessagePanel(_document.rootVisualElement.Q("message-panel-instance"));
             _mainMenuText = MainMenuButton.text;
             SaveHub.Completed += OnSaved;
+            SaveHub.LoadFailed += OnLoadFailed;
             Session.Tools.ActiveToolChanged += OnActiveToolChanged;
             Application.wantsToQuit += WantsToQuit;
             OnActiveToolChanged();
@@ -37,6 +38,7 @@ namespace Mogul.UI.Game
         private void TearDownSaving()
         {
             SaveHub.Completed -= OnSaved;
+            SaveHub.LoadFailed -= OnLoadFailed;
             Application.wantsToQuit -= WantsToQuit;
             if (Session != null)
             {
@@ -106,6 +108,9 @@ namespace Mogul.UI.Game
                     SavedTexts.LeaveAnyway, Leave, SavedTexts.Stay, () => _leaving = false);
             });
         }
+
+        /// <summary>Continue could not load the save: back to the main menu, which says why (design §9). Nothing is saved.</summary>
+        private void OnLoadFailed(string reason) => Leave();
 
         private void Leave()
         {

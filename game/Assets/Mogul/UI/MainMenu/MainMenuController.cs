@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Mogul.Simulation.Saving;
+using Mogul.UI.Saving;
 using Mogul.UI.Settings;
 using Mogul.UI.Shell;
 using UnityEngine;
@@ -50,6 +52,8 @@ namespace Mogul.UI.MainMenu
             var quit = root.Q<Button>("quit");
 
             newGame.clicked += StartNewGame;
+            continueButton.clicked += ContinueGame;
+            Message = new MessagePanel(root.Q("message-panel-instance"));
 
             _app.SaveCatalog.Refresh(); // the saves are checked each time the main menu is shown
             var hasSave = _app.SaveCatalog.HasAnySave;
@@ -58,6 +62,7 @@ namespace Mogul.UI.MainMenu
             root.Q<Label>("continue-caption").text = hasSave ? ContinueCaptionWithSave : ContinueCaptionNoSave;
 
             _settingsButton.clicked += OpenSettings;
+            ShowLoadError();
 
             if (_app.Platform.SupportsQuit)
             {
@@ -114,7 +119,38 @@ namespace Mogul.UI.MainMenu
             }
 
             _leaving = true;
+            SaveHub.PendingLoad = null;
             _app.Navigator.LoadGame();
+        }
+
+        /// <summary>The "This save could not be loaded" panel, and any other message on the main menu.</summary>
+        public MessagePanel Message { get; private set; }
+
+        /// <summary>Continue (game-save-game design §9): the Game scene loads the most recent save.</summary>
+        private void ContinueGame()
+        {
+            var latest = _app.SaveCatalog.Latest;
+            if (_leaving || latest == null)
+            {
+                return;
+            }
+
+            _leaving = true;
+            SaveHub.PendingLoad = latest.Path;
+            _app.Navigator.LoadGame();
+        }
+
+        /// <summary>After a failed Continue the Game scene came back here: say why (the files were not changed).</summary>
+        private void ShowLoadError()
+        {
+            var reason = SaveHub.LastLoadError;
+            if (string.IsNullOrEmpty(reason))
+            {
+                return;
+            }
+
+            SaveHub.LastLoadError = null;
+            Message.Show(SavedTexts.LoadFailedTitle, SavedTexts.LoadFailed(reason), SavedTexts.Ok, null);
         }
 
         private void OpenSettings()
