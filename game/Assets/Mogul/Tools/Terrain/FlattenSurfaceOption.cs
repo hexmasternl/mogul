@@ -51,7 +51,15 @@ namespace Mogul.Tools.Terrain
 
         public IReadOnlyList<FlattenIssue> Issues => _issues;
 
-        public bool CanConfirm => IsPinned && Plan != null && _issues.Count == 0;
+        public bool IsValidPlacement => IsPinned && Plan != null && _issues.Count == 0;
+
+        public bool CanConfirm => IsValidPlacement && Quote != null && Affordability.IsOk;
+
+        /// <summary>The price of the pinned flatten (null while it has issues); passed on Confirm.</summary>
+        public Mogul.Simulation.Economy.Quote Quote { get; private set; }
+
+        public Mogul.Simulation.Economy.Affordability Affordability =>
+            Quote != null && Session != null ? Session.CanAfford(Quote) : default;
 
         public string Figures => Plan != null ? TerrainEditText.FiguresText(Plan) : TerrainEditText.SizeText(Side);
 
@@ -73,6 +81,7 @@ namespace Mogul.Tools.Terrain
             Side = Limits.DefaultSide;
             IsPinned = false;
             Plan = null;
+            Quote = null;
             _issues = Array.Empty<FlattenIssue>();
             Mask = FlattenMaskView.Create(_parent, _marker);
             Preview = FlattenPreview.Create(_parent, _graded);
@@ -102,6 +111,7 @@ namespace Mogul.Tools.Terrain
             Mask = null;
             Preview = null;
             Plan = null;
+            Quote = null;
             IsPinned = false;
             _issues = Array.Empty<FlattenIssue>();
         }
@@ -128,6 +138,7 @@ namespace Mogul.Tools.Terrain
         {
             IsPinned = false;
             Plan = null;
+            Quote = null;
             _issues = Array.Empty<FlattenIssue>();
             Preview?.Hide();
             ClearHighlight();
@@ -171,11 +182,12 @@ namespace Mogul.Tools.Terrain
                 return false;
             }
 
-            LastResult = Session.Flatten(Plan);
+            LastResult = Session.Flatten(Plan, Quote);
             if (!LastResult.Applied)
             {
                 Plan = LastResult.Plan;
                 _issues = LastResult.Issues;
+                Quote = _issues.Count == 0 ? Session.QuoteFlatten(Plan) : null;
                 Show();
                 return false;
             }
@@ -195,6 +207,7 @@ namespace Mogul.Tools.Terrain
 
             Plan = session.PlanFlatten(Centre, Side);
             _issues = session.CheckFlatten(Plan);
+            Quote = _issues.Count == 0 ? session.QuoteFlatten(Plan) : null;
             Show();
         }
 
