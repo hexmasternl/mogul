@@ -37,6 +37,9 @@ namespace Mogul.Tests.Saving
             typeof(SkiSchoolRegistry),
             typeof(FixedStepClock),
             typeof(Mogul.Simulation.Time.GameCalendar),
+            typeof(Mogul.Simulation.Economy.Ledger),
+            typeof(Mogul.Simulation.Economy.RunningCosts),
+            typeof(Mogul.Simulation.Economy.PassPrices),
         };
 
         /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
@@ -58,7 +61,13 @@ namespace Mogul.Tests.Saving
             ["GameSession.Clock"] = "Clock",
             ["GameSession.Calendar"] = "Calendar",
             ["GameSession.Resort"] = "Resort",
-            ["GameSession.BalanceTaler"] = "Economy.BalanceTaler",
+            ["GameSession.Ledger"] = "Economy.BalanceTaler",
+            ["GameSession.RunningCosts"] = "Economy (accrued running cost and seconds into the hour)",
+            ["Ledger.BalanceTaler"] = "Economy.BalanceTaler",
+            ["RunningCosts.AccruedTaler"] = "Economy.AccruedRunningCostTaler",
+            ["RunningCosts.SecondsIntoHour"] = "Economy.SecondsIntoHour",
+            ["GameSession.PassPrices"] = "Economy.PassPrices",
+            ["PassPrices._prices"] = "Economy.PassPrices (by pass id)",
             ["LiftRegistry._towLifts"] = "TowLifts",
             ["LiftRegistry._chairLifts"] = "ChairLifts",
             ["LiftRegistry._detachableLifts"] = "DetachableLifts",
@@ -160,7 +169,7 @@ namespace Mogul.Tests.Saving
         {
             // Guards the test itself: if reflection found nothing, the completeness check would pass vacuously.
             var keys = new HashSet<string>(InstanceFields(typeof(GameSession)).Select(MemberName));
-            CollectionAssert.IsSubsetOf(new[] { "_removedTrees", "Lifts", "Clock", "Resort", "BalanceTaler" }, keys);
+            CollectionAssert.IsSubsetOf(new[] { "_removedTrees", "Lifts", "Clock", "Resort", "Ledger" }, keys);
         }
 
         private static IEnumerable<FieldInfo> InstanceFields(Type type) =>

@@ -8,7 +8,7 @@
 ## 2. Quotes and ledger
 
 - [x] 2.1 Add `Quote` (total and labelled parts) and `CostCalculator` with `QuoteTowLine`, `QuoteApartment` and `QuoteFlatten`, using the session's tree and rock clearing counts
-- [ ] 2.2 Add `Ledger` (`CanAfford`, `Charge`, `Book`) and the `Affordability` result; move `BalanceTaler` behind it
+- [x] 2.2 Add `Ledger` (`CanAfford`, `Charge`, `Book`) and the `Affordability` result; move `BalanceTaler` behind it
 - [ ] 2.3 Session build methods (tow lift, apartment, flatten) take the quote, re-check affordability and charge in the same call
 - [ ] 2.4 Edit-mode tests: lift price grows with length by the per-metre price; trees and rocks are counted; a larger flatten costs more; charging takes exactly the quote; unaffordable and negative-balance builds are refused
 

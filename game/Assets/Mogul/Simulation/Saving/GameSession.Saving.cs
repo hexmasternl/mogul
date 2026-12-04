@@ -28,11 +28,6 @@ namespace Mogul.Simulation.Session
     {
         private readonly Dictionary<int, float[]> _baseBlocks = new Dictionary<int, float[]>();
 
-        /// <summary>The resort's money (Taler). Nothing spends it yet; it is saved so the economy can build on it.</summary>
-        public long BalanceTaler { get; set; } = StartingBalanceTaler;
-
-        public const long StartingBalanceTaler = 1_000_000;
-
         /// <summary>A copy of the state as plain data. Snow, the camera view and the map reference are Presentation's to fill.</summary>
         public SaveSnapshot Capture()
         {
@@ -41,7 +36,13 @@ namespace Mogul.Simulation.Session
                 Resort = new ResortSnapshot { Name = Resort.Name, Slug = Resort.Slug },
                 Clock = new ClockSnapshot { Steps = Clock.Steps, StepSeconds = Clock.StepSeconds, Accumulated = Clock.Accumulated },
                 Calendar = new CalendarSnapshot { GameSeconds = Calendar.GameSeconds },
-                Economy = new EconomySnapshot { BalanceTaler = BalanceTaler },
+                Economy = new EconomySnapshot
+                {
+                    BalanceTaler = BalanceTaler,
+                    PassPrices = new SortedDictionary<string, int>(PassPrices.ToDictionary(), StringComparer.Ordinal),
+                    AccruedRunningCostTaler = RunningCosts.AccruedTaler,
+                    SecondsIntoHour = RunningCosts.SecondsIntoHour,
+                },
                 NextLiftId = Lifts.NextId,
             };
 
@@ -251,6 +252,8 @@ namespace Mogul.Simulation.Session
             Clock.Restore(snapshot.Clock.Steps, snapshot.Clock.Accumulated);
             Calendar.Set((snapshot.Calendar ?? new CalendarSnapshot()).GameSeconds);
             BalanceTaler = snapshot.Economy.BalanceTaler;
+            PassPrices.Restore(snapshot.Economy.PassPrices);
+            RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
