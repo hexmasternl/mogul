@@ -47,7 +47,7 @@
     - no overlaps at 1440×1080 at the largest UI scale, now including the time pill
     - the Night theme switches the pill in the same frame
     - tapping the pill opens nothing
-- [ ] 4.3 Add `HudFormat.DateTime` and `TimePillController`, which reads `IGameClockView` on the HUD poll, sets the text only when the minute changes, and swaps the sun and moon icon.
+- [x] 4.3 Add `HudFormat.DateTime` and `TimePillController`, which reads `IGameClockView` on the HUD poll, sets the text only when the minute changes, and swaps the sun and moon icon.
   - Verify with edit-mode tests for the format (`Sun 1 Nov · 08:00`, `Wed 9 Dec · 14:37`).
   - Verify with a play-mode test that the pill shows `10:01` within 0.5 s after one real second at normal speed from 10:00, and shows the moon at 20:00.
 
