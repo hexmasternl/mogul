@@ -63,7 +63,7 @@
 ## 6. Wrap-up
 
 - [x] 6.1 Run the edit-mode and play-mode suites and fix any failures. Check by hand in the Game scene that a full day from 08:00 to 21:00 takes about 13 real minutes, that the night passes in about 10 s, and that the scene is readable at night.
-- [ ] 6.2 Record the outcome of the open questions in proposal.md:
+- [x] 6.2 Record the outcome of the open questions in proposal.md:
   - the sunrise time versus the issue (design §9)
   - the seasons.md §2 rate and day window
   - the behaviour on 30 April
