@@ -155,7 +155,7 @@ namespace Mogul.Tests
             Assert.AreEqual(half.y, local.Max(v => v.z), 1e-3f);
         }
 
-        private static void AssertVehiclesParked(ServiceBuildingView view, BuiltServiceBuilding building)
+        internal static void AssertVehiclesParked(ServiceBuildingView view, BuiltServiceBuilding building)
         {
             var design = building.Design;
             Assert.AreEqual(design.Vehicles.Count, view.Vehicles.Count, "one vehicle per parking spot");

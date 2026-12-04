@@ -2,8 +2,10 @@ using System;
 using System.Collections;
 using System.Linq;
 using Mogul.Presentation.Lifts.Tow;
+using Mogul.Presentation.Session;
 using Mogul.Presentation.Viewing;
 using Mogul.Simulation.Resort;
+using Mogul.Simulation.Session;
 using Mogul.Simulation.Viewing;
 using Mogul.UI.Shell;
 using NUnit.Framework;
@@ -21,6 +23,17 @@ namespace Mogul.Tests
     /// </summary>
     public sealed class SaveEndToEndTests : SaveFixture
     {
+        private static void HoldTheClock(GameSession session)
+        {
+            if (SimulationRunner.Current != null)
+            {
+                SimulationRunner.Current.GameSpeed = 0f;
+            }
+        }
+
+        [TearDown]
+        public void ReleaseTheClock() => CurrentGame.Changed -= HoldTheClock;
+
         [UnityTest]
         public IEnumerator NewGame_Build_MainMenu_Continue_RestoresEverything()
         {
@@ -32,7 +45,11 @@ namespace Mogul.Tests
             Assert.AreEqual(ResortRenameResult.Renamed, Game.Rename("Alpenrose", App.SaveCatalog.Slugs));
             yield return WaitForSaves();
 
-            // 2. Two tow lifts, a flatten, some play, a balance and a camera move.
+            // 2. Two tow lifts, a flatten, some play, a balance and a camera move. The runner advances the game in real
+            //    time, so from here its clock is held (in this game and the continued one) and only PlayOn moves it:
+            //    otherwise a slow frame between the capture below and the save, or after Continue, adds a step.
+            HoldTheClock(Game);
+            CurrentGame.Changed += HoldTheClock;
             Assert.AreEqual(2, BuildTowLifts(2), "two tow lifts on the base map");
             var spot = FindFlattenSpot(24f);
             Assert.IsTrue(Game.Flatten(Game.PlanFlatten(spot, 24f)).Applied, "a flatten");

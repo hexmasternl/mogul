@@ -376,6 +376,70 @@ namespace Mogul.Tests
             Assert.IsTrue(Hud.BuildMenu.BuildButtonVisible);
         }
 
+        [UnityTest]
+        public IEnumerator RescueStation_OnAMountainShelf_IsValid()
+        {
+            yield return NewGame();
+            yield return StartPlacing(Rescue);
+            var shelf = Spot(Rescue, Tool.YawDegrees,
+                r => r.IsValid && r.Outline.All(p => Session.Regions.Classify(p.x, p.y) == Mogul.Simulation.Terrain.Generation.MapRegion.Mountain));
+            Tool.MoveTo(shelf);
+            yield return null;
+            Assert.IsTrue(Tool.Check.IsValid, "a rescue station may stand on the mountain");
+            Assert.AreEqual(ServiceIssueText.Valid, Tool.StepBar.Reason);
+            Assert.IsTrue(Tool.StepBar.ConfirmButton.enabledSelf);
+            Click(Tool.StepBar.ConfirmButton);
+            yield return null;
+            Assert.AreEqual(1, Session.ServiceBuildings.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator OverAnApartment_ShowsSpaceTaken()
+        {
+            yield return NewGame();
+            var medium = Mogul.Simulation.Accommodation.Apartments.ApartmentCatalogue.Get(
+                Mogul.Simulation.Accommodation.Apartments.ApartmentSize.Medium, Mogul.Simulation.Accommodation.Apartments.ApartmentVariant.Regular);
+            float2? apartment = null;
+            for (var z = 150f; z < MapAltitude.MapSize - 150f && apartment == null; z += 23f)
+            {
+                for (var x = 150f; x < MapAltitude.MapSize - 150f; x += 23f)
+                {
+                    var p = new float2(x, z);
+                    if (Session.CheckServiceBuilding(Garage, p, 0f).IsValid
+                        && new Mogul.Simulation.Accommodation.Apartments.BuildApartmentCommand(medium.Id, p, 0f).Execute(Session).Built)
+                    {
+                        apartment = p;
+                        break;
+                    }
+                }
+            }
+
+            Assert.IsNotNull(apartment, "an apartment on ground a garage could stand on");
+            yield return StartPlacing(Garage);
+            Tool.Rotate(-Tool.YawDegrees);
+            Tool.MoveTo(apartment.Value, true);
+            yield return null;
+            Assert.AreEqual(ServicePlacementIssue.SpaceTaken, Tool.Check.Issue);
+            Assert.AreEqual(ServiceIssueText.SpaceTaken, Tool.StepBar.Reason);
+            Assert.IsTrue(Tool.Preview.IsTinted);
+            Assert.IsFalse(Tool.StepBar.ConfirmButton.enabledSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator AtTheMapEdge_ShowsOutsideTheMap()
+        {
+            yield return NewGame();
+            yield return StartPlacing(Garage);
+            Tool.MoveTo(new float2(4f, 4f));
+            yield return null;
+            Assert.AreEqual(ServicePlacementIssue.OutsideMap, Tool.Check.Issue);
+            Assert.AreEqual(ServiceIssueText.OutsideMap, Tool.StepBar.Reason);
+            Assert.AreEqual(BuildStepBar.InvalidIcon, Tool.StepBar.Icon);
+            Assert.IsFalse(Tool.StepBar.ConfirmButton.enabledSelf);
+            Tool.Place();
+            Assert.AreEqual(0, Session.ServiceBuildings.Count);
+        }
+
         /// <summary>A placement mode as the ski school change would add one.</summary>
         private sealed class FakeMode : IServicePlacementMode
         {
