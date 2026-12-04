@@ -53,13 +53,21 @@ namespace Mogul.Presentation.Visitors
             set => _runner = value;
         }
 
+        /// <summary>CPU time of the last frame's <see cref="Fill"/> and draw call, in milliseconds (for profiling).</summary>
+        public double LastFrameMilliseconds { get; private set; }
+
+        private readonly System.Diagnostics.Stopwatch _watch = new System.Diagnostics.Stopwatch();
+
         private void LateUpdate()
         {
+            _watch.Restart();
             Fill();
             if (Count > 0 && _renderer != null)
             {
                 _renderer.Draw(Camera.main, Time.time);
             }
+
+            LastFrameMilliseconds = _watch.Elapsed.TotalMilliseconds;
         }
 
         /// <summary>Builds this frame's instances from the session's visitors.</summary>
