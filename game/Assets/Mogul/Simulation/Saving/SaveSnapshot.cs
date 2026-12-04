@@ -13,6 +13,9 @@ namespace Mogul.Simulation.Saving
         public MapRef Map = new MapRef();
         public ResortSnapshot Resort = new ResortSnapshot();
         public ClockSnapshot Clock = new ClockSnapshot();
+
+        /// <summary>Format 4 (game-hud-time-of-day): the game date and time; the partial step is in <see cref="Clock"/>.</summary>
+        public CalendarSnapshot Calendar = new CalendarSnapshot();
         public EconomySnapshot Economy = new EconomySnapshot();
 
         /// <summary>The next lift id the registry hands out (ids stay stable across a save and load).</summary>
@@ -59,6 +62,13 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Game time carried towards the next step (s).</summary>
         public double Accumulated;
+    }
+
+    /// <summary>The game calendar (game-hud-time-of-day design §8).</summary>
+    public sealed class CalendarSnapshot
+    {
+        /// <summary>Whole game seconds since 1 November 2026, 00:00 standard time.</summary>
+        public long GameSeconds = Mogul.Simulation.Time.GameClockSettings.NewGameSeconds;
     }
 
     public sealed class EconomySnapshot

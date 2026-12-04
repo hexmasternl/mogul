@@ -59,9 +59,10 @@ namespace Mogul.Simulation.Saving
     {
         /// <summary>
         /// 1: the first format. 2: adds <see cref="SaveSnapshot.ServiceBuildings"/>. 3: adds
-        /// <see cref="SaveSnapshot.SkiGardens"/> and <see cref="SaveSnapshot.SkiSchools"/>.
+        /// <see cref="SaveSnapshot.SkiGardens"/> and <see cref="SaveSnapshot.SkiSchools"/>. 4: adds
+        /// <see cref="SaveSnapshot.Calendar"/> (game-hud-time-of-day).
         /// </summary>
-        public const int Current = 3;
+        public const int Current = 4;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -444,7 +445,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4 };
 
         public static int Count => Steps.Length;
 
@@ -478,6 +479,20 @@ namespace Mogul.Simulation.Saving
                 {
                     body[list] = new JArray();
                 }
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 4 adds the game calendar (game-hud-time-of-day design §8): an older game resumes at the start of the
+        /// season, Sunday 1 November 2026, 08:00.
+        /// </summary>
+        private static JObject V3ToV4(JObject body)
+        {
+            if (body["Calendar"] == null || body["Calendar"].Type == JTokenType.Null)
+            {
+                body["Calendar"] = new JObject { ["GameSeconds"] = Mogul.Simulation.Time.GameClockSettings.NewGameSeconds };
             }
 
             return body;

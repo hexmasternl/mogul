@@ -40,6 +40,7 @@ namespace Mogul.Simulation.Session
             {
                 Resort = new ResortSnapshot { Name = Resort.Name, Slug = Resort.Slug },
                 Clock = new ClockSnapshot { Steps = Clock.Steps, StepSeconds = Clock.StepSeconds, Accumulated = Clock.Accumulated },
+                Calendar = new CalendarSnapshot { GameSeconds = Calendar.GameSeconds },
                 Economy = new EconomySnapshot { BalanceTaler = BalanceTaler },
                 NextLiftId = Lifts.NextId,
             };
@@ -248,6 +249,7 @@ namespace Mogul.Simulation.Session
             }
 
             Clock.Restore(snapshot.Clock.Steps, snapshot.Clock.Accumulated);
+            Calendar.Set((snapshot.Calendar ?? new CalendarSnapshot()).GameSeconds);
             BalanceTaler = snapshot.Economy.BalanceTaler;
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {

@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsThree_AndHasTwoMigrations()
+        public void TheCurrentVersion_IsFour_AndHasThreeMigrations()
         {
-            Assert.AreEqual(3, SaveFormat.Current);
+            Assert.AreEqual(4, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -41,6 +41,7 @@ namespace Mogul.Tests.Saving
             Assert.AreEqual(1, session.Apartments.Count);
             Assert.AreEqual(0, session.ServiceBuildings.Count, "version 1 had no service buildings");
             Assert.AreEqual(987_654, session.BalanceTaler);
+            Assert.AreEqual(new System.DateTime(2026, 11, 1, 8, 0, 0), session.Calendar.LocalDateTime, "a save from before the calendar resumes on 1 November, 08:00");
         }
 
         [Test]

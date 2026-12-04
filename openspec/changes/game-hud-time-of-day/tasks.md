@@ -53,7 +53,7 @@
 
 ## 5. Saving
 
-- [ ] 5.1 Add `CalendarSnapshot` to `SaveSnapshot`, include the calendar in `GameSession.Capture` and `GameSession.Restore`, raise `SaveFormat.Current` to 2, and add the v1→v2 migration that sets 1 November 2026 08:00 (design §8).
+- [x] 5.1 Add `CalendarSnapshot` to `SaveSnapshot`, include the calendar in `GameSession.Capture` and `GameSession.Restore`, raise `SaveFormat.Current` to 2, and add the v1→v2 migration that sets 1 November 2026 08:00 (design §8).
   - Verify with edit-mode tests:
     - the round trip of a session advanced to Wed 9 Dec 2026 14:37 plus a partial step is byte-identical on re-encode
     - a v1 body migrates to 08:00 on 1 November 2026
