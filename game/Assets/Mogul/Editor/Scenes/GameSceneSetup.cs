@@ -104,6 +104,9 @@ namespace Mogul.Editor.Scenes
             runner.Loader = loader;
             EditorUtility.SetDirty(runner);
 
+            // Saving (game-save-game design §6): the save service sits next to the runner.
+            SetUpSaving(runner);
+
             // Tow lift views and cleared trees (tow lifts design §7).
             var liftsObject = Child(world.transform, "Lifts");
             if (!liftsObject.TryGetComponent<Presentation.Lifts.Tow.TowLiftPresenter>(out var lifts))
@@ -135,6 +138,31 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] World set up in " + ScenePath);
+        }
+
+        /// <summary>Adds the save service next to the simulation runner (safe to run again).</summary>
+        public static Presentation.Saving.SaveService SetUpSaving(SimulationRunner runner)
+        {
+            if (!runner.TryGetComponent<Presentation.Saving.SaveService>(out var service))
+            {
+                service = runner.gameObject.AddComponent<Presentation.Saving.SaveService>();
+            }
+
+            service.Runner = runner;
+            service.Rig = Object.FindAnyObjectByType<CameraRig>();
+            EditorUtility.SetDirty(service);
+            return service;
+        }
+
+        /// <summary>Batch mode: adds the save service to the saved Game scene without regenerating the rest.</summary>
+        public static void AddSavingFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            SetUpSaving(Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Save service added to " + ScenePath);
         }
 
         public const string TowLiftPickerPath = "Assets/Mogul/UI/Build/TowLift/TowLiftTypePicker.uxml";

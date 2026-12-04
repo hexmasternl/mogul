@@ -45,7 +45,7 @@
 
 - [x] 3.1 Add `SavePaths` for the per-platform root (design §5), with a test override.
   - Verify with edit-mode tests of the path rules on each platform, and the XDG fallback.
-- [ ] 3.2 Add `SaveService` (design §6):
+- [x] 3.2 Add `SaveService` (design §6):
   - snapshot on the main thread between steps, plus the camera view
   - worker-thread encode and write
   - temp file → `File.Replace` with `.bak`, with a fallback for file systems without replace
