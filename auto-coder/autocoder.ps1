@@ -44,6 +44,7 @@ $EventColors = @{
     PLAN = 'Cyan'; START = 'Cyan'; LANE = 'Magenta'; TASK = 'Green'; PUSH = 'DarkGreen'
     DONE = 'Green'; PR = 'Yellow'; BLOCKED = 'Red'; ERROR = 'Red'; INFO = 'Gray'
     FINISH = 'Yellow'; SETUP = 'Blue'; COST = 'Yellow'; SHUTDOWN = 'Red'
+    COMMIT = 'Green'; AGENT = 'DarkCyan'
 }
 
 function Write-Event([string] $Event, [string] $Text) {
@@ -223,21 +224,63 @@ $log.AutoFlush = $true
 
 Write-Event SETUP "Starting Claude (budget `$$MaxBudgetUsd, unattended). Full log: $logFile"
 
+# Commits, pushes and lane moves are reported by the runner itself, not left to Claude: Claude
+# often skips its [autocoder] lines, and subagents (which do most of the commits in long
+# sessions) never see the reporting rules at all. The runner watches the branch instead.
+$StatusPattern = '^\W*\[autocoder\]\W*\s*([A-Z]+)\s*(.*)$'
+$RunnerEvents  = @('PUSH', 'LANE')   # sourced by the runner; Claude's own copies would be duplicates
+$lastCommit    = (Invoke-Native git -C $worktree rev-parse "refs/heads/$branch").Trim()
+$lastPushed    = $lastCommit
+$gitClock      = [System.Diagnostics.Stopwatch]::StartNew()
+$moveCalls     = @{}                 # tool_use id of every move-issue.ps1 call
+
+function Show-GitProgress {
+    $savedExit = $global:LASTEXITCODE
+    try {
+        $head = & git -C $worktree rev-parse --verify --quiet "refs/heads/$branch" 2>$null
+        if ($LASTEXITCODE -eq 0 -and $head -and $head -ne $script:lastCommit) {
+            foreach ($c in @(& git -C $worktree log --reverse --format='%h %s' "$($script:lastCommit)..$head" 2>$null)) {
+                if ($c) { Write-Event COMMIT $c }
+            }
+            $script:lastCommit = $head
+        }
+        $pushed = & git -C $worktree rev-parse --verify --quiet "refs/remotes/origin/$branch" 2>$null
+        if ($LASTEXITCODE -eq 0 -and $pushed -and $pushed -ne $script:lastPushed) {
+            Write-Event PUSH "$branch @ $($pushed.Substring(0, 7))"
+            $script:lastPushed = $pushed
+        }
+    } catch {
+        # Progress reporting must never stop the session.
+    } finally {
+        $global:LASTEXITCODE = $savedExit
+    }
+}
+
 $result = $null
 Push-Location $worktree
 try {
     $prompt | & claude @claudeArgs | ForEach-Object {
         $line = [string]$_
         $log.WriteLine($line)
+        if ($gitClock.Elapsed.TotalSeconds -ge 10) { Show-GitProgress; $gitClock.Restart() }
         try { $msg = $line | ConvertFrom-Json -ErrorAction Stop } catch { return }
 
         if ($msg.type -eq 'assistant') {
             foreach ($block in @($msg.message.content)) {
                 if ($block.type -eq 'text') {
                     foreach ($l in ($block.text -split "`r?`n")) {
-                        if ($l -match '^\W*\[autocoder\]\W*\s*([A-Z]+)\s*(.*)$') { Write-Event $Matches[1] $Matches[2].Trim() }
+                        if ($l -match $StatusPattern -and $Matches[1].ToUpper() -notin $RunnerEvents) {
+                            Write-Event $Matches[1].ToUpper() $Matches[2].Trim()
+                        }
                     }
-                } elseif ($ShowTools -and $block.type -eq 'tool_use') {
+                } elseif ($block.type -eq 'tool_use') {
+                    if ($block.name -in 'Agent', 'Task') {
+                        Write-Event AGENT "Subagent started: $($block.input.description)"
+                    } elseif ("$($block.input.command)" -like '*move-issue*') {
+                        $moveCalls[$block.id] = $true
+                    }
+                }
+                if ($ShowTools -and $block.type -eq 'tool_use') {
                     $detail = if ($block.input.command) { $block.input.command }
                               elseif ($block.input.file_path) { $block.input.file_path }
                               elseif ($block.input.skill) { $block.input.skill } else { '' }
@@ -246,11 +289,23 @@ try {
                     Write-Host "         $($block.name) $detail" -ForegroundColor DarkGray
                 }
             }
+        } elseif ($msg.type -eq 'user' -and $moveCalls.Count -gt 0) {
+            # move-issue.ps1 prints its own [autocoder] LANE line; show it from the tool result.
+            foreach ($block in @($msg.message.content)) {
+                if ($block.type -ne 'tool_result' -or -not $moveCalls.ContainsKey($block.tool_use_id)) { continue }
+                $moveCalls.Remove($block.tool_use_id)
+                $text = if ($block.content -is [string]) { $block.content }
+                        else { (@($block.content) | ForEach-Object { $_.text }) -join "`n" }
+                foreach ($l in ($text -split "`r?`n")) {
+                    if ($l -match $StatusPattern) { Write-Event $Matches[1].ToUpper() $Matches[2].Trim() }
+                }
+            }
         } elseif ($msg.type -eq 'result') {
             $result = $msg
         }
     }
     $claudeExit = $LASTEXITCODE
+    Show-GitProgress
 } finally {
     Pop-Location
     $log.Dispose()
