@@ -9,7 +9,7 @@
 ## 2. Network and lift connections (Simulation)
 
 - [x] 2.1 Add `SlopeNetwork` in `GameSession` with zones, slopes, zone joining and the query API (slope-network "The network can be queried"); verify with tests for shared zones and slopes-from-lift queries
-- [ ] 2.2 Derive top-station exit and base-station entrance points for tow, chair and detachable lifts and connect zones to them, recomputed on lift build, slope build and load (design §4); verify with tests including a lift built after the slope
+- [x] 2.2 Derive top-station exit and base-station entrance points for tow, chair and detachable lifts and connect zones to them, recomputed on lift build, slope build and load (design §4); verify with tests including a lift built after the slope
 - [ ] 2.3 Add built slope outlines to the occupancy used by apartment, hotel, service, food-and-drink and lift placement checks; verify with a test that an apartment on a slope is refused with the slope reason
 
 ## 3. Building a slope (Simulation)

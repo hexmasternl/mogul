@@ -213,6 +213,7 @@ namespace Mogul.Simulation.Session
             }
 
             Lifts.NextId = snapshot.NextLiftId;
+            ConnectSlopeZones();
 
             foreach (var a in snapshot.Apartments.OrderBy(a => a.Id))
             {

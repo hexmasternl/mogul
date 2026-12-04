@@ -316,6 +316,7 @@ namespace Mogul.Simulation.Session
                 _removedTrees.Add(tree);
             }
 
+            ConnectSlopeZones();
             TowLiftBuilt?.Invoke(lift);
             if (plan.ClearedTrees.Length > 0)
             {
