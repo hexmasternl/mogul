@@ -117,13 +117,16 @@ namespace Mogul.Tests.Terrain
             Assert.IsTrue(session.Flatten(session.PlanFlatten(new float2(600f, 300f), 40f)).Applied);
             Assert.IsTrue(session.Flatten(session.PlanFlatten(Spot + new float2(10f, 12f), 20f)).Applied);
 
-            var replay = original.Clone();
+            // Replayed through a session on the original map: a session rounds each edit to whole centimetres from
+            // the base map (game-save-game design §4), so the same operations give the same heights.
+            var replay = GameSession.FromMap(original.Clone(), new MapCover());
+            replay.InPlayArea = session.InPlayArea;
             foreach (var op in session.Flattens)
             {
-                TerrainFlatten.Plan(replay, op.Centre, op.Side, session.FlattenLimits).ApplyTo(replay);
+                Assert.IsTrue(replay.Flatten(replay.PlanFlatten(op.Centre, op.Side)).Applied);
             }
 
-            CollectionAssert.AreEqual(session.Field.Heights, replay.Heights);
+            CollectionAssert.AreEqual(session.Field.Heights, replay.Field.Heights);
         }
     }
 }
