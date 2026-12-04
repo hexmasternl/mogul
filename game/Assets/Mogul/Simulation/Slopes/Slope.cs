@@ -64,7 +64,7 @@ namespace Mogul.Simulation.Slopes
         public void Refresh(HeightField field)
         {
             Profile = SlopeProfile.Measure(_controlPoints, field);
-            Outline = new SlopeOutline(Profile.Points, HalfWidth);
+            Outline = new SlopeOutline(SlopePlanner.Decimate(Profile.Points, SlopePlanner.EdgeCheckStep), HalfWidth);
         }
     }
 }
