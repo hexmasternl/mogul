@@ -15,12 +15,5 @@ namespace Mogul.Presentation.Saving
         {
         }
 
-        private void RestartAutosave()
-        {
-        }
-
-        private void TickAutosave(float unscaledSeconds)
-        {
-        }
     }
 }

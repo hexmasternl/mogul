@@ -19,11 +19,10 @@ namespace Mogul.UI.Game
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     [DefaultExecutionOrder(-1000)] // attach the shared panel before UIDocument enables
-    public sealed class GameSceneController : MonoBehaviour
+    public sealed partial class GameSceneController : MonoBehaviour
     {
         private UIDocument _document;
         private AppRoot _app;
-        private bool _leaving;
         private GameSession _game;
 
         /// <summary>Keeps one top popup open at a time: Resort menu, notification drawer, build row.</summary>
@@ -93,7 +92,7 @@ namespace Mogul.UI.Game
             PointerOverUi.Current = PointerQuery;
             CurrentGame.Changed += UseGame;
             UseGame(CurrentGame.Session);
-            SaveHub.Completed += OnSaved;
+            SetUpSaving();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
@@ -125,7 +124,7 @@ namespace Mogul.UI.Game
         private void OnDestroy()
         {
             CurrentGame.Changed -= UseGame;
-            SaveHub.Completed -= OnSaved;
+            TearDownSaving();
             if (Session != null && BuildToolRegistry.Current == Session.Tools)
             {
                 BuildToolRegistry.Publish(null);
@@ -152,36 +151,6 @@ namespace Mogul.UI.Game
 
             _game = game;
             game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
-        }
-
-        /// <summary>Save results as notifications (game-save-game design §6): "Game saved" for a manual save, a Warning for a failure; other saves are silent.</summary>
-        private void OnSaved(SaveResult result)
-        {
-            if (Session == null)
-            {
-                return;
-            }
-
-            var gameTime = _game != null ? _game.Clock.SimulatedSeconds : 0d;
-            if (!result.Succeeded)
-            {
-                Session.PlaceholderNotifications.Raise(NotificationSeverity.Warning, SavedTexts.FailedTitle, SavedTexts.Failed(result.Error), gameTime);
-            }
-            else if (result.Reason == SaveReason.Manual)
-            {
-                Session.PlaceholderNotifications.Raise(NotificationSeverity.Info, SavedTexts.SavedTitle, SavedTexts.Saved(result.Path), gameTime);
-            }
-        }
-
-        private void ReturnToMainMenu()
-        {
-            if (_leaving)
-            {
-                return;
-            }
-
-            _leaving = true;
-            _app.Navigator.LoadMainMenu();
         }
     }
 }

@@ -56,7 +56,7 @@
     - a read-only folder gives a Warning and play continues
     - three quick requests give at most two writes
     - a simulated kill mid-write (the writer is stopped after the temp file) leaves the old save loadable
-- [ ] 3.3 Add the save triggers (design §7):
+- [x] 3.3 Add the save triggers (design §7):
   - Main menu button: save, then leave, with a "Saving…" state
   - `Application.wantsToQuit`, with a "Quit without saving?" panel on failure
   - the 5-minute unscaled autosave, postponed during a build preview

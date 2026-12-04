@@ -1,65 +1,18 @@
-using System;
 using System.Collections;
 using System.IO;
-using Mogul.Presentation.Saving;
 using Mogul.Presentation.Session;
-using Mogul.Presentation.Terrain;
 using Mogul.Simulation.Saving;
 using Mogul.Simulation.Views;
 using Mogul.UI.Saving;
-using Mogul.UI.Shell;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using Object = UnityEngine.Object;
 
 namespace Mogul.Tests
 {
     /// <summary>The save service (game-save-game task 3.2, design §6) in the real Game scene.</summary>
-    public sealed class SaveServiceTests : MogulUiFixture
+    public sealed class SaveServiceTests : SaveFixture
     {
-        private static SaveService Service => SaveService.Current;
-
-        private IEnumerator NewGame()
-        {
-            Boot();
-            yield return LoadMainMenu();
-            Click(Q("new-game"));
-            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene
-                                       && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }
-                                       && GameUi != null && GameUi.Hud != null
-                                       && SimulationRunner.Current != null && SimulationRunner.Current.Session != null
-                                       && Service != null, "Game scene with the save service");
-            yield return null;
-        }
-
-        private IEnumerator SaveAndWait(SaveReason reason = SaveReason.Manual)
-        {
-            Service.Save(reason);
-            yield return WaitForSaves();
-            yield return null;
-        }
-
-        /// <summary>Waits up to 20 s of real time: the first save also warms up the encoder.</summary>
-        private static IEnumerator WaitForSaves()
-        {
-            var until = Time.realtimeSinceStartup + 20f;
-            while (Service.IsSaving && Time.realtimeSinceStartup < until)
-            {
-                yield return null;
-            }
-
-            Assert.IsFalse(Service.IsSaving, "the save finished within 20 s");
-        }
-
-        /// <summary>Moves the game on by whole steps (the scene's speed control may be paused).</summary>
-        private static void PlayOn(double gameSeconds = 5.0) => SimulationRunner.Current.Session.Advance(gameSeconds);
-
-        private string MainFile => SavePaths.FileFor(SavesDirectory, SimulationRunner.Current.Session.Resort.Slug);
-
-        private string BackupFile => SavePaths.BackupFor(SavesDirectory, SimulationRunner.Current.Session.Resort.Slug);
-
         [UnityTest]
         public IEnumerator TheGameScene_HasTheSaveService_WiredToTheRunnerAndCamera()
         {
@@ -86,10 +39,10 @@ namespace Mogul.Tests
             Assert.IsTrue(File.Exists(BackupFile), ".mgl.bak after the second save");
             Assert.AreEqual(first, SaveFormat.ReadHeader(File.ReadAllBytes(BackupFile)).GameTime, "the backup is the previous save");
             Assert.Greater(SaveFormat.ReadHeader(File.ReadAllBytes(MainFile)).GameTime, first);
-            Assert.IsFalse(File.Exists(SavePaths.TempFor(SavesDirectory, SimulationRunner.Current.Session.Resort.Slug)), "no temp file left");
+            Assert.IsFalse(File.Exists(TempFile), "no temp file left");
 
             var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(MainFile));
-            Assert.AreEqual(SimulationRunner.Current.Session.Resort.Name, header.Name);
+            Assert.AreEqual(Game.Resort.Name, header.Name);
             Assert.AreEqual(Application.version, header.GameVersion);
             Assert.IsTrue(snapshot.View.HasView, "the camera view is in the save");
             Assert.IsNotEmpty(snapshot.Map.Id);
@@ -109,19 +62,16 @@ namespace Mogul.Tests
         public IEnumerator AnUnwritableFolder_GivesAWarning_AndPlayContinues()
         {
             yield return NewGame();
-            var blocker = Path.Combine(SettingsDirectory, "not-a-folder");
-            File.WriteAllText(blocker, "a file where the save folder should be");
-            Service.Directory = blocker;
+            Service.Directory = UnwritableFolder();
             yield return SaveAndWait(SaveReason.Autosave);
 
             Assert.IsFalse(Service.LastResult.Value.Succeeded);
             Assert.AreEqual(SavedTexts.FailedTitle, GameUi.Hud.Notifications.Shown?.Title, "even an autosave reports a failure");
             Assert.AreEqual(NotificationSeverity.Warning, GameUi.Hud.Notifications.Shown.Severity);
-            Assert.IsNotNull(SimulationRunner.Current.Session, "the game is still there");
-            var steps = SimulationRunner.Current.Session.Clock.Steps;
+            var steps = Game.Clock.Steps;
             PlayOn();
             yield return null;
-            Assert.Greater(SimulationRunner.Current.Session.Clock.Steps, steps, "the game runs on");
+            Assert.Greater(Game.Clock.Steps, steps, "the game runs on");
             Assert.IsTrue(SimulationRunner.Current.enabled);
         }
 
@@ -156,7 +106,7 @@ namespace Mogul.Tests
             Service.AfterTempWritten = null;
             yield return SaveAndWait();
             Assert.IsTrue(Service.LastResult.Value.Succeeded, "the next save replaces the stale temp file");
-            Assert.IsFalse(File.Exists(SavePaths.TempFor(SavesDirectory, SimulationRunner.Current.Session.Resort.Slug)));
+            Assert.IsFalse(File.Exists(TempFile));
         }
     }
 }

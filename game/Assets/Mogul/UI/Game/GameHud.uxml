@@ -4,6 +4,7 @@
     <Style src="../Build/Build.uss" />
     <ui:Template src="CameraControls.uxml" name="CameraControls" />
     <ui:Template src="../Hud/ResortSettingsPanel.uxml" name="ResortSettingsPanel" />
+    <ui:Template src="../Saving/MessagePanel.uxml" name="MessagePanel" />
     <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
         <mogul:SafeAreaContainer name="safe-area">
             <!-- Catches taps on the world while the Resort menu is open; HUD controls lie above it and keep working. -->
@@ -137,6 +138,7 @@
             <ui:VisualElement name="hud-popup-layer" class="hud-popup-layer" picking-mode="Ignore">
                 <ui:VisualElement name="resort-menu" class="panel resort-menu hud-fade hud-fade--out" />
                 <ui:Instance template="ResortSettingsPanel" name="resort-settings-instance" class="hud-popup-layer__fill hud--hidden" />
+                <ui:Instance template="MessagePanel" name="message-panel-instance" class="hud-popup-layer__fill" />
             </ui:VisualElement>
         </mogul:SafeAreaContainer>
     </ui:VisualElement>
