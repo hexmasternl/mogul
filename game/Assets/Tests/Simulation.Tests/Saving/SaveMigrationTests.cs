@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsOne_AndHasNoMigrations()
+        public void TheCurrentVersion_IsTwo_AndHasOneMigration()
         {
-            Assert.AreEqual(1, SaveFormat.Current);
+            Assert.AreEqual(2, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -39,6 +39,7 @@ namespace Mogul.Tests.Saving
             Assert.AreEqual(1, session.Lifts.ChairLifts.Count);
             Assert.AreEqual(1, session.Lifts.DetachableLifts.Count);
             Assert.AreEqual(1, session.Apartments.Count);
+            Assert.AreEqual(0, session.ServiceBuildings.Count, "version 1 had no service buildings");
             Assert.AreEqual(987_654, session.BalanceTaler);
         }
 
@@ -94,7 +95,7 @@ namespace Mogul.Tests.Saving
         public void WriteFixtures()
         {
             Directory.CreateDirectory(RefusedFolder);
-            var session = SaveTestWorld.Rich(out _, out _);
+            var session = SaveTestWorld.RichWithServices(out _, out _);
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

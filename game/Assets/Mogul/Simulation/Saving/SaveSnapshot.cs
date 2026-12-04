@@ -22,6 +22,10 @@ namespace Mogul.Simulation.Saving
         public List<ChairLiftSnapshot> ChairLifts = new List<ChairLiftSnapshot>();
         public List<DetachableLiftSnapshot> DetachableLifts = new List<DetachableLiftSnapshot>();
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
+
+        /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
+        public List<ServiceBuildingSnapshot> ServiceBuildings = new List<ServiceBuildingSnapshot>();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
@@ -174,6 +178,25 @@ namespace Mogul.Simulation.Saving
         public float YawDegrees;
         public float FloorAltitude;
         public List<PoleSnapshot> Poles = new List<PoleSnapshot>();
+    }
+
+    /// <summary>A built service building as it was placed; restored without running the placement check again.</summary>
+    public sealed class ServiceBuildingSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+        public List<ServiceVehicleSnapshot> Vehicles = new List<ServiceVehicleSnapshot>();
+    }
+
+    /// <summary>A vehicle of a service building: its game-wide id, its kind's stable id and its parking spot index.</summary>
+    public sealed class ServiceVehicleSnapshot
+    {
+        public int Id;
+        public string Kind = "";
+        public int ParkingSpot;
     }
 
     /// <summary>

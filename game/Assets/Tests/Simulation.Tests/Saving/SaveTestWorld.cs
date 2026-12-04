@@ -5,6 +5,7 @@ using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Resort;
 using Mogul.Simulation.Saving;
+using Mogul.Simulation.Services;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Terrain.Generation;
@@ -83,6 +84,25 @@ namespace Mogul.Tests.Saving
                 lift.SetRidden(i, true);
             }
 
+            return session;
+        }
+
+        /// <summary>Where <see cref="RichWithServices"/> flattens ground for the Maintenance garage.</summary>
+        public static readonly float2 GarageSpot = new float2(2000f, 1200f);
+
+        /// <summary>
+        /// <see cref="Rich"/> plus a Maintenance garage on a 36 m flatten at <see cref="GarageSpot"/> and a Rescue station
+        /// on the flatten at <see cref="FlattenSpot"/> (format version 2; the slope itself is too steep for them).
+        /// </summary>
+        public static GameSession RichWithServices(out HeightField baseField, out MapCover cover)
+        {
+            var session = Rich(out baseField, out cover);
+            var flatten = session.Flatten(session.PlanFlatten(GarageSpot, 36f));
+            Assert.IsTrue(flatten.Applied, "the garage's flatten is applied: " + string.Join(", ", flatten.Issues));
+            var garage = new BuildServiceBuildingCommand(ServiceBuildingCatalogue.MaintenanceGarageId, GarageSpot, 0f).Execute(session);
+            Assert.IsTrue(garage.Built, "the garage is built: " + garage.Placement.Issue);
+            var rescue = new BuildServiceBuildingCommand(ServiceBuildingCatalogue.RescueStationId, FlattenSpot, 0f).Execute(session);
+            Assert.IsTrue(rescue.Built, "the rescue station is built: " + rescue.Placement.Issue);
             return session;
         }
 

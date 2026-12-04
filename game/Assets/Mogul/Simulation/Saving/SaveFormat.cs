@@ -57,7 +57,8 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class SaveFormat
     {
-        public const int Current = 1;
+        /// <summary>1: the first format. 2: adds <see cref="SaveSnapshot.ServiceBuildings"/>.</summary>
+        public const int Current = 2;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -440,7 +441,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = Array.Empty<Func<JObject, JObject>>();
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2 };
 
         public static int Count => Steps.Length;
 
@@ -449,6 +450,17 @@ namespace Mogul.Simulation.Saving
             for (var v = fromVersion; v < SaveFormat.Current; v++)
             {
                 body = Steps[v - 1](body);
+            }
+
+            return body;
+        }
+
+        /// <summary>Version 2 adds service buildings (game-play-build-service-buildings): a version-1 game has none.</summary>
+        private static JObject V1ToV2(JObject body)
+        {
+            if (body["ServiceBuildings"] == null || body["ServiceBuildings"].Type == JTokenType.Null)
+            {
+                body["ServiceBuildings"] = new JArray();
             }
 
             return body;

@@ -8,6 +8,7 @@ using Mogul.Simulation.Lifts.Chair;
 using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Saving;
+using Mogul.Simulation.Services;
 using Mogul.Simulation.Session;
 using NUnit.Framework;
 
@@ -30,6 +31,7 @@ namespace Mogul.Tests.Saving
             typeof(ChairLift),
             typeof(DetachableLift),
             typeof(ApartmentRegistry),
+            typeof(ServiceBuildingRegistry),
             typeof(FixedStepClock),
         };
 
@@ -45,6 +47,7 @@ namespace Mogul.Tests.Saving
             ["GameSession.TowTerrain"] = "rebuilt from the field and cover",
             ["GameSession.Trees"] = "rebuilt from the base map's cover",
             ["GameSession.Apartments"] = "Apartments",
+            ["GameSession.ServiceBuildings"] = "ServiceBuildings",
             ["GameSession.Lifts"] = "TowLifts, ChairLifts, DetachableLifts",
             ["GameSession.Clock"] = "Clock",
             ["GameSession.Resort"] = "Resort",
@@ -81,6 +84,10 @@ namespace Mogul.Tests.Saving
             ["ApartmentRegistry._all"] = "Apartments",
             ["ApartmentRegistry._footprints"] = "rebuilt from each apartment's design, centre and yaw",
             ["ApartmentRegistry._nextId"] = "Apartments (ids) and the next id",
+            ["ServiceBuildingRegistry._all"] = "ServiceBuildings",
+            ["ServiceBuildingRegistry._footprints"] = "rebuilt from each building's design, centre and yaw",
+            ["ServiceBuildingRegistry._nextId"] = "ServiceBuildings (ids): continues after the highest",
+            ["ServiceBuildingRegistry._nextVehicleId"] = "ServiceBuildings[].Vehicles (ids): continues after the highest",
             ["FixedStepClock.Steps"] = "Clock.Steps",
             ["FixedStepClock._accumulated"] = "Clock.Accumulated",
             ["FixedStepClock.StepSeconds"] = "Clock.StepSeconds",

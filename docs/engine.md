@@ -454,7 +454,7 @@ Unity -batchmode -quit -projectPath game -buildTarget Win64 \
 ### Versioning
 
 - The game version follows `major.minor.patch` and comes from Git tags.
-- Save files carry the format version they were written with (`SaveFormat.Current`, 1) and the game version in their header. On load, `Migrations` (an ordered list of `JObject` steps, one per version after the first) upgrades an older body step by step before it becomes records. A save with a newer format version is refused, and the message names the game version that wrote it. Every format version ships a fixture, `Tests/Simulation.Tests/Saving/Fixtures/vN.mgl`, and a test loads all of them; `Fixtures/Refused/` holds a damaged file, a version-99 file and a save of another map. A fixture is never rewritten once shipped.
+- Save files carry the format version they were written with (`SaveFormat.Current`, 2; version 2 added service buildings) and the game version in their header. On load, `Migrations` (an ordered list of `JObject` steps, one per version after the first) upgrades an older body step by step before it becomes records. A save with a newer format version is refused, and the message names the game version that wrote it. Every format version ships a fixture, `Tests/Simulation.Tests/Saving/Fixtures/vN.mgl`, and a test loads all of them; `Fixtures/Refused/` holds a damaged file, a version-99 file and a save of another map. A fixture is never rewritten once shipped.
 
 ## 13. First milestones
 

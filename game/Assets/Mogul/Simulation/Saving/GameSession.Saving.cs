@@ -9,6 +9,7 @@ using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Resort;
 using Mogul.Simulation.Saving;
+using Mogul.Simulation.Services;
 using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Terrain.Editing;
 using Mogul.Simulation.Terrain.Generation;
@@ -105,6 +106,22 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var b in ServiceBuildings.All)
+            {
+                s.ServiceBuildings.Add(new ServiceBuildingSnapshot
+                {
+                    Id = b.Id,
+                    DesignId = b.DesignId,
+                    Centre = V(b.Centre),
+                    YawDegrees = b.YawDegrees,
+                    FloorAltitude = b.FloorAltitude,
+                    Vehicles = b.Vehicles.Select(v => new ServiceVehicleSnapshot
+                    {
+                        Id = v.Id, Kind = ServiceVehicles.IdOf(v.Kind), ParkingSpot = v.ParkingSpot,
+                    }).ToList(),
+                });
+            }
+
             s.Terrain = CaptureTerrain();
             s.Cover = new CoverSnapshot
             {
@@ -125,7 +142,8 @@ namespace Mogul.Simulation.Session
         /// <summary>
         /// Restores <paramref name="snapshot"/> into this new session (its field must still be the base map). Order:
         /// terrain blocks (<see cref="TerrainEdited"/> per block), lifts in id order through the build path
-        /// (<see cref="TowLiftBuilt"/>), apartments (<see cref="ApartmentBuilt"/>), then the rest of the removed cover
+        /// (<see cref="TowLiftBuilt"/>), apartments (<see cref="ApartmentBuilt"/>), service buildings with their vehicles
+        /// (<see cref="ServiceBuildingBuilt"/>, without running the placement check again), then the rest of the removed cover
         /// (<see cref="TreesCleared"/>, <see cref="RocksCleared"/>), the running state, the clock and the identity.
         /// </summary>
         public void RestoreFrom(SaveSnapshot snapshot)
@@ -135,7 +153,8 @@ namespace Mogul.Simulation.Session
                 throw new ArgumentNullException(nameof(snapshot));
             }
 
-            if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count > 0 || Clock.Steps > 0)
+            if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count > 0
+                || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
             }
@@ -170,6 +189,13 @@ namespace Mogul.Simulation.Session
                 var poles = a.Poles.Select(p => new PoleSpec(F(p.LocalPosition), F(p.WorldPosition), p.GroundAltitude, p.Length, p.Hidden)).ToArray();
                 Apartments.NextId = a.Id;
                 AddApartment(a.DesignId, F(a.Centre), a.YawDegrees, new ApartmentPlacementResult(PlacementIssue.None, a.FloorAltitude, a.FloorAltitude, poles, Array.Empty<int>()));
+            }
+
+            foreach (var b in (snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).OrderBy(b => b.Id))
+            {
+                var vehicles = b.Vehicles.Select(v => new BuiltVehicle(v.Id, ServiceVehicles.Parse(v.Kind), v.ParkingSpot)).ToArray();
+                var building = ServiceBuildings.Restore(b.Id, b.DesignId, F(b.Centre), b.YawDegrees, b.FloorAltitude, vehicles);
+                ServiceBuildingBuilt?.Invoke(building);
             }
 
             var trees = snapshot.Cover.RemovedTrees.Where(t => _removedTrees.Add(t)).ToArray();
