@@ -123,6 +123,8 @@ namespace Mogul.Simulation.Session
                     new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, hotels[i].Id));
             }
 
+            sum += ParkingLots.RunningCostPerHourTaler(prices);
+
             for (var i = 0; i < _runningCostSources.Count; i++)
             {
                 sum += _runningCostSources[i].RunningCostPerHourTaler(prices);

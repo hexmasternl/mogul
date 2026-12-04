@@ -13,7 +13,7 @@
 
 ## 3. Parking lots
 
-- [ ] 3.1 Add `ParkingLotDesign` and `ParkingLotRegistry`, placement through `ServiceBuildingPlacement` (valley only, at most 5°, no overlap), and the price-list entries. Verify with edit-mode tests: valid on flat valley ground, "Too steep" above 5°, refused on overlap, build cost charged, capacity 150 visitors.
+- [x] 3.1 Add `ParkingLotDesign` and `ParkingLotRegistry`, placement through `ServiceBuildingPlacement` (valley only, at most 5°, no overlap), and the price-list entries. Verify with edit-mode tests: valid on flat valley ground, "Too steep" above 5°, refused on overlap, build cost charged, capacity 150 visitors.
 - [ ] 3.2 Add the Parking lot entry to the Services build row, its preview and its view (terrain-conforming quad, bay decal, entrance sign, snow like the ground). Verify with play-mode tests: place by touch with Confirm, Cancel leaves no trace and removes no tree, and the buttons are at least 44 × 44 px.
 
 ## 4. Pricing and passes

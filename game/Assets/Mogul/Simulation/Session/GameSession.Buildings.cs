@@ -26,6 +26,7 @@ namespace Mogul.Simulation.Session
             all.AddRange(ServiceBuildings.Footprints);
             all.AddRange(SkiGardens.Footprints);
             all.AddRange(SkiSchools.Footprints);
+            all.AddRange(ParkingLots.Footprints);
             return all;
         }
     }
