@@ -278,7 +278,7 @@ def measure(bm, tags, f):
             continue
         pts = [v.co.copy() for v in face.verts]
         walls += pts
-        if face.calc_center_median().y >= f.by0 - 1e-3:
+        if face.calc_center_median().y > f.by0 + 0.05:  # faces on the building/terrace boundary belong to the deck
             zone += pts
         if s == "deck-timber":
             deck += pts
