@@ -4,67 +4,51 @@
 
 See proposal.md (Why). The relevant code, from `game-play-visitor-spawning`:
 
-- `Mogul.Simulation.Visitors.SeasonDemand.On(date, tuning)` returns the phase demand. It works out the opening day itself as the first Saturday of December (`OpeningDay(year, OpeningEarliestDecemberDay)`) and returns 0 before it.
-- `VisitorSystem` runs `Generate(world, time)` once a day at `VisitorTuning.GenerateHour` (06:00), as one of the timed events in its tick. Stay guests are generated per accommodation with `floor(free × ArrivalShare × phase × repFactor × saturday + random)` candidates; day visitors need a parking lot and `world.Network.HasSkiLoop`.
-- `VisitorSystem.SyncNetwork` rebuilds the `ResortNetwork` when lifts, slopes or buildings change (a hash over them in `GameSession.Visitors`), and exposes `HasSkiLoop`.
-- A new game starts on 1 November 2026 at 08:00. Start reputation is 20 (factor 0.54).
+- `SeasonDemand.On(date, tuning)` returns the phase demand. It returns 0 from May to October and before the opening day (`OpeningDay(year, OpeningEarliestDecemberDay)`, the first Saturday of December), then 0.3 until 19 December and the later phases after that.
+- `VisitorSystem.Generate` runs once a day at 06:00. Stay-guest candidates per accommodation are `floor(free × ArrivalShare × phase × repFactor × saturday + random)`; day visitors are `round(Catchment × phase × weekday × repFactor)`.
+- The calendar's epoch is 1 November 2026, 00:00, and a new game always starts there (`GameCalendar`). Game day 0 is 1 November 2026; the first season ends on 30 April 2027 (game day 180).
 
 ## Goals / Non-Goals
 
-**Goals:** open the resort as soon as it is ready, generate the first arrivals on that same day, and give a new resort a guaranteed trickle of guests for a week, all deterministic and saved.
+**Goals:** guests can come from the first day of the game; a new resort draws noticeably more guests in its first season; deterministic and with no new saved state.
 
-**Non-Goals:** a player-facing opening-day control, a snow-base rule, a readiness hint in the HUD, retuning `ArrivalShare` or reputation.
+**Non-Goals:** an opening-day control, a snow-base rule, guarantees or same-day arrivals, changes to the price check.
 
 ## Decisions
 
-### 1. A `SeasonOpening` state owned by `VisitorSystem`
+### 1. Early season from 1 November
 
-A small saved record `SeasonOpening { int SeasonYear; bool Open; long OpeningDay; int GuaranteeDaysLeft; bool Announced; }`. `SeasonDemand.On` gets an overload `On(date, openingDay, tuning)`: before `openingDay` it returns 0; from `openingDay` to 19 December it returns 0.3; after that the existing table. The old overload stays and passes the first Saturday of December, so existing tests and callers keep working.
+`SeasonDemand.On` drops the opening-day check: 1 November to 19 December returns 0.3. `OpeningDay` and `VisitorTuning.OpeningEarliestDecemberDay` are removed (and their tests); `EasterSunday` stays. May to October stays 0.
 
-*Alternative:* lower `OpeningEarliestDecemberDay` or move the fallback into November. Rejected: it would open an empty resort and not follow the issue's "as soon as it is built".
+*Alternative:* keep an opening day and open early once the resort is ready. Rejected: the game has no opening day, and it would add state, rules and a notification for no player benefit.
 
-### 2. When readiness is checked
+### 2. The new-resort boost
 
-Readiness = `Network.HasSkiLoop && (world.Accommodations.Count > 0 || world.ParkingLots.Count > 0)`. It is checked:
+`NewResortDemand.Factor(long gameDay, VisitorTuning tuning)`:
 
-- right after `SyncNetwork` rebuilds the network (any lift, slope or building change), and
-- at the start of each `Generate` (06:00), to catch loads and the fallback date.
+- `gameDay` in the first season (0 to `FirstSeasonLastDay`, the game day of 30 April 2027): `start − (start − 1) × gameDay / FirstSeasonLastDay`, with `start = NewResortBoostStart` (3.0). So 3.0 on 1 November, 2.0 around 31 January, 1.0 on 30 April.
+- Any later day: 1.0.
 
-If the resort is not open and is ready (or the date has reached the first Saturday of December), it opens: `Open = true`, `OpeningDay = today`, `GuaranteeDaysLeft = GuaranteeDays` (7). A new season (`SeasonYear` changes) resets the record to closed.
+The generator multiplies both candidate formulas by it, next to `phase`. `FirstSeasonLastDay` is computed from the calendar (`GameCalendar` day of 30 April 2027) rather than hard-coded as 180.
 
-*Alternative:* check every tick. Rejected: readiness can only change when the network or the building lists change, and the network hash already tracks that.
+*Alternative:* a flat ×3 for the whole first season. Rejected: it makes the Christmas peak of a small resort unrealistically full and hides how much reputation matters. The linear fade lets reputation take over gradually.
 
-### 3. Same-day generation
+*Alternative:* a higher start reputation. Rejected: reputation also drives the price check, stay length and the resort value, so it would change much more than arrivals.
 
-When the resort opens at time `t` and the day's 06:00 generation has already passed (it found demand 0), `VisitorSystem` calls `Generate(world, t)` with an arrival window starting at `t`: stay-guest arrival hours are drawn from `max(StayArrivalFromHour, hour(t))` to `StayArrivalToHour`; day visitors only when `hour(t) < DayArrivalToHour`, drawn from `hour(t)`. When `hour(t) ≥ StayArrivalToHour` (20:00) nothing is generated; the next 06:00 run creates the first arrivals. Opening before 06:00 needs nothing special, the normal run handles it.
+### 3. Not saved
 
-The window is passed as parameters to `Generate` rather than stored, so the 06:00 path is unchanged. Everything uses the existing generator random stream, so a replay of the same actions gives the same visitors.
-
-### 4. The guarantee
-
-At the end of `Generate`, while `GuaranteeDaysLeft > 0`: if no stay-guest group was created in this run, pick the accommodation with the most free beds (ties by id), draw one candidate with the normal rules (group size, stay, tolerance, price check) and add it if it fits and accepts. Then decrement `GuaranteeDaysLeft`. The same-day run on opening counts as that day's run; the next day's 06:00 run is day 2.
-
-*Alternative:* a demand boost for a new resort. Rejected for now: one group a day is enough to start the loop and is easy to reason about; the open question keeps the boost on the table.
-
-### 5. Opening notification
-
-On opening, set `Announced = false`. The first group created after that (stay guest or day visitor) raises one Info notification "<Resort name> is open: the first guests are on their way", with its `WorldFocus` at the group's accommodation or parking lot, and sets `Announced = true`. If the opening happens after 20:00 the notification comes with the next morning's first group.
-
-### 6. Saving and migration
-
-`SeasonOpening` goes into the visitors part of `SaveSnapshot`; the format version is bumped. Migration of an older save: `SeasonYear` from the date, `Open` when the date is on or after the first Saturday of December or the loaded resort is ready, `OpeningDay` = the first Saturday of December when that has passed, otherwise the load day, `GuaranteeDaysLeft` = `max(0, 7 − (today − OpeningDay))`, `Announced = true` (no announcement for an old game).
+The boost is a pure function of the game day, and the game day is already saved. No save format change.
 
 ## Risks / Trade-offs
 
-- [A player can open in November with a minimal resort and earn early] → Demand is only 0.3 with a start reputation of 20, so income stays small; that is the point of the issue.
-- [The guarantee can put guests in an accommodation far from the lift] → They walk as usual; if they get stuck, the existing stuck notification tells the player.
-- [Same-day generation adds a second code path to the generator] → It is the same `Generate` with a window parameter; tests cover both the 06:00 and the mid-day path.
-- [seasons.md says the player chooses the opening day] → Recorded as an open question; this rule is the automatic default a later opening-day control can override.
+- [A small resort could be overrun around Christmas in the first season] → Candidates are bounded by free beds and the parking catchment; at Christmas the boost is about 2.6 on a 1.0 phase with the low start reputation, which fills the beds a new resort has. That is the intended feeling of a successful first winter.
+- [Players may feel a drop in the second season] → The fade ends at 1.0 by the end of season one, and by then reputation should have risen. Tuning value if play shows otherwise.
+- [Removing the preparation phase leaves no time to build before guests come] → Guests only come when there is accommodation (stay guests) or a parking lot plus a ski loop (day visitors), so an empty resort stays empty while the player builds.
 
 ## Migration Plan
 
-Save format version bump with the migration above. No rollback beyond the usual: a newer save does not load in an older build.
+None: no saved state changes. Saves made in November before this change simply start getting arrivals.
 
 ## Open Questions
 
-- Whether the opening notification should also mention the parking lot when the resort has none (day visitors missing). Can be added later without changing the rules.
+- The start value 3.0, to be tuned in play.

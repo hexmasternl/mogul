@@ -1,24 +1,14 @@
 # Tasks
 
-## 1. Opening state and demand
+## 1. Demand from the first day
 
-- [ ] 1.1 Add `SeasonOpening` (season year, open, opening day, guarantee days left, announced) and `VisitorTuning.GuaranteeDays = 7`, and give `SeasonDemand.On` an overload that takes the opening day (0 before it, 0.3 from it to 19 December, the existing table after). Verify with edit-mode tests: 15 November gives 0 without an early opening and 0.3 with an opening on 3 November; 5 December still opens without readiness; the old overload returns the same values as before.
-- [ ] 1.2 Check readiness (ski loop plus an apartment, hotel or parking lot) after every network rebuild and at each 06:00 generation, open the resort on the first ready day or the first Saturday of December, keep it open for the rest of the season and reset it for a new season. Verify with edit-mode tests on a fake world: lift + slope loop + apartment on 3 November opens that day; lift + apartment without a slope stays closed through November; removing the slope afterwards keeps the resort open.
-- [ ] 1.3 Update `docs/seasons.md` §6 (preparation ends early once the resort is ready) and `docs/visitors.md` (opening-day arrivals and the first-week guarantee). Verify that the text matches `specs/resort-opening` and that links resolve.
+- [ ] 1.1 Remove the preparation phase from `SeasonDemand.On` (0.3 from 1 November to 19 December), and remove `OpeningDay` and `VisitorTuning.OpeningEarliestDecemberDay` with their tests. Verify with edit-mode tests: 1 November 2026, 15 November 2026 and 10 November 2027 give 0.3; 15 May 2027 gives 0; the later phases return the same values as before.
+- [ ] 1.2 Add the new-resort factor (`VisitorTuning.NewResortBoostStart = 3.0`, linear fade to 1.0 on 30 April 2027 with the last day taken from the calendar, 1.0 after) and multiply both candidate formulas in `VisitorSystem.Generator` by it. Verify with edit-mode tests: 3.0 on 1 November 2026, about 2.0 on 31 January 2027, 1.0 on 30 April 2027 and 1 November 2027; a 30-day run from 1 November 2026 creates more stay-guest groups than the same run from 1 November 2027; the refusal rate of an overpriced apartment is unchanged.
+- [ ] 1.3 Update `docs/seasons.md` §6 (no preparation phase, early season from 1 November, no player-chosen opening day) and `docs/visitors.md` (the new-resort boost). Verify that the text matches `specs/visitor-arrivals` and that links resolve.
 
-## 2. Arrivals on opening
+## 2. Integration check
 
-- [ ] 2.1 Run a same-day generation when the resort opens after 06:00, with stay-guest arrivals drawn from the opening time to 20:00 and day visitors only before 10:00 with a parking lot; nothing at or after 20:00. Verify with edit-mode tests: opening at 11:00 with a 6-bed apartment gives a group arriving between 11:00 and 20:00 and no day visitors; opening at 21:00 gives nothing until the next 06:00; two runs with the same actions give the same visitors.
-- [ ] 2.2 Add the first-week guarantee: on each of the first 7 generation days, add one stay-guest group at the accommodation with the most free beds when the run created none, with the normal price check. Verify with edit-mode tests: a quiet first day gets one group; an apartment at four times its nightly value gets none and a refusal is counted; day 8 adds nothing.
-- [ ] 2.3 Raise one Info notification with a world location when the first group after opening is created. Verify with an edit-mode test that exactly one notification is raised, at the first group's accommodation (or parking lot), and none when the resort reopens after loading.
-
-## 3. Saving
-
-- [ ] 3.1 Save `SeasonOpening` in `SaveSnapshot`, bump the format version, and migrate older saves as design.md §6 describes. Verify with a round-trip test (opened 3 November, saved 5 November, loads open with the guarantee until 9 November), an older-save test (10 November with a loop and a hotel loads open from 10 November), and the `[NotSaved]` reflection test passing.
-
-## 4. Integration check
-
-- [ ] 4.1 In a play-mode scenario, start a new game on 1 November, build a tow lift, a slope loop and an apartment before noon, and run to the next evening. Verify that the opening notification appears, guests arrive the same day, go out skiing the next morning, and accommodation and pass income rise.
+- [ ] 2.1 In a play-mode scenario, start a new game on 1 November 2026, build a tow lift, a slope loop and an apartment on the first day, and run for a week. Verify that stay guests arrive within the first days, go out skiing, and accommodation and pass income rise.
 
 ## Workflow follow-up
 
