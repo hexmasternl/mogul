@@ -129,7 +129,7 @@ V = Σ share_s × A_s.
 
 ## 9. Worked examples
 
-**A. One-tow-lift starter resort** (one Button lift, 643 pph; no beds, no services; reputation 20).
+**A. One-tow-lift starter resort** (one Button lift at its nominal 643 pph; a built line's carrier spacing gives slightly less; no beds, no services; reputation 20).
 
 - D = 500 × 1.0 × 0.54 + 0 = 270. Needed capacity 270 × 2.4 = 648 pph; r = 642.9 ÷ 648 = 0.992 → ratio curve 79.2; comfort 0.6 → × 0.92 → **Lift service 72.9**.
 - Accommodation 0 (no beds), Services 0. The other five factors are not available.
@@ -141,4 +141,4 @@ V = Σ share_s × A_s.
 - D = 500 × 0.9 + 500 = 950. r = 4,800 ÷ 2,280 = 2.1 → 100 × 0.98 = **Lift service 98**. Food & drink: 300 ÷ 332.5 = 0.90 → 70.2 + 10 = **80.2**. Accommodation: 500 ÷ 475 = 1.05 → 85.3; match 100 (regular) and 70.2 (luxurious: 100 ÷ 142.5) → **91.2** economy/standard, **79.2** premium/luxury. Services **100**.
 - Terrain: beginners 0, novices 4 km / 3 pistes → 41.0, intermediates 10 km / 7 → 59.3, advanced and experts 12 km / 8 → 63.5, freeriders 4 + 1.5 × 8 = 16 km / 8 → 67.7.
 - The essential cap decides almost every segment: beginners 15, novices 56, intermediates 74.3, advanced and experts 78.5, freeriders 82.7.
-- **V = 66.2 → Very good, 4 stars.** Top reason: "No suitable pistes for beginners" (Terrain, cost 19.0, most from standard novices), then Snow conditions and Piste quality (both from the beginners, who have no pistes).
+- **V = 66.2 → Very good, 4 stars.** Top reason: "No suitable pistes for beginners" (Terrain, cost 19.5, most from standard novices), then Snow conditions and Piste quality (both from the beginners, who have no pistes).
