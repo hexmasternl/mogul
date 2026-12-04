@@ -1224,6 +1224,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Session.SimulationRunner
   _loader: {fileID: 1410109022}
   _gameSpeed: 1
+  _resortValueSettings: {fileID: 11400000, guid: 8347c2000b1146449b2df2522d2cac98, type: 2}
 --- !u!114 &2088036625
 MonoBehaviour:
   m_ObjectHideFlags: 0

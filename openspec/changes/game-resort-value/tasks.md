@@ -8,7 +8,7 @@
 ## 2. Tuning and segments
 
 - [x] 2.1 Add `ResortFactor`, `ResortValueTuning` (code defaults from design.md) and `SegmentTable` (21 segments, trait multipliers, expectations) in `Mogul.Simulation.Economy.ResortValue`. Verify with edit-mode tests that the shares sum to 1, the freerider share is 5 %, and the advanced and expert shares shrink by 3 % and 2 %.
-- [ ] 2.2 Add `ResortValueSettingsAsset` under `Content/Settings/` that maps onto `ResortValueTuning` at start-up. Verify with an edit-mode test that the default asset equals the code defaults.
+- [x] 2.2 Add `ResortValueSettingsAsset` under `Content/Settings/` that maps onto `ResortValueTuning` at start-up. Verify with an edit-mode test that the default asset equals the code defaults.
 
 ## 3. Factor scores
 
