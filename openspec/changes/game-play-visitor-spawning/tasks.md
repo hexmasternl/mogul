@@ -3,7 +3,7 @@
 ## 1. Documentation and tuning
 
 - [x] 1.1 Update `docs/visitors.md` §5 (stay length 3–14 days drawn with reputation, same-day arrival between 10:00 and 20:00; move the stay-type table to "later, with advance bookings"), §6 (day visitors need a parking lot, arrive 08:00–10:00, leave 16:00–18:00), §7 (the lift-and-slope loop rule, 16:00 home, evening venues) and §12 (MVP now includes stay guests). Verify that every rule in specs/ is reflected and that the links resolve.
-- [ ] 1.2 Add `VisitorTuning` (code defaults from design.md §3–§5) and `VisitorSettingsAsset` under `Content/Settings/`. Verify with an edit-mode test that the default asset equals the code defaults.
+- [x] 1.2 Add `VisitorTuning` (code defaults from design.md §3–§5) and `VisitorSettingsAsset` under `Content/Settings/`. Verify with an edit-mode test that the default asset equals the code defaults.
 
 ## 2. Records, network and saving
 
