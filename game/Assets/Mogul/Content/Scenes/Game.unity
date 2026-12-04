@@ -512,6 +512,7 @@ Transform:
   - {fileID: 798493649}
   - {fileID: 985864558}
   - {fileID: 18161179}
+  - {fileID: 1650190108}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &798493648
@@ -828,6 +829,73 @@ MonoBehaviour:
   _treeDistance: 5000
   _heightmapPixelError: 6
   _basemapDistance: 1500
+--- !u!1 &1650190107
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1650190108}
+  - component: {fileID: 1650190110}
+  - component: {fileID: 1650190109}
+  m_Layer: 0
+  m_Name: Service buildings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1650190108
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1650190107}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 697769849}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1650190109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1650190107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44baa9424b1d69d488c85c1f1e751860, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Tools::Mogul.Tools.Services.ServiceBuildTool
+  _pickerAsset: {fileID: 9197481963319205126, guid: a48e41577c9c55843ad14a297ae9f830, type: 3}
+  _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
+  _prefabs: {fileID: 11400000, guid: 3151253483f0ddc428f6b13cd5467915, type: 2}
+  _vehicles: {fileID: 0}
+  _marker: {fileID: 2100000, guid: af9c4a9a3c13890479b357520e6ea809, type: 2}
+  _runner: {fileID: 2088036624}
+  _camera: {fileID: 0}
+--- !u!114 &1650190110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1650190107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1898bb7e60aea58478ad5e3f6dd5338a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.ServiceBuildingPresenter
+  _prefabs: {fileID: 11400000, guid: 3151253483f0ddc428f6b13cd5467915, type: 2}
+  _vehicles: {fileID: 0}
+  _runner: {fileID: 2088036624}
 --- !u!1 &1787625313
 GameObject:
   m_ObjectHideFlags: 0

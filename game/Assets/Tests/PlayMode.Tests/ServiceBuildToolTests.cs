@@ -56,34 +56,30 @@ namespace Mogul.Tests
             Click(Q("new-game"));
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current != null, "Game scene with the HUD");
-            EnsureToolAndPresenter();
             yield return null;
             yield return null; // first layout pass, and the tool registers
         }
 
-        /// <summary>The Game scene's tool and presenter; made here with the same assets if the scene has none.</summary>
-        private static void EnsureToolAndPresenter()
-        {
-            var prefabs = AssetDatabase.LoadAssetAtPath<ServiceBuildingPrefabSet>(ServiceBuildingPresenterTests.PrefabSetPath);
-            if (Object.FindAnyObjectByType<ServiceBuildingPresenter>() == null)
-            {
-                var presenter = new GameObject("Service buildings (test)").AddComponent<ServiceBuildingPresenter>();
-                presenter.Prefabs = prefabs;
-                presenter.Runner = SimulationRunner.Current;
-            }
-
-            if (Tool == null)
-            {
-                var tool = new GameObject("Services tool (test)").AddComponent<ServiceBuildTool>();
-                tool.Runner = SimulationRunner.Current;
-                tool.Prefabs = prefabs;
-                tool.Marker = AssetDatabase.LoadAssetAtPath<TowLiftPrefabSet>(ServiceBuildingPresenterTests.TowPrefabSetPath).Marker;
-                tool.PickerAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PickerPath);
-                tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(StepBarPath);
-            }
-        }
-
         private static ServiceBuildingPresenter Presenter => Object.FindAnyObjectByType<ServiceBuildingPresenter>();
+
+        [UnityTest]
+        public IEnumerator TheGameScene_HasTheServiceToolAndPresenter_Wired()
+        {
+            yield return NewGame();
+            var tool = Tool;
+            Assert.IsNotNull(tool, "the Game scene has the Services build tool");
+            Assert.AreEqual("Service buildings", tool.gameObject.name);
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PickerPath), tool.PickerAsset);
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(StepBarPath), tool.StepBarAsset);
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<ServiceBuildingPrefabSet>(ServiceBuildingPresenterTests.PrefabSetPath), tool.Prefabs);
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<TowLiftPrefabSet>(ServiceBuildingPresenterTests.TowPrefabSetPath).Marker, tool.Marker);
+            Assert.AreSame(SimulationRunner.Current, tool.Runner);
+            Assert.AreEqual(1, Object.FindObjectsByType<ServiceBuildingPresenter>(FindObjectsInactive.Include).Length,
+                "the Game scene shows built service buildings, once");
+            Assert.AreSame(tool.Prefabs, Presenter.Prefabs);
+            Assert.AreSame(SimulationRunner.Current, Presenter.Runner);
+            Assert.IsTrue(Hud.BuildMenu.TileOf(BuildCategory.Services).enabledSelf, "a new game shows Services in the build row, available");
+        }
 
         private static IEnumerator StartTool()
         {

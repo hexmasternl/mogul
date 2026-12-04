@@ -128,6 +128,7 @@ namespace Mogul.Editor.Scenes
             EditorUtility.SetDirty(tool);
 
             SetUpApartments(world.transform, runner);
+            SetUpServices(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
 
             var sun = SetUpSun(scene, world.transform);
@@ -221,6 +222,52 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] Apartments added to " + ScenePath);
+        }
+
+        public const string ServicePickerPath = "Assets/Mogul/UI/Build/Services/ServicePicker.uxml";
+        public const string ServicePrefabSetPath = "Assets/Mogul/Content/Prefabs/Buildings/Services/ServiceBuildingPrefabSet.asset";
+        public const string ServiceBuildingsName = "Service buildings";
+
+        /// <summary>
+        /// The built service buildings with their vehicles (ServiceBuildingPresenter) and the one Services build tool,
+        /// registered with the HUD's build menu as its Services tool (game-play-build-service-buildings task 5.5), on a
+        /// "Service buildings" object under the world.
+        /// </summary>
+        public static void SetUpServices(Transform world, SimulationRunner runner)
+        {
+            var services = Child(world, ServiceBuildingsName);
+            if (!services.TryGetComponent<Presentation.Buildings.Services.ServiceBuildingPresenter>(out var presenter))
+            {
+                presenter = services.AddComponent<Presentation.Buildings.Services.ServiceBuildingPresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.ServiceBuildingPrefabSet>(ServicePrefabSetPath);
+            EditorUtility.SetDirty(presenter);
+
+            if (!services.TryGetComponent<Tools.Services.ServiceBuildTool>(out var tool))
+            {
+                tool = services.AddComponent<Tools.Services.ServiceBuildTool>();
+            }
+
+            tool.Runner = runner;
+            tool.Prefabs = presenter.Prefabs;
+            tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
+            tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ServicePickerPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(tool);
+        }
+
+        /// <summary>Batch mode: adds the service building presenter and tool to the saved Game scene without regenerating the rest.</summary>
+        public static void AddServicesFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpServices(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Service buildings added to " + ScenePath);
         }
 
         public const string TerrainEditsName = "Terrain edits";

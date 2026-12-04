@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using Mogul.Simulation.Services;
+using Mogul.Simulation.Terrain;
 using Mogul.Tools;
 using Mogul.Tools.Services;
 using Mogul.UI.Build;
@@ -338,6 +339,56 @@ namespace Mogul.Tests
             Assert.IsFalse(Tool.IsActive, "a tap on Cancel ends the tool");
             Assert.AreEqual(1, Session.ServiceBuildings.Count);
             Assert.IsTrue(menu.BuildButtonVisible);
+        }
+
+        /// <summary>Each building can be built with the mouse in the Game scene (task 5.5): choose, hover, click.</summary>
+        [UnityTest]
+        public IEnumerator Mouse_BuildsEachBuilding_WithItsVehicles(
+            [Values(ServiceBuildingKind.MaintenanceGarage, ServiceBuildingKind.RescueStation, ServiceBuildingKind.MedicalCentre)] ServiceBuildingKind kind)
+        {
+            AddDevices();
+            yield return NewGame();
+            var design = ServiceBuildingCatalogue.Get(kind);
+            yield return StartPlacing(design);
+
+            // Look at a spot where this building fits (the opening view need not show one for every building).
+            var yaw = Tool.YawDegrees;
+            bool Roomy(float2 p) =>
+                new[] { float2.zero, new float2(1f, 0f), new float2(-1f, 0f), new float2(0f, 1f), new float2(0f, -1f) }
+                    .All(d => Session.CheckServiceBuilding(design, p + d, yaw).IsValid);
+            // The nearest roomy spot to the opening view, so the camera may look at it within its bounds.
+            var rig = Mogul.Presentation.Viewing.CameraRig.Current;
+            var focus = rig.View.Focus;
+            var candidates = new System.Collections.Generic.List<float2>();
+            for (var dz = -900f; dz <= 900f; dz += 15f)
+            {
+                for (var dx = -900f; dx <= 900f; dx += 15f)
+                {
+                    candidates.Add(focus + new float2(dx, dz));
+                }
+            }
+
+            var target = candidates.OrderBy(p => math.distancesq(p, focus)).FirstOrDefault(Roomy);
+            Assert.IsTrue(Roomy(target), "a roomy valid spot exists near the opening view");
+            var view = rig.View;
+            rig.SetView(new Mogul.Simulation.Viewing.CameraView(target, view.Heading, view.Pitch, view.Distance));
+            yield return null;
+            yield return null;
+            var ground = new Vector3(target.x, MapAltitude.ToWorldY(Session.Field.AltitudeAt(target.x, target.y)), target.y);
+            var valid = (Vector2)Tool.Camera.WorldToScreenPoint(ground);
+            Assert.IsTrue(Tool.ScreenToMap(valid, out var seen),
+                $"terrain under {valid} (screen {Screen.width}x{Screen.height}); camera {Tool.Camera.transform.position}, rig focus {rig.View.Focus}, target {target}");
+            Assert.Less(math.distance(seen, target), 1f, "the camera looks at the spot");
+            yield return MouseTo(valid);
+            Assert.IsTrue(Tool.Check.IsValid, "the hovered spot is valid");
+            yield return MouseClick(valid);
+            Assert.IsFalse(Tool.IsActive, "the click placed it and the tool ended");
+            Assert.AreEqual(1, Session.ServiceBuildings.Count);
+            var building = Session.ServiceBuildings.All[0];
+            Assert.AreEqual(design.Id, building.DesignId);
+            Assert.AreEqual(design.Vehicles.Count, building.Vehicles.Count);
+            Assert.AreEqual(design.Vehicles.Count, Presenter.ViewOf(building.Id).Vehicles.Count, "its vehicles stand in the world");
+            Assert.IsTrue(Hud.BuildMenu.BuildButtonVisible);
         }
     }
 }
