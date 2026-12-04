@@ -25,7 +25,17 @@ namespace Mogul.Editor.Import
         public const string LiftsFolder = ModelsFolder + "Lifts/";
         public const string HotelsFolder = BuildingsFolder + "Hotels/";
         public const string SkiSchoolFolder = ModelsFolder + "Services/SkiSchool/";
+        public const string VisitorsFolder = ModelsFolder + "Characters/Visitors/";
+        public const string VisitorGearPath = VisitorsFolder + "VisitorGear.fbx";
+        public const string VisitorClipsPath = VisitorsFolder + "VisitorClips.fbx";
         public const string MaterialsFolder = "Assets/Mogul/Content/Materials/";
+
+        /// <summary>
+        /// The model of a visitor character, named from its catalogue id: <c>visitor.female.ski.01</c> is
+        /// <c>Visitor_female_ski_01.fbx</c> (rig plus the <c>_LOD0</c>, <c>_LOD1</c> and <c>_LOD2</c> skinned meshes).
+        /// </summary>
+        public static string VisitorModelPath(string characterId) =>
+            VisitorsFolder + "Visitor_" + characterId.Substring("visitor.".Length).Replace('.', '_') + ".fbx";
 
         /// <summary>Roof materials on Mogul/SnowLit, by Blender material name, with their base colour (palette).</summary>
         public static readonly (string Name, string Hex)[] RoofMaterials =
@@ -81,6 +91,14 @@ namespace Mogul.Editor.Import
             // The lift view merges pole meshes, the hotel assembler merges kit pieces and the ski garden view drapes
             // its netting and conveyor over the terrain at run time.
             model.isReadable = assetPath.StartsWith(LiftsFolder) || assetPath.StartsWith(HotelsFolder) || assetPath.StartsWith(SkiSchoolFolder);
+            if (assetPath.StartsWith(VisitorsFolder))
+            {
+                // Visitors are skinned to the 28-bone rig; the clips file carries the animation takes. The editor
+                // baker reads bone weights and samples the clips into the bone texture (task 4.2).
+                model.animationType = ModelImporterAnimationType.Generic;
+                model.importAnimation = assetPath == VisitorClipsPath;
+                model.isReadable = true;
+            }
             model.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             model.materialLocation = ModelImporterMaterialLocation.InPrefab;
 

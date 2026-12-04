@@ -21,7 +21,7 @@
 
 ## 4. Export and baking
 
-- [ ] 4.1 Export `Visitor_{Id}.fbx` per character, `VisitorGear.fbx` and `VisitorClips.fbx` to `game/Assets/Mogul/Content/Models/Characters/Visitors/` (1 unit = 1 m, LFS); verify with an editor test that every catalogue id has a model with three LODs and the files are stored in LFS
+- [x] 4.1 Export `Visitor_{Id}.fbx` per character, `VisitorGear.fbx` and `VisitorClips.fbx` to `game/Assets/Mogul/Content/Models/Characters/Visitors/` (1 unit = 1 m, LFS); verify with an editor test that every catalogue id has a model with three LODs and the files are stored in LFS
 - [ ] 4.2 Write the editor importer that bakes the clips into `VisitorBones.asset` (bone texture and clip table, both proportions) and builds `VisitorCharacterSet.asset`; verify with editor tests that all 20 clips are in the table with frame counts and loop flags, the texture is under 1 MB, and every catalogue id maps to its meshes
 - [ ] 4.3 Add `docs/engine.md` §7 notes on the bone-texture visitor rendering and the content paths; verify the Visitors row in the systems table points to them
 
