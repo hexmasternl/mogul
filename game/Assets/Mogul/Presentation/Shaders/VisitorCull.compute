@@ -1,0 +1,57 @@
+// Visitor culling and LOD pass (assets-visitor-characters design §6). One thread per instance: a bounding sphere
+// against the camera frustum, then LOD0 / LOD1 / LOD2 by distance. A visible instance's index is appended to its
+// character's list for that LOD and to the list of every gear mesh its current clip shows. List L owns
+// _VisitorVisible[L * _Capacity ...] and its instance count is the second uint of indirect args command L.
+#pragma kernel Cull
+
+#include "VisitorSkinning.hlsl"
+
+StructuredBuffer<VisitorInstance> _VisitorInstances;
+StructuredBuffer<uint> _ClipGear;            // per clip: bit g = gear mesh g is shown
+RWStructuredBuffer<uint> _VisitorVisible;
+RWByteAddressBuffer _Args;                   // IndirectDrawIndexedArgs per list, 20 bytes each
+float4 _FrustumPlanes[6];                    // xyz normal (pointing inwards), w distance
+float3 _CameraPosition;
+float2 _LodDistances;                        // LOD0 below x, LOD1 below y, LOD2 beyond
+uint _Count;
+uint _Capacity;
+uint _CharacterCount;
+
+static const uint LodCount = 3;
+
+void Append(uint list, uint index)
+{
+    uint slot;
+    _Args.InterlockedAdd(list * 20u + 4u, 1u, slot);
+    if (slot < _Capacity)
+    {
+        _VisitorVisible[list * _Capacity + slot] = index;
+    }
+}
+
+[numthreads(64, 1, 1)]
+void Cull(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Count) return;
+    VisitorInstance inst = _VisitorInstances[id.x];
+
+    // A visitor with skis or a board fits a 1.4 m sphere around its middle at scale 1.
+    float3 centre = inst.position + float3(0.0, 0.9 * inst.scale, 0.0);
+    float radius = 1.4 * inst.scale;
+    [unroll]
+    for (uint p = 0; p < 6; p++)
+    {
+        if (dot(_FrustumPlanes[p].xyz, centre) + _FrustumPlanes[p].w < -radius) return;
+    }
+
+    float distance = length(centre - _CameraPosition);
+    uint lod = distance < _LodDistances.x ? 0u : (distance < _LodDistances.y ? 1u : 2u);
+    Append(inst.character * LodCount + lod, id.x);
+
+    uint gear = _ClipGear[inst.clipB];
+    uint gearBase = _CharacterCount * LodCount;
+    for (uint g = 0; gear != 0u; g++, gear >>= 1)
+    {
+        if (gear & 1u) Append(gearBase + g * LodCount + lod, id.x);
+    }
+}
