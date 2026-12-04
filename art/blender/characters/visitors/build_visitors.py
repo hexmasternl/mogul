@@ -7,6 +7,7 @@ Headless (regenerates visitors.blend, visitors_report.txt and the review renders
 
 See visitor_kit.py for the frame, the rig, the female mapping and the per-vertex region and weight layout.
 """
+import math
 import os
 import sys
 
@@ -237,7 +238,120 @@ def build():
         for lod in LODS:
             build_figure(f"{name}_LOD{lod}", spec, lod, char_col, rigs[sex]).parent = root
         chars[name] = root
-    return rigs, bodies, chars
+    gear_col = v.collection("Gear")
+    gear = {}
+    for name, maker in GEAR.items():
+        root = bpy.data.objects.new(name, None)
+        gear_col.objects.link(root)
+        for lod in LODS:
+            m = v.Mesher(lod)
+            maker(m, lod)
+            m.finish(f"{name}_LOD{lod}", gear_col, rigs["Male"]).parent = root
+        gear[name] = root
+    return rigs, bodies, chars, gear
+
+
+# Gear (design §4): separate meshes skinned only to the gear bones, modelled in the MALE rest frame. The bone-texture
+# baker (task 4.2) must use the male gear-bone rest matrices for both proportions so one gear mesh fits both rigs.
+# Skis and boards sit 0-2 cm above the ground inside the boot soles, so no root offset is needed on skis.
+SKI_LEN, POLE_LEN, BOARD_LEN, BOARD_W = 1.70, 1.20, 1.55, 0.27
+
+
+def ski(m, x, z, lod, w, tip_y=-0.90):
+    """One ski along Y, tip towards -Y (forward), tail at tip_y + SKI_LEN; 8 cm wide, 2 cm thick, upturned tip."""
+    tail, bend = tip_y + SKI_LEN, tip_y + 0.12
+    if lod == 2:
+        m.box((x - 0.04, tip_y, z), (x + 0.04, tail, z + 0.02), EQUIPMENT, w)
+        return
+    m.box((x - 0.04, bend, z), (x + 0.04, tail, z + 0.02), EQUIPMENT, w)
+    m.hexa([(x - 0.04, bend, z), (x + 0.04, bend, z), (x + 0.04, bend, z + 0.02), (x - 0.04, bend, z + 0.02),
+            (x - 0.035, tip_y, z + 0.05), (x + 0.035, tip_y, z + 0.05), (x + 0.035, tip_y, z + 0.07),
+            (x - 0.035, tip_y, z + 0.07)], EQUIPMENT, w)
+
+
+def pole(m, a, b, lod, w, ref=(1, 0, 0)):
+    """A pole from grip end a to tip b: steel shaft, rubber grip and basket (fixed colours)."""
+    from mathutils import Vector
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    n = 4 if lod == 0 else 3
+    m.tube([(a, 0.009, 0.009, w), (b, 0.006, 0.006, w)], n, FIXED, ref=ref, swatch="steel")
+    if lod == 0:
+        g0, g1 = a, a + d * 0.16
+        m.tube([(g0, 0.018, 0.018, w), (g1, 0.016, 0.016, w)], 4, FIXED, ref=ref, swatch="rubber")
+        k0, k1 = b - d * 0.09, b - d * 0.08
+        m.tube([(k0, 0.045, 0.045, w), (k1, 0.045, 0.045, w)], 4, FIXED, ref=ref, swatch="rubber")
+
+
+def skis_on_feet(m, lod):
+    for s, side in ((1, ".L"), (-1, ".R")):
+        w = {"Gear_Foot" + side: 1.0}
+        ski(m, 0.10 * s, 0.0, lod, w)
+        if lod == 0:  # binding round the boot
+            m.box((0.10 * s - 0.045, -0.20, 0.02), (0.10 * s + 0.045, 0.12, 0.05), FIXED, w, swatch="rubber")
+
+
+def poles_in_hands(m, lod):
+    """One pole per hand, hanging from the grip in the T-pose (the clips swing them)."""
+    for s, side in ((1, ".L"), (-1, ".R")):
+        top = 1.42 + 0.10
+        pole(m, (0.80 * s, 0.0, top), (0.80 * s, 0.0, top - POLE_LEN), lod, {"Gear_Hand" + side: 1.0})
+
+
+def skis_carried(m, lod):
+    """Both skis side by side and the poles, along Y through the right hand (clips lift it onto the shoulder)."""
+    w = {"Gear_Hand.R": 1.0}
+    for x in (-0.845, -0.755):
+        ski(m, x, 1.40, lod, w, tip_y=-0.55)
+    if lod < 2:
+        for x in (-0.82, -0.78):
+            pole(m, (x, -0.35, 1.37), (x, -0.35 + POLE_LEN, 1.37), lod, w, ref=(1, 0, 0))
+
+
+def board_outline(cx, cy, length, width, seg, along="x"):
+    """Board outline with rounded nose and tail: points (along, across)."""
+    pts, r, half = [], width / 2, length / 2 - width / 2
+    for i in range(seg + 1):
+        a = -math.pi / 2 + math.pi * i / seg
+        pts.append((cx + half + r * math.cos(a) * 0.6, cy + r * math.sin(a)))
+    for i in range(seg + 1):
+        a = math.pi / 2 + math.pi * i / seg
+        pts.append((cx - half + r * math.cos(a) * 0.6, cy + r * math.sin(a)))
+    # scale the rounded ends so the tip-to-tail length is exact
+    span = max(p[0] for p in pts) - min(p[0] for p in pts)
+    return [(cx + (p[0] - cx) * length / span, p[1]) for p in pts]
+
+
+def board_on_feet(m, lod):
+    """Board along X under the feet (sideways stance), skinned to the left (front) foot's gear bone: the front
+    binding is under the left foot's rest position (x 0.10), the back binding 0.50 m behind it."""
+    w = {"Gear_Foot.L": 1.0}
+    cx, cy = -0.15, -0.03
+    if lod == 2:
+        m.box((cx - BOARD_LEN / 2, cy - BOARD_W / 2, 0.0), (cx + BOARD_LEN / 2, cy + BOARD_W / 2, 0.02), EQUIPMENT, w)
+        return
+    m.prism(board_outline(cx, cy, BOARD_LEN, BOARD_W, 4 if lod == 0 else 2), 0.0, 0.02, EQUIPMENT, w)
+    for bx in (0.10, -0.40):
+        m.box((bx - 0.06, cy - 0.12, 0.02), (bx + 0.06, cy + 0.12, 0.06), FIXED, w, swatch="rubber")
+        if lod == 0:  # highback on the heel side
+            m.box((bx - 0.06, cy + 0.08, 0.06), (bx + 0.06, cy + 0.11, 0.2), FIXED, w, swatch="rubber")
+
+
+def board_carried(m, lod):
+    """Board held by its edge in the right hand: along Y, upright, base facing the body, bindings facing out."""
+    w = {"Gear_Hand.R": 1.0}
+    x0, x1, z1 = -0.89, -0.87, 1.44
+    if lod == 2:
+        m.box((x0, -BOARD_LEN / 2, z1 - BOARD_W), (x1, BOARD_LEN / 2, z1), EQUIPMENT, w)
+        return
+    m.prism(board_outline(0.0, z1 - BOARD_W / 2, BOARD_LEN, BOARD_W, 4 if lod == 0 else 2), x0, x1, EQUIPMENT, w,
+            plane="yz")
+    for by in (0.25, -0.25):
+        m.box((x0 - 0.04, by - 0.06, z1 - 0.25), (x0, by + 0.06, z1 - 0.02), FIXED, w, swatch="rubber")
+
+
+GEAR = {"Skis_OnFeet": skis_on_feet, "Skis_Carried": skis_carried, "Poles_InHands": poles_in_hands,
+        "Board_OnFeet": board_on_feet, "Board_Carried": board_carried}
 
 
 def lineup(chars, sex, lod=0):
@@ -246,22 +360,35 @@ def lineup(chars, sex, lod=0):
             for i, r in enumerate(roots)]
 
 
-def renders(bodies, chars):
+def renders(bodies, chars, gear):
     items = [(bodies["Female"], (-1.0, 0, 0)), (bodies["Male"], (1.0, 0, 0))]
     out = [v.review_render(items, os.path.join(HERE, "visitors_bodies_tpose.png"), (1.2, -5.5, 1.3), (0, 0, 0.95),
                            lens=40, resolution=(1600, 900))]
     for sex in ("Female", "Male"):
         out.append(v.review_render(lineup(chars, sex), os.path.join(HERE, f"visitors_lineup_{sex.lower()}.png"),
                                    (-3.0, -20.0, 2.5), (0, 0, 0.9), resolution=(2400, 520), ortho=19.4))
+    out.append(v.review_render(gear_items(bodies, gear, 0), os.path.join(HERE, "visitors_gear.png"),
+                               (-6.0, -14.0, 7.0), (0, 0, 0.8), resolution=(2000, 900), ortho=12.0))
     return out
+
+
+def gear_items(bodies, gear, lod):
+    """The male base body with each gear set (T-pose rest): skis + poles, skis carried, board on feet, board carried."""
+    sets = [["Skis_OnFeet", "Poles_InHands"], ["Skis_Carried"], ["Board_OnFeet"], ["Board_Carried"]]
+    items = []
+    for i, names in enumerate(sets):
+        off = ((i - 1.5) * 2.6, 0, 0)
+        items.append((bodies["Male"], off))
+        items += [(next(c for c in gear[n].children if c.name.endswith(f"_LOD{lod}")), off) for n in names]
+    return items
 
 
 def main():
     a = v.args()
     v.reset_scene()
-    rigs, bodies, chars = build()
+    rigs, bodies, chars, gear = build()
     if "--no-render" not in a:
-        print("RENDERS", renders(bodies, chars))
+        print("RENDERS", renders(bodies, chars, gear))
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     rep = report_visitors.report()
     with open(os.path.join(HERE, "visitors_report.txt"), "w", newline="\n") as fh:
