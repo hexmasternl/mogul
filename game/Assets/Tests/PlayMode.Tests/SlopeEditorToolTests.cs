@@ -473,6 +473,59 @@ namespace Mogul.Tests
             Assert.IsFalse(Tool.IsActive, "Escape at step 1 closes the editor");
         }
 
+        // --- 6.1–6.3 -----------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Preview_IsDrawnWithoutColliders_BuiltStripFollowsTheGround_AndTheSpentAmountFloatsAway()
+        {
+            yield return StartGame();
+            yield return ToShapeStep();
+            var view = Slope.View;
+            Assert.IsTrue(view.StripShown, "the white strip with its mask shows");
+            Assert.IsTrue(Slope.Overlay.IsShowing, "the steepness overlay shows while drawing");
+            Assert.AreEqual(0, view.GetComponentsInChildren<Collider>(true).Length, "the preview has no colliders");
+            Assert.IsTrue(view.GetComponentsInChildren<Transform>(true).All(t => t.gameObject.layer == 2), "Ignore Raycast layer");
+            Assert.AreEqual(0, Slope.Overlay.GetComponentsInChildren<Collider>(true).Length);
+            var middle = Slope.Plan.Profile.PointAt(Slope.Plan.Length * 0.5f);
+            Assert.IsTrue(Tool.ScreenToMap(ScreenOf(middle), out var hit), "camera rays reach the ground through the preview");
+            Assert.Less(math.distance(hit, middle), 3f);
+
+            var before = Game.BalanceTaler;
+            var quote = Slope.Quote;
+            Click(Tool.StepBar.ConfirmButton);
+            yield return null;
+            Assert.AreEqual(1, Game.SlopeNetwork.Slopes.Count, "Confirm builds");
+            Assert.AreEqual(before - quote.TotalTaler, Game.BalanceTaler, "the quote is charged");
+            Assert.IsFalse(view.StripShown, "the preview is cleared");
+            var slope = Game.SlopeNetwork.Slopes[0];
+
+            var network = Object.FindAnyObjectByType<SlopeNetworkView>();
+            Assert.IsNotNull(network, "built slopes have a renderer");
+            Assert.IsTrue(network.Strips.ContainsKey(slope.Id), "the slope is drawn");
+            var mesh = network.Strips[slope.Id].sharedMesh;
+            var field = Game.Field;
+            foreach (var v in mesh.vertices.Where((_, i) => i % 7 == 0))
+            {
+                var ground = Mogul.Simulation.Terrain.MapAltitude.ToWorldY(field.AltitudeAt(v.x, v.z));
+                Assert.AreEqual(ground + SlopeNetworkView.Raise, v.y, 0.6f, "the strip lies on the smoothed ground");
+                Assert.Greater(v.y, ground, "above it, no z-fighting");
+            }
+
+            Assert.AreEqual(1, Slope.Floating.Count, "the spent amount floats");
+            var label = Slope.Floating[0].Label;
+            Assert.AreEqual(FloatingSpentAmount.Text(quote.TotalTaler), label.text);
+            Assert.AreEqual(PickingMode.Ignore, label.pickingMode, "it takes no input");
+            Assert.IsNotNull(label.panel, "on screen");
+            var until = Time.realtimeSinceStartup + FloatingSpentAmount.Duration + 0.5f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual(0, Slope.Floating.Count, "gone after 2 s");
+            Assert.IsNull(label.panel, "removed from the UI");
+        }
+
         // --- helpers -----------------------------------------------------------------------------------------------
 
         /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>

@@ -32,9 +32,9 @@
 
 ## 6. Presentation
 
-- [ ] 6.1 Add the preview: draped white strip with blue mask, blue centre line, per-segment edge colours, bend handles, zone rings with link icon, steepest marker, and steepness overlay while drawing; verify in play mode on the base map and that previews do not block camera rays or appear in saves
-- [ ] 6.2 Add the built slope renderer (prepared snow strip, rebuilt when the ground changes); verify in play mode that a built slope follows smoothed ground with no z-fighting at default camera distances
-- [ ] 6.3 Add the floating red spent amount (2 s rise and fade, no input); verify in play mode and with a UI test that it is removed after 2 s
+- [x] 6.1 Add the preview: draped white strip with blue mask, blue centre line, per-segment edge colours, bend handles, zone rings with link icon, steepest marker, and steepness overlay while drawing; verify in play mode on the base map and that previews do not block camera rays or appear in saves
+- [x] 6.2 Add the built slope renderer (prepared snow strip, rebuilt when the ground changes); verify in play mode that a built slope follows smoothed ground with no z-fighting at default camera distances
+- [x] 6.3 Add the floating red spent amount (2 s rise and fade, no input); verify in play mode and with a UI test that it is removed after 2 s
 
 ## 7. Integration
 
