@@ -526,6 +526,90 @@ namespace Mogul.Tests
             Assert.IsNull(label.panel, "removed from the UI");
         }
 
+        // --- 7.1 ---------------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator EndToEnd_TBarTopToBase_Confirm_Balance_Trees_Network_SaveAndContinue_AndDragWithinBudget()
+        {
+            yield return StartGame(fileSaves: true);
+            var (top, bottom, liftId) = BuildTBar();
+            var request = SlopeBesideTBar(top, bottom);
+            yield return OpenTerrain();
+
+            for (var d = SlopeLimits.ZoneDefault; d < request.StartDiameter; d += SlopeLimits.ZoneStep)
+            {
+                Click(Tool.Panel.LargerButton);
+                yield return null;
+            }
+
+            Tool.Pin(request.StartCentre);
+            Tool.Pin(request.EndCentre);
+            yield return null;
+            Assert.AreEqual(3, Slope.Step);
+            Assert.AreEqual(request.StartDiameter, Slope.StartZone.Diameter);
+
+            // Profile the drag preview: a coarse replan per drag step.
+            var plan = Slope.Plan;
+            var middle = plan.Profile.PointAt(plan.Length * 0.5f);
+            Assert.IsTrue(Slope.TryGrab(middle, 6f), "the line can be grabbed");
+            var bend = request.BendPoints.Count > 0 ? request.BendPoints[0] : middle;
+            var worst = 0.0;
+            const int drags = 20;
+            for (var i = 0; i < drags; i++)
+            {
+                var at = math.lerp(middle, bend, (i + 1) / (float)drags);
+                var one = Stopwatch.StartNew();
+                Slope.Drag(at);
+                one.Stop();
+                worst = math.max(worst, one.Elapsed.TotalMilliseconds);
+            }
+
+            Slope.Release(bend);
+            UnityEngine.Debug.Log($"[slope profiling] drag replan worst {worst:0.00} ms over {drags} drags (budget {DragBudgetMs} ms)");
+            Assert.Less(worst, DragBudgetMs * 2, "the worst drag step stays near the frame budget");
+            yield return null;
+
+            Assert.IsTrue(Slope.CanConfirm, Slope.Reason);
+            var estimate = Slope.Estimate;
+            var balance = Game.BalanceTaler;
+            var treesBefore = Game.RemovedTrees.Count();
+            Tool.Confirm(); // the drags above went straight to the option, so the step bar was not refreshed
+            yield return null;
+
+            Assert.AreEqual(1, Game.SlopeNetwork.Slopes.Count, "the slope is built");
+            Assert.AreEqual(balance - estimate.Quote.TotalTaler, Game.BalanceTaler, "balance");
+            Assert.AreEqual(treesBefore + estimate.Trees.Count(), Game.RemovedTrees.Count(), "the trees in the way are cleared");
+            var slope = Game.SlopeNetwork.Slopes[0];
+            var startZone = Game.SlopeNetwork.FindZone(slope.StartZoneId);
+            var endZone = Game.SlopeNetwork.FindZone(slope.EndZoneId);
+            CollectionAssert.Contains(startZone.ExitLifts, liftId, "the start zone takes skiers off the T-bar");
+            CollectionAssert.Contains(endZone.EntranceLifts, liftId, "the end zone feeds the T-bar");
+            var length = slope.Length;
+            var colour = slope.Colour;
+            var heights = (float[])Game.Field.Heights.Clone();
+
+            // Main menu (saves first), then Continue.
+            Tool.End();
+            Click(GameUi.MainMenuButton);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene, "the main menu", 1200);
+            yield return null;
+            Click(Q("continue"));
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene, "the Game scene", 1200);
+            yield return WaitForGameScene();
+            yield return null;
+
+            Assert.AreEqual(1, Game.SlopeNetwork.Slopes.Count, "the slope is saved");
+            var loaded = Game.SlopeNetwork.Slopes[0];
+            Assert.AreEqual(length, loaded.Length, 0.5f);
+            Assert.AreEqual(colour, loaded.Colour);
+            CollectionAssert.Contains(Game.SlopeNetwork.FindZone(loaded.StartZoneId).ExitLifts, liftId, "connections are rebuilt");
+            CollectionAssert.AreEqual(heights, Game.Field.Heights, "the smoothed ground");
+            yield return null;
+            var network = Object.FindAnyObjectByType<SlopeNetworkView>();
+            Assert.IsNotNull(network);
+            Assert.IsTrue(network.Strips.ContainsKey(loaded.Id), "the loaded slope is drawn");
+        }
+
         // --- helpers -----------------------------------------------------------------------------------------------
 
         /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>
