@@ -938,6 +938,7 @@ GameObject:
   - component: {fileID: 1598880676}
   - component: {fileID: 1598880678}
   - component: {fileID: 1598880677}
+  - component: {fileID: 1598880679}
   m_Layer: 0
   m_Name: Maintenance
   m_TagString: Untagged
@@ -986,6 +987,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Selection.WorldSelection
   _camera: {fileID: 0}
+--- !u!114 &1598880679
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598880675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 913c3e375141fab409a289b4c0eb7d33, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Maintenance.MechanicPresenter
+  _runner: {fileID: 2088036624}
+  _vehicles: {fileID: 11400000, guid: 765006fbc8a81564e866b01aeb0abe31, type: 2}
 --- !u!1 &1650190107
 GameObject:
   m_ObjectHideFlags: 0

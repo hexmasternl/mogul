@@ -31,7 +31,7 @@
 ## 5. Mechanic visuals
 
 - [x] 5.1 Add the mechanic figure: the visitor rig with the work palette if `assets-visitor-characters` is merged, otherwise the `MechanicPlaceholder` prefab in the same colours (add palette swatches if missing). Verify in the gallery scene at the default camera distance that it reads as orange and differs from visitors.
-- [ ] 5.2 Add `MechanicView` and its presenter: seated riding with interpolation, ground placement and slope pitch, get-off and get-on blends, the working pose, and the snowmobile parked beside the station. It hides the parked forecourt snowmobile while its mechanic is away. Verify with a play-mode test that the view matches the simulated position within 0.1 m at step boundaries, and by watching a full round in the game scene.
+- [x] 5.2 Add `MechanicView` and its presenter: seated riding with interpolation, ground placement and slope pitch, get-off and get-on blends, the working pose, and the snowmobile parked beside the station. It hides the parked forecourt snowmobile while its mechanic is away. Verify with a play-mode test that the view matches the simulated position within 0.1 m at step boundaries, and by watching a full round in the game scene.
 
 ## 6. Integration
 

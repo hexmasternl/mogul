@@ -331,6 +331,16 @@ namespace Mogul.Editor.Scenes
 
             picks.Runner = runner;
             EditorUtility.SetDirty(picks);
+
+            if (!root.TryGetComponent<Presentation.Maintenance.MechanicPresenter>(out var mechanics))
+            {
+                mechanics = root.AddComponent<Presentation.Maintenance.MechanicPresenter>();
+            }
+
+            mechanics.Runner = runner;
+            var services = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.ServiceBuildingPrefabSet>(ServicePrefabSetPath);
+            mechanics.Vehicles = services != null ? services.Vehicles : null;
+            EditorUtility.SetDirty(mechanics);
         }
 
         /// <summary>Batch mode: adds selection and maintenance to the saved Game scene without regenerating the rest.</summary>
