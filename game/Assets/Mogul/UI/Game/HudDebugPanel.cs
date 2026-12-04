@@ -78,8 +78,8 @@ namespace Mogul.UI.Game
             notifications.Add(Action(UrgentName, "Urgent", () => Raise(NotificationSeverity.Urgent, UrgentSamples)));
             body.Add(notifications);
             var money = Row();
-            money.Add(Action(MoneyUpName, "+" + HudFormat.Taler(Nudge), () => _session.PlaceholderStatus.AddToBalance(Nudge)));
-            money.Add(Action(MoneyDownName, HudFormat.Minus + HudFormat.Taler(Nudge), () => _session.PlaceholderStatus.AddToBalance(-Nudge)));
+            money.Add(Action(MoneyUpName, "+" + HudFormat.Taler(Nudge), () => _session.AddToBalance(Nudge)));
+            money.Add(Action(MoneyDownName, HudFormat.Minus + HudFormat.Taler(Nudge), () => _session.AddToBalance(-Nudge)));
             body.Add(money);
             _panel.Add(body);
 
