@@ -14,7 +14,7 @@
 
 ## 3. Building a slope (Simulation)
 
-- [ ] 3.1 Add the cover-to-clear query for a slope outline and the smoothing pass (design §5) on a copy of the field; verify with tests: a meadow is unchanged, a 1.5 m hump is lowered, no point moves more than 2 m, no edge step, colour unchanged
+- [x] 3.1 Add the cover-to-clear query for a slope outline and the smoothing pass (design §5) on a copy of the field; verify with tests: a meadow is unchanged, a 1.5 m hump is lowered, no point moves more than 2 m, no edge step, colour unchanged
 - [ ] 3.2 Add `CostCalculator.QuoteSlope` and the per-metre slope price list entry (design §6); verify with tests that the quote parts match the cleared counts and smoothed area, and that the economy price list missing-entry test passes
 - [ ] 3.3 Add `GameSession.BuildSlope(plan, quote)` that re-checks validity and affordability, charges, clears cover, applies smoothing and adds the slope to the network; verify with tests that balance, removed trees and network match the preview and that an unaffordable plan builds nothing
 

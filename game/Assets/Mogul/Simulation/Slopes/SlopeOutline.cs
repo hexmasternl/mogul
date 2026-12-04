@@ -14,6 +14,9 @@ namespace Mogul.Simulation.Slopes
     {
         private const float CellSize = 16f;
 
+        /// <summary>Distances are exact up to this far beyond the half width (covers the smoothing blend band).</summary>
+        public const float ExactBeyond = 8f;
+
         private readonly float2[] _points;
         private readonly Dictionary<long, List<int>> _cells = new Dictionary<long, List<int>>();
 
@@ -43,8 +46,8 @@ namespace Mogul.Simulation.Slopes
             Max += halfWidth;
             for (var i = 0; i < _points.Length - 1; i++)
             {
-                var lo = math.min(_points[i], _points[i + 1]) - halfWidth;
-                var hi = math.max(_points[i], _points[i + 1]) + halfWidth;
+                var lo = math.min(_points[i], _points[i + 1]) - (halfWidth + ExactBeyond);
+                var hi = math.max(_points[i], _points[i + 1]) + (halfWidth + ExactBeyond);
                 for (var cz = Cell(lo.y); cz <= Cell(hi.y); cz++)
                 {
                     for (var cx = Cell(lo.x); cx <= Cell(hi.x); cx++)

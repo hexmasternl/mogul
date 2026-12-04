@@ -21,6 +21,161 @@ namespace Mogul.Simulation.Session
         /// </summary>
         public void ConnectSlopeZones() => SlopeNetwork.Connect(LiftEnds());
 
+        /// <summary>Raised after a slope was built and added to <see cref="SlopeNetwork"/>.</summary>
+        public event System.Action<Slope> SlopeBuilt;
+
+        /// <summary>Plans a slope on the current ground against this game's obstacles and play area; changes nothing.</summary>
+        public SlopePlan PlanSlope(SlopeRequest request, float sampleStep = SlopeLimits.SampleStep) =>
+            SlopePlanner.Plan(RequireField(), request, new SessionSlopeObstacles(this), InPlayArea, sampleStep);
+
+        /// <summary>The standing trees and rocks (cover indices, ascending) whose base lies inside <paramref name="outline"/>.</summary>
+        public (int[] Trees, int[] Rocks) CoverToClear(SlopeOutline outline)
+        {
+            var trees = new List<int>();
+            if (Trees != null)
+            {
+                var candidates = new List<int>();
+                Trees.Query(outline.Min, outline.Max, candidates);
+                foreach (var i in candidates)
+                {
+                    if (!_removedTrees.Contains(i) && outline.Contains(Trees.Position(i)))
+                    {
+                        trees.Add(i);
+                    }
+                }
+            }
+
+            var rocks = new List<int>();
+            if (Cover != null)
+            {
+                for (var i = 0; i < Cover.Rocks.Count; i++)
+                {
+                    var p = Cover.Rocks[i].Position;
+                    if (!_removedRocks.Contains(i) && p.x >= outline.Min.x && p.y >= outline.Min.y && p.x <= outline.Max.x && p.y <= outline.Max.y
+                        && outline.Contains(p))
+                    {
+                        rocks.Add(i);
+                    }
+                }
+            }
+
+            trees.Sort();
+            return (trees.ToArray(), rocks.ToArray());
+        }
+
+        /// <summary>
+        /// The light smoothing a slope gets (design §5), checked on the smoothed ground: when it would change the
+        /// slope's colour it is halved, then halved again, then dropped, so the colour shown stays the colour built.
+        /// </summary>
+        public SlopeSmoothingPlan PlanSlopeSmoothing(SlopePlan plan)
+        {
+            var field = RequireField();
+            foreach (var scale in new[] { 1f, 0.5f, 0.25f })
+            {
+                var smoothing = SlopeSmoothing.Plan(field, plan.Outline, scale);
+                if (smoothing.IsEmpty || ColourAfter(plan.Profile, smoothing, field) == plan.Profile.Colour)
+                {
+                    return smoothing;
+                }
+            }
+
+            return SlopeSmoothingPlan.None;
+        }
+
+        /// <summary>Plans a slope and works out what building it clears, smooths and costs (the preview's figures).</summary>
+        public SlopeEstimate EstimateSlope(SlopeRequest request)
+        {
+            var plan = PlanSlope(request);
+            var (trees, rocks) = CoverToClear(plan.Outline);
+            var smoothing = PlanSlopeSmoothing(plan);
+            var quote = Costs.QuoteSlope(plan.Length, trees.Length, rocks.Length, smoothing.ReshapedArea, smoothing.EarthMoved);
+            return new SlopeEstimate(plan, trees, rocks, smoothing, quote);
+        }
+
+        /// <summary>
+        /// Builds a slope (design §6, slope-network): estimates it again on the current ground, refuses an invalid,
+        /// unaffordable or re-priced one, then charges, smooths the ground, removes the trees and rocks inside the
+        /// outline, adds the zones and slope to the network and reconnects the lifts.
+        /// </summary>
+        /// <param name="quote">The price the tool showed; the build is refused when it no longer matches. Null: charge the price at build time.</param>
+        public SlopeBuildResult BuildSlope(SlopeRequest request, Mogul.Simulation.Economy.Quote quote = null)
+        {
+            var fresh = EstimateSlope(request);
+            if (!fresh.Plan.IsValid)
+            {
+                return new SlopeBuildResult(fresh, null, default);
+            }
+
+            var paid = ChargeBuild(fresh.Quote, quote);
+            if (!paid.IsOk)
+            {
+                return new SlopeBuildResult(fresh, null, paid);
+            }
+
+            var field = RequireField();
+            if (!fresh.Smoothing.IsEmpty)
+            {
+                RememberBase(fresh.Smoothing.Region);
+                fresh.Smoothing.ApplyTo(field);
+                RoundToCentimetres(fresh.Smoothing.Region);
+            }
+
+            foreach (var t in fresh.Trees)
+            {
+                _removedTrees.Add(t);
+            }
+
+            foreach (var r in fresh.Rocks)
+            {
+                _removedRocks.Add(r);
+            }
+
+            var start = (request.StartZoneId > 0 ? SlopeNetwork.FindZone(request.StartZoneId) : null)
+                        ?? SlopeNetwork.AddZone(request.StartCentre, request.StartDiameter);
+            var end = (request.EndZoneId > 0 ? SlopeNetwork.FindZone(request.EndZoneId) : null)
+                      ?? SlopeNetwork.AddZone(request.EndCentre, request.EndDiameter);
+            var slope = new Slope(SlopeNetwork.NextSlopeId, start.Id, end.Id, fresh.Plan.ControlPoints, request.Width, field);
+            SlopeNetwork.AddSlope(slope);
+            if (!fresh.Smoothing.IsEmpty)
+            {
+                foreach (var other in SlopeNetwork.Slopes)
+                {
+                    if (other != slope)
+                    {
+                        other.Refresh(field);
+                    }
+                }
+
+                TerrainEdited?.Invoke(fresh.Smoothing.Region);
+            }
+
+            ConnectSlopeZones();
+            if (fresh.Trees.Length > 0)
+            {
+                TreesCleared?.Invoke(fresh.Trees);
+            }
+
+            if (fresh.Rocks.Length > 0)
+            {
+                RocksCleared?.Invoke(fresh.Rocks);
+            }
+
+            SlopeBuilt?.Invoke(slope);
+            return new SlopeBuildResult(fresh, slope, paid);
+        }
+
+        private static Mogul.Simulation.Economy.ResortValue.PisteColour ColourAfter(SlopeProfile profile, SlopeSmoothingPlan smoothing,
+            Mogul.Simulation.Terrain.HeightField field)
+        {
+            var heights = new float[profile.Points.Length];
+            for (var i = 0; i < heights.Length; i++)
+            {
+                heights[i] = smoothing.AltitudeAfter(field, profile.Points[i].x, profile.Points[i].y);
+            }
+
+            return SlopeProfile.FromPoints(profile.Points, heights).Colour;
+        }
+
         /// <summary>Whether a rectangle overlaps any built slope (slope-network "Slopes block other buildings").</summary>
         public bool OnSlope(in OrientedRect rect)
         {

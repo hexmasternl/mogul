@@ -73,6 +73,29 @@ namespace Mogul.Simulation.Economy
             }, trees, rocks);
         }
 
+        /// <summary>
+        /// A slope (game-play-slope-creator design §6): whole metres of centre line at the slope price, the trees and
+        /// rocks it clears, and, only when any ground is smoothed, the earth moved (whole m³ rounded up) and the ground
+        /// reshaped (whole m² rounded up).
+        /// </summary>
+        public Quote QuoteSlope(float lengthM, int trees, int rocks, double reshapedSquareMetres, double earthMovedCubicMetres)
+        {
+            var metres = (long)Math.Round(lengthM, MidpointRounding.AwayFromZero);
+            var parts = new System.Collections.Generic.List<QuotePart>
+            {
+                new QuotePart(QuotePartKind.Slope, metres * Prices.PerSlopeMetreTaler),
+                new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler + rocks * Prices.PerRockTaler),
+            };
+            if (reshapedSquareMetres > 0.0)
+            {
+                var cubic = (long)Math.Ceiling(Math.Max(0.0, earthMovedCubicMetres) - 1e-6);
+                var square = (long)Math.Ceiling(reshapedSquareMetres - 1e-6);
+                parts.Add(new QuotePart(QuotePartKind.Earthworks, cubic * Prices.PerCubicMetreTaler + square * Prices.PerSquareMetreTaler));
+            }
+
+            return new Quote(parts, trees, rocks);
+        }
+
         /// <summary>The square of <paramref name="side"/> plus every point within <paramref name="band"/> of it (m²).</summary>
         public static double ReshapedArea(float side, float band) =>
             (double)side * side + 4.0 * side * band + Math.PI * band * band;
