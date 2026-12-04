@@ -20,7 +20,8 @@
 
 ## 4. Integration check
 
-- [ ] 4.1 In a play-mode scenario, start a new game on 1 November, build a tow lift, a slope loop and an apartment before noon, and run to the next evening. Verify that the opening notification appears, guests arrive the same day, go out skiing the next morning, and accommodation and pass income rise.
+- [x] 4.1 In a play-mode scenario, start a new game on 1 November, build a tow lift, a slope loop and an apartment before noon, and run to the next evening. Verify that the opening notification appears, guests arrive the same day, go out skiing the next morning, and accommodation and pass income rise.
+  - `ResortOpeningPlayTests` (play mode, Game scene): a new game on 1 November 2026 at 08:00; a T-bar of 330–400 m, a slope from beside its top back to beside its base and an apartment beside the base are built on the real map near the start view through the session commands; the test steps the session to 18:00 on 2 November. Verified: the resort opens on 1 November, exactly one Info notification is raised and reaches the HUD queue, its Show me centres the apartment (with the camera focus limits lifted, since the camera bounds rectangle does not reach every buildable spot on the test map), same-day guests arrive, guests ride or ski the next morning, and accommodation and pass income come in. `ResortOpeningScenarioTests` (edit mode) runs the same scenario on the save test world and also checks accommodation income = price × guests × nights.
 
 ## Workflow follow-up
 
