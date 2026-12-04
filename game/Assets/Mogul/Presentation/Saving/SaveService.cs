@@ -192,7 +192,13 @@ namespace Mogul.Presentation.Saving
             var directory = Directory;
             var slug = session.Resort.Slug;
             var afterTemp = AfterTempWritten;
-            _writing = Task.Run(() => Write(directory, slug, header, snapshot, afterTemp));
+            var moveFrom = TakePendingMove(slug);
+            _moveError = null;
+            _writing = Task.Run(() =>
+            {
+                _moveError = MoveSave(directory, moveFrom, slug);
+                return Write(directory, slug, header, snapshot, afterTemp);
+            });
         }
 
         /// <summary>The whole snapshot: the session's state plus the map, snow and camera view (main thread).</summary>
@@ -297,6 +303,7 @@ namespace Mogul.Presentation.Saving
 
             var task = _writing;
             _writing = null;
+            ReportMoveError();
             SaveResult result;
             if (task.Status == TaskStatus.RanToCompletion)
             {

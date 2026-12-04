@@ -61,7 +61,7 @@
   - `Application.wantsToQuit`, with a "Quit without saving?" panel on failure
   - the 5-minute unscaled autosave, postponed during a build preview
   - Verify with play-mode tests for each trigger, using a shortened interval in tests.
-- [ ] 3.4 Rename handling (design §8): on `ResortRenamed`, move `.mgl` and `.bak` and then save. On failure, keep the old files and show a Warning.
+- [x] 3.4 Rename handling (design §8): on `ResortRenamed`, move `.mgl` and `.bak` and then save. On failure, keep the old files and show a Warning.
   - Verify: a play-mode test where the rename moves the file and the header shows the new name.
 - [ ] 3.5 Profiling: a play-mode performance test checks that the snapshot of an MVP-size resort takes under 8 ms, and that no frame during a save exceeds the budget by more than 16 ms.
 

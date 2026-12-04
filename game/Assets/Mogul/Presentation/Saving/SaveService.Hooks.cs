@@ -7,13 +7,6 @@ namespace Mogul.Presentation.Saving
         {
         }
 
-        private void AttachRename()
-        {
-        }
-
-        private void DetachRename()
-        {
-        }
 
     }
 }
