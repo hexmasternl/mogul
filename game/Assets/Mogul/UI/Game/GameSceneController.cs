@@ -1,6 +1,11 @@
+using Mogul.Simulation.Resort;
+using Mogul.Simulation.Saving;
+using Mogul.Simulation.Session;
 using Mogul.Simulation.Viewing;
+using Mogul.Simulation.Views;
 using Mogul.UI.Build;
 using Mogul.UI.Hud;
+using Mogul.UI.Saving;
 using Mogul.UI.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -14,11 +19,23 @@ namespace Mogul.UI.Game
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     [DefaultExecutionOrder(-1000)] // attach the shared panel before UIDocument enables
-    public sealed class GameSceneController : MonoBehaviour
+    public sealed partial class GameSceneController : MonoBehaviour
     {
         private UIDocument _document;
         private AppRoot _app;
-        private bool _leaving;
+        private GameSession _game;
+
+        /// <summary>Keeps one top popup open at a time: Resort menu, notification drawer, build row.</summary>
+        public HudPopups Popups { get; private set; }
+
+        /// <summary>The Resort pill and its drop-down menu (game-hud-resort-menu).</summary>
+        public ResortMenuController ResortMenu { get; private set; }
+
+        /// <summary>The Resort settings panel, opened from the Resort menu.</summary>
+        public ResortSettingsPanel ResortSettings { get; private set; }
+
+        /// <summary>The running game (published by the simulation runner); null until the base map is loaded.</summary>
+        public GameSession Game => _game;
 
         public VisualElement Root => _document != null ? _document.rootVisualElement : null;
 
@@ -64,9 +81,18 @@ namespace Mogul.UI.Game
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
             BuildMenu = new BuildMenuController(_document.rootVisualElement, Session.Tools);
             BuildToolRegistry.Publish(Session.Tools);
+            Popups = new HudPopups();
+            Hud.Drawer.Popups = Popups;
+            BuildMenu.Popups = Popups;
+            ResortMenu = new ResortMenuController(_document.rootVisualElement, Popups);
+            ResortSettings = new ResortSettingsPanel(_document.rootVisualElement, () => _game, () => _app.SaveCatalog.Slugs);
+            ResortMenu.AddEntry(new ResortMenuEntry(ResortMenuController.SettingsId, "Settings", "hud-icon--settings", ResortSettings.Open));
             CameraControlsPanel = CameraControlsPanel.Attach(_document.rootVisualElement);
             PointerQuery = new HudPointerQuery(_document.rootVisualElement);
             PointerOverUi.Current = PointerQuery;
+            CurrentGame.Changed += UseGame;
+            UseGame(CurrentGame.Session);
+            SetUpSaving();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
@@ -97,6 +123,8 @@ namespace Mogul.UI.Game
 
         private void OnDestroy()
         {
+            CurrentGame.Changed -= UseGame;
+            TearDownSaving();
             if (Session != null && BuildToolRegistry.Current == Session.Tools)
             {
                 BuildToolRegistry.Publish(null);
@@ -113,15 +141,19 @@ namespace Mogul.UI.Game
             }
         }
 
-        private void ReturnToMainMenu()
+        /// <summary>A new game starts as "New Resort", with its slug made unique among the saved resorts (resort-identity spec).</summary>
+        private void UseGame(GameSession game)
         {
-            if (_leaving)
+            if (game == null || game == _game)
             {
                 return;
             }
 
-            _leaving = true;
-            _app.Navigator.LoadMainMenu();
+            _game = game;
+            if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
+            {
+                game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
+            }
         }
     }
 }

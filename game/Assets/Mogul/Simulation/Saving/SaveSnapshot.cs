@@ -1,0 +1,281 @@
+using System.Collections.Generic;
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>
+    /// Everything a save holds (game-save-game design §1): a tree of plain records with public fields, so the JSON
+    /// writer serialises them in declaration order without attributes on simulation types, and migrations work on
+    /// data, not on live objects. <see cref="Session.GameSession.Capture"/> fills it; Presentation adds the snow and
+    /// the camera view, which live outside the session.
+    /// </summary>
+    public sealed class SaveSnapshot
+    {
+        public MapRef Map = new MapRef();
+        public ResortSnapshot Resort = new ResortSnapshot();
+        public ClockSnapshot Clock = new ClockSnapshot();
+        public EconomySnapshot Economy = new EconomySnapshot();
+
+        /// <summary>The next lift id the registry hands out (ids stay stable across a save and load).</summary>
+        public int NextLiftId = 1;
+
+        public List<TowLiftSnapshot> TowLifts = new List<TowLiftSnapshot>();
+        public List<ChairLiftSnapshot> ChairLifts = new List<ChairLiftSnapshot>();
+        public List<DetachableLiftSnapshot> DetachableLifts = new List<DetachableLiftSnapshot>();
+        public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
+
+        /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
+        public List<ServiceBuildingSnapshot> ServiceBuildings = new List<ServiceBuildingSnapshot>();
+
+        /// <summary>Built ski gardens (format version 3; empty in older saves).</summary>
+        public List<SkiGardenSnapshot> SkiGardens = new List<SkiGardenSnapshot>();
+
+        /// <summary>Built ski schools with their instructor counts (format version 3; empty in older saves).</summary>
+        public List<SkiSchoolSnapshot> SkiSchools = new List<SkiSchoolSnapshot>();
+
+        public TerrainSnapshot Terrain = new TerrainSnapshot();
+        public CoverSnapshot Cover = new CoverSnapshot();
+        public SnowSnapshot Snow = new SnowSnapshot();
+        public RandomSnapshot Random = new RandomSnapshot();
+        public ViewSnapshot View = new ViewSnapshot();
+    }
+
+    /// <summary>Which base map the save was made on: its id and the CRC32 of its height file.</summary>
+    public sealed class MapRef
+    {
+        public string Id = "";
+        public uint HeightsCrc;
+    }
+
+    public sealed class ResortSnapshot
+    {
+        public string Name = "";
+        public string Slug = "";
+    }
+
+    public sealed class ClockSnapshot
+    {
+        public long Steps;
+        public float StepSeconds;
+
+        /// <summary>Game time carried towards the next step (s).</summary>
+        public double Accumulated;
+    }
+
+    public sealed class EconomySnapshot
+    {
+        public long BalanceTaler;
+    }
+
+    public sealed class Vec2
+    {
+        public float X;
+        public float Y;
+    }
+
+    /// <summary>A lift cable's drive (<c>CableDrive</c>) and the previous step's offset, for interpolation.</summary>
+    public sealed class CableDriveSnapshot
+    {
+        public double CableOffset;
+        public float Speed;
+        public float TargetSpeed;
+        public bool Running;
+        public double PreviousOffset;
+    }
+
+    public sealed class OrientedRectSnapshot
+    {
+        public Vec2 Centre = new Vec2();
+        public Vec2 AxisZ = new Vec2();
+        public float HalfLength;
+        public float HalfWidth;
+    }
+
+    public sealed class TowPoleSnapshot
+    {
+        public float DistanceAlong;
+        public Vec2 Position = new Vec2();
+        public float GroundAltitude;
+        public float Height;
+    }
+
+    /// <summary>A tow line plan as it was built: restored as-is, without running the solver again (design §1).</summary>
+    public sealed class TowPlanSnapshot
+    {
+        public string TypeId = "";
+        public Vec2 Base = new Vec2();
+        public Vec2 Top = new Vec2();
+        public float BaseAltitude;
+        public float TopAltitude;
+        public float Length;
+        public float SteepestGradientDeg;
+        public List<TowPoleSnapshot> Poles = new List<TowPoleSnapshot>();
+        public float MinClearance;
+        public float MaxClearance;
+        public OrientedRectSnapshot BaseFootprint = new OrientedRectSnapshot();
+        public OrientedRectSnapshot TopFootprint = new OrientedRectSnapshot();
+        public OrientedRectSnapshot Corridor = new OrientedRectSnapshot();
+        public int[] ClearedTrees = new int[0];
+        public float LoopLength;
+    }
+
+    public sealed class TowLiftSnapshot
+    {
+        public int Id;
+        public TowPlanSnapshot Plan = new TowPlanSnapshot();
+        public CableDriveSnapshot Drive = new CableDriveSnapshot();
+
+        /// <summary>Which carriers have a rider, one bit per carrier (packed).</summary>
+        public byte[] Ridden = new byte[0];
+    }
+
+    public sealed class ChairTowerSnapshot
+    {
+        public float DistanceAlong;
+        public int Height;
+        public int Head;
+    }
+
+    /// <summary>A chairlift's build inputs (its line) and running state; the cable path is built again from the line.</summary>
+    public sealed class ChairLiftSnapshot
+    {
+        public int Id;
+        public string TypeId = "";
+        public Vec2 BaseGround = new Vec2();
+        public Vec2 TopGround = new Vec2();
+        public List<ChairTowerSnapshot> Towers = new List<ChairTowerSnapshot>();
+        public CableDriveSnapshot Drive = new CableDriveSnapshot();
+        public byte[] Riders = new byte[0];
+    }
+
+    public sealed class DetachableLiftSnapshot
+    {
+        public int Id;
+        public string TypeId = "";
+        public Vec2 BaseGround = new Vec2();
+        public Vec2 TopGround = new Vec2();
+        public List<ChairTowerSnapshot> Towers = new List<ChairTowerSnapshot>();
+        public CableDriveSnapshot Drive = new CableDriveSnapshot();
+        public double CableTravel;
+        public double PreviousCableTravel;
+
+        /// <summary>Whether the chairs have weather covers fitted (a player choice).</summary>
+        public bool HasCovers;
+
+        public byte[] Riders = new byte[0];
+
+        /// <summary>Which chairs want their cover down, one bit per chair (packed).</summary>
+        public byte[] WantsCover = new byte[0];
+    }
+
+    public sealed class PoleSnapshot
+    {
+        public Vec2 LocalPosition = new Vec2();
+        public Vec2 WorldPosition = new Vec2();
+        public float GroundAltitude;
+        public float Length;
+        public bool Hidden;
+    }
+
+    public sealed class ApartmentSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+        public List<PoleSnapshot> Poles = new List<PoleSnapshot>();
+    }
+
+    /// <summary>A built service building as it was placed; restored without running the placement check again.</summary>
+    public sealed class ServiceBuildingSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+        public List<ServiceVehicleSnapshot> Vehicles = new List<ServiceVehicleSnapshot>();
+    }
+
+    /// <summary>A built ski garden as it was placed; its netting and conveyor are laid on the terrain again on load.</summary>
+    public sealed class SkiGardenSnapshot
+    {
+        public int Id;
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+    }
+
+    /// <summary>A built ski school as it was placed, with its instructor count; restored without running the placement check again.</summary>
+    public sealed class SkiSchoolSnapshot
+    {
+        public int Id;
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+        public int Instructors;
+    }
+
+    /// <summary>A vehicle of a service building: its game-wide id, its kind's stable id and its parking spot index.</summary>
+    public sealed class ServiceVehicleSnapshot
+    {
+        public int Id;
+        public string Kind = "";
+        public int ParkingSpot;
+    }
+
+    /// <summary>
+    /// The height field as differences from the base map (design §4): the 64 × 64-sample blocks that differ, each as
+    /// int16 centimetres, plus the list of flatten operations (for information; the heights come from the blocks).
+    /// </summary>
+    public sealed class TerrainSnapshot
+    {
+        public const int BlockSize = 64;
+
+        public List<TerrainBlockSnapshot> Blocks = new List<TerrainBlockSnapshot>();
+        public List<FlattenSnapshot> Flattens = new List<FlattenSnapshot>();
+    }
+
+    public sealed class TerrainBlockSnapshot
+    {
+        /// <summary>Block column and row (block = 64 samples).</summary>
+        public int BX;
+        public int BY;
+
+        /// <summary>Height differences in centimetres, row by row over the block's samples (clipped at the map edge).</summary>
+        public short[] DeltaCm = new short[0];
+    }
+
+    public sealed class FlattenSnapshot
+    {
+        public Vec2 Centre = new Vec2();
+        public float Side;
+    }
+
+    /// <summary>Removed cover: tree and rock indices, ascending.</summary>
+    public sealed class CoverSnapshot
+    {
+        public int[] RemovedTrees = new int[0];
+        public int[] RemovedRocks = new int[0];
+    }
+
+    public sealed class SnowSnapshot
+    {
+        public float NewSnowCm;
+    }
+
+    /// <summary>The state of each named random stream (none yet; the format has room for them).</summary>
+    public sealed class RandomSnapshot
+    {
+        public SortedDictionary<string, ulong> Streams = new SortedDictionary<string, ulong>();
+    }
+
+    /// <summary>The camera view (pivot, heading, pitch, distance), filled by Presentation.</summary>
+    public sealed class ViewSnapshot
+    {
+        public bool HasView;
+        public Vec2 Focus = new Vec2();
+        public float Heading;
+        public float Pitch;
+        public float Distance;
+    }
+}

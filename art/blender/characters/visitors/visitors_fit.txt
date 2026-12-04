@@ -1,0 +1,8 @@
+Quad chair imported: z -0.45..2.78 (seat at 0)
+  chair place 1 Visitor_Female_Ski_01 x0.94: overlaps chair 0 at [], next rider 0 []
+  chair place 2 Visitor_Male_Snowboard_02 x1.06: overlaps chair 0 at [], next rider 0 []
+  chair place 3 Visitor_Female_Snowboard_03 x1.00: overlaps chair 0 at [], next rider 0 []
+  chair place 4 Visitor_Male_Ski_06 x1.03: overlaps chair 0 at [], next rider 0 []
+T-bar carrier: lowest point 0.65 m (pads 0.65), top 6.07
+  T-bar Visitor_Male_Ski_04: overlaps carrier 0 at [], other rider 0 []
+  T-bar Visitor_Female_Snowboard_01: overlaps carrier 22 at [(0.5, -0.1, 0.8), (0.5, 0.0, 0.7), (0.5, 0.1, 0.8), (0.6, 0.1, 0.7)], other rider 0 []

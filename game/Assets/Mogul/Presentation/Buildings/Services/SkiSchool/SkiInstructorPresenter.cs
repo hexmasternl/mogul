@@ -1,0 +1,212 @@
+using System.Collections.Generic;
+using Mogul.Presentation.Session;
+using Mogul.Simulation.Services.SkiSchool;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Terrain;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace Mogul.Presentation.Buildings.Services
+{
+    /// <summary>
+    /// Shows the instructors of every ski school (assets-ski-school design §9): one figure per instructor, standing in
+    /// a row near the bottom of the ski garden nearest to the school, facing downhill, in the fixed order male skis,
+    /// female board, female skis, male board, … (<see cref="SkiSchoolPrefabSet.InstructorAt"/>). Schools sharing a
+    /// garden each get their own row, one behind the other. When a school's count changes, figures are added to or
+    /// removed from the end of its row; a new garden re-assigns schools to their nearest garden. No simulation.
+    /// </summary>
+    [DefaultExecutionOrder(-290)]
+    public sealed class SkiInstructorPresenter : MonoBehaviour
+    {
+        /// <summary>The first row stands this far in from the garden's bottom (−Z) edge.</summary>
+        public const float FirstRowFromBottomM = 3f;
+
+        /// <summary>Distance between rows of schools sharing a garden.</summary>
+        public const float RowStepM = 2f;
+
+        /// <summary>The row starts this far right of the garden centre line (the conveyor is on −X) and steps by <see cref="FigureStepM"/>.</summary>
+        public const float RowStartXM = -6f;
+
+        public const float FigureStepM = 1.3f;
+
+        [SerializeField] private SkiSchoolPrefabSet _prefabs;
+        [SerializeField] private SimulationRunner _runner;
+
+        private readonly Dictionary<int, List<GameObject>> _figures = new Dictionary<int, List<GameObject>>();
+        private readonly Dictionary<int, Transform> _rows = new Dictionary<int, Transform>();
+        private GameSession _session;
+
+        public SkiSchoolPrefabSet Prefabs
+        {
+            get => _prefabs;
+            set => _prefabs = value;
+        }
+
+        public SimulationRunner Runner
+        {
+            get => _runner;
+            set => _runner = value;
+        }
+
+        /// <summary>The figures of a school in row order (empty when it has none).</summary>
+        public IReadOnlyList<GameObject> FiguresOf(int schoolId) =>
+            _figures.TryGetValue(schoolId, out var list) ? list : (IReadOnlyList<GameObject>)System.Array.Empty<GameObject>();
+
+        /// <summary>All figures shown.</summary>
+        public int FigureCount
+        {
+            get
+            {
+                var n = 0;
+                foreach (var list in _figures.Values)
+                {
+                    n += list.Count;
+                }
+
+                return n;
+            }
+        }
+
+        /// <summary>The garden nearest to <paramref name="school"/>, or null while there is none.</summary>
+        public static BuiltSkiGarden NearestGarden(GameSession session, BuiltSkiSchool school)
+        {
+            BuiltSkiGarden best = null;
+            var bestDistance = float.MaxValue;
+            foreach (var garden in session.SkiGardens.All)
+            {
+                var d = math.distancesq(garden.Centre, school.Centre);
+                if (d < bestDistance)
+                {
+                    best = garden;
+                    bestDistance = d;
+                }
+            }
+
+            return best;
+        }
+
+        private void Start() => Attach();
+
+        public void Attach()
+        {
+            if (_runner == null)
+            {
+                _runner = FindFirstObjectByType<SimulationRunner>();
+            }
+
+            Attach(_runner != null ? _runner.EnsureSession() : null);
+        }
+
+        /// <summary>Hooks onto <paramref name="session"/> directly (galleries, profiling scenes).</summary>
+        public void Attach(GameSession session)
+        {
+            if (session == null || session == _session)
+            {
+                return;
+            }
+
+            Detach();
+            _session = session;
+            _session.SkiGardenBuilt += OnGardenBuilt;
+            _session.SkiSchoolBuilt += OnSchoolChanged;
+            _session.InstructorsChanged += OnSchoolChanged;
+            LayoutAll();
+        }
+
+        private void Detach()
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            _session.SkiGardenBuilt -= OnGardenBuilt;
+            _session.SkiSchoolBuilt -= OnSchoolChanged;
+            _session.InstructorsChanged -= OnSchoolChanged;
+            _session = null;
+        }
+
+        private void OnGardenBuilt(BuiltSkiGarden garden) => LayoutAll();
+
+        private void OnSchoolChanged(BuiltSkiSchool school) => LayoutAll();
+
+        /// <summary>Puts every school's figures in its garden's row; adds or removes figures only at the end of a row.</summary>
+        public void LayoutAll()
+        {
+            if (_session == null || _session.Field == null)
+            {
+                return;
+            }
+
+            var rowsPerGarden = new Dictionary<int, int>();
+            foreach (var school in _session.SkiSchools.All)
+            {
+                var garden = NearestGarden(_session, school);
+                if (!_figures.TryGetValue(school.Id, out var list))
+                {
+                    list = new List<GameObject>();
+                    _figures[school.Id] = list;
+                }
+
+                var count = garden != null ? school.Instructors : 0;
+                while (list.Count > count)
+                {
+                    var last = list[list.Count - 1];
+                    list.RemoveAt(list.Count - 1);
+                    last.SetActive(false);
+                    if (Application.isPlaying)
+                    {
+                        Destroy(last);
+                    }
+                    else
+                    {
+                        DestroyImmediate(last);
+                    }
+                }
+
+                while (list.Count < count)
+                {
+                    var prefab = _prefabs != null ? _prefabs.InstructorAt(list.Count) : null;
+                    if (prefab == null)
+                    {
+                        Debug.LogError("No instructor prefab to show a ski school's instructors.", this);
+                        break;
+                    }
+
+                    var figure = Instantiate(prefab, Row(school.Id));
+                    figure.name = $"Instructor {school.Id}.{list.Count + 1} ({prefab.name})";
+                    list.Add(figure);
+                }
+
+                if (garden == null)
+                {
+                    continue;
+                }
+
+                rowsPerGarden.TryGetValue(garden.Id, out var row);
+                rowsPerGarden[garden.Id] = row + 1;
+                for (var i = 0; i < list.Count; i++)
+                {
+                    var local = new float2(RowStartXM + i * FigureStepM, -SkiSchoolCatalogue.GardenLengthM * 0.5f + FirstRowFromBottomM + row * RowStepM);
+                    var p = SkiGardenPlacement.ToWorld(garden.Centre, garden.YawDegrees, local);
+                    var y = MapAltitude.ToWorldY(_session.Field.AltitudeAt(p.x, p.y));
+                    list[i].transform.SetPositionAndRotation(new Vector3(p.x, y, p.y), Quaternion.Euler(0f, garden.YawDegrees + 180f, 0f));
+                }
+            }
+        }
+
+        private Transform Row(int schoolId)
+        {
+            if (!_rows.TryGetValue(schoolId, out var row) || row == null)
+            {
+                row = new GameObject($"Instructors of ski school {schoolId}").transform;
+                row.SetParent(transform, false);
+                _rows[schoolId] = row;
+            }
+
+            return row;
+        }
+
+        private void OnDestroy() => Detach();
+    }
+}

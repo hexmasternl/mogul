@@ -12,6 +12,9 @@ namespace Mogul.UI.Game
     /// </summary>
     public sealed class HudPointerQuery : IPointerOverUi
     {
+        /// <summary>Full-screen layers that catch taps while a popup or modal is open (dismiss layer, scrim).</summary>
+        public const string BlockerClass = "hud-blocker";
+
         private readonly VisualElement _root;
 
         public HudPointerQuery(VisualElement root) => _root = root;
@@ -40,7 +43,7 @@ namespace Mogul.UI.Game
 
             for (var e = panel.Pick(panelPoint); e != null; e = e.parent)
             {
-                if (e is Button || e is IBindable || e.ClassListContains("panel") || e.ClassListContains(Hud.HudController.PickableClass))
+                if (e is Button || e is IBindable || e.ClassListContains("panel") || e.ClassListContains(Hud.HudController.PickableClass) || e.ClassListContains(BlockerClass))
                 {
                     return true;
                 }

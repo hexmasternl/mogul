@@ -15,5 +15,19 @@ namespace Mogul.Tools
             get => CameraInput.PointerClaimed;
             set => CameraInput.PointerClaimed = value;
         }
+
+        /// <summary>True while a build tool rotates its preview with Q / E, so the camera does not rotate on them.</summary>
+        public static bool RotateKeysClaimed
+        {
+            get => CameraInput.RotateKeysClaimed;
+            set => CameraInput.RotateKeysClaimed = value;
+        }
+
+        /// <summary>True while a build tool uses the mouse wheel (the flatten mask's size), so the camera does not zoom on it.</summary>
+        public static bool ScrollClaimed
+        {
+            get => CameraInput.ScrollClaimed;
+            set => CameraInput.ScrollClaimed = value;
+        }
     }
 }

@@ -67,29 +67,27 @@ namespace Mogul.Tests.Terrain
         }
 
         [Test]
-        public void TheRockBlockerFollowsSteepness()
+        public void TheBlueChannelEncodesSteepness()
         {
             var map = GeneratorFixture.Coarse;
-            int steep = 0, steepBlocked = 0, gentle = 0, gentleBlocked = 0;
+            int steep = 0, gentle = 0;
             foreach (var p in Pixels(map))
             {
                 var steepness = map.Heights.SteepnessAt(p.world.x, p.world.y);
-                var blocked = Mask[p.index * 4 + 2] > 200;
-                if (steepness > 45f)
-                {
-                    steep++;
-                    steepBlocked += blocked ? 1 : 0;
-                }
-                else if (steepness < 30f)
+                var decoded = SnowCoverage.DecodeSteepness(Mask[p.index * 4 + 2] / 255f);
+                if (steepness < SnowCoverage.SteepnessEncodeMin)
                 {
                     gentle++;
-                    gentleBlocked += blocked ? 1 : 0;
+                    Assert.That(Mask[p.index * 4 + 2], Is.Zero, "flatter than 30° encodes as 0");
+                }
+                else if (steepness <= SnowCoverage.SteepnessEncodeMax)
+                {
+                    steep++;
+                    Assert.That(decoded, Is.EqualTo(steepness).Within(0.2f));
                 }
             }
 
             Assert.That(steep, Is.GreaterThan(0), "the coarse map has cliffs");
-            Assert.That(steepBlocked, Is.EqualTo(steep));
-            Assert.That(gentleBlocked, Is.Zero);
             Assert.That(gentle, Is.GreaterThan(0));
         }
 

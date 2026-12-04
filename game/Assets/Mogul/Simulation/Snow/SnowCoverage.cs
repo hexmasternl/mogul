@@ -26,8 +26,23 @@ namespace Mogul.Simulation.Snow
         /// <summary>Half-width of the soft edge around patches.</summary>
         public const float Edge = 0.05f;
 
-        /// <summary>Ground this steep or steeper never holds snow.</summary>
-        public const float RockSteepness = 40f;
+        /// <summary>Bare limit with no new snow: ground this steep or steeper shows rock at the start.</summary>
+        public const float RockBareStart = 40f;
+
+        /// <summary>Bare limit once <see cref="GroundFullCm"/> of new snow has fallen.</summary>
+        public const float RockBareLimit = 55.5f;
+
+        /// <summary>Width of the soft edge below the bare limit, in degrees.</summary>
+        public const float RockEdge = 1f;
+
+        /// <summary>The standing bare limit (no new snow).</summary>
+        public const float RockSteepness = RockBareStart;
+
+        /// <summary>Steepness encoded as 0 in the mask's B channel.</summary>
+        public const float SteepnessEncodeMin = 30f;
+
+        /// <summary>Steepness encoded as 1 in the mask's B channel.</summary>
+        public const float SteepnessEncodeMax = 70f;
 
         public const float ShownThreshold = 0.5f;
 
@@ -38,8 +53,24 @@ namespace Mogul.Simulation.Snow
         public static float GroundLevel(float groundBase, float newSnowCm) =>
             math.saturate(groundBase + (1f - groundBase) * math.max(0f, newSnowCm) / GroundFullCm);
 
-        /// <summary>1 on ground steeper than 40°, with a 1° soft edge below it.</summary>
-        public static float Rock(float steepnessDegrees) => math.smoothstep(RockSteepness - 1f, RockSteepness, steepnessDegrees);
+        /// <summary>The bare limit: 40° with no new snow, rising to 55.5° over <see cref="GroundFullCm"/> of new snow.</summary>
+        public static float RockLimit(float newSnowCm) =>
+            math.lerp(RockBareStart, RockBareLimit, math.saturate(math.max(0f, newSnowCm) / GroundFullCm));
+
+        /// <summary>1 on ground steeper than the bare limit for this much new snow, with a 1° soft edge below it.</summary>
+        public static float Rock(float steepnessDegrees, float newSnowCm)
+        {
+            var limit = RockLimit(newSnowCm);
+            return math.smoothstep(limit - RockEdge, limit, steepnessDegrees);
+        }
+
+        /// <summary>The mask's B channel: steepness mapped linearly from 30°–70° to 0–1 (clamped).</summary>
+        public static float EncodeSteepness(float steepnessDegrees) =>
+            math.saturate((steepnessDegrees - SteepnessEncodeMin) / (SteepnessEncodeMax - SteepnessEncodeMin));
+
+        /// <summary>The inverse of <see cref="EncodeSteepness"/>.</summary>
+        public static float DecodeSteepness(float encoded) =>
+            SteepnessEncodeMin + math.saturate(encoded) * (SteepnessEncodeMax - SteepnessEncodeMin);
 
         /// <summary>
         /// Ground coverage. <paramref name="susceptibility"/> is evenly spread noise in 0–1 (histogram-equalised
@@ -49,7 +80,7 @@ namespace Mogul.Simulation.Snow
         {
             var s = Remap(susceptibility);
             var c = GroundLevel(groundBase, newSnowCm);
-            return math.smoothstep(s - Edge, s + Edge, c) * (1f - Rock(steepnessDegrees));
+            return math.smoothstep(s - Edge, s + Edge, c) * (1f - Rock(steepnessDegrees, newSnowCm));
         }
 
         /// <summary>Upward-facing surfaces: 0 on walls and undersides, 1 on roofs flatter than about 40°.</summary>

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Mogul.Editor.Import;
 using Mogul.Editor.Maps;
 using Mogul.Presentation.Buildings;
@@ -103,6 +104,9 @@ namespace Mogul.Editor.Scenes
             runner.Loader = loader;
             EditorUtility.SetDirty(runner);
 
+            // Saving (game-save-game design §6): the save service sits next to the runner.
+            SetUpSaving(runner);
+
             // Tow lift views and cleared trees (tow lifts design §7).
             var liftsObject = Child(world.transform, "Lifts");
             if (!liftsObject.TryGetComponent<Presentation.Lifts.Tow.TowLiftPresenter>(out var lifts))
@@ -123,6 +127,11 @@ namespace Mogul.Editor.Scenes
             ConfigureTowLiftTool(tool, runner);
             EditorUtility.SetDirty(tool);
 
+            SetUpApartments(world.transform, runner);
+            SetUpServices(world.transform, runner);
+            SetUpSkiSchool(world.transform, runner);
+            SetUpTerrainEditor(world.transform, runner);
+
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, loader);
             SetUpSkyAndFog(sun);
@@ -131,6 +140,31 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] World set up in " + ScenePath);
+        }
+
+        /// <summary>Adds the save service next to the simulation runner (safe to run again).</summary>
+        public static Presentation.Saving.SaveService SetUpSaving(SimulationRunner runner)
+        {
+            if (!runner.TryGetComponent<Presentation.Saving.SaveService>(out var service))
+            {
+                service = runner.gameObject.AddComponent<Presentation.Saving.SaveService>();
+            }
+
+            service.Runner = runner;
+            service.Rig = Object.FindAnyObjectByType<CameraRig>();
+            EditorUtility.SetDirty(service);
+            return service;
+        }
+
+        /// <summary>Batch mode: adds the save service to the saved Game scene without regenerating the rest.</summary>
+        public static void AddSavingFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            SetUpSaving(Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Save service added to " + ScenePath);
         }
 
         public const string TowLiftPickerPath = "Assets/Mogul/UI/Build/TowLift/TowLiftTypePicker.uxml";
@@ -143,6 +177,229 @@ namespace Mogul.Editor.Scenes
             tool.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
             tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(TowLiftPickerPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+        }
+
+        public const string ApartmentPickerPath = "Assets/Mogul/UI/Build/Apartment/ApartmentDesignPicker.uxml";
+        public const string ApartmentPrefabSetPath = "Assets/Mogul/Content/Prefabs/Buildings/Apartments/ApartmentPrefabSet.asset";
+        public const string BuildingsName = "Buildings";
+
+        /// <summary>
+        /// The built apartments (ApartmentPresenter) and the apartment build tool, registered with the HUD's build menu
+        /// as its Accommodation tool (game-play-build-appartments task 5.3), on a "Buildings" object under the world.
+        /// </summary>
+        public static void SetUpApartments(Transform world, SimulationRunner runner)
+        {
+            var buildings = Child(world, BuildingsName);
+            if (!buildings.TryGetComponent<Presentation.Buildings.ApartmentPresenter>(out var presenter))
+            {
+                presenter = buildings.AddComponent<Presentation.Buildings.ApartmentPresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(ApartmentPrefabSetPath);
+            EditorUtility.SetDirty(presenter);
+
+            if (!buildings.TryGetComponent<Tools.Buildings.ApartmentBuildTool>(out var tool))
+            {
+                tool = buildings.AddComponent<Tools.Buildings.ApartmentBuildTool>();
+            }
+
+            tool.Runner = runner;
+            tool.Prefabs = presenter.Prefabs;
+            tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
+            tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ApartmentPickerPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(tool);
+        }
+
+        /// <summary>Batch mode: adds the apartment presenter and tool to the saved Game scene without regenerating the rest.</summary>
+        public static void AddApartmentsFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            var runner = Object.FindAnyObjectByType<SimulationRunner>();
+            SetUpApartments(world.transform, runner);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Apartments added to " + ScenePath);
+        }
+
+        public const string ServicePickerPath = "Assets/Mogul/UI/Build/Services/ServicePicker.uxml";
+        public const string ServicePrefabSetPath = "Assets/Mogul/Content/Prefabs/Buildings/Services/ServiceBuildingPrefabSet.asset";
+        public const string ServiceBuildingsName = "Service buildings";
+
+        /// <summary>
+        /// The built service buildings with their vehicles (ServiceBuildingPresenter) and the one Services build tool,
+        /// registered with the HUD's build menu as its Services tool (game-play-build-service-buildings task 5.5), on a
+        /// "Service buildings" object under the world.
+        /// </summary>
+        public static void SetUpServices(Transform world, SimulationRunner runner)
+        {
+            var services = Child(world, ServiceBuildingsName);
+            if (!services.TryGetComponent<Presentation.Buildings.Services.ServiceBuildingPresenter>(out var presenter))
+            {
+                presenter = services.AddComponent<Presentation.Buildings.Services.ServiceBuildingPresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.ServiceBuildingPrefabSet>(ServicePrefabSetPath);
+            EditorUtility.SetDirty(presenter);
+
+            if (!services.TryGetComponent<Tools.Services.ServiceBuildTool>(out var tool))
+            {
+                tool = services.AddComponent<Tools.Services.ServiceBuildTool>();
+            }
+
+            tool.Runner = runner;
+            tool.Prefabs = presenter.Prefabs;
+            tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
+            tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ServicePickerPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(tool);
+        }
+
+        /// <summary>Batch mode: adds the service building presenter and tool to the saved Game scene without regenerating the rest.</summary>
+        public static void AddServicesFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpServices(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Service buildings added to " + ScenePath);
+        }
+
+
+        public const string SkiSchoolPrefabSetPath = "Assets/Mogul/Content/Prefabs/Services/SkiSchool/SkiSchoolPrefabSet.asset";
+        public const string SkiSchoolName = "Ski school";
+
+        /// <summary>
+        /// The built ski gardens and schools (SkiSchoolPresenter), their instructors (SkiInstructorPresenter) and the
+        /// ski garden / ski school placement mode added to the one Services build tool (assets-ski-school task 5.4), on a
+        /// "Ski school" object under the world. Call after <see cref="SetUpServices"/>.
+        /// </summary>
+        public static void SetUpSkiSchool(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, SkiSchoolName);
+            var prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.SkiSchoolPrefabSet>(SkiSchoolPrefabSetPath);
+            if (!root.TryGetComponent<Presentation.Buildings.Services.SkiSchoolPresenter>(out var presenter))
+            {
+                presenter = root.AddComponent<Presentation.Buildings.Services.SkiSchoolPresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = prefabs;
+            EditorUtility.SetDirty(presenter);
+
+            if (!root.TryGetComponent<Presentation.Buildings.Services.SkiInstructorPresenter>(out var instructors))
+            {
+                instructors = root.AddComponent<Presentation.Buildings.Services.SkiInstructorPresenter>();
+            }
+
+            instructors.Runner = runner;
+            instructors.Prefabs = prefabs;
+            EditorUtility.SetDirty(instructors);
+
+            if (!root.TryGetComponent<Tools.Services.SkiSchoolBuildMode>(out var mode))
+            {
+                mode = root.AddComponent<Tools.Services.SkiSchoolBuildMode>();
+            }
+
+            mode.Runner = runner;
+            mode.Prefabs = prefabs;
+            mode.Tool = world.Find(ServiceBuildingsName).GetComponent<Tools.Services.ServiceBuildTool>();
+            mode.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(mode);
+        }
+
+        /// <summary>Batch mode: adds the ski school presenters and placement mode to the saved Game scene without regenerating the rest.</summary>
+        public static void AddSkiSchoolFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpSkiSchool(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Ski school added to " + ScenePath);
+        }
+
+        public const string TerrainEditsName = "Terrain edits";
+
+        /// <summary>
+        /// The terrain editor (game-play-terrain-editor): TerrainEditPresenter draws edits into the tiles and clears cover,
+        /// on a "Terrain edits" object under the world.
+        /// </summary>
+        public static void SetUpTerrainEditor(Transform world, SimulationRunner runner)
+        {
+            var edits = Child(world, TerrainEditsName);
+            if (!edits.TryGetComponent<TerrainEditPresenter>(out var presenter))
+            {
+                presenter = edits.AddComponent<TerrainEditPresenter>();
+            }
+
+            presenter.Runner = runner;
+            EditorUtility.SetDirty(presenter);
+
+            if (!edits.TryGetComponent<Tools.Terrain.TerrainEditorTool>(out var tool))
+            {
+                tool = edits.AddComponent<Tools.Terrain.TerrainEditorTool>();
+            }
+
+            tool.Runner = runner;
+            tool.Marker = Lifts.TowLiftPrefabBuilder.EnsureMarkerMaterial();
+            tool.Graded = EnsureGradedMaterial();
+            tool.PanelAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(TerrainEditorPanelPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(tool);
+        }
+
+        public const string TerrainEditorPanelPath = "Assets/Mogul/UI/Build/Terrain/TerrainEditorPanel.uxml";
+
+        public const string GradedMaterialPath = ModelImport.MaterialsFolder + "MogulGraded.mat";
+
+        /// <summary>
+        /// The flatten preview's material (design §4): URP Unlit, transparent with alpha blending and no depth write;
+        /// the preview sets its colour.
+        /// </summary>
+        public static Material EnsureGradedMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(GradedMaterialPath);
+            if (material != null)
+            {
+                return material;
+            }
+
+            material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "MogulGraded" };
+            material.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.45f));
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_Cull", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.enableInstancing = true;
+            AssetDatabase.CreateAsset(material, GradedMaterialPath);
+            return material;
+        }
+
+        /// <summary>Batch mode: adds the terrain editor objects to the saved Game scene without regenerating the rest.</summary>
+        public static void AddTerrainEditorFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpTerrainEditor(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Terrain editor added to " + ScenePath);
         }
 
         /// <summary>Batch mode: set up the scene, then capture the overview.</summary>

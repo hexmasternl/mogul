@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MessagePanel.uss" />
+    <!-- A modal message with one or two answers over a scrim (game-save-game: "Quit without saving?", "This save could not be loaded"). -->
+    <ui:VisualElement name="message-scrim" class="message-scrim hud-blocker">
+        <ui:VisualElement name="message-frame" class="panel-frame message-panel">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+            <ui:VisualElement name="message-panel" class="panel">
+                <ui:VisualElement class="panel__title-bar" picking-mode="Ignore">
+                    <ui:Label name="message-title" class="h2 panel__title" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel__body">
+                    <ui:Label name="message-text" class="body message-panel__text" picking-mode="Ignore" />
+                    <ui:VisualElement class="message-panel__footer" picking-mode="Ignore">
+                        <ui:Button name="message-secondary" class="mogul-button message-panel__button" />
+                        <ui:Button name="message-primary" class="mogul-button message-panel__button message-panel__primary" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -106,6 +106,17 @@ Buildings are unlocked through research and progression:
 
 Buildings can go in the villages and, for some types, on the mountain (huts and restaurants at lift stations, for example). See [accomodations.md](accomodations.md) for accommodation types, services and the star rating.
 
+**Food and drink.** 11 designs: 5 restaurants, 3 bars and 3 dancings. Valley designs stand in the valley on a plinth (up to 5° and 1.5 m drop); the Alpine hut, Panorama restaurant, Mountain lodge and Après-ski dancing stand anywhere, with a terrace, level on braced poles (up to 35° and 15 m drop). See [food-and-drink.md](food-and-drink.md) for the designs, limits and provisional seat counts.
+
+**Ski school.** The ski school comes as two items in the Services build menu:
+
+| Item | Size | Placement | Notes |
+|---|---|---|---|
+| Ski garden | 40 × 20 m, netted, entrance at the bottom | On slopes up to 30 % (about 16.7°); it follows the terrain, no flattening | 30 m conveyor (magic carpet) along one long side, ski-through boards |
+| Ski school | 16 × 10 m, 2 storeys | Up to 10° and 2 m relief, like apartments | Locked until the resort has a ski garden; 3 to 10 instructors, hired one at a time |
+
+Instructors wear an orange suit with a white waist stripe and stand in the ski garden nearest to their school. Lessons, prices and wages come later. Specs: [ski-school-catalogue](../openspec/changes/assets-ski-school/specs/ski-school-catalogue/spec.md), [ski-school-placement](../openspec/changes/assets-ski-school/specs/ski-school-placement/spec.md), [ski-school-models](../openspec/changes/assets-ski-school/specs/ski-school-models/spec.md), [ski-school-instructors](../openspec/changes/assets-ski-school/specs/ski-school-instructors/spec.md), [ski-school-build-tool](../openspec/changes/assets-ski-school/specs/ski-school-build-tool/spec.md).
+
 ## 9. Guests (Skiers)
 
 - Guests are simulated agents with a **skill level** (beginner → expert), **budget** and **preferences**.
@@ -163,6 +174,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 - **Selection model**: tap/click an object to open its details panel (stats, upgrades, demolish).
 - **Overlays** you can toggle with buttons (not hover): slope steepness, snow depth, guest density, queue times, locked areas.
 - Notifications for important events (lift breakdown, weather warning, milestone reached).
+- **Resort pill and menu**: a Resort pill in the top-right group of the HUD (left of the weather pill) opens a drop-down Resort menu by tap or click, never on hover. Its first entry, **Settings**, opens the Resort settings panel where the player names the resort; the save file name (`<slug>.mgl`) is previewed live. Later entries (Save, Finances, …) plug into the same menu. Only one top popup (Resort menu, notification drawer, build row) is open at a time.
 
 ## 15. MVP Scope (First Playable)
 
@@ -181,5 +193,6 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 - ~~Art style~~ Decided: believable but performance-first, see the [design system](../design-system/mogul-design.md).
 - ~~Terrain: hand-crafted mountains, procedurally generated, or based on real elevation data?~~ Decided: procedurally generated once, from a fixed seed, by an editor tool; the output is committed and every game starts on that map (valley 1,200 m, treeline 2,200 m, summit 2,800 m). See [slopes.md](slopes.md) §2 and [engine.md](engine.md) §7.
 - Fixed map or multiple maps/scenarios?
-- Save system and possible cloud saves.
+- ~~Save system~~ Decided: one compressed, versioned `<slug>.mgl` per resort in the player's data folder, with a `.bak` of the previous save; saved from Resort ▸ Save, on Main menu and quit, and every 5 minutes; Continue loads the newest. See [engine.md](engine.md) §7 (Saving) and §12 (Versioning).
+- Cloud saves (Steam Cloud or similar): still open. The single-file format with its header is ready for it.
 - Monetisation model (premium, demo, etc.).

@@ -97,7 +97,9 @@ A visitor who ends up on a piste above their level (for example after a lift too
 | Bright | Young adults and teenagers | Lemon yellow, turquoise, pink, orange, lime |
 | Earth | Snowboarders, freeriders | Olive, sand, rust, brown, black |
 | Kids | Children | Bright primaries, patterns; helmets always |
-| Rental | Visitors with rental clothing, ski school instructors (fixed colours) | Uniform resort colours |
+| Rental | Visitors with rental clothing, ski school instructors (fixed colours) | Uniform resort colours; instructors in orange with a white waist stripe |
+
+Ski school instructors are staff, not visitors. Each ski school has 3 to 10 of them, and they stand in the ski garden nearest to their school: a 40 × 20 m netted area with a 30 m conveyor, on slopes up to 30 %. See the [ski-school-instructors](../openspec/changes/assets-ski-school/specs/ski-school-instructors/spec.md) and [ski-school-models](../openspec/changes/assets-ski-school/specs/ski-school-models/spec.md) specs and [game plan §8](game-plan.md#8-buildings--services).
 
 Rules:
 
@@ -105,6 +107,26 @@ Rules:
 - About 1 in 5 families match: children in the same colours, or parents with the same jacket.
 - Helmets: almost all children and most adults wear one. Older visitors sometimes wear a hat.
 - Colours are stored as small indices into a shared palette texture, not as separate materials, so thousands of visitors stay cheap to render.
+
+#### Visitor characters
+
+Adult visitors are drawn from **20 base characters**: per sex 7 skiers and 3 snowboarders. Each has a fixed id (`visitor.{sex}.{sport}.{nn}`, e.g. `visitor.female.snowboard.02`, stable for saves), an outfit style (two-piece, one-piece or baggy; most snowboarders baggy, at least one one-piece suit per sex) and headwear (helmet, beanie, cap or hood). No two characters of one sex share both style and headwear. Children are not part of this set yet.
+
+Every character has the same **seven colour regions**: jacket, trousers, headwear, accent (gloves and backpack), equipment (skis or board), skin and hair. A look holds one palette swatch index per region plus a height scale of 0.94–1.06. Goggles, boots, bindings and poles have fixed colours.
+
+The look is made from sex, sport, a rental flag and a seed, with its own seeded generator so the same inputs give the same look everywhere:
+
+| Step | Rule |
+| --- | --- |
+| Character | Uniform among the characters of that sex and sport |
+| Palette | Rental clothing → Rental. Snowboarders: Earth 45 %, Bright 35 %, Classic 20 %. Skiers: Classic 45 %, Bright 40 %, Earth 15 % |
+| Jacket | From the palette's bright or strong colours, never white |
+| Trousers | From the palette, never the jacket colour |
+| Headwear, accent | Half from the palette, half from Classic neutrals (black, grey, white) |
+| Equipment | Bright or Classic |
+| Skin, hair | Uniform from 6 skin tones and 6 hair colours |
+
+The Kids palette waits for child characters. See the [visitor-character-catalogue](../openspec/changes/assets-visitor-characters/specs/visitor-character-catalogue/spec.md), [visitor-character-models](../openspec/changes/assets-visitor-characters/specs/visitor-character-models/spec.md) and [visitor-character-animation](../openspec/changes/assets-visitor-characters/specs/visitor-character-animation/spec.md) specs.
 
 ## 3. Groups
 

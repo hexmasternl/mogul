@@ -16,7 +16,7 @@ namespace Mogul.Tests
         public static readonly string[] Names =
         {
             "temperature", "top", "valley", "visitors", "skier", "warning", "info", "urgent", "dismiss",
-            "slopes", "lifts", "accommodation", "build",
+            "slopes", "lifts", "accommodation", "services", "build", "resort", "chevron", "settings", "save", "flatten",
         };
 
         private static string Folder => Path.Combine(ProjectPaths.MogulAssets, "Content", "UI", "Icons");

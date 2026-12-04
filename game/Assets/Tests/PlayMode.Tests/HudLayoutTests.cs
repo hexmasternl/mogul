@@ -41,6 +41,7 @@ namespace Mogul.Tests
             var result = new Dictionary<string, Rect>
             {
                 ["money pill"] = Hud.MoneyPill.worldBound,
+                ["Resort pill"] = HudRoot.Q("resort-pill").worldBound,
                 ["weather pill"] = Hud.WeatherPill.worldBound,
                 ["visitors pill"] = Hud.VisitorsPill.worldBound,
                 ["notification line"] = Hud.Drawer.Line.worldBound,
@@ -144,7 +145,7 @@ namespace Mogul.Tests
             var scale = screen.width / 1280f;
             var expected = new Rect(inset.x * scale, (720 - inset.yMax) * scale, inset.width * scale, inset.height * scale);
             Assert.AreEqual(expected.xMin, SafeContent.xMin, 1f, "the HUD content starts at the safe area");
-            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertInside(expected, pill.worldBound, pill.name);
             }
@@ -179,6 +180,53 @@ namespace Mogul.Tests
             }
         }
 
+        /// <summary>
+        /// The open build row with its four tiles (Slopes, Lifts, Accommodation, Services; game-play-build-service-buildings
+        /// design §7) stays inside the safe area and clear of the bottom corners at every shape and scale.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator OpenBuildRow_FitsTheSafeArea_AtEverySupportedShape_AtTheSmallestAndLargestUiScale()
+        {
+            yield return NewGame();
+            var menu = GameUi.BuildMenu;
+            foreach (var scale in new[] { SmallestScale, LargestScale })
+            {
+                SetScale(scale);
+                foreach (var size in Screens)
+                {
+                    var texture = UseClearedScreenSize(size.x, size.y);
+                    yield return Frames(2);
+                    menu.Open();
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    yield return Frames(2);
+                    var where = $"{size.x}×{size.y} at {scale}%";
+                    Assert.IsTrue(menu.IsOpen, where);
+                    var safe = SafeContent;
+                    var tiles = Mogul.UI.Build.BuildMenuController.Order.Select(c => (Name: c.ToString(), Rect: menu.TileOf(c).worldBound)).ToList();
+                    for (var i = 0; i < tiles.Count; i++)
+                    {
+                        AssertInside(safe, tiles[i].Rect, $"{where}: {tiles[i].Name} tile");
+                        AssertNoOverlap(tiles[i].Rect, Hud.MainMenuButton.worldBound, $"{where}: {tiles[i].Name} tile and Main menu");
+                        AssertNoOverlap(tiles[i].Rect, menu.BuildButton.worldBound, $"{where}: {tiles[i].Name} tile and Build");
+                        for (var j = i + 1; j < tiles.Count; j++)
+                        {
+                            AssertNoOverlap(tiles[i].Rect, tiles[j].Rect, $"{where}: {tiles[i].Name} and {tiles[j].Name}");
+                        }
+                    }
+
+                    if (scale == LargestScale && size.x == 1280)
+                    {
+                        Capture(texture, "hud-build-row-1280x720-" + scale);
+                    }
+
+                    menu.Close();
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    App.Ui.Panel.targetTexture = null;
+                    Object.Destroy(texture);
+                }
+            }
+        }
+
         [UnityTest]
         public IEnumerator NarrowWindow_LineStaysClearOfThePills_At1440x1080LargestScale()
         {
@@ -187,7 +235,7 @@ namespace Mogul.Tests
             var texture = UseClearedScreenSize(1440, 1080);
             yield return Frames(4);
             var line = Hud.Drawer.Line.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "line and " + pill.name);
             }
@@ -207,7 +255,7 @@ namespace Mogul.Tests
             Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
             Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
             var line = Hud.Drawer.Line.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
                 Assert.GreaterOrEqual(line.yMin, pill.worldBound.yMax, "the line is under the pills");

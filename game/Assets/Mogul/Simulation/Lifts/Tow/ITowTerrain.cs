@@ -71,16 +71,18 @@ namespace Mogul.Simulation.Lifts.Tow
 
         private readonly HeightField _field;
         private readonly ISet<int> _removedTrees;
+        private readonly ISet<int> _removedRocks;
         private readonly Dictionary<int2, List<TowObstacle>> _cells = new Dictionary<int2, List<TowObstacle>>();
         private readonly PolylineIndex _road = new PolylineIndex();
         private readonly float _roadHalfWidth;
         private readonly bool _hasRoad;
         private float _maxRadius;
 
-        public MapTowTerrain(HeightField field, MapCover cover, ISet<int> removedTrees = null)
+        public MapTowTerrain(HeightField field, MapCover cover, ISet<int> removedTrees = null, ISet<int> removedRocks = null)
         {
             _field = field;
             _removedTrees = removedTrees ?? new HashSet<int>();
+            _removedRocks = removedRocks ?? new HashSet<int>();
             if (cover == null)
             {
                 return;
@@ -135,7 +137,7 @@ namespace Mogul.Simulation.Lifts.Tow
 
                     foreach (var o in list)
                     {
-                        if (o.Kind == TowObstacleKind.Tree && _removedTrees.Contains(o.Index))
+                        if ((o.Kind == TowObstacleKind.Tree && _removedTrees.Contains(o.Index)) || (o.Kind == TowObstacleKind.Rock && _removedRocks.Contains(o.Index)))
                         {
                             continue;
                         }

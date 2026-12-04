@@ -1,0 +1,441 @@
+using System;
+using Mogul.Presentation.Buildings;
+using Mogul.Presentation.Session;
+using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Session;
+using Mogul.UI.Build;
+using Mogul.UI.Build.Apartment;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Mogul.Tools.Buildings
+{
+    public enum ApartmentToolState
+    {
+        Idle,
+        ChooseDesign,
+        Place,
+    }
+
+    /// <summary>
+    /// The apartment build tool (game-play-build-appartments, spec apartment-build-tool): choose one of the 8 designs,
+    /// move and rotate a preview over the terrain while the spot is checked, and place it or cancel. It is the
+    /// build menu's Accommodation tool. The preview never touches the session; only <see cref="Place"/> builds, through
+    /// <see cref="BuildApartmentCommand"/>. Pointer and keyboard input (ApartmentBuildTool.Input.cs) end in the
+    /// public methods below, which the tests drive directly.
+    /// </summary>
+    public sealed partial class ApartmentBuildTool : MonoBehaviour, IBuildTool
+    {
+        public const string Label = "Apartments";
+        public const string StepTitle = "Place the apartment";
+        public const string PlaceText = "Place";
+        public const string RotateLeftText = "Rotate left";
+        public const string RotateRightText = "Rotate right";
+
+        /// <summary>One press of Rotate turns the preview this far (degrees).</summary>
+        public const float RotateStepDegrees = 15f;
+
+        /// <summary>The spot is checked again once the preview moved this far (design §5).</summary>
+        public const float RecheckMetres = 0.25f;
+
+        [SerializeField] private VisualTreeAsset _pickerAsset;
+        [SerializeField] private VisualTreeAsset _stepBarAsset;
+        [SerializeField] private ApartmentPrefabSet _prefabs;
+        [Tooltip("Unlit colour material for the rings on trees the build removes.")]
+        [SerializeField] private Material _marker;
+        [SerializeField] private SimulationRunner _runner;
+        [SerializeField] private Camera _camera;
+
+        private VisualElement _layer;
+        private float2 _checkedCentre = new float2(float.NaN, float.NaN);
+        private float _checkedYaw = float.NaN;
+
+        public bool IsActive => State != ApartmentToolState.Idle;
+
+        public event Action Ended;
+
+        public ApartmentToolState State { get; private set; }
+
+        public ApartmentDesign Design { get; private set; }
+
+        /// <summary>Map position (x, z) of the preview's footprint centre.</summary>
+        public float2 Centre { get; private set; }
+
+        /// <summary>The preview's yaw, clockwise from above, in [0, 360).</summary>
+        public float YawDegrees { get; private set; }
+
+        /// <summary>The check for the current centre and yaw.</summary>
+        public ApartmentPlacementResult Check { get; private set; }
+
+        /// <summary>How many times the spot was checked since the design was chosen (for the debounce).</summary>
+        public int Checks { get; private set; }
+
+        public ApartmentDesignPicker Picker { get; private set; }
+
+        public BuildStepBar StepBar { get; private set; }
+
+        public Button RotateLeftButton { get; private set; }
+
+        public Button RotateRightButton { get; private set; }
+
+        public ApartmentPreview Preview { get; private set; }
+
+        /// <summary>The apartment the last Place built, if any.</summary>
+        public BuiltApartment Built { get; private set; }
+
+        public VisualTreeAsset PickerAsset
+        {
+            get => _pickerAsset;
+            set => _pickerAsset = value;
+        }
+
+        public VisualTreeAsset StepBarAsset
+        {
+            get => _stepBarAsset;
+            set => _stepBarAsset = value;
+        }
+
+        public ApartmentPrefabSet Prefabs
+        {
+            get => _prefabs;
+            set => _prefabs = value;
+        }
+
+        public Material Marker
+        {
+            get => _marker;
+            set => _marker = value;
+        }
+
+        public SimulationRunner Runner
+        {
+            get => _runner;
+            set => _runner = value;
+        }
+
+        public Camera Camera
+        {
+            get => _camera != null ? _camera : Camera.main;
+            set => _camera = value;
+        }
+
+        private GameSession Session => _runner != null ? _runner.EnsureSession() : null;
+
+        private void Start()
+        {
+            if (_runner == null)
+            {
+                _runner = FindFirstObjectByType<SimulationRunner>();
+            }
+
+            if (BuildToolRegistry.Current != null)
+            {
+                Register(BuildToolRegistry.Current);
+            }
+
+            BuildToolRegistry.Ready += Register;
+        }
+
+        /// <summary>
+        /// Apartments are the build menu's Accommodation tool: the HUD build row has the categories Slopes, Lifts and
+        /// Accommodation (game-player-hud), so the "Apartments after Lifts" order of the spec is the category order.
+        /// </summary>
+        private void Register(BuildToolRegistry registry) => registry.Register(BuildCategory.Accommodation, this);
+
+        private void OnDestroy()
+        {
+            BuildToolRegistry.Ready -= Register;
+            DisposePreview();
+            if (IsActive)
+            {
+                BuildPointer.Claimed = false;
+                BuildPointer.RotateKeysClaimed = false;
+            }
+        }
+
+        // --- tool lifecycle ---------------------------------------------------------------------------------------
+
+        public void Begin(VisualElement layer)
+        {
+            if (IsActive)
+            {
+                return;
+            }
+
+            _layer = layer;
+            Built = null;
+            ShowPicker();
+        }
+
+        public void End()
+        {
+            if (!IsActive)
+            {
+                return;
+            }
+
+            DisposePreview();
+            Picker?.Root.RemoveFromHierarchy();
+            StepBar?.Root.RemoveFromHierarchy();
+            Picker = null;
+            StepBar = null;
+            RotateLeftButton = null;
+            RotateRightButton = null;
+            State = ApartmentToolState.Idle;
+            ResetPointer();
+            Ended?.Invoke();
+        }
+
+        private void ShowPicker()
+        {
+            State = ApartmentToolState.ChooseDesign;
+            Picker = new ApartmentDesignPicker(_pickerAsset, ApartmentCatalogue.All);
+            Picker.Chosen += ChooseDesign;
+            Picker.Cancelled += End;
+            _layer?.Add(Picker.Root);
+            Picker.Focus();
+        }
+
+        /// <summary>Starts placement of <paramref name="design"/> at the terrain point in the centre of the screen, facing downhill.</summary>
+        public void ChooseDesign(ApartmentDesign design)
+        {
+            if (State != ApartmentToolState.ChooseDesign)
+            {
+                return;
+            }
+
+            Design = design;
+            Picker.Root.RemoveFromHierarchy();
+            Picker = null;
+            StepBar = new BuildStepBar(_stepBarAsset);
+            StepBar.ConfirmButton.text = PlaceText;
+            StepBar.Confirmed += Place;
+            StepBar.Back += Back;
+            StepBar.Cancelled += End;
+            var buttons = StepBar.Root.Q("step-bar-buttons");
+            RotateLeftButton = RotateButton("step-bar-rotate-left", RotateLeftText, RotateLeft);
+            RotateRightButton = RotateButton("step-bar-rotate-right", RotateRightText, RotateRight);
+            buttons.Insert(0, RotateRightButton);
+            buttons.Insert(0, RotateLeftButton);
+            _layer?.Add(StepBar.Root);
+
+            Preview = ApartmentPreview.Create(transform, _prefabs, design.Id, _marker);
+            State = ApartmentToolState.Place;
+            Checks = 0;
+            _checkedCentre = new float2(float.NaN, float.NaN);
+            _checkedYaw = float.NaN;
+            var field = Session.Field;
+            var start = ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit)
+                ? hit
+                : new float2(field.WidthMetres, field.DepthMetres) * 0.5f;
+            YawDegrees = Normalise(math.round(DownhillYaw(start) / RotateStepDegrees) * RotateStepDegrees);
+            Centre = start;
+            Recheck();
+            ResetPointer();
+        }
+
+        private static Button RotateButton(string name, string text, Action action)
+        {
+            var button = new Button(action) { name = name, text = text };
+            button.AddToClassList("mogul-button");
+            button.AddToClassList("step-bar__button");
+            button.AddToClassList("step-bar__button--rotate");
+            return button;
+        }
+
+        // --- placement --------------------------------------------------------------------------------------------
+
+        /// <summary>Moves the preview; the spot is checked again once it moved <see cref="RecheckMetres"/> (or when forced).</summary>
+        public void MoveTo(float2 centre, bool force = false)
+        {
+            if (State != ApartmentToolState.Place)
+            {
+                return;
+            }
+
+            Centre = centre;
+            if (force || !math.all(math.isfinite(_checkedCentre)) || math.distance(centre, _checkedCentre) >= RecheckMetres)
+            {
+                Recheck();
+            }
+        }
+
+        /// <summary>Turns the preview anticlockwise seen from above by <see cref="RotateStepDegrees"/>.</summary>
+        public void RotateLeft() => Rotate(-RotateStepDegrees);
+
+        /// <summary>Turns the preview clockwise seen from above by <see cref="RotateStepDegrees"/>.</summary>
+        public void RotateRight() => Rotate(RotateStepDegrees);
+
+        public void Rotate(float degrees)
+        {
+            if (State != ApartmentToolState.Place)
+            {
+                return;
+            }
+
+            YawDegrees = Normalise(YawDegrees + degrees);
+            Recheck();
+        }
+
+        /// <summary>Builds the apartment where the preview stands when the spot is valid, and ends the tool.</summary>
+        public void Place()
+        {
+            if (State != ApartmentToolState.Place)
+            {
+                return;
+            }
+
+            if (!IsChecked)
+            {
+                Recheck(); // build exactly what is shown
+            }
+
+            if (!Check.IsValid)
+            {
+                return;
+            }
+
+            var result = new BuildApartmentCommand(Design.Id, Centre, YawDegrees).Execute(Session);
+            if (!result.Built)
+            {
+                Check = result.Placement;
+                Show();
+                return;
+            }
+
+            Built = result.Apartment;
+            End();
+        }
+
+        /// <summary>From placement back to the design choice; the preview is removed.</summary>
+        public void Back()
+        {
+            if (State != ApartmentToolState.Place)
+            {
+                return;
+            }
+
+            DisposePreview();
+            StepBar.Root.RemoveFromHierarchy();
+            StepBar = null;
+            RotateLeftButton = null;
+            RotateRightButton = null;
+            ShowPicker();
+            ResetPointer();
+        }
+
+        /// <summary>Keyboard Submit: places when Place is enabled.</summary>
+        public void Submit()
+        {
+            if (State == ApartmentToolState.Place)
+            {
+                StepBar.Submit();
+            }
+        }
+
+        /// <summary>Keyboard Cancel: Back during placement, End in the design choice.</summary>
+        public void CancelAction()
+        {
+            if (State == ApartmentToolState.Place)
+            {
+                Back();
+            }
+            else
+            {
+                End();
+            }
+        }
+
+        private bool IsChecked => math.all(_checkedCentre == Centre) && _checkedYaw == YawDegrees;
+
+        private void Recheck()
+        {
+            Check = Session.CheckApartment(Design, Centre, YawDegrees);
+            _checkedCentre = Centre;
+            _checkedYaw = YawDegrees;
+            Checks++;
+            Show();
+        }
+
+        private void Show()
+        {
+            var session = Session;
+            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Trees);
+            StepBar.SetStep(StepTitle, true);
+            StepBar.SetFigures(ApartmentIssueText.Figures(Design, Check.IsValid ? Check.Trees.Length : 0));
+            StepBar.SetState(Check.IsValid, ApartmentIssueText.Format(Check.Issue));
+        }
+
+        // --- helpers ----------------------------------------------------------------------------------------------
+
+        /// <summary>A tap or click on the screen: moves the preview to the terrain there.</summary>
+        public void TapScreen(Vector2 screen)
+        {
+            if (ScreenToMap(screen, out var map))
+            {
+                MoveTo(map);
+            }
+        }
+
+        public bool ScreenToMap(Vector2 screen, out float2 map)
+        {
+            map = default;
+            var camera = Camera;
+            if (camera == null)
+            {
+                return false;
+            }
+
+            var ray = camera.ScreenPointToRay(screen);
+            foreach (var hit in Physics.RaycastAll(ray, 20000f))
+            {
+                if (hit.collider is TerrainCollider)
+                {
+                    map = new float2(hit.point.x, hit.point.z);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The yaw (degrees, clockwise from +Z) that turns the apartment's front (+Z) downhill.</summary>
+        public float DownhillYaw(float2 at)
+        {
+            const float h = 4f;
+            var field = Session.Field;
+            var dx = field.AltitudeAt(at.x + h, at.y) - field.AltitudeAt(at.x - h, at.y);
+            var dz = field.AltitudeAt(at.x, at.y + h) - field.AltitudeAt(at.x, at.y - h);
+            return math.lengthsq(new float2(dx, dz)) < 1e-8f ? 0f : Normalise(math.degrees(math.atan2(-dx, -dz)));
+        }
+
+        private static float Normalise(float degrees)
+        {
+            var d = degrees % 360f;
+            return d < 0f ? d + 360f : d;
+        }
+
+        private void DisposePreview()
+        {
+            if (Preview != null)
+            {
+                Preview.Dispose();
+            }
+
+            Preview = null;
+        }
+
+        private void Update()
+        {
+            if (IsActive)
+            {
+                ReadInput();
+            }
+        }
+
+        partial void ReadInput();
+
+        partial void ResetPointer();
+    }
+}

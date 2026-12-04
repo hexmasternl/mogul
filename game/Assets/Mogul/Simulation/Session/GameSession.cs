@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Resort;
 using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Terrain.Editing;
 using Mogul.Simulation.Terrain.Generation;
 
 namespace Mogul.Simulation.Session
@@ -12,26 +15,193 @@ namespace Mogul.Simulation.Session
     /// trees removed so far, the built lifts and the fixed-step clock. Created per game, never a static
     /// singleton; a <c>SimulationRunner</c> in the scene advances it. Later changes extend this object.
     /// </summary>
-    public sealed class GameSession
+    public sealed partial class GameSession
     {
         private readonly ISet<int> _removedTrees;
 
         /// <param name="towTerrain">Terrain for the tow line solver.</param>
         /// <param name="removedTrees">The removed-tree set <paramref name="towTerrain"/> reads, so cleared trees drop out of later checks.</param>
-        public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees)
+        /// <param name="field">The map's heights for buildings; defaults to the tow terrain's when it is a <see cref="MapTowTerrain"/>.</param>
+        /// <param name="trees">The map's trees for buildings; none when null.</param>
+        /// <param name="cover">The map's cover (shacks and rocks for terrain edits); none when null.</param>
+        /// <param name="removedRocks">The removed-rock set <paramref name="towTerrain"/> reads; a new set when null.</param>
+        public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null,
+            MapCover cover = null, ISet<int> removedRocks = null)
         {
             TowTerrain = towTerrain ?? throw new ArgumentNullException(nameof(towTerrain));
             _removedTrees = removedTrees ?? throw new ArgumentNullException(nameof(removedTrees));
+            _removedRocks = removedRocks ?? new HashSet<int>();
+            Field = field ?? (towTerrain as MapTowTerrain)?.Field;
+            Trees = trees ?? new TreeGridIndex(null);
+            Cover = cover;
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
         public static GameSession FromMap(HeightField field, MapCover cover)
         {
             var removed = new HashSet<int>();
-            return new GameSession(new MapTowTerrain(field, cover, removed), removed);
+            var removedRocks = new HashSet<int>();
+            return new GameSession(new MapTowTerrain(field, cover, removed, removedRocks), removed, field, TreeGridIndex.FromCover(cover),
+                cover, removedRocks);
+        }
+
+        private readonly ISet<int> _removedRocks;
+        private readonly List<FlattenOperation> _flattens = new List<FlattenOperation>();
+
+        /// <summary>The map's cover (a reference to the loaded one); null in sessions without a map.</summary>
+        public MapCover Cover { get; }
+
+        /// <summary>Indices into <c>MapCover.Rocks</c> removed by terrain edits.</summary>
+        public IEnumerable<int> RemovedRocks => _removedRocks;
+
+        /// <summary>The flattens applied so far, in order (game-play-terrain-editor design §8): replayed on load by a future save.</summary>
+        public IReadOnlyList<FlattenOperation> Flattens => _flattens;
+
+        /// <summary>The flatten limits (sizes, band, depth).</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game, the same in every game; not player state.")]
+        public FlattenLimits FlattenLimits { get; set; } = FlattenLimits.Default;
+
+        /// <summary>Whether a map point lies in the area the player may build in; by default the revealed play area (or anywhere without one).</summary>
+        public Func<Unity.Mathematics.float2, bool> InPlayArea { get; set; } =
+            p => Mogul.Simulation.Viewing.PlayArea.Current == null || Mogul.Simulation.Viewing.PlayArea.Current.Contains(p);
+
+        /// <summary>Raised with the sample region a terrain edit changed in <see cref="Field"/>.</summary>
+        public event Action<SampleRect> TerrainEdited;
+
+        /// <summary>Raised with the rock indices (ascending) a terrain edit removed.</summary>
+        public event Action<int[]> RocksCleared;
+
+        /// <summary>Plans a flatten on the current ground; changes nothing.</summary>
+        public FlattenPlan PlanFlatten(Unity.Mathematics.float2 centre, float side) => TerrainFlatten.Plan(RequireField(), centre, side, FlattenLimits);
+
+        /// <summary>The reasons a planned flatten cannot be applied (empty when it can).</summary>
+        public IReadOnlyList<FlattenIssue> CheckFlatten(FlattenPlan plan) =>
+            FlattenCheck.Issues(plan, new SessionFlattenObstacles(Lifts, ShackPositions(), BuildingFootprints()), InPlayArea, FlattenLimits);
+
+        /// <summary>
+        /// Applies a flatten (design §3): plans it again on the current ground and checks it; when valid, writes the
+        /// height field, removes the trees and rocks in the square and band, records the operation and raises
+        /// <see cref="TerrainEdited"/>, <see cref="TreesCleared"/> and <see cref="RocksCleared"/>. An invalid one changes nothing.
+        /// </summary>
+        public FlattenResult Flatten(FlattenPlan plan)
+        {
+            var fresh = PlanFlatten(plan.Centre, plan.Side);
+            var issues = CheckFlatten(fresh);
+            if (issues.Count > 0)
+            {
+                return new FlattenResult(fresh, issues, false);
+            }
+
+            RememberBase(fresh.Region);
+            fresh.ApplyTo(Field);
+            RoundToCentimetres(fresh.Region);
+            var (trees, rocks) = CoverToClear(fresh);
+            foreach (var t in trees)
+            {
+                _removedTrees.Add(t);
+            }
+
+            foreach (var r in rocks)
+            {
+                _removedRocks.Add(r);
+            }
+
+            _flattens.Add(new FlattenOperation(fresh.Centre, fresh.Side));
+            TerrainEdited?.Invoke(fresh.Region);
+            if (trees.Length > 0)
+            {
+                TreesCleared?.Invoke(trees);
+            }
+
+            if (rocks.Length > 0)
+            {
+                RocksCleared?.Invoke(rocks);
+            }
+
+            return new FlattenResult(fresh, issues, true);
+        }
+
+        /// <summary>
+        /// The standing cover trees and rocks (cover indices, ascending) inside <paramref name="plan"/>'s square and
+        /// band: what applying it would remove. The preview highlights exactly these.
+        /// </summary>
+        public (int[] Trees, int[] Rocks) CoverToClear(FlattenPlan plan)
+        {
+            plan.Bounds(out var min, out var max);
+            var trees = new List<int>();
+            if (Trees != null)
+            {
+                var candidates = new List<int>();
+                Trees.Query(min, max, candidates);
+                foreach (var i in candidates)
+                {
+                    if (!_removedTrees.Contains(i) && plan.Affects(Trees.Position(i)))
+                    {
+                        trees.Add(i);
+                    }
+                }
+            }
+
+            var rocks = new List<int>();
+            if (Cover != null)
+            {
+                for (var i = 0; i < Cover.Rocks.Count; i++)
+                {
+                    if (!_removedRocks.Contains(i) && plan.Affects(Cover.Rocks[i].Position))
+                    {
+                        rocks.Add(i);
+                    }
+                }
+            }
+
+            trees.Sort();
+            return (trees.ToArray(), rocks.ToArray());
+        }
+
+        private HeightField RequireField() =>
+            Field ?? throw new InvalidOperationException("This session has no height field to edit.");
+
+        private List<Unity.Mathematics.float2> ShackPositions()
+        {
+            var shacks = new List<Unity.Mathematics.float2>();
+            if (Cover != null)
+            {
+                foreach (var shack in Cover.Shacks)
+                {
+                    shacks.Add(shack.Position);
+                }
+            }
+
+            return shacks;
         }
 
         public ITowTerrain TowTerrain { get; }
+
+        /// <summary>The map's height field (a reference to the loaded one, not a copy); null in sessions without a map.</summary>
+        public HeightField Field { get; }
+
+        /// <summary>The map's tree trunks, indexed for placement checks.</summary>
+        public TreeGridIndex Trees { get; }
+
+        /// <summary>The apartments built in this game (game-play-build-appartments).</summary>
+        public ApartmentRegistry Apartments { get; } = new ApartmentRegistry();
+
+        /// <summary>Raised after an apartment is added to <see cref="Apartments"/> (after <see cref="TreesCleared"/>).</summary>
+        public event Action<BuiltApartment> ApartmentBuilt;
+
+        /// <summary>
+        /// Checks an apartment placement against the terrain, the built apartments and service buildings and the standing trees, without
+        /// changing anything (for previews; design §1).
+        /// </summary>
+        public ApartmentPlacementResult CheckApartment(in ApartmentDesign design, Unity.Mathematics.float2 centre, float yawDegrees)
+        {
+            if (Field == null)
+            {
+                throw new InvalidOperationException("This session has no height field to place buildings on.");
+            }
+
+            return ApartmentPlacement.Evaluate(Field, design, centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+        }
 
         /// <summary>Indices into <c>MapCover.Trees</c> removed by building, in no particular order.</summary>
         public IEnumerable<int> RemovedTrees => _removedTrees;
@@ -45,6 +215,45 @@ namespace Mogul.Simulation.Session
 
         /// <summary>Raised after a lift is added to <see cref="Lifts"/>.</summary>
         public event Action<TowLift> TowLiftBuilt;
+
+        /// <summary>The resort's name and file-safe slug (resort-identity spec). "New Resort" until set or renamed.</summary>
+        public ResortIdentity Resort { get; private set; } = ResortIdentity.NewGame(Array.Empty<string>());
+
+        /// <summary>Raised when <see cref="Rename"/> changed the name or the slug.</summary>
+        public event Action<ResortRenamed> ResortRenamed;
+
+        /// <summary>
+        /// Sets the identity without raising <see cref="ResortRenamed"/>: for a new game (made unique against the saved
+        /// resorts) and when a saved game is restored.
+        /// </summary>
+        public void SetResort(ResortIdentity identity) => Resort = identity ?? throw new ArgumentNullException(nameof(identity));
+
+        /// <summary>
+        /// Renames the resort (design §1, §4): normalises and validates the name, re-derives the slug and makes it
+        /// unique among <paramref name="takenSlugs"/> (the resort's own slug never counts as taken). An invalid name
+        /// changes nothing; a rename that changes neither the name nor the slug raises nothing.
+        /// </summary>
+        public ResortRenameResult Rename(string name, IReadOnlyCollection<string> takenSlugs)
+        {
+            var issue = ResortName.Validate(name);
+            if (issue != ResortNameIssue.Ok)
+            {
+                return ResortRenameResult.Invalid(issue);
+            }
+
+            var normalised = ResortName.Normalise(name);
+            var slug = ResortSlug.MakeUnique(ResortSlug.From(normalised), takenSlugs, Resort.Slug);
+            var next = new ResortIdentity(normalised, slug);
+            if (next.Equals(Resort))
+            {
+                return ResortRenameResult.Unchanged;
+            }
+
+            var previous = Resort;
+            Resort = next;
+            ResortRenamed?.Invoke(new ResortRenamed(previous, next));
+            return ResortRenameResult.Renamed;
+        }
 
         /// <summary>Solves a line against this session's terrain and built lifts without changing anything (for previews).</summary>
         public TowLinePlan PlanTowLine(in TowLiftType type, Unity.Mathematics.float2 basePosition, Unity.Mathematics.float2 topPosition) =>
@@ -85,6 +294,23 @@ namespace Mogul.Simulation.Session
             }
 
             return lift;
+        }
+
+        internal BuiltApartment AddApartment(string designId, Unity.Mathematics.float2 centre, float yawDegrees, in ApartmentPlacementResult placement)
+        {
+            var apartment = Apartments.Add(designId, centre, yawDegrees, placement);
+            foreach (var tree in placement.Trees)
+            {
+                _removedTrees.Add(tree);
+            }
+
+            if (placement.Trees.Length > 0)
+            {
+                TreesCleared?.Invoke(placement.Trees);
+            }
+
+            ApartmentBuilt?.Invoke(apartment);
+            return apartment;
         }
     }
 }

@@ -1,0 +1,88 @@
+/* Terrain editor (game-play-terrain-editor design §5): the options bar, the size control and Close, one row above
+   the step bar. Tokens only; every control is at least the 44 px hit target. The selected option is marked by a
+   border and a check mark, not by colour alone. */
+
+.terrain-editor {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-2);
+}
+
+.terrain-options {
+    flex-direction: row;
+    align-items: center;
+    margin-right: var(--space-4);
+}
+
+.terrain-option {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    padding: var(--space-1) var(--space-4);
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: var(--radius-md);
+}
+
+.terrain-option__icon {
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+.terrain-option__label {
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.terrain-option__check {
+    width: var(--size-icon);
+    min-width: var(--size-icon);
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    color: var(--color-ink);
+    visibility: hidden;
+}
+
+/* Selected: a thick ring and the check mark. */
+.terrain-option--selected,
+.terrain-option--selected:hover,
+.terrain-option--selected:active {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.terrain-option--selected .terrain-option__check {
+    visibility: visible;
+}
+
+.terrain-size {
+    flex-direction: row;
+    align-items: center;
+    margin-right: var(--space-4);
+}
+
+.terrain-size__button {
+    flex-shrink: 0;
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+}
+
+.terrain-size__label {
+    min-width: 96px;
+    margin: 0 var(--space-2);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.terrain-close {
+    flex-shrink: 0;
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+}

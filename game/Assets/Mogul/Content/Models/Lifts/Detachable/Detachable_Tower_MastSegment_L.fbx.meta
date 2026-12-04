@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MogulCoverGlass
+    second: {fileID: 2100000, guid: acbbb7351fb5cd8428e8478a7192d695, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MogulImpostor
     second: {fileID: 2100000, guid: 4dee4a41ae720a748a51bdc48623b762, type: 2}
   - first:

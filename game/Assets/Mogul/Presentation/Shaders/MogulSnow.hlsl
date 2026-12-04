@@ -8,12 +8,17 @@ float _MogulNewSnowCm;            // new snow since the start of the game, in cm
 float4 _MogulSnowMaskBounds;      // xy = world X/Z of the mask's corner, zw = its size in metres
 float4 _MogulSnowColour;          // design token `snow`, alpha 1 when set
 float4 _MogulSnowShadeColour;     // design token `sky`, alpha 1 when set
-TEXTURE2D(_MogulSnowMask);        // R = susceptibility, G = standing base cover, B = rock blocker
+TEXTURE2D(_MogulSnowMask);        // R = susceptibility, G = standing base cover, B = steepness (30°–70° → 0–1)
 SAMPLER(sampler_MogulSnowMask);
 
 #define MOGUL_SNOW_EDGE 0.05
 #define MOGUL_GROUND_FULL_CM 10.0
 #define MOGUL_OBJECT_FULL_CM 5.0
+#define MOGUL_ROCK_BARE_START 40.0
+#define MOGUL_ROCK_BARE_LIMIT 55.5
+#define MOGUL_ROCK_EDGE 1.0
+#define MOGUL_STEEPNESS_MIN 30.0
+#define MOGUL_STEEPNESS_MAX 70.0
 
 float MogulSnowRemap(float noise)
 {
@@ -25,12 +30,25 @@ float MogulGroundLevel(float groundBase, float newSnowCm)
     return saturate(groundBase + (1.0 - groundBase) * max(0.0, newSnowCm) / MOGUL_GROUND_FULL_CM);
 }
 
-// rock: 1 where the ground is steeper than 40° (the mask's B channel).
-float MogulGroundCoverage(float groundBase, float susceptibility, float rock, float newSnowCm)
+// The mask's B channel back to degrees (SnowCoverage.DecodeSteepness).
+float MogulDecodeSteepness(float encoded)
+{
+    return MOGUL_STEEPNESS_MIN + saturate(encoded) * (MOGUL_STEEPNESS_MAX - MOGUL_STEEPNESS_MIN);
+}
+
+// 1 on ground steeper than the bare limit, which rises from 40° to 55.5° over 10 cm of new snow (SnowCoverage.Rock).
+float MogulRock(float steepness, float newSnowCm)
+{
+    float limit = lerp(MOGUL_ROCK_BARE_START, MOGUL_ROCK_BARE_LIMIT, saturate(max(0.0, newSnowCm) / MOGUL_GROUND_FULL_CM));
+    return smoothstep(limit - MOGUL_ROCK_EDGE, limit, steepness);
+}
+
+// steepnessEncoded: the mask's B channel.
+float MogulGroundCoverage(float groundBase, float susceptibility, float steepnessEncoded, float newSnowCm)
 {
     float s = MogulSnowRemap(susceptibility);
     float c = MogulGroundLevel(groundBase, newSnowCm);
-    return smoothstep(s - MOGUL_SNOW_EDGE, s + MOGUL_SNOW_EDGE, c) * (1.0 - saturate(rock));
+    return smoothstep(s - MOGUL_SNOW_EDGE, s + MOGUL_SNOW_EDGE, c) * (1.0 - MogulRock(MogulDecodeSteepness(steepnessEncoded), newSnowCm));
 }
 
 float MogulRoof(float normalY)

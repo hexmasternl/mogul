@@ -102,16 +102,42 @@ namespace Mogul.UI.Hud
             _ => "hud-icon--info",
         };
 
+        /// <summary>The top popups this drawer takes part in (game-hud-resort-menu design §8); null outside the HUD.</summary>
+        public HudPopups Popups
+        {
+            get => _popups;
+            set
+            {
+                _popups = value;
+                _popups?.Register(HudPopup.NotificationDrawer, Collapse);
+            }
+        }
+
+        private HudPopups _popups;
+
         private void Open()
         {
             if (Queue.Open())
             {
+                _popups?.Opened(HudPopup.NotificationDrawer);
                 CloseButton.Focus();
             }
         }
 
+        /// <summary>Collapses the drawer back to the line (another popup opened).</summary>
+        public void Collapse()
+        {
+            if (Queue.IsOpen)
+            {
+                Queue.Close();
+            }
+
+            _popups?.Closed(HudPopup.NotificationDrawer);
+        }
+
         private void Close()
         {
+            _popups?.Closed(HudPopup.NotificationDrawer);
             Queue.Close();
             if (Queue.Shown != null)
             {

@@ -7,7 +7,7 @@ namespace Mogul.UI.Build
 {
     /// <summary>
     /// The Build button and its fold-up row (game-player-hud design §6, spec build-menu): Build at the bottom
-    /// centre opens and closes a row of Slopes, Lifts and Accommodation tiles above it and shows as selected while
+    /// centre opens and closes a row of Slopes, Lifts, Accommodation and Services tiles above it and shows as selected while
     /// the row is open. A tile whose category has no registered tool is disabled with "Coming soon". Choosing an
     /// available tile folds the row away and starts its tool through the <see cref="BuildToolRegistry"/>; while a
     /// tool runs the whole group hides, and it comes back with the row closed when the tool ends. Arrow keys move
@@ -19,7 +19,10 @@ namespace Mogul.UI.Build
         public const string HiddenClass = "build--hidden";
         public const string ComingSoon = "Coming soon";
 
-        public static readonly BuildCategory[] Order = { BuildCategory.Slopes, BuildCategory.Lifts, BuildCategory.Accommodation };
+        public static readonly BuildCategory[] Order =
+        {
+            BuildCategory.Slopes, BuildCategory.Lifts, BuildCategory.Accommodation, BuildCategory.Services,
+        };
 
         private readonly Dictionary<BuildCategory, Button> _tiles = new Dictionary<BuildCategory, Button>();
 
@@ -81,9 +84,23 @@ namespace Mogul.UI.Build
             }
 
             IsOpen = true;
+            _popups?.Opened(HudPopup.BuildRow);
             BuildButton.AddToClassList(SelectedClass);
             HudFade.Show(Row);
         }
+
+        /// <summary>The top popups the build row takes part in (game-hud-resort-menu design §8); null outside the HUD.</summary>
+        public HudPopups Popups
+        {
+            get => _popups;
+            set
+            {
+                _popups = value;
+                _popups?.Register(HudPopup.BuildRow, Close);
+            }
+        }
+
+        private HudPopups _popups;
 
         public void Close()
         {
@@ -92,6 +109,7 @@ namespace Mogul.UI.Build
                 return;
             }
 
+            _popups?.Closed(HudPopup.BuildRow);
             IsOpen = false;
             BuildButton.RemoveFromClassList(SelectedClass);
             HudFade.Hide(Row);
@@ -140,6 +158,7 @@ namespace Mogul.UI.Build
             if (running)
             {
                 IsOpen = false;
+                _popups?.Closed(HudPopup.BuildRow);
                 BuildButton.RemoveFromClassList(SelectedClass);
                 HudFade.HideNow(Row);
             }

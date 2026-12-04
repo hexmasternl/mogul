@@ -36,3 +36,6 @@
 game/Assets/Mogul/Content/Maps/**/Tile_*.asset   filter=lfs diff=lfs merge=lfs -text
 game/Assets/Mogul/Content/Maps/**/Backdrop.asset filter=lfs diff=lfs merge=lfs -text
 *.bytes filter=lfs diff=lfs merge=lfs -text
+
+# Save files (binary; test fixtures)
+*.mgl binary

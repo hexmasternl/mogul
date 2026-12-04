@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5821cfd7612e1cb478a41f5ad315e5bf, type: 3}
+  m_Name: SkiSchoolPrefabSet
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.SkiSchoolPrefabSet
+  _garden: {fileID: 5939998370536397385, guid: c910646a16a07f743b42d45b8e784ed7, type: 3}
+  _school: {fileID: 3558212253460544881, guid: 028f41a99c4f1ae43bbbf854ec3bf8f5, type: 3}
+  _instructors:
+  - {fileID: 2322999282643790946, guid: cd23651c5135ea441aa83b6b11395023, type: 3}
+  - {fileID: 2136305792387940205, guid: f5cd9074618a90a49b664d49d38682b2, type: 3}
+  - {fileID: 7616373027819739450, guid: 0d7ea15848f316249a890fb9576ee2cb, type: 3}
+  - {fileID: 5632541233384341406, guid: 30ed947630c42c845a303a397476bf1d, type: 3}

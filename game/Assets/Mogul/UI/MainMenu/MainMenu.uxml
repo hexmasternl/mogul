@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mogul="Mogul.UI.Shell">
     <Style src="MainMenu.uss" />
     <Style src="MainMenuBackground.uss" />
+    <ui:Template src="../Saving/MessagePanel.uxml" name="MessagePanel" />
     <ui:VisualElement name="screen" class="screen">
         <!-- Layered alpine scene, back to front; driven by MainMenuBackground. Decorative: never picked or focused. -->
         <ui:VisualElement name="background" class="menu-background" picking-mode="Ignore">
@@ -60,5 +61,6 @@
                 <ui:VisualElement name="overlay" class="overlay" picking-mode="Ignore" />
             </ui:VisualElement>
         </mogul:SafeAreaContainer>
+        <ui:Instance template="MessagePanel" name="message-panel-instance" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0;" />
     </ui:VisualElement>
 </ui:UXML>

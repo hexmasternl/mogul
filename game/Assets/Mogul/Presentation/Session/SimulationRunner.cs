@@ -38,7 +38,11 @@ namespace Mogul.Presentation.Session
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Current = null;
+        private static void ResetStatics()
+        {
+            Current = null;
+            CurrentGame.Reset();
+        }
 
         private void Awake()
         {
@@ -71,6 +75,12 @@ namespace Mogul.Presentation.Session
             }
 
             Session = GameSession.FromMap(_loader.Heights, _loader.Map.BuildCover());
+            if (_loader.Map.Settings != null)
+            {
+                Session.Regions = new Mogul.Simulation.Terrain.Generation.MapRegions(_loader.Map.Settings.Settings);
+            }
+
+            CurrentGame.Publish(Session);
             return Session;
         }
 
@@ -89,6 +99,11 @@ namespace Mogul.Presentation.Session
             if (Current == this)
             {
                 Current = null;
+            }
+
+            if (Session != null && CurrentGame.Session == Session)
+            {
+                CurrentGame.Publish(null);
             }
         }
     }

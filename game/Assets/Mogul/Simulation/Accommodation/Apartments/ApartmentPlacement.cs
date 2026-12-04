@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Terrain;
 using Unity.Mathematics;
 
@@ -10,6 +13,9 @@ namespace Mogul.Simulation.Accommodation.Apartments
         OutsideMap,
         TooSteep,
         TooUneven,
+
+        /// <summary>The footprint overlaps an apartment already built (apartment-placement: no overlap).</summary>
+        SpaceTaken,
     }
 
     /// <summary>One vertical pole under an apartment (design §3).</summary>
@@ -42,13 +48,19 @@ namespace Mogul.Simulation.Accommodation.Apartments
 
     public readonly struct ApartmentPlacementResult
     {
-        public ApartmentPlacementResult(PlacementIssue issue, float floorAltitude, float minGroundAltitude, PoleSpec[] poles)
+        public ApartmentPlacementResult(PlacementIssue issue, float floorAltitude, float minGroundAltitude, PoleSpec[] poles, int[] trees = null)
         {
             Issue = issue;
             FloorAltitude = floorAltitude;
             MinGroundAltitude = minGroundAltitude;
             Poles = poles ?? System.Array.Empty<PoleSpec>();
+            Trees = trees ?? System.Array.Empty<int>();
         }
+
+        /// <summary>Indices (ascending) of the trees whose trunks stand inside the footprint; building removes them.</summary>
+        public int[] Trees { get; }
+
+        public ApartmentPlacementResult WithIssue(PlacementIssue issue) => new ApartmentPlacementResult(issue, FloorAltitude, MinGroundAltitude, Poles, Trees);
 
         public bool IsValid => Issue == PlacementIssue.None;
         public PlacementIssue Issue { get; }
@@ -144,6 +156,31 @@ namespace Mogul.Simulation.Accommodation.Apartments
             var issue = steep ? PlacementIssue.TooSteep : max - min > MaxReliefM ? PlacementIssue.TooUneven : PlacementIssue.None;
             return new ApartmentPlacementResult(issue, max, min, Poles(field, design, centre, yawDegrees, max));
         }
+
+        /// <summary>
+        /// Checks a placement in a game (game-play-build-appartments design §2): the slope check above, then — only
+        /// when the ground passed — overlap with <paramref name="built"/> ("space taken"), and the trees of
+        /// <paramref name="trees"/> (not in <paramref name="removedTrees"/>) whose trunks stand inside the footprint.
+        /// Changes nothing.
+        /// </summary>
+        public static ApartmentPlacementResult Evaluate(HeightField field, in ApartmentDesign design, float2 centre, float yawDegrees,
+            IReadOnlyList<BuildingFootprint> built, TreeGridIndex trees, ICollection<int> removedTrees = null)
+        {
+            var result = Evaluate(field, design, centre, yawDegrees);
+            if (result.Issue == PlacementIssue.OutsideMap)
+            {
+                return result;
+            }
+
+            var footprint = new BuildingFootprint(centre, yawDegrees, design.FootprintM);
+            var issue = result.Issue == PlacementIssue.None && footprint.OverlapsAny(built) ? PlacementIssue.SpaceTaken : result.Issue;
+            return new ApartmentPlacementResult(issue, result.FloorAltitude, result.MinGroundAltitude, result.Poles,
+                TreesInside(footprint, trees, removedTrees));
+        }
+
+        /// <summary>The trees (ascending indices) whose trunk points lie inside <paramref name="footprint"/>.</summary>
+        public static int[] TreesInside(in BuildingFootprint footprint, TreeGridIndex trees, ICollection<int> removedTrees = null) =>
+            footprint.TreesInside(trees, removedTrees);
 
         /// <summary>Same result as <see cref="HeightField.AltitudeAt"/>, without the math library calls (hot loop).</summary>
         private static float Bilinear(HeightField field, float x, float z)

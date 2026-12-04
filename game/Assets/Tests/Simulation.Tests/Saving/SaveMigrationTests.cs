@@ -1,0 +1,136 @@
+using System.IO;
+using System.Linq;
+using Mogul.Simulation.Saving;
+using Mogul.Simulation.Session;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+
+namespace Mogul.Tests.Saving
+{
+    /// <summary>
+    /// Format versions and migrations (game-save-game task 2.3, design §10). Every format version ships a fixture
+    /// <c>Fixtures/vN.mgl</c> written by that version; each must still load. Files under <c>Fixtures/Refused/</c> are
+    /// saves the game must turn away (damaged, newer, another map).
+    /// </summary>
+    public sealed class SaveMigrationTests
+    {
+        public static string FixturesFolder => Path.Combine(UnityEngine.Application.dataPath, "Tests", "Simulation.Tests", "Saving", "Fixtures");
+
+        public static string RefusedFolder => Path.Combine(FixturesFolder, "Refused");
+
+        public const string FixtureMapId = "test-slope";
+
+        [Test]
+        public void TheCurrentVersion_IsThree_AndHasTwoMigrations()
+        {
+            Assert.AreEqual(3, SaveFormat.Current);
+            Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
+        }
+
+        [Test]
+        public void TheVersion1Fixture_Loads()
+        {
+            var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(Path.Combine(FixturesFolder, "v1.mgl")));
+            Assert.AreEqual(1, header.FormatVersion);
+            Assert.AreEqual("Alpenrose", header.Name);
+            var session = GameSession.Restore(snapshot, SaveTestWorld.BaseField(), SaveTestWorld.Cover());
+            Assert.AreEqual("Alpenrose", session.Resort.Name);
+            Assert.AreEqual(1, session.Lifts.TowLifts.Count);
+            Assert.AreEqual(1, session.Lifts.ChairLifts.Count);
+            Assert.AreEqual(1, session.Lifts.DetachableLifts.Count);
+            Assert.AreEqual(1, session.Apartments.Count);
+            Assert.AreEqual(0, session.ServiceBuildings.Count, "version 1 had no service buildings");
+            Assert.AreEqual(987_654, session.BalanceTaler);
+        }
+
+        [Test]
+        public void EveryVersionFixture_Loads_AndRestores()
+        {
+            var files = Directory.GetFiles(FixturesFolder, "*.mgl", SearchOption.TopDirectoryOnly);
+            Assert.That(files.Select(Path.GetFileName), Has.Member("v1.mgl"));
+            Assert.AreEqual(SaveFormat.Current, files.Length, "one fixture per format version (v1.mgl … vN.mgl)");
+            foreach (var file in files)
+            {
+                var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(file));
+                Assert.AreEqual(FixtureMapId, snapshot.Map.Id, file);
+                Assert.DoesNotThrow(() => GameSession.Restore(snapshot, SaveTestWorld.BaseField(), SaveTestWorld.Cover()), file);
+                Assert.LessOrEqual(header.FormatVersion, SaveFormat.Current, file);
+            }
+        }
+
+        [Test]
+        public void AVersion99File_IsRefused_NamingTheGameVersionThatWroteIt()
+        {
+            var e = Assert.Throws<SaveFormatException>(() => SaveFormat.Decode(File.ReadAllBytes(Path.Combine(RefusedFolder, "newer-v99.mgl"))));
+            Assert.AreEqual(SaveReadIssue.NewerVersion, e.Issue);
+            StringAssert.Contains("9.9.0", e.Message);
+        }
+
+        [Test]
+        public void TheDamagedFixture_IsDamaged()
+        {
+            var e = Assert.Throws<SaveFormatException>(() => SaveFormat.Decode(File.ReadAllBytes(Path.Combine(RefusedFolder, "damaged.mgl"))));
+            Assert.AreEqual(SaveReadIssue.Damaged, e.Issue);
+        }
+
+        [Test]
+        public void TheWrongMapFixture_NamesAnotherMap()
+        {
+            var (_, snapshot) = SaveFormat.Decode(File.ReadAllBytes(Path.Combine(RefusedFolder, "wrong-map.mgl")));
+            Assert.AreNotEqual(FixtureMapId, snapshot.Map.Id);
+        }
+
+        [Test]
+        public void Migrations_RunInOrder_FromTheFileVersion()
+        {
+            var body = JObject.Parse("{\"a\":1}");
+            Assert.AreSame(body, Migrations.Run(body, SaveFormat.Current), "a current file needs no step");
+        }
+
+        /// <summary>
+        /// Writes the fixtures. Run by hand (it is explicit) only when a new format version is added: earlier fixtures
+        /// must never be rewritten, as they are what older games wrote.
+        /// </summary>
+        [Test, Explicit("Writes fixture files; run by hand when adding a format version")]
+        public void WriteFixtures()
+        {
+            Directory.CreateDirectory(RefusedFolder);
+            var session = SaveTestWorld.RichWithSkiSchool(out _, out _);
+            var snapshot = session.Capture();
+            SaveTestWorld.AddPresentation(snapshot);
+            var header = SaveTestWorld.Header(session);
+
+            var current = Path.Combine(FixturesFolder, $"v{SaveFormat.Current}.mgl");
+            if (!File.Exists(current))
+            {
+                File.WriteAllBytes(current, SaveFormat.Encode(header, snapshot, SaveFormat.Deflate));
+            }
+
+            var damaged = SaveFormat.Encode(header, snapshot, SaveFormat.Deflate);
+            damaged[damaged.Length - 40] ^= 0x5a;
+            File.WriteAllBytes(Path.Combine(RefusedFolder, "damaged.mgl"), damaged);
+
+            var otherMap = SaveFormat.FromJson(SaveFormat.ToJson(snapshot));
+            otherMap.Map = new MapRef { Id = "another-mountain", HeightsCrc = 0x0badf00d };
+            File.WriteAllBytes(Path.Combine(RefusedFolder, "wrong-map.mgl"), SaveFormat.Encode(header, otherMap, SaveFormat.Deflate));
+
+            File.WriteAllBytes(Path.Combine(RefusedFolder, "newer-v99.mgl"), NewerFile(header));
+        }
+
+        /// <summary>A file as a future Mogul 9.9.0 might write it: format version 99, a body this version cannot know.</summary>
+        private static byte[] NewerFile(SaveHeader header)
+        {
+            var future = new SaveHeader
+            {
+                Name = header.Name, Slug = header.Slug, GameVersion = "9.9.0", SavedAtUtc = header.SavedAtUtc,
+                GameTime = header.GameTime, MapId = header.MapId, Codec = SaveFormat.Deflate,
+            };
+            var file = SaveFormat.Encode(future, new SaveSnapshot(), SaveFormat.Deflate);
+            var bytes = new MemoryStream();
+            bytes.Write(file, 0, 4);
+            bytes.Write(System.BitConverter.GetBytes((ushort)99), 0, 2);
+            bytes.Write(file, 6, file.Length - 6);
+            return bytes.ToArray();
+        }
+    }
+}

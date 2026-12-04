@@ -325,3 +325,96 @@
     left: 0;
     right: 0;
 }
+
+/* ---------- Resort pill and Resort menu (game-hud-resort-menu design §7) ---------- */
+
+/* The pill is a Button; its body draws the pill, so the button itself has no box of its own. */
+.resort-pill {
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    border-width: 0;
+    flex-shrink: 0;
+}
+
+.resort-pill:focus > .hud-pill__body {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.resort-pill--selected > .hud-pill__body {
+    background-color: var(--color-surface-300);
+    border-color: var(--color-brand);
+}
+
+.resort-pill__caption {
+    margin-right: var(--space-1);
+}
+
+.resort-pill__chevron {
+    margin-right: 0;
+    transition-property: rotate;
+    transition-duration: 200ms;
+    transition-timing-function: ease-out;
+}
+
+.resort-pill__chevron--open {
+    rotate: 180deg;
+}
+
+.hud-popup-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hud-popup-layer__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.resort-menu {
+    position: absolute;
+    padding: var(--space-1) 0;
+}
+
+.resort-menu__entry {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 var(--space-4);
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--color-surface-200);
+    color: var(--color-ink);
+    -unity-font-definition: url("../../Content/Fonts/Barlow-Medium.asset");
+    font-size: 16px;
+}
+
+.resort-menu__entry:hover,
+.resort-menu__entry:active {
+    background-color: var(--color-surface-300);
+}
+
+.resort-menu__entry:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.resort-menu__icon {
+    margin-right: var(--space-2);
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+.resort-menu__label {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink);
+    -unity-text-align: middle-left;
+}

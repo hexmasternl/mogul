@@ -12,7 +12,7 @@ namespace Mogul.Presentation.Terrain
     /// LOD from the prefab's LODGroup the way Unity would. The draw lists are rebuilt only when the camera moves
     /// or <see cref="Refresh"/> is called after the instances change.
     /// </summary>
-    public sealed class TerrainTreeRenderer : MonoBehaviour
+    public sealed partial class TerrainTreeRenderer : MonoBehaviour
     {
         public const float CellSize = 256f;
         private const int Batch = 1023;
@@ -26,6 +26,7 @@ namespace Mogul.Presentation.Terrain
             public bool Identity;
             public bool CastShadows;
             public readonly List<Matrix4x4> Matrices = new List<Matrix4x4>(); // visible instances, rebuilt with the draw lists
+            public readonly List<Matrix4x4> Highlighted = new List<Matrix4x4>(); // visible highlighted instances (drawn tinted)
         }
 
         private sealed class Prototype
@@ -40,6 +41,7 @@ namespace Mogul.Presentation.Terrain
             public Matrix4x4 Matrix;
             public Vector3 Position;
             public float Scale;
+            public bool Highlighted;
         }
 
         private sealed class Cell
@@ -144,6 +146,10 @@ namespace Mogul.Presentation.Terrain
                 }
             }
 
+            _gridMin = min;
+            _columns = columns;
+            _rows = rows;
+            ApplyHighlight();
             _dirty = true;
         }
 
@@ -212,6 +218,7 @@ namespace Mogul.Presentation.Terrain
                     foreach (var part in parts)
                     {
                         part.Matrices.Clear();
+                        part.Highlighted.Clear();
                     }
                 }
 
@@ -246,7 +253,7 @@ namespace Mogul.Presentation.Terrain
 
                         foreach (var part in prototype.Lods[lod])
                         {
-                            part.Matrices.Add(part.Identity ? instance.Matrix : instance.Matrix * part.Local);
+                            (instance.Highlighted ? part.Highlighted : part.Matrices).Add(part.Identity ? instance.Matrix : instance.Matrix * part.Local);
                         }
 
                         counts[lod]++;
@@ -266,26 +273,34 @@ namespace Mogul.Presentation.Terrain
                 {
                     foreach (var part in parts)
                     {
-                        var matrices = part.Matrices;
-                        if (matrices.Count == 0)
-                        {
-                            continue;
-                        }
-
-                        var parameters = new RenderParams(part.Material)
-                        {
-                            worldBounds = bounds,
-                            shadowCastingMode = part.CastShadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
-                            receiveShadows = true,
-                            layer = gameObject.layer,
-                        };
-
-                        for (var start = 0; start < matrices.Count; start += Batch)
-                        {
-                            Graphics.RenderMeshInstanced(parameters, part.Mesh, part.SubMesh, matrices, Mathf.Min(Batch, matrices.Count - start), start);
-                        }
+                        DrawPart(part, part.Matrices, bounds, null);
+                        DrawPart(part, part.Highlighted, bounds, HighlightTint);
                     }
                 }
+            }
+
+            DrawHighlightMarkers(bounds);
+        }
+
+        private void DrawPart(Part part, List<Matrix4x4> matrices, Bounds bounds, MaterialPropertyBlock properties)
+        {
+            if (matrices.Count == 0)
+            {
+                return;
+            }
+
+            var parameters = new RenderParams(part.Material)
+            {
+                worldBounds = bounds,
+                shadowCastingMode = part.CastShadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                receiveShadows = true,
+                layer = gameObject.layer,
+                matProps = properties,
+            };
+
+            for (var start = 0; start < matrices.Count; start += Batch)
+            {
+                Graphics.RenderMeshInstanced(parameters, part.Mesh, part.SubMesh, matrices, Mathf.Min(Batch, matrices.Count - start), start);
             }
         }
 
