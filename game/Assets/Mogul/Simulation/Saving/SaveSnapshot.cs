@@ -74,6 +74,15 @@ namespace Mogul.Simulation.Saving
     public sealed class EconomySnapshot
     {
         public long BalanceTaler;
+
+        /// <summary>Lift pass prices by stable pass id (game-play-economy, version 5).</summary>
+        public SortedDictionary<string, int> PassPrices = new SortedDictionary<string, int>();
+
+        /// <summary>Running costs accrued since the last hourly booking, with the rounding remainder (Taler).</summary>
+        public double AccruedRunningCostTaler;
+
+        /// <summary>Game seconds since the last hourly running-cost booking.</summary>
+        public long SecondsIntoHour;
     }
 
     public sealed class Vec2
