@@ -209,7 +209,7 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Slope creator | [slopes.md](slopes.md) §5 | A tool in `Mogul.Tools`. The preview uses a projected decal and a shader overlay plus marked trees, and **does not touch `TerrainData`**. On Confirm, the command applies `TerrainData.SetHeights` in the outline, removes tree instances and updates the network. |
 | Lifts | [lifts.md](lifts.md) | Splines for the line; pole and station prefabs; carriers drawn with GPU instancing; cable sag from a catenary curve |
 | Lift and slope placement | [lifts.md](lifts.md) §4, [slopes.md](slopes.md) §5 | Raycasts on the terrain for placement; validity checks in the simulation; preview with Confirm and Cancel buttons in UI Toolkit |
-| Visitors | [visitors.md](visitors.md) | Simulation data; skiers rendered with `Graphics.RenderMeshIndirect` and a few LOD meshes, clothing colours from palette indices in a shared texture ([visitors.md](visitors.md) §2) |
+| Visitors | [visitors.md](visitors.md), [Visitor rendering](#visitor-rendering) | Simulation data. 20 catalogue characters share one rig, are animated from a baked bone texture, and are drawn with `Graphics.RenderMeshIndirect` once per character, gear mesh and LOD. Clothing colours come from palette indices in a shared texture ([visitors.md](visitors.md) §2). See "Visitor rendering" below for the bone texture, the clip table and the content paths. |
 | Routing and validation | [simulator.md](simulator.md) §7–8 | Graph algorithms in the simulation, Burst where it pays off |
 | Accommodation, services, economy | [accomodations.md](accomodations.md), [emergency-services.md](emergency-services.md), [financial.md](financial.md) | Simulation only; buildings are prefabs placed by the presentation |
 | UI | [design system](../design-system/mogul-design.md) | UI Toolkit (§8) |
@@ -278,6 +278,42 @@ An invalid mask has a dashed outline and a hatched square, in red; a valid one h
 **The wheel claim.** While Flatten surface is active it sets `BuildPointer.ScrollClaimed`, which forwards to `CameraInput.ScrollClaimed`. The camera then skips its wheel zoom, while pinch and the on-screen zoom buttons still work. The tool reads the wheel through the camera's own `Zoom` action and `CameraInput.ScrollNotches`, so ±1 and ±120 deltas are handled in one place. Partial notches add up until they make a full step. The claim is released when the option ends.
 
 **Edits in saves.** A save stores the ground as height differences, not as operations (game-save-game design §4): before an edit first touches a 64 × 64-sample block, the session keeps a copy of that block's base heights, and after each flatten it rounds the edited samples to whole centimetres from the base map. A save writes only the blocks that still differ, as int16 cm. `GameSession.Flattens` (centre, side of every applied `FlattenOperation`) is saved too, for the record, but loading applies the blocks; it does not replay the list.
+
+### Visitor rendering
+
+Visitors are drawn without GameObjects, Animators or `SkinnedMeshRenderer`s (assets-visitor-characters design §3–§6).
+
+**Content** (`Assets/Mogul/Content/Models/Characters/Visitors/`, FBX in Git LFS, authored in `art/blender/characters/visitors/`):
+
+| File | Holds |
+| --- | --- |
+| `Visitor_{sex}_{sport}_{nn}.fbx` | One catalogue character (`ModelImport.VisitorModelPath(id)`): the rig and three skinned meshes `_LOD0`, `_LOD1`, `_LOD2` |
+| `VisitorGear.fbx` | `Skis_OnFeet`, `Skis_Carried`, `Poles_InHands`, `Board_OnFeet`, `Board_Carried`, each with three LODs, skinned only to the four `Gear_*` bones |
+| `VisitorClips.fbx` | Both rigs with 40 takes, `VisitorRig_Male\|M_<Clip>` and `VisitorRig_Female\|F_<Clip>`, 30 fps |
+| `VisitorBones.asset` | Baked: the bone texture (sub-asset) and the clip table |
+| `VisitorCharacterSet.asset` | Baked: catalogue id → sex, sport and LOD meshes, plus the gear meshes |
+
+All the FBX files are imported as Generic and readable (`ModelImport`). After re-exporting from Blender, re-bake with **Mogul ▸ Content ▸ Bake Visitor Characters** or `-executeMethod Mogul.Editor.Import.VisitorBaker.Bake`, and commit both assets. `VisitorBakeTests` checks the result.
+
+**The bone texture** (`VisitorBones`, in `Mogul.Presentation.Visitors`):
+- `VisitorBaker` samples every clip with `AnimationClip.SampleAnimation` on an instance of `VisitorClips.fbx`, once per frame and once per rig (female and male proportions). The closing frame of a loop equals frame 0 and is not stored.
+- One RGBAHalf texture, point filtered, no mips. One row per frame: the female block first, then the male block, each in the order of `VisitorBaker.Clips`, so 2 × 1,140 = 2,280 rows.
+- Each of the 28 bones takes two texels. Texel 0 is the rotation quaternion (xyzw). Texel 1 holds the translation (xyz) and a uniform scale (w). Three texels for a full 3×4 matrix would have been 1.5 MB; two texels make 56 × 2,280 texels, 0.97 MB.
+- A texel pair is the whole skin transform, bone × bind pose. It maps a raw mesh vertex (FBX mesh space) straight to character space (Y up, metres, pivot between the feet): `p' = s · rotate(q, p) + t`. Body bones use their own proportion's bind pose. The gear bones always use the male one, because the gear is modelled at male rest. The half-precision error is at most 2.4 mm.
+- Bone index *i* is `VisitorBones.BoneNames[i]`, and every character and gear mesh uses that order. Each mesh is referenced straight from its FBX; the baker only makes a remapped copy when a mesh's bone order differs.
+- Neighbouring frames keep their quaternions in the same hemisphere, so the shader can blend two frames, or two clips, safely.
+- `VisitorBones.ReadSkinMatrices(row, matrices)` is the CPU reference decode. The texture stays readable for it.
+
+**The clip table** (`VisitorBoneClip`) gives, for each clip:
+- the name without its prefix, e.g. `Run_Left_Ski`
+- the proportion (`VisitorSex`)
+- the start row and the frame count
+- the loop flag (all 20 clips loop)
+- the gear meshes it shows (none for the rest clips)
+
+Frame *f* of a clip at time *t* is row `StartRow + (floor(t · 30) mod FrameCount)`.
+
+**Drawing.** `Mogul/Visitor` and `VisitorRenderer` read `VisitorCharacterSet`. The renderer culls instances and picks a LOD in a compute pass, then calls `Graphics.RenderMeshIndirect` once per character, gear mesh and LOD (design §6). A visitor's sex selects its proportion's clip rows, and its height scale is a uniform per-instance scale.
 
 ## 8. UI with UI Toolkit
 
@@ -454,7 +490,7 @@ Unity -batchmode -quit -projectPath game -buildTarget Win64 \
 ### Versioning
 
 - The game version follows `major.minor.patch` and comes from Git tags.
-- Save files carry the format version they were written with (`SaveFormat.Current`, 1) and the game version in their header. On load, `Migrations` (an ordered list of `JObject` steps, one per version after the first) upgrades an older body step by step before it becomes records. A save with a newer format version is refused, and the message names the game version that wrote it. Every format version ships a fixture, `Tests/Simulation.Tests/Saving/Fixtures/vN.mgl`, and a test loads all of them; `Fixtures/Refused/` holds a damaged file, a version-99 file and a save of another map. A fixture is never rewritten once shipped.
+- Save files carry the format version they were written with (`SaveFormat.Current`, 3; version 2 added service buildings, version 3 ski gardens and ski schools) and the game version in their header. On load, `Migrations` (an ordered list of `JObject` steps, one per version after the first) upgrades an older body step by step before it becomes records. A save with a newer format version is refused, and the message names the game version that wrote it. Every format version ships a fixture, `Tests/Simulation.Tests/Saving/Fixtures/vN.mgl`, and a test loads all of them; `Fixtures/Refused/` holds a damaged file, a version-99 file and a save of another map. A fixture is never rewritten once shipped.
 
 ## 13. First milestones
 

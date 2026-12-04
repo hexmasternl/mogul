@@ -76,7 +76,7 @@ namespace Mogul.Simulation.Session
 
         /// <summary>The reasons a planned flatten cannot be applied (empty when it can).</summary>
         public IReadOnlyList<FlattenIssue> CheckFlatten(FlattenPlan plan) =>
-            FlattenCheck.Issues(plan, new SessionFlattenObstacles(Lifts, ShackPositions(), Apartments), InPlayArea, FlattenLimits);
+            FlattenCheck.Issues(plan, new SessionFlattenObstacles(Lifts, ShackPositions(), BuildingFootprints()), InPlayArea, FlattenLimits);
 
         /// <summary>
         /// Applies a flatten (design §3): plans it again on the current ground and checks it; when valid, writes the
@@ -190,7 +190,7 @@ namespace Mogul.Simulation.Session
         public event Action<BuiltApartment> ApartmentBuilt;
 
         /// <summary>
-        /// Checks an apartment placement against the terrain, the built apartments and the standing trees, without
+        /// Checks an apartment placement against the terrain, the built apartments and service buildings and the standing trees, without
         /// changing anything (for previews; design §1).
         /// </summary>
         public ApartmentPlacementResult CheckApartment(in ApartmentDesign design, Unity.Mathematics.float2 centre, float yawDegrees)
@@ -200,7 +200,7 @@ namespace Mogul.Simulation.Session
                 throw new InvalidOperationException("This session has no height field to place buildings on.");
             }
 
-            return ApartmentPlacement.Evaluate(Field, design, centre, yawDegrees, Apartments.Footprints, Trees, _removedTrees);
+            return ApartmentPlacement.Evaluate(Field, design, centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
         }
 
         /// <summary>Indices into <c>MapCover.Trees</c> removed by building, in no particular order.</summary>

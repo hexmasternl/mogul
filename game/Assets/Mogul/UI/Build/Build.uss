@@ -221,6 +221,53 @@
     margin-top: var(--space-2);
 }
 
+/* Services picker: a card per service item (the three service buildings, later the ski garden and ski school), and Cancel. */
+
+.service-picker {
+    padding: var(--space-4);
+    align-items: stretch;
+    max-width: 960px;
+    max-height: 80%;
+}
+
+.service-picker__title {
+    flex-shrink: 0;
+    margin-bottom: var(--space-2);
+}
+
+.service-picker__scroll {
+    flex-shrink: 1;
+}
+
+.service-picker__cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.service-picker__card {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 260px;
+    min-height: var(--size-build-tile);
+    margin: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    white-space: normal;
+}
+
+.service-picker__name {
+    -unity-font-style: bold;
+}
+
+.service-picker__cancel {
+    align-self: center;
+    flex-shrink: 0;
+    min-width: 140px;
+    min-height: var(--size-hit-target);
+    margin-top: var(--space-2);
+}
+
 .step-bar__button--rotate {
     min-width: var(--size-hit-target);
 }

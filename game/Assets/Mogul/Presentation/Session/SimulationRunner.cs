@@ -75,6 +75,11 @@ namespace Mogul.Presentation.Session
             }
 
             Session = GameSession.FromMap(_loader.Heights, _loader.Map.BuildCover());
+            if (_loader.Map.Settings != null)
+            {
+                Session.Regions = new Mogul.Simulation.Terrain.Generation.MapRegions(_loader.Map.Settings.Settings);
+            }
+
             CurrentGame.Publish(Session);
             return Session;
         }

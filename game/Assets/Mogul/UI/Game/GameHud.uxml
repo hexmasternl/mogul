@@ -123,6 +123,11 @@
                                     <ui:Label text="Accommodation" class="label build-tile__label" picking-mode="Ignore" />
                                     <ui:Label class="caption build-tile__soon" picking-mode="Ignore" />
                                 </ui:Button>
+                                <ui:Button name="build-tile-services" class="mogul-button build-tile">
+                                    <ui:VisualElement class="hud-icon hud-icon--services build-tile__icon" picking-mode="Ignore" />
+                                    <ui:Label text="Services" class="label build-tile__label" picking-mode="Ignore" />
+                                    <ui:Label class="caption build-tile__soon" picking-mode="Ignore" />
+                                </ui:Button>
                             </ui:VisualElement>
                             <ui:Button name="build" class="mogul-button game-hud__build build-button">
                                 <ui:VisualElement class="hud-icon hud-icon--build build-button__icon" picking-mode="Ignore" />

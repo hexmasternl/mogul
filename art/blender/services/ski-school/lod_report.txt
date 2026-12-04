@@ -1,0 +1,7 @@
+SkiGarden          LOD0  3172  LOD1  850 ( 27% of LOD0)  distant 66                      materials MogulBuildingRoof, MogulPalette  ok
+SkiSchool          LOD0  3680  LOD1  940 ( 26% of LOD0)  distant impostor (Unity, 12)    materials MogulBuildingRoof, MogulPalette  ok
+Instructor_Male    LOD0   700  LOD1  136 ( 19% of LOD0)  distant 4                       materials MogulPalette  ok
+Instructor_Female  LOD0   712  LOD1  148 ( 21% of LOD0)  distant 4                       materials MogulPalette  ok
+Instructor_Skis    LOD0   192  LOD1   24 ( 12% of LOD0)  distant none (body quads)       materials MogulPalette  ok
+Instructor_Board   LOD0    84  LOD1   20 ( 24% of LOD0)  distant none (body quads)       materials MogulPalette  ok
+ALL OK

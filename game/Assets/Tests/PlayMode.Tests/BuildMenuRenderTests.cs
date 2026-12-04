@@ -28,10 +28,13 @@ namespace Mogul.Tests
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.IsTrue(menu.IsOpen);
 
-            // Lifts has the tow-lift tool and Accommodation the apartment tool; a category without a tool says Coming soon.
+            // Lifts has the tow-lift tool, Accommodation the apartment tool and Services the service building tool; a
+            // category without a tool says Coming soon.
             Assert.IsTrue(menu.TileOf(BuildCategory.Lifts).enabledSelf, "Lifts has the tow-lift tool");
             Assert.IsTrue(menu.TileOf(BuildCategory.Accommodation).enabledSelf, "Accommodation has the apartment tool");
             Assert.IsFalse(IsShown(menu.TileOf(BuildCategory.Accommodation).Q<Label>(className: "build-tile__soon")));
+            Assert.IsTrue(menu.TileOf(BuildCategory.Services).enabledSelf, "Services has the service building tool");
+            Assert.IsFalse(IsShown(menu.TileOf(BuildCategory.Services).Q<Label>(className: "build-tile__soon")));
             foreach (var category in BuildMenuController.Order.Where(c => !menu.Registry.IsAvailable(c)))
             {
                 var tile = menu.TileOf(category);

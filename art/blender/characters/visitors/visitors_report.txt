@@ -1,0 +1,73 @@
+VisitorRig_Female  bones 28 (24 body + 4 gear)  hierarchy same
+VisitorRig_Male    bones 28 (24 body + 4 gear)  hierarchy same
+vertex regions over 77 meshes: 0-7 ok  max bone influences LOD0/1/2: 2/2/1
+materials ['Visitor']
+Body_Female_LOD0  height 1.689 m (1.58-1.78) ok  tris 828  regions ['Jacket', 'Trousers', 'Accent', 'Equipment', 'Skin', 'Hair']
+Body_Male_LOD0  height 1.810 m (1.7-1.92) ok  tris 816  regions ['Jacket', 'Trousers', 'Accent', 'Equipment', 'Skin', 'Hair']
+gear lengths:
+  Skis_OnFeet_LOD0 ski L           1.700 m (1.5-1.85) ok
+  Skis_OnFeet_LOD0 ski R           1.700 m (1.5-1.85) ok
+  Poles_InHands_LOD0 pole L        1.200 m (1.1-1.3) ok
+  Poles_InHands_LOD0 pole R        1.200 m (1.1-1.3) ok
+  Skis_Carried_LOD0 skis           1.700 m (1.5-1.85) ok
+  Skis_Carried_LOD0 poles          1.200 m (1.1-1.3) ok
+  Board_OnFeet_LOD0 board          1.550 m (1.45-1.65) ok
+  Board_Carried_LOD0 board         1.550 m (1.45-1.65) ok
+  Skis_OnFeet_LOD1 ski L           1.700 m (1.5-1.85) ok
+  Skis_OnFeet_LOD1 ski R           1.700 m (1.5-1.85) ok
+  Poles_InHands_LOD1 pole L        1.200 m (1.1-1.3) ok
+  Poles_InHands_LOD1 pole R        1.200 m (1.1-1.3) ok
+  Skis_Carried_LOD1 skis           1.700 m (1.5-1.85) ok
+  Skis_Carried_LOD1 poles          1.200 m (1.1-1.3) ok
+  Board_OnFeet_LOD1 board          1.550 m (1.45-1.65) ok
+  Board_Carried_LOD1 board         1.550 m (1.45-1.65) ok
+  Skis_OnFeet_LOD2 ski L           1.700 m (1.5-1.85) ok
+  Skis_OnFeet_LOD2 ski R           1.700 m (1.5-1.85) ok
+  Poles_InHands_LOD2 pole L        1.200 m (1.1-1.3) ok
+  Poles_InHands_LOD2 pole R        1.200 m (1.1-1.3) ok
+  Skis_Carried_LOD2 skis           1.700 m (1.5-1.85) ok
+  Board_OnFeet_LOD2 board          1.550 m (1.45-1.65) ok
+  Board_Carried_LOD2 board         1.550 m (1.45-1.65) ok
+characters (height at scale 1.0; tris per LOD incl. the largest gear set; regions per LOD):
+  Visitor_Female_Ski_01    1.680 m  LOD0  984/1500 01234567  LOD1  368/500 01234567  LOD2  124/150 0125  ok
+  Visitor_Female_Ski_02    1.689 m  LOD0 1060/1500 0123456  LOD1  400/500 0123456  LOD2  124/150 0125  ok
+  Visitor_Female_Ski_03    1.680 m  LOD0  984/1500 01234567  LOD1  368/500 01234567  LOD2  136/150 0125  ok
+  Visitor_Female_Ski_04    1.689 m  LOD0 1060/1500 0123456  LOD1  400/500 0123456  LOD2  136/150 0125  ok
+  Visitor_Female_Ski_05    1.689 m  LOD0 1040/1500 0123456  LOD1  400/500 0123456  LOD2  124/150 0125  ok
+  Visitor_Female_Ski_06    1.680 m  LOD0  956/1500 0123456  LOD1  356/500 0123456  LOD2  124/150 0125  ok
+  Visitor_Female_Ski_07    1.680 m  LOD0  956/1500 0123456  LOD1  356/500 0123456  LOD2  136/150 0125  ok
+  Visitor_Female_Snowboard_01 1.689 m  LOD0  964/1500 0123456  LOD1  360/500 0123456  LOD2   96/150 0125  ok
+  Visitor_Female_Snowboard_02 1.680 m  LOD0  860/1500 0123456  LOD1  316/500 0123456  LOD2   96/150 0125  ok
+  Visitor_Female_Snowboard_03 1.680 m  LOD0  888/1500 01234567  LOD1  328/500 01234567  LOD2   96/150 0125  ok
+  Visitor_Male_Ski_01      1.800 m  LOD0  972/1500 0123457  LOD1  356/500 0123457  LOD2  124/150 0125  ok
+  Visitor_Male_Ski_02      1.810 m  LOD0 1060/1500 0123456  LOD1  400/500 0123456  LOD2  124/150 0125  ok
+  Visitor_Male_Ski_03      1.810 m  LOD0 1028/1500 0123456  LOD1  388/500 0123456  LOD2  124/150 0125  ok
+  Visitor_Male_Ski_04      1.800 m  LOD0  956/1500 0123456  LOD1  356/500 0123456  LOD2  124/150 0125  ok
+  Visitor_Male_Ski_05      1.800 m  LOD0  972/1500 0123457  LOD1  356/500 0123457  LOD2  136/150 0125  ok
+  Visitor_Male_Ski_06      1.810 m  LOD0 1060/1500 0123456  LOD1  400/500 0123456  LOD2  136/150 0125  ok
+  Visitor_Male_Ski_07      1.800 m  LOD0  936/1500 0123457  LOD1  336/500 0123457  LOD2  124/150 0125  ok
+  Visitor_Male_Snowboard_01 1.810 m  LOD0  964/1500 0123456  LOD1  360/500 0123456  LOD2   96/150 0125  ok
+  Visitor_Male_Snowboard_02 1.810 m  LOD0  944/1500 0123456  LOD1  360/500 0123456  LOD2   96/150 0125  ok
+  Visitor_Male_Snowboard_03 1.800 m  LOD0  860/1500 0123456  LOD1  316/500 0123456  LOD2   96/150 0125  ok
+clips: 20 male, 20 female, same set of 20 (30 fps; first frame == last frame check)
+  Ready_Board          M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Ready_Ski            M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Rest_Sit             M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear []
+  Rest_Stand           M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear []
+  Ride_Button_Board    M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Ride_Button_Ski      M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Ride_Chair_Board     M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Ride_Chair_Ski       M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Ride_TBar_Board      M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Ride_TBar_Ski        M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Run_Left_Board       M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Run_Left_Ski         M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Run_Right_Board      M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Run_Right_Ski        M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Run_Straight_Board   M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Run_Straight_Ski     M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Stand_Hold_Board     M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_Carried]
+  Stand_Hold_Ski       M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_Carried]
+  Walk_Carry_Board     M  30-frame loop, first-last 0.0e+00 ok  F  30-frame loop, first-last 0.0e+00 ok  gear [Board_Carried]
+  Walk_Carry_Ski       M  30-frame loop, first-last 0.0e+00 ok  F  30-frame loop, first-last 0.0e+00 ok  gear [Skis_Carried]
+ALL OK

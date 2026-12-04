@@ -49,6 +49,10 @@
     background-image: url("../../Content/UI/Icons/accommodation.svg");
 }
 
+.hud-icon--services {
+    background-image: url("../../Content/UI/Icons/services.svg");
+}
+
 .hud-icon--build {
     background-image: url("../../Content/UI/Icons/build.svg");
 }

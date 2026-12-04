@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Mogul.Simulation.Buildings;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Accommodation.Apartments
@@ -30,14 +31,14 @@ namespace Mogul.Simulation.Accommodation.Apartments
 
         public PoleSpec[] Poles { get; }
 
-        public ApartmentFootprint Footprint => new ApartmentFootprint(Centre, YawDegrees, Design.FootprintM);
+        public BuildingFootprint Footprint => new BuildingFootprint(Centre, YawDegrees, Design.FootprintM);
     }
 
     /// <summary>The apartments built in one game, in build order, and their footprints for the overlap check.</summary>
     public sealed class ApartmentRegistry
     {
         private readonly List<BuiltApartment> _all = new List<BuiltApartment>();
-        private readonly List<ApartmentFootprint> _footprints = new List<ApartmentFootprint>();
+        private readonly List<BuildingFootprint> _footprints = new List<BuildingFootprint>();
         private int _nextId = 1;
 
         /// <summary>The id the next apartment gets; a restored game sets it so ids continue where the save left them.</summary>
@@ -49,7 +50,7 @@ namespace Mogul.Simulation.Accommodation.Apartments
 
         public IReadOnlyList<BuiltApartment> All => _all;
 
-        public IReadOnlyList<ApartmentFootprint> Footprints => _footprints;
+        public IReadOnlyList<BuildingFootprint> Footprints => _footprints;
 
         public int Count => _all.Count;
 

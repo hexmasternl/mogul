@@ -34,6 +34,21 @@ SWATCHES = [
     # Detachable chairlifts (assets-detachable-chair-lift-models task 4.5): steel, seat padding, conveyor tyre,
     # terminal cladding. Chair covers use the extra transparent material MogulCoverGlass (smoked orange, no shadows).
     "detachable-steel", "seat-padding", "tyre", "cladding",
+    # Service buildings and vehicles (game-play-build-service-buildings task 3.1): groomer red, rescue sled orange
+    # and dark cab glass. Concrete grey and rubber black reuse "concrete" and "rubber".
+    "signal-red", "rescue-orange", "cab-glass",
+    # Ski school (assets-ski-school task 3.4): instructor suit, garden safety netting, instructors' faces
+    "instructor-orange", "netting-orange", "skin",
+    # Food and drink (assets-restaurants-and-bars task 3.1): "lit" warm white, magenta and cyan for signs, light
+    # strips and string lights (bright colours, no light sources), parasol red and a weathered deck timber.
+    "lit-warm", "lit-magenta", "lit-cyan", "parasol-red", "deck-timber",
+    # Visitor characters (assets-visitor-characters task 1.2): the clothing colours not already in the palette (Classic
+    # navy; Bright lemon, turquoise, pink, lime; Earth olive, sand; the Rental jacket blue) and five more skin tones.
+    # Everything else reuses swatches: black "rubber", red "signal-red", white "snow", grey "concrete", orange
+    # "rescue-orange", rust "copper", brown "bark", rental trousers "slate"; hair "tyre", "timber-dark", "timber",
+    # "hay", "bark-red", "concrete"; skin "skin".
+    "navy", "lemon", "turquoise", "pink", "lime", "olive", "sand", "rental-blue",
+    "skin-pale", "skin-tan", "skin-olive", "skin-brown", "skin-dark",
 ]
 COLOURS = {
     "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
@@ -47,6 +62,12 @@ COLOURS = {
     "copper": "b8693d", "brass": "c9a646",
     "chair-steel": "2f5d8a", "cushion": "b03a2e", "counterweight": "7d7a74",
     "detachable-steel": "4a5560", "seat-padding": "1f4f7a", "tyre": "1a1a1a", "cladding": "c4cbd2",
+    "signal-red": "d22a1e", "rescue-orange": "f26a12", "cab-glass": "22303b",
+    "instructor-orange": "ff8a1c", "netting-orange": "ff5420", "skin": "d9a483",
+    "lit-warm": "fff1cc", "lit-magenta": "ff3cc8", "lit-cyan": "3ce6ff", "parasol-red": "c4282e", "deck-timber": "a37a52",
+    "navy": "1f2f55", "lemon": "f2d81e", "turquoise": "1fb5ad", "pink": "e8508a", "lime": "8cc63f",
+    "olive": "5f6b2e", "sand": "cdb48a", "rental-blue": "1e78c8",
+    "skin-pale": "f1cfb6", "skin-tan": "c08a64", "skin-olive": "a2714c", "skin-brown": "7a4a2e", "skin-dark": "4f2f1d",
 }
 UNUSED = "ff00ff"
 CELLS = 8

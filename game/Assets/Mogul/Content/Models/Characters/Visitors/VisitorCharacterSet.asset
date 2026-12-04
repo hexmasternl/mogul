@@ -1,0 +1,182 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff46e9167197cef44aaa005ffd11cf35, type: 3}
+  m_Name: VisitorCharacterSet
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Visitors.VisitorCharacterSet
+  bones: {fileID: 11400000, guid: eb05447b4a5ddaa408c3853a0b45d55a, type: 2}
+  characters:
+  - Id: visitor.female.ski.01
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: -5355943500256288920, guid: dd19b9e6c35d5a34f98497bd9987a94f, type: 3}
+    - {fileID: -3978931265065231790, guid: dd19b9e6c35d5a34f98497bd9987a94f, type: 3}
+    - {fileID: 8750107618433883678, guid: dd19b9e6c35d5a34f98497bd9987a94f, type: 3}
+  - Id: visitor.female.ski.02
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: -6786935303846696722, guid: 8e9a9b65076a6894ebbbda33acc3efe0, type: 3}
+    - {fileID: 3037540422037552802, guid: 8e9a9b65076a6894ebbbda33acc3efe0, type: 3}
+    - {fileID: -2303069615674602179, guid: 8e9a9b65076a6894ebbbda33acc3efe0, type: 3}
+  - Id: visitor.female.ski.03
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: 395961583408883061, guid: ec07d67bf3f1a3848a6419e653e6f731, type: 3}
+    - {fileID: 4837821615306563661, guid: ec07d67bf3f1a3848a6419e653e6f731, type: 3}
+    - {fileID: -6876469904213450635, guid: ec07d67bf3f1a3848a6419e653e6f731, type: 3}
+  - Id: visitor.female.ski.04
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: -7927670550511796631, guid: 435b72de31177f645bc58986a20cb043, type: 3}
+    - {fileID: 3753205187705256336, guid: 435b72de31177f645bc58986a20cb043, type: 3}
+    - {fileID: -2652101624877186816, guid: 435b72de31177f645bc58986a20cb043, type: 3}
+  - Id: visitor.female.ski.05
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: 8223204966096109576, guid: ded9c54c14071e84e92d5abcf7b4e691, type: 3}
+    - {fileID: -382487926826941802, guid: ded9c54c14071e84e92d5abcf7b4e691, type: 3}
+    - {fileID: -2155472612738755394, guid: ded9c54c14071e84e92d5abcf7b4e691, type: 3}
+  - Id: visitor.female.ski.06
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: 6587230071680373058, guid: 180b860b6a034b5448fa69323d30a3e6, type: 3}
+    - {fileID: -6564228703327205253, guid: 180b860b6a034b5448fa69323d30a3e6, type: 3}
+    - {fileID: 5938338219691532718, guid: 180b860b6a034b5448fa69323d30a3e6, type: 3}
+  - Id: visitor.female.ski.07
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: 6641990107389949781, guid: 96c32789a4baf2b42bda947f93da38f4, type: 3}
+    - {fileID: 6786967885532185586, guid: 96c32789a4baf2b42bda947f93da38f4, type: 3}
+    - {fileID: 5817000912852091950, guid: 96c32789a4baf2b42bda947f93da38f4, type: 3}
+  - Id: visitor.female.snowboard.01
+    Sex: 0
+    Sport: 1
+    Lods:
+    - {fileID: -7608229018421377124, guid: b4ecd3485449b8c4b8f77b419d57e136, type: 3}
+    - {fileID: 9015739111606694959, guid: b4ecd3485449b8c4b8f77b419d57e136, type: 3}
+    - {fileID: 4096827641383277945, guid: b4ecd3485449b8c4b8f77b419d57e136, type: 3}
+  - Id: visitor.female.snowboard.02
+    Sex: 0
+    Sport: 1
+    Lods:
+    - {fileID: -8653261586367994801, guid: 0238801c521ee874490ea35228bd9cbb, type: 3}
+    - {fileID: -7035215042839593826, guid: 0238801c521ee874490ea35228bd9cbb, type: 3}
+    - {fileID: -7771474740404312895, guid: 0238801c521ee874490ea35228bd9cbb, type: 3}
+  - Id: visitor.female.snowboard.03
+    Sex: 0
+    Sport: 1
+    Lods:
+    - {fileID: 6382286503015522367, guid: 813c8bf33170fa346b0c860590b5581e, type: 3}
+    - {fileID: -6974124901705539131, guid: 813c8bf33170fa346b0c860590b5581e, type: 3}
+    - {fileID: -5540670194902431068, guid: 813c8bf33170fa346b0c860590b5581e, type: 3}
+  - Id: visitor.male.ski.01
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: -9213145839348967957, guid: ba3fb0ed358477640843d3f1b8cb9ae8, type: 3}
+    - {fileID: 5421051054929183272, guid: ba3fb0ed358477640843d3f1b8cb9ae8, type: 3}
+    - {fileID: 6181543861094831066, guid: ba3fb0ed358477640843d3f1b8cb9ae8, type: 3}
+  - Id: visitor.male.ski.02
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: -7266418295637825988, guid: 9605a5539df22194081f9a072f57e58c, type: 3}
+    - {fileID: 6649797641234226669, guid: 9605a5539df22194081f9a072f57e58c, type: 3}
+    - {fileID: 686300515909017515, guid: 9605a5539df22194081f9a072f57e58c, type: 3}
+  - Id: visitor.male.ski.03
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: -6657036052762142897, guid: f02dd35d25b26a643b780cad273c98a1, type: 3}
+    - {fileID: 6291348662632879704, guid: f02dd35d25b26a643b780cad273c98a1, type: 3}
+    - {fileID: 4866002326485850191, guid: f02dd35d25b26a643b780cad273c98a1, type: 3}
+  - Id: visitor.male.ski.04
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: -8194661908449541969, guid: 7197539fe928ecc41aa18cf6a2b6f84f, type: 3}
+    - {fileID: -5870617434255226373, guid: 7197539fe928ecc41aa18cf6a2b6f84f, type: 3}
+    - {fileID: 7766135486899247446, guid: 7197539fe928ecc41aa18cf6a2b6f84f, type: 3}
+  - Id: visitor.male.ski.05
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: -1427196064233766306, guid: 965995fa4b627564aa07f0d240bc7129, type: 3}
+    - {fileID: -7761331654670379036, guid: 965995fa4b627564aa07f0d240bc7129, type: 3}
+    - {fileID: -2001345020507967624, guid: 965995fa4b627564aa07f0d240bc7129, type: 3}
+  - Id: visitor.male.ski.06
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: -2897436453587393115, guid: 0c162567700a14a468a5821bc50314c4, type: 3}
+    - {fileID: -4444109277845601974, guid: 0c162567700a14a468a5821bc50314c4, type: 3}
+    - {fileID: 4580521892324043509, guid: 0c162567700a14a468a5821bc50314c4, type: 3}
+  - Id: visitor.male.ski.07
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: 4158632408074402822, guid: 04cebd96d8361af4da4e012645fd0074, type: 3}
+    - {fileID: 974825965156279697, guid: 04cebd96d8361af4da4e012645fd0074, type: 3}
+    - {fileID: 1162550919609244808, guid: 04cebd96d8361af4da4e012645fd0074, type: 3}
+  - Id: visitor.male.snowboard.01
+    Sex: 1
+    Sport: 1
+    Lods:
+    - {fileID: -4845453482877895081, guid: 1fa94502b64571f46992465c5f9f89cd, type: 3}
+    - {fileID: 7220987922448623620, guid: 1fa94502b64571f46992465c5f9f89cd, type: 3}
+    - {fileID: -2015792494767315567, guid: 1fa94502b64571f46992465c5f9f89cd, type: 3}
+  - Id: visitor.male.snowboard.02
+    Sex: 1
+    Sport: 1
+    Lods:
+    - {fileID: -4250358450283768434, guid: e4a9ec48b47d7a14bbb42134db6d2e5a, type: 3}
+    - {fileID: 1478936069945940064, guid: e4a9ec48b47d7a14bbb42134db6d2e5a, type: 3}
+    - {fileID: 7406684553467598072, guid: e4a9ec48b47d7a14bbb42134db6d2e5a, type: 3}
+  - Id: visitor.male.snowboard.03
+    Sex: 1
+    Sport: 1
+    Lods:
+    - {fileID: -6802970843656330176, guid: fc76029945dee004a9c0896b767fd973, type: 3}
+    - {fileID: 201600089755654432, guid: fc76029945dee004a9c0896b767fd973, type: 3}
+    - {fileID: 6794034227725659016, guid: fc76029945dee004a9c0896b767fd973, type: 3}
+  gear:
+  - Name: Skis_OnFeet
+    Lods:
+    - {fileID: -3283163983402602309, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: -3877836230764876659, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: 2294845830570050976, guid: 179b8726f6201da4882190013de0a300, type: 3}
+  - Name: Skis_Carried
+    Lods:
+    - {fileID: -7935894905004092303, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: -1998545505248392687, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: -4771860131407278691, guid: 179b8726f6201da4882190013de0a300, type: 3}
+  - Name: Poles_InHands
+    Lods:
+    - {fileID: -3155070399646012441, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: 3231835618550861627, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: 6753172830309192922, guid: 179b8726f6201da4882190013de0a300, type: 3}
+  - Name: Board_OnFeet
+    Lods:
+    - {fileID: 3365612861615506750, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: -3850320243665112981, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: 6787388689594535039, guid: 179b8726f6201da4882190013de0a300, type: 3}
+  - Name: Board_Carried
+    Lods:
+    - {fileID: -3744925971853965081, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: -8699200647800901099, guid: 179b8726f6201da4882190013de0a300, type: 3}
+    - {fileID: -2922619261881965638, guid: 179b8726f6201da4882190013de0a300, type: 3}

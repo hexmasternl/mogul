@@ -6,5 +6,11 @@ namespace Mogul.UI.Build
         Slopes,
         Lifts,
         Accommodation,
+
+        /// <summary>
+        /// Service buildings (game-play-build-service-buildings design §7), shared with the ski garden and ski school
+        /// of assets-ski-school: one category, one tool, one picker.
+        /// </summary>
+        Services,
     }
 }
