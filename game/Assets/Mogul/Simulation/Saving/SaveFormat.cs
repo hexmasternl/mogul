@@ -66,8 +66,33 @@ namespace Mogul.Simulation.Saving
         /// <summary>The codec new saves use: the smaller one this runtime offers (task 2.2).</summary>
         public static string PreferredCodec => IsBrotliAvailable ? Brotli : Deflate;
 
-        public static bool IsBrotliAvailable => Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression") != null
-                                                 || Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression.Brotli") != null;
+        /// <summary>
+        /// Whether Brotli works here: the type must exist and a trial round trip must succeed, because a player's class
+        /// library can carry <c>BrotliStream</c> without the native library behind it. Probed once.
+        /// </summary>
+        public static bool IsBrotliAvailable => BrotliWorks.Value;
+
+        private static readonly Lazy<bool> BrotliWorks = new Lazy<bool>(() =>
+        {
+            try
+            {
+                if (BrotliType() == null)
+                {
+                    return false;
+                }
+
+                var sample = Encoding.UTF8.GetBytes("{\"probe\":\"Mogul Mogul Mogul\"}");
+                var back = Decompress(Compress(sample, Brotli), Brotli);
+                return back.Length == sample.Length && Encoding.UTF8.GetString(back) == Encoding.UTF8.GetString(sample);
+            }
+            catch (Exception)
+            {
+                return false; // DllNotFoundException, EntryPointNotFoundException, TypeInitializationException, …
+            }
+        });
+
+        private static Type BrotliType() => Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression")
+                                            ?? Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression.Brotli");
 
         public static JsonSerializerSettings Settings { get; } = new JsonSerializerSettings
         {
@@ -155,7 +180,7 @@ namespace Mogul.Simulation.Saving
             {
                 throw;
             }
-            catch (Exception e) when (e is IOException || e is InvalidDataException || e is JsonException || e is EndOfStreamException)
+            catch (Exception e) when (!(e is SaveFormatException) && !(e is OutOfMemoryException))
             {
                 throw new SaveFormatException(SaveReadIssue.Damaged, "The save is damaged: " + e.Message);
             }
@@ -218,8 +243,7 @@ namespace Mogul.Simulation.Saving
         {
             if (codec == Brotli)
             {
-                var type = Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression")
-                           ?? Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression.Brotli")
+                var type = BrotliType()
                            ?? throw new SaveFormatException(SaveReadIssue.Damaged, "Brotli is not available on this platform.");
                 return mode == CompressionMode.Compress
                     ? (Stream)Activator.CreateInstance(type, inner, CompressionLevel.Optimal, true)

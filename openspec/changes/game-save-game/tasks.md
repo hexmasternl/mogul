@@ -33,7 +33,7 @@
     - a flipped body byte fails the CRC
     - a bad magic is rejected
     - the header can be read alone
-- [ ] 2.2 Compression: try `BrotliStream` (quality 11) and `DeflateStream` (Optimal) in the Unity 6.6 profile. Record both sizes for the reference save in design §4, and use the smaller one that is available, with the codec id in the header.
+- [x] 2.2 Compression: try `BrotliStream` (quality 11) and `DeflateStream` (Optimal) in the Unity 6.6 profile. Record both sizes for the reference save in design §4, and use the smaller one that is available, with the codec id in the header.
   - Verify: the size test (three tow lifts and a 40 m flatten < 100 KB), and files written with either codec both decode.
 - [ ] 2.3 Add `Migrations` (an ordered `JObject` step list) and `SaveFormat.Current = 1`. A newer version is refused with the writer's game version in the message (design §10).
   - Verify:
