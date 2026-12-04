@@ -9,6 +9,7 @@ using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Saving;
 using Mogul.Simulation.Services;
+using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Simulation.Session;
 using NUnit.Framework;
 
@@ -32,6 +33,8 @@ namespace Mogul.Tests.Saving
             typeof(DetachableLift),
             typeof(ApartmentRegistry),
             typeof(ServiceBuildingRegistry),
+            typeof(SkiGardenRegistry),
+            typeof(SkiSchoolRegistry),
             typeof(FixedStepClock),
         };
 
@@ -48,6 +51,8 @@ namespace Mogul.Tests.Saving
             ["GameSession.Trees"] = "rebuilt from the base map's cover",
             ["GameSession.Apartments"] = "Apartments",
             ["GameSession.ServiceBuildings"] = "ServiceBuildings",
+            ["GameSession.SkiGardens"] = "SkiGardens",
+            ["GameSession.SkiSchools"] = "SkiSchools (with each school's instructors)",
             ["GameSession.Lifts"] = "TowLifts, ChairLifts, DetachableLifts",
             ["GameSession.Clock"] = "Clock",
             ["GameSession.Resort"] = "Resort",
@@ -88,6 +93,12 @@ namespace Mogul.Tests.Saving
             ["ServiceBuildingRegistry._footprints"] = "rebuilt from each building's design, centre and yaw",
             ["ServiceBuildingRegistry._nextId"] = "ServiceBuildings (ids): continues after the highest",
             ["ServiceBuildingRegistry._nextVehicleId"] = "ServiceBuildings[].Vehicles (ids): continues after the highest",
+            ["SkiGardenRegistry._all"] = "SkiGardens",
+            ["SkiGardenRegistry._footprints"] = "rebuilt from each garden's centre and yaw",
+            ["SkiGardenRegistry._nextId"] = "SkiGardens (ids): continues after the highest",
+            ["SkiSchoolRegistry._all"] = "SkiSchools",
+            ["SkiSchoolRegistry._footprints"] = "rebuilt from each school's centre and yaw",
+            ["SkiSchoolRegistry._nextId"] = "SkiSchools (ids): continues after the highest",
             ["FixedStepClock.Steps"] = "Clock.Steps",
             ["FixedStepClock._accumulated"] = "Clock.Accumulated",
             ["FixedStepClock.StepSeconds"] = "Clock.StepSeconds",

@@ -76,7 +76,7 @@ namespace Mogul.Simulation.Terrain.Editing
 
     /// <summary>
     /// The obstacles of a running game (design §2): the built lifts' occupied rectangles (stations, towers and line
-    /// corridor), the map's shacks (as discs of <see cref="ShackRadius"/>) and the built apartments' and service buildings' footprints.
+    /// corridor), the map's shacks (as discs of <see cref="ShackRadius"/>) and the built buildings' footprints.
     /// The affected area is taken as the square plus band's bounding box.
     /// </summary>
     public sealed class SessionFlattenObstacles : IFlattenObstacles
@@ -88,6 +88,7 @@ namespace Mogul.Simulation.Terrain.Editing
         private readonly IReadOnlyList<float2> _shacks;
         private readonly ApartmentRegistry _apartments;
         private readonly ServiceBuildingRegistry _services;
+        private readonly IReadOnlyList<BuildingFootprint> _buildings;
 
         public SessionFlattenObstacles(LiftRegistry lifts, IReadOnlyList<float2> shacks, ApartmentRegistry apartments,
             ServiceBuildingRegistry services = null)
@@ -96,6 +97,17 @@ namespace Mogul.Simulation.Terrain.Editing
             _shacks = shacks ?? Array.Empty<float2>();
             _apartments = apartments;
             _services = services;
+        }
+
+        /// <summary>
+        /// With every built building's footprint at once (<c>GameSession.BuildingFootprints()</c>: apartments, service
+        /// buildings, ski gardens and ski schools), so the flatten check sees the same set as the building checks.
+        /// </summary>
+        public SessionFlattenObstacles(LiftRegistry lifts, IReadOnlyList<float2> shacks, IReadOnlyList<BuildingFootprint> buildings)
+        {
+            _lifts = lifts;
+            _shacks = shacks ?? Array.Empty<float2>();
+            _buildings = buildings;
         }
 
         public bool LiftInTheWay(FlattenPlan plan)
@@ -129,7 +141,8 @@ namespace Mogul.Simulation.Terrain.Editing
 
             var reach = plan.HalfSide + plan.Band;
             var area = new BuildingFootprint(plan.Centre, 0f, new float2(reach * 2f));
-            return (_apartments != null && area.OverlapsAny(_apartments.Footprints))
+            return area.OverlapsAny(_buildings)
+                   || (_apartments != null && area.OverlapsAny(_apartments.Footprints))
                    || (_services != null && area.OverlapsAny(_services.Footprints));
         }
 

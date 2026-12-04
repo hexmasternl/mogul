@@ -23,17 +23,8 @@ namespace Mogul.Simulation.Session
         /// <summary>Raised after a service building is added to <see cref="ServiceBuildings"/> (after <see cref="TreesCleared"/>).</summary>
         public event Action<BuiltServiceBuilding> ServiceBuildingBuilt;
 
-        /// <summary>The footprints of every built apartment and service building, for the overlap checks (a new list per call).</summary>
-        public IReadOnlyList<BuildingFootprint> BuiltFootprints
-        {
-            get
-            {
-                var all = new List<BuildingFootprint>(Apartments.Footprints.Count + ServiceBuildings.Footprints.Count);
-                all.AddRange(Apartments.Footprints);
-                all.AddRange(ServiceBuildings.Footprints);
-                return all;
-            }
-        }
+        /// <summary>Same as <see cref="BuildingFootprints"/> (kept for existing callers; a new list per call).</summary>
+        public IReadOnlyList<BuildingFootprint> BuiltFootprints => BuildingFootprints();
 
         /// <summary>
         /// Checks a service building placement against the terrain, the regions, the built apartments and service
@@ -46,7 +37,7 @@ namespace Mogul.Simulation.Session
                 throw new InvalidOperationException("This session has no height field to place buildings on.");
             }
 
-            return ServiceBuildingPlacement.Evaluate(Field, Regions, design, centre, yawDegrees, BuiltFootprints, Trees, _removedTrees);
+            return ServiceBuildingPlacement.Evaluate(Field, Regions, design, centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
         }
 
         internal BuiltServiceBuilding AddServiceBuilding(string designId, float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement)
