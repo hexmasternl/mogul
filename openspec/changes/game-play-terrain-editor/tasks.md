@@ -65,7 +65,7 @@
   - the Close button
   - step-bar texts for the size, the flat height ("Flat at 1,342 m"), the earth moved ("Earth moved: 1,240 m³") and the reason strings from the spec
   - Verify edit-mode tests for the text formatting (en-GB thousands separators) and the colour-literal scan test on the new USS.
-- [ ] 4.3 Implement `TerrainEditorTool : IBuildTool` (id `terrain`, label "Terrain") and the `ITerrainEditOption` contract with the Flatten surface option (design §5–7).
+- [x] 4.3 Implement `TerrainEditorTool : IBuildTool` (id `terrain`, label "Terrain") and the `ITerrainEditOption` contract with the Flatten surface option (design §5–7).
   - States: Following → Pinned on tap; tap moves the pinned mask; a drag on the square moves it, with `BuildPointer.Claimed`; other drags are left to the camera.
   - The wheel and `[` / `]` resize by one step through the shared zoom action, with notch accumulation.
   - Confirm applies through `GameSession.Flatten` and returns to Following. Cancel and Escape unpin; Escape when Following closes the tool. Enter confirms.

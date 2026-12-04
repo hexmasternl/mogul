@@ -211,6 +211,52 @@ namespace Mogul.Editor.Scenes
 
             presenter.Runner = runner;
             EditorUtility.SetDirty(presenter);
+
+            if (!edits.TryGetComponent<Tools.Terrain.TerrainEditorTool>(out var tool))
+            {
+                tool = edits.AddComponent<Tools.Terrain.TerrainEditorTool>();
+            }
+
+            tool.Runner = runner;
+            tool.Marker = Lifts.TowLiftPrefabBuilder.EnsureMarkerMaterial();
+            tool.Graded = EnsureGradedMaterial();
+            tool.PanelAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(TerrainEditorPanelPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(tool);
+        }
+
+        public const string TerrainEditorPanelPath = "Assets/Mogul/UI/Build/Terrain/TerrainEditorPanel.uxml";
+
+        public const string GradedMaterialPath = ModelImport.MaterialsFolder + "MogulGraded.mat";
+
+        /// <summary>
+        /// The flatten preview's material (design §4): URP Unlit, transparent with alpha blending and no depth write;
+        /// the preview sets its colour.
+        /// </summary>
+        public static Material EnsureGradedMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(GradedMaterialPath);
+            if (material != null)
+            {
+                return material;
+            }
+
+            material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "MogulGraded" };
+            material.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.45f));
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_Cull", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.enableInstancing = true;
+            AssetDatabase.CreateAsset(material, GradedMaterialPath);
+            return material;
         }
 
         /// <summary>Batch mode: adds the terrain editor objects to the saved Game scene without regenerating the rest.</summary>

@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 18161179}
   - component: {fileID: 18161180}
+  - component: {fileID: 18161181}
   m_Layer: 0
   m_Name: Terrain edits
   m_TagString: Untagged
@@ -164,6 +165,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Terrain.TerrainEditPresenter
   _runner: {fileID: 2088036624}
+--- !u!114 &18161181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 18161178}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7c458546b2236e4fbff8dbb23e30977, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Tools::Mogul.Tools.Terrain.TerrainEditorTool
+  _panelAsset: {fileID: 9197481963319205126, guid: b3f26e5efd1f64b48a796d0904fa4139, type: 3}
+  _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
+  _marker: {fileID: 2100000, guid: af9c4a9a3c13890479b357520e6ea809, type: 2}
+  _graded: {fileID: 2100000, guid: 19c94ea8bc235b04b8b5146c8a2815f4, type: 2}
+  _runner: {fileID: 2088036624}
+  _camera: {fileID: 0}
 --- !u!1 &229237377
 GameObject:
   m_ObjectHideFlags: 0
