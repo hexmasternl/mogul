@@ -8,7 +8,7 @@
 ## 2. Records, network and saving
 
 - [x] 2.1 Add `Visitor`, `VisitorGroup` and `VisitorRegistry` (stable ids, free list) in `Mogul.Simulation.Visitors`. Verify with edit-mode tests that ids are stable after removal and reuse, and that a group's members share home and stay.
-- [ ] 2.2 Add `ISlopeSource`, `ResortNetwork` and `ResortNetworkBuilder` (nodes, edges, zone connection rules, rebuild on lift, slope or building change), `HasSkiLoop` and `easiestWayDown`. Verify with edit-mode tests on a fake slope source: a lift without a slope gives no loop; a lift plus a slope from its exit to its base gives a loop; a red-only lift top needs red; a green slope into a junction with only red needs red.
+- [x] 2.2 Add `ISlopeSource`, `ResortNetwork` and `ResortNetworkBuilder` (nodes, edges, zone connection rules, rebuild on lift, slope or building change), `HasSkiLoop` and `easiestWayDown`. Verify with edit-mode tests on a fake slope source: a lift without a slope gives no loop; a lift plus a slope from its exit to its base gives a loop; a red-only lift top needs red; a green slope into a junction with only red needs red.
 - [ ] 2.3 Save visitors, groups, both random states, queues, the price book, refusal rings, parking lots and the stuck-monitor state in `SaveSnapshot`, and bump the format version. Verify with a round-trip test (a rider stays at the same point of the ride with the same stay and passes), an older-save test (no visitors, default prices), and the `[NotSaved]` reflection test passing.
 
 ## 3. Parking lots
