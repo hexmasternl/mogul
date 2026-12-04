@@ -22,6 +22,9 @@ namespace Mogul.Simulation.Services.FoodAndDrink
 
         /// <summary>Indoor places plus terrace places.</summary>
         public int Seats => Design.IndoorPlaces + Design.TerracePlaces;
+
+        /// <summary>Where the venue's entrance is on the map (x, z), when it has one (guests walk to it).</summary>
+        public Unity.Mathematics.float2? Position { get; internal set; }
     }
 
     /// <summary>The food and drink venues in one game, in build order.</summary>

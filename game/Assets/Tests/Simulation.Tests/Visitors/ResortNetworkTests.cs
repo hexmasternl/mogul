@@ -1,0 +1,83 @@
+using Mogul.Simulation.Economy.ResortValue;
+using Mogul.Simulation.Visitors;
+using NUnit.Framework;
+using static Mogul.Tests.Visitors.VisitorTestWorld;
+
+namespace Mogul.Tests.Visitors
+{
+    /// <summary>The resort network adapter on a fake slope source (game-play-visitor-spawning 2.2).</summary>
+    public sealed class ResortNetworkTests
+    {
+        [Test]
+        public void ALiftWithoutASlope_GivesNoLoop()
+        {
+            var net = ResortNetworkBuilder.Build(new[] { Lift(1, 1000f, 300f, 900f) }, new FakeSlopes(), null, InValley);
+            Assert.IsFalse(net.HasSkiLoop);
+            Assert.IsFalse(net.LiftAllowed(1, VisitorSkill.Expert), "no way down from the top");
+        }
+
+        [Test]
+        public void ALiftAndASlopeFromItsExitToItsBase_GiveALoop()
+        {
+            var net = Loop(PisteColour.Blue);
+            Assert.IsTrue(net.HasSkiLoop);
+            Assert.IsTrue(net.LiftAllowed(1, VisitorSkill.Novice));
+            Assert.IsFalse(net.LiftAllowed(1, VisitorSkill.Beginner), "blue is above a beginner");
+            Assert.AreEqual(1, net.Nodes[net.LiftExit(1)].Out.Count, "the exit connects to the top zone");
+        }
+
+        [Test]
+        public void ARedOnlyLiftTop_NeedsRed()
+        {
+            var net = Loop(PisteColour.Red);
+            Assert.AreEqual((int)PisteColour.Red, net.EasiestWayDown[net.LiftExit(1)]);
+            Assert.IsFalse(net.LiftAllowed(1, VisitorSkill.Novice));
+            Assert.IsTrue(net.LiftAllowed(1, VisitorSkill.Intermediate));
+        }
+
+        [Test]
+        public void AGreenSlopeIntoAJunctionWithOnlyRed_NeedsRed()
+        {
+            var slopes = new FakeSlopes().Zone(1, 1000f, 908f).Zone(3, 1000f, 600f).Zone(2, 1000f, 290f)
+                .Slope(1, PisteColour.Green, 1, 3).Slope(2, PisteColour.Red, 3, 2);
+            var net = ResortNetworkBuilder.Build(new[] { Lift(1, 1000f, 300f, 900f) }, slopes, null, InValley);
+            Assert.IsTrue(net.HasSkiLoop);
+            Assert.AreEqual((int)PisteColour.Red, net.EasiestWayDown[net.LiftExit(1)], "the green slope leads only to red");
+            Assert.IsFalse(net.LiftAllowed(1, VisitorSkill.Beginner));
+        }
+
+        [Test]
+        public void TheEasierOfTwoWaysDown_Counts()
+        {
+            var slopes = LoopZones().Slope(1, PisteColour.Black, 1, 2).Slope(2, PisteColour.Green, 1, 2);
+            var net = ResortNetworkBuilder.Build(new[] { Lift(1, 1000f, 300f, 900f) }, slopes, null, InValley);
+            Assert.IsTrue(net.LiftAllowed(1, VisitorSkill.Beginner));
+        }
+
+        [Test]
+        public void Walks_JoinValleyPlaces_ButNotTheMountain()
+        {
+            var net = Loop(PisteColour.Blue, Hotel(1, 1100f, 200f));
+            var hotel = net.Place(NetworkPlaceKind.Hotel, 1);
+            Assert.GreaterOrEqual(hotel, 0);
+            var reaches = new System.Collections.Generic.HashSet<int>();
+            foreach (var e in net.Nodes[hotel].Out)
+            {
+                reaches.Add(net.Edges[e].To);
+            }
+
+            Assert.IsTrue(reaches.Contains(net.LiftBase(1)), "the hotel walks to the lift base");
+            Assert.IsTrue(reaches.Contains(net.Zone(2)), "and to the bottom zone");
+            Assert.IsFalse(reaches.Contains(net.Zone(1)), "not up to the top zone");
+        }
+
+        [Test]
+        public void SlopeSource_ReadsTheGamesSlopeNetwork()
+        {
+            var network = new Mogul.Simulation.Slopes.SlopeNetwork();
+            var source = new SlopeNetworkSource(network);
+            Assert.AreEqual(0, source.Zones.Count);
+            Assert.AreEqual(0, source.Slopes.Count);
+        }
+    }
+}

@@ -17,12 +17,12 @@ namespace Mogul.Simulation.Session
 
             foreach (var h in Hotels.All)
             {
-                s.Hotels.Add(new HotelSnapshot { Id = h.Id, DesignId = h.DesignId, Rooms = h.Rooms });
+                s.Hotels.Add(new HotelSnapshot { Id = h.Id, DesignId = h.DesignId, Rooms = h.Rooms, Position = Pos(h.Position) });
             }
 
             foreach (var v in Venues.All)
             {
-                s.Venues.Add(new VenueSnapshot { Id = v.Id, DesignId = v.DesignId });
+                s.Venues.Add(new VenueSnapshot { Id = v.Id, DesignId = v.DesignId, Position = Pos(v.Position) });
             }
 
             foreach (var pair in AccommodationOptions.Sorted())
@@ -50,7 +50,7 @@ namespace Mogul.Simulation.Session
             {
                 if (Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.TryGet(h.DesignId, out _))
                 {
-                    Hotels.Restore(h.Id, h.DesignId, h.Rooms);
+                    Hotels.Restore(h.Id, h.DesignId, h.Rooms).Position = Pos(h.Position);
                 }
             }
 
@@ -58,7 +58,7 @@ namespace Mogul.Simulation.Session
             {
                 if (Mogul.Simulation.Services.FoodAndDrink.VenueCatalogue.TryGet(v.DesignId, out _))
                 {
-                    Venues.Restore(v.Id, v.DesignId);
+                    Venues.Restore(v.Id, v.DesignId).Position = Pos(v.Position);
                 }
             }
 
@@ -88,6 +88,32 @@ namespace Mogul.Simulation.Session
                     }
                 }
             }
+        }
+
+        private static Vec2 Pos(Unity.Mathematics.float2? p) => p.HasValue ? new Vec2 { X = p.Value.x, Y = p.Value.y } : null;
+
+        private static Unity.Mathematics.float2? Pos(Vec2 v) => v == null ? (Unity.Mathematics.float2?)null : new Unity.Mathematics.float2(v.X, v.Y);
+
+        /// <summary>Parking lots and the visitor simulation (format 10, game-play-visitor-spawning).</summary>
+        private void CaptureVisitors(SaveSnapshot s)
+        {
+            foreach (var lot in ParkingLots.All)
+            {
+                s.ParkingLots.Add(new ParkingLotSnapshot { Id = lot.Id, Centre = new Vec2 { X = lot.Centre.x, Y = lot.Centre.y }, YawDegrees = lot.YawDegrees });
+            }
+
+            Visitors.CaptureInto(s);
+        }
+
+        private void RestoreVisitors(SaveSnapshot s)
+        {
+            ParkingLots.Clear();
+            foreach (var lot in s.ParkingLots ?? new System.Collections.Generic.List<ParkingLotSnapshot>())
+            {
+                ParkingLots.Restore(lot.Id, new Unity.Mathematics.float2(lot.Centre.X, lot.Centre.Y), lot.YawDegrees);
+            }
+
+            Visitors.RestoreFrom(s);
         }
     }
 }

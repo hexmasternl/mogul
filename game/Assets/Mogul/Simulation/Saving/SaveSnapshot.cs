@@ -59,11 +59,42 @@ namespace Mogul.Simulation.Saving
         /// <summary>Enabled options per apartment and hotel (format 8; older saves: none).</summary>
         public List<AccommodationOptionsSnapshot> AccommodationOptions = new List<AccommodationOptionsSnapshot>();
 
+        /// <summary>Slope zones (format 9, game-play-slope-creator; older saves: none). Lift connections are derived on load.</summary>
+        public List<SlopeZoneSnapshot> SlopeZones = new List<SlopeZoneSnapshot>();
+
+        /// <summary>Slopes with their centre-line points and width (format 9; older saves: none). Segments are derived on load.</summary>
+        public List<SlopeSnapshot> Slopes = new List<SlopeSnapshot>();
+
+        /// <summary>Parking lots (format 10, game-play-visitor-spawning; older saves: none).</summary>
+        public List<ParkingLotSnapshot> ParkingLots = new List<ParkingLotSnapshot>();
+
+        /// <summary>The visitor simulation (format 10; older saves: no visitors and default prices).</summary>
+        public VisitorsSnapshot Visitors = new VisitorsSnapshot();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
         public RandomSnapshot Random = new RandomSnapshot();
         public ViewSnapshot View = new ViewSnapshot();
+    }
+
+    /// <summary>A slope zone: centre and diameter (format 9).</summary>
+    public sealed class SlopeZoneSnapshot
+    {
+        public int Id;
+        public Vec2 Centre = new Vec2();
+        public float Diameter;
+    }
+
+    /// <summary>A slope: its zones, control points (start, bends, end), width and the colour it had when saved (format 9).</summary>
+    public sealed class SlopeSnapshot
+    {
+        public int Id;
+        public int StartZoneId;
+        public int EndZoneId;
+        public List<Vec2> ControlPoints = new List<Vec2>();
+        public float Width;
+        public string Colour = "";
     }
 
     /// <summary>Which base map the save was made on: its id and the CRC32 of its height file.</summary>
@@ -400,12 +431,18 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public string DesignId = "";
         public int Rooms;
+
+        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        public Vec2 Position;
     }
 
     public sealed class VenueSnapshot
     {
         public int Id;
         public string DesignId = "";
+
+        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        public Vec2 Position;
     }
 
     /// <summary>

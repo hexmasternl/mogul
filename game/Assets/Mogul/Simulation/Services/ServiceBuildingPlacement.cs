@@ -19,6 +19,9 @@ namespace Mogul.Simulation.Services
 
         /// <summary>The footprint overlaps a built apartment or service building.</summary>
         SpaceTaken,
+
+        /// <summary>The footprint overlaps a built slope (slope-network "Slopes block other buildings").</summary>
+        OnSlope,
     }
 
     public readonly struct ServiceBuildingPlacementResult
@@ -33,6 +36,9 @@ namespace Mogul.Simulation.Services
         }
 
         public bool IsValid => Issue == ServicePlacementIssue.None;
+
+        public ServiceBuildingPlacementResult WithIssue(ServicePlacementIssue issue) =>
+            new ServiceBuildingPlacementResult(issue, FloorAltitude, MinGroundAltitude, Outline, Trees);
 
         public ServicePlacementIssue Issue { get; }
 
@@ -74,7 +80,8 @@ namespace Mogul.Simulation.Services
         /// <paramref name="trees"/> minus <paramref name="removedTrees"/> are the standing trees.
         /// </summary>
         public static ServiceBuildingPlacementResult Evaluate(HeightField field, IMapRegions regions, in ServiceBuildingDesign design,
-            float2 centre, float yawDegrees, IReadOnlyList<BuildingFootprint> built, TreeGridIndex trees, ICollection<int> removedTrees = null)
+            float2 centre, float yawDegrees, IReadOnlyList<BuildingFootprint> built, TreeGridIndex trees, ICollection<int> removedTrees = null,
+            float maxSteepnessDegrees = MaxSteepnessDegrees, float maxReliefM = MaxReliefM)
         {
             if (field == null)
             {
@@ -121,14 +128,14 @@ namespace Mogul.Simulation.Services
                     min = math.min(min, a);
                     if (!steep)
                     {
-                        steep = field.SteepnessAt(p.x, p.y, field.Spacing) > MaxSteepnessDegrees;
+                        steep = field.SteepnessAt(p.x, p.y, field.Spacing) > maxSteepnessDegrees;
                     }
                 }
             }
 
             var issue = outsideValley ? ServicePlacementIssue.OutsideValley
                 : steep ? ServicePlacementIssue.TooSteep
-                : max - min > MaxReliefM ? ServicePlacementIssue.TooUneven
+                : max - min > maxReliefM ? ServicePlacementIssue.TooUneven
                 : footprint.OverlapsAny(built) ? ServicePlacementIssue.SpaceTaken
                 : ServicePlacementIssue.None;
             return new ServiceBuildingPlacementResult(issue, max, min, outline, treesInside);

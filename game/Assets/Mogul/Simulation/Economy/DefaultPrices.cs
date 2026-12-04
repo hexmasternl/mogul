@@ -18,6 +18,14 @@ namespace Mogul.Simulation.Economy
         public const long PerCubicMetreTaler = 25;
         public const long PerSquareMetreTaler = 4;
 
+        /// <summary>Slope preparation and markers per metre of centre line (game-play-slope-creator design §6).</summary>
+        public const long PerSlopeMetreTaler = 30;
+
+        /// <summary>Provisional parking lot build and running prices (game-play-visitor-spawning design §7).</summary>
+        public const long ParkingLotTaler = 40_000;
+
+        public const long ParkingLotRunningPerHourTaler = 8;
+
         /// <summary>The game's price list.</summary>
         public static readonly PriceList List = Build();
 
@@ -43,7 +51,8 @@ namespace Mogul.Simulation.Economy
             Apartment(buildings, ApartmentSize.Medium, 600_000, 950_000, 25, 40);
             Apartment(buildings, ApartmentSize.Double, 900_000, 1_400_000, 35, 55);
             Apartment(buildings, ApartmentSize.Large, 1_300_000, 2_000_000, 50, 80);
-            return new PriceList(lifts, buildings, PerTreeTaler, PerRockTaler, PerCubicMetreTaler, PerSquareMetreTaler);
+            buildings[Mogul.Simulation.Visitors.ParkingLotDesign.Id] = new BuildingPrice(ParkingLotTaler, ParkingLotRunningPerHourTaler);
+            return new PriceList(lifts, buildings, PerTreeTaler, PerRockTaler, PerCubicMetreTaler, PerSquareMetreTaler, PerSlopeMetreTaler);
         }
 
         private static void Hotel(Dictionary<string, BuildingPrice> to, HotelSize size, long regular, long luxurious, long regularRun, long luxuriousRun)

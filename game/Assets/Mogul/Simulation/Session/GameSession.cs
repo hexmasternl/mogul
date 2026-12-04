@@ -210,7 +210,10 @@ namespace Mogul.Simulation.Session
                 throw new InvalidOperationException("This session has no height field to place buildings on.");
             }
 
-            return ApartmentPlacement.Evaluate(Field, design, centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+            var result = ApartmentPlacement.Evaluate(Field, design, centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+            return result.IsValid && OnSlope(new Mogul.Simulation.Buildings.BuildingFootprint(centre, yawDegrees, design.FootprintM))
+                ? result.WithIssue(PlacementIssue.OnSlope)
+                : result;
         }
 
         /// <summary>Indices into <c>MapCover.Trees</c> removed by building, in no particular order.</summary>
@@ -276,8 +279,20 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>Solves a line against this session's terrain and built lifts without changing anything (for previews).</summary>
-        public TowLinePlan PlanTowLine(in TowLiftType type, Unity.Mathematics.float2 basePosition, Unity.Mathematics.float2 topPosition) =>
-            TowLineSolver.Solve(new TowLineRequest(type, basePosition, topPosition), TowTerrain, Lifts);
+        public TowLinePlan PlanTowLine(in TowLiftType type, Unity.Mathematics.float2 basePosition, Unity.Mathematics.float2 topPosition)
+        {
+            var plan = TowLineSolver.Solve(new TowLineRequest(type, basePosition, topPosition), TowTerrain, Lifts);
+            if (OnSlope(plan.BaseFootprint))
+            {
+                plan.Issues.Add(new TowLineIssue(TowLineIssueKind.Slope, basePosition, 0f));
+            }
+            else if (OnSlope(plan.TopFootprint))
+            {
+                plan.Issues.Add(new TowLineIssue(TowLineIssueKind.Slope, topPosition, plan.HorizontalLength));
+            }
+
+            return plan;
+        }
 
         /// <summary>Advances by <paramref name="gameSeconds"/> of game time in whole fixed steps; returns the steps made.</summary>
         public int Advance(double gameSeconds)
@@ -305,6 +320,7 @@ namespace Mogul.Simulation.Session
             Mogul.Simulation.Lifts.Detachable.DetachableLiftSystem.Step(Lifts.DetachableLifts, Clock.StepSeconds);
             Maintenance.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
+            StepVisitors(before, Calendar.GameSeconds);
         }
 
         internal TowLift AddTowLift(TowLinePlan plan)
@@ -316,6 +332,7 @@ namespace Mogul.Simulation.Session
                 _removedTrees.Add(tree);
             }
 
+            ConnectSlopeZones();
             TowLiftBuilt?.Invoke(lift);
             if (plan.ClearedTrees.Length > 0)
             {

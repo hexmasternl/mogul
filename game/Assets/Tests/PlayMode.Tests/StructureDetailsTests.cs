@@ -237,6 +237,56 @@ namespace Mogul.Tests
             Assert.AreEqual("Tl 60,000 · Tl 5 / h", content.Root.Q<Label>("option-cost-Sauna").text);
         }
 
+        // --- game-play-visitor-spawning 4.4: the nightly price --------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator NightlyPrice_ThreeTapsOnPlus_Take75To78()
+        {
+            yield return NewGame();
+            var hotel = Hotel(HotelSize.Small, HotelVariant.Regular, 18);
+            Select(SelectionKind.Hotel, hotel.Id);
+            var content = (AccommodationDetailsContent)Details.Content;
+            yield return null;
+            var building = new StructureRef(StructureKind.Hotel, hotel.Id);
+            Assert.AreEqual(35, content.Price, "a new hotel is priced at its nightly value");
+            content.SetPrice(75);
+            for (var i = 0; i < 3; i++)
+            {
+                Click(content.PricePlus);
+                yield return null;
+            }
+
+            Assert.AreEqual(78, content.Price);
+            Assert.AreEqual(78, Session.NightlyPriceOf(building), "the price is set at once");
+            Assert.AreEqual("78", content.PriceField.value);
+            Click(content.PriceMinus);
+            Assert.AreEqual(77, Session.NightlyPriceOf(building));
+            foreach (var button in new[] { content.PriceMinus, content.PricePlus })
+            {
+                Assert.GreaterOrEqual(button.worldBound.width, 44f, button.name);
+                Assert.GreaterOrEqual(button.worldBound.height, 44f, button.name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NightlyPrice_TypedDigits_SetThePrice_AndSuspendGameShortcuts()
+        {
+            yield return NewGame();
+            var hotel = Hotel(HotelSize.Small, HotelVariant.Regular, 18);
+            Select(SelectionKind.Hotel, hotel.Id);
+            var content = (AccommodationDetailsContent)Details.Content;
+            yield return null;
+            content.PriceField.Focus();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(App.Ui.IsTextInputFocused, "typing into the price field suspends the camera keys");
+            content.PriceField.value = "1a20";
+            Assert.AreEqual(120, Session.NightlyPriceOf(new StructureRef(StructureKind.Hotel, hotel.Id)), "digits only");
+            Assert.AreEqual("120", content.PriceField.value);
+            content.PriceField.Blur();
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator Sauna_ConfirmedTurnsOn_AndCancelledChangesNothing()
         {

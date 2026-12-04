@@ -20,6 +20,7 @@ namespace Mogul.UI.Build.TowLift
         public const string Rocks = "Rocks are in the way.";
         public const string Road = "The road is in the way.";
         public const string OtherLift = "Another lift is in the way.";
+        public const string OnSlope = "A station is on a slope.";
 
         /// <summary>The reason for <paramref name="issue"/> on a line of <paramref name="type"/>.</summary>
         public static string Format(in TowLineIssue issue, in TowLiftType type)
@@ -42,6 +43,7 @@ namespace Mogul.UI.Build.TowLift
                 case TowLineIssueKind.Rocks: return Rocks;
                 case TowLineIssueKind.Road: return Road;
                 case TowLineIssueKind.OtherLift: return OtherLift;
+                case TowLineIssueKind.Slope: return OnSlope;
                 default: return issue.Kind.ToString();
             }
         }

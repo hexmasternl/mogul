@@ -142,6 +142,20 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var zone in SlopeNetwork.Zones)
+            {
+                s.SlopeZones.Add(new SlopeZoneSnapshot { Id = zone.Id, Centre = V(zone.Centre), Diameter = zone.Diameter });
+            }
+
+            foreach (var slope in SlopeNetwork.Slopes)
+            {
+                s.Slopes.Add(new SlopeSnapshot
+                {
+                    Id = slope.Id, StartZoneId = slope.StartZoneId, EndZoneId = slope.EndZoneId,
+                    ControlPoints = slope.ControlPoints.Select(V).ToList(), Width = slope.Width, Colour = slope.Colour.ToString(),
+                });
+            }
+
             s.Terrain = CaptureTerrain();
             s.Cover = new CoverSnapshot
             {
@@ -149,6 +163,7 @@ namespace Mogul.Simulation.Session
                 RemovedRocks = _removedRocks.OrderBy(i => i).ToArray(),
             };
             CaptureStructures(s);
+            CaptureVisitors(s);
             Maintenance.CaptureInto(s);
             s.ResortValue = new ResortValueSnapshot
             {
@@ -183,7 +198,7 @@ namespace Mogul.Simulation.Session
             }
 
             if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count
-                + SkiGardens.Count + SkiSchools.Count + Hotels.Count + Venues.Count > 0
+                + SkiGardens.Count + SkiSchools.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
                 || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
@@ -213,6 +228,7 @@ namespace Mogul.Simulation.Session
             }
 
             Lifts.NextId = snapshot.NextLiftId;
+            RestoreSlopes(snapshot);
 
             foreach (var a in snapshot.Apartments.OrderBy(a => a.Id))
             {
@@ -263,12 +279,36 @@ namespace Mogul.Simulation.Session
             PassPrices.Restore(snapshot.Economy.PassPrices);
             RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
             RestoreStructures(snapshot);
+            RestoreVisitors(snapshot);
             Maintenance.RestoreFrom(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
+            }
+        }
+
+        /// <summary>Restores the zones and slopes on the restored ground, connects them to the lifts and raises <see cref="SlopeBuilt"/> per slope.</summary>
+        private void RestoreSlopes(SaveSnapshot snapshot)
+        {
+            foreach (var z in (snapshot.SlopeZones ?? new List<SlopeZoneSnapshot>()).OrderBy(z => z.Id))
+            {
+                SlopeNetwork.RestoreZone(z.Id, F(z.Centre), z.Diameter);
+            }
+
+            var restored = new List<Mogul.Simulation.Slopes.Slope>();
+            foreach (var s in (snapshot.Slopes ?? new List<SlopeSnapshot>()).OrderBy(s => s.Id))
+            {
+                var slope = new Mogul.Simulation.Slopes.Slope(s.Id, s.StartZoneId, s.EndZoneId, s.ControlPoints.Select(F).ToArray(), s.Width, RequireField());
+                SlopeNetwork.AddSlope(slope);
+                restored.Add(slope);
+            }
+
+            ConnectSlopeZones();
+            foreach (var slope in restored)
+            {
+                SlopeBuilt?.Invoke(slope);
             }
         }
 

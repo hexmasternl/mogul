@@ -1,0 +1,191 @@
+using System;
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>
+    /// Every number of the visitor simulation (game-play-visitor-spawning design §3–§5). The code defaults
+    /// (<see cref="CreateDefault"/>) are what the tests use; <c>Content/Settings/VisitorSettings.asset</c> holds a copy
+    /// designers can tune, mapped onto the session at start-up.
+    /// </summary>
+    [Serializable]
+    public sealed class VisitorTuning
+    {
+        // --- generator -------------------------------------------------------------------------------------------
+
+        /// <summary>The hour the daily generator runs (06:00).</summary>
+        public float GenerateHour;
+
+        /// <summary>Share of free beds that becomes stay-guest candidates per day, before phase, reputation and weekday.</summary>
+        public float ArrivalShare;
+
+        /// <summary>Stay-guest arrivals on a Saturday (change-over day) are multiplied by this.</summary>
+        public float SaturdayStayFactor;
+
+        /// <summary>Day-visitor weekday factors, Sunday first (System.DayOfWeek order): Mon–Fri 1.0, Sat 2.0, Sun 1.8.</summary>
+        public float[] WeekdayFactors;
+
+        /// <summary>Weights of group sizes 1, 2, 3 and 4 (%).</summary>
+        public float[] GroupSizeWeights;
+
+        /// <summary>Range of a group's price tolerance.</summary>
+        public float ToleranceMin;
+
+        public float ToleranceMax;
+
+        /// <summary>Stay length: StayMinDays + round(StaySpanDays × Beta(a, b)).</summary>
+        public int StayMinDays;
+
+        public int StaySpanDays;
+
+        /// <summary>Stay guests arrive uniformly between these hours.</summary>
+        public float StayArrivalFromHour;
+
+        public float StayArrivalToHour;
+
+        /// <summary>Potential day visitors per map.</summary>
+        public float Catchment;
+
+        public float DayArrivalFromHour;
+
+        public float DayArrivalToHour;
+
+        public float DayLeaveFromHour;
+
+        public float DayLeaveToHour;
+
+        /// <summary>The opening day is the first Saturday of December from this day of the month on (1).</summary>
+        public int OpeningEarliestDecemberDay;
+
+        // --- the day ---------------------------------------------------------------------------------------------
+
+        /// <summary>When lifts take riders (seasons.md §5: 08:30).</summary>
+        public float LiftOpenHour;
+
+        /// <summary>Stay guests go out at start times spread from lift opening to this hour.</summary>
+        public float GoOutLatestHour;
+
+        /// <summary>From this hour nobody joins a queue and everyone heads home (and lifts stop taking new riders).</summary>
+        public float HomewardHour;
+
+        /// <summary>Stay guests arriving at or after this hour stay in on their arrival day.</summary>
+        public float LateArrivalHour;
+
+        /// <summary>Visitors still stuck at this hour are moved home.</summary>
+        public float StuckReturnHour;
+
+        /// <summary>Everyone is home by this hour (the night starts).</summary>
+        public float NightHour;
+
+        /// <summary>Departing groups leave at this hour on day start + N.</summary>
+        public float DepartureHour;
+
+        /// <summary>Chance per evening that a stay guest visits venues.</summary>
+        public float EveningVenueChance;
+
+        public int EveningVenuesMin;
+
+        public int EveningVenuesMax;
+
+        public float VenueMinMinutes;
+
+        public float VenueMaxMinutes;
+
+        // --- movement --------------------------------------------------------------------------------------------
+
+        /// <summary>Walking speed (m/s).</summary>
+        public float WalkSpeed;
+
+        /// <summary>Ski speed by skill level, beginner to expert (m/s).</summary>
+        public float[] SkiSpeeds;
+
+        /// <summary>Riding speed where a lift has no carrier hook (m/s).</summary>
+        public float RideSpeed;
+
+        /// <summary>Riders a lift boards per hour when its own capacity is unknown.</summary>
+        public float DefaultLiftCapacity;
+
+        /// <summary>Two nodes outside the valley are joined by a walk only within this distance (m).</summary>
+        public float WalkRadius;
+
+        /// <summary>Most of the sideways spread a skier takes on a slope, as a share of the half width.</summary>
+        public float SkiSpread;
+
+        /// <summary>A colour the visitor enjoys weighs this many times as much when choosing a slope.</summary>
+        public float EnjoyedColourWeight;
+
+        /// <summary>A visitor with no way on waits this long before counting as stuck (game seconds).</summary>
+        public float StuckWaitSeconds;
+
+        // --- pricing ---------------------------------------------------------------------------------------------
+
+        public int RefusalsToWarn;
+
+        public int RefusalWindowDays;
+
+        /// <summary>Visitors a parking lot takes per day (60 cars × 2.5).</summary>
+        public int ParkingVisitors;
+
+        /// <summary>The code defaults from the design.</summary>
+        public static VisitorTuning CreateDefault() => new VisitorTuning
+        {
+            GenerateHour = 6f,
+            ArrivalShare = 0.12f,
+            SaturdayStayFactor = 2.5f,
+            WeekdayFactors = new[] { 1.8f, 1f, 1f, 1f, 1f, 1f, 2f },
+            GroupSizeWeights = new[] { 15f, 35f, 20f, 30f },
+            ToleranceMin = 0.85f,
+            ToleranceMax = 1.25f,
+            StayMinDays = 3,
+            StaySpanDays = 11,
+            StayArrivalFromHour = 10f,
+            StayArrivalToHour = 20f,
+            Catchment = 300f,
+            DayArrivalFromHour = 8f,
+            DayArrivalToHour = 10f,
+            DayLeaveFromHour = 16f,
+            DayLeaveToHour = 18f,
+            OpeningEarliestDecemberDay = 1,
+            LiftOpenHour = 8.5f,
+            GoOutLatestHour = 11f,
+            HomewardHour = 16f,
+            LateArrivalHour = 16f,
+            StuckReturnHour = 18f,
+            NightHour = 21f,
+            DepartureHour = 7f,
+            EveningVenueChance = 0.6f,
+            EveningVenuesMin = 1,
+            EveningVenuesMax = 2,
+            VenueMinMinutes = 45f,
+            VenueMaxMinutes = 120f,
+            WalkSpeed = 1.2f,
+            SkiSpeeds = new[] { 4f, 6f, 8f, 10f, 12f },
+            RideSpeed = 3f,
+            DefaultLiftCapacity = 600f,
+            WalkRadius = 300f,
+            SkiSpread = 0.7f,
+            EnjoyedColourWeight = 2f,
+            StuckWaitSeconds = 300f,
+            RefusalsToWarn = 3,
+            RefusalWindowDays = 7,
+            ParkingVisitors = 150,
+        };
+
+        public VisitorTuning Clone()
+        {
+            var copy = (VisitorTuning)MemberwiseClone();
+            copy.WeekdayFactors = (float[])WeekdayFactors?.Clone();
+            copy.GroupSizeWeights = (float[])GroupSizeWeights?.Clone();
+            copy.SkiSpeeds = (float[])SkiSpeeds?.Clone();
+            return copy;
+        }
+
+        /// <summary>The day-visitor factor of a weekday.</summary>
+        public float WeekdayFactor(DayOfWeek day) => WeekdayFactors != null && WeekdayFactors.Length == 7 ? WeekdayFactors[(int)day] : 1f;
+
+        public float SkiSpeed(VisitorSkill skill)
+        {
+            var i = (int)skill;
+            return SkiSpeeds != null && i < SkiSpeeds.Length ? SkiSpeeds[i] : 6f;
+        }
+    }
+}

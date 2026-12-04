@@ -1,0 +1,123 @@
+using System.Collections.Generic;
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>A parking lot (format 10, game-play-visitor-spawning).</summary>
+    public sealed class ParkingLotSnapshot
+    {
+        public int Id;
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+    }
+
+    /// <summary>
+    /// The visitor simulation (format 10): visitors, groups, queues, the price book, refusal rings, income and the
+    /// stuck places. Its two random streams go in <see cref="RandomSnapshot.Streams"/> as "visitor-generator" and
+    /// "visitor-agents". Network node and edge indices are kept: the network is rebuilt the same way from the saved
+    /// lifts, slopes and buildings.
+    /// </summary>
+    public sealed class VisitorsSnapshot
+    {
+        public long NextNotificationId = 2_000_000;
+        public int StuckToday;
+        public long StatsDay = -1;
+        public List<VisitorGroupSnapshot> Groups = new List<VisitorGroupSnapshot>();
+        public List<VisitorSnapshot> Visitors = new List<VisitorSnapshot>();
+        public List<LiftQueueSnapshot> Queues = new List<LiftQueueSnapshot>();
+        public List<NightlyPriceSnapshot> Prices = new List<NightlyPriceSnapshot>();
+        public List<RefusalSnapshot> Refusals = new List<RefusalSnapshot>();
+        public VisitorIncomeSnapshot Income = new VisitorIncomeSnapshot();
+        public List<StuckPlaceSnapshot> Stuck = new List<StuckPlaceSnapshot>();
+    }
+
+    public sealed class VisitorGroupSnapshot
+    {
+        public int Id;
+        public string Kind = "";
+        public string HomeKind = "";
+        public int HomeId;
+        public long StayStartDay;
+        public int StayDays;
+        public double ArriveAt;
+        public double GoOutAt;
+        public double LeaveAt;
+        public int NightlyPriceTaler;
+        public float Tolerance;
+        public bool HasArrived;
+        public long EveningPlannedDay;
+        public long MorningPlannedDay;
+    }
+
+    public sealed class VisitorSnapshot
+    {
+        public int Id;
+        public int GroupId;
+        public string Sex = "";
+        public string Sport = "";
+        public string Skill = "";
+        public ulong AppearanceSeed;
+        public bool Rental;
+        public int[] Passes = new int[0];
+        public long PassesPaidTaler;
+        public string State = "";
+        public Vec2 Position = new Vec2();
+        public int Node;
+        public int Edge;
+        public float Along;
+        public float Offset;
+        public Vec2 WalkTarget = new Vec2();
+        public int WalkPurpose;
+        public int[] Route = new int[0];
+        public double WaitUntil;
+        public double NoWaySince;
+        public int VenuesLeft;
+        public int VenueId;
+    }
+
+    public sealed class LiftQueueSnapshot
+    {
+        public int LiftId;
+        public int[] Visitors = new int[0];
+        public double BoardingCredit;
+    }
+
+    public sealed class NightlyPriceSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public int PriceTaler;
+    }
+
+    public sealed class RefusalSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public long[] Days = new long[0];
+        public long WarnedDay;
+        public int WarnedPrice;
+    }
+
+    public sealed class VisitorIncomeSnapshot
+    {
+        public long Day = -1;
+        public long AccommodationToday;
+        public long AccommodationSeason;
+        public long LiftPassToday;
+        public long LiftPassSeason;
+        public List<StructureTalerSnapshot> ByAccommodationToday = new List<StructureTalerSnapshot>();
+        public List<StructureTalerSnapshot> ByAccommodationSeason = new List<StructureTalerSnapshot>();
+    }
+
+    public sealed class StructureTalerSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public long Taler;
+    }
+
+    public sealed class StuckPlaceSnapshot
+    {
+        public long Key;
+        public int Count;
+    }
+}

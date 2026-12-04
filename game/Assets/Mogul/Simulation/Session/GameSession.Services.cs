@@ -37,7 +37,8 @@ namespace Mogul.Simulation.Session
                 throw new InvalidOperationException("This session has no height field to place buildings on.");
             }
 
-            return ServiceBuildingPlacement.Evaluate(Field, Regions, design, centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+            var result = ServiceBuildingPlacement.Evaluate(Field, Regions, design, centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+            return result.IsValid && OnSlope(result.Outline) ? result.WithIssue(ServicePlacementIssue.OnSlope) : result;
         }
 
         internal BuiltServiceBuilding AddServiceBuilding(string designId, float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement)

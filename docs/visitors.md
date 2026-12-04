@@ -99,7 +99,7 @@ A visitor who ends up on a piste above their level (for example after a lift too
 | Kids | Children | Bright primaries, patterns; helmets always |
 | Rental | Visitors with rental clothing, ski school instructors (fixed colours) | Uniform resort colours; instructors in orange with a white waist stripe |
 
-Ski school instructors are staff, not visitors. Each ski school has 3 to 10 of them, and they stand in the ski garden nearest to their school: a 40 × 20 m netted area with a 30 m conveyor, on slopes up to 30 %. See the [ski-school-instructors](../openspec/changes/assets-ski-school/specs/ski-school-instructors/spec.md) and [ski-school-models](../openspec/changes/assets-ski-school/specs/ski-school-models/spec.md) specs and [game plan §8](game-plan.md#8-buildings--services).
+Ski school instructors are staff, not visitors. Each ski school has 3 to 10 of them, and they stand in the ski garden nearest to their school: a 40 × 20 m netted area with a 30 m conveyor, on slopes up to 30 %. See the [ski-school-instructors](../openspec/specs/ski-school-instructors/spec.md) and [ski-school-models](../openspec/specs/ski-school-models/spec.md) specs and [game plan §8](game-plan.md#8-buildings--services).
 
 Rules:
 
@@ -126,7 +126,7 @@ The look is made from sex, sport, a rental flag and a seed, with its own seeded 
 | Equipment | Bright or Classic |
 | Skin, hair | Uniform from 6 skin tones and 6 hair colours |
 
-The Kids palette waits for child characters. See the [visitor-character-catalogue](../openspec/changes/assets-visitor-characters/specs/visitor-character-catalogue/spec.md), [visitor-character-models](../openspec/changes/assets-visitor-characters/specs/visitor-character-models/spec.md) and [visitor-character-animation](../openspec/changes/assets-visitor-characters/specs/visitor-character-animation/spec.md) specs.
+The Kids palette waits for child characters. See the [visitor-character-catalogue](../openspec/specs/visitor-character-catalogue/spec.md), [visitor-character-models](../openspec/specs/visitor-character-models/spec.md) and [visitor-character-animation](../openspec/specs/visitor-character-animation/spec.md) specs.
 
 ## 3. Groups
 
@@ -176,9 +176,19 @@ The total number of visitors on a day is the sum of stay guests in the resort an
 
 ## 5. Stay guests
 
-### Bookings
+### What the game does now
 
-Stay guests are created when they **book**, not when they arrive. Each day, the generator creates bookings for future dates:
+There are no advance bookings yet. Each morning at 06:00 the generator decides who arrives **today**:
+
+- **Who comes:** for each apartment and hotel, in id order, `floor(free beds × 0.12 × season phase demand × reputation factor × weekday factor + r)` candidates, with `r` uniform in [0, 1). Saturday arrivals count ×2.5. Candidates form groups of 1–4 (15 / 35 / 20 / 30%) that fit the free beds on every night of the stay.
+- **Length of stay:** 3 to 14 days, `3 + round(11 × Beta(a, b))` with `a = 1 + 3 × reputation/100` and `b = 1 + 3 × (1 − reputation/100)`. A better reputation makes longer stays more likely: the mean is about 6 days at reputation 10 and about 11 at reputation 90.
+- **Price:** each group has a tolerance between 0.85 and 1.25 and accepts when the nightly price is at most the nightly value × the reputation factor × its tolerance ([financial.md](financial.md) §7 is the fuller model for later). A group that refuses does not come, and three refusals in 7 days at one place raise a Warning.
+- **Arrival:** the same day, between 10:00 and 20:00. Guests appear inside their accommodation and pay the nightly price × guests × nights, and each buys the cheapest set of 1-, 3-, 5- and 7-day passes covering exactly the stay (pass prices: [financial.md](financial.md) §12).
+- **Departure:** at 07:00 on the day after the last day of the stay, before lifts open. The beds are free again.
+
+### Later, with advance bookings
+
+Stay guests will be created when they **book**, not when they arrive. Each day, the generator will create bookings for future dates:
 
 - **Lead time:** most bookings are made 2 to 12 weeks ahead. Christmas, February holidays and Easter fill up earliest. Last-minute bookings (within a week) are common in January and March.
 - **Length of stay:**
@@ -209,7 +219,13 @@ The reputation factor below (0.3 to 1.5) and the per-segment arrival weights are
 
 Day visitors come from a **catchment**: the towns and cities within about 2 hours of the resort. The catchment has a fixed potential size per map. Each morning, the generator works out how many of them come.
 
-### Daily number
+### What the game does now
+
+- Day visitors only come when the resort has a **parking lot** (40 × 25 m, 60 cars, 150 visitors a day) and a **lift and slope loop** (§7).
+- `count = min(parking capacity, round(300 × season phase demand × weekday factor × reputation factor))`, split into groups of 1–4 and assigned to lots with room in id order. There is no conditions or price factor yet.
+- They arrive on foot at their lot between **08:00 and 10:00**, buy a 1-day pass, ski, and leave between **16:00 and 18:00** by walking back to the lot.
+
+### Daily number (full model)
 
 ```
 day visitors = catchment potential
@@ -248,6 +264,17 @@ On top of this:
 - They leave between about **15:00 and 16:30**, and earlier when the weather turns or they are tired. That gives a traffic peak just after lift closing.
 
 ## 7. A day in the resort
+
+### What the game does now
+
+- **The loop rule.** Visitors only go out while some lift's end station lies in a slope's start zone and some slope's end zone holds a lift's base-station entrance. Without that loop, stay guests stay in and no day visitors come.
+- **Going out.** Stay guests leave at start times spread from lift opening (08:30) to 11:00; day visitors go out when they arrive. Guests arriving at 16:00 or later stay in that day. They walk to the nearest lift base or start zone they may use, carrying their skis or board.
+- **Skill.** Nobody skis a slope above their level or queues for a lift whose top has no way down they can ski.
+- **16:00 home.** From 16:00 nobody joins a queue; those in a queue or on a lift finish the ride. Everyone skis to the reachable end zone nearest home and walks back.
+- **Evening.** Back home, each stay guest has a 60% chance to visit 1–2 open bars, restaurants or dancings for 45–120 minutes each, hidden while inside, and is home by 21:00.
+- **Stuck.** A visitor with no way on or home for 5 game minutes is stuck, tries again whenever the network changes, raises one Urgent notification per place (with the count and Show me), and is moved home at 18:00.
+
+The fuller behaviour below (weather, moods, needs, choice scores) comes later.
 
 ### Morning: going out or staying in
 
@@ -364,10 +391,10 @@ Like the weather ([weather.md](weather.md) §11), the generator is **seeded** fr
 
 ## 12. MVP scope
 
-The first playable version (game plan §15) has no accommodation yet, so it needs a small part of this:
+The first playable version (game plan §15) needs a small part of this:
 
 - **In:**
-  - Day visitors only, generated each morning from the catchment, season phase, weekday and a simple conditions factor.
+  - Stay guests in the apartments and hotels the player builds (same-day arrival, 3–14 day stays, the nightly price and refusals; §5), and day visitors at parking lots (§6), generated each morning from the season phase, weekday and reputation.
   - Groups of 1–4 with age, sex, sport, skill and a colour set.
   - Energy and mood.
   - Arrive, ride, ski down, leave (game plan §15).
@@ -375,10 +402,10 @@ The first playable version (game plan §15) has no accommodation yet, so it need
   - A simple day rating.
   - The tap-a-visitor details panel.
 - **Later:**
-  - Stay guests, bookings and accommodation.
+  - Advance bookings and the stay-type table (§5), the conditions factor.
   - Full preferences, hunger, warmth, thoughts.
   - Ski school.
-  - Non-skiing activities, après-ski.
+  - Non-skiing activities beyond the evening venue visit.
   - Returning visitors.
   - Club and school groups.
   - The simpler off-screen simulation for large resorts.

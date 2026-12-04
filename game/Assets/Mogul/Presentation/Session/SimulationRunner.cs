@@ -20,6 +20,9 @@ namespace Mogul.Presentation.Session
         [Tooltip("Resort value and reputation numbers mapped onto the session at start-up; code defaults when empty.")]
         [SerializeField] private ResortValueSettingsAsset _resortValueSettings;
 
+        [Tooltip("Visitor simulation numbers mapped onto the session at start-up; code defaults when empty.")]
+        [SerializeField] private VisitorSettingsAsset _visitorSettings;
+
         /// <summary>The runner in the loaded game scene, if any (reset when play mode starts; no domain reload).</summary>
         public static SimulationRunner Current { get; private set; }
 
@@ -51,6 +54,10 @@ namespace Mogul.Presentation.Session
         {
             Current = this;
             EnsureSession();
+            if (GetComponent<Mogul.Presentation.Visitors.VisitorRenderSource>() == null)
+            {
+                gameObject.AddComponent<Mogul.Presentation.Visitors.VisitorRenderSource>(); // draws the visitors (game-play-visitor-spawning 7.2)
+            }
         }
 
         /// <summary>Creates the session once the base map is loaded (safe to call more than once).</summary>
@@ -81,6 +88,11 @@ namespace Mogul.Presentation.Session
             if (_resortValueSettings != null)
             {
                 Session.ResortValueTuning = _resortValueSettings.ToTuning();
+            }
+
+            if (_visitorSettings != null)
+            {
+                Session.VisitorTuning = _visitorSettings.ToTuning();
             }
             if (_loader.Map.Settings != null)
             {

@@ -13,6 +13,7 @@ namespace Mogul.UI.Build.Apartment
         public const string TooUneven = "Ground too uneven here.";
         public const string OutsideMap = "Outside the map.";
         public const string SpaceTaken = "Space taken by another apartment.";
+        public const string OnSlope = "This spot is on a slope.";
 
         public static string Format(PlacementIssue issue)
         {
@@ -22,6 +23,7 @@ namespace Mogul.UI.Build.Apartment
                 case PlacementIssue.TooUneven: return TooUneven;
                 case PlacementIssue.OutsideMap: return OutsideMap;
                 case PlacementIssue.SpaceTaken: return SpaceTaken;
+                case PlacementIssue.OnSlope: return OnSlope;
                 default: return Valid;
             }
         }

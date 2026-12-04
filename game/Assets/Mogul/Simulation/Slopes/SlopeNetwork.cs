@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Slopes
+{
+    /// <summary>
+    /// The built slopes as a network (slope-network spec, docs/simulator.md §4): zones are the nodes, slopes the
+    /// edges from start zone to end zone, and each zone knows the lifts it connects to. Routing code (visitor
+    /// spawning) asks it which slopes leave a lift's top and which lifts can be entered in a zone.
+    /// </summary>
+    public sealed class SlopeNetwork
+    {
+        private readonly List<SlopeZone> _zones = new List<SlopeZone>();
+        private readonly List<Slope> _slopes = new List<Slope>();
+
+        /// <summary>The id the next zone gets; a restored game sets it so ids continue.</summary>
+        public int NextZoneId { get; internal set; } = 1;
+
+        /// <summary>The id the next slope gets; a restored game sets it so ids continue.</summary>
+        public int NextSlopeId { get; internal set; } = 1;
+
+        public IReadOnlyList<SlopeZone> Zones => _zones;
+
+        public IReadOnlyList<Slope> Slopes => _slopes;
+
+        /// <summary>Raised after a slope or zone was added, or connections were recomputed.</summary>
+        public event Action Changed;
+
+        public SlopeZone FindZone(int id) => _zones.Find(z => z.Id == id);
+
+        public Slope FindSlope(int id) => _slopes.Find(s => s.Id == id);
+
+        /// <summary>The zone whose circle holds <paramref name="point"/> (the one with the nearest centre), or null.</summary>
+        public SlopeZone ZoneAt(float2 point)
+        {
+            SlopeZone best = null;
+            var bestDistance = float.MaxValue;
+            foreach (var zone in _zones)
+            {
+                var d = math.distancesq(zone.Centre, point);
+                if (zone.Contains(point) && d < bestDistance)
+                {
+                    best = zone;
+                    bestDistance = d;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Adds a new zone and returns it.</summary>
+        public SlopeZone AddZone(float2 centre, float diameter)
+        {
+            var zone = new SlopeZone(NextZoneId++, centre, diameter);
+            _zones.Add(zone);
+            return zone;
+        }
+
+        /// <summary>Restores a saved zone with its id.</summary>
+        internal SlopeZone RestoreZone(int id, float2 centre, float diameter)
+        {
+            var zone = new SlopeZone(id, centre, diameter);
+            _zones.Add(zone);
+            NextZoneId = math.max(NextZoneId, id + 1);
+            return zone;
+        }
+
+        /// <summary>Adds a slope between two zones of this network.</summary>
+        public void AddSlope(Slope slope)
+        {
+            if (slope == null)
+            {
+                throw new ArgumentNullException(nameof(slope));
+            }
+
+            if (FindZone(slope.StartZoneId) == null || FindZone(slope.EndZoneId) == null)
+            {
+                throw new ArgumentException("A slope must start and end in zones of the network.", nameof(slope));
+            }
+
+            _slopes.Add(slope);
+            NextSlopeId = math.max(NextSlopeId, slope.Id + 1);
+        }
+
+        /// <summary>Removes every zone and slope (a game being restored).</summary>
+        internal void Clear()
+        {
+            _zones.Clear();
+            _slopes.Clear();
+            NextZoneId = 1;
+            NextSlopeId = 1;
+        }
+
+        /// <summary>The slopes that start in a zone.</summary>
+        public List<Slope> SlopesFrom(int zoneId) => _slopes.FindAll(s => s.StartZoneId == zoneId);
+
+        /// <summary>The slopes that end in a zone.</summary>
+        public List<Slope> SlopesInto(int zoneId) => _slopes.FindAll(s => s.EndZoneId == zoneId);
+
+        /// <summary>The slopes that start in a zone holding the top-station exit of lift <paramref name="liftId"/>.</summary>
+        public List<Slope> SlopesFromLift(int liftId)
+        {
+            var result = new List<Slope>();
+            foreach (var slope in _slopes)
+            {
+                var zone = FindZone(slope.StartZoneId);
+                if (zone != null && Contains(zone.ExitLifts, liftId))
+                {
+                    result.Add(slope);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>The slopes that end in a zone holding the base-station entrance of lift <paramref name="liftId"/>.</summary>
+        public List<Slope> SlopesToLift(int liftId)
+        {
+            var result = new List<Slope>();
+            foreach (var slope in _slopes)
+            {
+                var zone = FindZone(slope.EndZoneId);
+                if (zone != null && Contains(zone.EntranceLifts, liftId))
+                {
+                    result.Add(slope);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>The lifts that can be entered in a zone (empty for an unknown zone).</summary>
+        public IReadOnlyList<int> LiftsEnterableAt(int zoneId) => FindZone(zoneId)?.EntranceLifts ?? (IReadOnlyList<int>)Array.Empty<int>();
+
+        /// <summary>
+        /// Connects every zone to the lifts whose top exit or base entrance lies inside it (design §4). Called when
+        /// a lift or slope is built and after loading; connections are never the saved source of truth.
+        /// </summary>
+        public void Connect(IReadOnlyList<LiftEnds> lifts)
+        {
+            var exits = new List<int>();
+            var entrances = new List<int>();
+            foreach (var zone in _zones)
+            {
+                exits.Clear();
+                entrances.Clear();
+                foreach (var lift in lifts)
+                {
+                    if (zone.Contains(lift.Exit))
+                    {
+                        exits.Add(lift.LiftId);
+                    }
+
+                    if (zone.Contains(lift.Entrance))
+                    {
+                        entrances.Add(lift.LiftId);
+                    }
+                }
+
+                zone.SetConnections(exits, entrances);
+            }
+
+            Changed?.Invoke();
+        }
+
+        private static bool Contains(IReadOnlyList<int> ids, int id)
+        {
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}

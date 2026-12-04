@@ -152,6 +152,19 @@ The network checks ([simulator.md](simulator.md) §8) look at every zone. A zone
 
 The **slope creator** is the tool for making and changing slopes. It works fully by touch: dragging, tapping handles and on-screen buttons, with no right-click or hover needed.
 
+### What the first version builds
+
+The first version is **Draw slope**, the first option of the terrain editor (the build menu's Slopes entry), selected when it opens; Flatten surface is the second option. It is simpler than the full design below:
+
+- **Three steps.** 1. *Start zone*: a round zone follows the pointer (the screen centre on touch); tap to place it. 2. *End zone*: the same; the end must lie lower than the start. 3. *Shape*: the slope runs as a smooth line from zone to zone. Dragging the line adds a bend point, dragging a bend point moves it, tapping one selects it for **Remove point**. **Back** returns to the previous step and keeps what was placed before it.
+- **Zone sizes.** Zones are 40–160 m across in 10 m steps (60 m to start), set with Smaller/Larger, the mouse wheel or `[`/`]`. A zone placed inside an existing zone joins it and keeps its size. A zone that holds a lift's top exit (start) or base entrance (end) connects to that lift, and the step bar says so: "Connected to T-bar 1".
+- **One width.** The whole slope has one width, 15–80 m in 5 m steps (30 m to start), set with Narrower/Wider or `-`/`=`. There are no width handles yet.
+- **Checks.** The line may not climb more than 0.5 m, no 30 m stretch may be steeper than 38°, and the outline may not cross a building, a lift station or tower, a tow track or the edge of the play area. Warnings, which do not block: a dead end (no lift at the end zone) and a long flat stretch (under 3° for 100 m).
+- **Clearing and smoothing are automatic.** Every tree and rock inside the outline is cleared. The ground inside it gets one light smoothing pass: bumps of more than 0.5 m are evened out (fully from 1 m), no point moves more than 2 m, a 6 m band blends into the ground around it, and the pass is scaled back (or skipped) if it would change the slope's colour.
+- **Price.** Tl 30 per metre of slope, plus clearing per tree and rock, plus earthworks for the smoothed area and the earth moved, shown as parts and a total in the step bar.
+- **Immediate build.** Confirm pays and builds at once: there is no construction time yet. A red "−Tl 35,000" floats up from the slope and fades in 2 seconds. **Undo** (and Ctrl+Z) steps back through the changes of the slope being drawn; there is no redo. Cancel discards it.
+- While drawing, the steepness overlay is on, the preview shows each segment's colour on the edges and marks the steepest stretch, and the step bar names the colour with its icon ("◆ red").
+
 ### Step by step
 
 1. **Place the start zone.** Tap where the slope begins. The zone snaps to nearby existing zones and lift end stations.
@@ -270,7 +283,7 @@ The first playable version (game plan §15) needs:
 - **In:**
   - Terrain with a gentle base and steeper upper areas.
   - Trees and rocks.
-  - The slope creator with start zone, path, width, end zone, clear and smooth.
+  - The slope creator with start zone, path, width, end zone, clear and smooth. Built in the first version as Draw slope (§5, "What the first version builds"): zones of 40–160 m, a single width of 15–80 m, automatic clearing and one light smoothing pass that never changes the colour, and an immediate build on Confirm.
   - The live cost preview, paid on Confirm.
   - Segment colours with the steepest section deciding the slope's colour.
   - Shared zones connecting to lift stations and queues.
@@ -279,6 +292,7 @@ The first playable version (game plan §15) needs:
   - Crossings, junctions in the middle of slopes, tree islands.
   - The winter surcharge.
   - Editing existing slopes.
+  - Width handles along the slope, redo, and construction time.
   - Snowmaking.
   - Off-piste and snow parks.
 

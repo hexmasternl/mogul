@@ -88,6 +88,8 @@ namespace Mogul.Tests
             yield return null;
             yield return null;
             Assert.IsTrue(Tool.IsActive, "a tap on Slopes opens the terrain editor");
+            Click(Tool.Panel.FlattenOption, touch: true); // Draw slope is selected first (game-play-slope-creator 5.1)
+            yield return null;
 
             // Tap Larger: 16 → 18 → 20 → 24.
             for (var i = 0; i < 3; i++)

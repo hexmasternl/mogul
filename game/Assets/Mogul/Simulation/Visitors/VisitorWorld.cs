@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using Mogul.Simulation.Structures;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>An apartment, hotel or parking lot as the visitor simulation sees it.</summary>
+    public readonly struct VisitorHome
+    {
+        public VisitorHome(VisitorHomeKind kind, int id, float2 position, int capacity, double nightlyValue, string name)
+        {
+            Kind = kind;
+            Id = id;
+            Position = position;
+            Capacity = capacity;
+            NightlyValue = nightlyValue;
+            Name = name;
+        }
+
+        public VisitorHomeKind Kind { get; }
+        public int Id { get; }
+        public float2 Position { get; }
+
+        /// <summary>Beds (accommodation) or day visitors a day (parking lot).</summary>
+        public int Capacity { get; }
+
+        public double NightlyValue { get; }
+        public string Name { get; }
+
+        public StructureRef Structure => new StructureRef(Kind == VisitorHomeKind.Hotel ? StructureKind.Hotel : StructureKind.Apartment, Id);
+
+        public NetworkPlaceKind PlaceKind => Kind switch
+        {
+            VisitorHomeKind.Hotel => NetworkPlaceKind.Hotel,
+            VisitorHomeKind.ParkingLot => NetworkPlaceKind.ParkingLot,
+            _ => NetworkPlaceKind.Apartment,
+        };
+    }
+
+    /// <summary>A bar, restaurant or dancing guests visit in the evening.</summary>
+    public readonly struct VisitorVenue
+    {
+        public VisitorVenue(int id, float2 position, string name)
+        {
+            Id = id;
+            Position = position;
+            Name = name;
+        }
+
+        public int Id { get; }
+        public float2 Position { get; }
+        public string Name { get; }
+    }
+
+    /// <summary>
+    /// Everything the visitor simulation reads from the resort, so its rules can be tested with a fake world (design
+    /// Goals). <see cref="Session.GameSession"/> provides the real one.
+    /// </summary>
+    public interface IVisitorWorld
+    {
+        /// <summary>The current network; a new instance whenever lifts, slopes or buildings changed.</summary>
+        ResortNetwork Network { get; }
+
+        IReadOnlyList<VisitorHome> Accommodations { get; }
+
+        IReadOnlyList<VisitorHome> ParkingLots { get; }
+
+        IReadOnlyList<VisitorVenue> Venues { get; }
+
+        /// <summary>The reputation (0–100) and its arrival factor (0.3 … 1.5).</summary>
+        float Reputation { get; }
+
+        float ReputationFactor(float reputation);
+
+        /// <summary>The current 1-, 3-, 5- and 7-day pass prices.</summary>
+        int[] PassPrices { get; }
+
+        /// <summary>Books income on the balance.</summary>
+        void Receive(long taler);
+    }
+
+    /// <summary>A world built from plain lists, for tests and tools.</summary>
+    public sealed class FixedVisitorWorld : IVisitorWorld
+    {
+        public ResortNetwork Network { get; set; } = ResortNetwork.Empty;
+
+        public List<VisitorHome> AccommodationList { get; } = new List<VisitorHome>();
+
+        public List<VisitorHome> ParkingLotList { get; } = new List<VisitorHome>();
+
+        public List<VisitorVenue> VenueList { get; } = new List<VisitorVenue>();
+
+        public IReadOnlyList<VisitorHome> Accommodations => AccommodationList;
+
+        public IReadOnlyList<VisitorHome> ParkingLots => ParkingLotList;
+
+        public IReadOnlyList<VisitorVenue> Venues => VenueList;
+
+        public float Reputation { get; set; } = 50f;
+
+        public float ReputationFactor(float reputation) => 0.3f + 1.2f * math.clamp(reputation, 0f, 100f) / 100f;
+
+        public int[] PassPrices { get; set; } = { 45, 120, 190, 250 };
+
+        public long Received { get; private set; }
+
+        public void Receive(long taler) => Received += taler;
+    }
+}

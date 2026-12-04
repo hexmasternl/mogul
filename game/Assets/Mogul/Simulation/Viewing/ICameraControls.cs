@@ -41,6 +41,9 @@ namespace Mogul.Simulation.Viewing
 
         /// <summary>Jumps to a view; its pitch becomes the tilt offset on top of the zoom's base pitch.</summary>
         void SetView(CameraView view);
+
+        /// <summary>Eases the focus to a map point (x, z), keeping heading, zoom and tilt (Show me on a notification).</summary>
+        void FocusOn(float2 point);
     }
 
     /// <summary>The game camera's controls, or null outside a game.</summary>

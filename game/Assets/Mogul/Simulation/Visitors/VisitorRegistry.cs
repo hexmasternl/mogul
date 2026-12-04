@@ -1,0 +1,284 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Visitors.Appearance;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>
+    /// One visitor (game-play-visitor-spawning design §1): who they are, where they sleep or park, their stay and
+    /// passes, and their agent state and place in the resort network. A small class rather than a struct so the
+    /// agent code can update it in place; the registry keeps them in an id-indexed array.
+    /// </summary>
+    public sealed class Visitor
+    {
+        public int Id { get; internal set; }
+
+        public VisitorKind Kind;
+        public int GroupId;
+        public VisitorSex Sex;
+        public VisitorSport Sport;
+        public VisitorSkill Skill;
+
+        /// <summary>The seed the appearance is made from (with sex, sport and rental), so only the seed is saved.</summary>
+        public ulong AppearanceSeed;
+
+        public bool Rental;
+
+        public VisitorHomeKind HomeKind;
+        public int HomeId;
+
+        /// <summary>The day index (GameCalendar.DayIndexAt) the stay began, and its length in days.</summary>
+        public long StayStartDay;
+
+        public int StayDays;
+
+        /// <summary>Days of each pass bought (1, 3, 5 or 7) and what they cost in total at the time.</summary>
+        public int[] Passes = Array.Empty<int>();
+
+        public long PassesPaidTaler;
+
+        // --- agent -----------------------------------------------------------------------------------------------
+
+        public VisitorState State;
+
+        /// <summary>Map position (x, z) now and one step ago (for drawing between steps).</summary>
+        public float2 Position;
+
+        public float2 PreviousPosition;
+
+        /// <summary>The node the visitor is at or heading to, the edge being travelled (−1: none) and the metres along it.</summary>
+        public int Node = -1;
+
+        public int Edge = -1;
+
+        public float Along;
+
+        /// <summary>Sideways offset on a slope as a share of its half width (−1 … 1).</summary>
+        public float Offset;
+
+        /// <summary>The walk target while walking off the network (home, a venue): its position.</summary>
+        public float2 WalkTarget;
+
+        /// <summary>What the walk leads to: 0 network node, 1 home, 2 venue.</summary>
+        public byte WalkPurpose;
+
+        /// <summary>The planned edges still to travel (homeward route), front first.</summary>
+        public List<int> Route = new List<int>();
+
+        /// <summary>Game time (seconds) until which the visitor waits (in a venue, at home, before retrying).</summary>
+        public double WaitUntil;
+
+        /// <summary>Game time the visitor ran out of ways on (stuck after the tuning's wait); NaN when not waiting.</summary>
+        public double NoWaySince = double.NaN;
+
+        /// <summary>Venues still to visit this evening.</summary>
+        public int VenuesLeft;
+
+        /// <summary>The venue the visitor is in or walking to (−1: none).</summary>
+        public int VenueId = -1;
+
+        public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
+
+        public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding
+                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving;
+    }
+
+    /// <summary>A group that arrives, stays and leaves together, sharing home, stay and plan (design §1).</summary>
+    public sealed class VisitorGroup
+    {
+        public int Id { get; internal set; }
+
+        public VisitorKind Kind;
+        public VisitorHomeKind HomeKind;
+        public int HomeId;
+        public long StayStartDay;
+        public int StayDays;
+
+        /// <summary>Game time the group appears (seconds since the epoch).</summary>
+        public double ArriveAt;
+
+        /// <summary>Game time the group goes out today (stay guests) — NaN when it stays in.</summary>
+        public double GoOutAt = double.NaN;
+
+        /// <summary>Game time day visitors head back to their lot.</summary>
+        public double LeaveAt = double.NaN;
+
+        /// <summary>The nightly price per guest the group accepted.</summary>
+        public int NightlyPriceTaler;
+
+        public float Tolerance;
+
+        public List<int> Members = new List<int>();
+
+        public bool HasArrived;
+
+        /// <summary>The last day index the group's evening (venue) plan was drawn for.</summary>
+        public long EveningPlannedDay = -1;
+
+        /// <summary>The last day index the group's morning plan was drawn for.</summary>
+        public long MorningPlannedDay = -1;
+
+        /// <summary>The day index the stay ends on (the departure morning).</summary>
+        public long DepartureDay => StayStartDay + StayDays;
+    }
+
+    /// <summary>
+    /// The visitors and groups in the resort (design §1): id-indexed arrays with free lists, so ids are stable while a
+    /// visitor exists and are reused after removal. Iteration is in id order, which keeps the simulation deterministic.
+    /// </summary>
+    public sealed class VisitorRegistry
+    {
+        private readonly List<Visitor> _visitors = new List<Visitor> { null };
+        private readonly List<VisitorGroup> _groups = new List<VisitorGroup> { null };
+        private readonly SortedSet<int> _freeVisitors = new SortedSet<int>();
+        private readonly SortedSet<int> _freeGroups = new SortedSet<int>();
+
+        public int Count { get; private set; }
+
+        public int GroupCount { get; private set; }
+
+        /// <summary>The highest id slot in use plus one (for loops and saving).</summary>
+        public int Capacity => _visitors.Count;
+
+        public int GroupCapacity => _groups.Count;
+
+        public event Action Changed;
+
+        public Visitor Find(int id) => id > 0 && id < _visitors.Count ? _visitors[id] : null;
+
+        public VisitorGroup FindGroup(int id) => id > 0 && id < _groups.Count ? _groups[id] : null;
+
+        /// <summary>Every visitor in id order.</summary>
+        public IEnumerable<Visitor> All
+        {
+            get
+            {
+                for (var i = 1; i < _visitors.Count; i++)
+                {
+                    if (_visitors[i] != null)
+                    {
+                        yield return _visitors[i];
+                    }
+                }
+            }
+        }
+
+        public IEnumerable<VisitorGroup> Groups
+        {
+            get
+            {
+                for (var i = 1; i < _groups.Count; i++)
+                {
+                    if (_groups[i] != null)
+                    {
+                        yield return _groups[i];
+                    }
+                }
+            }
+        }
+
+        /// <summary>Adds a group, giving it the lowest free id.</summary>
+        public VisitorGroup AddGroup(VisitorGroup group)
+        {
+            group.Id = Take(_groups, _freeGroups, group);
+            GroupCount++;
+            return group;
+        }
+
+        /// <summary>Adds a visitor to <paramref name="group"/>, sharing its home and stay, with the lowest free id.</summary>
+        public Visitor AddMember(VisitorGroup group, Visitor visitor)
+        {
+            visitor.Id = Take(_visitors, _freeVisitors, visitor);
+            visitor.GroupId = group.Id;
+            visitor.Kind = group.Kind;
+            visitor.HomeKind = group.HomeKind;
+            visitor.HomeId = group.HomeId;
+            visitor.StayStartDay = group.StayStartDay;
+            visitor.StayDays = group.StayDays;
+            group.Members.Add(visitor.Id);
+            Count++;
+            Changed?.Invoke();
+            return visitor;
+        }
+
+        /// <summary>Removes a group and all its members; their ids become free.</summary>
+        public void RemoveGroup(int groupId)
+        {
+            var group = FindGroup(groupId);
+            if (group == null)
+            {
+                return;
+            }
+
+            foreach (var id in group.Members)
+            {
+                if (Find(id) != null)
+                {
+                    _visitors[id] = null;
+                    _freeVisitors.Add(id);
+                    Count--;
+                }
+            }
+
+            _groups[groupId] = null;
+            _freeGroups.Add(groupId);
+            GroupCount--;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Puts a saved visitor back under its own id.</summary>
+        internal void Restore(Visitor visitor, int id)
+        {
+            Place(_visitors, _freeVisitors, visitor, id);
+            visitor.Id = id;
+            Count++;
+        }
+
+        internal void RestoreGroup(VisitorGroup group, int id)
+        {
+            Place(_groups, _freeGroups, group, id);
+            group.Id = id;
+            GroupCount++;
+        }
+
+        internal void Clear()
+        {
+            _visitors.Clear();
+            _visitors.Add(null);
+            _groups.Clear();
+            _groups.Add(null);
+            _freeVisitors.Clear();
+            _freeGroups.Clear();
+            Count = 0;
+            GroupCount = 0;
+            Changed?.Invoke();
+        }
+
+        private static int Take<T>(List<T> slots, SortedSet<int> free, T item) where T : class
+        {
+            if (free.Count > 0)
+            {
+                var id = free.Min;
+                free.Remove(id);
+                slots[id] = item;
+                return id;
+            }
+
+            slots.Add(item);
+            return slots.Count - 1;
+        }
+
+        private static void Place<T>(List<T> slots, SortedSet<int> free, T item, int id) where T : class
+        {
+            while (slots.Count <= id)
+            {
+                free.Add(slots.Count);
+                slots.Add(null);
+            }
+
+            free.Remove(id);
+            slots[id] = item;
+        }
+    }
+}

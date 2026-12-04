@@ -1,0 +1,528 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Economy.ResortValue;
+using Mogul.Simulation.Slopes;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Visitors
+{
+    public enum NetworkNodeKind
+    {
+        /// <summary>A lift's base-station entrance, where its queue is.</summary>
+        LiftBase,
+
+        /// <summary>Where riders step off at the top.</summary>
+        LiftExit,
+
+        /// <summary>A slope zone (start, end or junction: zones are shared).</summary>
+        Zone,
+
+        /// <summary>An apartment, hotel or venue entrance.</summary>
+        Building,
+
+        ParkingLot,
+    }
+
+    public enum NetworkEdgeKind
+    {
+        /// <summary>Riding a lift from its base to its exit.</summary>
+        Ride,
+
+        /// <summary>Skiing a slope downhill from its start zone to its end zone.</summary>
+        Slope,
+
+        /// <summary>A lift exit inside a zone, or a zone holding a lift's entrance: a few steps.</summary>
+        Connect,
+
+        /// <summary>Walking between places in the valley or within the walk radius.</summary>
+        Walk,
+    }
+
+    public enum NetworkPlaceKind
+    {
+        Apartment,
+        Hotel,
+        Venue,
+        ParkingLot,
+    }
+
+    /// <summary>A lift as the network sees it.</summary>
+    public readonly struct NetworkLift
+    {
+        public NetworkLift(int id, string name, float2 entrance, float2 exit, float capacityPerHour, float speed)
+        {
+            Id = id;
+            Name = name;
+            Entrance = entrance;
+            Exit = exit;
+            CapacityPerHour = capacityPerHour;
+            Speed = speed;
+        }
+
+        public int Id { get; }
+        public string Name { get; }
+        public float2 Entrance { get; }
+        public float2 Exit { get; }
+        public float CapacityPerHour { get; }
+        public float Speed { get; }
+    }
+
+    /// <summary>A building or parking lot visitors walk to and from.</summary>
+    public readonly struct NetworkPlace
+    {
+        public NetworkPlace(NetworkPlaceKind kind, int id, float2 position, string name)
+        {
+            Kind = kind;
+            Id = id;
+            Position = position;
+            Name = name;
+        }
+
+        public NetworkPlaceKind Kind { get; }
+        public int Id { get; }
+        public float2 Position { get; }
+        public string Name { get; }
+    }
+
+    /// <summary>A zone as the network reads it from the slope code.</summary>
+    public readonly struct SourceZone
+    {
+        public SourceZone(int id, float2 centre, float radius)
+        {
+            Id = id;
+            Centre = centre;
+            Radius = radius;
+        }
+
+        public int Id { get; }
+        public float2 Centre { get; }
+        public float Radius { get; }
+
+        public bool Contains(float2 p) => math.distancesq(p, Centre) <= Radius * Radius;
+    }
+
+    /// <summary>A slope as the network reads it: colour, zones and its centre line with distances.</summary>
+    public sealed class SourceSlope
+    {
+        public SourceSlope(int id, PisteColour colour, int startZoneId, int endZoneId, IReadOnlyList<float2> centreLine, float halfWidth)
+        {
+            Id = id;
+            Colour = colour;
+            StartZoneId = startZoneId;
+            EndZoneId = endZoneId;
+            CentreLine = centreLine;
+            HalfWidth = halfWidth;
+            var d = new float[centreLine.Count];
+            for (var i = 1; i < d.Length; i++)
+            {
+                d[i] = d[i - 1] + math.distance(centreLine[i - 1], centreLine[i]);
+            }
+
+            Distances = d;
+        }
+
+        public int Id { get; }
+        public PisteColour Colour { get; }
+        public int StartZoneId { get; }
+        public int EndZoneId { get; }
+        public IReadOnlyList<float2> CentreLine { get; }
+        public float[] Distances { get; }
+        public float HalfWidth { get; }
+        public float Length => Distances.Length > 0 ? Distances[Distances.Length - 1] : 0f;
+
+        /// <summary>The centre-line point <paramref name="along"/> metres from the start, and the direction there.</summary>
+        public float2 PointAt(float along, out float2 direction)
+        {
+            direction = new float2(0f, 1f);
+            if (CentreLine.Count == 0)
+            {
+                return float2.zero;
+            }
+
+            if (CentreLine.Count == 1)
+            {
+                return CentreLine[0];
+            }
+
+            var i = Array.BinarySearch(Distances, along);
+            if (i < 0)
+            {
+                i = ~i;
+            }
+
+            i = math.clamp(i, 1, Distances.Length - 1);
+            var a = CentreLine[i - 1];
+            var b = CentreLine[i];
+            var span = Distances[i] - Distances[i - 1];
+            var t = span > 1e-4f ? math.saturate((along - Distances[i - 1]) / span) : 0f;
+            direction = math.normalizesafe(b - a, direction);
+            return math.lerp(a, b, t);
+        }
+    }
+
+    /// <summary>The single place the visitor simulation reads slope data from (design §2).</summary>
+    public interface ISlopeSource
+    {
+        IReadOnlyList<SourceZone> Zones { get; }
+
+        IReadOnlyList<SourceSlope> Slopes { get; }
+    }
+
+    /// <summary>Reads the game's <see cref="SlopeNetwork"/> as an <see cref="ISlopeSource"/>.</summary>
+    public sealed class SlopeNetworkSource : ISlopeSource
+    {
+        public SlopeNetworkSource(SlopeNetwork network)
+        {
+            var zones = new List<SourceZone>();
+            var slopes = new List<SourceSlope>();
+            if (network != null)
+            {
+                foreach (var z in network.Zones)
+                {
+                    zones.Add(new SourceZone(z.Id, z.Centre, z.Diameter * 0.5f));
+                }
+
+                foreach (var s in network.Slopes)
+                {
+                    slopes.Add(new SourceSlope(s.Id, s.Colour, s.StartZoneId, s.EndZoneId, s.Profile.Points, s.HalfWidth));
+                }
+            }
+
+            Zones = zones;
+            Slopes = slopes;
+        }
+
+        public IReadOnlyList<SourceZone> Zones { get; }
+
+        public IReadOnlyList<SourceSlope> Slopes { get; }
+    }
+
+    public sealed class NetworkNode
+    {
+        public int Index;
+        public NetworkNodeKind Kind;
+
+        /// <summary>The lift, zone or place id.</summary>
+        public int RefId;
+
+        public NetworkPlaceKind PlaceKind;
+        public float2 Position;
+        public string Name;
+        public readonly List<int> Out = new List<int>();
+    }
+
+    public sealed class NetworkEdge
+    {
+        public int Index;
+        public NetworkEdgeKind Kind;
+        public int From;
+        public int To;
+
+        /// <summary>The lift or slope id (−1 for connections and walks).</summary>
+        public int RefId = -1;
+
+        /// <summary>The slope's colour (green for everything else).</summary>
+        public PisteColour Colour;
+
+        public float Length;
+    }
+
+    /// <summary>
+    /// The graph visitors move on (design §2): lift bases, lift exits, zones, buildings and parking lots, joined by
+    /// rides, slopes, connections and walks. <see cref="EasiestWayDown"/> holds, per node, the hardest colour on the
+    /// easiest way down (−1: nothing to ski, int.MaxValue: no way down); <see cref="HasSkiLoop"/> is cached.
+    /// </summary>
+    public sealed class ResortNetwork
+    {
+        public const int NoWayDown = int.MaxValue;
+
+        public static readonly ResortNetwork Empty = new ResortNetwork();
+
+        public List<NetworkNode> Nodes { get; } = new List<NetworkNode>();
+
+        public List<NetworkEdge> Edges { get; } = new List<NetworkEdge>();
+
+        public Dictionary<int, NetworkLift> Lifts { get; } = new Dictionary<int, NetworkLift>();
+
+        public Dictionary<int, SourceSlope> Slopes { get; } = new Dictionary<int, SourceSlope>();
+
+        public Dictionary<int, SourceZone> Zones { get; } = new Dictionary<int, SourceZone>();
+
+        /// <summary>Per node: −1 nothing to ski, a <see cref="PisteColour"/> value, or <see cref="NoWayDown"/>.</summary>
+        public int[] EasiestWayDown { get; internal set; } = Array.Empty<int>();
+
+        public bool HasSkiLoop { get; internal set; }
+
+        private readonly Dictionary<(NetworkNodeKind, int), int> _byRef = new Dictionary<(NetworkNodeKind, int), int>();
+        private readonly Dictionary<(NetworkPlaceKind, int), int> _places = new Dictionary<(NetworkPlaceKind, int), int>();
+
+        public NetworkNode Node(int index) => index >= 0 && index < Nodes.Count ? Nodes[index] : null;
+
+        public NetworkEdge Edge(int index) => index >= 0 && index < Edges.Count ? Edges[index] : null;
+
+        public int LiftBase(int liftId) => _byRef.TryGetValue((NetworkNodeKind.LiftBase, liftId), out var n) ? n : -1;
+
+        public int LiftExit(int liftId) => _byRef.TryGetValue((NetworkNodeKind.LiftExit, liftId), out var n) ? n : -1;
+
+        public int Zone(int zoneId) => _byRef.TryGetValue((NetworkNodeKind.Zone, zoneId), out var n) ? n : -1;
+
+        public int Place(NetworkPlaceKind kind, int id) => _places.TryGetValue((kind, id), out var n) ? n : -1;
+
+        /// <summary>Whether a visitor of <paramref name="skill"/> can get down from <paramref name="node"/>.</summary>
+        public bool CanGetDown(int node, VisitorSkill skill) =>
+            node >= 0 && node < EasiestWayDown.Length && EasiestWayDown[node] <= (int)VisitorSkills.Hardest(skill);
+
+        /// <summary>A lift is allowed when the way down from its exit is within the skill (design §2).</summary>
+        public bool LiftAllowed(int liftId, VisitorSkill skill) => CanGetDown(LiftExit(liftId), skill);
+
+        internal int AddNode(NetworkNodeKind kind, int refId, float2 position, string name, NetworkPlaceKind placeKind = default)
+        {
+            var node = new NetworkNode { Index = Nodes.Count, Kind = kind, RefId = refId, Position = position, Name = name, PlaceKind = placeKind };
+            Nodes.Add(node);
+            if (kind == NetworkNodeKind.Building || kind == NetworkNodeKind.ParkingLot)
+            {
+                _places[(placeKind, refId)] = node.Index;
+            }
+            else
+            {
+                _byRef[(kind, refId)] = node.Index;
+            }
+
+            return node.Index;
+        }
+
+        internal int AddEdge(NetworkEdgeKind kind, int from, int to, int refId, PisteColour colour, float length)
+        {
+            var edge = new NetworkEdge { Index = Edges.Count, Kind = kind, From = from, To = to, RefId = refId, Colour = colour, Length = length };
+            Edges.Add(edge);
+            Nodes[from].Out.Add(edge.Index);
+            return edge.Index;
+        }
+    }
+
+    /// <summary>
+    /// Builds the <see cref="ResortNetwork"/> (design §2) from the lifts, the slope source and the places. A lift exit
+    /// connects to a zone that contains it; a zone connects to a lift whose entrance it contains; walks join places,
+    /// lift bases and zones that are both in the valley or within the walk radius. The only code reading slopes.
+    /// </summary>
+    public static class ResortNetworkBuilder
+    {
+        public static ResortNetwork Build(IReadOnlyList<NetworkLift> lifts, ISlopeSource slopes, IReadOnlyList<NetworkPlace> places,
+            Func<float2, bool> inValley = null, VisitorTuning tuning = null)
+        {
+            tuning ??= VisitorTuning.CreateDefault();
+            var net = new ResortNetwork();
+            var walkable = new List<int>();
+            foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
+            {
+                net.Lifts[lift.Id] = lift;
+                var b = net.AddNode(NetworkNodeKind.LiftBase, lift.Id, lift.Entrance, lift.Name);
+                var e = net.AddNode(NetworkNodeKind.LiftExit, lift.Id, lift.Exit, lift.Name);
+                net.AddEdge(NetworkEdgeKind.Ride, b, e, lift.Id, PisteColour.Green, math.distance(lift.Entrance, lift.Exit));
+                walkable.Add(b);
+            }
+
+            if (slopes != null)
+            {
+                foreach (var zone in slopes.Zones)
+                {
+                    net.Zones[zone.Id] = zone;
+                    walkable.Add(net.AddNode(NetworkNodeKind.Zone, zone.Id, zone.Centre, "Zone " + zone.Id));
+                }
+
+                foreach (var slope in slopes.Slopes)
+                {
+                    var from = net.Zone(slope.StartZoneId);
+                    var to = net.Zone(slope.EndZoneId);
+                    if (from < 0 || to < 0)
+                    {
+                        continue;
+                    }
+
+                    net.Slopes[slope.Id] = slope;
+                    net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, slope.Colour, slope.Length);
+                }
+
+                foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
+                {
+                    foreach (var zone in slopes.Zones)
+                    {
+                        var z = net.Zone(zone.Id);
+                        if (zone.Contains(lift.Exit))
+                        {
+                            net.AddEdge(NetworkEdgeKind.Connect, net.LiftExit(lift.Id), z, -1, PisteColour.Green, math.distance(lift.Exit, zone.Centre));
+                        }
+
+                        if (zone.Contains(lift.Entrance))
+                        {
+                            net.AddEdge(NetworkEdgeKind.Connect, z, net.LiftBase(lift.Id), -1, PisteColour.Green, math.distance(lift.Entrance, zone.Centre));
+                        }
+                    }
+                }
+            }
+
+            var placeNodes = new List<int>();
+            foreach (var place in places ?? Array.Empty<NetworkPlace>())
+            {
+                var kind = place.Kind == NetworkPlaceKind.ParkingLot ? NetworkNodeKind.ParkingLot : NetworkNodeKind.Building;
+                placeNodes.Add(net.AddNode(kind, place.Id, place.Position, place.Name, place.Kind));
+            }
+
+            // Walks: places to and from lift bases and zones, and between lift bases and zones.
+            // A zone up the mountain never walks down (that would be a way down without skiing): walks from or to a
+            // zone need both ends in the valley. Lift bases and places also walk within the walk radius.
+            bool CanWalk(int a, int b)
+            {
+                var pa = net.Nodes[a].Position;
+                var pb = net.Nodes[b].Position;
+                var zone = net.Nodes[a].Kind == NetworkNodeKind.Zone || net.Nodes[b].Kind == NetworkNodeKind.Zone;
+                if (!zone && math.distance(pa, pb) <= tuning.WalkRadius)
+                {
+                    return true;
+                }
+
+                return inValley == null || (inValley(pa) && inValley(pb));
+            }
+
+            foreach (var p in placeNodes)
+            {
+                foreach (var w in walkable)
+                {
+                    if (CanWalk(p, w))
+                    {
+                        var length = math.distance(net.Nodes[p].Position, net.Nodes[w].Position);
+                        net.AddEdge(NetworkEdgeKind.Walk, p, w, -1, PisteColour.Green, length);
+                        net.AddEdge(NetworkEdgeKind.Walk, w, p, -1, PisteColour.Green, length);
+                    }
+                }
+            }
+
+            for (var i = 0; i < walkable.Count; i++)
+            {
+                for (var j = 0; j < walkable.Count; j++)
+                {
+                    var a = walkable[i];
+                    var b = walkable[j];
+                    // Zones walk to lift bases (not up to other zones: walking never replaces a slope or a ride).
+                    if (a != b && net.Nodes[a].Kind == NetworkNodeKind.Zone && net.Nodes[b].Kind == NetworkNodeKind.LiftBase && CanWalk(a, b)
+                        && !HasEdge(net, a, b))
+                    {
+                        net.AddEdge(NetworkEdgeKind.Walk, a, b, -1, PisteColour.Green, math.distance(net.Nodes[a].Position, net.Nodes[b].Position));
+                    }
+                }
+            }
+
+            ComputeEasiestWayDown(net);
+            net.HasSkiLoop = ComputeLoop(net);
+            return net;
+        }
+
+        private static bool HasEdge(ResortNetwork net, int from, int to)
+        {
+            foreach (var e in net.Nodes[from].Out)
+            {
+                if (net.Edges[e].To == to)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Reverse bottleneck search: a zone that connects to a lift base or walks to a place is the bottom (−1); a node
+        /// gets the smallest "hardest colour" over its slope and connection edges (simulator.md §7).
+        /// </summary>
+        private static void ComputeEasiestWayDown(ResortNetwork net)
+        {
+            var value = new int[net.Nodes.Count];
+            for (var i = 0; i < value.Length; i++)
+            {
+                value[i] = ResortNetwork.NoWayDown;
+                var node = net.Nodes[i];
+                if (node.Kind == NetworkNodeKind.LiftBase || node.Kind == NetworkNodeKind.Building || node.Kind == NetworkNodeKind.ParkingLot)
+                {
+                    value[i] = -1;
+                }
+            }
+
+            for (var changed = true; changed;)
+            {
+                changed = false;
+                foreach (var node in net.Nodes)
+                {
+                    if (node.Kind != NetworkNodeKind.Zone && node.Kind != NetworkNodeKind.LiftExit)
+                    {
+                        continue;
+                    }
+
+                    foreach (var ei in node.Out)
+                    {
+                        var e = net.Edges[ei];
+                        if (e.Kind == NetworkEdgeKind.Ride || value[e.To] == ResortNetwork.NoWayDown)
+                        {
+                            continue;
+                        }
+
+                        var through = e.Kind == NetworkEdgeKind.Slope ? math.max((int)e.Colour, value[e.To]) : value[e.To];
+                        if (through < value[node.Index])
+                        {
+                            value[node.Index] = through;
+                            changed = true;
+                        }
+                    }
+                }
+            }
+
+            net.EasiestWayDown = value;
+        }
+
+        /// <summary>Some lift exit connects to a zone, and some slope's end zone connects to a lift base (design §2).</summary>
+        private static bool ComputeLoop(ResortNetwork net)
+        {
+            var exitToZone = false;
+            var slopeEndToBase = false;
+            var endZones = new HashSet<int>();
+            foreach (var e in net.Edges)
+            {
+                if (e.Kind == NetworkEdgeKind.Slope)
+                {
+                    endZones.Add(e.To);
+                }
+            }
+
+            foreach (var e in net.Edges)
+            {
+                if (e.Kind != NetworkEdgeKind.Connect)
+                {
+                    continue;
+                }
+
+                if (net.Nodes[e.From].Kind == NetworkNodeKind.LiftExit)
+                {
+                    exitToZone |= HasSlopeFrom(net, e.To);
+                }
+                else if (net.Nodes[e.To].Kind == NetworkNodeKind.LiftBase && endZones.Contains(e.From))
+                {
+                    slopeEndToBase = true;
+                }
+            }
+
+            return exitToZone && slopeEndToBase;
+        }
+
+        private static bool HasSlopeFrom(ResortNetwork net, int zone)
+        {
+            foreach (var e in net.Nodes[zone].Out)
+            {
+                if (net.Edges[e].Kind == NetworkEdgeKind.Slope)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}

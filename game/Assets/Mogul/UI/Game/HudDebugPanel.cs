@@ -23,6 +23,7 @@ namespace Mogul.UI.Game
         public const string MoneyUpName = "hud-debug-money-up";
         public const string MoneyDownName = "hud-debug-money-down";
         public const string AdvanceNightName = "hud-debug-advance-night";
+        public const string SpawnVisitorsName = "hud-debug-spawn-visitors";
         public const string PreviewText = "Preview data";
 
         /// <summary>How much one nudge changes the balance (Taler).</summary>
@@ -51,7 +52,7 @@ namespace Mogul.UI.Game
         private readonly VisualElement _panel;
         private int _raised;
 
-        private HudDebugPanel(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight)
+        private HudDebugPanel(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight, Action spawnVisitors)
         {
             _session = session;
             _gameTime = gameTime;
@@ -91,6 +92,15 @@ namespace Mogul.UI.Game
                 body.Add(night);
             }
 
+            if (spawnVisitors != null)
+            {
+                // Adds a stay group in a hotel and a day group at a parking lot now (game-play-visitor-spawning 5.3).
+                var visitors = Row();
+                SpawnVisitors = Action(SpawnVisitorsName, "Spawn visitors", spawnVisitors);
+                visitors.Add(SpawnVisitors);
+                body.Add(visitors);
+            }
+
             _panel.Add(body);
 
             Preview = new Label(PreviewText) { name = PreviewName, pickingMode = PickingMode.Ignore };
@@ -113,6 +123,9 @@ namespace Mogul.UI.Game
         /// <summary>The Advance night command; null when the panel was attached without one.</summary>
         public Button AdvanceNight { get; }
 
+        /// <summary>The visitor spawn command; null when the panel was attached without one.</summary>
+        public Button SpawnVisitors { get; }
+
         /// <summary>Always shown in development builds: the HUD's figures are placeholders.</summary>
         public Label Preview { get; }
 
@@ -124,8 +137,10 @@ namespace Mogul.UI.Game
 
         /// <summary>Adds the controls to the HUD's debug stack (bottom right, inside its safe area).</summary>
         /// <param name="advanceNight">Runs one night of the running game (resort value and reputation); no button when null.</param>
-        public static HudDebugPanel Attach(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight = null) =>
-            new HudDebugPanel(host, session, gameTime, advanceNight);
+        /// <param name="spawnVisitors">Spawns test visitors in the running game; no button when null.</param>
+        public static HudDebugPanel Attach(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight = null,
+            Action spawnVisitors = null) =>
+            new HudDebugPanel(host, session, gameTime, advanceNight, spawnVisitors);
 
         private void Raise(NotificationSeverity severity, (string Title, string Message)[] samples)
         {

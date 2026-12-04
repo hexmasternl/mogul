@@ -10,6 +10,9 @@ namespace Mogul.Simulation.Services
         MaintenanceGarage,
         RescueStation,
         MedicalCentre,
+
+        /// <summary>A parking lot for day visitors (game-play-visitor-spawning design §7; not in the service catalogue).</summary>
+        ParkingLot,
     }
 
     /// <summary>The three service vehicle kinds (service-building-catalogue spec "Vehicle kinds").</summary>

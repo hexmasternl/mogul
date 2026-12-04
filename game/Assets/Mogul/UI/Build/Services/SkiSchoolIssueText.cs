@@ -25,6 +25,7 @@ namespace Mogul.UI.Build.Services
         public const string TooSteep = "Ground too steep here.";
         public const string TooUneven = "Ground too uneven here.";
         public const string SpaceTaken = "Space taken by another building.";
+        public const string OnSlope = "This spot is on a slope.";
         public const string NoSkiGarden = NeedsGarden + ".";
 
         public static string Format(SkiPlacementIssue issue, SkiSchoolItemKind kind)
@@ -35,6 +36,7 @@ namespace Mogul.UI.Build.Services
                 case SkiPlacementIssue.TooSteep: return TooSteep;
                 case SkiPlacementIssue.TooUneven: return TooUneven;
                 case SkiPlacementIssue.SpaceTaken: return SpaceTaken;
+                case SkiPlacementIssue.OnSlope: return OnSlope;
                 case SkiPlacementIssue.NoSkiGarden: return NoSkiGarden;
                 default: return kind == SkiSchoolItemKind.SkiGarden ? ValidGarden : ValidSchool;
             }
