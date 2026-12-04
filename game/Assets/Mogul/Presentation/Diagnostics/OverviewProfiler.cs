@@ -152,6 +152,11 @@ namespace Mogul.Presentation.Diagnostics
             phases.AppendLine("  (trees and rocks per LOD: " + string.Join(" / ", loader.Trees.VisiblePerLod) + ")");
             yield return MeasurePan(rig, loader.Trees, phases);
 
+            // 2d'. 3,000 visitors in mixed poses (assets-visitor-characters task 6.2), drawn by VisitorRenderer: at the
+            // start view spread over 300 m x 300 m around its focus, and at a close view 90 m out packed into
+            // 120 m x 120 m so LOD1 dominates, and at the closest zoom (40 m) for LOD0; each against the same view without them.
+            yield return MeasureVisitors(rig, loader, phases);
+
             // 2e. 4 ski gardens and 4 ski schools with 10 instructors each near the start view (assets-ski-school task
             // 6.2), built through the session so the Game scene's presenters show them; measured at the start view and
             // the overview, then hidden again so the phases below stay comparable.
@@ -529,6 +534,136 @@ namespace Mogul.Presentation.Diagnostics
             return string.Format(CultureInfo.InvariantCulture,
                 "{0} ski gardens and {1} ski schools with {2} instructors (gardens {3:F0} m to {4:F0} m from the camera)",
                 gardens, schools, instructors, distances.Count > 0 ? distances.Min() : 0f, distances.Count > 0 ? distances.Max() : 0f);
+        }
+
+        private const int VisitorCount = 3000;
+
+        private static IEnumerator MeasureVisitors(CameraRig rig, BaseMapLoader loader, StringBuilder into)
+        {
+            var assets = Visitors.VisitorRenderAssets.Load();
+            var renderer = assets != null ? assets.CreateRenderer() : null;
+            if (renderer == null)
+            {
+                into.AppendLine("Visitors: VisitorRenderAssets missing, not measured");
+                yield break;
+            }
+
+            var crowd = new GameObject("Visitor crowd (profiling)").AddComponent<VisitorCrowd>();
+            crowd.Renderer = renderer;
+            renderer.Source = crowd;
+            try
+            {
+                var start = rig.Settings.StartView;
+                var views = new[]
+                {
+                    ("start view", start, 300f),
+                    ("close view 90 m", new Simulation.Viewing.CameraView(start.Focus, start.Heading, 35f, 90f), 120f),
+                    ("closest view 40 m", new Simulation.Viewing.CameraView(start.Focus, start.Heading, 25f, 40f), 120f),
+                };
+                foreach (var (name, view, spread) in views)
+                {
+                    rig.SetView(view);
+                    crowd.Clear();
+                    yield return Measure($"Visitors, {name}: without", into);
+                    crowd.Fill(assets.CharacterSet, loader.Heights, view.Focus, spread, VisitorCount);
+                    for (var i = 0; i < 30; i++)
+                    {
+                        yield return null;
+                    }
+
+                    crowd.DrawMilliseconds.Clear();
+                    yield return Measure(string.Format(CultureInfo.InvariantCulture, "Visitors, {0}: {1} in mixed poses over {2:F0} m x {2:F0} m", name, VisitorCount, spread), into);
+                    into.AppendLine("  " + Line("VisitorRenderer.Draw (CPU)", crowd.DrawMilliseconds.ToArray()));
+                    var counts = renderer.ReadListCounts();
+                    var characters = assets.CharacterSet.Characters.Length * Visitors.VisitorCharacterSet.LodCount;
+                    var lod = new long[Visitors.VisitorCharacterSet.LodCount];
+                    long gear = 0;
+                    for (var l = 0; l < counts.Length; l++)
+                    {
+                        if (l < characters)
+                        {
+                            lod[l % lod.Length] += counts[l];
+                        }
+                        else
+                        {
+                            gear += counts[l];
+                        }
+                    }
+
+                    into.AppendLine(string.Format(CultureInfo.InvariantCulture, "  (visible visitors per LOD {0} / {1} / {2}, gear instances {3}, {4} indirect draws)",
+                        lod[0], lod[1], lod[2], gear, renderer.DrawCalls));
+                }
+            }
+            finally
+            {
+                Destroy(crowd.gameObject);
+                renderer.Dispose();
+            }
+        }
+
+        /// <summary>The profiling crowd: random characters, looks and poses on the ground, drawn every frame.</summary>
+        private sealed class VisitorCrowd : MonoBehaviour, Visitors.IVisitorRenderSource
+        {
+            private static readonly string[] Poses =
+            {
+                "Stand_Hold", "Walk_Carry", "Rest_Stand", "Rest_Sit", "Ready", "Ride_Button", "Ride_TBar", "Ride_Chair",
+                "Run_Straight", "Run_Straight", "Run_Straight",
+            };
+
+            private readonly System.Diagnostics.Stopwatch _watch = new System.Diagnostics.Stopwatch();
+            private Visitors.VisitorRenderInstance[] _items = System.Array.Empty<Visitors.VisitorRenderInstance>();
+
+            public Visitors.VisitorRenderer Renderer { get; set; }
+
+            public List<double> DrawMilliseconds { get; } = new List<double>();
+
+            public int Count => _items.Length;
+
+            public System.ReadOnlySpan<Visitors.VisitorRenderInstance> Instances => _items;
+
+            public void Clear() => _items = System.Array.Empty<Visitors.VisitorRenderInstance>();
+
+            public void Fill(Visitors.VisitorCharacterSet set, Simulation.Terrain.HeightField heights, float2 focus, float spread, int count)
+            {
+                var random = new System.Random(6200);
+                var bones = set.Bones;
+                _items = new Visitors.VisitorRenderInstance[count];
+                for (var i = 0; i < count; i++)
+                {
+                    var sex = random.Next(2) == 0 ? Simulation.Visitors.Appearance.VisitorSex.Female : Simulation.Visitors.Appearance.VisitorSex.Male;
+                    var sport = random.Next(10) < 7 ? Simulation.Visitors.Appearance.VisitorSport.Ski : Simulation.Visitors.Appearance.VisitorSport.Snowboard;
+                    var look = Simulation.Visitors.Appearance.VisitorAppearanceGenerator.Create(sex, sport, random.Next(10) == 0, (ulong)random.Next() << 20 | (ulong)i);
+                    var pose = Poses[random.Next(Poses.Length)];
+                    var clip = bones.IndexOf(pose + (sport == Simulation.Visitors.Appearance.VisitorSport.Snowboard ? "_Board" : "_Ski"), Simulation.Visitors.Appearance.VisitorSex.Male);
+                    clip = clip >= 0 ? clip : bones.IndexOf(pose, Simulation.Visitors.Appearance.VisitorSex.Male);
+                    var x = math.clamp(focus.x + ((float)random.NextDouble() - 0.5f) * spread, 1f, heights.WidthMetres - 1f);
+                    var z = math.clamp(focus.y + ((float)random.NextDouble() - 0.5f) * spread, 1f, heights.DepthMetres - 1f);
+                    _items[i] = new Visitors.VisitorRenderInstance
+                    {
+                        Id = i + 1,
+                        Position = new Vector3(x, BaseMapLoader.WorldY(heights.AltitudeAt(x, z)), z),
+                        Yaw = (float)random.NextDouble() * 2f * math.PI,
+                        HeightScale = look.HeightScale,
+                        Character = math.max(0, set.IndexOf(look.CharacterId)),
+                        Clip = clip,
+                        Colours = look.PackedColours,
+                        Turn = pose == "Run_Straight" ? (float)random.NextDouble() * 2f - 1f : 0f,
+                        Mirror = random.Next(2) == 0 && pose == "Ride_TBar",
+                    };
+                }
+            }
+
+            private void LateUpdate()
+            {
+                if (Renderer == null || _items.Length == 0)
+                {
+                    return;
+                }
+
+                _watch.Restart();
+                Renderer.Draw(Camera.main, Time.time);
+                DrawMilliseconds.Add(_watch.Elapsed.TotalMilliseconds);
+            }
         }
 
         private static IEnumerator Measure(string phase, StringBuilder into)
