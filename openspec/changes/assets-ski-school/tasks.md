@@ -9,7 +9,7 @@
 
 ## 2. Session, instructors and saving
 
-- [ ] 2.1 Add `SkiGardenRegistry`, `SkiSchoolRegistry`, `CheckSkiGarden`, `CheckSkiSchool`, `BuildSkiGardenCommand` and `BuildSkiSchoolCommand` with `SkiGardenBuilt` and `SkiSchoolBuilt` events (design §5); verify with edit-mode tests that a valid build adds the item, removes its trees and raises `TreesCleared` then the built event, an invalid build changes nothing, and a school build is refused while no garden exists
+- [x] 2.1 Add `SkiGardenRegistry`, `SkiSchoolRegistry`, `CheckSkiGarden`, `CheckSkiSchool`, `BuildSkiGardenCommand` and `BuildSkiSchoolCommand` with `SkiGardenBuilt` and `SkiSchoolBuilt` events (design §5); verify with edit-mode tests that a valid build adds the item, removes its trees and raises `TreesCleared` then the built event, an invalid build changes nothing, and a school build is refused while no garden exists
 - [ ] 2.2 Add `HireInstructorCommand` and `DismissInstructorCommand` with `InstructorsChanged`; verify with edit-mode tests: a new school has 3, 7 hires reach 10, an 11th hire is refused, dismissing at 3 is refused, the event fires only on a change
 - [ ] 2.3 Add `SkiGardens` and `SkiSchools` to `SaveSnapshot`, bump the format version and restore them on load (design §5); verify with edit-mode tests that a save round trip keeps positions, rotations and instructor counts, and a save without the lists loads with none
 
