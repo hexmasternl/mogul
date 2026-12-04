@@ -6,25 +6,49 @@ namespace Mogul.Simulation.Visitors
     /// <summary>The daily generator (design §3, visitor-arrivals spec), run at 06:00 on the generator stream.</summary>
     public sealed partial class VisitorSystem
     {
-        /// <summary>The demand factor of a day: the season phase (0 outside the season).</summary>
-        public float PhaseOn(long day) => SeasonDemand.On(GameCalendar.LocalDateTimeAt(At(day, 12.0)).Date, Tuning);
+        /// <summary>The demand factor of a day: the season phase from the resort's opening day (0 while it is closed).</summary>
+        public float PhaseOn(long day)
+        {
+            var date = GameCalendar.LocalDateTimeAt(At(day, 12.0)).Date;
+            var opening = OpeningDate;
+            return opening.HasValue && SeasonDemand.SeasonYearOf(date) == Opening.SeasonYear ? SeasonDemand.On(date, opening.Value, Tuning) : 0f;
+        }
 
-        private void Generate(IVisitorWorld world, long time)
+        /// <summary>
+        /// One generation run. The 06:00 run draws the day's arrivals over the whole windows; a same-day run on opening
+        /// (<paramref name="sameDay"/>, game-play-resort-opening design §3) draws stay-guest arrivals from
+        /// <paramref name="time"/> to 20:00 and day visitors only before 10:00, from <paramref name="time"/>. While the
+        /// first-week guarantee runs, a run that created no stay-guest group adds one (design §4).
+        /// </summary>
+        private void Generate(IVisitorWorld world, long time, bool sameDay = false)
         {
             var day = DayOf(time);
             var date = GameCalendar.LocalDateTimeAt(time).Date;
-            PlanMornings(day);
+            if (!sameDay)
+            {
+                PlanMornings(day);
+                UpdateOpening(world, time, out _); // the fallback day, and a check after loading
+            }
 
-            var phase = SeasonDemand.On(date, Tuning);
+            var phase = PhaseOn(day);
             if (phase <= 0f)
             {
                 return;
+            }
+
+            var hour = (float)HourOf(time);
+            var stayFrom = sameDay ? math.max(Tuning.StayArrivalFromHour, hour) : Tuning.StayArrivalFromHour;
+            if (stayFrom >= Tuning.StayArrivalToHour)
+            {
+                return; // too late for arrivals today; the next 06:00 run brings them
             }
 
             var reputation = world.Reputation;
             var repFactor = world.ReputationFactor(reputation);
             var averageFactor = world.ReputationFactor(PriceRules.AverageReputation);
             var saturday = date.DayOfWeek == System.DayOfWeek.Saturday ? Tuning.SaturdayStayFactor : 1f;
+            VisitorGroup first = null;
+            var stayGroups = 0;
 
             // Stay guests, accommodation by accommodation in the world's (id) order.
             foreach (var home in world.Accommodations)
@@ -38,51 +62,110 @@ namespace Mogul.Simulation.Visitors
                 var candidates = (int)math.floor(free * Tuning.ArrivalShare * phase * repFactor * saturday + _generatorRandom.NextFloat());
                 for (var c = 0; c < candidates; c++)
                 {
-                    var size = GroupSize(ref _generatorRandom);
-                    var nights = StayLength(reputation, ref _generatorRandom);
-                    var tolerance = _generatorRandom.NextFloat(Tuning.ToleranceMin, Tuning.ToleranceMax);
-                    var arriveHour = _generatorRandom.NextFloat(Tuning.StayArrivalFromHour, Tuning.StayArrivalToHour);
-                    size = math.min(size, FreeBeds(home, day, nights));
-                    if (size <= 0)
+                    var group = StayCandidate(home, day, time, reputation, repFactor, averageFactor, stayFrom);
+                    if (group != null)
                     {
-                        continue;
-                    }
-
-                    var price = Prices.PriceOf(home.Structure, home.NightlyValue);
-                    if (!PriceRules.Accepts(price, home.NightlyValue, repFactor, averageFactor, tolerance))
-                    {
-                        var warning = Refusals.Refused(home.Structure, day, price, home.Name, home.Position, time, _nextNotificationId, Tuning);
-                        if (warning != null)
-                        {
-                            _nextNotificationId++;
-                            Raise(warning);
-                        }
-
-                        continue;
-                    }
-
-                    var group = Registry.AddGroup(new VisitorGroup
-                    {
-                        Kind = VisitorKind.StayGuest,
-                        HomeKind = home.Kind,
-                        HomeId = home.Id,
-                        StayStartDay = day,
-                        StayDays = nights,
-                        ArriveAt = At(day, arriveHour),
-                        NightlyPriceTaler = price,
-                        Tolerance = tolerance,
-                    });
-                    for (var m = 0; m < size; m++)
-                    {
-                        Registry.AddMember(group, NewMember(ref _generatorRandom));
+                        first ??= group;
+                        stayGroups++;
                     }
                 }
             }
 
-            // Day visitors: only with a ski loop and room on a parking lot.
+            // Day visitors: only with a ski loop and room on a parking lot, and on opening only before 10:00.
+            var dayFrom = sameDay ? math.max(Tuning.DayArrivalFromHour, hour) : Tuning.DayArrivalFromHour;
+            if (dayFrom < Tuning.DayArrivalToHour)
+            {
+                var group = DayVisitors(world, day, date, phase, repFactor, dayFrom);
+                first ??= group;
+            }
+
+            // The first-week guarantee: one stay-guest group when the run made none.
+            if (Opening.Open && Opening.GuaranteeDaysLeft > 0)
+            {
+                Opening.GuaranteeDaysLeft--;
+                if (stayGroups == 0)
+                {
+                    VisitorHome? best = null;
+                    var bestFree = 0;
+                    foreach (var home in world.Accommodations)
+                    {
+                        var free = FreeBeds(home, day, 1);
+                        if (free > bestFree || (free == bestFree && free > 0 && best.HasValue && home.Id < best.Value.Id))
+                        {
+                            best = home;
+                            bestFree = free;
+                        }
+                    }
+
+                    if (best.HasValue)
+                    {
+                        var group = StayCandidate(best.Value, day, time, reputation, repFactor, averageFactor, stayFrom);
+                        if (group != null)
+                        {
+                            first = group; // the only stay group of the run comes before any day visitor
+                        }
+                    }
+                }
+            }
+
+            Announce(world, first, time);
+        }
+
+        /// <summary>
+        /// Draws one stay-guest candidate for <paramref name="home"/> (group size, stay, tolerance, arrival from
+        /// <paramref name="arriveFrom"/> to 20:00) and books it when it fits and accepts the price; a refusal counts towards
+        /// the price Warning. Returns the group, or null.
+        /// </summary>
+        private VisitorGroup StayCandidate(in VisitorHome home, long day, long time, float reputation, float repFactor, float averageFactor, float arriveFrom)
+        {
+            var size = GroupSize(ref _generatorRandom);
+            var nights = StayLength(reputation, ref _generatorRandom);
+            var tolerance = _generatorRandom.NextFloat(Tuning.ToleranceMin, Tuning.ToleranceMax);
+            var arriveHour = _generatorRandom.NextFloat(arriveFrom, Tuning.StayArrivalToHour);
+            size = math.min(size, FreeBeds(home, day, nights));
+            if (size <= 0)
+            {
+                return null;
+            }
+
+            var price = Prices.PriceOf(home.Structure, home.NightlyValue);
+            if (!PriceRules.Accepts(price, home.NightlyValue, repFactor, averageFactor, tolerance))
+            {
+                var warning = Refusals.Refused(home.Structure, day, price, home.Name, home.Position, time, _nextNotificationId, Tuning);
+                if (warning != null)
+                {
+                    _nextNotificationId++;
+                    Raise(warning);
+                }
+
+                return null;
+            }
+
+            var group = Registry.AddGroup(new VisitorGroup
+            {
+                Kind = VisitorKind.StayGuest,
+                HomeKind = home.Kind,
+                HomeId = home.Id,
+                StayStartDay = day,
+                StayDays = nights,
+                ArriveAt = At(day, arriveHour),
+                NightlyPriceTaler = price,
+                Tolerance = tolerance,
+            });
+            for (var m = 0; m < size; m++)
+            {
+                Registry.AddMember(group, NewMember(ref _generatorRandom));
+            }
+
+            return group;
+        }
+
+        /// <summary>The day's day visitors, arriving from <paramref name="arriveFrom"/> to 10:00; returns the first group or null.</summary>
+        private VisitorGroup DayVisitors(IVisitorWorld world, long day, System.DateTime date, float phase, float repFactor, float arriveFrom)
+        {
             if (world.ParkingLots.Count == 0 || world.Network == null || !world.Network.HasSkiLoop)
             {
-                return;
+                return null;
             }
 
             var capacity = 0;
@@ -91,12 +174,13 @@ namespace Mogul.Simulation.Visitors
                 capacity += math.max(0, lot.Capacity - DayVisitorsAt(lot.Id, day));
             }
 
+            VisitorGroup first = null;
             var wanted = (int)math.round(Tuning.Catchment * phase * Tuning.WeekdayFactor(date.DayOfWeek) * repFactor);
             var remaining = math.min(capacity, wanted);
             while (remaining > 0)
             {
                 var size = math.min(GroupSize(ref _generatorRandom), remaining);
-                var arriveHour = _generatorRandom.NextFloat(Tuning.DayArrivalFromHour, Tuning.DayArrivalToHour);
+                var arriveHour = _generatorRandom.NextFloat(arriveFrom, Tuning.DayArrivalToHour);
                 var leaveHour = _generatorRandom.NextFloat(Tuning.DayLeaveFromHour, Tuning.DayLeaveToHour);
                 VisitorHome? target = null;
                 foreach (var lot in world.ParkingLots)
@@ -130,8 +214,11 @@ namespace Mogul.Simulation.Visitors
                     Registry.AddMember(group, NewMember(ref _generatorRandom));
                 }
 
+                first ??= group;
                 remaining -= size;
             }
+
+            return first;
         }
 
         /// <summary>Stay guests already here draw today's start time (lift opening to 11:00).</summary>

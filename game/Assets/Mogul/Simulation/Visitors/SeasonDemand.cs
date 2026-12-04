@@ -13,8 +13,18 @@ namespace Mogul.Simulation.Visitors
         public static float On(DateTime date, VisitorTuning tuning = null)
         {
             var d = date.Date;
-            var seasonYear = d.Month >= 11 ? d.Year : d.Year - 1; // the season that started in November of this year
-            var opening = OpeningDay(seasonYear, tuning?.OpeningEarliestDecemberDay ?? 1);
+            return On(d, OpeningDay(SeasonYearOf(d), tuning?.OpeningEarliestDecemberDay ?? 1), tuning);
+        }
+
+        /// <summary>
+        /// The demand of <paramref name="date"/> for a season that opened on <paramref name="openingDay"/>
+        /// (game-play-resort-opening): 0 before it and outside the season, the early-season 0.3 from it to 19 December,
+        /// and the table above after that.
+        /// </summary>
+        public static float On(DateTime date, DateTime openingDay, VisitorTuning tuning = null)
+        {
+            var d = date.Date;
+            var opening = openingDay.Date;
             if (d.Month >= 5 && d.Month <= 10)
             {
                 return 0f;
@@ -25,9 +35,9 @@ namespace Mogul.Simulation.Visitors
                 return 0f;
             }
 
-            if (d.Month == 12 && d.Day < 20)
+            if (d.Month == 11 || (d.Month == 12 && d.Day < 20))
             {
-                return 0.3f;
+                return 0.3f; // November only after an early opening
             }
 
             if ((d.Month == 12 && d.Day >= 20) || (d.Month == 1 && d.Day <= 6))
@@ -58,6 +68,9 @@ namespace Mogul.Simulation.Visitors
 
             return 0.6f;
         }
+
+        /// <summary>The season a date belongs to, by the year its November falls in (May–October count with the season before).</summary>
+        public static int SeasonYearOf(DateTime date) => date.Month >= 11 ? date.Year : date.Year - 1;
 
         /// <summary>The first Saturday of December of <paramref name="year"/> on or after <paramref name="earliestDay"/>.</summary>
         public static DateTime OpeningDay(int year, int earliestDay = 1)

@@ -110,6 +110,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             SyncNetwork(world, now);
+            CheckOpening(world, before);
             FireFixedTimes(world, before, now);
             UpdateGroups(world, now);
             Move(world, before, now);
@@ -188,6 +189,8 @@ namespace Mogul.Simulation.Visitors
             BoardingCredit.Clear();
             StuckToday = 0;
             StatsDay = -1;
+            Opening = new SeasonOpening();
+            _migrateOpening = false;
             _generatorRandom = new Unity.Mathematics.Random(DefaultGeneratorSeed);
             _agentRandom = new Unity.Mathematics.Random(DefaultAgentSeed);
             _network = ResortNetwork.Empty;

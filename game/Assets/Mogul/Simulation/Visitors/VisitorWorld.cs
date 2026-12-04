@@ -77,6 +77,9 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Books income on the balance.</summary>
         void Receive(long taler);
+
+        /// <summary>The resort's name, for the opening notification.</summary>
+        string ResortName { get; }
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
@@ -105,5 +108,7 @@ namespace Mogul.Simulation.Visitors
         public long Received { get; private set; }
 
         public void Receive(long taler) => Received += taler;
+
+        public string ResortName { get; set; } = "Alpenrose";
     }
 }
