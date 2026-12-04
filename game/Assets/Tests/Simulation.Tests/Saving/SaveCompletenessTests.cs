@@ -181,6 +181,7 @@ namespace Mogul.Tests.Saving
             ["VisitorSystem.BoardingCredit"] = "Visitors.Queues[].BoardingCredit",
             ["VisitorSystem.StuckToday"] = "Visitors.StuckToday",
             ["VisitorSystem.StatsDay"] = "Visitors.StatsDay",
+            ["VisitorSystem.Opening"] = "Visitors.Opening (format 11)",
         };
 
         [Test]

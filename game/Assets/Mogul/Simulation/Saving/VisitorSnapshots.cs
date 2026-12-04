@@ -28,6 +28,19 @@ namespace Mogul.Simulation.Saving
         public List<RefusalSnapshot> Refusals = new List<RefusalSnapshot>();
         public VisitorIncomeSnapshot Income = new VisitorIncomeSnapshot();
         public List<StuckPlaceSnapshot> Stuck = new List<StuckPlaceSnapshot>();
+
+        /// <summary>The season opening (format 11, game-play-resort-opening); null in an older save, worked out on load.</summary>
+        public SeasonOpeningSnapshot Opening;
+    }
+
+    /// <summary>When the resort opened for the season (format 11, game-play-resort-opening).</summary>
+    public sealed class SeasonOpeningSnapshot
+    {
+        public int SeasonYear;
+        public bool Open;
+        public long OpeningDay = -1;
+        public int GuaranteeDaysLeft;
+        public bool Announced = true;
     }
 
     public sealed class VisitorGroupSnapshot

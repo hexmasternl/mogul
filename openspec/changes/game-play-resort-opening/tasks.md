@@ -16,7 +16,7 @@
 
 ## 3. Saving
 
-- [ ] 3.1 Save `SeasonOpening` in `SaveSnapshot`, bump the format version, and migrate older saves as design.md §6 describes. Verify with a round-trip test (opened 3 November, saved 5 November, loads open with the guarantee until 9 November), an older-save test (10 November with a loop and a hotel loads open from 10 November), and the `[NotSaved]` reflection test passing.
+- [x] 3.1 Save `SeasonOpening` in `SaveSnapshot`, bump the format version, and migrate older saves as design.md §6 describes. Verify with a round-trip test (opened 3 November, saved 5 November, loads open with the guarantee until 9 November), an older-save test (10 November with a loop and a hotel loads open from 10 November), and the `[NotSaved]` reflection test passing.
 
 ## 4. Integration check
 

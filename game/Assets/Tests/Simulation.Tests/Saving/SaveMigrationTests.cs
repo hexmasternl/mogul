@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsTen_AndHasNineMigrations()
+        public void TheCurrentVersion_IsEleven_AndHasTenMigrations()
         {
-            Assert.AreEqual(10, SaveFormat.Current);
+            Assert.AreEqual(11, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -118,6 +118,8 @@ namespace Mogul.Tests.Saving
             Mogul.Tests.Slopes.SlopeSaveTests.AddTwoSlopes(session);
             // format 10: a placed hotel with a price, a parking lot, a stay group and a day group
             Mogul.Tests.Visitors.VisitorSaveTests.AddVisitors(session);
+            // format 11: one step opens the resort in November (a ski loop and a hotel), with the day's arrivals
+            session.Step();
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
