@@ -1,0 +1,11 @@
+netted area 20.00 x 40.00 m between post centres (outer faces x -10.07..+10.07, y -20.07..+20.07)  posts 30  entrance 3.0 m at the bottom (-Y)
+conveyor belt 30.00 m at x -8.50 from y -15.00  with ramps y -16.20..+16.20  height 0.25 m
+board Bear     1.64 m wide, 1.82 m high, hole 1.10 x 1.25 m  tris 228 / LOD1 80  ok
+board Mountain 2.10 m wide, 1.80 m high, hole 1.10 x 1.25 m  tris 92 / LOD1 68  ok
+board Sun      1.55 m wide, 1.77 m high, hole 1.10 x 1.25 m  tris 140 / LOD1 76  ok
+board Snowman  1.60 m wide, 1.80 m high, hole 1.10 x 1.25 m  tris 216 / LOD1 92  ok
+board Star     1.48 m wide, 1.80 m high, hole 1.10 x 1.25 m  tris 96 / LOD1 72  ok
+Netting  tris LOD0 1416 LOD1 348
+Conveyor tris LOD0 984 LOD1 114
+SkiGarden tris LOD0 3172 / 12000  LOD1 850 (27% of LOD0, max 30%)  LOD2 66  materials ['MogulBuildingRoof', 'MogulPalette']  ok
+ALL OK

@@ -15,7 +15,7 @@
 
 ## 3. Models
 
-- [ ] 3.1 Build the ski garden pieces in Blender through the MCP server in `art/blender/services/ski-school/` with build scripts (design §8: netting panels and posts with the bottom entrance, conveyor belt with ramps and supports, 5 ski-through boards); verify with `look` renders and a script report of sizes (40 × 20 m netted area, 30 m belt, board holes ≥ 1.0 × 1.2 m) and triangle counts within budget
+- [x] 3.1 Build the ski garden pieces in Blender through the MCP server in `art/blender/services/ski-school/` with build scripts (design §8: netting panels and posts with the bottom entrance, conveyor belt with ramps and supports, 5 ski-through boards); verify with `look` renders and a script report of sizes (40 × 20 m netted area, 30 m belt, board holes ≥ 1.0 × 1.2 m) and triangle counts within budget
 - [ ] 3.2 Build the ski school building (timber chalet on a plastered base, "SKI SCHOOL" board, orange shutters, covered meeting point, ski and board racks); verify with a `look` render next to a Regular Small apartment from the default game camera and a report of the footprint, storeys and triangles
 - [ ] 3.3 Build the male and female instructor bodies (orange suit, white waist stripe 8–12 cm, helmet, goggles, standing pose) and the ski and board props; verify with `look` renders of all four variants, heights within the spec ranges and triangle counts ≤ 1,500 each including the prop
 - [ ] 3.4 Make LOD1 and the distant levels for all models and add any missing palette swatches (`instructor-orange`, `netting-orange`) to `MogulPalette.png`; verify the report shows each LOD1 within 30 % of its LOD0 and only palette and building roof materials are used
