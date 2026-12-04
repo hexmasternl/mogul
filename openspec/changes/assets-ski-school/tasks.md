@@ -25,7 +25,7 @@
 
 - [x] 4.1 Add `SkiGardenView` that places netting posts, panels, boards and the conveyor on the placement's sampled heights, and `SkiSchoolView` with the plinth; both implement `IBuildingSnowView` (design §10); verify with play-mode tests on a 25 % uneven field that no post, board leg or conveyor support floats, the conveyor stays within +0.3 / −0.1 m of the ground, and each snow level gives the right materials with the belt clear
 - [x] 4.2 Add presenters for `SkiGardenBuilt` and `SkiSchoolBuilt` and previews built from the same prefabs (colliders off, not registered for snow, invalid tint); verify with a play-mode test that building spawns one view at the session's placement and the preview does not grow `BuildingSnowViews`
-- [ ] 4.3 Add `SkiInstructorPresenter` (design §9); verify with play-mode tests that the first school shows 3 figures in the nearest garden with both sexes and both props, going to 5 shows 5, and going back to 3 removes the last two
+- [x] 4.3 Add `SkiInstructorPresenter` (design §9); verify with play-mode tests that the first school shows 3 figures in the nearest garden with both sexes and both props, going to 5 shows 5, and going back to 3 removes the last two
 
 ## 5. Build tool and UI
 
