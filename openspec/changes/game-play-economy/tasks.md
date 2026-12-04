@@ -35,7 +35,7 @@
 - [x] 6.1 Add `PassPrices` with the four stable ids, defaults and 0–999 clamping
 - [x] 6.2 Add the Lift passes entry to the Resort menu and the Lift passes panel (UXML/USS from design-system tokens): name, price field, − / + buttons, price per day, Apply and Cancel, 44 × 44 px targets
 - [x] 6.3 Suspend game shortcuts while a price field has focus
-- [ ] 6.4 Edit-mode tests for clamping and price per day; play-mode tests for touch-only editing, Apply and Cancel
+- [x] 6.4 Edit-mode tests for clamping and price per day; play-mode tests for touch-only editing, Apply and Cancel
 
 ## 7. Saving
 

@@ -1,0 +1,64 @@
+using Mogul.Simulation.Economy;
+using Mogul.Simulation.Session;
+using NUnit.Framework;
+
+namespace Mogul.Tests.Economy
+{
+    /// <summary>Lift pass prices (lift-pass-pricing spec; game-play-economy task 6.4, edit-mode part).</summary>
+    public sealed class PassPricesTests
+    {
+        [Test]
+        public void NewGame_HasTheFourPassesAtTheirDefaults()
+        {
+            var prices = new GameSession(Mogul.Tests.Lifts.SyntheticTowTerrain.Slope(10f), new System.Collections.Generic.HashSet<int>()).PassPrices;
+            Assert.AreEqual(4, PassPrices.Types.Count);
+            CollectionAssert.AreEqual(new[] { "pass-1d", "pass-3d", "pass-5d", "pass-7d" }, new[]
+            {
+                PassPrices.Types[0].Id, PassPrices.Types[1].Id, PassPrices.Types[2].Id, PassPrices.Types[3].Id,
+            });
+            Assert.AreEqual(45, prices.Get(PassPrices.OneDayId));
+            Assert.AreEqual(120, prices.Get(PassPrices.ThreeDayId));
+            Assert.AreEqual(190, prices.Get(PassPrices.FiveDayId));
+            Assert.AreEqual(250, prices.Get(PassPrices.SevenDayId));
+        }
+
+        [TestCase(1500, 999)]
+        [TestCase(999, 999)]
+        [TestCase(0, 0)]
+        [TestCase(-5, 0)]
+        [TestCase(48, 48)]
+        public void Prices_AreClampedTo0To999(int typed, int expected)
+        {
+            var prices = new PassPrices();
+            Assert.AreEqual(expected, prices.Set(PassPrices.OneDayId, typed));
+            Assert.AreEqual(expected, prices.Get(PassPrices.OneDayId));
+        }
+
+        [Test]
+        public void LongerPasses_MayCostLess()
+        {
+            var prices = new PassPrices();
+            prices.Set(PassPrices.SevenDayId, 10);
+            Assert.AreEqual(10, prices.Get(PassPrices.SevenDayId));
+        }
+
+        [TestCase(190, 5, 38)]
+        [TestCase(45, 1, 45)]
+        [TestCase(120, 3, 40)]
+        [TestCase(250, 7, 36)]
+        [TestCase(0, 7, 0)]
+        public void PricePerDay_IsRoundedToWholeTaler(int price, int days, int perDay)
+        {
+            Assert.AreEqual(perDay, PassPrices.PerDay(price, days));
+        }
+
+        [Test]
+        public void Restore_FillsMissingWithDefaults_AndClamps()
+        {
+            var prices = new PassPrices();
+            prices.Restore(new System.Collections.Generic.Dictionary<string, int> { ["pass-3d"] = 5000, ["pass-unknown"] = 3 });
+            Assert.AreEqual(999, prices.Get(PassPrices.ThreeDayId));
+            Assert.AreEqual(45, prices.Get(PassPrices.OneDayId));
+        }
+    }
+}
