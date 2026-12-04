@@ -22,7 +22,7 @@
 
 ## 4. Selection and details panel (UI)
 
-- [ ] 4.1 Add a `Selectable` layer and colliders on the lift station, pole and cable views and on service building views. Add `WorldSelection`, which separates taps from drags with the `BuildPointer` rule and is off while a build tool is active. Verify with play-mode tests: a tap on a pole selects the lift, a drag does not, and nothing is selected with the apartment tool open.
+- [x] 4.1 Add a `Selectable` layer and colliders on the lift station, pole and cable views and on service building views. Add `WorldSelection`, which separates taps from drags with the `BuildPointer` rule and is off while a build tool is active. Verify with play-mode tests: a tap on a pole selects the lift, a drag does not, and nothing is selected with the apartment tool open.
 - [ ] 4.2 Add `DetailsPanel` (UXML/USS, design tokens, right-anchored, close button, Escape through `NavigationCancelEvent`) and `IDetailsContent`. Add the panel to `HudLayoutTests` at 1280×720 at the largest UI scale with no overlaps and with hit targets of at least 44 px. Verify the tests pass.
 - [ ] 4.3 Add `LiftDetailsContent`, which shows the label, condition % and band, and the status, including "Mechanic on the way" and "Being serviced" from the claim. It updates while open. Verify with a UI test that the status changes when the mechanic starts working.
 - [ ] 4.4 Add `GarageDetailsContent` with the mechanic list and activities, the wage, the number of lifts needing work, Hire mechanic (disabled at 4), Dismiss with a `ConfirmDialog`, and `ServiceBuildingDetailsContent` for the rescue station and medical centre. Verify with UI tests for the garage panel scenario, the cancelled dismiss, and the rescue station panel.

@@ -131,6 +131,7 @@ namespace Mogul.Editor.Scenes
             SetUpServices(world.transform, runner);
             SetUpSkiSchool(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
+            SetUpMaintenance(world.transform, runner);
 
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, loader);
@@ -307,6 +308,41 @@ namespace Mogul.Editor.Scenes
             tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ServicePickerPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
             EditorUtility.SetDirty(tool);
+        }
+
+        public const string MaintenanceName = "Maintenance";
+
+        /// <summary>
+        /// Selection and lift maintenance (game-play-lift-maintenance task 6.1): world selection by tap, the lift pick
+        /// colliders and the mechanic views, on a "Maintenance" object under the world.
+        /// </summary>
+        public static void SetUpMaintenance(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, MaintenanceName);
+            if (!root.TryGetComponent<Presentation.Selection.WorldSelection>(out _))
+            {
+                root.AddComponent<Presentation.Selection.WorldSelection>();
+            }
+
+            if (!root.TryGetComponent<Presentation.Selection.LiftSelectionPresenter>(out var picks))
+            {
+                picks = root.AddComponent<Presentation.Selection.LiftSelectionPresenter>();
+            }
+
+            picks.Runner = runner;
+            EditorUtility.SetDirty(picks);
+        }
+
+        /// <summary>Batch mode: adds selection and maintenance to the saved Game scene without regenerating the rest.</summary>
+        public static void AddMaintenanceFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpMaintenance(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Maintenance added to " + ScenePath);
         }
 
         /// <summary>Batch mode: adds the service building presenter and tool to the saved Game scene without regenerating the rest.</summary>

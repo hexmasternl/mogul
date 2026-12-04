@@ -78,6 +78,8 @@ namespace Mogul.Presentation.Buildings.Services
             _session = session;
             _session.ServiceBuildingBuilt += OnBuilt;
             _session.TreesCleared += OnTreesCleared;
+            _session.Maintenance.MechanicHired += OnMechanicsChanged;
+            _session.Maintenance.MechanicDismissed += OnMechanicsChanged;
             foreach (var building in _session.ServiceBuildings.All)
             {
                 OnBuilt(building);
@@ -93,6 +95,8 @@ namespace Mogul.Presentation.Buildings.Services
 
             _session.ServiceBuildingBuilt -= OnBuilt;
             _session.TreesCleared -= OnTreesCleared;
+            _session.Maintenance.MechanicHired -= OnMechanicsChanged;
+            _session.Maintenance.MechanicDismissed -= OnMechanicsChanged;
             _session = null;
         }
 
@@ -114,7 +118,33 @@ namespace Mogul.Presentation.Buildings.Services
                 : building.FloorAltitude;
             view.PlaceAt(building.Centre, building.YawDegrees, building.FloorAltitude, minGround);
             view.SpawnVehicles(Vehicles, building.Vehicles);
+            AddPicks(view, building);
             _views.Add(view);
+        }
+
+        /// <summary>A hired or dismissed mechanic adds or removes a snowmobile on a garage's forecourt: park the vehicles again.</summary>
+        private void OnMechanicsChanged(int mechanicId)
+        {
+            foreach (var building in _session.ServiceBuildings.All)
+            {
+                var view = ViewOf(building.Id);
+                if (view != null && view.Vehicles.Count != building.Vehicles.Count)
+                {
+                    view.SpawnVehicles(Vehicles, building.Vehicles);
+                    VehiclesChanged?.Invoke(building.Id);
+                }
+            }
+        }
+
+        /// <summary>Raised with the building id after its parked vehicles were spawned again.</summary>
+        public event System.Action<int> VehiclesChanged;
+
+        /// <summary>A pick box over the whole footprint, so a tap on the building selects it (design §6).</summary>
+        private static void AddPicks(ServiceBuildingView view, BuiltServiceBuilding building)
+        {
+            var group = Selection.SelectionColliders.Group(view.transform, "Picks", Simulation.Viewing.SelectionKind.ServiceBuilding, building.Id);
+            var size = building.Design.FootprintM;
+            Selection.SelectionColliders.Box(group, "Footprint", view.transform.position + Vector3.up * 3f, building.YawDegrees, new Vector3(size.x, 6f, size.y));
         }
 
         private void OnTreesCleared(int[] trees)

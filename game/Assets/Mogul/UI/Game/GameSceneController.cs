@@ -84,6 +84,7 @@ namespace Mogul.UI.Game
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
             BuildMenu = new BuildMenuController(_document.rootVisualElement, Session.Tools);
             BuildToolRegistry.Publish(Session.Tools);
+            Mogul.Simulation.Viewing.WorldSelectionHub.Blocked = () => Session.Tools.Active != null; // no selecting while building
             Popups = new HudPopups();
             Hud.Drawer.Popups = Popups;
             BuildMenu.Popups = Popups;
@@ -130,6 +131,7 @@ namespace Mogul.UI.Game
         {
             CurrentGame.Changed -= UseGame;
             TearDownSaving();
+            Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
             if (Session != null && BuildToolRegistry.Current == Session.Tools)
             {
                 BuildToolRegistry.Publish(null);

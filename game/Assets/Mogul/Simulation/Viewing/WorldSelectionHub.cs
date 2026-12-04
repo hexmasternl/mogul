@@ -1,0 +1,88 @@
+using System;
+
+namespace Mogul.Simulation.Viewing
+{
+    /// <summary>What kind of built object a selection points at (object-details-panel spec).</summary>
+    public enum SelectionKind
+    {
+        Lift,
+        ServiceBuilding,
+    }
+
+    /// <summary>One selected object: its kind and its id in that kind's registry.</summary>
+    public readonly struct SelectionTarget : IEquatable<SelectionTarget>
+    {
+        public SelectionTarget(SelectionKind kind, int id)
+        {
+            Kind = kind;
+            Id = id;
+        }
+
+        public SelectionKind Kind { get; }
+
+        public int Id { get; }
+
+        public bool Equals(SelectionTarget other) => Kind == other.Kind && Id == other.Id;
+
+        public override bool Equals(object obj) => obj is SelectionTarget other && Equals(other);
+
+        public override int GetHashCode() => ((int)Kind * 397) ^ Id;
+
+        public override string ToString() => Kind + " " + Id;
+    }
+
+    /// <summary>
+    /// The world selection shared between the world picker (Presentation's <c>WorldSelection</c>) and the details
+    /// panel (UI), which cannot see each other (game-play-lift-maintenance design §6). The UI sets <see cref="Blocked"/>
+    /// (a build tool is active); the picker calls <see cref="Select"/>; the panel listens to <see cref="Selected"/>
+    /// and <see cref="Cleared"/>. Later object kinds add a <see cref="SelectionKind"/> and a details content.
+    /// </summary>
+    public static class WorldSelectionHub
+    {
+        /// <summary>True while selecting is off (a build tool is open); set by the UI.</summary>
+        public static Func<bool> Blocked { get; set; }
+
+        public static bool IsBlocked => Blocked != null && Blocked();
+
+        /// <summary>The selected object; null when nothing is selected.</summary>
+        public static SelectionTarget? Current { get; private set; }
+
+        public static event Action<SelectionTarget> Selected;
+
+        public static event Action Cleared;
+
+        /// <summary>Selects <paramref name="target"/> (replacing any selection); ignored while <see cref="IsBlocked"/>.</summary>
+        public static bool Select(SelectionTarget target)
+        {
+            if (IsBlocked)
+            {
+                return false;
+            }
+
+            Current = target;
+            Selected?.Invoke(target);
+            return true;
+        }
+
+        /// <summary>Clears the selection (the panel closed).</summary>
+        public static void Clear()
+        {
+            if (Current == null)
+            {
+                return;
+            }
+
+            Current = null;
+            Cleared?.Invoke();
+        }
+
+        /// <summary>Forgets the selection and every listener: a scene that owned them is gone.</summary>
+        public static void Reset()
+        {
+            Current = null;
+            Blocked = null;
+            Selected = null;
+            Cleared = null;
+        }
+    }
+}
