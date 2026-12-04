@@ -20,7 +20,7 @@
 
 ## 4. Saving
 
-- [ ] 4.1 Add `BuiltOn`, `AccommodationOptionsSnapshot` and the set detachable speed to `SaveSnapshot`, bump `SaveFormat.Current` and migrate older saves (no date, no options, maximum speed). Verify with round-trip tests: a hotel with sauna and bar keeps its stars and running cost, an Eight at 3.5 m/s keeps its speed, and an old-format fixture loads with "Before records".
+- [x] 4.1 Add `BuiltOn`, `AccommodationOptionsSnapshot` and the set detachable speed to `SaveSnapshot`, bump `SaveFormat.Current` and migrate older saves (no date, no options, maximum speed). Verify with round-trip tests: a hotel with sauna and bar keeps its stars and running cost, an Eight at 3.5 m/s keeps its speed, and an old-format fixture loads with "Before records".
 
 ## 5. Selection and panel contents (UI)
 

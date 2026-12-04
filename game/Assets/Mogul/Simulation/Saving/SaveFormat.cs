@@ -62,9 +62,10 @@ namespace Mogul.Simulation.Saving
         /// <see cref="SaveSnapshot.SkiGardens"/> and <see cref="SaveSnapshot.SkiSchools"/>. 4: adds
         /// <see cref="SaveSnapshot.Calendar"/> (game-hud-time-of-day). 5: adds pass prices and the running-cost accrual to
         /// <see cref="SaveSnapshot.Economy"/> (game-play-economy). 6: adds lift conditions, mechanics, maintenance bookkeeping
-        /// and the "lift-breakdowns" random stream (game-play-lift-maintenance).
+        /// and the "lift-breakdowns" random stream (game-play-lift-maintenance). 7: adds the resort reputation
+        /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details).
         /// </summary>
-        public const int Current = 7;
+        public const int Current = 8;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -447,7 +448,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8 };
 
         public static int Count => Steps.Length;
 
@@ -575,6 +576,24 @@ namespace Mogul.Simulation.Saving
             if (!(body["ResortValue"] is JObject))
             {
                 body["ResortValue"] = new JObject { ["Reputation"] = 20.0, ["ReputationHistory"] = new JArray() }; // counters default to none (packed arrays are strings)
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 8 adds build dates, hotels, venues and accommodation options (game-play-structure-details design §7):
+        /// an older game has no build dates (every structure shows "Before records"), no hotels or venues and no options.
+        /// The detachable lifts keep the target speed their drive already saved (the maximum, as nothing could change it).
+        /// </summary>
+        private static JObject V7ToV8(JObject body)
+        {
+            foreach (var key in new[] { "BuildDates", "Hotels", "Venues", "AccommodationOptions" })
+            {
+                if (!(body[key] is JArray))
+                {
+                    body[key] = new JArray();
+                }
             }
 
             return body;

@@ -47,6 +47,18 @@ namespace Mogul.Simulation.Saving
         /// <summary>Reputation, its 7-night ring and the low-appeal counters (format 7, game-resort-value; older saves: 20, empty, zeros).</summary>
         public ResortValueSnapshot ResortValue = new ResortValueSnapshot();
 
+        /// <summary>When each structure was built (format 8; older saves: none, shown as "Before records").</summary>
+        public List<BuildDateSnapshot> BuildDates = new List<BuildDateSnapshot>();
+
+        /// <summary>Hotels (format 8; there is no hotel build tool yet).</summary>
+        public List<HotelSnapshot> Hotels = new List<HotelSnapshot>();
+
+        /// <summary>Restaurants, bars and dancings (format 8; there is no venue build tool yet).</summary>
+        public List<VenueSnapshot> Venues = new List<VenueSnapshot>();
+
+        /// <summary>Enabled options per apartment and hotel (format 8; older saves: none).</summary>
+        public List<AccommodationOptionsSnapshot> AccommodationOptions = new List<AccommodationOptionsSnapshot>();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
@@ -373,5 +385,37 @@ namespace Mogul.Simulation.Saving
         public float Heading;
         public float Pitch;
         public float Distance;
+    }
+
+    /// <summary>One structure's build date: its kind (a <c>StructureKind</c> name), id and calendar game seconds.</summary>
+    public sealed class BuildDateSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public long GameSeconds;
+    }
+
+    public sealed class HotelSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public int Rooms;
+    }
+
+    public sealed class VenueSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+    }
+
+    /// <summary>
+    /// One apartment's or hotel's enabled options: the building (a <c>StructureKind</c> name and id) and the price paid
+    /// per enabled option, keyed by the <c>AccommodationOption</c> name.
+    /// </summary>
+    public sealed class AccommodationOptionsSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public SortedDictionary<string, long> PaidTaler = new SortedDictionary<string, long>();
     }
 }

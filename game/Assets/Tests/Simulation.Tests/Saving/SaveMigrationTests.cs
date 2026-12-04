@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsSeven_AndHasSixMigrations()
+        public void TheCurrentVersion_IsEight_AndHasSevenMigrations()
         {
-            Assert.AreEqual(7, SaveFormat.Current);
+            Assert.AreEqual(8, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -105,6 +105,15 @@ namespace Mogul.Tests.Saving
             {
                 session.ResortValue.Night(); // format 7: reputation, its ring and the low-appeal counters
             }
+
+            // format 8: a hotel with an option, a venue and a slowed detachable lift (the builds record their dates)
+            var hotel = session.AddHotel(Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.IdOf(
+                Mogul.Simulation.Accommodation.Hotels.HotelSize.Small, Mogul.Simulation.Accommodation.Hotels.HotelVariant.Regular), 18);
+            new Mogul.Simulation.Accommodation.Options.EnableOptionCommand(
+                new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, hotel.Id),
+                Mogul.Simulation.Accommodation.Options.AccommodationOption.Sauna).Execute(session);
+            session.AddVenue("venue.bar.village-pub");
+            new Mogul.Simulation.Lifts.Detachable.SetLiftSpeedCommand(session.Lifts.DetachableLifts[0].Id, 3.5f).Execute(session);
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

@@ -148,6 +148,7 @@ namespace Mogul.Simulation.Session
                 RemovedTrees = _removedTrees.OrderBy(i => i).ToArray(),
                 RemovedRocks = _removedRocks.OrderBy(i => i).ToArray(),
             };
+            CaptureStructures(s);
             Maintenance.CaptureInto(s);
             s.ResortValue = new ResortValueSnapshot
             {
@@ -182,7 +183,7 @@ namespace Mogul.Simulation.Session
             }
 
             if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count
-                + SkiGardens.Count + SkiSchools.Count > 0
+                + SkiGardens.Count + SkiSchools.Count + Hotels.Count + Venues.Count > 0
                 || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
@@ -261,6 +262,7 @@ namespace Mogul.Simulation.Session
             BalanceTaler = snapshot.Economy.BalanceTaler;
             PassPrices.Restore(snapshot.Economy.PassPrices);
             RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
+            RestoreStructures(snapshot);
             Maintenance.RestoreFrom(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
