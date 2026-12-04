@@ -20,6 +20,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>Trees and rocks removed.</summary>
         Clearing,
+
+        /// <summary>An accommodation option (sauna, pool, ski room, ...).</summary>
+        Option,
     }
 
     /// <summary>One labelled part of a <see cref="Quote"/>.</summary>
