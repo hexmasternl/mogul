@@ -7,6 +7,9 @@ namespace Mogul.Simulation.Viewing
     {
         Lift,
         ServiceBuilding,
+        Apartment,
+        Hotel,
+        Venue,
     }
 
     /// <summary>One selected object: its kind and its id in that kind's registry.</summary>
