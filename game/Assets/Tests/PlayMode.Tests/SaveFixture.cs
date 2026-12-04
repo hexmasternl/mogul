@@ -81,6 +81,42 @@ namespace Mogul.Tests
 
         protected string TempFile => SavePaths.TempFor(SavesDirectory, Game.Resort.Slug);
 
+        /// <summary>
+        /// Builds up to <paramref name="count"/> tow lifts on the real base map (Button or T-bar, 250 m along the uphill
+        /// direction, scanned over the map); returns how many were built. Lifts the play-area check for the search.
+        /// </summary>
+        protected static int BuildTowLifts(int count)
+        {
+            var session = Game;
+            session.InPlayArea = _ => true;
+            var field = session.Field;
+            var built = 0;
+            for (var z = 200f; z < field.DepthMetres - 400f && built < count; z += 140f)
+            {
+                for (var x = 200f; x < field.WidthMetres - 200f && built < count; x += 140f)
+                {
+                    var p = new Unity.Mathematics.float2(x, z);
+                    var uphill = new Unity.Mathematics.float2(field.AltitudeAt(x + 4f, z) - field.AltitudeAt(x - 4f, z), field.AltitudeAt(x, z + 4f) - field.AltitudeAt(x, z - 4f));
+                    if (Unity.Mathematics.math.lengthsq(uphill) < 1e-4f)
+                    {
+                        continue;
+                    }
+
+                    foreach (var type in new[] { Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.ButtonId, Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.TBarId })
+                    {
+                        var top = p + Unity.Mathematics.math.normalize(uphill) * 250f;
+                        if (new Mogul.Simulation.Lifts.Tow.BuildTowLiftCommand(type, p, top).Execute(session).Built)
+                        {
+                            built++;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return built;
+        }
+
         /// <summary>A spot where a flatten of <paramref name="side"/> m is allowed (searched from the map's middle outwards).</summary>
         protected static Unity.Mathematics.float2 FindFlattenSpot(float side)
         {

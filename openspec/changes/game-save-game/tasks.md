@@ -76,7 +76,7 @@
 
 ## 5. End-to-end and docs
 
-- [ ] 5.1 End-to-end play-mode test:
+- [x] 5.1 End-to-end play-mode test:
   1. new game, rename to "Alpenrose"
   2. build two tow lifts, flatten an area (if available), move the camera
   3. Main menu

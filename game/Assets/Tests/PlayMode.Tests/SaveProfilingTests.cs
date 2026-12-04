@@ -94,29 +94,7 @@ namespace Mogul.Tests
             session.InPlayArea = _ => true;
             var field = session.Field;
             var centre = new float2(field.WidthMetres, field.DepthMetres) * 0.5f;
-            var built = 0;
-            for (var z = 200f; z < field.DepthMetres - 400f && built < MvpTowLifts; z += 140f)
-            {
-                for (var x = 200f; x < field.WidthMetres - 200f && built < MvpTowLifts; x += 140f)
-                {
-                    var p = new float2(x, z);
-                    var uphill = new float2(field.AltitudeAt(x + 4f, z) - field.AltitudeAt(x - 4f, z), field.AltitudeAt(x, z + 4f) - field.AltitudeAt(x, z - 4f));
-                    if (math.lengthsq(uphill) < 1e-4f)
-                    {
-                        continue;
-                    }
-
-                    foreach (var type in new[] { TowLiftCatalogue.ButtonId, TowLiftCatalogue.TBarId })
-                    {
-                        if (new BuildTowLiftCommand(type, p, p + math.normalize(uphill) * 250f).Execute(session).Built)
-                        {
-                            built++;
-                            break;
-                        }
-                    }
-                }
-            }
-
+            var built = BuildTowLifts(MvpTowLifts);
             flattens = 0;
             for (var i = 0; i < 40 && flattens < MvpFlattens; i++)
             {
