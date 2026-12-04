@@ -24,7 +24,7 @@
 
 ## 5. Draw slope tool (Tools and UI)
 
-- [ ] 5.1 Add the stepwise option contract to the terrain editor and register Draw slope first and selected on open, Flatten surface second (terrain-editor deltas, design §1); verify with a play-mode test that opening Slopes selects Draw slope and switching to Flatten surface discards the slope preview
+- [x] 5.1 Add the stepwise option contract to the terrain editor and register Draw slope first and selected on open, Flatten surface second (terrain-editor deltas, design §1); verify with a play-mode test that opening Slopes selects Draw slope and switching to Flatten surface discards the slope preview
 - [ ] 5.2 Implement steps 1–2: zone preview following pointer or screen centre, placing by click/tap, size by wheel and Smaller/Larger with wheel capture, snapping to lifts and existing zones, end-below-start check, Back (slope-creator zone requirements); verify with play-mode tests driving mouse and touch input
 - [ ] 5.3 Implement step 3: line drag that adds and moves bend points, select and Remove point, Narrower/Wider, Undo, and camera pan when the drag starts away from the line (design §8); verify with play-mode tests for bending, removing, width, undo and pan
 - [ ] 5.4 Build the step bar content: step name, zone size, width, difficulty swatch with icon and name, steepest stretch, warnings and reasons, cost parts and total, Confirm/Cancel/Back/Undo, all controls ≥ 44×44 reference px; verify with a UI test at the smallest supported resolution and that no information needs hover

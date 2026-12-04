@@ -1,0 +1,726 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Presentation.Slopes;
+using Mogul.Presentation.Terrain;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Slopes;
+using Mogul.UI.Build.Terrain;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Mogul.Tools.Terrain
+{
+    /// <summary>
+    /// Draw slope (spec slope-creator, design §1): 1. start zone, 2. end zone, 3. shape. In steps 1 and 2 a round
+    /// zone follows the pointer (the screen centre on touch), snaps to existing zones and shows its lift connection;
+    /// a tap places it. In step 3 the slope is previewed as a white strip with a blue mask and centre line; dragging
+    /// the line adds a bend point, dragging a bend point moves it, a tap selects one for Remove point; the size
+    /// control sets the width. Confirm builds through <see cref="GameSession.BuildSlope"/> and starts again at step 1.
+    /// </summary>
+    public sealed class DrawSlopeOption : IStepwiseTerrainOption
+    {
+        public const string OptionId = "slope";
+
+        /// <summary>While dragging, the line is planned every this many metres (full detail after release; design Risks).</summary>
+        public const float DragSampleStep = 5f;
+
+        private readonly Func<GameSession> _session;
+        private readonly Func<BaseMapLoader> _loader;
+        private readonly Transform _parent;
+        private readonly Material _marker;
+        private readonly Material _translucent;
+        private readonly Func<VisualElement> _layer;
+        private readonly Func<Camera> _camera;
+        private readonly List<float2> _bends = new List<float2>();
+        private readonly Stack<Memento> _undo = new Stack<Memento>();
+        private readonly List<FloatingSpentAmount> _floating = new List<FloatingSpentAmount>();
+        private readonly List<StepAction> _actions;
+
+        private int _grab = -1;
+        private int _insertAt = -1;
+        private bool _dragMoved;
+        private float _handleRadius = 4f;
+        private SlopePlan _dragPlan;
+
+        public DrawSlopeOption(Func<GameSession> session, Func<BaseMapLoader> loader, Transform parent, Material marker, Material translucent,
+            Func<VisualElement> layer = null, Func<Camera> camera = null)
+        {
+            _session = session;
+            _loader = loader;
+            _parent = parent;
+            _marker = marker;
+            _translucent = translucent;
+            _layer = layer;
+            _camera = camera;
+            _actions = new List<StepAction>
+            {
+                new StepAction("slope-undo", SlopeEditText.Undo, () => CanUndo, Undo),
+                new StepAction("slope-remove-point", SlopeEditText.RemovePoint, () => Step == 3 && Selected >= 0, RemoveSelectedPoint),
+            };
+            Reset();
+        }
+
+        /// <summary>A zone as placed or previewed: centre, diameter and the existing zone it joins (0: a new zone).</summary>
+        public readonly struct ZoneChoice
+        {
+            public ZoneChoice(float2 centre, float diameter, int zoneId)
+            {
+                Centre = centre;
+                Diameter = diameter;
+                ZoneId = zoneId;
+            }
+
+            public float2 Centre { get; }
+
+            public float Diameter { get; }
+
+            public int ZoneId { get; }
+
+            public bool Joins => ZoneId > 0;
+        }
+
+        private readonly struct Memento
+        {
+            public Memento(DrawSlopeOption o)
+            {
+                Step = o.Step;
+                ZoneDiameter = o.ZoneDiameter;
+                StartZone = o.StartZone;
+                EndZone = o.EndZone;
+                Bends = o._bends.ToArray();
+                Width = o.Width;
+                Selected = o.Selected;
+            }
+
+            public int Step { get; }
+            public float ZoneDiameter { get; }
+            public ZoneChoice StartZone { get; }
+            public ZoneChoice EndZone { get; }
+            public float2[] Bends { get; }
+            public float Width { get; }
+            public int Selected { get; }
+        }
+
+        public string Id => OptionId;
+
+        public string Label => SlopeEditText.DrawSlope;
+
+        public int Step { get; private set; } = 1;
+
+        public string StepTitle => SlopeEditText.StepTitle(Step);
+
+        public bool ShowBack => Step > 1;
+
+        /// <summary>The size new zones get (m); a snapped preview shows the existing zone's size instead.</summary>
+        public float ZoneDiameter { get; private set; }
+
+        public float Width { get; private set; }
+
+        /// <summary>The zone size in steps 1–2, the width in step 3.</summary>
+        public float Side => Step == 3 ? Width : Preview.Diameter;
+
+        /// <summary>The zone under the pointer in steps 1–2 (snapped to an existing zone when its centre is inside one).</summary>
+        public ZoneChoice Preview { get; private set; }
+
+        public ZoneChoice StartZone { get; private set; }
+
+        public ZoneChoice EndZone { get; private set; }
+
+        public IReadOnlyList<float2> Bends => _bends;
+
+        /// <summary>The selected bend point, or −1.</summary>
+        public int Selected { get; private set; } = -1;
+
+        public bool CanUndo => _undo.Count > 0;
+
+        public bool IsPinned => Step == 3;
+
+        /// <summary>The figures of the slope on show (null outside step 3 and while dragging).</summary>
+        public SlopeEstimate Estimate { get; private set; }
+
+        /// <summary>The plan on show: the full estimate's or the coarse one while dragging.</summary>
+        public SlopePlan Plan => _dragPlan ?? Estimate?.Plan;
+
+        /// <summary>The names of the lifts the zone preview connects to (top exits in step 1, base entrances in step 2).</summary>
+        public IReadOnlyList<string> PreviewConnections { get; private set; } = Array.Empty<string>();
+
+        /// <summary>In step 2: whether the end preview lies lower than the start.</summary>
+        public bool PreviewValid { get; private set; } = true;
+
+        public bool IsValidPlacement => Step == 3 ? Plan != null && Plan.IsValid : PreviewValid;
+
+        public bool CanConfirm => Step == 3 && Estimate != null && Estimate.Plan.IsValid && Affordability.IsOk && _dragPlan == null;
+
+        public Mogul.Simulation.Economy.Quote Quote => Step == 3 && Estimate != null && Estimate.Plan.IsValid ? Estimate.Quote : null;
+
+        public Mogul.Simulation.Economy.Affordability Affordability =>
+            Quote != null && Session != null ? Session.CanAfford(Quote) : default;
+
+        public string Figures
+        {
+            get
+            {
+                if (Step == 3)
+                {
+                    return Estimate != null ? SlopeEditText.ShapeFigures(Estimate) : Plan != null ? SlopeEditText.LengthText(Plan.Length) : string.Empty;
+                }
+
+                var text = SlopeEditText.ZoneText(Preview.Diameter);
+                foreach (var name in PreviewConnections)
+                {
+                    text += " · " + SlopeEditText.ConnectedText(name);
+                }
+
+                if (Preview.Joins)
+                {
+                    text += " · " + SlopeEditText.JoinedZone;
+                }
+
+                return text;
+            }
+        }
+
+        public string Reason => Step switch
+        {
+            1 => SlopeEditText.PlaceStart,
+            2 => PreviewValid ? SlopeEditText.PlaceEnd : SlopeTexts.Issue(SlopeIssueKind.EndNotLower),
+            _ => Plan != null ? SlopeEditText.ShapeReason(Plan) : string.Empty,
+        };
+
+        public string SizeText => Step == 3 ? SlopeEditText.WidthText(Width) : SlopeEditText.ZoneText(Preview.Diameter);
+
+        public string SmallerLabel => Step == 3 ? SlopeEditText.Narrower : SlopeEditText.Smaller;
+
+        public string LargerLabel => Step == 3 ? SlopeEditText.Wider : SlopeEditText.Larger;
+
+        public bool CapturesWheel => Step < 3;
+
+        public IReadOnlyList<StepAction> Actions => _actions;
+
+        public SlopePreviewView View { get; private set; }
+
+        public SteepnessOverlayView Overlay { get; private set; }
+
+        /// <summary>The floating spent amounts still on screen.</summary>
+        public IReadOnlyList<FloatingSpentAmount> Floating => _floating;
+
+        /// <summary>The result of the last Confirm that reached the session.</summary>
+        public SlopeBuildResult LastResult { get; private set; }
+
+        private GameSession Session => _session();
+
+        // --- lifecycle -------------------------------------------------------------------------------------------
+
+        public void Begin()
+        {
+            Reset();
+            View = SlopePreviewView.Create(_parent, _marker, _translucent);
+            Overlay = SteepnessOverlayView.Create(_parent, _translucent);
+            BuildPointer.ScrollClaimed = true;
+        }
+
+        public void End()
+        {
+            BuildPointer.ScrollClaimed = false;
+            ClearHighlight();
+            View?.Dispose();
+            Overlay?.Dispose();
+            View = null;
+            Overlay = null;
+            foreach (var f in _floating)
+            {
+                f.Label.RemoveFromHierarchy();
+            }
+
+            _floating.Clear();
+            Reset();
+        }
+
+        private void Reset()
+        {
+            Step = 1;
+            ZoneDiameter = SlopeLimits.ZoneDefault;
+            Width = SlopeLimits.WidthDefault;
+            Preview = new ZoneChoice(Preview.Centre, ZoneDiameter, 0);
+            StartZone = default;
+            EndZone = default;
+            _bends.Clear();
+            Selected = -1;
+            Estimate = null;
+            _dragPlan = null;
+            _undo.Clear();
+            PreviewConnections = Array.Empty<string>();
+            PreviewValid = true;
+            _grab = -1;
+            _insertAt = -1;
+        }
+
+        // --- steps 1 and 2: zones --------------------------------------------------------------------------------
+
+        public void Follow(float2 map)
+        {
+            if (Step == 3)
+            {
+                return;
+            }
+
+            UpdatePreview(map);
+            Draw();
+        }
+
+        public void Pin(float2 map) => Tap(map, _handleRadius);
+
+        public void Tap(float2 map, float radius)
+        {
+            switch (Step)
+            {
+                case 1:
+                    UpdatePreview(map);
+                    Push();
+                    StartZone = Preview;
+                    Step = 2;
+                    UpdatePreview(map);
+                    Draw();
+                    break;
+                case 2:
+                    UpdatePreview(map);
+                    if (!PreviewValid)
+                    {
+                        Draw();
+                        return;
+                    }
+
+                    Push();
+                    EndZone = Preview;
+                    Step = 3;
+                    Replan();
+                    break;
+                default:
+                    Selected = NearestBend(map, math.max(radius, _handleRadius));
+                    Draw();
+                    break;
+            }
+        }
+
+        /// <summary>Cancel: the slope being drawn is discarded and drawing starts again at step 1.</summary>
+        public void Unpin()
+        {
+            var at = Preview.Centre;
+            ClearHighlight();
+            Reset();
+            View?.HideAll();
+            UpdatePreview(at);
+            Draw();
+        }
+
+        public void Back()
+        {
+            if (Step == 3)
+            {
+                Step = 2;
+                EndZone = default;
+                _bends.Clear();
+                Selected = -1;
+                Estimate = null;
+                _dragPlan = null;
+                ClearHighlight();
+                View?.HideSlope();
+                UpdatePreview(Preview.Centre);
+                Draw();
+            }
+            else if (Step == 2)
+            {
+                Step = 1;
+                StartZone = default;
+                View?.HideZone(false);
+                UpdatePreview(Preview.Centre);
+                Draw();
+            }
+        }
+
+        public void Resize(int steps)
+        {
+            if (steps == 0)
+            {
+                return;
+            }
+
+            if (Step == 3)
+            {
+                ChangeWidth(steps);
+                return;
+            }
+
+            if (Preview.Joins)
+            {
+                return; // a joined zone keeps its size
+            }
+
+            var next = SlopeLimits.StepZone(ZoneDiameter, steps);
+            if (next == ZoneDiameter)
+            {
+                return;
+            }
+
+            Push();
+            ZoneDiameter = next;
+            UpdatePreview(Preview.Centre);
+            Draw();
+        }
+
+        /// <summary>Narrower/Wider (and - / =): the slope's one width, in 5 m steps from 15 to 80 m.</summary>
+        public void ChangeWidth(int steps)
+        {
+            var next = SlopeLimits.StepWidth(Width, steps);
+            if (next == Width)
+            {
+                return;
+            }
+
+            Push();
+            Width = next;
+            if (Step == 3)
+            {
+                Replan();
+            }
+        }
+
+        public bool IsOnPinned(float2 map) => false;
+
+        private void UpdatePreview(float2 map)
+        {
+            var session = Session;
+            var zone = session?.SlopeNetwork.ZoneAt(map);
+            Preview = zone != null ? new ZoneChoice(zone.Centre, zone.Diameter, zone.Id) : new ZoneChoice(map, ZoneDiameter, 0);
+            var names = new List<string>();
+            if (session != null)
+            {
+                var r = Preview.Diameter * 0.5f;
+                foreach (var ends in session.LiftEnds())
+                {
+                    var point = Step == 1 ? ends.Exit : ends.Entrance;
+                    if (math.distancesq(point, Preview.Centre) <= r * r)
+                    {
+                        names.Add(ends.Name);
+                    }
+                }
+            }
+
+            PreviewConnections = names;
+            PreviewValid = Step != 2 || session?.Field == null
+                                     || session.Field.AltitudeAt(Preview.Centre.x, Preview.Centre.y) < session.Field.AltitudeAt(StartZone.Centre.x, StartZone.Centre.y);
+        }
+
+        // --- step 3: shape ---------------------------------------------------------------------------------------
+
+        public bool TryGrab(float2 map, float radius)
+        {
+            _grab = -1;
+            _insertAt = -1;
+            _dragMoved = false;
+            if (Step != 3 || Plan == null)
+            {
+                return false;
+            }
+
+            var bend = NearestBend(map, math.max(radius, _handleRadius));
+            if (bend >= 0)
+            {
+                _grab = bend;
+                return true;
+            }
+
+            var (distance, along) = Plan.Outline.Nearest(map);
+            if (distance > radius)
+            {
+                return false;
+            }
+
+            _insertAt = 0;
+            foreach (var b in _bends)
+            {
+                if (Plan.Outline.Nearest(b).Along < along)
+                {
+                    _insertAt++;
+                }
+            }
+
+            return true;
+        }
+
+        public void Drag(float2 map)
+        {
+            if (_grab < 0 && _insertAt < 0)
+            {
+                return;
+            }
+
+            if (!_dragMoved)
+            {
+                Push();
+                _dragMoved = true;
+                if (_grab < 0)
+                {
+                    _bends.Insert(_insertAt, map);
+                    _grab = _insertAt;
+                }
+            }
+
+            _bends[_grab] = map;
+            Selected = _grab;
+            var session = Session;
+            if (session?.Field != null)
+            {
+                _dragPlan = session.PlanSlope(Request(), DragSampleStep);
+                Estimate = null;
+                Draw();
+            }
+        }
+
+        public void Release(float2 map)
+        {
+            var moved = _dragMoved;
+            var grabbedBend = _grab;
+            _grab = -1;
+            _insertAt = -1;
+            _dragMoved = false;
+            if (moved)
+            {
+                Replan();
+            }
+            else if (grabbedBend >= 0)
+            {
+                Selected = grabbedBend;
+                Draw();
+            }
+        }
+
+        public void RemoveSelectedPoint()
+        {
+            if (Step != 3 || Selected < 0 || Selected >= _bends.Count)
+            {
+                return;
+            }
+
+            Push();
+            _bends.RemoveAt(Selected);
+            Selected = -1;
+            Replan();
+        }
+
+        public void Undo()
+        {
+            if (_undo.Count == 0)
+            {
+                return;
+            }
+
+            var m = _undo.Pop();
+            Step = m.Step;
+            ZoneDiameter = m.ZoneDiameter;
+            StartZone = m.StartZone;
+            EndZone = m.EndZone;
+            _bends.Clear();
+            _bends.AddRange(m.Bends);
+            Width = m.Width;
+            Selected = m.Selected;
+            _dragPlan = null;
+            if (Step == 3)
+            {
+                Replan();
+            }
+            else
+            {
+                Estimate = null;
+                ClearHighlight();
+                View?.HideSlope();
+                if (Step == 1)
+                {
+                    View?.HideZone(false);
+                }
+
+                UpdatePreview(Preview.Centre);
+                Draw();
+            }
+        }
+
+        public bool Confirm()
+        {
+            if (Step != 3)
+            {
+                return false;
+            }
+
+            if (Estimate == null || _dragPlan != null)
+            {
+                Replan();
+            }
+
+            if (!CanConfirm)
+            {
+                return false;
+            }
+
+            var session = Session;
+            LastResult = session.BuildSlope(Request(), Estimate.Quote);
+            if (!LastResult.Built)
+            {
+                Estimate = LastResult.Estimate;
+                Draw();
+                return false;
+            }
+
+            var profile = LastResult.Slope.Profile;
+            var middle = SlopeMeshes.OnGround(session.Field, profile.PointAt(profile.Length * 0.5f), 4f);
+            var layer = _layer?.Invoke();
+            if (layer != null)
+            {
+                _floating.Add(FloatingSpentAmount.Show(layer, LastResult.Estimate.Quote.TotalTaler, middle));
+            }
+
+            var at = EndZone.Centre;
+            ClearHighlight();
+            Reset();
+            View?.HideAll();
+            Overlay?.Invalidate();
+            UpdatePreview(at);
+            Draw();
+            return true;
+        }
+
+        public void Tick(float deltaSeconds, float handleRadius)
+        {
+            var camera = _camera?.Invoke();
+            for (var i = _floating.Count - 1; i >= 0; i--)
+            {
+                if (!_floating[i].Tick(deltaSeconds, camera))
+                {
+                    _floating.RemoveAt(i);
+                }
+            }
+
+            if (handleRadius > 0f && math.abs(handleRadius - _handleRadius) > _handleRadius * 0.15f)
+            {
+                _handleRadius = handleRadius;
+                if (Step == 3)
+                {
+                    Draw();
+                }
+            }
+        }
+
+        /// <summary>The request for the slope as it stands.</summary>
+        public SlopeRequest Request() =>
+            new SlopeRequest(StartZone.Centre, StartZone.Diameter, EndZone.Centre, EndZone.Diameter, _bends.ToArray(), Width, StartZone.ZoneId, EndZone.ZoneId);
+
+        private void Replan()
+        {
+            _dragPlan = null;
+            var session = Session;
+            if (session?.Field == null)
+            {
+                return;
+            }
+
+            Estimate = session.EstimateSlope(Request());
+            if (Selected >= _bends.Count)
+            {
+                Selected = -1;
+            }
+
+            Draw();
+        }
+
+        private int NearestBend(float2 map, float radius)
+        {
+            var best = -1;
+            var bestDistance = radius;
+            for (var i = 0; i < _bends.Count; i++)
+            {
+                var d = math.distance(map, _bends[i]);
+                if (d <= bestDistance)
+                {
+                    best = i;
+                    bestDistance = d;
+                }
+            }
+
+            return best;
+        }
+
+        private void Push() => _undo.Push(new Memento(this));
+
+        // --- drawing ---------------------------------------------------------------------------------------------
+
+        private void Draw()
+        {
+            var session = Session;
+            var field = session?.Field;
+            if (View == null || field == null)
+            {
+                return;
+            }
+
+            if (Step == 1)
+            {
+                View.ShowZone(true, Preview.Centre, Preview.Diameter, PreviewConnections.Count > 0, true, field);
+                View.HideZone(false);
+            }
+            else
+            {
+                View.ShowZone(true, StartZone.Centre, StartZone.Diameter, HasLift(session, StartZone, true), true, field);
+                var end = Step == 2 ? Preview : EndZone;
+                View.ShowZone(false, end.Centre, end.Diameter, Step == 2 ? PreviewConnections.Count > 0 : HasLift(session, EndZone, false),
+                    Step != 2 || PreviewValid, field);
+            }
+
+            if (Step == 3 && Plan != null)
+            {
+                View.ShowSlope(Plan, _bends, Selected, _handleRadius, field);
+                Highlight();
+            }
+
+            Overlay?.Show(Step == 3 && Plan != null ? Plan.Profile.PointAt(Plan.Length * 0.5f) : Preview.Centre, field);
+        }
+
+        private static bool HasLift(GameSession session, ZoneChoice zone, bool exit)
+        {
+            var r = zone.Diameter * 0.5f;
+            foreach (var ends in session.LiftEnds())
+            {
+                if (math.distancesq(exit ? ends.Exit : ends.Entrance, zone.Centre) <= r * r)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void Highlight()
+        {
+            var loader = _loader?.Invoke();
+            if (loader != null && loader.IsLoaded)
+            {
+                if (Estimate != null && Estimate.Plan.IsValid)
+                {
+                    loader.HighlightCover(Estimate.Trees, Estimate.Rocks);
+                }
+                else
+                {
+                    loader.HighlightCover(null, null);
+                }
+            }
+        }
+
+        private void ClearHighlight()
+        {
+            var loader = _loader?.Invoke();
+            if (loader != null && loader.IsLoaded)
+            {
+                loader.HighlightCover(null, null);
+            }
+        }
+    }
+}

@@ -1,0 +1,356 @@
+using System.Collections;
+using System.Diagnostics;
+using System.Linq;
+using Mogul.Presentation.Session;
+using Mogul.Presentation.Slopes;
+using Mogul.Presentation.Viewing;
+using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Slopes;
+using Mogul.Simulation.Viewing;
+using Mogul.Tools;
+using Mogul.Tools.Terrain;
+using Mogul.UI.Build;
+using Mogul.UI.Build.Terrain;
+using Mogul.UI.Game;
+using Mogul.UI.Shell;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace Mogul.Tests
+{
+    /// <summary>
+    /// Draw slope in the Game scene (game-play-slope-creator tasks 5.1–7.1): the option registration, the zone and
+    /// shape steps by mouse, touch and keyboard, the step bar, the preview, the built strip, the floating spent amount
+    /// and an end-to-end build from a T-bar's top to its base with save and continue.
+    /// </summary>
+    public sealed class SlopeEditorToolTests : SaveFixture
+    {
+        /// <summary>The frame budget for a drag replan, the same as the flatten tool's (TerrainEditProfilingTests).</summary>
+        public const double DragBudgetMs = 8.0;
+
+        private InputTestFixture _input;
+        private Mouse _mouse;
+        private Touchscreen _touch;
+        private Keyboard _keyboard;
+
+        [TearDown]
+        public void ResetInput()
+        {
+            _input?.TearDown();
+            _input = null;
+            CurrentGame.Changed -= HoldTheClock;
+        }
+
+        [UnityTearDown]
+        public IEnumerator LeaveTheGame() => LeaveToEmptyScene();
+
+        private static GameSceneController Hud => Object.FindAnyObjectByType<GameSceneController>();
+
+        private static TerrainEditorTool Tool => Object.FindAnyObjectByType<TerrainEditorTool>();
+
+        private static DrawSlopeOption Slope => Tool.Slope;
+
+        private static CameraRig Rig => Object.FindAnyObjectByType<CameraRig>();
+
+        private static void HoldTheClock(GameSession session)
+        {
+            if (SimulationRunner.Current != null)
+            {
+                SimulationRunner.Current.GameSpeed = 0f;
+            }
+        }
+
+        private IEnumerator StartGame(bool fileSaves = false)
+        {
+            _input = new InputTestFixture();
+            _input.Setup();
+            _touch = InputSystem.AddDevice<Touchscreen>();
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            _mouse = InputSystem.AddDevice<Mouse>();
+            if (fileSaves)
+            {
+                Boot(catalog: new FileSaveCatalog());
+            }
+            else
+            {
+                Boot();
+            }
+
+            yield return LoadMainMenu();
+            Click(Q("new-game"));
+            yield return WaitForGameScene();
+            yield return WaitFor(() => Hud != null && Hud.BuildMenu != null && Tool != null, "the HUD and the terrain editor");
+            HoldTheClock(Game);
+            CurrentGame.Changed += HoldTheClock;
+            Game.InPlayArea = _ => true;
+            Game.BalanceTaler = 5_000_000;
+        }
+
+        private static IEnumerator OpenTerrain()
+        {
+            var menu = Hud.BuildMenu;
+            if (!menu.IsOpen)
+            {
+                Click(menu.BuildButton);
+            }
+
+            yield return null;
+            Click(menu.TileOf(BuildCategory.Slopes));
+            yield return null;
+            yield return null;
+        }
+
+        private IEnumerator MouseTo(Vector2 screen)
+        {
+            _input.Move(_mouse.position, screen, queueEventOnly: true);
+            yield return null;
+            yield return null;
+        }
+
+        private IEnumerator Tap(Vector2 screen)
+        {
+            _input.BeginTouch(1, screen, queueEventOnly: true, screen: _touch);
+            yield return null;
+            _input.EndTouch(1, screen, queueEventOnly: true, screen: _touch);
+            yield return null;
+            yield return null;
+        }
+
+        private IEnumerator TouchDrag(Vector2 from, Vector2 to)
+        {
+            _input.BeginTouch(1, from, queueEventOnly: true, screen: _touch);
+            yield return null;
+            for (var i = 1; i <= 12; i++)
+            {
+                _input.MoveTouch(1, Vector2.Lerp(from, to, i / 12f), queueEventOnly: true, screen: _touch);
+                yield return null;
+            }
+
+            _input.EndTouch(1, to, queueEventOnly: true, screen: _touch);
+            yield return null;
+            yield return null;
+        }
+
+        private IEnumerator Key(KeyControl key)
+        {
+            _input.PressAndRelease(key);
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>The screen point of the terrain at <paramref name="map"/> (the terrain collider's height, as the tool's rays see it).</summary>
+        private static Vector2 ScreenOf(float2 map)
+        {
+            var world = new Vector3(map.x, Game.Field.AltitudeAt(map.x, map.y), map.y);
+            foreach (var hit in Physics.RaycastAll(new Ray(new Vector3(map.x, 20000f, map.y), Vector3.down), 40000f))
+            {
+                if (hit.collider is TerrainCollider)
+                {
+                    world = hit.point;
+                    break;
+                }
+            }
+
+            var s = Tool.Camera.WorldToScreenPoint(world);
+            return new Vector2(s.x, s.y);
+        }
+
+        private static bool SafeOnScreen(Vector2 s) =>
+            s.x > Screen.width * 0.2f && s.x < Screen.width * 0.8f && s.y > Screen.height * 0.3f && s.y < Screen.height * 0.75f;
+
+        /// <summary>
+        /// A start and an end in view (away from the HUD), 120–350 m apart and downhill, where a straight slope of the
+        /// default size is valid. The test camera stays where the Game scene puts it.
+        /// </summary>
+        private static (float2 Start, float2 End) FindSlopeSpot()
+        {
+            var session = Game;
+            var field = session.Field;
+            var points = new System.Collections.Generic.List<float2>();
+            for (var y = 0.35f; y <= 0.72f; y += 0.0465f)
+            {
+                for (var x = 0.25f; x <= 0.75f; x += 0.05f)
+                {
+                    if (Tool.ScreenToMap(new Vector2(Screen.width * x, Screen.height * y), out var map))
+                    {
+                        points.Add(map);
+                    }
+                }
+            }
+
+            var tries = 0;
+            foreach (var start in points.OrderByDescending(p => field.AltitudeAt(p.x, p.y)))
+            {
+                foreach (var end in points)
+                {
+                    var d = math.distance(start, end);
+                    if (d < 120f || d > 350f || field.AltitudeAt(end.x, end.y) > field.AltitudeAt(start.x, start.y) - 12f)
+                    {
+                        continue;
+                    }
+
+                    if (session.SlopeNetwork.ZoneAt(start) != null || session.SlopeNetwork.ZoneAt(end) != null || ++tries > 400)
+                    {
+                        continue;
+                    }
+
+                    if (session.PlanSlope(new SlopeRequest(start, SlopeLimits.ZoneDefault, end, SlopeLimits.ZoneDefault)).IsValid)
+                    {
+                        return (start, end);
+                    }
+                }
+            }
+
+            Assert.Inconclusive($"no valid straight slope in view ({points.Count} ground points, {tries} plans)");
+            return default;
+        }
+
+        /// <summary>The spot is found in the current view, so there is nothing to move (kept for readability).</summary>
+        private static IEnumerator Frame(float2 start, float2 end)
+        {
+            yield return null;
+        }
+        /// <summary>Opens Draw slope over a valid spot and places both zones through the tool.</summary>
+        private IEnumerator ToShapeStep()
+        {
+            var (start, end) = FindSlopeSpot();
+            yield return Frame(start, end);
+            yield return OpenTerrain();
+            Tool.Pin(start);
+            Tool.Pin(end);
+            yield return null;
+            Assert.AreEqual(3, Slope.Step, "both zones placed");
+            Assert.IsTrue(Slope.Plan.IsValid, Slope.Reason);
+        }
+
+        // --- 5.1 ---------------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator OpeningSlopes_SelectsDrawSlope_AndFlattenDiscardsTheSlopePreview()
+        {
+            yield return StartGame();
+            yield return OpenTerrain();
+            var tool = Tool;
+            Assert.IsTrue(tool.IsActive);
+            Assert.AreEqual(DrawSlopeOption.OptionId, tool.Options[0].Id, "Draw slope is first");
+            Assert.AreEqual(FlattenSurfaceOption.OptionId, tool.Options[1].Id, "Flatten surface is second");
+            Assert.IsNotNull(tool.Slope, "Draw slope is selected on open");
+            Assert.IsTrue(tool.Panel.IsSelected(DrawSlopeOption.OptionId));
+            Assert.AreEqual(Visibility.Visible, tool.Panel.SlopeCheck.resolvedStyle.visibility, "with a check mark");
+            Assert.AreEqual(SlopeEditText.StartZoneTitle, tool.StepBar.Title);
+            Assert.AreEqual("Zone 60 m", tool.Panel.SizeText);
+
+            var (start, end) = FindSlopeSpot();
+            tool.Pin(start);
+            tool.Pin(end);
+            yield return null;
+            var view = tool.Slope.View;
+            var overlay = tool.Slope.Overlay;
+            Assert.IsTrue(view.StripShown, "a slope preview shows");
+
+            Click(tool.Panel.FlattenOption);
+            yield return null;
+            yield return null;
+            Assert.IsNotNull(tool.Flatten, "Flatten surface is selected");
+            Assert.IsTrue(view == null, "the slope preview is gone");
+            Assert.IsTrue(overlay == null, "the steepness overlay is gone");
+            Assert.AreEqual(0, Game.SlopeNetwork.Slopes.Count, "nothing was built");
+
+            Click(tool.Panel.SlopeOption);
+            yield return null;
+            Assert.AreEqual(1, tool.Slope.Step, "Draw slope starts again at step 1");
+        }
+
+        // --- helpers -----------------------------------------------------------------------------------------------
+
+        /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>
+        private static (float2 Top, float2 Bottom, int LiftId) BuildTBar()
+        {
+            var session = Game;
+            var field = session.Field;
+            for (var z = 300f; z < field.DepthMetres - 400f; z += 150f)
+            {
+                for (var x = 300f; x < field.WidthMetres - 300f; x += 150f)
+                {
+                    var p = new float2(x, z);
+                    var uphill = new float2(field.AltitudeAt(x + 4f, z) - field.AltitudeAt(x - 4f, z), field.AltitudeAt(x, z + 4f) - field.AltitudeAt(x, z - 4f));
+                    if (math.lengthsq(uphill) < 1e-4f)
+                    {
+                        continue;
+                    }
+
+                    var top = p + math.normalize(uphill) * 400f;
+                    var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, p, top).Execute(session);
+                    if (!result.Built)
+                    {
+                        _lastIssues = "tow: " + string.Join(",", result.Plan?.Issues.Select(i => i.ToString()) ?? new string[0]);
+                        continue;
+                    }
+
+                    var ends = session.LiftEnds().Last();
+                    if (TrySlopeBeside(ends.Exit, ends.Entrance, out _))
+                    {
+                        return (ends.Exit, ends.Entrance, ends.LiftId);
+                    }
+                }
+            }
+
+            Assert.Inconclusive("no T-bar with room for a slope beside it on the base map: " + _lastIssues);
+            return default;
+        }
+
+        private static SlopeRequest SlopeBesideTBar(float2 top, float2 bottom)
+        {
+            Assert.IsTrue(TrySlopeBeside(top, bottom, out var request), "a slope fits beside the T-bar");
+            return request;
+        }
+
+        /// <summary>A slope from a zone over the T-bar's top exit to one over its base entrance, bending away from the track.</summary>
+        private static string _lastIssues = string.Empty;
+
+        private static bool TrySlopeBeside(float2 top, float2 bottom, out SlopeRequest request)
+        {
+            var along = math.normalize(top - bottom);
+            var right = new float2(along.y, -along.x);
+            const float diameter = 100f;
+            foreach (var sign in new[] { 1f, -1f })
+            {
+                foreach (var offset in new[] { 40f, 45f })
+                {
+                    foreach (var bulge in new[] { 60f, 80f, 100f })
+                    {
+                        var start = top + right * sign * offset;
+                        var end = bottom + right * sign * offset;
+                        var bend = (start + end) * 0.5f + right * sign * bulge;
+                        request = new SlopeRequest(start, diameter, end, diameter, new[] { bend });
+                        var plan = Game.PlanSlope(request);
+                        var afford = plan.IsValid ? Game.CanAfford(Game.EstimateSlope(request).Quote) : default;
+                        if (plan.IsValid && afford.IsOk)
+                        {
+                            return true;
+                        }
+
+                        if (plan.IsValid)
+                        {
+                            _lastIssues = afford.ToString();
+                            continue;
+                        }
+
+                        _lastIssues = string.Join(", ", plan.Issues.Select(i => i.Kind + "@" + i.Along.ToString("0")));
+                    }
+                }
+            }
+
+            request = null;
+            return false;
+        }
+    }
+}

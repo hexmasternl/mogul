@@ -33,6 +33,9 @@ namespace Mogul.Tools.Terrain
         private float _scrollNotches;
         private MogulInputActions _actions;
 
+        /// <summary>Half the 44 px hit target of a bend handle (reference pixels).</summary>
+        public const float HandlePixels = 22f;
+
         private static float UiScale => Mathf.Max(1f, Screen.height / 1080f);
 
         /// <summary>Wheel notches not yet turned into a size step (a high-resolution wheel needs a full notch).</summary>
@@ -40,11 +43,18 @@ namespace Mogul.Tools.Terrain
 
         partial void ReadInput()
         {
-            BuildPointer.ScrollClaimed = Option != null;
+            BuildPointer.ScrollClaimed = Stepwise != null ? Stepwise.CapturesWheel : Option != null;
             ReadKeyboard();
             if (!IsActive)
             {
                 return;
+            }
+
+            if (Stepwise != null)
+            {
+                var pointer = Pointer.current;
+                var around = pointer != null && ScreenToMap(pointer.position.ReadValue(), out var p) ? p : default;
+                Stepwise.Tick(Time.unscaledDeltaTime, ScreenMetres(around, HandlePixels * UiScale, 4f));
             }
 
             ReadWheel();
@@ -126,6 +136,23 @@ namespace Mogul.Tools.Terrain
                 Larger();
             }
 
+            // Draw slope: - and = set the width, Ctrl+Z undoes (optional extras; every action has a button).
+            if (keyboard.minusKey.wasPressedThisFrame || keyboard.numpadMinusKey.wasPressedThisFrame)
+            {
+                ChangeWidth(-1);
+            }
+
+            if (keyboard.equalsKey.wasPressedThisFrame || keyboard.numpadPlusKey.wasPressedThisFrame)
+            {
+                ChangeWidth(1);
+            }
+
+            if (keyboard.zKey.wasPressedThisFrame && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed
+                                                      || keyboard.leftCommandKey.isPressed || keyboard.rightCommandKey.isPressed))
+            {
+                RunAction("slope-undo");
+            }
+
             // Enter on a focused tool button is handled by the button itself.
             var focused = _layer?.panel?.focusController?.focusedElement as VisualElement;
             var onToolButton = focused is Button && _layer.Contains(focused);
@@ -153,7 +180,13 @@ namespace Mogul.Tools.Terrain
                 _pressTouch = touch;
                 _pressOverUi = IsOverUi(position);
                 _grabbed = false;
-                if (!_pressOverUi && State == TerrainEditorState.Pinned && ScreenToMap(position, out var at) && Option.IsOnPinned(at))
+                if (!_pressOverUi && Stepwise != null && ScreenToMap(position, out var grabAt) && Stepwise.TryGrab(grabAt, GrabRadius(grabAt)))
+                {
+                    _grabbed = true;
+                    _grabOffset = float2.zero;
+                    _lastDragTarget = grabAt;
+                }
+                else if (!_pressOverUi && State == TerrainEditorState.Pinned && ScreenToMap(position, out var at) && Option.IsOnPinned(at))
                 {
                     _grabbed = true;
                     _grabOffset = Flatten != null ? Flatten.Centre - at : float2.zero;
@@ -185,7 +218,16 @@ namespace Mogul.Tools.Terrain
                     _dragging = true;
                 }
 
-                if (_dragging && _grabbed && ScreenToMap(position, out var map))
+                if (_dragging && _grabbed && Stepwise != null && ScreenToMap(position, out var dragAt))
+                {
+                    if (math.distance(dragAt, _lastDragTarget) >= DragReplanMetres)
+                    {
+                        _lastDragTarget = dragAt;
+                        Stepwise.Drag(dragAt);
+                        ShowStep();
+                    }
+                }
+                else if (_dragging && _grabbed && ScreenToMap(position, out var map))
                 {
                     var target = map + _grabOffset;
                     if (math.distance(target, _lastDragTarget) >= DragReplanMetres)
@@ -205,7 +247,18 @@ namespace Mogul.Tools.Terrain
                 _dragging = false;
                 _lastHover = position;
                 BuildPointer.Claimed = false;
-                if (tap && !grabbed)
+                if (grabbed && Stepwise != null)
+                {
+                    var released = ScreenToMap(position, out var end) ? end : _lastDragTarget;
+                    Stepwise.Release(released);
+                    if (tap)
+                    {
+                        Pin(released);
+                    }
+
+                    ShowStep();
+                }
+                else if (tap && !grabbed)
                 {
                     TapScreen(position); // a tap on the pinned square itself leaves it where it is
                 }
@@ -254,6 +307,7 @@ namespace Mogul.Tools.Terrain
 
         private void OnDisable()
         {
+            _actions?.Camera.Disable(); // disposing enabled actions leaks (Input System assert)
             _actions?.Dispose();
             _actions = null;
         }

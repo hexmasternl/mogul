@@ -4,6 +4,11 @@
     <Style src="TerrainEditor.uss" />
     <ui:VisualElement name="terrain-editor" class="panel terrain-editor">
         <ui:VisualElement name="terrain-options" class="terrain-options">
+            <ui:Button name="terrain-option-slope" class="mogul-button terrain-option">
+                <ui:VisualElement class="hud-icon hud-icon--slopes terrain-option__icon" picking-mode="Ignore" />
+                <ui:Label text="Draw slope" class="body terrain-option__label" picking-mode="Ignore" />
+                <ui:Label name="terrain-option-slope-check" text="✓" class="terrain-option__check" picking-mode="Ignore" />
+            </ui:Button>
             <ui:Button name="terrain-option-flatten" class="mogul-button terrain-option">
                 <ui:VisualElement class="hud-icon hud-icon--flatten terrain-option__icon" picking-mode="Ignore" />
                 <ui:Label text="Flatten surface" class="body terrain-option__label" picking-mode="Ignore" />
