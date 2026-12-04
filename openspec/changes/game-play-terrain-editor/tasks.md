@@ -46,7 +46,7 @@
 
 ## 3. Preview and mask drawing (Presentation)
 
-- [ ] 3.1 Add `FlattenMaskView`: the square outline and the band outline draped on the current ground, in a valid style (solid) and an invalid style (dashed with hatching).
+- [x] 3.1 Add `FlattenMaskView`: the square outline and the band outline draped on the current ground, in a valid style (solid) and an invalid style (dashed with hatching).
   - Verify a play-mode test: the outline points lie on the ground within 0.2 m, and the invalid style differs from the valid one by more than its colour (dash or hatch enabled).
 - [ ] 3.2 Add `FlattenPreview`: a mesh over the plan's rectangle from the planned heights, raised 0.05 m, with a translucent graded material. Add a cover-highlight hook to `TerrainTreeRenderer` that marks the trees and rocks that will be removed.
   - Verify play-mode tests:
