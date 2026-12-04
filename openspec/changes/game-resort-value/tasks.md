@@ -20,7 +20,7 @@
 
 ## 4. Segment appeal, resort value and reasons
 
-- [ ] 4.1 Implement `SegmentAppealCalculator`: renormalised weights over the available factors, the asymmetric adjustment, the rescaling to A_max and the essential cap. Verify with tests: a shortfall costs more than an equal surplus, an all-100 resort gives 100, no lifts with excellent extras stays below 20, and unavailable factors are excluded rather than counted as 0.
+- [x] 4.1 Implement `SegmentAppealCalculator`: renormalised weights over the available factors, the asymmetric adjustment, the rescaling to A_max and the essential cap. Verify with tests: a shortfall costs more than an equal surplus, an all-100 resort gives 100, no lifts with excellent extras stays below 20, and unavailable factors are excluded rather than counted as 0.
 - [ ] 4.2 Implement the resort value, bands, stars and reasons with deterministic tie-breaking. Verify with tests: 72 maps to the documented band, a resort with only red and black pistes reports a beginner terrain reason, and black-only terrain rates experts at least as high as beginners.
 - [ ] 4.3 Add `ResortValueService` on `GameSession`, with the debounced resort-changed recalculation and `IResortValueView` with its `Changed` event. Verify with a test that confirming a lift updates the value within one simulation step, and that repeated computation of the same state is identical.
 
