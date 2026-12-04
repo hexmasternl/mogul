@@ -206,7 +206,7 @@ CHARACTERS = [
     ("Male", "Snowboard", 2, "Baggy", "Cap", dict(hair="short", build=1.0, beard=True, cap_back=True)),
     ("Male", "Snowboard", 3, "Baggy", "Hood", dict(hair="shaggy", build=0.94)),
 ]
-LODS = (0,)
+LODS = (0, 1, 2)
 
 
 def char_name(sex, sport, number):
@@ -216,8 +216,34 @@ def char_name(sex, sport, number):
 
 def build_figure(name, spec, lod, col, rig):
     m = v.Mesher(lod)
-    figure(m, spec, lod)
+    (figure_lod2 if lod == 2 else figure)(m, spec, lod)
     return m.finish(name, col, rig, female=spec.sex == "Female")
+
+
+def figure_lod2(m, spec, lod=2):
+    """Distant figure: boxes with one bone per vertex, keeping the jacket, trousers and headwear regions (and skin)."""
+    g = spec.build
+    baggy, one = spec.style == "Baggy", spec.style == "OnePiece"
+    leg_region = JACKET if one else TROUSERS
+    for s, side in ((1, ".L"), (-1, ".R")):
+        x, r = 0.10 * s, (0.085 if baggy else 0.07) * g
+        m.box((x - r, -0.08, 0.0), (x + r, 0.08, 0.95), leg_region, None,
+              wfun=lambda p, side=side: {("Thigh" if p[2] > 0.5 else "Shin") + side: 1.0})
+        x0, x1 = sorted((0.15 * s, 0.86 * s))
+        m.box((x0, -0.05, 1.37), (x1, 0.05, 1.47), JACKET, None,
+              wfun=lambda p, side=side: {("UpperArm" if abs(p[0]) < 0.47 else "ForeArm") + side: 1.0})
+    hem = {"TwoPiece": 0.92, "Baggy": 0.78, "OnePiece": 0.86}[spec.style]
+    hw = (0.22 if baggy else 0.18) * g
+    m.box((-hw, -0.12 * g, hem), (hw, 0.12 * g, 1.47), JACKET, None,
+          wfun=lambda p: {("Hips" if p[2] < 1.1 else "Chest"): 1.0})
+    if one:
+        m.box((-0.185 * g, -0.125 * g, 1.0), (0.185 * g, 0.125 * g, 1.05), TROUSERS, {"Hips": 1.0})
+    head = {"Head": 1.0}
+    m.box((-0.085, -0.1, 1.53), (0.085, 0.1, 1.80), SKIN, head)
+    box = {"Helmet": ((-0.11, -0.12, 1.66), (0.11, 0.14, 1.83)), "Beanie": ((-0.1, -0.11, 1.69), (0.1, 0.12, 1.84)),
+           "Cap": ((-0.1, -0.2, 1.715), (0.1, 0.12, 1.82)), "Hood": ((-0.125, -0.08, 1.48), (0.125, 0.17, 1.85))}
+    if spec.headwear in box:
+        m.box(*box[spec.headwear], HEADWEAR, head)
 
 
 def build():
@@ -369,6 +395,17 @@ def renders(bodies, chars, gear):
                                    (-3.0, -20.0, 2.5), (0, 0, 0.9), resolution=(2400, 520), ortho=19.4))
     out.append(v.review_render(gear_items(bodies, gear, 0), os.path.join(HERE, "visitors_gear.png"),
                                (-6.0, -14.0, 7.0), (0, 0, 0.8), resolution=(2000, 900), ortho=12.0))
+    # LOD0 / LOD1 / LOD2 (rows back to front) of four characters with their on-feet gear.
+    items = []
+    picks = [("Visitor_Female_Ski_01", ["Skis_OnFeet", "Poles_InHands"]), ("Visitor_Female_Snowboard_02", ["Board_OnFeet"]),
+             ("Visitor_Male_Ski_03", ["Skis_OnFeet", "Poles_InHands"]), ("Visitor_Male_Snowboard_03", ["Board_OnFeet"])]
+    for lod in (0, 1, 2):
+        for i, (name, gs) in enumerate(picks):
+            off = ((i - 1.5) * 2.2, lod * 3.0, 0)
+            for root in [chars[name]] + [gear[g] for g in gs]:
+                items.append((next(c for c in root.children if c.name.endswith(f"_LOD{lod}")), off))
+    out.append(v.review_render(items, os.path.join(HERE, "visitors_lods.png"), (-5.0, -16.0, 9.0), (0, 3.0, 0.8),
+                               resolution=(1800, 1100), ortho=12.0))
     return out
 
 

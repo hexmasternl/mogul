@@ -12,7 +12,7 @@
 - [x] 2.1 Build the shared rig and the base female and male bodies in Blender through the MCP server in `art/blender/characters/visitors/visitors.blend` with `build_*.py` scripts (design §3, §7), vertex colour regions per design §5; verify with a Blender script reporting bone count, heights at scale 1.0 within the spec ranges, and every vertex region in 0–7, and a `look` render of both bodies in a T-pose
 - [x] 2.2 Build the clothing kits (two-piece, one-piece, baggy; helmet, beanie, cap, hood; hair) and combine them into the 20 characters; verify with a `look` render of each sex's 10 characters side by side in neutral colours showing they read apart
 - [x] 2.3 Build the gear meshes (`Skis_OnFeet`, `Skis_Carried`, `Poles_InHands`, `Board_OnFeet`, `Board_Carried`) at the spec lengths, skinned to the gear bones; verify with the Blender report that ski, pole and board lengths are within the spec ranges
-- [ ] 2.4 Make LOD1 and LOD2 for every character and gear mesh, keeping the jacket, trousers and headwear regions; verify with the Blender report that every character with gear is within 1,500 / 500 / 150 triangles and every LOD has those three regions
+- [x] 2.4 Make LOD1 and LOD2 for every character and gear mesh, keeping the jacket, trousers and headwear regions; verify with the Blender report that every character with gear is within 1,500 / 500 / 150 triangles and every LOD has those three regions
 
 ## 3. Animation clips
 
