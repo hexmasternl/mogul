@@ -35,7 +35,7 @@
     - at 10:00 on 1 December the light comes from the south-east, below 20°
     - at 3° below the horizon the ambient lies between the night and day levels
     - over a night fast-forward, the frame-to-frame change in intensity stays below a small threshold, so there is no cut
-- [ ] 3.3 Pin existing play-mode tests and screenshot setups that relied on the fixed afternoon sun to a fixed calendar time, or turn off the presenter in them.
+- [x] 3.3 Pin existing play-mode tests and screenshot setups that relied on the fixed afternoon sun to a fixed calendar time, or turn off the presenter in them.
   - Verify: the full play-mode suite passes.
 
 ## 4. Time pill (UI)

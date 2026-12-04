@@ -29,6 +29,10 @@ namespace Mogul.Presentation.Lighting
         private Material _sky;
         private DaylightSettings _fallback;
 
+        private bool _hasSceneLighting;
+        private AmbientMode _sceneAmbientMode;
+        private Color _sceneAmbientSky, _sceneAmbientEquator, _sceneAmbientGround, _sceneFog;
+
         public SimulationRunner Runner
         {
             get => _runner;
@@ -80,6 +84,13 @@ namespace Mogul.Presentation.Lighting
 
         private void OnEnable()
         {
+            _sceneAmbientMode = RenderSettings.ambientMode;
+            _sceneAmbientSky = RenderSettings.ambientSkyColor;
+            _sceneAmbientEquator = RenderSettings.ambientEquatorColor;
+            _sceneAmbientGround = RenderSettings.ambientGroundColor;
+            _sceneFog = RenderSettings.fogColor;
+            _hasSceneLighting = true;
+
             if (_sun == null)
             {
                 _sun = RenderSettings.sun;
@@ -95,6 +106,20 @@ namespace Mogul.Presentation.Lighting
 
         private void OnDisable()
         {
+            // While a scene unloads another one may already be active: never write this scene's lighting into it.
+            var ownSceneActive = gameObject.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (_hasSceneLighting && ownSceneActive)
+            {
+                // Leave the lighting as the scene set it, so nothing of the time of day outlives the presenter.
+                RenderSettings.ambientMode = _sceneAmbientMode;
+                RenderSettings.ambientSkyColor = _sceneAmbientSky;
+                RenderSettings.ambientEquatorColor = _sceneAmbientEquator;
+                RenderSettings.ambientGroundColor = _sceneAmbientGround;
+                RenderSettings.fogColor = _sceneFog;
+                _hasSceneLighting = false;
+            }
+
+            _hasSceneLighting = false;
             if (_sky != null && RenderSettings.skybox == _sky)
             {
                 RenderSettings.skybox = _skyOriginal;
@@ -117,6 +142,11 @@ namespace Mogul.Presentation.Lighting
 
         private void Update()
         {
+            if (gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene())
+            {
+                return; // RenderSettings belong to the active scene; while switching scenes, leave the next one alone
+            }
+
             if (PinnedGameSeconds.HasValue)
             {
                 Apply(PinnedGameSeconds.Value);
