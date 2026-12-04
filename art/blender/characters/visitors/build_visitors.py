@@ -1,4 +1,6 @@
-"""Visitor characters (assets-visitor-characters design §3, §5, §7): the shared rig, the base female and male bodies.
+"""Visitor characters (assets-visitor-characters design §3, §5, §7): the shared rig, the base female and
+male bodies, and the 20 catalogue characters built from the clothing kits (two-piece, one-piece, baggy; helmet,
+beanie, cap, hood; hair styles) on those bodies.
 
 Headless (regenerates visitors.blend, visitors_report.txt and the review renders in this folder):
     blender -b --factory-startup --python art/blender/characters/visitors/build_visitors.py [-- --no-render]
@@ -91,10 +93,10 @@ def figure(m, spec, lod):
                 ((0, 0, 1.0), 0.175 * g * hip_f, 0.115 * g, spine_w(1.0))], nb, TROUSERS)
 
     # Jacket / suit torso.
-    hem = {"TwoPiece": (0.92, 0.19, 0.125), "Baggy": (0.78, 0.215, 0.145), "OnePiece": (0.86, 0.17, 0.11)}[spec.style]
+    hem = {"TwoPiece": (0.92, 0.19, 0.125), "Baggy": (0.78, 0.25, 0.16), "OnePiece": (0.86, 0.17, 0.11)}[spec.style]
     loose = 0.02 if baggy else 0.0
     torso = [((0, 0, hem[0]), hem[1] * hip_f, hem[2]),
-             ((0, 0, 0.98), 0.18 * hip_f + loose, 0.115 + loose),
+             ((0, 0, 0.98), 0.18 * hip_f + loose * 2, 0.115 + loose),
              ((0, 0, 1.08), 0.165 * waist_f + loose, 0.11 + loose),
              ((0, 0, 1.20), 0.175 + loose, 0.12 + loose),
              ((0, -0.01 if female else 0, 1.32), 0.195 + loose, (0.14 if female else 0.13) + loose),
@@ -179,6 +181,38 @@ def headwear(m, spec, lod, nb, hw):
                HEADWEAR)
 
 
+# The 20 catalogue characters (VisitorCharacterCatalogue.cs, same order): (sex, sport, number, style, headwear) from
+# the catalogue, plus hair, build (girth) and extras chosen here so each sex's ten read apart in shape.
+CHARACTERS = [
+    ("Female", "Ski", 1, "TwoPiece", "Helmet", dict(hair="ponytail", build=1.0)),
+    ("Female", "Ski", 2, "TwoPiece", "Beanie", dict(hair="long", build=0.94)),
+    ("Female", "Ski", 3, "OnePiece", "Helmet", dict(hair="bob", build=0.96)),
+    ("Female", "Ski", 4, "OnePiece", "Beanie", dict(hair="ponytail", build=1.04)),
+    ("Female", "Ski", 5, "TwoPiece", "Cap", dict(hair="long", build=1.06)),
+    ("Female", "Ski", 6, "TwoPiece", "Hood", dict(hair="bob", build=1.0)),
+    ("Female", "Ski", 7, "OnePiece", "Hood", dict(hair="long", build=0.92)),
+    ("Female", "Snowboard", 1, "Baggy", "Beanie", dict(hair="long", build=1.0)),
+    ("Female", "Snowboard", 2, "Baggy", "Hood", dict(hair="bob", build=1.06)),
+    ("Female", "Snowboard", 3, "Baggy", "Helmet", dict(hair="ponytail", build=0.96)),
+    ("Male", "Ski", 1, "TwoPiece", "Helmet", dict(hair="short", build=1.0)),
+    ("Male", "Ski", 2, "TwoPiece", "Beanie", dict(hair="short", build=1.08, beard=True)),
+    ("Male", "Ski", 3, "TwoPiece", "Cap", dict(hair="short", build=0.94)),
+    ("Male", "Ski", 4, "TwoPiece", "Hood", dict(hair="short", build=1.04, beard=True)),
+    ("Male", "Ski", 5, "OnePiece", "Helmet", dict(hair="short", build=0.94)),
+    ("Male", "Ski", 6, "OnePiece", "Beanie", dict(hair="shaggy", build=1.0)),
+    ("Male", "Ski", 7, "Baggy", "Helmet", dict(hair="short", build=1.1)),
+    ("Male", "Snowboard", 1, "Baggy", "Beanie", dict(hair="shaggy", build=0.96)),
+    ("Male", "Snowboard", 2, "Baggy", "Cap", dict(hair="short", build=1.0, beard=True, cap_back=True)),
+    ("Male", "Snowboard", 3, "Baggy", "Hood", dict(hair="shaggy", build=0.94)),
+]
+LODS = (0,)
+
+
+def char_name(sex, sport, number):
+    """Root name for catalogue id visitor.{sex}.{sport}.{nn}; the export (task 4.1) maps it to Visitor_{Id}.fbx."""
+    return f"Visitor_{sex}_{sport}_{number:02d}"
+
+
 def build_figure(name, spec, lod, col, rig):
     m = v.Mesher(lod)
     figure(m, spec, lod)
@@ -193,22 +227,41 @@ def build():
     for sex in ("Female", "Male"):
         spec = Spec(sex, hair="ponytail" if sex == "Female" else "short")
         bodies[sex] = build_figure(f"Body_{sex}_LOD0", spec, 0, body_col, rigs[sex])
-    return rigs, bodies
+    char_col = v.collection("Characters")
+    chars = {}
+    for sex, sport, num, style, hw, extra in CHARACTERS:
+        name = char_name(sex, sport, num)
+        root = bpy.data.objects.new(name, None)
+        char_col.objects.link(root)
+        spec = Spec(sex, style, hw, **extra)
+        for lod in LODS:
+            build_figure(f"{name}_LOD{lod}", spec, lod, char_col, rigs[sex]).parent = root
+        chars[name] = root
+    return rigs, bodies, chars
 
 
-def renders(bodies):
+def lineup(chars, sex, lod=0):
+    roots = [r for n, r in chars.items() if f"_{sex}_" in n]
+    return [(next(c for c in r.children if c.name.endswith(f"_LOD{lod}")), ((i - 4.5) * 1.9, 0, 0))
+            for i, r in enumerate(roots)]
+
+
+def renders(bodies, chars):
     items = [(bodies["Female"], (-1.0, 0, 0)), (bodies["Male"], (1.0, 0, 0))]
     out = [v.review_render(items, os.path.join(HERE, "visitors_bodies_tpose.png"), (1.2, -5.5, 1.3), (0, 0, 0.95),
                            lens=40, resolution=(1600, 900))]
+    for sex in ("Female", "Male"):
+        out.append(v.review_render(lineup(chars, sex), os.path.join(HERE, f"visitors_lineup_{sex.lower()}.png"),
+                                   (-3.0, -20.0, 2.5), (0, 0, 0.9), resolution=(2400, 520), ortho=19.4))
     return out
 
 
 def main():
     a = v.args()
     v.reset_scene()
-    rigs, bodies = build()
+    rigs, bodies, chars = build()
     if "--no-render" not in a:
-        print("RENDERS", renders(bodies))
+        print("RENDERS", renders(bodies, chars))
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     rep = report_visitors.report()
     with open(os.path.join(HERE, "visitors_report.txt"), "w", newline="\n") as fh:
