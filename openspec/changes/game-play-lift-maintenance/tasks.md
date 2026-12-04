@@ -14,7 +14,7 @@
 - [x] 2.2 Add job selection and claiming (design §3): repairs first, nearest top station, one claim per lift, mechanics in id order, search on the minute and on `LiftBrokeDown`. Verify with tests for the "repair first" and "one mechanic per lift" scenarios.
 - [x] 2.3 Add travel: the terrain-projected straight path sampled every 2 m at 8.333 m/s along the ground, and the standing point 6 m beside the top station for each lift kind. Verify with tests that 1,000 m along the ground takes 120 s, and that the position always sits on the height field.
 - [x] 2.4 Add the activity state machine: step off for 10 s, work for the service or repair time from the table, step on for 10 s. Then restore the lift (100%, `Start()` and `LiftBackInService` when it was stopped), and chain to the nearest lift below 90% or return home. Verify with tests for the T-bar repair (75 min), the chaining to an 86% lift, and the return with nothing to do.
-- [ ] 2.5 Add a falling-behind check: a scenario test with 1 mechanic and 10 spread-out lifts over 10 game days shows lifts reaching Worn and Poor and more breakdowns than the same map with 4 mechanics, both from a fixed seed.
+- [x] 2.5 Add a falling-behind check: a scenario test with 1 mechanic and 10 spread-out lifts over 10 game days shows lifts reaching Worn and Poor and more breakdowns than the same map with 4 mechanics, both from a fixed seed.
 
 ## 3. Saving
 
