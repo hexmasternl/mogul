@@ -5,8 +5,8 @@ namespace Mogul.Tests.Content
 {
     /// <summary>
     /// The palette swatches the food and drink models rely on (assets-restaurants-and-bars task 3.1): lit warm white,
-    /// magenta and cyan, parasol red and deck timber, appended after the ski school swatches, and the first cell after
-    /// them still unused.
+    /// magenta and cyan, parasol red and deck timber, appended after the ski school swatches. The first unused cell is
+    /// checked by VisitorPaletteTests, whose swatches come next.
     /// </summary>
     public sealed class FoodAndDrinkPaletteTests
     {
@@ -19,7 +19,6 @@ namespace Mogul.Tests.Content
         [TestCase(45, "3ce6ff", TestName = "FoodAndDrinkPalette_LitCyan")]
         [TestCase(46, "c4282e", TestName = "FoodAndDrinkPalette_ParasolRed")]
         [TestCase(47, "a37a52", TestName = "FoodAndDrinkPalette_DeckTimber")]
-        [TestCase(48, "ff00ff", TestName = "Palette_FirstUnusedCellIsMagenta")]
         public void Palette_CellHasColour(int cell, string hex)
         {
             var bytes = System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "..", PalettePath));
