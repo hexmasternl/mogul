@@ -1,0 +1,301 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Mogul.Presentation.Buildings.FoodAndDrink;
+using Mogul.Simulation.Services.FoodAndDrink;
+using Mogul.Simulation.Snow;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Mogul.Editor.Buildings
+{
+    /// <summary>
+    /// Builds the 11 food and drink prefabs from the Blender exports in Models/Buildings/FoodAndDrink
+    /// (assets-restaurants-and-bars design §5–6, tasks 4.3–4.4): root with <see cref="VenueView"/> and a three-level
+    /// LODGroup, children Body (LOD0, LOD1), SnowCap_Heavy (palette, off at the start), Impostor (12-triangle box) and,
+    /// for valley designs, Plinth. Every design is baked at every snow level into one 11 × 4 atlas
+    /// (VenueImpostors.png: column = catalogue index, row = snow level) through the apartment impostor path; poles are
+    /// drawn at run time and so never in the bake. The 44 impostor meshes live in VenueImpostors.asset; the prefabs start
+    /// on Moderate. Writes VenuePrefabSet.asset mapping every catalogue id to its prefab.
+    /// Mogul ▸ Food and drink ▸ Build venue prefabs, or -executeMethod Mogul.Editor.Buildings.VenuePrefabBuilder.BuildAll.
+    /// </summary>
+    public static class VenuePrefabBuilder
+    {
+        public const string ModelFolder = "Assets/Mogul/Content/Models/Buildings/FoodAndDrink/";
+        public const string PrefabFolder = "Assets/Mogul/Content/Prefabs/Buildings/FoodAndDrink/";
+        public const string AtlasPath = "Assets/Mogul/Content/Textures/VenueImpostors.png";
+        public const string ImpostorMeshesPath = ModelFolder + "VenueImpostors.asset";
+        public const string ImpostorMaterialPath = BuildingContent.MaterialsFolder + "VenueImpostor.mat";
+        public const string PrefabSetPath = PrefabFolder + "VenuePrefabSet.asset";
+        public const string PaletteMaterialPath = ApartmentPrefabBuilder.PaletteMaterialPath;
+        public const int CellSize = ApartmentPrefabBuilder.CellSize;
+        public const int Columns = 11;
+        public const int Rows = 4;
+
+        /// <summary>As apartments and service buildings (25 %, 4 %, impostor until 0.15 %).</summary>
+        public static readonly float[] LodHeights = ApartmentPrefabBuilder.LodHeights;
+
+        /// <summary>The model and prefab name of every catalogue id (Venue_{PascalName}).</summary>
+        public static string ModelName(string designId) => designId switch
+        {
+            "venue.restaurant.schnitzel-paradise" => "Venue_SchnitzelParadise",
+            "venue.restaurant.regular" => "Venue_RegularRestaurant",
+            "venue.restaurant.alpine-hut" => "Venue_AlpineHut",
+            "venue.restaurant.panorama" => "Venue_PanoramaRestaurant",
+            "venue.restaurant.mountain-lodge" => "Venue_MountainLodge",
+            "venue.bar.village-pub" => "Venue_VillagePub",
+            "venue.bar.lounge" => "Venue_LoungeBar",
+            "venue.bar.apres-ski" => "Venue_ApresSkiBar",
+            "venue.dancing.disco" => "Venue_Disco",
+            "venue.dancing.nightclub" => "Venue_Nightclub",
+            "venue.dancing.apres-ski" => "Venue_ApresSkiDancing",
+            _ => throw new System.ArgumentException($"No model for '{designId}'.", nameof(designId)),
+        };
+
+        public static string ModelPath(string designId) => $"{ModelFolder}{ModelName(designId)}.fbx";
+
+        public static string PrefabPath(string designId) => $"{PrefabFolder}{ModelName(designId)}.prefab";
+
+        /// <summary>The atlas cell of a design (catalogue index) at a snow level.</summary>
+        public static RectInt Cell(int designIndex, BuildingSnowLevel level) =>
+            new RectInt(designIndex * CellSize, (int)level * CellSize, CellSize, CellSize);
+
+        /// <summary>The apartment atlas import settings, with room for the 2,816 px wide atlas (default max is 2,048).</summary>
+        public static void ConfigureAtlas()
+        {
+            BuildingImpostorBaker.ConfigureAtlasImport(AtlasPath);
+            if (AssetImporter.GetAtPath(AtlasPath) is TextureImporter importer && importer.maxTextureSize < 4096)
+            {
+                importer.maxTextureSize = 4096;
+                importer.SaveAndReimport();
+            }
+        }
+
+        private sealed class Built
+        {
+            public string Id;
+            public GameObject Root;
+            public MeshRenderer[] Bodies;
+            public GameObject Cap;
+            public MeshFilter Impostor;
+            public MeshFilter Plinth;
+            public Bounds Box;
+            public GameObject Instance;
+        }
+
+        [MenuItem("Mogul/Food and drink/Build venue prefabs")]
+        public static void BuildAll()
+        {
+            Directory.CreateDirectory(PrefabFolder);
+            BuildingContent.EnsureRoofMaterials();
+            var roofs = BuildingContent.LoadRoofMaterials();
+            var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
+            var async = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false; // bake every snow level with its compiled variant
+            var previous = SceneManager.GetActiveScene().path;
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var atlas = BuildingImpostorBaker.NewAtlas(Columns, Rows, CellSize);
+            var built = new List<Built>();
+            try
+            {
+                BuildingImpostorBaker.SetUpBakeLighting();
+                for (var i = 0; i < VenueCatalogue.All.Count; i++)
+                {
+                    var b = BuildOne(VenueCatalogue.All[i], roofs, palette);
+                    built.Add(b);
+                    var index = i;
+                    BuildingImpostorBaker.Bake(b.Root, b.Impostor.GetComponent<MeshRenderer>(), level => SetLevel(b, roofs, level),
+                        level => Cell(index, level), b.Box, atlas);
+                    b.Root.SetActive(false); // out of the next design's bake
+                }
+
+                File.WriteAllBytes(Path.Combine(Application.dataPath, "..", AtlasPath), atlas.EncodeToPNG());
+                AssetDatabase.ImportAsset(AtlasPath, ImportAssetOptions.ForceUpdate);
+                ConfigureAtlas();
+                var impostorMaterial = BuildingImpostorBaker.EnsureImpostorMaterial(ImpostorMaterialPath, "VenueImpostor", AtlasPath);
+
+                if (AssetDatabase.LoadAssetAtPath<Object>(ImpostorMeshesPath) != null)
+                {
+                    AssetDatabase.DeleteAsset(ImpostorMeshesPath);
+                }
+
+                var set = AssetDatabase.LoadAssetAtPath<VenuePrefabSet>(PrefabSetPath);
+                if (set == null)
+                {
+                    set = ScriptableObject.CreateInstance<VenuePrefabSet>();
+                    AssetDatabase.CreateAsset(set, PrefabSetPath);
+                }
+
+                var entries = new List<VenuePrefabSet.Entry>();
+                for (var i = 0; i < built.Count; i++)
+                {
+                    var b = built[i];
+                    b.Root.SetActive(true);
+                    var meshes = new Mesh[4];
+                    foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
+                    {
+                        var mesh = BuildingImpostorBaker.ImpostorMesh(b.Box, Cell(i, level), atlas.width, atlas.height);
+                        mesh.name = $"{ModelName(b.Id)}_Impostor_{level}";
+                        if (i == 0 && level == BuildingSnowLevel.None)
+                        {
+                            AssetDatabase.CreateAsset(mesh, ImpostorMeshesPath);
+                        }
+                        else
+                        {
+                            AssetDatabase.AddObjectToAsset(mesh, ImpostorMeshesPath);
+                        }
+
+                        meshes[(int)level] = mesh;
+                    }
+
+                    var impostorRenderer = b.Impostor.GetComponent<MeshRenderer>();
+                    impostorRenderer.sharedMaterial = impostorMaterial;
+                    b.Impostor.sharedMesh = meshes[(int)BuildingSnowLevel.Moderate];
+                    SetLevel(b, roofs, null); // Moderate at the start of a game
+                    var body0 = b.Bodies[0];
+                    var body1 = b.Bodies[1];
+                    var caps = b.Cap.GetComponentsInChildren<MeshRenderer>(true);
+                    SetLods(b.Root, new[]
+                    {
+                        new List<Renderer> { body0, caps.First(r => r.name.EndsWith("_LOD0")) },
+                        new List<Renderer> { body1, caps.First(r => r.name.EndsWith("_LOD1")) },
+                        new List<Renderer> { impostorRenderer },
+                    });
+                    var view = b.Root.AddComponent<VenueView>();
+                    view.Configure(b.Id, roofs, b.Bodies.Cast<Renderer>().ToArray(), b.Cap, b.Plinth, palette, b.Impostor, meshes);
+                    var prefab = PrefabUtility.SaveAsPrefabAsset(b.Root, PrefabPath(b.Id));
+                    entries.Add(new VenuePrefabSet.Entry { DesignId = b.Id, Prefab = prefab.GetComponent<VenueView>() });
+                }
+
+                set.Entries = entries.ToArray();
+                EditorUtility.SetDirty(set);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[VenuePrefabBuilder] Built {entries.Count} venue prefabs and a {atlas.width}×{atlas.height} impostor atlas.");
+            }
+            finally
+            {
+                ShaderUtil.allowAsyncCompilation = async;
+                Object.DestroyImmediate(atlas);
+                foreach (var b in built)
+                {
+                    Object.DestroyImmediate(b.Instance);
+                    Object.DestroyImmediate(b.Root);
+                }
+
+                if (!string.IsNullOrEmpty(previous))
+                {
+                    EditorSceneManager.OpenScene(previous);
+                }
+                else
+                {
+                    EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                }
+            }
+        }
+
+        private static Built BuildOne(in VenueDesign design, Material[] roofs, Material palette)
+        {
+            var name = ModelName(design.Id);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(design.Id));
+            if (model == null)
+            {
+                throw new FileNotFoundException("Venue model is missing; export it from Blender first.", ModelPath(design.Id));
+            }
+
+            var instance = (GameObject)Object.Instantiate(model);
+            foreach (var group in instance.GetComponentsInChildren<LODGroup>(true))
+            {
+                Object.DestroyImmediate(group); // the importer's own group; the prefab gets a new one
+            }
+
+            var root = new GameObject(name);
+            var body = Child(root.transform, "Body");
+            var cap = Child(root.transform, "SnowCap_Heavy");
+            var impostor = Child(root.transform, "Impostor");
+            var body0 = Take(instance, name + "_LOD0", body);
+            var body1 = Take(instance, name + "_LOD1", body);
+            var cap0 = Take(instance, name + "_SnowCap_LOD0", cap);
+            var cap1 = Take(instance, name + "_SnowCap_LOD1", cap);
+            foreach (var r in new[] { cap0, cap1 })
+            {
+                r.sharedMaterials = new[] { palette };
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            if (!body0.sharedMaterials.Any(m => roofs.Contains(m)))
+            {
+                throw new System.InvalidOperationException($"{name} has no BuildingRoof_* slot; check the FBX import remap.");
+            }
+
+            MeshFilter plinth = null;
+            if (design.PlacementClass == VenuePlacementClass.Valley)
+            {
+                var p = Child(root.transform, "Plinth");
+                plinth = p.gameObject.AddComponent<MeshFilter>();
+                p.gameObject.AddComponent<MeshRenderer>().sharedMaterial = palette;
+            }
+
+            var filter = impostor.gameObject.AddComponent<MeshFilter>();
+            impostor.gameObject.AddComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var box = body0.bounds;
+            box.Encapsulate(cap0.bounds);
+            return new Built
+            {
+                Id = design.Id, Root = root, Bodies = new[] { body0, body1 }, Cap = cap.gameObject, Impostor = filter,
+                Plinth = plinth, Box = box, Instance = instance,
+            };
+        }
+
+        private static void SetLevel(Built b, Material[] roofs, BuildingSnowLevel? level)
+        {
+            var roof = roofs[(int)(level ?? BuildingSnowLevel.Moderate)];
+            foreach (var r in b.Bodies)
+            {
+                var materials = r.sharedMaterials;
+                for (var s = 0; s < materials.Length; s++)
+                {
+                    if (roofs.Contains(materials[s]))
+                    {
+                        materials[s] = roof;
+                    }
+                }
+
+                r.sharedMaterials = materials;
+            }
+
+            b.Cap.SetActive(level == BuildingSnowLevel.Heavy);
+        }
+
+        private static void SetLods(GameObject root, IReadOnlyList<List<Renderer>> renderers)
+        {
+            var group = root.AddComponent<LODGroup>();
+            group.SetLODs(Enumerable.Range(0, 3).Select(i => new LOD(LodHeights[i], renderers[i].ToArray())).ToArray());
+            group.RecalculateBounds();
+        }
+
+        private static MeshRenderer Take(GameObject instance, string objectName, Transform parent)
+        {
+            var t = instance.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == objectName);
+            if (t == null)
+            {
+                throw new System.InvalidOperationException($"The model has no object '{objectName}'.");
+            }
+
+            t.SetParent(parent, false);
+            t.localPosition = Vector3.zero;
+            t.localRotation = Quaternion.identity;
+            t.localScale = Vector3.one;
+            return t.GetComponent<MeshRenderer>();
+        }
+
+        private static Transform Child(Transform parent, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            return go.transform;
+        }
+    }
+}
