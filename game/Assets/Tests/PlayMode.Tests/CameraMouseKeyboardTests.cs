@@ -41,6 +41,7 @@ namespace Mogul.Tests
         {
             PointerOverUi.Current = null;
             CameraInput.PointerClaimed = false;
+            CameraInput.ScrollClaimed = false;
             _h?.Dispose();
             _h = null;
             base.TearDown();
@@ -268,6 +269,37 @@ namespace Mogul.Tests
             yield return null;
             Assert.That(Rig.TargetView.Pitch, Is.Not.EqualTo(turned.Pitch).Within(1f), "Ctrl + right-drag up tilts");
             Assert.That(Rig.TargetView.Heading, Is.EqualTo(turned.Heading).Within(0.01f), "and does not turn");
+        }
+
+        /// <summary>
+        /// While a build tool claims the wheel (game-play-terrain-editor task 4.1), a notch leaves the camera alone but
+        /// the on-screen zoom (the zoom buttons call <see cref="CameraRig.Zoom"/>) still works; cleared, the wheel zooms again.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WithTheScrollClaimed_TheWheelDoesNotZoom_ButTheZoomButtonsDo()
+        {
+            yield return Build();
+            var size = _h.ScreenSize;
+            yield return _h.Settle();
+            yield return MoveMouse(size * 0.5f);
+            Tools.BuildPointer.ScrollClaimed = true;
+            Assert.IsTrue(CameraInput.ScrollClaimed, "BuildPointer forwards to the camera");
+            var distance = Rig.TargetView.Distance;
+            Set(_mouse.scroll, new Vector2(0f, 1f), queueEventOnly: true);
+            yield return null;
+            yield return null;
+            Assert.That(Rig.TargetView.Distance, Is.EqualTo(distance).Within(0.001f), "a claimed notch does not zoom");
+
+            Rig.Zoom(1f);
+            yield return null;
+            Assert.That(Rig.TargetView.Distance, Is.LessThan(distance - 1f), "the zoom-in button still zooms");
+
+            var zoomed = Rig.TargetView.Distance;
+            Tools.BuildPointer.ScrollClaimed = false;
+            Set(_mouse.scroll, new Vector2(0f, 1f), queueEventOnly: true);
+            yield return null;
+            yield return null;
+            Assert.That(Rig.TargetView.Distance, Is.LessThan(zoomed - 1f), "after the claim is cleared the wheel zooms");
         }
 
         [UnityTest]

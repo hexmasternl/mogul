@@ -57,7 +57,7 @@
 
 ## 4. Terrain editor tool (Tools / UI)
 
-- [ ] 4.1 Add `CameraInput.ScrollClaimed` (static, reset on domain reload) and `BuildPointer.ScrollClaimed`. When it is set, the wheel zoom is skipped, while pinch and on-screen zoom still work.
+- [x] 4.1 Add `CameraInput.ScrollClaimed` (static, reset on domain reload) and `BuildPointer.ScrollClaimed`. When it is set, the wheel zoom is skipped, while pinch and on-screen zoom still work.
   - Verify play-mode tests: with the claim set, a wheel notch leaves the distance unchanged and the zoom-in button still zooms; after the claim is cleared, the wheel zooms again.
 - [ ] 4.2 Add the terrain editor UI in `Mogul.UI/Build/Terrain/`:
   - the options bar (UXML/USS with tokens only) with a Flatten surface entry: icon, label, ≥ 44×44 reference px, selected state marked by a border and a check mark

@@ -40,6 +40,15 @@ namespace Mogul.Presentation.Viewing
         /// </summary>
         public static bool RotateKeysClaimed { get; set; }
 
+        /// <summary>
+        /// True while a build tool uses the mouse wheel (game-play-terrain-editor design §6: the flatten mask's size): the
+        /// camera skips its wheel zoom. Pinch and the on-screen zoom buttons still work.
+        /// </summary>
+        public static bool ScrollClaimed { get; set; }
+
+        /// <summary>Wheel notches in a raw <c>Zoom</c> value: ±1 per notch with uniform scroll deltas, ±120 with raw platform deltas.</summary>
+        public static float ScrollNotches(float scroll) => math.abs(scroll) > 3f ? scroll / 120f : scroll;
+
         /// <summary>UI scale: reference pixels (1920 × 1080, matched half by width, half by height) to screen pixels.</summary>
         public static float ReferenceScale => math.sqrt(math.max(Screen.width, 1) / 1920f * (math.max(Screen.height, 1) / 1080f));
 
@@ -57,6 +66,7 @@ namespace Mogul.Presentation.Viewing
         {
             PointerClaimed = false;
             RotateKeysClaimed = false;
+            ScrollClaimed = false;
         }
 
         private void Awake()
@@ -169,11 +179,9 @@ namespace Mogul.Presentation.Viewing
 
             // Wheel: zoom about the pointer.
             var scroll = camera.Zoom.ReadValue<float>();
-            if (math.abs(scroll) > 1e-3f && !PointerOverUi.Check(pointer))
+            if (!ScrollClaimed && math.abs(scroll) > 1e-3f && !PointerOverUi.Check(pointer))
             {
-                // One notch is ±1 with uniform scroll deltas; raw platform deltas are ±120.
-                var notches = math.abs(scroll) > 3f ? scroll / 120f : scroll;
-                _rig.ZoomAt(pointer, notches);
+                _rig.ZoomAt(pointer, ScrollNotches(scroll));
             }
         }
 

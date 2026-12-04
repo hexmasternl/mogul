@@ -22,5 +22,12 @@ namespace Mogul.Tools
             get => CameraInput.RotateKeysClaimed;
             set => CameraInput.RotateKeysClaimed = value;
         }
+
+        /// <summary>True while a build tool uses the mouse wheel (the flatten mask's size), so the camera does not zoom on it.</summary>
+        public static bool ScrollClaimed
+        {
+            get => CameraInput.ScrollClaimed;
+            set => CameraInput.ScrollClaimed = value;
+        }
     }
 }
