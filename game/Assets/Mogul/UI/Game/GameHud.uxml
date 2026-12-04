@@ -5,6 +5,7 @@
     <ui:Template src="CameraControls.uxml" name="CameraControls" />
     <ui:Template src="../Hud/ResortSettingsPanel.uxml" name="ResortSettingsPanel" />
     <ui:Template src="../Hud/LiftPassesPanel.uxml" name="LiftPassesPanel" />
+    <ui:Template src="../Details/DetailsPanel.uxml" name="DetailsPanel" />
     <ui:Template src="../Saving/MessagePanel.uxml" name="MessagePanel" />
     <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
         <mogul:SafeAreaContainer name="safe-area">
@@ -150,6 +151,7 @@
             <ui:Instance template="CameraControls" name="camera-controls-instance" class="camera-controls-instance" picking-mode="Ignore" />
             <!-- Top popups over everything else (design §7–§9): the Resort menu and the Resort settings modal. -->
             <ui:VisualElement name="hud-popup-layer" class="hud-popup-layer" picking-mode="Ignore">
+                <ui:Instance template="DetailsPanel" name="details-instance" class="details-instance" picking-mode="Ignore" />
                 <ui:VisualElement name="resort-menu" class="panel resort-menu hud-fade hud-fade--out" />
                 <ui:Instance template="ResortSettingsPanel" name="resort-settings-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="LiftPassesPanel" name="lift-passes-instance" class="hud-popup-layer__fill hud--hidden" />
