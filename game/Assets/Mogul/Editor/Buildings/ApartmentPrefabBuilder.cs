@@ -36,18 +36,6 @@ namespace Mogul.Editor.Buildings
         public const int Columns = 8; // designs
         public const int Rows = 4;    // snow levels
 
-        /// <summary>Sub-views inside a cell: front, back, top on the first row; left, right on the second.</summary>
-        private enum Face
-        {
-            Front,
-            Back,
-            Top,
-            Left,
-            Right,
-        }
-
-        private static readonly Color Key = new Color(1f, 0f, 1f, 1f);
-
         public static string PrefabPath(ApartmentDesign d) => $"{PrefabFolder}Apartment_{d.Size}_{d.Variant}.prefab";
 
         public static string ModelPath(ApartmentDesign d) => $"{ModelFolder}Apartment_{d.Size}_{d.Variant}.fbx";
@@ -68,22 +56,14 @@ namespace Mogul.Editor.Buildings
 
             var previous = SceneManager.GetActiveScene().path;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var atlas = new Texture2D(Columns * CellSize, Rows * CellSize, TextureFormat.RGBA32, false);
-            atlas.SetPixels32(Enumerable.Repeat(new Color32(0, 0, 0, 0), atlas.width * atlas.height).ToArray());
+            var atlas = BuildingImpostorBaker.NewAtlas(Columns, Rows, CellSize);
             var impostorMeshes = new List<Mesh>();
             var entries = new List<ApartmentPrefabSet.Entry>();
             var built = new List<(ApartmentDesign Design, GameObject Root, Bounds Box)>();
 
             try
             {
-                var light = new GameObject("Bake Sun").AddComponent<Light>();
-                light.type = LightType.Directional;
-                light.intensity = 1.2f;
-                light.transform.rotation = Quaternion.Euler(50f, 150f, 0f);
-                RenderSettings.ambientMode = AmbientMode.Flat;
-                RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.68f);
-                Shader.SetGlobalVector("_MogulSnowColour", Color.white);
-                Shader.SetGlobalVector("_MogulSnowShadeColour", new Color(0.612f, 0.784f, 0.933f, 1f));
+                BuildingImpostorBaker.SetUpBakeLighting();
 
                 for (var i = 0; i < ApartmentCatalogue.All.Count; i++)
                 {
@@ -244,213 +224,18 @@ namespace Mogul.Editor.Buildings
             return go.transform;
         }
 
-        // --- impostor baking ---------------------------------------------------------------------------------------
+        // --- impostor baking (the shared apartment impostor path, BuildingImpostorBaker) ----------------------------
 
-        private static RectInt SubRect(RectInt cell, Face face)
-        {
-            var w = cell.width / 3;
-            var h = cell.height / 2;
-            var i = (int)face;
-            var col = i < 3 ? i : i - 3;
-            var row = i < 3 ? 1 : 0;
-            return new RectInt(cell.x + col * w, cell.y + row * h, w, h);
-        }
+        private static void Bake(ApartmentView view, int designIndex, Bounds box, Texture2D atlas) =>
+            BuildingImpostorBaker.Bake(view.gameObject, view.Impostor != null ? view.Impostor.GetComponent<Renderer>() : null,
+                view.SetSnowLevelOverride, level => Cell(designIndex, level), box, atlas);
 
-        /// <summary>The camera frame of each box face: viewing direction, up, and the face's width/height axes.</summary>
-        private static (Vector3 Forward, Vector3 Up, Vector3 Right, float Width, float Height) Frame(Face face, Bounds box)
-        {
-            var s = box.size;
-            return face switch
-            {
-                Face.Front => (Vector3.back, Vector3.up, Vector3.left, s.x, s.y),
-                Face.Back => (Vector3.forward, Vector3.up, Vector3.right, s.x, s.y),
-                Face.Left => (Vector3.right, Vector3.up, Vector3.back, s.z, s.y),
-                Face.Right => (Vector3.left, Vector3.up, Vector3.forward, s.z, s.y),
-                _ => (Vector3.down, Vector3.forward, Vector3.right, s.x, s.z),
-            };
-        }
+        private static Mesh ImpostorMesh(Bounds box, RectInt cell, int atlasWidth, int atlasHeight) =>
+            BuildingImpostorBaker.ImpostorMesh(box, cell, atlasWidth, atlasHeight);
 
-        private static void Bake(ApartmentView view, int designIndex, Bounds box, Texture2D atlas)
-        {
-            var camera = new GameObject("Bake Camera").AddComponent<Camera>();
-            camera.orthographic = true;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Key;
-            camera.enabled = false;
-            camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 200f;
-            var impostor = view.Impostor != null ? view.Impostor.GetComponent<Renderer>() : null;
-            if (impostor != null)
-            {
-                impostor.enabled = false;
-            }
+        private static void ConfigureAtlasImport() => BuildingImpostorBaker.ConfigureAtlasImport(AtlasPath);
 
-            // Draw LOD0 only while baking.
-            var lod1 = view.GetComponentsInChildren<Renderer>(true).Where(r => r.name.EndsWith("_LOD1")).ToArray();
-            foreach (var r in lod1)
-            {
-                r.enabled = false;
-            }
-
-            try
-            {
-                foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
-                {
-                    view.SetSnowLevelOverride(level);
-                    var cell = Cell(designIndex, level);
-                    foreach (Face face in System.Enum.GetValues(typeof(Face)))
-                    {
-                        var rect = SubRect(cell, face);
-                        var (forward, up, _, width, height) = Frame(face, box);
-                        camera.transform.SetPositionAndRotation(box.center - forward * 100f, Quaternion.LookRotation(forward, up));
-                        camera.orthographicSize = height / 2f;
-                        var rt = RenderTexture.GetTemporary(rect.width, rect.height, 24, RenderTextureFormat.ARGB32);
-                        camera.targetTexture = rt;
-                        camera.aspect = width / height; // after the target, which resets the aspect
-                        camera.Render(); // twice: the first render after a material change can miss a shader variant
-                        camera.Render();
-                        var previous = RenderTexture.active;
-                        RenderTexture.active = rt;
-                        var read = new Texture2D(rect.width, rect.height, TextureFormat.RGBA32, false);
-                        read.ReadPixels(new Rect(0, 0, rect.width, rect.height), 0, 0);
-                        RenderTexture.active = previous;
-                        camera.targetTexture = null;
-                        RenderTexture.ReleaseTemporary(rt);
-                        var pixels = read.GetPixels32();
-                        for (var p = 0; p < pixels.Length; p++)
-                        {
-                            var c = pixels[p];
-                            pixels[p] = c.r > 230 && c.g < 40 && c.b > 230 ? new Color32(0, 0, 0, 0) : new Color32(c.r, c.g, c.b, 255);
-                        }
-
-                        atlas.SetPixels32(rect.x, rect.y, rect.width, rect.height, pixels);
-                        Object.DestroyImmediate(read);
-                    }
-                }
-            }
-            finally
-            {
-                view.SetSnowLevelOverride(null);
-                foreach (var r in lod1)
-                {
-                    r.enabled = true;
-                }
-
-                if (impostor != null)
-                {
-                    impostor.enabled = true;
-                }
-
-                Object.DestroyImmediate(camera.gameObject);
-            }
-        }
-
-        /// <summary>A 12-triangle box over the model whose faces show the baked views of one atlas cell.</summary>
-        private static Mesh ImpostorMesh(Bounds box, RectInt cell, int atlasWidth, int atlasHeight)
-        {
-            var vertices = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var normals = new List<Vector3>();
-            var triangles = new List<int>();
-
-            void Quad(Face face, Vector3 normal, RectInt rect)
-            {
-                var (forward, up, right, width, height) = Frame(face, box);
-                // The face is the side of the box the camera looked at: opposite its viewing direction.
-                var centre = box.center - forward * Vector3.Scale(box.extents, Abs(forward)).magnitude;
-                var inset = 0.5f;
-                var u0 = (rect.x + inset) / atlasWidth;
-                var u1 = (rect.xMax - inset) / atlasWidth;
-                var v0 = (rect.y + inset) / atlasHeight;
-                var v1 = (rect.yMax - inset) / atlasHeight;
-                var start = vertices.Count;
-                var corners = new[]
-                {
-                    centre - right * width / 2 - up * height / 2, centre - right * width / 2 + up * height / 2,
-                    centre + right * width / 2 + up * height / 2, centre + right * width / 2 - up * height / 2,
-                };
-                vertices.AddRange(corners);
-                uvs.AddRange(new[] { new Vector2(u0, v0), new Vector2(u0, v1), new Vector2(u1, v1), new Vector2(u1, v0) });
-                for (var k = 0; k < 4; k++)
-                {
-                    normals.Add(normal);
-                }
-
-                // Clockwise as seen from outside (Unity front faces).
-                triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
-            }
-
-            Quad(Face.Front, Vector3.forward, SubRect(cell, Face.Front));
-            Quad(Face.Back, Vector3.back, SubRect(cell, Face.Back));
-            Quad(Face.Left, Vector3.left, SubRect(cell, Face.Left));
-            Quad(Face.Right, Vector3.right, SubRect(cell, Face.Right));
-            Quad(Face.Top, Vector3.up, SubRect(cell, Face.Top));
-            // Bottom: never seen from the game camera; reuses the top view, facing down.
-            var top = SubRect(cell, Face.Top);
-            var b = vertices.Count;
-            var y = box.min.y;
-            vertices.AddRange(new[]
-            {
-                new Vector3(box.min.x, y, box.min.z), new Vector3(box.max.x, y, box.min.z),
-                new Vector3(box.max.x, y, box.max.z), new Vector3(box.min.x, y, box.max.z),
-            });
-            var tu = (top.x + top.width * 0.5f) / atlasWidth;
-            var tv = (top.y + top.height * 0.5f) / atlasHeight;
-            uvs.AddRange(Enumerable.Repeat(new Vector2(tu, tv), 4));
-            normals.AddRange(Enumerable.Repeat(Vector3.down, 4));
-            triangles.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
-
-            var mesh = new Mesh();
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, uvs);
-            mesh.SetNormals(normals);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        private static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
-
-        private static void ConfigureAtlasImport()
-        {
-            if (AssetImporter.GetAtPath(AtlasPath) is TextureImporter importer)
-            {
-                importer.textureType = TextureImporterType.Default;
-                importer.sRGBTexture = true;
-                importer.alphaIsTransparency = true;
-                importer.mipmapEnabled = true;
-                importer.wrapMode = TextureWrapMode.Clamp;
-                importer.filterMode = FilterMode.Bilinear;
-                importer.SaveAndReimport();
-            }
-        }
-
-        private static Material EnsureImpostorMaterial()
-        {
-            var material = AssetDatabase.LoadAssetAtPath<Material>(ImpostorMaterialPath);
-            var created = material == null;
-            if (created)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "ApartmentImpostor" };
-            }
-
-            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(AtlasPath));
-            material.SetColor("_BaseColor", Color.white);
-            material.SetFloat("_AlphaClip", 1f);
-            material.SetFloat("_Cutoff", 0.5f);
-            material.EnableKeyword("_ALPHATEST_ON");
-            material.renderQueue = (int)RenderQueue.AlphaTest;
-            material.enableInstancing = true;
-            if (created)
-            {
-                AssetDatabase.CreateAsset(material, ImpostorMaterialPath);
-            }
-            else
-            {
-                EditorUtility.SetDirty(material);
-            }
-
-            return material;
-        }
+        private static Material EnsureImpostorMaterial() =>
+            BuildingImpostorBaker.EnsureImpostorMaterial(ImpostorMaterialPath, "ApartmentImpostor", AtlasPath);
     }
 }
