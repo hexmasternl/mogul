@@ -35,7 +35,7 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Wire `MaintenanceSystem`, the presenters, selection and the panel into `GameSceneSetup`, and play a round by hand. Build a garage and two lifts, hire a mechanic, let a lift wear, and watch the ride, the work and the return, with touch simulation on (no hover, no right-click). Record the result in the PR.
+- [x] 6.1 Wire `MaintenanceSystem`, the presenters, selection and the panel into `GameSceneSetup`, and play a round by hand. Build a garage and two lifts, hire a mechanic, let a lift wear, and watch the ride, the work and the return, with touch simulation on (no hover, no right-click). Record the result in the PR.
 - [ ] 6.2 Update `docs/emergency-services.md` §3 and `docs/lifts.md` §8 with the play-tuned wear rates, the breakdown chances and the "service does not stop the lift" rule, or note them as deliberate deviations. Verify that the doc links still resolve.
 
 ## Workflow follow-up
