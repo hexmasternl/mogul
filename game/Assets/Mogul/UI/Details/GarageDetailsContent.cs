@@ -26,6 +26,7 @@ namespace Mogul.UI.Details
             _confirm = confirm;
             GarageId = garageId;
             Root = new VisualElement { name = "garage-details" };
+            Facts = new StructureFactsBlock(Root, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ServiceBuilding, garageId));
             WageLabel = DetailsRows.Row(Root, "Wage", "garage-wage");
             WageLabel.text = HudFormat.Taler(MaintenanceSystem.WageTalerPerDay) + " per mechanic per day";
             NeedingWorkLabel = DetailsRows.Row(Root, "Lifts needing work", "garage-needing-work");
@@ -37,6 +38,8 @@ namespace Mogul.UI.Details
             EmptyLabel.AddToClassList("details-panel__key");
             _list.Add(EmptyLabel);
             HireButton = DetailsRows.WideButton(Root, "Hire mechanic", "garage-hire", Hire);
+            DetailsRows.Section(Root, "Vehicles");
+            Vehicles = new VehicleListBlock(Root, "garage-vehicles");
         }
 
         public int GarageId { get; }
@@ -50,6 +53,12 @@ namespace Mogul.UI.Details
         public Label EmptyLabel { get; }
 
         public Button HireButton { get; }
+
+        /// <summary>Type, build date, running cost (wages included) and revenue.</summary>
+        public StructureFactsBlock Facts { get; }
+
+        /// <summary>The vehicles based at the garage (its snowmobiles).</summary>
+        public VehicleListBlock Vehicles { get; }
 
         /// <summary>The activity label of each listed mechanic, by mechanic id.</summary>
         public Label ActivityOf(int mechanicId) => _rows.Find(r => r.Id == mechanicId).Activity;
@@ -90,6 +99,8 @@ namespace Mogul.UI.Details
             }
 
             HireButton.SetEnabled(m.CanHire(GarageId));
+            Facts.Refresh(session);
+            Vehicles.Refresh(Garage);
         }
 
         /// <summary>"At the garage", "Riding to &lt;lift&gt;", "Servicing &lt;lift&gt;", "Repairing &lt;lift&gt;" or "Returning".</summary>
@@ -189,28 +200,31 @@ namespace Mogul.UI.Details
     }
 
     /// <summary>
-    /// A rescue station's or medical centre's details (object-details-panel spec "Other service buildings"): the
-    /// building's name and the vehicles based there, no hire controls.
+    /// A rescue station's or medical centre's details (object-details-panel spec "Other service buildings",
+    /// structure-details spec "Service building facts"): the common facts and the vehicles based there, no hire controls.
     /// </summary>
     public sealed class ServiceBuildingDetailsContent : IDetailsContent
     {
         private readonly Func<GameSession> _session;
+        private readonly VehicleListBlock _vehicles;
 
         public ServiceBuildingDetailsContent(Func<GameSession> session, int buildingId)
         {
             _session = session;
             BuildingId = buildingId;
             Root = new VisualElement { name = "service-building-details" };
+            Facts = new StructureFactsBlock(Root, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ServiceBuilding, buildingId));
             DetailsRows.Section(Root, "Vehicles");
-            VehicleList = new VisualElement { name = "service-building-vehicles" };
-            Root.Add(VehicleList);
+            _vehicles = new VehicleListBlock(Root, "service-building-vehicles");
         }
 
         public int BuildingId { get; }
 
         public VisualElement Root { get; }
 
-        public VisualElement VehicleList { get; }
+        public StructureFactsBlock Facts { get; }
+
+        public VisualElement VehicleList => _vehicles.Root;
 
         private BuiltServiceBuilding Building => _session()?.ServiceBuildings.Find(BuildingId);
 
@@ -219,34 +233,59 @@ namespace Mogul.UI.Details
         public bool IsValid => Building != null;
 
         /// <summary>The vehicle names listed, in parking order.</summary>
-        public IEnumerable<string> VehicleNames
+        public IEnumerable<string> VehicleNames => _vehicles.Names;
+
+        public void Refresh()
+        {
+            var building = Building;
+            if (building == null)
+            {
+                return;
+            }
+
+            Facts.Refresh(_session());
+            _vehicles.Refresh(building);
+        }
+    }
+
+    /// <summary>The vehicles based at a service building, by name in parking order ("None" when it has none).</summary>
+    public sealed class VehicleListBlock
+    {
+        public VehicleListBlock(VisualElement parent, string name)
+        {
+            Root = new VisualElement { name = name, pickingMode = PickingMode.Ignore };
+            parent.Add(Root);
+        }
+
+        public VisualElement Root { get; }
+
+        public IEnumerable<string> Names
         {
             get
             {
-                foreach (var e in VehicleList.Children())
+                foreach (var e in Root.Children())
                 {
                     yield return ((Label)e).text;
                 }
             }
         }
 
-        public void Refresh()
+        public void Refresh(BuiltServiceBuilding building)
         {
-            var building = Building;
-            if (building == null || VehicleList.childCount == Math.Max(1, building.Vehicles.Count))
+            if (building == null || Root.childCount == Math.Max(1, building.Vehicles.Count))
             {
                 return;
             }
 
-            VehicleList.Clear();
+            Root.Clear();
             foreach (var v in building.Vehicles)
             {
-                VehicleList.Add(Item(ServiceVehicles.NameOf(v.Kind)));
+                Root.Add(Item(ServiceVehicles.NameOf(v.Kind)));
             }
 
             if (building.Vehicles.Count == 0)
             {
-                VehicleList.Add(Item("None"));
+                Root.Add(Item("None"));
             }
         }
 
