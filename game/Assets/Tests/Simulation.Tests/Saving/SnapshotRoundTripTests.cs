@@ -24,6 +24,7 @@ namespace Mogul.Tests.Saving
             Assert.AreEqual(1, restored.Lifts.TowLifts.Count);
             Assert.AreEqual(1, restored.Lifts.ChairLifts.Count);
             Assert.AreEqual(1, restored.Lifts.DetachableLifts.Count);
+            Assert.IsTrue(restored.Lifts.DetachableLifts[0].HasCovers, "the covers stay fitted");
             Assert.AreEqual(1, restored.Apartments.Count);
             Assert.AreEqual(session.Clock.Steps, restored.Clock.Steps);
             Assert.AreEqual(987_654, restored.BalanceTaler);

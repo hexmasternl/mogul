@@ -58,6 +58,7 @@ namespace Mogul.Simulation.Session
         public IReadOnlyList<FlattenOperation> Flattens => _flattens;
 
         /// <summary>The flatten limits (sizes, band, depth).</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game, the same in every game; not player state.")]
         public FlattenLimits FlattenLimits { get; set; } = FlattenLimits.Default;
 
         /// <summary>Whether a map point lies in the area the player may build in; by default the revealed play area (or anywhere without one).</summary>

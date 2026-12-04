@@ -79,6 +79,7 @@ namespace Mogul.Simulation.Session
                     Drive = SaveDrive(lift.State, lift.PreviousOffset),
                     CableTravel = lift.CableTravel,
                     PreviousCableTravel = lift.PreviousCableTravel,
+                    HasCovers = lift.HasCovers,
                     Riders = lift.RiderBytes.ToArray(),
                     WantsCover = PackBits(lift.ChairCount, lift.WantsCover),
                 });
@@ -356,6 +357,7 @@ namespace Mogul.Simulation.Session
             lift.PreviousOffset = s.Drive.PreviousOffset;
             lift.CableTravel = s.CableTravel;
             lift.PreviousCableTravel = s.PreviousCableTravel;
+            lift.SetCovers(s.HasCovers); // before the riders: fitting covers changes nobody's wish then
             lift.RestoreRiders(s.Riders, i => Bit(s.WantsCover, i));
         }
 

@@ -58,7 +58,7 @@ namespace Mogul.Tests.Saving
             session.Lifts.AddChairLift(ChairCablePath.Build(chairLine, session.Field));
             var detachLine = new DetachableLiftLine(DetachableLiftCatalogue.QuadId, new float2(1000f, 200f), new float2(1000f, 1000f),
                 new[] { new ChairTower(260f, 12), new ChairTower(530f, 12) });
-            session.Lifts.AddDetachableLift(DetachableCablePath.Build(detachLine, session.Field));
+            session.Lifts.AddDetachableLift(DetachableCablePath.Build(detachLine, session.Field)).SetCovers(true);
 
             var flatten = session.Flatten(session.PlanFlatten(FlattenSpot, 24f));
             Assert.IsTrue(flatten.Applied, "the flatten is applied: " + string.Join(", ", flatten.Issues));

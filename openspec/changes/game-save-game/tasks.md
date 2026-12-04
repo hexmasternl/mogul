@@ -12,7 +12,7 @@
   - Verify with edit-mode tests:
     - Capture → Restore → Capture gives equal snapshots for a rich session (all three lift types, cleared trees, snow, advanced clock, renamed resort)
     - the original and the restored session, each advanced 600 steps, capture equal
-- [ ] 1.3 Add the completeness test (design §2): reflect over the state reachable from `GameSession`, and fail on any field that is neither mapped nor on the `[NotSaved("reason")]` allow-list.
+- [x] 1.3 Add the completeness test (design §2): reflect over the state reachable from `GameSession`, and fail on any field that is neither mapped nor on the `[NotSaved("reason")]` allow-list.
 - [ ] 1.4 Terrain differences (design §4):
   - `TerrainSnapshot` holds the 64 × 64 blocks that differ from the base map, as int16 cm
   - make `FlattenPlan.ApplyTo` round to cm (if the terrain editor is present)

@@ -147,6 +147,10 @@ namespace Mogul.Simulation.Saving
         public CableDriveSnapshot Drive = new CableDriveSnapshot();
         public double CableTravel;
         public double PreviousCableTravel;
+
+        /// <summary>Whether the chairs have weather covers fitted (a player choice).</summary>
+        public bool HasCovers;
+
         public byte[] Riders = new byte[0];
 
         /// <summary>Which chairs want their cover down, one bit per chair (packed).</summary>

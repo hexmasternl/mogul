@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Lifts;
+using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
+using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Saving;
+using Mogul.Simulation.Session;
+using NUnit.Framework;
+
+namespace Mogul.Tests.Saving
+{
+    /// <summary>
+    /// "Everything must be saved" as a failing test (game-save-game task 1.3, design §2). The objects that hold a
+    /// game's changing state are walked by reflection; every instance field must either be mapped by
+    /// <c>GameSession.Capture</c> (listed here with where it goes) or carry <see cref="NotSavedAttribute"/> with a
+    /// reason. Whoever adds state to one of these objects gets a failure until they decide.
+    /// </summary>
+    public sealed class SaveCompletenessTests
+    {
+        /// <summary>The objects whose fields are checked one by one.</summary>
+        private static readonly Type[] Holders =
+        {
+            typeof(GameSession),
+            typeof(LiftRegistry),
+            typeof(TowLift),
+            typeof(ChairLift),
+            typeof(DetachableLift),
+            typeof(ApartmentRegistry),
+            typeof(FixedStepClock),
+        };
+
+        /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
+        private static readonly Dictionary<string, string> Mapped = new Dictionary<string, string>
+        {
+            ["GameSession._removedTrees"] = "Cover.RemovedTrees",
+            ["GameSession._removedRocks"] = "Cover.RemovedRocks",
+            ["GameSession._flattens"] = "Terrain.Flattens",
+            ["GameSession._baseBlocks"] = "Terrain.Blocks (as differences from the base map)",
+            ["GameSession.Field"] = "Terrain.Blocks over the base map",
+            ["GameSession.Cover"] = "the base map (MapRef) plus Cover",
+            ["GameSession.TowTerrain"] = "rebuilt from the field and cover",
+            ["GameSession.Trees"] = "rebuilt from the base map's cover",
+            ["GameSession.Apartments"] = "Apartments",
+            ["GameSession.Lifts"] = "TowLifts, ChairLifts, DetachableLifts",
+            ["GameSession.Clock"] = "Clock",
+            ["GameSession.Resort"] = "Resort",
+            ["GameSession.BalanceTaler"] = "Economy.BalanceTaler",
+            ["LiftRegistry._towLifts"] = "TowLifts",
+            ["LiftRegistry._chairLifts"] = "ChairLifts",
+            ["LiftRegistry._detachableLifts"] = "DetachableLifts",
+            ["LiftRegistry._occupied"] = "rebuilt from the tow plans",
+            ["LiftRegistry._nextId"] = "NextLiftId",
+            ["TowLift._ridden"] = "TowLifts[].Ridden",
+            ["TowLift.Id"] = "TowLifts[].Id",
+            ["TowLift.Plan"] = "TowLifts[].Plan",
+            ["TowLift.Path"] = "rebuilt from the plan",
+            ["TowLift.Ring"] = "rebuilt from the plan",
+            ["TowLift.State"] = "TowLifts[].Drive",
+            ["TowLift.PreviousOffset"] = "TowLifts[].Drive.PreviousOffset",
+            ["ChairLift._riders"] = "ChairLifts[].Riders",
+            ["ChairLift.Id"] = "ChairLifts[].Id",
+            ["ChairLift.Path"] = "rebuilt from the line (type, stations, towers)",
+            ["ChairLift.Ring"] = "rebuilt from the line",
+            ["ChairLift.State"] = "ChairLifts[].Drive",
+            ["ChairLift.PreviousOffset"] = "ChairLifts[].Drive.PreviousOffset",
+            ["DetachableLift._riders"] = "DetachableLifts[].Riders",
+            ["DetachableLift._wantsCover"] = "DetachableLifts[].WantsCover",
+            ["DetachableLift.Id"] = "DetachableLifts[].Id",
+            ["DetachableLift.Path"] = "rebuilt from the line (type, stations, towers)",
+            ["DetachableLift.Ring"] = "rebuilt from the line",
+            ["DetachableLift.State"] = "DetachableLifts[].Drive",
+            ["DetachableLift.PreviousOffset"] = "DetachableLifts[].Drive.PreviousOffset",
+            ["DetachableLift.CableTravel"] = "DetachableLifts[].CableTravel",
+            ["DetachableLift.PreviousCableTravel"] = "DetachableLifts[].PreviousCableTravel",
+            ["DetachableLift.HasCovers"] = "DetachableLifts[].HasCovers",
+            ["DetachableLift.Track"] = "rebuilt from the line",
+            ["ApartmentRegistry._all"] = "Apartments",
+            ["ApartmentRegistry._footprints"] = "rebuilt from each apartment's design, centre and yaw",
+            ["ApartmentRegistry._nextId"] = "Apartments (ids) and the next id",
+            ["FixedStepClock.Steps"] = "Clock.Steps",
+            ["FixedStepClock._accumulated"] = "Clock.Accumulated",
+            ["FixedStepClock.StepSeconds"] = "Clock.StepSeconds",
+            ["FixedStepClock._step"] = "rebuilt from StepSeconds",
+        };
+
+        [Test]
+        public void EveryFieldOfTheGameState_IsSavedOrMarkedNotSaved()
+        {
+            var unaccounted = new List<string>();
+            foreach (var type in Holders)
+            {
+                foreach (var field in InstanceFields(type))
+                {
+                    var key = type.Name + "." + MemberName(field);
+                    if (Mapped.ContainsKey(key) || IsMarkedNotSaved(type, field))
+                    {
+                        continue;
+                    }
+
+                    unaccounted.Add(key + " (" + field.FieldType.Name + ")");
+                }
+            }
+
+            Assert.IsEmpty(unaccounted,
+                "State that a save would silently drop. Map it in GameSession.Capture and list it in this test, or mark it [NotSaved(\"reason\")]:\n  "
+                + string.Join("\n  ", unaccounted));
+        }
+
+        [Test]
+        public void TheMappedList_HasNoStaleEntries()
+        {
+            var present = new HashSet<string>(Holders.SelectMany(t => InstanceFields(t).Select(f => t.Name + "." + MemberName(f))));
+            var stale = Mapped.Keys.Where(k => !present.Contains(k)).ToList();
+            Assert.IsEmpty(stale, "listed as saved but no longer a field: " + string.Join(", ", stale));
+        }
+
+        [Test]
+        public void EveryNotSavedMark_GivesAReason()
+        {
+            foreach (var type in Holders)
+            {
+                foreach (var member in type.GetMembers(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                {
+                    var mark = member.GetCustomAttribute<NotSavedAttribute>();
+                    if (mark != null)
+                    {
+                        Assert.IsFalse(string.IsNullOrWhiteSpace(mark.Reason), type.Name + "." + member.Name);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TheWalk_FindsTheKnownState()
+        {
+            // Guards the test itself: if reflection found nothing, the completeness check would pass vacuously.
+            var keys = new HashSet<string>(InstanceFields(typeof(GameSession)).Select(MemberName));
+            CollectionAssert.IsSubsetOf(new[] { "_removedTrees", "Lifts", "Clock", "Resort", "BalanceTaler" }, keys);
+        }
+
+        private static IEnumerable<FieldInfo> InstanceFields(Type type) =>
+            type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                .Where(f => !typeof(Delegate).IsAssignableFrom(f.FieldType)); // event listeners are the scene's, not the game's
+
+        /// <summary>The field's name, or the property's for an auto-property backing field.</summary>
+        private static string MemberName(FieldInfo field)
+        {
+            var name = field.Name;
+            if (name.StartsWith("<", StringComparison.Ordinal))
+            {
+                var end = name.IndexOf('>');
+                if (end > 1)
+                {
+                    return name.Substring(1, end - 1);
+                }
+            }
+
+            return name;
+        }
+
+        private static bool IsMarkedNotSaved(Type type, FieldInfo field)
+        {
+            if (field.GetCustomAttribute<NotSavedAttribute>() != null)
+            {
+                return true;
+            }
+
+            var property = type.GetProperty(MemberName(field), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            return property?.GetCustomAttribute<NotSavedAttribute>() != null;
+        }
+    }
+}
