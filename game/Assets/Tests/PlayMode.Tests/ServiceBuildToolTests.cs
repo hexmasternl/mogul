@@ -128,12 +128,14 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator Picker_ShowsTheThreeBuildings_InCatalogueOrder_WithTheirContent()
+        public IEnumerator Picker_ShowsTheThreeBuildings_InCatalogueOrder_ThenTheSkiSchoolItems()
         {
             yield return NewGame();
             yield return StartTool();
             var cards = Tool.Picker.Cards.Children().ToList();
-            Assert.AreEqual(3, cards.Count);
+            Assert.AreEqual(5, cards.Count, "three buildings, then the ski garden and ski school (assets-ski-school)");
+            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[3]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[4]);
             Assert.AreSame(Tool.Picker.CardOf(Garage), cards[0]);
             Assert.AreSame(Tool.Picker.CardOf(Rescue), cards[1]);
             Assert.AreSame(Tool.Picker.CardOf(Medical), cards[2]);
@@ -450,8 +452,8 @@ namespace Mogul.Tests
 
             public IEnumerable<ServiceCard> Cards => new[]
             {
-                new ServiceCard("ski-garden", "Ski garden", new ServiceCardLine("footprint", "30 × 20 m")),
-                new ServiceCard("ski-school", "Ski school", new ServiceCardLine("footprint", "12 × 10 m")),
+                new ServiceCard("fake-garden", "Fake garden", new ServiceCardLine("footprint", "30 × 20 m")),
+                new ServiceCard("fake-school", "Fake school", new ServiceCardLine("footprint", "12 × 10 m")),
             };
 
             public void BeginPlacement(ServiceBuildTool tool, string cardKey, VisualElement layer)
@@ -471,18 +473,18 @@ namespace Mogul.Tests
             var mode = new FakeMode();
             Tool.AddMode(mode);
             Tool.AddMode(mode);
-            Assert.AreEqual(1, Tool.Modes.Count, "a mode is added once");
+            Assert.AreEqual(2, Tool.Modes.Count, "a mode is added once, after the ski school mode of the Game scene");
             try
             {
                 yield return StartTool();
                 var names = Tool.Picker.Cards.Children().Select(c => c.Q<Label>("service-card-name").text).ToArray();
-                CollectionAssert.AreEqual(new[] { "Maintenance garage", "Rescue station", "Medical centre", "Ski garden", "Ski school" }, names);
+                CollectionAssert.AreEqual(new[] { "Maintenance garage", "Rescue station", "Medical centre", "Ski garden", "Ski school", "Fake garden", "Fake school" }, names);
 
-                Assert.IsTrue(Tool.Choose("ski-school"), "the card belongs to the mode");
+                Assert.IsTrue(Tool.Choose("fake-school"), "the card belongs to the mode");
                 yield return null;
                 Assert.AreEqual(ServiceToolState.PlaceOther, Tool.State);
                 Assert.AreSame(mode, Tool.ActiveMode);
-                Assert.AreEqual("ski-school", mode.Key);
+                Assert.AreEqual("fake-school", mode.Key);
                 Assert.AreSame(Tool, mode.Tool);
                 Assert.IsNull(Tool.Picker, "the picker is hidden while the mode places");
 
@@ -491,9 +493,9 @@ namespace Mogul.Tests
                 Assert.AreEqual(ServiceToolState.ChooseService, Tool.State);
                 Assert.IsFalse(Tool.RemoveMode(new FakeMode()));
 
-                Assert.IsNotNull(Tool.Picker.CardOf("ski-garden"));
-                Assert.IsTrue(Tool.Choose("ski-garden"));
-                Assert.IsFalse(Tool.Choose("ski-garden"), "only from the picker");
+                Assert.IsNotNull(Tool.Picker.CardOf("fake-garden"));
+                Assert.IsTrue(Tool.Choose("fake-garden"));
+                Assert.IsFalse(Tool.Choose("fake-garden"), "only from the picker");
                 yield return null;
                 Tool.End();
                 Assert.AreEqual(2, mode.Begins);

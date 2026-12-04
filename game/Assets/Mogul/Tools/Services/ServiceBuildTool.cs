@@ -281,6 +281,11 @@ namespace Mogul.Tools.Services
                 {
                     if (card.Key == cardKey)
                     {
+                        if (card.IsLocked)
+                        {
+                            return false; // a locked card (e.g. the ski school before a garden) starts nothing
+                        }
+
                         HidePicker();
                         ActiveMode = mode;
                         State = ServiceToolState.PlaceOther;

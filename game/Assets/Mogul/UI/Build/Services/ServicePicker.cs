@@ -46,6 +46,21 @@ namespace Mogul.UI.Build.Services
         public string Name { get; }
 
         public IReadOnlyList<ServiceCardLine> Lines { get; }
+
+        /// <summary>
+        /// Null for a card that can be chosen; otherwise the caption shown on the disabled card (e.g. "Place a ski
+        /// garden first", assets-ski-school spec ski-school-build-tool). A locked card does nothing when chosen.
+        /// </summary>
+        public string LockedCaption { get; private set; }
+
+        public bool IsLocked => LockedCaption != null;
+
+        /// <summary>This card, locked with <paramref name="caption"/> (null unlocks it).</summary>
+        public ServiceCard WithLock(string caption)
+        {
+            LockedCaption = caption;
+            return this;
+        }
     }
 
     /// <summary>
@@ -117,7 +132,14 @@ namespace Mogul.UI.Build.Services
             }
 
             var key = card.Key;
-            var button = new Button(() => Chosen?.Invoke(key)) { name = CardPrefix + key };
+            Button button = null;
+            button = new Button(() =>
+            {
+                if (button.enabledSelf)
+                {
+                    Chosen?.Invoke(key);
+                }
+            }) { name = CardPrefix + key };
             button.AddToClassList("mogul-button");
             button.AddToClassList("service-picker__card");
             button.Add(Line(CardPrefix + "name", card.Name, "service-picker__name"));
@@ -127,11 +149,56 @@ namespace Mogul.UI.Build.Services
             }
 
             Cards.Add(button);
+            if (card.IsLocked)
+            {
+                SetLocked(key, card.LockedCaption);
+            }
+
             _cards.Add(card);
             return button;
         }
 
         public Button CardOf(string key) => Cards.Q<Button>(CardPrefix + key);
+
+        /// <summary>Name of the caption label on a locked card.</summary>
+        public const string LockedName = CardPrefix + "locked";
+
+        /// <summary>
+        /// Locks the card of <paramref name="key"/> (disabled, with <paramref name="caption"/> shown under its lines)
+        /// or, with a null caption, unlocks it. Does nothing for an unknown key.
+        /// </summary>
+        public void SetLocked(string key, string caption)
+        {
+            var button = CardOf(key);
+            if (button == null)
+            {
+                return;
+            }
+
+            var label = button.Q<Label>(LockedName);
+            if (caption == null)
+            {
+                label?.RemoveFromHierarchy();
+                button.SetEnabled(true);
+                button.RemoveFromClassList("service-picker__card--locked");
+                return;
+            }
+
+            if (label == null)
+            {
+                label = new Label { name = LockedName };
+                label.AddToClassList("body");
+                label.AddToClassList("service-picker__locked");
+                button.Add(label);
+            }
+
+            label.text = caption;
+            button.SetEnabled(false);
+            button.AddToClassList("service-picker__card--locked");
+        }
+
+        /// <summary>The caption of a locked card, or null when it can be chosen.</summary>
+        public string LockedCaptionOf(string key) => CardOf(key)?.Q<Label>(LockedName)?.text;
 
         public Button CardOf(in ServiceBuildingDesign design) => CardOf(KeyOf(design));
 
