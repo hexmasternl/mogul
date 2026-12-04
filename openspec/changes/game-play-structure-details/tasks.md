@@ -2,7 +2,7 @@
 
 ## 1. Prerequisites and build dates (simulation)
 
-- [ ] 1.1 Check that `game-play-lift-maintenance`, `game-play-economy` and `game-hud-time-of-day` are merged on `development` (`DetailsPanel`, `ConfirmDialog`, price list and ledger, running-cost source, calendar). If one is missing, stop and note which in the PR. Verify by building the solution.
+- [x] 1.1 Check that `game-play-lift-maintenance`, `game-play-economy` and `game-hud-time-of-day` are merged on `development` (`DetailsPanel`, `ConfirmDialog`, price list and ledger, running-cost source, calendar). If one is missing, stop and note which in the PR. Verify by building the solution.
 - [ ] 1.2 Record `BuiltOn` on every lift and building when its build command runs, and add `StructureFactsQuery` with build date, running cost per hour and revenue from an `IRevenueSource` that returns 0. Verify with edit-mode tests: a T-bar built on 3 December 2026 reports that date, and a new restaurant reports revenue 0.
 - [ ] 1.3 Record the game time of the last completed service or repair per lift in the maintenance system, and add the "x days ago / x hours ago / Just now / Never" formatter. Verify with tests for a never-serviced lift and one serviced 3 game days ago.
 
