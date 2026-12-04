@@ -92,31 +92,7 @@ namespace Mogul.Simulation.Session
             }
 
             fresh.ApplyTo(Field);
-            fresh.Bounds(out var min, out var max);
-            var trees = new List<int>();
-            var candidates = new List<int>();
-            Trees.Query(min, max, candidates);
-            foreach (var i in candidates)
-            {
-                if (!_removedTrees.Contains(i) && fresh.Affects(Trees.Position(i)))
-                {
-                    trees.Add(i);
-                }
-            }
-
-            var rocks = new List<int>();
-            if (Cover != null)
-            {
-                for (var i = 0; i < Cover.Rocks.Count; i++)
-                {
-                    if (!_removedRocks.Contains(i) && fresh.Affects(Cover.Rocks[i].Position))
-                    {
-                        rocks.Add(i);
-                    }
-                }
-            }
-
-            trees.Sort();
+            var (trees, rocks) = CoverToClear(fresh);
             foreach (var t in trees)
             {
                 _removedTrees.Add(t);
@@ -129,17 +105,54 @@ namespace Mogul.Simulation.Session
 
             _flattens.Add(new FlattenOperation(fresh.Centre, fresh.Side));
             TerrainEdited?.Invoke(fresh.Region);
-            if (trees.Count > 0)
+            if (trees.Length > 0)
             {
-                TreesCleared?.Invoke(trees.ToArray());
+                TreesCleared?.Invoke(trees);
             }
 
-            if (rocks.Count > 0)
+            if (rocks.Length > 0)
             {
-                RocksCleared?.Invoke(rocks.ToArray());
+                RocksCleared?.Invoke(rocks);
             }
 
             return new FlattenResult(fresh, issues, true);
+        }
+
+        /// <summary>
+        /// The standing cover trees and rocks (cover indices, ascending) inside <paramref name="plan"/>'s square and
+        /// band: what applying it would remove. The preview highlights exactly these.
+        /// </summary>
+        public (int[] Trees, int[] Rocks) CoverToClear(FlattenPlan plan)
+        {
+            plan.Bounds(out var min, out var max);
+            var trees = new List<int>();
+            if (Trees != null)
+            {
+                var candidates = new List<int>();
+                Trees.Query(min, max, candidates);
+                foreach (var i in candidates)
+                {
+                    if (!_removedTrees.Contains(i) && plan.Affects(Trees.Position(i)))
+                    {
+                        trees.Add(i);
+                    }
+                }
+            }
+
+            var rocks = new List<int>();
+            if (Cover != null)
+            {
+                for (var i = 0; i < Cover.Rocks.Count; i++)
+                {
+                    if (!_removedRocks.Contains(i) && plan.Affects(Cover.Rocks[i].Position))
+                    {
+                        rocks.Add(i);
+                    }
+                }
+            }
+
+            trees.Sort();
+            return (trees.ToArray(), rocks.ToArray());
         }
 
         private HeightField RequireField() =>

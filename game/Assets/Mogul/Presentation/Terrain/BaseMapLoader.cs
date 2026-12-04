@@ -186,6 +186,40 @@ namespace Mogul.Presentation.Terrain
             }
         }
 
+        /// <summary>
+        /// Highlights these cover trees and rocks (cover indices) in the tree renderer: what a pending edit would
+        /// remove (game-play-terrain-editor task 3.2). Null or empty arrays clear the highlight.
+        /// </summary>
+        public void HighlightCover(IReadOnlyList<int> trees, IReadOnlyList<int> rocks)
+        {
+            EnsureTreeIndex();
+            var positions = new List<Vector3>();
+            AddPositions(trees, _treeIndex, positions);
+            AddPositions(rocks, _rockIndex, positions);
+            Trees.Highlight(positions);
+        }
+
+        /// <summary>World position of an original tree instance (standing or removed).</summary>
+        private Vector3 InstancePosition(int tile, int instance)
+        {
+            var terrain = Terrains[tile];
+            return terrain.transform.position + Vector3.Scale(_originalTrees[tile][instance].position, terrain.terrainData.size);
+        }
+
+        private void AddPositions(IReadOnlyList<int> indices, List<(int Tile, int Instance)> index, List<Vector3> positions)
+        {
+            if (indices == null)
+            {
+                return;
+            }
+
+            foreach (var i in indices)
+            {
+                var (tile, instance) = index[i];
+                positions.Add(InstancePosition(tile, instance));
+            }
+        }
+
         /// <summary>The one cover-removal path over all tree instances, trees and rocks alike.</summary>
         private int RemoveCover(IEnumerable<int> indices, List<(int Tile, int Instance)> index)
         {
