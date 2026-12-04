@@ -337,6 +337,13 @@ The first playable version (game plan §15) needs:
   - Dynamic pricing.
   - Per-asset profit and resort value.
 
+### Implemented so far (game-play-economy)
+
+- **Price list** (`DefaultPrices` in `Mogul.Simulation.Economy`): one table keyed by catalogue ids. Every lift type has a price per station, a price per metre and a running cost per game hour (Button lift Tl 50,000 / Tl 250 / Tl 60 up to Detachable Eight Tl 3,600,000 / Tl 5,600 / Tl 800); every hotel and apartment design has a build cost and a running cost per game hour, Luxurious above Regular and bigger above smaller. Clearing costs Tl 400 per tree and Tl 1,500 per boulder or outcrop; terrain edits Tl 25 per m³ of earth moved and Tl 4 per m² reshaped. Service buildings, venues and ski schools are not priced yet and still build for free.
+- **Build costs:** a lift costs two stations plus its length in whole metres times the price per metre plus the corridor trees (a 640 m T-bar is Tl 684,000 plus trees); an apartment its design plus the trees under it; a flatten its earthworks plus the trees and rocks it clears. Every build tool shows the price and its parts in the step bar and charges exactly that on Confirm or Place. A build that costs more than the balance, or any build while the balance is negative, cannot be confirmed (no overdraft for building).
+- **Running costs:** running lifts and standing apartments accrue their hourly cost every simulation step over game (calendar) time and are booked once per game hour in whole Taler, carrying the rounding remainder. Bookings may take the balance below zero. Lifts cost money only while their drive runs; there are no opening hours yet, so a running lift also costs at night.
+- **Lift pass prices:** 1-, 3-, 5- and 7-day passes (defaults Tl 45, 120, 190, 250; 0 to 999) set in the Lift passes panel of the Resort menu and saved with the game. Nothing sells them yet.
+
 ## 13. Open questions
 
 - Is "Taler" the right name, or should the currency be named after the region or the resort?
