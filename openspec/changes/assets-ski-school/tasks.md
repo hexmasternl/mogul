@@ -5,7 +5,7 @@
 - [x] 1.1 Add `SkiSchoolCatalogue` with the ski garden and ski school items in `Mogul.Simulation/Services/SkiSchool/` (design §1); verify with edit-mode tests: two items with unique ids, garden 40 × 20 m with a 30 m conveyor, at least 3 boards and max gradient 0.30, school 16 × 10 m, 2 storeys, instructors 3 / 3 / 10
 - [x] 1.2 Add `GameSession.BuildingFootprints()` (apartments, gardens, schools) and point the apartment check at it (design §4); verify the existing apartment placement tests still pass and a new test refuses an apartment on a built garden with `SpaceTaken`
 - [x] 1.3 Implement `SkiGardenPlacement.Evaluate` (design §2: 2 m sampling, gradient ratio per cell, issue order OutsideMap > TooSteep > SpaceTaken, conveyor and netting heights, trees inside); verify with edit-mode tests on synthetic fields: flat valid, 12–20 % valid, 35 % patch TooSteep, corner off the map OutsideMap, overlap with a school SpaceTaken, edge contact valid, trees counted, two calls equal
-- [ ] 1.4 Implement `SkiSchoolPlacement.Evaluate` (design §3: 10°, 2 m relief, floor at the highest sample, issue order OutsideMap > TooSteep > TooUneven > SpaceTaken); verify with edit-mode tests: 6° / 1.2 m valid with the floor at the highest sample, 8° / 2.4 m TooUneven, 12° TooSteep, overlap SpaceTaken, deterministic
+- [x] 1.4 Implement `SkiSchoolPlacement.Evaluate` (design §3: 10°, 2 m relief, floor at the highest sample, issue order OutsideMap > TooSteep > TooUneven > SpaceTaken); verify with edit-mode tests: 6° / 1.2 m valid with the floor at the highest sample, 8° / 2.4 m TooUneven, 12° TooSteep, overlap SpaceTaken, deterministic
 
 ## 2. Session, instructors and saving
 
