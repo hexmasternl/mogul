@@ -31,9 +31,9 @@
 
 ## 6. Agents and movement
 
-- [ ] 6.1 Implement the state machine and the daily routine: start times, staying in without a loop, no going out after a 16:00 arrival, the 16:00 homeward rule with queue and ride completion, evening venue visits, and departure on day start + N. Verify with edit-mode tests for each scenario in `visitor-day-routine`, using a fake network and a stepped clock.
-- [ ] 6.2 Implement movement: walking to the nearest allowed node, queues with boarding at capacity, riding on carriers (or along the line where there is no carrier hook), skiing along the centre line with an offset at skill speed, slope choice at start zones, and the skill rule. Verify with tests: the nearest of two lifts is chosen; a beginner never queues for a red-only lift; both slopes from one exit get used; a loop runs ride → ski → queue.
-- [ ] 6.3 Implement stuck detection, `StuckMonitor` (one Urgent notification per node with count and location, re-armed when the node is clear) and the 18:00 return home. Verify with tests: 12 visitors at one dead end give one notification saying 12; a new lift at the end zone frees them; a visitor still stuck at 18:00 is home and counted.
+- [x] 6.1 Implement the state machine and the daily routine: start times, staying in without a loop, no going out after a 16:00 arrival, the 16:00 homeward rule with queue and ride completion, evening venue visits, and departure on day start + N. Verify with edit-mode tests for each scenario in `visitor-day-routine`, using a fake network and a stepped clock.
+- [x] 6.2 Implement movement: walking to the nearest allowed node, queues with boarding at capacity, riding on carriers (or along the line where there is no carrier hook), skiing along the centre line with an offset at skill speed, slope choice at start zones, and the skill rule. Verify with tests: the nearest of two lifts is chosen; a beginner never queues for a red-only lift; both slopes from one exit get used; a loop runs ride → ski → queue.
+- [x] 6.3 Implement stuck detection, `StuckMonitor` (one Urgent notification per node with count and location, re-armed when the node is clear) and the 18:00 return home. Verify with tests: 12 visitors at one dead end give one notification saying 12; a new lift at the end zone frees them; a visitor still stuck at 18:00 is home and counted.
 
 ## 7. Show me and rendering
 
