@@ -52,7 +52,7 @@
   - Verify play-mode tests:
     - building and disposing the preview leaves the height field, the tiles and the cover exactly as before
     - the highlighted set equals the plan's affected trees and rocks
-- [ ] 3.3 Check the look in the editor at the start view: the mask on a slope, a pinned preview in the forest, and an invalid mask over the tow-lift sandbox's base station. Save screenshots next to the other review renders.
+- [x] 3.3 Check the look in the editor at the start view: the mask on a slope, a pinned preview in the forest, and an invalid mask over the tow-lift sandbox's base station. Save screenshots next to the other review renders.
   - Verify: the screenshots, and that the valid and invalid states read correctly in greyscale.
 
 ## 4. Terrain editor tool (Tools / UI)

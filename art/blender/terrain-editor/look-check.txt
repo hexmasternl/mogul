@@ -1,0 +1,3 @@
+mask-on-slope.png at float2(1980f, 1000f), 20 deg
+pinned-in-forest.png at float2(1980f, 1000f), 56 trees and 1 rocks highlighted
+invalid-mask.png at float2(1980f, 1000f), deepest change 10.6 m

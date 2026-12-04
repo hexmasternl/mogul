@@ -14,8 +14,8 @@ namespace Mogul.Presentation.Terrain
     /// </summary>
     public sealed class FlattenMaskView : MonoBehaviour
     {
-        /// <summary>Valid outline colour (light, reads on snow and rock).</summary>
-        public static readonly Color ValidColour = new Color(0.95f, 0.97f, 1f, 1f);
+        /// <summary>Valid outline colour: a dark blue that stands out on snow in colour and in greyscale (look check, task 3.3).</summary>
+        public static readonly Color ValidColour = new Color(0.08f, 0.2f, 0.45f, 1f);
 
         /// <summary>Invalid outline colour (the build previews' invalid red).</summary>
         public static readonly Color InvalidColour = new Color32(0xc4, 0x2b, 0x1c, 0xff);
@@ -246,7 +246,14 @@ namespace Mogul.Presentation.Terrain
         {
             if (_mesh != null)
             {
-                Destroy(_mesh);
+                if (Application.isPlaying)
+                {
+                    Destroy(_mesh);
+                }
+                else
+                {
+                    DestroyImmediate(_mesh);
+                }
             }
         }
     }

@@ -48,7 +48,7 @@ namespace Mogul.Presentation.Terrain
                 _highlightMarker = value;
                 if (_instancedMarker != null)
                 {
-                    Destroy(_instancedMarker);
+                    Release(_instancedMarker);
                     _instancedMarker = null;
                 }
 
@@ -211,14 +211,24 @@ namespace Mogul.Presentation.Terrain
 
         private void OnDestroy()
         {
-            if (_markerMesh != null)
+            Release(_markerMesh);
+            Release(_instancedMarker);
+        }
+
+        private static void Release(Object asset)
+        {
+            if (asset == null)
             {
-                Destroy(_markerMesh);
+                return;
             }
 
-            if (_instancedMarker != null)
+            if (Application.isPlaying)
             {
-                Destroy(_instancedMarker);
+                Destroy(asset);
+            }
+            else
+            {
+                DestroyImmediate(asset);
             }
         }
     }
