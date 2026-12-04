@@ -108,6 +108,26 @@ Rules:
 - Helmets: almost all children and most adults wear one. Older visitors sometimes wear a hat.
 - Colours are stored as small indices into a shared palette texture, not as separate materials, so thousands of visitors stay cheap to render.
 
+#### Visitor characters
+
+Adult visitors are drawn from **20 base characters**: per sex 7 skiers and 3 snowboarders. Each has a fixed id (`visitor.{sex}.{sport}.{nn}`, e.g. `visitor.female.snowboard.02`, stable for saves), an outfit style (two-piece, one-piece or baggy; most snowboarders baggy, at least one one-piece suit per sex) and headwear (helmet, beanie, cap or hood). No two characters of one sex share both style and headwear. Children are not part of this set yet.
+
+Every character has the same **seven colour regions**: jacket, trousers, headwear, accent (gloves and backpack), equipment (skis or board), skin and hair. A look holds one palette swatch index per region plus a height scale of 0.94–1.06. Goggles, boots, bindings and poles have fixed colours.
+
+The look is made from sex, sport, a rental flag and a seed, with its own seeded generator so the same inputs give the same look everywhere:
+
+| Step | Rule |
+| --- | --- |
+| Character | Uniform among the characters of that sex and sport |
+| Palette | Rental clothing → Rental. Snowboarders: Earth 45 %, Bright 35 %, Classic 20 %. Skiers: Classic 45 %, Bright 40 %, Earth 15 % |
+| Jacket | From the palette's bright or strong colours, never white |
+| Trousers | From the palette, never the jacket colour |
+| Headwear, accent | Half from the palette, half from Classic neutrals (black, grey, white) |
+| Equipment | Bright or Classic |
+| Skin, hair | Uniform from 6 skin tones and 6 hair colours |
+
+The Kids palette waits for child characters. See the [visitor-character-catalogue](../openspec/changes/assets-visitor-characters/specs/visitor-character-catalogue/spec.md), [visitor-character-models](../openspec/changes/assets-visitor-characters/specs/visitor-character-models/spec.md) and [visitor-character-animation](../openspec/changes/assets-visitor-characters/specs/visitor-character-animation/spec.md) specs.
+
 ## 3. Groups
 
 Most visitors come with others. The generator always creates a **group** first and then its members.
