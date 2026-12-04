@@ -28,7 +28,7 @@
 ## 5. HUD
 
 - [x] 5.1 Game scene status source reads the balance from the session; debug panel nudges go through the ledger
-- [ ] 5.2 Play-mode test: building a lift updates the money pill without a flash; an hourly booking updates it
+- [x] 5.2 Play-mode test: building a lift updates the money pill without a flash; an hourly booking updates it
 
 ## 6. Lift passes
 
