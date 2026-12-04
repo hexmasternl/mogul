@@ -42,7 +42,7 @@
 
 ## 8. Integration check
 
-- [ ] 8.1 In a play-mode scenario with a hotel, a parking lot, one tow lift and one slope loop, run a game day from 06:00 to 21:00. Verify that guests leave the hotel, ride and ski, stop at 16:00, walk home, day visitors leave from the lot by 18:00, and balance and income rise by the expected accommodation and pass amounts.
+- [x] 8.1 In a play-mode scenario with a hotel, a parking lot, one tow lift and one slope loop, run a game day from 06:00 to 21:00. Verify that guests leave the hotel, ride and ski, stop at 16:00, walk home, day visitors leave from the lot by 18:00, and balance and income rise by the expected accommodation and pass amounts.
 - [ ] 8.2 Profile 500 visitors on the Medium tier with the Mono profiling player. Verify the frame-rate target is kept and record the numbers in the change's notes.
 
 ## Workflow follow-up
