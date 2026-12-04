@@ -28,6 +28,12 @@ namespace Mogul.Simulation.Maintenance
             set => BreakdownStream.state = value != 0 ? value : BreakdownSeed;
         }
 
+        /// <summary>The "Lifts need maintenance" warning was raised and is not raised again until reset.</summary>
+        public bool NoMechanicsWarned { get; internal set; }
+
+        /// <summary>Mechanics employed in the whole resort.</summary>
+        public int MechanicCount => 0;
+
         /// <summary>Daytime game seconds since the last game-minute tick (0–59).</summary>
         public long SecondsIntoMinute { get; internal set; }
 

@@ -99,13 +99,28 @@ namespace Mogul.Simulation.Maintenance
                     continue;
                 }
 
-                c.Percent = Math.Max(0.0, c.Percent - LiftWearTable.WearPerHour(c.Kind) / 60.0 * WearScale);
+                var before = c.Percent;
+                c.Percent = Math.Max(0.0, before - LiftWearTable.WearPerHour(c.Kind) / 60.0 * WearScale);
+                if (before >= LiftWearTable.GoodFrom && c.Percent < LiftWearTable.GoodFrom && State.MechanicCount == 0 && !State.NoMechanicsWarned)
+                {
+                    State.NoMechanicsWarned = true;
+                    LiftsNeedMechanics?.Invoke();
+                }
+
                 if (c.Status != LiftStatus.Running)
                 {
                     continue;
                 }
 
                 var band = c.Band;
+                if (band == ConditionBand.Critical)
+                {
+                    c.Status = LiftStatus.ClosedForSafety;
+                    c.Lift.Stop();
+                    LiftClosedForSafety?.Invoke(c.LiftId);
+                    continue;
+                }
+
                 if (band != ConditionBand.Critical && RollBreakdown(ref State.BreakdownStream, band, BreakdownScale))
                 {
                     c.Status = LiftStatus.BrokenDown;
@@ -125,6 +140,15 @@ namespace Mogul.Simulation.Maintenance
 
         /// <summary>Raised with the lift id when a running lift breaks down (it is stopping with its normal smooth stop).</summary>
         public event Action<int> LiftBrokeDown;
+
+        /// <summary>Raised with the lift id when a running lift drops below 25% and closes for safety (smooth stop).</summary>
+        public event Action<int> LiftClosedForSafety;
+
+        /// <summary>
+        /// Raised the first time a lift turns Worn while no mechanic is employed; not again until mechanics were
+        /// employed and then all dismissed (a saved latch).
+        /// </summary>
+        public event Action LiftsNeedMechanics;
 
         /// <summary>Hook for the mechanics: a repair just became due.</summary>
         partial void OnLiftBrokeDown(LiftCondition condition);

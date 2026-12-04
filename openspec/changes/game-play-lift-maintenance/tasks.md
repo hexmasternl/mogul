@@ -6,7 +6,7 @@
 - [x] 1.2 Add `Simulation/Maintenance/` with `LiftKind`, `LiftWearTable` (design §2 tables), `LiftStatus`, `LiftCondition` and `MaintenanceState`. Create a 100% entry when any lift kind is built. Verify with edit-mode tests that a new lift of each kind is at 100% and Good, and that the band edges are right (spec "Condition bands").
 - [x] 1.3 Add `MaintenanceSystem.Tick` on the game-minute tick in `GameSession`. Wear while the cable runs, no wear while stopped, clamp at 0. Verify with tests: a Button lift at 100% run for 10 h ends at 96%, and a stopped lift doesn't change.
 - [x] 1.4 Add the `"lift-breakdowns"` named random stream and the breakdown roll in ascending lift id. A breakdown sets `BrokenDown`, calls `Stop()` and raises `LiftBrokeDown`. Verify with tests: the same seed gives the same breakdown minutes, and the rates over 100,000 simulated hours per band are within ±10% of 0.5/3/10%.
-- [ ] 1.5 Add closing at Critical: below 25% sets `ClosedForSafety`, calls `Stop()` and raises `LiftClosedForSafety`. Add the no-mechanics latch and `LiftsNeedMechanics`. Verify with tests for the 25.0 → 24.9 crossing and for the latch firing once.
+- [x] 1.5 Add closing at Critical: below 25% sets `ClosedForSafety`, calls `Stop()` and raises `LiftClosedForSafety`. Add the no-mechanics latch and `LiftsNeedMechanics`. Verify with tests for the 25.0 → 24.9 crossing and for the latch firing once.
 
 ## 2. Mechanics (simulation)
 
