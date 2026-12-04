@@ -391,6 +391,44 @@ namespace Mogul.Tests
             Assert.Greater(math.distance(focus, Rig.TargetView.Focus), 1f, "the camera panned");
         }
 
+        // --- 5.4 ---------------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator StepBar_ShowsEverythingWithoutHover_AndEveryControlIs44Px_At720p()
+        {
+            yield return StartGame();
+            var texture = UseScreenSize(1280, 720);
+            yield return null;
+            yield return ToShapeStep();
+            yield return null;
+            yield return null;
+            var bar = Tool.StepBar;
+            Assert.AreEqual(SlopeEditText.ShapeTitle, bar.Title);
+            StringAssert.Contains("Length", bar.Figures);
+            StringAssert.Contains("Steepest", bar.Figures);
+            Assert.AreEqual(DisplayStyle.Flex, Tool.DifficultyLabel.resolvedStyle.display, "the difficulty shows");
+            var colour = Slope.Plan.Profile.Colour;
+            Assert.AreEqual(SlopeEditText.DifficultyText(colour), Tool.DifficultyLabel.text, "swatch icon and name");
+            Assert.IsTrue(Tool.DifficultyLabel.ClassListContains("slope-difficulty--" + colour.ToString().ToLowerInvariant()));
+            StringAssert.Contains("slope", bar.PriceText, "the cost parts");
+            Assert.IsTrue(bar.IsValid, "Confirm is enabled");
+
+            var controls = new[]
+            {
+                bar.BackButton, bar.ConfirmButton, bar.CancelButton, Tool.ActionButtons["slope-undo"], Tool.ActionButtons["slope-remove-point"],
+                Tool.Panel.SlopeOption, Tool.Panel.FlattenOption, Tool.Panel.SmallerButton, Tool.Panel.LargerButton, Tool.Panel.CloseButton,
+            };
+            foreach (var button in controls)
+            {
+                Assert.AreEqual(DisplayStyle.Flex, button.resolvedStyle.display, $"{button.name} shows");
+                Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width {button.layout}");
+                Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height {button.layout}");
+                Assert.IsFalse(string.IsNullOrEmpty(button.text) && button.childCount == 0, $"{button.name} has a visible label");
+            }
+
+            texture.Release();
+        }
+
         // --- helpers -----------------------------------------------------------------------------------------------
 
         /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>
