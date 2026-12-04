@@ -2,7 +2,7 @@
 
 ## 1. Snapshot model and session mapping (Simulation)
 
-- [ ] 1.1 Add `Mogul.Simulation/Saving/` with the snapshot records (design §1):
+- [x] 1.1 Add `Mogul.Simulation/Saving/` with the snapshot records (design §1):
   - `SaveSnapshot`
   - `ResortSnapshot`, `ClockSnapshot`, `EconomySnapshot`
   - `LiftSnapshot` per lift type
