@@ -107,6 +107,7 @@ namespace Mogul.Simulation.Maintenance
             }
 
             c.Percent = LiftCondition.Full;
+            c.LastServicedAt = _session.Calendar.GameSeconds;
             var wasStopped = c.Status != LiftStatus.Running;
             c.Status = LiftStatus.Running;
             if (wasStopped)

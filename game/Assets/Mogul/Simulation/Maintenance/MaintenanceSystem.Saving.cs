@@ -15,7 +15,7 @@ namespace Mogul.Simulation.Maintenance
             {
                 s.LiftConditions.Add(new LiftConditionSnapshot
                 {
-                    LiftId = c.LiftId, Percent = c.Percent, Status = c.Status.ToString(), ClaimedBy = c.ClaimedBy,
+                    LiftId = c.LiftId, Percent = c.Percent, Status = c.Status.ToString(), ClaimedBy = c.ClaimedBy, LastServicedAt = c.LastServicedAt,
                 });
             }
 
@@ -66,6 +66,7 @@ namespace Mogul.Simulation.Maintenance
                 c.Percent = Math.Max(0.0, Math.Min(LiftCondition.Full, saved.Percent));
                 c.Status = Enum.TryParse<LiftStatus>(saved.Status, out var status) ? status : LiftStatus.Running;
                 c.ClaimedBy = saved.ClaimedBy;
+                c.LastServicedAt = saved.LastServicedAt;
             }
 
             foreach (var saved in s.Mechanics ?? new System.Collections.Generic.List<MechanicSnapshot>())

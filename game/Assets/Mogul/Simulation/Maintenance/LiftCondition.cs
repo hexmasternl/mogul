@@ -30,6 +30,9 @@ namespace Mogul.Simulation.Maintenance
         /// <summary>Id of the mechanic who claimed this lift's job; 0 when unclaimed.</summary>
         public int ClaimedBy { get; internal set; }
 
+        /// <summary>Calendar game seconds of the last completed service or repair; null: never serviced.</summary>
+        public long? LastServicedAt { get; internal set; }
+
         public ConditionBand Band => LiftWearTable.BandOf(Percent);
 
         /// <summary>A repair is due: the lift broke down.</summary>

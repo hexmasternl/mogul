@@ -303,6 +303,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>The <c>LiftStatus</c> name: Running, BrokenDown or ClosedForSafety.</summary>
         public string Status = "Running";
         public int ClaimedBy;
+
+        /// <summary>Calendar game seconds of the last completed service or repair; null: never (or a save before format 8).</summary>
+        public long? LastServicedAt;
     }
 
     public sealed class Vec3
