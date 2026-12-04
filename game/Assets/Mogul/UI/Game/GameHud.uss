@@ -418,3 +418,18 @@
     color: var(--color-ink);
     -unity-text-align: middle-left;
 }
+
+/* ---------- Time pill (game-hud-time-of-day design §7): a read-out; reserves the width of its longest text ---------- */
+
+.time-pill__text {
+    /* The controller widens this to the measured width of "Wed 30 Sep · 23:59"; the fallback keeps the bar steady. */
+    min-width: 168px;
+}
+
+.time-pill__icon.hud-icon--sun {
+    -unity-background-image-tint-color: var(--color-heading);
+}
+
+.time-pill__icon.hud-icon--moon {
+    -unity-background-image-tint-color: var(--color-ink-muted);
+}

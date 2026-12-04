@@ -42,6 +42,7 @@ namespace Mogul.Tests
             {
                 ["money pill"] = Hud.MoneyPill.worldBound,
                 ["Resort pill"] = HudRoot.Q("resort-pill").worldBound,
+                ["time pill"] = Hud.TimePill.worldBound,
                 ["weather pill"] = Hud.WeatherPill.worldBound,
                 ["visitors pill"] = Hud.VisitorsPill.worldBound,
                 ["notification line"] = Hud.Drawer.Line.worldBound,
@@ -127,6 +128,14 @@ namespace Mogul.Tests
             Assert.AreEqual(safe.yMin + 24f, visitors.yMin, 0.5f, "visitors top");
             Assert.AreEqual(visitors.xMin - 8f, weather.xMax, 0.5f, "weather directly left of visitors (space-2 gap)");
             Assert.AreEqual(visitors.yMin, weather.yMin, 0.5f, "side by side");
+
+            // Resort, Time, Weather, Visitors (game-hud-time-of-day time-pill spec).
+            var resort = HudRoot.Q("resort-pill").worldBound;
+            var time = Hud.TimePill.worldBound;
+            Assert.AreEqual(weather.xMin - 8f, time.xMax, 0.5f, "time directly left of weather");
+            Assert.AreEqual(time.xMin - 8f, resort.xMax, 0.5f, "Resort directly left of time");
+            Assert.AreEqual(visitors.yMin, time.yMin, 0.5f, "time on the same row");
+            Assert.AreEqual(visitors.yMin, resort.yMin, 0.5f, "Resort on the same row");
             Object.Destroy(texture);
         }
 
@@ -145,7 +154,7 @@ namespace Mogul.Tests
             var scale = screen.width / 1280f;
             var expected = new Rect(inset.x * scale, (720 - inset.yMax) * scale, inset.width * scale, inset.height * scale);
             Assert.AreEqual(expected.xMin, SafeContent.xMin, 1f, "the HUD content starts at the safe area");
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertInside(expected, pill.worldBound, pill.name);
             }
@@ -235,7 +244,7 @@ namespace Mogul.Tests
             var texture = UseClearedScreenSize(1440, 1080);
             yield return Frames(4);
             var line = Hud.Drawer.Line.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "line and " + pill.name);
             }
@@ -255,7 +264,7 @@ namespace Mogul.Tests
             Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
             Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
             var line = Hud.Drawer.Line.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
                 Assert.GreaterOrEqual(line.yMin, pill.worldBound.yMax, "the line is under the pills");

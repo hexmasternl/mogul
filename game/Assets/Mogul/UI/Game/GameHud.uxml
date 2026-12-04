@@ -45,6 +45,14 @@
                                     <ui:VisualElement name="resort-pill-chevron" class="hud-icon hud-icon--chevron resort-pill__chevron" picking-mode="Ignore" />
                                 </ui:VisualElement>
                             </ui:Button>
+                            <!-- Time pill (game-hud-time-of-day design §7): the game date and time, a read-out only. -->
+                            <ui:VisualElement name="time-pill" class="hud-pill time-pill">
+                                <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
+                                <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
+                                    <ui:VisualElement name="time-icon" class="hud-icon hud-icon--sun time-pill__icon" picking-mode="Ignore" />
+                                    <ui:Label name="time-text" text="Sun 1 Nov · 08:00" class="figure hud-pill__figure time-pill__text" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
                             <ui:VisualElement name="weather-pill" class="hud-pill">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
