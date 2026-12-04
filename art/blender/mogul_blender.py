@@ -34,6 +34,9 @@ SWATCHES = [
     # Detachable chairlifts (assets-detachable-chair-lift-models task 4.5): steel, seat padding, conveyor tyre,
     # terminal cladding. Chair covers use the extra transparent material MogulCoverGlass (smoked orange, no shadows).
     "detachable-steel", "seat-padding", "tyre", "cladding",
+    # Service buildings and vehicles (game-play-build-service-buildings task 3.1): groomer red, rescue sled orange
+    # and dark cab glass. Concrete grey and rubber black reuse "concrete" and "rubber".
+    "signal-red", "rescue-orange", "cab-glass",
 ]
 COLOURS = {
     "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
@@ -47,6 +50,7 @@ COLOURS = {
     "copper": "b8693d", "brass": "c9a646",
     "chair-steel": "2f5d8a", "cushion": "b03a2e", "counterweight": "7d7a74",
     "detachable-steel": "4a5560", "seat-padding": "1f4f7a", "tyre": "1a1a1a", "cladding": "c4cbd2",
+    "signal-red": "d22a1e", "rescue-orange": "f26a12", "cab-glass": "22303b",
 }
 UNUSED = "ff00ff"
 CELLS = 8

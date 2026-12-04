@@ -17,7 +17,7 @@ Prerequisites: `game-player-hud` (build menu, `BuildToolRegistry`), `game-play-b
 
 ## 3. Art in Blender
 
-- [ ] 3.1 Add any missing palette swatches (signal red, rescue orange, concrete grey, rubber black, cab glass) to `MogulPalette.png`; verify existing models still map to their swatches
+- [x] 3.1 Add any missing palette swatches (signal red, rescue orange, concrete grey, rubber black, cab glass) to `MogulPalette.png`; verify existing models still map to their swatches
 - [ ] 3.2 Model the three vehicles in `art/blender/vehicles/vehicles.blend` through the Blender MCP server, with a regenerating `art/blender/vehicles.py`: piste groomer (cab, tracks, front blade, rear tiller), snowmobile (skis, track, seat, windshield), snowmobile with akja rescue sled on a rigid bar; LOD0 and LOD1; export FBX to `Content/Models/Vehicles/`; render a review picture and check sizes and parts against `service-vehicle-models`
 - [ ] 3.3 Model the three buildings in `art/blender/buildings/services/services.blend` through the Blender MCP server: maintenance garage with two groomer doors, rescue station with its door and rescue marking, medical centre with the red cross, each with forecourt, LOD0, LOD1 and a Heavy snow cap; export FBX to `Content/Models/Buildings/Services/`; render a review picture with the vehicles set in front of the doors and check sizes against `service-building-models`
 
