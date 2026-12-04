@@ -57,8 +57,11 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class SaveFormat
     {
-        /// <summary>1: the first format. 2: adds <see cref="SaveSnapshot.ServiceBuildings"/>.</summary>
-        public const int Current = 2;
+        /// <summary>
+        /// 1: the first format. 2: adds <see cref="SaveSnapshot.ServiceBuildings"/>. 3: adds
+        /// <see cref="SaveSnapshot.SkiGardens"/> and <see cref="SaveSnapshot.SkiSchools"/>.
+        /// </summary>
+        public const int Current = 3;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -441,7 +444,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3 };
 
         public static int Count => Steps.Length;
 
@@ -461,6 +464,20 @@ namespace Mogul.Simulation.Saving
             if (body["ServiceBuildings"] == null || body["ServiceBuildings"].Type == JTokenType.Null)
             {
                 body["ServiceBuildings"] = new JArray();
+            }
+
+            return body;
+        }
+
+        /// <summary>Version 3 adds ski gardens and ski schools (assets-ski-school): an older game has none.</summary>
+        private static JObject V2ToV3(JObject body)
+        {
+            foreach (var list in new[] { "SkiGardens", "SkiSchools" })
+            {
+                if (body[list] == null || body[list].Type == JTokenType.Null)
+                {
+                    body[list] = new JArray();
+                }
             }
 
             return body;

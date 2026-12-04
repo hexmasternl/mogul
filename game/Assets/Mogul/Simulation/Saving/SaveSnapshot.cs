@@ -26,6 +26,12 @@ namespace Mogul.Simulation.Saving
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
         public List<ServiceBuildingSnapshot> ServiceBuildings = new List<ServiceBuildingSnapshot>();
 
+        /// <summary>Built ski gardens (format version 3; empty in older saves).</summary>
+        public List<SkiGardenSnapshot> SkiGardens = new List<SkiGardenSnapshot>();
+
+        /// <summary>Built ski schools with their instructor counts (format version 3; empty in older saves).</summary>
+        public List<SkiSchoolSnapshot> SkiSchools = new List<SkiSchoolSnapshot>();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
@@ -189,6 +195,24 @@ namespace Mogul.Simulation.Saving
         public float YawDegrees;
         public float FloorAltitude;
         public List<ServiceVehicleSnapshot> Vehicles = new List<ServiceVehicleSnapshot>();
+    }
+
+    /// <summary>A built ski garden as it was placed; its netting and conveyor are laid on the terrain again on load.</summary>
+    public sealed class SkiGardenSnapshot
+    {
+        public int Id;
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+    }
+
+    /// <summary>A built ski school as it was placed, with its instructor count; restored without running the placement check again.</summary>
+    public sealed class SkiSchoolSnapshot
+    {
+        public int Id;
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+        public int Instructors;
     }
 
     /// <summary>A vehicle of a service building: its game-wide id, its kind's stable id and its parking spot index.</summary>

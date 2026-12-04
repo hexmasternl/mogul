@@ -10,6 +10,7 @@ using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Resort;
 using Mogul.Simulation.Saving;
 using Mogul.Simulation.Services;
+using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Terrain.Editing;
 using Mogul.Simulation.Terrain.Generation;
@@ -122,6 +123,23 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var g in SkiGardens.All)
+            {
+                s.SkiGardens.Add(new SkiGardenSnapshot { Id = g.Id, Centre = V(g.Centre), YawDegrees = g.YawDegrees });
+            }
+
+            foreach (var school in SkiSchools.All)
+            {
+                s.SkiSchools.Add(new SkiSchoolSnapshot
+                {
+                    Id = school.Id,
+                    Centre = V(school.Centre),
+                    YawDegrees = school.YawDegrees,
+                    FloorAltitude = school.FloorAltitude,
+                    Instructors = school.Instructors,
+                });
+            }
+
             s.Terrain = CaptureTerrain();
             s.Cover = new CoverSnapshot
             {
@@ -143,7 +161,8 @@ namespace Mogul.Simulation.Session
         /// Restores <paramref name="snapshot"/> into this new session (its field must still be the base map). Order:
         /// terrain blocks (<see cref="TerrainEdited"/> per block), lifts in id order through the build path
         /// (<see cref="TowLiftBuilt"/>), apartments (<see cref="ApartmentBuilt"/>), service buildings with their vehicles
-        /// (<see cref="ServiceBuildingBuilt"/>, without running the placement check again), then the rest of the removed cover
+        /// (<see cref="ServiceBuildingBuilt"/>, without running the placement check again), ski gardens and ski schools with
+        /// their instructors (<see cref="SkiGardenBuilt"/>, <see cref="SkiSchoolBuilt"/>), then the rest of the removed cover
         /// (<see cref="TreesCleared"/>, <see cref="RocksCleared"/>), the running state, the clock and the identity.
         /// </summary>
         public void RestoreFrom(SaveSnapshot snapshot)
@@ -153,7 +172,8 @@ namespace Mogul.Simulation.Session
                 throw new ArgumentNullException(nameof(snapshot));
             }
 
-            if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count > 0
+            if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count
+                + SkiGardens.Count + SkiSchools.Count > 0
                 || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
@@ -196,6 +216,18 @@ namespace Mogul.Simulation.Session
                 var vehicles = b.Vehicles.Select(v => new BuiltVehicle(v.Id, ServiceVehicles.Parse(v.Kind), v.ParkingSpot)).ToArray();
                 var building = ServiceBuildings.Restore(b.Id, b.DesignId, F(b.Centre), b.YawDegrees, b.FloorAltitude, vehicles);
                 ServiceBuildingBuilt?.Invoke(building);
+            }
+
+            foreach (var g in (snapshot.SkiGardens ?? new List<SkiGardenSnapshot>()).OrderBy(g => g.Id))
+            {
+                var garden = SkiGardens.Restore(g.Id, F(g.Centre), g.YawDegrees);
+                SkiGardenBuilt?.Invoke(garden);
+            }
+
+            foreach (var s in (snapshot.SkiSchools ?? new List<SkiSchoolSnapshot>()).OrderBy(s => s.Id))
+            {
+                var school = SkiSchools.Restore(s.Id, F(s.Centre), s.YawDegrees, s.FloorAltitude, s.Instructors);
+                SkiSchoolBuilt?.Invoke(school);
             }
 
             var trees = snapshot.Cover.RemovedTrees.Where(t => _removedTrees.Add(t)).ToArray();
