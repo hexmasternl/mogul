@@ -64,7 +64,7 @@ namespace Mogul.Simulation.Saving
         /// <see cref="SaveSnapshot.Economy"/> (game-play-economy). 6: adds lift conditions, mechanics, maintenance bookkeeping
         /// and the "lift-breakdowns" random stream (game-play-lift-maintenance).
         /// </summary>
-        public const int Current = 6;
+        public const int Current = 7;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -447,7 +447,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7 };
 
         public static int Count => Steps.Length;
 
@@ -561,6 +561,20 @@ namespace Mogul.Simulation.Saving
                 {
                     ["NoMechanicsWarned"] = false, ["NextMechanicId"] = 1, ["LastWageDay"] = -1L, ["Minutes"] = 0L, ["SecondsIntoMinute"] = 0L,
                 };
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 7 adds the resort reputation (game-resort-value design §6): an older game starts at reputation 20
+        /// with an empty trend and zeroed low-appeal counters.
+        /// </summary>
+        private static JObject V6ToV7(JObject body)
+        {
+            if (!(body["ResortValue"] is JObject))
+            {
+                body["ResortValue"] = new JObject { ["Reputation"] = 20.0, ["ReputationHistory"] = new JArray() }; // counters default to none (packed arrays are strings)
             }
 
             return body;

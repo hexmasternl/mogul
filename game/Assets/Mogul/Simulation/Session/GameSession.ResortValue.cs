@@ -5,7 +5,6 @@ namespace Mogul.Simulation.Session
     /// <summary>The resort value and reputation (game-resort-value; resort-value.md).</summary>
     public sealed partial class GameSession
     {
-        [Mogul.Simulation.Saving.NotSaved("Derived from the resort state; recomputed after a load (reputation is saved from task 5.4).")]
         private ResortValueService _resortValue;
 
         /// <summary>

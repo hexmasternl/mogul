@@ -44,6 +44,9 @@ namespace Mogul.Tests.Saving
             typeof(Mogul.Simulation.Maintenance.MaintenanceState),
             typeof(Mogul.Simulation.Maintenance.LiftCondition),
             typeof(Mogul.Simulation.Maintenance.Mechanic),
+            typeof(Mogul.Simulation.Economy.ResortValue.ResortValueService),
+            typeof(Mogul.Simulation.Economy.ResortValue.Reputation),
+            typeof(Mogul.Simulation.Economy.ResortValue.EarlyLeaveRule),
         };
 
         /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
@@ -145,6 +148,14 @@ namespace Mogul.Tests.Saving
             ["Mechanic.RouteStart"] = "Mechanics[].RouteStart",
             ["Mechanic.Target"] = "Mechanics[].Target",
             ["Mechanic.RemainingSeconds"] = "Mechanics[].RemainingSeconds",
+            ["GameSession._resortValue"] = "ResortValue (reputation, ring, low-appeal counters; the value is recomputed)",
+            ["ResortValueService._reputation"] = "ResortValue.Reputation and ResortValue.ReputationHistory",
+            ["ResortValueService._earlyLeave"] = "ResortValue.LowAppealNights",
+            ["Reputation.Value"] = "ResortValue.Reputation",
+            ["Reputation._ring"] = "ResortValue.ReputationHistory (oldest first)",
+            ["Reputation._count"] = "the length of ResortValue.ReputationHistory",
+            ["Reputation._next"] = "rebuilt from ResortValue.ReputationHistory",
+            ["EarlyLeaveRule._lowNights"] = "ResortValue.LowAppealNights",
         };
 
         [Test]

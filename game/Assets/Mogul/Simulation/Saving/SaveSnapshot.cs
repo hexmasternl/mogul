@@ -44,6 +44,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Maintenance bookkeeping (format 6).</summary>
         public MaintenanceSnapshot Maintenance = new MaintenanceSnapshot();
 
+        /// <summary>Reputation, its 7-night ring and the low-appeal counters (format 7, game-resort-value; older saves: 20, empty, zeros).</summary>
+        public ResortValueSnapshot ResortValue = new ResortValueSnapshot();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
@@ -327,6 +330,18 @@ namespace Mogul.Simulation.Saving
         public Vec3 RouteStart = new Vec3();
         public Vec3 Target = new Vec3();
         public double RemainingSeconds;
+    }
+
+    /// <summary>The reputation state (resort-value.md §6); the value and factors are recomputed on load.</summary>
+    public sealed class ResortValueSnapshot
+    {
+        public double Reputation = 20;
+
+        /// <summary>The last nightly values, oldest first (at most 7).</summary>
+        public double[] ReputationHistory = new double[0];
+
+        /// <summary>Consecutive low-appeal nights per segment (21, by segment index).</summary>
+        public int[] LowAppealNights = new int[0];
     }
 
     /// <summary>Maintenance bookkeeping (design §8).</summary>

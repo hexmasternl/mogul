@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsSix_AndHasFiveMigrations()
+        public void TheCurrentVersion_IsSeven_AndHasSixMigrations()
         {
-            Assert.AreEqual(6, SaveFormat.Current);
+            Assert.AreEqual(7, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -101,6 +101,10 @@ namespace Mogul.Tests.Saving
             Assert.IsNotNull(mechanic);
             session.Maintenance.SetCondition(session.Lifts.TowLifts[0].Id, 70.0);
             session.Maintenance.FindWorkForIdleMechanics();
+            for (var night = 0; night < 3; night++)
+            {
+                session.ResortValue.Night(); // format 7: reputation, its ring and the low-appeal counters
+            }
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
