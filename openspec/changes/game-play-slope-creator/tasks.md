@@ -20,7 +20,7 @@
 
 ## 4. Saving
 
-- [ ] 4.1 Add slopes and zones to `SaveSnapshot`, bump the save version and add the migration with empty lists (design §9); verify with a round-trip test of two slopes sharing a zone with lift connections, and a test that a previous-version save loads with no slopes
+- [x] 4.1 Add slopes and zones to `SaveSnapshot`, bump the save version and add the migration with empty lists (design §9); verify with a round-trip test of two slopes sharing a zone with lift connections, and a test that a previous-version save loads with no slopes
 
 ## 5. Draw slope tool (Tools and UI)
 

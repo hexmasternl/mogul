@@ -65,7 +65,7 @@ namespace Mogul.Simulation.Saving
         /// and the "lift-breakdowns" random stream (game-play-lift-maintenance). 7: adds the resort reputation
         /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details).
         /// </summary>
-        public const int Current = 8;
+        public const int Current = 9;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -448,7 +448,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9 };
 
         public static int Count => Steps.Length;
 
@@ -589,6 +589,20 @@ namespace Mogul.Simulation.Saving
         private static JObject V7ToV8(JObject body)
         {
             foreach (var key in new[] { "BuildDates", "Hotels", "Venues", "AccommodationOptions" })
+            {
+                if (!(body[key] is JArray))
+                {
+                    body[key] = new JArray();
+                }
+            }
+
+            return body;
+        }
+
+        /// <summary>Version 9 adds slopes and slope zones (game-play-slope-creator design §9): an older game has none.</summary>
+        private static JObject V8ToV9(JObject body)
+        {
+            foreach (var key in new[] { "SlopeZones", "Slopes" })
             {
                 if (!(body[key] is JArray))
                 {

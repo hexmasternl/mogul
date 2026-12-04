@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsEight_AndHasSevenMigrations()
+        public void TheCurrentVersion_IsNine_AndHasEightMigrations()
         {
-            Assert.AreEqual(8, SaveFormat.Current);
+            Assert.AreEqual(9, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -114,6 +114,8 @@ namespace Mogul.Tests.Saving
                 Mogul.Simulation.Accommodation.Options.AccommodationOption.Sauna).Execute(session);
             session.AddVenue("venue.bar.village-pub");
             new Mogul.Simulation.Lifts.Detachable.SetLiftSpeedCommand(session.Lifts.DetachableLifts[0].Id, 3.5f).Execute(session);
+            // format 9: two slopes sharing a start zone at the T-bar's top, one ending at its queue
+            Mogul.Tests.Slopes.SlopeSaveTests.AddTwoSlopes(session);
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

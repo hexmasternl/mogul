@@ -66,6 +66,7 @@ namespace Mogul.Tests.Saving
             ["GameSession.SkiSchools"] = "SkiSchools (with each school's instructors)",
             ["GameSession.BuildDates"] = "BuildDates (format 8)",
             ["GameSession.Hotels"] = "Hotels (format 8)",
+            ["GameSession.SlopeNetwork"] = "SlopeZones and Slopes (format 9)",
             ["GameSession.Venues"] = "Venues (format 8)",
             ["GameSession.AccommodationOptions"] = "AccommodationOptions (format 8)",
             ["GameSession.Lifts"] = "TowLifts, ChairLifts, DetachableLifts",
