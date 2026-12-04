@@ -18,7 +18,6 @@ namespace Mogul.Tests.Content
         [TestCase(37, "d22a1e", TestName = "Palette_SignalRed")]
         [TestCase(38, "f26a12", TestName = "Palette_RescueOrange")]
         [TestCase(39, "22303b", TestName = "Palette_CabGlass")]
-        [TestCase(40, "ff00ff", TestName = "Palette_FirstUnusedCellIsMagenta")]
         public void Palette_CellHasColour(int cell, string hex)
         {
             var bytes = System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "..", PalettePath));

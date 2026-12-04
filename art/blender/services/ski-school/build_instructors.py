@@ -197,8 +197,8 @@ def board(lod):
         out.append((cx + w / 2 * math.cos(a), 0.12 + 0.12 * math.sin(a)))
     s.prism_y(bm, tags, out, -0.06, -0.06 + t, "lift-yellow")
     f = -0.06
-    box(bm, tags, (cx - 0.11, f - 0.004, 0.45), (cx + 0.11, f, 0.62), "signal-red")       # top sheet graphic
     if lod == 0:
+        box(bm, tags, (cx - 0.11, f - 0.004, 0.45), (cx + 0.11, f, 0.62), "signal-red")   # top sheet graphic
         box(bm, tags, (cx - 0.11, f - 0.004, 0.88), (cx + 0.11, f, 1.05), "signal-red")
         for zc in (0.55, 0.95):                                                           # bindings at the back
             box(bm, tags, (cx - 0.1, f + t, zc - 0.07), (cx + 0.1, f + t + 0.08, zc + 0.07), "rubber")

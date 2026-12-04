@@ -1,8 +1,8 @@
 Male   + Skis   height 1.80 m (1.75-1.85)  waist stripe 10.0 cm  tris LOD0 892 / 1500  LOD1 160 (18% of LOD0, max 30%)  LOD2 4 (2 quads)  ok
-Male   + Board  height 1.80 m (1.75-1.85)  waist stripe 10.0 cm  tris LOD0 784 / 1500  LOD1 168 (21% of LOD0, max 30%)  LOD2 4 (2 quads)  ok
+Male   + Board  height 1.80 m (1.75-1.85)  waist stripe 10.0 cm  tris LOD0 784 / 1500  LOD1 156 (20% of LOD0, max 30%)  LOD2 4 (2 quads)  ok
 Female + Skis   height 1.68 m (1.63-1.73)  waist stripe 9.3 cm  tris LOD0 904 / 1500  LOD1 172 (19% of LOD0, max 30%)  LOD2 4 (2 quads)  ok
-Female + Board  height 1.68 m (1.63-1.73)  waist stripe 9.3 cm  tris LOD0 796 / 1500  LOD1 180 (23% of LOD0, max 30%)  LOD2 4 (2 quads)  ok
+Female + Board  height 1.68 m (1.63-1.73)  waist stripe 9.3 cm  tris LOD0 796 / 1500  LOD1 168 (21% of LOD0, max 30%)  LOD2 4 (2 quads)  ok
 Instructor_Skis   1.65 m tall  tris LOD0 192  LOD1 24
-Instructor_Board  1.50 m tall  tris LOD0 84  LOD1 32
+Instructor_Board  1.50 m tall  tris LOD0 84  LOD1 20
 materials ['MogulPalette']
 ALL OK
