@@ -1,0 +1,39 @@
+# mechanic-visuals Specification
+
+## Purpose
+
+Defines how mechanics and their snowmobiles look and move in the world, so the player can see maintenance happening: parked at the garage, riding to a lift, getting off and on, and working at the top station.
+
+## Requirements
+
+### Requirement: Parked snowmobiles
+
+Each employed mechanic's snowmobile SHALL be shown parked on their garage's forecourt while the mechanic is idle there, using the snowmobile model, with each snowmobile in its own parking spot.
+
+#### Scenario: Two mechanics at home
+- **WHEN** a garage has 2 idle mechanics
+- **THEN** 2 snowmobiles stand side by side on its forecourt without overlapping the groomers
+
+### Requirement: Riding
+
+While a mechanic travels, a mechanic figure seated on their snowmobile SHALL move along the simulated route, sitting on the terrain surface and facing the direction of travel. The figure's position MUST be interpolated between simulation steps so it moves smoothly at any frame rate.
+
+#### Scenario: On the way
+- **WHEN** a mechanic rides from the garage to a top station
+- **THEN** the figure and snowmobile move smoothly over the ground towards the station, nose first
+
+### Requirement: Getting off, working and getting on
+
+At the top station the figure SHALL get off and stand beside the station, play a working pose while the work lasts, and get back on before riding off. The snowmobile MUST stay parked beside the station meanwhile, without overlapping the station.
+
+#### Scenario: Servicing
+- **WHEN** a mechanic is servicing a lift
+- **THEN** the figure stands at the top station in a working pose next to the parked snowmobile
+
+### Requirement: Recognisable as a mechanic
+
+The mechanic figure SHALL wear a work colour scheme (orange jacket, dark trousers, helmet) that tells it apart from visitors at the default camera distance. The figure MUST NOT be hidden when the camera is near enough to see the lift stations.
+
+#### Scenario: Seen at the station
+- **WHEN** the camera shows a top station at the default distance while a mechanic works there
+- **THEN** the orange mechanic figure and the snowmobile are visible
