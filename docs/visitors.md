@@ -97,7 +97,9 @@ A visitor who ends up on a piste above their level (for example after a lift too
 | Bright | Young adults and teenagers | Lemon yellow, turquoise, pink, orange, lime |
 | Earth | Snowboarders, freeriders | Olive, sand, rust, brown, black |
 | Kids | Children | Bright primaries, patterns; helmets always |
-| Rental | Visitors with rental clothing, ski school instructors (fixed colours) | Uniform resort colours |
+| Rental | Visitors with rental clothing, ski school instructors (fixed colours) | Uniform resort colours; instructors in orange with a white waist stripe |
+
+Ski school instructors are staff, not visitors. Each ski school has 3 to 10 of them, and they stand in the ski garden nearest to their school: a 40 × 20 m netted area with a 30 m conveyor, on slopes up to 30 %. See the [ski-school-instructors](../openspec/changes/assets-ski-school/specs/ski-school-instructors/spec.md) and [ski-school-models](../openspec/changes/assets-ski-school/specs/ski-school-models/spec.md) specs and [game plan §8](game-plan.md#8-buildings--services).
 
 Rules:
 

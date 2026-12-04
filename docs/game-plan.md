@@ -106,6 +106,15 @@ Buildings are unlocked through research and progression:
 
 Buildings can go in the villages and, for some types, on the mountain (huts and restaurants at lift stations, for example). See [accomodations.md](accomodations.md) for accommodation types, services and the star rating.
 
+**Ski school.** The ski school comes as two items in the Services build menu:
+
+| Item | Size | Placement | Notes |
+|---|---|---|---|
+| Ski garden | 40 × 20 m, netted, entrance at the bottom | On slopes up to 30 % (about 16.7°); it follows the terrain, no flattening | 30 m conveyor (magic carpet) along one long side, ski-through boards |
+| Ski school | 16 × 10 m, 2 storeys | Up to 10° and 2 m relief, like apartments | Locked until the resort has a ski garden; 3 to 10 instructors, hired one at a time |
+
+Instructors wear an orange suit with a white waist stripe and stand in the ski garden nearest to their school. Lessons, prices and wages come later. Specs: [ski-school-catalogue](../openspec/changes/assets-ski-school/specs/ski-school-catalogue/spec.md), [ski-school-placement](../openspec/changes/assets-ski-school/specs/ski-school-placement/spec.md), [ski-school-models](../openspec/changes/assets-ski-school/specs/ski-school-models/spec.md), [ski-school-instructors](../openspec/changes/assets-ski-school/specs/ski-school-instructors/spec.md), [ski-school-build-tool](../openspec/changes/assets-ski-school/specs/ski-school-build-tool/spec.md).
+
 ## 9. Guests (Skiers)
 
 - Guests are simulated agents with a **skill level** (beginner → expert), **budget** and **preferences**.

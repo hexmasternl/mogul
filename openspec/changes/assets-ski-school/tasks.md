@@ -37,7 +37,7 @@
 
 ## 6. Docs and integration
 
-- [ ] 6.1 Add notes to `docs/game-plan.md` §8 and `docs/visitors.md` (ski garden 40 × 20 m with a 30 m conveyor on slopes up to 30 %, instructors in orange with a white waist stripe, 3 to 10 per school) linking to this change's specs; verify the links resolve and the tables render
+- [x] 6.1 Add notes to `docs/game-plan.md` §8 and `docs/visitors.md` (ski garden 40 × 20 m with a 30 m conveyor on slopes up to 30 %, instructors in orange with a white waist stripe, 3 to 10 per school) linking to this change's specs; verify the links resolve and the tables render
 - [ ] 6.2 Place 4 gardens and 4 schools with 10 instructors each in a profiling scene; verify on the Medium quality tier that they add no more than 0.3 ms of GPU time and stay within the 4 ms frame budget (engine.md §10)
 
 ## Workflow follow-up
