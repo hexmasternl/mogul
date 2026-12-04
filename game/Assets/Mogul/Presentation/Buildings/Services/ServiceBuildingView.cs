@@ -56,6 +56,9 @@ namespace Mogul.Presentation.Buildings.Services
 
         public string DesignId => _designId;
 
+        /// <summary>The session's id of the building shown (<see cref="BuiltServiceBuilding.Id"/>), 0 for previews and galleries.</summary>
+        public int BuildingId { get; set; }
+
         public ServiceBuildingDesign Design => ServiceBuildingCatalogue.Get(_designId);
 
         public BuildingSnowLevel SnowLevel => _hasOverride ? _override : _depthLevel;

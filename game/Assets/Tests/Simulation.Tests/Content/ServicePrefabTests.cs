@@ -273,6 +273,30 @@ namespace Mogul.Tests.Content
             Assert.Less(sled.size.y, panel.y);
         }
 
+        [TestCase(ServiceBuildingKind.MaintenanceGarage)]
+        [TestCase(ServiceBuildingKind.RescueStation)]
+        public void GarageDoors_CollectNoSnow(ServiceBuildingKind kind)
+        {
+            var view = Building(ServiceBuildingCatalogue.Get(kind).Id);
+            var body = Lod0(view, "Body");
+            var vertices = body.vertices;
+            var roof = body.GetTriangles(view.RoofSlot);
+            var cap = Lod0(view, "SnowCap_Heavy");
+            foreach (var door in ServiceBuildingModels.Doors(kind))
+            {
+                bool InOpening(Vector3 p) => Mathf.Abs(p.x - door.CentreX) < door.Width / 2f && p.y > 0.01f && p.y < door.Height
+                                             && Mathf.Abs(p.z - door.WallZ) < 1f;
+                for (var i = 0; i < roof.Length; i += 3)
+                {
+                    var centre = (vertices[roof[i]] + vertices[roof[i + 1]] + vertices[roof[i + 2]]) / 3f;
+                    Assert.IsFalse(InOpening(centre), $"a snow-collecting face at {centre} in the door at x {door.CentreX}");
+                }
+
+                Assert.IsFalse(cap.vertices.Any(InOpening), $"Heavy snow cap in the door at x {door.CentreX}");
+                Assert.Greater(cap.bounds.min.y, door.Height, "the Heavy cap is above the door tops");
+            }
+        }
+
         [Test]
         public void MedicalCentre_HasNoGarageDoor()
         {
