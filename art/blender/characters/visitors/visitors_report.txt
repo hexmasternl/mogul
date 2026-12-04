@@ -1,0 +1,7 @@
+VisitorRig_Female  bones 28 (24 body + 4 gear)  hierarchy same
+VisitorRig_Male    bones 28 (24 body + 4 gear)  hierarchy same
+vertex regions over 2 meshes: 0-6 ok  max bone influences LOD0/1/2: 2/0/0
+materials ['Visitor']
+Body_Female_LOD0  height 1.689 m (1.58-1.78) ok  tris 828  regions ['Jacket', 'Trousers', 'Accent', 'Equipment', 'Skin', 'Hair']
+Body_Male_LOD0  height 1.810 m (1.7-1.92) ok  tris 816  regions ['Jacket', 'Trousers', 'Accent', 'Equipment', 'Skin', 'Hair']
+ALL OK
