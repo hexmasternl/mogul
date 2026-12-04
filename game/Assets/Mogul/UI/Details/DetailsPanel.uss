@@ -115,3 +115,27 @@
     flex-direction: row;
     justify-content: flex-end;
 }
+
+.details-panel__step {
+    padding: 0;
+    -unity-font-style: bold;
+}
+
+.details-panel__stepper-value {
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
+    -unity-font-style: bold;
+}
+
+.details-panel__option-text {
+    flex-shrink: 1;
+    flex-grow: 1;
+}
+
+.details-panel__switch {
+    min-width: 64px;
+}
+
+.details-panel__switch--on {
+    -unity-font-style: bold;
+}
