@@ -51,6 +51,7 @@ namespace Mogul.UI.MainMenu
 
             newGame.clicked += StartNewGame;
 
+            _app.SaveCatalog.Refresh(); // the saves are checked each time the main menu is shown
             var hasSave = _app.SaveCatalog.HasAnySave;
             continueButton.SetEnabled(hasSave);
             // Continue keeps a caption either way, so it stays the same height as the other actions.
