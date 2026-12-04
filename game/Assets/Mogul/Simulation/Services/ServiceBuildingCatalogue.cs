@@ -38,6 +38,39 @@ namespace Mogul.Simulation.Services
                 new float2(20f, 16f), true, null),
         };
 
+        /// <summary>
+        /// The garage's four extra spots for hired mechanics' snowmobiles (game-play-lift-maintenance design §4), in the
+        /// building frame, numbered after the design's own spots. Three stand nose-out in the lane between the two
+        /// groomers (x = 0); the fourth stands at the forecourt's east edge beside the east groomer.
+        /// </summary>
+        public static readonly ParkingSpot[] MechanicSpots =
+        {
+            new ParkingSpot(ServiceVehicleKind.Snowmobile, new float2(0f, 2.9f), 0f),
+            new ParkingSpot(ServiceVehicleKind.Snowmobile, new float2(0f, 7.0f), 0f),
+            new ParkingSpot(ServiceVehicleKind.Snowmobile, new float2(0f, 11.1f), 0f),
+            new ParkingSpot(ServiceVehicleKind.Snowmobile, new float2(7.35f, 7.0f), 0f),
+        };
+
+        /// <summary>
+        /// Parking spot <paramref name="index"/> of <paramref name="design"/>: its own spots first, then (for the
+        /// maintenance garage) <see cref="MechanicSpots"/>.
+        /// </summary>
+        public static ParkingSpot SpotOf(in ServiceBuildingDesign design, int index)
+        {
+            var own = design.Vehicles.Count;
+            if (index < own)
+            {
+                return design.Vehicles[index];
+            }
+
+            if (design.Kind == ServiceBuildingKind.MaintenanceGarage && index - own < MechanicSpots.Length)
+            {
+                return MechanicSpots[index - own];
+            }
+
+            throw new System.ArgumentOutOfRangeException(nameof(index), index, design.Id + " has no parking spot " + index);
+        }
+
         private static readonly Dictionary<string, ServiceBuildingDesign> ById = Index();
 
         /// <summary>Every design, in catalogue order: Maintenance garage, Rescue station, Medical centre.</summary>

@@ -69,12 +69,14 @@ namespace Mogul.Simulation.Maintenance
         public void Step(long fromGameSeconds, long toGameSeconds)
         {
             State.Sync(_session.Lifts);
+            PayWagesForNewDays();
             var operating = GameCalendar.DaytimeSecondsBetween(fromGameSeconds, toGameSeconds);
             if (operating <= 0)
             {
                 return;
             }
 
+            AdvanceMechanics(operating);
             State.SecondsIntoMinute += operating;
             while (State.SecondsIntoMinute >= SecondsPerMinute)
             {
@@ -129,6 +131,27 @@ namespace Mogul.Simulation.Maintenance
                     OnLiftBrokeDown(c);
                 }
             }
+
+            AfterMinute();
+        }
+
+        /// <summary>
+        /// Breaks lift <paramref name="liftId"/> down now, as a breakdown roll would (scenarios, tests, debug tools).
+        /// False when it is unknown or not running.
+        /// </summary>
+        public bool BreakDown(int liftId)
+        {
+            var c = ConditionOf(liftId);
+            if (c == null || c.Status != LiftStatus.Running)
+            {
+                return false;
+            }
+
+            c.Status = LiftStatus.BrokenDown;
+            c.Lift.Stop();
+            LiftBrokeDown?.Invoke(c.LiftId);
+            OnLiftBrokeDown(c);
+            return true;
         }
 
         /// <summary>

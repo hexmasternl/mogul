@@ -31,8 +31,38 @@ namespace Mogul.Simulation.Maintenance
         /// <summary>The "Lifts need maintenance" warning was raised and is not raised again until reset.</summary>
         public bool NoMechanicsWarned { get; internal set; }
 
+        private readonly List<Mechanic> _mechanics = new List<Mechanic>();
+
+        /// <summary>The employed mechanics, in ascending id (the order they act in).</summary>
+        public IReadOnlyList<Mechanic> Mechanics => _mechanics;
+
         /// <summary>Mechanics employed in the whole resort.</summary>
-        public int MechanicCount => 0;
+        public int MechanicCount => _mechanics.Count;
+
+        /// <summary>The id the next hired mechanic gets.</summary>
+        public int NextMechanicId { get; internal set; } = 1;
+
+        /// <summary>The game day wages were last paid for (<see cref="IDayClock.DayIndex"/>); -1 before the first step.</summary>
+        public long LastWageDay { get; internal set; } = -1;
+
+        /// <summary>Game-minute ticks run so far (idle mechanics look for work every 15th).</summary>
+        public long Minutes { get; internal set; }
+
+        /// <summary>The mechanic with id <paramref name="id"/>; null when there is none.</summary>
+        public Mechanic FindMechanic(int id) => _mechanics.Find(m => m.Id == id);
+
+        internal void AddMechanic(Mechanic mechanic)
+        {
+            var at = 0;
+            while (at < _mechanics.Count && _mechanics[at].Id < mechanic.Id)
+            {
+                at++;
+            }
+
+            _mechanics.Insert(at, mechanic);
+        }
+
+        internal bool RemoveMechanic(Mechanic mechanic) => _mechanics.Remove(mechanic);
 
         /// <summary>Daytime game seconds since the last game-minute tick (0–59).</summary>
         public long SecondsIntoMinute { get; internal set; }
