@@ -1,0 +1,269 @@
+using System.Collections.Generic;
+using Mogul.Simulation.Economy.ResortValue;
+using Mogul.Simulation.Slopes;
+using Mogul.Simulation.Terrain;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace Mogul.Presentation.Slopes
+{
+    /// <summary>
+    /// The Draw slope preview (slope-creator "Slope preview look", design §7): zone rings (with a link mark when
+    /// connected), the white strip with a translucent blue "not built" mask, the blue centre line, each 10 m
+    /// segment's colour along both edges, the bend handles (the selected one with an outer ring, so not by colour
+    /// alone), a marker on the steepest stretch and one on the first problem. Nothing has a collider and it lives
+    /// on the Ignore Raycast layer, so it never blocks camera rays; it never touches the ground or the saves.
+    /// </summary>
+    public sealed class SlopePreviewView : MonoBehaviour
+    {
+        public const float StripRaise = 0.15f;
+        public const float MaskRaise = 0.25f;
+        public const float EdgeRaise = 0.3f;
+        public const float LineRaise = 0.4f;
+        public const float MarkRaise = 0.5f;
+        public const float EdgeWidth = 1.5f;
+        public const float LineWidth = 1.2f;
+
+        public static readonly Color StripColour = new Color(1f, 1f, 1f, 0.85f);
+        public static readonly Color MaskColour = new Color(0.16f, 0.45f, 0.95f, 0.35f);
+        public static readonly Color LineColour = new Color(0.1f, 0.35f, 0.9f, 1f);
+        public static readonly Color ZoneColour = new Color(0.1f, 0.35f, 0.9f, 1f);
+        public static readonly Color ConnectedColour = new Color(0.12f, 0.6f, 0.3f, 1f);
+        public static readonly Color InvalidColour = new Color32(0xc4, 0x2b, 0x1c, 0xff);
+        public static readonly Color HandleColour = new Color(1f, 1f, 1f, 1f);
+
+        private Material _marker;
+        private MeshFilter _strip;
+        private MeshFilter _mask;
+        private MeshFilter _line;
+        private readonly MeshFilter[] _edges = new MeshFilter[8];
+        private MeshFilter _startRing;
+        private MeshFilter _endRing;
+        private MeshFilter _startLink;
+        private MeshFilter _endLink;
+        private MeshFilter _steepest;
+        private MeshFilter _problem;
+        private MeshFilter _selectedRing;
+        private readonly List<MeshFilter> _handles = new List<MeshFilter>();
+
+        /// <summary>Bend handles drawn (for tests).</summary>
+        public int HandleCount { get; private set; }
+
+        /// <summary>Whether the strip is on show (step 3).</summary>
+        public bool StripShown => _strip != null && _strip.gameObject.activeSelf;
+
+        /// <summary>The colour each edge mesh draws, by colour index (green, blue, red, black).</summary>
+        public static Color PisteTint(PisteColour colour) => colour switch
+        {
+            PisteColour.Green => new Color(0.18f, 0.66f, 0.3f, 1f),
+            PisteColour.Blue => new Color(0.13f, 0.38f, 0.88f, 1f),
+            PisteColour.Red => new Color(0.84f, 0.14f, 0.14f, 1f),
+            _ => new Color(0.06f, 0.06f, 0.06f, 1f),
+        };
+
+        public static SlopePreviewView Create(Transform parent, Material marker, Material translucent)
+        {
+            var go = new GameObject("Slope preview");
+            go.layer = 2;
+            go.transform.SetParent(parent, false);
+            var view = go.AddComponent<SlopePreviewView>();
+            view._marker = marker;
+            view._strip = SlopeMeshes.Part(go.transform, "Strip", translucent, StripColour, 1);
+            view._mask = SlopeMeshes.Part(go.transform, "Mask", translucent, MaskColour, 2);
+            view._line = SlopeMeshes.Part(go.transform, "Centre line", marker, LineColour, 4);
+            for (var i = 0; i < view._edges.Length; i++)
+            {
+                view._edges[i] = SlopeMeshes.Part(go.transform, "Edge " + i, marker, PisteTint((PisteColour)(i % 4)), 3);
+            }
+
+            view._startRing = SlopeMeshes.Part(go.transform, "Start zone", marker, ZoneColour, 3);
+            view._endRing = SlopeMeshes.Part(go.transform, "End zone", marker, ZoneColour, 3);
+            view._startLink = SlopeMeshes.Part(go.transform, "Start link", marker, ConnectedColour, 5);
+            view._endLink = SlopeMeshes.Part(go.transform, "End link", marker, ConnectedColour, 5);
+            view._steepest = SlopeMeshes.Part(go.transform, "Steepest", marker, PisteTint(PisteColour.Black), 5);
+            view._problem = SlopeMeshes.Part(go.transform, "Problem", marker, InvalidColour, 6);
+            view._selectedRing = SlopeMeshes.Part(go.transform, "Selected bend", marker, LineColour, 6);
+            view.HideAll();
+            return view;
+        }
+
+        public void HideAll()
+        {
+            foreach (Transform child in transform)
+            {
+                child.gameObject.SetActive(false);
+            }
+
+            HandleCount = 0;
+        }
+
+        /// <summary>A zone preview or placed zone: a ring, red when invalid, with a link mark (an inner ring and dot) when connected.</summary>
+        public void ShowZone(bool start, float2 centre, float diameter, bool connected, bool valid, HeightField field)
+        {
+            var ring = start ? _startRing : _endRing;
+            var link = start ? _startLink : _endLink;
+            SlopeMeshes.Ring(ring.sharedMesh, centre, diameter * 0.5f, 1.5f, field, MarkRaise);
+            SlopeMeshes.SetColour(ring.GetComponent<Renderer>(), valid ? ZoneColour : InvalidColour);
+            ring.gameObject.SetActive(true);
+            if (connected)
+            {
+                SlopeMeshes.Disc(link.sharedMesh, centre, 3f, field, MarkRaise);
+            }
+
+            link.gameObject.SetActive(connected);
+        }
+
+        public void HideZone(bool start)
+        {
+            (start ? _startRing : _endRing).gameObject.SetActive(false);
+            (start ? _startLink : _endLink).gameObject.SetActive(false);
+        }
+
+        /// <summary>The strip, mask, centre line, segment edges, handles and markers of a planned slope.</summary>
+        public void ShowSlope(SlopePlan plan, IReadOnlyList<float2> bends, int selected, float handleRadius, HeightField field)
+        {
+            var profile = plan.Profile;
+            var points = SlopeMeshes.Thin(profile.Points, 2);
+            var half = plan.Width * 0.5f;
+            SlopeMeshes.Ribbon(_strip.sharedMesh, points, 0, points.Length - 1, -half, half, field, StripRaise);
+            SlopeMeshes.Ribbon(_mask.sharedMesh, points, 0, points.Length - 1, -half, half, field, MaskRaise);
+            SlopeMeshes.Ribbon(_line.sharedMesh, points, 0, points.Length - 1, -LineWidth * 0.5f, LineWidth * 0.5f, field, LineRaise);
+            _strip.gameObject.SetActive(true);
+            _mask.gameObject.SetActive(true);
+            _line.gameObject.SetActive(true);
+            ShowEdges(profile, half, field);
+
+            var steepest = profile.Steepest;
+            SlopeMeshes.Ring(_steepest.sharedMesh, profile.PointAt(steepest.Middle), math.max(4f, half * 0.4f), 1.2f, field, MarkRaise);
+            SlopeMeshes.SetColour(_steepest.GetComponent<Renderer>(), PisteTint(steepest.Colour));
+            _steepest.gameObject.SetActive(true);
+
+            if (plan.Issues.Count > 0)
+            {
+                SlopeMeshes.Ring(_problem.sharedMesh, profile.PointAt(plan.Issues[0].Along), half + 3f, 2f, field, MarkRaise + 0.05f);
+                _problem.gameObject.SetActive(true);
+            }
+            else
+            {
+                _problem.gameObject.SetActive(false);
+            }
+
+            ShowHandles(bends, selected, handleRadius, field);
+        }
+
+        public void HideSlope()
+        {
+            _strip.gameObject.SetActive(false);
+            _mask.gameObject.SetActive(false);
+            _line.gameObject.SetActive(false);
+            foreach (var e in _edges)
+            {
+                e.gameObject.SetActive(false);
+            }
+
+            _steepest.gameObject.SetActive(false);
+            _problem.gameObject.SetActive(false);
+            _selectedRing.gameObject.SetActive(false);
+            foreach (var h in _handles)
+            {
+                h.gameObject.SetActive(false);
+            }
+
+            HandleCount = 0;
+        }
+
+        /// <summary>Each segment's colour on both edges: one mesh per colour and side, built from that colour's runs.</summary>
+        private void ShowEdges(SlopeProfile profile, float half, HeightField field)
+        {
+            for (var colour = 0; colour < 4; colour++)
+            {
+                foreach (var side in new[] { -1f, 1f })
+                {
+                    var filter = _edges[colour + (side > 0f ? 4 : 0)];
+                    var combine = new List<CombineInstance>();
+                    foreach (var segment in profile.Segments)
+                    {
+                        if ((int)segment.Colour != colour)
+                        {
+                            continue;
+                        }
+
+                        var from = IndexAt(profile, segment.Start);
+                        var to = IndexAt(profile, segment.End);
+                        var piece = new Mesh();
+                        SlopeMeshes.Ribbon(piece, profile.Points, from, to, side > 0f ? half - EdgeWidth : -half, side > 0f ? half : -half + EdgeWidth, field,
+                            EdgeRaise);
+                        combine.Add(new CombineInstance { mesh = piece, transform = Matrix4x4.identity });
+                    }
+
+                    filter.sharedMesh.Clear();
+                    if (combine.Count > 0)
+                    {
+                        filter.sharedMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                        filter.sharedMesh.CombineMeshes(combine.ToArray(), true, true);
+                    }
+
+                    foreach (var c in combine)
+                    {
+                        Destroy(c.mesh);
+                    }
+
+                    filter.gameObject.SetActive(combine.Count > 0);
+                }
+
+            }
+        }
+
+        private void ShowHandles(IReadOnlyList<float2> bends, int selected, float radius, HeightField field)
+        {
+            while (_handles.Count < bends.Count)
+            {
+                _handles.Add(SlopeMeshes.Part(transform, "Bend " + _handles.Count, _marker, HandleColour, 7));
+            }
+
+            for (var i = 0; i < _handles.Count; i++)
+            {
+                var on = i < bends.Count;
+                if (on)
+                {
+                    SlopeMeshes.Disc(_handles[i].sharedMesh, bends[i], radius, field, MarkRaise + 0.1f);
+                }
+
+                _handles[i].gameObject.SetActive(on);
+            }
+
+            HandleCount = bends.Count;
+            if (selected >= 0 && selected < bends.Count)
+            {
+                SlopeMeshes.Ring(_selectedRing.sharedMesh, bends[selected], radius * 1.6f, radius * 0.35f, field, MarkRaise + 0.12f);
+                _selectedRing.gameObject.SetActive(true);
+            }
+            else
+            {
+                _selectedRing.gameObject.SetActive(false);
+            }
+        }
+
+        private static int IndexAt(SlopeProfile profile, float distance)
+        {
+            var i = System.Array.BinarySearch(profile.Distances, distance);
+            return i >= 0 ? i : math.clamp(~i, 0, profile.Distances.Length - 1);
+        }
+
+        public void Dispose()
+        {
+            if (this != null)
+            {
+                Destroy(gameObject);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var filter in GetComponentsInChildren<MeshFilter>(true))
+            {
+                SlopeMeshes.DestroyMesh(filter);
+            }
+        }
+    }
+}
