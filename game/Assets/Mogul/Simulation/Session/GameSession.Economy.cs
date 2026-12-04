@@ -95,7 +95,7 @@ namespace Mogul.Simulation.Session
             {
                 if (detachables[i].State.Running && prices.TryGetLift(detachables[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler;
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(detachables[i]);
                 }
             }
 
@@ -106,6 +106,21 @@ namespace Mogul.Simulation.Session
                 {
                     sum += p.RunningPerHourTaler;
                 }
+
+                sum += AccommodationOptions.RunningCostPerHourTaler(
+                    new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, apartments[i].Id));
+            }
+
+            var hotels = Hotels.All;
+            for (var i = 0; i < hotels.Count; i++)
+            {
+                if (prices.TryGetBuilding(hotels[i].DesignId, out var p))
+                {
+                    sum += p.RunningPerHourTaler;
+                }
+
+                sum += AccommodationOptions.RunningCostPerHourTaler(
+                    new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, hotels[i].Id));
             }
 
             for (var i = 0; i < _runningCostSources.Count; i++)

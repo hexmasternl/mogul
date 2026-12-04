@@ -106,10 +106,12 @@ namespace Mogul.Simulation.Session
             prices.TryGetBuilding(designId, out var p) ? p.RunningPerHourTaler : 0;
 
         private static double DetachableRunningCost(Mogul.Simulation.Lifts.Detachable.DetachableLift lift, Mogul.Simulation.Economy.PriceList prices) =>
-            lift.State.Running && prices.TryGetLift(lift.Type.Id, out var p) ? p.RunningPerHourTaler : 0;
+            lift.State.Running && prices.TryGetLift(lift.Type.Id, out var p)
+                ? p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(lift)
+                : 0;
 
         /// <summary>The running cost of an accommodation's enabled options per game hour.</summary>
-        private double OptionsRunningCost(StructureRef structure) => 0;
+        private double OptionsRunningCost(StructureRef structure) => AccommodationOptions.RunningCostPerHourTaler(structure);
 
         /// <summary>The wages per game hour of the mechanics based at garage <paramref name="garageId"/>.</summary>
         private double WagesPerHourAt(int garageId)
