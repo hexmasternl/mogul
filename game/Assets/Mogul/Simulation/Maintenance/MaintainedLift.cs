@@ -98,6 +98,12 @@ namespace Mogul.Simulation.Maintenance
         /// <summary>Whether the drive is switched on.</summary>
         public bool IsDriveOn => _tow != null ? _tow.State.Running : _chair != null ? _chair.State.Running : _detachable.State.Running;
 
+        /// <summary>
+        /// This lift's wear multiplier: a detachable lift's set line speed factor (lift-speed-control spec "Speed sets
+        /// wear"), 1 for every other lift.
+        /// </summary>
+        public double WearFactor => _detachable != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_detachable) : 1.0;
+
         /// <summary>The lift's own smooth start.</summary>
         public void Start()
         {
