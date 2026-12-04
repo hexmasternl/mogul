@@ -14,6 +14,7 @@ namespace Mogul.Tests.Saving
         {
             var session = GameSession.FromMap(SaveTestWorld.BaseField(), SaveTestWorld.Cover());
             session.InPlayArea = _ => true;
+            session.BalanceTaler = 100_000_000; // three T-bars cost more than the starting balance (game-play-economy)
             foreach (var x in new[] { 1500f, 1700f, 1900f })
             {
                 var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, new float2(x, 300f), new float2(x, 700f)).Execute(session);

@@ -100,7 +100,7 @@ namespace Mogul.Tools.Buildings
         private void ReadKeyboard()
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null)
+            if (keyboard == null || Mogul.Simulation.Viewing.TextInputFocus.Active) // typing in a text field (lift-pass-pricing)
             {
                 return;
             }

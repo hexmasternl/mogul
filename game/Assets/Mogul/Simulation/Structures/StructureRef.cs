@@ -1,0 +1,40 @@
+using System;
+
+namespace Mogul.Simulation.Structures
+{
+    /// <summary>The kinds of built structure the details panel can show (structure-details spec).</summary>
+    public enum StructureKind
+    {
+        Lift,
+        Apartment,
+        Hotel,
+        Venue,
+        ServiceBuilding,
+        SkiGarden,
+        SkiSchool,
+    }
+
+    /// <summary>One built structure: its kind and its id in that kind's registry (lift ids are shared by every lift kind).</summary>
+    public readonly struct StructureRef : IEquatable<StructureRef>, IComparable<StructureRef>
+    {
+        public StructureRef(StructureKind kind, int id)
+        {
+            Kind = kind;
+            Id = id;
+        }
+
+        public StructureKind Kind { get; }
+
+        public int Id { get; }
+
+        public bool Equals(StructureRef other) => Kind == other.Kind && Id == other.Id;
+
+        public override bool Equals(object obj) => obj is StructureRef other && Equals(other);
+
+        public override int GetHashCode() => ((int)Kind * 397) ^ Id;
+
+        public int CompareTo(StructureRef other) => Kind != other.Kind ? Kind.CompareTo(other.Kind) : Id.CompareTo(other.Id);
+
+        public override string ToString() => Kind + " " + Id;
+    }
+}

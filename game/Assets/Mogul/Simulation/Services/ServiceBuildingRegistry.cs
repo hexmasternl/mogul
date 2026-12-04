@@ -29,7 +29,7 @@ namespace Mogul.Simulation.Services
     /// <summary>A service building built in the game, with its vehicles.</summary>
     public sealed class BuiltServiceBuilding
     {
-        private readonly BuiltVehicle[] _vehicles;
+        private readonly List<BuiltVehicle> _vehicles;
 
         public BuiltServiceBuilding(int id, string designId, float2 centre, float yawDegrees, float floorAltitude, BuiltVehicle[] vehicles)
         {
@@ -38,7 +38,7 @@ namespace Mogul.Simulation.Services
             Centre = centre;
             YawDegrees = yawDegrees;
             FloorAltitude = floorAltitude;
-            _vehicles = vehicles ?? Array.Empty<BuiltVehicle>();
+            _vehicles = new List<BuiltVehicle>(vehicles ?? Array.Empty<BuiltVehicle>());
         }
 
         public int Id { get; }
@@ -54,10 +54,27 @@ namespace Mogul.Simulation.Services
         /// <summary>Altitude of the floor and forecourt.</summary>
         public float FloorAltitude { get; }
 
-        /// <summary>The included vehicles, in parking-spot order.</summary>
+        /// <summary>The included vehicles in parking-spot order, then the vehicles added later (hired mechanics' snowmobiles).</summary>
         public IReadOnlyList<BuiltVehicle> Vehicles => _vehicles;
 
         public BuildingFootprint Footprint => new BuildingFootprint(Centre, YawDegrees, Design.FootprintM);
+
+        /// <summary>The vehicle with id <paramref name="vehicleId"/>; null when the building has none.</summary>
+        public BuiltVehicle FindVehicle(int vehicleId) => _vehicles.Find(v => v.Id == vehicleId);
+
+        /// <summary>Where parking spot <paramref name="spot"/> lies on the map, and the heading parked there (degrees clockwise from +Z).</summary>
+        public float2 SpotPosition(int spot, out float headingDegrees)
+        {
+            var local = ServiceBuildingCatalogue.SpotOf(Design, spot);
+            headingDegrees = YawDegrees + local.YawDegrees;
+            math.sincos(math.radians(YawDegrees), out var s, out var c);
+            var p = local.Position;
+            return Centre + new float2(p.x * c + p.y * s, -p.x * s + p.y * c);
+        }
+
+        internal void AddVehicle(BuiltVehicle vehicle) => _vehicles.Add(vehicle);
+
+        internal bool RemoveVehicle(int vehicleId) => _vehicles.RemoveAll(v => v.Id == vehicleId) > 0;
     }
 
     /// <summary>The service buildings built in one game, in build order, and their footprints for the overlap checks.</summary>
@@ -128,6 +145,17 @@ namespace Mogul.Simulation.Services
 
             return Insert(new BuiltServiceBuilding(id, designId, centre, yawDegrees, floorAltitude, vehicles));
         }
+
+        /// <summary>Adds a vehicle (a hired mechanic's snowmobile) to <paramref name="building"/> at <paramref name="spot"/>, with a new id.</summary>
+        internal BuiltVehicle AddVehicle(BuiltServiceBuilding building, ServiceVehicleKind kind, int spot)
+        {
+            var vehicle = new BuiltVehicle(_nextVehicleId++, kind, spot);
+            building.AddVehicle(vehicle);
+            return vehicle;
+        }
+
+        /// <summary>The building with id <paramref name="id"/>; null when there is none.</summary>
+        public BuiltServiceBuilding Find(int id) => _all.Find(b => b.Id == id);
 
         private BuiltServiceBuilding Insert(BuiltServiceBuilding building)
         {

@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Accommodation.Options;
+using Mogul.Simulation.Structures;
+
+namespace Mogul.Simulation.Session
+{
+    /// <summary>Accommodation options and stars (game-play-structure-details design §4).</summary>
+    public sealed partial class GameSession
+    {
+        /// <summary>The enabled options of every apartment and hotel.</summary>
+        public AccommodationOptionsBook AccommodationOptions { get; } = new AccommodationOptionsBook();
+
+        /// <summary>Raised after an apartment's or hotel's options changed.</summary>
+        public event Action<StructureRef> AccommodationChanged;
+
+        /// <summary>The options <paramref name="building"/> can have; empty when it is not a standing apartment or hotel.</summary>
+        public IReadOnlyList<AccommodationOption> OptionsOf(StructureRef building)
+        {
+            if (building.Kind == StructureKind.Hotel)
+            {
+                var hotel = Hotels.Find(building.Id);
+                if (hotel != null)
+                {
+                    return AccommodationOptionTable.OptionsFor(hotel.Design);
+                }
+            }
+            else if (building.Kind == StructureKind.Apartment && Apartments.Find(building.Id) != null)
+            {
+                return AccommodationOptionTable.OptionsForApartment;
+            }
+
+            return Array.Empty<AccommodationOption>();
+        }
+
+        /// <summary><paramref name="building"/>'s stars from its variant and enabled options.</summary>
+        public StarRating StarsOf(StructureRef building)
+        {
+            var luxurious = false;
+            if (building.Kind == StructureKind.Hotel)
+            {
+                luxurious = Hotels.Find(building.Id)?.Design.Variant == HotelVariant.Luxurious;
+            }
+            else if (building.Kind == StructureKind.Apartment)
+            {
+                luxurious = Apartments.Find(building.Id)?.Design.Variant == Mogul.Simulation.Accommodation.Apartments.ApartmentVariant.Luxurious;
+            }
+
+            return StarRating.For(luxurious, AccommodationOptions.Of(building).EnabledCount, OptionsOf(building).Count);
+        }
+
+        /// <summary>What a guest pays per night at <paramref name="building"/>'s stars.</summary>
+        public double NightlyValueOf(StructureRef building) =>
+            NightlyValue.PerGuest(building.Kind == StructureKind.Hotel, StarsOf(building).Stars);
+
+        /// <summary>
+        /// <see cref="OptionChangeKind.Enabled"/> when <paramref name="option"/> may be switched on <paramref name="building"/>,
+        /// otherwise why not (not found, not allowed).
+        /// </summary>
+        public OptionChangeKind CheckOption(StructureRef building, AccommodationOption option)
+        {
+            var exists = building.Kind == StructureKind.Hotel ? Hotels.Find(building.Id) != null
+                : building.Kind == StructureKind.Apartment && Apartments.Find(building.Id) != null;
+            if (!exists)
+            {
+                return OptionChangeKind.NotFound;
+            }
+
+            foreach (var allowed in OptionsOf(building))
+            {
+                if (allowed == option)
+                {
+                    return OptionChangeKind.Enabled;
+                }
+            }
+
+            return OptionChangeKind.NotAllowed;
+        }
+
+        internal void RaiseAccommodationChanged(StructureRef building)
+        {
+            ResortValue.MarkResortChanged();
+            AccommodationChanged?.Invoke(building);
+        }
+    }
+}

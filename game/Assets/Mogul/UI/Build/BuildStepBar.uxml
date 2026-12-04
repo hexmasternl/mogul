@@ -3,6 +3,7 @@
     <ui:VisualElement name="step-bar" class="panel step-bar">
         <ui:Label name="step-bar-title" text="Place the base station" class="h3 step-bar__title" />
         <ui:Label name="step-bar-figures" text="" class="body step-bar__figures" />
+        <ui:Label name="step-bar-price" text="" class="body step-bar__price" />
         <ui:VisualElement name="step-bar-state" class="step-bar__state">
             <ui:Label name="step-bar-icon" text="!" class="step-bar__icon" />
             <ui:Label name="step-bar-reason" text="" class="body step-bar__reason" />

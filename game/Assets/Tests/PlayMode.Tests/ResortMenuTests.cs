@@ -73,17 +73,20 @@ namespace Mogul.Tests
         // ---------- 3.2 Pill placement and size ----------
 
         [UnityTest]
-        public IEnumerator Pill_SitsDirectlyLeftOfTheWeatherPill_AndIsABigEnoughButton()
+        public IEnumerator Pill_SitsDirectlyLeftOfTheTimePill_AndIsABigEnoughButton()
         {
             yield return NewGame();
             UseClearedScreenSize(1920, 1080);
             yield return Frames(3);
             var pill = Menu.Pill.worldBound;
+            // The time pill now sits between the Resort and weather pills (game-hud-time-of-day time-pill spec).
+            var time = Hud.TimePill.worldBound;
             var weather = Hud.WeatherPill.worldBound;
             var visitors = Hud.VisitorsPill.worldBound;
-            Assert.That(pill.xMax, Is.LessThanOrEqualTo(weather.xMin + 0.5f), "left of the weather pill");
-            Assert.That(weather.xMin - pill.xMax, Is.LessThan(24f), "directly left (one pill gap)");
-            Assert.That(pill.center.y, Is.EqualTo(weather.center.y).Within(2f), "on the same row");
+            Assert.That(pill.xMax, Is.LessThanOrEqualTo(time.xMin + 0.5f), "left of the time pill");
+            Assert.That(time.xMin - pill.xMax, Is.LessThan(24f), "directly left (one pill gap)");
+            Assert.That(pill.center.y, Is.EqualTo(time.center.y).Within(2f), "on the same row");
+            Assert.That(time.xMax, Is.LessThanOrEqualTo(weather.xMin + 0.5f), "time left of weather");
             Assert.That(weather.xMax, Is.LessThanOrEqualTo(visitors.xMin + 0.5f), "weather still left of visitors");
             Assert.That(pill.width, Is.GreaterThanOrEqualTo(44f));
             Assert.That(pill.height, Is.GreaterThanOrEqualTo(44f));

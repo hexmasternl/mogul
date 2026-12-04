@@ -1,0 +1,176 @@
+using System;
+using Mogul.Simulation.Lifts.Detachable;
+using Mogul.Simulation.Maintenance;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Structures;
+using UnityEngine.UIElements;
+
+namespace Mogul.UI.Details
+{
+    /// <summary>
+    /// A lift's details (object-details-panel spec "Lift details", structure-details spec "Lift facts"): the common
+    /// facts, its length along the line, its capacity at the set speed, its line speed (with − / + for detachable
+    /// chairlifts, lift-speed-control spec), its condition with the band, its status and its last maintenance.
+    /// Refreshed every frame the panel is open.
+    /// </summary>
+    public sealed class LiftDetailsContent : IDetailsContent
+    {
+        private readonly Func<GameSession> _session;
+
+        public LiftDetailsContent(Func<GameSession> session, int liftId)
+        {
+            _session = session;
+            LiftId = liftId;
+            Root = new VisualElement { name = "lift-details" };
+            Facts = new StructureFactsBlock(Root, new StructureRef(StructureKind.Lift, liftId));
+            LengthLabel = DetailsRows.Row(Root, "Length", "lift-length");
+            CapacityLabel = DetailsRows.Row(Root, "Capacity", "lift-capacity");
+            SpeedLabel = DetailsRows.Row(Root, "Line speed", "lift-speed");
+            var detachable = session()?.Lifts.FindDetachableLift(liftId) != null;
+            if (detachable)
+            {
+                var row = SpeedLabel.parent;
+                SlowerButton = StepButton("−", "lift-speed-down", () => Step(-SetLiftSpeedCommand.Step));
+                FasterButton = StepButton("+", "lift-speed-up", () => Step(SetLiftSpeedCommand.Step));
+                var stepper = new VisualElement { name = "lift-speed-stepper", pickingMode = PickingMode.Ignore };
+                stepper.style.flexDirection = FlexDirection.Row;
+                stepper.style.alignItems = Align.Center;
+                row.Remove(SpeedLabel);
+                stepper.Add(SlowerButton);
+                stepper.Add(SpeedLabel);
+                stepper.Add(FasterButton);
+                row.Add(stepper);
+            }
+
+            ConditionLabel = DetailsRows.Row(Root, "Condition", "lift-condition");
+            StatusLabel = DetailsRows.Row(Root, "Status", "lift-status");
+            LastMaintenanceLabel = DetailsRows.Row(Root, "Last maintenance", "lift-last-maintenance");
+        }
+
+        public int LiftId { get; }
+
+        public VisualElement Root { get; }
+
+        public StructureFactsBlock Facts { get; }
+
+        public Label LengthLabel { get; }
+
+        public Label CapacityLabel { get; }
+
+        public Label SpeedLabel { get; }
+
+        /// <summary>The − button; null for lifts without a speed control.</summary>
+        public Button SlowerButton { get; }
+
+        /// <summary>The + button; null for lifts without a speed control.</summary>
+        public Button FasterButton { get; }
+
+        public Label ConditionLabel { get; }
+
+        public Label StatusLabel { get; }
+
+        public Label LastMaintenanceLabel { get; }
+
+        private LiftCondition Condition => _session()?.Maintenance.ConditionOf(LiftId);
+
+        public string Title => Facts.Name ?? Condition?.Lift.Label ?? "Lift";
+
+        public bool IsValid => Condition != null;
+
+        public void Refresh()
+        {
+            var session = _session();
+            var c = Condition;
+            if (session == null || c == null)
+            {
+                return;
+            }
+
+            Facts.Refresh(session);
+            Figures(session, out var length, out var capacity, out var speed, out var max);
+            LengthLabel.text = Math.Round(length) + " m";
+            CapacityLabel.text = Math.Round(capacity) + " riders / h";
+            SpeedLabel.text = speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s";
+            SlowerButton?.SetEnabled(speed > SetLiftSpeedCommand.Lowest + 1e-3f);
+            FasterButton?.SetEnabled(speed < max - 1e-3f);
+            ConditionLabel.text = ConditionText(c);
+            StatusLabel.text = StatusText(session.Maintenance, c);
+            LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
+        }
+
+        private void Figures(GameSession session, out float length, out float capacity, out float speed, out float max)
+        {
+            var lifts = session.Lifts;
+            var tow = lifts.Find(LiftId);
+            if (tow != null)
+            {
+                length = tow.Plan.Length;
+                capacity = tow.Capacity;
+                speed = max = tow.State.TargetSpeed;
+                return;
+            }
+
+            var chair = lifts.FindChairLift(LiftId);
+            if (chair != null)
+            {
+                length = chair.Figures.Length;
+                capacity = chair.Capacity;
+                speed = max = chair.State.TargetSpeed;
+                return;
+            }
+
+            var detachable = lifts.FindDetachableLift(LiftId);
+            length = detachable.Figures.Length;
+            capacity = detachable.Capacity;
+            speed = detachable.State.TargetSpeed;
+            max = detachable.Type.MaxSpeed;
+        }
+
+        private void Step(float delta)
+        {
+            var session = _session();
+            var lift = session?.Lifts.FindDetachableLift(LiftId);
+            if (lift != null)
+            {
+                new SetLiftSpeedCommand(LiftId, lift.State.TargetSpeed + delta).Execute(session);
+                Refresh();
+            }
+        }
+
+        private static Button StepButton(string text, string name, Action clicked)
+        {
+            var button = new Button(clicked) { text = text, name = name };
+            button.AddToClassList("mogul-button");
+            button.AddToClassList("details-panel__button");
+            button.AddToClassList("details-panel__step");
+            return button;
+        }
+
+        /// <summary><c>86% · Good</c>: the condition rounded down to a whole percent, and the band.</summary>
+        public static string ConditionText(LiftCondition c) =>
+            (int)Math.Floor(c.Percent) + "% · " + LiftWearTable.NameOf(c.Band);
+
+        /// <summary>
+        /// Running, Broken down or Closed for safety; while a mechanic has claimed the lift, "Mechanic on the way" until
+        /// they arrive and "Being serviced" while they are at the station.
+        /// </summary>
+        public static string StatusText(MaintenanceSystem maintenance, LiftCondition c)
+        {
+            var mechanic = c.ClaimedBy != 0 ? maintenance.State.FindMechanic(c.ClaimedBy) : null;
+            if (mechanic != null && mechanic.ClaimedLiftId == c.LiftId)
+            {
+                if (mechanic.IsAtStation)
+                {
+                    return "Being serviced";
+                }
+
+                if (mechanic.Activity == MechanicActivity.Riding)
+                {
+                    return "Mechanic on the way";
+                }
+            }
+
+            return LiftWearTable.NameOf(c.Status);
+        }
+    }
+}

@@ -68,6 +68,12 @@ namespace Mogul.Tools.Buildings
         /// <summary>The check for the current centre and yaw.</summary>
         public ApartmentPlacementResult Check { get; private set; }
 
+        /// <summary>The price of the checked spot shown in the step bar (null when the spot is invalid); passed on Place.</summary>
+        public Mogul.Simulation.Economy.Quote Quote { get; private set; }
+
+        /// <summary>What the last Place's build did (built, or refused with the reason).</summary>
+        public BuildApartmentResult? LastResult { get; private set; }
+
         /// <summary>How many times the spot was checked since the design was chosen (for the debounce).</summary>
         public int Checks { get; private set; }
 
@@ -296,7 +302,14 @@ namespace Mogul.Tools.Buildings
                 return;
             }
 
-            var result = new BuildApartmentCommand(Design.Id, Centre, YawDegrees).Execute(Session);
+            if (Quote == null || !Session.CanAfford(Quote).IsOk)
+            {
+                Show(); // the balance changed since the preview: show why Place is disabled
+                return;
+            }
+
+            var result = new BuildApartmentCommand(Design.Id, Centre, YawDegrees, Quote).Execute(Session);
+            LastResult = result;
             if (!result.Built)
             {
                 Check = result.Placement;
@@ -365,6 +378,8 @@ namespace Mogul.Tools.Buildings
             StepBar.SetStep(StepTitle, true);
             StepBar.SetFigures(ApartmentIssueText.Figures(Design, Check.IsValid ? Check.Trees.Length : 0));
             StepBar.SetState(Check.IsValid, ApartmentIssueText.Format(Check.Issue));
+            Quote = Check.IsValid ? session.QuoteApartment(Design, Check) : null;
+            StepBar.SetPrice(Quote, Quote != null ? session.CanAfford(Quote) : default);
         }
 
         // --- helpers ----------------------------------------------------------------------------------------------

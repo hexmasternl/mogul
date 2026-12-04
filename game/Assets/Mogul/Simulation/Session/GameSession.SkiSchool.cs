@@ -33,6 +33,7 @@ namespace Mogul.Simulation.Session
         internal BuiltSkiGarden AddSkiGarden(float2 centre, float yawDegrees, in SkiGardenPlacementResult placement)
         {
             var garden = SkiGardens.Add(centre, yawDegrees);
+            RecordBuilt(Mogul.Simulation.Structures.StructureKind.SkiGarden, garden.Id);
             ClearTrees(placement.Trees);
             SkiGardenBuilt?.Invoke(garden);
             return garden;
@@ -41,6 +42,7 @@ namespace Mogul.Simulation.Session
         internal BuiltSkiSchool AddSkiSchool(float2 centre, float yawDegrees, in SkiSchoolPlacementResult placement)
         {
             var school = SkiSchools.Add(centre, yawDegrees, placement.FloorAltitude);
+            RecordBuilt(Mogul.Simulation.Structures.StructureKind.SkiSchool, school.Id);
             ClearTrees(placement.Trees);
             SkiSchoolBuilt?.Invoke(school);
             return school;

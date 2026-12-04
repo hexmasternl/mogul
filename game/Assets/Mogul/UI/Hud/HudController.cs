@@ -43,10 +43,12 @@ namespace Mogul.UI.Hud
             BottomCentre = root.Q("hud-bottom-centre");
             BottomRight = root.Q("hud-bottom-right");
             MoneyPill = root.Q("money-pill");
+            TimePill = root.Q("time-pill");
             WeatherPill = root.Q("weather-pill");
             VisitorsPill = root.Q("visitors-pill");
             MainMenuButton = root.Q<Button>("main-menu");
             Money = new MoneyPillController(MoneyPill);
+            Time = new TimePillController(TimePill);
             Weather = new WeatherPillController(WeatherPill);
             Visitors = new VisitorsPillController(VisitorsPill);
             Notifications = new NotificationQueue(() => _now);
@@ -78,6 +80,9 @@ namespace Mogul.UI.Hud
 
         public VisualElement MoneyPill { get; }
 
+        /// <summary>The time pill (game-hud-time-of-day design §7).</summary>
+        public VisualElement TimePill { get; }
+
         public VisualElement WeatherPill { get; }
 
         public VisualElement VisitorsPill { get; }
@@ -85,6 +90,11 @@ namespace Mogul.UI.Hud
         public Button MainMenuButton { get; }
 
         public MoneyPillController Money { get; }
+
+        public TimePillController Time { get; }
+
+        /// <summary>The game clock the time pill reads; none until a game is running.</summary>
+        public Mogul.Simulation.Time.IGameClockView Clock { get; private set; }
 
         public WeatherPillController Weather { get; }
 
@@ -113,6 +123,13 @@ namespace Mogul.UI.Hud
         }
 
         /// <summary>Takes notifications from <paramref name="feed"/> from now on (and no longer from the previous feed).</summary>
+        /// <summary>Reads the game date and time from <paramref name="clock"/> on every poll.</summary>
+        public void UseClock(Mogul.Simulation.Time.IGameClockView clock)
+        {
+            Clock = clock;
+            Time.Show(clock);
+        }
+
         public void UseNotifications(INotificationFeed feed)
         {
             _stopListening?.Invoke();
@@ -133,6 +150,7 @@ namespace Mogul.UI.Hud
         /// <summary>Reads the status source at real time <paramref name="now"/> (s) and updates every pill.</summary>
         public void Poll(double now)
         {
+            Time.Show(Clock);
             if (Status == null)
             {
                 return;
@@ -173,7 +191,7 @@ namespace Mogul.UI.Hud
         {
             using var _ = TickMarker.Auto();
             _now = realSeconds;
-            if (Status != null && realSeconds >= _nextPoll)
+            if ((Status != null || Clock != null) && realSeconds >= _nextPoll)
             {
                 _nextPoll = realSeconds + PollSeconds;
                 Poll(realSeconds);

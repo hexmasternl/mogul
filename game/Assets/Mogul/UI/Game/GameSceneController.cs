@@ -34,6 +34,12 @@ namespace Mogul.UI.Game
         /// <summary>The Resort settings panel, opened from the Resort menu.</summary>
         public ResortSettingsPanel ResortSettings { get; private set; }
 
+        /// <summary>The Lift passes panel (game-play-economy design §6), opened from the Resort menu.</summary>
+        public LiftPassesPanel LiftPasses { get; private set; }
+
+        /// <summary>The Resort value panel (game-resort-value), opened from the Resort menu.</summary>
+        public ResortValuePanel ResortValue { get; private set; }
+
         /// <summary>The running game (published by the simulation runner); null until the base map is loaded.</summary>
         public GameSession Game => _game;
 
@@ -50,6 +56,14 @@ namespace Mogul.UI.Game
 
         /// <summary>The on-screen camera controls (navigation design §10).</summary>
         public CameraControlsPanel CameraControlsPanel { get; private set; }
+
+        /// <summary>The details panel of the selected object (game-play-lift-maintenance design §6).</summary>
+        public Mogul.UI.Details.DetailsPanel Details { get; private set; }
+
+        /// <summary>The running game's maintenance notifications, listened to next to the HUD's own feed.</summary>
+        public MaintenanceNotificationFeed MaintenanceNotifications { get; private set; }
+
+        private System.Action _stopMaintenanceNotifications;
 
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
@@ -75,12 +89,13 @@ namespace Mogul.UI.Game
         private void Start()
         {
             _app.Ui.Register(_document);
-            Session = new HudSession();
+            Session = new HudSession(() => _game);
             Hud = new HudController(_document.rootVisualElement);
             Hud.Bind(Session);
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
             BuildMenu = new BuildMenuController(_document.rootVisualElement, Session.Tools);
             BuildToolRegistry.Publish(Session.Tools);
+            Mogul.Simulation.Viewing.WorldSelectionHub.Blocked = () => Session.Tools.Active != null; // no selecting while building
             Popups = new HudPopups();
             Hud.Drawer.Popups = Popups;
             BuildMenu.Popups = Popups;
@@ -93,11 +108,17 @@ namespace Mogul.UI.Game
             CurrentGame.Changed += UseGame;
             UseGame(CurrentGame.Session);
             SetUpSaving();
+            LiftPasses = new LiftPassesPanel(_document.rootVisualElement, () => _game); // below Settings and Save
+            SetUpDetails();
+            ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
+            // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
+            ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(ResortValuePanel.EntryId, ResortValuePanel.EntryLabel, ResortValuePanel.IconClass, ResortValue.Open));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
             SnowDebug = SnowDebugPanel.Attach(stack);
-            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble);
+            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night());
 #endif
         }
 
@@ -119,12 +140,15 @@ namespace Mogul.UI.Game
         private void Update()
         {
             Hud?.Tick(Time.unscaledTimeAsDouble);
+            Details?.Tick();
         }
 
         private void OnDestroy()
         {
             CurrentGame.Changed -= UseGame;
             TearDownSaving();
+            Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
+            UseMaintenanceNotifications(null);
             if (Session != null && BuildToolRegistry.Current == Session.Tools)
             {
                 BuildToolRegistry.Publish(null);
@@ -150,10 +174,65 @@ namespace Mogul.UI.Game
             }
 
             _game = game;
+            Hud.UseClock(game.ClockView);
+            UseMaintenanceNotifications(game);
+            Details?.Close();
+            ResortValue?.Close();
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
             }
+        }
+
+        /// <summary>
+        /// The details panel: selecting a lift, apartment, hotel, venue or service building in the world opens its content (a garage gets the
+        /// mechanics, other service buildings their vehicles).
+        /// </summary>
+        private void SetUpDetails()
+        {
+            Details = new Mogul.UI.Details.DetailsPanel(_document.rootVisualElement);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lift, id => new Mogul.UI.Details.LiftDetailsContent(() => _game, id));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Apartment, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
+                new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, id), Details.Confirm));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Hotel, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
+                new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, id), Details.Confirm));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Venue, id => new Mogul.UI.Details.FoodAndDrinkDetailsContent(() => _game, id));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.ServiceBuilding, id =>
+            {
+                var building = _game?.ServiceBuildings.Find(id);
+                if (building == null)
+                {
+                    return null;
+                }
+
+                return building.Design.Kind == Mogul.Simulation.Services.ServiceBuildingKind.MaintenanceGarage
+                    ? new Mogul.UI.Details.GarageDetailsContent(() => _game, id, Details.Confirm)
+                    : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
+            });
+            Mogul.Simulation.Viewing.WorldSelectionHub.Selected += OnSelected;
+        }
+
+        private void OnSelected(Mogul.Simulation.Viewing.SelectionTarget target)
+        {
+            if (Details != null && !Details.ShowFor(target))
+            {
+                Details.Close();
+            }
+        }
+
+        private void UseMaintenanceNotifications(GameSession game)
+        {
+            _stopMaintenanceNotifications?.Invoke();
+            _stopMaintenanceNotifications = null;
+            MaintenanceNotifications?.Dispose();
+            MaintenanceNotifications = null;
+            if (game == null || Hud == null)
+            {
+                return;
+            }
+
+            MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds);
+            _stopMaintenanceNotifications = Hud.Notifications.Listen(MaintenanceNotifications);
         }
     }
 }

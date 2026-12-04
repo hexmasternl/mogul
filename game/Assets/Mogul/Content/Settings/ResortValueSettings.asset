@@ -1,0 +1,167 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cba58361592bed94c8657262d6d09a72, type: 3}
+  m_Name: ResortValueSettings
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Session.ResortValueSettingsAsset
+  Tuning:
+    SkillShares:
+    - 0.1
+    - 0.2
+    - 0.4
+    - 0.22
+    - 0.08
+    BudgetShares:
+    - 0.25
+    - 0.45
+    - 0.22
+    - 0.08
+    FreeriderShare: 0.05
+    FreeriderFromAdvanced: 0.03
+    FreeriderFromExpert: 0.02
+    BeginnerServicesMultiplier: 2
+    EconomyValueMultiplier: 1.5
+    PremiumExpectationOffset: 10
+    LuxuryExpectationOffset: 20
+    FreeriderTerrainMultiplier: 1.5
+    Weights:
+    - 0.22
+    - 0.18
+    - 0.12
+    - 0.14
+    - 0.1
+    - 0.08
+    - 0.06
+    - 0.1
+    DefaultExpectation: 50
+    SurplusFactor: 0.5
+    ShortfallFactor: 2
+    EssentialCapMargin: 15
+    CatchmentPotential: 500
+    PeakPhaseDemand: 1
+    PeakHistoryDays: 7
+    RatioCurve:
+      X:
+      - 0
+      - 0.4
+      - 0.7
+      - 1
+      - 1.2
+      Y:
+      - 0
+      - 20
+      - 50
+      - 80
+      - 100
+    KmCurve:
+      X:
+      - 0
+      - 1
+      - 5
+      - 20
+      - 60
+      - 150
+      Y:
+      - 0
+      - 25
+      - 50
+      - 70
+      - 85
+      - 100
+    TerrainCurveShare: 0.8
+    VarietySaturation: 10
+    OnSlopesShare: 0.8
+    RidesPerHour: 3
+    ComfortDrag: 0.6
+    ComfortFixedChair: 0.8
+    ComfortDetachable: 1
+    ComfortGondola: 1
+    LiftComfortBase: 0.8
+    StandardSurfaces:
+      Corduroy: 100
+      Packed: 85
+      Powder: 70
+      PowderBeginners: 40
+      Moguls1: 60
+      Moguls2To3: 30
+      Ice: 25
+      Slush: 35
+    FreeriderSurfaces:
+      Corduroy: 50
+      Packed: 60
+      Powder: 100
+      PowderBeginners: 100
+      Moguls1: 75
+      Moguls2To3: 95
+      Ice: 25
+      Slush: 35
+    SeatsPerVisitor: 0.35
+    MountainSeatShare: 0.3
+    MountainSeatBonus: 10
+    StayShare: 0.5
+    StayShareReference: 0.5
+    BedRatioShare: 0.6
+    ValueForMoneyCurve:
+      X:
+      - 0.8
+      - 1
+      - 1.2
+      - 1.5
+      - 2
+      Y:
+      - 100
+      - 75
+      - 50
+      - 25
+      - 0
+    PassValueCurve:
+      X:
+      - 0
+      - 0.5
+      - 1
+      - 5
+      - 20
+      - 60
+      - 150
+      - 300
+      Y:
+      - 0
+      - 10
+      - 15
+      - 30
+      - 45
+      - 60
+      - 75
+      - 85
+    ValueBands:
+    - 20
+    - 40
+    - 60
+    - 80
+    StartReputation: 20
+    RiseRate: 0.03
+    FallRate: 0.06
+    MaxRatingWeight: 0.6
+    RatingSaturation: 50
+    TrendNights: 7
+    TrendThreshold: 1
+    ReputationBands:
+    - 25
+    - 45
+    - 65
+    - 85
+    ReputationFactorMin: 0.3
+    ReputationFactorSpan: 1.2
+    ArrivalBase: 0.25
+    ArrivalSpan: 1.5
+    LeaveMood: 20
+    StayAppealThreshold: 25
+    LowAppealNights: 3

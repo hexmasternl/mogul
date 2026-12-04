@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsThree_AndHasTwoMigrations()
+        public void TheCurrentVersion_IsEight_AndHasSevenMigrations()
         {
-            Assert.AreEqual(3, SaveFormat.Current);
+            Assert.AreEqual(8, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -41,6 +41,7 @@ namespace Mogul.Tests.Saving
             Assert.AreEqual(1, session.Apartments.Count);
             Assert.AreEqual(0, session.ServiceBuildings.Count, "version 1 had no service buildings");
             Assert.AreEqual(987_654, session.BalanceTaler);
+            Assert.AreEqual(new System.DateTime(2026, 11, 1, 8, 0, 0), session.Calendar.LocalDateTime, "a save from before the calendar resumes on 1 November, 08:00");
         }
 
         [Test]
@@ -96,6 +97,23 @@ namespace Mogul.Tests.Saving
         {
             Directory.CreateDirectory(RefusedFolder);
             var session = SaveTestWorld.RichWithSkiSchool(out _, out _);
+            var mechanic = new Mogul.Simulation.Maintenance.HireMechanicCommand(session.ServiceBuildings.All[0].Id).Execute(session); // format 6: maintenance
+            Assert.IsNotNull(mechanic);
+            session.Maintenance.SetCondition(session.Lifts.TowLifts[0].Id, 70.0);
+            session.Maintenance.FindWorkForIdleMechanics();
+            for (var night = 0; night < 3; night++)
+            {
+                session.ResortValue.Night(); // format 7: reputation, its ring and the low-appeal counters
+            }
+
+            // format 8: a hotel with an option, a venue and a slowed detachable lift (the builds record their dates)
+            var hotel = session.AddHotel(Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.IdOf(
+                Mogul.Simulation.Accommodation.Hotels.HotelSize.Small, Mogul.Simulation.Accommodation.Hotels.HotelVariant.Regular), 18);
+            new Mogul.Simulation.Accommodation.Options.EnableOptionCommand(
+                new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, hotel.Id),
+                Mogul.Simulation.Accommodation.Options.AccommodationOption.Sauna).Execute(session);
+            session.AddVenue("venue.bar.village-pub");
+            new Mogul.Simulation.Lifts.Detachable.SetLiftSpeedCommand(session.Lifts.DetachableLifts[0].Id, 3.5f).Execute(session);
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

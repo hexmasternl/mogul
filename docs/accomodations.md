@@ -187,14 +187,48 @@ Services are what make an accommodation more than a bed. The player turns each s
 
 The costs are starting values for balancing, in Taler ([financial.md](financial.md) §1).
 
+### Options in the game today
+
+The first implementation ([game-play-structure-details](../openspec/changes/game-play-structure-details/specs/accommodation-options/spec.md)) keeps services simple: a set of **options** per building, switched in the details panel with Confirm and Cancel.
+
+| Option | Applies to | Price | Running cost / day |
+| --- | --- | --- | --- |
+| Swimming pool | Hotel | Tl 900,000 | Tl 700 |
+| Sauna | Hotel | Tl 60,000 | Tl 120 |
+| Bar | Hotel | Tl 80,000 | Tl 250 |
+| Restaurant | Hotel | Tl 250,000 | Tl 600 |
+| Spa | Luxurious hotel | Tl 350,000 | Tl 500 |
+| Massage salon | Luxurious hotel | Tl 150,000 | Tl 300 |
+| Nightclub | Luxurious hotel | Tl 300,000 | Tl 450 |
+| Sushi restaurant | Luxurious hotel | Tl 280,000 | Tl 650 |
+| Ski room | Apartment | Tl 40,000 | Tl 30 |
+| Playroom | Apartment | Tl 25,000 | Tl 20 |
+| Laundry | Apartment | Tl 20,000 | Tl 30 |
+| Grocery delivery | Apartment | Tl 10,000 | Tl 60 |
+| Ski pass desk | Apartment | Tl 10,000 | Tl 140 |
+
+- A Regular hotel has the first four options, a Luxurious hotel all eight. Every apartment has the five **apartment add-ons**, whatever its size and variant; the services its variant always includes (sauna, extra bathroom, breakfast, ...) are listed as included, without a switch.
+- Turning an option **on** costs its price, with the same affordability rule as building. Turning it **off** refunds **50 %** of the price paid and removes its running cost, so switching back and forth always loses money.
+- Hotel option prices do not scale with hotel size yet (balancing).
+
 ### Turning services on and off
 
-- A service can be **closed** to save its running cost, for example the outdoor pool in January's cold or the spa in a quiet week. The build cost is not refunded.
+- A service can be **closed** to save its running cost, for example the outdoor pool in January's cold or the spa in a quiet week. In the current game closing an option removes it and refunds 50 % of the price paid (see "Options in the game today"); a later version may add closing without removing.
 - Guests booked the accommodation as it was listed. Closing a service **during their stay** disappoints them: lower satisfaction and worse reviews, unless the closure is short and explained (maintenance).
 - A closed service still counts as **missing** for the quality score and the stars at the next rating update (§5). Closing services for a long time costs stars.
 - **Space:** each building has a number of service slots based on its size. A small guesthouse cannot fit a pool; a large hotel can have almost everything. Building an **annex** adds slots (later research).
 
 ## 5. Quality score and star rating
+
+### The simple star rule (current game)
+
+Until the full quality score below exists, stars follow only the options ([accommodation-options spec](../openspec/changes/game-play-structure-details/specs/accommodation-options/spec.md)):
+
+```
+stars = lowest star of the variant + ⌊3 × enabled options ÷ options of the building⌋
+```
+
+The lowest star is 1 for Regular and 2 for Luxurious buildings, so Regular buildings range from 1 to 4 stars and Luxurious ones from 2 to 5. A Regular hotel with 0, 2 or 4 of its 4 options has 1, 2 or 4 stars; a Luxurious hotel needs all 8 options for 5 stars. The details panel shows how many more options the next star needs, and the nightly value per guest from the §6 table (hotel double room ÷ 2, apartment for 4 ÷ 4). The rest of this section describes the planned full rating.
 
 ### What the player sees
 
@@ -364,7 +398,7 @@ The step up in stars is what makes the investment pay. This is the decision the 
 - Occupancy (tonight, this week, the season), income, running costs and profit.
 - Prices per room type and period, with a link to the pricing panel ([financial.md](financial.md) §8).
 - Recent guest reviews as short lines, for example "Lovely pool, but dinner took an hour." "Five minutes to the lift, perfect."
-- Services, each with an on/off switch, its usage and its cost.
+- Services, each with an on/off switch, its usage and its cost. Today: the options of "Options in the game today" (§4), each with its price and running cost per hour, a switch that asks for confirmation (price to enable, 50 % refund to disable), plus capacity, occupation, stars with the options needed for the next star and the nightly value ([structure-details spec](../openspec/changes/game-play-structure-details/specs/structure-details/spec.md)).
 - Buttons to renovate, expand, add services and demolish.
 
 ## 10. Scope

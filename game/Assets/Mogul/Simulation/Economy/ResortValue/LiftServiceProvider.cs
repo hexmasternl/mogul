@@ -1,0 +1,116 @@
+using System.Globalization;
+using Mogul.Simulation.Lifts;
+
+namespace Mogul.Simulation.Economy.ResortValue
+{
+    /// <summary>The uphill capacity of the running lifts and their capacity-weighted comfort (0–1).</summary>
+    public readonly struct LiftSupply
+    {
+        public LiftSupply(float peoplePerHour, float comfort, int lifts)
+        {
+            PeoplePerHour = peoplePerHour;
+            Comfort = comfort;
+            Lifts = lifts;
+        }
+
+        public float PeoplePerHour { get; }
+
+        /// <summary>Capacity-weighted mean comfort; 0 without capacity.</summary>
+        public float Comfort { get; }
+
+        /// <summary>Running lifts counted.</summary>
+        public int Lifts { get; }
+    }
+
+    /// <summary>Where Lift service and Value for money read the lifts.</summary>
+    public interface ILiftSupplySource
+    {
+        LiftSupply Supply(ResortValueTuning tuning);
+    }
+
+    /// <summary>
+    /// The session's lifts (<see cref="LiftRegistry"/>): every running lift's current capacity, with comfort drag
+    /// (tow lifts), fixed chair or detachable (resort-value.md §3).
+    /// </summary>
+    public sealed class LiftRegistrySupply : ILiftSupplySource
+    {
+        private readonly LiftRegistry _lifts;
+
+        public LiftRegistrySupply(LiftRegistry lifts) => _lifts = lifts;
+
+        public LiftSupply Supply(ResortValueTuning tuning)
+        {
+            var pph = 0f;
+            var weighted = 0f;
+            var count = 0;
+            foreach (var lift in _lifts.TowLifts)
+            {
+                Add(lift.State.Running ? lift.Capacity : 0f, tuning.ComfortDrag, ref pph, ref weighted, ref count);
+            }
+
+            foreach (var lift in _lifts.ChairLifts)
+            {
+                Add(lift.State.Running ? lift.Capacity : 0f, tuning.ComfortFixedChair, ref pph, ref weighted, ref count);
+            }
+
+            foreach (var lift in _lifts.DetachableLifts)
+            {
+                Add(lift.State.Running ? lift.Capacity : 0f, tuning.ComfortDetachable, ref pph, ref weighted, ref count);
+            }
+
+            return new LiftSupply(pph, pph > 0f ? weighted / pph : 0f, count);
+        }
+
+        private static void Add(float capacity, float comfort, ref float pph, ref float weighted, ref int count)
+        {
+            if (capacity <= 0f)
+            {
+                return;
+            }
+
+            pph += capacity;
+            weighted += capacity * comfort;
+            count++;
+        }
+    }
+
+    /// <summary>
+    /// Lift service (resort-value.md §3): ratio curve of uphill capacity ÷ (D × on-slopes share × rides per hour),
+    /// times (0.8 + 0.2 × comfort). The same for every segment; no lifts scores 0.
+    /// </summary>
+    public sealed class LiftServiceProvider : IResortFactorProvider
+    {
+        private readonly ILiftSupplySource _source;
+        private LiftSupply _supply;
+        private float _needed;
+        private float _score;
+
+        public LiftServiceProvider(ILiftSupplySource source) => _source = source;
+
+        public ResortFactor Factor => ResortFactor.LiftService;
+
+        public bool IsAvailable => _source != null;
+
+        /// <summary>Capacity ÷ what the expected peak needs, after <see cref="Prepare"/>.</summary>
+        public float CapacityRatio { get; private set; }
+
+        public void Prepare(in FactorContext context)
+        {
+            var t = context.Tuning;
+            _supply = _source.Supply(t);
+            _needed = context.PeakDemand * t.OnSlopesShare * t.RidesPerHour;
+            CapacityRatio = _needed > 0f ? _supply.PeoplePerHour / _needed : _supply.PeoplePerHour > 0f ? float.MaxValue : 0f;
+            _score = _supply.PeoplePerHour <= 0f
+                ? 0f
+                : PiecewiseLinear.ClampScore(PiecewiseLinear.Evaluate(t.RatioCurve, CapacityRatio) * (t.LiftComfortBase + (1f - t.LiftComfortBase) * _supply.Comfort));
+        }
+
+        public float Score(in VisitorSegment segment) => _score;
+
+        public string Describe() => _supply.PeoplePerHour <= 0f
+            ? "No lift is running, so nobody can get up the mountain. Build a lift to raise this score."
+            : string.Format(CultureInfo.InvariantCulture,
+                "{0} running lift(s) carry {1:0} people per hour; the expected peak needs {2:0} ({3:0.00}× of that). Comfort {4:0}%. More capacity and chairlifts raise the score.",
+                _supply.Lifts, _supply.PeoplePerHour, _needed, CapacityRatio, _supply.Comfort * 100f);
+    }
+}

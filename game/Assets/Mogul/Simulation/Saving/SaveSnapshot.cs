@@ -13,6 +13,9 @@ namespace Mogul.Simulation.Saving
         public MapRef Map = new MapRef();
         public ResortSnapshot Resort = new ResortSnapshot();
         public ClockSnapshot Clock = new ClockSnapshot();
+
+        /// <summary>Format 4 (game-hud-time-of-day): the game date and time; the partial step is in <see cref="Clock"/>.</summary>
+        public CalendarSnapshot Calendar = new CalendarSnapshot();
         public EconomySnapshot Economy = new EconomySnapshot();
 
         /// <summary>The next lift id the registry hands out (ids stay stable across a save and load).</summary>
@@ -31,6 +34,30 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Built ski schools with their instructor counts (format version 3; empty in older saves).</summary>
         public List<SkiSchoolSnapshot> SkiSchools = new List<SkiSchoolSnapshot>();
+
+        /// <summary>Each lift's condition, status and claim (format 6, game-play-lift-maintenance; empty in older saves: every lift at 100%).</summary>
+        public List<LiftConditionSnapshot> LiftConditions = new List<LiftConditionSnapshot>();
+
+        /// <summary>The employed mechanics (format 6; none in older saves).</summary>
+        public List<MechanicSnapshot> Mechanics = new List<MechanicSnapshot>();
+
+        /// <summary>Maintenance bookkeeping (format 6).</summary>
+        public MaintenanceSnapshot Maintenance = new MaintenanceSnapshot();
+
+        /// <summary>Reputation, its 7-night ring and the low-appeal counters (format 7, game-resort-value; older saves: 20, empty, zeros).</summary>
+        public ResortValueSnapshot ResortValue = new ResortValueSnapshot();
+
+        /// <summary>When each structure was built (format 8; older saves: none, shown as "Before records").</summary>
+        public List<BuildDateSnapshot> BuildDates = new List<BuildDateSnapshot>();
+
+        /// <summary>Hotels (format 8; there is no hotel build tool yet).</summary>
+        public List<HotelSnapshot> Hotels = new List<HotelSnapshot>();
+
+        /// <summary>Restaurants, bars and dancings (format 8; there is no venue build tool yet).</summary>
+        public List<VenueSnapshot> Venues = new List<VenueSnapshot>();
+
+        /// <summary>Enabled options per apartment and hotel (format 8; older saves: none).</summary>
+        public List<AccommodationOptionsSnapshot> AccommodationOptions = new List<AccommodationOptionsSnapshot>();
 
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
@@ -61,9 +88,25 @@ namespace Mogul.Simulation.Saving
         public double Accumulated;
     }
 
+    /// <summary>The game calendar (game-hud-time-of-day design §8).</summary>
+    public sealed class CalendarSnapshot
+    {
+        /// <summary>Whole game seconds since 1 November 2026, 00:00 standard time.</summary>
+        public long GameSeconds = Mogul.Simulation.Time.GameClockSettings.NewGameSeconds;
+    }
+
     public sealed class EconomySnapshot
     {
         public long BalanceTaler;
+
+        /// <summary>Lift pass prices by stable pass id (game-play-economy, version 5).</summary>
+        public SortedDictionary<string, int> PassPrices = new SortedDictionary<string, int>();
+
+        /// <summary>Running costs accrued since the last hourly booking, with the rounding remainder (Taler).</summary>
+        public double AccruedRunningCostTaler;
+
+        /// <summary>Game seconds since the last hourly running-cost booking.</summary>
+        public long SecondsIntoHour;
     }
 
     public sealed class Vec2
@@ -263,7 +306,72 @@ namespace Mogul.Simulation.Saving
         public float NewSnowCm;
     }
 
-    /// <summary>The state of each named random stream (none yet; the format has room for them).</summary>
+    /// <summary>One lift's maintenance record (game-play-lift-maintenance design §8).</summary>
+    public sealed class LiftConditionSnapshot
+    {
+        public int LiftId;
+        public double Percent = 100.0;
+
+        /// <summary>The <c>LiftStatus</c> name: Running, BrokenDown or ClosedForSafety.</summary>
+        public string Status = "Running";
+        public int ClaimedBy;
+
+        /// <summary>Calendar game seconds of the last completed service or repair; null: never (or a save before format 8).</summary>
+        public long? LastServicedAt;
+    }
+
+    public sealed class Vec3
+    {
+        public float X;
+        public float Y;
+        public float Z;
+    }
+
+    /// <summary>One mechanic (design §8): the route is saved as its endpoints and rebuilt over the terrain on load.</summary>
+    public sealed class MechanicSnapshot
+    {
+        public int Id;
+        public int GarageId;
+        public int SnowmobileVehicleId;
+
+        /// <summary>The <c>MechanicActivity</c> name.</summary>
+        public string Activity = "Idle";
+        public int ClaimedLiftId;
+
+        /// <summary>The <c>MechanicJob</c> name.</summary>
+        public string Job = "None";
+        public Vec3 Position = new Vec3();
+        public float Heading;
+        public Vec3 RouteStart = new Vec3();
+        public Vec3 Target = new Vec3();
+        public double RemainingSeconds;
+    }
+
+    /// <summary>The reputation state (resort-value.md §6); the value and factors are recomputed on load.</summary>
+    public sealed class ResortValueSnapshot
+    {
+        public double Reputation = 20;
+
+        /// <summary>The last nightly values, oldest first (at most 7).</summary>
+        public double[] ReputationHistory = new double[0];
+
+        /// <summary>Consecutive low-appeal nights per segment (21, by segment index).</summary>
+        public int[] LowAppealNights = new int[0];
+    }
+
+    /// <summary>Maintenance bookkeeping (design §8).</summary>
+    public sealed class MaintenanceSnapshot
+    {
+        public bool NoMechanicsWarned;
+        public int NextMechanicId = 1;
+
+        /// <summary>The game day wages were last paid for; -1: not yet (the next step starts counting).</summary>
+        public long LastWageDay = -1;
+        public long Minutes;
+        public long SecondsIntoMinute;
+    }
+
+    /// <summary>The state of each named random stream by name (format 6: "lift-breakdowns").</summary>
     public sealed class RandomSnapshot
     {
         public SortedDictionary<string, ulong> Streams = new SortedDictionary<string, ulong>();
@@ -277,5 +385,37 @@ namespace Mogul.Simulation.Saving
         public float Heading;
         public float Pitch;
         public float Distance;
+    }
+
+    /// <summary>One structure's build date: its kind (a <c>StructureKind</c> name), id and calendar game seconds.</summary>
+    public sealed class BuildDateSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public long GameSeconds;
+    }
+
+    public sealed class HotelSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public int Rooms;
+    }
+
+    public sealed class VenueSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+    }
+
+    /// <summary>
+    /// One apartment's or hotel's enabled options: the building (a <c>StructureKind</c> name and id) and the price paid
+    /// per enabled option, keyed by the <c>AccommodationOption</c> name.
+    /// </summary>
+    public sealed class AccommodationOptionsSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public SortedDictionary<string, long> PaidTaler = new SortedDictionary<string, long>();
     }
 }

@@ -33,7 +33,7 @@ namespace Mogul.Presentation.Buildings
         private void Update()
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.nKey.wasPressedThisFrame)
+            if (keyboard != null && !Mogul.Simulation.Viewing.TextInputFocus.Active && keyboard.nKey.wasPressedThisFrame)
             {
                 Next();
             }

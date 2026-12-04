@@ -594,6 +594,7 @@ Transform:
   - {fileID: 18161179}
   - {fileID: 1650190108}
   - {fileID: 172900608}
+  - {fileID: 1598880676}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &798493648
@@ -710,6 +711,7 @@ GameObject:
   m_Component:
   - component: {fileID: 955287194}
   - component: {fileID: 955287193}
+  - component: {fileID: 955287195}
   m_Layer: 0
   m_Name: Sun
   m_TagString: Untagged
@@ -797,6 +799,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 697769849}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &955287195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 955287192}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bad0a73473a72584b8eb914073ae5102, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lighting.DaylightPresenter
+  _runner: {fileID: 2088036624}
+  _sun: {fileID: 955287193}
+  _settings: {fileID: 11400000, guid: 521acf3e48d192744b1632db92565fb1, type: 2}
 --- !u!1 &985864557
 GameObject:
   m_ObjectHideFlags: 0
@@ -910,6 +927,80 @@ MonoBehaviour:
   _treeDistance: 5000
   _heightmapPixelError: 6
   _basemapDistance: 1500
+--- !u!1 &1598880675
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1598880676}
+  - component: {fileID: 1598880678}
+  - component: {fileID: 1598880677}
+  - component: {fileID: 1598880679}
+  m_Layer: 0
+  m_Name: Maintenance
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1598880676
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598880675}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 697769849}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1598880677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598880675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 977756f3758217d4fadf8ab4d8155f77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Selection.LiftSelectionPresenter
+  _runner: {fileID: 2088036624}
+--- !u!114 &1598880678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598880675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16f746d091016a442979946e87ca6a16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Selection.WorldSelection
+  _camera: {fileID: 0}
+--- !u!114 &1598880679
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598880675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 913c3e375141fab409a289b4c0eb7d33, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Maintenance.MechanicPresenter
+  _runner: {fileID: 2088036624}
+  _vehicles: {fileID: 11400000, guid: 765006fbc8a81564e866b01aeb0abe31, type: 2}
 --- !u!1 &1650190107
 GameObject:
   m_ObjectHideFlags: 0
@@ -1133,6 +1224,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Session.SimulationRunner
   _loader: {fileID: 1410109022}
   _gameSpeed: 1
+  _resortValueSettings: {fileID: 11400000, guid: 8347c2000b1146449b2df2522d2cac98, type: 2}
 --- !u!114 &2088036625
 MonoBehaviour:
   m_ObjectHideFlags: 0

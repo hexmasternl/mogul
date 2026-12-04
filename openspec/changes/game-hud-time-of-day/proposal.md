@@ -80,3 +80,12 @@ None in `openspec/specs/`. The HUD (`game-hud`) and the Resort pill (`resort-men
   - If a dark 08:00 is wanted, the clock offset can be raised (one constant), or the astronomy replaced by a stylised curve (see design.md).
 - **Open question:** should seasons.md §2 be updated to the 60× rate and the 08:00–21:00 day?
 - **Open question:** what happens on 30 April? For now the calendar carries on past the season end.
+
+## Outcome of the open questions (recorded while applying)
+
+Decided during the unattended apply (auto-coder session ufkm); the team can revisit each one without API changes.
+
+- **Sunrise versus the issue (design §9):** kept the seasons.md astronomy. `GameClockSettings.ClockOffsetMinutes` stays +30 min, so 1 November has sunrise at 07:09 and sunset at 17:18. The sun model matches every row of the seasons.md §3 table within a minute (edit-mode test). An 08:00 game start is therefore just after sunrise: low, golden light with the valley floor still in terrain shadow. If the team wants the issue's darker start, raising `ClockOffsetMinutes` (one constant) shifts every sun time later.
+- **seasons.md §2 rate and day window:** the code uses the issue's values: `DayRate` 60 (one game minute per real second), a game day from 08:00 to 21:00 (13 real minutes), and `NightRealSeconds` 10. They are constants in `GameClockSettings`. This change does not edit `docs/seasons.md`. **Docs follow-up:** once the team confirms these values, update seasons.md §2 (the clock-and-speed table and "an 8-hour skiing day takes about 4 real minutes") to the 60× rate and the fixed 08:00–21:00 day.
+- **30 April:** the calendar carries on past the season end into May and beyond, with summer time ending on the last Sunday of October. The season end and the off-season belong to a later change (seasons.md §6–§7).
+- **Save format:** `SaveFormat.Current` was already 3 when this change was applied (service buildings, ski schools), so the calendar became format **4** with a v3→v4 migration that sets 1 November 2026, 08:00, instead of the 2 and v1→v2 named in design §8. Older files reach it through the existing migration chain.

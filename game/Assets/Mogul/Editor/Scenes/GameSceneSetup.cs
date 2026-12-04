@@ -131,10 +131,12 @@ namespace Mogul.Editor.Scenes
             SetUpServices(world.transform, runner);
             SetUpSkiSchool(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
+            SetUpMaintenance(world.transform, runner);
 
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, loader);
             SetUpSkyAndFog(sun);
+            SetUpDaylight(sun, runner);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -167,7 +169,56 @@ namespace Mogul.Editor.Scenes
             Debug.Log("[GameScene] Save service added to " + ScenePath);
         }
 
-        public const string TowLiftPickerPath = "Assets/Mogul/UI/Build/TowLift/TowLiftTypePicker.uxml";
+        /// <summary>The default daylight palettes (game-hud-time-of-day task 3.1); an existing asset keeps its tuned values.</summary>
+        [MenuItem("Mogul/Create daylight settings")]
+        public static Presentation.Lighting.DaylightSettings EnsureDaylightSettings()
+        {
+            var path = Presentation.Lighting.DaylightSettings.AssetPath;
+            var asset = AssetDatabase.LoadAssetAtPath<Presentation.Lighting.DaylightSettings>(path);
+            if (asset != null)
+            {
+                return asset;
+            }
+
+            asset = ScriptableObject.CreateInstance<Presentation.Lighting.DaylightSettings>();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.CreateAsset(asset, path);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Created " + path);
+            return asset;
+        }
+
+        /// <summary>
+        /// Adds the daylight presenter (game-hud-time-of-day design §6) next to the sun, wired to the runner, the
+        /// <c>Sun</c> light and the default settings (safe to run again).
+        /// </summary>
+        public static Presentation.Lighting.DaylightPresenter SetUpDaylight(Light sun, SimulationRunner runner)
+        {
+            if (!sun.TryGetComponent<Presentation.Lighting.DaylightPresenter>(out var presenter))
+            {
+                presenter = sun.gameObject.AddComponent<Presentation.Lighting.DaylightPresenter>();
+            }
+
+            presenter.Sun = sun;
+            presenter.Runner = runner;
+            presenter.Settings = EnsureDaylightSettings();
+            EditorUtility.SetDirty(presenter);
+            return presenter;
+        }
+
+        /// <summary>Batch mode: adds the daylight presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddDaylightFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var sun = Find(scene, "Sun").GetComponent<Light>();
+            SetUpDaylight(sun, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Daylight presenter added to " + ScenePath);
+        }
+
+        public const string TowLiftPickerPath ="Assets/Mogul/UI/Build/TowLift/TowLiftTypePicker.uxml";
         public const string BuildStepBarPath = "Assets/Mogul/UI/Build/BuildStepBar.uxml";
 
         /// <summary>Points the tow lift build tool at its UI, prefabs and runner.</summary>
@@ -257,6 +308,51 @@ namespace Mogul.Editor.Scenes
             tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ServicePickerPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
             EditorUtility.SetDirty(tool);
+        }
+
+        public const string MaintenanceName = "Maintenance";
+
+        /// <summary>
+        /// Selection and lift maintenance (game-play-lift-maintenance task 6.1): world selection by tap, the lift pick
+        /// colliders and the mechanic views, on a "Maintenance" object under the world.
+        /// </summary>
+        public static void SetUpMaintenance(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, MaintenanceName);
+            if (!root.TryGetComponent<Presentation.Selection.WorldSelection>(out _))
+            {
+                root.AddComponent<Presentation.Selection.WorldSelection>();
+            }
+
+            if (!root.TryGetComponent<Presentation.Selection.LiftSelectionPresenter>(out var picks))
+            {
+                picks = root.AddComponent<Presentation.Selection.LiftSelectionPresenter>();
+            }
+
+            picks.Runner = runner;
+            EditorUtility.SetDirty(picks);
+
+            if (!root.TryGetComponent<Presentation.Maintenance.MechanicPresenter>(out var mechanics))
+            {
+                mechanics = root.AddComponent<Presentation.Maintenance.MechanicPresenter>();
+            }
+
+            mechanics.Runner = runner;
+            var services = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.ServiceBuildingPrefabSet>(ServicePrefabSetPath);
+            mechanics.Vehicles = services != null ? services.Vehicles : null;
+            EditorUtility.SetDirty(mechanics);
+        }
+
+        /// <summary>Batch mode: adds selection and maintenance to the saved Game scene without regenerating the rest.</summary>
+        public static void AddMaintenanceFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpMaintenance(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Maintenance added to " + ScenePath);
         }
 
         /// <summary>Batch mode: adds the service building presenter and tool to the saved Game scene without regenerating the rest.</summary>

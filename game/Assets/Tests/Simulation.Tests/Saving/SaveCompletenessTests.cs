@@ -36,6 +36,17 @@ namespace Mogul.Tests.Saving
             typeof(SkiGardenRegistry),
             typeof(SkiSchoolRegistry),
             typeof(FixedStepClock),
+            typeof(Mogul.Simulation.Time.GameCalendar),
+            typeof(Mogul.Simulation.Economy.Ledger),
+            typeof(Mogul.Simulation.Economy.RunningCosts),
+            typeof(Mogul.Simulation.Economy.PassPrices),
+            typeof(Mogul.Simulation.Maintenance.MaintenanceSystem),
+            typeof(Mogul.Simulation.Maintenance.MaintenanceState),
+            typeof(Mogul.Simulation.Maintenance.LiftCondition),
+            typeof(Mogul.Simulation.Maintenance.Mechanic),
+            typeof(Mogul.Simulation.Economy.ResortValue.ResortValueService),
+            typeof(Mogul.Simulation.Economy.ResortValue.Reputation),
+            typeof(Mogul.Simulation.Economy.ResortValue.EarlyLeaveRule),
         };
 
         /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
@@ -53,10 +64,21 @@ namespace Mogul.Tests.Saving
             ["GameSession.ServiceBuildings"] = "ServiceBuildings",
             ["GameSession.SkiGardens"] = "SkiGardens",
             ["GameSession.SkiSchools"] = "SkiSchools (with each school's instructors)",
+            ["GameSession.BuildDates"] = "BuildDates (format 8)",
+            ["GameSession.Hotels"] = "Hotels (format 8)",
+            ["GameSession.Venues"] = "Venues (format 8)",
+            ["GameSession.AccommodationOptions"] = "AccommodationOptions (format 8)",
             ["GameSession.Lifts"] = "TowLifts, ChairLifts, DetachableLifts",
             ["GameSession.Clock"] = "Clock",
+            ["GameSession.Calendar"] = "Calendar",
             ["GameSession.Resort"] = "Resort",
-            ["GameSession.BalanceTaler"] = "Economy.BalanceTaler",
+            ["GameSession.Ledger"] = "Economy.BalanceTaler",
+            ["GameSession.RunningCosts"] = "Economy (accrued running cost and seconds into the hour)",
+            ["Ledger.BalanceTaler"] = "Economy.BalanceTaler",
+            ["RunningCosts.AccruedTaler"] = "Economy.AccruedRunningCostTaler",
+            ["RunningCosts.SecondsIntoHour"] = "Economy.SecondsIntoHour",
+            ["GameSession.PassPrices"] = "Economy.PassPrices",
+            ["PassPrices._prices"] = "Economy.PassPrices (by pass id)",
             ["LiftRegistry._towLifts"] = "TowLifts",
             ["LiftRegistry._chairLifts"] = "ChairLifts",
             ["LiftRegistry._detachableLifts"] = "DetachableLifts",
@@ -103,6 +125,42 @@ namespace Mogul.Tests.Saving
             ["FixedStepClock._accumulated"] = "Clock.Accumulated",
             ["FixedStepClock.StepSeconds"] = "Clock.StepSeconds",
             ["FixedStepClock._step"] = "rebuilt from StepSeconds",
+            ["GameCalendar.GameSeconds"] = "Calendar.GameSeconds",
+            ["GameSession._maintenance"] = "LiftConditions, Mechanics, Maintenance and Random.Streams[lift-breakdowns]",
+            ["MaintenanceSystem.State"] = "the same",
+            ["MaintenanceState._conditions"] = "LiftConditions (lifts without one are rebuilt at 100%)",
+            ["MaintenanceState._byId"] = "rebuilt from LiftConditions",
+            ["MaintenanceState._mechanics"] = "Mechanics",
+            ["MaintenanceState.BreakdownStream"] = "Random.Streams[lift-breakdowns]",
+            ["MaintenanceState.SecondsIntoMinute"] = "Maintenance.SecondsIntoMinute",
+            ["MaintenanceState.NoMechanicsWarned"] = "Maintenance.NoMechanicsWarned",
+            ["MaintenanceState.NextMechanicId"] = "Maintenance.NextMechanicId",
+            ["MaintenanceState.LastWageDay"] = "Maintenance.LastWageDay",
+            ["MaintenanceState.Minutes"] = "Maintenance.Minutes",
+            ["LiftCondition.LiftId"] = "LiftConditions[].LiftId",
+            ["LiftCondition.Percent"] = "LiftConditions[].Percent",
+            ["LiftCondition.Status"] = "LiftConditions[].Status",
+            ["LiftCondition.ClaimedBy"] = "LiftConditions[].ClaimedBy",
+            ["LiftCondition.LastServicedAt"] = "LiftConditions[].LastServicedAt (format 8)",
+            ["Mechanic.Id"] = "Mechanics[].Id",
+            ["Mechanic.GarageId"] = "Mechanics[].GarageId",
+            ["Mechanic.SnowmobileVehicleId"] = "Mechanics[].SnowmobileVehicleId",
+            ["Mechanic.Activity"] = "Mechanics[].Activity",
+            ["Mechanic.ClaimedLiftId"] = "Mechanics[].ClaimedLiftId",
+            ["Mechanic.Job"] = "Mechanics[].Job",
+            ["Mechanic.Position"] = "Mechanics[].Position",
+            ["Mechanic.Heading"] = "Mechanics[].Heading",
+            ["Mechanic.RouteStart"] = "Mechanics[].RouteStart",
+            ["Mechanic.Target"] = "Mechanics[].Target",
+            ["Mechanic.RemainingSeconds"] = "Mechanics[].RemainingSeconds",
+            ["GameSession._resortValue"] = "ResortValue (reputation, ring, low-appeal counters; the value is recomputed)",
+            ["ResortValueService._reputation"] = "ResortValue.Reputation and ResortValue.ReputationHistory",
+            ["ResortValueService._earlyLeave"] = "ResortValue.LowAppealNights",
+            ["Reputation.Value"] = "ResortValue.Reputation",
+            ["Reputation._ring"] = "ResortValue.ReputationHistory (oldest first)",
+            ["Reputation._count"] = "the length of ResortValue.ReputationHistory",
+            ["Reputation._next"] = "rebuilt from ResortValue.ReputationHistory",
+            ["EarlyLeaveRule._lowNights"] = "ResortValue.LowAppealNights",
         };
 
         [Test]
@@ -157,7 +215,7 @@ namespace Mogul.Tests.Saving
         {
             // Guards the test itself: if reflection found nothing, the completeness check would pass vacuously.
             var keys = new HashSet<string>(InstanceFields(typeof(GameSession)).Select(MemberName));
-            CollectionAssert.IsSubsetOf(new[] { "_removedTrees", "Lifts", "Clock", "Resort", "BalanceTaler" }, keys);
+            CollectionAssert.IsSubsetOf(new[] { "_removedTrees", "Lifts", "Clock", "Resort", "Ledger" }, keys);
         }
 
         private static IEnumerable<FieldInfo> InstanceFields(Type type) =>

@@ -60,6 +60,18 @@ namespace Mogul.UI.Hud
             return string.Format(Invariant, "Day {0:#,0}, {1:00}:{2:00}", day, minuteOfDay / 60, minuteOfDay % 60);
         }
 
+        private static readonly string[] WeekdayNames = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+
+        private static readonly string[] MonthNames =
+            { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+        /// <summary>
+        /// The game date and time for the time pill (game-hud-time-of-day design §7): <c>Sun 1 Nov · 08:00</c>, with
+        /// invariant English abbreviations and a 24-hour clock.
+        /// </summary>
+        public static string DateTime(DayOfWeek weekday, int day, int month, int hour, int minute) =>
+            string.Format(Invariant, "{0} {1} {2} · {3:00}:{4:00}", WeekdayNames[(int)weekday], day, MonthNames[month - 1], hour, minute);
+
         /// <summary>Nearest whole number, midpoints away from zero (−4.5 → −5).</summary>
         public static long Round(double value)
         {

@@ -185,7 +185,7 @@ namespace Mogul.Presentation.Buildings.Services
             for (var i = 0; i < count; i++)
             {
                 var spotIndex = vehicles != null ? vehicles[i].ParkingSpot : i;
-                var spot = spots[spotIndex];
+                var spot = ServiceBuildingCatalogue.SpotOf(Design, spotIndex); // the design's spots, then a garage's mechanic spots
                 var kind = vehicles != null ? vehicles[i].Kind : spot.Kind;
                 var prefab = set != null ? set.Get(kind) : null;
                 if (prefab == null)

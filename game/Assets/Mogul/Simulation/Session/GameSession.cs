@@ -34,6 +34,7 @@ namespace Mogul.Simulation.Session
             Field = field ?? (towTerrain as MapTowTerrain)?.Field;
             Trees = trees ?? new TreeGridIndex(null);
             Cover = cover;
+            RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
@@ -81,9 +82,11 @@ namespace Mogul.Simulation.Session
         /// <summary>
         /// Applies a flatten (design §3): plans it again on the current ground and checks it; when valid, writes the
         /// height field, removes the trees and rocks in the square and band, records the operation and raises
-        /// <see cref="TerrainEdited"/>, <see cref="TreesCleared"/> and <see cref="RocksCleared"/>. An invalid one changes nothing.
+        /// <see cref="TerrainEdited"/>, <see cref="TreesCleared"/> and <see cref="RocksCleared"/>. It is priced again and
+        /// charged first (game-play-economy design §3); an invalid, unaffordable or re-priced one changes nothing.
         /// </summary>
-        public FlattenResult Flatten(FlattenPlan plan)
+        /// <param name="quote">The price the tool showed; the flatten is refused when it no longer matches. Null: charge the price at apply time.</param>
+        public FlattenResult Flatten(FlattenPlan plan, Mogul.Simulation.Economy.Quote quote = null)
         {
             var fresh = PlanFlatten(plan.Centre, plan.Side);
             var issues = CheckFlatten(fresh);
@@ -92,10 +95,17 @@ namespace Mogul.Simulation.Session
                 return new FlattenResult(fresh, issues, false);
             }
 
+            var (trees, rocks) = CoverToClear(fresh);
+            var price = Costs.QuoteFlatten(fresh, trees.Length, rocks.Length);
+            var paid = ChargeBuild(price, quote);
+            if (!paid.IsOk)
+            {
+                return new FlattenResult(fresh, issues, false, price, paid);
+            }
+
             RememberBase(fresh.Region);
             fresh.ApplyTo(Field);
             RoundToCentimetres(fresh.Region);
-            var (trees, rocks) = CoverToClear(fresh);
             foreach (var t in trees)
             {
                 _removedTrees.Add(t);
@@ -118,7 +128,7 @@ namespace Mogul.Simulation.Session
                 RocksCleared?.Invoke(rocks);
             }
 
-            return new FlattenResult(fresh, issues, true);
+            return new FlattenResult(fresh, issues, true, price, paid);
         }
 
         /// <summary>
@@ -210,6 +220,16 @@ namespace Mogul.Simulation.Session
 
         public FixedStepClock Clock { get; } = new FixedStepClock();
 
+        /// <summary>
+        /// The game date and time of day (game-hud-time-of-day design §1–§3), advanced once per fixed step. Calendar
+        /// time runs at 60 game seconds per simulation second by day (faster at night); physical motion (lifts,
+        /// cabins, tows) keeps using the step's simulation seconds (<see cref="FixedStepClock.StepSeconds"/>).
+        /// </summary>
+        public Mogul.Simulation.Time.GameCalendar Calendar { get; } = new Mogul.Simulation.Time.GameCalendar();
+
+        /// <summary>Read-only view of <see cref="Calendar"/> for presentation and UI.</summary>
+        public Mogul.Simulation.Time.IGameClockView ClockView => Calendar;
+
         /// <summary>Raised with the tree indices (ascending) a build removed.</summary>
         public event Action<int[]> TreesCleared;
 
@@ -271,17 +291,26 @@ namespace Mogul.Simulation.Session
             return steps;
         }
 
-        /// <summary>One fixed simulation step.</summary>
+        /// <summary>
+        /// One fixed simulation step: the calendar moves on in calendar time, running costs accrue over that calendar
+        /// time (so bookings follow the HUD clock's game hours; game-play-economy), the lifts move in simulation seconds.
+        /// </summary>
         public void Step()
         {
+            var before = Calendar.GameSeconds;
+            Calendar.Advance(Clock.StepSeconds);
+            AccrueRunningCosts(Calendar.GameSeconds - before);
             TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.Chair.ChairLiftSystem.Step(Lifts.ChairLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.Detachable.DetachableLiftSystem.Step(Lifts.DetachableLifts, Clock.StepSeconds);
+            Maintenance.Step(before, Calendar.GameSeconds);
+            ResortValue.Step(before, Calendar.GameSeconds);
         }
 
         internal TowLift AddTowLift(TowLinePlan plan)
         {
             var lift = Lifts.Add(plan);
+            RecordBuilt(Mogul.Simulation.Structures.StructureKind.Lift, lift.Id);
             foreach (var tree in plan.ClearedTrees)
             {
                 _removedTrees.Add(tree);
@@ -299,6 +328,7 @@ namespace Mogul.Simulation.Session
         internal BuiltApartment AddApartment(string designId, Unity.Mathematics.float2 centre, float yawDegrees, in ApartmentPlacementResult placement)
         {
             var apartment = Apartments.Add(designId, centre, yawDegrees, placement);
+            RecordBuilt(Mogul.Simulation.Structures.StructureKind.Apartment, apartment.Id);
             foreach (var tree in placement.Trees)
             {
                 _removedTrees.Add(tree);

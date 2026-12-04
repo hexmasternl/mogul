@@ -17,6 +17,9 @@ namespace Mogul.Presentation.Session
         [Tooltip("Game seconds per real second.")]
         [SerializeField] private float _gameSpeed = 1f;
 
+        [Tooltip("Resort value and reputation numbers mapped onto the session at start-up; code defaults when empty.")]
+        [SerializeField] private ResortValueSettingsAsset _resortValueSettings;
+
         /// <summary>The runner in the loaded game scene, if any (reset when play mode starts; no domain reload).</summary>
         public static SimulationRunner Current { get; private set; }
 
@@ -75,6 +78,10 @@ namespace Mogul.Presentation.Session
             }
 
             Session = GameSession.FromMap(_loader.Heights, _loader.Map.BuildCover());
+            if (_resortValueSettings != null)
+            {
+                Session.ResortValueTuning = _resortValueSettings.ToTuning();
+            }
             if (_loader.Map.Settings != null)
             {
                 Session.Regions = new Mogul.Simulation.Terrain.Generation.MapRegions(_loader.Map.Settings.Settings);

@@ -72,5 +72,20 @@ namespace Mogul.Tests
         [TestCase(8 * 3600d + 5 * 60 + 59, "Day 1, 08:05")]
         [TestCase(2 * 86400d + 14 * 3600, "Day 3, 14:00")]
         public void GameTime(double seconds, string expected) => Assert.AreEqual(expected, HudFormat.GameTime(seconds));
+
+        // Time pill (game-hud-time-of-day task 4.3).
+        [TestCase(System.DayOfWeek.Sunday, 1, 11, 8, 0, "Sun 1 Nov · 08:00")]
+        [TestCase(System.DayOfWeek.Wednesday, 9, 12, 14, 37, "Wed 9 Dec · 14:37")]
+        [TestCase(System.DayOfWeek.Wednesday, 30, 9, 23, 59, "Wed 30 Sep · 23:59")]
+        [TestCase(System.DayOfWeek.Saturday, 1, 1, 0, 5, "Sat 1 Jan · 00:05")]
+        public void DateTime(System.DayOfWeek weekday, int day, int month, int hour, int minute, string expected) =>
+            Assert.AreEqual(expected, HudFormat.DateTime(weekday, day, month, hour, minute));
+
+        [Test]
+        public void DateTime_OfANewGame_IsSunday1November0800()
+        {
+            var clock = new Mogul.Simulation.Time.GameCalendar();
+            Assert.AreEqual("Sun 1 Nov · 08:00", HudFormat.DateTime(clock.Weekday, clock.Day, clock.Month, clock.Hour, clock.Minute));
+        }
     }
 }
