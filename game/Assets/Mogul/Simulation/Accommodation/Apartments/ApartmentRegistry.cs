@@ -40,6 +40,13 @@ namespace Mogul.Simulation.Accommodation.Apartments
         private readonly List<ApartmentFootprint> _footprints = new List<ApartmentFootprint>();
         private int _nextId = 1;
 
+        /// <summary>The id the next apartment gets; a restored game sets it so ids continue where the save left them.</summary>
+        internal int NextId
+        {
+            get => _nextId;
+            set => _nextId = value;
+        }
+
         public IReadOnlyList<BuiltApartment> All => _all;
 
         public IReadOnlyList<ApartmentFootprint> Footprints => _footprints;

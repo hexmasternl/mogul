@@ -33,6 +33,16 @@ namespace Mogul.Simulation.Session
         /// <summary>Progress towards the next step, 0..1.</summary>
         public float Alpha => (float)(_accumulated / _step);
 
+        /// <summary>Game time carried towards the next step (s); saved with the clock.</summary>
+        internal double Accumulated => _accumulated;
+
+        /// <summary>Puts the clock back where a save left it (game-save-game).</summary>
+        internal void Restore(long steps, double accumulated)
+        {
+            Steps = steps;
+            _accumulated = accumulated;
+        }
+
         /// <summary>Adds <paramref name="seconds"/> of game time and returns how many whole steps are now due.</summary>
         public int Advance(double seconds)
         {

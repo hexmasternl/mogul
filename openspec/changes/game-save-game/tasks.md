@@ -8,7 +8,7 @@
   - `LiftSnapshot` per lift type
   - `TerrainSnapshot`, `CoverSnapshot`, `SnowSnapshot`
   - `RandomSnapshot`, `ViewSnapshot`, `MapRef`
-- [ ] 1.2 Add `GameSession.Capture()` and `GameSession.Restore(snapshot, baseField, cover)`. Restore rebuilds lifts through the normal build path from their saved plans (raising the usual built events), then applies their running state, the clock, snow, removed trees and rocks, and the resort identity.
+- [x] 1.2 Add `GameSession.Capture()` and `GameSession.Restore(snapshot, baseField, cover)`. Restore rebuilds lifts through the normal build path from their saved plans (raising the usual built events), then applies their running state, the clock, snow, removed trees and rocks, and the resort identity.
   - Verify with edit-mode tests:
     - Capture → Restore → Capture gives equal snapshots for a rich session (all three lift types, cleared trees, snow, advanced clock, renamed resort)
     - the original and the restored session, each advanced 600 steps, capture equal

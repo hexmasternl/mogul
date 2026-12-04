@@ -15,7 +15,7 @@ namespace Mogul.Simulation.Session
     /// trees removed so far, the built lifts and the fixed-step clock. Created per game, never a static
     /// singleton; a <c>SimulationRunner</c> in the scene advances it. Later changes extend this object.
     /// </summary>
-    public sealed class GameSession
+    public sealed partial class GameSession
     {
         private readonly ISet<int> _removedTrees;
 
@@ -91,7 +91,9 @@ namespace Mogul.Simulation.Session
                 return new FlattenResult(fresh, issues, false);
             }
 
+            RememberBase(fresh.Region);
             fresh.ApplyTo(Field);
+            RoundToCentimetres(fresh.Region);
             var (trees, rocks) = CoverToClear(fresh);
             foreach (var t in trees)
             {

@@ -98,6 +98,9 @@ namespace Mogul.Simulation.Lifts.Tow
 
         internal void ClearRidden(int index) => _ridden[index] = false;
 
+        /// <summary>Sets a carrier's ridden flag as a save recorded it, without the up-side check.</summary>
+        internal void RestoreRidden(int index, bool ridden) => _ridden[index] = ridden;
+
         private static double Wrap2Pi(double angle)
         {
             const double twoPi = 2.0 * math.PI_DBL;

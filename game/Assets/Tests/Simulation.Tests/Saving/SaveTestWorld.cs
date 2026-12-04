@@ -1,0 +1,114 @@
+using System.Linq;
+using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
+using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Resort;
+using Mogul.Simulation.Saving;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Terrain.Generation;
+using Mogul.Tests.Lifts;
+using NUnit.Framework;
+using Unity.Mathematics;
+
+namespace Mogul.Tests.Saving
+{
+    /// <summary>
+    /// A rich game for the save tests (game-save-game design §2): every lift type, an apartment, cleared trees and
+    /// rocks, a flatten, a renamed resort and an advanced clock, on a 10° slope.
+    /// </summary>
+    public static class SaveTestWorld
+    {
+        public static readonly float2 FlattenSpot = new float2(400f, 1600f);
+
+        public static HeightField BaseField() => ChairLiftTestLines.Slope(10f);
+
+        public static MapCover Cover()
+        {
+            var cover = new MapCover();
+            for (var i = 0; i < 12; i++)
+            {
+                cover.Trees.Add(new TreePlacement { Position = new float2(1800f + (i % 2 == 0 ? 2f : -2f), 320f + i * 20f), Scale = 1f }); // in the tow corridor
+            }
+
+            cover.Trees.Add(new TreePlacement { Position = FlattenSpot + new float2(3f, 4f), Scale = 1f });
+            cover.Trees.Add(new TreePlacement { Position = new float2(2200f, 2200f), Scale = 1f });
+            cover.Rocks.Add(new RockPlacement { Position = FlattenSpot + new float2(-5f, 6f), Scale = 1f });
+            cover.Rocks.Add(new RockPlacement { Position = new float2(2250f, 2250f), Scale = 1f });
+            return cover;
+        }
+
+        /// <summary>The rich session on a fresh copy of <see cref="BaseField"/>; <paramref name="baseField"/> is the unedited map.</summary>
+        public static GameSession Rich(out HeightField baseField, out MapCover cover, int steps = 437)
+        {
+            baseField = BaseField();
+            cover = Cover();
+            var session = GameSession.FromMap(baseField.Clone(), cover);
+            session.InPlayArea = _ => true;
+            session.SetResort(ResortIdentity.NewGame(new string[0]));
+            Assert.AreEqual(ResortRenameResult.Renamed, session.Rename("Alpenrose", new string[0]));
+
+            var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, new float2(1800f, 300f), new float2(1800f, 600f)).Execute(session);
+            Assert.IsTrue(tow.Built, "the T-bar is built: " + string.Join(", ", tow.Plan.Issues));
+            Assert.Greater(tow.Plan.ClearedTrees.Length, 0, "it clears trees");
+
+            var chairLine = new ChairLiftLine(ChairLiftCatalogue.DoubleId, new float2(600f, 200f), new float2(600f, 700f),
+                new[] { new ChairTower(170f, 10), new ChairTower(340f, 10) });
+            session.Lifts.AddChairLift(ChairCablePath.Build(chairLine, session.Field));
+            var detachLine = new DetachableLiftLine(DetachableLiftCatalogue.QuadId, new float2(1000f, 200f), new float2(1000f, 1000f),
+                new[] { new ChairTower(260f, 12), new ChairTower(530f, 12) });
+            session.Lifts.AddDetachableLift(DetachableCablePath.Build(detachLine, session.Field));
+
+            var flatten = session.Flatten(session.PlanFlatten(FlattenSpot, 24f));
+            Assert.IsTrue(flatten.Applied, "the flatten is applied: " + string.Join(", ", flatten.Issues));
+
+            var design = ApartmentCatalogue.All.First();
+            var apartment = new BuildApartmentCommand(design.Id, new float2(1400f, 1800f), 15f).Execute(session);
+            Assert.IsTrue(apartment.Built, "the apartment is built: " + apartment.Placement.Issue);
+
+            session.Lifts.TowLifts[0].SetTargetSpeed(2.5f);
+            session.Lifts.ChairLifts[0].Stop();
+            session.BalanceTaler = 987_654;
+            for (var i = 0; i < steps; i++)
+            {
+                session.Step();
+                session.Clock.Advance(session.Clock.StepSeconds);
+            }
+
+            session.Clock.Advance(0.037);
+            var lift = session.Lifts.TowLifts[0];
+            for (var i = 0; i < lift.CarrierCount; i += 3)
+            {
+                lift.SetRidden(i, true);
+            }
+
+            return session;
+        }
+
+        /// <summary>The Presentation-side parts a save also carries.</summary>
+        public static void AddPresentation(SaveSnapshot s)
+        {
+            s.Map = new MapRef { Id = "test-slope", HeightsCrc = 0x1234abcd };
+            s.Snow = new SnowSnapshot { NewSnowCm = 12.5f };
+            s.View = new ViewSnapshot { HasView = true, Focus = new Vec2 { X = 1980f, Y = 1000f }, Heading = 15f, Pitch = 25f, Distance = 450f };
+        }
+
+        public static void CopyPresentation(SaveSnapshot from, SaveSnapshot to)
+        {
+            to.Map = from.Map;
+            to.Snow = from.Snow;
+            to.View = from.View;
+        }
+
+        public static SaveHeader Header(GameSession session) => new SaveHeader
+        {
+            Name = session.Resort.Name,
+            Slug = session.Resort.Slug,
+            GameVersion = "0.0.0-test",
+            SavedAtUtc = "2026-12-04T10:00:00Z",
+            GameTime = session.Clock.SimulatedSeconds,
+            MapId = "test-slope",
+        };
+    }
+}

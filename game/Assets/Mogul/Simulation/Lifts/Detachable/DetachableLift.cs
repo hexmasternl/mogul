@@ -121,6 +121,24 @@ namespace Mogul.Simulation.Lifts.Detachable
             _wantsCover[index] = false;
         }
 
+        /// <summary>The riders per chair, for a save.</summary>
+        internal System.ReadOnlySpan<byte> RiderBytes => _riders;
+
+        /// <summary>Puts the riders and their cover wishes back as a save recorded them.</summary>
+        internal void RestoreRiders(byte[] riders, System.Func<int, bool> wantsCover)
+        {
+            if (riders == null || riders.Length != _riders.Length)
+            {
+                throw new System.ArgumentException($"Expected {_riders.Length} chairs, the save has {riders?.Length ?? 0}.", nameof(riders));
+            }
+
+            for (var i = 0; i < riders.Length; i++)
+            {
+                _riders[i] = riders[i];
+                _wantsCover[i] = riders[i] > 0 && wantsCover(i);
+            }
+        }
+
         /// <summary>Bullwheel rotation: the cable travelled divided by the radius, in [0, 2π).</summary>
         public double WheelAngleRadians => CableTravel / Path.Radius;
 
