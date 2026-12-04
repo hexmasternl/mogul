@@ -3,7 +3,7 @@
 ## 1. Slope model and planning (Simulation)
 
 - [x] 1.1 Add `SlopeZone` and `Slope` types and a Catmull-Rom centre line evaluated in map space and draped on the `HeightField` (design §2); verify with edit-mode tests that the curve passes through every control point and its length matches a straight line when there are no bend points
-- [ ] 1.2 Add segment sampling (10 m segments, 30 m steepness window) and colour classification with the steepest-stretch rule (slope-network "Difficulty from the steepest stretch"); verify with tests on synthetic fields for each colour boundary, the one-pitch red case and the short-bump green case
+- [x] 1.2 Add segment sampling (10 m segments, 30 m steepness window) and colour classification with the steepest-stretch rule (slope-network "Difficulty from the steepest stretch"); verify with tests on synthetic fields for each colour boundary, the one-pitch red case and the short-bump green case
 - [ ] 1.3 Add `SlopePlanner` validity checks: uphill, over 38°, buildings, lift stations and towers, tow tracks, play-area edge, end lower than start, and the dead-end and long-flat warnings (slope-creator "Invalid slopes cannot be confirmed", "Warnings that allow Confirm"); verify with one test per reason and its text
 
 ## 2. Network and lift connections (Simulation)

@@ -1,0 +1,70 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Terrain;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Slopes
+{
+    /// <summary>
+    /// A built slope (slope-network spec): an edge of the slope network from its start zone to its end zone, with a
+    /// centre line through its control points and one width. The centre line, segments and colour are derived from
+    /// the control points and the ground; only the control points, width and zones are saved.
+    /// </summary>
+    public sealed class Slope
+    {
+        private readonly float2[] _controlPoints;
+
+        public Slope(int id, int startZoneId, int endZoneId, IReadOnlyList<float2> controlPoints, float width, HeightField field)
+        {
+            if (controlPoints == null || controlPoints.Count < 2)
+            {
+                throw new ArgumentException("A slope needs at least its start and end points.", nameof(controlPoints));
+            }
+
+            Id = id;
+            StartZoneId = startZoneId;
+            EndZoneId = endZoneId;
+            _controlPoints = new float2[controlPoints.Count];
+            for (var i = 0; i < controlPoints.Count; i++)
+            {
+                _controlPoints[i] = controlPoints[i];
+            }
+
+            Width = width;
+            Refresh(field);
+        }
+
+        public int Id { get; }
+
+        public int StartZoneId { get; }
+
+        public int EndZoneId { get; }
+
+        /// <summary>Start zone centre, bend points, end zone centre (map X/Z).</summary>
+        public IReadOnlyList<float2> ControlPoints => _controlPoints;
+
+        /// <summary>The slope's one width (metres).</summary>
+        public float Width { get; }
+
+        public float HalfWidth => Width * 0.5f;
+
+        /// <summary>The centre line sampled every metre and its heights on the ground; recomputed by <see cref="Refresh"/>.</summary>
+        public SlopeProfile Profile { get; private set; }
+
+        /// <summary>The slope's length along its centre line (metres, map space).</summary>
+        public float Length => Profile.Length;
+
+        /// <summary>The slope's colour: the colour of its steepest segment.</summary>
+        public Mogul.Simulation.Economy.ResortValue.PisteColour Colour => Profile.Colour;
+
+        /// <summary>The strip the slope covers (its centre line widened by half the width on each side).</summary>
+        public SlopeOutline Outline { get; private set; }
+
+        /// <summary>Recomputes the draped line, segments and colour after the ground changed.</summary>
+        public void Refresh(HeightField field)
+        {
+            Profile = SlopeProfile.Measure(_controlPoints, field);
+            Outline = new SlopeOutline(Profile.Points, HalfWidth);
+        }
+    }
+}
