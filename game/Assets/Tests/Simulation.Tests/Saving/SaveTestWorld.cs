@@ -71,6 +71,7 @@ namespace Mogul.Tests.Saving
 
             session.Lifts.TowLifts[0].SetTargetSpeed(2.5f);
             session.Lifts.ChairLifts[0].Stop();
+            session.PassPrices.Set(Mogul.Simulation.Economy.PassPrices.SevenDayId, 230);
             session.BalanceTaler = 987_654;
             for (var i = 0; i < steps; i++)
             {

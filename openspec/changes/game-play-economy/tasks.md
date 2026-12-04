@@ -41,7 +41,7 @@
 
 - [x] 7.1 Extend `EconomySnapshot` with pass prices, accrued running cost and seconds into the hour; capture and restore them
 - [x] 7.2 Bump the save version with a migration that fills defaults
-- [ ] 7.3 Tests: pass prices and mid-hour accrual survive a save and load; an older save loads with default prices
+- [x] 7.3 Tests: pass prices and mid-hour accrual survive a save and load; an older save loads with default prices
 
 ## 8. Docs and wrap-up
 
