@@ -21,7 +21,7 @@ struct VisitorInstance
     float blend;       // weight of clip B (0 = clip A only, 1 = clip B only)
     uint coloursLo;    // jacket | trousers << 8 | headwear << 16 | accent << 24
     uint coloursHi;    // equipment | skin << 8 | hair << 16
-    uint pad0;
+    uint flags;        // bit 0: mirrored in character-space X (VisitorGpuInstance.FlagMirror)
     uint pad1;
     uint pad2;
 };
@@ -90,11 +90,12 @@ void VisitorSkin(VisitorInstance inst, float3 position, float3 normal, uint4 ind
     }
 }
 
-// Character space to world space: uniform height scale, yaw about +Y, then the instance position.
+// Character space to world space: optional mirror in X (the other T-bar place), uniform height scale, yaw about +Y, then the instance position.
 float3 VisitorToWorld(VisitorInstance inst, float3 p)
 {
     float s, c;
     sincos(inst.yaw, s, c);
+    if (inst.flags & 1u) p.x = -p.x;
     p *= inst.scale;
     return inst.position + float3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
 }
@@ -103,6 +104,7 @@ float3 VisitorDirToWorld(VisitorInstance inst, float3 d)
 {
     float s, c;
     sincos(inst.yaw, s, c);
+    if (inst.flags & 1u) d.x = -d.x;
     return float3(c * d.x + s * d.z, d.y, -s * d.x + c * d.z);
 }
 

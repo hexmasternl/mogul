@@ -12,6 +12,9 @@ namespace Mogul.Presentation.Visitors
     {
         public const int Stride = 64;
 
+        /// <summary>Mirror the character in its own X before scale and yaw: the right-hand T-bar place (VisitorAttachPoints).</summary>
+        public const uint FlagMirror = 1u;
+
         /// <summary>World position of the character origin (between the feet).</summary>
         public Vector3 Position;
 
@@ -45,7 +48,9 @@ namespace Mogul.Presentation.Visitors
         /// <summary>Swatches of regions 4–6 (<c>VisitorAppearance.PackedColours</c> high word).</summary>
         public uint ColoursHi;
 
-        private uint _pad0;
+        /// <summary>Bit flags: <see cref="FlagMirror"/>.</summary>
+        public uint Flags;
+
         private uint _pad1;
         private uint _pad2;
 

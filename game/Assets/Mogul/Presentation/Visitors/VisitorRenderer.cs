@@ -12,7 +12,9 @@ namespace Mogul.Presentation.Visitors
     /// <list type="number">
     /// <item>turns the source's visitors into <see cref="VisitorGpuInstance"/>s: the clip for the character's
     /// proportion, an idle time offset from the id hash, and a <see cref="BlendSeconds"/> blend from the previous clip
-    /// when the clip changes;</item>
+    /// when the clip changes; a <c>Run_Straight_*</c> clip with a <see cref="VisitorRenderInstance.Turn"/> blends
+    /// towards the full left or right run by |Turn| instead, and <see cref="VisitorRenderInstance.Mirror"/> sets
+    /// <see cref="VisitorGpuInstance.FlagMirror"/>;</item>
     /// <item>runs VisitorCull.compute, which culls against the camera frustum, picks LOD0 (&lt; 40 m), LOD1
     /// (&lt; 120 m) or LOD2, and appends each visible index to its character/LOD list and to the list of every gear
     /// mesh its clip shows (rest clips show none);</item>
@@ -52,6 +54,7 @@ namespace Mogul.Presentation.Visitors
         private readonly MaterialPropertyBlock[] _blocks;
         private readonly GraphicsBuffer.IndirectDrawIndexedArgs[] _argsTemplate;
         private readonly int[] _proportionClip;
+        private readonly int[] _turnClips;
         private readonly uint[] _clipGear;
         private readonly bool[] _listReachable;
         private readonly Dictionary<int, PoseState> _poses = new();
@@ -118,6 +121,19 @@ namespace Mogul.Presentation.Visitors
             }
 
             _args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw, ListCount, GraphicsBuffer.IndirectDrawIndexedArgs.size);
+
+            // Run_Straight_* clips turn towards Run_Left_* (slot 0) and Run_Right_* (slot 1) of the same proportion.
+            _turnClips = new int[clips.Length * 2];
+            for (var c = 0; c < clips.Length; c++)
+            {
+                const string straight = "Run_Straight_";
+                var name = clips[c].Name;
+                var left = name.StartsWith(straight, StringComparison.Ordinal) ? bones.IndexOf("Run_Left_" + name.Substring(straight.Length), clips[c].Proportion) : -1;
+                var right = left >= 0 ? bones.IndexOf("Run_Right_" + name.Substring(straight.Length), clips[c].Proportion) : -1;
+                _turnClips[c * 2] = right >= 0 ? left : -1;
+                _turnClips[c * 2 + 1] = right;
+            }
+
             var table = VisitorShaderIds.ClipTable(bones);
             _clips = new GraphicsBuffer(GraphicsBuffer.Target.Structured, clips.Length, 8);
             _clips.SetData(table);
@@ -197,17 +213,39 @@ namespace Mogul.Presentation.Visitors
                 _poses[input.Id] = pose;
 
                 var clock = time + TimeOffset(input.Id);
+                var clipA = pose.Previous;
+                var clipB = clip;
+                var blend = Mathf.Clamp01((time - pose.ChangedAt) / BlendSeconds);
+                var turn = Mathf.Clamp(input.Turn, -1f, 1f);
+                if (turn != 0f && _turnClips[clip * 2] >= 0)
+                {
+                    var turned = _turnClips[clip * 2 + (turn > 0f ? 1 : 0)];
+                    if (blend >= 1f)
+                    {
+                        // Turn blend: straight run (A) towards the full left or right run (B).
+                        clipA = clip;
+                        clipB = turned;
+                        blend = Mathf.Abs(turn);
+                    }
+                    else if (Mathf.Abs(turn) >= 0.5f)
+                    {
+                        // A pose change is still blending in: blend towards the nearer of straight and full turn.
+                        clipB = turned;
+                    }
+                }
+
                 var gpu = new VisitorGpuInstance
                 {
                     Position = input.Position,
                     Yaw = input.Yaw,
                     Scale = input.HeightScale,
                     Character = (uint)input.Character,
-                    ClipA = (uint)pose.Previous,
+                    ClipA = (uint)clipA,
                     TimeA = clock,
-                    ClipB = (uint)clip,
+                    ClipB = (uint)clipB,
                     TimeB = clock,
-                    Blend = Mathf.Clamp01((time - pose.ChangedAt) / BlendSeconds),
+                    Blend = blend,
+                    Flags = input.Mirror ? VisitorGpuInstance.FlagMirror : 0u,
                 };
                 gpu.SetColours(input.Colours);
                 _gpu[i] = gpu;

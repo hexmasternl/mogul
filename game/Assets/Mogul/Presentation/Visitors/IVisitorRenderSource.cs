@@ -26,6 +26,15 @@ namespace Mogul.Presentation.Visitors
 
         /// <summary><c>VisitorAppearance.PackedColours</c>.</summary>
         public ulong Colours;
+
+        /// <summary>
+        /// Turn amount for the run clips, −1 (full left) … 1 (full right): with <see cref="Clip"/> a <c>Run_Straight_*</c>
+        /// clip the renderer blends towards <c>Run_Left_*</c> or <c>Run_Right_*</c> by |Turn|. Ignored for other clips.
+        /// </summary>
+        public float Turn;
+
+        /// <summary>Mirror the character in its own X: the right-hand T-bar place (<see cref="VisitorAttachment.Mirror"/>).</summary>
+        public bool Mirror;
     }
 
     /// <summary>Feeds <see cref="VisitorRenderer"/>: the gallery, and later the visitor simulation presenter.</summary>

@@ -62,6 +62,7 @@ Shader "Mogul/Visitor"
         Pass
         {
             Name "ForwardLit"
+            Cull Off // mirrored riders (VisitorGpuInstance.FlagMirror) flip the winding
             Tags { "LightMode" = "UniversalForward" }
 
             HLSLPROGRAM
@@ -131,6 +132,7 @@ Shader "Mogul/Visitor"
         Pass
         {
             Name "ShadowCaster"
+            Cull Off // mirrored riders (VisitorGpuInstance.FlagMirror) flip the winding
             Tags { "LightMode" = "ShadowCaster" }
             ZWrite On
             ZTest LEqual
@@ -177,6 +179,7 @@ Shader "Mogul/Visitor"
         Pass
         {
             Name "DepthOnly"
+            Cull Off // mirrored riders (VisitorGpuInstance.FlagMirror) flip the winding
             Tags { "LightMode" = "DepthOnly" }
             ZWrite On
             ColorMask R
