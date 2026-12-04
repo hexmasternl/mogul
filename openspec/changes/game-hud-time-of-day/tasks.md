@@ -23,7 +23,7 @@
 
 - [x] 2.1 Add `Mogul.Simulation/Time/SunPosition` (NOAA elevation and azimuth, clock offset +30 or +90 min, latitude 46°) and `SunTimes` (sunrise and sunset at −0.833°, civil dawn and dusk at −6°, found by bisection) (design §5).
   - Verify with edit-mode tests that every row of the seasons.md §3 table matches within 3 minutes for the times and 1° for the noon elevation, including the 27 and 28 March summer-time rows.
-- [ ] 2.2 Implement `IGameClockView.IsSunUp` from `SunPosition`.
+- [x] 2.2 Implement `IGameClockView.IsSunUp` from `SunPosition`.
   - Verify: down at 20:00 and up at 12:00 on 1 November 2026, and down at 17:00 on 21 December 2026.
 
 ## 3. Daylight (Presentation)
