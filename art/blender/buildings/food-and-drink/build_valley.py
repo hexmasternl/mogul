@@ -397,7 +397,7 @@ DESIGNS = [
     v.Design(REGULAR, FRAMES[REGULAR], BUDGETS[REGULAR], regular_restaurant, 0),
     v.Design(PUB, FRAMES[PUB], BUDGETS[PUB], village_pub, 0),
     v.Design(LOUNGE, FRAMES[LOUNGE], BUDGETS[LOUNGE], lounge_bar, 0),
-    v.Design(APRES_BAR, FRAMES[APRES_BAR], BUDGETS[APRES_BAR], apres_ski_bar, 0),
-    v.Design(DISCO, FRAMES[DISCO], BUDGETS[DISCO], disco, 0),
-    v.Design(NIGHTCLUB, FRAMES[NIGHTCLUB], BUDGETS[NIGHTCLUB], nightclub, 0),
+    v.Design(APRES_BAR, FRAMES[APRES_BAR], BUDGETS[APRES_BAR], apres_ski_bar, 1),
+    v.Design(DISCO, FRAMES[DISCO], BUDGETS[DISCO], disco, 1),
+    v.Design(NIGHTCLUB, FRAMES[NIGHTCLUB], BUDGETS[NIGHTCLUB], nightclub, 1),
 ]

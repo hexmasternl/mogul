@@ -308,7 +308,7 @@ def build(designs):
                     d.stats["measure"] = measure(bm, tags, d.frame)
                 k.finish(f"{d.name}_LOD{lod}", bm, tags, root, col)
                 k.finish(f"{d.name}_SnowCap_LOD{lod}", cap, cap_tags, root, col)
-            root.location = (x + d.frame.W / 2, row * 55.0, 0.0)
+            root.location = (x + d.frame.W / 2, row * 45.0, 0.0)
             x += d.frame.W + gap
     show(0, heavy=False)
 

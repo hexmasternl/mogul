@@ -280,8 +280,8 @@ def apres_ski_dancing(lod):
 
 
 DESIGNS = [
-    v.Design(HUT, FRAMES[HUT], BUDGET, alpine_hut, 1),
-    v.Design(PANORAMA, FRAMES[PANORAMA], BUDGET, panorama, 1),
-    v.Design(LODGE, FRAMES[LODGE], BUDGET, mountain_lodge, 1),
-    v.Design(DANCING, FRAMES[DANCING], BUDGET, apres_ski_dancing, 1),
+    v.Design(HUT, FRAMES[HUT], BUDGET, alpine_hut, 2),
+    v.Design(PANORAMA, FRAMES[PANORAMA], BUDGET, panorama, 2),
+    v.Design(LODGE, FRAMES[LODGE], BUDGET, mountain_lodge, 2),
+    v.Design(DANCING, FRAMES[DANCING], BUDGET, apres_ski_dancing, 2),
 ]
