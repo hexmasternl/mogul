@@ -19,6 +19,9 @@ namespace Mogul.Simulation.Services
 
         /// <summary>The footprint overlaps a built apartment or service building.</summary>
         SpaceTaken,
+
+        /// <summary>The footprint overlaps a built slope (slope-network "Slopes block other buildings").</summary>
+        OnSlope,
     }
 
     public readonly struct ServiceBuildingPlacementResult
@@ -33,6 +36,9 @@ namespace Mogul.Simulation.Services
         }
 
         public bool IsValid => Issue == ServicePlacementIssue.None;
+
+        public ServiceBuildingPlacementResult WithIssue(ServicePlacementIssue issue) =>
+            new ServiceBuildingPlacementResult(issue, FloorAltitude, MinGroundAltitude, Outline, Trees);
 
         public ServicePlacementIssue Issue { get; }
 

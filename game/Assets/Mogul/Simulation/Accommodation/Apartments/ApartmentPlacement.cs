@@ -16,6 +16,9 @@ namespace Mogul.Simulation.Accommodation.Apartments
 
         /// <summary>The footprint overlaps an apartment already built (apartment-placement: no overlap).</summary>
         SpaceTaken,
+
+        /// <summary>The footprint overlaps a built slope (slope-network "Slopes block other buildings").</summary>
+        OnSlope,
     }
 
     /// <summary>One vertical pole under an apartment (design §3).</summary>

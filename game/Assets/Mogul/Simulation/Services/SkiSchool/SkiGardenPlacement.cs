@@ -22,6 +22,9 @@ namespace Mogul.Simulation.Services.SkiSchool
 
         /// <summary>School only, from the session: the resort has no ski garden yet.</summary>
         NoSkiGarden,
+
+        /// <summary>The footprint overlaps a built slope (slope-network "Slopes block other buildings").</summary>
+        OnSlope,
     }
 
     public readonly struct SkiGardenPlacementResult
@@ -40,6 +43,9 @@ namespace Mogul.Simulation.Services.SkiSchool
         }
 
         public bool IsValid => Issue == SkiPlacementIssue.None;
+
+        public SkiGardenPlacementResult WithIssue(SkiPlacementIssue issue) =>
+            new SkiGardenPlacementResult(issue, Outline, Netting, ConveyorGround, ConveyorBottom, ConveyorTop, MaxGradient, Trees);
 
         public SkiPlacementIssue Issue { get; }
 
