@@ -310,6 +310,7 @@ namespace Mogul.Simulation.Session
         internal TowLift AddTowLift(TowLinePlan plan)
         {
             var lift = Lifts.Add(plan);
+            RecordBuilt(Mogul.Simulation.Structures.StructureKind.Lift, lift.Id);
             foreach (var tree in plan.ClearedTrees)
             {
                 _removedTrees.Add(tree);
@@ -327,6 +328,7 @@ namespace Mogul.Simulation.Session
         internal BuiltApartment AddApartment(string designId, Unity.Mathematics.float2 centre, float yawDegrees, in ApartmentPlacementResult placement)
         {
             var apartment = Apartments.Add(designId, centre, yawDegrees, placement);
+            RecordBuilt(Mogul.Simulation.Structures.StructureKind.Apartment, apartment.Id);
             foreach (var tree in placement.Trees)
             {
                 _removedTrees.Add(tree);

@@ -1,0 +1,177 @@
+using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Services;
+using Mogul.Simulation.Services.FoodAndDrink;
+using Mogul.Simulation.Session;
+
+namespace Mogul.Simulation.Structures
+{
+    /// <summary>
+    /// Where a structure's revenue comes from (game-play-structure-details design §2). Visitor spending will implement
+    /// it; until then <see cref="NoRevenue"/> answers 0 for everything.
+    /// </summary>
+    public interface IRevenueSource
+    {
+        long RevenueTodayTaler(StructureRef structure);
+
+        long RevenueSeasonTaler(StructureRef structure);
+    }
+
+    /// <summary>The revenue source of a resort without visitor spending: Tl 0 today and this season.</summary>
+    public sealed class NoRevenue : IRevenueSource
+    {
+        public static readonly NoRevenue Instance = new NoRevenue();
+
+        public long RevenueTodayTaler(StructureRef structure) => 0;
+
+        public long RevenueSeasonTaler(StructureRef structure) => 0;
+    }
+
+    /// <summary>The common facts every structure's details panel shows (structure-details spec "Common facts").</summary>
+    public interface IStructureFacts
+    {
+        StructureRef Structure { get; }
+
+        string Name { get; }
+
+        string TypeName { get; }
+
+        /// <summary>Calendar game seconds of the build; null: built before build dates were recorded.</summary>
+        long? BuiltOnGameSeconds { get; }
+
+        /// <summary>What the structure costs per game hour right now (options, speed and wages included).</summary>
+        double RunningCostPerHourTaler { get; }
+
+        long RevenueTodayTaler { get; }
+
+        long RevenueSeasonTaler { get; }
+    }
+
+    /// <summary>A snapshot of <see cref="IStructureFacts"/>, taken by <see cref="StructureFactsQuery"/>.</summary>
+    public sealed class StructureFacts : IStructureFacts
+    {
+        public StructureFacts(StructureRef structure, string name, string typeName, long? builtOn, double runningCost, long revenueToday,
+            long revenueSeason)
+        {
+            Structure = structure;
+            Name = name;
+            TypeName = typeName;
+            BuiltOnGameSeconds = builtOn;
+            RunningCostPerHourTaler = runningCost;
+            RevenueTodayTaler = revenueToday;
+            RevenueSeasonTaler = revenueSeason;
+        }
+
+        public StructureRef Structure { get; }
+
+        public string Name { get; }
+
+        public string TypeName { get; }
+
+        public long? BuiltOnGameSeconds { get; }
+
+        public double RunningCostPerHourTaler { get; }
+
+        public long RevenueTodayTaler { get; }
+
+        public long RevenueSeasonTaler { get; }
+    }
+
+    /// <summary>
+    /// Builds a structure's <see cref="IStructureFacts"/> from the session (game-play-structure-details design §2): the
+    /// build date from <see cref="GameSession.BuildDates"/>, the running cost from
+    /// <see cref="GameSession.RunningCostPerHourTaler(StructureRef)"/> and the revenue from <see cref="GameSession.Revenue"/>.
+    /// </summary>
+    public sealed class StructureFactsQuery
+    {
+        private readonly GameSession _session;
+
+        public StructureFactsQuery(GameSession session) => _session = session ?? throw new System.ArgumentNullException(nameof(session));
+
+        /// <summary>The facts of <paramref name="structure"/>; null when no such structure stands.</summary>
+        public IStructureFacts For(StructureRef structure)
+        {
+            if (!TryName(structure, out var name, out var typeName))
+            {
+                return null;
+            }
+
+            var revenue = _session.Revenue ?? NoRevenue.Instance;
+            return new StructureFacts(structure, name, typeName, _session.BuildDates.Of(structure), _session.RunningCostPerHourTaler(structure),
+                revenue.RevenueTodayTaler(structure), revenue.RevenueSeasonTaler(structure));
+        }
+
+        private bool TryName(StructureRef s, out string name, out string typeName)
+        {
+            name = typeName = null;
+            switch (s.Kind)
+            {
+                case StructureKind.Lift:
+                    var tow = _session.Lifts.Find(s.Id);
+                    var chair = tow == null ? _session.Lifts.FindChairLift(s.Id) : null;
+                    var detachable = tow == null && chair == null ? _session.Lifts.FindDetachableLift(s.Id) : null;
+                    typeName = tow != null ? tow.Type.DisplayName : chair != null ? chair.Type.DisplayName : detachable?.Type.DisplayName;
+                    name = typeName == null ? null : typeName + " " + s.Id;
+                    break;
+                case StructureKind.Apartment:
+                    var apartment = _session.Apartments.Find(s.Id);
+                    if (apartment != null)
+                    {
+                        typeName = NameOf(apartment.Design);
+                        name = typeName + " " + s.Id;
+                    }
+
+                    break;
+                case StructureKind.Hotel:
+                    var hotel = _session.Hotels.Find(s.Id);
+                    if (hotel != null)
+                    {
+                        typeName = NameOf(hotel.Design);
+                        name = typeName + " " + s.Id;
+                    }
+
+                    break;
+                case StructureKind.Venue:
+                    var venue = _session.Venues.Find(s.Id);
+                    if (venue != null)
+                    {
+                        name = venue.Design.Name;
+                        typeName = venue.Design.Kind.ToString();
+                    }
+
+                    break;
+                case StructureKind.ServiceBuilding:
+                    var building = _session.ServiceBuildings.Find(s.Id);
+                    if (building != null)
+                    {
+                        name = building.Design.Name;
+                        typeName = "Service building";
+                    }
+
+                    break;
+                case StructureKind.SkiSchool:
+                    if (_session.SkiSchools.Find(s.Id) != null)
+                    {
+                        name = typeName = "Ski school";
+                    }
+
+                    break;
+                case StructureKind.SkiGarden:
+                    if (_session.SkiGardens.Find(s.Id) != null)
+                    {
+                        name = typeName = "Ski garden";
+                    }
+
+                    break;
+            }
+
+            return name != null;
+        }
+
+        /// <summary><c>Small Regular apartment</c>.</summary>
+        public static string NameOf(in ApartmentDesign design) => design.Size + " " + design.Variant + " apartment";
+
+        /// <summary><c>Small Regular hotel</c>.</summary>
+        public static string NameOf(in HotelDesign design) => design.Size + " " + design.Variant + " hotel";
+    }
+}
