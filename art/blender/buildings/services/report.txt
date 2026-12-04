@@ -1,0 +1,4 @@
+Service_MaintenanceGarage  footprint 16x26  body x -8.00..+8.00 y(front -) -13.00..+12.90  fits  roof overhang 0.50 m  top 7.92 m  cap x -8.05..+8.05 door 5.8x5.0 m at x -4.0 door 5.8x5.0 m at x +4.0  tris LOD0 1376 (cap 124) / 6000  LOD1 328 / 1800 (5%)  ok
+Service_RescueStation      footprint 12x16  body x -6.00..+6.00 y(front -) -8.00..+7.90  fits  roof overhang 0.50 m  top 9.40 m  cap x -5.95..+5.95 door 4.0x3.0 m at x +0.0  tris LOD0 1564 (cap 248) / 4000  LOD1 548 / 1200 (14%)  ok
+Service_MedicalCentre      footprint 20x16  body x -10.00..+10.00 y(front -) -8.00..+7.85  fits  roof overhang 0.45 m  top 9.23 m  cap x -9.80..+9.80 no garage door  tris LOD0 2384 (cap 136) / 6000  LOD1 712 / 1800 (12%)  ok
+ALL OK
