@@ -28,7 +28,7 @@
 
 ## 3. Daylight (Presentation)
 
-- [ ] 3.1 Add the `DaylightSettings` ScriptableObject (sun intensity ramp, golden-hour and day sun colours, night, twilight and day ambient, fog and sky palettes) and a default asset under `Content/` (design §6).
+- [x] 3.1 Add the `DaylightSettings` ScriptableObject (sun intensity ramp, golden-hour and day sun colours, night, twilight and day ambient, fog and sky palettes) and a default asset under `Content/` (design §6).
 - [ ] 3.2 Add `Mogul.Presentation/Lighting/DaylightPresenter`. It interpolates the game time with `Alpha`, and sets the sun rotation, intensity, colour and shadows, the trilight ambient, the fog colour and the sky tint. Add it to the Game scene in `GameSceneSetup`, wired to the `Sun` light.
   - Verify with play-mode tests:
     - at 20:00 on 1 November the sun intensity is 0 and the ambient is at its night level
