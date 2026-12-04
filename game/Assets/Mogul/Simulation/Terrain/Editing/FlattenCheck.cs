@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Lifts;
+using Mogul.Simulation.Services;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Terrain.Editing
@@ -16,7 +17,7 @@ namespace Mogul.Simulation.Terrain.Editing
         /// <summary>A lift's station, tower or line corridor lies under the square or its band.</summary>
         LiftInTheWay,
 
-        /// <summary>A shack or a built apartment lies under the square or its band.</summary>
+        /// <summary>A shack, a built apartment or a built service building lies under the square or its band.</summary>
         BuildingInTheWay,
 
         /// <summary>The flatten would raise or lower some ground by more than the depth limit.</summary>
@@ -75,7 +76,7 @@ namespace Mogul.Simulation.Terrain.Editing
 
     /// <summary>
     /// The obstacles of a running game (design §2): the built lifts' occupied rectangles (stations, towers and line
-    /// corridor), the map's shacks (as discs of <see cref="ShackRadius"/>) and the built apartments' footprints.
+    /// corridor), the map's shacks (as discs of <see cref="ShackRadius"/>) and the built apartments' and service buildings' footprints.
     /// The affected area is taken as the square plus band's bounding box.
     /// </summary>
     public sealed class SessionFlattenObstacles : IFlattenObstacles
@@ -86,12 +87,15 @@ namespace Mogul.Simulation.Terrain.Editing
         private readonly LiftRegistry _lifts;
         private readonly IReadOnlyList<float2> _shacks;
         private readonly ApartmentRegistry _apartments;
+        private readonly ServiceBuildingRegistry _services;
 
-        public SessionFlattenObstacles(LiftRegistry lifts, IReadOnlyList<float2> shacks, ApartmentRegistry apartments)
+        public SessionFlattenObstacles(LiftRegistry lifts, IReadOnlyList<float2> shacks, ApartmentRegistry apartments,
+            ServiceBuildingRegistry services = null)
         {
             _lifts = lifts;
             _shacks = shacks ?? Array.Empty<float2>();
             _apartments = apartments;
+            _services = services;
         }
 
         public bool LiftInTheWay(FlattenPlan plan)
@@ -123,20 +127,10 @@ namespace Mogul.Simulation.Terrain.Editing
                 }
             }
 
-            if (_apartments != null)
-            {
-                var reach = plan.HalfSide + plan.Band;
-                var area = new BuildingFootprint(plan.Centre, 0f, new float2(reach * 2f));
-                foreach (var footprint in _apartments.Footprints)
-                {
-                    if (area.Overlaps(footprint))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
+            var reach = plan.HalfSide + plan.Band;
+            var area = new BuildingFootprint(plan.Centre, 0f, new float2(reach * 2f));
+            return (_apartments != null && area.OverlapsAny(_apartments.Footprints))
+                   || (_services != null && area.OverlapsAny(_services.Footprints));
         }
 
         private static OrientedRect Area(FlattenPlan plan)
