@@ -24,7 +24,7 @@
 
 ## 2. File format (Simulation)
 
-- [ ] 2.1 Add `SaveFormat` with the writer and reader for the layout in design §3:
+- [x] 2.1 Add `SaveFormat` with the writer and reader for the layout in design §3:
   - magic, version, header JSON, body length, CRC32, body
   - stable JSON settings (fixed order, invariant culture, round-trip floats)
   - `PackedArrayConverter` for packed and varint arrays

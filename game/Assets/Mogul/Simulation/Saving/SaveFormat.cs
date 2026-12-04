@@ -130,6 +130,11 @@ namespace Mogul.Simulation.Saving
                     $"This save was made with a newer version of Mogul ({header.GameVersion}).");
             }
 
+            if (header.FormatVersion < 1)
+            {
+                throw new SaveFormatException(SaveReadIssue.Damaged, "The save is damaged (no format version).");
+            }
+
             try
             {
                 var length = r.ReadUInt32();
@@ -245,6 +250,10 @@ namespace Mogul.Simulation.Saving
             {
                 writer.WriteValue(text); // "NaN", "Infinity": strings, as JSON has no such numbers
             }
+            else if (d == 0 && double.IsNegative(d))
+            {
+                writer.WriteValue("-0"); // as a number, every reader (Mono's double.Parse too) drops the sign
+            }
             else
             {
                 writer.WriteRawValue(text);
@@ -257,7 +266,7 @@ namespace Mogul.Simulation.Saving
             {
                 double v => v,
                 long v => v,
-                string s => double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture),
+                string s => s == "-0" ? -0.0 : double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ => Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture),
             };
             return objectType == typeof(float) ? (object)(float)d : d;
