@@ -39,7 +39,7 @@
 ## 7. Integration
 
 - [x] 7.1 End-to-end play-mode test on the base map: build a T-bar, draw a slope from its top to its base, confirm, check balance, cleared trees, network connections, then save and load; and profile the drag preview against the tool frame budget in `docs/engine.md`
-- [ ] 7.2 Update `docs/slopes.md` §5 and §8 to state what the first version builds (zone sizes, single width, immediate build, smoothing rule); verify the doc matches the specs
+- [x] 7.2 Update `docs/slopes.md` §5 and §8 to state what the first version builds (zone sizes, single width, immediate build, smoothing rule); verify the doc matches the specs
 
 ## Workflow follow-up
 
