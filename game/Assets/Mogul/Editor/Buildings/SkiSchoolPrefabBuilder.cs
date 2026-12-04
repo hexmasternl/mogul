@@ -73,7 +73,85 @@ namespace Mogul.Editor.Buildings
             BuildGarden();
             BuildInstructors();
             BuildSchool();
+            AddViews();
             AssetDatabase.SaveAssets();
+        }
+
+        public const string PrefabSetPath = PrefabFolder + "SkiSchoolPrefabSet.asset";
+
+        /// <summary>
+        /// Puts the views on the garden and school prefabs (task 4.1: <c>SkiGardenView</c>, <c>SkiSchoolView</c> with its
+        /// roof renderers, Heavy cap, impostor meshes and a Plinth child on the palette) and writes the prefab set. Runs
+        /// without re-exporting or re-baking: -executeMethod Mogul.Editor.Buildings.SkiSchoolPrefabBuilder.AddViews.
+        /// </summary>
+        [MenuItem("Mogul/Services/Add ski school views")]
+        public static void AddViews()
+        {
+            var roofs = BuildingContent.LoadRoofMaterials();
+            var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
+
+            var garden = PrefabUtility.LoadPrefabContents(PrefabPath(Garden));
+            try
+            {
+                if (!garden.TryGetComponent<Presentation.Buildings.Services.SkiGardenView>(out var view))
+                {
+                    view = garden.AddComponent<Presentation.Buildings.Services.SkiGardenView>();
+                }
+
+                view.Configure(roofs, garden.transform.Find("Netting"), garden.transform.Find("Conveyor"),
+                    garden.transform.Find("Boards"), garden.transform.Find("Distant"));
+                PrefabUtility.SaveAsPrefabAsset(garden, PrefabPath(Garden));
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(garden);
+            }
+
+            var school = PrefabUtility.LoadPrefabContents(PrefabPath(School));
+            try
+            {
+                if (!school.TryGetComponent<Presentation.Buildings.Services.SkiSchoolView>(out var view))
+                {
+                    view = school.AddComponent<Presentation.Buildings.Services.SkiSchoolView>();
+                }
+
+                var body = school.transform.Find("Body").GetComponentsInChildren<MeshRenderer>(true);
+                var slot = System.Array.FindIndex(body[0].sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof_"));
+                var plinth = school.transform.Find("Plinth");
+                if (plinth == null)
+                {
+                    plinth = Child(school.transform, "Plinth");
+                    plinth.gameObject.AddComponent<MeshFilter>();
+                    plinth.gameObject.AddComponent<MeshRenderer>().sharedMaterial = palette;
+                }
+
+                var impostorMeshes = AssetDatabase.LoadAllAssetsAtPath(ImpostorMeshesPath).OfType<Mesh>().ToArray();
+                var byLevel = System.Enum.GetValues(typeof(BuildingSnowLevel)).Cast<BuildingSnowLevel>()
+                    .Select(level => impostorMeshes.FirstOrDefault(m => m.name == $"{School}_Impostor_{level}")
+                                     ?? (level == BuildingSnowLevel.None ? AssetDatabase.LoadAssetAtPath<Mesh>(ImpostorMeshesPath) : null))
+                    .ToArray();
+                view.Configure(roofs, body.Cast<Renderer>().ToArray(), slot, school.transform.Find("SnowCap_Heavy").gameObject,
+                    plinth.GetComponent<MeshFilter>(), school.transform.Find("Impostor").GetComponent<MeshFilter>(), byLevel);
+                PrefabUtility.SaveAsPrefabAsset(school, PrefabPath(School));
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(school);
+            }
+
+            var set = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.SkiSchoolPrefabSet>(PrefabSetPath);
+            if (set == null)
+            {
+                set = ScriptableObject.CreateInstance<Presentation.Buildings.Services.SkiSchoolPrefabSet>();
+                AssetDatabase.CreateAsset(set, PrefabSetPath);
+            }
+
+            set.Garden = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.SkiGardenView>(PrefabPath(Garden));
+            set.School = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.SkiSchoolView>(PrefabPath(School));
+            set.Instructors = Instructors.Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(i.Prefab))).ToArray();
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[SkiSchool] Views added and prefab set written.");
         }
 
         // --- garden ------------------------------------------------------------------------------------------------

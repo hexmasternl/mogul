@@ -1297,6 +1297,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6263037955038633966}
   - component: {fileID: 445328615445431734}
+  - component: {fileID: 5939998370536397385}
   m_Layer: 0
   m_Name: SkiGarden
   m_TagString: Untagged
@@ -1363,6 +1364,29 @@ LODGroup:
     - renderer: {fileID: 2668797831468616353}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
+--- !u!114 &5939998370536397385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7765401746851743536}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2098dceb8fa6a2941a60ed1cc728d8a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.SkiGardenView
+  _roofMaterials:
+  - {fileID: 2100000, guid: 0579b47bbd4c6a344b9ec28377169d55, type: 2}
+  - {fileID: 2100000, guid: 19f82b7aac8bca945adb1d1f09ba2700, type: 2}
+  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 50b6146ce5bd90a42b88e5c148407e02, type: 2}
+  _netting: {fileID: 9150211067287397024}
+  _conveyor: {fileID: 5371148579644941059}
+  _boards: {fileID: 4706777070958170076}
+  _distant: {fileID: 6914607658634770768}
+  _hasOverride: 0
+  _override: 0
 --- !u!1 &8496407022919790549
 GameObject:
   m_ObjectHideFlags: 0
