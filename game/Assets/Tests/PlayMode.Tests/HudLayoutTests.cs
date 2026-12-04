@@ -268,6 +268,54 @@ namespace Mogul.Tests
             Object.Destroy(texture);
         }
 
+        /// <summary>
+        /// game-play-structure-details task 5.6: the longest panel, a Luxurious hotel with 8 options under the common
+        /// facts, fits the safe area clear of the HUD at 1280×720 at the largest UI scale, its content scrolls, and every
+        /// control is at least 44×44 px.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LuxuriousHotelPanel_FitsClearOfTheHud_Scrolls_AndHas44PxControls_At1280x720LargestScale()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(1280, 720);
+            yield return Frames(2);
+            var session = Mogul.Presentation.Session.SimulationRunner.Current.Session;
+            var hotel = session.AddHotel(Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.IdOf(
+                Mogul.Simulation.Accommodation.Hotels.HotelSize.Large, Mogul.Simulation.Accommodation.Hotels.HotelVariant.Luxurious), 120);
+            Assert.IsTrue(Mogul.Simulation.Viewing.WorldSelectionHub.Select(
+                new Mogul.Simulation.Viewing.SelectionTarget(Mogul.Simulation.Viewing.SelectionKind.Hotel, hotel.Id)));
+            yield return Frames(3);
+            var details = GameUi.Details;
+            Assert.IsTrue(details.IsOpen);
+            Assert.AreEqual(8, ((Mogul.UI.Details.AccommodationDetailsContent)details.Content).OptionCount);
+            var panel = details.Panel.worldBound;
+            AssertInside(SafeContent, panel, "details panel");
+            foreach (var (name, rect) in Elements())
+            {
+                AssertNoOverlap(panel, rect, $"details panel and {name}");
+            }
+
+            var body = details.Body;
+            Assert.Greater(body.contentContainer.layout.height, body.contentViewport.layout.height + 1f, "the content is taller than the panel");
+            body.scrollOffset = new Vector2(0f, body.contentContainer.layout.height);
+            yield return Frames(2);
+            Assert.Greater(body.scrollOffset.y, 0f, "the content scrolls");
+
+            var buttons = details.Container.Query<Button>().Where(IsShown).ToList();
+            Assert.GreaterOrEqual(buttons.Count, 9, "8 option switches and the close button");
+            foreach (var button in buttons)
+            {
+                Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width");
+                Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height");
+            }
+
+            Capture(texture, "details-hotel-1280x720-" + LargestScale);
+            details.Close();
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
         [UnityTest]
         public IEnumerator NarrowWindow_LineStaysClearOfThePills_At1440x1080LargestScale()
         {
