@@ -124,6 +124,7 @@ Instructors wear an orange suit with a white waist stripe and stand in the ski g
 - **Guest satisfaction** depends on queue times, piste quality and variety, prices, food and lodging, and snow conditions.
 - Satisfaction drives **resort reputation**, which drives how many (and which) guests arrive.
 - See [visitors.md](visitors.md) for the visitor profile, the daily visitor generator, stay guests and day visitors.
+- See [resort-value.md](resort-value.md) for how visitors value the resort (factors, segments, stars, reasons) and how reputation follows that value.
 
 ## 10. Economy
 

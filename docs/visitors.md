@@ -205,6 +205,8 @@ Stay guests have paid for their holiday and have limited days. They go out in wo
 
 ## 6. Day visitors
 
+The reputation factor below (0.3 to 1.5) and the per-segment arrival weights are defined in [resort-value.md](resort-value.md) §7.
+
 Day visitors come from a **catchment**: the towns and cities within about 2 hours of the resort. The catchment has a fixed potential size per map. Each morning, the generator works out how many of them come.
 
 ### Daily number
@@ -309,7 +311,7 @@ This gives the player a reason to build non-skiing facilities: they keep income 
 
 ## 8. Satisfaction
 
-Each visitor keeps a **mood** during the day. At the end of the day, their mood becomes a **day rating**. At the end of their visit, all their day ratings become a **visit rating** that feeds into reputation (game plan §9).
+Each visitor keeps a **mood** during the day. At the end of the day, their mood becomes a **day rating**. At the end of their visit, all their day ratings become a **visit rating** that feeds into reputation (game plan §9). The reputation update and the early-leave rule (mood below 20, or three nights of low segment appeal) are in [resort-value.md](resort-value.md) §6–§7.
 
 | Raises mood | Lowers mood |
 | --- | --- |

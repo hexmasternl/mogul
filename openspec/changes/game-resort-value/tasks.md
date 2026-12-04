@@ -3,7 +3,7 @@
 ## 1. Documentation of the model
 
 - [x] 1.1 Write `docs/resort-value.md`. It covers the factors and their curves, the segments and their shares, the weights and expectations, the asymmetric adjustment and the essential cap, the value bands and stars, the reasons, the reputation update, labels and trend, and the contracts (reputation factor, arrival weights, early leave), with the numbers from design.md §2–§6. Add at least two worked examples: a one-tow-lift starter resort, and a mid-size resort without green pistes. Verify the examples by hand against the formulas.
-- [ ] 1.2 Link the new doc from `docs/game-plan.md` §9, `docs/visitors.md` §6 and §8, `docs/simulator.md` §11 and `docs/financial.md` §7, and add a row for it in `docs/engine.md`'s system table. Verify every link resolves.
+- [x] 1.2 Link the new doc from `docs/game-plan.md` §9, `docs/visitors.md` §6 and §8, `docs/simulator.md` §11 and `docs/financial.md` §7, and add a row for it in `docs/engine.md`'s system table. Verify every link resolves.
 
 ## 2. Tuning and segments
 

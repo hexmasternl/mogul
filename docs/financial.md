@@ -165,6 +165,8 @@ Stars are not bought: they are earned from a quality score based on room standar
 
 ## 7. Will visitors pay? Value for money
 
+The resort value's Value for money factor and its reference pass values follow this section; see [resort-value.md](resort-value.md) §3.
+
 Visitors do not pay any price. Every purchase is a decision: the visitor compares the **price** with the **value** they see in it **right now**, for **themselves**, and with what their **budget** allows. A very expensive pass for a resort with one slope finds almost no buyers. The same price for a large ski area on a powder day sells out.
 
 ### The basic rule
