@@ -7,6 +7,9 @@ using System.Linq;
 using System.Text;
 using Mogul.Presentation.Buildings;
 using Mogul.Presentation.Buildings.Hotels;
+using Mogul.Presentation.Buildings.Services;
+using Mogul.Presentation.Session;
+using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Presentation.Terrain;
 using Mogul.Presentation.Viewing;
 using Mogul.Presentation.Weather;
@@ -130,6 +133,22 @@ namespace Mogul.Presentation.Diagnostics
             yield return Measure("Start view, snow off", phases);
             phases.AppendLine("  (trees and rocks per LOD: " + string.Join(" / ", loader.Trees.VisiblePerLod) + ")");
             yield return MeasurePan(rig, loader.Trees, phases);
+
+            // 2e. 4 ski gardens and 4 ski schools with 10 instructors each near the start view (assets-ski-school task
+            // 6.2), built through the session so the Game scene's presenters show them; measured at the start view and
+            // the overview, then hidden again so the phases below stay comparable.
+            rig.SetView(rig.Settings.StartView);
+            yield return Measure("Start view, snow off (again, before the ski school items)", phases);
+            var skiNote = PlaceSkiSchools(4);
+            yield return Measure($"Start view, snow off, {skiNote}", phases);
+            CameraOverview.Apply(rig, loader.Heights);
+            yield return Measure($"Snow off, {skiNote}", phases);
+            var skiRoot = FindAnyObjectByType<SkiSchoolPresenter>();
+            if (skiRoot != null)
+            {
+                skiRoot.gameObject.SetActive(false);
+            }
+
             CameraOverview.Apply(rig, loader.Heights);
             yield return null;
 
@@ -308,6 +327,84 @@ namespace Mogul.Presentation.Diagnostics
 
             note = $"{placed.Count(v => v.Layout.LeftSections == 8 && v.Design.Size == HotelSize.Large)} widest Large, {inViewCount} of {placed.Count} in view";
             return placed;
+        }
+
+        /// <summary>
+        /// Builds up to <paramref name="count"/> ski gardens (conveyor uphill) on valid ground in the camera's view,
+        /// nearest first, each with a ski school 30–150 m away hired up to 10 instructors, through the game session.
+        /// </summary>
+        private static string PlaceSkiSchools(int count)
+        {
+            var session = SimulationRunner.Current != null ? SimulationRunner.Current.Session : null;
+            var camera = Camera.main;
+            if (session == null || session.Field == null || camera == null)
+            {
+                return "no session for the ski school items";
+            }
+
+            var field = session.Field;
+            var candidates = new List<(float Distance, float2 Centre)>();
+            for (var z = 60f; z < field.DepthMetres - 60f; z += 20f)
+            {
+                for (var x = 60f; x < field.WidthMetres - 60f; x += 20f)
+                {
+                    var viewport = camera.WorldToViewportPoint(new Vector3(x, BaseMapLoader.WorldY(field.AltitudeAt(x, z)), z));
+                    if (viewport.z > 0f && viewport.x > 0.1f && viewport.x < 0.9f && viewport.y > 0.1f && viewport.y < 0.9f)
+                    {
+                        candidates.Add((viewport.z, new float2(x, z)));
+                    }
+                }
+            }
+
+            var gardens = 0;
+            var schools = 0;
+            var instructors = 0;
+            var distances = new List<float>();
+            foreach (var (distance, centre) in candidates.OrderBy(c => c.Distance))
+            {
+                if (gardens >= count)
+                {
+                    break;
+                }
+
+                var fall = field.FallDirectionAt(centre.x, centre.y);
+                var yaw = math.lengthsq(fall) < 1e-8f ? 0f : math.degrees(math.atan2(-fall.x, -fall.y));
+                yaw = math.round(yaw / 15f) * 15f;
+                var garden = new BuildSkiGardenCommand(centre, yaw).Execute(session);
+                if (!garden.Built)
+                {
+                    continue;
+                }
+
+                gardens++;
+                distances.Add(distance);
+                BuiltSkiSchool school = null;
+                for (var r = 30f; r <= 150f && school == null; r += 10f)
+                {
+                    for (var a = 0f; a < 360f && school == null; a += 30f)
+                    {
+                        var at = centre + r * new float2(math.sin(math.radians(a)), math.cos(math.radians(a)));
+                        var built = new BuildSkiSchoolCommand(at, yaw).Execute(session);
+                        school = built.School;
+                    }
+                }
+
+                if (school == null)
+                {
+                    continue;
+                }
+
+                schools++;
+                while (new HireInstructorCommand(school.Id).Execute(session))
+                {
+                }
+
+                instructors += school.Instructors;
+            }
+
+            return string.Format(CultureInfo.InvariantCulture,
+                "{0} ski gardens and {1} ski schools with {2} instructors (gardens {3:F0} m to {4:F0} m from the camera)",
+                gardens, schools, instructors, distances.Count > 0 ? distances.Min() : 0f, distances.Count > 0 ? distances.Max() : 0f);
         }
 
         private static IEnumerator Measure(string phase, StringBuilder into)

@@ -38,7 +38,8 @@
 ## 6. Docs and integration
 
 - [x] 6.1 Add notes to `docs/game-plan.md` §8 and `docs/visitors.md` (ski garden 40 × 20 m with a 30 m conveyor on slopes up to 30 %, instructors in orange with a white waist stripe, 3 to 10 per school) linking to this change's specs; verify the links resolve and the tables render
-- [ ] 6.2 Place 4 gardens and 4 schools with 10 instructors each in a profiling scene; verify on the Medium quality tier that they add no more than 0.3 ms of GPU time and stay within the 4 ms frame budget (engine.md §10)
+- [x] 6.2 Place 4 gardens and 4 schools with 10 instructors each in a profiling scene; verify on the Medium quality tier that they add no more than 0.3 ms of GPU time and stay within the 4 ms frame budget (engine.md §10)
+  - Measured headless with the Windows Mono profiling player (`Mogul.Editor.ProfilingBuild.BuildAndProfile`; no IL2CPP module on this machine) on 2026-12-04, Medium tier at 1920×1080, i7-14700HX with an RTX 1000 Ada laptop GPU. `OverviewProfiler` now builds 4 ski gardens (conveyor uphill) and 4 ski schools hired up to 10 instructors each (40 figures) through the game session in the start view, nearest valid ground first (about 300 m from the camera), so the Game scene's own presenters show them. GPU frame medians: start view 3.00 ms without, 2.99 ms with (p95 3.05 / 3.05); overview 2.36 ms without, 2.38 ms with. The ski school items add under 0.05 ms of GPU (within run-to-run noise), well under 0.3 ms, and the whole start-view frame stays at 3.0 ms GPU, within the 4 ms budget. Not measured: a close-up camera with everything at LOD0, and the integrated-graphics target device (follow-up, as for the hotels).
 
 ## Workflow follow-up
 
