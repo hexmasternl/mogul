@@ -12,7 +12,7 @@
 
 ## 3. Factor scores
 
-- [ ] 3.1 Add the `IResortFactorProvider` contract with availability, and the piecewise-linear curve helper. Verify with edit-mode tests of the curve end points, the interpolation and the clamping to 0–100.
+- [x] 3.1 Add the `IResortFactorProvider` contract with availability, and the piecewise-linear curve helper. Verify with edit-mode tests of the curve end points, the interpolation and the clamping to 0–100.
 - [ ] 3.2 Implement Lift service: capacity ratio against peak demand D and comfort by lift type, reading `LiftRegistry`. Verify with tests: no lifts gives 0, adding capacity raises the score, and detachable lifts beat drag lifts at equal capacity.
 - [ ] 3.3 Implement Accommodation: bed ratio and budget match from apartments and hotels. Verify with tests for no beds, enough beds, and a budget mismatch.
 - [ ] 3.4 Implement Terrain, Piste quality (standard and freerider tables), Snow conditions, Food & drink, Services and Value for money against provider interfaces with test doubles. Verify each formula with tests, including the freerider table and the mogul effective-colour rule.
