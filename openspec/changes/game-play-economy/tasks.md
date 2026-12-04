@@ -2,7 +2,7 @@
 
 ## 1. Price list
 
-- [ ] 1.1 Add `Mogul.Simulation.Economy` with `PriceList`, `LiftPrice`, `BuildingPrice` and the `DefaultPrices` table from design §2, keyed by catalogue ids
+- [x] 1.1 Add `Mogul.Simulation.Economy` with `PriceList`, `LiftPrice`, `BuildingPrice` and the `DefaultPrices` table from design §2, keyed by catalogue ids
 - [ ] 1.2 Edit-mode tests: every tow, chair, detachable, hotel and apartment type has an entry; the ordering rules of build-costs "Bigger and more luxurious costs more" hold
 
 ## 2. Quotes and ledger
