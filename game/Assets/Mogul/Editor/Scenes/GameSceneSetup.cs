@@ -135,6 +135,7 @@ namespace Mogul.Editor.Scenes
             var sun = SetUpSun(scene, world.transform);
             SetUpCamera(scene, world.transform, loader);
             SetUpSkyAndFog(sun);
+            SetUpDaylight(sun, runner);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -167,7 +168,56 @@ namespace Mogul.Editor.Scenes
             Debug.Log("[GameScene] Save service added to " + ScenePath);
         }
 
-        public const string TowLiftPickerPath = "Assets/Mogul/UI/Build/TowLift/TowLiftTypePicker.uxml";
+        /// <summary>The default daylight palettes (game-hud-time-of-day task 3.1); an existing asset keeps its tuned values.</summary>
+        [MenuItem("Mogul/Create daylight settings")]
+        public static Presentation.Lighting.DaylightSettings EnsureDaylightSettings()
+        {
+            var path = Presentation.Lighting.DaylightSettings.AssetPath;
+            var asset = AssetDatabase.LoadAssetAtPath<Presentation.Lighting.DaylightSettings>(path);
+            if (asset != null)
+            {
+                return asset;
+            }
+
+            asset = ScriptableObject.CreateInstance<Presentation.Lighting.DaylightSettings>();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.CreateAsset(asset, path);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Created " + path);
+            return asset;
+        }
+
+        /// <summary>
+        /// Adds the daylight presenter (game-hud-time-of-day design §6) next to the sun, wired to the runner, the
+        /// <c>Sun</c> light and the default settings (safe to run again).
+        /// </summary>
+        public static Presentation.Lighting.DaylightPresenter SetUpDaylight(Light sun, SimulationRunner runner)
+        {
+            if (!sun.TryGetComponent<Presentation.Lighting.DaylightPresenter>(out var presenter))
+            {
+                presenter = sun.gameObject.AddComponent<Presentation.Lighting.DaylightPresenter>();
+            }
+
+            presenter.Sun = sun;
+            presenter.Runner = runner;
+            presenter.Settings = EnsureDaylightSettings();
+            EditorUtility.SetDirty(presenter);
+            return presenter;
+        }
+
+        /// <summary>Batch mode: adds the daylight presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddDaylightFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var sun = Find(scene, "Sun").GetComponent<Light>();
+            SetUpDaylight(sun, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Daylight presenter added to " + ScenePath);
+        }
+
+        public const string TowLiftPickerPath ="Assets/Mogul/UI/Build/TowLift/TowLiftTypePicker.uxml";
         public const string BuildStepBarPath = "Assets/Mogul/UI/Build/BuildStepBar.uxml";
 
         /// <summary>Points the tow lift build tool at its UI, prefabs and runner.</summary>
