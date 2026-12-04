@@ -46,5 +46,5 @@
 ## 8. Docs and wrap-up
 
 - [x] 8.1 Update `docs/financial.md` §12 to list the price list, running costs and pass prices as implemented
-- [ ] 8.2 Before archiving, resolve the terrain editor's "Flattening is free for now" requirement as design §7 describes
+- [x] 8.2 Before archiving, resolve the terrain editor's "Flattening is free for now" requirement as design §7 describes
 - [ ] 8.3 Profile one simulation step with 50 lifts and 50 buildings: running-cost accrual stays under 0.05 ms and allocates nothing
