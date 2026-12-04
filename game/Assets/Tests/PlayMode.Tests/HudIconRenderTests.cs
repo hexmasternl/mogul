@@ -14,7 +14,7 @@ namespace Mogul.Tests
         private static readonly string[] Names =
         {
             "temperature", "top", "valley", "visitors", "skier", "warning", "info", "urgent", "dismiss",
-            "slopes", "lifts", "accommodation", "build",
+            "slopes", "lifts", "accommodation", "services", "build",
         };
 
         private static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
