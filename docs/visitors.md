@@ -99,7 +99,7 @@ A visitor who ends up on a piste above their level (for example after a lift too
 | Kids | Children | Bright primaries, patterns; helmets always |
 | Rental | Visitors with rental clothing, ski school instructors (fixed colours) | Uniform resort colours; instructors in orange with a white waist stripe |
 
-Ski school instructors are staff, not visitors. Each ski school has 3 to 10 of them, and they stand in the ski garden nearest to their school: a 40 × 20 m netted area with a 30 m conveyor, on slopes up to 30 %. See the [ski-school-instructors](../openspec/changes/assets-ski-school/specs/ski-school-instructors/spec.md) and [ski-school-models](../openspec/changes/assets-ski-school/specs/ski-school-models/spec.md) specs and [game plan §8](game-plan.md#8-buildings--services).
+Ski school instructors are staff, not visitors. Each ski school has 3 to 10 of them, and they stand in the ski garden nearest to their school: a 40 × 20 m netted area with a 30 m conveyor, on slopes up to 30 %. See the [ski-school-instructors](../openspec/specs/ski-school-instructors/spec.md) and [ski-school-models](../openspec/specs/ski-school-models/spec.md) specs and [game plan §8](game-plan.md#8-buildings--services).
 
 Rules:
 
@@ -126,7 +126,7 @@ The look is made from sex, sport, a rental flag and a seed, with its own seeded 
 | Equipment | Bright or Classic |
 | Skin, hair | Uniform from 6 skin tones and 6 hair colours |
 
-The Kids palette waits for child characters. See the [visitor-character-catalogue](../openspec/changes/assets-visitor-characters/specs/visitor-character-catalogue/spec.md), [visitor-character-models](../openspec/changes/assets-visitor-characters/specs/visitor-character-models/spec.md) and [visitor-character-animation](../openspec/changes/assets-visitor-characters/specs/visitor-character-animation/spec.md) specs.
+The Kids palette waits for child characters. See the [visitor-character-catalogue](../openspec/specs/visitor-character-catalogue/spec.md), [visitor-character-models](../openspec/specs/visitor-character-models/spec.md) and [visitor-character-animation](../openspec/specs/visitor-character-animation/spec.md) specs.
 
 ## 3. Groups
 
