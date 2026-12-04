@@ -5,7 +5,7 @@ Prerequisites: `game-player-hud` (build menu, `BuildToolRegistry`), `game-play-b
 ## 1. Catalogue and placement in the simulation
 
 - [x] 1.1 Add `Mogul.Simulation/Services/` with `ServiceBuildingKind`, `ServiceVehicleKind` (stable ids and names), `ParkingSpot`, `ServiceBuildingDesign` and `ServiceBuildingCatalogue` per design §1; add edit-mode tests for the catalogue scenarios (order, pinned ids, footprints, allowed regions, vehicles per building, every parking spot inside its footprint with no two vehicles overlapping, vehicle names); verify they pass
-- [ ] 1.2 Generalise `ApartmentFootprint` to `BuildingFootprint` in `Mogul.Simulation/Buildings/` (design §3) without changing its behaviour; verify the existing apartment placement and session tests still pass
+- [x] 1.2 Generalise `ApartmentFootprint` to `BuildingFootprint` in `Mogul.Simulation/Buildings/` (design §3) without changing its behaviour; verify the existing apartment placement and session tests still pass
 - [ ] 1.3 Implement `ServiceBuildingPlacement.Evaluate` (design §2): map, valley, 8° and 1.5 m checks, overlap with built footprints, trees in the footprint, floor and lowest ground altitude, outline, issue order; add edit-mode tests for every `service-building-placement` scenario (rescue station on the mountain, medical centre on the apron, off the map, gentle ground, 12° bank, 5° slope along 26 m, same spot, 0.5 m beside an apartment, floor at 1,201.3 m, 2 trees in and 1 out, determinism); verify they pass
 
 ## 2. Service buildings in the session

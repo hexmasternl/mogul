@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Terrain;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -15,8 +16,8 @@ namespace Mogul.Tests.Accommodation
 
         private static ApartmentDesign Design(ApartmentSize size) => ApartmentCatalogue.Get(size, ApartmentVariant.Regular);
 
-        private static List<ApartmentFootprint> Built(ApartmentDesign design, float2 centre, float yaw = 0f) =>
-            new List<ApartmentFootprint> { new ApartmentFootprint(centre, yaw, design.FootprintM) };
+        private static List<BuildingFootprint> Built(ApartmentDesign design, float2 centre, float yaw = 0f) =>
+            new List<BuildingFootprint> { new BuildingFootprint(centre, yaw, design.FootprintM) };
 
         [Test]
         public void SameSpotTwice_IsSpaceTaken()

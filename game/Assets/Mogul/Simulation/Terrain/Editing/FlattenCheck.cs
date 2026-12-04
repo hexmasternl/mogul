@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Lifts;
 using Unity.Mathematics;
 
@@ -125,7 +126,7 @@ namespace Mogul.Simulation.Terrain.Editing
             if (_apartments != null)
             {
                 var reach = plan.HalfSide + plan.Band;
-                var area = new ApartmentFootprint(plan.Centre, 0f, new float2(reach * 2f));
+                var area = new BuildingFootprint(plan.Centre, 0f, new float2(reach * 2f));
                 foreach (var footprint in _apartments.Footprints)
                 {
                     if (area.Overlaps(footprint))

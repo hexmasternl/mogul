@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Buildings;
 using Mogul.Tests.Lifts;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -24,7 +25,7 @@ namespace Mogul.Tests.Accommodation
             for (var k = 0; k < 40; k++)
             {
                 var centre = cover.Trees[k * cover.Trees.Count / 40].Position;
-                var footprint = new ApartmentFootprint(centre, k * 15f, large.FootprintM);
+                var footprint = new BuildingFootprint(centre, k * 15f, large.FootprintM);
                 var expected = new List<int>();
                 for (var i = 0; i < cover.Trees.Count; i++)
                 {
@@ -46,10 +47,10 @@ namespace Mogul.Tests.Accommodation
             var cover = map.BuildCover();
             var index = TreeGridIndex.FromCover(cover);
             var large = ApartmentCatalogue.Get(ApartmentSize.Large, ApartmentVariant.Luxurious);
-            var built = new List<ApartmentFootprint>();
+            var built = new List<BuildingFootprint>();
             for (var i = 0; i < 20; i++)
             {
-                built.Add(new ApartmentFootprint(new float2(100f + i * 20f, 100f), 0f, large.FootprintM));
+                built.Add(new BuildingFootprint(new float2(100f + i * 20f, 100f), 0f, large.FootprintM));
             }
 
             const int runs = 200;

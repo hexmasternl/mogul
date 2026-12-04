@@ -1,5 +1,5 @@
 using System.Linq;
-using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Services;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -107,7 +107,7 @@ namespace Mogul.Tests.Services
         }
 
         /// <summary>The vehicle's largest box in the building frame; a yaw of 0 runs its length along +Z.</summary>
-        private static ApartmentFootprint Box(ParkingSpot spot) =>
-            new ApartmentFootprint(spot.Position, spot.YawDegrees, ServiceVehicles.SizeOf(spot.Kind));
+        private static BuildingFootprint Box(ParkingSpot spot) =>
+            new BuildingFootprint(spot.Position, spot.YawDegrees, ServiceVehicles.SizeOf(spot.Kind));
     }
 }
