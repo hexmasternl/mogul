@@ -5,7 +5,7 @@ namespace Mogul.Tests.Content
 {
     /// <summary>
     /// The palette swatches the ski school models rely on (assets-ski-school task 3.4): instructor orange, netting
-    /// orange and skin, appended after the service swatches, and the first cell after them still unused.
+    /// orange and skin, appended after the service swatches.
     /// </summary>
     public sealed class SkiSchoolPaletteTests
     {
@@ -16,7 +16,6 @@ namespace Mogul.Tests.Content
         [TestCase(40, "ff8a1c", TestName = "SkiSchoolPalette_InstructorOrange")]
         [TestCase(41, "ff5420", TestName = "SkiSchoolPalette_NettingOrange")]
         [TestCase(42, "d9a483", TestName = "SkiSchoolPalette_Skin")]
-        [TestCase(43, "ff00ff", TestName = "Palette_FirstUnusedCellIsMagenta")]
         public void Palette_CellHasColour(int cell, string hex)
         {
             var bytes = System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "..", PalettePath));

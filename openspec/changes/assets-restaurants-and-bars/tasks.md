@@ -14,7 +14,7 @@
 
 ## 3. Models
 
-- [ ] 3.1 Add the missing palette swatches (emissive warm white, magenta and cyan, parasol red, deck timber) to `MogulPalette.png`; verify the existing palette and SnowLit tests still pass and an editor test finds the new swatches
+- [x] 3.1 Add the missing palette swatches (emissive warm white, magenta and cyan, parasol red, deck timber) to `MogulPalette.png`; verify the existing palette and SnowLit tests still pass and an editor test finds the new swatches
 - [ ] 3.2 Build the 2 valley restaurants, 3 bars and 2 valley dancings in Blender through the MCP server (design §4) in `art/blender/buildings/food-and-drink/food-and-drink.blend`, each with LOD1 and `SnowCap_Heavy`, build scripts saved as `build_*.py`; verify with `look` renders, a Blender script that reports wall bounds against the footprints and triangle counts within the models spec budgets, and `git check-attr` putting the `.blend` in LFS
 - [ ] 3.3 Build the 3 mountain restaurants and the Après-ski dancing with their terraces, railings, furniture, parasols and the outdoor DJ booth (design §4), each with LOD1 and `SnowCap_Heavy`; verify with `look` renders at close range and the same Blender report (deck within the terrace footprint, 30,000-triangle budget)
 - [ ] 3.4 Render all 11 designs side by side at Moderate snow from the default game camera angle and review them; verify every design can be told apart, the schnitzel sign and the dancings' lit entrances are visible, and record the render path in this task (the user should look at it before the models are final)
