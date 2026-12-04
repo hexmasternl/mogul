@@ -12,7 +12,10 @@ namespace Mogul.Simulation.Economy.ResortValue
         /// <summary>What drives a factor's score now, for the panel's explanation; null when the factor is not available.</summary>
         string Describe(ResortFactor factor);
 
-        /// <summary>Raised after the value was recomputed.</summary>
+        /// <summary>The reputation, its label and trend.</summary>
+        IReputationView Reputation { get; }
+
+        /// <summary>Raised after the value was recomputed or the reputation changed.</summary>
         event Action Changed;
     }
 
@@ -23,20 +26,54 @@ namespace Mogul.Simulation.Economy.ResortValue
     /// and instructors, service buildings, the day-pass price), checked every step, so every build path counts
     /// without each raising its own event.
     /// </summary>
-    public sealed class ResortValueService : IResortValueView
+    public sealed class ResortValueService : IResortValueView, INightTick
     {
+[Mogul.Simulation.Saving.NotSaved("The session that owns this service.")]
         private readonly GameSession _session;
+
+        [Mogul.Simulation.Saving.NotSaved("No visitor simulation records daily peaks yet; save the window once one does.")]
         private readonly PeakDemand _peak;
+
+        [Mogul.Simulation.Saving.NotSaved("Built from the tuning and the session's registries.")]
         private ResortValueCalculator _calculator;
+
+        [Mogul.Simulation.Saving.NotSaved("Derived from the resort state; recomputed after a load.")]
         private ResortValueResult _result;
+
+        private Reputation _reputation;
+        private EarlyLeaveRule _earlyLeave;
+
+        [Mogul.Simulation.Saving.NotSaved("Day ratings come from visitors, who are not simulated yet; a save between days loses none today.")]
+        private double _ratingSum;
+
+        [Mogul.Simulation.Saving.NotSaved("Day ratings come from visitors, who are not simulated yet.")]
+        private int _ratedVisitors;
+
+        [Mogul.Simulation.Saving.NotSaved("Recalculation bookkeeping; a loaded game recomputes on its first step.")]
         private bool _dirty = true;
+
+        [Mogul.Simulation.Saving.NotSaved("Recalculation bookkeeping, derived from the resort state.")]
         private long _signature = long.MinValue;
 
         public ResortValueService(GameSession session)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _peak = new PeakDemand(Tuning.PeakHistoryDays);
+            _reputation = new Reputation(Tuning);
+            _earlyLeave = new EarlyLeaveRule(Tuning);
         }
+
+        /// <summary>The reputation (saved).</summary>
+        public Reputation Reputation => _reputation;
+
+        IReputationView IResortValueView.Reputation => _reputation;
+
+        /// <summary>The early-leave rule and its per-segment low-appeal counters (saved).</summary>
+        public EarlyLeaveRule EarlyLeave => _earlyLeave;
+
+        /// <summary>Nights run so far in this session (by the calendar or Advance night).</summary>
+        [Mogul.Simulation.Saving.NotSaved("A per-session statistic for tests and debugging.")]
+        public int NightsRun { get; private set; }
 
         public ResortValueTuning Tuning => _session.ResortValueTuning;
 
@@ -77,7 +114,39 @@ namespace Mogul.Simulation.Economy.ResortValue
         public event Action Changed;
 
         /// <summary>The reputation D is estimated with (the previous night's).</summary>
-        public float ReputationForDemand => Tuning.StartReputation;
+        public float ReputationForDemand => (float)_reputation.Value;
+
+        /// <summary>The visitor simulation's day ratings (0–100) for tonight's update; cleared after each night.</summary>
+        public void RecordDayRating(double rating)
+        {
+            _ratingSum += rating;
+            _ratedVisitors++;
+        }
+
+        /// <summary>
+        /// The night (resort-value.md §6): recomputes everything, updates the reputation from the value and the day's
+        /// ratings, counts the low-appeal nights, then raises <see cref="Changed"/>.
+        /// </summary>
+        public void Night()
+        {
+            var result = Recompute(false);
+            var mean = _ratedVisitors > 0 ? _ratingSum / _ratedVisitors : 0.0;
+            _reputation.Night(result.Value, mean, _ratedVisitors);
+            _earlyLeave.RecordNight(result);
+            _ratingSum = 0;
+            _ratedVisitors = 0;
+            NightsRun++;
+            _dirty = true; // D follows the new reputation from the next step
+            Changed?.Invoke();
+        }
+
+        /// <summary>Restores the saved reputation, its ring and the low-appeal counters (save format 7).</summary>
+        public void Restore(double reputation, double[] history, int[] lowAppealNights)
+        {
+            _reputation.Restore(reputation, history);
+            _earlyLeave.Restore(lowAppealNights);
+            _dirty = true;
+        }
 
         /// <summary>Registers a provider for a factor whose system now exists (or a test double); recomputes on the next step.</summary>
         public void Register(IResortFactorProvider provider)
@@ -92,6 +161,12 @@ namespace Mogul.Simulation.Economy.ResortValue
         /// <summary>One simulation step: recomputes when the resort changed since the last step.</summary>
         public void Step(long fromGameSeconds, long toGameSeconds)
         {
+            var nights = Mogul.Simulation.Time.GameCalendar.DayIndexAt(toGameSeconds) - Mogul.Simulation.Time.GameCalendar.DayIndexAt(fromGameSeconds);
+            for (var i = 0; i < nights && i < 7; i++)
+            {
+                Night();
+            }
+
             var signature = Signature();
             if (signature != _signature)
             {
@@ -106,13 +181,19 @@ namespace Mogul.Simulation.Economy.ResortValue
         }
 
         /// <summary>Recomputes now and raises <see cref="Changed"/>.</summary>
-        public ResortValueResult Recompute()
+        public ResortValueResult Recompute() => Recompute(true);
+
+        private ResortValueResult Recompute(bool raise)
         {
             var calculator = Calculator;
             var beds = new ApartmentBedSource(_session.Apartments).Beds().Total;
             _result = calculator.Compute(_peak.Compute(Tuning, ReputationForDemand, beds));
             _dirty = false;
-            Changed?.Invoke();
+            if (raise)
+            {
+                Changed?.Invoke();
+            }
+
             return _result;
         }
 
