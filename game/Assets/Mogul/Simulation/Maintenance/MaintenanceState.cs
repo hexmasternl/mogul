@@ -12,6 +12,9 @@ namespace Mogul.Simulation.Maintenance
         private readonly List<LiftCondition> _conditions = new List<LiftCondition>();
         private readonly Dictionary<int, LiftCondition> _byId = new Dictionary<int, LiftCondition>();
 
+        /// <summary>Daytime game seconds since the last game-minute tick (0–59).</summary>
+        public long SecondsIntoMinute { get; internal set; }
+
         /// <summary>Every lift's condition, in ascending lift id.</summary>
         public IReadOnlyList<LiftCondition> Conditions => _conditions;
 

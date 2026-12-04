@@ -135,6 +135,36 @@ namespace Mogul.Simulation.Time
             return timeOfDay < DayStart || timeOfDay >= DayEnd;
         }
 
+        /// <summary>
+        /// The game seconds of [<paramref name="from"/>, <paramref name="to"/>) that fall in the day (08:00–21:00 local):
+        /// the operating time systems like lift maintenance count, so the night fast-forward adds none.
+        /// </summary>
+        public static long DaytimeSecondsBetween(long from, long to)
+        {
+            long sum = 0;
+            var t = from;
+            while (t < to)
+            {
+                var boundary = NextBoundary(t, out var isNight);
+                var end = Math.Min(boundary, to);
+                if (!isNight)
+                {
+                    sum += end - t;
+                }
+
+                t = end;
+            }
+
+            return sum;
+        }
+
+        /// <summary>The local calendar day of <paramref name="gameSeconds"/>, counted from the epoch (0 = 1 November 2026).</summary>
+        public static long DayIndexAt(long gameSeconds)
+        {
+            var local = LocalSeconds(gameSeconds);
+            return (local - Mod(local, SecondsPerDay)) / SecondsPerDay;
+        }
+
         /// <summary>The next 21:00 (by day) or 08:00 (at night) as game seconds.</summary>
         private static long NextBoundary(long gameSeconds, out bool isNight)
         {
