@@ -127,6 +127,8 @@ V = Σ share_s × A_s.
 
 `ResortValueService` (on `GameSession`) recomputes after a **resort changed** signal (building a lift, apartment, service building, ski school or garden, changing instructors), debounced to once per simulation step, and every night. The UI reads `IResortValueView` and its `Changed` event.
 
+**Panel.** Resort ▸ **Resort value** (the last entry, so below Settings, Save and Lift passes) opens a left-anchored, scrollable panel between the top HUD row and the bottom bar: the value with its label and stars, the reputation with its label and trend, one row per factor (bar and number, or "Not available yet") that expands on tap with what drives it, and the top reasons. It closes with its Close button, a tap outside it or Escape, and follows `Changed` while open.
+
 ## 9. Worked examples
 
 **A. One-tow-lift starter resort** (one Button lift at its nominal 643 pph; a built line's carrier spacing gives slightly less; no beds, no services; reputation 20).

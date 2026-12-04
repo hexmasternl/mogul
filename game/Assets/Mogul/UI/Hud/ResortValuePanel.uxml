@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="ResortValuePanel.uss" />
+    <!-- Resort value panel (game-resort-value design; resort-value-panel spec): left-anchored between the top HUD row
+         and the bottom bar, scrollable, closed by its Close button, a tap outside or Escape. Rows are added in code. -->
+    <ui:VisualElement name="resort-value-frame" class="panel-frame resort-value">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="resort-value-panel" class="panel resort-value__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar resort-value__header">
+                <ui:Label name="resort-value-title" text="Resort value" class="h2 panel__title resort-value__title" picking-mode="Ignore" />
+                <ui:Button name="resort-value-close" text="✕" class="mogul-button resort-value__close" />
+            </ui:VisualElement>
+            <ui:ScrollView name="resort-value-body" class="panel__body resort-value__body">
+                <ui:VisualElement class="resort-value__summary" picking-mode="Ignore">
+                    <ui:Label name="resort-value-score" text="0" class="h1 resort-value__score" picking-mode="Ignore" />
+                    <ui:VisualElement class="resort-value__summary-text" picking-mode="Ignore">
+                        <ui:Label name="resort-value-label" text="Poor" class="body resort-value__label" picking-mode="Ignore" />
+                        <ui:VisualElement name="resort-value-stars" class="resort-value__stars" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="resort-value__reputation" picking-mode="Ignore">
+                    <ui:Label text="Reputation" class="caption resort-value__caption" picking-mode="Ignore" />
+                    <ui:Label name="resort-value-reputation" class="body resort-value__reputation-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label text="Factors (tap a row to see why)" class="caption resort-value__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="resort-value-factors" class="resort-value__factors" />
+                <ui:Label text="What holds it back" class="caption resort-value__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="resort-value-reasons" class="resort-value__reasons" picking-mode="Ignore" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
