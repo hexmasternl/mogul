@@ -40,7 +40,7 @@
 
 ## 4. Time pill (UI)
 
-- [ ] 4.1 Draw the sun and moon icons (24 px grid, 2 px line) under `Content/UI/Icons/`, tinted from USS tokens.
+- [x] 4.1 Draw the sun and moon icons (24 px grid, 2 px line) under `Content/UI/Icons/`, tinted from USS tokens.
 - [ ] 4.2 Add `time-pill` to `hud-top-right` in `GameHud.uxml`, between `resort-pill` and `weather-pill`. Give it the icon, a `figure` label with tabular digits, and a minimum width for `Wed 30 Sep · 23:59`. Add the styles to the HUD USS (design §7).
   - Verify with play-mode tests:
     - the order Resort, Time, Weather, Visitors at 1920×1080

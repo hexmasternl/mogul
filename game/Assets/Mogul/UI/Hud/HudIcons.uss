@@ -77,3 +77,11 @@
 .hud-icon--flatten {
     background-image: url("../../Content/UI/Icons/flatten.svg");
 }
+
+.hud-icon--sun {
+    background-image: url("../../Content/UI/Icons/sun.svg");
+}
+
+.hud-icon--moon {
+    background-image: url("../../Content/UI/Icons/moon.svg");
+}
