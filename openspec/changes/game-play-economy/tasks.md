@@ -15,7 +15,7 @@
 ## 3. Running costs
 
 - [x] 3.1 Accrue running costs per simulation step for running lifts and standing buildings; book whole Taler each game hour with remainder carry
-- [ ] 3.2 Edit-mode tests: one-hour booking of two lifts; half-hour share for a lift built mid-hour; stopped lift costs nothing; same balance at two game speeds; booking may overdraw; 1,000-hour drift test
+- [x] 3.2 Edit-mode tests: one-hour booking of two lifts; half-hour share for a lift built mid-hour; stopped lift costs nothing; same balance at two game speeds; booking may overdraw; 1,000-hour drift test
 
 ## 4. Build tools
 
