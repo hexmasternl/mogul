@@ -1,0 +1,23 @@
+// Runs VisitorSkin (the Mogul/Visitor vertex shader's skinning) on CPU-supplied vertices so VisitorShaderTests can
+// compare the GPU maths with the CPU decode of the bone texture (assets-visitor-characters 5.1).
+#pragma kernel Skin
+
+#include "Assets/Mogul/Presentation/Shaders/VisitorSkinning.hlsl"
+
+StructuredBuffer<VisitorInstance> _VisitorInstances;
+StructuredBuffer<float3> _Positions;
+StructuredBuffer<uint4> _Indices;
+StructuredBuffer<float4> _Weights;
+RWStructuredBuffer<float3> _Skinned;
+uint _Count;
+uint _VisitorInfluences;
+
+[numthreads(64, 1, 1)]
+void Skin(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Count) return;
+    float3 p;
+    float3 n;
+    VisitorSkin(_VisitorInstances[0], _Positions[id.x], float3(0, 1, 0), _Indices[id.x], _Weights[id.x], _VisitorInfluences, p, n);
+    _Skinned[id.x] = VisitorToWorld(_VisitorInstances[0], p);
+}
