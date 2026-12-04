@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsFour_AndHasThreeMigrations()
+        public void TheCurrentVersion_IsFive_AndHasFourMigrations()
         {
-            Assert.AreEqual(4, SaveFormat.Current);
+            Assert.AreEqual(5, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 

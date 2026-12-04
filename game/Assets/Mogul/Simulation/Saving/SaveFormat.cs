@@ -60,9 +60,10 @@ namespace Mogul.Simulation.Saving
         /// <summary>
         /// 1: the first format. 2: adds <see cref="SaveSnapshot.ServiceBuildings"/>. 3: adds
         /// <see cref="SaveSnapshot.SkiGardens"/> and <see cref="SaveSnapshot.SkiSchools"/>. 4: adds
-        /// <see cref="SaveSnapshot.Calendar"/> (game-hud-time-of-day).
+        /// <see cref="SaveSnapshot.Calendar"/> (game-hud-time-of-day). 5: adds pass prices and the running-cost accrual to
+        /// <see cref="SaveSnapshot.Economy"/> (game-play-economy).
         /// </summary>
-        public const int Current = 4;
+        public const int Current = 5;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -445,7 +446,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5 };
 
         public static int Count => Steps.Length;
 
@@ -493,6 +494,46 @@ namespace Mogul.Simulation.Saving
             if (body["Calendar"] == null || body["Calendar"].Type == JTokenType.Null)
             {
                 body["Calendar"] = new JObject { ["GameSeconds"] = Mogul.Simulation.Time.GameClockSettings.NewGameSeconds };
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 5 adds lift pass prices and the running-cost accrual to the economy (game-play-economy design
+        /// "Migration Plan"): an older game gets the default pass prices, nothing accrued, and its hour position taken
+        /// from the calendar so bookings stay on the game clock's hours. The balance is unchanged.
+        /// </summary>
+        private static JObject V4ToV5(JObject body)
+        {
+            if (!(body["Economy"] is JObject economy))
+            {
+                economy = new JObject { ["BalanceTaler"] = 0L };
+                body["Economy"] = economy;
+            }
+
+            if (!(economy["PassPrices"] is JObject prices) || prices.Count == 0)
+            {
+                prices = new JObject();
+                foreach (var type in Mogul.Simulation.Economy.PassPrices.Types)
+                {
+                    prices[type.Id] = type.DefaultPriceTaler;
+                }
+
+                economy["PassPrices"] = prices;
+            }
+
+            if (economy["AccruedRunningCostTaler"] == null)
+            {
+                economy["AccruedRunningCostTaler"] = 0.0;
+            }
+
+            if (economy["SecondsIntoHour"] == null)
+            {
+                var seconds = body["Calendar"]?["GameSeconds"]?.Type == JTokenType.Integer
+                    ? (long)body["Calendar"]["GameSeconds"]
+                    : Mogul.Simulation.Time.GameClockSettings.NewGameSeconds;
+                economy["SecondsIntoHour"] = ((seconds % 3600) + 3600) % 3600;
             }
 
             return body;
