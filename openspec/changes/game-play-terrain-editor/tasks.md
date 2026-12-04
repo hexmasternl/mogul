@@ -40,7 +40,7 @@
     - a square across the corner where all four tiles meet leaves the border samples of neighbouring tiles equal
     - samples outside the region are unchanged
     - the camera's `GroundY` at the square reads the new height
-- [ ] 2.3 Profile the largest flatten (80 m square, 30 m band) across the four-tile corner. Record the frame cost in `docs/engine.md` and the profile file under the profiling folder used by navigation 6.1.
+- [x] 2.3 Profile the largest flatten (80 m square, 30 m band) across the four-tile corner. Record the frame cost in `docs/engine.md` and the profile file under the profiling folder used by navigation 6.1.
   - If the frame takes over 8 ms, defer `SyncHeightmap` to the next frame and record that as well.
   - Verify: the recorded number, and the frame-time check in the play-mode test.
 

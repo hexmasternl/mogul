@@ -19,6 +19,7 @@ namespace Mogul.Presentation.Terrain
         [SerializeField] private SimulationRunner _runner;
 
         private GameSession _session;
+        private readonly System.Collections.Generic.List<TerrainData> _pendingSync = new System.Collections.Generic.List<TerrainData>();
 
         public SimulationRunner Runner
         {
@@ -69,6 +70,41 @@ namespace Mogul.Presentation.Terrain
 
         private void OnDestroy() => Detach();
 
+        /// <summary>Tiles written but not yet synced (the sync runs the frame after the edit; task 2.3).</summary>
+        public int PendingSyncs => _pendingSync.Count;
+
+        /// <summary>
+        /// Syncs one written tile per frame. Writing and syncing the largest flatten (four tiles) in one frame took
+        /// 10-14 ms, over the 8 ms budget; one tile's <c>SyncHeightmap</c> costs 2-3.5 ms, so the syncs are spread
+        /// over the frames after the edit (the tile heights are already right for sampling; only the drawn LOD lags).
+        /// </summary>
+        private void Update() => SyncNext();
+
+        /// <summary>Syncs the oldest pending tile; returns false when none was pending.</summary>
+        public bool SyncNext()
+        {
+            while (_pendingSync.Count > 0)
+            {
+                var data = _pendingSync[0];
+                _pendingSync.RemoveAt(0);
+                if (data != null)
+                {
+                    data.SyncHeightmap();
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Syncs every pending tile now (for tests and before saving a picture).</summary>
+        public void SyncPending()
+        {
+            while (SyncNext())
+            {
+            }
+        }
+
         private void OnTerrainEdited(SampleRect region)
         {
             var loader = Loader;
@@ -77,11 +113,11 @@ namespace Mogul.Presentation.Terrain
                 return;
             }
 
-            LastTilesWritten = WriteTiles(loader, _session.Field, region);
+            LastTilesWritten = WriteTiles(loader, _session.Field, region, _pendingSync);
         }
 
         /// <summary>Copies <paramref name="region"/> of <paramref name="field"/> into the tiles; returns how many tiles changed.</summary>
-        public static int WriteTiles(BaseMapLoader loader, HeightField field, SampleRect region)
+        public static int WriteTiles(BaseMapLoader loader, HeightField field, SampleRect region, System.Collections.Generic.ICollection<TerrainData> syncLater = null)
         {
             const int perSide = BaseMapDefinition.TilesPerSide;
             var written = 0;
@@ -119,7 +155,18 @@ namespace Mogul.Presentation.Terrain
                     }
 
                     data.SetHeightsDelayLOD(minX - x0, minZ - z0, heights);
-                    data.SyncHeightmap();
+                    if (syncLater != null)
+                    {
+                        if (!syncLater.Contains(data))
+                        {
+                            syncLater.Add(data);
+                        }
+                    }
+                    else
+                    {
+                        data.SyncHeightmap();
+                    }
+
                     written++;
                 }
             }

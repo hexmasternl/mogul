@@ -330,6 +330,18 @@ How to stay within it:
 - Few texture atlases, shared materials, and the palette texture for clothing.
 - Profile with the Unity Profiler, Profile Analyzer and Memory Profiler for every milestone. Use 6.6's **Build Analysis** window to keep build size in check.
 
+### Terrain edits (flatten)
+
+The largest flatten in the terrain editor (80 m square, 30 m band, 71 × 71 samples) placed over the four-tile corner writes all four tiles. `TerrainEditProfilingTests` measures it and writes the numbers to `Builds/TestResults/flatten-profile.txt`. Measured in the editor in batch mode, December 2026:
+
+| Step | First edit | Second edit |
+| --- | --- | --- |
+| Plan (runs while the mask is pinned, not on the apply frame) | 1.07 ms | 0.99 ms |
+| Apply to the height field and write four tiles (`SetHeightsDelayLOD`) | 0.43 ms | 0.40 ms |
+| `SyncHeightmap`, per tile | 1.9–2.0 ms | 2.1–2.4 ms |
+
+Writing and syncing all four tiles in one frame cost 10–14 ms, which is over the 8 ms limit in the design. `TerrainEditPresenter` therefore writes every tile on the edit frame and syncs **one tile per frame** in the frames after it. Height sampling (the camera, `SampleHeight`) reads the new heights straight away. Only the drawn LOD lags, and only for up to four frames.
+
 ## 11. Testing
 
 - **Edit-mode tests** cover the simulation, which needs no scene: the solar calculation against the table in [seasons.md](seasons.md) §3, lift capacity formulas ([lifts.md](lifts.md) §3), piste colours from steepness ([slopes.md](slopes.md) §3), route planning and network validation ([simulator.md](simulator.md) §7–8), value-for-money decisions ([financial.md](financial.md) §7) and determinism (same seed → same result).
