@@ -110,7 +110,13 @@ namespace Mogul.Tests
         [UnityTest]
         public IEnumerator DisabledOption_IsInert_AndTheRowStaysOpen([Values(false, true)] bool touch)
         {
-            yield return NewGameWithOpenRow();
+            yield return NewGame();
+            // The Game scene registers a tool for every category (the terrain editor is Slopes); take one away.
+            Assert.IsTrue(BuildMenu.Registry.Unregister(BuildCategory.Slopes));
+            UseClearedScreenSize(1920, 1080);
+            yield return Frames(2);
+            Click(BuildMenu.BuildButton);
+            yield return Settle();
             var slopes = BuildMenu.TileOf(BuildCategory.Slopes);
             Assert.IsFalse(slopes.enabledSelf);
             Click(slopes, touch);
