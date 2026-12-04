@@ -63,9 +63,11 @@ namespace Mogul.Simulation.Saving
         /// <see cref="SaveSnapshot.Calendar"/> (game-hud-time-of-day). 5: adds pass prices and the running-cost accrual to
         /// <see cref="SaveSnapshot.Economy"/> (game-play-economy). 6: adds lift conditions, mechanics, maintenance bookkeeping
         /// and the "lift-breakdowns" random stream (game-play-lift-maintenance). 7: adds the resort reputation
-        /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details).
+        /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details). 9: adds slope zones
+        /// and slopes (game-play-slope-creator). 10: adds parking lots, hotel and venue positions and the visitor simulation
+        /// (game-play-visitor-spawning).
         /// </summary>
-        public const int Current = 9;
+        public const int Current = 10;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -448,7 +450,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10 };
 
         public static int Count => Steps.Length;
 
@@ -608,6 +610,22 @@ namespace Mogul.Simulation.Saving
                 {
                     body[key] = new JArray();
                 }
+            }
+
+            return body;
+        }
+
+        /// <summary>Version 10 adds parking lots and visitors (game-play-visitor-spawning): an older game has none, and default prices.</summary>
+        private static JObject V9ToV10(JObject body)
+        {
+            if (!(body["ParkingLots"] is JArray))
+            {
+                body["ParkingLots"] = new JArray();
+            }
+
+            if (!(body["Visitors"] is JObject))
+            {
+                body["Visitors"] = JObject.FromObject(new VisitorsSnapshot(), JsonSerializer.Create(SaveFormat.Settings));
             }
 
             return body;

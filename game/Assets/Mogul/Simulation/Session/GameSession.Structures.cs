@@ -37,9 +37,10 @@ namespace Mogul.Simulation.Session
         /// Adds a hotel of <paramref name="designId"/> with <paramref name="rooms"/> rooms and records its build date.
         /// No placement or price yet: the hotel build tool (a later change) will check and charge before calling it.
         /// </summary>
-        public BuiltHotel AddHotel(string designId, int rooms)
+        public BuiltHotel AddHotel(string designId, int rooms, Unity.Mathematics.float2? position = null)
         {
             var hotel = Hotels.Add(designId, rooms);
+            hotel.Position = position;
             RecordBuilt(StructureKind.Hotel, hotel.Id);
             HotelBuilt?.Invoke(hotel);
             return hotel;
@@ -49,9 +50,10 @@ namespace Mogul.Simulation.Session
         /// Adds a venue of <paramref name="designId"/> and records its build date. No placement or price yet: the venue
         /// build tool (a later change) will check and charge before calling it.
         /// </summary>
-        public BuiltVenue AddVenue(string designId)
+        public BuiltVenue AddVenue(string designId, Unity.Mathematics.float2? position = null)
         {
             var venue = Venues.Add(designId);
+            venue.Position = position;
             RecordBuilt(StructureKind.Venue, venue.Id);
             VenueBuilt?.Invoke(venue);
             return venue;

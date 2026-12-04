@@ -163,6 +163,7 @@ namespace Mogul.Simulation.Session
                 RemovedRocks = _removedRocks.OrderBy(i => i).ToArray(),
             };
             CaptureStructures(s);
+            CaptureVisitors(s);
             Maintenance.CaptureInto(s);
             s.ResortValue = new ResortValueSnapshot
             {
@@ -278,6 +279,7 @@ namespace Mogul.Simulation.Session
             PassPrices.Restore(snapshot.Economy.PassPrices);
             RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
             RestoreStructures(snapshot);
+            RestoreVisitors(snapshot);
             Maintenance.RestoreFrom(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);

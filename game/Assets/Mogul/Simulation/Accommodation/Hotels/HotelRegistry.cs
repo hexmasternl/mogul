@@ -27,6 +27,9 @@ namespace Mogul.Simulation.Accommodation.Hotels
         public int Rooms { get; }
 
         public int MaxGuests => Rooms * GuestsPerRoom;
+
+        /// <summary>Where the hotel's entrance is on the map (x, z), when it has one (visitors walk from it).</summary>
+        public Unity.Mathematics.float2? Position { get; internal set; }
     }
 
     /// <summary>The hotels in one game, in build order.</summary>

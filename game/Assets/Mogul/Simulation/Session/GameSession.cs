@@ -320,6 +320,7 @@ namespace Mogul.Simulation.Session
             Mogul.Simulation.Lifts.Detachable.DetachableLiftSystem.Step(Lifts.DetachableLifts, Clock.StepSeconds);
             Maintenance.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
+            StepVisitors(before, Calendar.GameSeconds);
         }
 
         internal TowLift AddTowLift(TowLinePlan plan)

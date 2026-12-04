@@ -21,11 +21,13 @@ namespace Mogul.Simulation.Visitors
 
         private Unity.Mathematics.Random _generatorRandom = new Unity.Mathematics.Random(DefaultGeneratorSeed);
         private Unity.Mathematics.Random _agentRandom = new Unity.Mathematics.Random(DefaultAgentSeed);
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from the saved lifts, slopes and buildings on the first step.")]
         private ResortNetwork _network = ResortNetwork.Empty;
         private long _nextNotificationId = 2_000_000;
 
         public VisitorSystem(VisitorTuning tuning = null) => Tuning = tuning ?? VisitorTuning.CreateDefault();
 
+        [Mogul.Simulation.Saving.NotSaved("The session's tuning, mapped from the settings asset each step.")]
         public VisitorTuning Tuning { get; set; }
 
         public VisitorRegistry Registry { get; } = new VisitorRegistry();
@@ -423,6 +425,9 @@ namespace Mogul.Simulation.Visitors
                 place.Notification?.Retext(Message(place.Count, name));
             }
         }
+
+        /// <summary>Puts a saved place back (its notification is not restored: the HUD feed starts empty after a load).</summary>
+        internal void Restore(long key, int count) => _places[key] = new Place { Count = count };
 
         internal void Clear() => _places.Clear();
     }

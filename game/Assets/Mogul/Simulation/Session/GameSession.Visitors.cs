@@ -12,6 +12,7 @@ namespace Mogul.Simulation.Session
     public sealed partial class GameSession
     {
         /// <summary>The visitor numbers (code defaults; the runner maps VisitorSettings.asset onto it).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Design numbers from the settings asset, not player state.")]
         public VisitorTuning VisitorTuning { get; set; } = VisitorTuning.CreateDefault();
 
         /// <summary>The parking lots day visitors arrive at (design §7).</summary>
@@ -61,6 +62,176 @@ namespace Mogul.Simulation.Session
             ClearTrees(placement.Trees ?? Array.Empty<int>());
             ParkingLotBuilt?.Invoke(lot);
             return lot;
+        }
+
+        [Mogul.Simulation.Saving.NotSaved("A view over the session rebuilt from the saved lifts, slopes and buildings.")]
+        private SessionVisitorWorld _visitorWorld;
+
+        /// <summary>The visitors, their prices, income and agents (game-play-visitor-spawning).</summary>
+        public VisitorSystem Visitors { get; } = new VisitorSystem();
+
+        /// <summary>The visitor simulation's view of this game (network rebuilt when lifts, slopes or buildings change).</summary>
+        public IVisitorWorld VisitorWorld => _visitorWorld ??= new SessionVisitorWorld(this);
+
+        /// <summary>The nightly price per guest of an apartment or hotel (the price book, defaulting to the nightly value).</summary>
+        public int NightlyPriceOf(Mogul.Simulation.Structures.StructureRef accommodation) =>
+            Visitors.Prices.PriceOf(accommodation, NightlyValueOf(accommodation));
+
+        /// <summary>Sets the nightly price per guest (clamped to 0–9,999); returns what was stored.</summary>
+        public int SetNightlyPrice(Mogul.Simulation.Structures.StructureRef accommodation, int price) =>
+            Visitors.Prices.SetPrice(accommodation, price);
+
+        private void StepVisitors(long before, long now)
+        {
+            Visitors.Tuning = VisitorTuning;
+            Visitors.Step(VisitorWorld, before, now);
+        }
+
+        /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>
+        private sealed class SessionVisitorWorld : IVisitorWorld
+        {
+            private readonly GameSession _s;
+            private readonly List<VisitorHome> _accommodations = new List<VisitorHome>();
+            private readonly List<VisitorHome> _lots = new List<VisitorHome>();
+            private readonly List<VisitorVenue> _venues = new List<VisitorVenue>();
+            private ResortNetwork _network = ResortNetwork.Empty;
+            private long _signature = long.MinValue;
+
+            public SessionVisitorWorld(GameSession session) => _s = session;
+
+            public ResortNetwork Network
+            {
+                get
+                {
+                    Refresh();
+                    return _network;
+                }
+            }
+
+            public IReadOnlyList<VisitorHome> Accommodations
+            {
+                get
+                {
+                    Refresh();
+                    return _accommodations;
+                }
+            }
+
+            public IReadOnlyList<VisitorHome> ParkingLots
+            {
+                get
+                {
+                    Refresh();
+                    return _lots;
+                }
+            }
+
+            public IReadOnlyList<VisitorVenue> Venues
+            {
+                get
+                {
+                    Refresh();
+                    return _venues;
+                }
+            }
+
+            public float Reputation => _s.ResortValue.ReputationForDemand;
+
+            public float ReputationFactor(float reputation) =>
+                Mogul.Simulation.Economy.ResortValue.ReputationFactor.Of(reputation, _s.ResortValueTuning);
+
+            public int[] PassPrices => PassPlanner.PricesOf(_s.PassPrices);
+
+            public void Receive(long taler) => _s.Ledger.Receive(taler);
+
+            private long Signature()
+            {
+                unchecked
+                {
+                    long h = 17;
+                    void Mix(long x) => h = h * 31 + x;
+                    foreach (var l in _s.Lifts.TowLifts) { Mix(l.Id); Mix((long)(l.Capacity * 10f)); }
+                    foreach (var l in _s.Lifts.ChairLifts) { Mix(l.Id + 100_000); Mix((long)(l.Capacity * 10f)); }
+                    foreach (var l in _s.Lifts.DetachableLifts) { Mix(l.Id + 200_000); Mix((long)(l.Capacity * 10f)); }
+                    foreach (var z in _s.SlopeNetwork.Zones) { Mix(z.Id + 300_000); Mix((long)z.Centre.x); Mix((long)z.Centre.y); }
+                    foreach (var sl in _s.SlopeNetwork.Slopes) { Mix(sl.Id + 400_000); Mix(sl.StartZoneId); Mix(sl.EndZoneId); Mix((int)sl.Colour); }
+                    foreach (var a in _s.Apartments.All) { Mix(a.Id + 500_000); }
+                    foreach (var ho in _s.Hotels.All) { Mix(ho.Id + 600_000); Mix(ho.Position.HasValue ? 1 : 0); }
+                    foreach (var v in _s.Venues.All) { Mix(v.Id + 700_000); Mix(v.Position.HasValue ? 1 : 0); }
+                    foreach (var p in _s.ParkingLots.All) { Mix(p.Id + 800_000); }
+                    return h;
+                }
+            }
+
+            private void Refresh()
+            {
+                var signature = Signature();
+                if (signature == _signature)
+                {
+                    return;
+                }
+
+                _signature = signature;
+                _accommodations.Clear();
+                _lots.Clear();
+                _venues.Clear();
+                var places = new List<NetworkPlace>();
+                foreach (var a in _s.Apartments.All)
+                {
+                    var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, a.Id);
+                    var name = _s.Facts.For(r)?.Name ?? "Apartment";
+                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Apartment, a.Id, a.Centre, a.Design.MaxGuests, _s.NightlyValueOf(r), name));
+                    places.Add(new NetworkPlace(NetworkPlaceKind.Apartment, a.Id, a.Centre, name));
+                }
+
+                foreach (var h in _s.Hotels.All)
+                {
+                    var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, h.Id);
+                    var name = _s.Facts.For(r)?.Name ?? "Hotel";
+                    var at = h.Position ?? float2.zero;
+                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Hotel, h.Id, at, h.MaxGuests, _s.NightlyValueOf(r), name));
+                    if (h.Position.HasValue)
+                    {
+                        places.Add(new NetworkPlace(NetworkPlaceKind.Hotel, h.Id, at, name));
+                    }
+                }
+
+                foreach (var v in _s.Venues.All)
+                {
+                    if (!v.Position.HasValue)
+                    {
+                        continue;
+                    }
+
+                    var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Venue, v.Id);
+                    var name = _s.Facts.For(r)?.Name ?? "Venue";
+                    _venues.Add(new VisitorVenue(v.Id, v.Position.Value, name));
+                    places.Add(new NetworkPlace(NetworkPlaceKind.Venue, v.Id, v.Position.Value, name));
+                }
+
+                foreach (var p in _s.ParkingLots.All)
+                {
+                    var name = ParkingLotDesign.Name + " " + p.Id;
+                    _lots.Add(new VisitorHome(VisitorHomeKind.ParkingLot, p.Id, p.Entrance, p.Capacity, 0.0, name));
+                    places.Add(new NetworkPlace(NetworkPlaceKind.ParkingLot, p.Id, p.Entrance, name));
+                }
+
+                var capacity = new Dictionary<int, (float Capacity, float Speed)>();
+                foreach (var l in _s.Lifts.TowLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
+                foreach (var l in _s.Lifts.ChairLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
+                foreach (var l in _s.Lifts.DetachableLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
+                var lifts = new List<NetworkLift>();
+                foreach (var end in _s.LiftEnds())
+                {
+                    capacity.TryGetValue(end.LiftId, out var c);
+                    lifts.Add(new NetworkLift(end.LiftId, end.Name, end.Entrance, end.Exit, c.Capacity, c.Speed));
+                }
+
+                var regions = _s.Regions;
+                System.Func<float2, bool> inValley = regions == null ? null
+                    : p => regions.Classify(p.x, p.y) == Mogul.Simulation.Terrain.Generation.MapRegion.Valley;
+                _network = ResortNetworkBuilder.Build(lifts, new SlopeNetworkSource(_s.SlopeNetwork), places, inValley, _s.VisitorTuning);
+            }
         }
     }
 }

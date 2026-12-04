@@ -65,6 +65,12 @@ namespace Mogul.Simulation.Saving
         /// <summary>Slopes with their centre-line points and width (format 9; older saves: none). Segments are derived on load.</summary>
         public List<SlopeSnapshot> Slopes = new List<SlopeSnapshot>();
 
+        /// <summary>Parking lots (format 10, game-play-visitor-spawning; older saves: none).</summary>
+        public List<ParkingLotSnapshot> ParkingLots = new List<ParkingLotSnapshot>();
+
+        /// <summary>The visitor simulation (format 10; older saves: no visitors and default prices).</summary>
+        public VisitorsSnapshot Visitors = new VisitorsSnapshot();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
@@ -425,12 +431,18 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public string DesignId = "";
         public int Rooms;
+
+        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        public Vec2 Position;
     }
 
     public sealed class VenueSnapshot
     {
         public int Id;
         public string DesignId = "";
+
+        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        public Vec2 Position;
     }
 
     /// <summary>

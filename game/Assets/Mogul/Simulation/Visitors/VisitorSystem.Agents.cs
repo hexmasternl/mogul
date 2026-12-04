@@ -292,6 +292,7 @@ namespace Mogul.Simulation.Visitors
 
         // --- network ---------------------------------------------------------------------------------------------
 
+        [Mogul.Simulation.Saving.NotSaved("Only compares network builds within a run.")]
         private ResortNetwork _previousNetwork;
 
         private void OnNetworkChanged(long now)
