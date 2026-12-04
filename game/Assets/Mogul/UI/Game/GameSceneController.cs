@@ -54,6 +54,14 @@ namespace Mogul.UI.Game
         /// <summary>The on-screen camera controls (navigation design §10).</summary>
         public CameraControlsPanel CameraControlsPanel { get; private set; }
 
+        /// <summary>The details panel of the selected object (game-play-lift-maintenance design §6).</summary>
+        public Mogul.UI.Details.DetailsPanel Details { get; private set; }
+
+        /// <summary>The running game's maintenance notifications, listened to next to the HUD's own feed.</summary>
+        public MaintenanceNotificationFeed MaintenanceNotifications { get; private set; }
+
+        private System.Action _stopMaintenanceNotifications;
+
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
 
@@ -98,6 +106,7 @@ namespace Mogul.UI.Game
             UseGame(CurrentGame.Session);
             SetUpSaving();
             LiftPasses = new LiftPassesPanel(_document.rootVisualElement, () => _game); // below Settings and Save
+            SetUpDetails();
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
@@ -125,6 +134,7 @@ namespace Mogul.UI.Game
         private void Update()
         {
             Hud?.Tick(Time.unscaledTimeAsDouble);
+            Details?.Tick();
         }
 
         private void OnDestroy()
@@ -132,6 +142,7 @@ namespace Mogul.UI.Game
             CurrentGame.Changed -= UseGame;
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
+            UseMaintenanceNotifications(null);
             if (Session != null && BuildToolRegistry.Current == Session.Tools)
             {
                 BuildToolRegistry.Publish(null);
@@ -158,10 +169,58 @@ namespace Mogul.UI.Game
 
             _game = game;
             Hud.UseClock(game.ClockView);
+            UseMaintenanceNotifications(game);
+            Details?.Close();
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
             }
+        }
+
+        /// <summary>
+        /// The details panel: selecting a lift or service building in the world opens its content (a garage gets the
+        /// mechanics, other service buildings their vehicles).
+        /// </summary>
+        private void SetUpDetails()
+        {
+            Details = new Mogul.UI.Details.DetailsPanel(_document.rootVisualElement);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lift, id => new Mogul.UI.Details.LiftDetailsContent(() => _game, id));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.ServiceBuilding, id =>
+            {
+                var building = _game?.ServiceBuildings.Find(id);
+                if (building == null)
+                {
+                    return null;
+                }
+
+                return building.Design.Kind == Mogul.Simulation.Services.ServiceBuildingKind.MaintenanceGarage
+                    ? new Mogul.UI.Details.GarageDetailsContent(() => _game, id, Details.Confirm)
+                    : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
+            });
+            Mogul.Simulation.Viewing.WorldSelectionHub.Selected += OnSelected;
+        }
+
+        private void OnSelected(Mogul.Simulation.Viewing.SelectionTarget target)
+        {
+            if (Details != null && !Details.ShowFor(target))
+            {
+                Details.Close();
+            }
+        }
+
+        private void UseMaintenanceNotifications(GameSession game)
+        {
+            _stopMaintenanceNotifications?.Invoke();
+            _stopMaintenanceNotifications = null;
+            MaintenanceNotifications?.Dispose();
+            MaintenanceNotifications = null;
+            if (game == null || Hud == null)
+            {
+                return;
+            }
+
+            MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds);
+            _stopMaintenanceNotifications = Hud.Notifications.Listen(MaintenanceNotifications);
         }
     }
 }

@@ -237,6 +237,38 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator OpenDetailsPanel_FitsTheSafeArea_ClearOfTheHud_At1280x720LargestScale()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(1280, 720);
+            yield return Frames(2);
+            var lift = WorldSelectionTests.ChairInView();
+            Assert.IsTrue(Mogul.Simulation.Viewing.WorldSelectionHub.Select(
+                new Mogul.Simulation.Viewing.SelectionTarget(Mogul.Simulation.Viewing.SelectionKind.Lift, lift)));
+            yield return Frames(3);
+            var details = GameUi.Details;
+            Assert.IsTrue(details.IsOpen);
+            var panel = details.Panel.worldBound;
+            AssertInside(SafeContent, panel, "details panel");
+            foreach (var (name, rect) in Elements())
+            {
+                AssertNoOverlap(panel, rect, $"details panel and {name}");
+            }
+
+            foreach (var button in details.Container.Query<Button>().Where(IsShown).ToList())
+            {
+                Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width");
+                Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height");
+            }
+
+            Capture(texture, "details-panel-1280x720-" + LargestScale);
+            details.Close();
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
+        [UnityTest]
         public IEnumerator NarrowWindow_LineStaysClearOfThePills_At1440x1080LargestScale()
         {
             yield return NewGameWithLongNotification();
