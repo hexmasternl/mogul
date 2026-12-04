@@ -84,6 +84,12 @@ namespace Mogul.Tools.Lifts
         /// <summary>The line solved for the current top position (step 2).</summary>
         public TowLinePlan Plan { get; private set; }
 
+        /// <summary>The price of <see cref="Plan"/> shown in the step bar (null when no valid line is shown); passed on Confirm.</summary>
+        public Mogul.Simulation.Economy.Quote Quote { get; private set; }
+
+        /// <summary>What the last Confirm's build did (built, or refused with the reason).</summary>
+        public BuildTowLiftResult? LastResult { get; private set; }
+
         public TowLiftTypePicker Picker { get; private set; }
 
         public BuildStepBar StepBar { get; private set; }
@@ -186,6 +192,7 @@ namespace Mogul.Tools.Lifts
             Picker = null;
             StepBar = null;
             Plan = null;
+            Quote = null;
             State = TowLiftToolState.Idle;
             BuildPointer.Claimed = false;
             _pressing = false;
@@ -232,6 +239,8 @@ namespace Mogul.Tools.Lifts
             BasePreview.Place(position, Terrain.AltitudeAt(position.x, position.y), UphillYaw(position), valid);
             StepBar.SetStep(StepBaseTitle, false);
             StepBar.SetFigures(null);
+            Quote = null;
+            StepBar.SetPrice(null, default);
             StepBar.SetState(valid, valid ? BaseValidText : TowLineIssueText.Format(issues[0], Type));
         }
 
@@ -257,6 +266,8 @@ namespace Mogul.Tools.Lifts
             LinePreview = TowLiftView.CreatePreview(transform, _prefabs, Plan, Terrain, cover != null ? i => cover.Trees[i].Position : null);
             StepBar.SetStep(StepTopTitle, true);
             StepBar.SetFigures(FiguresText(Plan));
+            Quote = Plan.IsValid ? Session.QuoteTowLine(Plan) : null;
+            StepBar.SetPrice(Quote, Quote != null ? Session.CanAfford(Quote) : default);
             StepBar.SetState(Plan.IsValid, Plan.IsValid ? LineValidText : TowLineIssueText.Format(Plan.Issues[0], Type));
         }
 
@@ -286,18 +297,25 @@ namespace Mogul.Tools.Lifts
                 var top = math.clamp(BasePosition + new float2(math.sin(uphill), math.cos(uphill)) * reach, 8f, Terrain.Size - 8f);
                 PlaceTop(top, true);
             }
-            else if (State == TowLiftToolState.PlaceTop && Plan != null && Plan.IsValid)
+            else if (State == TowLiftToolState.PlaceTop && Plan != null && Plan.IsValid && StepBar.IsValid)
             {
                 if (math.distance(TopPosition, _solvedTop) > 1e-4f)
                 {
                     PlaceTop(TopPosition, true); // build exactly what is shown
-                    if (!Plan.IsValid)
+                    if (!Plan.IsValid || !StepBar.IsValid)
                     {
                         return;
                     }
                 }
 
-                var result = new BuildTowLiftCommand(Type.Id, BasePosition, TopPosition).Execute(Session);
+                if (!Session.CanAfford(Quote).IsOk)
+                {
+                    StepBar.SetPrice(Quote, Session.CanAfford(Quote)); // the balance changed since the preview
+                    return;
+                }
+
+                var result = new BuildTowLiftCommand(Type.Id, BasePosition, TopPosition, Quote).Execute(Session);
+                LastResult = result;
                 Built = result.Lift;
                 End();
             }
@@ -314,6 +332,7 @@ namespace Mogul.Tools.Lifts
             LinePreview?.Dispose();
             LinePreview = null;
             Plan = null;
+            Quote = null;
             State = TowLiftToolState.PlaceBase;
             BasePreview.SetVisible(true);
             PlaceBase(BasePosition);
@@ -412,7 +431,7 @@ namespace Mogul.Tools.Lifts
         private void ReadKeyboard()
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null)
+            if (keyboard == null || Mogul.Simulation.Viewing.TextInputFocus.Active) // typing in a text field (lift-pass-pricing)
             {
                 return;
             }

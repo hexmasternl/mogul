@@ -20,7 +20,7 @@
 ## 4. Build tools
 
 - [x] 4.1 `BuildStepBar` shows a price line with parts and the affordability reason (warning icon and text), after placement reasons
-- [ ] 4.2 Tow lift tool: quote on every preview change, show it, disable Confirm when unaffordable, pass the quote on Confirm
+- [x] 4.2 Tow lift tool: quote on every preview change, show it, disable Confirm when unaffordable, pass the quote on Confirm
 - [ ] 4.3 Apartment tool: the same for Place
 - [ ] 4.4 Terrain editor: the same for Confirm; drop the free-flatten behaviour (see design §7 for the spec)
 - [ ] 4.5 Play-mode tests: step-bar price follows the T-bar top station; Confirm disabled with too little money; balance drops by the shown price
