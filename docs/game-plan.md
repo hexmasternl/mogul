@@ -106,6 +106,8 @@ Buildings are unlocked through research and progression:
 
 Buildings can go in the villages and, for some types, on the mountain (huts and restaurants at lift stations, for example). See [accomodations.md](accomodations.md) for accommodation types, services and the star rating.
 
+**Food and drink.** 11 designs: 5 restaurants, 3 bars and 3 dancings. Valley designs stand in the valley on a plinth (up to 5° and 1.5 m drop); the Alpine hut, Panorama restaurant, Mountain lodge and Après-ski dancing stand anywhere, with a terrace, level on braced poles (up to 35° and 15 m drop). See [food-and-drink.md](food-and-drink.md) for the designs, limits and provisional seat counts.
+
 **Ski school.** The ski school comes as two items in the Services build menu:
 
 | Item | Size | Placement | Notes |

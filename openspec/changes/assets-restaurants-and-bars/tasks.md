@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add `VenueKind`, `VenuePlacementClass` and the `VenueDesign` struct (building size, terrace size, places, derived full footprint) in `Mogul.Simulation/Services/FoodAndDrink/` (design §1); verify the project compiles and the assembly-boundary test still passes (no `UnityEngine` scene types referenced)
 - [x] 1.2 Add `VenueCatalogue` with the 11 designs and ids from the design §1 table; verify with edit-mode tests: 11 entries, 5 restaurants / 3 bars / 3 dancings, unique ids matching a pinned list, exactly the Alpine hut, Panorama restaurant, Mountain lodge and Après-ski dancing are Mountain, every Mountain design has a terrace and terrace places > 0, every design without a terrace has 0 terrace places, and the full footprint covers building and terrace with the terrace at +Z
-- [ ] 1.3 Add a "Food and drink buildings" section to the docs (a new `docs/food-and-drink.md` linked from game plan §8) with the 11 designs, their placement classes, the valley and mountain limits and the provisional seat counts; verify the doc links to this change's specs and the tables render
+- [x] 1.3 Add a "Food and drink buildings" section to the docs (a new `docs/food-and-drink.md` linked from game plan §8) with the 11 designs, their placement classes, the valley and mountain limits and the provisional seat counts; verify the doc links to this change's specs and the tables render
 
 ## 2. Placement solver
 
