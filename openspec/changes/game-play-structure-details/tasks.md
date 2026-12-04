@@ -15,7 +15,7 @@
 
 ## 3. Lift speed (simulation)
 
-- [ ] 3.1 Add `SetLiftSpeedCommand` for detachable lifts (clamp to [1.0, max], snap to 0.5 m/s) on the existing line speed setting, and refuse it for other lift kinds. Verify with tests: − on a Quad at 5.0 sets 4.5, 7.0 on an Eight sets 5.0, and a T-bar is refused.
+- [x] 3.1 Add `SetLiftSpeedCommand` for detachable lifts (clamp to [1.0, max], snap to 0.5 m/s) on the existing line speed setting, and refuse it for other lift kinds. Verify with tests: − on a Quad at 5.0 sets 4.5, 7.0 on an Eight sets 5.0, and a T-bar is refused.
 - [ ] 3.2 Apply the running-cost factor (0.6 + 0.4 × s ÷ max) in the running-cost source and the wear factor (0.85 + 0.15 × s ÷ max) in the wear tick. Verify with tests: a Tl 100/h Quad at 2.5 m/s costs Tl 80/h and wears 92.5 %, and at maximum both match the type values.
 
 ## 4. Saving
