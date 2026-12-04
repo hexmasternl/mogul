@@ -10,7 +10,7 @@
 
 - [x] 2.1 Add `ApartmentAddOn`, `AccommodationOptionTable` with the design §4 values, and `AccommodationOptions` state per apartment and hotel (flags and paid price). Verify with tests: a Luxurious hotel allows 8 options, a Regular hotel 4, every apartment 5, and a new building has none enabled.
 - [x] 2.2 Add `EnableOptionCommand` and `DisableOptionCommand` through the economy ledger: charge the price with the build affordability check, refund 50 % of the paid price, adjust the running cost, raise `AccommodationChanged`. Verify with tests for the sauna enable and disable scenarios (Tl 30,000 back), the refused unaffordable pool, and a refused luxury-only option on a Regular hotel.
-- [ ] 2.3 Add `StarRating` (lowest star + ⌊3 × enabled ÷ count⌋, plus options needed for the next star) and `NightlyValue` from `docs/accomodations.md` §6. Verify with tests for the Regular 0/2/4 → 1/2/4 stars, Luxurious 7 → 4 and 8 → 5 stars, the next-star hint, and a higher nightly value at more stars.
+- [x] 2.3 Add `StarRating` (lowest star + ⌊3 × enabled ÷ count⌋, plus options needed for the next star) and `NightlyValue` from `docs/accomodations.md` §6. Verify with tests for the Regular 0/2/4 → 1/2/4 stars, Luxurious 7 → 4 and 8 → 5 stars, the next-star hint, and a higher nightly value at more stars.
 - [ ] 2.4 Update `docs/accomodations.md` §4, §5 and §9 with the simple star rule, the 50 % refund on disabling, the apartment add-ons and the option table. Verify the doc links to this change's specs.
 
 ## 3. Lift speed (simulation)
