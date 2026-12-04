@@ -157,8 +157,49 @@ def report():
             parts.append(f"LOD{i} {t:4d}/{BUDGET[i]} {''.join(str(r) for r in sorted(present))}")
         ok &= good
         lines.append(f"  {root.name:24s} {h:.3f} m  " + "  ".join(parts) + f"  {'ok' if good else 'FAIL'}")
+    clip_ok, clip_lines = clips()
+    ok &= clip_ok
+    lines += clip_lines
     lines.append("ALL OK" if ok else "SOME FAIL")
     return "\n".join(lines)
+
+
+CLIP_COUNT = 20
+
+
+def clips():
+    """Task 3.1: the 20 clips exist on both rigs, and every loop's first and last frame give the same pose
+    (largest difference of any bone's armature-space matrix entry, metres or rotation)."""
+    acts = [a for a in bpy.data.actions if a.name[:2] in ("M_", "F_")]
+    if not acts:
+        return True, ["clips: none yet (task 3.1)"]
+    lines, ok = [], True
+    names = {p: sorted(a.name[2:] for a in acts if a.name.startswith(p)) for p in ("M_", "F_")}
+    same = names["M_"] == names["F_"] and len(names["M_"]) == CLIP_COUNT
+    ok &= same
+    lines.append(f"clips: {len(names['M_'])} male, {len(names['F_'])} female, "
+                 f"{'same set of 20' if same else 'MISMATCH'} (30 fps; first frame == last frame check)")
+    scene = bpy.context.scene
+    for name in names["M_"]:
+        parts = []
+        for p, rig_name in (("M_", "VisitorRig_Male"), ("F_", "VisitorRig_Female")):
+            rig = bpy.data.objects[rig_name]
+            act = bpy.data.actions[p + name]
+            rig.animation_data_create()
+            rig.animation_data.action = act
+            f0, f1 = (int(x) for x in act.frame_range)
+            scene.frame_set(f0)
+            first = [pb.matrix.copy() for pb in rig.pose.bones]
+            scene.frame_set(f1)
+            diff = max(max(abs(a[i][j] - b[i][j]) for i in range(4) for j in range(4))
+                       for a, b in zip(first, [pb.matrix for pb in rig.pose.bones]))
+            good = diff < 1e-4
+            ok &= good
+            parts.append(f"{p[0]} {f1 - f0:3d}-frame loop, first-last {diff:.1e} {'ok' if good else 'JUMP'}")
+            rig.animation_data.action = None
+        gear = bpy.data.actions["M_" + name].get("gear", "")
+        lines.append(f"  {name:20s} " + "  ".join(parts) + f"  gear [{gear}]")
+    return ok, lines
 
 
 if __name__ == "__main__" and bpy.data.filepath.endswith("visitors.blend"):

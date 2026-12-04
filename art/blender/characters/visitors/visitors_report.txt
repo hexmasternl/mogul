@@ -49,4 +49,25 @@ characters (height at scale 1.0; tris per LOD incl. the largest gear set; region
   Visitor_Male_Snowboard_01 1.810 m  LOD0  964/1500 0123456  LOD1  360/500 0123456  LOD2   96/150 0125  ok
   Visitor_Male_Snowboard_02 1.810 m  LOD0  944/1500 0123456  LOD1  360/500 0123456  LOD2   96/150 0125  ok
   Visitor_Male_Snowboard_03 1.800 m  LOD0  860/1500 0123456  LOD1  316/500 0123456  LOD2   96/150 0125  ok
+clips: 20 male, 20 female, same set of 20 (30 fps; first frame == last frame check)
+  Ready_Board          M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Ready_Ski            M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Rest_Sit             M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear []
+  Rest_Stand           M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear []
+  Ride_Button_Board    M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Ride_Button_Ski      M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Ride_Chair_Board     M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Ride_Chair_Ski       M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Ride_TBar_Board      M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Ride_TBar_Ski        M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Run_Left_Board       M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Run_Left_Ski         M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Run_Right_Board      M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Run_Right_Ski        M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Run_Straight_Board   M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
+  Run_Straight_Ski     M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
+  Stand_Hold_Board     M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_Carried]
+  Stand_Hold_Ski       M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_Carried]
+  Walk_Carry_Board     M  30-frame loop, first-last 0.0e+00 ok  F  30-frame loop, first-last 0.0e+00 ok  gear [Board_Carried]
+  Walk_Carry_Ski       M  30-frame loop, first-last 0.0e+00 ok  F  30-frame loop, first-last 0.0e+00 ok  gear [Skis_Carried]
 ALL OK
