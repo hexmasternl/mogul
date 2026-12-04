@@ -61,9 +61,10 @@ namespace Mogul.Simulation.Saving
         /// 1: the first format. 2: adds <see cref="SaveSnapshot.ServiceBuildings"/>. 3: adds
         /// <see cref="SaveSnapshot.SkiGardens"/> and <see cref="SaveSnapshot.SkiSchools"/>. 4: adds
         /// <see cref="SaveSnapshot.Calendar"/> (game-hud-time-of-day). 5: adds pass prices and the running-cost accrual to
-        /// <see cref="SaveSnapshot.Economy"/> (game-play-economy).
+        /// <see cref="SaveSnapshot.Economy"/> (game-play-economy). 6: adds lift conditions, mechanics, maintenance bookkeeping
+        /// and the "lift-breakdowns" random stream (game-play-lift-maintenance).
         /// </summary>
-        public const int Current = 5;
+        public const int Current = 6;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -446,7 +447,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6 };
 
         public static int Count => Steps.Length;
 
@@ -534,6 +535,32 @@ namespace Mogul.Simulation.Saving
                     ? (long)body["Calendar"]["GameSeconds"]
                     : Mogul.Simulation.Time.GameClockSettings.NewGameSeconds;
                 economy["SecondsIntoHour"] = ((seconds % 3600) + 3600) % 3600;
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 6 adds lift maintenance (game-play-lift-maintenance design §8): an older game has every lift at 100%
+        /// and Running (a lift saved as stopped keeps its stopped cable), no mechanics, and the breakdown stream starts
+        /// from its fixed seed.
+        /// </summary>
+        private static JObject V5ToV6(JObject body)
+        {
+            foreach (var list in new[] { "LiftConditions", "Mechanics" })
+            {
+                if (body[list] == null || body[list].Type == JTokenType.Null)
+                {
+                    body[list] = new JArray();
+                }
+            }
+
+            if (!(body["Maintenance"] is JObject))
+            {
+                body["Maintenance"] = new JObject
+                {
+                    ["NoMechanicsWarned"] = false, ["NextMechanicId"] = 1, ["LastWageDay"] = -1L, ["Minutes"] = 0L, ["SecondsIntoMinute"] = 0L,
+                };
             }
 
             return body;

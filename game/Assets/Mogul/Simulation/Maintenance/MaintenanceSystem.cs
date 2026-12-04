@@ -22,6 +22,7 @@ namespace Mogul.Simulation.Maintenance
     {
         public const int SecondsPerMinute = 60;
 
+        [Mogul.Simulation.Saving.NotSaved("The owning session, not state.")]
         private readonly GameSession _session;
 
         public MaintenanceSystem(GameSession session) => _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -33,9 +34,11 @@ namespace Mogul.Simulation.Maintenance
         /// Multiplies every lift's wear per game minute (1 by default). The hook for later wear modifiers (weather,
         /// load, research); a rule, not saved.
         /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule (tuning hook), the same in every game.")]
         public double WearScale { get; set; } = 1.0;
 
         /// <summary>Multiplies every breakdown chance (1 by default; 0 turns breakdowns off for tests and scenarios). A rule, not saved.</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule (tuning hook), the same in every game.")]
         public double BreakdownScale { get; set; } = 1.0;
 
         /// <summary>Puts lift <paramref name="liftId"/> at <paramref name="percent"/> (clamped to 0–100) without events: scenarios and tests.</summary>

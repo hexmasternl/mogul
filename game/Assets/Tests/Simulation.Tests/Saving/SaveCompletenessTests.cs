@@ -40,6 +40,10 @@ namespace Mogul.Tests.Saving
             typeof(Mogul.Simulation.Economy.Ledger),
             typeof(Mogul.Simulation.Economy.RunningCosts),
             typeof(Mogul.Simulation.Economy.PassPrices),
+            typeof(Mogul.Simulation.Maintenance.MaintenanceSystem),
+            typeof(Mogul.Simulation.Maintenance.MaintenanceState),
+            typeof(Mogul.Simulation.Maintenance.LiftCondition),
+            typeof(Mogul.Simulation.Maintenance.Mechanic),
         };
 
         /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
@@ -115,6 +119,32 @@ namespace Mogul.Tests.Saving
             ["FixedStepClock.StepSeconds"] = "Clock.StepSeconds",
             ["FixedStepClock._step"] = "rebuilt from StepSeconds",
             ["GameCalendar.GameSeconds"] = "Calendar.GameSeconds",
+            ["GameSession._maintenance"] = "LiftConditions, Mechanics, Maintenance and Random.Streams[lift-breakdowns]",
+            ["MaintenanceSystem.State"] = "the same",
+            ["MaintenanceState._conditions"] = "LiftConditions (lifts without one are rebuilt at 100%)",
+            ["MaintenanceState._byId"] = "rebuilt from LiftConditions",
+            ["MaintenanceState._mechanics"] = "Mechanics",
+            ["MaintenanceState.BreakdownStream"] = "Random.Streams[lift-breakdowns]",
+            ["MaintenanceState.SecondsIntoMinute"] = "Maintenance.SecondsIntoMinute",
+            ["MaintenanceState.NoMechanicsWarned"] = "Maintenance.NoMechanicsWarned",
+            ["MaintenanceState.NextMechanicId"] = "Maintenance.NextMechanicId",
+            ["MaintenanceState.LastWageDay"] = "Maintenance.LastWageDay",
+            ["MaintenanceState.Minutes"] = "Maintenance.Minutes",
+            ["LiftCondition.LiftId"] = "LiftConditions[].LiftId",
+            ["LiftCondition.Percent"] = "LiftConditions[].Percent",
+            ["LiftCondition.Status"] = "LiftConditions[].Status",
+            ["LiftCondition.ClaimedBy"] = "LiftConditions[].ClaimedBy",
+            ["Mechanic.Id"] = "Mechanics[].Id",
+            ["Mechanic.GarageId"] = "Mechanics[].GarageId",
+            ["Mechanic.SnowmobileVehicleId"] = "Mechanics[].SnowmobileVehicleId",
+            ["Mechanic.Activity"] = "Mechanics[].Activity",
+            ["Mechanic.ClaimedLiftId"] = "Mechanics[].ClaimedLiftId",
+            ["Mechanic.Job"] = "Mechanics[].Job",
+            ["Mechanic.Position"] = "Mechanics[].Position",
+            ["Mechanic.Heading"] = "Mechanics[].Heading",
+            ["Mechanic.RouteStart"] = "Mechanics[].RouteStart",
+            ["Mechanic.Target"] = "Mechanics[].Target",
+            ["Mechanic.RemainingSeconds"] = "Mechanics[].RemainingSeconds",
         };
 
         [Test]

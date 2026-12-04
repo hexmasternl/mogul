@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsFive_AndHasFourMigrations()
+        public void TheCurrentVersion_IsSix_AndHasFiveMigrations()
         {
-            Assert.AreEqual(5, SaveFormat.Current);
+            Assert.AreEqual(6, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -97,6 +97,10 @@ namespace Mogul.Tests.Saving
         {
             Directory.CreateDirectory(RefusedFolder);
             var session = SaveTestWorld.RichWithSkiSchool(out _, out _);
+            var mechanic = new Mogul.Simulation.Maintenance.HireMechanicCommand(session.ServiceBuildings.All[0].Id).Execute(session); // format 6: maintenance
+            Assert.IsNotNull(mechanic);
+            session.Maintenance.SetCondition(session.Lifts.TowLifts[0].Id, 70.0);
+            session.Maintenance.FindWorkForIdleMechanics();
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

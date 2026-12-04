@@ -148,6 +148,7 @@ namespace Mogul.Simulation.Session
                 RemovedTrees = _removedTrees.OrderBy(i => i).ToArray(),
                 RemovedRocks = _removedRocks.OrderBy(i => i).ToArray(),
             };
+            Maintenance.CaptureInto(s);
             return s;
         }
 
@@ -254,6 +255,7 @@ namespace Mogul.Simulation.Session
             BalanceTaler = snapshot.Economy.BalanceTaler;
             PassPrices.Restore(snapshot.Economy.PassPrices);
             RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
+            Maintenance.RestoreFrom(snapshot);
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));

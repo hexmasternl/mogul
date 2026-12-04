@@ -18,7 +18,7 @@
 
 ## 3. Saving
 
-- [ ] 3.1 Add `LiftConditionSnapshot`, `MechanicSnapshot`, `MaintenanceSnapshot` and the stream state to `SaveSnapshot`. Bump `SaveFormat.Current` by one and load older saves with 100% lifts and no mechanics. Verify with round-trip tests: the mechanic 20 minutes into a 45-minute service resumes with 25 minutes left, the breakdown sequence continues identically after the load, and an old-format fixture loads.
+- [x] 3.1 Add `LiftConditionSnapshot`, `MechanicSnapshot`, `MaintenanceSnapshot` and the stream state to `SaveSnapshot`. Bump `SaveFormat.Current` by one and load older saves with 100% lifts and no mechanics. Verify with round-trip tests: the mechanic 20 minutes into a 45-minute service resumes with 25 minutes left, the breakdown sequence continues identically after the load, and an old-format fixture loads.
 
 ## 4. Selection and details panel (UI)
 

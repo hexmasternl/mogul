@@ -35,6 +35,15 @@ namespace Mogul.Simulation.Saving
         /// <summary>Built ski schools with their instructor counts (format version 3; empty in older saves).</summary>
         public List<SkiSchoolSnapshot> SkiSchools = new List<SkiSchoolSnapshot>();
 
+        /// <summary>Each lift's condition, status and claim (format 6, game-play-lift-maintenance; empty in older saves: every lift at 100%).</summary>
+        public List<LiftConditionSnapshot> LiftConditions = new List<LiftConditionSnapshot>();
+
+        /// <summary>The employed mechanics (format 6; none in older saves).</summary>
+        public List<MechanicSnapshot> Mechanics = new List<MechanicSnapshot>();
+
+        /// <summary>Maintenance bookkeeping (format 6).</summary>
+        public MaintenanceSnapshot Maintenance = new MaintenanceSnapshot();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
@@ -282,7 +291,57 @@ namespace Mogul.Simulation.Saving
         public float NewSnowCm;
     }
 
-    /// <summary>The state of each named random stream (none yet; the format has room for them).</summary>
+    /// <summary>One lift's maintenance record (game-play-lift-maintenance design §8).</summary>
+    public sealed class LiftConditionSnapshot
+    {
+        public int LiftId;
+        public double Percent = 100.0;
+
+        /// <summary>The <c>LiftStatus</c> name: Running, BrokenDown or ClosedForSafety.</summary>
+        public string Status = "Running";
+        public int ClaimedBy;
+    }
+
+    public sealed class Vec3
+    {
+        public float X;
+        public float Y;
+        public float Z;
+    }
+
+    /// <summary>One mechanic (design §8): the route is saved as its endpoints and rebuilt over the terrain on load.</summary>
+    public sealed class MechanicSnapshot
+    {
+        public int Id;
+        public int GarageId;
+        public int SnowmobileVehicleId;
+
+        /// <summary>The <c>MechanicActivity</c> name.</summary>
+        public string Activity = "Idle";
+        public int ClaimedLiftId;
+
+        /// <summary>The <c>MechanicJob</c> name.</summary>
+        public string Job = "None";
+        public Vec3 Position = new Vec3();
+        public float Heading;
+        public Vec3 RouteStart = new Vec3();
+        public Vec3 Target = new Vec3();
+        public double RemainingSeconds;
+    }
+
+    /// <summary>Maintenance bookkeeping (design §8).</summary>
+    public sealed class MaintenanceSnapshot
+    {
+        public bool NoMechanicsWarned;
+        public int NextMechanicId = 1;
+
+        /// <summary>The game day wages were last paid for; -1: not yet (the next step starts counting).</summary>
+        public long LastWageDay = -1;
+        public long Minutes;
+        public long SecondsIntoMinute;
+    }
+
+    /// <summary>The state of each named random stream by name (format 6: "lift-breakdowns").</summary>
     public sealed class RandomSnapshot
     {
         public SortedDictionary<string, ulong> Streams = new SortedDictionary<string, ulong>();

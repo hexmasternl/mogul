@@ -13,7 +13,9 @@ namespace Mogul.Simulation.Maintenance
         /// <summary>The most mechanics one garage holds.</summary>
         public const int MaxMechanicsPerGarage = 4;
 
+        [Mogul.Simulation.Saving.NotSaved("A service wired to the calendar; the day last paid is saved in State.LastWageDay.")]
         private IDayClock _dayClock;
+        [Mogul.Simulation.Saving.NotSaved("A service wired to the ledger, not state.")]
         private IWageSink _wages;
 
         /// <summary>When a new game day starts: the calendar's date by default. Tests and scenarios may replace it.</summary>
