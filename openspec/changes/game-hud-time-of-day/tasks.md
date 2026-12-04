@@ -2,7 +2,7 @@
 
 ## 1. Game calendar (Simulation)
 
-- [ ] 1.1 Add `Mogul.Simulation/Time/GameClockSettings` and `GameCalendar` (design §1, §3, §4). Include:
+- [x] 1.1 Add `Mogul.Simulation/Time/GameClockSettings` and `GameCalendar` (design §1, §3, §4). Include:
   - `GameSeconds` counted from 1 November 2026 00:00 standard time
   - local date and time with summer time
   - weekday, `IsNight` and `DayOfYear`
