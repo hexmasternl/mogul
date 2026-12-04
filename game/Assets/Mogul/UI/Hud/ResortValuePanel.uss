@@ -1,0 +1,164 @@
+/* Resort value panel (game-resort-value; resort-value-panel spec). Tokens only; rows and buttons are at least 44 × 44
+   hit targets: 48, not 44, because layout snaps to physical pixels at the panel scale and can shave a fraction off. */
+
+.resort-value {
+    position: absolute;
+    left: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 380px;
+    max-width: 100%;
+}
+
+.resort-value__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.resort-value__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.resort-value__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.resort-value__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.resort-value__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.resort-value__summary {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: var(--space-4);
+}
+
+.resort-value__score {
+    margin: 0 var(--space-4) 0 0;
+    padding: 0;
+    min-width: 64px;
+    color: var(--color-heading);
+}
+
+.resort-value__label {
+    margin: 0;
+    padding: 0;
+    -unity-font-style: bold;
+}
+
+.resort-value__stars {
+    flex-direction: row;
+    margin-top: var(--space-1);
+}
+
+.resort-value__star {
+    width: 14px;
+    height: 14px;
+    margin-right: var(--space-1);
+    border-radius: 7px;
+    border-width: 2px;
+    border-color: var(--color-gold);
+}
+
+.resort-value__star--on {
+    background-color: var(--color-gold);
+}
+
+.resort-value__caption {
+    margin: var(--space-2) 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.resort-value__reputation {
+    margin-bottom: var(--space-2);
+}
+
+.resort-value__reputation-text {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.resort-value__factor {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 48px;
+    margin: 0 0 var(--space-1) 0;
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface-100);
+    border-color: var(--color-line);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    -unity-text-align: middle-left;
+}
+
+.resort-value__factor-line {
+    flex-direction: row;
+    align-items: center;
+    min-height: 34px;
+}
+
+.resort-value__factor-name {
+    width: 130px;
+    margin: 0;
+    padding: 0;
+}
+
+.resort-value__bar {
+    flex-grow: 1;
+    height: 10px;
+    margin: 0 var(--space-2);
+    border-radius: 5px;
+    background-color: var(--color-surface-300);
+    overflow: hidden;
+}
+
+.resort-value__bar-fill {
+    height: 100%;
+    background-color: var(--color-brand);
+}
+
+.resort-value__factor-score {
+    width: 40px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-right;
+    -unity-font-style: bold;
+}
+
+.resort-value__factor-missing {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+    -unity-text-align: middle-right;
+}
+
+.resort-value__explanation {
+    margin: var(--space-1) 0;
+    padding: 0;
+    white-space: normal;
+    color: var(--color-ink-muted);
+}
+
+.resort-value__reason {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    white-space: normal;
+}

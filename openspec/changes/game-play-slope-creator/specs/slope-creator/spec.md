@@ -1,0 +1,187 @@
+# Spec Delta
+
+## Purpose
+
+Defines the Draw slope tool: how the player places a slope's start and end zones, bends and widens it, sees its difficulty, validity and price, and confirms or cancels it, by mouse, touch or keyboard.
+
+## ADDED Requirements
+
+### Requirement: Draw slope steps
+
+Draw slope SHALL run in three steps: **1. Start zone**, **2. End zone**, **3. Shape**. The step bar MUST show the current step's name and a **Back** button from step 2 on that returns to the previous step, keeping the zones placed so far.
+
+#### Scenario: Steps in order
+- **WHEN** the player selects Draw slope
+- **THEN** the step bar shows "Start zone" and no slope preview is drawn
+
+#### Scenario: Back from shape
+- **WHEN** the player is in step 3 and chooses Back
+- **THEN** the tool returns to step 2 with the start zone still placed and the end zone following the pointer again
+
+### Requirement: Zone preview follows the pointer
+
+In steps 1 and 2 a round zone preview SHALL lie on the ground and follow the mouse pointer. On a device with touch and no mouse it MUST start at the ground point at the centre of the screen. A click or tap on the ground MUST place the zone there.
+
+#### Scenario: Place the start zone by tap
+- **WHEN** a touch-only player is in step 1 and taps the ground
+- **THEN** the start zone is placed at the tapped point and the tool moves to step 2
+
+### Requirement: Zone size
+
+A zone's diameter SHALL run from 40 m to 160 m in 10 m steps and start at 60 m. One mouse-wheel notch up or down MUST change it by one step, and on-screen **Smaller** and **Larger** buttons MUST do the same. The step bar MUST show the size, e.g. "Zone 60 m". While a zone preview is shown, the wheel over the terrain MUST resize it and MUST NOT zoom the camera.
+
+#### Scenario: Wheel resizes the zone
+- **WHEN** the start zone preview is 60 m and the player scrolls one notch up
+- **THEN** it becomes 70 m, the step bar shows "Zone 70 m" and the camera does not zoom
+
+#### Scenario: Buttons resize without a wheel
+- **WHEN** the player taps Smaller three times on a 60 m zone
+- **THEN** the zone is 40 m and Smaller is disabled
+
+### Requirement: Zones snap to lifts and existing zones
+
+A start zone preview that contains a built lift's top-station exit, or an end zone preview that contains a built lift's base-station entrance, SHALL be shown as connected, with the lift's name in the step bar and a link icon on the zone. A preview whose centre lies inside an existing slope zone MUST snap to that zone, take its size, and join it when placed.
+
+#### Scenario: Start at a lift top
+- **WHEN** the start zone preview covers the exit of a T-bar's top station
+- **THEN** the zone shows the link icon and the step bar says "Connected to T-bar 1"
+
+#### Scenario: Join an existing zone
+- **WHEN** the player places a start zone with its centre inside an existing slope's start zone
+- **THEN** the new slope uses that same zone and its size cannot be changed
+
+### Requirement: End zone lies below the start
+
+An end zone SHALL only be placeable where its centre is lower than the start zone's centre. Otherwise the preview MUST be shown as invalid with the reason "The end must be lower than the start." and a click or tap MUST NOT place it.
+
+#### Scenario: End above start
+- **WHEN** the player taps a point 20 m higher than the start zone in step 2
+- **THEN** no end zone is placed and the step bar shows "The end must be lower than the start."
+
+### Requirement: Slope preview look
+
+From step 3 on, the tool SHALL draw the slope as a white strip on the ground from start zone to end zone, with a translucent blue mask over it that marks it as not built, and a blue centre line from top to bottom. The initial centre line MUST be the straight line between the zone centres, draped over the ground.
+
+#### Scenario: Preview after placing the end
+- **WHEN** the player places the end zone
+- **THEN** a white strip with a blue mask and a blue centre line runs from the start zone to the end zone
+
+### Requirement: Bend the centre line
+
+In step 3, dragging from a point on the centre line SHALL add a bend point there and move it with the drag; dragging an existing bend point MUST move it. The line MUST pass smoothly through its bend points, and the strip MUST follow the line. A drag that starts away from the line and its bend points MUST move the camera as usual.
+
+#### Scenario: Curve the slope
+- **WHEN** the player drags the middle of the centre line 80 m sideways
+- **THEN** the line and strip bend through the new point and the length and price update
+
+#### Scenario: Pan elsewhere
+- **WHEN** the player drags on the terrain away from the slope in step 3
+- **THEN** the camera pans and the slope does not change
+
+### Requirement: Remove a bend point
+
+Tapping or clicking a bend point SHALL select it, and a **Remove point** button MUST remove the selected point. The selected point MUST be marked by more than colour alone.
+
+#### Scenario: Remove by button
+- **WHEN** the player taps a bend point and then Remove point
+- **THEN** the point is gone and the line runs smoothly through the remaining points
+
+### Requirement: Slope width
+
+The slope SHALL have one width, from 15 m to 80 m in 5 m steps, starting at 30 m. **Narrower** and **Wider** buttons MUST change it by one step and the step bar MUST show it, e.g. "Width 30 m".
+
+#### Scenario: Widen
+- **WHEN** the player taps Wider twice on a 30 m slope
+- **THEN** the strip is 40 m wide and the price updates
+
+### Requirement: Undo
+
+An **Undo** button SHALL undo the last change in the current Draw slope session: a placed zone, a zone size, a bend, a removed point or a width change. Undo MUST be disabled when there is nothing to undo.
+
+#### Scenario: Undo a bend
+- **WHEN** the player bends the line and then taps Undo
+- **THEN** the line returns to its shape before the bend
+
+### Requirement: Difficulty shown while drawing
+
+In step 3 the step bar SHALL show the slope's difficulty colour as a swatch, an icon shape and the colour name, and the place and steepness of its steepest stretch, e.g. "Steepest: 22° at 420 m: red". The steepest stretch MUST also be marked on the preview. The edges of the strip MUST show each 10 m segment's colour.
+
+#### Scenario: Red because of one pitch
+- **WHEN** the drawn slope is gentle except one 22° stretch
+- **THEN** the step bar shows the red swatch and icon with "Red" and marks the 22° stretch on the slope
+
+### Requirement: Steepness overlay while drawing
+
+While Draw slope is active, the terrain's steepness overlay SHALL be shown, and it MUST be hidden again when Draw slope ends, unless the player had it switched on before.
+
+#### Scenario: Overlay on open
+- **WHEN** the player selects Draw slope
+- **THEN** the steepness overlay is shown on the terrain
+
+### Requirement: Invalid slopes cannot be confirmed
+
+Confirm SHALL be disabled, with a warning icon and a text reason in the step bar and the offending part of the strip marked, when the slope:
+- goes uphill anywhere along its centre line
+- has a stretch steeper than 38°
+- overlaps a building, a lift station or lift tower, or a tow lift's track
+- leaves the play area
+
+#### Scenario: Uphill stretch
+- **WHEN** the player bends the line over a ridge so part of it climbs
+- **THEN** Confirm is disabled and the step bar says "The slope cannot go uphill."
+
+#### Scenario: Building in the way
+- **WHEN** the strip covers an apartment
+- **THEN** Confirm is disabled and the step bar says the slope crosses a building
+
+### Requirement: Warnings that allow Confirm
+
+The step bar SHALL show a warning, without disabling Confirm, when the end zone connects to no lift ("Dead end: no lift at the bottom") or when a stretch of 100 m or more is flatter than 3° ("Long flat stretch").
+
+#### Scenario: Dead end warning
+- **WHEN** the end zone contains no lift entrance
+- **THEN** the step bar shows "Dead end: no lift at the bottom" and Confirm stays enabled if nothing else is wrong
+
+### Requirement: Cost panel
+
+In step 3 the step bar SHALL show the slope's total price and its parts: slope length, trees and rocks cleared (with their counts) and ground smoothed (in m²), formatted like the HUD balance. The panel MUST update whenever the slope changes and MUST follow the build-costs rules for unaffordable builds.
+
+#### Scenario: Price parts
+- **WHEN** a 600 m slope crosses 120 trees and needs 2,000 m² smoothed
+- **THEN** the step bar shows the length, "120 trees", "2,000 m²" with their prices and the total
+
+### Requirement: Confirm builds the slope
+
+Confirm SHALL charge exactly the price shown, build the slope as described in slope-network, end the Draw slope session and start a new one at step 1. Cancel MUST end the session without changing the balance, the ground, the trees or the slopes.
+
+#### Scenario: Confirm
+- **WHEN** the player confirms a valid slope priced Tl 35,000 with a balance of Tl 500,000
+- **THEN** the balance is Tl 465,000, the slope is drawn as built and the tool is back at step 1
+
+#### Scenario: Cancel
+- **WHEN** the player cancels in step 3
+- **THEN** the preview disappears and money, terrain, trees and slopes are unchanged
+
+### Requirement: Floating spent amount
+
+When a slope is built, the amount spent SHALL appear as red text, e.g. "−Tl 35,000", above the middle of the slope's centre line, rise and fade out over 2 seconds, and then disappear. It MUST NOT take input.
+
+#### Scenario: Amount floats up
+- **WHEN** the player confirms a slope costing Tl 35,000
+- **THEN** "−Tl 35,000" appears in red above the slope's middle, rises and is gone after 2 seconds
+
+### Requirement: Mouse, touch and keyboard
+
+Every Draw slope action SHALL be reachable by mouse or touch alone through on-screen controls of at least 44×44 reference pixels, with no hover or right-click. On a keyboard, Escape MUST step back (Back, then close), Enter MUST confirm a valid slope, `[` and `]` MUST resize the zone, `-` and `=` MUST change the width, and Ctrl+Z MUST undo.
+
+#### Scenario: Touch only
+- **WHEN** a player with only a touch screen uses Draw slope
+- **THEN** they can place and resize both zones, bend the line, change the width, undo, confirm and cancel with taps and drags
+
+### Requirement: Previews are not part of the world
+
+Zone previews, the preview strip, mask, centre line and markers SHALL NOT block camera rays, change the ground, appear in saves, or be seen by any other build tool.
+
+#### Scenario: Save during drawing
+- **WHEN** the game is saved while a slope preview is shown
+- **THEN** the save contains no trace of the preview

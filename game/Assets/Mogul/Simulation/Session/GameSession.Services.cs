@@ -43,6 +43,7 @@ namespace Mogul.Simulation.Session
         internal BuiltServiceBuilding AddServiceBuilding(string designId, float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement)
         {
             var building = ServiceBuildings.Add(designId, centre, yawDegrees, placement);
+            RecordBuilt(Mogul.Simulation.Structures.StructureKind.ServiceBuilding, building.Id);
             ClearTrees(placement.Trees);
             ServiceBuildingBuilt?.Invoke(building);
             return building;

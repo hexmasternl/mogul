@@ -42,6 +42,7 @@ namespace Mogul.Tests
             {
                 ["money pill"] = Hud.MoneyPill.worldBound,
                 ["Resort pill"] = HudRoot.Q("resort-pill").worldBound,
+                ["time pill"] = Hud.TimePill.worldBound,
                 ["weather pill"] = Hud.WeatherPill.worldBound,
                 ["visitors pill"] = Hud.VisitorsPill.worldBound,
                 ["notification line"] = Hud.Drawer.Line.worldBound,
@@ -127,6 +128,14 @@ namespace Mogul.Tests
             Assert.AreEqual(safe.yMin + 24f, visitors.yMin, 0.5f, "visitors top");
             Assert.AreEqual(visitors.xMin - 8f, weather.xMax, 0.5f, "weather directly left of visitors (space-2 gap)");
             Assert.AreEqual(visitors.yMin, weather.yMin, 0.5f, "side by side");
+
+            // Resort, Time, Weather, Visitors (game-hud-time-of-day time-pill spec).
+            var resort = HudRoot.Q("resort-pill").worldBound;
+            var time = Hud.TimePill.worldBound;
+            Assert.AreEqual(weather.xMin - 8f, time.xMax, 0.5f, "time directly left of weather");
+            Assert.AreEqual(time.xMin - 8f, resort.xMax, 0.5f, "Resort directly left of time");
+            Assert.AreEqual(visitors.yMin, time.yMin, 0.5f, "time on the same row");
+            Assert.AreEqual(visitors.yMin, resort.yMin, 0.5f, "Resort on the same row");
             Object.Destroy(texture);
         }
 
@@ -145,7 +154,7 @@ namespace Mogul.Tests
             var scale = screen.width / 1280f;
             var expected = new Rect(inset.x * scale, (720 - inset.yMax) * scale, inset.width * scale, inset.height * scale);
             Assert.AreEqual(expected.xMin, SafeContent.xMin, 1f, "the HUD content starts at the safe area");
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertInside(expected, pill.worldBound, pill.name);
             }
@@ -228,6 +237,86 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator OpenDetailsPanel_FitsTheSafeArea_ClearOfTheHud_At1280x720LargestScale()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(1280, 720);
+            yield return Frames(2);
+            var lift = WorldSelectionTests.ChairInView();
+            Assert.IsTrue(Mogul.Simulation.Viewing.WorldSelectionHub.Select(
+                new Mogul.Simulation.Viewing.SelectionTarget(Mogul.Simulation.Viewing.SelectionKind.Lift, lift)));
+            yield return Frames(3);
+            var details = GameUi.Details;
+            Assert.IsTrue(details.IsOpen);
+            var panel = details.Panel.worldBound;
+            AssertInside(SafeContent, panel, "details panel");
+            foreach (var (name, rect) in Elements())
+            {
+                AssertNoOverlap(panel, rect, $"details panel and {name}");
+            }
+
+            foreach (var button in details.Container.Query<Button>().Where(IsShown).ToList())
+            {
+                Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width");
+                Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height");
+            }
+
+            Capture(texture, "details-panel-1280x720-" + LargestScale);
+            details.Close();
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
+        /// <summary>
+        /// game-play-structure-details task 5.6: the longest panel, a Luxurious hotel with 8 options under the common
+        /// facts, fits the safe area clear of the HUD at 1280×720 at the largest UI scale, its content scrolls, and every
+        /// control is at least 44×44 px.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LuxuriousHotelPanel_FitsClearOfTheHud_Scrolls_AndHas44PxControls_At1280x720LargestScale()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(1280, 720);
+            yield return Frames(2);
+            var session = Mogul.Presentation.Session.SimulationRunner.Current.Session;
+            var hotel = session.AddHotel(Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.IdOf(
+                Mogul.Simulation.Accommodation.Hotels.HotelSize.Large, Mogul.Simulation.Accommodation.Hotels.HotelVariant.Luxurious), 120);
+            Assert.IsTrue(Mogul.Simulation.Viewing.WorldSelectionHub.Select(
+                new Mogul.Simulation.Viewing.SelectionTarget(Mogul.Simulation.Viewing.SelectionKind.Hotel, hotel.Id)));
+            yield return Frames(3);
+            var details = GameUi.Details;
+            Assert.IsTrue(details.IsOpen);
+            Assert.AreEqual(8, ((Mogul.UI.Details.AccommodationDetailsContent)details.Content).OptionCount);
+            var panel = details.Panel.worldBound;
+            AssertInside(SafeContent, panel, "details panel");
+            foreach (var (name, rect) in Elements())
+            {
+                AssertNoOverlap(panel, rect, $"details panel and {name}");
+            }
+
+            var body = details.Body;
+            Assert.Greater(body.contentContainer.layout.height, body.contentViewport.layout.height + 1f, "the content is taller than the panel");
+            body.scrollOffset = new Vector2(0f, body.contentContainer.layout.height);
+            yield return Frames(2);
+            Assert.Greater(body.scrollOffset.y, 0f, "the content scrolls");
+
+            var buttons = details.Container.Query<Button>().Where(IsShown).ToList();
+            Assert.GreaterOrEqual(buttons.Count, 9, "8 option switches and the close button");
+            foreach (var button in buttons)
+            {
+                Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width");
+                Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height");
+            }
+
+            Capture(texture, "details-hotel-1280x720-" + LargestScale);
+            details.Close();
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
+        [UnityTest]
         public IEnumerator NarrowWindow_LineStaysClearOfThePills_At1440x1080LargestScale()
         {
             yield return NewGameWithLongNotification();
@@ -235,7 +324,7 @@ namespace Mogul.Tests
             var texture = UseClearedScreenSize(1440, 1080);
             yield return Frames(4);
             var line = Hud.Drawer.Line.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "line and " + pill.name);
             }
@@ -255,7 +344,7 @@ namespace Mogul.Tests
             Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
             Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
             var line = Hud.Drawer.Line.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
                 Assert.GreaterOrEqual(line.yMin, pill.worldBound.yMax, "the line is under the pills");

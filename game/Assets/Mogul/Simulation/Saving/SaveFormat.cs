@@ -59,9 +59,13 @@ namespace Mogul.Simulation.Saving
     {
         /// <summary>
         /// 1: the first format. 2: adds <see cref="SaveSnapshot.ServiceBuildings"/>. 3: adds
-        /// <see cref="SaveSnapshot.SkiGardens"/> and <see cref="SaveSnapshot.SkiSchools"/>.
+        /// <see cref="SaveSnapshot.SkiGardens"/> and <see cref="SaveSnapshot.SkiSchools"/>. 4: adds
+        /// <see cref="SaveSnapshot.Calendar"/> (game-hud-time-of-day). 5: adds pass prices and the running-cost accrual to
+        /// <see cref="SaveSnapshot.Economy"/> (game-play-economy). 6: adds lift conditions, mechanics, maintenance bookkeeping
+        /// and the "lift-breakdowns" random stream (game-play-lift-maintenance). 7: adds the resort reputation
+        /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details).
         /// </summary>
-        public const int Current = 3;
+        public const int Current = 8;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -444,7 +448,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8 };
 
         public static int Count => Steps.Length;
 
@@ -477,6 +481,118 @@ namespace Mogul.Simulation.Saving
                 if (body[list] == null || body[list].Type == JTokenType.Null)
                 {
                     body[list] = new JArray();
+                }
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 4 adds the game calendar (game-hud-time-of-day design §8): an older game resumes at the start of the
+        /// season, Sunday 1 November 2026, 08:00.
+        /// </summary>
+        private static JObject V3ToV4(JObject body)
+        {
+            if (body["Calendar"] == null || body["Calendar"].Type == JTokenType.Null)
+            {
+                body["Calendar"] = new JObject { ["GameSeconds"] = Mogul.Simulation.Time.GameClockSettings.NewGameSeconds };
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 5 adds lift pass prices and the running-cost accrual to the economy (game-play-economy design
+        /// "Migration Plan"): an older game gets the default pass prices, nothing accrued, and its hour position taken
+        /// from the calendar so bookings stay on the game clock's hours. The balance is unchanged.
+        /// </summary>
+        private static JObject V4ToV5(JObject body)
+        {
+            if (!(body["Economy"] is JObject economy))
+            {
+                economy = new JObject { ["BalanceTaler"] = 0L };
+                body["Economy"] = economy;
+            }
+
+            if (!(economy["PassPrices"] is JObject prices) || prices.Count == 0)
+            {
+                prices = new JObject();
+                foreach (var type in Mogul.Simulation.Economy.PassPrices.Types)
+                {
+                    prices[type.Id] = type.DefaultPriceTaler;
+                }
+
+                economy["PassPrices"] = prices;
+            }
+
+            if (economy["AccruedRunningCostTaler"] == null)
+            {
+                economy["AccruedRunningCostTaler"] = 0.0;
+            }
+
+            if (economy["SecondsIntoHour"] == null)
+            {
+                var seconds = body["Calendar"]?["GameSeconds"]?.Type == JTokenType.Integer
+                    ? (long)body["Calendar"]["GameSeconds"]
+                    : Mogul.Simulation.Time.GameClockSettings.NewGameSeconds;
+                economy["SecondsIntoHour"] = ((seconds % 3600) + 3600) % 3600;
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 6 adds lift maintenance (game-play-lift-maintenance design §8): an older game has every lift at 100%
+        /// and Running (a lift saved as stopped keeps its stopped cable), no mechanics, and the breakdown stream starts
+        /// from its fixed seed.
+        /// </summary>
+        private static JObject V5ToV6(JObject body)
+        {
+            foreach (var list in new[] { "LiftConditions", "Mechanics" })
+            {
+                if (body[list] == null || body[list].Type == JTokenType.Null)
+                {
+                    body[list] = new JArray();
+                }
+            }
+
+            if (!(body["Maintenance"] is JObject))
+            {
+                body["Maintenance"] = new JObject
+                {
+                    ["NoMechanicsWarned"] = false, ["NextMechanicId"] = 1, ["LastWageDay"] = -1L, ["Minutes"] = 0L, ["SecondsIntoMinute"] = 0L,
+                };
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 7 adds the resort reputation (game-resort-value design §6): an older game starts at reputation 20
+        /// with an empty trend and zeroed low-appeal counters.
+        /// </summary>
+        private static JObject V6ToV7(JObject body)
+        {
+            if (!(body["ResortValue"] is JObject))
+            {
+                body["ResortValue"] = new JObject { ["Reputation"] = 20.0, ["ReputationHistory"] = new JArray() }; // counters default to none (packed arrays are strings)
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 8 adds build dates, hotels, venues and accommodation options (game-play-structure-details design §7):
+        /// an older game has no build dates (every structure shows "Before records"), no hotels or venues and no options.
+        /// The detachable lifts keep the target speed their drive already saved (the maximum, as nothing could change it).
+        /// </summary>
+        private static JObject V7ToV8(JObject body)
+        {
+            foreach (var key in new[] { "BuildDates", "Hotels", "Venues", "AccommodationOptions" })
+            {
+                if (!(body[key] is JArray))
+                {
+                    body[key] = new JArray();
                 }
             }
 

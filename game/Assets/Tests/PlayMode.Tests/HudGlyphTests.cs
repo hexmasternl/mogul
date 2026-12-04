@@ -18,6 +18,7 @@ namespace Mogul.Tests
         private static readonly string[] Samples =
         {
             HudFormat.Temperature(-4f), HudFormat.Taler(-3_200), HudFormat.SnowDepth(114f),
+            HudFormat.DateTime(System.DayOfWeek.Wednesday, 30, 9, 23, 59),
         };
 
         [UnityTest]

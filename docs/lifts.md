@@ -104,7 +104,7 @@ The player can lower the line speed of any lift. A slower lift uses less energy,
 
 ## 4. Building a lift
 
-Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch. For the two tow lifts (Button lift and T-bar) step 2 is automatic: the player places only the two stations, and the game places the poles about every 30 m (see the [tow lift line spec](../openspec/changes/assets-tow-lifts/specs/tow-lift-line/spec.md) and the [build tool spec](../openspec/changes/assets-tow-lifts/specs/tow-lift-build-tool/spec.md)).
+Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch. For the two tow lifts (Button lift and T-bar) step 2 is automatic: the player places only the two stations, and the game places the poles about every 30 m (see the [tow lift line spec](../openspec/specs/tow-lift-line/spec.md) and the [build tool spec](../openspec/specs/tow-lift-build-tool/spec.md)).
 
 1. **Base station.** The player places it at the bottom. It needs a flat enough area for the station and its queue area, and a way in from a piste, path or the village.
 2. **Support poles.** The game suggests pole positions along the line; the player can move, add or remove them. Each pole is checked (below). Tow lifts: the poles are placed automatically, evenly about every 30 m, with an extra pole where a span needs one (down to 15 m), and heights of 4.5–10 m chosen so the up cable stays 3.5–8 m above the track. The line keeps a corridor clear from station to station, 4 m to the right of the line (track side) and 3 m to the left; trees in it are cleared.
@@ -206,6 +206,8 @@ When a lift closes during the day, visitors on it are unloaded at the top, and v
 - A breakdown stops the lift for minutes to hours, depending on the fault. A long stop with riders on the line becomes an evacuation (§6).
 - **Maintenance** costs money and is done overnight or in the off-season ([seasons.md](seasons.md) §7). A major service in the off-season restores most reliability.
 - The details panel shows reliability, the next service and recent stops.
+
+**First playable version.** The first version uses a condition (0–100%) in place of reliability. It wears only while the lift runs: 0.4% (Button lift), 0.5% (T-bar), 0.8% (fixed-grip chair) or 1.2% (detachable) per game hour of daytime. The breakdown chance per running game hour is 0.5% (Good, 80% and up), 3% (Worn) or 10% (Poor). Below 25% the lift closes for safety. A broken-down or closed lift stays stopped until a mechanic repairs or services it. A routine **service does not stop the lift**. Maintenance happens during opening hours, not overnight. The details panel shows the condition, its band and the status. See [emergency-services.md](emergency-services.md) §3 for mechanics, times and costs.
 
 ## 9. Costs and staff
 

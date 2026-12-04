@@ -26,8 +26,11 @@ Requires `git`, `gh` (logged in, with the `project` scope), `claude` and PowerSh
    - moves the issue to **In review** when the change is complete, then starts on the next issue,
    - marks the PR **ready for review** once every issue is in **In review**. If an issue is blocked, the PR stays
      a draft and the issue gets a comment that explains the problem.
-4. Lines starting with `[autocoder]` are shown in the terminal: plan, start, lane moves, tasks, pushes, PR updates,
-   blocked issues, and at the end the cost. The full stream is saved in `auto-coder/logs/session-xxxx.jsonl`.
+4. Lines starting with `[autocoder]` are shown in the terminal: plan, start, PR updates, blocked issues, and at the
+   end the cost. Commits, pushes, lane moves and subagent starts are reported by the runner itself: it watches the
+   branch (every 10 seconds while Claude streams) and the lane helper's output, so these show up even when the work
+   runs in a subagent or Claude forgets to report it. The full stream is saved in
+   `auto-coder/logs/session-xxxx.jsonl`.
 
 ## Limits
 

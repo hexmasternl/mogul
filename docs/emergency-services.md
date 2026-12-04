@@ -155,6 +155,17 @@ The **maintenance panel** compares the service hours needed with the hours the m
 
 As the resort grows, the player keeps hiring mechanics and adding workshops. The panel shows how the needed hours will change before the player confirms a new lift or building.
 
+### First playable version (lift maintenance)
+
+The first version ([openspec change game-play-lift-maintenance](../openspec/changes/game-play-lift-maintenance/design.md)) covers lifts only. It deliberately differs from the plan above in these ways:
+
+- **Wear is per running hour, not per week.** A lift loses condition only while its cable moves, by type: Button lift 0.4%, T-bar 0.5%, fixed-grip chair 0.8%, detachable 1.2% per game hour. Age, weather and riders carried come later. Time counts by day only (08:00–21:00): the night fast-forward adds no wear.
+- **Breakdown chance per running game hour, by band:** Good 0.5%, Worn 3%, Poor 10%. A Critical lift (below 25%) is closed for safety and cannot break down.
+- **A service does not stop the lift.** The mechanic works at the top station while it runs. Only a broken-down or closed lift stays stopped until the work is done.
+- **Service and repair times:** a service takes 30 (Button lift), 45 (T-bar), 90 (chair) or 150 (detachable) game minutes; a repair takes the service time plus 30 minutes. Both restore the lift to 100%.
+- **Mechanics are based at a maintenance garage**, up to 4 per garage, at Tl 230 per mechanic per day. Each has their own snowmobile and rides it straight over the terrain at 30 km/h to the top station, with 10 s to step off and on. There are no shifts, vans, lift rides or workshops yet; mechanics pause at night.
+- **Planning:** repairs first, then lifts below 80%, nearest first, one mechanic per lift. After a job a mechanic goes on to the nearest lift below 90% before returning. Idle mechanics look for work every 15 game minutes and at once on a breakdown. There is no workload panel yet: the "Lifts need maintenance" warning comes when a lift first drops below 80% while no mechanic is hired.
+
 ## 4. Piste grooming
 
 ### What grooming does

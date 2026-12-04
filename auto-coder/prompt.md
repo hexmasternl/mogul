@@ -49,16 +49,23 @@ Use these events:
 | --- | --- |
 | `PLAN` | Once, after reading the changes: the order you chose and a one-line reason per issue |
 | `START` | You start on an issue: `#<n> <title> (change <name>, <k> tasks)` |
-| `LANE` | Right after an issue moves lanes: repeat the helper's output line |
-| `TASK` | A task is done and committed: `<change> <task id> <task title> (<short sha>)` |
-| `PUSH` | Commits were pushed: `<branch> @ <short sha>` |
+| `TASK` | A task is done (optional: the runner already shows every commit) |
 | `DONE` | All tasks of an issue's change(s) are complete |
 | `BLOCKED` | An issue cannot be finished; give the reason |
 | `PR` | The PR description was updated, or the PR was marked ready for review |
 | `INFO` | Anything else the operator should know (a decision you made, a skipped test run, …) |
 | `FINISH` | Last line of the session: summary of issues done and blocked |
 
-Keep these lines short: one line each, no Markdown.
+Keep these lines short: one line each, no Markdown. Print each line the moment the event happens,
+not in a batch afterwards.
+
+The runner reports some events itself, so you do not print them: every commit (`COMMIT`, with its
+subject line), every push (`PUSH`), every lane move made with the lane helper (`LANE`) and every
+subagent you start (`AGENT`).
+
+**Subagents.** When you hand work to a subagent, copy this whole "Reporting to the terminal" section
+into its prompt so that it prints its own `[autocoder]` lines while it works (`INFO` for decisions,
+`BLOCKED` for problems). After a subagent returns, print one `INFO` line that summarises what it did.
 
 ## Workflow
 
@@ -70,8 +77,7 @@ Keep these lines short: one line each, no Markdown.
    Priority, then the smaller change first. Report the order with one `PLAN` line.
 2. **For each issue, in that order:**
    1. Move it to `In progress`:
-      `pwsh -NoProfile -File "{{MOVE_SCRIPT}}" -Issue <n> -Status "In progress"`, then print `START`
-      and `LANE`.
+      `pwsh -NoProfile -File "{{MOVE_SCRIPT}}" -Issue <n> -Status "In progress"`, then print `START`.
    2. Implement the change's tasks one by one, following the `openspec-apply-change` skill and the
       commit rules of the `git-workflow` skill — except that this session uses the single worktree and
       branch above instead of one per change, and you never open or create another PR.
@@ -79,7 +85,7 @@ Keep these lines short: one line each, no Markdown.
       (never `git add -A` blindly, never `game/Library`, `game/Temp`, `Builds/` or secrets) with a message
       in the imperative that ends with the task reference, e.g.
       `Add HudFormat for Taler and temperature (game-player-hud 1.2)`, end the message with the line
-      `Co-Authored-By: Claude <noreply@anthropic.com>`, push, and print `TASK` (and `PUSH`).
+      `Co-Authored-By: Claude <noreply@anthropic.com>`, and push.
    4. Verify as the tasks and `docs/engine.md` describe: compile and run the relevant edit-mode and
       play-mode tests in Unity batch mode (`-batchmode -runTests -projectPath "{{WORKTREE}}/game"`). The
       first Unity run in this worktree imports the project from scratch and takes a while; that is
@@ -87,7 +93,7 @@ Keep these lines short: one line each, no Markdown.
       commit message, and continue.
    5. When all tasks of the issue's change(s) are ticked and pushed: move the issue to `In review`
       (`... -Status "In review"`), comment on the issue with a short summary and a link to the PR
-      (`gh issue comment <n> --repo hexmasternl/mogul --body "..."`), and print `DONE` and `LANE`.
+      (`gh issue comment <n> --repo hexmasternl/mogul --body "..."`), and print `DONE`.
    6. Update the draft PR description (`gh pr edit {{PR_NUMBER}} --repo hexmasternl/mogul --body ...`) so it
       lists each issue with its status, the tasks done, and how they were verified. Print `PR`.
 3. **If an issue cannot be completed** (a task is impossible, or tests keep failing after a serious

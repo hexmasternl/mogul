@@ -22,6 +22,7 @@ namespace Mogul.UI.Game
         public const string UrgentName = "hud-debug-urgent";
         public const string MoneyUpName = "hud-debug-money-up";
         public const string MoneyDownName = "hud-debug-money-down";
+        public const string AdvanceNightName = "hud-debug-advance-night";
         public const string PreviewText = "Preview data";
 
         /// <summary>How much one nudge changes the balance (Taler).</summary>
@@ -50,7 +51,7 @@ namespace Mogul.UI.Game
         private readonly VisualElement _panel;
         private int _raised;
 
-        private HudDebugPanel(VisualElement host, HudSession session, Func<double> gameTime)
+        private HudDebugPanel(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight)
         {
             _session = session;
             _gameTime = gameTime;
@@ -78,9 +79,18 @@ namespace Mogul.UI.Game
             notifications.Add(Action(UrgentName, "Urgent", () => Raise(NotificationSeverity.Urgent, UrgentSamples)));
             body.Add(notifications);
             var money = Row();
-            money.Add(Action(MoneyUpName, "+" + HudFormat.Taler(Nudge), () => _session.PlaceholderStatus.AddToBalance(Nudge)));
-            money.Add(Action(MoneyDownName, HudFormat.Minus + HudFormat.Taler(Nudge), () => _session.PlaceholderStatus.AddToBalance(-Nudge)));
+            money.Add(Action(MoneyUpName, "+" + HudFormat.Taler(Nudge), () => _session.AddToBalance(Nudge)));
+            money.Add(Action(MoneyDownName, HudFormat.Minus + HudFormat.Taler(Nudge), () => _session.AddToBalance(-Nudge)));
             body.Add(money);
+            if (advanceNight != null)
+            {
+                // Runs the nightly resort value recalculation and reputation update now (game-resort-value task 5.3).
+                var night = Row();
+                AdvanceNight = Action(AdvanceNightName, "Advance night", advanceNight);
+                night.Add(AdvanceNight);
+                body.Add(night);
+            }
+
             _panel.Add(body);
 
             Preview = new Label(PreviewText) { name = PreviewName, pickingMode = PickingMode.Ignore };
@@ -100,6 +110,9 @@ namespace Mogul.UI.Game
 
         public Button Toggle { get; }
 
+        /// <summary>The Advance night command; null when the panel was attached without one.</summary>
+        public Button AdvanceNight { get; }
+
         /// <summary>Always shown in development builds: the HUD's figures are placeholders.</summary>
         public Label Preview { get; }
 
@@ -110,8 +123,9 @@ namespace Mogul.UI.Game
         }
 
         /// <summary>Adds the controls to the HUD's debug stack (bottom right, inside its safe area).</summary>
-        public static HudDebugPanel Attach(VisualElement host, HudSession session, Func<double> gameTime) =>
-            new HudDebugPanel(host, session, gameTime);
+        /// <param name="advanceNight">Runs one night of the running game (resort value and reputation); no button when null.</param>
+        public static HudDebugPanel Attach(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight = null) =>
+            new HudDebugPanel(host, session, gameTime, advanceNight);
 
         private void Raise(NotificationSeverity severity, (string Title, string Message)[] samples)
         {

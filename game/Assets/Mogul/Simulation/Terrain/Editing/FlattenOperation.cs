@@ -17,14 +17,20 @@ namespace Mogul.Simulation.Terrain.Editing
         public float Side { get; }
     }
 
-    /// <summary>What <c>GameSession.Flatten</c> did: the plan it checked, its issues, and whether it was applied.</summary>
+    /// <summary>
+    /// What <c>GameSession.Flatten</c> did: the plan it checked, its issues, whether it was applied, and its price and
+    /// whether the balance paid for it (game-play-economy; not checked when the plan had issues).
+    /// </summary>
     public readonly struct FlattenResult
     {
-        public FlattenResult(FlattenPlan plan, IReadOnlyList<FlattenIssue> issues, bool applied)
+        public FlattenResult(FlattenPlan plan, IReadOnlyList<FlattenIssue> issues, bool applied,
+            Mogul.Simulation.Economy.Quote quote = null, Mogul.Simulation.Economy.Affordability affordability = default)
         {
             Plan = plan;
             Issues = issues;
             Applied = applied;
+            Quote = quote;
+            Affordability = affordability;
         }
 
         public FlattenPlan Plan { get; }
@@ -32,5 +38,10 @@ namespace Mogul.Simulation.Terrain.Editing
         public IReadOnlyList<FlattenIssue> Issues { get; }
 
         public bool Applied { get; }
+
+        /// <summary>The price at apply time; null when the plan had issues.</summary>
+        public Mogul.Simulation.Economy.Quote Quote { get; }
+
+        public Mogul.Simulation.Economy.Affordability Affordability { get; }
     }
 }

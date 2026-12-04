@@ -1,0 +1,86 @@
+# Spec Delta
+
+## Purpose
+
+How visitors move through the resort between their accommodation or parking lot, lifts and slopes, which lifts and slopes they may use, and how the player is warned when visitors get stuck.
+
+## ADDED Requirements
+
+### Requirement: Walk to the nearest lift or slope
+
+A visitor who goes out SHALL walk from their accommodation or parking lot to the nearest lift base station or slope start zone they may use, measured as walking distance over the terrain. Walking visitors MUST carry their skis or board.
+
+#### Scenario: Two lifts
+- **GIVEN** a hotel 150 m from lift A's base station and 600 m from lift B's base station, both usable by the guest
+- **WHEN** the guest goes out
+- **THEN** the guest walks to lift A
+
+### Requirement: Ride, ski down, ride again
+
+At a lift, visitors SHALL join its queue, board in turn and ride to the end station. At the end station they MUST choose one of the slopes that start in the connected start zone and ski it down to its end zone. From there they join the queue of a connected lift, or continue on a connected slope, and repeat until they head home.
+
+#### Scenario: A simple loop
+- **GIVEN** a tow lift with one slope from its end station back to its base station
+- **WHEN** a visitor reaches the lift
+- **THEN** they queue, ride up, ski the slope down and queue for the lift again
+
+#### Scenario: Choosing among slopes
+- **GIVEN** a lift whose end station connects to two slopes, both at the visitor's level
+- **WHEN** many visitors leave the end station
+- **THEN** both slopes are used
+
+### Requirement: Visitors stay within their skill
+
+A visitor SHALL NOT ski a slope whose colour is above their skill level, and SHALL NOT join the queue of a lift whose end station has no way down they can ski. A lift that leads only to harder slopes MUST NOT be chosen as the nearest lift.
+
+#### Scenario: Beginner and a red slope
+- **GIVEN** a lift whose only slope down is red
+- **WHEN** a beginner looks for a lift
+- **THEN** the beginner does not queue for that lift
+
+### Requirement: Stuck visitors
+
+A visitor SHALL become stuck when they are at a place with no lift, slope or walk they may use to go on or to get home, and nothing changes for 5 game minutes. A stuck visitor MUST stay in place, try again when the network changes, and continue as soon as a way exists.
+
+#### Scenario: Dead-end slope
+- **GIVEN** a slope whose end zone connects to no lift, no slope and no building
+- **WHEN** a visitor skis it to the end and 5 game minutes pass
+- **THEN** the visitor is stuck at the end zone
+
+#### Scenario: Fixed by the player
+- **GIVEN** a visitor stuck at a slope end zone
+- **WHEN** the player builds a lift whose base station lies in that end zone
+- **THEN** the visitor joins that lift's queue
+
+### Requirement: Stuck visitors raise one notification per place
+
+When visitors become stuck, the player SHALL get one Urgent notification per place (end zone, start zone or lift station), not one per visitor. Its message MUST name the place and the number of visitors stuck there, and it MUST carry the place's world location so it offers Show me. A place is notified again only after it has been clear of stuck visitors.
+
+#### Scenario: Many visitors, one notification
+- **WHEN** 12 visitors get stuck at the same end zone
+- **THEN** one Urgent notification is raised for that end zone, its message says 12 visitors are stuck, and it offers Show me
+
+#### Scenario: Show me
+- **WHEN** the player opens the stuck notification and taps Show me
+- **THEN** the camera moves so the end zone is at the centre of the screen
+
+### Requirement: Stuck at the end of the day
+
+A visitor who is still stuck at 18:00 SHALL be moved back to their accommodation or parking lot, and counted as stuck in the day's visitor statistics.
+
+#### Scenario: Never freed
+- **GIVEN** a stay guest stuck at a dead-end slope since 14:00
+- **WHEN** the clock reaches 18:00
+- **THEN** the guest is placed in their accommodation and the day's stuck count includes them
+
+### Requirement: Visitors are drawn where they are
+
+Every visitor outside a building SHALL be drawn at their simulated position with the pose for what they are doing: walking with skis or a board, standing in a queue, riding, or skiing or boarding. Visitors inside a building MUST NOT be drawn. The game MUST keep its frame-rate target with 500 visitors in the resort.
+
+#### Scenario: Visible skier
+- **WHEN** a visitor skis a slope in view of the camera
+- **THEN** a skier or snowboarder with that visitor's appearance is drawn moving down the slope
+
+#### Scenario: 500 visitors
+- **WHEN** 500 visitors are in the resort on the Medium quality tier
+- **THEN** the game keeps its frame-rate target

@@ -1,0 +1,111 @@
+using System.Globalization;
+using Mogul.Simulation.Accommodation.Apartments;
+
+namespace Mogul.Simulation.Economy.ResortValue
+{
+    /// <summary>Beds in the resort, by the budgets they fit: regular beds suit economy and standard guests, luxurious beds premium and luxury.</summary>
+    public readonly struct BedSupply
+    {
+        public BedSupply(int regular, int luxurious)
+        {
+            Regular = regular;
+            Luxurious = luxurious;
+        }
+
+        public int Regular { get; }
+
+        public int Luxurious { get; }
+
+        public int Total => Regular + Luxurious;
+    }
+
+    /// <summary>Where Accommodation and the peak demand read the beds.</summary>
+    public interface IBedSource
+    {
+        BedSupply Beds();
+    }
+
+    /// <summary>
+    /// The session's apartments: each counts its maximum guests, as regular or luxurious beds by its variant. Hotels
+    /// count here once they can be built; accommodation stars (accomodations.md §5) will replace the variant then.
+    /// </summary>
+    public sealed class ApartmentBedSource : IBedSource
+    {
+        private readonly ApartmentRegistry _apartments;
+
+        public ApartmentBedSource(ApartmentRegistry apartments) => _apartments = apartments;
+
+        public BedSupply Beds()
+        {
+            var regular = 0;
+            var luxurious = 0;
+            foreach (var apartment in _apartments.All)
+            {
+                var design = apartment.Design;
+                if (design.Variant == ApartmentVariant.Luxurious)
+                {
+                    luxurious += design.MaxGuests;
+                }
+                else
+                {
+                    regular += design.MaxGuests;
+                }
+            }
+
+            return new BedSupply(regular, luxurious);
+        }
+    }
+
+    /// <summary>
+    /// Accommodation (resort-value.md §3), per budget: 0.6 × ratio curve(beds ÷ stay demand) + 0.4 × budget match,
+    /// with stay demand = D × stay share and budget match = 100 × min(1, fitting beds ÷ the class's share of the stay
+    /// demand). Economy and standard form the regular class, premium and luxury the luxurious class.
+    /// </summary>
+    public sealed class AccommodationProvider : IResortFactorProvider
+    {
+        private readonly IBedSource _source;
+        private BedSupply _beds;
+        private float _stayDemand;
+        private float _ratioScore;
+        private float _regularMatch;
+        private float _luxuriousMatch;
+        private float _bedShare;
+
+        public AccommodationProvider(IBedSource source) => _source = source;
+
+        public ResortFactor Factor => ResortFactor.Accommodation;
+
+        public bool IsAvailable => _source != null;
+
+        /// <summary>Beds ÷ stay demand, after <see cref="Prepare"/>.</summary>
+        public float BedRatio { get; private set; }
+
+        public void Prepare(in FactorContext context)
+        {
+            var t = context.Tuning;
+            _beds = _source.Beds();
+            _bedShare = t.BedRatioShare;
+            _stayDemand = context.PeakDemand * t.StayShare;
+            BedRatio = _stayDemand > 0f ? _beds.Total / _stayDemand : _beds.Total > 0 ? float.MaxValue : 0f;
+            _ratioScore = PiecewiseLinear.Score(t.RatioCurve, BedRatio);
+            var regularShare = t.BudgetShares[(int)VisitorBudget.Economy] + t.BudgetShares[(int)VisitorBudget.Standard];
+            var luxuriousShare = t.BudgetShares[(int)VisitorBudget.Premium] + t.BudgetShares[(int)VisitorBudget.Luxury];
+            _regularMatch = Match(_beds.Regular, _stayDemand * regularShare);
+            _luxuriousMatch = Match(_beds.Luxurious, _stayDemand * luxuriousShare);
+        }
+
+        public float Score(in VisitorSegment segment)
+        {
+            var match = segment.Budget == VisitorBudget.Premium || segment.Budget == VisitorBudget.Luxury ? _luxuriousMatch : _regularMatch;
+            return PiecewiseLinear.ClampScore(_bedShare * _ratioScore + (1f - _bedShare) * match);
+        }
+
+        public string Describe() => _beds.Total == 0
+            ? "There are no beds, so nobody can stay overnight. Build apartments to raise this score."
+            : string.Format(CultureInfo.InvariantCulture,
+                "{0} beds ({1} regular, {2} luxurious) for an expected {3:0} staying guests at the peak ({4:0.00}×). More beds, and beds that fit each budget, raise the score.",
+                _beds.Total, _beds.Regular, _beds.Luxurious, _stayDemand, BedRatio);
+
+        private static float Match(int beds, float demand) => demand <= 0f ? 100f : 100f * System.Math.Min(1f, beds / demand);
+    }
+}

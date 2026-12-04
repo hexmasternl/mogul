@@ -19,8 +19,17 @@ namespace Mogul.Tools.Terrain
 
         bool IsPinned { get; }
 
-        /// <summary>True when the pinned edit may be applied (Confirm enabled).</summary>
+        /// <summary>True when the pinned edit has no placement issues (money aside).</summary>
+        bool IsValidPlacement { get; }
+
+        /// <summary>True when the pinned edit may be applied (Confirm enabled): valid and affordable.</summary>
         bool CanConfirm { get; }
+
+        /// <summary>The price of the pinned edit (null while it has issues), shown in the step bar and charged on Confirm.</summary>
+        Mogul.Simulation.Economy.Quote Quote { get; }
+
+        /// <summary>Whether the balance pays for <see cref="Quote"/> now.</summary>
+        Mogul.Simulation.Economy.Affordability Affordability { get; }
 
         /// <summary>The step bar figures for the pinned edit.</summary>
         string Figures { get; }

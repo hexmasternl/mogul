@@ -325,7 +325,8 @@ namespace Mogul.Tools.Terrain
             if (pinned)
             {
                 StepBar.SetFigures(Option.Figures);
-                StepBar.SetState(Option.CanConfirm, Option.Reason);
+                StepBar.SetState(Option.IsValidPlacement, Option.Reason);
+                StepBar.SetPrice(Option.Quote, Option.Affordability);
             }
         }
 

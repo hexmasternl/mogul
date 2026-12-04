@@ -61,6 +61,9 @@ namespace Mogul.Simulation.Services.SkiSchool
 
         public IReadOnlyList<BuiltSkiGarden> All => _all;
 
+        /// <summary>The garden with id <paramref name="id"/>; null when none.</summary>
+        public BuiltSkiGarden Find(int id) => _all.Find(g => g.Id == id);
+
         public IReadOnlyList<BuildingFootprint> Footprints => _footprints;
 
         public int Count => _all.Count;

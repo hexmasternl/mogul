@@ -28,11 +28,6 @@ namespace Mogul.Simulation.Session
     {
         private readonly Dictionary<int, float[]> _baseBlocks = new Dictionary<int, float[]>();
 
-        /// <summary>The resort's money (Taler). Nothing spends it yet; it is saved so the economy can build on it.</summary>
-        public long BalanceTaler { get; set; } = StartingBalanceTaler;
-
-        public const long StartingBalanceTaler = 1_000_000;
-
         /// <summary>A copy of the state as plain data. Snow, the camera view and the map reference are Presentation's to fill.</summary>
         public SaveSnapshot Capture()
         {
@@ -40,7 +35,14 @@ namespace Mogul.Simulation.Session
             {
                 Resort = new ResortSnapshot { Name = Resort.Name, Slug = Resort.Slug },
                 Clock = new ClockSnapshot { Steps = Clock.Steps, StepSeconds = Clock.StepSeconds, Accumulated = Clock.Accumulated },
-                Economy = new EconomySnapshot { BalanceTaler = BalanceTaler },
+                Calendar = new CalendarSnapshot { GameSeconds = Calendar.GameSeconds },
+                Economy = new EconomySnapshot
+                {
+                    BalanceTaler = BalanceTaler,
+                    PassPrices = new SortedDictionary<string, int>(PassPrices.ToDictionary(), StringComparer.Ordinal),
+                    AccruedRunningCostTaler = RunningCosts.AccruedTaler,
+                    SecondsIntoHour = RunningCosts.SecondsIntoHour,
+                },
                 NextLiftId = Lifts.NextId,
             };
 
@@ -146,6 +148,14 @@ namespace Mogul.Simulation.Session
                 RemovedTrees = _removedTrees.OrderBy(i => i).ToArray(),
                 RemovedRocks = _removedRocks.OrderBy(i => i).ToArray(),
             };
+            CaptureStructures(s);
+            Maintenance.CaptureInto(s);
+            s.ResortValue = new ResortValueSnapshot
+            {
+                Reputation = ResortValue.Reputation.Value,
+                ReputationHistory = ResortValue.Reputation.History(),
+                LowAppealNights = ResortValue.EarlyLeave.Counters(),
+            };
             return s;
         }
 
@@ -173,7 +183,7 @@ namespace Mogul.Simulation.Session
             }
 
             if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count
-                + SkiGardens.Count + SkiSchools.Count > 0
+                + SkiGardens.Count + SkiSchools.Count + Hotels.Count + Venues.Count > 0
                 || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
@@ -248,7 +258,14 @@ namespace Mogul.Simulation.Session
             }
 
             Clock.Restore(snapshot.Clock.Steps, snapshot.Clock.Accumulated);
+            Calendar.Set((snapshot.Calendar ?? new CalendarSnapshot()).GameSeconds);
             BalanceTaler = snapshot.Economy.BalanceTaler;
+            PassPrices.Restore(snapshot.Economy.PassPrices);
+            RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
+            RestoreStructures(snapshot);
+            Maintenance.RestoreFrom(snapshot);
+            var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
+            ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));

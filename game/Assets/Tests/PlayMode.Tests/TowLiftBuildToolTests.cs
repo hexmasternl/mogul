@@ -333,6 +333,7 @@ namespace Mogul.Tests
             Tool.PlaceTop(ForestTop, force: true);
             Assert.Greater(Tool.Plan.ClearedTrees.Length, 0);
             Assert.IsEmpty(Session.Lifts.Occupied, "other lifts' checks do not see the preview");
+            yield return null; // the step bar grew (price line): lay it out before tapping Cancel
 
             Click(Tool.StepBar.CancelButton, touch: true);
             yield return null;

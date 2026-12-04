@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="DetailsPanel.uss" />
+    <!-- Details panel (game-play-lift-maintenance design §6): right-anchored, a header with the close button and a
+         content slot that an IDetailsContent fills; DetailsPanel.cs keeps it clear of the HUD. -->
+    <ui:VisualElement name="details-frame" class="panel-frame details-panel">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="details-panel" class="panel details-panel__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar details-panel__header">
+                <ui:Label name="details-title" class="h2 panel__title details-panel__title" picking-mode="Ignore" />
+                <ui:Button name="details-close" text="✕" tooltip="Close" class="mogul-button details-panel__close" />
+            </ui:VisualElement>
+            <ui:ScrollView name="details-body" class="panel__body details-panel__body" />
+            <ui:VisualElement name="details-confirm" class="details-confirm">
+                <ui:Label name="details-confirm-message" class="body details-confirm__message" picking-mode="Ignore" />
+                <ui:VisualElement class="details-confirm__buttons">
+                    <ui:Button name="details-confirm-cancel" text="Cancel" class="mogul-button details-panel__button" />
+                    <ui:Button name="details-confirm-ok" text="Confirm" class="mogul-button details-panel__button details-confirm__ok" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

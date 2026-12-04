@@ -43,6 +43,27 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator AdvanceNight_RunsTheNightlyUpdate_AndChangesReputation([Values(false, true)] bool touch)
+        {
+            // game-resort-value task 5.3: a new resort without lifts is worth almost nothing, so its reputation falls.
+            yield return NewGame();
+            yield return Frames(2);
+            GameUi.HudDebug.IsOpen = true;
+            yield return Frames(2);
+            var service = GameUi.Game.ResortValue;
+            var before = service.Reputation.Value;
+            var nights = service.NightsRun;
+            var button = Button(HudDebugPanel.AdvanceNightName);
+            Assert.IsTrue(IsShown(button));
+            Assert.GreaterOrEqual(button.layout.height, 44f);
+            Click(button, touch);
+            yield return null;
+            Assert.AreEqual(nights + 1, service.NightsRun);
+            Assert.AreNotEqual(before, service.Reputation.Value);
+            Assert.Less(service.Reputation.Value, before);
+        }
+
+        [UnityTest]
         public IEnumerator RaiseButtons_RaiseEachSeverity_InTheDrawer()
         {
             yield return NewGame();

@@ -70,10 +70,26 @@
     background-image: url("../../Content/UI/Icons/settings.svg");
 }
 
+.hud-icon--ticket {
+    background-image: url("../../Content/UI/Icons/ticket.svg");
+}
+
+.hud-icon--resort-value {
+    background-image: url("../../Content/UI/Icons/resort-value.svg");
+}
+
 .hud-icon--save {
     background-image: url("../../Content/UI/Icons/save.svg");
 }
 
 .hud-icon--flatten {
     background-image: url("../../Content/UI/Icons/flatten.svg");
+}
+
+.hud-icon--sun {
+    background-image: url("../../Content/UI/Icons/sun.svg");
+}
+
+.hud-icon--moon {
+    background-image: url("../../Content/UI/Icons/moon.svg");
 }

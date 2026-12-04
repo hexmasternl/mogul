@@ -19,7 +19,7 @@ namespace Mogul.Tests
             var texture = UseClearedScreenSize(1920, 1080);
             yield return Frames(3);
 
-            Assert.IsInstanceOf<PlaceholderResortStatusSource>(Hud.Status);
+            Assert.IsInstanceOf<SessionResortStatusSource>(Hud.Status, "the balance comes from the session; the rest from the placeholder (game-play-economy)");
             Assert.AreEqual("Tl 1,000,000", Hud.Money.Value.Text);
             Assert.AreEqual(HudFormat.Minus + "4 °C", Hud.Weather.Temperature.Text);
             Assert.AreEqual("114 cm", Hud.Weather.SnowTop.Text);

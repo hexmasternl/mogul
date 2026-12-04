@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="ResortSettingsPanel.uss" />
+    <Style src="LiftPassesPanel.uss" />
+    <!-- Lift passes (game-play-economy design §6): a modal over a scrim, built like Resort settings. Rows are added in code. -->
+    <ui:VisualElement name="lift-passes-scrim" class="resort-settings-scrim hud-blocker">
+        <ui:VisualElement name="lift-passes-frame" class="panel-frame lift-passes">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+            <ui:VisualElement name="lift-passes-panel" class="panel">
+                <ui:VisualElement class="panel__title-bar" picking-mode="Ignore">
+                    <ui:Label name="lift-passes-title" text="Lift passes" class="h2 panel__title" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel__body">
+                    <ui:Label text="Price per pass in whole Taler (0 to 999)" class="caption lift-passes__hint" picking-mode="Ignore" />
+                    <ui:VisualElement name="lift-passes-rows" class="lift-passes__rows" />
+                    <ui:VisualElement class="resort-settings__footer" picking-mode="Ignore">
+                        <ui:Button name="lift-passes-cancel" text="Cancel" class="mogul-button resort-settings__button" />
+                        <ui:Button name="lift-passes-apply" text="Apply" class="mogul-button resort-settings__button resort-settings__apply" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

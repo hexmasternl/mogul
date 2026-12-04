@@ -54,6 +54,9 @@ namespace Mogul.Simulation.Accommodation.Apartments
 
         public int Count => _all.Count;
 
+        /// <summary>The apartment with id <paramref name="id"/>; null when none.</summary>
+        public BuiltApartment Find(int id) => _all.Find(a => a.Id == id);
+
         /// <summary>Adds an apartment from a valid placement and gives it the next id.</summary>
         public BuiltApartment Add(string designId, float2 centre, float yawDegrees, in ApartmentPlacementResult placement)
         {

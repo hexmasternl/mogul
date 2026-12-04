@@ -286,6 +286,12 @@
     white-space: normal;
 }
 
+.step-bar__price {
+    margin-top: var(--space-1);
+    white-space: normal;
+    -unity-font-style: bold;
+}
+
 .step-bar__state {
     flex-direction: row;
     align-items: center;

@@ -355,7 +355,7 @@ The simulator books money when things happen, not by estimating:
 | Ski patrol rescue, evacuation | Costs |
 | Day ends | Daily upkeep for all lifts and buildings; daily report |
 
-Visitor day ratings ([visitors.md](visitors.md) §8) are collected each night and update reputation. Stuck visitors, long queues and closures show up there as the reasons.
+Visitor day ratings ([visitors.md](visitors.md) §8) are collected each night and update reputation. Stuck visitors, long queues and closures show up there as the reasons. The resort value, the nightly reputation update and the contracts the visitor simulation reads (reputation factor, segment arrival weights, early leave) are in [resort-value.md](resort-value.md).
 
 ## 12. Spending decisions and the price monitor
 

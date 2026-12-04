@@ -1,0 +1,46 @@
+using UnityEngine.UIElements;
+
+namespace Mogul.UI.Details
+{
+    /// <summary>Small builders for the key–value rows, section labels and buttons the details contents share.</summary>
+    public static class DetailsRows
+    {
+        public const string RowClass = "details-panel__row";
+
+        /// <summary>A row "key ... value"; returns the value label.</summary>
+        public static Label Row(VisualElement parent, string key, string name = null)
+        {
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList(RowClass);
+            var k = new Label(key) { pickingMode = PickingMode.Ignore };
+            k.AddToClassList("body");
+            k.AddToClassList("details-panel__key");
+            var v = new Label { name = name, pickingMode = PickingMode.Ignore };
+            v.AddToClassList("body");
+            v.AddToClassList("details-panel__value");
+            row.Add(k);
+            row.Add(v);
+            parent.Add(row);
+            return v;
+        }
+
+        public static Label Section(VisualElement parent, string text)
+        {
+            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("body");
+            label.AddToClassList("details-panel__section");
+            parent.Add(label);
+            return label;
+        }
+
+        /// <summary>A full-width button.</summary>
+        public static Button WideButton(VisualElement parent, string text, string name, System.Action clicked)
+        {
+            var button = new Button(clicked) { text = text, name = name };
+            button.AddToClassList("mogul-button");
+            button.AddToClassList("details-panel__wide-button");
+            parent.Add(button);
+            return button;
+        }
+    }
+}
