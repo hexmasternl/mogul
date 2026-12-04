@@ -37,6 +37,7 @@ namespace Mogul.UI.Details
             StarsLabel = DetailsRows.Row(Root, "Stars", "accommodation-stars");
             NextStarLabel = DetailsRows.Row(Root, "Next star", "accommodation-next-star");
             NightlyValueLabel = DetailsRows.Row(Root, "Nightly value", "accommodation-nightly-value");
+            AddPriceRow();
             var s = session();
             DetailsRows.Section(Root, "Included");
             IncludedList = new VisualElement { name = "accommodation-included", pickingMode = PickingMode.Ignore };
@@ -77,6 +78,16 @@ namespace Mogul.UI.Details
 
         public Label NightlyValueLabel { get; }
 
+        /// <summary>The nightly price row (game-play-visitor-spawning 4.4): − / field / + set the price per guest at once.</summary>
+        public Button PriceMinus { get; private set; }
+
+        public Button PricePlus { get; private set; }
+
+        public TextField PriceField { get; private set; }
+
+        /// <summary>The price shown (and stored in the session's price book).</summary>
+        public int Price { get; private set; }
+
         public VisualElement IncludedList { get; }
 
         public int OptionCount => _switches.Count;
@@ -107,7 +118,12 @@ namespace Mogul.UI.Details
 
             Facts.Refresh(session);
             CapacityLabel.text = Capacity(session) + " guests";
-            OccupationLabel.text = "0 · " + NoGuestsYet;
+            OccupationLabel.text = OccupationText(session);
+            if (PriceField.focusController?.focusedElement != PriceField)
+            {
+                ShowPrice(session.NightlyPriceOf(Building));
+            }
+
             var stars = session.StarsOf(Building);
             StarsLabel.text = StarText(stars.Stars);
             NextStarLabel.text = NextStarText(stars);
@@ -188,6 +204,84 @@ namespace Mogul.UI.Details
             row.Add(button);
             Root.Add(row);
             _switches.Add((option, button));
+        }
+
+        /// <summary>Guests booked tonight, or <see cref="NoGuestsYet"/>.</summary>
+        private string OccupationText(GameSession session)
+        {
+            var kind = Building.Kind == StructureKind.Hotel ? Mogul.Simulation.Visitors.VisitorHomeKind.Hotel : Mogul.Simulation.Visitors.VisitorHomeKind.Apartment;
+            var guests = session.Visitors.GuestsOn(kind, Building.Id, Mogul.Simulation.Visitors.VisitorSystem.DayOf(session.Calendar.GameSeconds));
+            return guests == 0 ? "0 · " + NoGuestsYet : guests + " of " + Capacity(session) + " guests";
+        }
+
+        /// <summary>Sets the nightly price (clamped to 0–9,999) in the session and shows it.</summary>
+        public void SetPrice(int price)
+        {
+            var session = _session();
+            ShowPrice(session != null ? session.SetNightlyPrice(Building, price) : Mogul.Simulation.Visitors.PriceBook.Clamp(price));
+        }
+
+        private void ShowPrice(int price)
+        {
+            Price = price;
+            PriceField.SetValueWithoutNotify(price.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        private void AddPriceRow()
+        {
+            var row = new VisualElement { name = "accommodation-price", pickingMode = PickingMode.Ignore };
+            row.AddToClassList(DetailsRows.RowClass);
+            var key = new Label("Nightly price") { pickingMode = PickingMode.Ignore };
+            key.AddToClassList("body");
+            key.AddToClassList("details-panel__key");
+            var controls = new VisualElement { pickingMode = PickingMode.Ignore };
+            controls.style.flexDirection = FlexDirection.Row;
+            controls.style.alignItems = Align.Center;
+            PriceMinus = Step("accommodation-price-minus", HudFormat.Minus, -1);
+            PricePlus = Step("accommodation-price-plus", "+", 1);
+            PriceField = new TextField { name = "accommodation-price-field", maxLength = 4 };
+            PriceField.style.width = 72;
+            PriceField.style.minHeight = 44;
+            PriceField.RegisterValueChangedCallback(evt => Typed(evt.newValue));
+            controls.Add(PriceMinus);
+            controls.Add(PriceField);
+            controls.Add(PricePlus);
+            row.Add(key);
+            row.Add(controls);
+            Root.Add(row);
+        }
+
+        private Button Step(string name, string text, int delta)
+        {
+            var button = new Button(() => SetPrice(Price + delta)) { name = name, text = text };
+            button.AddToClassList("mogul-button");
+            // 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off.
+            button.style.width = 48;
+            button.style.minWidth = 48;
+            button.style.height = 48;
+            button.style.minHeight = 48;
+            return button;
+        }
+
+        /// <summary>Typed text: digits only (up to 9,999); an empty field is Tl 0 until more is typed.</summary>
+        private void Typed(string text)
+        {
+            var digits = new System.Text.StringBuilder();
+            foreach (var ch in text ?? string.Empty)
+            {
+                if (ch >= '0' && ch <= '9')
+                {
+                    digits.Append(ch);
+                }
+            }
+
+            var price = digits.Length == 0 ? 0 : int.Parse(digits.ToString(), System.Globalization.CultureInfo.InvariantCulture);
+            var session = _session();
+            Price = session != null ? session.SetNightlyPrice(Building, price) : Mogul.Simulation.Visitors.PriceBook.Clamp(price);
+            if (digits.ToString() != text)
+            {
+                PriceField.SetValueWithoutNotify(digits.Length == 0 ? string.Empty : Price.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
         }
 
         private int Capacity(GameSession session) =>
