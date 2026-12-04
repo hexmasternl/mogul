@@ -86,3 +86,39 @@
     min-width: var(--size-hit-target);
     min-height: var(--size-hit-target);
 }
+
+/* Draw slope (game-play-slope-creator): the difficulty swatch with its shape and name, and the floating spent amount. */
+.slope-difficulty {
+    flex-direction: row;
+    align-items: center;
+    margin: var(--space-1) 0;
+}
+
+.slope-difficulty__swatch {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    margin-right: var(--space-2);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    border-radius: var(--radius-md);
+    color: var(--color-ink);
+}
+
+.slope-difficulty--green .slope-difficulty__swatch { color: var(--color-piste-green); }
+.slope-difficulty--blue .slope-difficulty__swatch { color: var(--color-piste-blue); }
+.slope-difficulty--red .slope-difficulty__swatch { color: var(--color-piste-red); }
+.slope-difficulty--black .slope-difficulty__swatch { color: var(--color-piste-black); }
+
+.slope-step-button {
+    flex-shrink: 0;
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+}
+
+.floating-spent {
+    position: absolute;
+    color: var(--color-piste-red);
+    -unity-font-style: bold;
+    font-size: 24px;
+    white-space: nowrap;
+}

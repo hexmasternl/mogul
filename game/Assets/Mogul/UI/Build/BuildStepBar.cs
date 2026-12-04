@@ -190,6 +190,8 @@ namespace Mogul.UI.Build
                     return "building";
                 case QuotePartKind.Earthworks:
                     return "earthworks";
+                case QuotePartKind.Slope:
+                    return "slope";
                 default:
                     return Clearing(quote.Trees, quote.Rocks);
             }
