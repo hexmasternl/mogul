@@ -205,6 +205,7 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Snow on the ground | [weather.md](weather.md) §6, [slopes.md](slopes.md) §6 | Per-segment snow data in the simulation. One coverage formula in `MogulSnow.hlsl`, shared by the `Mogul/Terrain` and `Mogul/SnowLit` shaders and mirrored by `SnowCoverage` in the simulation. It reads a map-wide snow mask (`SnowMask.png`: R = susceptibility, G = standing base cover, B = ground steepness, 30°–70° linear) and the global `_MogulNewSnowCm`, so new snow builds up on the ground, trees, roofs, boulders and outcrops without touching the terrain data. Ground steeper than the bare limit shows rock; the limit is 40° with no new snow and rises linearly to 55.5° at 10 cm (1° soft edge), so heavy snow buries the mountain except near-vertical faces. Boulders and outcrops use `Mogul/SnowLit` with no standing snow (one material per palette swatch). Corduroy, ice and mogul detail via terrain layers and decals later |
 | Terrain | [slopes.md](slopes.md) §2 | Unity Terrain in **2 × 2 tiles** of 2,048 m (the 4 × 4 km base map, 2 m height grid), with four terrain layers (snow, rock, meadow, packed). The base map is generated once in the editor (**Mogul ▸ Generate base terrain**, pure C# in `Mogul.Simulation`, checked by `MapAudit`) and committed under `Content/Maps/Base/` (tiles, `BaseHeights.bytes` and the backdrop in Git LFS). `BaseHeights.bytes` is the simulation's exact height field; `BaseMapLoader` clones the tiles for every game, so play never changes the committed assets. |
 | Trees and rocks | [slopes.md](slopes.md) §2 | Both are **terrain tree instances** (removable by index) of LODGroup prefabs modelled in Blender: trees with a crossed-quad impostor as their last LOD, rocks (boulders and outcrops) with two LODs. The terrain holds them but does not draw them: `TerrainTreeRenderer` culls them in 256 m cells, picks each one's LOD from its LODGroup and draws them with `Graphics.RenderMeshInstanced`. Unity's own terrain tree drawing cost about 20 ms of CPU per frame for 54,000 LODGroup instances. Shacks are ordinary prefab instances. |
+| Terrain editor | [slopes.md](slopes.md) §5, below | `TerrainEditorTool` in `Mogul.Tools.Terrain`, the build menu's Slopes tool. Flatten surface is its first option. Edits go through `GameSession.Flatten` and `TerrainEditPresenter` writes them into the cloned tiles. See "The terrain editor" below. |
 | Slope creator | [slopes.md](slopes.md) §5 | A tool in `Mogul.Tools`. The preview uses a projected decal and a shader overlay plus marked trees, and **does not touch `TerrainData`**. On Confirm, the command applies `TerrainData.SetHeights` in the outline, removes tree instances and updates the network. |
 | Lifts | [lifts.md](lifts.md) | Splines for the line; pole and station prefabs; carriers drawn with GPU instancing; cable sag from a catenary curve |
 | Lift and slope placement | [lifts.md](lifts.md) §4, [slopes.md](slopes.md) §5 | Raycasts on the terrain for placement; validity checks in the simulation; preview with Confirm and Cancel buttons in UI Toolkit |
@@ -215,6 +216,68 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Camera | Game plan §14 | Cinemachine orbit rig; Input System gestures (§9) |
 | Saving | [simulator.md](simulator.md) §12 | Serialize the simulation state to versioned JSON (Newtonsoft), compressed. Terrain changes are saved as edits on top of the map's original heightmap. The save file is named after the resort's slug (`<slug>.mgl`), derived from the resort name and unique among the player's saves (`ResortSlug`, game-hud-resort-menu); renaming the resort raises `ResortRenamed` so the save system can move the file. |
 | Audio | — | Ambient wind and village sounds, lift machinery, groomers at night; Unity's audio mixer with weather-driven snapshots |
+
+### The terrain editor
+
+The terrain editor (game-play-terrain-editor) shapes the ground outside any slope. It is the build menu's **Slopes** tool, because the HUD's build categories are fixed (Slopes, Lifts, Accommodation).
+
+**Tool and options.** `TerrainEditorTool` (id `terrain`, label "Terrain") shows three things:
+- an options bar
+- the size control: Smaller, "16 × 16 m", Larger
+- Close
+
+The step bar appears once the mask is pinned. Each option implements `ITerrainEditOption`. There is one so far, **Flatten surface** (`FlattenSurfaceOption`); the next option is a new class plus an options-bar entry. The selected option is marked by a ring and a check mark.
+
+The tool has two states:
+- **Following:** the mask follows the pointer. Following needs no plan.
+- **Pinned:** entered with a tap or click. The flatten is planned, previewed and checked.
+
+While pinned:
+- A tap elsewhere moves the pin.
+- A drag that starts on the square moves it; `BuildPointer.Claimed` keeps the camera off it. Any other drag moves the camera.
+- Confirm (or Enter) applies the flatten and the editor stays open, following again.
+- Cancel or Escape unpins.
+
+Escape while following closes the editor, and so does Close in any state.
+
+**Mask sizes and blend band** (`FlattenLimits`, all tunable):
+
+| Value | Default | Meaning |
+| --- | --- | --- |
+| Sizes | 4–20 m in 2 m steps, then 24–80 m in 4 m steps (24 sizes) | The square's side. The wheel, `[` / `]` and Smaller / Larger move one entry and clamp at both ends. |
+| `DefaultSide` | 16 m | The side when the editor opens |
+| `BandMin` | 6 m | The blend band is at least this wide, and at least half the side |
+| `BandPerDepth` | 2.5 | The band is at least this many times the deepest change in the square |
+| `MaxBandSteepnessDegrees` | 30° | The band widens until no point in it is steeper than this, or than the original ground |
+| `BandMax` | 30 m | The band never gets wider than this |
+| `MaxDepth` | 8 m | A flatten that raises or lowers any ground point by more than this is refused |
+
+The square is set to one flat height: the average of the untouched ground inside it. Across the band, a smoothstep eases the ground back to the original. Ground beyond the band never changes. The largest flatten (80 m square, 30 m band) touches 71 × 71 samples.
+
+**Validity** (`FlattenCheck`, the reasons the step bar shows, in this priority):
+
+| Issue | Text |
+| --- | --- |
+| The square or band reaches outside the play area or the map | "Outside the area you can build in." |
+| It covers a lift: a station, a tower or the line between them | "A lift is in the way." |
+| It covers a shack or an apartment | "A building is in the way." |
+| It moves ground by more than `MaxDepth` | "Too steep to flatten this much. Try a smaller square." |
+
+An invalid mask has a dashed outline and a hatched square, in red; a valid one has a solid dark-blue outline. Validity never rests on colour alone.
+
+**Preview.** `FlattenMaskView` drapes the square and band outlines on the current ground. `FlattenPreview` is a translucent mesh built from the planned heights, raised 0.05 m. `TerrainTreeRenderer`'s highlight hook tints the trees and rocks that would go, using `GameSession.CoverToClear`, the same set that `Flatten` removes, and puts an amber ring under each. None of this touches the session, the tiles or the cover.
+
+**Apply path.** `GameSession.Flatten(plan)` plans again on the current ground and checks the result. If it is valid it:
+1. writes the height field
+2. removes the trees and rocks in the square and band
+3. records the operation
+4. raises `TerrainEdited(region)`, `TreesCleared` and `RocksCleared`
+
+`TerrainEditPresenter` then copies the region into every tile it overlaps with `SetHeightsDelayLOD`, writing shared border samples in each tile, and takes the cover instances off the terrain. It syncs one tile per frame (§10, "Terrain edits"). The camera and the simulation read the height field, so they see the new ground at once.
+
+**The wheel claim.** While Flatten surface is active it sets `BuildPointer.ScrollClaimed`, which forwards to `CameraInput.ScrollClaimed`. The camera then skips its wheel zoom, while pinch and the on-screen zoom buttons still work. The tool reads the wheel through the camera's own `Zoom` action and `CameraInput.ScrollNotches`, so ±1 and ±120 deltas are handled in one place. Partial notches add up until they make a full step. The claim is released when the option ends.
+
+**Operations for saves.** `GameSession.Flattens` lists every applied `FlattenOperation` (centre, side); the planned heights are not stored. A save stores the list and replays it, in order, on the committed map when loading. `Plan` depends only on the field and the operation, so the replay gives the same ground.
 
 ## 8. UI with UI Toolkit
 

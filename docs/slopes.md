@@ -174,6 +174,8 @@ The **slope creator** is the tool for making and changing slopes. It works fully
 
 Every slope also gets **piste markers and signs** automatically: a small cost per 100 m.
 
+**Flatten surface** already exists as a standalone tool: the build menu's Slopes entry opens the terrain editor ([engine.md](engine.md) §7, "The terrain editor"). It levels a square of 4–80 m with a blend band around it. It is **free for now**; once money arrives it will be charged at the Regrade price per m³ of earth moved (see the build cost guide below).
+
 ### Nothing happens until Confirm
 
 While the player uses the slope creator, **nothing is changed and nothing is paid**. The tool shows a **preview**:
