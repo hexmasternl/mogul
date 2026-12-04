@@ -74,6 +74,10 @@
     background-image: url("../../Content/UI/Icons/ticket.svg");
 }
 
+.hud-icon--resort-value {
+    background-image: url("../../Content/UI/Icons/resort-value.svg");
+}
+
 .hud-icon--save {
     background-image: url("../../Content/UI/Icons/save.svg");
 }

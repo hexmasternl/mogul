@@ -37,6 +37,9 @@ namespace Mogul.UI.Game
         /// <summary>The Lift passes panel (game-play-economy design §6), opened from the Resort menu.</summary>
         public LiftPassesPanel LiftPasses { get; private set; }
 
+        /// <summary>The Resort value panel (game-resort-value), opened from the Resort menu.</summary>
+        public ResortValuePanel ResortValue { get; private set; }
+
         /// <summary>The running game (published by the simulation runner); null until the base map is loaded.</summary>
         public GameSession Game => _game;
 
@@ -108,6 +111,9 @@ namespace Mogul.UI.Game
             LiftPasses = new LiftPassesPanel(_document.rootVisualElement, () => _game); // below Settings and Save
             SetUpDetails();
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
+            // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
+            ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(ResortValuePanel.EntryId, ResortValuePanel.EntryLabel, ResortValuePanel.IconClass, ResortValue.Open));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
@@ -171,6 +177,7 @@ namespace Mogul.UI.Game
             Hud.UseClock(game.ClockView);
             UseMaintenanceNotifications(game);
             Details?.Close();
+            ResortValue?.Close();
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
