@@ -82,7 +82,7 @@
     - a mask over a lift shows "A lift is in the way." and Confirm is disabled
     - Escape twice unpins and then closes, and the Build button returns
     - the wheel zooms the camera again after Close
-- [ ] 4.4 Verify touch only: simulate touches with the Input System test fixture. Open Terrain, tap Larger, tap to pin, drag the square, tap Confirm, then tap Close. The ground is flattened and no mouse or keyboard device was used.
+- [x] 4.4 Verify touch only: simulate touches with the Input System test fixture. Open Terrain, tap Larger, tap to pin, drag the square, tap Confirm, then tap Close. The ground is flattened and no mouse or keyboard device was used.
 - [ ] 4.5 Document the terrain editor in `docs/engine.md`: the tool and its options, mask sizes and blend band, validity rules, the apply path (session → presenter → tiles), the wheel claim and the operation list for future saves. Add a line to `docs/slopes.md` §5 that Flatten surface exists, is free for now and will use the regrading price later.
   - Verify the documents mention every tunable value in `FlattenLimits` and match it.
 
