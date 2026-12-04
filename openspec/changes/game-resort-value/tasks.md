@@ -35,7 +35,7 @@
 
 - [x] 6.1 Add the **Resort value** entry (with an icon drawn to the 2 px / 24 px icon rule) below Settings in the Resort menu. Verify with a play-mode test that choosing it closes the menu and opens the panel, and that the entry is at least 44 px tall.
 - [x] 6.2 Build the panel (UXML/USS from design tokens): score, label and stars; reputation, label and trend; factor rows with a bar and number, or "Not available yet"; and the top reasons. Make it edge-anchored and scrollable, and close it by the Close button, a tap outside or Escape. Verify with play-mode tests of the content for a new one-lift resort, of reaching all content at 1280×720 at the largest UI scale without overlap, of the 44×44 targets, and of the three close paths.
-- [ ] 6.3 Make factor rows expand and collapse on tap or click with their explanation text, and update the panel live from `IResortValueView.Changed`. Verify with play-mode tests: a row expands and collapses, and **Advance night** updates the open panel.
+- [x] 6.3 Make factor rows expand and collapse on tap or click with their explanation text, and update the panel live from `IResortValueView.Changed`. Verify with play-mode tests: a row expands and collapses, and **Advance night** updates the open panel.
 
 ## 7. Integration check
 

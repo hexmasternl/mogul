@@ -85,7 +85,7 @@ namespace Mogul.Tests
         /// Builds up to <paramref name="count"/> tow lifts on the real base map (Button or T-bar, 250 m along the uphill
         /// direction, scanned over the map); returns how many were built. Lifts the play-area check for the search.
         /// </summary>
-        protected static int BuildTowLifts(int count)
+        internal static int BuildTowLifts(int count)
         {
             var session = Game;
             session.InPlayArea = _ => true;
