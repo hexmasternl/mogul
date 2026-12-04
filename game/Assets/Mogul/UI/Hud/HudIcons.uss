@@ -70,6 +70,10 @@
     background-image: url("../../Content/UI/Icons/settings.svg");
 }
 
+.hud-icon--ticket {
+    background-image: url("../../Content/UI/Icons/ticket.svg");
+}
+
 .hud-icon--save {
     background-image: url("../../Content/UI/Icons/save.svg");
 }

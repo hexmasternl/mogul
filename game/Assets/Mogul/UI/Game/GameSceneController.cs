@@ -34,6 +34,9 @@ namespace Mogul.UI.Game
         /// <summary>The Resort settings panel, opened from the Resort menu.</summary>
         public ResortSettingsPanel ResortSettings { get; private set; }
 
+        /// <summary>The Lift passes panel (game-play-economy design §6), opened from the Resort menu.</summary>
+        public LiftPassesPanel LiftPasses { get; private set; }
+
         /// <summary>The running game (published by the simulation runner); null until the base map is loaded.</summary>
         public GameSession Game => _game;
 
@@ -75,7 +78,7 @@ namespace Mogul.UI.Game
         private void Start()
         {
             _app.Ui.Register(_document);
-            Session = new HudSession();
+            Session = new HudSession(() => _game);
             Hud = new HudController(_document.rootVisualElement);
             Hud.Bind(Session);
             _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
@@ -93,6 +96,8 @@ namespace Mogul.UI.Game
             CurrentGame.Changed += UseGame;
             UseGame(CurrentGame.Session);
             SetUpSaving();
+            LiftPasses = new LiftPassesPanel(_document.rootVisualElement, () => _game); // below Settings and Save
+            ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
