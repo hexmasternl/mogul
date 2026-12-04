@@ -58,16 +58,32 @@ namespace Mogul.UI.Details
         public bool IsOpen => Root.ClassListContains(OpenClass);
 
         /// <summary>Asks <paramref name="message"/>; <paramref name="onConfirm"/> runs only on Confirm.</summary>
-        public void Ask(string message, string confirmLabel, Action onConfirm)
+        public void Ask(string message, string confirmLabel, Action onConfirm) => Ask(message, confirmLabel, onConfirm, null);
+
+        /// <summary>
+        /// Asks <paramref name="message"/>; when <paramref name="blockedReason"/> is set, Confirm is disabled and the
+        /// reason is shown under the message (game-play-structure-details design §5: an unaffordable option).
+        /// </summary>
+        public void Ask(string message, string confirmLabel, Action onConfirm, string blockedReason)
         {
             _onConfirm = onConfirm;
-            Message.text = message;
+            BlockedReason = blockedReason;
+            Message.text = blockedReason == null ? message : message + "\n" + blockedReason;
             ConfirmButton.text = confirmLabel;
+            ConfirmButton.SetEnabled(blockedReason == null);
             Root.AddToClassList(OpenClass);
         }
 
+        /// <summary>Why Confirm is disabled; null when it is enabled.</summary>
+        public string BlockedReason { get; private set; }
+
         public void Confirm()
         {
+            if (BlockedReason != null)
+            {
+                return;
+            }
+
             var action = _onConfirm;
             Close();
             action?.Invoke();
@@ -78,6 +94,8 @@ namespace Mogul.UI.Details
         private void Close()
         {
             _onConfirm = null;
+            BlockedReason = null;
+            ConfirmButton.SetEnabled(true);
             Root.RemoveFromClassList(OpenClass);
         }
     }
