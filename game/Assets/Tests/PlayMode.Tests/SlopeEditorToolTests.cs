@@ -429,6 +429,50 @@ namespace Mogul.Tests
             texture.Release();
         }
 
+        // --- 5.5 ---------------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Keyboard_Brackets_MinusEquals_CtrlZ_Enter_AndEscape()
+        {
+            yield return StartGame();
+            var (start, end) = FindSlopeSpot();
+            yield return Frame(start, end);
+            yield return OpenTerrain();
+
+            yield return Key(_keyboard.leftBracketKey);
+            Assert.AreEqual(50f, Slope.ZoneDiameter, "[ smaller zone");
+            yield return Key(_keyboard.rightBracketKey);
+            Assert.AreEqual(60f, Slope.ZoneDiameter, "] larger zone");
+
+            Tool.Pin(start);
+            Tool.Pin(end);
+            yield return null;
+            yield return Key(_keyboard.equalsKey);
+            Assert.AreEqual(35f, Slope.Width, "= wider");
+            yield return Key(_keyboard.minusKey);
+            Assert.AreEqual(30f, Slope.Width, "- narrower");
+
+            _input.Press(_keyboard.leftCtrlKey);
+            yield return null;
+            _input.PressAndRelease(_keyboard.zKey);
+            yield return null;
+            _input.Release(_keyboard.leftCtrlKey);
+            yield return null;
+            Assert.AreEqual(35f, Slope.Width, "Ctrl+Z undoes the last change");
+
+            yield return Key(_keyboard.escapeKey);
+            Assert.AreEqual(2, Slope.Step, "Escape goes back a step");
+            Tool.Pin(end);
+            Assert.AreEqual(3, Slope.Step);
+            Assert.IsTrue(Slope.CanConfirm, Slope.Reason);
+            yield return Key(_keyboard.enterKey);
+            Assert.AreEqual(1, Game.SlopeNetwork.Slopes.Count, "Enter builds the slope");
+            Assert.AreEqual(1, Slope.Step, "drawing starts again");
+
+            yield return Key(_keyboard.escapeKey);
+            Assert.IsFalse(Tool.IsActive, "Escape at step 1 closes the editor");
+        }
+
         // --- helpers -----------------------------------------------------------------------------------------------
 
         /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>

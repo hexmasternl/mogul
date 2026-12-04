@@ -28,7 +28,7 @@
 - [x] 5.2 Implement steps 1–2: zone preview following pointer or screen centre, placing by click/tap, size by wheel and Smaller/Larger with wheel capture, snapping to lifts and existing zones, end-below-start check, Back (slope-creator zone requirements); verify with play-mode tests driving mouse and touch input
 - [x] 5.3 Implement step 3: line drag that adds and moves bend points, select and Remove point, Narrower/Wider, Undo, and camera pan when the drag starts away from the line (design §8); verify with play-mode tests for bending, removing, width, undo and pan
 - [x] 5.4 Build the step bar content: step name, zone size, width, difficulty swatch with icon and name, steepest stretch, warnings and reasons, cost parts and total, Confirm/Cancel/Back/Undo, all controls ≥ 44×44 reference px; verify with a UI test at the smallest supported resolution and that no information needs hover
-- [ ] 5.5 Add keyboard extras (Escape, Enter, `[`/`]`, `-`/`=`, Ctrl+Z); verify with input tests
+- [x] 5.5 Add keyboard extras (Escape, Enter, `[`/`]`, `-`/`=`, Ctrl+Z); verify with input tests
 
 ## 6. Presentation
 
