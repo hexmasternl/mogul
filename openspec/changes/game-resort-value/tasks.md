@@ -27,7 +27,7 @@
 ## 5. Reputation
 
 - [x] 5.1 Implement `Reputation`: start at 20, labels, the nightly update with asymmetric rates and the visitor-rating blend, the 7-night ring and trend. Verify with tests: 20 → 70 rises every night without overshooting and stays below 70 after 7 nights, a fall is larger than a rise for the same gap, and the trend thresholds.
-- [ ] 5.2 Expose `ReputationFactor`, `SegmentArrivalWeights` and `EarlyLeaveRule` with its per-segment counters. Verify with tests: the factor end points 0.3 and 1.5, a black-only resort gives experts a higher weight than beginners, mood below 20 leaves, and three low nights end a stay.
+- [x] 5.2 Expose `ReputationFactor`, `SegmentArrivalWeights` and `EarlyLeaveRule` with its per-segment counters. Verify with tests: the factor end points 0.3 and 1.5, a black-only resort gives experts a higher weight than beginners, mood below 20 leaves, and three low nights end a stay.
 - [ ] 5.3 Add the `INightTick` hook and the development-build **Advance night** debug command that runs the nightly recalculation and reputation update. Verify in a play-mode test that the command changes reputation.
 - [ ] 5.4 Save reputation, its ring and the counters in `SaveSnapshot`, bump the format version, and upgrade older saves to the defaults. Verify with a save/load round-trip test (47.3 stays 47.3 and the trend is unchanged), an old-version load test, and the `[NotSaved]` reflection test passing.
 
