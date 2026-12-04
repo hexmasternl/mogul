@@ -16,7 +16,7 @@
 - [x] 3.2 Implement Lift service: capacity ratio against peak demand D and comfort by lift type, reading `LiftRegistry`. Verify with tests: no lifts gives 0, adding capacity raises the score, and detachable lifts beat drag lifts at equal capacity.
 - [x] 3.3 Implement Accommodation: bed ratio and budget match from apartments and hotels. Verify with tests for no beds, enough beds, and a budget mismatch.
 - [x] 3.4 Implement Terrain, Piste quality (standard and freerider tables), Snow conditions, Food & drink, Services and Value for money against provider interfaces with test doubles. Verify each formula with tests, including the freerider table and the mogul effective-colour rule.
-- [ ] 3.5 Implement the peak demand estimate D. Verify with tests: the estimate is used when there is no history, and the observed 7-day peak is used when it is higher.
+- [x] 3.5 Implement the peak demand estimate D. Verify with tests: the estimate is used when there is no history, and the observed 7-day peak is used when it is higher.
 
 ## 4. Segment appeal, resort value and reasons
 
