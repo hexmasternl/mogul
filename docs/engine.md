@@ -214,7 +214,7 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Accommodation, services, economy | [accomodations.md](accomodations.md), [emergency-services.md](emergency-services.md), [financial.md](financial.md) | Simulation only; buildings are prefabs placed by the presentation |
 | UI | [design system](../design-system/mogul-design.md) | UI Toolkit (§8) |
 | Camera | Game plan §14 | Cinemachine orbit rig; Input System gestures (§9) |
-| Saving | [simulator.md](simulator.md) §12 | Serialize the simulation state to versioned JSON (Newtonsoft), compressed. Terrain changes are saved as edits on top of the map's original heightmap. The save file is named after the resort's slug (`<slug>.mgl`), derived from the resort name and unique among the player's saves (`ResortSlug`, game-hud-resort-menu); renaming the resort raises `ResortRenamed` so the save system can move the file. |
+| Saving | [simulator.md](simulator.md) §12, game-save-game | `GameSession.Capture` copies the whole state into plain `SaveSnapshot` records (`Mogul.Simulation.Saving`); `GameSession.Restore` rebuilds it through the normal build paths, so presenters draw a loaded game from the usual events. **File:** `<slug>.mgl` in the per-user data folder + `Mogul/SaveGames` (Windows `%APPDATA%`, macOS `~/Library/Application Support`, Linux `$XDG_DATA_HOME` or `~/.local/share`; `SavePaths`). **Format:** `"MOGL"`, uint16 format version, header JSON (name, slug, game version, saved-at, game time, map id, codec), body length, body CRC32, then the compressed snapshot JSON (Newtonsoft, fixed order, invariant culture, round-trip floats, packed int/short arrays as base64). **Codec:** Brotli when a start-up trial round trip works, otherwise Deflate; the codec id is in the header. **Terrain:** only the 64 × 64-sample blocks that differ from the base map, as int16 centimetre differences; edits are rounded to whole cm from the base map when applied, so a reload gives the same field. **Writing:** `SaveService` snapshots on the main thread and writes on a worker: `.mgl.tmp`, flush, then `File.Replace` keeping the previous save as `.mgl.bak`; one save at a time, later requests coalesce. **When:** Resort ▸ Save, Main menu (save, then leave), quit (`Application.wantsToQuit`), and every 5 minutes of real time (waits while a build tool is open). Renaming moves the files (`ResortRenamed`). **Continue** loads the newest save (`FileSaveCatalog`), falls back to `.bak`, and refuses damaged, newer-version or other-map saves with a message. A reflection test fails on game state that is neither saved nor marked `[NotSaved("reason")]`. |
 | Audio | — | Ambient wind and village sounds, lift machinery, groomers at night; Unity's audio mixer with weather-driven snapshots |
 
 ### The terrain editor
@@ -277,7 +277,7 @@ An invalid mask has a dashed outline and a hatched square, in red; a valid one h
 
 **The wheel claim.** While Flatten surface is active it sets `BuildPointer.ScrollClaimed`, which forwards to `CameraInput.ScrollClaimed`. The camera then skips its wheel zoom, while pinch and the on-screen zoom buttons still work. The tool reads the wheel through the camera's own `Zoom` action and `CameraInput.ScrollNotches`, so ±1 and ±120 deltas are handled in one place. Partial notches add up until they make a full step. The claim is released when the option ends.
 
-**Operations for saves.** `GameSession.Flattens` lists every applied `FlattenOperation` (centre, side); the planned heights are not stored. A save stores the list and replays it, in order, on the committed map when loading. `Plan` depends only on the field and the operation, so the replay gives the same ground.
+**Edits in saves.** A save stores the ground as height differences, not as operations (game-save-game design §4): before an edit first touches a 64 × 64-sample block, the session keeps a copy of that block's base heights, and after each flatten it rounds the edited samples to whole centimetres from the base map. A save writes only the blocks that still differ, as int16 cm. `GameSession.Flattens` (centre, side of every applied `FlattenOperation`) is saved too, for the record, but loading applies the blocks; it does not replay the list.
 
 ## 8. UI with UI Toolkit
 
@@ -405,6 +405,19 @@ The largest flatten in the terrain editor (80 m square, 30 m band, 71 × 71 samp
 
 Writing and syncing all four tiles in one frame cost 10–14 ms, which is over the 8 ms limit in the design. `TerrainEditPresenter` therefore writes every tile on the edit frame and syncs **one tile per frame** in the frames after it. Height sampling (the camera, `SampleHeight`) reads the new heights straight away. Only the drawn LOD lags, and only for up to four frames.
 
+### Saving
+
+A save takes its snapshot on the main thread and does everything else on a worker (game-save-game design §6). `SaveProfilingTests` builds an MVP-size resort on the base map (6 tow lifts, 3 flattens, 2 minutes of play) and writes the numbers to `Builds/TestResults/save-profile.txt`. Measured in the editor in batch mode, December 2026:
+
+| Step | Measured | Budget |
+| --- | --- | --- |
+| Snapshot (`Capture` plus map, snow and camera view) | 0.16 ms mean, 0.22 ms worst | 8 ms |
+| The `Save()` call on the main thread | 0.24 ms | snapshot + 2 ms |
+| Worst frame while the worker writes | 0.72 ms (2.22 ms before the save) | +16 ms |
+| File size | 5.7 KB (Brotli) | — |
+
+The reference save of `SaveSizeTests` (three T-bars and one 40 m flatten on the test slope) is 50.5 KB of JSON, 2.1 KB with Deflate and 1.7 KB with Brotli, far under the 100 KB target.
+
 ## 11. Testing
 
 - **Edit-mode tests** cover the simulation, which needs no scene: the solar calculation against the table in [seasons.md](seasons.md) §3, lift capacity formulas ([lifts.md](lifts.md) §3), piste colours from steepness ([slopes.md](slopes.md) §3), route planning and network validation ([simulator.md](simulator.md) §7–8), value-for-money decisions ([financial.md](financial.md) §7) and determinism (same seed → same result).
@@ -441,7 +454,7 @@ Unity -batchmode -quit -projectPath game -buildTarget Win64 \
 ### Versioning
 
 - The game version follows `major.minor.patch` and comes from Git tags.
-- Save files carry the version they were written with, and the loader upgrades old saves step by step.
+- Save files carry the format version they were written with (`SaveFormat.Current`, 1) and the game version in their header. On load, `Migrations` (an ordered list of `JObject` steps, one per version after the first) upgrades an older body step by step before it becomes records. A save with a newer format version is refused, and the message names the game version that wrote it. Every format version ships a fixture, `Tests/Simulation.Tests/Saving/Fixtures/vN.mgl`, and a test loads all of them; `Fixtures/Refused/` holds a damaged file, a version-99 file and a save of another map. A fixture is never rewritten once shipped.
 
 ## 13. First milestones
 

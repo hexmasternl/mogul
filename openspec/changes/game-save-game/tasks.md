@@ -82,7 +82,7 @@
   3. Main menu
   4. Continue
   5. assert that lifts, ground, trees, balance, clock, camera and name all match
-- [ ] 5.2 Update the docs:
+- [x] 5.2 Update the docs:
   - `docs/engine.md` §7 (Saving row: location, format, codec, terrain blocks) and §12 (format version and migrations)
   - `docs/game-plan.md` §16 (save system decided, cloud saves open)
   - `game-play-terrain-editor` design Decision 8 (now height-difference saving), if that change is not archived yet
