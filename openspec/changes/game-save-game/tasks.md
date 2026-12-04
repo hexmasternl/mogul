@@ -71,7 +71,7 @@
   - Verify: edit-mode tests with a temp folder (an empty folder, a stray `notes.mgl`, two saves with different times).
 - [x] 4.2 Continue (design §9): load the most recent save, fall back to `.bak`, check the `MapRef`, restore the session and apply the camera view. On failure, go back to the main menu with a "This save could not be loaded" panel and the reason.
   - Verify with play-mode tests for every `continue-game` scenario, using fixtures for the damaged, newer and wrong-map cases.
-- [ ] 4.3 Add the **Save** entry to the Resort menu (after Settings), with its icon, wired to `SaveService`, and the "Game saved" Info notification.
+- [x] 4.3 Add the **Save** entry to the Resort menu (after Settings), with its icon, wired to `SaveService`, and the "Game saved" Info notification.
   - Verify: a play-mode test for the manual save scenario.
 
 ## 5. End-to-end and docs

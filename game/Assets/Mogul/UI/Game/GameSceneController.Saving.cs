@@ -1,5 +1,6 @@
 using Mogul.Simulation.Saving;
 using Mogul.Simulation.Views;
+using Mogul.UI.Hud;
 using Mogul.UI.Saving;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,6 +13,9 @@ namespace Mogul.UI.Game
     /// </summary>
     public sealed partial class GameSceneController
     {
+        /// <summary>The Resort menu entry that saves straight away (after Settings).</summary>
+        public const string SaveEntryId = "save";
+
         private bool _leaving;
         private bool _quitConfirmed;
         private string _mainMenuText;
@@ -28,6 +32,7 @@ namespace Mogul.UI.Game
         {
             Message = new MessagePanel(_document.rootVisualElement.Q("message-panel-instance"));
             _mainMenuText = MainMenuButton.text;
+            ResortMenu.AddEntry(new ResortMenuEntry(SaveEntryId, SavedTexts.SaveEntry, "hud-icon--save", SaveNow));
             SaveHub.Completed += OnSaved;
             SaveHub.LoadFailed += OnLoadFailed;
             Session.Tools.ActiveToolChanged += OnActiveToolChanged;
@@ -72,6 +77,9 @@ namespace Mogul.UI.Game
                 Session.PlaceholderNotifications.Raise(NotificationSeverity.Info, SavedTexts.SavedTitle, SavedTexts.Saved(result.Path), gameTime);
             }
         }
+
+        /// <summary>Resort ▸ Save: a manual save; its result shows "Game saved" or a Warning.</summary>
+        private void SaveNow() => SaveHub.Handler?.Save(SaveReason.Manual);
 
         /// <summary>Main menu: save, showing "Saving…" with the buttons disabled, then leave (design §7).</summary>
         private void ReturnToMainMenu()
