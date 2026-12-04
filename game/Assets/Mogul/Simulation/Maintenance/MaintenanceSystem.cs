@@ -100,7 +100,33 @@ namespace Mogul.Simulation.Maintenance
                 }
 
                 c.Percent = Math.Max(0.0, c.Percent - LiftWearTable.WearPerHour(c.Kind) / 60.0 * WearScale);
+                if (c.Status != LiftStatus.Running)
+                {
+                    continue;
+                }
+
+                var band = c.Band;
+                if (band != ConditionBand.Critical && RollBreakdown(ref State.BreakdownStream, band, BreakdownScale))
+                {
+                    c.Status = LiftStatus.BrokenDown;
+                    c.Lift.Stop();
+                    LiftBrokeDown?.Invoke(c.LiftId);
+                    OnLiftBrokeDown(c);
+                }
             }
         }
+
+        /// <summary>
+        /// One game minute's breakdown roll for a running lift in <paramref name="band"/>: one draw from
+        /// <paramref name="stream"/> against the hourly chance / 60 (× <paramref name="scale"/>).
+        /// </summary>
+        public static bool RollBreakdown(ref Unity.Mathematics.Random stream, ConditionBand band, double scale = 1.0) =>
+            stream.NextFloat() < LiftWearTable.BreakdownChancePerHour(band) / 60.0 * scale;
+
+        /// <summary>Raised with the lift id when a running lift breaks down (it is stopping with its normal smooth stop).</summary>
+        public event Action<int> LiftBrokeDown;
+
+        /// <summary>Hook for the mechanics: a repair just became due.</summary>
+        partial void OnLiftBrokeDown(LiftCondition condition);
     }
 }

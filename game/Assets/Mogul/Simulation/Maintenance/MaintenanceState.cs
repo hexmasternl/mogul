@@ -12,6 +12,22 @@ namespace Mogul.Simulation.Maintenance
         private readonly List<LiftCondition> _conditions = new List<LiftCondition>();
         private readonly Dictionary<int, LiftCondition> _byId = new Dictionary<int, LiftCondition>();
 
+        /// <summary>The named random stream <see cref="BreakdownStreamName"/>.</summary>
+        public const string BreakdownStreamName = "lift-breakdowns";
+
+        /// <summary>The fixed seed of a new game's breakdown stream (the game has no game-wide seed yet).</summary>
+        public const uint BreakdownSeed = 0x6C696674; // "lift"
+
+        /// <summary>The "lift-breakdowns" stream: one draw per running, non-Critical lift per game minute.</summary>
+        internal Unity.Mathematics.Random BreakdownStream = new Unity.Mathematics.Random(BreakdownSeed);
+
+        /// <summary>The breakdown stream's state, as saved in <c>RandomSnapshot.Streams</c>.</summary>
+        public uint BreakdownStreamState
+        {
+            get => BreakdownStream.state;
+            set => BreakdownStream.state = value != 0 ? value : BreakdownSeed;
+        }
+
         /// <summary>Daytime game seconds since the last game-minute tick (0–59).</summary>
         public long SecondsIntoMinute { get; internal set; }
 
