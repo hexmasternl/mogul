@@ -210,6 +210,16 @@ namespace Mogul.Simulation.Session
 
         public FixedStepClock Clock { get; } = new FixedStepClock();
 
+        /// <summary>
+        /// The game date and time of day (game-hud-time-of-day design §1–§3), advanced once per fixed step. Calendar
+        /// time runs at 60 game seconds per simulation second by day (faster at night); physical motion (lifts,
+        /// cabins, tows) keeps using the step's simulation seconds (<see cref="FixedStepClock.StepSeconds"/>).
+        /// </summary>
+        public Mogul.Simulation.Time.GameCalendar Calendar { get; } = new Mogul.Simulation.Time.GameCalendar();
+
+        /// <summary>Read-only view of <see cref="Calendar"/> for presentation and UI.</summary>
+        public Mogul.Simulation.Time.IGameClockView ClockView => Calendar;
+
         /// <summary>Raised with the tree indices (ascending) a build removed.</summary>
         public event Action<int[]> TreesCleared;
 
@@ -271,9 +281,10 @@ namespace Mogul.Simulation.Session
             return steps;
         }
 
-        /// <summary>One fixed simulation step.</summary>
+        /// <summary>One fixed simulation step: the calendar moves on in calendar time, the lifts in simulation seconds.</summary>
         public void Step()
         {
+            Calendar.Advance(Clock.StepSeconds);
             TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.Chair.ChairLiftSystem.Step(Lifts.ChairLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.Detachable.DetachableLiftSystem.Step(Lifts.DetachableLifts, Clock.StepSeconds);

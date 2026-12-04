@@ -12,7 +12,7 @@
     - 08:00 → 09:00 in 600 steps
     - the night lands on 08:00:00 the next day in 100 ± 10 steps
     - the year end, the leap day, and the summer-time night of 27/28 March 2027
-- [ ] 1.2 Give `GameSession` a `Calendar`, advance it in each fixed step inside `Advance`, and expose it through a read-only `IGameClockView` (date parts, `IsSunUp`, sunrise and sunset). Physical motion keeps using simulation seconds (design §2).
+- [x] 1.2 Give `GameSession` a `Calendar`, advance it in each fixed step inside `Advance`, and expose it through a read-only `IGameClockView` (date parts, `IsSunUp`, sunrise and sunset). Physical motion keeps using simulation seconds (design §2).
   - Verify with edit-mode tests:
     - the same steps give the same time at different frame splits
     - a speed of zero leaves the calendar unchanged

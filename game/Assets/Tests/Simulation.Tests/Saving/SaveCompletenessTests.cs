@@ -36,6 +36,7 @@ namespace Mogul.Tests.Saving
             typeof(SkiGardenRegistry),
             typeof(SkiSchoolRegistry),
             typeof(FixedStepClock),
+            typeof(Mogul.Simulation.Time.GameCalendar),
         };
 
         /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
@@ -55,6 +56,7 @@ namespace Mogul.Tests.Saving
             ["GameSession.SkiSchools"] = "SkiSchools (with each school's instructors)",
             ["GameSession.Lifts"] = "TowLifts, ChairLifts, DetachableLifts",
             ["GameSession.Clock"] = "Clock",
+            ["GameSession.Calendar"] = "Calendar",
             ["GameSession.Resort"] = "Resort",
             ["GameSession.BalanceTaler"] = "Economy.BalanceTaler",
             ["LiftRegistry._towLifts"] = "TowLifts",
@@ -103,6 +105,7 @@ namespace Mogul.Tests.Saving
             ["FixedStepClock._accumulated"] = "Clock.Accumulated",
             ["FixedStepClock.StepSeconds"] = "Clock.StepSeconds",
             ["FixedStepClock._step"] = "rebuilt from StepSeconds",
+            ["GameCalendar.GameSeconds"] = "Calendar.GameSeconds",
         };
 
         [Test]
