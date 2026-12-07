@@ -5,7 +5,7 @@
 - [x] 1.1 Add `GameSpeed` and `GameSpeedControl` in `Mogul.Simulation.Session` with the tunable factor table (0, 1, 3, 10), `Select`, `TogglePause`, `LastRunning` and `Changed` (design §1); verify with edit-mode tests: each speed gives its factor, Space-style toggle returns to the last running speed (Play on a fresh control), `Changed` fires once per real change and not on re-selecting the current speed
 - [x] 1.2 Put `GameSpeedControl` on `GameSession` as `[NotSaved]`, created at `Paused`; verify with edit-mode tests that a new session and a session restored from a save snapshot both start paused, and that the save-coverage `[NotSaved]` reflection test passes
 - [x] 1.3 Add edit-mode clock tests at each factor: from 10:00, 60 s of real time gives 11:00 at Play, 13:00 at Fast forward, 20:00 at Hyper speed; the 21:00 night reaches 08:00 within 1 ± 0.5 real seconds at Hyper speed; nothing moves (clock, balance, lift carriers) over 60 s paused with a running lift
-- [ ] 1.4 Add an edit-mode determinism test: the same resort and actions run 10 game hours at Play and at Hyper speed, with different frame-time sequences, end with the same game time, balance, visitor count and lift states
+- [x] 1.4 Add an edit-mode determinism test: the same resort and actions run 10 game hours at Play and at Hyper speed, with different frame-time sequences, end with the same game time, balance, visitor count and lift states
 
 ## 2. Runner
 
