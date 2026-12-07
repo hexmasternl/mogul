@@ -8,7 +8,7 @@
 ## 2. Tests
 
 - [x] 2.1 Update `game/Assets/Tests/Simulation.Tests/Viewing/CameraBoundsTests.cs`: start values expect `FocusMin == (1800, 800)`, and the clamping cases use the 800 m edge (for example z 750 → 800, (0, 0) → (1800, 800), z 850 stays 850); add a test that the start view focus (1980, 1000) from the default camera settings lies inside `CameraBounds.Start`. Verify the edit-mode tests pass.
-- [ ] 2.2 Check `game/Assets/Tests/PlayMode.Tests/CameraBoundsRigTests.cs` (and other play-mode camera tests) for a hard-coded 900 m edge; update it to 800 m and add a play-mode check that panning south in a new game stops at focus z = 800 m. Verify the play-mode camera tests pass.
+- [x] 2.2 Check `game/Assets/Tests/PlayMode.Tests/CameraBoundsRigTests.cs` (and other play-mode camera tests) for a hard-coded 900 m edge; update it to 800 m and add a play-mode check that panning south in a new game stops at focus z = 800 m. Verify the play-mode camera tests pass.
 
 ## 3. Docs and check
 
