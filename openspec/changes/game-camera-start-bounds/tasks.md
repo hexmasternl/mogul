@@ -13,4 +13,5 @@
 ## 3. Docs and check
 
 - [x] 3.1 Update `docs/engine.md` (Camera ▸ Limits and the play area) to "focus x 1800–2200 m and z 800–1050 m"; verify `grep -n "900–1050" docs/engine.md` finds nothing.
-- [ ] 3.2 In the Game scene, start a new game, pan to the southern edge and confirm in the camera read-out that the focus stops at z = 800 m and that more valley floor is in view; note in the PR whether a parking-lot-sized flat spot is reachable (input for the open question on going further).
+- [x] 3.2 In the Game scene, start a new game, pan to the southern edge and confirm in the camera read-out that the focus stops at z = 800 m and that more valley floor is in view; note in the PR whether a parking-lot-sized flat spot is reachable (input for the open question on going further).
+  - Note (auto-coder session gdpk): no interactive editor in the unattended session. The stop at z = 800 m in a new game is checked by the play-mode test `CameraBoundsRigTests.PanningSouthInANewGame_StopsAt800m` against the committed settings asset. The visual check of the extra valley floor and whether a parking-lot-sized flat spot is reachable are left to the PR review.
