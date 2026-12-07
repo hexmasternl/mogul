@@ -224,6 +224,13 @@ namespace Mogul.Simulation.Session
         public FixedStepClock Clock { get; } = new FixedStepClock();
 
         /// <summary>
+        /// The player's game speed (game-hud-time-controls design §1). Every session starts paused, so a new game and a
+        /// loaded save both wait for the player; the runner advances by real time × <see cref="GameSpeedControl.Factor"/>.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("The game always starts paused (game-hud-time-controls).")]
+        public GameSpeedControl Speed { get; } = new GameSpeedControl(GameSpeed.Paused);
+
+        /// <summary>
         /// The game date and time of day (game-hud-time-of-day design §1–§3), advanced once per fixed step. Calendar
         /// time runs at 60 game seconds per simulation second by day (faster at night); physical motion (lifts,
         /// cabins, tows) keeps using the step's simulation seconds (<see cref="FixedStepClock.StepSeconds"/>).
