@@ -13,6 +13,13 @@
                     <ui:TextField name="resort-name" max-length="60" class="resort-settings__field" />
                     <ui:Label name="resort-name-issue" class="caption resort-settings__issue hud--hidden" picking-mode="Ignore" />
                     <ui:Label name="resort-save-file" class="caption resort-settings__save-file" picking-mode="Ignore" />
+                    <!-- Open to public (game-play-open-to-public design §8): the whole row is the 44 px hit target; a change applies at once. -->
+                    <ui:VisualElement name="resort-open-row" class="resort-open-row">
+                        <ui:Label text="Open to public" class="label resort-open-row__label" picking-mode="Ignore" />
+                        <ui:Label name="resort-open-state" text="Closed" class="label resort-open-row__state" picking-mode="Ignore" />
+                        <ui:Toggle name="resort-open-switch" class="resort-open-switch" />
+                    </ui:VisualElement>
+                    <ui:Label name="resort-not-ready" text="No guests will come until the resort has a ski loop and an apartment, hotel or parking lot." class="caption resort-settings__not-ready hud--hidden" picking-mode="Ignore" />
                     <ui:VisualElement class="resort-settings__footer" picking-mode="Ignore">
                         <ui:Button name="resort-settings-cancel" text="Cancel" class="mogul-button resort-settings__button" />
                         <ui:Button name="resort-settings-apply" text="Apply" class="mogul-button resort-settings__button resort-settings__apply" />

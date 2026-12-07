@@ -14,7 +14,7 @@
 
 ## 3. Settings panel switch
 
-- [ ] 3.1 Add the Open to public row to `ResortSettingsPanel` (label, switch-style `Toggle`, "Open" / "Closed" text, 44 px row) that calls `SetOpenToPublic` at once. Keep Apply / Cancel for the name only, and stop Enter on the switch from applying (design §8). Verify with edit-mode UI tests: the switch shows the current state when the panel opens; tapping it opens the resort without Apply; Cancel afterwards leaves it open; Space on the focused switch toggles it and leaves the name unchanged; it works while the simulation speed is 0; the row is at least 44×44 reference pixels.
+- [x] 3.1 Add the Open to public row to `ResortSettingsPanel` (label, switch-style `Toggle`, "Open" / "Closed" text, 44 px row) that calls `SetOpenToPublic` at once. Keep Apply / Cancel for the name only, and stop Enter on the switch from applying (design §8). Verify with edit-mode UI tests: the switch shows the current state when the panel opens; tapping it opens the resort without Apply; Cancel afterwards leaves it open; Space on the focused switch toggles it and leaves the name unchanged; it works while the simulation speed is 0; the row is at least 44×44 reference pixels.
 - [ ] 3.2 Show the not-ready hint under the switch while the resort is open and `IsReady` is false. Refresh it when the panel opens and on network rebuilds. Verify with edit-mode UI tests: with a lift and an apartment but no slope, opening shows the hint; with a ski loop and an apartment no hint is shown; a closed resort shows no hint.
 
 ## 4. Resort pill status
