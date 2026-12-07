@@ -41,6 +41,7 @@ namespace Mogul.Tests
             var result = new Dictionary<string, Rect>
             {
                 ["money pill"] = Hud.MoneyPill.worldBound,
+                ["speed controls"] = GameUi.SpeedControls.Root.worldBound, // game-hud-time-controls 3.2
                 ["Resort pill"] = HudRoot.Q("resort-pill").worldBound,
                 ["time pill"] = Hud.TimePill.worldBound,
                 ["weather pill"] = Hud.WeatherPill.worldBound,
