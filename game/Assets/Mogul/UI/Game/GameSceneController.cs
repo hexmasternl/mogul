@@ -183,6 +183,7 @@ namespace Mogul.UI.Game
             _game = game;
             Hud.UseClock(game.ClockView);
             SpeedControls?.Use(game);
+            ResortMenu?.Use(game);
             UseMaintenanceNotifications(game);
             Details?.Close();
             ResortValue?.Close();

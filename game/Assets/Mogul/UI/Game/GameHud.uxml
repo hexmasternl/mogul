@@ -46,7 +46,7 @@
                             <ui:Button name="resort-pill" class="hud-pill resort-pill">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
-                                    <ui:VisualElement class="hud-icon hud-icon--resort" picking-mode="Ignore" />
+                                    <ui:VisualElement name="resort-pill-icon" class="hud-icon hud-icon--resort resort-pill__icon resort-pill__icon--closed" picking-mode="Ignore" />
                                     <ui:Label text="Resort" class="caption hud-pill__caption resort-pill__caption" picking-mode="Ignore" />
                                     <ui:VisualElement name="resort-pill-chevron" class="hud-icon hud-icon--chevron resort-pill__chevron" picking-mode="Ignore" />
                                 </ui:VisualElement>

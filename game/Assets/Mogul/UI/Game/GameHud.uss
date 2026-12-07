@@ -418,6 +418,30 @@
     -unity-background-image-tint-color: var(--color-ink);
 }
 
+/* Resort status (game-play-open-to-public design §7): the pill icon is red when closed, green when open, orange while paused. */
+.resort-pill__icon.resort-pill__icon--closed {
+    -unity-background-image-tint-color: var(--color-invalid);
+}
+
+.resort-pill__icon.resort-pill__icon--open {
+    -unity-background-image-tint-color: var(--color-valid);
+}
+
+.resort-pill__icon.resort-pill__icon--paused {
+    -unity-background-image-tint-color: var(--color-ember);
+}
+
+/* The status line at the top of the Resort menu: a read-out, not an entry. */
+.resort-menu__status {
+    min-height: 36px;
+    margin: 0;
+    padding: 0 var(--space-4);
+    color: var(--color-ink-muted);
+    -unity-text-align: middle-left;
+    border-bottom-width: 1px;
+    border-color: var(--color-line);
+}
+
 .resort-menu__label {
     margin: 0;
     padding: 0;
