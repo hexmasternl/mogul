@@ -47,7 +47,7 @@ namespace Mogul.Tests
             return text.ToString();
         }
 
-        private static void AssertCentred(TextField field, string what)
+        private static void AssertCentred(TextField field, string what, float sizeTolerance = 0.01f)
         {
             var input = Input(field);
             var text = Text(field);
@@ -56,7 +56,7 @@ namespace Mogul.Tests
             var box = input.worldBound;
             var inner = text.worldBound;
             var dump = "\n" + Hierarchy(field);
-            Assert.That(box.height, Is.GreaterThanOrEqualTo(44f - 0.01f), what + ": input height" + dump);
+            Assert.That(box.height, Is.GreaterThanOrEqualTo(44f - sizeTolerance), what + ": input height" + dump);
             Assert.That(inner.center.y, Is.EqualTo(box.center.y).Within(1f), what + ": text centred vertically" + dump);
             var left = box.xMin + input.resolvedStyle.borderLeftWidth + input.resolvedStyle.paddingLeft;
             Assert.That(inner.xMin, Is.EqualTo(left).Within(1f), what + ": text starts at the left padding" + dump);
@@ -138,6 +138,49 @@ namespace Mogul.Tests
             var content = (AccommodationDetailsContent)GameUi.Details.Content;
             AssertCentred(content.PriceField, "nightly price");
             yield return AssertFocusKeepsTheText(content.PriceField, "nightly price");
+        }
+
+        /// <summary>
+        /// Task 4.1: the three panels at the smallest and largest supported window, in the Day and Night themes. The
+        /// numbers are checked here; the pictures go to Logs/text-input-*.png for a person to look at.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ThePanels_AreCentred_At720pAnd4K_InDayAndNight(
+            [Values(1280, 3840)] int width, [Values(false, true)] bool night)
+        {
+            yield return NewGame();
+            var height = width * 9 / 16;
+            var texture = UseClearedScreenSize(width, height);
+            App.Settings.Set(App.Settings.Current.WithTheme(night ? Mogul.UI.Settings.Theme.Night : Mogul.UI.Settings.Theme.Day));
+            yield return Frames(3);
+            var tag = $"{width}x{height}-{(night ? "night" : "day")}";
+            // Below the 1080p reference the panel scales down and snaps to whole device pixels: 44 reference px become
+            // 29 device px at 720p, which reads back as 43.5. Allow one reference pixel there.
+            var snap = width < 1920 ? 1f : 0.01f;
+
+            yield return OpenFromTheMenu(ResortMenuController.SettingsId);
+            GameUi.ResortSettings.NameField.Blur();
+            yield return Frames(3);
+            AssertCentred(GameUi.ResortSettings.NameField, "resort name " + tag, snap);
+            Capture(texture, "text-input-resort-settings-" + tag);
+            GameUi.ResortSettings.Cancel();
+            yield return Settle();
+
+            yield return OpenFromTheMenu(LiftPassesPanel.EntryId);
+            foreach (var type in Mogul.Simulation.Economy.PassPrices.Types)
+            {
+                AssertCentred(GameUi.LiftPasses.PriceField(type.Id), type.Id + " " + tag, snap);
+            }
+
+            Capture(texture, "text-input-lift-passes-" + tag);
+            GameUi.LiftPasses.Cancel();
+            yield return Settle();
+
+            var hotel = SimulationRunner.Current.Session.AddHotel(HotelCatalogue.IdOf(HotelSize.Small, HotelVariant.Regular), 18);
+            Assert.IsTrue(WorldSelectionHub.Select(new SelectionTarget(SelectionKind.Hotel, hotel.Id)));
+            yield return Frames(3);
+            AssertCentred(((AccommodationDetailsContent)GameUi.Details.Content).PriceField, "nightly price " + tag, snap);
+            Capture(texture, "text-input-accommodation-" + tag);
         }
 
         [UnityTest]

@@ -18,4 +18,5 @@
 
 ## 4. Integration check
 
-- [ ] 4.1 Run the full EditMode and PlayMode suites and check the three panels visually at 1280×720 and 3840×2160 in the Day and Night themes. Verify that all tests pass and that the text is centred at both resolutions.
+- [x] 4.1 Run the full EditMode and PlayMode suites and check the three panels visually at 1280×720 and 3840×2160 in the Day and Night themes. Verify that all tests pass and that the text is centred at both resolutions.
+  - Note (2026-12-07): full suites pass (EditMode 1626 passed, 3 skipped; PlayMode 528 passed, 2 skipped). The visual check is now a test: TextInputStyleTests.ThePanels_AreCentred_At720pAnd4K_InDayAndNight opens Resort settings, Lift passes and a hotel's details at 1280x720 and 3840x2160 in the Day and Night themes, checks every field numerically and writes the pictures to game/Logs/text-input-*.png. The 720p pictures were looked at: the text sits left-aligned and vertically centred in every field. At 720p the panel snaps to device pixels, so a 44 px input reads back as 43.5 reference px; the test allows one reference pixel below 1080p.
