@@ -20,7 +20,8 @@
 
 ## 4. Keyboard shortcuts
 
-- [ ] 4.1 Add `SpeedShortcuts` (Space toggles, 1/2/3 and numpad 1/2/3 select Play, Fast forward, Hyper speed, skipped while `TextInputFocus.Active`) and confirm the template "Player" input map is not enabled in the Game scene (design §4); verify with play-mode tests: Space twice from Fast forward goes Pause → Fast forward, Space on a new game picks Play, typing "1 2" in the resort name field leaves the speed unchanged
+- [x] 4.1 Add `SpeedShortcuts` (Space toggles, 1/2/3 and numpad 1/2/3 select Play, Fast forward, Hyper speed, skipped while `TextInputFocus.Active`) and confirm the template "Player" input map is not enabled in the Game scene (design §4); verify with play-mode tests: Space twice from Fast forward goes Pause → Fast forward, Space on a new game picks Play, typing "1 2" in the resort name field leaves the speed unchanged
+  - Note: the template "Player" map in MogulInputActions is never enabled (nothing calls Player.Enable or enables the asset), so Space and 1/2/3 have no other binding in the Game scene.
 
 ## 5. Docs
 
