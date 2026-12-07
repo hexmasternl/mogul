@@ -8,7 +8,7 @@
 ## 2. Panels use the shared style
 
 - [x] 2.1 Remove the `> .unity-base-text-field__input` / `> .unity-text-field__input` blocks (idle and focus) from `ResortSettingsPanel.uss` and `LiftPassesPanel.uss`, keeping only width, margin and field-level layout. Verify that `ResortMenuTests` and `LiftPassesPanelTests` still pass.
-- [ ] 2.2 Drop the inline `style.minHeight = 44` from the accommodation nightly price field in `AccommodationDetailsContent.cs` (keep the width). Verify that the existing accommodation details tests still pass and that the field is still 44 px tall.
+- [x] 2.2 Drop the inline `style.minHeight = 44` from the accommodation nightly price field in `AccommodationDetailsContent.cs` (keep the width). Verify that the existing accommodation details tests still pass and that the field is still 44 px tall.
 - [ ] 2.3 Check the debug panels (`CameraDebugPanel`, `HudDebugPanel`, `SnowDebugPanel`) for `TextField`s, and make sure they still lay out correctly with the global style. Verify by opening each in play mode, or by noting that they have no text inputs.
 
 ## 3. Tests

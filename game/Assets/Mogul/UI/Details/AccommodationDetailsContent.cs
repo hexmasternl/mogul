@@ -241,7 +241,6 @@ namespace Mogul.UI.Details
             PricePlus = Step("accommodation-price-plus", "+", 1);
             PriceField = new TextField { name = "accommodation-price-field", maxLength = 4 };
             PriceField.style.width = 72;
-            PriceField.style.minHeight = 44;
             PriceField.RegisterValueChangedCallback(evt => Typed(evt.newValue));
             controls.Add(PriceMinus);
             controls.Add(PriceField);
