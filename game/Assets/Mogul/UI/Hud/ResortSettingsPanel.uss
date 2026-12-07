@@ -24,26 +24,6 @@
 
 .resort-settings__field {
     margin: 0;
-    min-height: var(--size-hit-target);
-}
-
-.resort-settings__field > .unity-base-text-field__input,
-.resort-settings__field > .unity-text-field__input {
-    min-height: var(--size-hit-target);
-    padding: 0 var(--space-2);
-    border-width: 1px;
-    border-radius: var(--radius-md);
-    border-color: var(--color-line);
-    background-color: var(--color-surface-100);
-    color: var(--color-ink);
-    font-size: 16px;
-    -unity-text-align: middle-left;
-}
-
-.resort-settings__field:focus > .unity-base-text-field__input,
-.resort-settings__field:focus > .unity-text-field__input {
-    border-width: 3px;
-    border-color: var(--color-brand);
 }
 
 .resort-settings__issue {
