@@ -25,7 +25,7 @@
 
 ## 5. Integration check
 
-- [ ] 5.1 In a play-mode scenario, start a new game on 1 November 2026, build a tow lift, a slope loop and an apartment, run to 11:00 with the resort closed, then open it through the settings panel and run to the next evening. Verify: no guests before opening; the pill goes from red to green; the opening notification appears; guests arrive the same day and go skiing the next morning; closing and reopening the same afternoon adds no extra arrivals. Rewrite `ResortOpeningPlayTests` and `ResortOpeningScenarioTests` to this flow.
+- [x] 5.1 In a play-mode scenario, start a new game on 1 November 2026, build a tow lift, a slope loop and an apartment, run to 11:00 with the resort closed, then open it through the settings panel and run to the next evening. Verify: no guests before opening; the pill goes from red to green; the opening notification appears; guests arrive the same day and go skiing the next morning; closing and reopening the same afternoon adds no extra arrivals. Rewrite `ResortOpeningPlayTests` and `ResortOpeningScenarioTests` to this flow.
 
 ## Workflow follow-up
 
