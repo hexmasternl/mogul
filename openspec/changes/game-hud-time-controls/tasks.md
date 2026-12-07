@@ -10,7 +10,7 @@
 ## 2. Runner
 
 - [x] 2.1 Make `SimulationRunner.Update` advance by `Time.deltaTime × Session.Speed.Factor × debug multiplier` and retitle `_gameSpeed` as the debug multiplier (design §2); update play-mode tests that relied on time running from the start to select Play first; verify the full edit-mode and play-mode suites pass
-- [ ] 2.2 Play-mode test in the Game scene: a new game stays at Sunday 1 November 2026, 08:00 for 2 real seconds, building a tow lift while paused deducts its cost and leaves the clock at 08:00, a manual save while paused completes and stays paused, and selecting Play then advances the clock; verify the test passes
+- [x] 2.2 Play-mode test in the Game scene: a new game stays at Sunday 1 November 2026, 08:00 for 2 real seconds, building a tow lift while paused deducts its cost and leaves the clock at 08:00, a manual save while paused completes and stays paused, and selecting Play then advances the clock; verify the test passes
 
 ## 3. HUD speed control group
 
