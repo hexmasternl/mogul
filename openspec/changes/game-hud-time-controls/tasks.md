@@ -16,7 +16,7 @@
 
 - [x] 3.1 Add `SpeedControls.uxml`/`.uss` and `SpeedControlsController` in `UI/Hud`, placed below the money pill in `GameHud.uxml`, with four non-focusable icon buttons, accessible names, `hit-target` size, `space-2` gaps, token colours and the `selected` style (design §3); verify with play-mode tests: layout at 1920×1080 (below and left-aligned with the money pill, order Pause, Play, Fast forward, Hyper speed, each ≥ 44×44), tap and click select the speed, only the selected button carries the selected style, and the group switches to Night colours in the same frame as the pills
 - [x] 3.2 Extend the HUD fit tests (the `time-pill` window list, 1280×720 to 3840×2160, 4:3 to 21:9, every UI scale) with the speed control group; verify no bounds intersect and every element is fully visible
-- [ ] 3.3 Resubscribe the controller when `CurrentGame` publishes a new session (continue from the main menu); verify with a play-mode test that after continuing a save the group shows Pause and still controls the new session
+- [x] 3.3 Resubscribe the controller when `CurrentGame` publishes a new session (continue from the main menu); verify with a play-mode test that after continuing a save the group shows Pause and still controls the new session
 
 ## 4. Keyboard shortcuts
 
