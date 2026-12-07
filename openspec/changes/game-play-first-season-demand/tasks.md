@@ -2,7 +2,7 @@
 
 ## 1. Demand from the first day
 
-- [ ] 1.1 Remove the preparation phase from `SeasonDemand.On` (0.3 from 1 November to 19 December), and remove `OpeningDay` and `VisitorTuning.OpeningEarliestDecemberDay` with their tests. Verify with edit-mode tests: 1 November 2026, 15 November 2026 and 10 November 2027 give 0.3; 15 May 2027 gives 0; the later phases return the same values as before.
+- [x] 1.1 Remove the preparation phase from `SeasonDemand.On` (0.3 from 1 November to 19 December), and remove `OpeningDay` and `VisitorTuning.OpeningEarliestDecemberDay` with their tests. Verify with edit-mode tests: 1 November 2026, 15 November 2026 and 10 November 2027 give 0.3; 15 May 2027 gives 0; the later phases return the same values as before.
 - [ ] 1.2 Add the new-resort factor (`VisitorTuning.NewResortBoostStart = 3.0`, linear fade to 1.0 on 30 April 2027 with the last day taken from the calendar, 1.0 after) and multiply both candidate formulas in `VisitorSystem.Generator` by it. Verify with edit-mode tests: 3.0 on 1 November 2026, about 2.0 on 31 January 2027, 1.0 on 30 April 2027 and 1 November 2027; a 30-day run from 1 November 2026 creates more stay-guest groups than the same run from 1 November 2027; the refusal rate of an overpriced apartment is unchanged.
 - [ ] 1.3 Update `docs/seasons.md` §6 (no preparation phase, early season from 1 November, no player-chosen opening day) and `docs/visitors.md` (the new-resort boost). Verify that the text matches `specs/visitor-arrivals` and that links resolve.
 

@@ -12,12 +12,13 @@ namespace Mogul.Tests.Visitors
             system.Step(world, VisitorSystem.At(day, 5.5), VisitorSystem.At(day, 6.5));
 
         [Test]
-        public void November_WithoutASkiLoop_GeneratesNobody()
+        public void November_WhileClosed_GeneratesNobody()
         {
-            // game-play-resort-opening: a ready resort (loop + accommodation) opens early, so this needs no loop.
+            // game-play-open-to-public: only the player opens the resort; readiness opens nothing by itself.
             var (system, world) = VisitorSim.HotelWorld(capacity: 400, network: ResortNetworkBuilder.Build(
                 new[] { VisitorTestWorld.Lift(1, 1000f, 300f, 900f) }, new FakeSlopes(),
                 new[] { VisitorTestWorld.Hotel(1, VisitorSim.HotelAt.x, VisitorSim.HotelAt.y) }, VisitorTestWorld.InValley));
+            system.SetOpenToPublic(false);
             for (var d = 2; d <= 30; d++)
             {
                 Generate(system, world, VisitorSim.DayOf(2026, 11, d));

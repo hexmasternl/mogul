@@ -65,9 +65,10 @@ namespace Mogul.Simulation.Saving
         /// and the "lift-breakdowns" random stream (game-play-lift-maintenance). 7: adds the resort reputation
         /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details). 9: adds slope zones
         /// and slopes (game-play-slope-creator). 10: adds parking lots, hotel and venue positions and the visitor simulation
-        /// (game-play-visitor-spawning). 11: adds the season opening to the visitors (game-play-resort-opening).
+        /// (game-play-visitor-spawning). 11: adds the season opening to the visitors (game-play-resort-opening). 12: adds the
+        /// player's open-to-public state and the last generation day (game-play-open-to-public).
         /// </summary>
-        public const int Current = 11;
+        public const int Current = 12;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -450,7 +451,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12 };
 
         public static int Count => Steps.Length;
 
@@ -643,6 +644,58 @@ namespace Mogul.Simulation.Saving
                 visitors.Remove("Opening");
             }
 
+            return body;
+        }
+
+        /// <summary>
+        /// Version 12 adds the player's open-to-public state and the last generation day (game-play-open-to-public design
+        /// §6). A save with an opening record is open when the record says so. Without one (format 10 and older, or a
+        /// format-11 save that had not worked it out yet) the old automatic rule decides: open from the first Saturday of
+        /// December of its season and in January to April, with a late opening record (no announcement). The last
+        /// generation day is the save's day when it is open and past 06:00, so loading never gives an extra run.
+        /// </summary>
+        private static JObject V11ToV12(JObject body)
+        {
+            if (!(body["Visitors"] is JObject visitors))
+            {
+                return body;
+            }
+
+            var seconds = body["Calendar"]?["GameSeconds"]?.Value<long>() ?? Mogul.Simulation.Time.GameClockSettings.NewGameSeconds;
+            var date = Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(seconds).Date;
+            var today = Mogul.Simulation.Visitors.VisitorSystem.DayOf(seconds);
+            bool open;
+            if (visitors["Opening"] is JObject opening)
+            {
+                open = opening["Open"]?.Value<bool>() ?? false;
+            }
+            else
+            {
+                var season = date.Month >= 11 ? date.Year : date.Year - 1;
+                var fallback = new DateTime(season, 12, 1);
+                while (fallback.DayOfWeek != DayOfWeek.Saturday)
+                {
+                    fallback = fallback.AddDays(1);
+                }
+
+                open = date.Month <= 4 || (date.Month >= 11 && date >= fallback);
+                if (open)
+                {
+                    var openingDay = date > fallback ? today - (long)(date - fallback).TotalDays : today;
+                    var guarantee = Mogul.Simulation.Visitors.VisitorTuning.CreateDefault().GuaranteeDays;
+                    visitors["Opening"] = JObject.FromObject(new SeasonOpeningSnapshot
+                    {
+                        SeasonYear = season,
+                        Open = true,
+                        OpeningDay = openingDay,
+                        GuaranteeDaysLeft = (int)Math.Max(0L, guarantee - (today - openingDay)),
+                        Announced = true,
+                    }, JsonSerializer.Create(SaveFormat.Settings));
+                }
+            }
+
+            visitors["OpenToPublic"] = open;
+            visitors["LastGeneratedDay"] = open && Mogul.Simulation.Visitors.VisitorSystem.HourOf(seconds) >= 6.0 ? today : -1L;
             return body;
         }
     }

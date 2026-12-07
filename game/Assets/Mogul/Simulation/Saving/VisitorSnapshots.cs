@@ -29,8 +29,14 @@ namespace Mogul.Simulation.Saving
         public VisitorIncomeSnapshot Income = new VisitorIncomeSnapshot();
         public List<StuckPlaceSnapshot> Stuck = new List<StuckPlaceSnapshot>();
 
-        /// <summary>The season opening (format 11, game-play-resort-opening); null in an older save, worked out on load.</summary>
+        /// <summary>The season opening (format 11); from format 12 an older save gets one by migration when it was open.</summary>
         public SeasonOpeningSnapshot Opening;
+
+        /// <summary>Whether the player has opened the resort to the public (format 12, game-play-open-to-public).</summary>
+        public bool OpenToPublic;
+
+        /// <summary>The local day index of the last generation run, -1 before the first (format 12).</summary>
+        public long LastGeneratedDay = -1;
     }
 
     /// <summary>When the resort opened for the season (format 11, game-play-resort-opening).</summary>

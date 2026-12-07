@@ -40,8 +40,8 @@ MonoBehaviour:
     DayArrivalToHour: 10
     DayLeaveFromHour: 16
     DayLeaveToHour: 18
-    OpeningEarliestDecemberDay: 1
     GuaranteeDays: 7
+    NewResortBoostStart: 3
     LiftOpenHour: 8.5
     GoOutLatestHour: 11
     HomewardHour: 16

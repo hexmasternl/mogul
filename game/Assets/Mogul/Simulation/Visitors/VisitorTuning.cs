@@ -53,14 +53,14 @@ namespace Mogul.Simulation.Visitors
 
         public float DayLeaveToHour;
 
-        /// <summary>The opening day is the first Saturday of December from this day of the month on (1).</summary>
-        public int OpeningEarliestDecemberDay;
-
         /// <summary>
         /// For this many generation days from the opening day, a run that created no stay-guest group draws one more
         /// (game-play-resort-opening).
         /// </summary>
         public int GuaranteeDays;
+
+        /// <summary>The new-resort boost on 1 November 2026, fading to 1.0 on 30 April 2027 (game-play-first-season-demand; 3.0).</summary>
+        public float NewResortBoostStart;
 
         // --- the day ---------------------------------------------------------------------------------------------
 
@@ -150,8 +150,8 @@ namespace Mogul.Simulation.Visitors
             DayArrivalToHour = 10f,
             DayLeaveFromHour = 16f,
             DayLeaveToHour = 18f,
-            OpeningEarliestDecemberDay = 1,
             GuaranteeDays = 7,
+            NewResortBoostStart = 3f,
             LiftOpenHour = 8.5f,
             GoOutLatestHour = 11f,
             HomewardHour = 16f,

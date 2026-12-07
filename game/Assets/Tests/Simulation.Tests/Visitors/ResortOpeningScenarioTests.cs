@@ -14,16 +14,16 @@ using Unity.Mathematics;
 namespace Mogul.Tests.Visitors
 {
     /// <summary>
-    /// The November scenario on the real session (game-play-resort-opening 4.1): a new game on 1 November 2026, a T-bar,
-    /// a slope loop that connects it and an apartment built before noon, run to the next evening. The resort opens that
-    /// day with one notification, guests arrive the same day, go out skiing the next morning, and accommodation and pass
+    /// The November scenario on the real session (game-play-open-to-public 5.1): a new game on 1 November 2026, a T-bar,
+    /// a slope loop that connects it and an apartment, run to 11:00 with the resort closed (nobody comes), then opened by
+    /// the player and run to the next evening. The resort opens that day with one notification, guests arrive the same day, go out skiing the next morning, and accommodation and pass
     /// income come in. Like the visitor day scenario (game-play-visitor-spawning 8.1) it steps the session itself, so it
     /// needs no scene.
     /// </summary>
     public sealed class ResortOpeningScenarioTests
     {
         [Test]
-        public void ANewGame_OpensInNovember_OnceItHasALoopAndAnApartment()
+        public void ANewGame_StaysClosedUntilThePlayerOpensIt_ThenGuestsArriveTheSameDay()
         {
             var session = GameSession.FromMap(SaveTestWorld.BaseField(), SaveTestWorld.Cover());
             session.InPlayArea = _ => true;
@@ -46,11 +46,35 @@ namespace Mogul.Tests.Visitors
 
             var outNextMorning = new HashSet<int>();
             var skiedNextMorning = new HashSet<int>();
+            var elevenAm = VisitorSystem.At(nov1, 11.0);
+            while (session.Calendar.GameSeconds < elevenAm)
+            {
+                session.Step();
+            }
+
+            Assert.IsFalse(session.OpenToPublic, "a new game starts closed");
+            Assert.AreEqual(0, session.Visitors.Registry.GroupCount, "no guests before opening");
+            Assert.IsFalse(session.Visitors.Opening.Open, "a ready resort does not open by itself");
+            session.SetOpenToPublic(true);
+
+            var reopened = false;
+            var groupsBeforeReopen = -1;
             var nextEvening = VisitorSystem.At(nov1 + 1, 18.0);
             while (session.Calendar.GameSeconds < nextEvening)
             {
                 session.Step();
                 var t = session.Calendar.GameSeconds;
+                if (!reopened && VisitorSystem.DayOf(t) == nov1 && VisitorSystem.HourOf(t) >= 14.0)
+                {
+                    groupsBeforeReopen = session.Visitors.Registry.GroupCount;
+                    session.SetOpenToPublic(false);
+                    session.Step();
+                    session.SetOpenToPublic(true);
+                    session.Step();
+                    reopened = true;
+                    Assert.AreEqual(groupsBeforeReopen, session.Visitors.Registry.GroupCount, "closing and reopening the same afternoon adds no arrivals");
+                }
+
                 if (VisitorSystem.DayOf(t) == nov1 + 1 && VisitorSystem.HourOf(t) < 13.0)
                 {
                     foreach (var v in session.Visitors.Registry.All)
@@ -70,7 +94,7 @@ namespace Mogul.Tests.Visitors
 
             var opening = session.Visitors.Opening;
             Assert.IsTrue(opening.Open, "the resort is open");
-            Assert.AreEqual(nov1, opening.OpeningDay, "it opened on 1 November");
+            Assert.AreEqual(nov1, opening.OpeningDay, "it opened on 1 November, when the player opened it");
 
             var info = raised.Where(n => n.Severity == NotificationSeverity.Info).ToList();
             Assert.AreEqual(1, info.Count, "one opening notification");

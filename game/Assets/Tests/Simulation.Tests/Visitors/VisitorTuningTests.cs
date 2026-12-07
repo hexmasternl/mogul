@@ -42,9 +42,13 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(12f, t.SkiSpeed(VisitorSkill.Expert));
         }
 
-        [TestCase(2026, 11, 15, 0f)]
-        [TestCase(2026, 12, 4, 0f)] // the Friday before the opening day
-        [TestCase(2026, 12, 5, 0.3f)] // first Saturday of December 2026
+        [TestCase(2026, 11, 1, 0.3f)] // no preparation phase: the early season starts on 1 November (game-play-first-season-demand)
+        [TestCase(2026, 11, 15, 0.3f)]
+        [TestCase(2026, 12, 4, 0.3f)]
+        [TestCase(2026, 12, 5, 0.3f)]
+        [TestCase(2026, 12, 19, 0.3f)]
+        [TestCase(2027, 11, 10, 0.3f)] // every season
+        [TestCase(2027, 5, 15, 0f)]
         [TestCase(2026, 12, 24, 1f)]
         [TestCase(2027, 1, 20, 0.5f)]
         [TestCase(2027, 2, 15, 0.9f)]

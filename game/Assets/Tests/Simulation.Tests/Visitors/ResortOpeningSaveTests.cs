@@ -29,6 +29,7 @@ namespace Mogul.Tests.Visitors
             world.AccommodationList.Add(new VisitorHome(VisitorHomeKind.Hotel, 1, HotelAt, 400, 75.0, "Hotel 1"));
             var system = new VisitorSystem();
             system.Tuning.ArrivalShare = 0f; // only the guarantee brings groups
+            system.SetOpenToPublic(true);
             system.Prices.SetPrice(new StructureRef(StructureKind.Hotel, 1), 50);
             return (system, world);
         }
@@ -73,47 +74,76 @@ namespace Mogul.Tests.Visitors
             Assert.IsFalse(raised.Any(n => n.Severity == NotificationSeverity.Info), "no second announcement after loading");
         }
 
-        [Test]
-        public void AnOlderSave_On10November_WithALoopAndAHotel_LoadsOpenFrom10November()
+        /// <summary>The visitors of a rich game on <paramref name="day"/> at noon, as the JSON body of a save.</summary>
+        private static (Newtonsoft.Json.Linq.JObject Body, Mogul.Simulation.Terrain.HeightField BaseField, Mogul.Simulation.Terrain.Generation.MapCover Cover) Body(long day)
         {
             var session = SaveTestWorld.Rich(out var baseField, out var cover);
             SlopeSaveTests.AddTwoSlopes(session);
             VisitorSaveTests.AddVisitors(session);
+            session.Calendar.Set(At(day, 12.0));
+            return (Newtonsoft.Json.Linq.JObject.Parse(SaveFormat.ToJson(session.Capture())), baseField, cover);
+        }
+
+        /// <summary>Turns a current body into a format-11 one: an opening record (or none) and no open flag.</summary>
+        private static Newtonsoft.Json.Linq.JObject AsFormat11(Newtonsoft.Json.Linq.JObject body, SeasonOpeningSnapshot opening)
+        {
+            var visitors = (Newtonsoft.Json.Linq.JObject)body["Visitors"];
+            visitors.Remove("OpenToPublic");
+            visitors.Remove("LastGeneratedDay");
+            visitors["Opening"] = opening == null ? null : Newtonsoft.Json.Linq.JObject.FromObject(opening, Newtonsoft.Json.JsonSerializer.Create(SaveFormat.Settings));
+            return body;
+        }
+
+        private static GameSession Load(Newtonsoft.Json.Linq.JObject body, int fromVersion, Mogul.Simulation.Terrain.HeightField baseField,
+            Mogul.Simulation.Terrain.Generation.MapCover cover) =>
+            GameSession.Restore(Migrations.Run(body, fromVersion).ToObject<SaveSnapshot>(Newtonsoft.Json.JsonSerializer.Create(SaveFormat.Settings)), baseField, cover);
+
+        [Test]
+        public void AFormat11Save_WithAnOpenRecord_LoadsOpen()
+        {
             var nov10 = VisitorSim.DayOf(2026, 11, 10);
-            session.Calendar.Set(At(nov10, 12.0));
+            var (body, baseField, cover) = Body(VisitorSim.DayOf(2026, 11, 12));
+            AsFormat11(body, new SeasonOpeningSnapshot { SeasonYear = 2026, Open = true, OpeningDay = nov10, GuaranteeDaysLeft = 5, Announced = true });
+            var restored = Load(body, 11, baseField, cover);
+            Assert.IsTrue(restored.Visitors.OpenToPublic, "open");
+            Assert.AreEqual(nov10, restored.Visitors.Opening.OpeningDay, "with 10 November as its opening day");
+            Assert.AreEqual(VisitorSim.DayOf(2026, 11, 12), restored.Visitors.LastGeneratedDay, "saved past 06:00: no second run that day");
+        }
 
-            var body = Newtonsoft.Json.Linq.JObject.Parse(SaveFormat.ToJson(session.Capture()));
-            var migrated = Migrations.Run(body, 10);
-            var opening = migrated["Visitors"]?["Opening"];
-            Assert.IsTrue(opening == null || opening.Type == Newtonsoft.Json.Linq.JTokenType.Null, "a format 10 save has no opening");
-            var restored = GameSession.Restore(migrated.ToObject<SaveSnapshot>(Newtonsoft.Json.JsonSerializer.Create(SaveFormat.Settings)), baseField, cover);
-            var raised = new List<Notification>();
-            restored.Visitors.Raised += raised.Add;
-
+        [Test]
+        public void AFormat11Save_WithAClosedRecord_On20November_LoadsClosed_AndStaysClosed()
+        {
+            var nov20 = VisitorSim.DayOf(2026, 11, 20);
+            var (body, baseField, cover) = Body(nov20);
+            AsFormat11(body, new SeasonOpeningSnapshot { SeasonYear = 2026, Open = false });
+            var restored = Load(body, 11, baseField, cover);
+            Assert.IsFalse(restored.Visitors.OpenToPublic, "closed");
+            Assert.AreEqual(-1, restored.Visitors.LastGeneratedDay);
             for (var i = 0; i < 600; i++)
             {
                 restored.Step();
             }
 
-            Assert.IsTrue(restored.Visitors.Opening.Open, "open on load");
-            Assert.AreEqual(nov10, restored.Visitors.Opening.OpeningDay, "from the load day");
-            Assert.AreEqual(7, restored.Visitors.Opening.GuaranteeDaysLeft, "the guarantee counts from the opening day");
-            Assert.IsFalse(raised.Any(n => n.Severity == NotificationSeverity.Info), "no announcement for an older game");
+            Assert.IsFalse(restored.Visitors.OpenToPublic, "stays closed until the player opens it");
+            Assert.IsFalse(restored.Visitors.Opening.Open);
         }
 
-        [Test]
-        public void AnOlderSave_InJanuary_LoadsOpenFromTheFirstSaturdayOfDecember()
+        [TestCase(2026, 12, 10, true)]
+        [TestCase(2026, 11, 10, false)]
+        [TestCase(2027, 1, 10, true)]
+        [TestCase(2027, 6, 10, false)]
+        public void AFormat10Save_LoadsOpen_OnlyFromTheFirstSaturdayOfDecember(int year, int month, int day, bool open)
         {
-            var session = SaveTestWorld.Rich(out var baseField, out var cover);
-            var jan10 = VisitorSim.DayOf(2027, 1, 10);
-            session.Calendar.Set(At(jan10, 12.0));
-            var body = Newtonsoft.Json.Linq.JObject.Parse(SaveFormat.ToJson(session.Capture()));
-            var migrated = Migrations.Run(body, 10);
-            var restored = GameSession.Restore(migrated.ToObject<SaveSnapshot>(Newtonsoft.Json.JsonSerializer.Create(SaveFormat.Settings)), baseField, cover);
-            restored.Step();
-            Assert.IsTrue(restored.Visitors.Opening.Open);
-            Assert.AreEqual(VisitorSim.DayOf(2026, 12, 5), restored.Visitors.Opening.OpeningDay);
-            Assert.AreEqual(0, restored.Visitors.Opening.GuaranteeDaysLeft);
+            var (body, baseField, cover) = Body(VisitorSim.DayOf(year, month, day));
+            AsFormat11(body, null);
+            var restored = Load(body, 10, baseField, cover);
+            Assert.AreEqual(open, restored.Visitors.OpenToPublic, $"{year}-{month}-{day}");
+            Assert.AreEqual(open, restored.Visitors.Opening.Open);
+            if (open)
+            {
+                Assert.AreEqual(VisitorSim.DayOf(2026, 12, 5), restored.Visitors.Opening.OpeningDay, "a late opening on the first Saturday of December");
+                Assert.IsTrue(restored.Visitors.Opening.Announced, "no announcement for an older game");
+            }
         }
 
         [Test]
@@ -122,7 +152,8 @@ namespace Mogul.Tests.Visitors
             var session = SaveTestWorld.Rich(out var baseField, out var cover);
             SlopeSaveTests.AddTwoSlopes(session);
             VisitorSaveTests.AddVisitors(session);
-            session.Step(); // ready in November: the resort opens
+            session.SetOpenToPublic(true);
+            session.Step(); // the player has opened the resort: it opens in November
             Assert.IsTrue(session.Visitors.Opening.Open);
 
             var json = SaveFormat.ToJson(session.Capture());
@@ -130,6 +161,8 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(session.Visitors.Opening.OpeningDay, restored.Visitors.Opening.OpeningDay);
             Assert.AreEqual(session.Visitors.Opening.GuaranteeDaysLeft, restored.Visitors.Opening.GuaranteeDaysLeft);
             Assert.AreEqual(session.Visitors.Opening.Announced, restored.Visitors.Opening.Announced);
+            Assert.IsTrue(restored.Visitors.OpenToPublic, "the open state is saved");
+            Assert.AreEqual(session.Visitors.LastGeneratedDay, restored.Visitors.LastGeneratedDay);
             Assert.AreEqual(json, SaveFormat.ToJson(restored.Capture()), "resaving gives the same body");
         }
     }

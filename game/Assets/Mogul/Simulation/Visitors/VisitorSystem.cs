@@ -190,7 +190,8 @@ namespace Mogul.Simulation.Visitors
             StuckToday = 0;
             StatsDay = -1;
             Opening = new SeasonOpening();
-            _migrateOpening = false;
+            OpenToPublic = false;
+            LastGeneratedDay = -1;
             _generatorRandom = new Unity.Mathematics.Random(DefaultGeneratorSeed);
             _agentRandom = new Unity.Mathematics.Random(DefaultAgentSeed);
             _network = ResortNetwork.Empty;

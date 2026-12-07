@@ -26,8 +26,14 @@ namespace Mogul.Simulation.Visitors
             var date = GameCalendar.LocalDateTimeAt(time).Date;
             if (!sameDay)
             {
-                PlanMornings(day);
-                UpdateOpening(world, time, out _); // the fallback day, and a check after loading
+                PlanMornings(day); // the guests already here, open or closed
+                RecordOpening(time);
+            }
+
+            // Arrivals only while open, and at most one run a day (game-play-open-to-public design §3, §4).
+            if (!OpenToPublic || LastGeneratedDay >= day)
+            {
+                return;
             }
 
             var phase = PhaseOn(day);
@@ -35,6 +41,11 @@ namespace Mogul.Simulation.Visitors
             {
                 return;
             }
+
+            MarkGenerated(day);
+
+            // The new-resort boost raises the candidates only; the price check keeps the real reputation factor.
+            var demand = phase * NewResortDemand.Factor(day, Tuning);
 
             var hour = (float)HourOf(time);
             var stayFrom = sameDay ? math.max(Tuning.StayArrivalFromHour, hour) : Tuning.StayArrivalFromHour;
@@ -59,7 +70,7 @@ namespace Mogul.Simulation.Visitors
                     continue;
                 }
 
-                var candidates = (int)math.floor(free * Tuning.ArrivalShare * phase * repFactor * saturday + _generatorRandom.NextFloat());
+                var candidates = (int)math.floor(free * Tuning.ArrivalShare * demand * repFactor * saturday + _generatorRandom.NextFloat());
                 for (var c = 0; c < candidates; c++)
                 {
                     var group = StayCandidate(home, day, time, reputation, repFactor, averageFactor, stayFrom);
@@ -75,14 +86,13 @@ namespace Mogul.Simulation.Visitors
             var dayFrom = sameDay ? math.max(Tuning.DayArrivalFromHour, hour) : Tuning.DayArrivalFromHour;
             if (dayFrom < Tuning.DayArrivalToHour)
             {
-                var group = DayVisitors(world, day, date, phase, repFactor, dayFrom);
+                var group = DayVisitors(world, day, date, demand, repFactor, dayFrom);
                 first ??= group;
             }
 
             // The first-week guarantee: one stay-guest group when the run made none.
-            if (Opening.Open && Opening.GuaranteeDaysLeft > 0)
+            if (GuaranteeAppliesOn(day))
             {
-                Opening.GuaranteeDaysLeft--;
                 if (stayGroups == 0)
                 {
                     VisitorHome? best = null;

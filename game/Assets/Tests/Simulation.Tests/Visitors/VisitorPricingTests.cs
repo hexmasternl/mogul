@@ -208,7 +208,9 @@ namespace Mogul.Tests.Visitors
             };
             world.AccommodationList.Add(new VisitorHome(VisitorHomeKind.Hotel, 1, HotelAt, capacity, 75.0, "Hotel 1"));
             world.ParkingLotList.Add(new VisitorHome(VisitorHomeKind.ParkingLot, 1, LotAt, 150, 0.0, "Lot 1"));
-            return (new VisitorSystem(), world);
+            var system = new VisitorSystem();
+            system.SetOpenToPublic(true); // the player has opened the resort (game-play-open-to-public)
+            return (system, world);
         }
 
         /// <summary>Steps from <paramref name="from"/> to <paramref name="to"/> in steps of <paramref name="step"/> seconds.</summary>
