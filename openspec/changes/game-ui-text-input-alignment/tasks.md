@@ -13,8 +13,8 @@
 
 ## 3. Tests
 
-- [ ] 3.1 Add a play-mode test `TextInputStyleTests` (in `game/Assets/Tests/PlayMode.Tests/`) that opens Resort settings, the Lift passes panel and an accommodation details panel by touch and, for every `TextField` there, asserts that: the input is at least 44 px tall; the inner text element's vertical centre is within 1 px of the input's centre; the text starts at the left padding; and after focusing, the input's outer size is unchanged, its border is 3 px, and the text moved by no more than 1 px. Verify that the test fails without the task 1.2 rules and passes with them.
-- [ ] 3.2 Extend the test with an empty field showing placeholder text (clear the resort name field), and assert that the placeholder is left-aligned and vertically centred. Verify that the test passes.
+- [x] 3.1 Add a play-mode test `TextInputStyleTests` (in `game/Assets/Tests/PlayMode.Tests/`) that opens Resort settings, the Lift passes panel and an accommodation details panel by touch and, for every `TextField` there, asserts that: the input is at least 44 px tall; the inner text element's vertical centre is within 1 px of the input's centre; the text starts at the left padding; and after focusing, the input's outer size is unchanged, its border is 3 px, and the text moved by no more than 1 px. Verify that the test fails without the task 1.2 rules and passes with them.
+- [x] 3.2 Extend the test with an empty field showing placeholder text (clear the resort name field), and assert that the placeholder is left-aligned and vertically centred. Verify that the test passes.
 
 ## 4. Integration check
 
