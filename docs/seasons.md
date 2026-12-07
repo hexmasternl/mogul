@@ -24,19 +24,21 @@ The player's first season starts on **1 November 2026**. Later maps or scenarios
 
 ### Clock and speed
 
-The game keeps a clock in minutes. Time runs only during play and stops when paused.
+The game keeps a clock in game seconds. Time runs only during play and stops when paused. A new game starts **paused** at Sunday 1 November 2026, 08:00, and so does a loaded save; the speed is not saved. While paused, nothing is simulated (no running costs, lifts or visitors move), but the camera, every build tool, menus, panels and saving keep working, so the first lift, slope and accommodation can be built before time runs.
 
-| Speed | Daytime (lifts open) | Night (lifts closed) |
-| --- | --- | --- |
-| Paused | stopped | stopped |
-| 1× | 1 real second = 2 game minutes | night is fast-forwarded |
-| 2× | 1 real second = 4 game minutes | night is fast-forwarded |
-| 4× | 1 real second = 8 game minutes | night is fast-forwarded |
+| Speed | Factor | Daytime | Night (lifts closed) |
+| --- | --- | --- | --- |
+| Pause | 0 | stopped | stopped |
+| Play | 1× | 1 real second = 60 game seconds (1 game minute) | about 10 real seconds |
+| Fast forward | 3× | 1 real second = 3 game minutes | about 3.3 real seconds |
+| Hyper speed | 10× | 1 real second = 10 game minutes | about 1 real second |
 
-- At 1×, an 8-hour skiing day takes about **4 real minutes**. A full season takes about 12 to 13 hours of play.
-- **Night fast-forward:** between lift closing and the next morning, nothing the player controls happens (grooming and snowmaking run automatically). The night passes in about **10 real seconds** at any speed. It shows a short dusk-to-dawn sky transition rather than a cut.
+- A skiing day (08:00 to 21:00) takes about **13 real minutes** at Play, about 4.3 at Fast forward and about 78 seconds at Hyper speed.
+- **Night fast-forward:** between lift closing and the next morning, nothing the player controls happens (grooming and snowmaking run automatically). The night runs faster than the day and scales with the speed like everything else (game-clock spec). It shows a short dusk-to-dawn sky transition rather than a cut.
+- The speed scales the whole simulation: the same fixed steps run in the same order at every speed and none is ever skipped, so the result is the same whatever the speed.
 - Once night skiing is researched (§5), floodlit lifts keep the evening at normal speed until they close.
-- The pause, speed and "skip to morning" controls are on-screen buttons (touch-ready). Keyboard shortcuts are optional extras.
+- **Controls:** a group of four buttons (Pause, Play, Fast forward, Hyper speed) in the top-left corner, directly below the money pill, each at least 44×44 reference pixels; the selected one shows the `brand` fill and ring. Click or tap picks a speed (touch-ready). Keyboard shortcuts are optional extras: **Space** toggles Pause and the last running speed (Play on a new game), **1**, **2** and **3** pick Play, Fast forward and Hyper speed. They do nothing while a text field has focus. See `openspec/changes/game-hud-time-controls` (spec `time-controls`).
+- A "skip to morning" button and auto-pause while a panel is open are not part of the game yet.
 
 These values are starting points for playtesting, not fixed rules.
 

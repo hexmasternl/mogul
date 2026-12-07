@@ -24,7 +24,7 @@
 
 ## 5. Docs
 
-- [ ] 5.1 Update `docs/seasons.md` §2: speed table to Pause / Play 1× (60 game seconds per real second) / Fast forward 3× / Hyper speed 10×, night fast-forward scaling with speed, games starting paused, the HUD group and shortcuts; update `docs/simulator.md` if it names speeds; verify the text matches `specs/time-controls` and links resolve
+- [x] 5.1 Update `docs/seasons.md` §2: speed table to Pause / Play 1× (60 game seconds per real second) / Fast forward 3× / Hyper speed 10×, night fast-forward scaling with speed, games starting paused, the HUD group and shortcuts; update `docs/simulator.md` if it names speeds; verify the text matches `specs/time-controls` and links resolve
 
 ## 6. Integration
 
