@@ -14,7 +14,7 @@ namespace Mogul.Presentation.Session
     {
         [SerializeField] private BaseMapLoader _loader;
 
-        [Tooltip("Game seconds per real second.")]
+        [Tooltip("Debug multiplier on top of the player's game speed (Session.Speed); 1 for normal play, 0 stops the simulation for tools.")]
         [SerializeField] private float _gameSpeed = 1f;
 
         [Tooltip("Resort value and reputation numbers mapped onto the session at start-up; code defaults when empty.")]
@@ -28,6 +28,10 @@ namespace Mogul.Presentation.Session
 
         public GameSession Session { get; private set; }
 
+        /// <summary>
+        /// The debug multiplier on the player's speed (game-hud-time-controls design §2): the runner advances by
+        /// real time × <c>Session.Speed.Factor</c> × this. Profilers and dev tools set it; the player never does.
+        /// </summary>
         public float GameSpeed
         {
             get => _gameSpeed;
@@ -110,7 +114,8 @@ namespace Mogul.Presentation.Session
                 return;
             }
 
-            Session.Advance(Time.deltaTime * _gameSpeed);
+            // Every due step runs; Time.maximumDeltaTime caps a hitch (about 33 steps at Hyper speed).
+            Session.Advance(Time.deltaTime * Session.Speed.Factor * _gameSpeed);
         }
 
         private void OnDestroy()
