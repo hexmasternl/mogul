@@ -73,7 +73,9 @@ namespace Mogul.Simulation.Visitors
                 v.Stuck.Add(new StuckPlaceSnapshot { Key = pair.Key, Count = pair.Value.Count });
             }
 
-            v.Opening = _migrateOpening ? null : new SeasonOpeningSnapshot
+            v.OpenToPublic = OpenToPublic;
+            v.LastGeneratedDay = LastGeneratedDay;
+            v.Opening = new SeasonOpeningSnapshot
             {
                 SeasonYear = Opening.SeasonYear, Open = Opening.Open, OpeningDay = Opening.OpeningDay,
                 GuaranteeDaysLeft = Opening.GuaranteeDaysLeft, Announced = Opening.Announced,
@@ -103,7 +105,7 @@ namespace Mogul.Simulation.Visitors
             RestoreOpening(o == null ? null : new SeasonOpening
             {
                 SeasonYear = o.SeasonYear, Open = o.Open, OpeningDay = o.OpeningDay, GuaranteeDaysLeft = o.GuaranteeDaysLeft, Announced = o.Announced,
-            });
+            }, v?.OpenToPublic ?? false, v?.LastGeneratedDay ?? -1);
             if (v == null)
             {
                 return;

@@ -21,6 +21,7 @@ namespace Mogul.Tests.Visitors
         public void AGameDay_RunsFromBreakfastToNight()
         {
             var session = SaveTestWorld.Rich(out _, out _);
+            session.SetOpenToPublic(true); // game-play-open-to-public
             SlopeSaveTests.AddTwoSlopes(session);
             var hotel = session.AddHotel(HotelCatalogue.IdOf(HotelSize.Small, HotelVariant.Regular), 18, VisitorSaveTests.HotelAt);
             var hotelRef = new StructureRef(StructureKind.Hotel, hotel.Id);

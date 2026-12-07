@@ -154,6 +154,14 @@ namespace Mogul.Presentation.Diagnostics
             text.AppendLine(States(session));
             yield return Measure($"{session.Visitors.Registry.Count} visitors, 3x", session, source, 3f, text);
             text.AppendLine(States(session));
+            // Hyper speed (game-hud-time-controls 6.1): the top factor of the speed table.
+            var hyper = session.Speed.FactorOf(GameSpeed.Hyper);
+            var stepsBefore = session.Clock.Steps;
+            var simulatedBefore = session.Clock.SimulatedSeconds;
+            yield return Measure($"{session.Visitors.Registry.Count} visitors, Hyper speed {hyper:0}x", session, source, hyper, text);
+            text.AppendLine(string.Format(CultureInfo.InvariantCulture, "  ({0} steps for {1:F1} simulated seconds: no due step skipped)",
+                session.Clock.Steps - stepsBefore, session.Clock.SimulatedSeconds - simulatedBefore));
+            text.AppendLine(States(session));
 
             // The 16:00 homeward rush: everyone finishes rides, skis to the zone nearest home and walks back.
             var rush = VisitorSystem.At(VisitorSystem.DayOf(target), 15.9);

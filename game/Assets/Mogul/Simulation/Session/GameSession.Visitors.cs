@@ -70,6 +70,33 @@ namespace Mogul.Simulation.Session
         /// <summary>The visitors, their prices, income and agents (game-play-visitor-spawning).</summary>
         public VisitorSystem Visitors { get; } = new VisitorSystem();
 
+        /// <summary>Raised with the new state when <see cref="SetOpenToPublic"/> opened or closed the resort.</summary>
+        public event Action<bool> ResortOpenChanged;
+
+        /// <summary>Whether the resort is open to the public (game-play-open-to-public; a new game starts closed).</summary>
+        public bool OpenToPublic => Visitors.OpenToPublic;
+
+        /// <summary>
+        /// Opens or closes the resort to the public (design §1). A player command like <see cref="Rename"/>: it works while
+        /// time is paused and only flips the flag; the opening day, same-day arrivals and notification follow on the next step.
+        /// </summary>
+        public bool SetOpenToPublic(bool open)
+        {
+            if (!Visitors.SetOpenToPublic(open))
+            {
+                return false;
+            }
+
+            ResortOpenChanged?.Invoke(open);
+            return true;
+        }
+
+        /// <summary>
+        /// Whether guests could come if the resort is open: a ski loop and an apartment, hotel or parking lot
+        /// (<see cref="VisitorSystem.IsReady"/>). Only the not-ready hint reads it; it opens nothing (game-play-open-to-public).
+        /// </summary>
+        public bool IsReadyForGuests => VisitorSystem.IsReady(VisitorWorld);
+
         /// <summary>The visitor simulation's view of this game (network rebuilt when lifts, slopes or buildings change).</summary>
         public IVisitorWorld VisitorWorld => _visitorWorld ??= new SessionVisitorWorld(this);
 

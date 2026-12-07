@@ -93,3 +93,19 @@
 .hud-icon--moon {
     background-image: url("../../Content/UI/Icons/moon.svg");
 }
+
+.hud-icon--speed-pause {
+    background-image: url("../../Content/UI/Icons/speed-pause.svg");
+}
+
+.hud-icon--speed-play {
+    background-image: url("../../Content/UI/Icons/speed-play.svg");
+}
+
+.hud-icon--speed-fast {
+    background-image: url("../../Content/UI/Icons/speed-fast.svg");
+}
+
+.hud-icon--speed-hyper {
+    background-image: url("../../Content/UI/Icons/speed-hyper.svg");
+}

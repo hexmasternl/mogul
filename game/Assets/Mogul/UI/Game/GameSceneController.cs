@@ -31,6 +31,9 @@ namespace Mogul.UI.Game
         /// <summary>The Resort pill and its drop-down menu (game-hud-resort-menu).</summary>
         public ResortMenuController ResortMenu { get; private set; }
 
+        /// <summary>The speed control group below the money pill (game-hud-time-controls).</summary>
+        public SpeedControlsController SpeedControls { get; private set; }
+
         /// <summary>The Resort settings panel, opened from the Resort menu.</summary>
         public ResortSettingsPanel ResortSettings { get; private set; }
 
@@ -101,6 +104,7 @@ namespace Mogul.UI.Game
             Popups = new HudPopups();
             Hud.Drawer.Popups = Popups;
             BuildMenu.Popups = Popups;
+            SpeedControls = new SpeedControlsController(_document.rootVisualElement.Q("speed-controls"));
             ResortMenu = new ResortMenuController(_document.rootVisualElement, Popups);
             ResortSettings = new ResortSettingsPanel(_document.rootVisualElement, () => _game, () => _app.SaveCatalog.Slugs);
             ResortMenu.AddEntry(new ResortMenuEntry(ResortMenuController.SettingsId, "Settings", "hud-icon--settings", ResortSettings.Open));
@@ -142,6 +146,7 @@ namespace Mogul.UI.Game
         private void Update()
         {
             Hud?.Tick(Time.unscaledTimeAsDouble);
+            SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current);
             Details?.Tick();
         }
 
@@ -177,6 +182,8 @@ namespace Mogul.UI.Game
 
             _game = game;
             Hud.UseClock(game.ClockView);
+            SpeedControls?.Use(game);
+            ResortMenu?.Use(game);
             UseMaintenanceNotifications(game);
             Details?.Close();
             ResortValue?.Close();

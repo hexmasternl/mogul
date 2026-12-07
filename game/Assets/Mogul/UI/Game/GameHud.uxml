@@ -3,6 +3,7 @@
     <Style src="../Hud/HudIcons.uss" />
     <Style src="../Build/Build.uss" />
     <ui:Template src="CameraControls.uxml" name="CameraControls" />
+    <ui:Template src="../Hud/SpeedControls.uxml" name="SpeedControls" />
     <ui:Template src="../Hud/ResortSettingsPanel.uxml" name="ResortSettingsPanel" />
     <ui:Template src="../Hud/LiftPassesPanel.uxml" name="LiftPassesPanel" />
     <ui:Template src="../Hud/ResortValuePanel.uxml" name="ResortValuePanel" />
@@ -16,7 +17,7 @@
                 <ui:VisualElement name="hud-top-area" class="hud-top-area" picking-mode="Ignore">
                     <!-- Top bar (game-player-hud design §2): money left, notification line centre, weather and visitors right. -->
                     <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
-                        <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left hud-slot--stack" picking-mode="Ignore">
                             <ui:VisualElement name="money-pill" class="hud-pill">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
@@ -24,6 +25,8 @@
                                     <ui:Label name="money-value" text="Tl 0" class="figure hud-pill__figure" picking-mode="Ignore" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
+                            <!-- Speed control group (game-hud-time-controls design §3): directly below the money pill. -->
+                            <ui:Instance template="SpeedControls" name="speed-controls-instance" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:VisualElement name="hud-top-centre" class="hud-slot hud-slot--centre" picking-mode="Ignore">
                             <!-- Collapsed notification line (spec player-notifications): ember capsule, whole line opens it. -->
@@ -43,7 +46,7 @@
                             <ui:Button name="resort-pill" class="hud-pill resort-pill">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
-                                    <ui:VisualElement class="hud-icon hud-icon--resort" picking-mode="Ignore" />
+                                    <ui:VisualElement name="resort-pill-icon" class="hud-icon hud-icon--resort resort-pill__icon resort-pill__icon--closed" picking-mode="Ignore" />
                                     <ui:Label text="Resort" class="caption hud-pill__caption resort-pill__caption" picking-mode="Ignore" />
                                     <ui:VisualElement name="resort-pill-chevron" class="hud-icon hud-icon--chevron resort-pill__chevron" picking-mode="Ignore" />
                                 </ui:VisualElement>

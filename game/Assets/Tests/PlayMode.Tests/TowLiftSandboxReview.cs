@@ -175,6 +175,7 @@ namespace Mogul.Tests
             yield return null;
             var heavy = Hud.Root.Q<Button>(SnowDebugPanel.HeavyName);
             Click(heavy, touch: true);
+            SimulationRunner.Current.Session.Speed.Select(Mogul.Simulation.Session.GameSpeed.Play); // games start paused (game-hud-time-controls)
             SimulationRunner.Current.GameSpeed = 4f;
             yield return new WaitForSeconds(3f);
             Assert.IsTrue(Session.Lifts.TowLifts.All(l => l.State.CableOffset > 1.0), "both cables moved");

@@ -182,6 +182,8 @@ namespace Mogul.Tests.Saving
             ["VisitorSystem.StuckToday"] = "Visitors.StuckToday",
             ["VisitorSystem.StatsDay"] = "Visitors.StatsDay",
             ["VisitorSystem.Opening"] = "Visitors.Opening (format 11)",
+            ["VisitorSystem.OpenToPublic"] = "Visitors.OpenToPublic (format 12, game-play-open-to-public)",
+            ["VisitorSystem.LastGeneratedDay"] = "Visitors.LastGeneratedDay (format 12)",
         };
 
         [Test]

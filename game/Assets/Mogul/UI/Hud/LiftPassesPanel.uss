@@ -44,26 +44,6 @@
 .lift-passes__price {
     width: 96px;
     margin: 0 var(--space-2);
-    min-height: var(--size-hit-target);
-}
-
-.lift-passes__price > .unity-base-text-field__input,
-.lift-passes__price > .unity-text-field__input {
-    min-height: var(--size-hit-target);
-    padding: 0 var(--space-2);
-    border-width: 1px;
-    border-radius: var(--radius-md);
-    border-color: var(--color-line);
-    background-color: var(--color-surface-100);
-    color: var(--color-ink);
-    font-size: 16px;
-    -unity-text-align: middle-right;
-}
-
-.lift-passes__price:focus > .unity-base-text-field__input,
-.lift-passes__price:focus > .unity-text-field__input {
-    border-width: 3px;
-    border-color: var(--color-brand);
 }
 
 .lift-passes__per-day {

@@ -10,7 +10,7 @@ using Unity.Mathematics;
 
 namespace Mogul.Tests.Visitors
 {
-    /// <summary>The season opening (game-play-resort-opening 1.1, 1.2, 2.1–2.3).</summary>
+    /// <summary>The player-controlled opening (game-play-open-to-public 1.1–1.4; first written for game-play-resort-opening).</summary>
     public sealed class ResortOpeningTests
     {
         private static readonly float2 ApartmentAt = new float2(1000f, 200f);
@@ -29,7 +29,7 @@ namespace Mogul.Tests.Visitors
             VisitorTestWorld.InValley);
 
         /// <summary>An apartment (id 1, value Tl 75, priced Tl 50 so every group accepts) and optionally a parking lot.</summary>
-        private static (VisitorSystem, FixedVisitorWorld) World(bool ready, int beds = 6, bool lot = false, int price = 50)
+        private static (VisitorSystem, FixedVisitorWorld) World(bool ready, int beds = 6, bool lot = false, int price = 50, bool open = false)
         {
             var world = new FixedVisitorWorld { Network = ready ? LoopNetwork() : NoSlopeNetwork() };
             world.AccommodationList.Add(new VisitorHome(VisitorHomeKind.Apartment, 1, ApartmentAt, beds, 75.0, "Alpenrose"));
@@ -40,6 +40,7 @@ namespace Mogul.Tests.Visitors
 
             var system = new VisitorSystem();
             system.Prices.SetPrice(new StructureRef(StructureKind.Apartment, 1), price);
+            system.SetOpenToPublic(open);
             return (system, world);
         }
 
@@ -54,10 +55,10 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void Demand_DependsOnTheOpeningDay()
         {
-            Assert.AreEqual(0f, SeasonDemand.On(new DateTime(2026, 11, 15)), "no early opening: still preparation");
+            Assert.AreEqual(0.3f, SeasonDemand.On(new DateTime(2026, 11, 15)), 1e-6f, "no preparation phase (game-play-first-season-demand)");
             Assert.AreEqual(0.3f, SeasonDemand.On(new DateTime(2026, 11, 15), new DateTime(2026, 11, 3)), 1e-6f, "opened on 3 November");
             Assert.AreEqual(0f, SeasonDemand.On(new DateTime(2026, 11, 2), new DateTime(2026, 11, 3)), "before the opening day");
-            Assert.AreEqual(0.3f, SeasonDemand.On(new DateTime(2026, 12, 5)), 1e-6f, "5 December opens without readiness");
+            Assert.AreEqual(0.3f, SeasonDemand.On(new DateTime(2026, 12, 5)), 1e-6f, "5 December");
             Assert.AreEqual(0.3f, SeasonDemand.On(new DateTime(2026, 12, 5), new DateTime(2026, 12, 5)), 1e-6f);
             Assert.AreEqual(1f, SeasonDemand.On(new DateTime(2026, 12, 24), new DateTime(2026, 11, 3)), 1e-6f, "later phases unchanged");
             Assert.AreEqual(0f, SeasonDemand.On(new DateTime(2027, 6, 1), new DateTime(2026, 11, 3)), "off-season");
@@ -65,21 +66,23 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void TheOldOverload_UsesTheFirstSaturdayOfDecember()
+        public void TheOneDateOverload_CountsTheSeasonFrom1November()
         {
             for (var d = new DateTime(2026, 11, 1); d < new DateTime(2027, 5, 10); d = d.AddDays(1))
             {
-                Assert.AreEqual(SeasonDemand.On(d, SeasonDemand.OpeningDay(2026)), SeasonDemand.On(d), 1e-6f, d.ToString("yyyy-MM-dd"));
+                Assert.AreEqual(SeasonDemand.On(d, new DateTime(2026, 11, 1)), SeasonDemand.On(d), 1e-6f, d.ToString("yyyy-MM-dd"));
             }
         }
 
         // --- 1.2 when the resort opens ---------------------------------------------------------------------------
 
         [Test]
-        public void ALoopAndAnApartment_On3November_OpenThatDay()
+        public void OpeningOn3November_MakesItTheOpeningDay()
         {
             var (system, world) = World(ready: true);
             var day = Day(11, 3);
+            Assert.IsFalse(system.OpenToPublic, "a new game is closed");
+            system.SetOpenToPublic(true);
             system.Step(world, At(day, 11.0), At(day, 11.0) + 10);
             Assert.IsTrue(system.Opening.Open);
             Assert.AreEqual(day, system.Opening.OpeningDay);
@@ -88,31 +91,47 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void ALiftAndAnApartmentWithoutASlope_StayClosedThroughNovember_ThenOpenOn5December()
+        public void AClosedReadyResort_GetsNobody_ThroughNovemberAndDecember()
         {
-            var (system, world) = World(ready: false, lot: true);
-            for (var d = Day(11, 1); d <= Day(11, 30); d++)
+            var (system, world) = World(ready: true, lot: true);
+            for (var d = Day(11, 1); d <= Day(12, 31); d++)
             {
                 Morning(system, world, d);
                 system.Step(world, At(d, 12.0), At(d, 12.0) + 10);
             }
 
-            Assert.IsFalse(system.Opening.Open, "not ready in November");
-            Assert.AreEqual(0, system.Registry.GroupCount, "no visitors in November");
+            Assert.IsFalse(system.OpenToPublic, "only the player opens the resort");
+            Assert.IsFalse(system.Opening.Open, "no automatic opening, not even on the first Saturday of December");
+            Assert.AreEqual(0, system.Registry.GroupCount, "no visitors while closed");
+        }
 
-            for (var d = Day(12, 1); d <= Day(12, 5); d++)
+        [Test]
+        public void Closing_StopsArrivals_ButTheBookedGroupStaysUntilItsDeparture()
+        {
+            var (system, world) = World(ready: true, beds: 6, open: true);
+            var open = Day(11, 3);
+            system.Step(world, At(open, 11.0), At(open, 11.0) + 10);
+            var group = StayGroups(system).First();
+            var leaves = group.StayStartDay + group.StayDays;
+            var close = open + 1;
+            system.SetOpenToPublic(false);
+            for (var d = close; d <= leaves; d++)
             {
-                Morning(system, world, d);
+                system.Step(world, At(d, 5.5), At(d, 7.5)); // the 06:00 run and the 07:00 departures
+                if (d < leaves)
+                {
+                    Assert.IsTrue(system.Registry.Groups.Contains(group), $"the group stays on day {d - open}");
+                }
             }
 
-            Assert.IsTrue(system.Opening.Open, "the first Saturday of December opens without readiness");
-            Assert.AreEqual(Day(12, 5), system.Opening.OpeningDay);
+            Assert.IsFalse(StayGroups(system).Any(g => g.StayStartDay >= close), "no new groups once closed");
+            Assert.IsFalse(system.Registry.Groups.Contains(group), "it departs on the morning it was booked to");
         }
 
         [Test]
         public void RemovingTheSlope_KeepsTheResortOpen()
         {
-            var (system, world) = World(ready: true, beds: 40);
+            var (system, world) = World(ready: true, beds: 40, open: true);
             var open = Day(11, 3);
             system.Step(world, At(open, 11.0), At(open, 11.0) + 10);
             Assert.IsTrue(system.Opening.Open);
@@ -129,29 +148,44 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void ANewSeason_StartsClosed()
+        public void Reopening_KeepsTheSeasonsOpeningDay()
         {
-            var (system, world) = World(ready: true);
+            var (system, world) = World(ready: true, beds: 40, open: true);
             system.Step(world, At(Day(11, 3), 11.0), At(Day(11, 3), 11.0) + 10);
-            Assert.IsTrue(system.Opening.Open);
-
-            world.Network = NoSlopeNetwork();
-            Morning(system, world, Day(11, 2, 2027));
-            Assert.IsFalse(system.Opening.Open, "a new season starts in preparation");
-            Assert.AreEqual(2027, system.Opening.SeasonYear);
+            system.SetOpenToPublic(false);
+            system.Step(world, At(Day(11, 6), 11.0), At(Day(11, 6), 11.0) + 10);
+            system.SetOpenToPublic(true);
+            system.Step(world, At(Day(11, 10), 11.0), At(Day(11, 10), 11.0) + 10);
+            Assert.AreEqual(Day(11, 3), system.Opening.OpeningDay, "3 November stays the opening day");
+            Assert.AreEqual(new DateTime(2026, 11, 3), system.OpeningDate);
         }
 
         [Test]
-        public void AFreshSystemPastTheFallbackDay_OpensWithoutAnnouncementOrGuarantee()
+        public void OpenOn30April_IsStillOpenOn1November_AndRecordsTheNewSeasonsOpeningThatDay()
         {
-            var (system, world) = World(ready: true, beds: 40);
-            var raised = new List<Notification>();
-            system.Raised += raised.Add;
-            Morning(system, world, Day(1, 12, 2027));
+            var (system, world) = World(ready: true, open: true);
+            system.Step(world, At(Day(11, 3), 11.0), At(Day(11, 3), 11.0) + 10);
+            system.Step(world, At(Day(4, 30, 2027), 12.0), At(Day(4, 30, 2027), 12.0) + 10);
+            system.Step(world, At(Day(8, 1, 2027), 12.0), At(Day(8, 1, 2027), 12.0) + 10);
+            Assert.IsTrue(system.OpenToPublic, "the open state carries over the summer");
+
+            system.Step(world, At(Day(11, 1, 2027), 0.5), At(Day(11, 1, 2027), 0.5) + 10);
+            Assert.IsTrue(system.OpenToPublic);
+            Assert.AreEqual(2027, system.Opening.SeasonYear);
             Assert.IsTrue(system.Opening.Open);
-            Assert.AreEqual(Day(12, 5), system.Opening.OpeningDay, "opened on the first Saturday of December");
-            Assert.AreEqual(0, system.Opening.GuaranteeDaysLeft);
-            Assert.IsFalse(raised.Any(n => n.Severity == NotificationSeverity.Info), "no announcement");
+            Assert.AreEqual(Day(11, 1, 2027), system.Opening.OpeningDay, "the new season opens on 1 November");
+            Assert.IsFalse(system.Opening.Announced, "with its own announcement");
+        }
+
+        [Test]
+        public void ANewSeason_OfAClosedResort_StaysClosed()
+        {
+            var (system, world) = World(ready: true, open: true);
+            system.Step(world, At(Day(11, 3), 11.0), At(Day(11, 3), 11.0) + 10);
+            system.SetOpenToPublic(false);
+            Morning(system, world, Day(11, 2, 2027));
+            Assert.IsFalse(system.Opening.Open, "a new season record starts closed");
+            Assert.AreEqual(2027, system.Opening.SeasonYear);
         }
 
         // --- 2.1 arrivals on the opening day ---------------------------------------------------------------------
@@ -159,12 +193,12 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void OpeningAt11_BringsAGroupBetween11And20_AndNoDayVisitors()
         {
-            var (system, world) = World(ready: false, lot: true);
+            var (system, world) = World(ready: true, lot: true);
             var day = Day(11, 3);
             Morning(system, world, day);
             Assert.IsFalse(system.Opening.Open);
 
-            world.Network = LoopNetwork(); // the slope is finished at 11:00
+            system.SetOpenToPublic(true); // the player opens the resort at 11:00
             system.Step(world, At(day, 11.0), At(day, 11.0) + 10);
             Assert.IsTrue(system.Opening.Open);
             var stays = StayGroups(system);
@@ -182,10 +216,10 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void OpeningAt9_WithALot_BringsDayVisitorsBefore10()
         {
-            var (system, world) = World(ready: false, lot: true);
+            var (system, world) = World(ready: true, lot: true);
             var day = Day(11, 7); // a Saturday
             Morning(system, world, day);
-            world.Network = LoopNetwork();
+            system.SetOpenToPublic(true);
             system.Step(world, At(day, 9.0), At(day, 9.0) + 10);
             var dayGroups = system.Registry.Groups.Where(g => g.Kind == VisitorKind.DayVisitor).ToList();
             Assert.Greater(dayGroups.Count, 0);
@@ -199,10 +233,10 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void OpeningAt21_GeneratesNothingUntilTheNextMorning()
         {
-            var (system, world) = World(ready: false, lot: true);
+            var (system, world) = World(ready: true, lot: true);
             var day = Day(11, 3);
             Morning(system, world, day);
-            world.Network = LoopNetwork();
+            system.SetOpenToPublic(true);
             system.Step(world, At(day, 21.0), At(day, 21.0) + 10);
             Assert.IsTrue(system.Opening.Open);
             Assert.AreEqual(0, system.Registry.GroupCount, "nothing at 21:00");
@@ -217,10 +251,10 @@ namespace Mogul.Tests.Visitors
         {
             string Run()
             {
-                var (system, world) = World(ready: false, beds: 40, lot: true);
+                var (system, world) = World(ready: true, beds: 40, lot: true);
                 var day = Day(11, 3);
                 Morning(system, world, day);
-                world.Network = LoopNetwork();
+                system.SetOpenToPublic(true);
                 system.Step(world, At(day, 8.5), At(day, 8.5) + 10);
                 Morning(system, world, day + 1);
                 return string.Join(";", system.Registry.Groups.Select(g => $"{g.Id}:{g.Kind}:{g.Members.Count}:{g.StayDays}:{g.ArriveAt}:{g.LeaveAt}"))
@@ -237,7 +271,7 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void AQuietFirstWeek_GetsOneGroupADay_ThenNoExtra()
         {
-            var (system, world) = World(ready: true, beds: 400);
+            var (system, world) = World(ready: true, beds: 400, open: true);
             system.Tuning.ArrivalShare = 0f; // the normal arrivals create nothing
             system.Tuning.Catchment = 0f;
             var open = Day(11, 3);
@@ -259,7 +293,7 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void AnOverpricedApartment_GetsNoGuaranteedGroup_AndTheRefusalCounts()
         {
-            var (system, world) = World(ready: true, price: 300); // four times the nightly value of Tl 75
+            var (system, world) = World(ready: true, price: 300, open: true); // four times the nightly value of Tl 75
             system.Tuning.ArrivalShare = 0f;
             var day = Day(11, 3);
             system.Step(world, At(day, 11.0), At(day, 11.0) + 10);
@@ -272,7 +306,7 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void TheGuarantee_PicksTheAccommodationWithTheMostFreeBeds()
         {
-            var (system, world) = World(ready: true, beds: 4);
+            var (system, world) = World(ready: true, beds: 4, open: true);
             world.AccommodationList.Add(new VisitorHome(VisitorHomeKind.Hotel, 2, new float2(1050f, 200f), 30, 75.0, "Hotel 2"));
             system.Prices.SetPrice(new StructureRef(StructureKind.Hotel, 2), 50);
             system.Tuning.ArrivalShare = 0f;
@@ -287,7 +321,7 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void TheOpening_IsAnnouncedOnce_AtTheFirstGroupsAccommodation()
         {
-            var (system, world) = World(ready: true, beds: 40);
+            var (system, world) = World(ready: true, beds: 40, open: true);
             var raised = new List<Notification>();
             system.Raised += raised.Add;
             var day = Day(11, 3);
@@ -308,16 +342,98 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void OnlyDayVisitors_AnnounceAtTheParkingLot()
         {
-            var (system, world) = World(ready: false, beds: 0, lot: true);
+            var (system, world) = World(ready: true, beds: 0, lot: true);
             world.AccommodationList.Clear();
             var raised = new List<Notification>();
             system.Raised += raised.Add;
             var day = Day(11, 7);
             Morning(system, world, day);
-            world.Network = LoopNetwork();
+            system.SetOpenToPublic(true);
             system.Step(world, At(day, 9.0), At(day, 9.0) + 10);
             var info = raised.Single(n => n.Severity == NotificationSeverity.Info);
             Assert.AreEqual(LotAt, info.WorldFocus);
+        }
+
+        // --- game-play-open-to-public 1.3: at most one run a day ----------------------------------------------------
+
+        [Test]
+        public void ClosingAt12_AndReopeningAt13_GivesNoSecondRun()
+        {
+            var (system, world) = World(ready: true, beds: 40);
+            var day = Day(11, 3);
+            Morning(system, world, day);
+            system.SetOpenToPublic(true);
+            system.Step(world, At(day, 11.0), At(day, 11.0) + 10);
+            var afterOpening = system.Registry.GroupCount;
+            Assert.Greater(afterOpening, 0, "the same-day run");
+            Assert.AreEqual(day, system.LastGeneratedDay);
+
+            system.SetOpenToPublic(false);
+            system.Step(world, At(day, 12.0), At(day, 12.0) + 10);
+            system.SetOpenToPublic(true);
+            system.Step(world, At(day, 13.0), At(day, 13.0) + 10);
+            Assert.AreEqual(afterOpening, system.Registry.GroupCount, "no further arrivals that day");
+        }
+
+        [Test]
+        public void AnOpenResort_RunsOnceAt0600_AndNotAgainOnTheSameDay()
+        {
+            var (system, world) = World(ready: true, beds: 40, open: true);
+            var day = Day(11, 3);
+            Morning(system, world, day);
+            Assert.AreEqual(day, system.LastGeneratedDay, "the 06:00 run");
+            var count = system.Registry.GroupCount;
+            system.SetOpenToPublic(false);
+            system.SetOpenToPublic(true);
+            system.Step(world, At(day, 10.0), At(day, 10.0) + 10);
+            Assert.AreEqual(count, system.Registry.GroupCount, "toggling gives no same-day run after the 06:00 run");
+        }
+
+        // --- game-play-open-to-public 1.4: the guarantee counts from the opening day -------------------------------
+
+        [Test]
+        public void DaysClosedInTheFirstWeek_GetNoGroup_AndDoNotExtendTheWeek()
+        {
+            var (system, world) = World(ready: true, beds: 400, open: true);
+            system.Tuning.ArrivalShare = 0f;
+            system.Tuning.Catchment = 0f;
+            var open = Day(11, 3);
+            system.Step(world, At(open, 11.0), At(open, 11.0) + 10); // day 1
+            Morning(system, world, open + 1); // day 2
+            system.SetOpenToPublic(false);
+            Morning(system, world, open + 2); // days 3 and 4 closed
+            Morning(system, world, open + 3);
+            system.SetOpenToPublic(true);
+            for (var d = open + 4; d <= open + 9; d++)
+            {
+                Morning(system, world, d);
+            }
+
+            Assert.AreEqual(0, StayGroups(system).Count(g => g.StayStartDay == open + 2 || g.StayStartDay == open + 3), "closed days get no group");
+            for (var d = open + 4; d <= open + 6; d++)
+            {
+                Assert.AreEqual(1, StayGroups(system).Count(g => g.StayStartDay == d), $"guarantee day {d - open + 1}");
+            }
+
+            Assert.AreEqual(0, StayGroups(system).Count(g => g.StayStartDay > open + 6), "the week is not extended");
+        }
+
+        [Test]
+        public void Reopening_InTheSameSeason_RaisesNoSecondNotification()
+        {
+            var (system, world) = World(ready: true, beds: 40, open: true);
+            var raised = new List<Notification>();
+            system.Raised += raised.Add;
+            system.Step(world, At(Day(11, 3), 11.0), At(Day(11, 3), 11.0) + 10);
+            system.SetOpenToPublic(false);
+            Morning(system, world, Day(11, 6));
+            system.SetOpenToPublic(true);
+            for (var d = Day(11, 10); d <= Day(11, 12); d++)
+            {
+                Morning(system, world, d);
+            }
+
+            Assert.AreEqual(1, raised.Count(n => n.Severity == NotificationSeverity.Info), "announced once");
         }
     }
 }

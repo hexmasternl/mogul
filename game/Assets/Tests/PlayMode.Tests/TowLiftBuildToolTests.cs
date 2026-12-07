@@ -267,6 +267,7 @@ namespace Mogul.Tests
             Assert.AreEqual(TowLiftCatalogue.TBarId, lift.Type.Id);
             Assert.IsTrue(lift.State.Running);
             Assert.AreEqual(treesBefore - cleared, Loader.Trees.InstanceCount, "the marked trees are gone");
+            Session.Speed.Select(Mogul.Simulation.Session.GameSpeed.Play); // games start paused (game-hud-time-controls)
             var offset = lift.State.CableOffset;
             yield return new WaitForSeconds(0.5f);
             Assert.Greater(lift.State.CableOffset, offset, "the cable moves");
