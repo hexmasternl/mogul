@@ -3,7 +3,7 @@
 ## 1. Start bounds value
 
 - [x] 1.1 Change `CameraBounds.Start` in `game/Assets/Mogul/Simulation/Viewing/CameraBounds.cs` to `FocusMin = (1800, 800)` and update its doc comment to "x 1800–2200, z 800–1050, heading 340°–20°"; verify it compiles (`CompilePlayerScripts` or the editor).
-- [ ] 1.2 Set `StartBounds.FocusMin.y` to `800` in `game/Assets/Mogul/Content/Settings/CameraSettings.asset` (leave x, `FocusMax` and the heading arc as they are); verify the asset diff touches only that value.
+- [x] 1.2 Set `StartBounds.FocusMin.y` to `800` in `game/Assets/Mogul/Content/Settings/CameraSettings.asset` (leave x, `FocusMax` and the heading arc as they are); verify the asset diff touches only that value.
 
 ## 2. Tests
 
