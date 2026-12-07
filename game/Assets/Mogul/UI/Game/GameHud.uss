@@ -39,6 +39,12 @@
     justify-content: flex-end;
 }
 
+/* The top-left slot stacks the money pill and the speed control group below it (game-hud-time-controls). */
+.hud-slot--stack {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
 .hud-top-second-row {
     flex-direction: row;
     justify-content: center;

@@ -1,0 +1,47 @@
+/* Speed control group (game-hud-time-controls design §3, time-controls spec). Tokens only. */
+
+.speed-controls {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-2);
+}
+
+.speed-button {
+    width: var(--size-hit-target);
+    min-width: var(--size-hit-target);
+    height: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: 22px;
+    background-color: var(--color-surface-200);
+    align-items: center;
+    justify-content: center;
+}
+
+.speed-button--last {
+    margin-right: 0;
+}
+
+.speed-button:hover {
+    background-color: var(--color-surface-300);
+}
+
+.speed-button__icon {
+    margin: 0;
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+/* Selected: brand fill with the on-brand icon plus the 3px brand ring, so it reads by fill and ring, not hue alone. */
+.speed-button--selected,
+.speed-button--selected:hover {
+    background-color: var(--color-brand);
+    border-width: 3px;
+    border-color: var(--color-ink); /* the 3px ring, in ink so it shows on the brand fill (like a focused Apply) */
+}
+
+.speed-button--selected > .speed-button__icon {
+    -unity-background-image-tint-color: var(--color-on-brand);
+}
