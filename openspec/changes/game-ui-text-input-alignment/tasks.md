@@ -2,8 +2,8 @@
 
 ## 1. Shared text input style
 
-- [ ] 1.1 Inspect a `TextField` (the resort name field) in the UI Toolkit debugger in Unity 6.6 and note its internal hierarchy (input, text-input container, inner text element) and flex direction. Record it as a comment above the new rules in `mogul-base.uss`. Verify by confirming why today's `middle-left` rule leaves the text at the top.
-- [ ] 1.2 Add the shared text input rules to `game/Assets/Mogul/UI/Styles/mogul-base.uss` (design decisions 1 to 3, 5): 44 px height, padding, 1 px `--color-line` border, `--radius-md`, `--color-surface-100` fill, `--color-ink` 16 px text, vertical centring of the inner text element, `-unity-text-align: middle-left` on the input and its inner parts, and a focus rule with a 3 px `--color-brand` border and padding reduced by 2 px. Verify that `UssColourLiteralTests` still passes (no colour literals).
+- [x] 1.1 Inspect a `TextField` (the resort name field) in the UI Toolkit debugger in Unity 6.6 and note its internal hierarchy (input, text-input container, inner text element) and flex direction. Record it as a comment above the new rules in `mogul-base.uss`. Verify by confirming why today's `middle-left` rule leaves the text at the top.
+- [x] 1.2 Add the shared text input rules to `game/Assets/Mogul/UI/Styles/mogul-base.uss` (design decisions 1 to 3, 5): 44 px height, padding, 1 px `--color-line` border, `--radius-md`, `--color-surface-100` fill, `--color-ink` 16 px text, vertical centring of the inner text element, `-unity-text-align: middle-left` on the input and its inner parts, and a focus rule with a 3 px `--color-brand` border and padding reduced by 2 px. Verify that `UssColourLiteralTests` still passes (no colour literals).
 
 ## 2. Panels use the shared style
 
