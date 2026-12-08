@@ -14,7 +14,8 @@ namespace Mogul.Simulation.Session
         public SkiSchoolRegistry SkiSchools { get; } = new SkiSchoolRegistry();
 
         /// <summary>
-        /// The footprints of every built apartment, service building, ski garden and ski school (a new list per call):
+        /// The footprints of every built apartment, lodging building, service building, retail building, parking lot, ski
+        /// garden and ski school (a new list per call):
         /// the one overlap set of the apartment, service building, garden and school checks and of the flatten check,
         /// so each sees all the others. Lifts and pistes are not in it.
         /// </summary>
@@ -28,6 +29,7 @@ namespace Mogul.Simulation.Session
             all.AddRange(SkiSchools.Footprints);
             all.AddRange(ParkingLots.Footprints);
             all.AddRange(Retail.Footprints);
+            all.AddRange(Lodging.Footprints);
             return all;
         }
     }
