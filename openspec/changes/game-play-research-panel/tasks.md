@@ -20,7 +20,7 @@
 
 ## 4. Research panel
 
-- [ ] 4.1 Add `ResearchPanel` (uxml/uss/cs) and the Research entry in the Resort menu after Resort value (design §8): budget preset row, the spending and status lines, project cards in order (active, queued and numbered, available, locked), card actions with "Queue full", locked cards with "Requires: …", the collapsed invented list, live refresh. Verify with edit-mode UI tests for every scenario in `specs/research-panel`, including the 1280×720 largest-UI-scale scroll check, the HUD-fit test at 1440×1080, and a keyboard-only run (choose a budget, start, queue, close).
+- [x] 4.1 Add `ResearchPanel` (uxml/uss/cs) and the Research entry in the Resort menu after Resort value (design §8): budget preset row, the spending and status lines, project cards in order (active, queued and numbered, available, locked), card actions with "Queue full", locked cards with "Requires: …", the collapsed invented list, live refresh. Verify with edit-mode UI tests for every scenario in `specs/research-panel`, including the 1280×720 largest-UI-scale scroll check, the HUD-fit test at 1440×1080, and a keyboard-only run (choose a budget, start, queue, close).
 - [ ] 4.2 Check the panel in the day and night themes against the design-system tokens (selected preset readable without colour, lock icon contrast). Record the result in the task notes.
 
 ## 5. Saving

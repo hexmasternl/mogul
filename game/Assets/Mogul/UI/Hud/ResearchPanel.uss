@@ -1,0 +1,172 @@
+/* Research panel (game-play-research-panel design §8; research-panel spec). Tokens only; every button is at least
+   44 × 44: 48, not 44, because layout snaps to physical pixels at the panel scale and can shave a fraction off. */
+
+.research {
+    position: absolute;
+    right: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 420px;
+    max-width: 100%;
+}
+
+.research__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.research__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.research__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.research__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.research__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.research__caption {
+    margin: var(--space-2) 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.research__budgets {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.research__budget {
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 var(--space-1) var(--space-1) 0;
+    padding: var(--space-1) var(--space-2);
+    white-space: normal;
+}
+
+/* Selected preset: a check mark in the label and a heavier border, so it does not rely on colour alone. */
+.research__budget--selected {
+    border-width: 3px;
+    border-color: var(--color-brand);
+    -unity-font-style: bold;
+}
+
+.research__status {
+    margin: var(--space-2) 0 var(--space-1) 0;
+    padding: 0;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.research__line {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.research__card {
+    margin: 0 0 var(--space-2) 0;
+    padding: var(--space-2);
+    background-color: var(--color-surface-100);
+    border-color: var(--color-line);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+}
+
+.research__card--active {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.research__card-head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.research__card-name {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.research__card-tag {
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
+    -unity-font-style: bold;
+}
+
+.research__card-line {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.research__lock-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-1);
+}
+
+.research__lock {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    margin-right: var(--space-1);
+    background-image: url("../../Content/UI/Icons/lock.svg");
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+.research__bar {
+    height: 10px;
+    margin: var(--space-1) 0 0 0;
+    border-radius: 5px;
+    background-color: var(--color-surface-300);
+    overflow: hidden;
+}
+
+.research__bar-fill {
+    height: 100%;
+    background-color: var(--color-brand);
+}
+
+.research__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: var(--space-1);
+}
+
+.research__action {
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 var(--space-1) var(--space-1) 0;
+}
+
+.research__invented-toggle {
+    min-height: 48px;
+    margin: var(--space-2) 0 var(--space-1) 0;
+    -unity-text-align: middle-left;
+}
+
+.research__invented-item {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+}

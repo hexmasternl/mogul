@@ -43,6 +43,18 @@ namespace Mogul.UI.Game
         /// <summary>The Resort value panel (game-resort-value), opened from the Resort menu.</summary>
         public ResortValuePanel ResortValue { get; private set; }
 
+        /// <summary>The Research panel (game-play-research-panel), opened from the Resort menu, a locked build card or a notification.</summary>
+        public Mogul.UI.Hud.ResearchPanel Research { get; private set; }
+
+        /// <summary>Opens the Research panel; a build tool or popup in the way gives way first.</summary>
+        private void OpenResearch()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Research?.Open();
+        }
+
         /// <summary>The running game (published by the simulation runner); null until the base map is loaded.</summary>
         public GameSession Game => _game;
 
@@ -134,6 +146,11 @@ namespace Mogul.UI.Game
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(ResortValuePanel.EntryId, ResortValuePanel.EntryLabel, ResortValuePanel.IconClass, ResortValue.Open));
+            // After Resort value (game-play-research-panel design §8).
+            Research = new Mogul.UI.Hud.ResearchPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ResearchPanel.EntryId, Mogul.UI.Hud.ResearchPanel.EntryLabel,
+                Mogul.UI.Hud.ResearchPanel.IconClass, Research.Open));
+            Mogul.UI.Hud.ResearchLinks.OpenResearch = OpenResearch;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
@@ -176,6 +193,11 @@ namespace Mogul.UI.Game
                 Mogul.UI.Hud.ResearchLinks.OpenBuildMenu = null;
             }
 
+            if (Mogul.UI.Hud.ResearchLinks.OpenResearch == (System.Action)OpenResearch)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenResearch = null;
+            }
+
             if (Session != null && BuildToolRegistry.Current == Session.Tools)
             {
                 BuildToolRegistry.Publish(null);
@@ -207,6 +229,7 @@ namespace Mogul.UI.Game
             UseMaintenanceNotifications(game);
             Details?.Close();
             ResortValue?.Close();
+            Research?.Close();
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
