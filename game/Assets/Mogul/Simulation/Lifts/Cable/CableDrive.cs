@@ -78,6 +78,40 @@ namespace Mogul.Simulation.Lifts.Cable
 
         /// <summary>Arc length of carrier <paramref name="index"/> when the cable has moved by <paramref name="offset"/>.</summary>
         public double PositionOf(int index, double offset) => CableDrive.Wrap(offset + index * Spacing, LoopLength);
+
+        /// <summary>
+        /// Adds the carriers that crossed <paramref name="point"/> while the cable moved <paramref name="moved"/> from
+        /// <paramref name="previousOffset"/> (game-play-real-time-motion design §2), in the order they crossed. A carrier
+        /// exactly on the point before the step counts in this step, so every carrier is reported once per pass.
+        /// </summary>
+        public void Crossing(double previousOffset, double moved, double point, System.Collections.Generic.List<int> into)
+        {
+            if (moved <= 0.0)
+            {
+                return;
+            }
+
+            var first = into.Count;
+            for (var i = 0; i < Count; i++)
+            {
+                var ahead = CableDrive.Wrap(point - PositionOf(i, previousOffset), LoopLength);
+                if (ahead < moved)
+                {
+                    // Insert in crossing order: the carrier with the least way to go crossed first.
+                    var at = into.Count;
+                    while (at > first && CableDrive.Wrap(point - PositionOf(into[at - 1], previousOffset), LoopLength) > ahead)
+                    {
+                        at--;
+                    }
+
+                    into.Insert(at, i);
+                }
+            }
+        }
+
+        /// <summary>Whether carrier <paramref name="index"/> reached <paramref name="point"/> in a step that moved the cable <paramref name="moved"/>.</summary>
+        public bool Reached(int index, double previousOffset, double moved, double point) =>
+            moved > 0.0 && CableDrive.Wrap(point - PositionOf(index, previousOffset), LoopLength) <= moved;
     }
 
     /// <summary>Capacity, carrier interval and ride time for any lift whose carriers ride one cable (chair design §1).</summary>
