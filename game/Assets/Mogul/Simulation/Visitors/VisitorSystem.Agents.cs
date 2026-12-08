@@ -688,25 +688,74 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>From a building or lot: the nearest allowed lift base or zone with a slope at the visitor's level.</summary>
-        private int NearestStart(Visitor v, NetworkNode node)
+        private int NearestStart(Visitor v, NetworkNode node) => BestStart(v, node, false);
+
+        /// <summary>Whether the visitor may take <paramref name="e"/> from <paramref name="node"/> towards a lift or a zone.</summary>
+        private bool StartAllowed(Visitor v, NetworkNode node, NetworkEdge e, bool onMountain)
         {
-            var best = -1;
-            var bestLength = float.MaxValue;
+            if (onMountain ? e.Kind is not (NetworkEdgeKind.Connect or NetworkEdgeKind.Walk) : e.Kind != NetworkEdgeKind.Walk)
+            {
+                return false;
+            }
+
+            var to = _network.Nodes[e.To];
+            if (to.Kind == NetworkNodeKind.LiftBase)
+            {
+                return _network.LiftAllowed(to.RefId, v.Skill);
+            }
+
+            return to.Kind == NetworkNodeKind.Zone && (onMountain
+                ? node.Kind == NetworkNodeKind.LiftExit && (HasSkiableSlope(v, to) || HasAllowedLift(v, to))
+                : HasSkiableSlope(v, to));
+        }
+
+        /// <summary>
+        /// The way to a lift or zone with the lowest walk time plus wait (game-play-lift-queues design §3): lifts at the
+        /// long-queue wait or more, or Stopped, only when every other candidate is too; ties go to the shorter walk, then
+        /// the lower lift id. Zones have no wait.
+        /// </summary>
+        private int BestStart(Visitor v, NetworkNode node, bool onMountain)
+        {
+            var anyShort = false;
             foreach (var ei in node.Out)
             {
                 var e = _network.Edges[ei];
-                if (e.Kind != NetworkEdgeKind.Walk || e.Length >= bestLength)
+                if (StartAllowed(v, node, e, onMountain) && !IsLongWait(WaitAt(_network.Nodes[e.To])))
+                {
+                    anyShort = true;
+                    break;
+                }
+            }
+
+            var best = -1;
+            var bestCost = double.MaxValue;
+            var bestLength = float.MaxValue;
+            var bestRef = int.MaxValue;
+            var speed = math.max(0.1f, Tuning.WalkSpeed);
+            foreach (var ei in node.Out)
+            {
+                var e = _network.Edges[ei];
+                if (!StartAllowed(v, node, e, onMountain))
                 {
                     continue;
                 }
 
                 var to = _network.Nodes[e.To];
-                var ok = to.Kind == NetworkNodeKind.LiftBase ? _network.LiftAllowed(to.RefId, v.Skill)
-                    : to.Kind == NetworkNodeKind.Zone && HasSkiableSlope(v, to);
-                if (ok)
+                var wait = WaitAt(to);
+                if (anyShort && IsLongWait(wait))
+                {
+                    continue;
+                }
+
+                var cost = e.Length / speed + (wait == LiftQueueStats.Stopped ? StoppedCostSeconds : wait * 60.0);
+                var refId = to.Kind == NetworkNodeKind.LiftBase ? to.RefId : int.MaxValue;
+                if (cost < bestCost - 1e-6
+                    || (math.abs(cost - bestCost) <= 1e-6 && (e.Length < bestLength || (e.Length == bestLength && refId < bestRef))))
                 {
                     best = ei;
+                    bestCost = cost;
                     bestLength = e.Length;
+                    bestRef = refId;
                 }
             }
 
@@ -769,27 +818,7 @@ namespace Mogul.Simulation.Visitors
                 return last;
             }
 
-            var best = -1;
-            var bestLength = float.MaxValue;
-            foreach (var ei in node.Out)
-            {
-                var e = _network.Edges[ei];
-                if (e.Kind is not (NetworkEdgeKind.Connect or NetworkEdgeKind.Walk) || e.Length >= bestLength)
-                {
-                    continue;
-                }
-
-                var to = _network.Nodes[e.To];
-                var ok = to.Kind == NetworkNodeKind.LiftBase ? _network.LiftAllowed(to.RefId, v.Skill)
-                    : to.Kind == NetworkNodeKind.Zone && node.Kind == NetworkNodeKind.LiftExit && (HasSkiableSlope(v, to) || HasAllowedLift(v, to));
-                if (ok)
-                {
-                    best = ei;
-                    bestLength = e.Length;
-                }
-            }
-
-            return best;
+            return BestStart(v, node, true);
         }
 
         private bool HasAllowedLift(Visitor v, NetworkNode zone)

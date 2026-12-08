@@ -17,7 +17,8 @@
 
 ## 3. Queue-aware lift choice
 
-- [ ] 3.1 Replace nearest-lift choice with travel time plus wait, filtering lifts at 20 min or more or Stopped unless every candidate is, tie-breaking by distance then lift id, both at zones/lift exits and from buildings and lots (design §3). Verify with edit-mode tests: lift A at 20 m and 15 min vs. lift B at 150 m and 2 min → B; equal waits → the nearer lift; a single lift at 25 min is still chosen; the existing visitor-movement tests still pass.
+- [x] 3.1 Replace nearest-lift choice with travel time plus wait, filtering lifts at 20 min or more or Stopped unless every candidate is, tie-breaking by distance then lift id, both at zones/lift exits and from buildings and lots (design §3). Verify with edit-mode tests: lift A at 20 m and 15 min vs. lift B at 150 m and 2 min → B; equal waits → the nearer lift; a single lift at 25 min is still chosen; the existing visitor-movement tests still pass.
+  - Note: cost = walk time (edge length ÷ walking speed; connections are walked too) + wait in seconds, where the wait is estimated from the queue's length at the moment of choosing (so visitors deciding in the same step see each other). Zones have no wait. A lift counts as Stopped for the choice only when its carriers do not run; before the lifts open, visitors still head for the lift they will queue at (otherwise day visitors arriving before 08:30 walked to a zone instead).
 
 ## 4. Resort value
 
