@@ -78,6 +78,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Game time (seconds) until which the visitor waits (in a venue, at home, before retrying).</summary>
         public double WaitUntil;
 
+        /// <summary>The motion clock (<see cref="VisitorSystem.MotionSeconds"/>) when the visitor joined their lift queue (game-play-lift-queues).</summary>
+        public double QueuedAt;
+
         /// <summary>Game time the visitor ran out of ways on (stuck after the tuning's wait); NaN when not waiting.</summary>
         public double NoWaySince = double.NaN;
 

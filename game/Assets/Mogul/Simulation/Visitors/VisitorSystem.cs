@@ -43,6 +43,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The queue of each lift, front first (visitor ids).</summary>
         public SortedDictionary<int, List<int>> Queues { get; } = new SortedDictionary<int, List<int>>();
 
+        /// <summary>Wait now, peaks, the long-queue warnings and the day's measured waits of every lift (game-play-lift-queues).</summary>
+        public LiftQueueStats QueueStats { get; } = new LiftQueueStats();
+
         /// <summary>
         /// Motion seconds moved so far (game-play-real-time-motion): the clock the carriers of lifts without a model
         /// (<see cref="VirtualLiftCarriers"/>) follow.
@@ -119,6 +122,7 @@ namespace Mogul.Simulation.Visitors
             FireFixedTimes(world, before, now);
             UpdateGroups(world, now);
             Move(world, now, motionSeconds);
+            UpdateQueueStats(world, now);
         }
 
         /// <summary>
@@ -147,6 +151,7 @@ namespace Mogul.Simulation.Visitors
                 Add(Tuning.HomewardHour, 2);
                 Add(Tuning.StuckReturnHour, 3);
                 Add(Tuning.NightHour, 4);
+                Add(Tuning.LiftOpenHour, 5);
             }
 
             events.Sort((a, b) => a.Time != b.Time ? a.Time.CompareTo(b.Time) : a.Kind.CompareTo(b.Kind));
@@ -166,8 +171,11 @@ namespace Mogul.Simulation.Visitors
                     case 3:
                         ReturnStuck(world, time);
                         break;
-                    default:
+                    case 4:
                         Night(world, time);
+                        break;
+                    default:
+                        QueueStats.OpenLifts();
                         break;
                 }
             }
@@ -198,6 +206,7 @@ namespace Mogul.Simulation.Visitors
             Income.Clear();
             Stuck.Clear();
             Queues.Clear();
+            QueueStats.Clear();
             MotionSeconds = 0.0;
             _virtualCarriers.Clear();
             _ridersCounted = false;

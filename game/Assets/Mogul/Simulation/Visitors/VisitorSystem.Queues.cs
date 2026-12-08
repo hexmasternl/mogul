@@ -1,0 +1,74 @@
+using System.Collections.Generic;
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>
+    /// Lift queues as the player sees them (game-play-lift-queues): the wait statistics after boarding each step and the
+    /// long-queue warning.
+    /// </summary>
+    public sealed partial class VisitorSystem
+    {
+        [Mogul.Simulation.Saving.NotSaved("Scratch list for one step.")]
+        private readonly List<int> _liftIds = new List<int>();
+
+        /// <summary>The capacity (people per motion hour) a lift's wait is estimated with: its capacity at its line speed.</summary>
+        public float CapacityOf(in NetworkLift lift) => lift.CapacityPerHour > 0f ? lift.CapacityPerHour : Tuning.DefaultLiftCapacity;
+
+        /// <summary>
+        /// After boarding (design §1): every lift's wait from its queue and capacity, Stopped when it does not board or
+        /// before the lifts open; then the peaks and the long-queue spells. Lifts by id.
+        /// </summary>
+        private void UpdateQueueStats(IVisitorWorld world, long now)
+        {
+            _liftIds.Clear();
+            _liftIds.AddRange(_network.Lifts.Keys);
+            _liftIds.Sort();
+            QueueStats.Keep(_network.Lifts.ContainsKey);
+            var open = HourOf(now) >= Tuning.LiftOpenHour;
+            _stoppedLifts.Clear();
+            foreach (var id in _liftIds)
+            {
+                var lift = _network.Lifts[id];
+                var count = Queues.TryGetValue(id, out var queue) ? queue.Count : 0;
+                var boarding = CarriersOf(world, id)?.Boarding ?? false;
+                if (!boarding)
+                {
+                    _stoppedLifts.Add(id);
+                }
+
+                Raise(QueueStats.Update(id, lift.Name, lift.Entrance, count, CapacityOf(lift), open && boarding, now, Tuning, NextNotificationId));
+            }
+        }
+
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from the lifts after every step.")]
+        private readonly HashSet<int> _stoppedLifts = new HashSet<int>();
+
+        // --- lift choice (design §3) -------------------------------------------------------------------------------
+
+        /// <summary>What a Stopped lift costs in the choice: more than any wait a running lift shows.</summary>
+        private const double StoppedCostSeconds = 1e6;
+
+        /// <summary>
+        /// The wait at <paramref name="node"/> for the lift choice: a lift base's wait from its queue now (so visitors deciding
+        /// in one step see each other), Stopped when the lift itself did not run at the last update (broken down, closed,
+        /// switched off); 0 for anything else. Before the lifts open, visitors still head for the lift they will queue at.
+        /// </summary>
+        private int WaitAt(NetworkNode node)
+        {
+            if (node.Kind != NetworkNodeKind.LiftBase || !_network.Lifts.TryGetValue(node.RefId, out var lift))
+            {
+                return 0;
+            }
+
+            if (_stoppedLifts.Contains(node.RefId))
+            {
+                return LiftQueueStats.Stopped;
+            }
+
+            return LiftQueueStats.Estimate(Queues.TryGetValue(node.RefId, out var queue) ? queue.Count : 0, CapacityOf(lift));
+        }
+
+        /// <summary>A wait visitors avoid while they have another choice: the long-queue wait or more, or Stopped.</summary>
+        private bool IsLongWait(int wait) => wait == LiftQueueStats.Stopped || wait >= Tuning.LongQueueMinutes;
+    }
+}

@@ -301,15 +301,15 @@ namespace Mogul.Simulation.Session
                     places.Add(new NetworkPlace(NetworkPlaceKind.ParkingLot, p.Id, p.Entrance, name));
                 }
 
-                var capacity = new Dictionary<int, (float Capacity, float Speed)>();
-                foreach (var l in _s.Lifts.TowLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
-                foreach (var l in _s.Lifts.ChairLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
-                foreach (var l in _s.Lifts.DetachableLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
+                var capacity = new Dictionary<int, (float Capacity, float Speed, NetworkLiftKind Kind)>();
+                foreach (var l in _s.Lifts.TowLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Tow);
+                foreach (var l in _s.Lifts.ChairLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Chair);
+                foreach (var l in _s.Lifts.DetachableLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Detachable);
                 var lifts = new List<NetworkLift>();
                 foreach (var end in _s.LiftEnds())
                 {
                     capacity.TryGetValue(end.LiftId, out var c);
-                    lifts.Add(new NetworkLift(end.LiftId, end.Name, end.Entrance, end.Exit, c.Capacity, c.Speed));
+                    lifts.Add(new NetworkLift(end.LiftId, end.Name, end.Entrance, end.Exit, c.Capacity, c.Speed, c.Kind));
                 }
 
                 var regions = _s.Regions;

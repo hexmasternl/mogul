@@ -176,6 +176,7 @@ namespace Mogul.Simulation.Visitors
                         v.LiftId = pair.Key;
                         v.Carrier = c;
                         v.Position = carriers.Position(c);
+                        QueueStats.RecordBoarding(MotionSeconds - v.QueuedAt);
                     }
                 }
             }

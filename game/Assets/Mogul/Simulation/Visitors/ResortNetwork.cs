@@ -49,7 +49,7 @@ namespace Mogul.Simulation.Visitors
     /// <summary>A lift as the network sees it.</summary>
     public readonly struct NetworkLift
     {
-        public NetworkLift(int id, string name, float2 entrance, float2 exit, float capacityPerHour, float speed)
+        public NetworkLift(int id, string name, float2 entrance, float2 exit, float capacityPerHour, float speed, NetworkLiftKind kind = NetworkLiftKind.Tow)
         {
             Id = id;
             Name = name;
@@ -57,6 +57,7 @@ namespace Mogul.Simulation.Visitors
             Exit = exit;
             CapacityPerHour = capacityPerHour;
             Speed = speed;
+            Kind = kind;
         }
 
         public int Id { get; }
@@ -65,6 +66,17 @@ namespace Mogul.Simulation.Visitors
         public float2 Exit { get; }
         public float CapacityPerHour { get; }
         public float Speed { get; }
+
+        /// <summary>The lift family, for the size of its queue area (game-play-lift-queues).</summary>
+        public NetworkLiftKind Kind { get; }
+    }
+
+    /// <summary>Tow lift, fixed-grip chairlift or detachable chairlift.</summary>
+    public enum NetworkLiftKind
+    {
+        Tow = 0,
+        Chair = 1,
+        Detachable = 2,
     }
 
     /// <summary>A building or parking lot visitors walk to and from.</summary>

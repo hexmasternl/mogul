@@ -110,6 +110,40 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Riders a lift boards per hour when its own capacity is unknown.</summary>
         public float DefaultLiftCapacity;
 
+        // --- lift queues (game-play-lift-queues) -----------------------------------------------------------------
+        // Field initialisers so a settings asset saved before these existed still gets the defaults.
+
+        /// <summary>A wait of this many motion minutes or more is very long: avoided by visitors, counted for the warning.</summary>
+        public float LongQueueMinutes = 20f;
+
+        /// <summary>The long-queue warning re-arms once the wait falls below this (motion minutes).</summary>
+        public float QueueRearmMinutes = 10f;
+
+        /// <summary>Game hours a wait must stay at <see cref="LongQueueMinutes"/> or more before the warning.</summary>
+        public float LongQueueHoldHours = 1f;
+
+        /// <summary>Queue-area places of a tow lift, a fixed-grip chairlift and a detachable chairlift.</summary>
+        public int TowQueuePlaces = 40;
+
+        public int ChairQueuePlaces = 60;
+
+        public int DetachableQueuePlaces = 80;
+
+        /// <summary>Places per lane, their spacing along the lane and the spacing between lanes (m).</summary>
+        public int QueueLanePlaces = 10;
+
+        public float QueuePlaceSpacing = 1.2f;
+
+        public float QueueLaneSpacing = 1.5f;
+
+        /// <summary>The queue area's places of a lift of <paramref name="kind"/>.</summary>
+        public int QueueAreaPlaces(NetworkLiftKind kind) => kind switch
+        {
+            NetworkLiftKind.Chair => ChairQueuePlaces > 0 ? ChairQueuePlaces : 60,
+            NetworkLiftKind.Detachable => DetachableQueuePlaces > 0 ? DetachableQueuePlaces : 80,
+            _ => TowQueuePlaces > 0 ? TowQueuePlaces : 40,
+        };
+
         /// <summary>Two nodes outside the valley are joined by a walk only within this distance (m).</summary>
         public float WalkRadius;
 

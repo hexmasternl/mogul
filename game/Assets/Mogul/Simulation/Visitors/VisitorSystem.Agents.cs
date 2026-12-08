@@ -277,6 +277,7 @@ namespace Mogul.Simulation.Visitors
 
             Queues.Clear();
             Stuck.Clear();
+            QueueStats.CloseDay();
         }
 
         /// <summary>Puts a visitor in their accommodation at once (18:00 stuck return, the night).</summary>
@@ -916,6 +917,7 @@ namespace Mogul.Simulation.Visitors
 
             v.State = VisitorState.Queueing;
             v.Edge = -1;
+            v.QueuedAt = MotionSeconds;
             queue.Add(v.Id);
         }
 
