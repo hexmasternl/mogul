@@ -10,8 +10,8 @@ namespace Mogul.UI.Build
     /// </summary>
     public static class FactLineFitter
     {
-        /// <summary>Average width of one character of the overlay text (Barlow Medium at 14 px), for estimates.</summary>
-        public const float AverageCharWidth = 7.2f;
+        /// <summary>Average width of one character of the overlay text (Barlow at 13 px, about 0.49 em), for estimates.</summary>
+        public const float AverageCharWidth = 6.4f;
 
         /// <summary>A rough text width: characters × <see cref="AverageCharWidth"/>. The card refines it with the real text measure once laid out.</summary>
         public static float EstimateWidth(string text) => (text?.Length ?? 0) * AverageCharWidth;
