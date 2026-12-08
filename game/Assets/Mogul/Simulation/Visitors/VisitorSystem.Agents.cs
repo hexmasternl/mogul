@@ -461,7 +461,11 @@ namespace Mogul.Simulation.Visitors
 
         // --- moving ----------------------------------------------------------------------------------------------
 
-        private void Move(IVisitorWorld world, long before, long now)
+        /// <summary>
+        /// Movement once per step (game-play-real-time-motion design §1): walking, skiing, riding and boarding advance by
+        /// <paramref name="dt"/> motion seconds; decisions and timers use the step's end time <paramref name="now"/>.
+        /// </summary>
+        private void Move(IVisitorWorld world, long now, double dt)
         {
             var any = false;
             foreach (var v in Registry.All)
@@ -470,22 +474,17 @@ namespace Mogul.Simulation.Visitors
                 any |= v.IsOutside;
             }
 
-            if (!any)
+            if (!any || dt <= 0.0)
             {
                 return;
             }
 
-            for (double t = before; t < now;)
+            Board(now, dt);
+            foreach (var v in Registry.All)
             {
-                var dt = math.min(1.0, now - t);
-                t += dt;
-                Board(t, dt);
-                foreach (var v in Registry.All)
+                if (v.IsOutside)
                 {
-                    if (v.IsOutside)
-                    {
-                        StepVisitor(world, v, t, (float)dt);
-                    }
+                    StepVisitor(world, v, now, (float)dt);
                 }
             }
         }

@@ -135,9 +135,11 @@ namespace Mogul.Tests.Visitors
                 }
             });
 
+            // Rides and walks take game hours in real-time motion: visitors still out are sent home by the 21:00 night.
+            VisitorSim.Run(system, world, At(18.0), At(21.1), 10);
             foreach (var v in system.Registry.All)
             {
-                Assert.IsFalse(v.IsOutside, $"visitor {v.Id} is home by 18:00 ({v.State})");
+                Assert.IsFalse(v.IsOutside, $"visitor {v.Id} is home after 21:00 ({v.State})");
             }
         }
 
@@ -176,7 +178,7 @@ namespace Mogul.Tests.Visitors
             var (system, world) = World();
             var group = system.Spawn(world, VisitorKind.DayVisitor, world.ParkingLotList[0], 3, 1, At(9.0));
             var outside = false;
-            VisitorSim.Run(system, world, At(9.0), At(18.1), 10, _ =>
+            VisitorSim.Run(system, world, At(9.0), At(21.1), 10, _ =>
             {
                 if (system.Registry.FindGroup(group.Id) != null)
                 {
@@ -188,7 +190,7 @@ namespace Mogul.Tests.Visitors
             });
 
             Assert.IsTrue(outside, "they went skiing");
-            Assert.IsNull(system.Registry.FindGroup(group.Id), "gone by 18:00");
+            Assert.IsNull(system.Registry.FindGroup(group.Id), "gone by the night (rides take game hours in real-time motion)");
         }
 
         // --- 6.2 movement ----------------------------------------------------------------------------------------
@@ -263,7 +265,9 @@ namespace Mogul.Tests.Visitors
             SetSkill(system, VisitorSkill.Advanced);
             var id = group.Members[0];
             var seen = new List<VisitorState>();
-            VisitorSim.Run(system, world, At(19.0, Day - 1), At(15.0), 5, _ =>
+            VisitorSim.Run(system, world, At(19.0, Day - 1), At(9.0), 5);
+            system.DropAt(world, id, world.Network.LiftBase(1), At(9.0)); // a 618 m ride takes 206 real s, about 3.4 game hours
+            VisitorSim.Run(system, world, At(9.0), At(15.9), 5, _ =>
             {
                 var s = system.Registry.Find(id).State;
                 if (seen.Count == 0 || seen[seen.Count - 1] != s)

@@ -143,7 +143,7 @@ namespace Mogul.Simulation.Session
         private void StepVisitors(long before, long now)
         {
             Visitors.Tuning = VisitorTuning;
-            Visitors.Step(VisitorWorld, before, now);
+            Visitors.Step(VisitorWorld, before, now, Clock.StepSeconds);
         }
 
         /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>

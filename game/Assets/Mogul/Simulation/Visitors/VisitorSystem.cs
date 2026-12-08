@@ -11,7 +11,7 @@ namespace Mogul.Simulation.Visitors
     /// <summary>
     /// The visitor simulation (game-play-visitor-spawning): the daily generator (VisitorSystem.Generator.cs), the agents
     /// (VisitorSystem.Agents.cs), prices, refusals, income and the stuck monitor. It is plain C#, stepped by the session
-    /// with the calendar time before and after each step, and draws from two saved random streams: one for the
+    /// with the calendar time before and after each step (schedules) and the step's motion seconds (movement), and draws from two saved random streams: one for the
     /// generator and one for agent decisions (simulator.md §13).
     /// </summary>
     public sealed partial class VisitorSystem : INotificationFeed
@@ -98,11 +98,12 @@ namespace Mogul.Simulation.Visitors
         // --- stepping --------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Moves the simulation from <paramref name="before"/> to <paramref name="now"/> (game seconds): fires the day's
-        /// fixed times crossed (06:00 generator, 07:00 departures, 16:00 home, 18:00 stuck return, 21:00 night), then
-        /// arrivals and going out, then movement in steps of at most one game second.
+        /// Moves the simulation from <paramref name="before"/> to <paramref name="now"/> (game seconds) with
+        /// <paramref name="motionSeconds"/> of movement (simulation seconds; real time at Play, game-play-real-time-motion
+        /// design §1): fires the day's fixed times crossed (06:00 generator, 07:00 departures, 16:00 home, 18:00 stuck
+        /// return, 21:00 night), then arrivals and going out, then movement once over the motion seconds.
         /// </summary>
-        public void Step(IVisitorWorld world, long before, long now)
+        public void Step(IVisitorWorld world, long before, long now, double motionSeconds)
         {
             if (now <= before || world == null)
             {
@@ -113,8 +114,15 @@ namespace Mogul.Simulation.Visitors
             CheckOpening(world, before);
             FireFixedTimes(world, before, now);
             UpdateGroups(world, now);
-            Move(world, before, now);
+            Move(world, now, motionSeconds);
         }
+
+        /// <summary>
+        /// Steps over a calendar interval with the motion seconds the day rate gives it (60 game seconds per simulation
+        /// second): for tests and tools that step the visitors without a session.
+        /// </summary>
+        public void Step(IVisitorWorld world, long before, long now) =>
+            Step(world, before, now, (now - before) / (double)GameClockSettings.DayRate);
 
         private void FireFixedTimes(IVisitorWorld world, long before, long now)
         {

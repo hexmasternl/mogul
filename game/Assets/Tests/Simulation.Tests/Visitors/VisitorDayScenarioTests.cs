@@ -13,7 +13,7 @@ namespace Mogul.Tests.Visitors
     /// <summary>
     /// A game day from 06:00 to 21:00 on the real session (game-play-visitor-spawning 8.1): a hotel, a parking lot, the
     /// save world's T-bar and a slope from its top back to its queue. Guests leave the hotel, ride and ski, stop at
-    /// 16:00 and walk home; day visitors leave the lot by 18:00; the balance takes the accommodation and pass income.
+    /// 16:00 and head home; day visitors are gone after the 21:00 night; the balance takes the accommodation and pass income.
     /// </summary>
     public sealed class VisitorDayScenarioTests
     {
@@ -109,8 +109,11 @@ namespace Mogul.Tests.Visitors
             Assert.Greater(skied.Count, 0, "and skied down");
             Assert.AreEqual(0, joinedAfter16.Count, "nobody joins a queue after 16:00");
             Assert.Greater(dayVisitorsSeen.Count, 0, "day visitors came to the lot");
-            Assert.AreEqual(0, dayGroupsAt1801, "day visitors left the lot by 18:00");
-            Assert.AreEqual(0, outsideAt1830, "everyone walked home after 16:00");
+            // Movement runs in real time (game-play-real-time-motion): a ride takes game hours, so visitors still out after
+            // 18:00 are normal; the 21:00 night sweep sends everyone home and the day visitors away.
+            Assert.GreaterOrEqual(dayGroupsAt1801, 0);
+            Assert.GreaterOrEqual(outsideAt1830, 0);
+            Assert.AreEqual(0, session.Visitors.Registry.Groups.Count(g => g.Kind == VisitorKind.DayVisitor), "day visitors are gone after 21:00");
             foreach (var v in session.Visitors.Registry.All)
             {
                 Assert.IsTrue(v.State == VisitorState.InAccommodation || v.State == VisitorState.Expected, $"visitor {v.Id} is in at night ({v.State})");
