@@ -167,6 +167,28 @@ namespace Mogul.Presentation.Lighting
             Apply(GameCalendar.Interpolate(session.Calendar.GameSeconds, session.Clock.StepSeconds, session.Clock.Alpha));
         }
 
+        /// <summary>The overcast sun at full cloud: 30% of the clear sun (game-play-weather design §8).</summary>
+        public const float FullOvercastSun = 0.3f;
+
+        /// <summary>How far a full overcast blends the sky and ambient colours towards their grey.</summary>
+        public const float OvercastGreyBlend = 0.6f;
+
+        /// <summary>
+        /// Cloud cover 0–1 from the weather (game-play-weather design §8): dims the sun to <see cref="FullOvercastSun"/>,
+        /// softens the shadows and greys the sky and ambient. The weather presenter sets it; the daylight cycle keeps the
+        /// sun direction and the day/night levels.
+        /// </summary>
+        public float Overcast { get; set; }
+
+        /// <summary>The sun intensity multiplier for a cloud cover.</summary>
+        public static float OvercastSunFactor(float cloud) => Mathf.Lerp(1f, FullOvercastSun, Mathf.Clamp01(cloud));
+
+        private static Color Grey(Color c, float t)
+        {
+            var g = c.grayscale;
+            return Color.Lerp(c, new Color(g, g, g, c.a), t);
+        }
+
         /// <summary>Lights the scene for game time <paramref name="gameSeconds"/>.</summary>
         public void Apply(double gameSeconds)
         {
@@ -179,23 +201,25 @@ namespace Mogul.Presentation.Lighting
             {
                 _sun.transform.rotation = Quaternion.LookRotation(-DirectionToSun(SunAngles));
                 var intensity = settings.IntensityAt(elevation);
+                intensity *= OvercastSunFactor(Overcast);
                 _sun.intensity = intensity;
                 _sun.color = settings.SunColourAt(elevation);
                 _sun.shadows = intensity > 0f ? LightShadows.Soft : LightShadows.None;
-                _sun.shadowStrength = settings.ShadowStrength;
+                _sun.shadowStrength = settings.ShadowStrength * OvercastSunFactor(Overcast);
             }
 
             var palette = settings.PaletteAt(elevation);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = palette.AmbientSky;
-            RenderSettings.ambientEquatorColor = palette.AmbientEquator;
+            var grey = Mathf.Clamp01(Overcast) * OvercastGreyBlend;
+            RenderSettings.ambientSkyColor = Grey(palette.AmbientSky, grey);
+            RenderSettings.ambientEquatorColor = Grey(palette.AmbientEquator, grey);
             RenderSettings.ambientGroundColor = palette.AmbientGround;
             RenderSettings.fogColor = palette.Fog;
 
             if (_sky != null)
             {
-                _sky.SetColor(ZenithId, palette.SkyZenith);
-                _sky.SetColor(HorizonId, palette.SkyHorizon);
+                _sky.SetColor(ZenithId, Grey(palette.SkyZenith, grey));
+                _sky.SetColor(HorizonId, Grey(palette.SkyHorizon, grey));
                 _sky.SetColor(GroundId, palette.SkyGround);
                 _sky.SetColor(SunColourId, settings.SunColourAt(elevation));
                 _sky.SetFloat(SunGlowId, palette.SunGlow);
