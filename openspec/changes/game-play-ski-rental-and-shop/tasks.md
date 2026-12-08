@@ -14,7 +14,7 @@
 ## 3. Build tool and saving of buildings
 
 - [ ] 3.1 Add the four retail cards to the Services picker after the existing items and run placement through the service build tool flow (preview, rotate, validity bar, tree marks, price line, Place/Back/Cancel, Enter/Q/E/Escape). Verify with edit-mode UI tests: the cards appear in order with name, footprint, region, rate or capacity and price; a touch tap moves the preview but never places; Cancel leaves no preview or tree mark; buttons are at least 44×44 reference pixels.
-- [ ] 3.2 Save and load retail buildings; bump `SaveFormat.Current` to the next free version with an upgrade step that adds an empty retail section. Verify with tests: a round trip keeps design, position, rotation and floor height; an older save loads with no retail; the `[NotSaved]` reflection test passes.
+- [x] 3.2 Save and load retail buildings; bump `SaveFormat.Current` to the next free version with an upgrade step that adds an empty retail section. Verify with tests: a round trip keeps design, position, rotation and floor height; an older save loads with no retail; the `[NotSaved]` reflection test passes.
 
 ## 4. Renting
 

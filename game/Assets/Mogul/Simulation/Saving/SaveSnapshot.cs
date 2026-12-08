@@ -35,6 +35,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Built ski schools with their instructor counts (format version 3; empty in older saves).</summary>
         public List<SkiSchoolSnapshot> SkiSchools = new List<SkiSchoolSnapshot>();
 
+        /// <summary>Built ski rentals and sports shops (format version 18; empty in older saves).</summary>
+        public List<RetailSnapshot> Retail = new List<RetailSnapshot>();
+
         /// <summary>Each lift's condition, status and claim (format 6, game-play-lift-maintenance; empty in older saves: every lift at 100%).</summary>
         public List<LiftConditionSnapshot> LiftConditions = new List<LiftConditionSnapshot>();
 
@@ -278,6 +281,16 @@ namespace Mogul.Simulation.Saving
         public float YawDegrees;
         public float FloorAltitude;
         public List<ServiceVehicleSnapshot> Vehicles = new List<ServiceVehicleSnapshot>();
+    }
+
+    /// <summary>A built retail building (ski rental or sports shop) as it was placed (format 18, game-play-ski-rental-and-shop).</summary>
+    public sealed class RetailSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
     }
 
     /// <summary>A built ski garden as it was placed; its netting and conveyor are laid on the terrain again on load.</summary>

@@ -125,6 +125,14 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var r in Retail.All)
+            {
+                s.Retail.Add(new RetailSnapshot
+                {
+                    Id = r.Id, DesignId = r.DesignId, Centre = V(r.Centre), YawDegrees = r.YawDegrees, FloorAltitude = r.FloorAltitude,
+                });
+            }
+
             foreach (var g in SkiGardens.All)
             {
                 s.SkiGardens.Add(new SkiGardenSnapshot { Id = g.Id, Centre = V(g.Centre), YawDegrees = g.YawDegrees });
@@ -201,7 +209,7 @@ namespace Mogul.Simulation.Session
             }
 
             if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count
-                + SkiGardens.Count + SkiSchools.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
+                + SkiGardens.Count + SkiSchools.Count + Retail.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
                 || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
@@ -263,7 +271,13 @@ namespace Mogul.Simulation.Session
                 SkiSchoolBuilt?.Invoke(school);
             }
 
-            var trees = snapshot.Cover.RemovedTrees.Where(t => _removedTrees.Add(t)).ToArray();
+            foreach (var r in (snapshot.Retail ?? new List<RetailSnapshot>()).OrderBy(r => r.Id))
+            {
+                var building = Retail.Restore(r.Id, r.DesignId, F(r.Centre), r.YawDegrees, r.FloorAltitude);
+                RetailBuilt?.Invoke(building);
+            }
+
+            var trees =snapshot.Cover.RemovedTrees.Where(t => _removedTrees.Add(t)).ToArray();
             if (trees.Length > 0)
             {
                 TreesCleared?.Invoke(trees);
@@ -317,6 +331,7 @@ namespace Mogul.Simulation.Session
                 .Concat((snapshot.Hotels ?? new List<HotelSnapshot>()).Select(h => h.DesignId))
                 .Concat((snapshot.Venues ?? new List<VenueSnapshot>()).Select(v => v.DesignId))
                 .Concat((snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).Select(b => b.DesignId))
+                .Concat((snapshot.Retail ?? new List<RetailSnapshot>()).Select(r => r.DesignId))
                 .Where(id => !string.IsNullOrEmpty(id));
 
         /// <summary>Restores the zones and slopes on the restored ground, connects them to the lifts and raises <see cref="SlopeBuilt"/> per slope.</summary>
