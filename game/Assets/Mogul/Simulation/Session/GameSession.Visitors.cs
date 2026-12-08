@@ -199,6 +199,26 @@ namespace Mogul.Simulation.Session
                 }
             }
 
+            private readonly List<VisitorRetail> _retail = new List<VisitorRetail>();
+
+            public IReadOnlyList<VisitorRetail> Retail
+            {
+                get
+                {
+                    var all = _s.Retail.All;
+                    if (_retail.Count != all.Count)
+                    {
+                        _retail.Clear();
+                        foreach (var r in all)
+                        {
+                            _retail.Add(VisitorRetail.Of(r));
+                        }
+                    }
+
+                    return _retail;
+                }
+            }
+
             public float Reputation => _s.ResortValue.ReputationForDemand;
 
             public float ReputationFactor(float reputation) =>

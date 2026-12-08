@@ -90,6 +90,21 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The venue the visitor is in or walking to (−1: none).</summary>
         public int VenueId = -1;
 
+        /// <summary>The retail building the visitor is walking to, waiting in or inside; −1 when none (game-play-ski-rental-and-shop).</summary>
+        public int RetailId = -1;
+
+        /// <summary>At the retail building: 1 in the rental line, 2 being fitted, 3 shopping.</summary>
+        public byte RetailPhase;
+
+        /// <summary>When the visitor joined the rental line (game seconds).</summary>
+        public double RetailSince;
+
+        /// <summary>The last ski day the visitor has rented gear for, or decided to go without for the stay; −1: none.</summary>
+        public long RentedUntilDay = -1;
+
+        /// <summary>The day the visitor left a rental line without gear (they try again the next morning); −1: none.</summary>
+        public long WentWithoutDay = -1;
+
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
         public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding

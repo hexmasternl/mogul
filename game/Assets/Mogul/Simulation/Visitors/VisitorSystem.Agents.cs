@@ -105,7 +105,7 @@ namespace Mogul.Simulation.Visitors
                     {
                         WalkToVenue(world, v);
                     }
-                    else if (v.State == VisitorState.InVenue && v.WaitUntil <= now)
+                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.WaitUntil <= now)
                     {
                         v.VenuesLeft--;
                         if (v.VenuesLeft > 0)
@@ -269,6 +269,8 @@ namespace Mogul.Simulation.Visitors
             foreach (var v in Registry.All)
             {
                 v.VenuesLeft = 0;
+                v.RetailId = -1;
+                v.RetailPhase = 0;
                 if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation)
                 {
                     SendHome(world, v);
@@ -276,6 +278,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             Queues.Clear();
+            _rentalLines.Clear();
             Stuck.Clear();
             QueueStats.CloseDay();
         }
@@ -547,6 +550,10 @@ namespace Mogul.Simulation.Visitors
                         v.State = VisitorState.InAccommodation;
                         v.Node = -1;
                         v.Route.Clear();
+                    }
+                    else if (v.WalkPurpose == ToRetail && v.RetailId >= 0)
+                    {
+                        ArriveAtRetail(v, t);
                     }
                     else if (v.WalkPurpose == ToVenue)
                     {
@@ -1080,6 +1087,11 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Node = home;
+            if (_world != null && TryWalkToRental(_world, v, (long)t))
+            {
+                return;
+            }
+
             v.State = VisitorState.Walking;
             v.Route.Clear();
             var choice = NearestStart(v, _network.Nodes[home]);

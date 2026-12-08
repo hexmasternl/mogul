@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Services.Retail;
+using Mogul.Simulation.Structures;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>A built retail building as the visitors see it: id, kind, entrance, rental rate and shop capacity.</summary>
+    public readonly struct VisitorRetail
+    {
+        public VisitorRetail(int id, RetailKind kind, float2 entrance, float2 front, int servicePerHour, int capacity, string name)
+        {
+            Id = id;
+            Kind = kind;
+            Entrance = entrance;
+            Front = front;
+            ServicePerHour = servicePerHour;
+            Capacity = capacity;
+            Name = name;
+        }
+
+        public int Id { get; }
+
+        public RetailKind Kind { get; }
+
+        /// <summary>The entrance on the map (the middle of the front edge).</summary>
+        public float2 Entrance { get; }
+
+        /// <summary>Unit direction out of the front, along which the rental line stands.</summary>
+        public float2 Front { get; }
+
+        public int ServicePerHour { get; }
+
+        public int Capacity { get; }
+
+        public string Name { get; }
+
+        public StructureRef Structure => new StructureRef(StructureKind.Retail, Id);
+
+        public static VisitorRetail Of(BuiltRetail r)
+        {
+            var d = r.Design;
+            var front = Services.ServiceBuildingPlacement.ToWorld(float2.zero, r.YawDegrees, new float2(0f, 1f));
+            return new VisitorRetail(r.Id, d.Kind, r.EntrancePosition, math.normalizesafe(front, new float2(0f, 1f)), d.ServicePerHour, d.Capacity, d.Name);
+        }
+    }
+
+    /// <summary>The one rental price for every rental (game-play-ski-rental-and-shop design §3, §7).</summary>
+    public sealed class RentalPricing
+    {
+        public const int DefaultPrice = 25;
+        public const int MaxPrice = 999;
+
+        /// <summary>What a visitor expects to pay per ski day before tolerance.</summary>
+        public const int ExpectedPrice = 30;
+
+        private int _price = DefaultPrice;
+
+        /// <summary>Tl per ski day, 0–999.</summary>
+        public int Price
+        {
+            get => _price;
+            set
+            {
+                var clamped = Math.Max(0, Math.Min(MaxPrice, value));
+                if (clamped != _price)
+                {
+                    _price = clamped;
+                    PriceChanged?.Invoke(clamped);
+                }
+            }
+        }
+
+        public event Action<int> PriceChanged;
+
+        /// <summary>Whether a group with <paramref name="tolerance"/> accepts the price (price ≤ 30 × tolerance).</summary>
+        public bool Accepts(float tolerance) => _price <= ExpectedPrice * tolerance + 1e-4f;
+    }
+
+    /// <summary>One rental's line: visitor ids in arrival order and the serving credit (design §3).</summary>
+    public sealed class RentalLine
+    {
+        public readonly List<int> Visitors = new List<int>();
+        public double Credit;
+    }
+
+    /// <summary>Why a visitor left a rental without gear.</summary>
+    public enum RentalRefusal
+    {
+        Price,
+        Full,
+    }
+
+    /// <summary>Rental visits before the first lift (game-play-ski-rental-and-shop design §3).</summary>
+    public sealed partial class VisitorSystem
+    {
+        private const byte ToRetail = 3;
+
+        /// <summary>How long a visitor waits in a rental line before going without gear today (game seconds).</summary>
+        public const double RentalWaitLimitSeconds = 30 * 60;
+
+        /// <summary>How long the gear fitting takes inside (game seconds).</summary>
+        public const double RentalFittingSeconds = 3 * 60;
+
+        /// <summary>Metres between places in a rental line.</summary>
+        public const float RentalLineSpacing = 1f;
+
+        private readonly SortedDictionary<int, RentalLine> _rentalLines = new SortedDictionary<int, RentalLine>();
+
+        /// <summary>The rental price.</summary>
+        public RentalPricing RentalPricing { get; } = new RentalPricing();
+
+        /// <summary>The rental lines by rental id.</summary>
+        public IReadOnlyDictionary<int, RentalLine> RentalLines => _rentalLines;
+
+        /// <summary>Served visitors today per rental.</summary>
+        public IReadOnlyDictionary<int, int> RentalServedToday => _servedToday;
+
+        private readonly SortedDictionary<int, int> _servedToday = new SortedDictionary<int, int>();
+        private long _servedDay = -1;
+
+        /// <summary>Raised when a visitor leaves a rental without gear (rental id, visitor id, reason).</summary>
+        public event Action<int, int, RentalRefusal> RentalRefused;
+
+        /// <summary>Raised when a visitor is served at a rental (rental id, visitor id, accepted the price).</summary>
+        public event Action<int, int, bool> RentalServed;
+
+        /// <summary>Whether <paramref name="v"/> still needs gear today.</summary>
+        private static bool NeedsRental(Visitor v, long day) => v.Rental && v.RentedUntilDay < day && v.WentWithoutDay != day;
+
+        /// <summary>From home in the morning: walks to the nearest rental instead of a lift when gear is needed.</summary>
+        private bool TryWalkToRental(IVisitorWorld world, Visitor v, long t)
+        {
+            var day = DayOf(t);
+            if (!NeedsRental(v, day) || HourOf(t) >= Tuning.HomewardHour)
+            {
+                return false;
+            }
+
+            var best = -1;
+            var bestD = float.MaxValue;
+            var retail = world.Retail;
+            for (var i = 0; i < retail.Count; i++)
+            {
+                if (retail[i].Kind != RetailKind.Rental)
+                {
+                    continue;
+                }
+
+                var d = math.distance(v.Position, retail[i].Entrance);
+                if (d < bestD - 1e-3f)
+                {
+                    bestD = d;
+                    best = i;
+                }
+            }
+
+            if (best < 0)
+            {
+                return false;
+            }
+
+            v.RetailId = retail[best].Id;
+            v.RetailPhase = 0;
+            v.State = VisitorState.Walking;
+            v.WalkPurpose = ToRetail;
+            v.WalkTarget = retail[best].Entrance;
+            v.Node = v.Edge = -1;
+            v.Route.Clear();
+            return true;
+        }
+
+        /// <summary>At the entrance: joins the line.</summary>
+        private void ArriveAtRetail(Visitor v, double t)
+        {
+            if (!_rentalLines.TryGetValue(v.RetailId, out var line))
+            {
+                _rentalLines[v.RetailId] = line = new RentalLine();
+            }
+
+            line.Visitors.Add(v.Id);
+            v.State = VisitorState.InVenue;
+            v.RetailPhase = 1;
+            v.RetailSince = t;
+        }
+
+        /// <summary>
+        /// Serves the rental lines over <paramref name="before"/> … <paramref name="now"/> (game seconds) between lift
+        /// opening and 16:00, lets fitted visitors go on to a lift and sends those who waited too long on without gear.
+        /// </summary>
+        private void StepRentals(IVisitorWorld world, long before, long now)
+        {
+            var day = DayOf(now);
+            if (_servedDay != day)
+            {
+                _servedDay = day;
+                _servedToday.Clear();
+            }
+
+            var hour = HourOf(now);
+            var open = hour >= Tuning.LiftOpenHour && hour < Tuning.HomewardHour;
+            var retail = world.Retail;
+            foreach (var pair in _rentalLines)
+            {
+                var line = pair.Value;
+                line.Visitors.RemoveAll(id => Registry.Find(id) is not { } x || x.RetailId != pair.Key || x.RetailPhase != 1);
+                var rate = 0;
+                for (var i = 0; i < retail.Count; i++)
+                {
+                    if (retail[i].Id == pair.Key)
+                    {
+                        rate = retail[i].ServicePerHour;
+                        PlaceLine(line, retail[i]);
+                    }
+                }
+
+                if (line.Visitors.Count == 0 || !open || rate <= 0)
+                {
+                    line.Credit = 0;
+                    continue;
+                }
+
+                line.Credit += rate / 3600.0 * (now - before);
+                while (line.Credit >= 1.0 && line.Visitors.Count > 0)
+                {
+                    line.Credit -= 1.0;
+                    var v = Registry.Find(line.Visitors[0]);
+                    line.Visitors.RemoveAt(0);
+                    Serve(world, v, pair.Key, now);
+                }
+
+                if (line.Visitors.Count == 0)
+                {
+                    line.Credit = 0;
+                }
+            }
+
+            foreach (var v in Registry.All)
+            {
+                if (v.RetailId < 0 || v.State != VisitorState.InVenue)
+                {
+                    continue;
+                }
+
+                if (v.RetailPhase == 2 && now >= v.WaitUntil)
+                {
+                    LeaveRetail(world, v, now);
+                }
+                else if (v.RetailPhase == 1 && (now - v.RetailSince >= RentalWaitLimitSeconds || !open && hour >= Tuning.HomewardHour))
+                {
+                    v.WentWithoutDay = day;
+                    RentalRefused?.Invoke(v.RetailId, v.Id, RentalRefusal.Full);
+                    LeaveRetail(world, v, now);
+                }
+            }
+        }
+
+        private void PlaceLine(RentalLine line, in VisitorRetail rental)
+        {
+            for (var i = 0; i < line.Visitors.Count; i++)
+            {
+                var v = Registry.Find(line.Visitors[i]);
+                if (v != null)
+                {
+                    v.Position = rental.Entrance + rental.Front * (RentalLineSpacing * (i + 1));
+                }
+            }
+        }
+
+        /// <summary>Serves one visitor: the accept rule, payment for the remaining ski days, then 3 minutes inside (design §3).</summary>
+        private void Serve(IVisitorWorld world, Visitor v, int rentalId, long now)
+        {
+            var day = DayOf(now);
+            var group = Registry.FindGroup(v.GroupId);
+            var tolerance = group?.Tolerance ?? 1f;
+            var daysLeft = v.Kind == VisitorKind.StayGuest ? Math.Max(1L, v.StayStartDay + v.StayDays - day) : 1L;
+            v.RentedUntilDay = day + daysLeft - 1;
+            _servedToday.TryGetValue(rentalId, out var served);
+            _servedToday[rentalId] = served + 1;
+            var accepts = RentalPricing.Accepts(tolerance);
+            if (accepts)
+            {
+                var taler = RentalPricing.Price * daysLeft;
+                if (taler > 0)
+                {
+                    world.Receive(taler);
+                }
+
+                Income.Rental(new StructureRef(StructureKind.Retail, rentalId), taler);
+                v.RetailPhase = 2;
+                v.WaitUntil = now + RentalFittingSeconds;
+            }
+            else
+            {
+                RentalRefused?.Invoke(rentalId, v.Id, RentalRefusal.Price);
+                LeaveRetail(world, v, now);
+            }
+
+            RentalServed?.Invoke(rentalId, v.Id, accepts);
+        }
+
+        /// <summary>Out of the rental (with or without gear): on to the nearest lift, or home after 16:00.</summary>
+        private void LeaveRetail(IVisitorWorld world, Visitor v, long now)
+        {
+            v.RetailId = -1;
+            v.RetailPhase = 0;
+            v.WalkPurpose = 0;
+            v.State = VisitorState.Walking;
+            v.Edge = -1;
+            v.Route.Clear();
+            v.Node = NearestNode(v.Position);
+            Decide(world, v, now);
+        }
+    }
+}

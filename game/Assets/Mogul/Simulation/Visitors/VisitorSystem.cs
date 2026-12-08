@@ -125,6 +125,7 @@ namespace Mogul.Simulation.Visitors
             FireFixedTimes(world, before, now);
             UpdateGroups(world, now);
             Move(world, now, motionSeconds);
+            StepRentals(world, before, now);
             UpdateQueueStats(world, now);
         }
 

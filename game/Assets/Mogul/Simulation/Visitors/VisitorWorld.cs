@@ -67,6 +67,9 @@ namespace Mogul.Simulation.Visitors
 
         IReadOnlyList<VisitorVenue> Venues { get; }
 
+        /// <summary>The built ski rentals and sports shops (game-play-ski-rental-and-shop), in id order.</summary>
+        IReadOnlyList<VisitorRetail> Retail { get; }
+
         /// <summary>The reputation (0–100) and its arrival factor (0.3 … 1.5).</summary>
         float Reputation { get; }
 
@@ -104,6 +107,10 @@ namespace Mogul.Simulation.Visitors
         public IReadOnlyList<VisitorHome> ParkingLots => ParkingLotList;
 
         public IReadOnlyList<VisitorVenue> Venues => VenueList;
+
+        public List<VisitorRetail> RetailList { get; } = new List<VisitorRetail>();
+
+        public IReadOnlyList<VisitorRetail> Retail => RetailList;
 
         public float Reputation { get; set; } = 50f;
 
