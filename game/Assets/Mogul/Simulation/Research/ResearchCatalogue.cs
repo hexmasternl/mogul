@@ -80,9 +80,6 @@ namespace Mogul.Simulation.Research
         /// <summary>The Resources path of the tree file.</summary>
         public const string TreeResource = "Research/research-tree";
 
-        /// <summary>The T-bar lift project's stable id.</summary>
-        public const string TBarLiftId = "research.lifts.tbar";
-
         /// <summary>The Triple chairlift project's stable id: the root and cheapest node of the Lifts branch.</summary>
         public const string TripleChairLiftId = "research.lifts.triple-chair";
 
@@ -90,9 +87,6 @@ namespace Mogul.Simulation.Research
 
         /// <summary>The shipped research tree, loaded on first use.</summary>
         public static ResearchTree Tree => _shipped ??= LoadShipped();
-
-        /// <summary>The T-bar lift project (the first, cheapest Lifts node).</summary>
-        public static ResearchProject TBarLift => Tree.Find(TBarLiftId);
 
         /// <summary>Every project, in tree file order.</summary>
         public static IReadOnlyList<ResearchProject> All => Tree.Nodes;
