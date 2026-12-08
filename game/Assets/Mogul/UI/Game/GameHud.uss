@@ -342,6 +342,22 @@
     flex-shrink: 0;
 }
 
+/* The weather pill is a button (game-play-weather design §7): no button chrome, at least 44 px tall. */
+.weather-pill {
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    flex-shrink: 0;
+    min-height: 44px;
+    min-width: 44px;
+}
+
+.weather-pill:focus > .hud-pill__body,
+.weather-pill--open > .hud-pill__body {
+    border-color: var(--color-brand);
+}
+
 .resort-pill:focus > .hud-pill__body {
     border-width: 3px;
     border-color: var(--color-brand);

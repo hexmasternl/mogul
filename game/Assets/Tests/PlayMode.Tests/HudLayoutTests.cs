@@ -167,6 +167,28 @@ namespace Mogul.Tests
             _ = safe;
         }
 
+        /// <summary>The weather pill with its widest figures fits at 4:3 and the largest scale (game-play-weather task 4.2).</summary>
+        [UnityTest]
+        public IEnumerator WidestWeatherFigures_FitAt1440x1080_LargestScale()
+        {
+            yield return NewGameWithLongNotification();
+            Hud.UseStatus(new FakeStatusSource
+            {
+                Current = new Mogul.Simulation.Views.ResortStatus(2_000_000, -12f, 999f, 999f, 0, 0, Mogul.Simulation.Weather.SkyCondition.PartlyCloudy, 65f),
+            });
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(1440, 1080);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Frames(4);
+            Assert.AreEqual(HudFormat.Minus + "12 °C", Hud.Weather.Temperature.Text);
+            Assert.AreEqual("65 km/h", Hud.Weather.Wind.Text);
+            Assert.AreEqual("999 cm", Hud.Weather.SnowTop.Text);
+            AssertLaidOutWithoutOverlap("1440×1080 at the largest scale with the widest weather");
+            Assert.GreaterOrEqual(Hud.WeatherPill.layout.height, 43.5f, "the pill is a 44 reference px hit target (to layout rounding)");
+            Assert.GreaterOrEqual(Hud.WeatherPill.layout.width, 44f);
+            Capture(texture, "hud-weather-widest-1440x1080");
+        }
+
         [UnityTest]
         public IEnumerator NothingOverlaps_AtEverySupportedShape_AtTheSmallestAndLargestUiScale()
         {
