@@ -287,6 +287,7 @@ namespace Mogul.Simulation.Visitors
                     world.Receive(taler);
                 }
 
+                Income.StartDay(day);
                 Income.Rental(new StructureRef(StructureKind.Retail, rentalId), taler);
                 v.RetailPhase = 2;
                 v.WaitUntil = now + RentalFittingSeconds;
@@ -483,6 +484,159 @@ namespace Mogul.Simulation.Visitors
             foreach (var r in s.WarningRecords ?? new List<Saving.RentalRecordSnapshot>())
             {
                 RentalWarning.Records.Add((r.Day, r.RentalId, r.Refused));
+            }
+        }
+    }
+}
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>Shop visits after skiing (game-play-ski-rental-and-shop design §4).</summary>
+    public sealed partial class VisitorSystem
+    {
+        /// <summary>Walking to a shop (before arriving).</summary>
+        private const byte ToShopPhase = 5;
+
+        /// <summary>Inside a shop.</summary>
+        private const byte ShoppingPhase = 3;
+
+        /// <summary>Raised when a visitor enters a shop (shop id, visitor id).</summary>
+        public event Action<int, int> ShopEntered;
+
+        /// <summary>Raised when a visitor finds a shop full (shop id, visitor id).</summary>
+        public event Action<int, int> ShopFull;
+
+        /// <summary>Raised when a shopper leaves (shop id, visitor id, sale in Tl).</summary>
+        public event Action<int, int, int> ShopLeft;
+
+        /// <summary>Shoppers inside shop <paramref name="shopId"/> now.</summary>
+        public int ShoppersIn(int shopId)
+        {
+            var n = 0;
+            foreach (var v in Registry.All)
+            {
+                n += v.RetailId == shopId && v.RetailPhase == ShoppingPhase ? 1 : 0;
+            }
+
+            return n;
+        }
+
+        /// <summary>On the way home after skiing: rolls once a day for a shop visit and walks to the nearest open shop.</summary>
+        private bool TryWalkToShop(IVisitorWorld world, Visitor v, long t)
+        {
+            var day = DayOf(t);
+            if (v.ShopDay == day || HourOf(t) >= Tuning.ShopCloseHour || !HasShop(world))
+            {
+                return false;
+            }
+
+            v.ShopDay = day;
+            var chance = v.Kind == VisitorKind.StayGuest ? Tuning.ShopChanceStay : Tuning.ShopChanceDay;
+            if (_agentRandom.NextFloat() >= chance)
+            {
+                return false;
+            }
+
+            var best = -1;
+            var bestD = float.MaxValue;
+            var retail = world.Retail;
+            for (var i = 0; i < retail.Count; i++)
+            {
+                if (retail[i].Kind != RetailKind.Shop)
+                {
+                    continue;
+                }
+
+                var d = math.distance(v.Position, retail[i].Entrance);
+                if (d < bestD - 1e-3f)
+                {
+                    bestD = d;
+                    best = i;
+                }
+            }
+
+            v.RetailId = retail[best].Id;
+            v.RetailPhase = ToShopPhase;
+            v.State = VisitorState.Walking;
+            v.WalkPurpose = ToRetail;
+            v.WalkTarget = retail[best].Entrance;
+            v.Node = v.Edge = -1;
+            v.Route.Clear();
+            return true;
+        }
+
+        private static bool HasShop(IVisitorWorld world)
+        {
+            foreach (var r in world.Retail)
+            {
+                if (r.Kind == RetailKind.Shop)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>At the shop door: in when there is room (sale rolled now), otherwise "full" and home.</summary>
+        private void ArriveAtShop(IVisitorWorld world, Visitor v, long t)
+        {
+            var capacity = 0;
+            foreach (var r in world.Retail)
+            {
+                if (r.Id == v.RetailId)
+                {
+                    capacity = r.Capacity;
+                }
+            }
+
+            var shopId = v.RetailId;
+            if (ShoppersIn(shopId) >= capacity || HourOf(t) >= Tuning.ShopCloseHour)
+            {
+                ShopFull?.Invoke(shopId, v.Id);
+                v.RetailId = -1;
+                v.RetailPhase = 0;
+                WalkHome(world, v);
+                return;
+            }
+
+            v.State = VisitorState.InVenue;
+            v.RetailPhase = ShoppingPhase;
+            v.WaitUntil = t + _agentRandom.NextFloat(Tuning.ShopMinMinutes, Tuning.ShopMaxMinutes) * 60f;
+            v.ShopSale = _agentRandom.NextFloat() < Tuning.SaleChance ? _agentRandom.NextInt(Tuning.SaleMinTaler, Tuning.SaleMaxTaler + 1) : 0;
+            ShopEntered?.Invoke(shopId, v.Id);
+        }
+
+        /// <summary>Out of the shop: books the margin on the sale and walks home.</summary>
+        private void LeaveShop(IVisitorWorld world, Visitor v, long now)
+        {
+            var shopId = v.RetailId;
+            var sale = v.ShopSale;
+            var margin = (long)Math.Round(sale * (double)Tuning.ShopMargin, MidpointRounding.AwayFromZero);
+            if (margin > 0)
+            {
+                world.Receive(margin);
+                Income.StartDay(DayOf(now));
+                Income.Shop(new StructureRef(StructureKind.Retail, shopId), margin);
+            }
+
+            v.ShopSale = 0;
+            v.RetailId = -1;
+            v.RetailPhase = 0;
+            WalkHome(world, v);
+            ShopLeft?.Invoke(shopId, v.Id, sale);
+        }
+
+        /// <summary>Lets shoppers out after their time or at closing.</summary>
+        private void StepShops(IVisitorWorld world, long now)
+        {
+            var closed = HourOf(now) >= Tuning.ShopCloseHour;
+            foreach (var v in Registry.All)
+            {
+                if (v.RetailPhase == ShoppingPhase && v.State == VisitorState.InVenue && (now >= v.WaitUntil || closed))
+                {
+                    LeaveShop(world, v, now);
+                }
             }
         }
     }

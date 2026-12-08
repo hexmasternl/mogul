@@ -105,6 +105,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The day the visitor left a rental line without gear (they try again the next morning); −1: none.</summary>
         public long WentWithoutDay = -1;
 
+        /// <summary>The last day the visitor decided about a shop visit (at most one per day); −1: none.</summary>
+        public long ShopDay = -1;
+
+        /// <summary>The sale rolled on entering a shop (Tl; 0: buys nothing), booked on leaving.</summary>
+        public int ShopSale;
+
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
         public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding

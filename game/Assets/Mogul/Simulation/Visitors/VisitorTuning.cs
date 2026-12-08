@@ -88,6 +88,17 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Chance per evening that a stay guest visits venues.</summary>
         public float EveningVenueChance;
 
+        /// <summary>Shop visits after skiing (game-play-ski-rental-and-shop design §4): chance per stay guest and day visitor, minutes inside, closing hour, sale chance and range (Tl), margin booked.</summary>
+        public float ShopChanceStay;
+        public float ShopChanceDay;
+        public float ShopMinMinutes;
+        public float ShopMaxMinutes;
+        public float ShopCloseHour;
+        public float SaleChance;
+        public int SaleMinTaler;
+        public int SaleMaxTaler;
+        public float ShopMargin;
+
         public int EveningVenuesMin;
 
         public int EveningVenuesMax;
@@ -194,6 +205,15 @@ namespace Mogul.Simulation.Visitors
             NightHour = 21f,
             DepartureHour = 7f,
             EveningVenueChance = 0.6f,
+            ShopChanceStay = 0.3f,
+            ShopChanceDay = 0.15f,
+            ShopMinMinutes = 15f,
+            ShopMaxMinutes = 30f,
+            ShopCloseHour = 19f,
+            SaleChance = 0.6f,
+            SaleMinTaler = 10,
+            SaleMaxTaler = 80,
+            ShopMargin = 0.25f,
             EveningVenuesMin = 1,
             EveningVenuesMax = 2,
             VenueMinMinutes = 45f,

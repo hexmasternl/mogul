@@ -553,7 +553,14 @@ namespace Mogul.Simulation.Visitors
                     }
                     else if (v.WalkPurpose == ToRetail && v.RetailId >= 0)
                     {
-                        ArriveAtRetail(v, t);
+                        if (v.RetailPhase == ToShopPhase)
+                        {
+                            ArriveAtShop(world, v, t);
+                        }
+                        else
+                        {
+                            ArriveAtRetail(v, t);
+                        }
                     }
                     else if (v.WalkPurpose == ToVenue)
                     {
@@ -563,9 +570,12 @@ namespace Mogul.Simulation.Visitors
                     else if (v.Node >= 0 && _network.Nodes[v.Node].Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot
                              && v.Node == HomeNode(v))
                     {
-                        v.State = VisitorState.InAccommodation;
-                        v.Node = -1;
-                        v.Route.Clear();
+                        if (!TryWalkToShop(world, v, t))
+                        {
+                            v.State = VisitorState.InAccommodation;
+                            v.Node = -1;
+                            v.Route.Clear();
+                        }
                     }
                     else
                     {
@@ -628,6 +638,11 @@ namespace Mogul.Simulation.Visitors
 
             if (homeward)
             {
+                if (v.Route.Count == 0 && TryWalkToShop(world, v, (long)t))
+                {
+                    return;
+                }
+
                 if (v.Route.Count == 0 && !PlanHome(v))
                 {
                     NoWay(v, t);

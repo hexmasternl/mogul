@@ -126,6 +126,7 @@ namespace Mogul.Simulation.Visitors
             UpdateGroups(world, now);
             Move(world, now, motionSeconds);
             StepRentals(world, before, now);
+            StepShops(world, now);
             UpdateQueueStats(world, now);
         }
 
