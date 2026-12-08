@@ -36,6 +36,7 @@ namespace Mogul.Presentation.Lifts.Detachable
         private NativeArray<Matrix4x4> _matrices;
         private NativeArray<int> _counts;
         private NativeArray<double> _xOut;
+        private NativeArray<int> _slots;
         private NativeArray<byte> _poseOut;
 
         public DetachableChairDrawer(DetachableLift lift, DetachableLiftModelInfo.Kit kit, Material palette, Material cover)
@@ -66,6 +67,7 @@ namespace Mogul.Presentation.Lifts.Detachable
             _matrices = new NativeArray<Matrix4x4>(n * Buckets, Allocator.Persistent);
             _counts = new NativeArray<int>(Buckets, Allocator.Persistent);
             _xOut = new NativeArray<double>(n, Allocator.Persistent);
+            _slots = new NativeArray<int>(n, Allocator.Persistent);
             _poseOut = new NativeArray<byte>(n, Allocator.Persistent);
         }
 
@@ -77,6 +79,9 @@ namespace Mogul.Presentation.Lifts.Detachable
 
         /// <summary>The instance matrix of the n-th chair of a bucket (world space) after the last <see cref="Prepare"/>.</summary>
         public Matrix4x4 Matrix(int bucket, int n) => _matrices[bucket * _lift.ChairCount + n];
+
+        /// <summary>The world matrix chair <paramref name="chair"/> was drawn with by the last <see cref="Prepare"/> (riders sit on it).</summary>
+        public Matrix4x4 ChairMatrix(int chair) => _matrices[_slots[chair]];
 
         /// <summary>Where on the loop each chair was drawn by the last <see cref="Prepare"/>.</summary>
         public double DrawnX(int chair) => _xOut[chair];
@@ -115,6 +120,7 @@ namespace Mogul.Presentation.Lifts.Detachable
                 Counts = _counts,
                 XOut = _xOut,
                 PoseOut = _poseOut,
+                SlotOut = _slots,
                 LoopLength = _lift.Loop.Length,
                 VirtualLength = track.VirtualLength,
                 Slow = (float)track.ZoneAt(0).Factor,
@@ -196,6 +202,7 @@ namespace Mogul.Presentation.Lifts.Detachable
                 _matrices.Dispose();
                 _counts.Dispose();
                 _xOut.Dispose();
+                _slots.Dispose();
                 _poseOut.Dispose();
             }
         }
@@ -217,6 +224,7 @@ namespace Mogul.Presentation.Lifts.Detachable
             public NativeArray<int> Counts;
             public NativeArray<double> XOut;
             public NativeArray<byte> PoseOut;
+            public NativeArray<int> SlotOut;
             public double LoopLength;
             public double VirtualLength;
             public float Slow;
@@ -271,6 +279,7 @@ namespace Mogul.Presentation.Lifts.Detachable
                     var lod = ForceLod >= 0 ? ForceLod : math.distancesq(grip, CameraLocal) > Lod1DistanceSq ? 1 : 0;
                     var bucket = (int)pose * DetachableLiftModelInfo.LodCount + lod;
                     var local = new float4x4(new float4(right, 0f), new float4(hangerUp, 0f), new float4(hangerForward, 0f), new float4(grip, 1f));
+                    SlotOut[i] = bucket * ChairCount + Counts[bucket];
                     Matrices[bucket * ChairCount + Counts[bucket]] = math.mul(LocalToWorld, local);
                     Counts[bucket]++;
                 }

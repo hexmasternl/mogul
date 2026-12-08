@@ -20,7 +20,7 @@
 
 ## 4. Drawing riders on carriers
 
-- [ ] 4.1 Draw riders at their carrier's riding point from the lift view at the current alpha (Button disc, T-bar side, chair seat) with the lift type's pose (`Ride_Button`, `Ride_TBar`, `Ride_Chair`) (design §3). Verify with play-mode tests: in 120 consecutive frames at varying frame times a T-bar rider's riding point and the bar's riding point coincide within 1 cm; a Button lift rider uses the Button pose; a Quad chair with three riders draws three seated visitors on that chair.
+- [x] 4.1 Draw riders at their carrier's riding point from the lift view at the current alpha (Button disc, T-bar side, chair seat) with the lift type's pose (`Ride_Button`, `Ride_TBar`, `Ride_Chair`) (design §3). Verify with play-mode tests: in 120 consecutive frames at varying frame times a T-bar rider's riding point and the bar's riding point coincide within 1 cm; a Button lift rider uses the Button pose; a Quad chair with three riders draws three seated visitors on that chair.
 
 ## 5. Integration
 

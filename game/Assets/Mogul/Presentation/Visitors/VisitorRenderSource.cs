@@ -15,7 +15,10 @@ namespace Mogul.Presentation.Visitors
     /// outside (walking, queueing, riding, skiing, stuck, leaving) at its position interpolated between the last two
     /// simulation steps, on the ground, facing where it moves, with a pose for its state and its appearance's character
     /// and colours. Visitors in their accommodation or a venue are not drawn. The SimulationRunner adds one to itself.
+    /// Riders are drawn on their carrier as the lift view placed it this frame (game-play-real-time-motion design §3),
+    /// so this runs after the lift views.
     /// </summary>
+    [DefaultExecutionOrder(100)]
     public sealed class VisitorRenderSource : MonoBehaviour, IVisitorRenderSource
     {
         private readonly Dictionary<int, (ulong Seed, VisitorAppearance Look, int Character)> _looks =
@@ -25,6 +28,9 @@ namespace Mogul.Presentation.Visitors
         private readonly Dictionary<string, int> _clips = new Dictionary<string, int>();
         private readonly HashSet<int> _towLifts = new HashSet<int>();
         private readonly HashSet<int> _chairLifts = new HashSet<int>();
+        private readonly HashSet<int> _buttonLifts = new HashSet<int>();
+        private readonly Dictionary<long, int> _places = new Dictionary<long, int>();
+        private readonly Dictionary<int, Vector3> _ridingPoints = new Dictionary<int, Vector3>();
         private VisitorRenderInstance[] _items = new VisitorRenderInstance[64];
         private VisitorRenderer _renderer;
         private VisitorCharacterSet _set;
@@ -52,6 +58,9 @@ namespace Mogul.Presentation.Visitors
             get => _runner;
             set => _runner = value;
         }
+
+        /// <summary>The world point rider <paramref name="visitorId"/> held on their carrier in the last <see cref="Fill"/> (tests).</summary>
+        public bool TryRidingPoint(int visitorId, out Vector3 point) => _ridingPoints.TryGetValue(visitorId, out point);
 
         /// <summary>CPU time of the last frame's <see cref="Fill"/> and draw call, in milliseconds (for profiling).</summary>
         public double LastFrameMilliseconds { get; private set; }
@@ -89,10 +98,18 @@ namespace Mogul.Presentation.Visitors
             var alpha = Mathf.Clamp01(_runner.Alpha);
             var field = session.Field;
             IndexLifts(session);
+            _places.Clear();
+            _ridingPoints.Clear();
             foreach (var v in session.Visitors.Registry.All)
             {
                 if (!v.IsOutside)
                 {
+                    continue;
+                }
+
+                if (TryRider(v, out var rider))
+                {
+                    Add(rider);
                     continue;
                 }
 
@@ -106,12 +123,7 @@ namespace Mogul.Presentation.Visitors
                 _yaw.TryGetValue(v.Id, out var yaw);
                 var look = Look(v);
                 var ground = field != null ? field.AltitudeAt(p.x, p.y) : 0f;
-                if (Count == _items.Length)
-                {
-                    Array.Resize(ref _items, _items.Length * 2);
-                }
-
-                _items[Count++] = new VisitorRenderInstance
+                Add(new VisitorRenderInstance
                 {
                     Id = v.Id,
                     Position = new Vector3(p.x, BaseMapLoader.WorldY(ground), p.y),
@@ -122,8 +134,52 @@ namespace Mogul.Presentation.Visitors
                     Colours = look.Look.PackedColours,
                     Turn = v.State == VisitorState.Skiing ? math.clamp(v.Offset, -1f, 1f) * 0.3f : 0f,
                     Mirror = false,
-                };
+                });
             }
+        }
+
+        private void Add(in VisitorRenderInstance item)
+        {
+            if (Count == _items.Length)
+            {
+                Array.Resize(ref _items, _items.Length * 2);
+            }
+
+            _items[Count++] = item;
+        }
+
+        /// <summary>A rider on a carrier of a drawn lift: placed on the carrier's riding point or seat, in the lift's pose.</summary>
+        private bool TryRider(Visitor v, out VisitorRenderInstance item)
+        {
+            item = default;
+            if (v.State != VisitorState.Riding || v.LiftId < 0 || v.Carrier < 0 || !LiftRiderAnchors.TryGet(v.LiftId, out var anchor))
+            {
+                return false;
+            }
+
+            var key = ((long)v.LiftId << 32) | (uint)v.Carrier;
+            _places.TryGetValue(key, out var place);
+            _places[key] = place + 1;
+            var look = Look(v);
+            if (!anchor.TryPlace(v.Carrier, place, v.Sport, look.Look.HeightScale, out var placed))
+            {
+                return false;
+            }
+
+            _ridingPoints[v.Id] = placed.RidingPoint;
+            item = new VisitorRenderInstance
+            {
+                Id = v.Id,
+                Position = placed.Origin,
+                Yaw = placed.Yaw,
+                HeightScale = placed.HeightScale,
+                Character = look.Character,
+                Clip = Clip(anchor.RidePose, v.Sport),
+                Colours = look.Look.PackedColours,
+                Turn = 0f,
+                Mirror = placed.Mirror,
+            };
+            return true;
         }
 
         private string PoseOf(Visitor v, GameSession session)
@@ -139,7 +195,7 @@ namespace Mogul.Presentation.Visitors
                 {
                     var edge = session.Visitors.Network.Edge(v.Edge);
                     var lift = edge?.RefId ?? -1;
-                    return _chairLifts.Contains(lift) ? "Ride_Chair" : _towLifts.Contains(lift) ? "Ride_TBar" : "Ride_Chair";
+                    return _chairLifts.Contains(lift) ? "Ride_Chair" : _buttonLifts.Contains(lift) ? "Ride_Button" : _towLifts.Contains(lift) ? "Ride_TBar" : "Ride_Chair";
                 }
 
                 default:
@@ -151,9 +207,14 @@ namespace Mogul.Presentation.Visitors
         {
             _towLifts.Clear();
             _chairLifts.Clear();
+            _buttonLifts.Clear();
             foreach (var l in session.Lifts.TowLifts)
             {
                 _towLifts.Add(l.Id);
+                if (l.Type.Id == Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.ButtonId)
+                {
+                    _buttonLifts.Add(l.Id);
+                }
             }
 
             foreach (var l in session.Lifts.ChairLifts)
