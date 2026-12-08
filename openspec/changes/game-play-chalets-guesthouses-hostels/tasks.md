@@ -9,7 +9,8 @@
 
 ## 2. Placement and building
 
-- [ ] 2.1 Implement `LodgingPlacement` on the shared apartment slope, pole and tree logic, with the valley-only region rule and the reason order (design §2). Verify with edit-mode tests for every scenario in `specs/lodging-placement`, and that all existing `apartment-placement` tests pass unchanged.
+- [x] 2.1 Implement `LodgingPlacement` on the shared apartment slope, pole and tree logic, with the valley-only region rule and the reason order (design §2). Verify with edit-mode tests for every scenario in `specs/lodging-placement`, and that all existing `apartment-placement` tests pass unchanged.
+  - Note: the apartment terrain check is now footprint-based (`ApartmentPlacement.EvaluateFootprint`, the design overloads delegate, apartment results unchanged: all apartment placement and overlap tests pass and `SameFootprint_GivesTheApartmentResult` pins it). `LodgingPlacement` returns the shared `ApartmentPlacementResult`; `PlacementIssue.OutsideValley` is new (appended). The valley test samples the rotated outline every 2 m, as `HotelPlacement`. Verified by `LodgingPlacementTests`.
 - [ ] 2.2 Make overlap checks see every built accommodation, venue and service building in both directions (an apartment preview on a chalet is "space taken" and vice versa). Verify with edit-mode tests.
 - [ ] 2.3 Add `StructureKind.Lodging`, `LodgingRegistry`, `BuildLodgingCommand` (charge build price incl. trees, remove trees, record build date) and wire them into `GameSession`, running costs and structure facts. Verify with edit-mode session tests: building charges the price, removes the listed trees and books the running cost per hour.
 

@@ -22,6 +22,9 @@ namespace Mogul.Simulation.Accommodation.Apartments
 
         /// <summary>Part of it lies outside the revealed play area (game-play-area-unlocks design §7).</summary>
         OutsidePlayArea,
+
+        /// <summary>A valley-only lodging design reaches outside the valley (lodging-placement "Region check").</summary>
+        OutsideValley,
     }
 
     /// <summary>One vertical pole under an apartment (design §3).</summary>
@@ -105,9 +108,16 @@ namespace Mogul.Simulation.Accommodation.Apartments
         /// Checks a placement. The map is the height field's extent (the base map is 4,096 m square,
         /// <see cref="MapAltitude.MapSize"/>).
         /// </summary>
-        public static ApartmentPlacementResult Evaluate(HeightField field, in ApartmentDesign design, float2 centre, float yawDegrees)
+        public static ApartmentPlacementResult Evaluate(HeightField field, in ApartmentDesign design, float2 centre, float yawDegrees) =>
+            EvaluateFootprint(field, design.FootprintM, centre, yawDegrees);
+
+        /// <summary>
+        /// The terrain check of any building on poles with a rectangular footprint of <paramref name="footprintM"/> (width X ×
+        /// depth Z): apartments and lodging (game-play-chalets-guesthouses-hostels design §2) share it.
+        /// </summary>
+        public static ApartmentPlacementResult EvaluateFootprint(HeightField field, float2 footprintM, float2 centre, float yawDegrees)
         {
-            var half = design.FootprintM * 0.5f;
+            var half = footprintM * 0.5f;
             var maxX = field.WidthMetres;
             var maxZ = field.DepthMetres;
             for (var i = 0; i < 4; i++)
@@ -119,10 +129,10 @@ namespace Mogul.Simulation.Accommodation.Apartments
                 }
             }
 
-            var nx = (int)math.ceil(design.FootprintM.x / SampleStepM) + 1;
-            var nz = (int)math.ceil(design.FootprintM.y / SampleStepM) + 1;
-            var stepX = design.FootprintM.x / (nx - 1);
-            var stepZ = design.FootprintM.y / (nz - 1);
+            var nx = (int)math.ceil(footprintM.x / SampleStepM) + 1;
+            var nz = (int)math.ceil(footprintM.y / SampleStepM) + 1;
+            var stepX = footprintM.x / (nx - 1);
+            var stepZ = footprintM.y / (nz - 1);
             var max = float.MinValue;
             var min = float.MaxValue;
             var steep = false;
@@ -160,7 +170,7 @@ namespace Mogul.Simulation.Accommodation.Apartments
             }
 
             var issue = steep ? PlacementIssue.TooSteep : max - min > MaxReliefM ? PlacementIssue.TooUneven : PlacementIssue.None;
-            return new ApartmentPlacementResult(issue, max, min, Poles(field, design, centre, yawDegrees, max));
+            return new ApartmentPlacementResult(issue, max, min, Poles(field, footprintM, centre, yawDegrees, max));
         }
 
         /// <summary>
@@ -170,15 +180,20 @@ namespace Mogul.Simulation.Accommodation.Apartments
         /// Changes nothing.
         /// </summary>
         public static ApartmentPlacementResult Evaluate(HeightField field, in ApartmentDesign design, float2 centre, float yawDegrees,
+            IReadOnlyList<BuildingFootprint> built, TreeGridIndex trees, ICollection<int> removedTrees = null) =>
+            EvaluateFootprint(field, design.FootprintM, centre, yawDegrees, built, trees, removedTrees);
+
+        /// <summary>The in-game check above for any rectangular footprint on poles (apartments and lodging).</summary>
+        public static ApartmentPlacementResult EvaluateFootprint(HeightField field, float2 footprintM, float2 centre, float yawDegrees,
             IReadOnlyList<BuildingFootprint> built, TreeGridIndex trees, ICollection<int> removedTrees = null)
         {
-            var result = Evaluate(field, design, centre, yawDegrees);
+            var result = EvaluateFootprint(field, footprintM, centre, yawDegrees);
             if (result.Issue == PlacementIssue.OutsideMap)
             {
                 return result;
             }
 
-            var footprint = new BuildingFootprint(centre, yawDegrees, design.FootprintM);
+            var footprint = new BuildingFootprint(centre, yawDegrees, footprintM);
             var issue = result.Issue == PlacementIssue.None && footprint.OverlapsAny(built) ? PlacementIssue.SpaceTaken : result.Issue;
             return new ApartmentPlacementResult(issue, result.FloorAltitude, result.MinGroundAltitude, result.Poles,
                 TreesInside(footprint, trees, removedTrees));
@@ -261,9 +276,9 @@ namespace Mogul.Simulation.Accommodation.Apartments
             return result;
         }
 
-        private static PoleSpec[] Poles(HeightField field, in ApartmentDesign design, float2 centre, float yaw, float floor)
+        private static PoleSpec[] Poles(HeightField field, float2 footprintM, float2 centre, float yaw, float floor)
         {
-            var layout = PoleLayout(design.FootprintM);
+            var layout = PoleLayout(footprintM);
             var poles = new PoleSpec[layout.Length];
             for (var i = 0; i < layout.Length; i++)
             {
