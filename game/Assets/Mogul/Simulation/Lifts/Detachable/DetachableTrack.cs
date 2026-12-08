@@ -58,29 +58,52 @@ namespace Mogul.Simulation.Lifts.Detachable
         private readonly float _a;
         private readonly float _b;
 
+        /// <summary>The detachable chairlift track: a turnaround station at the base and at the top.</summary>
         public DetachableTrack(CableLoopPath loop, float stationFactor = DetachableLiftCatalogue.StationSpeedFactor)
+            : this(loop, TwoTerminals(loop, SlowZone), stationFactor, RampLength)
+        {
+            LoadLineX = StationMark;
+            UnloadX = loop.UpEnd - StationMark;
+            TopAttachX = loop.TopWheelEnd + TerminalLength;
+            BaseDetachX = loop.DownEnd - TerminalLength;
+            LoadLineU = UOf(LoadLineX);
+            UnloadU = UOf(UnloadX);
+        }
+
+        /// <summary>
+        /// A track through a sequence of stations (gondola design §2). <paramref name="stations"/> are the slow
+        /// stretches of every station segment in loop order, the first being the base turnaround, which wraps over
+        /// the loop's start (its <c>SlowStart</c> on the down side before the base wheel, its <c>SlowEnd</c> on the up
+        /// side after it). Every other stretch lies inside the loop: a turnaround round the top wheel, or a through
+        /// station on one side where the carrier runs straight past the platform and rejoins the same side. Before each
+        /// stretch the carrier decelerates over <paramref name="rampLength"/>, after it accelerates over the same length.
+        /// </summary>
+        public DetachableTrack(CableLoopPath loop, System.Collections.Generic.IReadOnlyList<(double SlowStart, double SlowEnd)> stations, float stationFactor, float rampLength)
         {
             Loop = loop;
+            Ramp = rampLength;
+            Stations = stations;
             _slow = stationFactor;
             _a = stationFactor * stationFactor;
-            _b = (1f - _a) / RampLength;
-            double up = loop.UpEnd, top = loop.TopWheelEnd, down = loop.DownEnd, end = loop.Length;
-            var spec = new (double X0, double X1, Kind Kind, float F)[]
+            _b = (1f - _a) / rampLength;
+            var spec = new System.Collections.Generic.List<(double X0, double X1, Kind Kind, float F)>();
+            var end = loop.Length;
+            var previous = stations[0].SlowEnd;
+            spec.Add((0.0, previous, Kind.Constant, _slow));
+            for (var k = 1; k <= stations.Count; k++)
             {
-                (0.0, SlowZone, Kind.Constant, _slow),
-                (SlowZone, TerminalLength, Kind.RampUp, 0f),
-                (TerminalLength, up - TerminalLength, Kind.Constant, 1f),
-                (up - TerminalLength, up - SlowZone, Kind.RampDown, 0f),
-                (up - SlowZone, top + SlowZone, Kind.Constant, _slow),
-                (top + SlowZone, top + TerminalLength, Kind.RampUp, 0f),
-                (top + TerminalLength, down - TerminalLength, Kind.Constant, 1f),
-                (down - TerminalLength, down - SlowZone, Kind.RampDown, 0f),
-                (down - SlowZone, end, Kind.Constant, _slow),
-            };
+                var wrap = k == stations.Count;
+                var start = wrap ? stations[0].SlowStart : stations[k].SlowStart;
+                spec.Add((previous, previous + rampLength, Kind.RampUp, 0f));
+                spec.Add((previous + rampLength, start - rampLength, Kind.Constant, 1f));
+                spec.Add((start - rampLength, start, Kind.RampDown, 0f));
+                previous = wrap ? end : stations[k].SlowEnd;
+                spec.Add((start, previous, Kind.Constant, _slow));
+            }
 
-            _zones = new Zone[spec.Length];
+            _zones = new Zone[spec.Count];
             var u = 0.0;
-            for (var i = 0; i < spec.Length; i++)
+            for (var i = 0; i < spec.Count; i++)
             {
                 var (x0, x1, kind, f) = spec[i];
                 var length = kind == Kind.Constant ? (x1 - x0) / f : 2.0 * (1.0 - _slow) / _b;
@@ -89,15 +112,25 @@ namespace Mogul.Simulation.Lifts.Detachable
             }
 
             VirtualLength = u;
-            LoadLineX = StationMark;
-            UnloadX = up - StationMark;
-            TopAttachX = top + TerminalLength;
-            BaseDetachX = down - TerminalLength;
-            LoadLineU = UOf(LoadLineX);
-            UnloadU = UOf(UnloadX);
         }
 
+        /// <summary>The slow stretches of a base and a top turnaround: <paramref name="slowZone"/> each side of the wheel.</summary>
+        public static (double SlowStart, double SlowEnd)[] TwoTerminals(CableLoopPath loop, double slowZone) => new[]
+        {
+            (loop.DownEnd - slowZone, slowZone),
+            (loop.UpEnd - slowZone, loop.TopWheelEnd + slowZone),
+        };
+
         public CableLoopPath Loop { get; }
+
+        /// <summary>The slow stretch of every station segment in loop order, the base turnaround first (wrapping).</summary>
+        public System.Collections.Generic.IReadOnlyList<(double SlowStart, double SlowEnd)> Stations { get; }
+
+        /// <summary>Length of each slow-down and speed-up ramp (m).</summary>
+        public float Ramp { get; }
+
+        /// <summary>The station speed as a share of the line speed.</summary>
+        public float StationFactor => _slow;
 
         /// <summary>Length of the loop in virtual coordinates (m of cable travel for one round).</summary>
         public double VirtualLength { get; }

@@ -9,7 +9,8 @@
 
 ## 2. Track and operation
 
-- [ ] 2.1 Generalise the detachable station track to a sequence of station segments and add the through-station segment (design §2). Verify that all existing detachable edit-mode tests pass unchanged, and add tests: a cabin through a mid-station leaves the cable at line speed, passes the platform at station speed and rejoins the same side without a jump in position or speed.
+- [x] 2.1 Generalise the detachable station track to a sequence of station segments and add the through-station segment (design §2). Verify that all existing detachable edit-mode tests pass unchanged, and add tests: a cabin through a mid-station leaves the cable at line speed, passes the platform at station speed and rejoins the same side without a jump in position or speed.
+  - Note: `DetachableTrack` now takes a list of slow stretches (base turnaround first, wrapping) with its own station factor and ramp length; the old constructor builds the two detachable terminals through it, so all 174 lift edit-mode tests pass unchanged. A through station is just a slow stretch on one side.
 - [ ] 2.2 Add `GondolaLift` running state: cable loop, bullwheel rate, cabin count and spacing, starting and stopping at ≤ 0.5 m/s², swing (≤ 8°), door poses, cabin colour, repeatable motion. Verify with edit-mode tests for each scenario in `specs/gondola-operation` (wheel rate 16.4 rpm, 12 s interval, door poses, stop in ≥ 12 s, 30 vs 144 fps within 1 cm).
 - [ ] 2.3 Add riders per cabin with a destination station, boarding in both directions at every station and unloading at the destination, capped by seats (design §3). Verify with edit-mode tests: riding down from the top through the mid-station; two of six getting off at the mid-station; no more riders than seats.
 
