@@ -5,5 +5,5 @@ Detachable sandbox profile, 120 frames, editor play mode (Mono, Intel(R) Core(TM
   trees cleared from the three corridors: 460
   covered 3,000 m Eight (synthetic) at full detail: terminals 3,788 + towers 10,712 + cable 682 + 156 chairs 63,648 = 78,830 triangles (cap 160,000)
   sandbox Eight (2400 m) covered at full detail: 64,182 triangles
-  chairs placed (Burst job) and submitted: 0.077 ms; camera render with minus without chairs: 0.163 ms
-  chair rendering total: 0.240 ms (budget 2 ms); 18 instanced draw calls, 14,940 chair and cover triangles
+  chairs placed (Burst job) and submitted: 0.078 ms; camera render with minus without chairs: 0.183 ms
+  chair rendering total: 0.261 ms (budget 2 ms); 18 instanced draw calls, 14,940 chair and cover triangles

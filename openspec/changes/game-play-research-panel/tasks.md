@@ -39,7 +39,7 @@
 
 ## 7. Integration check
 
-- [ ] 7.1 In a play-mode scenario, start a new game on 1 November 2026, check that the T-bar is locked in the tow lift picker, open Research from the Resort menu, choose Medium and start T-bar lift, then run to 8 December. Verify: the balance drops by the daily instalment each day change; the invention notification appears at the end of 7 December; Show in build menu opens the build row; the T-bar can now be built; a save and Continue in between gives the same result.
+- [x] 7.1 In a play-mode scenario, start a new game on 1 November 2026, check that the T-bar is locked in the tow lift picker, open Research from the Resort menu, choose Medium and start T-bar lift, then run to 8 December. Verify: the balance drops by the daily instalment each day change; the invention notification appears at the end of 7 December; Show in build menu opens the build row; the T-bar can now be built; a save and Continue in between gives the same result.
 
 ## Workflow follow-up
 

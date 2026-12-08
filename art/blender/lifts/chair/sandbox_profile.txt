@@ -4,5 +4,5 @@ Chairlift sandbox profile, 120 frames, editor play mode (Mono, Intel(R) Core(TM)
   Double chairlift: 691 m, 5 towers, 64 chairs, 1025 p/h, ride 3.6 min
   trees cleared from the three corridors: 359
   Quad at full detail: stations 2,428 + towers 8,112 + cable 564 + chairs 38,988 = 50,092 triangles (cap 90,000)
-  chairs placed (Burst job) and submitted: 0.061 ms; camera render with minus without chairs: 0.070 ms
-  chair rendering total: 0.131 ms (budget 2 ms); 6 instanced draw calls, 16,224 chair triangles
+  chairs placed (Burst job) and submitted: 0.084 ms; camera render with minus without chairs: 0.134 ms
+  chair rendering total: 0.218 ms (budget 2 ms); 6 instanced draw calls, 16,224 chair triangles
