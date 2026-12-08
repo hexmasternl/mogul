@@ -37,6 +37,8 @@
 ## 6. Integration check
 
 - [ ] 6.1 In a play-mode scenario, build two tow lifts from the same slope end zone, one short and one long, spawn enough visitors to overload the nearer one, and run a day. Verify: queues stand in lanes; badges appear; visitors spread to the second lift; a one-hour 20+ min queue raises one Warning whose Show me centres the base station; the next night's resort value shows the lowered Lift service when the average wait was long.
+  - Note: not done by hand (no one played the day or pressed Show me); automated at simulation level in `LiftQueueScenarioTests` (edit mode, a full day runs in seconds there; a play-mode day would take hours of real time): tow lift A (300 p/h, 20 m away) and B (600 p/h, 150 m away) from the same zone, 500 guests at 08:00. Result: riders A 60, B 108 (visitors spread to B); after 10:30 at least 80 % of the queue stands settled on distinct lane places; a badge band is reached; one warning per lift ("Queue at Lift A: 34 min" at 09:30, "Queue at Lift B: 32 min" at 11:05) with its focus on the base station entrance; the night's Lift service equals base × the queue multiplier for yesterday's average (5.81 min over 168 boardings). Badges and panel are covered in play mode by 5.1/5.2.
+  - Note (balance finding): the daily average is measured over boardings, and with waits in motion minutes the lifts run only about 7.5 real minutes a day at Play (one game hour is one real minute), so a queue rarely holds an average much above 5–8 min even when the peak is 35 min; the queue multiplier then barely bites (5.81 min → ×0.98). Worth revisiting the curve or measuring the average in game time in a balance pass.
 
 ## Workflow follow-up
 
