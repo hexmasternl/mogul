@@ -50,6 +50,7 @@ namespace Mogul.UI.Details
             QueueLabel = DetailsRows.Row(Root, "Queue", "lift-queue");
             WaitLabel = DetailsRows.Row(Root, "Wait now", "lift-wait");
             PeakWaitLabel = DetailsRows.Row(Root, "Peak wait today", "lift-peak-wait");
+            Gondola = GondolaDetailsBlock.For(Root, session, liftId);
         }
 
         public int LiftId { get; }
@@ -57,6 +58,9 @@ namespace Mogul.UI.Details
         public VisualElement Root { get; }
 
         public StructureFactsBlock Facts { get; }
+
+        /// <summary>The mid-station, direction and cabin colour rows; null for lifts other than gondolas.</summary>
+        public GondolaDetailsBlock Gondola { get; }
 
         public Label LengthLabel { get; }
 
@@ -113,6 +117,7 @@ namespace Mogul.UI.Details
             QueueLabel.text = stats.QueueOf(LiftId).ToString(System.Globalization.CultureInfo.InvariantCulture);
             WaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(stats.WaitOf(LiftId));
             PeakWaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(stats.PeakOf(LiftId));
+            Gondola?.Refresh();
         }
 
         private void Figures(GameSession session, out float length, out float capacity, out float speed, out float max)

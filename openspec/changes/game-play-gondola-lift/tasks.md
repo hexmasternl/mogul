@@ -40,7 +40,8 @@
   - Note: new `LiftKind.Gondola` (1.4 %/h, 180 min service, 210 min repair — a guess above the detachable's 150). Wear follows the set speed like a detachable.
 - [x] 5.3 Put the speed rules behind a shared interface for detachables and gondolas, and show − / + in the gondola panel (`specs/lift-speed-control`). Verify with edit-mode tests: + disabled at 6.0 m/s, Tl 300 → Tl 240 at 3.0 m/s, capacity 1,500 p/h at 3.0 m/s, detachable tests unchanged.
   - Note: new `ISpeedControlledLift` (detachable and gondola) behind `LiftRegistry.FindSpeedControlled`; `SetLiftSpeedCommand`, `LiftSpeedFactors` and the panel stepper use it. Capacity at 3.0 m/s checks the nominal 1,500 p/h exactly and the built lift within 2 % (cabins are spaced evenly over the loop).
-- [ ] 5.4 Add the gondola panel rows and cabin colour swatches (`specs/object-details-panel`). Verify with edit-mode UI tests: swatches ≥ 44×44 px with names, current one marked with a check mark, tapping recolours every cabin, mid-station and both-way text shown.
+- [x] 5.4 Add the gondola panel rows and cabin colour swatches (`specs/object-details-panel`). Verify with edit-mode UI tests: swatches ≥ 44×44 px with names, current one marked with a check mark, tapping recolours every cabin, mid-station and both-way text shown.
+  - Note: `GondolaDetailsBlock` under the lift rows (mid-station, "Riders up and down", six swatches with a colour chip, the name and a ✓ on the current one plus a border). The type is the common facts' type row. Swatch size is checked on the inline min size (44 px) in edit mode; the USS also uses the hit-target size.
 
 ## 6. Visitors
 
