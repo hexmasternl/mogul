@@ -8,16 +8,23 @@
      folder name under openspec/changes on origin/development, mentioned in the issue's title or body).
   2. If there are any, creates one worktree + branch autocoder/session-xxxx from origin/development,
      pushes it, and opens a draft PR into development.
-  3. Runs Claude Code headless in that worktree with the prompt in prompt.md and a $100 budget.
+  3. Runs Claude Code headless in that worktree with the prompt in prompt.md and a $150 budget.
      Claude orders the changes, moves the issues across the lanes, commits per task, pushes, and
      marks the PR ready when every issue is in In review.
   4. Prints every [autocoder] status line to the terminal; the full stream goes to logs/.
+
+  With -Resume session-xxxx (or --resume) it continues an earlier session instead: it reuses that
+  session's worktree, branch and open draft PR (recreating the worktree from the branch if it was
+  removed), takes the issues listed in the session's start commit that are not yet In review or
+  Done, and starts a new Claude run with a fresh budget that picks up at the first unticked task.
 #>
 param(
     [switch] $DryRun,
     [switch] $ShowTools,
     [string] $Model,
-    [decimal] $MaxBudgetUsd = 100,
+    [decimal] $MaxBudgetUsd = 150,
+    # Continue an earlier session: 'session-quyh', 'quyh' or 'autocoder/session-quyh'.
+    [string] $Resume,
     # Shut the computer down (shutdown -s -t 60) when, and only when, the session succeeds.
     [switch] $Shutdown
 )
@@ -101,50 +108,156 @@ if ($LASTEXITCODE -ne 0) {
 
 # --- Ready issues and their OpenSpec changes ---------------------------------------------------
 
-$changeNames = (Invoke-Native git -C $RepoRoot ls-tree -d --name-only "${BaseRef}:openspec/changes") -split "`n" |
-    ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne 'archive' }
+function Get-ChangeNames([string] $Ref) {
+    return @((Invoke-Native git -C $RepoRoot ls-tree -d --name-only "${Ref}:openspec/changes") -split "`n" |
+        ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne 'archive' })
+}
 
-$items = (Invoke-Native gh project item-list $ProjectNumber --owner $Owner --format json --limit 1000 |
-    ConvertFrom-Json).items
-$ready = @($items | Where-Object {
-    $_.status -ieq $ReadyLane -and $_.content.type -eq 'Issue' -and
-    ($_.content.repository -eq $Repo -or $_.content.url -like "*github.com/$Repo/issues/*")
-})
-
-Write-Event SETUP "$($ready.Count) issue(s) in the $ReadyLane lane of project #$ProjectNumber; $($changeNames.Count) open OpenSpec change(s) on $BaseRef"
-
-$work = @()
-foreach ($item in $ready | Sort-Object { $_.content.number }) {
-    $text  = "$($item.content.title)`n$($item.content.body)"
-    $found = @($changeNames | Where-Object {
+# A change counts when its folder name appears as a whole word in the issue's title or body.
+function New-WorkItem($Item, [string[]] $ChangeNames) {
+    $text  = "$($Item.content.title)`n$($Item.content.body)"
+    $found = @($ChangeNames | Where-Object {
         $text -match ('(?i)(?<![\w-])' + [regex]::Escape($_) + '(?![\w-])')
     })
-    if ($found.Count -eq 0) {
-        Write-Event INFO "#$($item.content.number) $($item.content.title): no OpenSpec change referenced, skipped"
-        continue
-    }
-    $work += [pscustomobject]@{
-        Number   = [int]$item.content.number
-        Title    = $item.content.title
-        Url      = $item.content.url
+    if ($found.Count -eq 0) { return $null }
+    return [pscustomobject]@{
+        Number   = [int]$Item.content.number
+        Title    = $Item.content.title
+        Url      = $Item.content.url
         Changes  = $found
-        Priority = $item.priority
-        Size     = $item.size
+        Priority = $Item.priority
+        Size     = $Item.size
+        Lane     = $Item.status
     }
-    Write-Event SETUP "#$($item.content.number) $($item.content.title) -> $($found -join ', ')"
 }
 
-if ($work.Count -eq 0) {
-    Write-Event FINISH "Nothing to do: no Ready issue refers to an OpenSpec change."
-    Exit-Session $true
-}
-if ($DryRun) {
-    Write-Event FINISH "Dry run: $($work.Count) issue(s) would be implemented. Nothing was created."
-    exit 0
+$items = @((Invoke-Native gh project item-list $ProjectNumber --owner $Owner --format json --limit 1000 |
+    ConvertFrom-Json).items | Where-Object {
+        $_.content.type -eq 'Issue' -and
+        ($_.content.repository -eq $Repo -or $_.content.url -like "*github.com/$Repo/issues/*")
+    })
+
+$work = @()
+
+if (-not $Resume) {
+    $changeNames = Get-ChangeNames $BaseRef
+    $ready = @($items | Where-Object { $_.status -ieq $ReadyLane })
+
+    Write-Event SETUP "$($ready.Count) issue(s) in the $ReadyLane lane of project #$ProjectNumber; $($changeNames.Count) open OpenSpec change(s) on $BaseRef"
+
+    foreach ($item in $ready | Sort-Object { $_.content.number }) {
+        $w = New-WorkItem $item $changeNames
+        if (-not $w) {
+            Write-Event INFO "#$($item.content.number) $($item.content.title): no OpenSpec change referenced, skipped"
+            continue
+        }
+        $work += $w
+        Write-Event SETUP "#$($w.Number) $($w.Title) -> $($w.Changes -join ', ')"
+    }
+
+    if ($work.Count -eq 0) {
+        Write-Event FINISH "Nothing to do: no Ready issue refers to an OpenSpec change."
+        Exit-Session $true
+    }
+    if ($DryRun) {
+        Write-Event FINISH "Dry run: $($work.Count) issue(s) would be implemented. Nothing was created."
+        exit 0
+    }
 }
 
-# --- worktree, branch and draft PR -------------------------------------------------------------
+# --- resume: the earlier session's worktree, branch, PR and unfinished issues -------------------
 
+if ($Resume) {
+    $session = $Resume.Trim() -replace '^(autocoder/)?session-', ''
+    if ($session -notmatch '^[a-z0-9]+$') {
+        Write-Event ERROR "'$Resume' is not a session name. Use for example: --resume session-quyh"; exit 1
+    }
+    $branch    = "autocoder/session-$session"
+    $remoteRef = "origin/$branch"
+    $worktree  = Join-Path $RepoRoot "worktrees/autocoder/session-$session"
+
+    & git -C $RepoRoot rev-parse --verify --quiet "refs/remotes/$remoteRef" *> $null
+    if ($LASTEXITCODE -ne 0) { Write-Event ERROR "Branch $branch does not exist on origin."; exit 1 }
+
+    $prs  = @(Invoke-Native gh pr list --repo $Repo --head $branch --state all --json 'number,url,state,isDraft' |
+        ConvertFrom-Json)
+    $open = $prs | Where-Object { $_.state -eq 'OPEN' } | Select-Object -First 1
+    if (-not $open) {
+        $why = if ($prs.Count) { "its PR #$($prs[0].number) is $($prs[0].state.ToLower())" } else { 'it has no PR' }
+        Write-Event ERROR "Session $session cannot be resumed: $why."; exit 1
+    }
+    $prUrl    = $open.url
+    $prNumber = "$($open.number)"
+    Write-Event SETUP "Resuming session $session on $branch, PR #$prNumber ($(if ($open.isDraft) { 'draft' } else { 'ready for review' }))"
+
+    # The session's issues are listed in its start commit; the PR body is the fallback.
+    $startMsg = & git -C $RepoRoot log -1 --format=%B --fixed-strings --grep "Start auto-coder session $session" $remoteRef 2>$null
+    $numbers  = @([regex]::Matches(($startMsg -join "`n"), '(?m)^- #(\d+) ') | ForEach-Object { [int]$_.Groups[1].Value })
+    if ($numbers.Count -eq 0) {
+        $prBodyNow = Invoke-Native gh pr view $prNumber --repo $Repo --json body --jq .body
+        $numbers   = @([regex]::Matches($prBodyNow, '(?i)Refs #(\d+)') | ForEach-Object { [int]$_.Groups[1].Value })
+    }
+    $numbers = @($numbers | Sort-Object -Unique)
+    if ($numbers.Count -eq 0) { Write-Event ERROR "Could not find the issues of session $session."; exit 1 }
+
+    # Changes as they are on the session's branch: that is where the tasks are being ticked.
+    $changeNames = Get-ChangeNames $remoteRef
+    foreach ($n in $numbers) {
+        $item = $items | Where-Object { [int]$_.content.number -eq $n } | Select-Object -First 1
+        if (-not $item) { Write-Event INFO "#${n}: not on project #$ProjectNumber any more, skipped"; continue }
+        if ($item.status -in 'In review', 'Done') {
+            Write-Event INFO "#$n $($item.content.title): already $($item.status), skipped"; continue
+        }
+        $w = New-WorkItem $item $changeNames
+        if (-not $w) { Write-Event INFO "#$n $($item.content.title): no open OpenSpec change on $branch, skipped"; continue }
+        $work += $w
+        Write-Event SETUP "#$n $($w.Title) [$($w.Lane)] -> $($w.Changes -join ', ')"
+    }
+
+    if ($work.Count -eq 0) {
+        Write-Event FINISH "Nothing left to resume: every issue of session $session is In review or Done. PR: $prUrl"
+        Exit-Session (-not $open.isDraft)
+    }
+    if ($DryRun) {
+        Write-Event FINISH "Dry run: $($work.Count) issue(s) would be resumed in $worktree. Nothing was changed."
+        exit 0
+    }
+
+    # Bring the worktree back, or make sure it matches the pushed branch.
+    if (-not (Test-Path (Join-Path $worktree '.git'))) {
+        Invoke-Native git -C $RepoRoot worktree prune | Out-Null
+        New-Item -ItemType Directory -Force (Split-Path $worktree) | Out-Null
+        & git -C $RepoRoot show-ref --verify --quiet "refs/heads/$branch"
+        if ($LASTEXITCODE -eq 0) {
+            Invoke-Native git -C $RepoRoot worktree add $worktree $branch | Out-Null
+        } else {
+            Invoke-Native git -C $RepoRoot worktree add --track -b $branch $worktree $remoteRef | Out-Null
+        }
+        Write-Event SETUP "Worktree recreated at $worktree"
+    }
+    $current = (Invoke-Native git -C $worktree rev-parse --abbrev-ref HEAD).Trim()
+    if ($current -ne $branch) {
+        Write-Event ERROR "$worktree is on '$current', not on $branch. Check it out by hand, then resume."; exit 1
+    }
+    $counts = (Invoke-Native git -C $worktree rev-list --left-right --count "$branch...$remoteRef").Trim() -split '\s+'
+    $ahead, $behind = [int]$counts[0], [int]$counts[1]
+    if ($ahead -gt 0 -and $behind -gt 0) {
+        Write-Event ERROR "$branch and $remoteRef have diverged ($ahead ahead, $behind behind). Sort it out by hand, then resume."; exit 1
+    } elseif ($behind -gt 0) {
+        Invoke-Native git -C $worktree merge --ff-only $remoteRef | Out-Null
+        Write-Event SETUP "Fast-forwarded $branch by $behind commit(s) from origin"
+    } elseif ($ahead -gt 0) {
+        Invoke-Native git -C $worktree push origin $branch | Out-Null
+        Write-Event PUSH "${branch}: pushed $ahead commit(s) the earlier session had not pushed"
+    }
+    $dirty = @(& git -C $worktree status --porcelain 2>$null | Where-Object { $_ })
+    if ($dirty.Count) { Write-Event INFO "$($dirty.Count) uncommitted change(s) left in the worktree; Claude will look at them first." }
+    & git -C $worktree branch --set-upstream-to $remoteRef *> $null
+}
+
+# --- new session: worktree, branch and draft PR ------------------------------------------------
+
+if (-not $Resume) {
 do {
     $session = -join (1..4 | ForEach-Object { [char](Get-Random -Minimum 97 -Maximum 123) })
     $branch  = "autocoder/session-$session"
@@ -175,19 +288,30 @@ $prUrl = (Invoke-Native gh pr create --repo $Repo --base $BaseBranch --head $bra
     --title "Auto-coder session ${session}: $($work.Count) change(s)" --body $prBody).Trim().Split("`n")[-1]
 $prNumber = ($prUrl -split '/')[-1]
 Write-Event PR "Draft PR #$prNumber created: $prUrl"
+}
 
 # --- prompt ------------------------------------------------------------------------------------
 
 $issuesMd = ($work | ForEach-Object {
     $p = if ($_.Priority) { $_.Priority } else { '-' }
     $s = if ($_.Size)     { $_.Size }     else { '-' }
-    "- #$($_.Number) **$($_.Title)** - change(s): ``$($_.Changes -join '``, ``')`` - priority $p, size $s - $($_.Url)"
+    $lane = if ($Resume) { " - lane $($_.Lane)" } else { '' }
+    "- #$($_.Number) **$($_.Title)** - change(s): ``$($_.Changes -join '``, ``')`` - priority $p, size $s$lane - $($_.Url)"
 }) -join "`n"
 
+if ($Resume) {
+    $issuesIntro = "These issues of the earlier session are not finished yet (they are not in ``In review`` or ``Done``). Their OpenSpec changes are on ``$branch``:"
+    $resumeMd = (Get-Content (Join-Path $ScriptDir 'resume.md') -Raw -Encoding utf8)
+} else {
+    $issuesIntro = 'These issues are in the `Ready` lane and refer to OpenSpec changes that exist on `development`:'
+    $resumeMd = ''
+}
+
 $prompt = (Get-Content (Join-Path $ScriptDir 'prompt.md') -Raw -Encoding utf8).
+    Replace('{{RESUME}}', $resumeMd).Replace('{{ISSUES_INTRO}}', $issuesIntro).
     Replace('{{SESSION}}', $session).Replace('{{WORKTREE}}', $worktree).Replace('{{BRANCH}}', $branch).
     Replace('{{PR_URL}}', $prUrl).Replace('{{PR_NUMBER}}', $prNumber).Replace('{{MOVE_SCRIPT}}', $MoveScript).
-    Replace('{{REPO_ROOT}}', $RepoRoot).Replace('{{ISSUES}}', $issuesMd)
+    Replace('{{REPO_ROOT}}', $RepoRoot).Replace('{{ISSUES}}', $issuesMd).Replace('{{BUDGET}}', "$MaxBudgetUsd")
 
 # --- run Claude --------------------------------------------------------------------------------
 
@@ -222,7 +346,8 @@ $logFile = Join-Path $LogDir "session-$session.jsonl"
 $log = [System.IO.StreamWriter]::new($logFile, $true, $utf8)
 $log.AutoFlush = $true
 
-Write-Event SETUP "Starting Claude (budget `$$MaxBudgetUsd, unattended). Full log: $logFile"
+$runKind = if ($Resume) { 'Resuming' } else { 'Starting' }
+Write-Event SETUP "$runKind Claude (budget `$$MaxBudgetUsd, unattended). Full log: $logFile"
 
 # Commits, pushes and lane moves are reported by the runner itself, not left to Claude: Claude
 # often skips its [autocoder] lines, and subagents (which do most of the commits in long
@@ -323,7 +448,7 @@ if ($result) {
 }
 
 try {
-    $pr = Invoke-Native gh pr view $prNumber --repo $Repo --json isDraft,state,url | ConvertFrom-Json
+    $pr = Invoke-Native gh pr view $prNumber --repo $Repo --json 'isDraft,state,url' | ConvertFrom-Json
     $state = if ($pr.isDraft) { 'still a draft' } else { "open for review ($($pr.state))" }
     Write-Event PR "#$prNumber is $state`: $($pr.url)"
 } catch {
