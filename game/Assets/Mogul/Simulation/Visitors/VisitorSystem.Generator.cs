@@ -167,8 +167,24 @@ namespace Mogul.Simulation.Visitors
                 Registry.AddMember(group, NewMember(ref _generatorRandom));
             }
 
+            group.Budget = BudgetFor(home.Budgets, group.Id);
             return group;
         }
+
+        /// <summary>
+        /// The budget of stay group <paramref name="groupId"/> booking a home with <paramref name="mix"/>
+        /// (game-play-chalets-guesthouses-hostels design §5). The roll is a seeded hash of the group id rather than a draw
+        /// from the generator stream, so the groups, stays and arrivals a seed generates stay exactly as before, the
+        /// stream saves nothing new, and a group from an older save gets its budget the same way.
+        /// </summary>
+        public static Mogul.Simulation.Economy.ResortValue.VisitorBudget BudgetFor(Mogul.Simulation.Accommodation.Lodging.BudgetMix mix, int groupId)
+        {
+            var seed = math.hash(new uint2((uint)groupId, BudgetSalt));
+            var random = new Unity.Mathematics.Random(seed == 0 ? 1u : seed);
+            return mix.Pick(random.NextFloat());
+        }
+
+        private const uint BudgetSalt = 0x62756467; // "budg"
 
         /// <summary>The day's day visitors, arriving from <paramref name="arriveFrom"/> to 10:00; returns the first group or null.</summary>
         private VisitorGroup DayVisitors(IVisitorWorld world, long day, System.DateTime date, float phase, float repFactor, float arriveFrom)
@@ -268,6 +284,11 @@ namespace Mogul.Simulation.Visitors
             for (var m = 0; m < math.max(1, size); m++)
             {
                 Registry.AddMember(group, NewMember(ref _generatorRandom));
+            }
+
+            if (kind == VisitorKind.StayGuest)
+            {
+                group.Budget = BudgetFor(home.Budgets, group.Id);
             }
 
             SyncNetwork(world, now);

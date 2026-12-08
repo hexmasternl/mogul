@@ -140,6 +140,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The nightly price per guest the group accepted.</summary>
         public int NightlyPriceTaler;
 
+        /// <summary>
+        /// A stay group's budget, from its accommodation's budget mix (visitor-arrivals "Stay groups have a budget");
+        /// null for day visitors, who have no budget yet.
+        /// </summary>
+        public Mogul.Simulation.Economy.ResortValue.VisitorBudget? Budget;
+
         public float Tolerance;
 
         public List<int> Members = new List<int>();
