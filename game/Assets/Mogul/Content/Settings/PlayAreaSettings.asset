@@ -18,13 +18,13 @@ MonoBehaviour:
     Outline:
     - {x: 1448, y: 150}
     - {x: 2648, y: 150}
-    - {x: 2648, y: 1050}
-    - {x: 1448, y: 1050}
+    - {x: 2648, y: 1350}
+    - {x: 1448, y: 1350}
   - Id: lower-slopes
     Name: Lower slopes
     Outline:
-    - {x: 1248, y: 1050}
-    - {x: 2848, y: 1050}
+    - {x: 1248, y: 1350}
+    - {x: 2848, y: 1350}
     - {x: 2848, y: 1800}
     - {x: 1248, y: 1800}
   - Id: west-flank
