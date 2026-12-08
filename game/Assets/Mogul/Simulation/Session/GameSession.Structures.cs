@@ -93,7 +93,7 @@ namespace Mogul.Simulation.Session
 
                     var gondola = Lifts.FindGondolaLift(structure.Id);
                     return gondola != null && gondola.State.Running && prices.TryGetLift(gondola.Type.Id, out var gp)
-                        ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola.State.TargetSpeed, gondola.Type.MaxSpeed)
+                        ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola)
                         : 0;
                 case StructureKind.Apartment:
                     var apartment = Apartments.Find(structure.Id);

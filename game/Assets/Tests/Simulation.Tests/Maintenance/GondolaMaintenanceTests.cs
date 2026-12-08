@@ -10,7 +10,7 @@ namespace Mogul.Tests.Maintenance
     /// <summary>Gondola wear, breakdowns and repairs (gondola task 5.2, specs/lift-condition).</summary>
     public sealed class GondolaMaintenanceTests
     {
-        public static GondolaLift Gondola(GameSession session, float2 basePoint, float length = 1200f)
+        public static GondolaLift Gondola(GameSession session, float2 basePoint, float length = 1200f, string typeId = GondolaLiftCatalogue.Gondola8Id)
         {
             var count = (int)math.ceil(length / 250f) - 1;
             var towers = new ChairTower[count];
@@ -19,7 +19,7 @@ namespace Mogul.Tests.Maintenance
                 towers[i] = new ChairTower(length * (i + 1) / (count + 1), 16);
             }
 
-            var line = new GondolaLiftLine(GondolaLiftCatalogue.Gondola8Id, basePoint, basePoint + new float2(0f, length), towers);
+            var line = new GondolaLiftLine(typeId, basePoint, basePoint + new float2(0f, length), towers);
             return session.Lifts.AddGondolaLift(GondolaCablePath.Build(line, session.Field));
         }
 

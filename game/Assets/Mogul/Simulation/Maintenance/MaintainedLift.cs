@@ -119,7 +119,7 @@ namespace Mogul.Simulation.Maintenance
         /// wear"), 1 for every other lift.
         /// </summary>
         public double WearFactor => _detachable != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_detachable)
-            : _gondola != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_gondola.State.TargetSpeed, _gondola.Type.MaxSpeed) : 1.0;
+            : _gondola != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_gondola) : 1.0;
 
         /// <summary>The lift's own smooth start.</summary>
         public void Start()

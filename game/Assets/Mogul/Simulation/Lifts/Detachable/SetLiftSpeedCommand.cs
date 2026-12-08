@@ -11,7 +11,7 @@ namespace Mogul.Simulation.Lifts.Detachable
         /// <summary>No lift with that id.</summary>
         NotFound,
 
-        /// <summary>Only detachable chairlifts have a speed control (lift-speed-control spec).</summary>
+        /// <summary>Only detachable chairlifts and gondolas have a speed control (lift-speed-control spec).</summary>
         NotDetachable,
     }
 
@@ -30,7 +30,7 @@ namespace Mogul.Simulation.Lifts.Detachable
     }
 
     /// <summary>
-    /// Sets a detachable chairlift's line speed (lift-speed-control spec, design §6): clamped to [1.0, type maximum] and
+    /// Sets a detachable chairlift's or gondola's line speed (lift-speed-control spec, design §6): clamped to [1.0, type maximum] and
     /// snapped to 0.5 m/s, then handed to the existing line speed setting, so the smooth change, chair swing and station
     /// speeds apply unchanged. Refused for other lift kinds.
     /// </summary>
@@ -51,16 +51,16 @@ namespace Mogul.Simulation.Lifts.Detachable
 
         public LiftSpeedChange Execute(GameSession session)
         {
-            var lift = session.Lifts.FindDetachableLift(LiftId);
+            var lift = session.Lifts.FindSpeedControlled(LiftId);
             if (lift == null)
             {
                 var exists = session.Lifts.Find(LiftId) != null || session.Lifts.FindChairLift(LiftId) != null;
                 return new LiftSpeedChange(exists ? LiftSpeedChangeKind.NotDetachable : LiftSpeedChangeKind.NotFound, 0f);
             }
 
-            var speed = Snap(Speed, lift.Type.MaxSpeed);
+            var speed = Snap(Speed, lift.MaxSpeed);
             lift.SetTargetSpeed(speed);
-            return new LiftSpeedChange(LiftSpeedChangeKind.Set, lift.State.TargetSpeed);
+            return new LiftSpeedChange(LiftSpeedChangeKind.Set, lift.TargetSpeed);
         }
 
         /// <summary><paramref name="speed"/> snapped to 0.5 m/s and clamped to [1.0, <paramref name="max"/>].</summary>
@@ -71,7 +71,7 @@ namespace Mogul.Simulation.Lifts.Detachable
         }
     }
 
-    /// <summary>How the set line speed scales a detachable lift's running cost and wear (lift-speed-control spec, design §6).</summary>
+    /// <summary>How the set line speed scales a detachable lift's or gondola's running cost and wear (lift-speed-control spec, design §6).</summary>
     public static class LiftSpeedFactors
     {
         /// <summary>0.6 + 0.4 × speed ÷ max: 1 at the maximum.</summary>
@@ -80,8 +80,8 @@ namespace Mogul.Simulation.Lifts.Detachable
         /// <summary>0.85 + 0.15 × speed ÷ max: 1 at the maximum.</summary>
         public static double Wear(float speed, float max) => max > 0f ? 0.85 + 0.15 * speed / max : 1.0;
 
-        public static double RunningCost(DetachableLift lift) => RunningCost(lift.State.TargetSpeed, lift.Type.MaxSpeed);
+        public static double RunningCost(ISpeedControlledLift lift) => RunningCost(lift.TargetSpeed, lift.MaxSpeed);
 
-        public static double Wear(DetachableLift lift) => Wear(lift.State.TargetSpeed, lift.Type.MaxSpeed);
+        public static double Wear(ISpeedControlledLift lift) => Wear(lift.TargetSpeed, lift.MaxSpeed);
     }
 }

@@ -37,8 +37,12 @@ namespace Mogul.Simulation.Lifts.Gondola
     /// colour and a shared swing of the cabins on the cable. Cabin i is at u = offset + i × spacing; its place on the
     /// loop is the track's x(u), so cabins never overtake, touch or stop on their own.
     /// </summary>
-    public sealed partial class GondolaLift
+    public sealed partial class GondolaLift : ISpeedControlledLift
     {
+        public float MaxSpeed => Type.MaxSpeed;
+
+        public float TargetSpeed => State.TargetSpeed;
+
         /// <summary>Most a cabin on the cable swings along the line (radians).</summary>
         public static readonly float MaxSwing = math.radians(8f);
 

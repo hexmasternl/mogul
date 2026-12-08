@@ -10,8 +10,12 @@ namespace Mogul.Simulation.Lifts.Detachable
     /// chair, whether covers are fitted, and the cable drive. Chair i is at u = offset + i × spacing; its place on the
     /// loop is the track's x(u), so chairs can never overtake.
     /// </summary>
-    public sealed partial class DetachableLift
+    public sealed partial class DetachableLift : ISpeedControlledLift
     {
+        public float MaxSpeed => Type.MaxSpeed;
+
+        public float TargetSpeed => State.TargetSpeed;
+
         private readonly byte[] _riders;
         private readonly bool[] _wantsCover;
 

@@ -90,6 +90,10 @@ namespace Mogul.Simulation.Lifts
 
         public Mogul.Simulation.Lifts.Gondola.GondolaLift FindGondolaLift(int id) => _gondolaLifts.Find(l => l.Id == id);
 
+        /// <summary>The detachable chairlift or gondola with this id, the lifts with a speed control; null for any other.</summary>
+        public ISpeedControlledLift FindSpeedControlled(int id) =>
+            (ISpeedControlledLift)FindDetachableLift(id) ?? FindGondolaLift(id);
+
         /// <summary>Every built lift of any family (tow, fixed-grip, detachable, gondola).</summary>
         public int Count => _towLifts.Count + _chairLifts.Count + _detachableLifts.Count + _gondolaLifts.Count;
     }

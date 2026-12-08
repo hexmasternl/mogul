@@ -11,7 +11,7 @@ namespace Mogul.UI.Details
     /// <summary>
     /// A lift's details (object-details-panel spec "Lift details", structure-details spec "Lift facts"): the common
     /// facts, its length along the line, its capacity at the set speed, its line speed (with − / + for detachable
-    /// chairlifts, lift-speed-control spec), its condition with the band, its status and its last maintenance, and its queue,
+    /// chairlifts and gondolas, lift-speed-control spec), its condition with the band, its status and its last maintenance, and its queue,
     /// wait now and peak wait today (game-play-lift-queues).
     /// Refreshed every frame the panel is open.
     /// </summary>
@@ -28,8 +28,8 @@ namespace Mogul.UI.Details
             LengthLabel = DetailsRows.Row(Root, "Length", "lift-length");
             CapacityLabel = DetailsRows.Row(Root, "Capacity", "lift-capacity");
             SpeedLabel = DetailsRows.Row(Root, "Line speed", "lift-speed");
-            var detachable = session()?.Lifts.FindDetachableLift(liftId) != null;
-            if (detachable)
+            var speedControlled = session()?.Lifts.FindSpeedControlled(liftId) != null;
+            if (speedControlled)
             {
                 var row = SpeedLabel.parent;
                 SlowerButton = StepButton("−", "lift-speed-down", () => Step(-SetLiftSpeedCommand.Step));
@@ -137,19 +137,38 @@ namespace Mogul.UI.Details
             }
 
             var detachable = lifts.FindDetachableLift(LiftId);
-            length = detachable.Figures.Length;
-            capacity = detachable.Capacity;
-            speed = detachable.State.TargetSpeed;
-            max = detachable.Type.MaxSpeed;
+            if (detachable != null)
+            {
+                length = detachable.Figures.Length;
+                capacity = detachable.Capacity;
+                speed = detachable.State.TargetSpeed;
+                max = detachable.Type.MaxSpeed;
+                return;
+            }
+
+            var gondola = lifts.FindGondolaLift(LiftId);
+            length = GondolaLength(gondola);
+            capacity = gondola.Capacity;
+            speed = gondola.TargetSpeed;
+            max = gondola.MaxSpeed;
+        }
+
+        /// <summary>Station to station along the slope, as the gondola's line figures measure it.</summary>
+        private static float GondolaLength(Mogul.Simulation.Lifts.Gondola.GondolaLift gondola)
+        {
+            var supports = gondola.Path.Supports;
+            var rise = supports[supports.Count - 1].Altitude - supports[0].Altitude;
+            var horizontal = gondola.Line.HorizontalLength;
+            return (float)Math.Sqrt(horizontal * horizontal + rise * rise);
         }
 
         private void Step(float delta)
         {
             var session = _session();
-            var lift = session?.Lifts.FindDetachableLift(LiftId);
+            var lift = session?.Lifts.FindSpeedControlled(LiftId);
             if (lift != null)
             {
-                new SetLiftSpeedCommand(LiftId, lift.State.TargetSpeed + delta).Execute(session);
+                new SetLiftSpeedCommand(LiftId, lift.TargetSpeed + delta).Execute(session);
                 Refresh();
             }
         }

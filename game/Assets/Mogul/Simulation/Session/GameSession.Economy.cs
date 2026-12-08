@@ -104,7 +104,7 @@ namespace Mogul.Simulation.Session
             {
                 if (gondolas[i].State.Running && prices.TryGetLift(gondolas[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondolas[i].State.TargetSpeed, gondolas[i].Type.MaxSpeed);
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondolas[i]);
                 }
             }
 
