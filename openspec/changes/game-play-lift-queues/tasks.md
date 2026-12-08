@@ -11,7 +11,8 @@
 
 ## 2. Queue positions
 
-- [ ] 2.1 Add `QueuePlaces` (lanes of 10 places 1.2 m apart, lanes 1.5 m apart, snaking from the loading point; overflow in one line behind the entrance) and queue-area sizes per lift type in `VisitorTuning` (tow 40, chair 60, detachable 80), and set queued visitors' positions to their place each step (design §2). Verify with edit-mode tests: ten queued visitors stand on ten distinct places with the first nearest the loading point; after one boarding each moves one place forward; 50 at a tow lift give 40 in the area and 10 behind the entrance.
+- [x] 2.1 Add `QueuePlaces` (lanes of 10 places 1.2 m apart, lanes 1.5 m apart, snaking from the loading point; overflow in one line behind the entrance) and queue-area sizes per lift type in `VisitorTuning` (tow 40, chair 60, detachable 80), and set queued visitors' positions to their place each step (design §2). Verify with edit-mode tests: ten queued visitors stand on ten distinct places with the first nearest the loading point; after one boarding each moves one place forward; 50 at a tow lift give 40 in the area and 10 behind the entrance.
+  - Note: lanes run across the lift axis, the first place one spacing behind the loading point and lane 0 to the lift's right, so the front is nearest; the overflow line goes straight back from the area's last place. Queued visitors walk to their place at walking speed each step (instead of jumping), so the line shuffles forward smoothly and newcomers walk in from the base node.
 - [ ] 2.2 Check in a play-mode scene that queued visitors are drawn in lanes with the standing pose and shuffle forward smoothly as riders board, and that the frame-rate target holds with 500 visitors (visitor-movement "Visitors are drawn where they are"). Record the frame time in the task notes.
 
 ## 3. Queue-aware lift choice

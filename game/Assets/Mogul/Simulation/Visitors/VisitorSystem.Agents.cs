@@ -498,6 +498,7 @@ namespace Mogul.Simulation.Visitors
 
             CountRiders(world);
             Board(world, now);
+            PlaceQueues((float)dt);
             foreach (var v in Registry.All)
             {
                 if (v.IsOutside)
