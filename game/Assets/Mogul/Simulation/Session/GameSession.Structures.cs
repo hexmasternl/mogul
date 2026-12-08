@@ -116,6 +116,9 @@ namespace Mogul.Simulation.Session
                 case StructureKind.Hotel:
                     var hotel = Hotels.Find(structure.Id);
                     return hotel == null ? 0 : BuildingRunningCost(hotel.DesignId, prices) + OptionsRunningCost(structure);
+                case StructureKind.Lodging:
+                    var lodging = Lodging.Find(structure.Id);
+                    return lodging == null ? 0 : BuildingRunningCost(lodging.DesignId, prices) + OptionsRunningCost(structure);
                 case StructureKind.Venue:
                     var venue = Venues.Find(structure.Id);
                     return venue == null ? 0 : BuildingRunningCost(venue.DesignId, prices);

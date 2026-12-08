@@ -72,6 +72,7 @@ namespace Mogul.Tests.Saving
             ["GameSession.SkiGardens"] = "SkiGardens",
             ["GameSession.SkiSchools"] = "SkiSchools (with each school's instructors)",
             ["GameSession.Retail"] = "Retail (format 18)",
+            ["GameSession.Lodging"] = "NOT YET SAVED: game-play-chalets-guesthouses-hostels task 7.1 adds the lodging list",
             ["GameSession.BuildDates"] = "BuildDates (format 8)",
             ["GameSession.Hotels"] = "Hotels (format 8)",
             ["GameSession.SlopeNetwork"] = "SlopeZones and Slopes (format 9)",

@@ -143,6 +143,7 @@ namespace Mogul.Simulation.Session
 
             sum += ParkingLots.RunningCostPerHourTaler(prices);
             sum += RetailRunningCostPerHourTaler(prices);
+            sum += LodgingRunningCostPerHourTaler(prices);
 
             for (var i = 0; i < _runningCostSources.Count; i++)
             {

@@ -124,6 +124,15 @@ namespace Mogul.Simulation.Structures
                     }
 
                     break;
+                case StructureKind.Lodging:
+                    var lodging = _session.Lodging.Find(s.Id);
+                    if (lodging != null)
+                    {
+                        typeName = NameOf(lodging.Design);
+                        name = typeName + " " + s.Id;
+                    }
+
+                    break;
                 case StructureKind.Hotel:
                     var hotel = _session.Hotels.Find(s.Id);
                     if (hotel != null)
@@ -181,6 +190,10 @@ namespace Mogul.Simulation.Structures
 
         /// <summary><c>Small Regular apartment</c>.</summary>
         public static string NameOf(in ApartmentDesign design) => design.Size + " " + design.Variant + " apartment";
+
+        /// <summary><c>Small chalet</c>, <c>Medium guesthouse</c>, <c>Large hostel</c>.</summary>
+        public static string NameOf(in Mogul.Simulation.Accommodation.Lodging.LodgingDesign design) =>
+            design.Size + " " + design.Type.ToString().ToLowerInvariant();
 
         /// <summary><c>Small Regular hotel</c>.</summary>
         public static string NameOf(in HotelDesign design) => design.Size + " " + design.Variant + " hotel";
