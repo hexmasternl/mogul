@@ -43,8 +43,11 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The queue of each lift, front first (visitor ids).</summary>
         public SortedDictionary<int, List<int>> Queues { get; } = new SortedDictionary<int, List<int>>();
 
-        /// <summary>Riders boarded per lift so far but not yet whole (boarding runs at the lift's capacity).</summary>
-        public SortedDictionary<int, double> BoardingCredit { get; } = new SortedDictionary<int, double>();
+        /// <summary>
+        /// Motion seconds moved so far (game-play-real-time-motion): the clock the carriers of lifts without a model
+        /// (<see cref="VirtualLiftCarriers"/>) follow.
+        /// </summary>
+        public double MotionSeconds { get; internal set; }
 
         /// <summary>The network the agents last saw.</summary>
         public ResortNetwork Network => _network;
@@ -110,6 +113,7 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
+            _world = world;
             SyncNetwork(world, now);
             CheckOpening(world, before);
             FireFixedTimes(world, before, now);
@@ -194,7 +198,9 @@ namespace Mogul.Simulation.Visitors
             Income.Clear();
             Stuck.Clear();
             Queues.Clear();
-            BoardingCredit.Clear();
+            MotionSeconds = 0.0;
+            _virtualCarriers.Clear();
+            _ridersCounted = false;
             StuckToday = 0;
             StatsDay = -1;
             Opening = new SeasonOpening();

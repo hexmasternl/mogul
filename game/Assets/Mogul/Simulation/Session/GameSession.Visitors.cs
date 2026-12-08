@@ -205,6 +205,30 @@ namespace Mogul.Simulation.Session
 
             public string ResortName => _s.Resort.Name;
 
+            private readonly Dictionary<int, ILiftCarriers> _carriers = new Dictionary<int, ILiftCarriers>();
+
+            public ILiftCarriers Carriers(int liftId)
+            {
+                if (_carriers.TryGetValue(liftId, out var carriers))
+                {
+                    return carriers;
+                }
+
+                var tow = _s.Lifts.Find(liftId);
+                var chair = tow == null ? _s.Lifts.FindChairLift(liftId) : null;
+                var detachable = tow == null && chair == null ? _s.Lifts.FindDetachableLift(liftId) : null;
+                carriers = tow != null ? SessionLiftCarriers.Of(tow)
+                    : chair != null ? SessionLiftCarriers.Of(chair)
+                    : detachable != null ? SessionLiftCarriers.Of(detachable)
+                    : null;
+                if (carriers != null)
+                {
+                    _carriers[liftId] = carriers;
+                }
+
+                return carriers;
+            }
+
             private long Signature()
             {
                 unchecked

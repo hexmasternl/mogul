@@ -80,6 +80,12 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>The resort's name, for the opening notification.</summary>
         string ResortName { get; }
+
+        /// <summary>
+        /// The carriers of lift <paramref name="liftId"/> (game-play-real-time-motion design §2), or null when the world
+        /// has no model of that lift (the visitor system then runs a <see cref="VirtualLiftCarriers"/> line).
+        /// </summary>
+        ILiftCarriers Carriers(int liftId);
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
@@ -110,5 +116,10 @@ namespace Mogul.Simulation.Visitors
         public void Receive(long taler) => Received += taler;
 
         public string ResortName { get; set; } = "Alpenrose";
+
+        /// <summary>Lift models by id (tests); a lift without one rides on a virtual line.</summary>
+        public Dictionary<int, ILiftCarriers> LiftCarriers { get; } = new Dictionary<int, ILiftCarriers>();
+
+        public ILiftCarriers Carriers(int liftId) => LiftCarriers.TryGetValue(liftId, out var c) ? c : null;
     }
 }

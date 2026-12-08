@@ -185,6 +185,7 @@ namespace Mogul.Simulation.Visitors
                 var v = Registry.Find(id);
                 if (v != null)
                 {
+                    LeaveCarrier(v);
                     LeaveQueue(v);
                     ClearStuck(v);
                 }
@@ -281,6 +282,7 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Puts a visitor in their accommodation at once (18:00 stuck return, the night).</summary>
         private void SendHome(IVisitorWorld world, Visitor v)
         {
+            LeaveCarrier(v);
             LeaveQueue(v);
             ClearStuck(v);
             v.State = VisitorState.InAccommodation;
@@ -317,6 +319,14 @@ namespace Mogul.Simulation.Visitors
                         var mapped = e == null ? -1 : FindEdge(_network, e.Kind, e.RefId);
                         if (mapped < 0)
                         {
+                            if (v.State == VisitorState.Riding && e != null && e.Kind == NetworkEdgeKind.Ride)
+                            {
+                                // The lift is gone: its riders are set down at its top station (lift-riding spec).
+                                v.Position = old.Nodes[e.To].Position;
+                                v.Carrier = v.LiftId = -1;
+                                _virtualCarriers.Remove(e.RefId);
+                            }
+
                             v.Edge = -1;
                             v.Node = NearestNode(v.Position);
                             v.State = VisitorState.Walking;
@@ -474,12 +484,19 @@ namespace Mogul.Simulation.Visitors
                 any |= v.IsOutside;
             }
 
-            if (!any || dt <= 0.0)
+            if (dt <= 0.0)
             {
                 return;
             }
 
-            Board(now, dt);
+            AdvanceMotion(dt);
+            if (!any)
+            {
+                return;
+            }
+
+            CountRiders(world);
+            Board(world, now);
             foreach (var v in Registry.All)
             {
                 if (v.IsOutside)
@@ -489,48 +506,7 @@ namespace Mogul.Simulation.Visitors
             }
         }
 
-        /// <summary>Lifts board riders from the front of their queue at their capacity, from lift opening.</summary>
-        private void Board(double t, double dt)
-        {
-            if (HourOf((long)t) < Tuning.LiftOpenHour)
-            {
-                return;
-            }
-
-            foreach (var pair in Queues)
-            {
-                var queue = pair.Value;
-                if (queue.Count == 0 || !_network.Lifts.TryGetValue(pair.Key, out var lift))
-                {
-                    BoardingCredit.Remove(pair.Key);
-                    continue;
-                }
-
-                var capacity = lift.CapacityPerHour > 0f ? lift.CapacityPerHour : Tuning.DefaultLiftCapacity;
-                BoardingCredit.TryGetValue(pair.Key, out var credit);
-                credit = math.min(credit + capacity / 3600.0 * dt, math.max(1.0, capacity / 3600.0));
-                var ride = FindEdge(_network, NetworkEdgeKind.Ride, pair.Key);
-                while (credit >= 1.0 && queue.Count > 0)
-                {
-                    credit -= 1.0;
-                    var v = Registry.Find(queue[0]);
-                    queue.RemoveAt(0);
-                    if (v == null || ride < 0)
-                    {
-                        continue;
-                    }
-
-                    v.State = VisitorState.Riding;
-                    v.Edge = ride;
-                    v.Node = _network.Edges[ride].To;
-                    v.Along = 0f;
-                }
-
-                BoardingCredit[pair.Key] = credit;
-            }
-        }
-
-        private void StepVisitor(IVisitorWorld world, Visitor v, double t, float dt)
+        private void StepVisitor(IVisitorWorld world, Visitor v, long t, float dt)
         {
             // A visitor with no way on retries now and then and is stuck after the wait.
             if (!double.IsNaN(v.NoWaySince))
@@ -591,30 +567,8 @@ namespace Mogul.Simulation.Visitors
                 }
 
                 case VisitorState.Riding:
-                {
-                    var e = _network.Edge(v.Edge);
-                    if (e == null || !_network.Lifts.TryGetValue(e.RefId, out var lift))
-                    {
-                        v.Edge = -1;
-                        Decide(world, v, t);
-                        break;
-                    }
-
-                    v.Along += (lift.Speed > 0f ? lift.Speed : Tuning.RideSpeed) * dt;
-                    if (v.Along >= e.Length)
-                    {
-                        v.Position = lift.Exit;
-                        v.Edge = -1;
-                        v.Node = e.To;
-                        Decide(world, v, t);
-                    }
-                    else
-                    {
-                        v.Position = math.lerp(lift.Entrance, lift.Exit, e.Length > 0f ? v.Along / e.Length : 1f);
-                    }
-
+                    Ride(world, v, t);
                     break;
-                }
 
                 case VisitorState.Skiing:
                 {
@@ -1029,6 +983,7 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         public void DropAt(IVisitorWorld world, int visitorId, int node, long now)
         {
+            _world = world;
             SyncNetwork(world, now);
             var v = Registry.Find(visitorId);
             if (v == null || _network.Node(node) == null)
@@ -1036,6 +991,7 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
+            LeaveCarrier(v);
             LeaveQueue(v);
             ClearStuck(v);
             v.Route.Clear();

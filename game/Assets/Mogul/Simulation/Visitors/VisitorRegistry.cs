@@ -54,6 +54,15 @@ namespace Mogul.Simulation.Visitors
 
         public float Along;
 
+        /// <summary>
+        /// While riding (game-play-real-time-motion design §2): the lift and the index of the carrier on its ring the
+        /// visitor sits on. <see cref="Carrier"/> is −1 when not on a carrier (and for a rider from an older save until
+        /// the first step puts them on one).
+        /// </summary>
+        public int LiftId = -1;
+
+        public int Carrier = -1;
+
         /// <summary>Sideways offset on a slope as a share of its half width (−1 … 1).</summary>
         public float Offset;
 
