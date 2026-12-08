@@ -2,6 +2,8 @@ using System;
 using System.Globalization;
 using Mogul.Presentation.Lifts.Tow;
 using Mogul.Presentation.Session;
+using Mogul.Simulation.Lifts;
+using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain.Generation;
@@ -172,8 +174,9 @@ namespace Mogul.Tools.Lifts
 
             _layer = layer;
             State = TowLiftToolState.ChooseType;
-            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All);
+            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All, GondolaLiftCatalogue.All);
             Picker.Chosen += ChooseType;
+            Picker.GondolaChosen += ChooseGondola;
             Picker.Cancelled += End;
             Picker.OpenResearchRequested += OpenResearch;
             ShowLocks();
@@ -199,6 +202,8 @@ namespace Mogul.Tools.Lifts
                 }
             }
 
+            Picker.ApplyUnlocks(new SessionLiftUnlocks(session));
+
             _research = session.Research;
             _research.InventedProject += OnInvented;
         }
@@ -219,6 +224,25 @@ namespace Mogul.Tools.Lifts
                     Picker.SetUnlocked(type);
                 }
             }
+
+            if (Session != null)
+            {
+                Picker.ApplyUnlocks(new SessionLiftUnlocks(Session));
+            }
+        }
+
+        /// <summary>Raised when an unlocked gondola type is chosen; the gondola build tool takes over from here.</summary>
+        public event Action<GondolaLiftType> GondolaChosen;
+
+        /// <summary>A gondola card: does nothing while the type is locked, else ends the type choice and hands over.</summary>
+        public void ChooseGondola(GondolaLiftType type)
+        {
+            if (State != TowLiftToolState.ChooseType || (Session != null && !Session.IsLiftUnlocked(type.Id)))
+            {
+                return;
+            }
+
+            GondolaChosen?.Invoke(type);
         }
 
         private void StopListeningForInventions()

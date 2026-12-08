@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using UnityEngine.UIElements;
 
@@ -16,6 +17,12 @@ namespace Mogul.UI.Build.TowLift
         private static readonly CultureInfo Figures = CultureInfo.GetCultureInfo("en-GB");
 
         public TowLiftTypePicker(VisualTreeAsset asset, IReadOnlyList<TowLiftType> types)
+            : this(asset, types, Array.Empty<GondolaLiftType>())
+        {
+        }
+
+        /// <summary>The lift type choice with the tow lifts first and then the gondolas (gondola tow-lift-build-tool spec).</summary>
+        public TowLiftTypePicker(VisualTreeAsset asset, IReadOnlyList<TowLiftType> types, IReadOnlyList<GondolaLiftType> gondolas)
         {
             Root = asset.Instantiate();
             Root.name = "tow-picker-root";
@@ -40,6 +47,28 @@ namespace Mogul.UI.Build.TowLift
                 text.Add(Line("tow-card-length", LengthText(type), "body"));
                 card.Add(text);
                 _texts[KeyOf(type)] = text;
+                cards.Add(card);
+            }
+
+            foreach (var gondola in gondolas)
+            {
+                var chosen = gondola;
+                var key = KeyOf(gondola);
+                var card = new Button(() => ChooseGondola(chosen)) { name = "tow-card-" + key };
+                card.AddToClassList("mogul-button");
+                card.AddToClassList("tow-picker__card");
+                var icon = new Label("▣") { name = "tow-card-icon" };
+                icon.AddToClassList("tow-picker__icon");
+                icon.AddToClassList("tow-picker__icon--gondola");
+                card.Add(icon);
+                var text = new VisualElement();
+                text.AddToClassList("tow-picker__text");
+                text.Add(Line("tow-card-name", gondola.DisplayName, "tow-picker__name"));
+                text.Add(Line("tow-card-riders", RidersText(gondola), "body"));
+                text.Add(Line("tow-card-capacity", CapacityText(gondola), "body"));
+                text.Add(Line("tow-card-length", LengthText(gondola), "body"));
+                card.Add(text);
+                _texts[key] = text;
                 cards.Add(card);
             }
 
@@ -114,6 +143,99 @@ namespace Mogul.UI.Build.TowLift
                 Chosen?.Invoke(type);
             }
         }
+
+        // --- gondolas (gondola tow-lift-build-tool spec) -----------------------------------------------------------
+
+        /// <summary>The caption of a gondola card that research has not unlocked yet.</summary>
+        public const string NeedsResearchText = "Needs research";
+
+        /// <summary>Raised when an unlocked gondola card is chosen.</summary>
+        public event Action<GondolaLiftType> GondolaChosen;
+
+        public bool IsLocked(in GondolaLiftType type) => _locked.Contains(KeyOf(type));
+
+        /// <summary>Chooses a gondola type, as its card does; does nothing while it is locked.</summary>
+        public void ChooseGondola(GondolaLiftType type)
+        {
+            if (!IsLocked(type))
+            {
+                GondolaChosen?.Invoke(type);
+            }
+        }
+
+        /// <summary>Shows a gondola card disabled with the "Needs research" caption, a lock icon and Open Research.</summary>
+        public void SetLocked(in GondolaLiftType type)
+        {
+            var key = KeyOf(type);
+            var card = CardOf(type);
+            var text = _texts[key];
+            if (!_locked.Add(key))
+            {
+                return;
+            }
+
+            card.AddToClassList("tow-picker__card--locked");
+            card.AddToClassList("tow-picker__card--disabled");
+            var row = new VisualElement { name = "tow-card-lock-row" };
+            row.AddToClassList("tow-picker__lock-row");
+            var icon = new VisualElement { name = "tow-card-lock" };
+            icon.AddToClassList("tow-picker__lock");
+            row.Add(icon);
+            row.Add(Line("tow-card-requires", NeedsResearchText, "tow-picker__requires"));
+            text.Add(row);
+            var open = new Button(() => OpenResearchRequested?.Invoke()) { name = "tow-card-open-research", text = "Open Research" };
+            open.AddToClassList("mogul-button");
+            open.AddToClassList("tow-picker__open-research");
+            text.Add(open);
+        }
+
+        public void SetUnlocked(in GondolaLiftType type)
+        {
+            var key = KeyOf(type);
+            if (!_locked.Remove(key))
+            {
+                return;
+            }
+
+            var card = CardOf(type);
+            card.RemoveFromClassList("tow-picker__card--locked");
+            card.RemoveFromClassList("tow-picker__card--disabled");
+            _texts[key].Q("tow-card-lock-row")?.RemoveFromHierarchy();
+            _texts[key].Q("tow-card-open-research")?.RemoveFromHierarchy();
+        }
+
+        /// <summary>Locks or unlocks every gondola card by <paramref name="unlocks"/> (gondola task 1.2).</summary>
+        public void ApplyUnlocks(Mogul.Simulation.Lifts.ILiftUnlocks unlocks)
+        {
+            foreach (var gondola in GondolaLiftCatalogue.All)
+            {
+                if (CardOf(gondola) == null)
+                {
+                    continue;
+                }
+
+                if (unlocks.IsUnlocked(gondola.Id))
+                {
+                    SetUnlocked(gondola);
+                }
+                else
+                {
+                    SetLocked(gondola);
+                }
+            }
+        }
+
+        public Button CardOf(in GondolaLiftType type) => Root.Q<Button>("tow-card-" + KeyOf(type));
+
+        public static string KeyOf(in GondolaLiftType type) => type.Id == GondolaLiftCatalogue.Gondola8Id ? "gondola-8" : "gondola-10";
+
+        public static string RidersText(in GondolaLiftType type) => $"{type.Seats} riders per cabin";
+
+        public static string CapacityText(in GondolaLiftType type) =>
+            $"{GondolaLiftFigures.NominalCapacity(type).ToString("N0", Figures)} skiers per hour";
+
+        public static string LengthText(in GondolaLiftType type) =>
+            $"{type.MinLength.ToString("N0", Figures)}–{type.MaxLength.ToString("N0", Figures)} m long";
 
         public Button CardOf(in TowLiftType type) => Root.Q<Button>("tow-card-" + KeyOf(type));
 

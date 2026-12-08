@@ -33,6 +33,15 @@ namespace Mogul.Simulation.Session
         public bool IsUnlocked(string itemId) => Research.IsUnlocked(itemId);
 
         /// <summary>
+        /// The lift unlock query the lift type choice asks (gondola design §1); every lift type by default. Tests and a
+        /// later research change can replace it.
+        /// </summary>
+        public Mogul.Simulation.Lifts.ILiftUnlocks LiftUnlocks { get; set; } = Mogul.Simulation.Lifts.AllLiftsUnlocked.Instance;
+
+        /// <summary>Whether a lift type may be chosen: unlocked by <see cref="LiftUnlocks"/> and not locked by research.</summary>
+        public bool IsLiftUnlocked(string liftTypeId) => LiftUnlocks.IsUnlocked(liftTypeId) && Research.IsUnlocked(liftTypeId);
+
+        /// <summary>
         /// Marks a research project invented at once: for tests, scenarios and development tools that build locked
         /// items in a new game (design risks). Not a player command.
         /// </summary>

@@ -158,6 +158,15 @@
     background-color: var(--color-ember); /* T-bar frames are orange */
 }
 
+.tow-picker__icon--gondola {
+    background-color: var(--color-brand); /* gondola cabins default to the first cabin colour */
+    color: var(--color-on-brand);
+}
+
+.tow-picker__card--disabled {
+    opacity: 0.6;
+}
+
 .tow-picker__text {
     flex-direction: column;
     flex-shrink: 1;

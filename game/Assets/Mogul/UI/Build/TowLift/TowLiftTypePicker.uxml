@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="../Build.uss" />
     <ui:VisualElement name="tow-picker" class="panel tow-picker">
-        <ui:Label name="tow-picker-title" text="Choose a tow lift" class="h3 tow-picker__title" />
+        <ui:Label name="tow-picker-title" text="Choose a lift" class="h3 tow-picker__title" />
         <ui:VisualElement name="tow-picker-cards" class="tow-picker__cards" />
         <ui:Button name="tow-picker-cancel" text="Cancel" class="mogul-button tow-picker__cancel" />
     </ui:VisualElement>
