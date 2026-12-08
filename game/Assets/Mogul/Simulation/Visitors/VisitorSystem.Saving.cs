@@ -38,7 +38,7 @@ namespace Mogul.Simulation.Visitors
                     State = x.State.ToString(), Position = new Vec2 { X = x.Position.x, Y = x.Position.y }, Node = x.Node, Edge = x.Edge,
                     Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = new Vec2 { X = x.WalkTarget.x, Y = x.WalkTarget.y }, WalkPurpose = x.WalkPurpose,
                     Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
-                    RetailId = x.RetailId, RetailPhase = x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay,
+                    RetailId = x.RetailId, RetailPhase = x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
                 });
             }
 
@@ -162,7 +162,7 @@ namespace Mogul.Simulation.Visitors
                     Position = P(x.Position), Node = x.Node, Edge = x.Edge, Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = P(x.WalkTarget),
                     WalkPurpose = (byte)x.WalkPurpose, Route = new List<int>(x.Route ?? Array.Empty<int>()), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt,
                     NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
-                    RetailId = x.RetailId, RetailPhase = (byte)x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay,
+                    RetailId = x.RetailId, RetailPhase = (byte)x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
                 };
                 visitor.PreviousPosition = visitor.Position;
                 Registry.Restore(visitor, x.Id);

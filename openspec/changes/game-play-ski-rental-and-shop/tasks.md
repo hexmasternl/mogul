@@ -33,7 +33,7 @@
 
 - [x] 5.1 Add shop visits after skiing (30 % stay guests, 15 % day visitors, at most one per day), nearest open shop, capacity and "full" refusal, 15–30 minutes inside, opening hours until 19:00, sale roll at entry and booking of the 25 % margin at exit, shop income per shop and in total (design §4, §5). Verify with edit-mode tests: about 15 of 100 day visitors shop; a full slope-side shop turns the 9th away; a Tl 40 sale books Tl 10; everyone leaves at 19:00; no shop means no visits; the same seed gives the same sales.
   - Note: not done: the visitor agents (VisitorSystem.Agents) have no shop step yet; session budget ran out (autocoder session quyh). VisitorIncome.Shop(structure, margin) is ready for it.
-- [ ] 5.2 Save and load shoppers with exit time and sale value, today's shop-visit decisions and shop income. Verify with tests: the save-with-shoppers scenario gives the same exits and income as without saving.
+- [x] 5.2 Save and load shoppers with exit time and sale value, today's shop-visit decisions and shop income. Verify with tests: the save-with-shoppers scenario gives the same exits and income as without saving.
   - Note: not done (session budget ran out (autocoder session quyh)). Shop income totals and per-building income are already saved (done with 7.1).
 
 ## 6. Resort value

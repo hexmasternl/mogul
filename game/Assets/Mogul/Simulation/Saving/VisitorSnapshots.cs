@@ -135,6 +135,8 @@ namespace Mogul.Simulation.Saving
         public double RetailSince;
         public long RentedUntilDay = -1;
         public long WentWithoutDay = -1;
+        public long ShopDay = -1;
+        public int ShopSale;
     }
 
     public sealed class LiftQueueSnapshot
