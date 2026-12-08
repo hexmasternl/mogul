@@ -61,6 +61,7 @@ namespace Mogul.Tests
             Assert.IsTrue(panel.IsOpen);
             Click(panel.BudgetButton(ResearchBudget.Medium), touch: true);
             yield return Frames(2);
+            yield return ResearchPanelTests.ScrollInto(panel.ActionOf(ResearchCatalogue.TBarLiftId, "start")); // below the research tree (game-research-tree)
             Click(panel.ActionOf(ResearchCatalogue.TBarLiftId, "start"), touch: true);
             yield return Frames(2);
             Assert.AreEqual(ResearchCatalogue.TBarLiftId, Game.Research.ActiveId);

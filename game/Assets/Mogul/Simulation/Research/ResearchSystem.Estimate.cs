@@ -41,7 +41,26 @@ namespace Mogul.Simulation.Research
                 }
             }
 
-            target -= UnassignedPoints;
+            return DayReaching(target - UnassignedPoints, today);
+        }
+
+        /// <summary>
+        /// The finish day of <paramref name="projectId"/> if it were started now as the active project (the research
+        /// tree's details card): its remaining points at the current budget. Null at budget None, for an unknown or
+        /// invented project, or beyond <see cref="EstimateHorizonDays"/>.
+        /// </summary>
+        public DateTime? EstimatedFinishIfStarted(string projectId, DateTime today)
+        {
+            if (Budget == ResearchBudget.None || Find(projectId) == null || IsInvented(projectId))
+            {
+                return null;
+            }
+
+            return DayReaching(Remaining(projectId) - (ActiveId == null ? UnassignedPoints : 0), today);
+        }
+
+        private DateTime? DayReaching(double target, DateTime today)
+        {
             var day = today.Date;
             double sum = 0;
             for (var i = 0; i < EstimateHorizonDays; i++, day = day.AddDays(1))

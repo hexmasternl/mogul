@@ -23,6 +23,13 @@ namespace Mogul.Tests
 
         private static IEnumerator Settle() { yield return new WaitForSecondsRealtime(0.3f); }
 
+        /// <summary>Scrolls the panel body to <paramref name="element"/> (taps go to what is under the pointer).</summary>
+        internal static IEnumerator ScrollInto(VisualElement element)
+        {
+            Panel.Body.ScrollTo(element);
+            yield return Frames(2);
+        }
+
         private static void Send(EventBase evt, VisualElement target)
         {
             using (evt)
@@ -113,6 +120,7 @@ namespace Mogul.Tests
             yield return OpenFromTheMenu(false);
             Click(Panel.BudgetButton(ResearchBudget.Medium));
             yield return Frames(2); // the cards are rebuilt and laid out again
+            yield return ScrollInto(Panel.ActionOf(TBar, "start")); // the cards sit below the research tree (game-research-tree)
             Click(Panel.ActionOf(TBar, "start"));
             yield return Frames(2);
             var name = ResearchPanel.CardName(TBar);
@@ -160,6 +168,7 @@ namespace Mogul.Tests
             Assert.IsFalse(Panel.InventedExpanded);
             Assert.IsFalse(IsShown(Panel.InventedList));
             StringAssert.Contains("Invented (1)", Panel.InventedToggle.text);
+            yield return ScrollInto(Panel.InventedToggle); // below the research tree and the cards (game-research-tree)
             Click(Panel.InventedToggle, touch);
             yield return Frames(2);
             Assert.IsTrue(Panel.InventedExpanded);
