@@ -8,7 +8,7 @@
 
 ## 2. Carriers carry riders
 
-- [ ] 2.1 Give tow lifts a rider count per carrier (like `ChairLift.RidersOn` / `SetRiders`), cleared at the unloading point; drive the tow carrier ridden pose from it while keeping the on-request ridden pose for tools. Verify with edit-mode tests: a carrier with a rider is ridden up the up side and empty after the unloading point; a new lift with no riders shows every carrier empty; existing tow-lift tests pass.
+- [x] 2.1 Give tow lifts a rider count per carrier (like `ChairLift.RidersOn` / `SetRiders`), cleared at the unloading point; drive the tow carrier ridden pose from it while keeping the on-request ridden pose for tools. Verify with edit-mode tests: a carrier with a rider is ridden up the up side and empty after the unloading point; a new lift with no riders shows every carrier empty; existing tow-lift tests pass.
 - [ ] 2.2 Add a way for each lift type (tow, chair, detachable) to list the carriers that crossed the loading point between the previous and current cable offset in a step, and to give a carrier's arc position, free places and whether it passed the unloading point (design §2). Verify with edit-mode tests per lift type: at 3 m/s and 20 m spacing about 9 carriers cross in 60 s; a stopped lift reports none; a detachable chair is reported once as it passes the load line in the terminal.
 
 ## 3. Boarding and riding on carriers
