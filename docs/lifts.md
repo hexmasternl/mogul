@@ -27,7 +27,7 @@ Every lift is the same kind of object with different values per type:
 
 ## 2. Lift types
 
-Lift types unlock through research, in the tiers from game plan §6. The values below are starting points for balancing, based on typical real lifts.
+Lift types unlock through research, in the tiers from game plan §6. A new game has the Button lift and the Double chairlift; the Lifts branch of the research tree ([game plan §11](game-plan.md#11-research--progression), [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json)) then unlocks the T-bar, Triple, Quad, Detachable Quad, Six and Eight in that order, with the Gondola and Cable car as planned nodes. The values below are starting points for balancing, based on typical real lifts.
 
 | Tier | Type | Carrier | Max line speed | Typical interval | Capacity | Length | Max gradient | Pole spacing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

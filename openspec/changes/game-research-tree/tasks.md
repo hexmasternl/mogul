@@ -38,7 +38,8 @@
 
 - [x] 5.1 In a play-mode scenario, start a new game, check the Lifts build row offers only the Button lift and Double chair, open Resort ▸ Research, pan and zoom the tree with the on-screen buttons, research the T-bar at the Medium budget, and run time until it is invented. Verify: a notification fires, the T-bar can be built, and the Triple chair node is now Available.
   - Note: Automated as `ResearchTreePanelTests.Scenario_ResearchTheTBarFromTheTree` (play mode, passes; committed with 4.x). The Lifts build row only has the tow lift tool today, so the check is: Button lift choosable and T-bar locked in its picker, and both the Button lift and the Double chair unlocked in the session (chairlifts have no player build tool yet). Pan and zoom go through the on-screen buttons, the T-bar is researched from its node card at Medium, then days run until it is invented: the notification fires, the T-bar is unlocked and the Triple chair node reads Available.
-- [ ] 5.2 Update `docs/game-plan.md` §11 (and `docs/lifts.md` §2 where lift tiers are named) to point to the research tree and its start set. Verify the text matches `specs/research-tree` and the links resolve.
+- [x] 5.2 Update `docs/game-plan.md` §11 (and `docs/lifts.md` §2 where lift tiers are named) to point to the research tree and its start set. Verify the text matches `specs/research-tree` and the links resolve.
+  - Note: §11 lists the branches, start set and node chains as in `specs/research-tree` and links the data file (the spec itself moves on archive, so it is named rather than linked); `docs/lifts.md` §2 names the start lifts and the Lifts branch order. Both relative links resolve from `docs/`.
 
 ## Workflow follow-up
 

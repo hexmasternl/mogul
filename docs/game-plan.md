@@ -145,7 +145,17 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 
 ## 11. Research & Progression
 
-- **Research tree** with branches such as *Lifts*, *Pistes & Snow*, *Hospitality*, *Infrastructure* and *Operations*.
+- **Research tree** with five branches, in this order: *Lifts*, *Pistes & Snow*, *Hospitality*, *Infrastructure* and *Operations*. The whole tree (start set, nodes, costs, prerequisites, unlocks and effects) is one data file, [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json), checked by a test; the rules are in the `research-tree` and `research-tree-view` specs.
+  - **Start set** (available in a new game): Button lift, Double chairlift, the four Regular apartments, Regular restaurant, Maintenance garage, Rescue station, Medical centre, ski garden, ski school and parking lot. Everything else is locked until a node that unlocks it is invented.
+  - **Lifts:** T-bar → Triple chair → Quad chair → Detachable Quad → Detachable Six → Detachable Eight; Gondola (after the Detachable Six) → Cable car.
+  - **Pistes & Snow:** grooming basics → winch groomer, snowmaking → terrain park → night lighting.
+  - **Hospitality:** Luxury apartments; Village dining → Après-ski → Après-ski dancing; Mountain huts → Mountain restaurants; Hotels; Luxury hotels (needs Hotels and Luxury apartments) → Spa & wellness.
+  - **Infrastructure:** ski shuttle bus → road extension → village connection lift (also needs the Gondola).
+  - **Operations:** Lift maintenance (lift wear −10 %) → Staff training (mechanic work time −20 %); faster ticket gates. Upgrade effects multiply and follow only from what is invented.
+  - Nodes for features that are not in the game yet are shown as **Coming soon** and can't be researched; the change that adds each feature fills in its node. A node can be started when all its prerequisites are invented, and queued behind a prerequisite that is active or earlier in the queue.
+  - Costs are stored in months at the Medium budget (50 RP a month); the T-bar keeps 60 RP and is the cheapest node.
+  - The Research panel shows the tree as a graph with a lane per branch and lines from each prerequisite: drag or one finger pans, the wheel or a pinch zooms, and on-screen arrows, +, − and Fit do the same; tapping a node opens its details card with Research and Queue.
+  - Saves from before research load with every node whose items they already built counted as invented.
 - Research costs money (and possibly time) and unlocks new lift types, buildings, upgrades and efficiencies.
 - **Research budget:** the player sets a monthly budget in the Research panel (Resort menu ▸ Research) with the presets None, Low, Medium and High (Tl 0, 20,000, 50,000 and 120,000 per month). A new game starts at None. The budget is paid in daily instalments at each day change (the budget ÷ the days in the month, the rounding remainder on the last day), booked as a Research expense ([financial.md](financial.md) §4). Research never puts the resort into debt: when the balance can't pay the instalment, nothing is paid, research pauses with one warning, and it resumes by itself.
 - **Research points:** every Tl 1,000 paid gives 1 research point (RP). The points go to the one **active project**; up to three more projects wait in a queue the player can reorder. A finished project is **invented**: its item unlocks at once, an Info notification offers Show in build menu, and the extra points carry over to the next project in the queue. Each project card shows its branch, what it unlocks, its points, its prerequisites and an estimated finish date at the current budget.
