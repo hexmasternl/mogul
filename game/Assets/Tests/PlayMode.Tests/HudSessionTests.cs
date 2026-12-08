@@ -20,7 +20,7 @@ namespace Mogul.Tests
             yield return Frames(3);
 
             Assert.IsInstanceOf<SessionResortStatusSource>(Hud.Status, "the balance comes from the session; the rest from the placeholder (game-play-economy)");
-            Assert.AreEqual("Tl 1,000,000", Hud.Money.Value.Text);
+            Assert.AreEqual("Tl 2,000,000", Hud.Money.Value.Text);
             Assert.AreEqual(HudFormat.Minus + "4 °C", Hud.Weather.Temperature.Text);
             Assert.AreEqual("114 cm", Hud.Weather.SnowTop.Text);
             Assert.AreEqual("64 cm", Hud.Weather.SnowValley.Text);
