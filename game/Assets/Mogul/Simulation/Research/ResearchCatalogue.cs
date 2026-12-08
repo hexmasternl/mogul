@@ -71,22 +71,47 @@ namespace Mogul.Simulation.Research
     }
 
     /// <summary>
-    /// The research projects (game-play-research-panel design §4): a static data table like
-    /// <c>TowLiftCatalogue</c>. The research tree (#35) adds its branches and projects here (or replaces
-    /// <see cref="All"/> with a list read from a tree file); nothing else needs to change.
+    /// The research projects: the nodes of the shipped research tree (game-research-tree design §1), read once from
+    /// <c>Content/Resources/Research/research-tree.json</c>. In the editor and development builds a tree that fails
+    /// <see cref="ResearchTreeValidator"/> logs an error; release builds trust the tested file.
     /// </summary>
     public static class ResearchCatalogue
     {
+        /// <summary>The Resources path of the tree file.</summary>
+        public const string TreeResource = "Research/research-tree";
+
         /// <summary>The T-bar lift project's stable id.</summary>
         public const string TBarLiftId = "research.lifts.tbar";
 
-        public static readonly ResearchProject TBarLift = new ResearchProject(TBarLiftId, "T-bar lift", "Lifts", 60,
-            Array.Empty<string>(), new[] { Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.TBarId }, "T-bar");
+        private static ResearchTree _shipped;
 
-        private static readonly ResearchProject[] Projects = { TBarLift };
+        /// <summary>The shipped research tree, loaded on first use.</summary>
+        public static ResearchTree Tree => _shipped ??= LoadShipped();
 
-        /// <summary>Every project, in catalogue order.</summary>
-        public static IReadOnlyList<ResearchProject> All => Projects;
+        /// <summary>The T-bar lift project (the first, cheapest Lifts node).</summary>
+        public static ResearchProject TBarLift => Tree.Find(TBarLiftId);
+
+        /// <summary>Every project, in tree file order.</summary>
+        public static IReadOnlyList<ResearchProject> All => Tree.Nodes;
+
+        private static ResearchTree LoadShipped()
+        {
+            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>(TreeResource);
+            if (asset == null)
+            {
+                throw new InvalidOperationException("The research tree file is missing: Resources/" + TreeResource);
+            }
+
+            var tree = ResearchTree.Parse(asset.text);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var problems = ResearchTreeValidator.Check(tree);
+            if (problems.Count > 0)
+            {
+                UnityEngine.Debug.LogError("The research tree has problems:\n" + string.Join("\n", problems));
+            }
+#endif
+            return tree;
+        }
 
         /// <summary>The project with <paramref name="id"/> in <paramref name="catalogue"/>; null when there is none.</summary>
         public static ResearchProject Find(IReadOnlyList<ResearchProject> catalogue, string id)

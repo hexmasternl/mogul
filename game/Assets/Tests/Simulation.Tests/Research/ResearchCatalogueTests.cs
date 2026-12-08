@@ -11,7 +11,7 @@ namespace Mogul.Tests.Research
         [Test]
         public void Catalogue_HoldsTheTBarLiftProject()
         {
-            Assert.AreEqual(1, ResearchCatalogue.All.Count);
+            Assert.AreSame(ResearchCatalogue.Tree.Nodes[0], ResearchCatalogue.All[0], "the catalogue is the research tree (game-research-tree)");
             var p = ResearchCatalogue.All[0];
             Assert.AreEqual("research.lifts.tbar", p.Id, "stable id: saves refer to it");
             Assert.AreEqual(ResearchCatalogue.TBarLiftId, p.Id);
