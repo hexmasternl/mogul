@@ -13,6 +13,9 @@ namespace Mogul.Simulation.Viewing
 
         /// <summary>A ski rental or sports shop (game-play-ski-rental-and-shop).</summary>
         Retail,
+
+        /// <summary>A chalet, guesthouse or hostel (game-play-chalets-guesthouses-hostels).</summary>
+        Lodging,
     }
 
     /// <summary>One selected object: its kind and its id in that kind's registry.</summary>

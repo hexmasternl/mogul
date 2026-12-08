@@ -303,6 +303,16 @@ namespace Mogul.Editor.Scenes
             presenter.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(ApartmentPrefabSetPath);
             EditorUtility.SetDirty(presenter);
 
+            // Chalets, guesthouses and hostels (game-play-chalets-guesthouses-hostels task 3.4).
+            if (!buildings.TryGetComponent<Presentation.Buildings.Lodging.LodgingPresenter>(out var lodging))
+            {
+                lodging = buildings.AddComponent<Presentation.Buildings.Lodging.LodgingPresenter>();
+            }
+
+            lodging.Runner = runner;
+            lodging.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Lodging.LodgingPrefabSet>(Buildings.LodgingPrefabBuilder.SetPath);
+            EditorUtility.SetDirty(lodging);
+
             if (!buildings.TryGetComponent<Tools.Buildings.ApartmentBuildTool>(out var tool))
             {
                 tool = buildings.AddComponent<Tools.Buildings.ApartmentBuildTool>();

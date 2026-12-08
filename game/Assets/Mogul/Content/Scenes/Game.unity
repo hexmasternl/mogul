@@ -889,6 +889,7 @@ GameObject:
   - component: {fileID: 985864558}
   - component: {fileID: 985864560}
   - component: {fileID: 985864559}
+  - component: {fileID: 985864561}
   m_Layer: 0
   m_Name: Buildings
   m_TagString: Untagged
@@ -942,6 +943,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.ApartmentPresenter
   _prefabs: {fileID: 11400000, guid: beeb60a61bbbd174492043ded381c243, type: 2}
+  _runner: {fileID: 2088036624}
+--- !u!114 &985864561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985864557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04f2ce747276c6e49b9eb88700fcf5e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Lodging.LodgingPresenter
+  _prefabs: {fileID: 11400000, guid: b7ff285abc7b4a941a3152baa4cae230, type: 2}
   _runner: {fileID: 2088036624}
 --- !u!1 &1410109020
 GameObject:
