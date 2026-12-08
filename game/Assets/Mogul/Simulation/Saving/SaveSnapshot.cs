@@ -31,6 +31,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Built cable cars (format version 20; empty in older saves).</summary>
         public List<CableCarSnapshot> CableCars = new List<CableCarSnapshot>();
 
+        /// <summary>Whether a summit lift was ever built in this game, so the first-summit-lift event is not raised again (format 20).</summary>
+        public bool SummitReached;
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>

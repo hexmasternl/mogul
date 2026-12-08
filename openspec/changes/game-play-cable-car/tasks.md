@@ -33,7 +33,8 @@
 
 ## 4. Summit stations
 
-- [ ] 4.1 Add the `MapAltitude` summit band (2,600 m), `SummitStations` with the query, the `FirstSummitLiftBuilt` event and the saved `SummitReached` flag, and the Summit view mark for Panorama restaurants within 200 m (design §6). Verify with edit-mode tests for every scenario in `specs/summit-stations`, including a chairlift at 2,450 m (not summit), a restaurant built before the lift, an Alpine hut (no mark), and load without a second event.
+- [x] 4.1 Add the `MapAltitude` summit band (2,600 m), `SummitStations` with the query, the `FirstSummitLiftBuilt` event and the saved `SummitReached` flag, and the Summit view mark for Panorama restaurants within 200 m (design §6). Verify with edit-mode tests for every scenario in `specs/summit-stations`, including a chairlift at 2,450 m (not summit), a restaurant built before the lift, an Alpine hut (no mark), and load without a second event.
+  - Note: `MapAltitude.SummitBand` (2,600 m) already came with 1.2. `SummitStations` (pure) takes each lift's top exit from `LiftEnds.Of` and the ground there; the session's `SummitLifts()`, `ReachesSummit`, `IsSummitLift` and `HasSummitView(venueId)` are derived on demand, so they follow every build and load (venues have no removal yet). `FirstSummitLiftBuilt` is raised from `RecordBuilt` for lifts (and on the next step for lifts added outside the build commands) only while `SummitReached` is false; that flag is saved in format 20 and, for an older save, worked out from its lifts on load without an event. The Summit view distance is from the restaurant's full footprint (venues are placed unturned) to the exit. `v20.mgl` regenerated with the flag (not shipped before). 4 tests in `SummitStationTests`; 95 summit and save tests pass.
 
 ## 5. Models
 

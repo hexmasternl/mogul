@@ -356,6 +356,7 @@ namespace Mogul.Simulation.Session
             ResortValue.Step(before, Calendar.GameSeconds);
             StepVisitors(before, Calendar.GameSeconds);
             StepProgression(before, Calendar.GameSeconds);
+            CheckSummitIfLiftsChanged();
         }
 
         internal TowLift AddTowLift(TowLinePlan plan)

@@ -93,6 +93,7 @@ namespace Mogul.Tests.Saving
             ["LiftRegistry._detachableLifts"] = "DetachableLifts",
             ["LiftRegistry._gondolaLifts"] = "GondolaLifts (format 19)",
             ["LiftRegistry._cableCars"] = "CableCars (format 20)",
+            ["GameSession.SummitReached"] = "SummitReached (format 20)",
             ["CableCar._riders"] = "CableCars[].Riders (the riders themselves are the visitors riding it)",
             ["CableCar.Id"] = "CableCars[].Id",
             ["CableCar.Path"] = "rebuilt from the line (type, platforms, towers)",

@@ -60,7 +60,14 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>Records that structure <paramref name="id"/> of <paramref name="kind"/> was built now.</summary>
-        internal void RecordBuilt(StructureKind kind, int id) => BuildDates.Record(new StructureRef(kind, id), Calendar.GameSeconds);
+        internal void RecordBuilt(StructureKind kind, int id)
+        {
+            BuildDates.Record(new StructureRef(kind, id), Calendar.GameSeconds);
+            if (kind == StructureKind.Lift)
+            {
+                CheckSummit();
+            }
+        }
 
         /// <summary>
         /// What <paramref name="structure"/> costs per game hour right now: a lift its price-list running cost while its

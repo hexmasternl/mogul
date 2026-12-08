@@ -99,6 +99,8 @@ namespace Mogul.Simulation.Session
                 s.CableCars.Add(SaveCableCar(car));
             }
 
+            s.SummitReached = SummitReached;
+
             foreach (var a in Apartments.All)
             {
                 s.Apartments.Add(new ApartmentSnapshot
@@ -261,6 +263,7 @@ namespace Mogul.Simulation.Session
             }
 
             Lifts.NextId = snapshot.NextLiftId;
+            RestoreSummit(snapshot.SummitReached);
             RestoreSlopes(snapshot);
 
             foreach (var a in snapshot.Apartments.OrderBy(a => a.Id))
