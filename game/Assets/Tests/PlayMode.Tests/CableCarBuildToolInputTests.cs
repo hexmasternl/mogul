@@ -200,6 +200,9 @@ namespace Mogul.Tests
             yield return WaitFor(() => !Car.FindingTowers, "the tower suggestion");
             Assert.IsTrue(Car.Plan.IsValid, string.Join(", ", Car.Plan.Issues));
             var suggested = Car.Towers.Count;
+            var preview = Car.Preview as CableCarBuildPreview;
+            Assert.IsNotNull(preview?.Line, "the 3D line preview");
+            Assert.AreEqual(suggested, preview.Line.Path.Line.Towers.Count, "with the suggested towers");
             yield return null;
             AssertHitTargets(Car.EditTowersButton, Car.StepBar.BackButton, Car.StepBar.ConfirmButton);
 
@@ -264,6 +267,12 @@ namespace Mogul.Tests
             Assert.AreEqual(1, Session.Lifts.CableCars.Count);
             CollectionAssert.AreEqual(shown, Session.Lifts.CableCars[0].Line.Towers);
             Assert.AreEqual(balance - price, Session.Ledger.BalanceTaler);
+            yield return null;
+            var views = Object.FindAnyObjectByType<Mogul.Presentation.Lifts.CableCar.CableCarPresenter>().Views;
+            Assert.AreEqual(1, views.Count, "the cable car is shown");
+            Assert.AreEqual(Session.Lifts.CableCars[0], views[0].Car);
+            Assert.IsNull(Object.FindObjectsByType<Mogul.Presentation.Lifts.CableCar.CableCarView>(FindObjectsSortMode.None).FirstOrDefault(v => v.Car == null),
+                "the preview is gone");
 
             // A second tool: Escape in step 1 cancels with nothing built.
             yield return OpenCableCarTool();

@@ -118,6 +118,7 @@ namespace Mogul.Editor.Scenes
             lifts.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
             EditorUtility.SetDirty(lifts);
             SetUpGondolas(liftsObject, runner);
+            SetUpCableCars(liftsObject, runner);
 
             // The Lifts build tool (tow lifts design §8), registered with the HUD's build menu at start.
             if (!liftsObject.TryGetComponent<Tools.Lifts.TowLiftBuildTool>(out var tool))
@@ -194,6 +195,31 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] Gondolas added to " + ScenePath);
+        }
+
+        /// <summary>The cable car views (game-play-cable-car task 6.1), next to the tow lift presenter on the Lifts object.</summary>
+        public static void SetUpCableCars(GameObject liftsObject, SimulationRunner runner)
+        {
+            if (!liftsObject.TryGetComponent<Presentation.Lifts.CableCar.CableCarPresenter>(out var cars))
+            {
+                cars = liftsObject.AddComponent<Presentation.Lifts.CableCar.CableCarPresenter>();
+            }
+
+            cars.Runner = runner;
+            cars.Info = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.CableCar.CableCarModelInfo>(Lifts.CableCarPrefabBuilder.InfoPath);
+            EditorUtility.SetDirty(cars);
+        }
+
+        /// <summary>Batch mode: adds the cable car presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddCableCarsFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var presenter = Object.FindAnyObjectByType<Presentation.Lifts.Tow.TowLiftPresenter>();
+            SetUpCableCars(presenter.gameObject, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Cable cars added to " + ScenePath);
         }
 
         /// <summary>The default daylight palettes (game-hud-time-of-day task 3.1); an existing asset keeps its tuned values.</summary>

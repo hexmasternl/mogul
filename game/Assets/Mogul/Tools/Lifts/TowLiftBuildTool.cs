@@ -295,7 +295,7 @@ namespace Mogul.Tools.Lifts
                 start = hit;
             }
 
-            CableCarTool = new CableCarBuildTool(Session, _layer, _stepBarAsset, type, start, CableCarPreviewFactory,
+            CableCarTool = new CableCarBuildTool(Session, _layer, _stepBarAsset, type, start, CableCarPreviewFactory ?? DefaultCableCarPreview(),
                 Application.isPlaying ? new CableCarTowerSuggester() : null);
             CableCarTool.Ended += End;
             CableCarChosen?.Invoke(type);
@@ -306,6 +306,20 @@ namespace Mogul.Tools.Lifts
 
         /// <summary>Makes the 3D preview of a cable car line (set by the presentation; null: no 3D preview).</summary>
         public static Func<CableCarBuildTool, ICableCarPreview> CableCarPreviewFactory { get; set; }
+
+        /// <summary>The 3D preview from the scene's cable car presenter (its model info) and the tow ghosts; null outside play mode.</summary>
+        private Func<CableCarBuildTool, ICableCarPreview> DefaultCableCarPreview()
+        {
+            var presenter = Application.isPlaying ? FindFirstObjectByType<Mogul.Presentation.Lifts.CableCar.CableCarPresenter>() : null;
+            if (presenter == null || presenter.Info == null)
+            {
+                return null;
+            }
+
+            var info = presenter.Info;
+            var terrain = Terrain;
+            return _ => new CableCarBuildPreview(transform, info, _prefabs, terrain);
+        }
 
         /// <summary>The research tree's name for a research id (the "Requires research: …" text).</summary>
         private string ResearchName(string researchId) => Session?.Research.Find(researchId)?.Name;
