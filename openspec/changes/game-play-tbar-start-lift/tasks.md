@@ -22,7 +22,7 @@
 
 ## 4. Saves
 
-- [ ] 4.1 In `ResearchSystem.Restore`, drop invented, active, queued and points entries whose id is not a node of the catalogue (design §4). Verify with edit-mode tests for "Invented T-bar node in a save" (including the next save not listing it) and "Active T-bar node in a save".
+- [x] 4.1 In `ResearchSystem.Restore`, drop invented, active, queued and points entries whose id is not a node of the catalogue (design §4). Verify with edit-mode tests for "Invented T-bar node in a save" (including the next save not listing it) and "Active T-bar node in a save".
 - [ ] 4.2 In `GameSession.Saving`, call `Research.GrantBuilt(BuiltItemIds(snapshot))` on every load (design §4). Verify with edit-mode tests for "Save with a gondola built before gondolas were gated", "Old save with a detachable" and "Old save keeps locks for unbuilt types", and check that a save with no built gondola keeps `research.lifts.gondola` uninvented.
 
 ## 5. Research panel

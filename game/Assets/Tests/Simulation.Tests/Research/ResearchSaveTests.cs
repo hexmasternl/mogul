@@ -73,5 +73,49 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(0, session.Research.Queue.Count);
             Assert.AreEqual(0, session.Research.UnassignedPoints);
         }
+
+        [Test]
+        public void InventedTBarNodeInASave_IsIgnored_AndTheNextSaveDoesNotListIt()
+        {
+            // research-projects "Invented T-bar node in a save" (game-play-tbar-start-lift design §4).
+            var r = new ResearchSystem();
+            r.Restore(new ResearchSnapshot
+            {
+                Budget = "Low",
+                Invented = new System.Collections.Generic.List<string> { "research.lifts.tbar", "research.hospitality.hotels" },
+                Queue = new System.Collections.Generic.List<string> { "research.lifts.tbar", ResearchCatalogue.TripleChairLiftId },
+                Points = new System.Collections.Generic.List<ResearchPointsSnapshot>
+                {
+                    new ResearchPointsSnapshot { Id = "research.lifts.tbar", Points = 12 },
+                    new ResearchPointsSnapshot { Id = ResearchCatalogue.TripleChairLiftId, Points = 5 },
+                },
+            });
+            CollectionAssert.AreEqual(new[] { "research.hospitality.hotels" }, r.Invented);
+            CollectionAssert.AreEqual(new[] { ResearchCatalogue.TripleChairLiftId }, r.Queue);
+            Assert.AreEqual(0, r.PointsOf("research.lifts.tbar"));
+            Assert.AreEqual(5, r.PointsOf(ResearchCatalogue.TripleChairLiftId), 1e-12);
+            Assert.AreEqual(ResearchBudget.Low, r.Budget, "everything else is kept");
+
+            var next = r.Capture();
+            CollectionAssert.DoesNotContain(next.Invented, "research.lifts.tbar");
+            CollectionAssert.DoesNotContain(next.Queue, "research.lifts.tbar");
+            Assert.IsFalse(next.Points.Exists(p => p.Id == "research.lifts.tbar"));
+        }
+
+        [Test]
+        public void ActiveTBarNodeInASave_LoadsWithNoActiveProject()
+        {
+            // research-projects "Active T-bar node in a save": its points are not carried over.
+            var r = new ResearchSystem();
+            r.Restore(new ResearchSnapshot
+            {
+                Active = "research.lifts.tbar",
+                Points = new System.Collections.Generic.List<ResearchPointsSnapshot> { new ResearchPointsSnapshot { Id = "research.lifts.tbar", Points = 40 } },
+                Unassigned = 2,
+            });
+            Assert.IsNull(r.ActiveId);
+            Assert.AreEqual(2, r.UnassignedPoints, 1e-12, "the T-bar's points are dropped, not carried over");
+            Assert.IsTrue(r.IsUnlocked(TowLiftCatalogue.TBarId));
+        }
     }
 }
