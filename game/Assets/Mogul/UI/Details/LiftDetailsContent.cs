@@ -3,6 +3,7 @@ using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Maintenance;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Structures;
+using Mogul.Simulation.Visitors;
 using UnityEngine.UIElements;
 
 namespace Mogul.UI.Details
@@ -10,7 +11,8 @@ namespace Mogul.UI.Details
     /// <summary>
     /// A lift's details (object-details-panel spec "Lift details", structure-details spec "Lift facts"): the common
     /// facts, its length along the line, its capacity at the set speed, its line speed (with − / + for detachable
-    /// chairlifts, lift-speed-control spec), its condition with the band, its status and its last maintenance.
+    /// chairlifts, lift-speed-control spec), its condition with the band, its status and its last maintenance, and its queue,
+    /// wait now and peak wait today (game-play-lift-queues).
     /// Refreshed every frame the panel is open.
     /// </summary>
     public sealed class LiftDetailsContent : IDetailsContent
@@ -45,6 +47,9 @@ namespace Mogul.UI.Details
             ConditionLabel = DetailsRows.Row(Root, "Condition", "lift-condition");
             StatusLabel = DetailsRows.Row(Root, "Status", "lift-status");
             LastMaintenanceLabel = DetailsRows.Row(Root, "Last maintenance", "lift-last-maintenance");
+            QueueLabel = DetailsRows.Row(Root, "Queue", "lift-queue");
+            WaitLabel = DetailsRows.Row(Root, "Wait now", "lift-wait");
+            PeakWaitLabel = DetailsRows.Row(Root, "Peak wait today", "lift-peak-wait");
         }
 
         public int LiftId { get; }
@@ -71,6 +76,14 @@ namespace Mogul.UI.Details
 
         public Label LastMaintenanceLabel { get; }
 
+        /// <summary>People in the queue (game-play-lift-queues).</summary>
+        public Label QueueLabel { get; }
+
+        /// <summary>The wait now in minutes, or Stopped.</summary>
+        public Label WaitLabel { get; }
+
+        public Label PeakWaitLabel { get; }
+
         private LiftCondition Condition => _session()?.Maintenance.ConditionOf(LiftId);
 
         public string Title => Facts.Name ?? Condition?.Lift.Label ?? "Lift";
@@ -96,6 +109,10 @@ namespace Mogul.UI.Details
             ConditionLabel.text = ConditionText(c);
             StatusLabel.text = StatusText(session.Maintenance, c);
             LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
+            var stats = session.Visitors.QueueStats;
+            QueueLabel.text = stats.QueueOf(LiftId).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            WaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(stats.WaitOf(LiftId));
+            PeakWaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(stats.PeakOf(LiftId));
         }
 
         private void Figures(GameSession session, out float length, out float capacity, out float speed, out float max)

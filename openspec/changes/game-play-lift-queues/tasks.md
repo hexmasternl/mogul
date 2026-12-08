@@ -28,7 +28,8 @@
 
 ## 5. UI
 
-- [ ] 5.1 Add Queue, Wait now and Peak wait today rows to `LiftDetailsContent`, refreshed every frame. Verify with edit-mode UI tests: the open panel goes from Queue 60 / 6 min to Queue 120 / 12 min without reopening; a broken-down lift reads Stopped; the panel still fits at 1280×720 without overlapping the HUD.
+- [x] 5.1 Add Queue, Wait now and Peak wait today rows to `LiftDetailsContent`, refreshed every frame. Verify with edit-mode UI tests: the open panel goes from Queue 60 / 6 min to Queue 120 / 12 min without reopening; a broken-down lift reads Stopped; the panel still fits at 1280×720 without overlapping the HUD.
+  - Note: verified as play-mode tests instead (the panel needs the game scene): `LiftQueueUiTests.TheOpenPanel_FollowsTheQueue_WithoutReopening_AndAStoppedLiftReadsStopped` (6 → 12 min without reopening, Stopped after a breakdown, the peak stays); the existing `HudLayoutTests` 1280×720 details-panel check still passes with the three extra rows.
 - [ ] 5.2 Add `LiftWaitBadges`: a pooled 44×44+ button per lift at 5 min or more, positioned over the base station each frame, with band icon and "N min" text in design-system tokens, hidden behind the camera and for stopped lifts; clicking or tapping selects the lift and opens its panel (design §4). Verify with edit-mode UI tests: a badge appears at 12 min with the 10–19 icon and disappears at 3 min; a click opens the lift's details panel; the laid-out size is at least 44×44 reference pixels. Check the badge contrast in day and night themes and record it in the task notes.
 
 ## 6. Integration check
