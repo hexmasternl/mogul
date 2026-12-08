@@ -46,6 +46,12 @@ namespace Mogul.UI.Game
         /// <summary>The Research panel (game-play-research-panel), opened from the Resort menu, a locked build card or a notification.</summary>
         public Mogul.UI.Hud.ResearchPanel Research { get; private set; }
 
+        /// <summary>The Expansion panel (game-play-area-unlocks), opened from Land in the Resort menu and the map's lock marker.</summary>
+        public Mogul.UI.Hud.ExpansionPanel Expansion { get; private set; }
+
+        /// <summary>The map's lock marker at the play-area edge nearest the offered area.</summary>
+        public Mogul.UI.Hud.LandLockMarker LockMarker { get; private set; }
+
         /// <summary>Opens the Research panel; a build tool or popup in the way gives way first.</summary>
         private void OpenResearch()
         {
@@ -86,6 +92,7 @@ namespace Mogul.UI.Game
         private System.Action _stopVisitorNotifications;
 
         private System.Action _stopResearchNotifications;
+        private System.Action _stopUnlockNotifications;
 
         /// <summary>Opens the build row (a notification's Show in build menu): any open tool or popup gives way first.</summary>
         private void OpenBuildMenu()
@@ -151,6 +158,19 @@ namespace Mogul.UI.Game
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ResearchPanel.EntryId, Mogul.UI.Hud.ResearchPanel.EntryLabel,
                 Mogul.UI.Hud.ResearchPanel.IconClass, Research.Open));
             Mogul.UI.Hud.ResearchLinks.OpenResearch = OpenResearch;
+            // Land: below Settings (game-play-area-unlocks design §8).
+            Expansion = new Mogul.UI.Hud.ExpansionPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ExpansionPanel.EntryId, Mogul.UI.Hud.ExpansionPanel.EntryLabel,
+                Mogul.UI.Hud.ExpansionPanel.IconClass, Expansion.Open), 1);
+            ResortMenu.RefreshLevel();
+            var safeArea = _document.rootVisualElement.Q("safe-area") ?? _document.rootVisualElement;
+            LockMarker = new Mogul.UI.Hud.LandLockMarker(safeArea, () => _game, Expansion.Open);
+            LockMarker.Button.SendToBack(); // under the HUD controls
+            Mogul.Simulation.Progression.ExpansionLinks.OpenPanel = Expansion.Open;
+            Mogul.Simulation.Progression.ExpansionLinks.IsPanelOpen = () => Expansion.IsOpen;
+            Expansion.OpenChanged += open => Mogul.Simulation.Progression.ExpansionLinks.RaisePanelOpenChanged(open);
+            Expansion.ShowOnMapRequested += id => Mogul.Simulation.Progression.ExpansionLinks.RaiseShowOnMap(id);
+            Expansion.Bought += id => Mogul.Simulation.Progression.ExpansionLinks.RaiseBought(id);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
@@ -280,6 +300,8 @@ namespace Mogul.UI.Game
             _stopVisitorNotifications = null;
             _stopResearchNotifications?.Invoke();
             _stopResearchNotifications = null;
+            _stopUnlockNotifications?.Invoke();
+            _stopUnlockNotifications = null;
             MaintenanceNotifications?.Dispose();
             MaintenanceNotifications = null;
             if (game == null || Hud == null)
@@ -291,6 +313,7 @@ namespace Mogul.UI.Game
             _stopMaintenanceNotifications = Hud.Notifications.Listen(MaintenanceNotifications);
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
             _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money
+            _stopUnlockNotifications = Hud.Notifications.Listen(game.Unlocks); // "<area> is ready to buy"
         }
     }
 }
