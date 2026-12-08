@@ -63,6 +63,9 @@ namespace Mogul.UI.Game
         /// <summary>The details panel of the selected object (game-play-lift-maintenance design §6).</summary>
         public Mogul.UI.Details.DetailsPanel Details { get; private set; }
 
+        /// <summary>The wait badges over busy lifts (game-play-lift-queues).</summary>
+        public LiftWaitBadges WaitBadges { get; private set; }
+
         /// <summary>The running game's maintenance notifications, listened to next to the HUD's own feed.</summary>
         public MaintenanceNotificationFeed MaintenanceNotifications { get; private set; }
 
@@ -116,6 +119,7 @@ namespace Mogul.UI.Game
             SetUpSaving();
             LiftPasses = new LiftPassesPanel(_document.rootVisualElement, () => _game); // below Settings and Save
             SetUpDetails();
+            WaitBadges = new LiftWaitBadges(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
@@ -148,6 +152,7 @@ namespace Mogul.UI.Game
             Hud?.Tick(Time.unscaledTimeAsDouble);
             SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current);
             Details?.Tick();
+            WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
         }
 
         private void OnDestroy()
