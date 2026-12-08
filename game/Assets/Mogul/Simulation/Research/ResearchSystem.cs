@@ -12,6 +12,17 @@ namespace Mogul.Simulation.Research
         Idle,
     }
 
+    /// <summary>A research node's state (research-tree spec "Node states"), derived from the research progress.</summary>
+    public enum ResearchNodeState
+    {
+        Locked,
+        Available,
+        Queued,
+        InProgress,
+        Invented,
+        ComingSoon,
+    }
+
     /// <summary>
     /// The resort's research (game-play-research-panel design §1, §4): the budget preset, each project's points, the
     /// unassigned points, the active project and a queue of up to <see cref="MaxQueue"/>, the invented projects and
@@ -31,8 +42,20 @@ namespace Mogul.Simulation.Research
         private readonly List<string> _queue = new List<string>();
         private readonly List<string> _invented = new List<string>();
 
-        public ResearchSystem(IReadOnlyList<ResearchProject> catalogue = null) =>
+        /// <param name="catalogue">The projects; null: the shipped research tree's nodes.</param>
+        /// <param name="startSet">The items a new game may build without research; null: the shipped tree's start set (with a test catalogue: none).</param>
+        public ResearchSystem(IReadOnlyList<ResearchProject> catalogue = null, IReadOnlyList<string> startSet = null)
+        {
             Catalogue = catalogue ?? ResearchCatalogue.All;
+            StartSet = startSet ?? (catalogue == null ? ResearchCatalogue.Tree.StartSet : Array.Empty<string>());
+            Effects = new ResearchEffects();
+        }
+
+        /// <summary>The catalogue items available from the start (research-tree spec "Start set").</summary>
+        public IReadOnlyList<string> StartSet { get; }
+
+        /// <summary>The upgrade effect multipliers of the invented projects (game-research-tree design §6).</summary>
+        public ResearchEffects Effects { get; }
 
         /// <summary>The projects this game knows (the catalogue).</summary>
         public IReadOnlyList<ResearchProject> Catalogue { get; }
@@ -72,11 +95,55 @@ namespace Mogul.Simulation.Research
 
         public bool IsQueued(string projectId) => projectId != null && _queue.Contains(projectId);
 
-        /// <summary>Not invented, and every prerequisite invented (research-projects "Available and locked projects").</summary>
+        /// <summary>
+        /// The node's state (research-tree spec "Node states"): Invented, then In progress, Queued, Coming soon (planned),
+        /// Available (every prerequisite invented) and otherwise Locked. Derived, never stored.
+        /// </summary>
+        public ResearchNodeState StateOf(string projectId)
+        {
+            var project = Find(projectId);
+            return project == null ? ResearchNodeState.Locked
+                : IsInvented(projectId) ? ResearchNodeState.Invented
+                : projectId == ActiveId ? ResearchNodeState.InProgress
+                : IsQueued(projectId) ? ResearchNodeState.Queued
+                : project.Planned ? ResearchNodeState.ComingSoon
+                : IsAvailable(projectId) ? ResearchNodeState.Available
+                : ResearchNodeState.Locked;
+        }
+
+        /// <summary>Whether <paramref name="projectId"/> may become the active project: not planned, not invented, every prerequisite invented.</summary>
+        public bool CanStart(string projectId) => IsAvailable(projectId);
+
+        /// <summary>
+        /// Whether <paramref name="projectId"/> may be queued (research-tree spec "Prerequisites gate starting and
+        /// queueing"): not planned, not invented, not active or queued already, and every prerequisite invented, active
+        /// or queued (the new entry goes to the end, so every queued node is ahead of it). The queue size is checked
+        /// separately (<see cref="QueueFull"/>).
+        /// </summary>
+        public bool CanQueue(string projectId)
+        {
+            var project = Find(projectId);
+            if (project == null || project.Planned || IsInvented(projectId) || projectId == ActiveId || IsQueued(projectId))
+            {
+                return false;
+            }
+
+            foreach (var pre in project.Prerequisites)
+            {
+                if (!IsInvented(pre) && pre != ActiveId && !IsQueued(pre))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Not planned, not invented, and every prerequisite invented (research-projects "Available and locked projects").</summary>
         public bool IsAvailable(string projectId)
         {
             var project = Find(projectId);
-            if (project == null || IsInvented(projectId))
+            if (project == null || project.Planned || IsInvented(projectId))
             {
                 return false;
             }
@@ -115,14 +182,20 @@ namespace Mogul.Simulation.Research
         }
 
         /// <summary>
-        /// Whether a buildable item may be built (design §4): true when no project unlocks it, or a project that
-        /// unlocks it is invented.
+        /// Whether a buildable item may be built (game-research-tree task 2.2): it is in the start set, a project
+        /// that unlocks it is invented, or no project unlocks it (not a researchable item, e.g. a piste). The tree check
+        /// makes sure every catalogue item is in the start set or unlocked by exactly one node.
         /// </summary>
         public bool IsUnlocked(string itemId) => LockingProject(itemId) == null;
 
         /// <summary>The project that still has to be invented before <paramref name="itemId"/> can be built; null when it is unlocked.</summary>
         public ResearchProject LockingProject(string itemId)
         {
+            if (itemId != null && Contains(StartSet, itemId))
+            {
+                return null;
+            }
+
             ResearchProject locking = null;
             foreach (var project in Catalogue)
             {
@@ -180,6 +253,10 @@ namespace Mogul.Simulation.Research
             {
                 _queue.Insert(0, ActiveId);
             }
+            else if (ActiveId != null)
+            {
+                RemoveDependants(ActiveId);
+            }
 
             Activate(projectId);
             Changed?.Invoke();
@@ -187,18 +264,23 @@ namespace Mogul.Simulation.Research
         }
 
         /// <summary>
-        /// Adds an available project to the end of the queue; with no active project it becomes active at once (it
-        /// would be the next to run anyway). Refused when the queue is full or the project is active or queued.
+        /// Adds a queueable project (<see cref="CanQueue"/>) to the end of the queue; with no active project it becomes
+        /// active at once (it would be the next to run anyway). Refused when the queue is full.
         /// </summary>
         public bool Enqueue(string projectId)
         {
-            if (!IsAvailable(projectId) || projectId == ActiveId || _queue.Contains(projectId))
+            if (!CanQueue(projectId))
             {
                 return false;
             }
 
             if (ActiveId == null)
             {
+                if (!CanStart(projectId))
+                {
+                    return false;
+                }
+
                 Activate(projectId);
             }
             else if (_queue.Count >= MaxQueue)
@@ -217,7 +299,7 @@ namespace Mogul.Simulation.Research
         /// <summary>Whether another project can be queued now.</summary>
         public bool QueueFull => ActiveId != null && _queue.Count >= MaxQueue;
 
-        /// <summary>Takes a project out of the queue; it keeps its points.</summary>
+        /// <summary>Takes a project out of the queue; it keeps its points. Queued projects that need it leave the queue too.</summary>
         public bool RemoveQueued(string projectId)
         {
             if (!_queue.Remove(projectId))
@@ -225,11 +307,15 @@ namespace Mogul.Simulation.Research
                 return false;
             }
 
+            RemoveDependants(projectId);
             Changed?.Invoke();
             return true;
         }
 
-        /// <summary>Moves a queued project <paramref name="by"/> places (−1 up, +1 down); false at the ends.</summary>
+        /// <summary>
+        /// Moves a queued project <paramref name="by"/> places (−1 up, +1 down); false at the ends, and when it would
+        /// put a project ahead of a queued prerequisite.
+        /// </summary>
         public bool MoveQueued(string projectId, int by)
         {
             var from = _queue.IndexOf(projectId);
@@ -241,13 +327,60 @@ namespace Mogul.Simulation.Research
 
             _queue.RemoveAt(from);
             _queue.Insert(to, projectId);
+            if (!QueueInOrder())
+            {
+                _queue.RemoveAt(to);
+                _queue.Insert(from, projectId);
+                return false;
+            }
+
             Changed?.Invoke();
             return true;
         }
 
+        /// <summary>Whether every queued project's prerequisites are invented, active or earlier in the queue.</summary>
+        private bool QueueInOrder()
+        {
+            for (var i = 0; i < _queue.Count; i++)
+            {
+                var project = Find(_queue[i]);
+                if (project == null)
+                {
+                    continue;
+                }
+
+                foreach (var pre in project.Prerequisites)
+                {
+                    var at = _queue.IndexOf(pre);
+                    if (!IsInvented(pre) && pre != ActiveId && (at < 0 || at > i))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Removes every queued project that needs <paramref name="projectId"/>, directly or through another queued one.</summary>
+        private void RemoveDependants(string projectId)
+        {
+            for (var i = 0; i < _queue.Count; i++)
+            {
+                var project = Find(_queue[i]);
+                if (project != null && Contains(project.Prerequisites, projectId))
+                {
+                    var gone = _queue[i];
+                    _queue.RemoveAt(i);
+                    RemoveDependants(gone);
+                    i = -1;
+                }
+            }
+        }
+
         /// <summary>
         /// Stops the active project (it keeps its points); the first queued project becomes active, so research is
-        /// idle only when the queue is empty.
+        /// idle only when the queue is empty. Queued projects that need the stopped one leave the queue.
         /// </summary>
         public bool Stop()
         {
@@ -256,7 +389,9 @@ namespace Mogul.Simulation.Research
                 return false;
             }
 
+            var stopped = ActiveId;
             ActiveId = null;
+            RemoveDependants(stopped);
             ActivateNextQueued();
             Changed?.Invoke();
             return true;
@@ -293,7 +428,7 @@ namespace Mogul.Simulation.Research
         public bool Invent(string projectId)
         {
             var project = Find(projectId);
-            if (project == null || IsInvented(projectId))
+            if (project == null || project.Planned || IsInvented(projectId))
             {
                 return false;
             }
@@ -336,6 +471,10 @@ namespace Mogul.Simulation.Research
                 {
                     Activate(next);
                 }
+                else
+                {
+                    RemoveDependants(next);
+                }
             }
         }
 
@@ -363,6 +502,7 @@ namespace Mogul.Simulation.Research
         private void MarkInvented(ResearchProject project)
         {
             _invented.Add(project.Id);
+            Effects.Apply(project);
             InventedProject?.Invoke(project);
             RaiseInvented(project);
         }

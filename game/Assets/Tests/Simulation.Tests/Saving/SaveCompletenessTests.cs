@@ -183,6 +183,8 @@ namespace Mogul.Tests.Saving
             ["VisitorSystem.QueueStats"] = "Visitors.QueueStats (format 14, game-play-lift-queues)",
             ["GameSession.Research"] = "Research (format 15, game-play-research-panel)",
             ["ResearchSystem.Catalogue"] = "the game's research catalogue (data, the same in every game)",
+            ["ResearchSystem.StartSet"] = "the research tree's start set (data, the same in every game)",
+            ["ResearchSystem.Effects"] = "rebuilt from Research.Invented (game-research-tree design §6)",
             ["ResearchSystem.Budget"] = "Research.Budget",
             ["ResearchSystem.ActiveId"] = "Research.Active",
             ["ResearchSystem._queue"] = "Research.Queue",

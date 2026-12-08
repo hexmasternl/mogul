@@ -52,6 +52,7 @@ namespace Mogul.UI.Hud
         public const string SelectedClass = "research__budget--selected";
         public const string QueueFullText = "Queue full";
         public const string NoEstimateText = "No estimate";
+        public const string ComingSoonText = "Coming soon";
 
         /// <summary>Gap kept to the HUD elements around the panel (px).</summary>
         public const float Gap = 8f;
@@ -337,7 +338,7 @@ namespace Mogul.UI.Hud
             {
                 ResearchCardKind.Active => "Active",
                 ResearchCardKind.Queued => entry.QueuePosition.ToString(CultureInfo.InvariantCulture),
-                ResearchCardKind.Locked => "Locked",
+                ResearchCardKind.Locked => p.Planned ? ComingSoonText : "Locked",
                 _ => string.Empty,
             };
             if (tag.Length > 0)
@@ -365,7 +366,7 @@ namespace Mogul.UI.Hud
                 var icon = new VisualElement { name = name + "-lock", pickingMode = PickingMode.Ignore };
                 icon.AddToClassList("research__lock");
                 row.Add(icon);
-                row.Add(CardLabel(name + "-requires", RequiresText(_research, p.Id), "research__card-line"));
+                row.Add(CardLabel(name + "-requires", p.Planned ? ComingSoonText + ": not in the game yet" : RequiresText(_research, p.Id), "research__card-line"));
                 card.Add(row);
             }
             else
@@ -409,6 +410,12 @@ namespace Mogul.UI.Hud
                     actions.Add(up);
                     actions.Add(down);
                     actions.Add(MakeAction(name, "remove", "Remove", () => session?.RemoveQueued(p.Id)));
+                    break;
+                case ResearchCardKind.Locked when _research.ActiveId != null && _research.CanQueue(p.Id):
+                    var behind = _research.QueueFull;
+                    var queueBehind = MakeAction(name, "queue", behind ? QueueFullText : "Queue", () => session?.QueueResearch(p.Id));
+                    queueBehind.SetEnabled(!behind); // queued behind its active or queued prerequisite (research-tree)
+                    actions.Add(queueBehind);
                     break;
             }
 
