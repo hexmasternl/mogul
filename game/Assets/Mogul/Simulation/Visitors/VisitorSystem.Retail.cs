@@ -297,8 +297,110 @@ namespace Mogul.Simulation.Visitors
                 LeaveRetail(world, v, now);
             }
 
+            RentalWarning.Record(day, rentalId, !accepts);
+            if (!accepts)
+            {
+                Raise(RentalWarning.Check(world, day, RentalPricing.Price, now, NextNotificationIdIf));
+            }
+
             RentalServed?.Invoke(rentalId, v.Id, accepts);
         }
+
+        /// <summary>The rental price warning's counts (design §7).</summary>
+        public RentalPriceWarning RentalWarning { get; } = new RentalPriceWarning();
+
+        private long NextNotificationIdIf() => NextNotificationId();
+    }
+
+    /// <summary>
+    /// The rental price warning (game-play-ski-rental-and-shop design §7): one Warning when at least 25 served
+    /// visitors refused the price in the last 5 days and they are at least 35 % of those served; Show me goes to the
+    /// rental with the most refusals. Raised again only after a price change or 5 days.
+    /// </summary>
+    public sealed class RentalPriceWarning
+    {
+        public const int Days = 5;
+        public const int MinRefusals = 25;
+        public const float MinShare = 0.35f;
+
+        /// <summary>One served visitor: day, rental and whether they refused the price.</summary>
+        public readonly List<(long Day, int RentalId, bool Refused)> Records = new List<(long, int, bool)>();
+
+        /// <summary>The day and price of the last warning; −1: none.</summary>
+        public long WarnedDay = -1;
+
+        public int WarnedPrice = -1;
+
+        public void Record(long day, int rentalId, bool refused)
+        {
+            Records.RemoveAll(r => r.Day <= day - Days);
+            Records.Add((day, rentalId, refused));
+        }
+
+        /// <summary>The warning to raise now, or null.</summary>
+        public Views.Notification Check(IVisitorWorld world, long day, int price, long now, Func<long> nextId)
+        {
+            if (WarnedDay >= 0 && WarnedPrice == price && day - WarnedDay < Days)
+            {
+                return null;
+            }
+
+            var served = 0;
+            var refused = 0;
+            var byRental = new SortedDictionary<int, int>();
+            foreach (var r in Records)
+            {
+                if (r.Day <= day - Days)
+                {
+                    continue;
+                }
+
+                served++;
+                if (r.Refused)
+                {
+                    refused++;
+                    byRental.TryGetValue(r.RentalId, out var n);
+                    byRental[r.RentalId] = n + 1;
+                }
+            }
+
+            if (refused < MinRefusals || refused < MinShare * served)
+            {
+                return null;
+            }
+
+            var worst = -1;
+            var most = 0;
+            foreach (var pair in byRental)
+            {
+                if (pair.Value > most)
+                {
+                    most = pair.Value;
+                    worst = pair.Key;
+                }
+            }
+
+            var at = float2.zero;
+            var name = "the rental";
+            foreach (var r in world.Retail)
+            {
+                if (r.Id == worst)
+                {
+                    at = r.Entrance;
+                    name = r.Name;
+                }
+            }
+
+            WarnedDay = day;
+            WarnedPrice = price;
+            return new Views.Notification(nextId(), Views.NotificationSeverity.Warning, "Rental price too high",
+                $"{refused} of {served} visitors refused the rental price of Tl {price} in the last {Days} days and skied without rented gear. " +
+                $"Lower the price in the {name} panel.", now, at);
+        }
+    }
+
+    public sealed partial class VisitorSystem
+    {
 
         /// <summary>Out of the rental (with or without gear): on to the nearest lift, or home after 16:00.</summary>
         private void LeaveRetail(IVisitorWorld world, Visitor v, long now)
