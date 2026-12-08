@@ -87,7 +87,7 @@ namespace Mogul.Simulation.Economy.ResortValue
                     _calculator = new ResortValueCalculator(Tuning);
                     _calculator.Register(new LiftServiceProvider(new LiftRegistrySupply(_session.Lifts), () => _session.Visitors?.QueueStats.AverageWaitYesterday));
                     _calculator.Register(new AccommodationProvider(new ApartmentBedSource(_session.Apartments)));
-                    _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings)));
+                    _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings, _session.SkiGardens, _session.Retail)));
                     _dirty = true;
                 }
 

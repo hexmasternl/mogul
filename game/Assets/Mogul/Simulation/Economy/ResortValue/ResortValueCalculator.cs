@@ -238,7 +238,8 @@ namespace Mogul.Simulation.Economy.ResortValue
                         ? "No beds: " + budget + " cannot stay overnight"
                         : "Too few fitting beds for " + budget;
                 case ResortFactor.Services:
-                    return "Missing services for " + skill + " (ski school, first aid)";
+                    return (Provider(ResortFactor.Services) as ServicesProvider)?.RentalReason(segment.Skill)
+                           ?? "Missing services for " + skill + " (ski school, first aid)";
                 default:
                     return "Lift passes feel too expensive for " + skill;
             }

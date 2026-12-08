@@ -69,8 +69,10 @@ namespace Mogul.Simulation.Economy.ResortValue
     /// </summary>
     public readonly struct ServiceChecklist
     {
+        private readonly float? _rentalScore;
+
         public ServiceChecklist(int skiSchools, int instructors, bool firstAid, bool rentalExists = false, bool rental = false,
-            bool parkingExists = false, int parkingSpaces = 0)
+            bool parkingExists = false, int parkingSpaces = 0, float? rentalScore = null)
         {
             SkiSchools = skiSchools;
             Instructors = instructors;
@@ -79,6 +81,7 @@ namespace Mogul.Simulation.Economy.ResortValue
             Rental = rental;
             ParkingExists = parkingExists;
             ParkingSpaces = parkingSpaces;
+            _rentalScore = rentalScore;
         }
 
         public int SkiSchools { get; }
@@ -88,9 +91,16 @@ namespace Mogul.Simulation.Economy.ResortValue
         /// <summary>A medical centre or rescue station is built.</summary>
         public bool FirstAid { get; }
 
+        /// <summary>The rental item is part of the beginner and novice checklist (retail exists in the game).</summary>
         public bool RentalExists { get; }
 
         public bool Rental { get; }
+
+        /// <summary>
+        /// The rental item (game-play-ski-rental-and-shop design §6): 100 with a rental within 300 m of a ski school or
+        /// ski garden (or any rental when there is neither), 50 with rentals none of which is near, 0 without a rental.
+        /// </summary>
+        public float RentalScore => _rentalScore ?? (Rental ? 100f : 0f);
 
         public bool ParkingExists { get; }
 
@@ -103,16 +113,24 @@ namespace Mogul.Simulation.Economy.ResortValue
         ServiceChecklist Checklist();
     }
 
-    /// <summary>The session's ski schools (and instructors) and first-aid buildings (medical centre, rescue station).</summary>
+    /// <summary>The session's ski schools (and instructors), first-aid buildings (medical centre, rescue station) and rentals.</summary>
     public sealed class SessionServiceSource : IServiceSource
     {
+        /// <summary>How near a rental must stand to a ski school or ski garden to score 100 (metres, straight line).</summary>
+        public const float RentalNearM = 300f;
+
         private readonly SkiSchoolRegistry _schools;
         private readonly ServiceBuildingRegistry _buildings;
+        private readonly SkiGardenRegistry _gardens;
+        private readonly Mogul.Simulation.Services.Retail.RetailRegistry _retail;
 
-        public SessionServiceSource(SkiSchoolRegistry schools, ServiceBuildingRegistry buildings)
+        public SessionServiceSource(SkiSchoolRegistry schools, ServiceBuildingRegistry buildings, SkiGardenRegistry gardens = null,
+            Mogul.Simulation.Services.Retail.RetailRegistry retail = null)
         {
             _schools = schools;
             _buildings = buildings;
+            _gardens = gardens;
+            _retail = retail;
         }
 
         public ServiceChecklist Checklist()
@@ -130,20 +148,58 @@ namespace Mogul.Simulation.Economy.ResortValue
                 firstAid |= kind == ServiceBuildingKind.MedicalCentre || kind == ServiceBuildingKind.RescueStation;
             }
 
-            return new ServiceChecklist(_schools.Count, instructors, firstAid);
+            if (_retail == null)
+            {
+                return new ServiceChecklist(_schools.Count, instructors, firstAid);
+            }
+
+            var rental = RentalScore();
+            return new ServiceChecklist(_schools.Count, instructors, firstAid, true, rental >= 100f, rentalScore: rental);
+        }
+
+        private float RentalScore()
+        {
+            var rentals = 0;
+            var near = false;
+            var anchors = _schools.Count + (_gardens?.Count ?? 0);
+            foreach (var r in _retail.All)
+            {
+                if (r.Design.Kind != Mogul.Simulation.Services.Retail.RetailKind.Rental)
+                {
+                    continue;
+                }
+
+                rentals++;
+                foreach (var school in _schools.All)
+                {
+                    near |= Unity.Mathematics.math.distance(r.Centre, school.Centre) <= RentalNearM;
+                }
+
+                if (_gardens != null)
+                {
+                    foreach (var garden in _gardens.All)
+                    {
+                        near |= Unity.Mathematics.math.distance(r.Centre, garden.Centre) <= RentalNearM;
+                    }
+                }
+            }
+
+            return rentals == 0 ? 0f : near || anchors == 0 ? 100f : 50f;
         }
     }
 
     /// <summary>
     /// Services (resort-value.md §3): the mean of the checklist items whose systems exist. Ski school 100 with
-    /// instructors, 50 without, 0 when none is built; first aid 100 when built; rental 100 when present; parking as
-    /// the ratio curve of spaces ÷ D.
+    /// instructors, 50 without, 0 when none is built; first aid 100 when built; rental (beginners and novices only)
+    /// 100 / 50 / 0; parking as the ratio curve of spaces ÷ D.
     /// </summary>
     public sealed class ServicesProvider : IResortFactorProvider
     {
         private readonly IServiceSource _source;
         private ServiceChecklist _list;
         private float _score;
+        private float _beginnerScore;
+        private float _lowestOther;
 
         public ServicesProvider(IServiceSource source) => _source = source;
 
@@ -154,30 +210,50 @@ namespace Mogul.Simulation.Economy.ResortValue
         public void Prepare(in FactorContext context)
         {
             _list = _source.Checklist();
-            var sum = _list.SkiSchools == 0 ? 0f : _list.Instructors > 0 ? 100f : 50f;
-            sum += _list.FirstAid ? 100f : 0f;
+            var school = _list.SkiSchools == 0 ? 0f : _list.Instructors > 0 ? 100f : 50f;
+            var firstAid = _list.FirstAid ? 100f : 0f;
+            var sum = school + firstAid;
             var items = 2;
-            if (_list.RentalExists)
-            {
-                sum += _list.Rental ? 100f : 0f;
-                items++;
-            }
-
+            _lowestOther = System.Math.Min(school, firstAid);
             if (_list.ParkingExists)
             {
                 var demand = context.PeakDemand;
-                sum += PiecewiseLinear.Score(context.Tuning.RatioCurve, demand > 0f ? _list.ParkingSpaces / demand : 0f);
+                var parking = PiecewiseLinear.Score(context.Tuning.RatioCurve, demand > 0f ? _list.ParkingSpaces / demand : 0f);
+                sum += parking;
                 items++;
+                _lowestOther = System.Math.Min(_lowestOther, parking);
             }
 
             _score = PiecewiseLinear.ClampScore(sum / items);
+            _beginnerScore = _list.RentalExists ? PiecewiseLinear.ClampScore((sum + _list.RentalScore) / (items + 1)) : _score;
         }
 
-        public float Score(in VisitorSegment segment) => _score;
+        public float Score(in VisitorSegment segment) => UsesRental(segment.Skill) ? _beginnerScore : _score;
+
+        /// <summary>Beginners and novices count the rental item; the other skills do not.</summary>
+        public static bool UsesRental(SkillProfile skill) => skill == SkillProfile.Beginner || skill == SkillProfile.Novice;
+
+        /// <summary>
+        /// The reason text naming the rental when it is the lowest Services item of a beginner or novice segment; null
+        /// otherwise (design §6).
+        /// </summary>
+        public string RentalReason(SkillProfile skill)
+        {
+            if (!_list.RentalExists || !UsesRental(skill) || _list.RentalScore >= 100f || _list.RentalScore >= _lowestOther)
+            {
+                return null;
+            }
+
+            return _list.RentalScore <= 0f ? "No ski rental for beginners" : "The ski rental is far from the ski school";
+        }
 
         public string Describe() => string.Format(CultureInfo.InvariantCulture,
-            "Ski school: {0}. First aid: {1}. Beginners and novices care most. Build a ski school with instructors and a medical centre or rescue station to raise the score.",
+            "Ski school: {0}. First aid: {1}.{2} Beginners and novices care most. Build a ski school with instructors and a medical centre or rescue station to raise the score.",
             _list.SkiSchools == 0 ? "none" : _list.Instructors > 0 ? "open with " + _list.Instructors + " instructor(s)" : "built, no instructors",
-            _list.FirstAid ? "yes" : "none");
+            _list.FirstAid ? "yes" : "none",
+            !_list.RentalExists ? ""
+            : _list.RentalScore >= 100f ? " Ski rental: near the ski school (beginners and novices)."
+            : _list.RentalScore > 0f ? " Ski rental: far from the ski school (beginners and novices)."
+            : " Ski rental: none (beginners and novices).");
     }
 }

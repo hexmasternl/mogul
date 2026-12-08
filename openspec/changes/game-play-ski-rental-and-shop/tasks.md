@@ -30,7 +30,7 @@
 
 ## 6. Resort value
 
-- [ ] 6.1 Compute the rental item (100 / 50 / 0, 300 m from a ski school or ski garden) and make `ServicesProvider` score per skill, with the rental item only for beginner and novice segments, and add the rental reason text (design §6). Verify with edit-mode tests: the three resort-value scenarios pass; intermediates' Services is unchanged by building a rental; the existing resort-value tests still pass.
+- [x] 6.1 Compute the rental item (100 / 50 / 0, 300 m from a ski school or ski garden) and make `ServicesProvider` score per skill, with the rental item only for beginner and novice segments, and add the rental reason text (design §6). Verify with edit-mode tests: the three resort-value scenarios pass; intermediates' Services is unchanged by building a rental; the existing resort-value tests still pass.
 
 ## 7. Details panels and income view
 
