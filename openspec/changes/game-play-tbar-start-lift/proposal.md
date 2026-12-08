@@ -28,11 +28,15 @@ None.
 
 ### Modified Capabilities
 
-- `research-tree`: start set, first content (Lifts branch), node state and prerequisite scenarios, planned-node scenario, and built-item grants on load. Adds requirements for every lift type being gated and for removed node ids in saves.
+- `research-tree`: start set, node state and prerequisite scenarios, the planned-node scenario, and built-item grants on every load. "First content" is replaced by "Shipped tree content" (new Lifts branch). Adds requirements for every lift type being gated and for removed node ids in saves.
 - `research-tree-view`: scenarios that name the T-bar node or the planned Gondola node.
-- `gondola-catalogue`: the research id now locks the type until `research.lifts.gondola` is invented.
-- `cable-car-catalogue`: the research id now locks the type until `research.lifts.cable-car` is invented.
-- `tow-lift-build-tool`: locked lift types, with the new-game line-up in the picker.
+- `gondola-catalogue`: "Research id" is replaced by "Research node unlocks the type": a gondola type is locked until `research.lifts.gondola` is invented.
+- `cable-car-catalogue`: "Research id" is replaced by "Research node unlocks the type": a cable car type is locked until `research.lifts.cable-car` is invented.
+- `tow-lift-build-tool`: adds "New game lift line-up" (Button lift and T-bar choosable, gondolas and cable cars locked, cards unlock on invention). "Start from the build menu": the "T-bar not invented" scenario now expects an unlocked T-bar.
+- `research-locks`: removes "T-bar starts locked" and adds "T-bar is a start lift". The lock examples use Cable car 80 instead of the T-bar.
+- `research-projects`: the first project is the Triple chairlift (60 points, no prerequisites). The examples use the Triple chairlift. "Finishing a project invents its item" is replaced by "A finished project invents its item" with a Triple chairlift example.
+- `research-panel`: the card, locked-card and invented-list examples use the Triple chairlift.
+- `player-notifications`: the action button example reads "Triple chairlift invented".
 
 ## Impact
 
@@ -46,8 +50,7 @@ None.
 - Tests: edit-mode research tests (`ShippedResearchTreeTests`, `ResearchLockTests`, `ResearchSaveTests`, `ResearchScenarioTests`, and others) and play-mode tests that invent the T-bar or build gondolas or cable cars in a new game.
 - Docs: `docs/game-plan.md`, `docs/lifts.md`.
 - Related open changes:
-  - `game-play-research-panel` still specifies "T-bar starts locked" (`research-locks`) and uses the T-bar in its examples. Whichever change is archived second must reconcile this; see tasks.
-  - `game-ui-build-cards` (#97) restyles the locked card but doesn't change which lifts are locked.
+  - `game-ui-build-cards` (#97) restyles the locked card but doesn't change which lifts are locked. Both changes modify `tow-lift-build-tool` "Start from the build menu". Its delta leaves out the "T-bar not invented" scenario, which this change rewrites. Whichever change is archived second merges the two versions (see tasks).
 
 ## Assumptions & open questions
 
@@ -57,4 +60,4 @@ None.
 - Assumption: a save whose active project was `research.lifts.tbar` loads with no active project, and its points are dropped (at most 60 RP).
 - Assumption: the built-item grant now runs on every load. An item that is built was available, so the grant never unlocks something the player couldn't already build.
 - Open: does balancing want a different Triple chairlift cost, as long as it stays the cheapest non-planned node?
-- Open: coordinating with `game-play-research-panel` (see Impact).
+- Open: merging `tow-lift-build-tool` "Start from the build menu" with `game-ui-build-cards` (see Impact).
