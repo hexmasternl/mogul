@@ -145,7 +145,7 @@
     min-height: var(--size-hit-target);
     padding: 2px;
     border-width: 2px;
-    border-color: rgba(0, 0, 0, 0);
+    border-color: var(--color-line);
 }
 
 .details-panel__swatch--current {
