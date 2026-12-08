@@ -24,7 +24,8 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run a reference resort (one T-bar loop, one apartment block, one parking lot, first-season demand) for one game day at Play and at Hyper speed and record in this task's note: rides per visitor, riders per lift, peak queue length, visitors outside at 16:00 and 21:00, lift-pass and accommodation income for the day. Verify both runs give the same numbers and income matches the arrivals.
+- [x] 5.1 Run a reference resort (one T-bar loop, one apartment block, one parking lot, first-season demand) for one game day at Play and at Hyper speed and record in this task's note: rides per visitor, riders per lift, peak queue length, visitors outside at 16:00 and 21:00, lift-pass and accommodation income for the day. Verify both runs give the same numbers and income matches the arrivals.
+  - Note: automated as `ReferenceResortBalanceTests` (edit mode; Rich test world with its T-bar loop, apartment block, parking and a small hotel, 12 Jan 2027 05:00 to 21:06). Play and Hyper give identical numbers: 150 visitors, 128 riders, 128 rides (0.85 per visitor, 1.00 per rider), riders per lift [T-bar 1: 128], peak queue 120, outside at 16:00 150, just before 21:00 148, after the 21:00 night 0, lift passes Tl 6750 (expected 6750 from arrivals), accommodation Tl 0 (expected 0), balance 57031. With real-time rides one T-bar carries a day visitor about once a day, so the queue stays long: lift capacity, not visitor speed, now limits rides.
 - [ ] 5.2 Profile 500 visitors (with riders on several lifts) at Hyper speed with `VisitorSimulationProfiler` and record frame and simulation times against `docs/engine.md` §10. Verify the frame budget holds and no due step was skipped.
 - [ ] 5.3 Manual check in the editor or a built player: visitors ride up on the T-bars and chairs at the lift's speed and walk and ski at believable speeds at Play, Fast forward and Hyper speed. Record the result in this task's note.
 
