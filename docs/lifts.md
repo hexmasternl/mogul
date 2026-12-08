@@ -27,7 +27,7 @@ Every lift is the same kind of object with different values per type:
 
 ## 2. Lift types
 
-Lift types unlock through research, in the tiers from game plan §6. A new game has the Button lift and the Double chairlift; the Lifts branch of the research tree ([game plan §11](game-plan.md#11-research--progression), [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json)) then unlocks the T-bar, Triple, Quad, Detachable Quad, Six and Eight in that order, with the Gondola and Cable car as planned nodes. The values below are starting points for balancing, based on typical real lifts.
+Lift types unlock through research, in the tiers from game plan §6. A new game has the Button lift, the T-bar and the Double chairlift; the Lifts branch of the research tree ([game plan §11](game-plan.md#11-research--progression), [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json)) then unlocks the Triple, Quad, Detachable Quad, Six and Eight in that order, with the Gondola (Gondola 8 and 10) after the Detachable Six and the Cable car (80, 100 and 150) after the Gondola. The Triple chairlift is the first lift research. The values below are starting points for balancing, based on typical real lifts.
 
 | Tier | Type | Carrier | Max line speed | Typical interval | Capacity | Length | Max gradient | Pole spacing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -265,7 +265,7 @@ Rough real-world reference points for balancing (game prices will be tuned):
 The first playable version (game plan §15) needs:
 
 - **In:**
-  - The rope tow / button lift and the T-bar (one as the start lift, one as the research unlock).
+  - The rope tow / button lift and the T-bar, both start lifts (the Triple chairlift is the first lift research).
   - The base station → poles → end station build flow with preview, Confirm and Cancel, and validity checks.
   - Length, vertical rise, speed, capacity, ride time.
   - Queues with real visitor positions and a wait time.

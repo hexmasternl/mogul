@@ -32,7 +32,7 @@
 
 ## 6. Docs
 
-- [ ] 6.1 Update `docs/game-plan.md` and `docs/lifts.md` §2 (design §2):
+- [x] 6.1 Update `docs/game-plan.md` and `docs/lifts.md` §2 (design §2):
   - game plan §6: "At the start, only the small drag lift…"
   - game plan §11: start set, Lifts chain, "the T-bar keeps 60 RP", "The first invention is the T-bar"
   - game plan §15: "one research item (for example the T-bar lift)"
