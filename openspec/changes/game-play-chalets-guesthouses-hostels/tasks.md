@@ -2,7 +2,8 @@
 
 ## 1. Catalogue and prices
 
-- [ ] 1.1 Add `Mogul.Simulation.Accommodation.Lodging` with `LodgingType`, `LodgingSize`, `LodgingDesign` and `LodgingCatalogue`: the 9 designs with ids, guests, units, footprints, levels, included services, allowed regions and budget mix (design §1). Verify with edit-mode tests for every scenario in `specs/lodging-catalogue` except the price list.
+- [x] 1.1 Add `Mogul.Simulation.Accommodation.Lodging` with `LodgingType`, `LodgingSize`, `LodgingDesign` and `LodgingCatalogue`: the 9 designs with ids, guests, units, footprints, levels, included services, allowed regions and budget mix (design §1). Verify with edit-mode tests for every scenario in `specs/lodging-catalogue` except the price list.
+  - Note: `LodgingDesign` also carries `Units`, `ValleyOnly` and a `BudgetMix` struct (four whole-percent shares, `PercentOf(VisitorBudget)`, in `Mogul.Simulation.Accommodation.Lodging`); included services are a `LodgingService` flags enum, regions a `LodgingRegions` flags enum. Verified by `LodgingCatalogueTests`.
 - [ ] 1.2 Add the 9 lodging designs to `DefaultPrices` (build and running cost per hour). Verify with edit-mode tests that every lodging id has a price, bigger sizes cost more, and a Small chalet books Tl 30 per game hour.
 
 ## 2. Placement and building
