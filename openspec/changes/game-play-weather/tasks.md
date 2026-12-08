@@ -37,7 +37,7 @@
 
 ## 7. Docs
 
-- [ ] 7.1 Update `docs/weather.md` §9 and §12 (3-day forecast with confidence and the pill's sky icon and wind are in the first version; snow depths only grow until settling and melting exist) and the Weather row of `docs/engine.md` §7 if the design changed. Verify the text matches `specs/weather-service`, `specs/weather-forecast` and `specs/game-hud`, and that links resolve.
+- [x] 7.1 Update `docs/weather.md` §9 and §12 (3-day forecast with confidence and the pill's sky icon and wind are in the first version; snow depths only grow until settling and melting exist) and the Weather row of `docs/engine.md` §7 if the design changed. Verify the text matches `specs/weather-service`, `specs/weather-forecast` and `specs/game-hud`, and that links resolve.
 
 ## 8. Integration check
 
