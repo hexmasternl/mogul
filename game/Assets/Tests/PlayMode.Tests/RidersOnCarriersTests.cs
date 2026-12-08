@@ -54,6 +54,7 @@ namespace Mogul.Tests
                     }
 
                     var p = new float2(x, z);
+                    session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
                     var result = new BuildTowLiftCommand(typeId, p, p + math.normalize(uphill) * length).Execute(session);
                     if (result.Built)
                     {

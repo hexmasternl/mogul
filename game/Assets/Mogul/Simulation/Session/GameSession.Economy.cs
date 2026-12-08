@@ -150,8 +150,14 @@ namespace Mogul.Simulation.Session
         /// <paramref name="shown"/> the quote the tool showed (null: none shown). A shown quote that no longer matches
         /// refuses the build; otherwise the fresh price is charged when affordable.
         /// </summary>
-        internal Affordability ChargeBuild(Quote fresh, Quote shown)
+        /// <param name="itemId">The catalogue id being built; refused as <see cref="AffordabilityKind.Locked"/> when its research is not invented (research-locks).</param>
+        internal Affordability ChargeBuild(Quote fresh, Quote shown, string itemId = null)
         {
+            if (itemId != null && !IsUnlocked(itemId))
+            {
+                return new Affordability(AffordabilityKind.Locked, fresh.TotalTaler, BalanceTaler);
+            }
+
             if (shown != null && !shown.Equals(fresh))
             {
                 return new Affordability(AffordabilityKind.PriceChanged, fresh.TotalTaler, BalanceTaler);

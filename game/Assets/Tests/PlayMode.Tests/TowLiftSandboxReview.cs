@@ -71,6 +71,7 @@ namespace Mogul.Tests
             yield return WaitFor(() => menu.IsOpen && tile.worldBound.width > 0f, "the build row");
             Click(tile, touch: true);
             yield return WaitFor(() => Tool.IsActive && Tool.Picker != null, "the lift tool");
+            Session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             Click(Tool.Picker.CardOf(type), touch: true);
             yield return null;
 

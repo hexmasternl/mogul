@@ -32,6 +32,7 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(VisitorSim.DayOf(2026, 11, 1), nov1, "a new game starts on 1 November 2026");
             Assert.Less(VisitorSystem.HourOf(start), 12.0, "before noon");
 
+            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, new float2(1800f, 300f), new float2(1800f, 600f)).Execute(session);
             Assert.IsTrue(tow.Built, "the T-bar is built: " + string.Join(", ", tow.Plan.Issues));
             SlopeSaveTests.AddTwoSlopes(session);

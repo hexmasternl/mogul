@@ -15,6 +15,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The price shown is no longer the price of the build (the ground or the trees changed): quote again.</summary>
         PriceChanged,
+
+        /// <summary>The item needs a research project that is not invented yet (research-locks): nothing is charged.</summary>
+        Locked,
     }
 
     /// <summary>
