@@ -55,5 +55,5 @@
 
 ## 8. Docs and integration
 
-- [ ] 8.1 Update `docs/lifts.md` §2 (gondola row: Gondola 8 / 10, 6 m/s, 72 m spacing, 2,400 / 3,000 p/h, section and total lengths, 400 m spans), §3 (station speed ÷ 20) and §4 (tower step and mid-station). Verify the text matches `specs/gondola-catalogue` and `specs/gondola-build-tool` and the links resolve.
+- [x] 8.1 Update `docs/lifts.md` §2 (gondola row: Gondola 8 / 10, 6 m/s, 72 m spacing, 2,400 / 3,000 p/h, section and total lengths, 400 m spans), §3 (station speed ÷ 20) and §4 (tower step and mid-station). Verify the text matches `specs/gondola-catalogue` and `specs/gondola-build-tool` and the links resolve.
 - [ ] 8.2 In a play-mode scenario, build a Gondola 8 with a mid-station from the valley to a top station whose only slope is red, with a blue slope from the mid-station, then run a day. Verify: the price is charged, cabins run through all three stations, intermediates get off at the mid-station, beginners ride up and down, visitors at the top ride down at 16:00, and the lift wears and can be recoloured and slowed from its panel.
