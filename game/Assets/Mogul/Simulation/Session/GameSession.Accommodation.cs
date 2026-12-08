@@ -105,6 +105,42 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>
+        /// The visitor budgets <paramref name="building"/> attracts (game-play-chalets-guesthouses-hostels design §5): a
+        /// lodging type's mix, or Regular (economy, standard) / Luxurious (premium, luxury) for apartments and hotels by
+        /// variant. Unset (<c>default</c>) when it does not stand.
+        /// </summary>
+        public Mogul.Simulation.Accommodation.Lodging.BudgetMix BudgetsOf(StructureRef building)
+        {
+            switch (building.Kind)
+            {
+                case StructureKind.Hotel:
+                    var hotel = Hotels.Find(building.Id);
+                    return hotel == null ? default
+                        : hotel.Design.Variant == HotelVariant.Luxurious ? Mogul.Simulation.Accommodation.Lodging.BudgetMix.Luxurious
+                        : Mogul.Simulation.Accommodation.Lodging.BudgetMix.Regular;
+                case StructureKind.Apartment:
+                    var apartment = Apartments.Find(building.Id);
+                    return apartment == null ? default
+                        : apartment.Design.Variant == Mogul.Simulation.Accommodation.Apartments.ApartmentVariant.Luxurious
+                            ? Mogul.Simulation.Accommodation.Lodging.BudgetMix.Luxurious
+                            : Mogul.Simulation.Accommodation.Lodging.BudgetMix.Regular;
+                case StructureKind.Lodging:
+                    return Lodging.Find(building.Id)?.Design.BudgetMix ?? default;
+                default:
+                    return default;
+            }
+        }
+
+        /// <summary>The guests <paramref name="building"/> sleeps at most; 0 when it does not stand.</summary>
+        public int GuestCapacityOf(StructureRef building) => building.Kind switch
+        {
+            StructureKind.Hotel => Hotels.Find(building.Id)?.MaxGuests ?? 0,
+            StructureKind.Apartment => Apartments.Find(building.Id)?.Design.MaxGuests ?? 0,
+            StructureKind.Lodging => Lodging.Find(building.Id)?.Design.Guests ?? 0,
+            _ => 0,
+        };
+
+        /// <summary>
         /// <see cref="OptionChangeKind.Enabled"/> when <paramref name="option"/> may be switched on <paramref name="building"/>,
         /// otherwise why not (not found, not allowed).
         /// </summary>

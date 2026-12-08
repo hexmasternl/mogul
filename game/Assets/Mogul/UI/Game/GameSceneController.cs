@@ -264,7 +264,7 @@ namespace Mogul.UI.Game
         }
 
         /// <summary>
-        /// The details panel: selecting a lift, apartment, hotel, venue or service building in the world opens its content (a garage gets the
+        /// The details panel: selecting a lift, apartment, hotel, chalet, guesthouse, hostel, venue or service building in the world opens its content (a garage gets the
         /// mechanics, other service buildings their vehicles).
         /// </summary>
         private void SetUpDetails()
@@ -275,6 +275,8 @@ namespace Mogul.UI.Game
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, id), Details.Confirm));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Hotel, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, id), Details.Confirm));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lodging, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
+                new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lodging, id), Details.Confirm));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Venue, id => new Mogul.UI.Details.FoodAndDrinkDetailsContent(() => _game, id));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Retail, id =>
                 _game?.Retail.Find(id) != null ? new Mogul.UI.Details.RetailDetailsContent(() => _game, id) : null);
