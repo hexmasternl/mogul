@@ -38,7 +38,7 @@ The player's job is to keep income above running and maintenance costs over a wh
 
 ## 3. Starting money, loans and debt
 
-- **Starting capital:** about **Tl 1,000,000** in the normal difficulty. That is enough for the first drag lift, its pistes, a ticket office and a small reserve for running costs. Easier and harder starts change this amount.
+- **Starting capital:** **Tl 2,000,000** in the normal difficulty. That is enough for the first drag lift, its pistes, a ticket office and a solid reserve for running costs or a second build. Easier and harder starts change this amount.
 - **Bank loans:** the player can borrow to build faster. A loan has a size, an interest rate and a term in seasons. The bank lends more as the resort's value and profit grow. Repayments are taken each month.
 - **Negative balance:** the balance can briefly go below zero (an overdraft) at a high interest rate. While it is negative, the player cannot start new construction. After 30 days below zero, the bank forces a loan on worse terms. Running out of credit completely ends the game in the normal difficulty; sandbox mode has no bankruptcy.
 
@@ -279,7 +279,7 @@ Rules:
 
 | Report | Shows |
 | --- | --- |
-| **HUD** | The balance in Taler (`Tl 1,000,000`, tabular figures; a negative balance gets a minus sign and a warning icon), with an `ember` flash when it rises, at most once a second ([game-hud spec](../openspec/specs/game-hud/spec.md)). Today’s income on the HUD is a later addition. |
+| **HUD** | The balance in Taler (`Tl 2,000,000`, tabular figures; a negative balance gets a minus sign and a warning icon), with an `ember` flash when it rises, at most once a second ([game-hud spec](../openspec/specs/game-hud/spec.md)). Today’s income on the HUD is a later addition. |
 | **Daily report** (each night) | Income and costs by category, visitors, refusals, weather, notes such as "34 visitors refused the day pass (price far above value)" |
 | **Finance panel** | Income and costs per day, week and season, as charts and tables; balance and loans |
 | **Per-asset profit** | Income and costs for each lift, building and piste. Pass income is shared over the lifts by rides and vertical metres, so the player can see which lifts earn their keep. |
@@ -303,17 +303,17 @@ An example to check that the numbers make sense. It assumes the MVP resort: one 
 
 | | Amount |
 | --- | --- |
-| Starting capital | Tl 1,000,000 |
+| Starting capital | Tl 2,000,000 |
 | T-bar, 640 m | −Tl 700,000 |
 | Two pistes, ticket office | −Tl 150,000 |
-| **Left after building** | **Tl 150,000** |
+| **Left after building** | **Tl 1,150,000** |
 | Season income: about 140 open days × 250 visitors × Tl 22 pass | +Tl 770,000 |
 | Operators, ticket sellers, patrol (seasonal) | −Tl 230,000 |
 | Maintenance crew (year-round, 1 technician) | −Tl 85,000 |
 | Energy, grooming, insurance, parts | −Tl 120,000 |
-| **End of first season** | **about Tl 485,000** |
+| **End of first season** | **about Tl 1,485,000** |
 
-That leaves enough for a second lift or the first research by the second season. This is a starting point for balancing, not a promise.
+The doubled starting capital (`game-play-larger-start`) leaves room for a second lift or the first research already in the first season, so prices or the first area unlock may need raising to keep the early game tight. This is a starting point for balancing, not a promise.
 
 ## 12. MVP scope
 
