@@ -23,11 +23,11 @@ namespace Mogul.Simulation.Viewing
         /// <summary>The end of the heading arc (°). Equal to <see cref="HeadingFrom"/> allows every heading.</summary>
         public float HeadingTo;
 
-        /// <summary>The initial level setup: x 1800–2200, z 800–1050, heading 340°–20° (north ± 20°).</summary>
+        /// <summary>The initial level setup: x 1800–2200, z 800–1350, heading 340°–20° (north ± 20°).</summary>
         public static CameraBounds Start => new CameraBounds
         {
             FocusMin = new float2(1800f, 800f),
-            FocusMax = new float2(2200f, 1050f),
+            FocusMax = new float2(2200f, 1350f),
             HeadingFrom = 340f,
             HeadingTo = 20f,
         };
