@@ -19,6 +19,9 @@ namespace Mogul.Simulation.Saving
     public sealed class VisitorsSnapshot
     {
         public long NextNotificationId = 2_000_000;
+
+        /// <summary>Rentals and shops (format 18, game-play-ski-rental-and-shop); defaults in older saves.</summary>
+        public RetailVisitsSnapshot Retail = new RetailVisitsSnapshot();
         public int StuckToday;
         public long StatsDay = -1;
 
@@ -125,6 +128,13 @@ namespace Mogul.Simulation.Saving
         public double NoWaySince;
         public int VenuesLeft;
         public int VenueId;
+
+        /// <summary>Retail visit (format 18, game-play-ski-rental-and-shop): building, phase, line join time, rented-until and went-without days.</summary>
+        public int RetailId = -1;
+        public int RetailPhase;
+        public double RetailSince;
+        public long RentedUntilDay = -1;
+        public long WentWithoutDay = -1;
     }
 
     public sealed class LiftQueueSnapshot
@@ -188,5 +198,40 @@ namespace Mogul.Simulation.Saving
     {
         public long Key;
         public int Count;
+    }
+}
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>The visitors' retail state (format 18): rental price, lines, served counts and the price warning.</summary>
+    public sealed class RetailVisitsSnapshot
+    {
+        public int RentalPrice = 25;
+        public long ServedDay = -1;
+        public List<RentalLineSnapshot> Lines = new List<RentalLineSnapshot>();
+        public List<RetailCountSnapshot> ServedToday = new List<RetailCountSnapshot>();
+        public List<RentalRecordSnapshot> WarningRecords = new List<RentalRecordSnapshot>();
+        public long WarnedDay = -1;
+        public int WarnedPrice = -1;
+    }
+
+    public sealed class RentalLineSnapshot
+    {
+        public int RentalId;
+        public double Credit;
+        public int[] Visitors = new int[0];
+    }
+
+    public sealed class RetailCountSnapshot
+    {
+        public int Id;
+        public int Count;
+    }
+
+    public sealed class RentalRecordSnapshot
+    {
+        public long Day;
+        public int RentalId;
+        public bool Refused;
     }
 }

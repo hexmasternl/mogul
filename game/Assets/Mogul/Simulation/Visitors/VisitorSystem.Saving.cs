@@ -38,6 +38,7 @@ namespace Mogul.Simulation.Visitors
                     State = x.State.ToString(), Position = new Vec2 { X = x.Position.x, Y = x.Position.y }, Node = x.Node, Edge = x.Edge,
                     Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = new Vec2 { X = x.WalkTarget.x, Y = x.WalkTarget.y }, WalkPurpose = x.WalkPurpose,
                     Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
+                    RetailId = x.RetailId, RetailPhase = x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay,
                 });
             }
 
@@ -95,6 +96,7 @@ namespace Mogul.Simulation.Visitors
                 SeasonYear = Opening.SeasonYear, Open = Opening.Open, OpeningDay = Opening.OpeningDay,
                 GuaranteeDaysLeft = Opening.GuaranteeDaysLeft, Announced = Opening.Announced,
             };
+            v.Retail = CaptureRetail();
             s.Visitors = v;
         }
 
@@ -160,6 +162,7 @@ namespace Mogul.Simulation.Visitors
                     Position = P(x.Position), Node = x.Node, Edge = x.Edge, Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = P(x.WalkTarget),
                     WalkPurpose = (byte)x.WalkPurpose, Route = new List<int>(x.Route ?? Array.Empty<int>()), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt,
                     NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
+                    RetailId = x.RetailId, RetailPhase = (byte)x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay,
                 };
                 visitor.PreviousPosition = visitor.Position;
                 Registry.Restore(visitor, x.Id);
@@ -233,6 +236,8 @@ namespace Mogul.Simulation.Visitors
                     Income.RestoreSeason(new StructureRef(kind, t.Id), t.Taler);
                 }
             }
+
+            RestoreRetail(v.Retail);
 
             foreach (var st in v.Stuck ?? new List<StuckPlaceSnapshot>())
             {

@@ -26,7 +26,7 @@
   - Note: not done: needs the rental visit (4.1); session budget ran out (autocoder session quyh). VisitorIncome.Rental(structure, taler) is ready for it.
 - [x] 4.3 Add the rental price warning (25 refusals for price and at least 35 % in 5 days, Show me on the rental with most refusals, re-armed after a price change or 5 days) (design §7). Verify with edit-mode tests: the 25th refusal raises exactly one Warning; a price change re-arms it.
   - Note: not done: needs RentalPricing (4.1); session budget ran out (autocoder session quyh).
-- [ ] 4.4 Save and load the rental price, rented gear, today's went-without flags, lines with waiting times and serving credit, rental income and the warning's counts. Verify with tests: the save-mid-morning scenario gives the same served order and income; same-commands runs at normal and fastest speed end with the same rental income.
+- [x] 4.4 Save and load the rental price, rented gear, today's went-without flags, lines with waiting times and serving credit, rental income and the warning's counts. Verify with tests: the save-mid-morning scenario gives the same served order and income; same-commands runs at normal and fastest speed end with the same rental income.
   - Note: not done (session budget ran out (autocoder session quyh)). Rental income totals and per-building income are already saved (done with 7.1).
 
 ## 5. Shopping

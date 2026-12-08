@@ -416,3 +416,74 @@ namespace Mogul.Simulation.Visitors
         }
     }
 }
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>Saving the retail state (game-play-ski-rental-and-shop task 4.4).</summary>
+    public sealed partial class VisitorSystem
+    {
+        private void ResetRetail()
+        {
+            _rentalLines.Clear();
+            _servedToday.Clear();
+            _servedDay = -1;
+            RentalPricing.Price = RentalPricing.DefaultPrice;
+            RentalWarning.Records.Clear();
+            RentalWarning.WarnedDay = -1;
+            RentalWarning.WarnedPrice = -1;
+        }
+
+        private Saving.RetailVisitsSnapshot CaptureRetail()
+        {
+            var s = new Saving.RetailVisitsSnapshot
+            {
+                RentalPrice = RentalPricing.Price, ServedDay = _servedDay, WarnedDay = RentalWarning.WarnedDay, WarnedPrice = RentalWarning.WarnedPrice,
+            };
+            foreach (var pair in _rentalLines)
+            {
+                s.Lines.Add(new Saving.RentalLineSnapshot { RentalId = pair.Key, Credit = pair.Value.Credit, Visitors = pair.Value.Visitors.ToArray() });
+            }
+
+            foreach (var pair in _servedToday)
+            {
+                s.ServedToday.Add(new Saving.RetailCountSnapshot { Id = pair.Key, Count = pair.Value });
+            }
+
+            foreach (var r in RentalWarning.Records)
+            {
+                s.WarningRecords.Add(new Saving.RentalRecordSnapshot { Day = r.Day, RentalId = r.RentalId, Refused = r.Refused });
+            }
+
+            return s;
+        }
+
+        private void RestoreRetail(Saving.RetailVisitsSnapshot s)
+        {
+            if (s == null)
+            {
+                return;
+            }
+
+            RentalPricing.Price = s.RentalPrice;
+            _servedDay = s.ServedDay;
+            RentalWarning.WarnedDay = s.WarnedDay;
+            RentalWarning.WarnedPrice = s.WarnedPrice;
+            foreach (var l in s.Lines ?? new List<Saving.RentalLineSnapshot>())
+            {
+                var line = new RentalLine { Credit = l.Credit };
+                line.Visitors.AddRange(l.Visitors ?? Array.Empty<int>());
+                _rentalLines[l.RentalId] = line;
+            }
+
+            foreach (var c in s.ServedToday ?? new List<Saving.RetailCountSnapshot>())
+            {
+                _servedToday[c.Id] = c.Count;
+            }
+
+            foreach (var r in s.WarningRecords ?? new List<Saving.RentalRecordSnapshot>())
+            {
+                RentalWarning.Records.Add((r.Day, r.RentalId, r.Refused));
+            }
+        }
+    }
+}

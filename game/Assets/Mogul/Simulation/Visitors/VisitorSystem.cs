@@ -212,6 +212,7 @@ namespace Mogul.Simulation.Visitors
             Queues.Clear();
             QueueStats.Clear();
             _stoppedLifts.Clear();
+            ResetRetail();
             _headingFresh = false;
             MotionSeconds = 0.0;
             _virtualCarriers.Clear();
