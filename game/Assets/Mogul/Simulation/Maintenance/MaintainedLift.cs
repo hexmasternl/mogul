@@ -18,6 +18,7 @@ namespace Mogul.Simulation.Maintenance
         private readonly TowLift _tow;
         private readonly ChairLift _chair;
         private readonly DetachableLift _detachable;
+        private readonly Mogul.Simulation.Lifts.Gondola.GondolaLift _gondola;
 
         public MaintainedLift(TowLift lift)
         {
@@ -44,6 +45,16 @@ namespace Mogul.Simulation.Maintenance
             _detachable = lift ?? throw new ArgumentNullException(nameof(lift));
             Id = lift.Id;
             Kind = LiftKind.Detachable;
+            TypeName = lift.Type.DisplayName;
+            Base = lift.Line.BaseGround;
+            Top = lift.Line.TopGround;
+        }
+
+        public MaintainedLift(Mogul.Simulation.Lifts.Gondola.GondolaLift lift)
+        {
+            _gondola = lift ?? throw new ArgumentNullException(nameof(lift));
+            Id = lift.Id;
+            Kind = LiftKind.Gondola;
             TypeName = lift.Type.DisplayName;
             Base = lift.Line.BaseGround;
             Top = lift.Line.TopGround;
@@ -89,6 +100,11 @@ namespace Mogul.Simulation.Maintenance
                     return _tow.State.Running || _tow.State.Speed > 0f;
                 }
 
+                if (_gondola != null)
+                {
+                    return _gondola.State.Running || _gondola.State.Speed > 0f;
+                }
+
                 return _chair != null
                     ? _chair.State.Running || _chair.State.Speed > 0f
                     : _detachable.State.Running || _detachable.State.Speed > 0f;
@@ -96,13 +112,14 @@ namespace Mogul.Simulation.Maintenance
         }
 
         /// <summary>Whether the drive is switched on.</summary>
-        public bool IsDriveOn => _tow != null ? _tow.State.Running : _chair != null ? _chair.State.Running : _detachable.State.Running;
+        public bool IsDriveOn => _tow != null ? _tow.State.Running : _chair != null ? _chair.State.Running : _gondola != null ? _gondola.State.Running : _detachable.State.Running;
 
         /// <summary>
         /// This lift's wear multiplier: a detachable lift's set line speed factor (lift-speed-control spec "Speed sets
         /// wear"), 1 for every other lift.
         /// </summary>
-        public double WearFactor => _detachable != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_detachable) : 1.0;
+        public double WearFactor => _detachable != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_detachable)
+            : _gondola != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_gondola.State.TargetSpeed, _gondola.Type.MaxSpeed) : 1.0;
 
         /// <summary>The lift's own smooth start.</summary>
         public void Start()
@@ -110,6 +127,7 @@ namespace Mogul.Simulation.Maintenance
             _tow?.Start();
             _chair?.Start();
             _detachable?.Start();
+            _gondola?.Start();
         }
 
         /// <summary>The lift's own smooth stop.</summary>
@@ -118,6 +136,7 @@ namespace Mogul.Simulation.Maintenance
             _tow?.Stop();
             _chair?.Stop();
             _detachable?.Stop();
+            _gondola?.Stop();
         }
     }
 }
