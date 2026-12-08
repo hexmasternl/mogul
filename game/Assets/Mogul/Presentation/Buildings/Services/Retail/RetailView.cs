@@ -8,10 +8,12 @@ using UnityEngine;
 namespace Mogul.Presentation.Buildings.Services
 {
     /// <summary>
-    /// A retail building in the world (game-play-ski-rental-and-shop): a placeholder model built from boxes in the
-    /// building frame (front and forecourt toward +Z): a timber body on a stone plinth, a dark pitched roof, a sign over
-    /// the entrance (blue for rentals, red for shops), a ski rack beside the door of a rental and a shop window on a
-    /// shop, and the snow-covered forecourt. Final art (task 2.1: atlas materials, LODs, snow levels) replaces it.
+    /// A retail building in the world (game-play-ski-rental-and-shop): the design's model from the
+    /// <see cref="RetailPrefabSet"/> (task 2.1: palette atlas and shared roof material, LODs with an impostor, the four
+    /// snow levels, a stone plinth) in the building frame (front and forecourt toward +Z). Without a prefab set (edit-mode
+    /// tests, scenes not set up yet) it falls back to a placeholder built from boxes: a timber body on a stone plinth, a
+    /// dark pitched roof, a sign over the entrance (blue for rentals, red for shops), a ski rack beside the door of a
+    /// rental and a shop window on a shop, and the forecourt.
     /// </summary>
     public sealed class RetailView : MonoBehaviour
     {
@@ -32,19 +34,55 @@ namespace Mogul.Presentation.Buildings.Services
 
         public IReadOnlyList<Renderer> Renderers => _renderers;
 
-        /// <summary>The height of the plinth below the floor, in metres (0 until placed).</summary>
-        public float PlinthDepthM => _plinth != null ? _plinth.localScale.y : 0f;
+        /// <summary>The design's model (prefab instance), or null when the placeholder boxes are shown.</summary>
+        public RetailModelView Model { get; private set; }
 
-        /// <summary>Makes the model of <paramref name="designId"/> under <paramref name="parent"/>, at the origin.</summary>
-        public static RetailView Create(Transform parent, string designId)
+        /// <summary>The height of the plinth below the floor, in metres (0 until placed).</summary>
+        public float PlinthDepthM => Model != null ? Mathf.Max(0f, Model.PlinthDepth) : _plinth != null ? _plinth.localScale.y : 0f;
+
+        /// <summary>
+        /// Makes the model of <paramref name="designId"/> under <paramref name="parent"/>, at the origin: the prefab from
+        /// <paramref name="prefabs"/> when it has one, otherwise the placeholder. A <paramref name="preview"/> model keeps
+        /// out of the building snow views.
+        /// </summary>
+        public static RetailView Create(Transform parent, string designId, RetailPrefabSet prefabs = null, bool preview = false)
         {
             var design = RetailCatalogue.Get(designId);
             var go = new GameObject(design.Name);
             go.transform.SetParent(parent, false);
             var view = go.AddComponent<RetailView>();
             view.DesignId = designId;
-            view.Build(design);
+            var prefab = prefabs != null ? prefabs.Get(designId) : null;
+            if (prefab != null)
+            {
+                view.UseModel(prefab, preview);
+            }
+            else
+            {
+                view.Build(design);
+            }
+
             return view;
+        }
+
+        private void UseModel(RetailModelView prefab, bool preview)
+        {
+            var active = gameObject.activeSelf;
+            gameObject.SetActive(false); // mark a preview before its model is first enabled
+            Model = Instantiate(prefab, transform);
+            Model.name = prefab.name;
+            if (preview)
+            {
+                Model.MarkAsPreview();
+            }
+
+            foreach (var collider in Model.GetComponentsInChildren<Collider>(true))
+            {
+                collider.enabled = false;
+            }
+
+            Model.GetComponentsInChildren(true, _renderers);
+            gameObject.SetActive(active);
         }
 
         private void Build(in RetailDesign design)
@@ -107,6 +145,12 @@ namespace Mogul.Presentation.Buildings.Services
                 new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             var depth = math.max(0f, floorAltitude - minGroundAltitude) + ServiceBuildingView.PlinthBelowM;
+            if (Model != null)
+            {
+                Model.BuildPlinth(depth);
+                return;
+            }
+
             var scale = _plinth.localScale;
             _plinth.localScale = new Vector3(scale.x, depth, scale.z);
             _plinth.localPosition = new Vector3(_plinth.localPosition.x, -depth * 0.5f, _plinth.localPosition.z);

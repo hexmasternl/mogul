@@ -439,6 +439,7 @@ namespace Mogul.Editor.Scenes
             }
 
             presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.RetailPrefabSet>(Buildings.RetailPrefabBuilder.SetPath);
             EditorUtility.SetDirty(presenter);
 
             if (!root.TryGetComponent<Tools.Services.RetailBuildMode>(out var mode))

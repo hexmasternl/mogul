@@ -57,14 +57,14 @@ namespace Mogul.Presentation.Buildings.Services
         }
 
         /// <summary>A hidden preview of <paramref name="designId"/>; <paramref name="marker"/> (may be null) draws the tree rings.</summary>
-        public static RetailPreview Create(Transform parent, string designId, Material marker)
+        public static RetailPreview Create(Transform parent, string designId, Material marker, RetailPrefabSet prefabs = null)
         {
             var go = new GameObject("Retail preview");
             go.SetActive(false);
             go.transform.SetParent(parent, false);
             var preview = go.AddComponent<RetailPreview>();
             preview._marker = marker;
-            preview.View = RetailView.Create(go.transform, designId);
+            preview.View = RetailView.Create(go.transform, designId, prefabs, preview: true);
             foreach (var renderer in preview.View.Renderers)
             {
                 renderer.shadowCastingMode = ShadowCastingMode.Off;

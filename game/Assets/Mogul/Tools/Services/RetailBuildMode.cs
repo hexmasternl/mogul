@@ -202,7 +202,7 @@ namespace Mogul.Tools.Services
             buttons.Insert(0, RotateLeftButton);
             _layer?.Add(StepBar.Root);
 
-            Preview = RetailPreview.Create(transform, design.Id, tool.Marker);
+            Preview = RetailPreview.Create(transform, design.Id, tool.Marker, TryGetComponent<RetailPresenter>(out var presenter) ? presenter.Prefabs : null);
             Checks = 0;
             _checkedCentre = new float2(float.NaN, float.NaN);
             _checkedYaw = float.NaN;

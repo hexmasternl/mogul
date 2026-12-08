@@ -16,6 +16,8 @@ namespace Mogul.Presentation.Buildings.Services
     public sealed class RetailPresenter : MonoBehaviour
     {
         [SerializeField] private SimulationRunner _runner;
+        [Tooltip("The retail models; without them the buildings are drawn as placeholder boxes.")]
+        [SerializeField] private RetailPrefabSet _prefabs;
 
         private readonly List<RetailView> _views = new List<RetailView>();
         private GameSession _session;
@@ -24,6 +26,12 @@ namespace Mogul.Presentation.Buildings.Services
         {
             get => _runner;
             set => _runner = value;
+        }
+
+        public RetailPrefabSet Prefabs
+        {
+            get => _prefabs;
+            set => _prefabs = value;
         }
 
         public IReadOnlyList<RetailView> Views => _views;
@@ -82,7 +90,7 @@ namespace Mogul.Presentation.Buildings.Services
 
         private void OnBuilt(BuiltRetail building)
         {
-            var view = RetailView.Create(transform, building.DesignId);
+            var view = RetailView.Create(transform, building.DesignId, _prefabs);
             view.name = $"{building.Design.Name} {building.Id}";
             view.BuildingId = building.Id;
             var minGround = _session.Field != null

@@ -615,6 +615,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.RetailPresenter
   _runner: {fileID: 2088036624}
+  _prefabs: {fileID: 11400000, guid: 334d65667f241fc4190314377c008250, type: 2}
 --- !u!1 &697769848
 GameObject:
   m_ObjectHideFlags: 0
