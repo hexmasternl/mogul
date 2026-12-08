@@ -156,6 +156,15 @@ namespace Mogul.Simulation.Structures
                     }
 
                     break;
+                case StructureKind.Retail:
+                    var retail = _session.Retail.Find(s.Id);
+                    if (retail != null)
+                    {
+                        name = retail.Design.Name;
+                        typeName = retail.Design.Kind == Mogul.Simulation.Services.Retail.RetailKind.Rental ? "Rental" : "Shop";
+                    }
+
+                    break;
                 case StructureKind.SkiGarden:
                     if (_session.SkiGardens.Find(s.Id) != null)
                     {

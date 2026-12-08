@@ -3,9 +3,9 @@
 ## 1. Catalogue, prices and placement
 
 - [x] 1.1 Add `RetailCatalogue` with the four designs (ids, names, kinds, footprints, regions, entrance points, service rates, shop capacities) and `StructureKind.Retail` (design §1). Verify with edit-mode tests: the catalogue lists the four designs in order with the spec's ids, footprints, regions, rates and capacities.
-- [ ] 1.2 Add the four entries to `DefaultPrices` and charge their hourly running cost like other buildings. Verify with edit-mode tests: the missing-entry test passes with the new catalogue included; village designs cost more than slope-side ones; a Sports shop standing one game hour books Tl 15.
-- [ ] 1.3 Refactor the service building placement check to take a footprint and an allowed region, add the shared built-footprints overlap query over all building registries, and use it in every placement check (design §2). Verify with edit-mode tests: the retail-placement scenarios (slope-side rental on the mountain, shop on the apron, too steep, shop on a rental, apartment on a shop, side by side, floor height, trees, determinism) pass, and the existing service-building, apartment, hotel, ski school and food placement tests still pass.
-- [ ] 1.4 Add `RetailRegistry` and `BuildRetailCommand` (charge, register, remove trees). Verify with edit-mode tests: placing a Ski rental with enough money charges Tl 250,000 and registers it; an unaffordable or invalid placement changes nothing.
+- [x] 1.2 Add the four entries to `DefaultPrices` and charge their hourly running cost like other buildings. Verify with edit-mode tests: the missing-entry test passes with the new catalogue included; village designs cost more than slope-side ones; a Sports shop standing one game hour books Tl 15.
+- [x] 1.3 Refactor the service building placement check to take a footprint and an allowed region, add the shared built-footprints overlap query over all building registries, and use it in every placement check (design §2). Verify with edit-mode tests: the retail-placement scenarios (slope-side rental on the mountain, shop on the apron, too steep, shop on a rental, apartment on a shop, side by side, floor height, trees, determinism) pass, and the existing service-building, apartment, hotel, ski school and food placement tests still pass.
+- [x] 1.4 Add `RetailRegistry` and `BuildRetailCommand` (charge, register, remove trees). Verify with edit-mode tests: placing a Ski rental with enough money charges Tl 250,000 and registers it; an unaffordable or invalid placement changes nothing.
 
 ## 2. Models
 

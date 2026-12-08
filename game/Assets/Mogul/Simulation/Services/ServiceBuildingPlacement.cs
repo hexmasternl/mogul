@@ -84,6 +84,17 @@ namespace Mogul.Simulation.Services
         /// </summary>
         public static ServiceBuildingPlacementResult Evaluate(HeightField field, IMapRegions regions, in ServiceBuildingDesign design,
             float2 centre, float yawDegrees, IReadOnlyList<BuildingFootprint> built, TreeGridIndex trees, ICollection<int> removedTrees = null,
+            float maxSteepnessDegrees = MaxSteepnessDegrees, float maxReliefM = MaxReliefM) =>
+            Evaluate(field, regions, design.FootprintM, design.ValleyOnly, centre, yawDegrees, built, trees, removedTrees,
+                maxSteepnessDegrees, maxReliefM);
+
+        /// <summary>
+        /// The same check for any footprint (width × depth in metres, forecourt toward +Z) and allowed region
+        /// (<paramref name="valleyOnly"/>: the valley only; otherwise the whole map). Retail buildings use this
+        /// (game-play-ski-rental-and-shop design §2).
+        /// </summary>
+        public static ServiceBuildingPlacementResult Evaluate(HeightField field, IMapRegions regions, float2 footprintM, bool valleyOnly,
+            float2 centre, float yawDegrees, IReadOnlyList<BuildingFootprint> built, TreeGridIndex trees, ICollection<int> removedTrees = null,
             float maxSteepnessDegrees = MaxSteepnessDegrees, float maxReliefM = MaxReliefM)
         {
             if (field == null)
@@ -91,7 +102,7 @@ namespace Mogul.Simulation.Services
                 throw new ArgumentNullException(nameof(field));
             }
 
-            var half = design.FootprintM * 0.5f;
+            var half = footprintM * 0.5f;
             var outline = new[]
             {
                 ToWorld(centre, yawDegrees, new float2(-half.x, half.y)),
@@ -110,14 +121,14 @@ namespace Mogul.Simulation.Services
                 }
             }
 
-            var footprint = Footprint(design, centre, yawDegrees);
+            var footprint = new BuildingFootprint(centre, yawDegrees, footprintM);
             var treesInside = footprint.TreesInside(trees, removedTrees);
-            var outsideValley = design.ValleyOnly && regions != null && LeavesValley(regions, outline);
+            var outsideValley = valleyOnly && regions != null && LeavesValley(regions, outline);
 
-            var nx = (int)math.ceil(design.FootprintM.x / SampleStepM) + 1;
-            var nz = (int)math.ceil(design.FootprintM.y / SampleStepM) + 1;
-            var stepX = design.FootprintM.x / (nx - 1);
-            var stepZ = design.FootprintM.y / (nz - 1);
+            var nx = (int)math.ceil(footprintM.x / SampleStepM) + 1;
+            var nz = (int)math.ceil(footprintM.y / SampleStepM) + 1;
+            var stepX = footprintM.x / (nx - 1);
+            var stepZ = footprintM.y / (nz - 1);
             var max = float.MinValue;
             var min = float.MaxValue;
             var steep = false;

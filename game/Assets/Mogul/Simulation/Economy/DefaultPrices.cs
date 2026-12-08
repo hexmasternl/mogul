@@ -52,6 +52,12 @@ namespace Mogul.Simulation.Economy
             Apartment(buildings, ApartmentSize.Double, 900_000, 1_400_000, 35, 55);
             Apartment(buildings, ApartmentSize.Large, 1_300_000, 2_000_000, 50, 80);
             buildings[Mogul.Simulation.Visitors.ParkingLotDesign.Id] = new BuildingPrice(ParkingLotTaler, ParkingLotRunningPerHourTaler);
+
+            // Provisional retail prices (retail-catalogue spec): the village design of each kind costs more.
+            buildings[Mogul.Simulation.Services.Retail.RetailCatalogue.SkiRentalId] = new BuildingPrice(250_000, 20);
+            buildings[Mogul.Simulation.Services.Retail.RetailCatalogue.SlopeSideRentalId] = new BuildingPrice(150_000, 14);
+            buildings[Mogul.Simulation.Services.Retail.RetailCatalogue.SportsShopId] = new BuildingPrice(180_000, 15);
+            buildings[Mogul.Simulation.Services.Retail.RetailCatalogue.SlopeSideShopId] = new BuildingPrice(90_000, 10);
             return new PriceList(lifts, buildings, PerTreeTaler, PerRockTaler, PerCubicMetreTaler, PerSquareMetreTaler, PerSlopeMetreTaler);
         }
 

@@ -99,6 +99,9 @@ namespace Mogul.Simulation.Session
                 case StructureKind.ServiceBuilding:
                     var building = ServiceBuildings.Find(structure.Id);
                     return building == null ? 0 : BuildingRunningCost(building.DesignId, prices) + WagesPerHourAt(building.Id);
+                case StructureKind.Retail:
+                    var retail = Retail.Find(structure.Id);
+                    return retail == null ? 0 : BuildingRunningCost(retail.DesignId, prices);
                 default:
                     return 0;
             }
