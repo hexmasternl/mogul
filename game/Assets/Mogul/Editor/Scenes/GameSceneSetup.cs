@@ -130,6 +130,7 @@ namespace Mogul.Editor.Scenes
             SetUpApartments(world.transform, runner);
             SetUpServices(world.transform, runner);
             SetUpSkiSchool(world.transform, runner);
+            SetUpRetail(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
             SetUpMaintenance(world.transform, runner);
 
@@ -420,6 +421,47 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] Ski school added to " + ScenePath);
+        }
+
+        public const string RetailName = "Retail";
+
+        /// <summary>
+        /// The built ski rentals and sports shops (RetailPresenter) and the retail placement mode added to the one
+        /// Services build tool (game-play-ski-rental-and-shop task 3.1), on a "Retail" object under the world. Call after
+        /// <see cref="SetUpServices"/> and <see cref="SetUpSkiSchool"/> so the retail cards follow the ski school's.
+        /// </summary>
+        public static void SetUpRetail(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, RetailName);
+            if (!root.TryGetComponent<Presentation.Buildings.Services.RetailPresenter>(out var presenter))
+            {
+                presenter = root.AddComponent<Presentation.Buildings.Services.RetailPresenter>();
+            }
+
+            presenter.Runner = runner;
+            EditorUtility.SetDirty(presenter);
+
+            if (!root.TryGetComponent<Tools.Services.RetailBuildMode>(out var mode))
+            {
+                mode = root.AddComponent<Tools.Services.RetailBuildMode>();
+            }
+
+            mode.Runner = runner;
+            mode.Tool = world.Find(ServiceBuildingsName).GetComponent<Tools.Services.ServiceBuildTool>();
+            mode.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(mode);
+        }
+
+        /// <summary>Batch mode: adds the retail presenter and placement mode to the saved Game scene without regenerating the rest.</summary>
+        public static void AddRetailFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpRetail(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Retail added to " + ScenePath);
         }
 
         public const string TerrainEditsName = "Terrain edits";

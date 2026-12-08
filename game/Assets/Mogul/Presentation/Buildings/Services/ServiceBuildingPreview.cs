@@ -251,7 +251,7 @@ namespace Mogul.Presentation.Buildings.Services
         }
 
         /// <summary>A flat ring on the ground (XZ), facing up.</summary>
-        private static Mesh RingMesh(float inner, float outer, int segments)
+        internal static Mesh RingMesh(float inner, float outer, int segments)
         {
             var vertices = new Vector3[segments * 2];
             var indices = new int[segments * 6];
