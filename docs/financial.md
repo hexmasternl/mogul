@@ -99,6 +99,10 @@ Every asset slowly loses **condition** as it is used and as it ages. Maintenance
 - **Spare parts and services:** each maintenance hour also uses spare parts, a cost per hour. Big jobs (a lift's yearly major service, a hotel renovation) are scheduled in the off-season and cost a lump sum.
 - **Insurance:** a yearly cost per asset, paid monthly, higher for lifts and for assets in poor condition.
 
+### Research (every day, while a budget is set)
+
+The player chooses a monthly **research budget** in the Research panel: None, Low, Medium or High (Tl 0, 20,000, 50,000 or 120,000 per month; a new game starts at None). At each day change the resort pays one instalment: the budget ÷ the days in that month in whole Taler, with the rounding remainder on the last day, so a full month costs exactly the budget. Each instalment is booked as one expense in the **Research** category. Research never overdraws: when the balance is below the instalment, nothing is paid that day and research pauses (one Warning) until a day change where the instalment can be paid. Every Tl 1,000 paid buys 1 research point ([game-plan.md](game-plan.md) §11). The panel shows what was spent this month and this season (from 1 November).
+
 ## 5. Staff
 
 Staff are hired by role. Each role has a daily wage and a contract type.

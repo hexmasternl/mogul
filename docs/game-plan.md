@@ -147,6 +147,9 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 
 - **Research tree** with branches such as *Lifts*, *Pistes & Snow*, *Hospitality*, *Infrastructure* and *Operations*.
 - Research costs money (and possibly time) and unlocks new lift types, buildings, upgrades and efficiencies.
+- **Research budget:** the player sets a monthly budget in the Research panel (Resort menu ▸ Research) with the presets None, Low, Medium and High (Tl 0, 20,000, 50,000 and 120,000 per month). A new game starts at None. The budget is paid in daily instalments at each day change (the budget ÷ the days in the month, the rounding remainder on the last day), booked as a Research expense ([financial.md](financial.md) §4). Research never puts the resort into debt: when the balance can't pay the instalment, nothing is paid, research pauses with one warning, and it resumes by itself.
+- **Research points:** every Tl 1,000 paid gives 1 research point (RP). The points go to the one **active project**; up to three more projects wait in a queue the player can reorder. A finished project is **invented**: its item unlocks at once, an Info notification offers Show in build menu, and the extra points carry over to the next project in the queue. Each project card shows its branch, what it unlocks, its points, its prerequisites and an estimated finish date at the current budget.
+- **Locks:** an item that isn't invented yet stays visible in the build menu with a lock, "Requires research: <project>" and an Open Research button. The first invention is the **T-bar** (project *T-bar lift*, branch *Lifts*, 60 RP: about five weeks at Medium). The Button lift is available from the start.
 - **Area unlocks**: new parts of the mountain open as the player reaches milestones (reputation, guest count, number of lifts) or buys land and permits.
 - **Progression arc:**
   1. Bunny hill at the village base

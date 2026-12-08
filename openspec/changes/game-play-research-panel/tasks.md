@@ -29,7 +29,7 @@
 
 ## 6. Docs
 
-- [ ] 6.1 Describe the research budget, research points, the queue and the T-bar as the first invention in `docs/game-plan.md` §11, and the Research expense in `docs/financial.md` §4. Verify that the figures match `specs/research-budget` and `specs/research-projects` and that the links resolve.
+- [x] 6.1 Describe the research budget, research points, the queue and the T-bar as the first invention in `docs/game-plan.md` §11, and the Research expense in `docs/financial.md` §4. Verify that the figures match `specs/research-budget` and `specs/research-projects` and that the links resolve.
 
 ## 7. Integration check
 
