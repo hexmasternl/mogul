@@ -17,7 +17,7 @@
 
 - [x] 3.1 Set `GameSession.StartingBalanceTaler` (`game/Assets/Mogul/Simulation/Session/GameSession.Economy.cs`) and `PlaceholderResortStatusSource.StartingBalanceTaler` (`game/Assets/Mogul/UI/Hud/PlaceholderResortStatusSource.cs`) to `2_000_000`.
 - [x] 3.2 Add an edit-mode test that a new `GameSession` has a balance of 2,000,000 Taler, and check that `BuildCostTests` and `RunningCostTests` still pass (they read the constant). Add a `HudFormatTests` case for `Tl 2,000,000`. Verify the tests pass.
-- [ ] 3.3 Check that loading a save keeps the saved balance (existing save round-trip tests). Verify they pass.
+- [x] 3.3 Check that loading a save keeps the saved balance (existing save round-trip tests). Verify they pass.
 
 ## 4. Docs and check
 
