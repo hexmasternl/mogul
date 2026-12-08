@@ -25,7 +25,7 @@ namespace Mogul.Simulation.Visitors
                 {
                     Id = g.Id, Kind = g.Kind.ToString(), HomeKind = g.HomeKind.ToString(), HomeId = g.HomeId, StayStartDay = g.StayStartDay,
                     StayDays = g.StayDays, ArriveAt = g.ArriveAt, GoOutAt = g.GoOutAt, LeaveAt = g.LeaveAt, NightlyPriceTaler = g.NightlyPriceTaler,
-                    Tolerance = g.Tolerance, HasArrived = g.HasArrived, EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay,
+                    Budget = g.Budget.HasValue ? g.Budget.Value.ToString() : "", Tolerance = g.Tolerance, HasArrived = g.HasArrived, EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay,
                 });
             }
 
@@ -101,6 +101,22 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>Restores from <paramref name="s"/>; an older save (no visitors) gives an empty resort with default prices.</summary>
+        /// <summary>
+        /// Gives every stay group without a budget (one from a save before format 21) the budget <see cref="BudgetFor"/>
+        /// draws from its home's mix and its group id: deterministic, so loading the same save twice gives the same
+        /// budgets (visitor-arrivals "Stay groups have a budget", scenario "Older save").
+        /// </summary>
+        public void FillMissingBudgets(System.Func<VisitorGroup, Mogul.Simulation.Accommodation.Lodging.BudgetMix> mixOf)
+        {
+            foreach (var g in Registry.Groups)
+            {
+                if (g.Kind == VisitorKind.StayGuest && !g.Budget.HasValue)
+                {
+                    g.Budget = BudgetFor(mixOf(g), g.Id);
+                }
+            }
+        }
+
         public void RestoreFrom(SaveSnapshot s)
         {
             Reset();
@@ -140,6 +156,9 @@ namespace Mogul.Simulation.Visitors
                     Kind = Parse(g.Kind, VisitorKind.StayGuest), HomeKind = Parse(g.HomeKind, VisitorHomeKind.Hotel), HomeId = g.HomeId,
                     StayStartDay = g.StayStartDay, StayDays = g.StayDays, ArriveAt = g.ArriveAt, GoOutAt = g.GoOutAt, LeaveAt = g.LeaveAt,
                     NightlyPriceTaler = g.NightlyPriceTaler, Tolerance = g.Tolerance, HasArrived = g.HasArrived,
+                    Budget = System.Enum.TryParse<Mogul.Simulation.Economy.ResortValue.VisitorBudget>(g.Budget, out var budget)
+                        ? budget
+                        : (Mogul.Simulation.Economy.ResortValue.VisitorBudget?)null,
                     EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay,
                 };
                 Registry.RestoreGroup(group, g.Id);

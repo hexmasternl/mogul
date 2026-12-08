@@ -72,9 +72,10 @@ namespace Mogul.Simulation.Saving
         /// inventions and spending (game-play-research-panel). 16: adds the progression: revealed areas, the daily skier record and the sent
         /// unlock notifications (game-play-area-unlocks). 17: adds the weather seed and the Top and Valley snow depths (game-play-weather).
         /// 18: adds the built retail buildings (game-play-ski-rental-and-shop). 19: adds the gondolas (game-play-gondola-lift). 20: adds the
-        /// cable cars and the first-summit-lift flag (game-play-cable-car).
+        /// cable cars and the first-summit-lift flag (game-play-cable-car). 21: adds the chalets, guesthouses and hostels and each stay
+        /// group's budget (game-play-chalets-guesthouses-hostels).
         /// </summary>
-        public const int Current = 20;
+        public const int Current = 21;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -457,7 +458,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21 };
 
         public static int Count => Steps.Length;
 
@@ -825,6 +826,16 @@ namespace Mogul.Simulation.Saving
         private static JObject V19ToV20(JObject body)
         {
             body["CableCars"] = new JArray();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 21 adds lodging (game-play-chalets-guesthouses-hostels): an older save has none. Its stay groups have no
+        /// budget; the session gives them one from their home's mix and group id after loading.
+        /// </summary>
+        private static JObject V20ToV21(JObject body)
+        {
+            body["Lodging"] = new JArray();
             return body;
         }
     }

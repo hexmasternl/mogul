@@ -121,6 +121,26 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var l in Lodging.All)
+            {
+                s.Lodging.Add(new LodgingSnapshot
+                {
+                    Id = l.Id,
+                    DesignId = l.DesignId,
+                    Centre = V(l.Centre),
+                    YawDegrees = l.YawDegrees,
+                    FloorAltitude = l.FloorAltitude,
+                    Poles = l.Poles.Select(p => new PoleSnapshot
+                    {
+                        LocalPosition = V(p.LocalPosition),
+                        WorldPosition = V(p.WorldPosition),
+                        GroundAltitude = p.GroundAltitude,
+                        Length = p.Length,
+                        Hidden = p.Hidden,
+                    }).ToList(),
+                });
+            }
+
             foreach (var b in ServiceBuildings.All)
             {
                 s.ServiceBuildings.Add(new ServiceBuildingSnapshot
@@ -220,7 +240,7 @@ namespace Mogul.Simulation.Session
                 throw new ArgumentNullException(nameof(snapshot));
             }
 
-            if (Lifts.Count + Apartments.Count + ServiceBuildings.Count
+            if (Lifts.Count + Apartments.Count + Lodging.Count + ServiceBuildings.Count
                 + SkiGardens.Count + SkiSchools.Count + Retail.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
                 || Clock.Steps > 0)
             {
@@ -298,6 +318,19 @@ namespace Mogul.Simulation.Session
                 RetailBuilt?.Invoke(building);
             }
 
+            foreach (var l in (snapshot.Lodging ?? new List<LodgingSnapshot>()).OrderBy(l => l.Id))
+            {
+                if (!Mogul.Simulation.Accommodation.Lodging.LodgingCatalogue.TryGet(l.DesignId, out _))
+                {
+                    continue;
+                }
+
+                var poles = (l.Poles ?? new List<PoleSnapshot>())
+                    .Select(p => new PoleSpec(F(p.LocalPosition), F(p.WorldPosition), p.GroundAltitude, p.Length, p.Hidden)).ToArray();
+                var lodging = Lodging.Restore(l.Id, l.DesignId, F(l.Centre), l.YawDegrees, l.FloorAltitude, poles);
+                RaiseLodgingBuilt(lodging);
+            }
+
             var trees =snapshot.Cover.RemovedTrees.Where(t => _removedTrees.Add(t)).ToArray();
             if (trees.Length > 0)
             {
@@ -355,6 +388,7 @@ namespace Mogul.Simulation.Session
                 .Concat((snapshot.Venues ?? new List<VenueSnapshot>()).Select(v => v.DesignId))
                 .Concat((snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).Select(b => b.DesignId))
                 .Concat((snapshot.Retail ?? new List<RetailSnapshot>()).Select(r => r.DesignId))
+                .Concat((snapshot.Lodging ?? new List<LodgingSnapshot>()).Select(l => l.DesignId))
                 .Where(id => !string.IsNullOrEmpty(id));
 
         /// <summary>Restores the zones and slopes on the restored ground, connects them to the lifts and raises <see cref="SlopeBuilt"/> per slope.</summary>

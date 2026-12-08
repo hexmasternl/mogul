@@ -114,6 +114,7 @@ namespace Mogul.Simulation.Session
             }
 
             Visitors.RestoreFrom(s);
+            Visitors.FillMissingBudgets(g => BudgetsOf(Mogul.Simulation.Visitors.VisitorHomeKinds.StructureOf(g.HomeKind, g.HomeId)));
         }
     }
 }

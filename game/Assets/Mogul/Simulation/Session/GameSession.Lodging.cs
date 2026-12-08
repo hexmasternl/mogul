@@ -60,6 +60,9 @@ namespace Mogul.Simulation.Session
             return lodging;
         }
 
+        /// <summary>Tells the views about a lodging building restored from a save (no build date, no trees cleared).</summary>
+        internal void RaiseLodgingBuilt(BuiltLodging lodging) => LodgingBuilt?.Invoke(lodging);
+
         /// <summary>What the built lodging costs per game hour: price-list running cost plus enabled options.</summary>
         private double LodgingRunningCostPerHourTaler(PriceList prices)
         {

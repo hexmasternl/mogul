@@ -91,6 +91,13 @@ namespace Mogul.Simulation.Saving
         public double GoOutAt;
         public double LeaveAt;
         public int NightlyPriceTaler;
+
+        /// <summary>
+        /// The stay group's budget (format 21, game-play-chalets-guesthouses-hostels); empty for day visitors and in older
+        /// saves, whose stay groups get it from their home's mix and group id on load.
+        /// </summary>
+        public string Budget = "";
+
         public float Tolerance;
         public bool HasArrived;
         public long EveningPlannedDay;

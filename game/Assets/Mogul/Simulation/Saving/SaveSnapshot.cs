@@ -48,6 +48,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Built ski rentals and sports shops (format version 18; empty in older saves).</summary>
         public List<RetailSnapshot> Retail = new List<RetailSnapshot>();
 
+        /// <summary>Built chalets, guesthouses and hostels (format version 21; empty in older saves).</summary>
+        public List<LodgingSnapshot> Lodging = new List<LodgingSnapshot>();
+
         /// <summary>Each lift's condition, status and claim (format 6, game-play-lift-maintenance; empty in older saves: every lift at 100%).</summary>
         public List<LiftConditionSnapshot> LiftConditions = new List<LiftConditionSnapshot>();
 
@@ -351,6 +354,21 @@ namespace Mogul.Simulation.Saving
     }
 
     public sealed class ApartmentSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+        public List<PoleSnapshot> Poles = new List<PoleSnapshot>();
+    }
+
+    /// <summary>
+    /// A built chalet, guesthouse or hostel as it was placed (format 21, game-play-chalets-guesthouses-hostels design §8);
+    /// restored without running the placement check again. Its build date, options, nightly price, refusals and guests
+    /// are saved per structure with the others.
+    /// </summary>
+    public sealed class LodgingSnapshot
     {
         public int Id;
         public string DesignId = "";
