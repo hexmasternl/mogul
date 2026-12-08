@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(18, SaveFormat.Current);
+            Assert.AreEqual(19, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -153,6 +153,10 @@ namespace Mogul.Tests.Saving
             // format 16: progression (game-play-area-unlocks): a day's riders so far, a best day and a sent notification
             session.DailySkiers.RaiseBestTo(120);
             session.DailySkiers.Record(1);
+            // format 19: a Gondola 8 with a mid-station, slowed and in the third colour (game-play-gondola-lift)
+            var gondola = GondolaSaveTests.AddWithMidStation(session, Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola8Id);
+            new Mogul.Simulation.Lifts.Detachable.SetLiftSpeedCommand(gondola.Id, 4.5f).Execute(session);
+            gondola.SetCabinColour(2);
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

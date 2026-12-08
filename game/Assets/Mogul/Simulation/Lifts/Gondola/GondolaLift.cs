@@ -83,6 +83,9 @@ namespace Mogul.Simulation.Lifts.Gondola
 
         public int StationCount => Line.StationCount;
 
+        /// <summary>The station footprints and corridor it occupies, as built (other lifts keep clear of them).</summary>
+        public IReadOnlyList<OrientedRect> Occupied { get; internal set; } = System.Array.Empty<OrientedRect>();
+
         public bool HasMidStation => Line.HasMidStation;
 
         /// <summary>The cable drive: the offset is in virtual coordinates and moves at the line speed.</summary>

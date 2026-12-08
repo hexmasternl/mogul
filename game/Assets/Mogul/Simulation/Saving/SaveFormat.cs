@@ -71,9 +71,9 @@ namespace Mogul.Simulation.Saving
         /// statistics and each visitor's queue time (game-play-lift-queues). 15: adds research: the budget, projects, queue,
         /// inventions and spending (game-play-research-panel). 16: adds the progression: revealed areas, the daily skier record and the sent
         /// unlock notifications (game-play-area-unlocks). 17: adds the weather seed and the Top and Valley snow depths (game-play-weather).
-        /// 18: adds the built retail buildings (game-play-ski-rental-and-shop).
+        /// 18: adds the built retail buildings (game-play-ski-rental-and-shop). 19: adds the gondolas (game-play-gondola-lift).
         /// </summary>
-        public const int Current = 18;
+        public const int Current = 19;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -456,7 +456,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19 };
 
         public static int Count => Steps.Length;
 
@@ -810,6 +810,13 @@ namespace Mogul.Simulation.Saving
         private static JObject V17ToV18(JObject body)
         {
             body["Retail"] = new JArray();
+            return body;
+        }
+
+        /// <summary>Version 19 adds the gondolas (game-play-gondola-lift): an older save has none.</summary>
+        private static JObject V18ToV19(JObject body)
+        {
+            body["GondolaLifts"] = new JArray();
             return body;
         }
     }

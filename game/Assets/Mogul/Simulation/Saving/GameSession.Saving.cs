@@ -89,6 +89,11 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var lift in Lifts.GondolaLifts)
+            {
+                s.GondolaLifts.Add(SaveGondola(lift));
+            }
+
             foreach (var a in Apartments.All)
             {
                 s.Apartments.Add(new ApartmentSnapshot
@@ -208,7 +213,7 @@ namespace Mogul.Simulation.Session
                 throw new ArgumentNullException(nameof(snapshot));
             }
 
-            if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count
+            if (Lifts.Count + Apartments.Count + ServiceBuildings.Count
                 + SkiGardens.Count + SkiSchools.Count + Retail.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
                 || Clock.Steps > 0)
             {
@@ -224,6 +229,7 @@ namespace Mogul.Simulation.Session
             var lifts = snapshot.TowLifts.Select(l => (l.Id, Kind: 0, Index: snapshot.TowLifts.IndexOf(l)))
                 .Concat(snapshot.ChairLifts.Select(l => (l.Id, Kind: 1, Index: snapshot.ChairLifts.IndexOf(l))))
                 .Concat(snapshot.DetachableLifts.Select(l => (l.Id, Kind: 2, Index: snapshot.DetachableLifts.IndexOf(l))))
+                .Concat((snapshot.GondolaLifts ?? new List<GondolaLiftSnapshot>()).Select(l => (l.Id, Kind: 3, Index: snapshot.GondolaLifts.IndexOf(l))))
                 .OrderBy(l => l.Id);
             foreach (var (id, kind, index) in lifts)
             {
@@ -236,8 +242,11 @@ namespace Mogul.Simulation.Session
                     case 1:
                         RestoreChairLift(snapshot.ChairLifts[index]);
                         break;
-                    default:
+                    case 2:
                         RestoreDetachableLift(snapshot.DetachableLifts[index]);
+                        break;
+                    default:
+                        RestoreGondolaLift(snapshot.GondolaLifts[index]);
                         break;
                 }
             }
@@ -327,6 +336,7 @@ namespace Mogul.Simulation.Session
             (snapshot.TowLifts ?? new List<TowLiftSnapshot>()).Select(l => l.Plan?.TypeId)
                 .Concat((snapshot.ChairLifts ?? new List<ChairLiftSnapshot>()).Select(l => l.TypeId))
                 .Concat((snapshot.DetachableLifts ?? new List<DetachableLiftSnapshot>()).Select(l => l.TypeId))
+                .Concat((snapshot.GondolaLifts ?? new List<GondolaLiftSnapshot>()).Select(l => l.TypeId))
                 .Concat((snapshot.Apartments ?? new List<ApartmentSnapshot>()).Select(a => a.DesignId))
                 .Concat((snapshot.Hotels ?? new List<HotelSnapshot>()).Select(h => h.DesignId))
                 .Concat((snapshot.Venues ?? new List<VenueSnapshot>()).Select(v => v.DesignId))
@@ -519,6 +529,58 @@ namespace Mogul.Simulation.Session
             lift.PreviousCableTravel = s.PreviousCableTravel;
             lift.SetCovers(s.HasCovers); // before the riders: fitting covers changes nobody's wish then
             lift.RestoreRiders(s.Riders, i => Bit(s.WantsCover, i));
+        }
+
+        private static GondolaLiftSnapshot SaveGondola(Mogul.Simulation.Lifts.Gondola.GondolaLift lift)
+        {
+            var s = new GondolaLiftSnapshot
+            {
+                Id = lift.Id,
+                TypeId = lift.Line.TypeId,
+                BaseGround = V(lift.Line.BaseGround),
+                TopGround = V(lift.Line.TopGround),
+                HasMidStation = lift.HasMidStation,
+                MidStationAlong = lift.HasMidStation ? lift.Line.MidStationAlong : 0f,
+                Towers = lift.Line.Towers.Select(SaveTower).ToList(),
+                Occupied = lift.Occupied.Select(R).ToList(),
+                Drive = SaveDrive(lift.State, lift.PreviousOffset),
+                CableTravel = lift.CableTravel,
+                PreviousCableTravel = lift.PreviousCableTravel,
+                CabinColour = lift.CabinColour,
+                SwingTheta = lift.SwingTheta,
+                SwingOmega = lift.SwingOmega,
+            };
+            for (var cabin = 0; cabin < lift.CabinCount; cabin++)
+            {
+                foreach (var r in lift.Riders(cabin))
+                {
+                    s.Riders.Add(new GondolaRiderSnapshot { Cabin = cabin, Visitor = r.Visitor, Destination = r.Destination, Up = r.Up });
+                }
+            }
+
+            return s;
+        }
+
+        private void RestoreGondolaLift(GondolaLiftSnapshot s)
+        {
+            var line = new Mogul.Simulation.Lifts.Gondola.GondolaLiftLine(s.TypeId, F(s.BaseGround), F(s.TopGround),
+                s.Towers.Select(LoadTower).ToList(), s.HasMidStation ? s.MidStationAlong : float.NaN);
+            var lift = Lifts.AddGondolaLift(Mogul.Simulation.Lifts.Gondola.GondolaCablePath.Build(line, RequireField()),
+                (s.Occupied ?? new List<OrientedRectSnapshot>()).Select(R).ToList());
+            ApplyDrive(ref lift.State, s.Drive);
+            lift.PreviousOffset = s.Drive.PreviousOffset;
+            lift.CableTravel = s.CableTravel;
+            lift.PreviousCableTravel = s.PreviousCableTravel;
+            lift.SetCabinColour(s.CabinColour);
+            lift.SwingTheta = s.SwingTheta;
+            lift.SwingOmega = s.SwingOmega;
+            foreach (var cabin in (s.Riders ?? new List<GondolaRiderSnapshot>()).GroupBy(r => r.Cabin))
+            {
+                if (cabin.Key >= 0 && cabin.Key < lift.CabinCount)
+                {
+                    lift.RestoreRiders(cabin.Key, cabin.Select(r => new Mogul.Simulation.Lifts.Gondola.GondolaRider(r.Visitor, r.Destination, r.Up)));
+                }
+            }
         }
 
         private static CableDriveSnapshot SaveDrive(in CableDrive d, double previous) => new CableDriveSnapshot

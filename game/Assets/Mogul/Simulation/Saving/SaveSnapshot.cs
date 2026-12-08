@@ -24,6 +24,10 @@ namespace Mogul.Simulation.Saving
         public List<TowLiftSnapshot> TowLifts = new List<TowLiftSnapshot>();
         public List<ChairLiftSnapshot> ChairLifts = new List<ChairLiftSnapshot>();
         public List<DetachableLiftSnapshot> DetachableLifts = new List<DetachableLiftSnapshot>();
+
+        /// <summary>Built gondolas (format version 19; empty in older saves).</summary>
+        public List<GondolaLiftSnapshot> GondolaLifts = new List<GondolaLiftSnapshot>();
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
@@ -251,6 +255,45 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Which chairs want their cover down, one bit per chair (packed).</summary>
         public byte[] WantsCover = new byte[0];
+    }
+
+    /// <summary>
+    /// A gondola (format 19, game-play-gondola-lift design §7): its line (type, stations, mid-station, towers), the ground
+    /// it occupies, its running state, set speed, cabin colour and swing, and the riders per cabin.
+    /// </summary>
+    public sealed class GondolaLiftSnapshot
+    {
+        public int Id;
+        public string TypeId = "";
+        public Vec2 BaseGround = new Vec2();
+        public Vec2 TopGround = new Vec2();
+
+        /// <summary>Whether it has a mid-station, at <see cref="MidStationAlong"/> metres along the line.</summary>
+        public bool HasMidStation;
+
+        public float MidStationAlong;
+        public List<ChairTowerSnapshot> Towers = new List<ChairTowerSnapshot>();
+
+        /// <summary>The station footprints and corridor it occupies.</summary>
+        public List<OrientedRectSnapshot> Occupied = new List<OrientedRectSnapshot>();
+
+        public CableDriveSnapshot Drive = new CableDriveSnapshot();
+        public double CableTravel;
+        public double PreviousCableTravel;
+        public int CabinColour;
+        public float SwingTheta;
+        public float SwingOmega;
+
+        /// <summary>The riders of the cabins that carry any.</summary>
+        public List<GondolaRiderSnapshot> Riders = new List<GondolaRiderSnapshot>();
+    }
+
+    public sealed class GondolaRiderSnapshot
+    {
+        public int Cabin;
+        public int Visitor;
+        public int Destination;
+        public bool Up;
     }
 
     public sealed class PoleSnapshot

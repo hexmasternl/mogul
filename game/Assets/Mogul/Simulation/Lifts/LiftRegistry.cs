@@ -82,7 +82,9 @@ namespace Mogul.Simulation.Lifts
             _gondolaLifts.Add(lift);
             if (occupied != null)
             {
-                _occupied.AddRange(occupied);
+                var rects = new List<OrientedRect>(occupied);
+                lift.Occupied = rects;
+                _occupied.AddRange(rects);
             }
 
             return lift;

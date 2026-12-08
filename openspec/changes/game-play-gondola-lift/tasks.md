@@ -50,7 +50,8 @@
 
 ## 7. Saving
 
-- [ ] 7.1 Save and load gondolas (type, stations, mid-station, towers, running state, speed, colour, condition, riders) and bump the save format by one (design §7). Verify with a round-trip test (Gondola 10 with a mid-station at 4.5 m/s and colour 3 loads identically, including cabin positions), that an older save loads with no gondolas, and that the `[NotSaved]` reflection test passes.
+- [x] 7.1 Save and load gondolas (type, stations, mid-station, towers, running state, speed, colour, condition, riders) and bump the save format by one (design §7). Verify with a round-trip test (Gondola 10 with a mid-station at 4.5 m/s and colour 3 loads identically, including cabin positions), that an older save loads with no gondolas, and that the `[NotSaved]` reflection test passes.
+  - Note: save format 19 (`GondolaLifts`; the 18 → 19 step adds an empty list). The occupied ground is saved as built, so the restore needs no checker run. Condition goes through the maintenance snapshot as for other lifts; visitors riding gondola legs are saved with the visitors. New fixture `v19.mgl` with a Gondola 8 and a mid-station (the refused fixtures were rewritten by the fixture writer as before). `GameSession.LiftUnlocks` is `[NotSaved]` (a hook, all unlocked by default). `docs/engine.md` names version 19.
 
 ## 8. Docs and integration
 

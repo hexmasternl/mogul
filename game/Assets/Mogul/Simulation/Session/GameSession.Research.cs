@@ -36,6 +36,7 @@ namespace Mogul.Simulation.Session
         /// The lift unlock query the lift type choice asks (gondola design §1); every lift type by default. Tests and a
         /// later research change can replace it.
         /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("Set up by the game (a hook for lift unlocks); every lift is unlocked by default.")]
         public Mogul.Simulation.Lifts.ILiftUnlocks LiftUnlocks { get; set; } = Mogul.Simulation.Lifts.AllLiftsUnlocked.Instance;
 
         /// <summary>Whether a lift type may be chosen: unlocked by <see cref="LiftUnlocks"/> and not locked by research.</summary>

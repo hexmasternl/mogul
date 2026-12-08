@@ -46,6 +46,7 @@ namespace Mogul.Simulation.Lifts.Gondola
     public sealed partial class GondolaLift
     {
         private List<GondolaRider>[] _riders;
+        [Mogul.Simulation.Saving.NotSaved("Handed out and cleared by whoever takes them in the step they happen.")]
         private readonly List<GondolaAlighting> _alighted = new List<GondolaAlighting>();
 
         private void InitRiders() => _riders = new List<GondolaRider>[CabinCount];
