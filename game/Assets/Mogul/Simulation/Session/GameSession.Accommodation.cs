@@ -81,8 +81,28 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>What a guest pays per night at <paramref name="building"/>'s stars.</summary>
-        public double NightlyValueOf(StructureRef building) =>
-            NightlyValue.PerGuest(building.Kind == StructureKind.Hotel, StarsOf(building).Stars);
+        public double NightlyValueOf(StructureRef building)
+        {
+            var stars = StarsOf(building);
+            switch (building.Kind)
+            {
+                case StructureKind.Hotel:
+                    return NightlyValue.PerGuest(NightlyValueTable.HotelDoubleRoom, stars.Stars);
+                case StructureKind.Lodging:
+                    var lodging = Lodging.Find(building.Id);
+                    if (lodging != null)
+                    {
+                        // Out-of-range stars clamp to the type's range (design §4).
+                        var type = lodging.Design.Type;
+                        var clamped = Math.Max(StarRating.LowestStar(type), Math.Min(StarRating.TopStar(type), stars.Stars));
+                        return NightlyValue.PerGuest(NightlyValue.TableOf(type), clamped);
+                    }
+
+                    return NightlyValue.PerGuest(NightlyValueTable.HotelDoubleRoom, stars.Stars);
+                default:
+                    return NightlyValue.PerGuest(NightlyValueTable.ApartmentForFour, stars.Stars);
+            }
+        }
 
         /// <summary>
         /// <see cref="OptionChangeKind.Enabled"/> when <paramref name="option"/> may be switched on <paramref name="building"/>,
