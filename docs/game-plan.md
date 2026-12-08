@@ -108,6 +108,8 @@ Buildings can go in the villages and, for some types, on the mountain (huts and 
 
 **Food and drink.** 11 designs: 5 restaurants, 3 bars and 3 dancings. Valley designs stand in the valley on a plinth (up to 5° and 1.5 m drop); the Alpine hut, Panorama restaurant, Mountain lodge and Après-ski dancing stand anywhere, with a terrace, level on braced poles (up to 35° and 15 m drop). See [food-and-drink.md](food-and-drink.md) for the designs, limits and provisional seat counts.
 
+**Ski rental and shops.** Four retail designs: the Ski rental (16 × 12 m) and Sports shop (14 × 10 m) stand in the valley, the Slope-side rental (10 × 8 m) and Slope-side shop (8 × 6 m) anywhere, with the service building placement rules. Beginners who need gear rent it before their first lift at the nearest rental (90 or 45 visitors per game hour) for one price per ski day; some visitors visit the nearest shop after skiing (20 or 8 shoppers at once). A rental near the ski school or ski garden raises Services for beginners and novices. Rental and shop income are their own income categories. See [financial.md](financial.md) for prices and the [ski-rental](../openspec/changes/game-play-ski-rental-and-shop/specs/ski-rental/spec.md) and [sports-shop](../openspec/changes/game-play-ski-rental-and-shop/specs/sports-shop/spec.md) specs.
+
 **Ski school.** The ski school comes as two items in the Services build menu:
 
 | Item | Size | Placement | Notes |

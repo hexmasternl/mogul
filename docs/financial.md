@@ -167,6 +167,10 @@ Stars are not bought: they are earned from a quality score based on room standar
 | **Parking** | Day visitors by car | Per car per day; optional |
 | **Spa and pool** | Stay guests | Later buildings; earns most on bad-weather days |
 
+### Retail (game-play-ski-rental-and-shop)
+
+Four retail designs, priced in `DefaultPrices` (build / running per game hour): Ski rental Tl 250,000 / Tl 20 (valley, 16 × 12 m, serves 90 visitors per game hour), Slope-side rental Tl 150,000 / Tl 14 (anywhere, 10 × 8 m, 45 per hour), Sports shop Tl 180,000 / Tl 15 (valley, 14 × 10 m, 20 shoppers at once) and Slope-side shop Tl 90,000 / Tl 10 (anywhere, 8 × 6 m, 8 shoppers). Building charges the design plus the trees under it; running costs are booked with the other hourly costs. Income keeps two more categories next to accommodation and lift passes, **Rental** and **Shops**, today and this season and per building (the `IncomeCategories` view). Planned and not in the game yet: one rental price for every rental (default Tl 25 per ski day, 0–999) paid for the remaining ski days of a stay, and shops booking a 25 % margin on sales of Tl 10–80.
+
 ## 7. Will visitors pay? Value for money
 
 The resort value's Value for money factor and its reference pass values follow this section; see [resort-value.md](resort-value.md) §3.
