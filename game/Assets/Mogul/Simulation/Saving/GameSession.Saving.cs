@@ -282,6 +282,11 @@ namespace Mogul.Simulation.Session
             RestoreStructures(snapshot);
             RestoreVisitors(snapshot);
             Research.Restore(snapshot.Research);
+            if (snapshot.Research == null)
+            {
+                Research.GrantBuilt(BuiltItemIds(snapshot)); // a save from before research (game-research-tree design §8)
+            }
+
             Maintenance.RestoreFrom(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
@@ -290,6 +295,17 @@ namespace Mogul.Simulation.Session
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
             }
         }
+
+        /// <summary>The catalogue ids of every lift and building in <paramref name="snapshot"/>.</summary>
+        private static IEnumerable<string> BuiltItemIds(SaveSnapshot snapshot) =>
+            (snapshot.TowLifts ?? new List<TowLiftSnapshot>()).Select(l => l.Plan?.TypeId)
+                .Concat((snapshot.ChairLifts ?? new List<ChairLiftSnapshot>()).Select(l => l.TypeId))
+                .Concat((snapshot.DetachableLifts ?? new List<DetachableLiftSnapshot>()).Select(l => l.TypeId))
+                .Concat((snapshot.Apartments ?? new List<ApartmentSnapshot>()).Select(a => a.DesignId))
+                .Concat((snapshot.Hotels ?? new List<HotelSnapshot>()).Select(h => h.DesignId))
+                .Concat((snapshot.Venues ?? new List<VenueSnapshot>()).Select(v => v.DesignId))
+                .Concat((snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).Select(b => b.DesignId))
+                .Where(id => !string.IsNullOrEmpty(id));
 
         /// <summary>Restores the zones and slopes on the restored ground, connects them to the lifts and raises <see cref="SlopeBuilt"/> per slope.</summary>
         private void RestoreSlopes(SaveSnapshot snapshot)

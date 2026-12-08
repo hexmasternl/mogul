@@ -53,7 +53,7 @@ namespace Mogul.Tests.Research
         }
 
         [Test]
-        public void APreviousFormatSave_WithABuiltTBar_KeepsItRunning_AndTBarLiftIsNotInvented()
+        public void APreviousFormatSave_WithABuiltTBar_KeepsItRunning_AndTBarLiftCountsAsInvented()
         {
             var path = Path.Combine(SaveMigrationTests.FixturesFolder, $"v{SaveFormat.Current - 1}.mgl");
             var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(path));
@@ -62,7 +62,10 @@ namespace Mogul.Tests.Research
             var tbar = System.Linq.Enumerable.FirstOrDefault(session.Lifts.TowLifts, l => l.Type.Id == TowLiftCatalogue.TBarId);
             Assert.IsNotNull(tbar, "the T-bar is still there");
             Assert.IsTrue(tbar.State.Running, "and running");
-            Assert.IsFalse(session.Research.IsInvented(ResearchCatalogue.TBarLiftId));
+            // game-research-tree design §8: a node whose items the older save already built counts as invented
+            Assert.IsTrue(session.Research.IsInvented(ResearchCatalogue.TBarLiftId));
+            Assert.IsTrue(session.Research.IsInvented("research.hospitality.hotels"), "the fixture has a Regular hotel");
+            Assert.IsFalse(session.Research.IsInvented("research.hospitality.luxury-hotels"));
             Assert.AreEqual(ResearchBudget.None, session.Research.Budget);
             Assert.IsNull(session.Research.ActiveId);
             Assert.AreEqual(0, session.Research.Queue.Count);

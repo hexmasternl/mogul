@@ -773,7 +773,9 @@ namespace Mogul.Simulation.Saving
         /// </summary>
         private static JObject V14ToV15(JObject body)
         {
-            body.Remove("Research");
+            // The research tree (game-research-tree design §8) shares this step: research is marked as missing (null),
+            // so the restore counts every node whose items the save already built as invented.
+            body["Research"] = JValue.CreateNull();
             return body;
         }
     }

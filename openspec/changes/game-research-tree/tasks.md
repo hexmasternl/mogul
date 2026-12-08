@@ -22,7 +22,7 @@
 
 ## 3. Saving
 
-- [ ] 3.1 Add the migration for saves without research data (design §8), bump the save format (or share #34's bump), and map #34's T-bar project id if it differs. Verify with tests: an old save with a Detachable Six and a Button lift loads with both running and `research.lifts.detachable-six` invented; an old save with only Button lifts and Regular apartments keeps the T-bar and hotels locked; the `[NotSaved]` reflection test passes.
+- [x] 3.1 Add the migration for saves without research data (design §8), bump the save format (or share #34's bump), and map #34's T-bar project id if it differs. Verify with tests: an old save with a Detachable Six and a Button lift loads with both running and `research.lifts.detachable-six` invented; an old save with only Button lifts and Regular apartments keeps the T-bar and hotels locked; the `[NotSaved]` reflection test passes.
   - Note: No format bump: this change shares #34's format 15. `V14ToV15` now marks research as missing (null) and the restore grants every node whose items the save built (by catalogue id); a format-15 save keeps its own research. #34's T-bar id is already `research.lifts.tbar`, so no mapping was needed. Full edit-mode suite before this commit: 1796 run, 1791 passed, 2 failed (Luxurious apartment test world, fixed here), 3 skipped.
 
 ## 4. Tree view
