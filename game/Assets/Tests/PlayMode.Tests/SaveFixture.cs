@@ -105,7 +105,6 @@ namespace Mogul.Tests
                     foreach (var type in new[] { Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.ButtonId, Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.TBarId })
                     {
                         var top = p + Unity.Mathematics.math.normalize(uphill) * 250f;
-                        session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
                         if (new Mogul.Simulation.Lifts.Tow.BuildTowLiftCommand(type, p, top).Execute(session).Built)
                         {
                             built++;

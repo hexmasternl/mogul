@@ -54,7 +54,7 @@ namespace Mogul.Tests.Research
         }
 
         [Test]
-        public void OldSave_WithOnlyButtonLiftsAndRegularApartments_KeepsTheTBarAndHotelsLocked()
+        public void OldSave_WithOnlyButtonLiftsAndRegularApartments_KeepsTheTripleAndHotelsLocked()
         {
             var field = MaintenanceTestWorld.ValleyAndSlope();
             var session = GameSession.FromMap(field.Clone(), new MapCover());
@@ -64,7 +64,9 @@ namespace Mogul.Tests.Research
 
             var loaded = GameSession.Restore(AsFormat14(session), field, new MapCover());
             Assert.AreEqual(0, loaded.Research.Invented.Count);
-            Assert.IsFalse(loaded.IsUnlocked(TowLiftCatalogue.TBarId));
+            Assert.IsTrue(loaded.IsUnlocked(TowLiftCatalogue.TBarId), "a start lift");
+            Assert.IsFalse(loaded.IsUnlocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId));
+            Assert.IsFalse(loaded.IsUnlocked(Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola8Id));
             Assert.IsTrue(HotelCatalogue.All.All(h => !loaded.IsUnlocked(h.Id)));
         }
 

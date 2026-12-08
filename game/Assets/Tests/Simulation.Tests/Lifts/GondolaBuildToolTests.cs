@@ -37,6 +37,7 @@ namespace Mogul.Tests.Lifts
 
             var session = new GameSession(terrain, terrain.RemovedTrees, GondolaTestLines.Field(Altitude));
             session.InPlayArea = _ => true;
+            session.DebugInvent(Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.ResearchId); // gondolas need research (game-play-tbar-start-lift)
             session.Ledger.Set(200_000_000);
             return session;
         }

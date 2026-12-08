@@ -60,7 +60,6 @@ namespace Mogul.Tests
             yield return null; // the menu lays out before its entries can be clicked
             Click(menu.TileOf(BuildCategory.Lifts));
             yield return null;
-            Session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             Click(Tool.Picker.CardOf(type));
             yield return null;
         }

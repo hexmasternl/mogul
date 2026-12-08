@@ -27,6 +27,7 @@ namespace Mogul.Tests.Lifts
 
             var session = new GameSession(terrain, terrain.RemovedTrees, GondolaTestLines.Field((x, z) => f(z - Base.y)));
             session.InPlayArea = _ => true;
+            session.DebugInvent(CableCarCatalogue.ResearchId); // cable cars need research (game-play-tbar-start-lift)
             session.Ledger.Set(200_000_000);
             return session;
         }

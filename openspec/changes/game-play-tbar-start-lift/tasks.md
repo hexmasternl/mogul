@@ -13,7 +13,7 @@
 ## 2. Catalogue constants and dev tools
 
 - [x] 2.1 Remove `ResearchCatalogue.TBarLiftId` and `TBarLift`, and add a `TripleChairLiftId` constant if tests need one. Remove the T-bar `DebugInvent` in `VisitorSimulationProfiler` (design §5). Verify that the project compiles with no references to `research.lifts.tbar` outside the save-compatibility tests (search the code).
-- [ ] 2.2 Update the edit-mode and play-mode tests that invent the T-bar, or that use it as the first node, to use the T-bar without research or to use `research.lifts.triple-chair`. Tests that build gondolas or cable cars in a new game must invent their node or call `DebugInventAll`. Verify that both test suites pass.
+- [x] 2.2 Update the edit-mode and play-mode tests that invent the T-bar, or that use it as the first node, to use the T-bar without research or to use `research.lifts.triple-chair`. Tests that build gondolas or cable cars in a new game must invent their node or call `DebugInventAll`. Verify that both test suites pass.
 
 ## 3. Locks
 

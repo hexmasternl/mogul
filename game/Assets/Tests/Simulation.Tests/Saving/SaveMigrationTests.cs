@@ -145,10 +145,10 @@ namespace Mogul.Tests.Saving
             // format 14: the lifts' wait statistics and the riders' measured waits (game-play-lift-queues)
             Assert.Greater(session.Visitors.QueueStats.Lifts.Count, 0, "wait statistics per lift");
             Assert.Greater(session.Visitors.QueueStats.TodayBoardings, 0, "measured waits");
-            // format 15: research (game-play-research-panel): a budget, spending and unassigned points; the T-bar lift is invented
+            // format 15: research (game-play-research-panel): a budget, spending and unassigned points; the Triple chairlift is invented
             session.SetResearchBudget(Mogul.Simulation.Research.ResearchBudget.Low);
             session.Research.OnDayEnded(session.Today, session.Ledger);
-            Assert.IsTrue(session.Research.IsInvented(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId));
+            Assert.IsTrue(session.Research.IsInvented(Mogul.Simulation.Research.ResearchCatalogue.TripleChairLiftId));
             Assert.Greater(session.Research.UnassignedPoints, 0, "research points");
             // format 16: progression (game-play-area-unlocks): a day's riders so far, a best day and a sent notification
             session.DailySkiers.RaiseBestTo(120);

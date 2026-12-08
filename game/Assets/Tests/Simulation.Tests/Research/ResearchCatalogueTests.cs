@@ -1,5 +1,5 @@
 using System;
-using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Lifts.Chair;
 using Mogul.Simulation.Research;
 using NUnit.Framework;
 
@@ -9,19 +9,20 @@ namespace Mogul.Tests.Research
     public sealed class ResearchCatalogueTests
     {
         [Test]
-        public void Catalogue_HoldsTheTBarLiftProject()
+        public void Catalogue_HoldsTheTripleChairLiftProject_First()
         {
             Assert.AreSame(ResearchCatalogue.Tree.Nodes[0], ResearchCatalogue.All[0], "the catalogue is the research tree (game-research-tree)");
             var p = ResearchCatalogue.All[0];
-            Assert.AreEqual("research.lifts.tbar", p.Id, "stable id: saves refer to it");
-            Assert.AreEqual(ResearchCatalogue.TBarLiftId, p.Id);
-            Assert.AreEqual("T-bar lift", p.Name);
+            Assert.AreEqual("research.lifts.triple-chair", p.Id, "stable id: saves refer to it");
+            Assert.AreEqual(ResearchCatalogue.TripleChairLiftId, p.Id);
+            Assert.AreEqual("Triple chairlift", p.Name);
             Assert.AreEqual("Lifts", p.Branch);
             Assert.AreEqual(60.0, p.Points);
             Assert.AreEqual(0, p.Prerequisites.Count);
-            CollectionAssert.AreEqual(new[] { TowLiftCatalogue.TBarId }, p.Unlocks);
-            Assert.AreEqual("T-bar", p.UnlocksText);
-            Assert.AreSame(p, ResearchCatalogue.Find(ResearchCatalogue.All, "research.lifts.tbar"));
+            CollectionAssert.AreEqual(new[] { ChairLiftCatalogue.TripleId }, p.Unlocks);
+            Assert.AreEqual("Triple chairlift", p.UnlocksText);
+            Assert.AreSame(p, ResearchCatalogue.Find(ResearchCatalogue.All, "research.lifts.triple-chair"));
+            Assert.IsNull(ResearchCatalogue.Find(ResearchCatalogue.All, "research.lifts.tbar"), "the T-bar node is removed (game-play-tbar-start-lift)");
             Assert.IsNull(ResearchCatalogue.Find(ResearchCatalogue.All, "nope"));
         }
 
