@@ -43,6 +43,15 @@ namespace Mogul.Simulation.Economy
         public override string ToString() => $"{Kind} (price {PriceTaler}, balance {BalanceTaler})";
     }
 
+    /// <summary>What an expense was for (game-play-research-panel design §3); bookings without one are <see cref="Other"/>.</summary>
+    public enum ExpenseCategory
+    {
+        Other = 0,
+
+        /// <summary>A research budget instalment.</summary>
+        Research = 1,
+    }
+
     /// <summary>
     /// The resort's money (game-play-economy design §3): the only code that changes the balance. Builds go through
     /// <see cref="CanAfford"/> and <see cref="Charge"/>; running costs through <see cref="Book"/>, which may overdraw.
@@ -88,17 +97,27 @@ namespace Mogul.Simulation.Economy
             return check;
         }
 
-        /// <summary>Books an expense (running costs, later wages); may take the balance below zero.</summary>
-        public void Book(long expenseTaler)
+        /// <summary>Raised after an expense was booked through <see cref="Book"/>, with its category and amount (reports, research totals).</summary>
+        public event Action<ExpenseCategory, long> Booked;
+
+        /// <summary>Books an expense (running costs, later wages) in <paramref name="category"/>; may take the balance below zero.</summary>
+        public void Book(long expenseTaler, ExpenseCategory category = ExpenseCategory.Other)
         {
             if (expenseTaler != 0)
             {
                 Set(BalanceTaler - expenseTaler);
+                Booked?.Invoke(category, expenseTaler);
             }
         }
 
         /// <summary>Books income (later ticket sales); a negative amount is an expense.</summary>
-        public void Receive(long incomeTaler) => Book(-incomeTaler);
+        public void Receive(long incomeTaler)
+        {
+            if (incomeTaler != 0)
+            {
+                Set(BalanceTaler + incomeTaler);
+            }
+        }
 
         /// <summary>Sets the balance outright: a restored save, or a test.</summary>
         public void Set(long balanceTaler)
