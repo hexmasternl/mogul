@@ -1,0 +1,49 @@
+# Tasks
+
+## 1. Catalogue, prices and placement
+
+- [ ] 1.1 Add `RetailCatalogue` with the four designs (ids, names, kinds, footprints, regions, entrance points, service rates, shop capacities) and `StructureKind.Retail` (design §1). Verify with edit-mode tests: the catalogue lists the four designs in order with the spec's ids, footprints, regions, rates and capacities.
+- [ ] 1.2 Add the four entries to `DefaultPrices` and charge their hourly running cost like other buildings. Verify with edit-mode tests: the missing-entry test passes with the new catalogue included; village designs cost more than slope-side ones; a Sports shop standing one game hour books Tl 15.
+- [ ] 1.3 Refactor the service building placement check to take a footprint and an allowed region, add the shared built-footprints overlap query over all building registries, and use it in every placement check (design §2). Verify with edit-mode tests: the retail-placement scenarios (slope-side rental on the mountain, shop on the apron, too steep, shop on a rental, apartment on a shop, side by side, floor height, trees, determinism) pass, and the existing service-building, apartment, hotel, ski school and food placement tests still pass.
+- [ ] 1.4 Add `RetailRegistry` and `BuildRetailCommand` (charge, register, remove trees). Verify with edit-mode tests: placing a Ski rental with enough money charges Tl 250,000 and registers it; an unaffordable or invalid placement changes nothing.
+
+## 2. Models
+
+- [ ] 2.1 Model the four retail designs in the alpine style from the shared palette atlas, with ski rack and rental sign on rentals and shop window and shop sign on shops, detailed / simplified / impostor LODs and the four snow levels, and add prefabs and a prefab set. Verify: footprint and overhang measurements, triangle counts within 4,000 / 2,500 at Heavy snow, materials limited to the shared atlas and roof material, and a side-by-side screenshot at the default camera distance recorded in the task notes.
+
+## 3. Build tool and saving of buildings
+
+- [ ] 3.1 Add the four retail cards to the Services picker after the existing items and run placement through the service build tool flow (preview, rotate, validity bar, tree marks, price line, Place/Back/Cancel, Enter/Q/E/Escape). Verify with edit-mode UI tests: the cards appear in order with name, footprint, region, rate or capacity and price; a touch tap moves the preview but never places; Cancel leaves no preview or tree mark; buttons are at least 44×44 reference pixels.
+- [ ] 3.2 Save and load retail buildings; bump `SaveFormat.Current` to the next free version with an upgrade step that adds an empty retail section. Verify with tests: a round trip keeps design, position, rotation and floor height; an older save loads with no retail; the `[NotSaved]` reflection test passes.
+
+## 4. Renting
+
+- [ ] 4.1 Add `RentalPricing` (price 0–999, default 25) and the rental visit before the first lift: nearest reachable rental by walking distance, `RentalLine` with serving credit at the design's rate between lift opening and 16:00, line positions at the entrance, 3 minutes inside, then on to a lift (design §3). Verify with edit-mode tests on the fake world: a rental visitor visits the rental before a lift; without a rental they go straight to a lift; the nearer slope-side rental is chosen; 30 arrivals at a 45/h rental clear at about 45 per hour; non-rental visitors never visit.
+- [ ] 4.2 Add the accept rule, payment for the remaining ski days, `RentedUntilDay`, going without (price refusal for the stay; 30-minute wait or 16:00 for today), refusal records and rental income in `VisitorIncome` per rental and in total (design §3, §5). Verify with edit-mode tests: at Tl 25 all 20 rent; at Tl 60 all refuse and still ski; 4 days left at Tl 25 books Tl 100 and the guest skips the rental next morning; a 30-minute wait leaves without gear and records "full".
+- [ ] 4.3 Add the rental price warning (25 refusals for price and at least 35 % in 5 days, Show me on the rental with most refusals, re-armed after a price change or 5 days) (design §7). Verify with edit-mode tests: the 25th refusal raises exactly one Warning; a price change re-arms it.
+- [ ] 4.4 Save and load the rental price, rented gear, today's went-without flags, lines with waiting times and serving credit, rental income and the warning's counts. Verify with tests: the save-mid-morning scenario gives the same served order and income; same-commands runs at normal and fastest speed end with the same rental income.
+
+## 5. Shopping
+
+- [ ] 5.1 Add shop visits after skiing (30 % stay guests, 15 % day visitors, at most one per day), nearest open shop, capacity and "full" refusal, 15–30 minutes inside, opening hours until 19:00, sale roll at entry and booking of the 25 % margin at exit, shop income per shop and in total (design §4, §5). Verify with edit-mode tests: about 15 of 100 day visitors shop; a full slope-side shop turns the 9th away; a Tl 40 sale books Tl 10; everyone leaves at 19:00; no shop means no visits; the same seed gives the same sales.
+- [ ] 5.2 Save and load shoppers with exit time and sale value, today's shop-visit decisions and shop income. Verify with tests: the save-with-shoppers scenario gives the same exits and income as without saving.
+
+## 6. Resort value
+
+- [ ] 6.1 Compute the rental item (100 / 50 / 0, 300 m from a ski school or ski garden) and make `ServicesProvider` score per skill, with the rental item only for beginner and novice segments, and add the rental reason text (design §6). Verify with edit-mode tests: the three resort-value scenarios pass; intermediates' Services is unchanged by building a rental; the existing resort-value tests still pass.
+
+## 7. Details panels and income view
+
+- [ ] 7.1 Add the read-only `IncomeCategories` view (accommodation, lift passes, rental, shops; today and season) (design §5). Verify with edit-mode tests: a day with Tl 900 passes, Tl 200 rental and Tl 60 shop sales lists those figures per category.
+- [ ] 7.2 Add the Ski rental details panel (name, line now, served today, income today, price row with −/+, field and rental value, note that it applies to every rental) and the Sports shop details panel (name, shoppers / capacity, visits and sales today, income today), refreshing while open. Verify with edit-mode UI tests: three taps on + from Tl 25 give Tl 28 for every rental; the line count updates without reopening; game shortcuts do not act while the price field has focus; buttons are at least 44×44 reference pixels; both panels fit at 1280×720.
+
+## 8. Docs and integration check
+
+- [ ] 8.1 Update `docs/financial.md` (rental and shop income, prices and numbers in the current game), `docs/resort-value.md` (rental item for beginners and novices, "Available today") and `docs/game-plan.md` §8 (a short retail paragraph). Verify that the text matches the specs and the links resolve.
+- [ ] 8.2 In a play-mode scenario, build a ski school, a ski garden, a Ski rental beside them and a Slope-side shop near a lift's base, spawn visitors and run two days. Verify: rental visitors line up and rent in the morning, shoppers visit after 16:00, rental and shop income appear in their categories, the next night's Services for beginners rises compared with a run without the rental, and the frame-rate target holds with 500 visitors (record the frame time in the task notes).
+
+## Workflow follow-up
+
+- Coordinate with #46 (`game-play-finance-panel`): if its categorised ledger lands first, tag rental income as Rentals and shop income as Other income (or add a Shops category there) instead of keeping a separate `IncomeCategories` view.
+- Whichever open change lands later takes the next free save-format version.
+- Archive the change after review and implementation, and sync the specs to `openspec/specs/`.
