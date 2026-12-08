@@ -48,6 +48,11 @@ namespace Mogul.Simulation.Session
                 }
             }
 
+            if (!InPlayAreaAll(result.Outline))
+            {
+                return result.WithIssue(ServicePlacementIssue.OutsidePlayArea);
+            }
+
             return OnSlope(result.Outline) ? result.WithIssue(ServicePlacementIssue.OnSlope) : result;
         }
 

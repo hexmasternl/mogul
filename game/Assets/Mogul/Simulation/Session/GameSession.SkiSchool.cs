@@ -20,6 +20,11 @@ namespace Mogul.Simulation.Session
         public SkiGardenPlacementResult CheckSkiGarden(float2 centre, float yawDegrees)
         {
             var result = SkiGardenPlacement.Evaluate(RequireField(), centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+            if (result.IsValid && !InPlayAreaAll(result.Outline))
+            {
+                return result.WithIssue(SkiPlacementIssue.OutsidePlayArea);
+            }
+
             return result.IsValid && OnSlope(result.Outline) ? result.WithIssue(SkiPlacementIssue.OnSlope) : result;
         }
 
@@ -30,6 +35,11 @@ namespace Mogul.Simulation.Session
         public SkiSchoolPlacementResult CheckSkiSchool(float2 centre, float yawDegrees)
         {
             var result = SkiSchoolPlacement.Evaluate(RequireField(), centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+            if (result.IsValid && !InPlayAreaAll(result.Outline))
+            {
+                return result.WithIssue(SkiPlacementIssue.OutsidePlayArea);
+            }
+
             if (result.IsValid && OnSlope(result.Outline))
             {
                 return result.WithIssue(SkiPlacementIssue.OnSlope);

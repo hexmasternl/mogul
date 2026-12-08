@@ -1113,6 +1113,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Viewing.PlayAreaHost
   _settings: {fileID: 11400000, guid: 7be59f0e8ef4c4848b3356b73eb37871, type: 2}
+  _unlockSettings: {fileID: 11400000, guid: 8d4f2a6c1e3b4d5f8a9b0c1d2e3f4a5b, type: 2}
 --- !u!1 &2086872758
 GameObject:
   m_ObjectHideFlags: 0

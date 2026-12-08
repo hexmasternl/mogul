@@ -55,9 +55,9 @@ namespace Mogul.Tests.Research
         [Test]
         public void APreviousFormatSave_WithABuiltTBar_KeepsItRunning_AndTBarLiftCountsAsInvented()
         {
-            var path = Path.Combine(SaveMigrationTests.FixturesFolder, $"v{SaveFormat.Current - 1}.mgl");
+            var path = Path.Combine(SaveMigrationTests.FixturesFolder, "v14.mgl"); // the last format before research
             var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(path));
-            Assert.AreEqual(SaveFormat.Current - 1, header.FormatVersion);
+            Assert.AreEqual(14, header.FormatVersion);
             var session = GameSession.Restore(snapshot, SaveTestWorld.BaseField(), SaveTestWorld.Cover());
             var tbar = System.Linq.Enumerable.FirstOrDefault(session.Lifts.TowLifts, l => l.Type.Id == TowLiftCatalogue.TBarId);
             Assert.IsNotNull(tbar, "the T-bar is still there");

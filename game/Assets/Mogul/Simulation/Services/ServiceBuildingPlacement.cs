@@ -22,6 +22,9 @@ namespace Mogul.Simulation.Services
 
         /// <summary>The footprint overlaps a built slope (slope-network "Slopes block other buildings").</summary>
         OnSlope,
+
+        /// <summary>Part of it lies outside the revealed play area (game-play-area-unlocks design §7).</summary>
+        OutsidePlayArea,
     }
 
     public readonly struct ServiceBuildingPlacementResult

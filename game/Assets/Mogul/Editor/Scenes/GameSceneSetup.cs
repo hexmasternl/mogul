@@ -651,6 +651,7 @@ namespace Mogul.Editor.Scenes
             }
 
             host.Settings = Viewing.CameraContent.EnsurePlayAreaSettings();
+            host.UnlockSettings = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Progression.AreaUnlockSettingsAsset>(Mogul.Presentation.Progression.AreaUnlockSettingsAsset.AssetPath);
             EditorUtility.SetDirty(host);
 
             // The game camera: a Cinemachine camera with no position or aim components, posed by the rig.

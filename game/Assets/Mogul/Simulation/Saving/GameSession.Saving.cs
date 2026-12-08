@@ -165,6 +165,7 @@ namespace Mogul.Simulation.Session
             CaptureStructures(s);
             CaptureVisitors(s);
             s.Research = Research.Capture();
+            s.Progression = CaptureProgression();
             Maintenance.CaptureInto(s);
             s.ResortValue = new ResortValueSnapshot
             {
@@ -205,6 +206,10 @@ namespace Mogul.Simulation.Session
                 throw new InvalidOperationException("A save can only be restored into a new session.");
             }
 
+            // The play area first, so the camera view applied after the load is not clamped back (game-play-area-unlocks
+            // design §9); no unlock notice or level change while the rest is restored.
+            Unlocks.Suspended = true;
+            RestoreProgression(snapshot.Progression);
             RestoreTerrain(snapshot.Terrain);
 
             var lifts = snapshot.TowLifts.Select(l => (l.Id, Kind: 0, Index: snapshot.TowLifts.IndexOf(l)))
@@ -294,6 +299,9 @@ namespace Mogul.Simulation.Session
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
             }
+
+            Unlocks.Suspended = false;
+            Unlocks.Refresh();
         }
 
         /// <summary>The catalogue ids of every lift and building in <paramref name="snapshot"/>.</summary>

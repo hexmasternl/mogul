@@ -15,6 +15,9 @@ namespace Mogul.UI.Build.Apartment
         public const string SpaceTaken = "Space taken by another apartment.";
         public const string OnSlope = "This spot is on a slope.";
 
+        /// <summary>Part of it is outside the revealed play area (game-play-area-unlocks).</summary>
+        public const string OutsidePlayArea = "Outside your land.";
+
         public static string Format(PlacementIssue issue)
         {
             switch (issue)
@@ -24,6 +27,7 @@ namespace Mogul.UI.Build.Apartment
                 case PlacementIssue.OutsideMap: return OutsideMap;
                 case PlacementIssue.SpaceTaken: return SpaceTaken;
                 case PlacementIssue.OnSlope: return OnSlope;
+                case PlacementIssue.OutsidePlayArea: return OutsidePlayArea;
                 default: return Valid;
             }
         }

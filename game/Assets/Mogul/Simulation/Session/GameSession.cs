@@ -35,6 +35,7 @@ namespace Mogul.Simulation.Session
             Trees = trees ?? new TreeGridIndex(null);
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
+            InitProgression();
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
@@ -61,10 +62,6 @@ namespace Mogul.Simulation.Session
         /// <summary>The flatten limits (sizes, band, depth).</summary>
         [Mogul.Simulation.Saving.NotSaved("A rule of the game, the same in every game; not player state.")]
         public FlattenLimits FlattenLimits { get; set; } = FlattenLimits.Default;
-
-        /// <summary>Whether a map point lies in the area the player may build in; by default the revealed play area (or anywhere without one).</summary>
-        public Func<Unity.Mathematics.float2, bool> InPlayArea { get; set; } =
-            p => Mogul.Simulation.Viewing.PlayArea.Current == null || Mogul.Simulation.Viewing.PlayArea.Current.Contains(p);
 
         /// <summary>Raised with the sample region a terrain edit changed in <see cref="Field"/>.</summary>
         public event Action<SampleRect> TerrainEdited;
@@ -211,7 +208,13 @@ namespace Mogul.Simulation.Session
             }
 
             var result = ApartmentPlacement.Evaluate(Field, design, centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
-            return result.IsValid && OnSlope(new Mogul.Simulation.Buildings.BuildingFootprint(centre, yawDegrees, design.FootprintM))
+            var footprint = new Mogul.Simulation.Buildings.BuildingFootprint(centre, yawDegrees, design.FootprintM);
+            if (result.IsValid && !InPlayArea4(footprint))
+            {
+                return result.WithIssue(PlacementIssue.OutsidePlayArea);
+            }
+
+            return result.IsValid && OnSlope(footprint)
                 ? result.WithIssue(PlacementIssue.OnSlope)
                 : result;
         }
@@ -289,6 +292,26 @@ namespace Mogul.Simulation.Session
         public TowLinePlan PlanTowLine(in TowLiftType type, Unity.Mathematics.float2 basePosition, Unity.Mathematics.float2 topPosition)
         {
             var plan = TowLineSolver.Solve(new TowLineRequest(type, basePosition, topPosition), TowTerrain, Lifts);
+            if (!InPlayArea4(plan.BaseFootprint))
+            {
+                plan.Issues.Add(new TowLineIssue(TowLineIssueKind.OutsidePlayArea, basePosition, 0f));
+            }
+            else if (!InPlayArea4(plan.TopFootprint))
+            {
+                plan.Issues.Add(new TowLineIssue(TowLineIssueKind.OutsidePlayArea, topPosition, plan.HorizontalLength));
+            }
+            else
+            {
+                foreach (var pole in plan.Poles)
+                {
+                    if (!InPlayArea(pole.Position))
+                    {
+                        plan.Issues.Add(new TowLineIssue(TowLineIssueKind.OutsidePlayArea, pole.Position, 0f));
+                        break;
+                    }
+                }
+            }
+
             if (OnSlope(plan.BaseFootprint))
             {
                 plan.Issues.Add(new TowLineIssue(TowLineIssueKind.Slope, basePosition, 0f));
@@ -329,6 +352,7 @@ namespace Mogul.Simulation.Session
             Maintenance.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
             StepVisitors(before, Calendar.GameSeconds);
+            StepProgression(before, Calendar.GameSeconds);
         }
 
         internal TowLift AddTowLift(TowLinePlan plan)

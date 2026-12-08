@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsFifteen_AndHasFourteenMigrations()
+        public void TheCurrentVersion_IsSixteen_AndHasFifteenMigrations()
         {
-            Assert.AreEqual(15, SaveFormat.Current);
+            Assert.AreEqual(16, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -150,7 +150,12 @@ namespace Mogul.Tests.Saving
             session.Research.OnDayEnded(session.Today, session.Ledger);
             Assert.IsTrue(session.Research.IsInvented(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId));
             Assert.Greater(session.Research.UnassignedPoints, 0, "research points");
+            // format 16: progression (game-play-area-unlocks): a day's riders so far, a best day and a sent notification
+            session.DailySkiers.RaiseBestTo(120);
+            session.DailySkiers.Record(1);
             var snapshot = session.Capture();
+            snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
+            snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

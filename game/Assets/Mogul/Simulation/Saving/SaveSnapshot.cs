@@ -74,6 +74,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Research: budget, projects, queue, inventions and spending (format 15, game-play-research-panel; older saves: empty).</summary>
         public ResearchSnapshot Research = new ResearchSnapshot();
 
+        /// <summary>Revealed areas, the daily skier record and the sent unlock notifications (format 16, game-play-area-unlocks; older saves: the start area only).</summary>
+        public ProgressionSnapshot Progression = new ProgressionSnapshot();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();

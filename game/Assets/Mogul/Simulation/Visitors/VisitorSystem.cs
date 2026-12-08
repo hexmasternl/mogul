@@ -76,6 +76,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Notifications for the HUD (refused prices, stuck visitors).</summary>
         public event Action<Notification> Raised;
 
+        /// <summary>Told the id of every visitor who boards a lift (the daily skier record, game-play-area-unlocks).</summary>
+        public event Action<int> LiftBoarded;
+
         /// <summary>A visitor arrived (appeared in their accommodation or at their parking lot).</summary>
         public event Action<VisitorGroup> GroupArrived;
 

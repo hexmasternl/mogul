@@ -22,6 +22,9 @@ namespace Mogul.UI.Build.TowLift
         public const string OtherLift = "Another lift is in the way.";
         public const string OnSlope = "A station is on a slope.";
 
+        /// <summary>Part of it is outside the revealed play area (game-play-area-unlocks).</summary>
+        public const string OutsidePlayArea = "Outside your land.";
+
         /// <summary>The reason for <paramref name="issue"/> on a line of <paramref name="type"/>.</summary>
         public static string Format(in TowLineIssue issue, in TowLiftType type)
         {
@@ -44,6 +47,7 @@ namespace Mogul.UI.Build.TowLift
                 case TowLineIssueKind.Road: return Road;
                 case TowLineIssueKind.OtherLift: return OtherLift;
                 case TowLineIssueKind.Slope: return OnSlope;
+                case TowLineIssueKind.OutsidePlayArea: return OutsidePlayArea;
                 default: return issue.Kind.ToString();
             }
         }

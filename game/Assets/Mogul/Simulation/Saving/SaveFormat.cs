@@ -69,9 +69,10 @@ namespace Mogul.Simulation.Saving
         /// player's open-to-public state and the last generation day (game-play-open-to-public). 13: adds each rider's lift and
         /// carrier and the visitors' motion clock, and drops the boarding credit (game-play-real-time-motion). 14: adds the lifts' wait
         /// statistics and each visitor's queue time (game-play-lift-queues). 15: adds research: the budget, projects, queue,
-        /// inventions and spending (game-play-research-panel).
+        /// inventions and spending (game-play-research-panel). 16: adds the progression: revealed areas, the daily skier record and the sent
+        /// unlock notifications (game-play-area-unlocks).
         /// </summary>
-        public const int Current = 15;
+        public const int Current = 16;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -454,7 +455,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16 };
 
         public static int Count => Steps.Length;
 
@@ -776,6 +777,16 @@ namespace Mogul.Simulation.Saving
             // The research tree (game-research-tree design §8) shares this step: research is marked as missing (null),
             // so the restore counts every node whose items the save already built as invented.
             body["Research"] = JValue.CreateNull();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 16 adds the progression (game-play-area-unlocks design §9): an older save loads with only the start area
+        /// revealed, a best daily skier count of 0, an empty day and no unlock notification sent.
+        /// </summary>
+        private static JObject V15ToV16(JObject body)
+        {
+            body["Progression"] = JValue.CreateNull();
             return body;
         }
     }
