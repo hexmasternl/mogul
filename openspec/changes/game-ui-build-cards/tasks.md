@@ -13,7 +13,7 @@
 ## 3. Build card component
 
 - [x] 3.1 Add `BuildCardData`, `BuildCard.uxml`, `BuildCard.cs` and the `.build-card` styles in `UI/Build/` (fixed 200 × 280 size, ellipsis header, square picture, `dusk` 85 % overlay with up to three fact lines, price row) (design §1–§2). Verify with edit-mode UI tests: two cards with short and very long names lay out to the same size; the name ends with an ellipsis; parts appear in the order header, picture, price.
-- [ ] 3.2 Add the fact line fitter with "+N more" (design §3). Verify with edit-mode tests: six Luxurious Large services on one line end with "+N more" where N is the count left out; a list that fits has no suffix.
+- [x] 3.2 Add the fact line fitter with "+N more" (design §3). Verify with edit-mode tests: six Luxurious Large services on one line end with "+N more" where N is the count left out; a list that fits has no suffix.
 - [ ] 3.3 Add affordability (`invalid` colour plus "Not enough money" caption) and the disabled and locked states (dimmed, caption, lock icon, Open Research ≥ 44 × 44 that doesn't choose the card) (design §7). Verify with edit-mode UI tests for the `build-cards` scenarios "Too expensive", "Money comes in while open", "Disabled ski school" and "Locked cable car".
 - [ ] 3.4 Add a contrast test that composites `dusk` at 85 % over white and over black and checks `snow` text reaches at least 4.5:1 for both themes. Verify the test passes.
 
