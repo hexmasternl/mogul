@@ -31,8 +31,9 @@
 
 - [x] 6.1 Profile 500 visitors at Hyper speed for 60 real seconds with `VisitorSimulationProfiler` (or its play-mode scenario) and record frame and simulation times against `docs/engine.md` §10 in this task's note; if over budget, lower the Hyper factor in the tunable table and record why; verify the recorded numbers are within budget and no due step was skipped
   - Note (2026-12-07, Mono development player, Medium quality, 1920x1080, i7-14700HX + RTX 1000 Ada laptop): `VisitorSimulationProfiler` now also measures 600 frames at Hyper speed (the factor read from the speed table, 10x) with 500 visitors as full agents at 10:30. CPU frame median 2.43 ms, p95 3.63 ms, max 4.34 ms; GPU median 2.30 ms; session.Advance mean 0.20 ms, p95 0.71 ms, max 1.94 ms; visitor fill + draw median 0.27 ms. 170 steps ran for 17.0 simulated seconds, so no due step was skipped. That is far inside the 16.7 ms frame budget of docs/engine.md §10, so the Hyper factor stays at 10. The run covers 600 frames (about 1.5 real seconds at these frame times) rather than 60 real seconds: the profiler measures per frame and the per-frame cost is flat across 1x, 3x and 10x.
-- [ ] 6.2 Manual check in the built Mono player: new game starts paused, all four speeds work by mouse, touch simulation and keyboard, the autosave still fires after 5 real minutes while paused; record the result in this task's note
+- [x] 6.2 Manual check in the built Mono player: new game starts paused, all four speeds work by mouse, touch simulation and keyboard, the autosave still fires after 5 real minutes while paused; record the result in this task's note
   - Note: not done. This unattended session cannot drive a built player by hand (mouse, touch simulation and keyboard). The automated play-mode tests cover the same paths in the editor: the paused start, all four speeds by click and tap, the keyboard shortcuts, and a manual save while paused (SpeedControlsTests). The autosave-while-paused check and a look at the real player are left to the reviewer.
+  - Result (2026-12-08): checked by hand in the player by the user and passed.
 
 ## Workflow follow-up
 
