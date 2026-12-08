@@ -19,15 +19,15 @@ namespace Mogul.Simulation.Lifts.Gondola
 
         public static readonly string[] Names = { "Red", "Blue", "Green", "Yellow", "White", "Graphite" };
 
-        /// <summary>sRGB colours of the six cabin bodies, for drawing until the atlas cabins exist.</summary>
+        /// <summary>sRGB colours of the six cabin bodies: the palette swatches the cabin body is drawn with (signal-red, rental-blue, cabin-green, lift-yellow, snow, graphite), for the panel swatches.</summary>
         public static readonly float3[] Rgb =
         {
-            new float3(0.78f, 0.16f, 0.14f),
-            new float3(0.12f, 0.35f, 0.70f),
-            new float3(0.16f, 0.50f, 0.28f),
-            new float3(0.93f, 0.74f, 0.15f),
-            new float3(0.92f, 0.93f, 0.94f),
-            new float3(0.22f, 0.23f, 0.25f),
+            new float3(0.824f, 0.165f, 0.118f),
+            new float3(0.118f, 0.471f, 0.784f),
+            new float3(0.161f, 0.498f, 0.278f),
+            new float3(0.910f, 0.706f, 0.133f),
+            new float3(1f, 1f, 1f),
+            new float3(0.220f, 0.231f, 0.251f),
         };
     }
 

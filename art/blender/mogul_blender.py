@@ -49,6 +49,9 @@ SWATCHES = [
     # "hay", "bark-red", "concrete"; skin "skin".
     "navy", "lemon", "turquoise", "pink", "lime", "olive", "sand", "rental-blue",
     "skin-pale", "skin-tan", "skin-olive", "skin-brown", "skin-dark",
+    # Gondolas (game-play-gondola-lift 3.2): the two cabin colours not already in the palette (GondolaCabinColours
+    # Green and Graphite); Red, Blue, Yellow and White reuse "signal-red", "rental-blue", "lift-yellow" and "snow".
+    "cabin-green", "graphite",
 ]
 COLOURS = {
     "snow": "ffffff", "snow-shade": "9cc8ee", "pine": "2e4a3a", "pine-light": "3f6b4f",
@@ -68,6 +71,7 @@ COLOURS = {
     "navy": "1f2f55", "lemon": "f2d81e", "turquoise": "1fb5ad", "pink": "e8508a", "lime": "8cc63f",
     "olive": "5f6b2e", "sand": "cdb48a", "rental-blue": "1e78c8",
     "skin-pale": "f1cfb6", "skin-tan": "c08a64", "skin-olive": "a2714c", "skin-brown": "7a4a2e", "skin-dark": "4f2f1d",
+    "cabin-green": "297f47", "graphite": "383b40",
 }
 UNUSED = "ff00ff"
 CELLS = 8

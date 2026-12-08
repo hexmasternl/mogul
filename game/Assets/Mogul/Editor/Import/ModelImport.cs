@@ -23,6 +23,7 @@ namespace Mogul.Editor.Import
         public const string BuildingsFolder = ModelsFolder + "Buildings/";
         public const string BuildingPrefabFolder = "Assets/Mogul/Content/Prefabs/Buildings/";
         public const string LiftsFolder = ModelsFolder + "Lifts/";
+        public const string GondolaFolder = LiftsFolder + "Gondola/";
         public const string HotelsFolder = BuildingsFolder + "Hotels/";
         public const string SkiSchoolFolder = ModelsFolder + "Services/SkiSchool/";
         public const string VisitorsFolder = ModelsFolder + "Characters/Visitors/";
@@ -57,6 +58,20 @@ namespace Mogul.Editor.Import
 
         /// <summary>The see-through chair cover material (detachable chairlifts), by Blender material name.</summary>
         public const string CoverMaterialName = "MogulCoverGlass";
+
+        /// <summary>The shared tinted see-through gondola cabin window material, by Blender material name.</summary>
+        public const string CabinGlassMaterialName = "MogulCabinGlass";
+
+        public const string CabinGlassMaterialPath = MaterialsFolder + CabinGlassMaterialName + ".mat";
+
+        /// <summary>
+        /// The gondola cabin body (art/blender/lifts/gondola): its own submesh in Blender so the view can draw it
+        /// with a palette offset per cabin colour; it imports as the shared palette material.
+        /// </summary>
+        public const string CabinBodyMaterialName = "MogulCabinBody";
+
+        /// <summary>Blue-grey, partly see-through (sRGB, alpha).</summary>
+        public static readonly Color CabinGlassColour = new Color(0.16f, 0.24f, 0.31f, 0.38f);
 
         public const string CoverMaterialPath = MaterialsFolder + CoverMaterialName + ".mat";
 
@@ -106,6 +121,21 @@ namespace Mogul.Editor.Import
             if (palette != null)
             {
                 model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), PaletteMaterialName), palette);
+            }
+
+            if (assetPath.StartsWith(GondolaFolder))
+            {
+                // The cabin body is its own submesh on the palette; the windows take the shared cabin glass.
+                if (palette != null)
+                {
+                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), CabinBodyMaterialName), palette);
+                }
+
+                var cabinGlass = AssetDatabase.LoadAssetAtPath<Material>(CabinGlassMaterialPath);
+                if (cabinGlass != null)
+                {
+                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), CabinGlassMaterialName), cabinGlass);
+                }
             }
 
             var impostor = AssetDatabase.LoadAssetAtPath<Material>(ImpostorMaterialPath);
@@ -262,6 +292,39 @@ namespace Mogul.Editor.Import
             material.SetShaderPassEnabled("ShadowCaster", false);
             material.enableInstancing = true;
             AssetDatabase.CreateAsset(material, CoverMaterialPath);
+            AssetDatabase.SaveAssets();
+            return material;
+        }
+
+        /// <summary>
+        /// Creates the gondola cabin window material if it is missing: like the chair cover (URP Lit, alpha blended,
+        /// no depth write, both faces, no shadows), tinted blue-grey so riders show through the windows.
+        /// </summary>
+        public static Material EnsureCabinGlassMaterial()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(CabinGlassMaterialPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = CabinGlassMaterialName };
+            material.SetColor("_BaseColor", CabinGlassColour);
+            material.SetFloat("_Smoothness", 0.7f);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_Cull", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.SetShaderPassEnabled("ShadowCaster", false);
+            material.enableInstancing = true;
+            AssetDatabase.CreateAsset(material, CabinGlassMaterialPath);
             AssetDatabase.SaveAssets();
             return material;
         }
