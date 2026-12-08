@@ -14,8 +14,8 @@ namespace Mogul.Simulation.Visitors.Appearance
         /// <summary>Cells in the 8 × 8 palette.</summary>
         public const int SwatchCount = 64;
 
-        /// <summary>The first cell after the visitor swatches; it and all later cells are unused (magenta).</summary>
-        public const int FirstUnusedSwatch = 61;
+        /// <summary>The first unused cell (magenta), after the visitor swatches and the gondola cabin colours cabin-green (61) and graphite (62).</summary>
+        public const int FirstUnusedSwatch = 63;
 
         // Existing swatches reused by visitors.
         public const byte Snow = 0;
