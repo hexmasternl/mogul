@@ -1,5 +1,6 @@
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Structures;
 using Mogul.Simulation.Terrain.Generation;
@@ -24,6 +25,14 @@ namespace Mogul.Tests.Accommodation
             var result = new BuildApartmentCommand(ApartmentCatalogue.IdOf(size, variant), new float2(60f, 60f), 0f).Execute(session);
             Assert.IsTrue(result.Built, "the apartment is built: " + result.Placement.Issue + " " + result.Affordability);
             return new StructureRef(StructureKind.Apartment, result.Apartment.Id);
+        }
+
+        /// <summary>Builds a lodging building of <paramref name="type"/> and <paramref name="size"/> on the flat field.</summary>
+        public static StructureRef Lodging(GameSession session, LodgingType type, LodgingSize size = LodgingSize.Medium, float x = 60f)
+        {
+            var result = new BuildLodgingCommand(LodgingCatalogue.IdOf(type, size), new float2(x, 60f), 0f).Execute(session);
+            Assert.IsTrue(result.Built, "the lodging is built: " + result.Placement.Issue + " " + result.Affordability);
+            return new StructureRef(StructureKind.Lodging, result.Lodging.Id);
         }
     }
 }

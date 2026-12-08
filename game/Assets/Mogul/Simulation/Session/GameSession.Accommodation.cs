@@ -6,29 +6,55 @@ using Mogul.Simulation.Structures;
 
 namespace Mogul.Simulation.Session
 {
-    /// <summary>Accommodation options and stars (game-play-structure-details design §4).</summary>
+    /// <summary>
+    /// Accommodation options and stars (game-play-structure-details design §4) for apartments, hotels and lodging
+    /// (game-play-chalets-guesthouses-hostels design §4).
+    /// </summary>
     public sealed partial class GameSession
     {
-        /// <summary>The enabled options of every apartment and hotel.</summary>
+        /// <summary>The enabled options of every apartment, hotel and lodging building.</summary>
         public AccommodationOptionsBook AccommodationOptions { get; } = new AccommodationOptionsBook();
 
-        /// <summary>Raised after an apartment's or hotel's options changed.</summary>
+        /// <summary>Raised after an accommodation building's options changed.</summary>
         public event Action<StructureRef> AccommodationChanged;
 
-        /// <summary>The options <paramref name="building"/> can have; empty when it is not a standing apartment or hotel.</summary>
+        /// <summary>Whether <paramref name="building"/> is a standing apartment, hotel or lodging building.</summary>
+        public bool AccommodationExists(StructureRef building) => building.Kind switch
+        {
+            StructureKind.Hotel => Hotels.Find(building.Id) != null,
+            StructureKind.Apartment => Apartments.Find(building.Id) != null,
+            StructureKind.Lodging => Lodging.Find(building.Id) != null,
+            _ => false,
+        };
+
+        /// <summary>The options <paramref name="building"/> can have; empty when it is not a standing accommodation building.</summary>
         public IReadOnlyList<AccommodationOption> OptionsOf(StructureRef building)
         {
-            if (building.Kind == StructureKind.Hotel)
+            switch (building.Kind)
             {
-                var hotel = Hotels.Find(building.Id);
-                if (hotel != null)
-                {
-                    return AccommodationOptionTable.OptionsFor(hotel.Design);
-                }
-            }
-            else if (building.Kind == StructureKind.Apartment && Apartments.Find(building.Id) != null)
-            {
-                return AccommodationOptionTable.OptionsForApartment;
+                case StructureKind.Hotel:
+                    var hotel = Hotels.Find(building.Id);
+                    if (hotel != null)
+                    {
+                        return AccommodationOptionTable.OptionsFor(hotel.Design);
+                    }
+
+                    break;
+                case StructureKind.Apartment:
+                    if (Apartments.Find(building.Id) != null)
+                    {
+                        return AccommodationOptionTable.OptionsForApartment;
+                    }
+
+                    break;
+                case StructureKind.Lodging:
+                    var lodging = Lodging.Find(building.Id);
+                    if (lodging != null)
+                    {
+                        return AccommodationOptionTable.OptionsFor(lodging.Design.Type);
+                    }
+
+                    break;
             }
 
             return Array.Empty<AccommodationOption>();
@@ -60,9 +86,7 @@ namespace Mogul.Simulation.Session
         /// </summary>
         public OptionChangeKind CheckOption(StructureRef building, AccommodationOption option)
         {
-            var exists = building.Kind == StructureKind.Hotel ? Hotels.Find(building.Id) != null
-                : building.Kind == StructureKind.Apartment && Apartments.Find(building.Id) != null;
-            if (!exists)
+            if (!AccommodationExists(building))
             {
                 return OptionChangeKind.NotFound;
             }

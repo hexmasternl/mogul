@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Accommodation.Lodging;
 
 namespace Mogul.Simulation.Accommodation.Options
 {
@@ -35,6 +36,13 @@ namespace Mogul.Simulation.Accommodation.Options
         Laundry,
         GroceryDelivery,
         SkiPassDesk,
+
+        // Lodging-only options (game-play-chalets-guesthouses-hostels design §4); only ever appended.
+        HotTub,
+        PrivateChef,
+        HalfBoard,
+        PetFriendly,
+        ApreSkiBar,
     }
 
     /// <summary>One option's price and running cost (game-play-structure-details design §4).</summary>
@@ -84,6 +92,27 @@ namespace Mogul.Simulation.Accommodation.Options
             new AccommodationOptionPrice(AccommodationOption.Laundry, "Laundry", 20_000, 30),
             new AccommodationOptionPrice(AccommodationOption.GroceryDelivery, "Grocery delivery", 10_000, 60),
             new AccommodationOptionPrice(AccommodationOption.SkiPassDesk, "Ski pass desk", 10_000, 140),
+            new AccommodationOptionPrice(AccommodationOption.HotTub, "Hot tub", 40_000, 90),
+            new AccommodationOptionPrice(AccommodationOption.PrivateChef, "Private chef", 30_000, 450),
+            new AccommodationOptionPrice(AccommodationOption.HalfBoard, "Half board", 50_000, 200),
+            new AccommodationOptionPrice(AccommodationOption.PetFriendly, "Pet-friendly", 5_000, 20),
+            new AccommodationOptionPrice(AccommodationOption.ApreSkiBar, "Après-ski bar", 120_000, 350),
+        };
+
+        // accommodation-options spec "Lodging options": four per type, in the spec's table order.
+        private static readonly AccommodationOption[] ChaletOptions =
+        {
+            AccommodationOption.Sauna, AccommodationOption.HotTub, AccommodationOption.PrivateChef, AccommodationOption.GroceryDelivery,
+        };
+
+        private static readonly AccommodationOption[] GuesthouseOptions =
+        {
+            AccommodationOption.HalfBoard, AccommodationOption.Sauna, AccommodationOption.SkiRoom, AccommodationOption.PetFriendly,
+        };
+
+        private static readonly AccommodationOption[] HostelOptions =
+        {
+            AccommodationOption.Bar, AccommodationOption.ApreSkiBar, AccommodationOption.SkiRoom, AccommodationOption.Laundry,
         };
 
         private static readonly AccommodationOption[] ApartmentOptions =
@@ -102,8 +131,12 @@ namespace Mogul.Simulation.Accommodation.Options
         public static HotelAddOn ToHotelAddOn(AccommodationOption option) =>
             IsHotelOption(option) ? (HotelAddOn)(1 << (int)option) : HotelAddOn.None;
 
+        /// <summary>Whether <paramref name="option"/> is one of the five apartment add-ons.</summary>
+        public static bool IsApartmentOption(AccommodationOption option) =>
+            option >= AccommodationOption.SkiRoom && option <= AccommodationOption.SkiPassDesk;
+
         public static ApartmentAddOn ToApartmentAddOn(AccommodationOption option) =>
-            IsHotelOption(option) ? ApartmentAddOn.None : (ApartmentAddOn)(1 << ((int)option - (int)AccommodationOption.SkiRoom));
+            IsApartmentOption(option) ? (ApartmentAddOn)(1 << ((int)option - (int)AccommodationOption.SkiRoom)) : ApartmentAddOn.None;
 
         /// <summary>The options of a hotel of <paramref name="design"/>: the add-ons its variant allows, in table order.</summary>
         public static IReadOnlyList<AccommodationOption> OptionsFor(in HotelDesign design)
@@ -122,5 +155,13 @@ namespace Mogul.Simulation.Accommodation.Options
 
         /// <summary>The five options of every apartment.</summary>
         public static IReadOnlyList<AccommodationOption> OptionsForApartment => ApartmentOptions;
+
+        /// <summary>The four options of every lodging building of <paramref name="type"/> (accommodation-options spec "Lodging options").</summary>
+        public static IReadOnlyList<AccommodationOption> OptionsFor(LodgingType type) => type switch
+        {
+            LodgingType.Chalet => ChaletOptions,
+            LodgingType.Guesthouse => GuesthouseOptions,
+            _ => HostelOptions,
+        };
     }
 }
