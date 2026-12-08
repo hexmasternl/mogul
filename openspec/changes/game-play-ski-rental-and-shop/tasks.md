@@ -10,7 +10,7 @@
 ## 2. Models
 
 - [ ] 2.1 Model the four retail designs in the alpine style from the shared palette atlas, with ski rack and rental sign on rentals and shop window and shop sign on shops, detailed / simplified / impostor LODs and the four snow levels, and add prefabs and a prefab set. Verify: footprint and overhang measurements, triangle counts within 4,000 / 2,500 at Heavy snow, materials limited to the shared atlas and roof material, and a side-by-side screenshot at the default camera distance recorded in the task notes.
-  - Note: not done (optional, last in the order); session budget ran out (autocoder session quyh).
+  - Note: not done, left for a human artist: no Blender models, atlas materials, LODs, snow levels or prefab set. In the meantime `RetailView` (task 3.1) draws each design procedurally from boxes at its footprint (plinth, timber body, pitched roof, blue rental or red shop sign, ski rack on rentals, shop window on shops, forecourt) with plain URP Lit colours, so the build tool, selection and the scenario work; the verification of this task (triangle counts, atlas-only materials, snow levels, screenshot) cannot honestly be met by it.
 
 ## 3. Build tool and saving of buildings
 
