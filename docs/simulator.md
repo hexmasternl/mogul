@@ -218,7 +218,7 @@ In the village and around stations, visitors walk on paths at walking speed, car
 
 ### Riding
 
-On a lift, visitors are attached to their carrier and move with it ([lifts.md](lifts.md) §6). On drag lifts, they can fall off.
+On a lift, visitors are attached to their carrier and move with it ([lifts.md](lifts.md) §6): they board the carrier that passes the loading point, their position is the carrier's position in every step, and they get off when it reaches the unloading point. Riding runs in motion time (§3), so a ride takes as many real seconds at Play as the lift needs at its line speed. On drag lifts, they can fall off.
 
 ## 7. Route planning
 

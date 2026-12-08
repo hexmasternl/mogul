@@ -96,7 +96,7 @@ The lift panel shows both numbers: the theoretical capacity and the actual throu
 ride time = length / line speed + time in the stations
 ```
 
-The Dorfbahn T-bar (640 m at 3 m/s) takes about 3.5 minutes. A 2,500 m detachable chair at 5 m/s takes about 9 minutes. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
+Ride times are **real seconds at Play**: lifts and their riders move in motion time, while the calendar runs 60 times faster ([seasons.md](seasons.md) §2, spec `motion-time`). The Dorfbahn T-bar (640 m at 3 m/s) takes about 213 real seconds, which is about 3.5 game hours on the clock. A 2,500 m detachable chair at 5 m/s takes about 9 real minutes. At Fast forward and Hyper speed rides speed up with everything else. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
 
 ### Speed setting
 
@@ -173,6 +173,13 @@ A detailed queue is the most visible part of the lift for the player, so it gets
 - **Fixed-grip chairs:** visitors board a chair moving at full line speed. Beginners and children sometimes misload, and the operator stops the lift for some seconds. On busy days this lowers throughput noticeably. Slowing the lift reduces misloads.
 - **Detachable lifts and gondolas:** carriers slow to walking speed in the station. Loading is easy for everyone and the line hardly ever stops.
 - **Cable cars and funiculars:** everyone boards together while the cabin waits.
+
+### Boarding passing carriers
+
+- Riders board the **carrier that passes the loading point**: the front of the queue takes its free places (one on a Button lift, two on a T-bar, the seat count on a chair). A carrier that passes while nobody waits goes up empty. Nobody boards while the lift is stopped or before the lifts open (`openspec/changes/game-play-real-time-motion`, spec `lift-riding`).
+- So the **throughput follows the carriers**: places × 3600 / (spacing / line speed) per real hour at Play, the capacity of §3 at the current speed, and no carrier ever holds more than its places. A T-bar at 3 m/s with carriers 20 m apart boards 18 riders a real minute.
+- A rider stays on their carrier: their position is the carrier's position in every step and every drawn frame. A stopped lift holds its riders where they are. At the unloading point they get off at the top station and go on from there; a removed lift sets its riders down at its top station.
+- A save records each rider's lift and carrier; carriers' rider counts are rebuilt from the riders on load.
 
 ### On the lift
 
