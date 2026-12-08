@@ -8,7 +8,7 @@ namespace Mogul.UI.Details
 {
     /// <summary>
     /// A restaurant's, bar's or dancing's details (structure-details spec "Food and drink facts"): the common facts and
-    /// its number of seats (indoor plus terrace).
+    /// its number of seats (indoor plus terrace), and "Summit view" for a Panorama restaurant near a summit station.
     /// </summary>
     public sealed class FoodAndDrinkDetailsContent : IDetailsContent
     {
@@ -21,6 +21,7 @@ namespace Mogul.UI.Details
             Root = new VisualElement { name = "venue-details" };
             Facts = new StructureFactsBlock(Root, new StructureRef(StructureKind.Venue, venueId));
             SeatsLabel = DetailsRows.Row(Root, "Seats", "venue-seats");
+            SummitViewMark = DetailsRows.Mark(Root, SummitViewText, "venue-summit-view");
         }
 
         public int VenueId { get; }
@@ -30,6 +31,13 @@ namespace Mogul.UI.Details
         public StructureFactsBlock Facts { get; }
 
         public Label SeatsLabel { get; }
+
+        public const string SummitViewText = "Summit view";
+
+        /// <summary>The "Summit view" row (icon and text) of a Panorama restaurant near a summit station (summit-stations).</summary>
+        public VisualElement SummitViewMark { get; }
+
+        public bool ShowsSummitView => DetailsRows.IsMarkShown(SummitViewMark);
 
         private BuiltVenue Venue => _session()?.Venues.Find(VenueId);
 
@@ -47,6 +55,7 @@ namespace Mogul.UI.Details
 
             Facts.Refresh(_session());
             SeatsLabel.text = venue.Seats.ToString();
+            DetailsRows.ShowMark(SummitViewMark, _session().HasSummitView(VenueId));
         }
     }
 }

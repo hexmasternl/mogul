@@ -24,6 +24,35 @@ namespace Mogul.UI.Details
             return v;
         }
 
+        /// <summary>The icon of a summit mark ("Summit station", "Summit view"): shown with its text, never by colour alone.</summary>
+        public const string SummitIcon = "▲";
+
+        /// <summary>
+        /// A mark row: an icon and a text, hidden until <see cref="ShowMark"/> shows it (cable car "Summit station",
+        /// "Summit view"). Returns the row; its text label is named <paramref name="name"/>.
+        /// </summary>
+        public static VisualElement Mark(VisualElement parent, string text, string name)
+        {
+            var row = new VisualElement { name = name + "-row", pickingMode = PickingMode.Ignore };
+            row.AddToClassList(RowClass);
+            row.style.justifyContent = Justify.FlexStart;
+            var icon = new Label(SummitIcon) { name = name + "-icon", pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("body");
+            icon.style.marginRight = 6;
+            var label = new Label(text) { name = name, pickingMode = PickingMode.Ignore };
+            label.AddToClassList("body");
+            label.AddToClassList("details-panel__value");
+            row.Add(icon);
+            row.Add(label);
+            row.style.display = DisplayStyle.None;
+            parent.Add(row);
+            return row;
+        }
+
+        public static void ShowMark(VisualElement mark, bool shown) => mark.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
+        public static bool IsMarkShown(VisualElement mark) => mark.style.display != DisplayStyle.None;
+
         public static Label Section(VisualElement parent, string text)
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
