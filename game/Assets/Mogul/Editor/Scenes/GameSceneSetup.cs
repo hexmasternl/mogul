@@ -117,6 +117,7 @@ namespace Mogul.Editor.Scenes
             lifts.Runner = runner;
             lifts.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
             EditorUtility.SetDirty(lifts);
+            SetUpGondolas(liftsObject, runner);
 
             // The Lifts build tool (tow lifts design §8), registered with the HUD's build menu at start.
             if (!liftsObject.TryGetComponent<Tools.Lifts.TowLiftBuildTool>(out var tool))
@@ -168,6 +169,31 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] Save service added to " + ScenePath);
+        }
+
+        /// <summary>The gondola views (game-play-gondola-lift task 3.3), next to the tow lift presenter on the Lifts object.</summary>
+        public static void SetUpGondolas(GameObject liftsObject, SimulationRunner runner)
+        {
+            if (!liftsObject.TryGetComponent<Presentation.Lifts.Gondola.GondolaLiftPresenter>(out var gondolas))
+            {
+                gondolas = liftsObject.AddComponent<Presentation.Lifts.Gondola.GondolaLiftPresenter>();
+            }
+
+            gondolas.Runner = runner;
+            gondolas.Info = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Gondola.GondolaLiftModelInfo>(Lifts.GondolaLiftPrefabBuilder.InfoPath);
+            EditorUtility.SetDirty(gondolas);
+        }
+
+        /// <summary>Batch mode: adds the gondola presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddGondolasFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var presenter = Object.FindAnyObjectByType<Presentation.Lifts.Tow.TowLiftPresenter>();
+            SetUpGondolas(presenter.gameObject, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Gondolas added to " + ScenePath);
         }
 
         /// <summary>The default daylight palettes (game-hud-time-of-day task 3.1); an existing asset keeps its tuned values.</summary>

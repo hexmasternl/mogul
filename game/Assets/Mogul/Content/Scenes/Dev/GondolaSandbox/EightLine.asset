@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3c32d1947ba06c4783ea18f63064ed7, type: 3}
+  m_Name: EightLine
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Gondola.GondolaLiftLineAsset
+  _typeId: lift.gondola.8
+  _base: {x: 3620, y: 1660}
+  _top: {x: 3747.9863, y: 3455.444}
+  _hasMidStation: 0
+  _midStationAlong: 0
+  _towers:
+  - DistanceAlong: 225
+    Height: 20
+    Compression: 0
+  - DistanceAlong: 450
+    Height: 21
+    Compression: 1
+  - DistanceAlong: 675
+    Height: 29
+    Compression: 0
+  - DistanceAlong: 900
+    Height: 33
+    Compression: 0
+  - DistanceAlong: 1125
+    Height: 40
+    Compression: 0
+  - DistanceAlong: 1350
+    Height: 26
+    Compression: 0
+  - DistanceAlong: 1575
+    Height: 23
+    Compression: 1
+  _cabinColour: 1
