@@ -77,6 +77,11 @@ namespace Mogul.Simulation.Visitors
                 LiftPassToday = Income.LiftPassToday, LiftPassSeason = Income.LiftPassSeason,
                 ByAccommodationToday = Income.ByAccommodationToday.Select(p => new StructureTalerSnapshot { Kind = p.Key.Kind.ToString(), Id = p.Key.Id, Taler = p.Value }).ToList(),
                 ByAccommodationSeason = Income.ByAccommodationSeason.Select(p => new StructureTalerSnapshot { Kind = p.Key.Kind.ToString(), Id = p.Key.Id, Taler = p.Value }).ToList(),
+                RentalToday = Income.RentalToday, RentalSeason = Income.RentalSeason, ShopToday = Income.ShopToday, ShopSeason = Income.ShopSeason,
+                ByRetail = Income.ByRetailSeason.Select(p => new RetailIncomeSnapshot
+                {
+                    Id = p.Key.Id, Today = Income.ByRetailToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
+                }).ToList(),
             };
             foreach (var pair in Stuck.Places)
             {
@@ -204,6 +209,15 @@ namespace Mogul.Simulation.Visitors
             Income.AccommodationSeason = income.AccommodationSeason;
             Income.LiftPassToday = income.LiftPassToday;
             Income.LiftPassSeason = income.LiftPassSeason;
+            Income.RentalToday = income.RentalToday;
+            Income.RentalSeason = income.RentalSeason;
+            Income.ShopToday = income.ShopToday;
+            Income.ShopSeason = income.ShopSeason;
+            foreach (var r in income.ByRetail ?? new List<RetailIncomeSnapshot>())
+            {
+                Income.RestoreRetail(new StructureRef(StructureKind.Retail, r.Id), r.Today, r.Season);
+            }
+
             foreach (var t in income.ByAccommodationToday ?? new List<StructureTalerSnapshot>())
             {
                 if (Enum.TryParse<StructureKind>(t.Kind, out var kind))

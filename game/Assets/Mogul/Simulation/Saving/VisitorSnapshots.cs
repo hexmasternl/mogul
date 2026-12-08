@@ -158,6 +158,15 @@ namespace Mogul.Simulation.Saving
         public long LiftPassSeason;
         public List<StructureTalerSnapshot> ByAccommodationToday = new List<StructureTalerSnapshot>();
         public List<StructureTalerSnapshot> ByAccommodationSeason = new List<StructureTalerSnapshot>();
+
+        /// <summary>Rental and shop income (format 18, game-play-ski-rental-and-shop); 0 in older saves.</summary>
+        public long RentalToday;
+        public long RentalSeason;
+        public long ShopToday;
+        public long ShopSeason;
+
+        /// <summary>Income per retail building: Taler is today, Season this season.</summary>
+        public List<RetailIncomeSnapshot> ByRetail = new List<RetailIncomeSnapshot>();
     }
 
     public sealed class StructureTalerSnapshot
@@ -165,6 +174,14 @@ namespace Mogul.Simulation.Saving
         public string Kind = "";
         public int Id;
         public long Taler;
+    }
+
+    /// <summary>One retail building's income today and this season (format 18).</summary>
+    public sealed class RetailIncomeSnapshot
+    {
+        public int Id;
+        public long Today;
+        public long Season;
     }
 
     public sealed class StuckPlaceSnapshot

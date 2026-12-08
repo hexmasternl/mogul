@@ -34,7 +34,7 @@
 
 ## 7. Details panels and income view
 
-- [ ] 7.1 Add the read-only `IncomeCategories` view (accommodation, lift passes, rental, shops; today and season) (design §5). Verify with edit-mode tests: a day with Tl 900 passes, Tl 200 rental and Tl 60 shop sales lists those figures per category.
+- [x] 7.1 Add the read-only `IncomeCategories` view (accommodation, lift passes, rental, shops; today and season) (design §5). Verify with edit-mode tests: a day with Tl 900 passes, Tl 200 rental and Tl 60 shop sales lists those figures per category.
 - [ ] 7.2 Add the Ski rental details panel (name, line now, served today, income today, price row with −/+, field and rental value, note that it applies to every rental) and the Sports shop details panel (name, shoppers / capacity, visits and sales today, income today), refreshing while open. Verify with edit-mode UI tests: three taps on + from Tl 25 give Tl 28 for every rental; the line count updates without reopening; game shortcuts do not act while the price field has focus; buttons are at least 44×44 reference pixels; both panels fit at 1280×720.
 
 ## 8. Docs and integration check
