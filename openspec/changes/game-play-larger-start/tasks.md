@@ -11,7 +11,7 @@
 - [x] 2.1 Change `CameraBounds.Start` in `game/Assets/Mogul/Simulation/Viewing/CameraBounds.cs` to `FocusMax = (2200, 1350)` and its doc comment to "x 1800–2200, z 800–1350, heading 340°–20°".
 - [x] 2.2 Set `StartBounds.FocusMax.y` to `1350` in `game/Assets/Mogul/Content/Settings/CameraSettings.asset`. Verify the asset diff touches only that value.
 - [x] 2.3 Update `game/Assets/Tests/Simulation.Tests/Viewing/CameraBoundsTests.cs` (start values, clamping cases such as z 1200 stays 1200 and z 1500 → 1350, (4000, 4000) → (2200, 1350)). Verify the edit-mode tests pass.
-- [ ] 2.4 Check the play-mode camera tests (`CameraPlayAreaTests.FootNorthEdge`, `CameraBoundsRigTests`, `CameraSettingsTests`, `CameraRigHarness`) for the 1050 m edge, update it to 1350 m, and add a check that panning north in a new game stops at focus z = 1350 m while panning south still stops at 800 m. Verify the play-mode camera tests pass.
+- [x] 2.4 Check the play-mode camera tests (`CameraPlayAreaTests.FootNorthEdge`, `CameraBoundsRigTests`, `CameraSettingsTests`, `CameraRigHarness`) for the 1050 m edge, update it to 1350 m, and add a check that panning north in a new game stops at focus z = 1350 m while panning south still stops at 800 m. Verify the play-mode camera tests pass.
 
 ## 3. Starting balance
 
