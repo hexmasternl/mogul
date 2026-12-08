@@ -35,7 +35,7 @@ namespace Mogul.UI.Build.Apartment
             foreach (var design in designs)
             {
                 var chosen = design;
-                var card = new Button(() => Chosen?.Invoke(chosen)) { name = "apartment-card-" + KeyOf(design) };
+                var card = new Button(() => Choose(chosen)) { name = "apartment-card-" + KeyOf(design) };
                 card.AddToClassList("mogul-button");
                 card.AddToClassList("apartment-picker__card");
                 card.Add(Line("apartment-card-name", NameOf(design), "apartment-picker__name"));
@@ -59,6 +59,48 @@ namespace Mogul.UI.Build.Apartment
         public event Action<ApartmentDesign> Chosen;
 
         public event Action Cancelled;
+
+        /// <summary>Raised when the player chooses Open Research on a locked card (research-locks "Open Research").</summary>
+        public event Action OpenResearchRequested;
+
+        private readonly HashSet<string> _locked = new HashSet<string>();
+
+        /// <summary>Whether <paramref name="design"/>'s card is locked (choosing it does nothing).</summary>
+        public bool IsLocked(in ApartmentDesign design) => _locked.Contains(KeyOf(design));
+
+        /// <summary>
+        /// Shows <paramref name="design"/> locked (research-locks "Locked items are shown, not hidden"; game-research-tree
+        /// locks the Luxurious apartments): a lock icon, "Requires research: …" and an Open Research button.
+        /// </summary>
+        public void SetLocked(in ApartmentDesign design, string projectName)
+        {
+            var card = CardOf(design);
+            if (!_locked.Add(KeyOf(design)))
+            {
+                return;
+            }
+
+            card.AddToClassList("apartment-picker__card--locked");
+            var row = new VisualElement { name = "apartment-card-lock-row" };
+            row.AddToClassList("apartment-picker__lock-row");
+            var icon = new VisualElement { name = "apartment-card-lock" };
+            icon.AddToClassList("apartment-picker__lock");
+            row.Add(icon);
+            row.Add(Line("apartment-card-requires", Mogul.UI.Build.TowLift.TowLiftTypePicker.RequiresText(projectName), "apartment-picker__requires"));
+            card.Add(row);
+            var open = new Button(() => OpenResearchRequested?.Invoke()) { name = "apartment-card-open-research", text = "Open Research" };
+            open.AddToClassList("mogul-button");
+            open.AddToClassList("apartment-picker__open-research");
+            card.Add(open);
+        }
+
+        private void Choose(ApartmentDesign design)
+        {
+            if (!IsLocked(design))
+            {
+                Chosen?.Invoke(design);
+            }
+        }
 
         public Button CardOf(in ApartmentDesign design) => Root.Q<Button>("apartment-card-" + KeyOf(design));
 

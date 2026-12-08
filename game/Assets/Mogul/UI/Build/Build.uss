@@ -344,18 +344,21 @@
     margin-left: var(--space-2);
 }
 
-/* Locked tow lift card (research-locks spec): a lock icon, the reason in text and an Open Research button. */
-.tow-picker__card--locked {
+/* Locked tow lift and apartment cards (research-locks spec): a lock icon, the reason in text and an Open Research button. */
+.tow-picker__card--locked,
+.apartment-picker__card--locked {
     opacity: 0.9;
 }
 
-.tow-picker__lock-row {
+.tow-picker__lock-row,
+.apartment-picker__lock-row {
     flex-direction: row;
     align-items: center;
     margin-top: var(--space-1);
 }
 
-.tow-picker__lock {
+.tow-picker__lock,
+.apartment-picker__lock {
     width: 20px;
     height: 20px;
     min-width: 20px;
@@ -364,14 +367,16 @@
     -unity-background-image-tint-color: var(--color-ink);
 }
 
-.tow-picker__requires {
+.tow-picker__requires,
+.apartment-picker__requires {
     margin: 0;
     padding: 0;
     -unity-font-style: bold;
     white-space: normal;
 }
 
-.tow-picker__open-research {
+.tow-picker__open-research,
+.apartment-picker__open-research {
     min-width: 48px;
     min-height: 48px;
     margin: var(--space-1) 0 0 0;

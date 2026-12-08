@@ -199,14 +199,35 @@ namespace Mogul.Tools.Buildings
             Picker = new ApartmentDesignPicker(_pickerAsset, ApartmentCatalogue.All);
             Picker.Chosen += ChooseDesign;
             Picker.Cancelled += End;
+            Picker.OpenResearchRequested += OpenResearch;
+            var session = Session;
+            if (session != null)
+            {
+                foreach (var design in ApartmentCatalogue.All)
+                {
+                    var project = session.Research.LockingProject(design.Id);
+                    if (project != null)
+                    {
+                        Picker.SetLocked(design, project.Name); // the Luxurious apartments need research (game-research-tree)
+                    }
+                }
+            }
+
             _layer?.Add(Picker.Root);
             Picker.Focus();
+        }
+
+        /// <summary>Open Research on a locked card: the tool ends (as Cancel) and the Research panel opens.</summary>
+        private void OpenResearch()
+        {
+            End();
+            Mogul.UI.Hud.ResearchLinks.OpenResearch?.Invoke();
         }
 
         /// <summary>Starts placement of <paramref name="design"/> at the terrain point in the centre of the screen, facing downhill.</summary>
         public void ChooseDesign(ApartmentDesign design)
         {
-            if (State != ApartmentToolState.ChooseDesign)
+            if (State != ApartmentToolState.ChooseDesign || (Session != null && !Session.IsUnlocked(design.Id)))
             {
                 return;
             }

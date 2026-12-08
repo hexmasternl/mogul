@@ -38,6 +38,25 @@ namespace Mogul.Simulation.Session
         /// </summary>
         public bool DebugInvent(string projectId) => Stamp().Invent(projectId);
 
+        /// <summary>
+        /// Invents every project that is not planned at once: for tests, scenarios and development tools that build
+        /// items the research tree locks in a new game (game-research-tree). Not a player command. Returns how many
+        /// projects it invented.
+        /// </summary>
+        public int DebugInventAll()
+        {
+            var count = 0;
+            foreach (var project in Research.Catalogue)
+            {
+                if (!project.Planned && Stamp().Invent(project.Id))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         /// <summary>Stamps research notifications with the current game time.</summary>
         private ResearchSystem Stamp()
         {
