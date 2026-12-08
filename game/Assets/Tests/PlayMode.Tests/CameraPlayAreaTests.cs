@@ -67,7 +67,9 @@ namespace Mogul.Tests
         [UnityTest]
         public IEnumerator PanningPastTheStartAreasEdge_StopsTheFocusAtTheEdge()
         {
-            // Dragging the ground down moves the view north (uphill).
+            // Start below the edge: dragging the ground down moves the view north (uphill).
+            Rig.SetView(new CameraView(new float2(2048f, FootNorthEdge - 100f), 0f, 40f, 350f));
+            yield return null;
             yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 10);
             yield return _h.Settle();
             AssertAtTheNorthEdge("stopped at the edge");
@@ -96,6 +98,8 @@ namespace Mogul.Tests
         [UnityTest]
         public IEnumerator RevealingTheLowerSlopes_LetsTheFocusMoveUphill_WithoutAReload()
         {
+            Rig.SetView(new CameraView(new float2(2048f, FootNorthEdge - 100f), 0f, 40f, 350f));
+            yield return null;
             yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 8);
             yield return _h.Settle();
             Assert.That(Rig.View.Focus.y, Is.LessThanOrEqualTo(FootNorthEdge + 0.5f));
