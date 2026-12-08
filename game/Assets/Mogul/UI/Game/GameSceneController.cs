@@ -43,6 +43,9 @@ namespace Mogul.UI.Game
         /// <summary>The Resort value panel (game-resort-value), opened from the Resort menu.</summary>
         public ResortValuePanel ResortValue { get; private set; }
 
+        /// <summary>The weather panel the weather pill opens (game-play-weather design §7).</summary>
+        public WeatherPanel WeatherPanel { get; private set; }
+
         /// <summary>The Research panel (game-play-research-panel), opened from the Resort menu, a locked build card or a notification.</summary>
         public Mogul.UI.Hud.ResearchPanel Research { get; private set; }
 
@@ -152,6 +155,8 @@ namespace Mogul.UI.Game
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
+            WeatherPanel = new WeatherPanel(_document.rootVisualElement, () => _game, Popups);
+            Hud.Weather.Clicked += WeatherPanel.Toggle;
             ResortMenu.AddEntry(new ResortMenuEntry(ResortValuePanel.EntryId, ResortValuePanel.EntryLabel, ResortValuePanel.IconClass, ResortValue.Open));
             // After Resort value (game-play-research-panel design §8).
             Research = new Mogul.UI.Hud.ResearchPanel(_document.rootVisualElement, () => _game);
@@ -249,10 +254,12 @@ namespace Mogul.UI.Game
             UseMaintenanceNotifications(game);
             Details?.Close();
             ResortValue?.Close();
+            WeatherPanel?.Close();
             Research?.Close();
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
+                game.UseWeatherSeed(Mogul.Simulation.Weather.WeatherService.NewSeed()); // a new game's own weather (game-play-weather design §2)
             }
         }
 

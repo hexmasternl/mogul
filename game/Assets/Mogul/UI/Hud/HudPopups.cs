@@ -10,6 +10,7 @@ namespace Mogul.UI.Hud
         ResortMenu,
         NotificationDrawer,
         BuildRow,
+        Weather,
     }
 
     /// <summary>
