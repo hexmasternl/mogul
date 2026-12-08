@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Mogul's git branching, worktree, commit, push and pull-request workflow. Use before any git work in this repository, and always together with the OpenSpec skills. Proposing or archiving an OpenSpec change means committing and pushing to the development branch right away. Applying a change means a worktree and branch named after the change, a commit for every completed task, and a PR into development. Also use when the user says "commit", "push", "open a PR", "create a branch" or "create a worktree", or asks which branch to work on.
+description: Mogul's git branching, worktree, commit, push and pull-request workflow. Use before any git work in this repository, and always together with the OpenSpec skills. Proposing or archiving an OpenSpec change means committing and pushing to the development branch right away; archiving also closes the change's linked GitHub issue and moves it to Done on the mogul project board. Applying a change means a worktree and branch named after the change, a commit for every completed task, and a PR into development. Also use when the user says "commit", "push", "open a PR", "create a branch" or "create a worktree", or asks which branch to work on.
 ---
 
 # Mogul git workflow
@@ -76,7 +76,25 @@ Archive only after the change's PR has been merged into `development`.
    git commit -m "Archive <change-name>"
    git push origin development
    ```
-4. Clean up the merged change's worktree and branch:
+4. Close the linked GitHub issue. A change refers to its issue on the first line of `proposal.md`, as `> GitHub issue: [#N ...](https://github.com/hexmasternl/mogul/issues/N)`; look for an `issues/N` link anywhere in the proposal if it isn't on the first line. If there is a link, do this right after the push, without asking:
+   ```bash
+   gh issue close N --repo hexmasternl/mogul --reason completed \
+     --comment "Archived to \`openspec/changes/archive/<archive-folder>\` in <commit-sha> on \`development\`."
+   ```
+   Skip this step if the change refers to no issue, or if the issue is already closed.
+5. If the issue is on the **mogul** project board (GitHub project #6 of `hexmasternl`), set its Status to **Done**:
+   ```bash
+   PROJECT_ID=$(gh project view 6 --owner hexmasternl --format json --jq .id)
+   STATUS=$(gh project field-list 6 --owner hexmasternl --format json --jq '.fields[] | select(.name=="Status")')
+   FIELD_ID=$(jq -r .id <<<"$STATUS")
+   DONE_ID=$(jq -r '.options[] | select(.name=="Done") | .id' <<<"$STATUS")
+   ITEM_ID=$(gh project item-list 6 --owner hexmasternl --limit 1000 --format json \
+     --jq ".items[] | select(.content.number==N) | .id")
+   [ -n "$ITEM_ID" ] && gh project item-edit --id "$ITEM_ID" --project-id "$PROJECT_ID" \
+     --field-id "$FIELD_ID" --single-select-option-id "$DONE_ID"
+   ```
+   If the issue isn't on the board, leave it off the board. When several changes are archived together, close each one's issue and move each card.
+6. Clean up the merged change's worktree and branch:
    ```bash
    git worktree remove worktrees/<change-name>
    git branch -d <change-name>
