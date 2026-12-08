@@ -54,6 +54,15 @@ namespace Mogul.Simulation.Visitors
 
         public float Along;
 
+        /// <summary>
+        /// While riding (game-play-real-time-motion design §2): the lift and the index of the carrier on its ring the
+        /// visitor sits on. <see cref="Carrier"/> is −1 when not on a carrier (and for a rider from an older save until
+        /// the first step puts them on one).
+        /// </summary>
+        public int LiftId = -1;
+
+        public int Carrier = -1;
+
         /// <summary>Sideways offset on a slope as a share of its half width (−1 … 1).</summary>
         public float Offset;
 
@@ -69,6 +78,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Game time (seconds) until which the visitor waits (in a venue, at home, before retrying).</summary>
         public double WaitUntil;
 
+        /// <summary>The motion clock (<see cref="VisitorSystem.MotionSeconds"/>) when the visitor joined their lift queue (game-play-lift-queues).</summary>
+        public double QueuedAt;
+
         /// <summary>Game time the visitor ran out of ways on (stuck after the tuning's wait); NaN when not waiting.</summary>
         public double NoWaySince = double.NaN;
 
@@ -77,6 +89,27 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>The venue the visitor is in or walking to (−1: none).</summary>
         public int VenueId = -1;
+
+        /// <summary>The retail building the visitor is walking to, waiting in or inside; −1 when none (game-play-ski-rental-and-shop).</summary>
+        public int RetailId = -1;
+
+        /// <summary>At the retail building: 1 in the rental line, 2 being fitted, 3 shopping.</summary>
+        public byte RetailPhase;
+
+        /// <summary>When the visitor joined the rental line (game seconds).</summary>
+        public double RetailSince;
+
+        /// <summary>The last ski day the visitor has rented gear for, or decided to go without for the stay; −1: none.</summary>
+        public long RentedUntilDay = -1;
+
+        /// <summary>The day the visitor left a rental line without gear (they try again the next morning); −1: none.</summary>
+        public long WentWithoutDay = -1;
+
+        /// <summary>The last day the visitor decided about a shop visit (at most one per day); −1: none.</summary>
+        public long ShopDay = -1;
+
+        /// <summary>The sale rolled on entering a shop (Tl; 0: buys nothing), booked on leaving.</summary>
+        public int ShopSale;
 
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
@@ -106,6 +139,12 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>The nightly price per guest the group accepted.</summary>
         public int NightlyPriceTaler;
+
+        /// <summary>
+        /// A stay group's budget, from its accommodation's budget mix (visitor-arrivals "Stay groups have a budget");
+        /// null for day visitors, who have no budget yet.
+        /// </summary>
+        public Mogul.Simulation.Economy.ResortValue.VisitorBudget? Budget;
 
         public float Tolerance;
 

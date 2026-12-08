@@ -52,6 +52,7 @@ namespace Mogul.Presentation.Session
         {
             Current = null;
             CurrentGame.Reset();
+            Mogul.Simulation.Progression.ExpansionLinks.Reset();
         }
 
         private void Awake()

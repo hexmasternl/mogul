@@ -16,8 +16,8 @@ namespace Mogul.Tests.Viewing
         /// <summary>The placeholder areas of design §11.</summary>
         private static PlayAreaDefinition Placeholder() => new PlayAreaDefinition(new[]
         {
-            Rect("foot", 1448f, 2648f, 150f, 1050f),
-            Rect("lower-slopes", 1248f, 2848f, 1050f, 1800f),
+            Rect("foot", 1448f, 2648f, 150f, 1350f),
+            Rect("lower-slopes", 1248f, 2848f, 1350f, 1800f),
             Rect("west-flank", 600f, 1448f, 400f, 2200f),
             Rect("east-flank", 2648f, 3500f, 400f, 2200f),
             Rect("upper-mountain", 900f, 3200f, 1800f, 3000f),
@@ -137,18 +137,46 @@ namespace Mogul.Tests.Viewing
         public void AClampSlidesAlongAStraightEdge_ForADiagonalMove()
         {
             var area = new PlayArea(Placeholder());
-            // At the north edge of foot (z = 1,050), moving north-east: the clamp keeps the east part of the move.
-            var focus = new float2(2000f, 1040f);
+            // At the north edge of foot (z = 1,350), moving north-east: the clamp keeps the east part of the move.
+            var focus = new float2(2000f, 1340f);
             for (var i = 0; i < 10; i++)
             {
                 var proposed = focus + new float2(20f, 20f);
                 var clamped = area.ClosestPointInside(proposed);
-                Assert.That(clamped.y, Is.LessThanOrEqualTo(1050f + 1e-3f), "stops at the edge");
+                Assert.That(clamped.y, Is.LessThanOrEqualTo(1350f + 1e-3f), "stops at the edge");
                 Assert.That(clamped.x, Is.EqualTo(focus.x + 20f).Within(1e-3f), "slides along it");
                 focus = clamped;
             }
 
             Assert.That(focus.x, Is.EqualTo(2200f).Within(1e-3f));
+        }
+
+        [Test]
+        public void ANewGame_ReachesUphillToZ1350()
+        {
+            var area = new PlayArea(Placeholder());
+            Assert.IsTrue(area.Contains(new float2(2000f, 1300f)), "below the new north edge");
+            Assert.IsFalse(area.Contains(new float2(2000f, 1400f)), "beyond the new north edge");
+        }
+
+        [Test]
+        public void RevealingLowerSlopes_AddsTheLandAboveZ1350()
+        {
+            var area = new PlayArea(Placeholder());
+            area.Reveal("lower-slopes");
+            Assert.IsTrue(area.Contains(new float2(2000f, 1400f)));
+        }
+
+        [Test]
+        public void FootAndLowerSlopes_TouchAlongZ1350WithoutOverlapping()
+        {
+            var definition = Placeholder();
+            var foot = definition.Get("foot");
+            var lower = definition.Get("lower-slopes");
+            Assert.That(foot.Outline.Max(p => p.y), Is.EqualTo(1350f));
+            Assert.That(lower.Outline.Min(p => p.y), Is.EqualTo(1350f));
+            Assert.IsTrue(foot.Contains(new float2(2000f, 1349f)) && !lower.Contains(new float2(2000f, 1349f)), "just below the line is only Foot");
+            Assert.IsTrue(lower.Contains(new float2(2000f, 1351f)) && !foot.Contains(new float2(2000f, 1351f)), "just above the line is only Lower slopes");
         }
 
         [Test]

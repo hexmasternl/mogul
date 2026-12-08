@@ -88,6 +88,17 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Chance per evening that a stay guest visits venues.</summary>
         public float EveningVenueChance;
 
+        /// <summary>Shop visits after skiing (game-play-ski-rental-and-shop design §4): chance per stay guest and day visitor, minutes inside, closing hour, sale chance and range (Tl), margin booked.</summary>
+        public float ShopChanceStay;
+        public float ShopChanceDay;
+        public float ShopMinMinutes;
+        public float ShopMaxMinutes;
+        public float ShopCloseHour;
+        public float SaleChance;
+        public int SaleMinTaler;
+        public int SaleMaxTaler;
+        public float ShopMargin;
+
         public int EveningVenuesMin;
 
         public int EveningVenuesMax;
@@ -109,6 +120,42 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Riders a lift boards per hour when its own capacity is unknown.</summary>
         public float DefaultLiftCapacity;
+
+        // --- lift queues (game-play-lift-queues) -----------------------------------------------------------------
+        // Field initialisers so a settings asset saved before these existed still gets the defaults.
+
+        /// <summary>A wait of this many motion minutes or more is very long: avoided by visitors, counted for the warning.</summary>
+        public float LongQueueMinutes = 20f;
+
+        /// <summary>The long-queue warning re-arms once the wait falls below this (motion minutes).</summary>
+        public float QueueRearmMinutes = 10f;
+
+        /// <summary>Game hours a wait must stay at <see cref="LongQueueMinutes"/> or more before the warning.</summary>
+        public float LongQueueHoldHours = 1f;
+
+        /// <summary>Queue-area places of a tow lift, a fixed-grip chairlift and a detachable chairlift.</summary>
+        public int TowQueuePlaces = 40;
+
+        public int ChairQueuePlaces = 60;
+
+        public int DetachableQueuePlaces = 80;
+
+        /// <summary>Places per lane, their spacing along the lane and the spacing between lanes (m).</summary>
+        public int QueueLanePlaces = 10;
+
+        public float QueuePlaceSpacing = 1.2f;
+
+        public float QueueLaneSpacing = 1.5f;
+
+        /// <summary>The queue area's places of a lift of <paramref name="kind"/>.</summary>
+        public int QueueAreaPlaces(NetworkLiftKind kind) => kind switch
+        {
+            NetworkLiftKind.Chair => ChairQueuePlaces > 0 ? ChairQueuePlaces : 60,
+            NetworkLiftKind.Detachable => DetachableQueuePlaces > 0 ? DetachableQueuePlaces : 80,
+            NetworkLiftKind.Gondola => DetachableQueuePlaces > 0 ? DetachableQueuePlaces : 80,
+            NetworkLiftKind.CableCar => 160,
+            _ => TowQueuePlaces > 0 ? TowQueuePlaces : 40,
+        };
 
         /// <summary>Two nodes outside the valley are joined by a walk only within this distance (m).</summary>
         public float WalkRadius;
@@ -160,6 +207,15 @@ namespace Mogul.Simulation.Visitors
             NightHour = 21f,
             DepartureHour = 7f,
             EveningVenueChance = 0.6f,
+            ShopChanceStay = 0.3f,
+            ShopChanceDay = 0.15f,
+            ShopMinMinutes = 15f,
+            ShopMaxMinutes = 30f,
+            ShopCloseHour = 19f,
+            SaleChance = 0.6f,
+            SaleMinTaler = 10,
+            SaleMaxTaler = 80,
+            ShopMargin = 0.25f,
             EveningVenuesMin = 1,
             EveningVenuesMax = 2,
             VenueMinMinutes = 45f,

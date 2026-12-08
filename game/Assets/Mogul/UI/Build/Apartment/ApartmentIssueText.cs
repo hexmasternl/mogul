@@ -1,9 +1,10 @@
+using Mogul.Simulation.Accommodation;
 using Mogul.Simulation.Accommodation.Apartments;
 
 namespace Mogul.UI.Build.Apartment
 {
     /// <summary>
-    /// The player-facing texts of the apartment placement (spec apartment-build-tool, "Validity feedback"). Kept in
+    /// The player-facing texts of the accommodation placement (spec apartment-build-tool, "Validity feedback"). Kept in
     /// UI so they can be localised later; the placement check only gives a <see cref="PlacementIssue"/>.
     /// </summary>
     public static class ApartmentIssueText
@@ -12,24 +13,43 @@ namespace Mogul.UI.Build.Apartment
         public const string TooSteep = "Ground too steep here.";
         public const string TooUneven = "Ground too uneven here.";
         public const string OutsideMap = "Outside the map.";
-        public const string SpaceTaken = "Space taken by another apartment.";
+        public const string OutsideValley = "Outside the valley.";
+        public const string SpaceTaken = "Space taken by another building.";
         public const string OnSlope = "This spot is on a slope.";
 
-        public static string Format(PlacementIssue issue)
+        /// <summary>Part of it is outside the revealed play area (game-play-area-unlocks).</summary>
+        public const string OutsidePlayArea = "Outside your land.";
+
+        /// <summary>"Good spot for the chalet." and so on, by type noun.</summary>
+        public static string ValidFor(in AccommodationDesign design) => $"Good spot for the {design.TypeNoun}.";
+
+        /// <summary>"Place the hostel." and so on: the step bar title for the chosen type.</summary>
+        public static string StepTitleFor(in AccommodationDesign design) => $"Place the {design.TypeNoun}";
+
+        /// <summary>The reason for an apartment (the valid text names the apartment).</summary>
+        public static string Format(PlacementIssue issue) => issue == PlacementIssue.None ? Valid : Reason(issue);
+
+        /// <summary>The reason for any accommodation design; the valid text names its type.</summary>
+        public static string Format(PlacementIssue issue, in AccommodationDesign design) =>
+            issue == PlacementIssue.None ? ValidFor(design) : Reason(issue);
+
+        private static string Reason(PlacementIssue issue)
         {
             switch (issue)
             {
                 case PlacementIssue.TooSteep: return TooSteep;
                 case PlacementIssue.TooUneven: return TooUneven;
                 case PlacementIssue.OutsideMap: return OutsideMap;
+                case PlacementIssue.OutsideValley: return OutsideValley;
                 case PlacementIssue.SpaceTaken: return SpaceTaken;
                 case PlacementIssue.OnSlope: return OnSlope;
+                case PlacementIssue.OutsidePlayArea: return OutsidePlayArea;
                 default: return Valid;
             }
         }
 
         /// <summary>The step bar's figures line: the design's name, and how many trees placing removes.</summary>
-        public static string Figures(in ApartmentDesign design, int treesRemoved) =>
+        public static string Figures(in AccommodationDesign design, int treesRemoved) =>
             treesRemoved <= 0
                 ? ApartmentDesignPicker.NameOf(design)
                 : $"{ApartmentDesignPicker.NameOf(design)} · {treesRemoved} {(treesRemoved == 1 ? "tree" : "trees")} removed";

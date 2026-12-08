@@ -275,6 +275,7 @@ namespace Mogul.Presentation.Diagnostics
                 foreach (var length in new[] { 400f, 330f })
                 {
                     var top = at + up * length;
+                    session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
                     var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, at, top).Execute(session);
                     if (!tow.Built)
                     {

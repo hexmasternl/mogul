@@ -29,13 +29,19 @@ namespace Mogul.Simulation.Economy
         }
 
         /// <summary>Any lift line: two stations at the type's station price, whole metres at its per-metre price, and the trees.</summary>
-        public Quote QuoteLine(string liftTypeId, float lengthM, int trees)
+        public Quote QuoteLine(string liftTypeId, float lengthM, int trees) => QuoteLine(liftTypeId, lengthM, trees, 2);
+
+        /// <summary>
+        /// Any lift line with <paramref name="stations"/> stations (two, or three for a gondola with a mid-station) at the
+        /// type's station price, whole metres between the end station centres at its per-metre price, and the trees.
+        /// </summary>
+        public Quote QuoteLine(string liftTypeId, float lengthM, int trees, int stations)
         {
             var price = Prices.Lift(liftTypeId);
             var metres = (long)Math.Round(lengthM, MidpointRounding.AwayFromZero);
             return new Quote(new[]
             {
-                new QuotePart(QuotePartKind.Stations, 2 * price.StationTaler),
+                new QuotePart(QuotePartKind.Stations, stations * price.StationTaler),
                 new QuotePart(QuotePartKind.Line, metres * price.PerMetreTaler),
                 new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),
             }, trees, 0);

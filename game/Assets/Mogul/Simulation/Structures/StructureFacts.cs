@@ -110,7 +110,9 @@ namespace Mogul.Simulation.Structures
                     var tow = _session.Lifts.Find(s.Id);
                     var chair = tow == null ? _session.Lifts.FindChairLift(s.Id) : null;
                     var detachable = tow == null && chair == null ? _session.Lifts.FindDetachableLift(s.Id) : null;
-                    typeName = tow != null ? tow.Type.DisplayName : chair != null ? chair.Type.DisplayName : detachable?.Type.DisplayName;
+                    var gondola = tow == null && chair == null && detachable == null ? _session.Lifts.FindGondolaLift(s.Id) : null;
+                    typeName = tow != null ? tow.Type.DisplayName : chair != null ? chair.Type.DisplayName
+                        : detachable != null ? detachable.Type.DisplayName : gondola?.Type.DisplayName;
                     name = typeName == null ? null : typeName + " " + s.Id;
                     break;
                 case StructureKind.Apartment:
@@ -118,6 +120,15 @@ namespace Mogul.Simulation.Structures
                     if (apartment != null)
                     {
                         typeName = NameOf(apartment.Design);
+                        name = typeName + " " + s.Id;
+                    }
+
+                    break;
+                case StructureKind.Lodging:
+                    var lodging = _session.Lodging.Find(s.Id);
+                    if (lodging != null)
+                    {
+                        typeName = NameOf(lodging.Design);
                         name = typeName + " " + s.Id;
                     }
 
@@ -156,6 +167,15 @@ namespace Mogul.Simulation.Structures
                     }
 
                     break;
+                case StructureKind.Retail:
+                    var retail = _session.Retail.Find(s.Id);
+                    if (retail != null)
+                    {
+                        name = retail.Design.Name;
+                        typeName = retail.Design.Kind == Mogul.Simulation.Services.Retail.RetailKind.Rental ? "Rental" : "Shop";
+                    }
+
+                    break;
                 case StructureKind.SkiGarden:
                     if (_session.SkiGardens.Find(s.Id) != null)
                     {
@@ -170,6 +190,10 @@ namespace Mogul.Simulation.Structures
 
         /// <summary><c>Small Regular apartment</c>.</summary>
         public static string NameOf(in ApartmentDesign design) => design.Size + " " + design.Variant + " apartment";
+
+        /// <summary><c>Small chalet</c>, <c>Medium guesthouse</c>, <c>Large hostel</c>.</summary>
+        public static string NameOf(in Mogul.Simulation.Accommodation.Lodging.LodgingDesign design) =>
+            design.Size + " " + design.Type.ToString().ToLowerInvariant();
 
         /// <summary><c>Small Regular hotel</c>.</summary>
         public static string NameOf(in HotelDesign design) => design.Size + " " + design.Variant + " hotel";

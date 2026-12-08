@@ -89,6 +89,18 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var lift in Lifts.GondolaLifts)
+            {
+                s.GondolaLifts.Add(SaveGondola(lift));
+            }
+
+            foreach (var car in Lifts.CableCars)
+            {
+                s.CableCars.Add(SaveCableCar(car));
+            }
+
+            s.SummitReached = SummitReached;
+
             foreach (var a in Apartments.All)
             {
                 s.Apartments.Add(new ApartmentSnapshot
@@ -99,6 +111,26 @@ namespace Mogul.Simulation.Session
                     YawDegrees = a.YawDegrees,
                     FloorAltitude = a.FloorAltitude,
                     Poles = a.Poles.Select(p => new PoleSnapshot
+                    {
+                        LocalPosition = V(p.LocalPosition),
+                        WorldPosition = V(p.WorldPosition),
+                        GroundAltitude = p.GroundAltitude,
+                        Length = p.Length,
+                        Hidden = p.Hidden,
+                    }).ToList(),
+                });
+            }
+
+            foreach (var l in Lodging.All)
+            {
+                s.Lodging.Add(new LodgingSnapshot
+                {
+                    Id = l.Id,
+                    DesignId = l.DesignId,
+                    Centre = V(l.Centre),
+                    YawDegrees = l.YawDegrees,
+                    FloorAltitude = l.FloorAltitude,
+                    Poles = l.Poles.Select(p => new PoleSnapshot
                     {
                         LocalPosition = V(p.LocalPosition),
                         WorldPosition = V(p.WorldPosition),
@@ -122,6 +154,14 @@ namespace Mogul.Simulation.Session
                     {
                         Id = v.Id, Kind = ServiceVehicles.IdOf(v.Kind), ParkingSpot = v.ParkingSpot,
                     }).ToList(),
+                });
+            }
+
+            foreach (var r in Retail.All)
+            {
+                s.Retail.Add(new RetailSnapshot
+                {
+                    Id = r.Id, DesignId = r.DesignId, Centre = V(r.Centre), YawDegrees = r.YawDegrees, FloorAltitude = r.FloorAltitude,
                 });
             }
 
@@ -164,6 +204,9 @@ namespace Mogul.Simulation.Session
             };
             CaptureStructures(s);
             CaptureVisitors(s);
+            s.Research = Research.Capture();
+            s.Progression = CaptureProgression();
+            s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
             s.ResortValue = new ResortValueSnapshot
             {
@@ -197,18 +240,24 @@ namespace Mogul.Simulation.Session
                 throw new ArgumentNullException(nameof(snapshot));
             }
 
-            if (Lifts.TowLifts.Count + Lifts.ChairLifts.Count + Lifts.DetachableLifts.Count + Apartments.Count + ServiceBuildings.Count
-                + SkiGardens.Count + SkiSchools.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
+            if (Lifts.Count + Apartments.Count + Lodging.Count + ServiceBuildings.Count
+                + SkiGardens.Count + SkiSchools.Count + Retail.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
                 || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
             }
 
+            // The play area first, so the camera view applied after the load is not clamped back (game-play-area-unlocks
+            // design §9); no unlock notice or level change while the rest is restored.
+            Unlocks.Suspended = true;
+            RestoreProgression(snapshot.Progression);
             RestoreTerrain(snapshot.Terrain);
 
             var lifts = snapshot.TowLifts.Select(l => (l.Id, Kind: 0, Index: snapshot.TowLifts.IndexOf(l)))
                 .Concat(snapshot.ChairLifts.Select(l => (l.Id, Kind: 1, Index: snapshot.ChairLifts.IndexOf(l))))
                 .Concat(snapshot.DetachableLifts.Select(l => (l.Id, Kind: 2, Index: snapshot.DetachableLifts.IndexOf(l))))
+                .Concat((snapshot.GondolaLifts ?? new List<GondolaLiftSnapshot>()).Select(l => (l.Id, Kind: 3, Index: snapshot.GondolaLifts.IndexOf(l))))
+                .Concat((snapshot.CableCars ?? new List<CableCarSnapshot>()).Select(l => (l.Id, Kind: 4, Index: snapshot.CableCars.IndexOf(l))))
                 .OrderBy(l => l.Id);
             foreach (var (id, kind, index) in lifts)
             {
@@ -221,13 +270,20 @@ namespace Mogul.Simulation.Session
                     case 1:
                         RestoreChairLift(snapshot.ChairLifts[index]);
                         break;
-                    default:
+                    case 2:
                         RestoreDetachableLift(snapshot.DetachableLifts[index]);
+                        break;
+                    case 4:
+                        RestoreCableCar(snapshot.CableCars[index]);
+                        break;
+                    default:
+                        RestoreGondolaLift(snapshot.GondolaLifts[index]);
                         break;
                 }
             }
 
             Lifts.NextId = snapshot.NextLiftId;
+            RestoreSummit(snapshot.SummitReached);
             RestoreSlopes(snapshot);
 
             foreach (var a in snapshot.Apartments.OrderBy(a => a.Id))
@@ -256,7 +312,26 @@ namespace Mogul.Simulation.Session
                 SkiSchoolBuilt?.Invoke(school);
             }
 
-            var trees = snapshot.Cover.RemovedTrees.Where(t => _removedTrees.Add(t)).ToArray();
+            foreach (var r in (snapshot.Retail ?? new List<RetailSnapshot>()).OrderBy(r => r.Id))
+            {
+                var building = Retail.Restore(r.Id, r.DesignId, F(r.Centre), r.YawDegrees, r.FloorAltitude);
+                RetailBuilt?.Invoke(building);
+            }
+
+            foreach (var l in (snapshot.Lodging ?? new List<LodgingSnapshot>()).OrderBy(l => l.Id))
+            {
+                if (!Mogul.Simulation.Accommodation.Lodging.LodgingCatalogue.TryGet(l.DesignId, out _))
+                {
+                    continue;
+                }
+
+                var poles = (l.Poles ?? new List<PoleSnapshot>())
+                    .Select(p => new PoleSpec(F(p.LocalPosition), F(p.WorldPosition), p.GroundAltitude, p.Length, p.Hidden)).ToArray();
+                var lodging = Lodging.Restore(l.Id, l.DesignId, F(l.Centre), l.YawDegrees, l.FloorAltitude, poles);
+                RaiseLodgingBuilt(lodging);
+            }
+
+            var trees =snapshot.Cover.RemovedTrees.Where(t => _removedTrees.Add(t)).ToArray();
             if (trees.Length > 0)
             {
                 TreesCleared?.Invoke(trees);
@@ -275,11 +350,20 @@ namespace Mogul.Simulation.Session
 
             Clock.Restore(snapshot.Clock.Steps, snapshot.Clock.Accumulated);
             Calendar.Set((snapshot.Calendar ?? new CalendarSnapshot()).GameSeconds);
+            var weather = snapshot.Weather ?? new WeatherSnapshot();
+            UseWeatherSeed(weather.Seed);
+            SnowDepths.Restore(weather.TopCm, weather.ValleyCm);
             BalanceTaler = snapshot.Economy.BalanceTaler;
             PassPrices.Restore(snapshot.Economy.PassPrices);
             RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
             RestoreStructures(snapshot);
             RestoreVisitors(snapshot);
+            Research.Restore(snapshot.Research);
+            if (snapshot.Research == null)
+            {
+                Research.GrantBuilt(BuiltItemIds(snapshot)); // a save from before research (game-research-tree design §8)
+            }
+
             Maintenance.RestoreFrom(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
@@ -287,7 +371,25 @@ namespace Mogul.Simulation.Session
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
             }
+
+            Unlocks.Suspended = false;
+            Unlocks.Refresh();
         }
+
+        /// <summary>The catalogue ids of every lift and building in <paramref name="snapshot"/>.</summary>
+        private static IEnumerable<string> BuiltItemIds(SaveSnapshot snapshot) =>
+            (snapshot.TowLifts ?? new List<TowLiftSnapshot>()).Select(l => l.Plan?.TypeId)
+                .Concat((snapshot.ChairLifts ?? new List<ChairLiftSnapshot>()).Select(l => l.TypeId))
+                .Concat((snapshot.DetachableLifts ?? new List<DetachableLiftSnapshot>()).Select(l => l.TypeId))
+                .Concat((snapshot.GondolaLifts ?? new List<GondolaLiftSnapshot>()).Select(l => l.TypeId))
+                .Concat((snapshot.CableCars ?? new List<CableCarSnapshot>()).Select(l => l.TypeId))
+                .Concat((snapshot.Apartments ?? new List<ApartmentSnapshot>()).Select(a => a.DesignId))
+                .Concat((snapshot.Hotels ?? new List<HotelSnapshot>()).Select(h => h.DesignId))
+                .Concat((snapshot.Venues ?? new List<VenueSnapshot>()).Select(v => v.DesignId))
+                .Concat((snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).Select(b => b.DesignId))
+                .Concat((snapshot.Retail ?? new List<RetailSnapshot>()).Select(r => r.DesignId))
+                .Concat((snapshot.Lodging ?? new List<LodgingSnapshot>()).Select(l => l.DesignId))
+                .Where(id => !string.IsNullOrEmpty(id));
 
         /// <summary>Restores the zones and slopes on the restored ground, connects them to the lifts and raises <see cref="SlopeBuilt"/> per slope.</summary>
         private void RestoreSlopes(SaveSnapshot snapshot)
@@ -474,6 +576,110 @@ namespace Mogul.Simulation.Session
             lift.PreviousCableTravel = s.PreviousCableTravel;
             lift.SetCovers(s.HasCovers); // before the riders: fitting covers changes nobody's wish then
             lift.RestoreRiders(s.Riders, i => Bit(s.WantsCover, i));
+        }
+
+        private static CableCarSnapshot SaveCableCar(Mogul.Simulation.Lifts.CableCar.CableCar car)
+        {
+            var st = car.State;
+            return new CableCarSnapshot
+            {
+                Id = car.Id,
+                TypeId = car.Line.TypeId,
+                Base = V(car.Line.Base),
+                Top = V(car.Line.Top),
+                Towers = car.Line.Towers.Select(t => new CableCarTowerSnapshot { Along = t.Along, Height = t.Height }).ToList(),
+                Occupied = car.Occupied.Select(R).ToList(),
+                Running = st.Running,
+                Phase = (int)st.Phase,
+                Trip = st.Trip,
+                TimeInPhase = st.TimeInPhase,
+                LineSpeed = st.LineSpeed,
+                TripSpeed = st.TripSpeed,
+                ProfileStart = st.ProfileStart,
+                Progress = st.Progress,
+                Speed = st.Speed,
+                Halted = st.Halted,
+                Swing = (float[])car.Swing.Clone(),
+                SwingRate = (float[])car.SwingRate.Clone(),
+                Riders = new[] { car.RidersOn(0), car.RidersOn(1) },
+            };
+        }
+
+        private void RestoreCableCar(CableCarSnapshot s)
+        {
+            var line = new Mogul.Simulation.Lifts.CableCar.CableCarLine(s.TypeId, F(s.Base), F(s.Top),
+                (s.Towers ?? new List<CableCarTowerSnapshot>()).Select(t => new Mogul.Simulation.Lifts.CableCar.CableCarTower(t.Along, t.Height)).ToList());
+            var car = Lifts.AddCableCar(Mogul.Simulation.Lifts.CableCar.CableCarPath.Build(line, TowTerrain),
+                (s.Occupied ?? new List<OrientedRectSnapshot>()).Select(R).ToList());
+            var st = car.State;
+            st.Running = s.Running;
+            st.Phase = (Mogul.Simulation.Lifts.CableCar.CableCarPhase)s.Phase;
+            st.Trip = s.Trip;
+            st.TimeInPhase = s.TimeInPhase;
+            st.LineSpeed = s.LineSpeed;
+            st.TripSpeed = s.TripSpeed;
+            st.ProfileStart = s.ProfileStart;
+            st.Progress = s.Progress;
+            st.Speed = s.Speed;
+            st.Halted = s.Halted;
+            for (var c = 0; c < 2; c++)
+            {
+                car.Swing[c] = s.Swing != null && s.Swing.Length > c ? s.Swing[c] : 0f;
+                car.SwingRate[c] = s.SwingRate != null && s.SwingRate.Length > c ? s.SwingRate[c] : 0f;
+                car.SetRiders(c, s.Riders != null && s.Riders.Length > c ? s.Riders[c] : 0);
+            }
+        }
+
+        private static GondolaLiftSnapshot SaveGondola(Mogul.Simulation.Lifts.Gondola.GondolaLift lift)
+        {
+            var s = new GondolaLiftSnapshot
+            {
+                Id = lift.Id,
+                TypeId = lift.Line.TypeId,
+                BaseGround = V(lift.Line.BaseGround),
+                TopGround = V(lift.Line.TopGround),
+                HasMidStation = lift.HasMidStation,
+                MidStationAlong = lift.HasMidStation ? lift.Line.MidStationAlong : 0f,
+                Towers = lift.Line.Towers.Select(SaveTower).ToList(),
+                Occupied = lift.Occupied.Select(R).ToList(),
+                Drive = SaveDrive(lift.State, lift.PreviousOffset),
+                CableTravel = lift.CableTravel,
+                PreviousCableTravel = lift.PreviousCableTravel,
+                CabinColour = lift.CabinColour,
+                SwingTheta = lift.SwingTheta,
+                SwingOmega = lift.SwingOmega,
+            };
+            for (var cabin = 0; cabin < lift.CabinCount; cabin++)
+            {
+                foreach (var r in lift.Riders(cabin))
+                {
+                    s.Riders.Add(new GondolaRiderSnapshot { Cabin = cabin, Visitor = r.Visitor, Destination = r.Destination, Up = r.Up });
+                }
+            }
+
+            return s;
+        }
+
+        private void RestoreGondolaLift(GondolaLiftSnapshot s)
+        {
+            var line = new Mogul.Simulation.Lifts.Gondola.GondolaLiftLine(s.TypeId, F(s.BaseGround), F(s.TopGround),
+                s.Towers.Select(LoadTower).ToList(), s.HasMidStation ? s.MidStationAlong : float.NaN);
+            var lift = Lifts.AddGondolaLift(Mogul.Simulation.Lifts.Gondola.GondolaCablePath.Build(line, RequireField()),
+                (s.Occupied ?? new List<OrientedRectSnapshot>()).Select(R).ToList());
+            ApplyDrive(ref lift.State, s.Drive);
+            lift.PreviousOffset = s.Drive.PreviousOffset;
+            lift.CableTravel = s.CableTravel;
+            lift.PreviousCableTravel = s.PreviousCableTravel;
+            lift.SetCabinColour(s.CabinColour);
+            lift.SwingTheta = s.SwingTheta;
+            lift.SwingOmega = s.SwingOmega;
+            foreach (var cabin in (s.Riders ?? new List<GondolaRiderSnapshot>()).GroupBy(r => r.Cabin))
+            {
+                if (cabin.Key >= 0 && cabin.Key < lift.CabinCount)
+                {
+                    lift.RestoreRiders(cabin.Key, cabin.Select(r => new Mogul.Simulation.Lifts.Gondola.GondolaRider(r.Visitor, r.Destination, r.Up)));
+                }
+            }
         }
 
         private static CableDriveSnapshot SaveDrive(in CableDrive d, double previous) => new CableDriveSnapshot

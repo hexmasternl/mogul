@@ -18,8 +18,24 @@ namespace Mogul.Presentation.Lifts.Detachable
     /// by where each chair is (on the cable or held by the rail). The root sits at Y = -ValleyFloor so children are
     /// placed by altitude.
     /// </summary>
-    public sealed class DetachableLiftView : MonoBehaviour
+    public sealed class DetachableLiftView : MonoBehaviour, Mogul.Presentation.Visitors.ILiftRiderAnchor
     {
+        /// <summary>Riders sit on the chairs as drawn this frame (game-play-real-time-motion design §3).</summary>
+        public string RidePose => "Ride_Chair";
+
+        public bool TryPlace(int carrier, int place, Mogul.Simulation.Visitors.Appearance.VisitorSport sport, float heightScale,
+            out Mogul.Presentation.Visitors.RiderPlacement placement)
+        {
+            placement = default;
+            if (Chairs == null || Lift == null || carrier < 0 || carrier >= Lift.ChairCount || Lift.RidersOn(carrier) == 0)
+            {
+                return false;
+            }
+
+            placement = Mogul.Presentation.Visitors.LiftRiderAnchors.OnChair(Chairs.ChairMatrix(carrier), Lift.Type.Seats, place, sport, heightScale);
+            return true;
+        }
+
         /// <summary>The towers switch to LOD1 when the camera is further than this from the nearest point of the line.</summary>
         public const float TowerLod1Distance = 400f;
 
@@ -74,6 +90,7 @@ namespace Mogul.Presentation.Lifts.Detachable
             _info = info;
             _kit = info.Get(lift.Type.Id);
             Lift = lift;
+            Mogul.Presentation.Visitors.LiftRiderAnchors.Register(lift.Id, this);
             var line = lift.Line;
             var yaw = Quaternion.Euler(0f, line.Frame.YawDegrees, 0f);
             BaseTerminal = Terminal(_kit.BaseTerminal, line.BaseGround, Path.BaseGroundAltitude, yaw, "Base terminal", out _baseWheel);
@@ -235,6 +252,11 @@ namespace Mogul.Presentation.Lifts.Detachable
 
         private void OnDestroy()
         {
+            if (Lift != null)
+            {
+                Mogul.Presentation.Visitors.LiftRiderAnchors.Unregister(Lift.Id, this);
+            }
+
             foreach (var mesh in TowerMeshes)
             {
                 if (mesh != null)

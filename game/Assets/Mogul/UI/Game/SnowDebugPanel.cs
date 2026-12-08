@@ -21,6 +21,7 @@ namespace Mogul.UI.Game
         public const string HeavyName = "snow-heavy";
         public const string StopName = "snow-stop";
         public const string ResetName = "snow-reset";
+        public const string WeatherName = "snow-weather";
         public const string StatusName = "snow-status";
         public const string ApartmentCycleName = "snow-apartment-cycle";
 
@@ -58,6 +59,7 @@ namespace Mogul.UI.Game
             row.Add(Action(LightName, "Light snow", () => SnowControls.Current?.SetRate(LightRate)));
             row.Add(Action(HeavyName, "Heavy snow", () => SnowControls.Current?.SetRate(HeavyRate)));
             row.Add(Action(StopName, "Stop", () => SnowControls.Current?.SetRate(0f)));
+            row.Add(Action(WeatherName, "Weather", () => SnowControls.Current?.UseWeather()));
             row.Add(Action(ResetName, "Reset", () => SnowControls.Current?.ResetSnow()));
             row.Add(Action(ApartmentCycleName, "Apartment snow: cycle", () =>
             {

@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c3a8e1f2b7d4a6e9f0c1d2e3a4b5c6d, type: 3}
+  m_Name: AreaUnlockSettings
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Progression.AreaUnlockSettingsAsset
+  Offers:
+  - AreaId: lower-slopes
+    PriceTaler: 750000
+    Requirements:
+    - Kind: 0
+      Target: 2
+      Filter: 
+    - Kind: 1
+      Target: 3
+      Filter: 
+    - Kind: 2
+      Target: 150
+      Filter: 
+    - Kind: 3
+      Target: 40
+      Filter: 
+  - AreaId: west-flank
+    PriceTaler: 1500000
+    Requirements:
+    - Kind: 0
+      Target: 4
+      Filter: 
+    - Kind: 1
+      Target: 6
+      Filter: 
+    - Kind: 2
+      Target: 300
+      Filter: 
+    - Kind: 3
+      Target: 50
+      Filter: 
+  - AreaId: east-flank
+    PriceTaler: 2500000
+    Requirements:
+    - Kind: 0
+      Target: 5
+      Filter: 
+    - Kind: 0
+      Target: 1
+      Filter: chair
+    - Kind: 2
+      Target: 500
+      Filter: 
+    - Kind: 3
+      Target: 60
+      Filter: 
+  - AreaId: upper-mountain
+    PriceTaler: 4000000
+    Requirements:
+    - Kind: 2
+      Target: 800
+      Filter: 
+    - Kind: 4
+      Target: 1
+      Filter: service.maintenance-garage
+    - Kind: 4
+      Target: 1
+      Filter: service.rescue-station
+    - Kind: 3
+      Target: 65
+      Filter: 
+  - AreaId: summit
+    PriceTaler: 6000000
+    Requirements:
+    - Kind: 2
+      Target: 1000
+      Filter: 
+    - Kind: 0
+      Target: 1
+      Filter: detachable
+    - Kind: 3
+      Target: 70
+      Filter: 
+  LevelTitles:
+  - Bunny hill
+  - Lower mountain
+  - West flank
+  - East flank
+  - Upper mountain
+  - Full mountain

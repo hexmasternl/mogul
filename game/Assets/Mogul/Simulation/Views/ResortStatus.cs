@@ -7,8 +7,10 @@ namespace Mogul.Simulation.Views
     public readonly struct ResortStatus
     {
         public ResortStatus(long balanceTaler, float villageTemperatureC, float snowDepthTopCm, float snowDepthValleyCm,
-            int visitorsInResort, int visitorsOnSlopes)
+            int visitorsInResort, int visitorsOnSlopes, Mogul.Simulation.Weather.SkyCondition sky = Mogul.Simulation.Weather.SkyCondition.Sun, float windKmh = 0f)
         {
+            Sky = sky;
+            WindKmh = windKmh;
             BalanceTaler = balanceTaler;
             VillageTemperatureC = villageTemperatureC;
             SnowDepthTopCm = snowDepthTopCm;
@@ -41,7 +43,18 @@ namespace Mogul.Simulation.Views
         /// </summary>
         public int VisitorsOnSlopes { get; }
 
+        /// <summary>The sky at the village (game-play-weather design §7).</summary>
+        public Mogul.Simulation.Weather.SkyCondition Sky { get; }
+
+        /// <summary>The mean wind at mid-mountain, km/h (game-play-weather design §7).</summary>
+        public float WindKmh { get; }
+
         public ResortStatus WithBalance(long balanceTaler) =>
-            new ResortStatus(balanceTaler, VillageTemperatureC, SnowDepthTopCm, SnowDepthValleyCm, VisitorsInResort, VisitorsOnSlopes);
+            new ResortStatus(balanceTaler, VillageTemperatureC, SnowDepthTopCm, SnowDepthValleyCm, VisitorsInResort, VisitorsOnSlopes, Sky, WindKmh);
+
+        /// <summary>This status with the weather figures replaced.</summary>
+        public ResortStatus WithWeather(float villageTemperatureC, float snowDepthTopCm, float snowDepthValleyCm, Mogul.Simulation.Weather.SkyCondition sky,
+            float windKmh) =>
+            new ResortStatus(BalanceTaler, villageTemperatureC, snowDepthTopCm, snowDepthValleyCm, VisitorsInResort, VisitorsOnSlopes, sky, windKmh);
     }
 }

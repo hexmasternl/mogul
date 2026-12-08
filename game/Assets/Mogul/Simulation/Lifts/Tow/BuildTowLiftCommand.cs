@@ -65,7 +65,7 @@ namespace Mogul.Simulation.Lifts.Tow
             }
 
             var price = session.QuoteTowLine(plan);
-            var paid = session.ChargeBuild(price, Quote);
+            var paid = session.ChargeBuild(price, Quote, TypeId);
             return paid.IsOk
                 ? new BuildTowLiftResult(session.AddTowLift(plan), plan, price, paid)
                 : new BuildTowLiftResult(null, plan, price, paid);

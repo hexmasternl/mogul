@@ -1,13 +1,15 @@
 using System.Collections.Generic;
+using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Structures;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Visitors
 {
-    /// <summary>An apartment, hotel or parking lot as the visitor simulation sees it.</summary>
+    /// <summary>An apartment, hotel, lodging building or parking lot as the visitor simulation sees it.</summary>
     public readonly struct VisitorHome
     {
-        public VisitorHome(VisitorHomeKind kind, int id, float2 position, int capacity, double nightlyValue, string name)
+        public VisitorHome(VisitorHomeKind kind, int id, float2 position, int capacity, double nightlyValue, string name,
+            BudgetMix budgets = default)
         {
             Kind = kind;
             Id = id;
@@ -15,7 +17,14 @@ namespace Mogul.Simulation.Visitors
             Capacity = capacity;
             NightlyValue = nightlyValue;
             Name = name;
+            Budgets = budgets;
         }
+
+        /// <summary>
+        /// The budgets of the groups that book here (game-play-chalets-guesthouses-hostels design §5); <c>default</c>
+        /// (unset) counts as <see cref="BudgetMix.Regular"/>.
+        /// </summary>
+        public BudgetMix Budgets { get; }
 
         public VisitorHomeKind Kind { get; }
         public int Id { get; }
@@ -27,14 +36,9 @@ namespace Mogul.Simulation.Visitors
         public double NightlyValue { get; }
         public string Name { get; }
 
-        public StructureRef Structure => new StructureRef(Kind == VisitorHomeKind.Hotel ? StructureKind.Hotel : StructureKind.Apartment, Id);
+        public StructureRef Structure => VisitorHomeKinds.StructureOf(Kind, Id);
 
-        public NetworkPlaceKind PlaceKind => Kind switch
-        {
-            VisitorHomeKind.Hotel => NetworkPlaceKind.Hotel,
-            VisitorHomeKind.ParkingLot => NetworkPlaceKind.ParkingLot,
-            _ => NetworkPlaceKind.Apartment,
-        };
+        public NetworkPlaceKind PlaceKind => VisitorHomeKinds.PlaceKindOf(Kind);
     }
 
     /// <summary>A bar, restaurant or dancing guests visit in the evening.</summary>
@@ -67,6 +71,9 @@ namespace Mogul.Simulation.Visitors
 
         IReadOnlyList<VisitorVenue> Venues { get; }
 
+        /// <summary>The built ski rentals and sports shops (game-play-ski-rental-and-shop), in id order.</summary>
+        IReadOnlyList<VisitorRetail> Retail { get; }
+
         /// <summary>The reputation (0–100) and its arrival factor (0.3 … 1.5).</summary>
         float Reputation { get; }
 
@@ -80,6 +87,12 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>The resort's name, for the opening notification.</summary>
         string ResortName { get; }
+
+        /// <summary>
+        /// The carriers of lift <paramref name="liftId"/> (game-play-real-time-motion design §2), or null when the world
+        /// has no model of that lift (the visitor system then runs a <see cref="VirtualLiftCarriers"/> line).
+        /// </summary>
+        ILiftCarriers Carriers(int liftId);
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
@@ -99,6 +112,10 @@ namespace Mogul.Simulation.Visitors
 
         public IReadOnlyList<VisitorVenue> Venues => VenueList;
 
+        public List<VisitorRetail> RetailList { get; } = new List<VisitorRetail>();
+
+        public IReadOnlyList<VisitorRetail> Retail => RetailList;
+
         public float Reputation { get; set; } = 50f;
 
         public float ReputationFactor(float reputation) => 0.3f + 1.2f * math.clamp(reputation, 0f, 100f) / 100f;
@@ -110,5 +127,10 @@ namespace Mogul.Simulation.Visitors
         public void Receive(long taler) => Received += taler;
 
         public string ResortName { get; set; } = "Alpenrose";
+
+        /// <summary>Lift models by id (tests); a lift without one rides on a virtual line.</summary>
+        public Dictionary<int, ILiftCarriers> LiftCarriers { get; } = new Dictionary<int, ILiftCarriers>();
+
+        public ILiftCarriers Carriers(int liftId) => LiftCarriers.TryGetValue(liftId, out var c) ? c : null;
     }
 }

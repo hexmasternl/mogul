@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3c32d1947ba06c4783ea18f63064ed7, type: 3}
+  m_Name: TenMidLine
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Gondola.GondolaLiftLineAsset
+  _typeId: lift.gondola.10
+  _base: {x: 460, y: 260}
+  _top: {x: 358.56366, y: 2858.0205}
+  _hasMidStation: 1
+  _midStationAlong: 1300
+  _towers:
+  - DistanceAlong: 185.71428
+    Height: 13
+    Compression: 0
+  - DistanceAlong: 371.42856
+    Height: 9
+    Compression: 0
+  - DistanceAlong: 557.1429
+    Height: 9
+    Compression: 0
+  - DistanceAlong: 742.8571
+    Height: 10
+    Compression: 0
+  - DistanceAlong: 928.5714
+    Height: 10
+    Compression: 0
+  - DistanceAlong: 1114.2858
+    Height: 34
+    Compression: 0
+  - DistanceAlong: 1560
+    Height: 9
+    Compression: 1
+  - DistanceAlong: 1820
+    Height: 15
+    Compression: 0
+  - DistanceAlong: 2080
+    Height: 14
+    Compression: 0
+  - DistanceAlong: 2340
+    Height: 34
+    Compression: 0
+  _cabinColour: 0

@@ -137,6 +137,29 @@ namespace Mogul.Tests.Lifts
         }
 
         [Test]
+        public void ACarrierWithARider_IsRiddenUpTheUpSide_AndEmptyAfterTheUnloadingPoint()
+        {
+            var lift = Build(600f, TowLiftCatalogue.TBar);
+            var carrier = FirstOnSide(lift, TowCableSide.Up);
+            Assert.IsTrue(lift.SetRiders(carrier, 2));
+            Assert.IsFalse(lift.SetRiders(carrier, 3), "a T-bar holds two");
+            Assert.IsFalse(lift.SetRiders(FirstOnSide(lift, TowCableSide.Down), 1), "riders only on the up side");
+            Assert.IsTrue(lift.SetRiders(FirstOnSide(lift, TowCableSide.Down), 0), "0 is always accepted");
+            var unloaded = false;
+            while (lift.CarrierSide(carrier) == TowCableSide.Up)
+            {
+                Assert.IsTrue(lift.IsRidden(carrier), $"ridden at {lift.CarrierArcLength(carrier):0} m");
+                Assert.AreEqual(2, lift.RidersOn(carrier));
+                TowLiftSystem.Step(lift, Step);
+                unloaded |= lift.PassedUnloading(carrier);
+            }
+
+            Assert.IsTrue(unloaded, "it passed the unloading point");
+            Assert.AreEqual(0, lift.RidersOn(carrier), "the riders got off");
+            Assert.IsFalse(lift.IsRidden(carrier), "empty pose after the unloading point");
+        }
+
+        [Test]
         public void NewLift_AllCarriersEmpty()
         {
             var lift = Build();

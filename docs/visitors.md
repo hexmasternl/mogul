@@ -273,7 +273,8 @@ On top of this:
 - **The loop rule.** Visitors only go out while some lift's end station lies in a slope's start zone and some slope's end zone holds a lift's base-station entrance. Without that loop, stay guests stay in and no day visitors come.
 - **Going out.** Stay guests leave at start times spread from lift opening (08:30) to 11:00; day visitors go out when they arrive. Guests arriving at 16:00 or later stay in that day. They walk to the nearest lift base or start zone they may use, carrying their skis or board.
 - **Skill.** Nobody skis a slope above their level or queues for a lift whose top has no way down they can ski.
-- **16:00 home.** From 16:00 nobody joins a queue; those in a queue or on a lift finish the ride. Everyone skis to the reachable end zone nearest home and walks back.
+- **Riding.** At the lift, visitors board the carrier passing the loading point (a Button lift takes one, a T-bar two, a chair its seats) and ride on it to the unloading point at the lift's line speed. Movement runs in real time at Play while the clock runs 60 times faster, so a ride takes game hours and a visitor gets one to three runs a day ([lifts.md](lifts.md) §6, [seasons.md](seasons.md) §2).
+- **16:00 home.** From 16:00 nobody joins a queue; those in a queue or on a lift finish the ride. Visitors still out at 21:00 are sent home by the night. Everyone skis to the reachable end zone nearest home and walks back.
 - **Evening.** Back home, each stay guest has a 60% chance to visit 1–2 open bars, restaurants or dancings for 45–120 minutes each, hidden while inside, and is home by 21:00.
 - **Stuck.** A visitor with no way on or home for 5 game minutes is stuck, tries again whenever the network changes, raises one Urgent notification per place (with the count and Show me), and is moved home at 18:00.
 

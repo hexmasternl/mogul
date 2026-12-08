@@ -44,19 +44,26 @@ namespace Mogul.Simulation.Visitors
         Hotel,
         Venue,
         ParkingLot,
+        Lodging,
     }
 
     /// <summary>A lift as the network sees it.</summary>
     public readonly struct NetworkLift
     {
-        public NetworkLift(int id, string name, float2 entrance, float2 exit, float capacityPerHour, float speed)
+        public NetworkLift(int id, string name, float2 entrance, float2 exit, float capacityPerHour, float speed, NetworkLiftKind kind = NetworkLiftKind.Tow,
+            int groupId = -1, int fromStation = 0, int toStation = 1, bool down = false)
         {
+            GroupId = groupId;
+            FromStation = fromStation;
+            ToStation = toStation;
+            Down = down;
             Id = id;
             Name = name;
             Entrance = entrance;
             Exit = exit;
             CapacityPerHour = capacityPerHour;
             Speed = speed;
+            Kind = kind;
         }
 
         public int Id { get; }
@@ -65,6 +72,35 @@ namespace Mogul.Simulation.Visitors
         public float2 Exit { get; }
         public float CapacityPerHour { get; }
         public float Speed { get; }
+
+        /// <summary>The lift family, for the size of its queue area (game-play-lift-queues).</summary>
+        public NetworkLiftKind Kind { get; }
+
+        /// <summary>The physical lift a gondola leg belongs to (gondola design §6); −1 for every other lift.</summary>
+        public int GroupId { get; }
+
+        /// <summary>The station the leg starts at (0 the base).</summary>
+        public int FromStation { get; }
+
+        /// <summary>The station the leg ends at.</summary>
+        public int ToStation { get; }
+
+        /// <summary>A gondola leg that carries riders down: a way down, chosen only when nothing else is left.</summary>
+        public bool Down { get; }
+    }
+
+    /// <summary>Tow lift, fixed-grip chairlift, detachable chairlift, gondola leg or cable car.</summary>
+    public enum NetworkLiftKind
+    {
+        Tow = 0,
+        Chair = 1,
+        Detachable = 2,
+
+        /// <summary>One leg of a gondola (gondola design §6).</summary>
+        Gondola = 3,
+
+        /// <summary>A cable car: riders board in whole cabin loads (cable car design §5).</summary>
+        CableCar = 4,
     }
 
     /// <summary>A building or parking lot visitors walk to and from.</summary>
@@ -361,6 +397,25 @@ namespace Mogul.Simulation.Visitors
                 }
             }
 
+            // A gondola station that lies in no zone: riders who get off there can board again at once, in either
+            // direction (gondola design §6), so a top station without slopes still has its way down.
+            foreach (var arrive in lifts ?? Array.Empty<NetworkLift>())
+            {
+                if (arrive.GroupId < 0 || InAnyZone(slopes, arrive.Exit))
+                {
+                    continue;
+                }
+
+                foreach (var leave in lifts)
+                {
+                    if (leave.GroupId == arrive.GroupId && leave.FromStation == arrive.ToStation)
+                    {
+                        net.AddEdge(NetworkEdgeKind.Connect, net.LiftExit(arrive.Id), net.LiftBase(leave.Id), -1, PisteColour.Green,
+                            math.distance(arrive.Exit, leave.Entrance));
+                    }
+                }
+            }
+
             var placeNodes = new List<int>();
             foreach (var place in places ?? Array.Empty<NetworkPlace>())
             {
@@ -415,6 +470,24 @@ namespace Mogul.Simulation.Visitors
             ComputeEasiestWayDown(net);
             net.HasSkiLoop = ComputeLoop(net);
             return net;
+        }
+
+        private static bool InAnyZone(ISlopeSource slopes, float2 p)
+        {
+            if (slopes == null)
+            {
+                return false;
+            }
+
+            foreach (var zone in slopes.Zones)
+            {
+                if (zone.Contains(p))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool HasEdge(ResortNetwork net, int from, int to)

@@ -194,6 +194,60 @@ namespace Mogul.Simulation.Visitors
         private readonly SortedDictionary<StructureRef, long> _byAccommodationToday = new SortedDictionary<StructureRef, long>();
         private readonly SortedDictionary<StructureRef, long> _byAccommodationSeason = new SortedDictionary<StructureRef, long>();
 
+        private readonly SortedDictionary<StructureRef, long> _byRetailToday = new SortedDictionary<StructureRef, long>();
+        private readonly SortedDictionary<StructureRef, long> _byRetailSeason = new SortedDictionary<StructureRef, long>();
+
+        /// <summary>Rental fees (game-play-ski-rental-and-shop design §5).</summary>
+        public long RentalToday;
+        public long RentalSeason;
+
+        /// <summary>The margin booked on shop sales (game-play-ski-rental-and-shop design §5).</summary>
+        public long ShopToday;
+        public long ShopSeason;
+
+        /// <summary>Rental and shop income per retail building today.</summary>
+        public IReadOnlyDictionary<StructureRef, long> ByRetailToday => _byRetailToday;
+
+        /// <summary>Rental and shop income per retail building this season.</summary>
+        public IReadOnlyDictionary<StructureRef, long> ByRetailSeason => _byRetailSeason;
+
+        /// <summary>Books a rental fee for <paramref name="rental"/>.</summary>
+        public void Rental(StructureRef rental, long taler)
+        {
+            RentalToday += taler;
+            RentalSeason += taler;
+            AddRetail(rental, taler);
+        }
+
+        /// <summary>Books a shop sale's margin for <paramref name="shop"/>.</summary>
+        public void Shop(StructureRef shop, long taler)
+        {
+            ShopToday += taler;
+            ShopSeason += taler;
+            AddRetail(shop, taler);
+        }
+
+        private void AddRetail(StructureRef structure, long taler)
+        {
+            _byRetailToday.TryGetValue(structure, out var t);
+            _byRetailToday[structure] = t + taler;
+            _byRetailSeason.TryGetValue(structure, out var s);
+            _byRetailSeason[structure] = s + taler;
+        }
+
+        internal void RestoreRetail(StructureRef structure, long today, long season)
+        {
+            if (today != 0)
+            {
+                _byRetailToday[structure] = today;
+            }
+
+            if (season != 0)
+            {
+                _byRetailSeason[structure] = season;
+            }
+        }
+
         public long AccommodationToday;
         public long AccommodationSeason;
         public long LiftPassToday;
@@ -216,6 +270,9 @@ namespace Mogul.Simulation.Visitors
             Day = day;
             AccommodationToday = 0;
             LiftPassToday = 0;
+            RentalToday = 0;
+            ShopToday = 0;
+            _byRetailToday.Clear();
             _byAccommodationToday.Clear();
         }
 
@@ -242,6 +299,9 @@ namespace Mogul.Simulation.Visitors
         internal void Clear()
         {
             AccommodationToday = AccommodationSeason = LiftPassToday = LiftPassSeason = 0;
+            RentalToday = RentalSeason = ShopToday = ShopSeason = 0;
+            _byRetailToday.Clear();
+            _byRetailSeason.Clear();
             Day = -1;
             _byAccommodationToday.Clear();
             _byAccommodationSeason.Clear();

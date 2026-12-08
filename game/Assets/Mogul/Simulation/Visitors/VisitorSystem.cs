@@ -11,7 +11,7 @@ namespace Mogul.Simulation.Visitors
     /// <summary>
     /// The visitor simulation (game-play-visitor-spawning): the daily generator (VisitorSystem.Generator.cs), the agents
     /// (VisitorSystem.Agents.cs), prices, refusals, income and the stuck monitor. It is plain C#, stepped by the session
-    /// with the calendar time before and after each step, and draws from two saved random streams: one for the
+    /// with the calendar time before and after each step (schedules) and the step's motion seconds (movement), and draws from two saved random streams: one for the
     /// generator and one for agent decisions (simulator.md §13).
     /// </summary>
     public sealed partial class VisitorSystem : INotificationFeed
@@ -43,8 +43,14 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The queue of each lift, front first (visitor ids).</summary>
         public SortedDictionary<int, List<int>> Queues { get; } = new SortedDictionary<int, List<int>>();
 
-        /// <summary>Riders boarded per lift so far but not yet whole (boarding runs at the lift's capacity).</summary>
-        public SortedDictionary<int, double> BoardingCredit { get; } = new SortedDictionary<int, double>();
+        /// <summary>Wait now, peaks, the long-queue warnings and the day's measured waits of every lift (game-play-lift-queues).</summary>
+        public LiftQueueStats QueueStats { get; } = new LiftQueueStats();
+
+        /// <summary>
+        /// Motion seconds moved so far (game-play-real-time-motion): the clock the carriers of lifts without a model
+        /// (<see cref="VirtualLiftCarriers"/>) follow.
+        /// </summary>
+        public double MotionSeconds { get; internal set; }
 
         /// <summary>The network the agents last saw.</summary>
         public ResortNetwork Network => _network;
@@ -69,6 +75,9 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Notifications for the HUD (refused prices, stuck visitors).</summary>
         public event Action<Notification> Raised;
+
+        /// <summary>Told the id of every visitor who boards a lift (the daily skier record, game-play-area-unlocks).</summary>
+        public event Action<int> LiftBoarded;
 
         /// <summary>A visitor arrived (appeared in their accommodation or at their parking lot).</summary>
         public event Action<VisitorGroup> GroupArrived;
@@ -98,23 +107,35 @@ namespace Mogul.Simulation.Visitors
         // --- stepping --------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Moves the simulation from <paramref name="before"/> to <paramref name="now"/> (game seconds): fires the day's
-        /// fixed times crossed (06:00 generator, 07:00 departures, 16:00 home, 18:00 stuck return, 21:00 night), then
-        /// arrivals and going out, then movement in steps of at most one game second.
+        /// Moves the simulation from <paramref name="before"/> to <paramref name="now"/> (game seconds) with
+        /// <paramref name="motionSeconds"/> of movement (simulation seconds; real time at Play, game-play-real-time-motion
+        /// design §1): fires the day's fixed times crossed (06:00 generator, 07:00 departures, 16:00 home, 18:00 stuck
+        /// return, 21:00 night), then arrivals and going out, then movement once over the motion seconds.
         /// </summary>
-        public void Step(IVisitorWorld world, long before, long now)
+        public void Step(IVisitorWorld world, long before, long now, double motionSeconds)
         {
             if (now <= before || world == null)
             {
                 return;
             }
 
+            _world = world;
             SyncNetwork(world, now);
             CheckOpening(world, before);
             FireFixedTimes(world, before, now);
             UpdateGroups(world, now);
-            Move(world, before, now);
+            Move(world, now, motionSeconds);
+            StepRentals(world, before, now);
+            StepShops(world, now);
+            UpdateQueueStats(world, now);
         }
+
+        /// <summary>
+        /// Steps over a calendar interval with the motion seconds the day rate gives it (60 game seconds per simulation
+        /// second): for tests and tools that step the visitors without a session.
+        /// </summary>
+        public void Step(IVisitorWorld world, long before, long now) =>
+            Step(world, before, now, (now - before) / (double)GameClockSettings.DayRate);
 
         private void FireFixedTimes(IVisitorWorld world, long before, long now)
         {
@@ -135,6 +156,7 @@ namespace Mogul.Simulation.Visitors
                 Add(Tuning.HomewardHour, 2);
                 Add(Tuning.StuckReturnHour, 3);
                 Add(Tuning.NightHour, 4);
+                Add(Tuning.LiftOpenHour, 5);
             }
 
             events.Sort((a, b) => a.Time != b.Time ? a.Time.CompareTo(b.Time) : a.Kind.CompareTo(b.Kind));
@@ -154,8 +176,11 @@ namespace Mogul.Simulation.Visitors
                     case 3:
                         ReturnStuck(world, time);
                         break;
-                    default:
+                    case 4:
                         Night(world, time);
+                        break;
+                    default:
+                        QueueStats.OpenLifts();
                         break;
                 }
             }
@@ -186,7 +211,13 @@ namespace Mogul.Simulation.Visitors
             Income.Clear();
             Stuck.Clear();
             Queues.Clear();
-            BoardingCredit.Clear();
+            QueueStats.Clear();
+            _stoppedLifts.Clear();
+            ResetRetail();
+            _headingFresh = false;
+            MotionSeconds = 0.0;
+            _virtualCarriers.Clear();
+            _ridersCounted = false;
             StuckToday = 0;
             StatsDay = -1;
             Opening = new SeasonOpening();
@@ -255,7 +286,7 @@ namespace Mogul.Simulation.Visitors
                 if (stay > 0)
                 {
                     world.Receive(stay);
-                    Income.Accommodation(new StructureRef(group.HomeKind == VisitorHomeKind.Hotel ? StructureKind.Hotel : StructureKind.Apartment, group.HomeId), stay);
+                    Income.Accommodation(VisitorHomeKinds.StructureOf(group.HomeKind, group.HomeId), stay);
                 }
             }
 

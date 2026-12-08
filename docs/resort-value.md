@@ -49,15 +49,15 @@ Catchment potential 500 (MVP map, [visitors.md](visitors.md) §9), peak-phase de
 | Factor | Formula |
 |---|---|
 | **Terrain** (per skill) | 0.8 × km curve(L) + 0.2 × variety. L = open km the level can ski. km curve: 0 → 0; 1 → 25; 5 → 50; 20 → 70; 60 → 85; ≥ 150 → 100. Variety = 100 × min(1, distinct pistes ÷ 10). |
-| **Lift service** | ratio curve(r) × (0.8 + 0.2 × comfort), r = uphill pph of running lifts ÷ (D × 0.8 on the slopes × 3 rides/h). Comfort is the capacity-weighted mean of drag 0.6, fixed chair 0.8, detachable 1.0, gondola/cable car 1.0. No lifts: 0. |
+| **Lift service** | ratio curve(r) × (0.8 + 0.2 × comfort) × queue multiplier, r = uphill pph of running lifts ÷ (D × 0.8 on the slopes × 3 rides/h). Comfort is the capacity-weighted mean of drag 0.6, fixed chair 0.8, detachable 1.0, gondola/cable car 1.0. The queue multiplier comes from the previous complete day's average wait over all boardings ([lifts.md](lifts.md) §5): 1.0 up to 5 min, 0.9 at 10, 0.7 at 20, 0.5 at 30 min or more, linear between; 1.0 before the first complete day. Example: a Lift service of 80 with 20 min average wait yesterday scores 80 × 0.7 = **56**. No lifts: 0. |
 | **Piste quality** (per skill) | Length-weighted surface score of the level's open pistes; 0 without pistes. Standard: corduroy 100, packed 85, powder 70 (beginners 40), moguls 1 → 60, moguls 2–3 → 30, ice 25, slush 35. Freerider: powder 100, moguls 2–3 → 95, moguls 1 → 75, packed 60, corduroy 50, slush 35, ice 25. |
 | **Snow conditions** (per skill) | Length-weighted mean conditions score ([weather.md](weather.md) §7) of the level's pistes × open share of that length. |
 | **Food & drink** | ratio curve(seats ÷ (D × 0.35)), +10 (max 100) when at least 30 % of the seats are on the mountain. |
 | **Accommodation** (per budget) | 0.6 × ratio curve(beds ÷ stay demand) + 0.4 × budget match. Stay demand = D × stay share (50 %). Budget match = 100 × min(1, fitting beds ÷ (stay demand × class share)): regular beds fit economy and standard (class share 70 %), luxurious beds fit premium and luxury (30 %). The Accommodation weight is multiplied by stay share ÷ 50 %, so ×1 until the visitor generator supplies per-segment stay shares. |
-| **Services** (per skill) | Mean of the checklist items whose systems exist: ski school (100 with instructors, 50 without, 0 none), first aid (100 with a medical centre or rescue station), rental (present), parking (ratio curve of spaces ÷ day-visitor peak). |
+| **Services** (per skill) | Mean of the checklist items whose systems exist: ski school (100 with instructors, 50 without, 0 none), first aid (100 with a medical centre or rescue station), rental (beginners and novices only: 100 with a rental within 300 m straight-line of a ski school or ski garden, or any rental when neither is built; 50 when no rental is that near; 0 without a rental), parking (ratio curve of spaces ÷ day-visitor peak). |
 | **Value for money** (per skill) | Curve of price ÷ value: ≤ 0.8 → 100; 1.0 → 75; 1.2 → 50; 1.5 → 25; ≥ 2.0 → 0. Price = day-pass price; value = reference pass value(L) × (0.8 + 0.2 × comfort), reference value 0 km → Tl 0; 0.5 → 10; 1 → 15; 5 → 30; 20 → 45; 60 → 60; 150 → 75; ≥ 300 → 85 ([financial.md](financial.md) §7). Value 0 scores 0. |
 
-**Available today.** Lift service (lifts), Accommodation (apartments; hotels count once they can be built) and Services (ski school and first aid; rental and parking are left out of the checklist until they exist). Terrain, Piste quality, Snow conditions and Value for money wait for pistes; Food & drink waits for built venues.
+**Available today.** Lift service (lifts), Accommodation (apartments; hotels count once they can be built) and Services (ski school, first aid and, for beginners and novices, the rental item; the reason reads "No ski rental for beginners" or "The ski rental is far from the ski school" when the rental is their lowest item; parking is left out of the checklist until it exists). Terrain, Piste quality, Snow conditions and Value for money wait for pistes; Food & drink waits for built venues.
 
 ## 4. Segment appeal
 
@@ -101,7 +101,7 @@ V = Σ share_s × A_s.
 | Factor | Text |
 |---|---|
 | Terrain | "No suitable pistes for {levels without terrain}" or "Too little terrain for {skill}" |
-| Lift service | "No lifts yet: nobody can get up the mountain" or "Not enough lift capacity or comfort for {budget} guests" |
+| Lift service | "No lifts yet: nobody can get up the mountain"; "Lift queues are too long (average wait {N} min)" when the queue multiplier costs more than capacity and comfort (base × (1 − multiplier) > 100 − base, N = yesterday's average wait in whole minutes); otherwise "Not enough lift capacity or comfort for {budget} guests" |
 | Piste quality | "Poor piste surfaces for {skill}" |
 | Snow conditions | "Poor snow conditions for {skill}" |
 | Food & drink | "Not enough places to eat and drink for {budget} guests" |

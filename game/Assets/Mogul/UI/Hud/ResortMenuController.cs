@@ -69,6 +69,15 @@ namespace Mogul.UI.Hud
             StatusLine.AddToClassList("label");
             StatusLine.AddToClassList("resort-menu__status");
             Menu.Insert(0, StatusLine);
+            LevelLine = new Label(LevelText(1, null)) { name = "resort-menu-level", focusable = false, pickingMode = PickingMode.Ignore };
+            LevelLine.AddToClassList("caption");
+            LevelLine.AddToClassList("resort-menu__status");
+            LevelLine.AddToClassList("resort-menu__level");
+            Menu.Insert(1, LevelLine);
+            LevelBadge = new Label("1") { name = "resort-pill-level", pickingMode = PickingMode.Ignore };
+            LevelBadge.AddToClassList("caption");
+            LevelBadge.AddToClassList("resort-pill__level");
+            PillIcon?.Add(LevelBadge); // on the icon's corner, so the pill keeps its width
 
             HudFade.HideNow(Menu);
             Pill.clicked += Toggle;
@@ -94,6 +103,15 @@ namespace Mogul.UI.Hud
         /// <summary>"Closed to public" / "Open to public" (+ " · Paused") at the top of the menu; not an entry.</summary>
         public Label StatusLine { get; }
 
+        /// <summary>"Level 2 · Lower mountain" under the status line (resort-level spec); not an entry.</summary>
+        public Label LevelLine { get; }
+
+        /// <summary>The resort level number on the pill.</summary>
+        public Label LevelBadge { get; }
+
+        /// <summary>"Level 2 · Lower mountain"; just "Level 2" without a title.</summary>
+        public static string LevelText(int level, string title) => "Level " + level + (string.IsNullOrEmpty(title) ? string.Empty : " · " + title);
+
         /// <summary>The status the pill shows now.</summary>
         public ResortOpenStatus Status { get; private set; } = ResortOpenStatus.Closed;
 
@@ -116,6 +134,8 @@ namespace Mogul.UI.Hud
             {
                 _game.ResortOpenChanged -= OnOpenChanged;
                 _game.Speed.Changed -= OnSpeedChanged;
+                _game.Level.Changed -= OnLevelChanged;
+                _game.Unlocks.ProgressChanged -= RefreshLevel;
             }
 
             _game = game;
@@ -123,9 +143,12 @@ namespace Mogul.UI.Hud
             {
                 _game.ResortOpenChanged += OnOpenChanged;
                 _game.Speed.Changed += OnSpeedChanged;
+                _game.Level.Changed += OnLevelChanged;
+                _game.Unlocks.ProgressChanged += RefreshLevel;
             }
 
             RefreshStatus();
+            RefreshLevel();
         }
 
         /// <summary>Recomputes the status from the session (also called by the HUD refresh).</summary>
@@ -140,6 +163,44 @@ namespace Mogul.UI.Hud
             }
 
             StatusLine.text = StatusText(open, paused);
+        }
+
+        /// <summary>The level badge, the level line and the Land entry's ready marker from the session.</summary>
+        public void RefreshLevel()
+        {
+            var level = _game?.Level.Value ?? 1;
+            LevelBadge.text = level.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            LevelLine.text = LevelText(level, _game?.Level.Title);
+            MarkEntry(ExpansionPanel.EntryId, _game != null && _game.Unlocks.IsReady);
+        }
+
+        private void OnLevelChanged(int _) => RefreshLevel();
+
+        /// <summary>Shows or hides an entry's ready marker: a dot plus "Ready" (never colour alone).</summary>
+        public void MarkEntry(string id, bool ready)
+        {
+            var button = EntryButton(id);
+            if (button == null)
+            {
+                return;
+            }
+
+            var marker = button.Q("resort-menu-ready");
+            if (marker == null)
+            {
+                marker = new VisualElement { name = "resort-menu-ready", pickingMode = PickingMode.Ignore };
+                marker.AddToClassList("resort-menu__ready");
+                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                dot.AddToClassList("resort-menu__ready-dot");
+                var text = new Label(ExpansionPanel.ReadyText) { pickingMode = PickingMode.Ignore };
+                text.AddToClassList("caption");
+                text.AddToClassList("resort-menu__ready-text");
+                marker.Add(dot);
+                marker.Add(text);
+                button.Add(marker);
+            }
+
+            marker.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void OnOpenChanged(bool _) => RefreshStatus();
@@ -175,7 +236,7 @@ namespace Mogul.UI.Hud
             else
             {
                 _entries.Insert(index, entry);
-                Menu.Insert(Menu.IndexOf(StatusLine) + 1 + index, button);
+                Menu.Insert(Menu.IndexOf(LevelLine) + 1 + index, button);
             }
 
             return button;

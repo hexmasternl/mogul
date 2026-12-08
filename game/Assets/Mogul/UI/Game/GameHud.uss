@@ -342,6 +342,21 @@
     flex-shrink: 0;
 }
 
+/* The weather pill is a button (game-play-weather design §7): no button chrome, at least 44 px tall. */
+.weather-pill {
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    border-width: 0;
+    flex-shrink: 0;
+    min-height: 44px;
+    min-width: 44px;
+}
+
+.weather-pill:focus > .hud-pill__body,
+.weather-pill--open > .hud-pill__body {
+    border-color: var(--color-brand);
+}
+
 .resort-pill:focus > .hud-pill__body {
     border-width: 3px;
     border-color: var(--color-brand);
@@ -354,6 +369,48 @@
 
 .resort-pill__caption {
     margin-right: var(--space-1);
+}
+
+/* The resort level on the pill (game-play-area-unlocks, resort-level spec). */
+.resort-pill__level {
+    position: absolute;
+    right: -8px;
+    bottom: -6px;
+    min-width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0 3px;
+    font-size: 11px;
+    border-radius: 8px;
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+
+.resort-menu__level {
+    min-height: 28px;
+}
+
+/* The Land entry's ready marker: a dot plus "Ready", never colour alone. */
+.resort-menu__ready {
+    flex-direction: row;
+    align-items: center;
+    margin-left: auto;
+}
+
+.resort-menu__ready-dot {
+    width: 8px;
+    height: 8px;
+    margin-right: var(--space-1);
+    border-radius: 4px;
+    background-color: var(--color-ember);
+}
+
+.resort-menu__ready-text {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ember);
 }
 
 .resort-pill__chevron {
@@ -462,4 +519,47 @@
 
 .time-pill__icon.hud-icon--moon {
     -unity-background-image-tint-color: var(--color-ink-muted);
+}
+
+/* ---------- Lift wait badges (game-play-lift-queues design §4): over a busy lift's base station; band by icon and
+   text, never colour alone; at least a 44 px hit target ---------- */
+
+.lift-wait-badge {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin: 0;
+    padding: 0 var(--space-2);
+    border-width: 2px;
+    border-radius: var(--radius-pill);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-100);
+    color: var(--color-ink);
+}
+
+.lift-wait-badge__icon {
+    margin-right: var(--space-1);
+}
+
+.lift-wait-badge__text {
+    margin: 0;
+    padding: 0;
+    -unity-font-style: bold;
+    color: var(--color-ink);
+}
+
+.lift-wait-badge--long .lift-wait-badge__icon {
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+.lift-wait-badge--very-long {
+    border-width: 3px;
+    border-color: var(--color-ember);
+}
+
+.lift-wait-badge--very-long .lift-wait-badge__icon {
+    -unity-background-image-tint-color: var(--color-invalid);
 }

@@ -1,4 +1,5 @@
 using Mogul.Simulation.Snow;
+using Mogul.Simulation.Weather;
 using UnityEngine;
 
 namespace Mogul.Presentation.Weather
@@ -31,9 +32,28 @@ namespace Mogul.Presentation.Weather
         /// <summary>The presenter in the loaded Game scene, if any.</summary>
         public static SnowPresenter Current { get; private set; }
 
-        public PlaceholderSnowfallSource Source { get; } = new PlaceholderSnowfallSource();
+        /// <summary>
+        /// The village snowfall of the running game's weather (game-play-weather design §5), overridden by the Debug
+        /// controls until "Weather" is chosen again.
+        /// </summary>
+        public WeatherSnowfallSource Source { get; } = new WeatherSnowfallSource(WeatherRate);
 
         public SnowAccumulator Accumulator { get; private set; }
+
+        private float _shownRate = -1f;
+
+        private static float WeatherRate()
+        {
+            var session = Mogul.Presentation.Session.SimulationRunner.Current != null ? Mogul.Presentation.Session.SimulationRunner.Current.Session : null;
+            return session != null ? session.WeatherAt(session.WeatherHeights.Village).SnowCm : 0f;
+        }
+
+        /// <summary>Hands the snowfall back to the weather.</summary>
+        public void UseWeather()
+        {
+            Source.UseWeather();
+            UpdateEmission();
+        }
 
         public float RateCmPerHour => Source.RateCmPerHour;
 
@@ -46,7 +66,7 @@ namespace Mogul.Presentation.Weather
         /// <summary>Starts (rate &gt; 0) or stops (0) the snowfall. Snow already on the ground stays.</summary>
         public void SetRate(float centimetresPerHour)
         {
-            Source.RateCmPerHour = centimetresPerHour;
+            Source.SetOverride(centimetresPerHour);
             UpdateEmission();
         }
 
@@ -66,6 +86,11 @@ namespace Mogul.Presentation.Weather
         {
             Current = this;
             SnowControls.Current = this;
+            if (GetComponent<WeatherPresenter>() == null)
+            {
+                gameObject.AddComponent<WeatherPresenter>(); // rain, overcast, fog and wind next to the snow (game-play-weather design §8)
+            }
+
             Accumulator = new SnowAccumulator(Source);
             SnowGlobals.SetNewSnow(0f);
             _particles = CreateParticles();
@@ -92,6 +117,10 @@ namespace Mogul.Presentation.Weather
         {
             Accumulator.Advance(Time.deltaTime / RealSecondsPerGameHour);
             SnowGlobals.SetNewSnow(Accumulator.NewSnowCm);
+            if (!Mathf.Approximately(_shownRate, Source.RateCmPerHour))
+            {
+                UpdateEmission(); // the weather's rate changes by the hour
+            }
 
             var follow = _camera != null ? _camera : Camera.main;
             if (follow != null)
@@ -107,8 +136,9 @@ namespace Mogul.Presentation.Weather
                 return;
             }
 
-            _emission.rateOverTime = ParticlesPerSecondAtHeavy * Source.RateCmPerHour / HeavyRateCmPerHour;
-            if (Source.RateCmPerHour > 0f && !_particles.isPlaying)
+            _shownRate = Source.RateCmPerHour;
+            _emission.rateOverTime = ParticlesPerSecondAtHeavy * _shownRate / HeavyRateCmPerHour;
+            if (_shownRate > 0f && !_particles.isPlaying)
             {
                 _particles.Play();
             }

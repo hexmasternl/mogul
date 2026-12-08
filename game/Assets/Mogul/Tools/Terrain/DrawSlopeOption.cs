@@ -400,7 +400,7 @@ namespace Mogul.Tools.Terrain
                 foreach (var ends in session.LiftEnds())
                 {
                     var point = Step == 1 ? ends.Exit : ends.Entrance;
-                    if (math.distancesq(point, Preview.Centre) <= r * r)
+                    if (math.distancesq(point, Preview.Centre) <= r * r && !names.Contains(ends.Name))
                     {
                         names.Add(ends.Name);
                     }

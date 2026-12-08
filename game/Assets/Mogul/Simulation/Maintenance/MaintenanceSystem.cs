@@ -105,7 +105,7 @@ namespace Mogul.Simulation.Maintenance
                 }
 
                 var before = c.Percent;
-                c.Percent = Math.Max(0.0, before - LiftWearTable.WearPerHour(c.Kind) / 60.0 * WearScale * c.Lift.WearFactor);
+                c.Percent = Math.Max(0.0, before - LiftWearTable.WearPerHour(c.Kind) / 60.0 * WearScale * c.Lift.WearFactor * _session.Research.Effects.LiftWearRate);
                 if (before >= LiftWearTable.GoodFrom && c.Percent < LiftWearTable.GoodFrom && State.MechanicCount == 0 && !State.NoMechanicsWarned)
                 {
                     State.NoMechanicsWarned = true;

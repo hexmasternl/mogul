@@ -1,7 +1,9 @@
 using System;
 using Mogul.Presentation.Buildings;
 using Mogul.Presentation.Session;
+using Mogul.Simulation.Accommodation;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Session;
 using Mogul.UI.Build;
 using Mogul.UI.Build.Apartment;
@@ -19,10 +21,11 @@ namespace Mogul.Tools.Buildings
     }
 
     /// <summary>
-    /// The apartment build tool (game-play-build-appartments, spec apartment-build-tool): choose one of the 8 designs,
+    /// The accommodation build tool (game-play-build-appartments, spec apartment-build-tool; lodging since
+    /// game-play-chalets-guesthouses-hostels design §3): choose one of the 8 apartment or 9 lodging designs,
     /// move and rotate a preview over the terrain while the spot is checked, and place it or cancel. It is the
     /// build menu's Accommodation tool. The preview never touches the session; only <see cref="Place"/> builds, through
-    /// <see cref="BuildApartmentCommand"/>. Pointer and keyboard input (ApartmentBuildTool.Input.cs) end in the
+    /// <see cref="BuildAccommodationCommand"/>. Pointer and keyboard input (ApartmentBuildTool.Input.cs) end in the
     /// public methods below, which the tests drive directly.
     /// </summary>
     public sealed partial class ApartmentBuildTool : MonoBehaviour, IBuildTool
@@ -42,6 +45,7 @@ namespace Mogul.Tools.Buildings
         [SerializeField] private VisualTreeAsset _pickerAsset;
         [SerializeField] private VisualTreeAsset _stepBarAsset;
         [SerializeField] private ApartmentPrefabSet _prefabs;
+        [SerializeField] private Mogul.Presentation.Buildings.Lodging.LodgingPrefabSet _lodgingPrefabs;
         [Tooltip("Unlit colour material for the rings on trees the build removes.")]
         [SerializeField] private Material _marker;
         [SerializeField] private SimulationRunner _runner;
@@ -57,7 +61,8 @@ namespace Mogul.Tools.Buildings
 
         public ApartmentToolState State { get; private set; }
 
-        public ApartmentDesign Design { get; private set; }
+        /// <summary>The chosen design: an apartment, chalet, guesthouse or hostel.</summary>
+        public AccommodationDesign Design { get; private set; }
 
         /// <summary>Map position (x, z) of the preview's footprint centre.</summary>
         public float2 Centre { get; private set; }
@@ -72,7 +77,7 @@ namespace Mogul.Tools.Buildings
         public Mogul.Simulation.Economy.Quote Quote { get; private set; }
 
         /// <summary>What the last Place's build did (built, or refused with the reason).</summary>
-        public BuildApartmentResult? LastResult { get; private set; }
+        public BuildAccommodationResult? LastResult { get; private set; }
 
         /// <summary>How many times the spot was checked since the design was chosen (for the debounce).</summary>
         public int Checks { get; private set; }
@@ -90,6 +95,9 @@ namespace Mogul.Tools.Buildings
         /// <summary>The apartment the last Place built, if any.</summary>
         public BuiltApartment Built { get; private set; }
 
+        /// <summary>The chalet, guesthouse or hostel the last Place built, if any.</summary>
+        public BuiltLodging BuiltLodging { get; private set; }
+
         public VisualTreeAsset PickerAsset
         {
             get => _pickerAsset;
@@ -106,6 +114,12 @@ namespace Mogul.Tools.Buildings
         {
             get => _prefabs;
             set => _prefabs = value;
+        }
+
+        public Mogul.Presentation.Buildings.Lodging.LodgingPrefabSet LodgingPrefabs
+        {
+            get => _lodgingPrefabs;
+            set => _lodgingPrefabs = value;
         }
 
         public Material Marker
@@ -126,7 +140,10 @@ namespace Mogul.Tools.Buildings
             set => _camera = value;
         }
 
-        private GameSession Session => _runner != null ? _runner.EnsureSession() : null;
+        /// <summary>A session to use instead of the runner's (edit-mode tests).</summary>
+        public GameSession SessionOverride { get; set; }
+
+        private GameSession Session => SessionOverride ?? (_runner != null ? _runner.EnsureSession() : null);
 
         private void Start()
         {
@@ -171,6 +188,7 @@ namespace Mogul.Tools.Buildings
 
             _layer = layer;
             Built = null;
+            BuiltLodging = null;
             ShowPicker();
         }
 
@@ -196,17 +214,38 @@ namespace Mogul.Tools.Buildings
         private void ShowPicker()
         {
             State = ApartmentToolState.ChooseDesign;
-            Picker = new ApartmentDesignPicker(_pickerAsset, ApartmentCatalogue.All);
+            Picker = new ApartmentDesignPicker(_pickerAsset, AccommodationDesign.All);
             Picker.Chosen += ChooseDesign;
             Picker.Cancelled += End;
+            Picker.OpenResearchRequested += OpenResearch;
+            var session = Session;
+            if (session != null)
+            {
+                foreach (var design in AccommodationDesign.All)
+                {
+                    var project = session.Research.LockingProject(design.Id);
+                    if (project != null)
+                    {
+                        Picker.SetLocked(design, project.Name); // the Luxurious apartments need research (game-research-tree)
+                    }
+                }
+            }
+
             _layer?.Add(Picker.Root);
             Picker.Focus();
         }
 
-        /// <summary>Starts placement of <paramref name="design"/> at the terrain point in the centre of the screen, facing downhill.</summary>
-        public void ChooseDesign(ApartmentDesign design)
+        /// <summary>Open Research on a locked card: the tool ends (as Cancel) and the Research panel opens.</summary>
+        private void OpenResearch()
         {
-            if (State != ApartmentToolState.ChooseDesign)
+            End();
+            Mogul.UI.Hud.ResearchLinks.OpenResearch?.Invoke();
+        }
+
+        /// <summary>Starts placement of <paramref name="design"/> at the terrain point in the centre of the screen, facing downhill.</summary>
+        public void ChooseDesign(AccommodationDesign design)
+        {
+            if (State != ApartmentToolState.ChooseDesign || (Session != null && !Session.IsUnlocked(design.Id)))
             {
                 return;
             }
@@ -226,7 +265,9 @@ namespace Mogul.Tools.Buildings
             buttons.Insert(0, RotateLeftButton);
             _layer?.Add(StepBar.Root);
 
-            Preview = ApartmentPreview.Create(transform, _prefabs, design.Id, _marker);
+            Preview = design.IsApartment
+                ? ApartmentPreview.Create(transform, _prefabs, design.Id, _marker)
+                : ApartmentPreview.CreateLodging(transform, _lodgingPrefabs, design.Id, _marker);
             State = ApartmentToolState.Place;
             Checks = 0;
             _checkedCentre = new float2(float.NaN, float.NaN);
@@ -308,7 +349,7 @@ namespace Mogul.Tools.Buildings
                 return;
             }
 
-            var result = new BuildApartmentCommand(Design.Id, Centre, YawDegrees, Quote).Execute(Session);
+            var result = new BuildAccommodationCommand(Design, Centre, YawDegrees, Quote).Execute(Session);
             LastResult = result;
             if (!result.Built)
             {
@@ -318,6 +359,7 @@ namespace Mogul.Tools.Buildings
             }
 
             Built = result.Apartment;
+            BuiltLodging = result.Lodging;
             End();
         }
 
@@ -364,7 +406,7 @@ namespace Mogul.Tools.Buildings
 
         private void Recheck()
         {
-            Check = Session.CheckApartment(Design, Centre, YawDegrees);
+            Check = Session.CheckAccommodation(Design, Centre, YawDegrees);
             _checkedCentre = Centre;
             _checkedYaw = YawDegrees;
             Checks++;
@@ -375,10 +417,10 @@ namespace Mogul.Tools.Buildings
         {
             var session = Session;
             Preview.Show(Check, Centre, YawDegrees, session.Field, session.Trees);
-            StepBar.SetStep(StepTitle, true);
+            StepBar.SetStep(ApartmentIssueText.StepTitleFor(Design), true);
             StepBar.SetFigures(ApartmentIssueText.Figures(Design, Check.IsValid ? Check.Trees.Length : 0));
-            StepBar.SetState(Check.IsValid, ApartmentIssueText.Format(Check.Issue));
-            Quote = Check.IsValid ? session.QuoteApartment(Design, Check) : null;
+            StepBar.SetState(Check.IsValid, ApartmentIssueText.Format(Check.Issue, Design));
+            Quote = Check.IsValid ? session.QuoteAccommodation(Design, Check) : null;
             StepBar.SetPrice(Quote, Quote != null ? session.CanAfford(Quote) : default);
         }
 

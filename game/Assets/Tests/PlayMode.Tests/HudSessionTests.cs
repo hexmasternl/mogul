@@ -19,10 +19,14 @@ namespace Mogul.Tests
             var texture = UseClearedScreenSize(1920, 1080);
             yield return Frames(3);
 
-            Assert.IsInstanceOf<SessionResortStatusSource>(Hud.Status, "the balance comes from the session; the rest from the placeholder (game-play-economy)");
-            Assert.AreEqual("Tl 1,000,000", Hud.Money.Value.Text);
-            Assert.AreEqual(HudFormat.Minus + "4 °C", Hud.Weather.Temperature.Text);
-            Assert.AreEqual("114 cm", Hud.Weather.SnowTop.Text);
+            Assert.IsInstanceOf<SessionResortStatusSource>(Hud.Status, "the balance and the weather come from the session (game-play-economy, game-play-weather)");
+            Assert.AreEqual("Tl 2,000,000", Hud.Money.Value.Text);
+            var game = Mogul.Presentation.Session.SimulationRunner.Current.Session;
+            var village = game.WeatherAt(game.WeatherHeights.Village);
+            Assert.AreEqual(HudFormat.Temperature(village.AirC), Hud.Weather.Temperature.Text, "the weather service's village temperature");
+            Assert.AreEqual(HudFormat.Wind(game.WeatherAt(game.WeatherHeights.Mid).WindKmh), Hud.Weather.Wind.Text, "the mid-mountain wind");
+            Assert.AreEqual(village.Sky, Hud.Weather.Sky);
+            Assert.AreEqual("114 cm", Hud.Weather.SnowTop.Text, "a new game starts with the starting depths");
             Assert.AreEqual("64 cm", Hud.Weather.SnowValley.Text);
             Assert.AreEqual("0", Hud.Visitors.Resort.Text);
             Assert.AreEqual("0", Hud.Visitors.Slopes.Text);

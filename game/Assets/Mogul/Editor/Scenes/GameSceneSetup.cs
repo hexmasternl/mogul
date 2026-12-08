@@ -117,6 +117,8 @@ namespace Mogul.Editor.Scenes
             lifts.Runner = runner;
             lifts.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
             EditorUtility.SetDirty(lifts);
+            SetUpGondolas(liftsObject, runner);
+            SetUpCableCars(liftsObject, runner);
 
             // The Lifts build tool (tow lifts design §8), registered with the HUD's build menu at start.
             if (!liftsObject.TryGetComponent<Tools.Lifts.TowLiftBuildTool>(out var tool))
@@ -130,6 +132,7 @@ namespace Mogul.Editor.Scenes
             SetUpApartments(world.transform, runner);
             SetUpServices(world.transform, runner);
             SetUpSkiSchool(world.transform, runner);
+            SetUpRetail(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
             SetUpMaintenance(world.transform, runner);
 
@@ -167,6 +170,56 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] Save service added to " + ScenePath);
+        }
+
+        /// <summary>The gondola views (game-play-gondola-lift task 3.3), next to the tow lift presenter on the Lifts object.</summary>
+        public static void SetUpGondolas(GameObject liftsObject, SimulationRunner runner)
+        {
+            if (!liftsObject.TryGetComponent<Presentation.Lifts.Gondola.GondolaLiftPresenter>(out var gondolas))
+            {
+                gondolas = liftsObject.AddComponent<Presentation.Lifts.Gondola.GondolaLiftPresenter>();
+            }
+
+            gondolas.Runner = runner;
+            gondolas.Info = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Gondola.GondolaLiftModelInfo>(Lifts.GondolaLiftPrefabBuilder.InfoPath);
+            EditorUtility.SetDirty(gondolas);
+        }
+
+        /// <summary>Batch mode: adds the gondola presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddGondolasFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var presenter = Object.FindAnyObjectByType<Presentation.Lifts.Tow.TowLiftPresenter>();
+            SetUpGondolas(presenter.gameObject, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Gondolas added to " + ScenePath);
+        }
+
+        /// <summary>The cable car views (game-play-cable-car task 6.1), next to the tow lift presenter on the Lifts object.</summary>
+        public static void SetUpCableCars(GameObject liftsObject, SimulationRunner runner)
+        {
+            if (!liftsObject.TryGetComponent<Presentation.Lifts.CableCar.CableCarPresenter>(out var cars))
+            {
+                cars = liftsObject.AddComponent<Presentation.Lifts.CableCar.CableCarPresenter>();
+            }
+
+            cars.Runner = runner;
+            cars.Info = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.CableCar.CableCarModelInfo>(Lifts.CableCarPrefabBuilder.InfoPath);
+            EditorUtility.SetDirty(cars);
+        }
+
+        /// <summary>Batch mode: adds the cable car presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddCableCarsFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var presenter = Object.FindAnyObjectByType<Presentation.Lifts.Tow.TowLiftPresenter>();
+            SetUpCableCars(presenter.gameObject, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Cable cars added to " + ScenePath);
         }
 
         /// <summary>The default daylight palettes (game-hud-time-of-day task 3.1); an existing asset keeps its tuned values.</summary>
@@ -250,6 +303,16 @@ namespace Mogul.Editor.Scenes
             presenter.Prefabs = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(ApartmentPrefabSetPath);
             EditorUtility.SetDirty(presenter);
 
+            // Chalets, guesthouses and hostels (game-play-chalets-guesthouses-hostels task 3.4).
+            if (!buildings.TryGetComponent<Presentation.Buildings.Lodging.LodgingPresenter>(out var lodging))
+            {
+                lodging = buildings.AddComponent<Presentation.Buildings.Lodging.LodgingPresenter>();
+            }
+
+            lodging.Runner = runner;
+            lodging.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Lodging.LodgingPrefabSet>(Buildings.LodgingPrefabBuilder.SetPath);
+            EditorUtility.SetDirty(lodging);
+
             if (!buildings.TryGetComponent<Tools.Buildings.ApartmentBuildTool>(out var tool))
             {
                 tool = buildings.AddComponent<Tools.Buildings.ApartmentBuildTool>();
@@ -257,6 +320,7 @@ namespace Mogul.Editor.Scenes
 
             tool.Runner = runner;
             tool.Prefabs = presenter.Prefabs;
+            tool.LodgingPrefabs = lodging.Prefabs;
             tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
             tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ApartmentPickerPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
@@ -420,6 +484,48 @@ namespace Mogul.Editor.Scenes
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[GameScene] Ski school added to " + ScenePath);
+        }
+
+        public const string RetailName = "Retail";
+
+        /// <summary>
+        /// The built ski rentals and sports shops (RetailPresenter) and the retail placement mode added to the one
+        /// Services build tool (game-play-ski-rental-and-shop task 3.1), on a "Retail" object under the world. Call after
+        /// <see cref="SetUpServices"/> and <see cref="SetUpSkiSchool"/> so the retail cards follow the ski school's.
+        /// </summary>
+        public static void SetUpRetail(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, RetailName);
+            if (!root.TryGetComponent<Presentation.Buildings.Services.RetailPresenter>(out var presenter))
+            {
+                presenter = root.AddComponent<Presentation.Buildings.Services.RetailPresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.RetailPrefabSet>(Buildings.RetailPrefabBuilder.SetPath);
+            EditorUtility.SetDirty(presenter);
+
+            if (!root.TryGetComponent<Tools.Services.RetailBuildMode>(out var mode))
+            {
+                mode = root.AddComponent<Tools.Services.RetailBuildMode>();
+            }
+
+            mode.Runner = runner;
+            mode.Tool = world.Find(ServiceBuildingsName).GetComponent<Tools.Services.ServiceBuildTool>();
+            mode.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(mode);
+        }
+
+        /// <summary>Batch mode: adds the retail presenter and placement mode to the saved Game scene without regenerating the rest.</summary>
+        public static void AddRetailFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpRetail(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Retail added to " + ScenePath);
         }
 
         public const string TerrainEditsName = "Terrain edits";
@@ -651,6 +757,7 @@ namespace Mogul.Editor.Scenes
             }
 
             host.Settings = Viewing.CameraContent.EnsurePlayAreaSettings();
+            host.UnlockSettings = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Progression.AreaUnlockSettingsAsset>(Mogul.Presentation.Progression.AreaUnlockSettingsAsset.AssetPath);
             EditorUtility.SetDirty(host);
 
             // The game camera: a Cinemachine camera with no position or aim components, posed by the rig.

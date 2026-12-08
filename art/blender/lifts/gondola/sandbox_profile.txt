@@ -1,0 +1,5 @@
+Gondola sandbox (game-play-gondola-lift 3.3)
+  Gondola 10: 2600 m, 10 towers (heights 13, 9, 9, 10, 10, 34, 9C, 15, 14, 34), mid-station at 1300 m, 98 cabins, full detail 55,480 triangles
+  Gondola 8: 1800 m, 7 towers (heights 20, 21C, 29, 33, 40, 26, 23C), no mid-station, 68 cabins, full detail 40,202 triangles
+  trees cleared from the corridors: 525
+  5,000 m Gondola 10 with a mid-station (synthetic): 16 towers, 166 cabins, 88,522 triangles at full detail (cap 200,000)

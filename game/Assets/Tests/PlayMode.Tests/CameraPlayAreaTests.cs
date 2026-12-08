@@ -12,7 +12,7 @@ namespace Mogul.Tests
     public sealed class CameraPlayAreaTests
     {
         /// <summary>The north edge of the placeholder start area <c>foot</c>.</summary>
-        private const float FootNorthEdge = 1050f;
+        private const float FootNorthEdge = 1350f;
 
         private CameraRigHarness _h;
 
@@ -67,13 +67,15 @@ namespace Mogul.Tests
         [UnityTest]
         public IEnumerator PanningPastTheStartAreasEdge_StopsTheFocusAtTheEdge()
         {
-            // Dragging the ground down moves the view north (uphill).
-            yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 4);
+            // Start below the edge: dragging the ground down moves the view north (uphill).
+            Rig.SetView(new CameraView(new float2(2048f, FootNorthEdge - 100f), 0f, 40f, 350f));
+            yield return null;
+            yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 10);
             yield return _h.Settle();
             AssertAtTheNorthEdge("stopped at the edge");
 
             // The camera itself may stand outside; the mountain beyond the edge is on screen.
-            var beyond = new float3(2048f, Rig.GroundY(new float2(2048f, 1150f)), 1150f);
+            var beyond = new float3(2048f, Rig.GroundY(new float2(2048f, 1450f)), 1450f);
             Assert.IsFalse(_h.PlayArea.Contains(beyond.xz));
             var screen = _h.ScreenOf(beyond);
             Assert.That(screen.x, Is.InRange(0f, _h.ScreenSize.x));
@@ -96,12 +98,14 @@ namespace Mogul.Tests
         [UnityTest]
         public IEnumerator RevealingTheLowerSlopes_LetsTheFocusMoveUphill_WithoutAReload()
         {
-            yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 3);
+            Rig.SetView(new CameraView(new float2(2048f, FootNorthEdge - 100f), 0f, 40f, 350f));
+            yield return null;
+            yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 8);
             yield return _h.Settle();
             Assert.That(Rig.View.Focus.y, Is.LessThanOrEqualTo(FootNorthEdge + 0.5f));
 
             Assert.IsTrue(_h.PlayArea.Reveal("lower-slopes"));
-            yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 3);
+            yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 8);
             yield return _h.Settle();
             Assert.That(Rig.View.Focus.y, Is.GreaterThan(FootNorthEdge + 50f), "past the old edge");
             Assert.IsTrue(_h.PlayArea.Contains(Rig.View.Focus));
@@ -111,7 +115,7 @@ namespace Mogul.Tests
         public IEnumerator IgnoreLimits_LetsTheFocusLeave_AndTurningItOffBringsItBack()
         {
             Rig.IgnoreLimits = true;
-            for (var i = 0; i < 90; i++)
+            for (var i = 0; i < 360; i++)
             {
                 Rig.KeyPan(new float2(0f, 1f), 1f / 30f);
                 yield return null;

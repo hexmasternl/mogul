@@ -109,6 +109,19 @@ namespace Mogul.Simulation.Lifts.Chair
         public bool IsBarDown(int index, double arcLength) =>
             _riders[index] > 0 && arcLength >= Path.LoadLine + BarDownAfterLoad && arcLength < Path.UnloadPoint - BarUpBeforeUnload;
 
+        // --- carriers and riders (game-play-real-time-motion design §2) --------------------------------------------
+
+        /// <summary>The cable distance moved in the last step.</summary>
+        public double LastStepMoved => Loop.Wrap(State.CableOffset - PreviousOffset);
+
+        /// <summary>Adds the chairs that crossed the load line in the last step, in crossing order.</summary>
+        public void ChairsCrossingLoad(List<int> into) => Ring.Crossing(PreviousOffset, LastStepMoved, Path.LoadLine, into);
+
+        /// <summary>Whether chair <paramref name="index"/> reached the unloading point in the last step.</summary>
+        public bool PassedUnloading(int index) => Ring.Reached(index, PreviousOffset, LastStepMoved, Path.UnloadPoint);
+
+        public int FreePlaces(int index) => Type.Seats - _riders[index];
+
         /// <summary>Bullwheel rotation: the cable distance moved divided by the radius, wrapped to [0, 2π).</summary>
         public double WheelAngleRadians => Wrap2Pi(State.CableOffset / Path.Radius);
 

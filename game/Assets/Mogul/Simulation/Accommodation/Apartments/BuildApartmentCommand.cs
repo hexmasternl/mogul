@@ -68,7 +68,7 @@ namespace Mogul.Simulation.Accommodation.Apartments
             }
 
             var price = session.QuoteApartment(design, placement);
-            var paid = session.ChargeBuild(price, Quote);
+            var paid = session.ChargeBuild(price, Quote, DesignId);
             return paid.IsOk
                 ? new BuildApartmentResult(session.AddApartment(DesignId, Centre, YawDegrees, placement), placement, price, paid)
                 : new BuildApartmentResult(null, placement, price, paid);

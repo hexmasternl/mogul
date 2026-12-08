@@ -60,7 +60,14 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>Records that structure <paramref name="id"/> of <paramref name="kind"/> was built now.</summary>
-        internal void RecordBuilt(StructureKind kind, int id) => BuildDates.Record(new StructureRef(kind, id), Calendar.GameSeconds);
+        internal void RecordBuilt(StructureKind kind, int id)
+        {
+            BuildDates.Record(new StructureRef(kind, id), Calendar.GameSeconds);
+            if (kind == StructureKind.Lift)
+            {
+                CheckSummit();
+            }
+        }
 
         /// <summary>
         /// What <paramref name="structure"/> costs per game hour right now: a lift its price-list running cost while its
@@ -86,19 +93,41 @@ namespace Mogul.Simulation.Session
                     }
 
                     var detachable = Lifts.FindDetachableLift(structure.Id);
-                    return detachable != null ? DetachableRunningCost(detachable, prices) : 0;
+                    if (detachable != null)
+                    {
+                        return DetachableRunningCost(detachable, prices);
+                    }
+
+                    var gondola = Lifts.FindGondolaLift(structure.Id);
+                    if (gondola != null)
+                    {
+                        return gondola.State.Running && prices.TryGetLift(gondola.Type.Id, out var gp)
+                            ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola)
+                            : 0;
+                    }
+
+                    var cableCar = Lifts.FindCableCar(structure.Id);
+                    return cableCar != null && cableCar.State.Running && prices.TryGetLift(cableCar.Type.Id, out var ccp)
+                        ? ccp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCar)
+                        : 0;
                 case StructureKind.Apartment:
                     var apartment = Apartments.Find(structure.Id);
                     return apartment == null ? 0 : BuildingRunningCost(apartment.DesignId, prices) + OptionsRunningCost(structure);
                 case StructureKind.Hotel:
                     var hotel = Hotels.Find(structure.Id);
                     return hotel == null ? 0 : BuildingRunningCost(hotel.DesignId, prices) + OptionsRunningCost(structure);
+                case StructureKind.Lodging:
+                    var lodging = Lodging.Find(structure.Id);
+                    return lodging == null ? 0 : BuildingRunningCost(lodging.DesignId, prices) + OptionsRunningCost(structure);
                 case StructureKind.Venue:
                     var venue = Venues.Find(structure.Id);
                     return venue == null ? 0 : BuildingRunningCost(venue.DesignId, prices);
                 case StructureKind.ServiceBuilding:
                     var building = ServiceBuildings.Find(structure.Id);
                     return building == null ? 0 : BuildingRunningCost(building.DesignId, prices) + WagesPerHourAt(building.Id);
+                case StructureKind.Retail:
+                    var retail = Retail.Find(structure.Id);
+                    return retail == null ? 0 : BuildingRunningCost(retail.DesignId, prices);
                 default:
                     return 0;
             }

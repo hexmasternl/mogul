@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Mogul.Presentation.Session;
+using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Chair;
 using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Tow;
@@ -25,6 +26,7 @@ namespace Mogul.Presentation.Selection
         [SerializeField] private SimulationRunner _runner;
 
         private readonly Dictionary<int, WorldSelectable> _groups = new Dictionary<int, WorldSelectable>();
+        private readonly Dictionary<int, (CableCar Car, BoxCollider[] Cabins)> _cabins = new Dictionary<int, (CableCar, BoxCollider[])>();
         private Simulation.Session.GameSession _session;
 
         public SimulationRunner Runner
@@ -58,6 +60,7 @@ namespace Mogul.Presentation.Selection
                 }
 
                 _groups.Clear();
+                _cabins.Clear();
                 _session = session;
             }
 
@@ -67,7 +70,8 @@ namespace Mogul.Presentation.Selection
             }
 
             var lifts = session.Lifts;
-            if (lifts.TowLifts.Count + lifts.ChairLifts.Count + lifts.DetachableLifts.Count == _groups.Count)
+            MoveCabins();
+            if (lifts.TowLifts.Count + lifts.ChairLifts.Count + lifts.DetachableLifts.Count + lifts.CableCars.Count == _groups.Count)
             {
                 return;
             }
@@ -96,7 +100,75 @@ namespace Mogul.Presentation.Selection
                 }
             }
 
+            foreach (var c in lifts.CableCars)
+            {
+                if (!_groups.ContainsKey(c.Id))
+                {
+                    _groups[c.Id] = Build(c);
+                }
+            }
+
+            MoveCabins();
             Physics.SyncTransforms();
+        }
+
+        /// <summary>
+        /// A cable car's picks (cable car task 6.1): a box per station, a capsule per tower, capsules along the sagging
+        /// track ropes every 100 m, and a box round each cabin that follows it, so tapping a cabin opens the panel.
+        /// </summary>
+        private WorldSelectable Build(CableCar car)
+        {
+            var path = car.Path;
+            var line = car.Line;
+            var group = SelectionColliders.Group(transform, "Lift " + car.Id + " picks", SelectionKind.Lift, car.Id);
+            var yaw = line.Frame.YawDegrees;
+            var baseCentre = line.Frame.ToMap(new float2(0f, CableCarLayout.BaseAhead - CableCarLayout.BaseLength * 0.5f));
+            var topCentre = line.Top + line.Frame.Forward * (CableCarLayout.TopLength * 0.5f - CableCarLayout.TopAhead);
+            SelectionColliders.Box(group, "Base station", SelectionColliders.World(baseCentre, path.BaseGroundAltitude + 6f), yaw,
+                new Vector3(CableCarLayout.BaseWidth, 12f, CableCarLayout.BaseLength));
+            SelectionColliders.Box(group, "Top station", SelectionColliders.World(topCentre, path.TopGroundAltitude + 6f), yaw,
+                new Vector3(CableCarLayout.TopWidth, 12f, CableCarLayout.TopLength));
+            for (var i = 0; i < line.Towers.Count; i++)
+            {
+                var p = line.Frame.ToMap(new float2(0f, line.Towers[i].Along));
+                SelectionColliders.Capsule(group, "Tower " + (i + 1), SelectionColliders.World(p, path.TowerGround[i]),
+                    SelectionColliders.World(p, path.Supports[i + 1].Saddle), MastRadius * 2f);
+            }
+
+            var rope = new List<Vector3>();
+            var lh = line.HorizontalLength;
+            for (var a = 0f; a < lh; a += 100f)
+            {
+                rope.Add(SelectionColliders.World(line.Frame.ToMap(new float2(0f, a)), path.RopeAt(a)));
+            }
+
+            rope.Add(SelectionColliders.World(line.Top, path.RopeAt(lh)));
+            Spans(group, rope);
+            var cabins = new[]
+            {
+                SelectionColliders.Box(group, "Cabin A", Vector3.zero, yaw, new Vector3(6f, 4f, 12f)),
+                SelectionColliders.Box(group, "Cabin B", Vector3.zero, yaw, new Vector3(6f, 4f, 12f)),
+            };
+            _cabins[car.Id] = (car, cabins);
+            return group;
+        }
+
+        /// <summary>Moves each cable car's cabin picks to its cabins.</summary>
+        private void MoveCabins()
+        {
+            foreach (var (car, boxes) in _cabins.Values)
+            {
+                for (var c = 0; c < boxes.Length; c++)
+                {
+                    if (boxes[c] == null)
+                    {
+                        continue;
+                    }
+
+                    var p = car.CabinPosition(c);
+                    boxes[c].transform.position = SelectionColliders.World(new float2(p.x, p.z), p.y + 2f);
+                }
+            }
         }
 
         private WorldSelectable Build(TowLift lift)

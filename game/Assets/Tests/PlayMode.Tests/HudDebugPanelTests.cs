@@ -94,13 +94,13 @@ namespace Mogul.Tests
 
             Click(Button(HudDebugPanel.MoneyDownName));
             yield return new WaitForSecondsRealtime(0.4f);
-            Assert.AreEqual("Tl 995,000", Hud.Money.Value.Text);
+            Assert.AreEqual("Tl 1,995,000", Hud.Money.Value.Text);
             Assert.AreEqual(flashes, Hud.Money.Flashes, "spending does not flash");
 
             yield return new WaitForSecondsRealtime(0.8f);
             Click(Button(HudDebugPanel.MoneyUpName), touch: true);
             yield return new WaitForSecondsRealtime(0.4f);
-            Assert.AreEqual("Tl 1,000,000", Hud.Money.Value.Text);
+            Assert.AreEqual("Tl 2,000,000", Hud.Money.Value.Text);
             Assert.AreEqual(flashes + 1, Hud.Money.Flashes, "income flashes");
         }
     }

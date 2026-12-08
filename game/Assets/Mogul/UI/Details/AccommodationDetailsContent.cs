@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Accommodation.Options;
+using Mogul.Simulation.Economy.ResortValue;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Structures;
 using Mogul.UI.Build;
@@ -11,9 +13,10 @@ using UnityEngine.UIElements;
 namespace Mogul.UI.Details
 {
     /// <summary>
-    /// An apartment's or hotel's details (structure-details spec "Accommodation facts", accommodation-options spec):
-    /// the common facts, capacity, occupation ("No guests yet" until the visitor simulation books guests), stars with
-    /// the options the next star needs, the nightly value per guest, the included services and a row per option with
+    /// An apartment's, hotel's, chalet's, guesthouse's or hostel's details (structure-details spec "Accommodation facts",
+    /// accommodation-options spec): the common facts, capacity, occupation ("No guests yet" until the visitor simulation
+    /// books guests), stars with the options the next star needs, the nightly value per guest, the visitor budgets it
+    /// suits, the nightly price, the included services and a row per option with
     /// its price, running cost and an On/Off switch. A switch opens the panel's <see cref="ConfirmDialog"/> with the
     /// price or the refund; only Confirm sends the command, and Confirm is disabled with the reason when unaffordable.
     /// </summary>
@@ -37,6 +40,7 @@ namespace Mogul.UI.Details
             StarsLabel = DetailsRows.Row(Root, "Stars", "accommodation-stars");
             NextStarLabel = DetailsRows.Row(Root, "Next star", "accommodation-next-star");
             NightlyValueLabel = DetailsRows.Row(Root, "Nightly value", "accommodation-nightly-value");
+            SuitsLabel = DetailsRows.Row(Root, "Suits", "accommodation-suits");
             AddPriceRow();
             var s = session();
             DetailsRows.Section(Root, "Included");
@@ -78,6 +82,9 @@ namespace Mogul.UI.Details
 
         public Label NightlyValueLabel { get; }
 
+        /// <summary>The visitor budgets the building attracts: "economy", "economy, standard", "premium, luxury".</summary>
+        public Label SuitsLabel { get; }
+
         /// <summary>The nightly price row (game-play-visitor-spawning 4.4): − / field / + set the price per guest at once.</summary>
         public Button PriceMinus { get; private set; }
 
@@ -95,16 +102,14 @@ namespace Mogul.UI.Details
         /// <summary>The On/Off switch of <paramref name="option"/>; null when the building has no such option.</summary>
         public Button SwitchOf(AccommodationOption option) => _switches.Find(s => s.Option == option).Switch;
 
-        public string Title => Facts.Name ?? (Building.Kind == StructureKind.Hotel ? "Hotel" : "Apartment");
+        public string Title => Facts.Name ?? (Building.Kind == StructureKind.Hotel ? "Hotel" : Building.Kind == StructureKind.Lodging ? "Lodging" : "Apartment");
 
         public bool IsValid
         {
             get
             {
                 var session = _session();
-                return session != null && (Building.Kind == StructureKind.Hotel
-                    ? session.Hotels.Find(Building.Id) != null
-                    : session.Apartments.Find(Building.Id) != null);
+                return session != null && session.AccommodationExists(Building);
             }
         }
 
@@ -128,6 +133,7 @@ namespace Mogul.UI.Details
             StarsLabel.text = StarText(stars.Stars);
             NextStarLabel.text = NextStarText(stars);
             NightlyValueLabel.text = HudFormat.Taler((long)Math.Round(session.NightlyValueOf(Building), MidpointRounding.AwayFromZero)) + " per guest";
+            SuitsLabel.text = BudgetsText(session.BudgetsOf(Building));
             var options = session.AccommodationOptions.Of(Building);
             foreach (var (option, button) in _switches)
             {
@@ -141,10 +147,10 @@ namespace Mogul.UI.Details
         public static string StarText(int stars) =>
             stars + (stars == 1 ? " star" : " stars");
 
-        /// <summary><c>1 more option for 2 stars</c>, or <c>Highest for this variant</c>.</summary>
+        /// <summary><c>1 more option for 2 stars</c>, or <c>Highest for this building</c>.</summary>
         public static string NextStarText(StarRating rating) =>
             rating.OptionsForNextStar == 0
-                ? "Highest for this variant"
+                ? "Highest for this building"
                 : rating.OptionsForNextStar + (rating.OptionsForNextStar == 1 ? " more option" : " more options") + " for " + (rating.Stars + 1) + " stars";
 
         /// <summary>Opens the confirm dialog for switching <paramref name="option"/> (what a tap on its switch does).</summary>
@@ -209,7 +215,7 @@ namespace Mogul.UI.Details
         /// <summary>Guests booked tonight, or <see cref="NoGuestsYet"/>.</summary>
         private string OccupationText(GameSession session)
         {
-            var kind = Building.Kind == StructureKind.Hotel ? Mogul.Simulation.Visitors.VisitorHomeKind.Hotel : Mogul.Simulation.Visitors.VisitorHomeKind.Apartment;
+            var kind = Mogul.Simulation.Visitors.VisitorHomeKinds.Of(Building.Kind);
             var guests = session.Visitors.GuestsOn(kind, Building.Id, Mogul.Simulation.Visitors.VisitorSystem.DayOf(session.Calendar.GameSeconds));
             return guests == 0 ? "0 · " + NoGuestsYet : guests + " of " + Capacity(session) + " guests";
         }
@@ -283,14 +289,46 @@ namespace Mogul.UI.Details
             }
         }
 
-        private int Capacity(GameSession session) =>
-            Building.Kind == StructureKind.Hotel
-                ? session.Hotels.Find(Building.Id)?.MaxGuests ?? 0
-                : session.Apartments.Find(Building.Id)?.Design.MaxGuests ?? 0;
+        private int Capacity(GameSession session) => session.GuestCapacityOf(Building);
 
-        /// <summary>The services an apartment's variant always includes; hotels list none (their extras are options).</summary>
+        /// <summary>
+        /// The budgets a mix has a share of, lower case and comma separated (structure-details "Accommodation facts"):
+        /// <c>economy</c>, <c>economy, standard</c>, <c>premium, luxury</c>.
+        /// </summary>
+        public static string BudgetsText(BudgetMix mix)
+        {
+            var mixOrRegular = mix.IsSet ? mix : BudgetMix.Regular;
+            var names = new List<string>(4);
+            foreach (VisitorBudget budget in Enum.GetValues(typeof(VisitorBudget)))
+            {
+                if (mixOrRegular.PercentOf(budget) > 0)
+                {
+                    names.Add(budget.ToString().ToLowerInvariant());
+                }
+            }
+
+            return string.Join(", ", names);
+        }
+
+        /// <summary>
+        /// The services an apartment's variant or a lodging type always includes; hotels list none (their extras are options).
+        /// </summary>
         public static IEnumerable<string> IncludedServices(GameSession session, StructureRef building)
         {
+            var lodging = building.Kind == StructureKind.Lodging ? session?.Lodging.Find(building.Id) : null;
+            if (lodging != null)
+            {
+                foreach (LodgingService service in Enum.GetValues(typeof(LodgingService)))
+                {
+                    if (service != LodgingService.None && (lodging.Design.IncludedServices & service) != 0)
+                    {
+                        yield return ServiceName(service);
+                    }
+                }
+
+                yield break;
+            }
+
             var apartment = building.Kind == StructureKind.Apartment ? session?.Apartments.Find(building.Id) : null;
             if (apartment == null)
             {
@@ -312,6 +350,18 @@ namespace Mogul.UI.Details
             {
                 case ApartmentService.ExtraBathroom: return "Extra bathroom";
                 case ApartmentService.IndoorPool: return "Indoor pool";
+                default: return service.ToString();
+            }
+        }
+
+        /// <summary><c>Private kitchen</c>, <c>Fireplace</c>, <c>Breakfast</c>, <c>Shared kitchen</c>, <c>Common room</c>.</summary>
+        public static string ServiceName(LodgingService service)
+        {
+            switch (service)
+            {
+                case LodgingService.PrivateKitchen: return "Private kitchen";
+                case LodgingService.SharedKitchen: return "Shared kitchen";
+                case LodgingService.CommonRoom: return "Common room";
                 default: return service.ToString();
             }
         }

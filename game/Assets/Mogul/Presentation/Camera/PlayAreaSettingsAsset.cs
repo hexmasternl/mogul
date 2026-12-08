@@ -51,8 +51,8 @@ namespace Mogul.Presentation.Viewing
 
             Areas = new List<Area>
             {
-                Rect("foot", "Foot of the mountain", 1448f, 2648f, 150f, 1050f),
-                Rect("lower-slopes", "Lower slopes", 1248f, 2848f, 1050f, 1800f),
+                Rect("foot", "Foot of the mountain", 1448f, 2648f, 150f, 1350f),
+                Rect("lower-slopes", "Lower slopes", 1248f, 2848f, 1350f, 1800f),
                 Rect("west-flank", "West flank", 600f, 1448f, 400f, 2200f),
                 Rect("east-flank", "East flank", 2648f, 3500f, 400f, 2200f),
                 Rect("upper-mountain", "Upper mountain", 900f, 3200f, 1800f, 3000f),

@@ -139,3 +139,15 @@
 .details-panel__switch--on {
     -unity-font-style: bold;
 }
+
+.details-panel__swatch {
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    padding: 2px;
+    border-width: 2px;
+    border-color: var(--color-line);
+}
+
+.details-panel__swatch--current {
+    border-color: var(--color-ink);
+}

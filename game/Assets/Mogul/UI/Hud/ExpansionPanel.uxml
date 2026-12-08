@@ -1,0 +1,39 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="ResortSettingsPanel.uss" />
+    <Style src="ExpansionPanel.uss" />
+    <!-- Expansion panel (game-play-area-unlocks design §8): anchored to the right edge, not modal, so the map stays visible.
+         Requirement rows are added in code. -->
+    <ui:VisualElement name="expansion-anchor" class="expansion-anchor" picking-mode="Ignore">
+        <ui:VisualElement name="expansion-frame" class="panel-frame expansion hud-blocker">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+            <ui:VisualElement name="expansion-panel" class="panel">
+                <ui:VisualElement class="panel__title-bar expansion__title-bar" picking-mode="Ignore">
+                    <ui:Label name="expansion-title" text="Land" class="h2 panel__title" picking-mode="Ignore" />
+                    <ui:Button name="expansion-close" text="×" class="mogul-button expansion__close" />
+                </ui:VisualElement>
+                <ui:ScrollView name="expansion-body" class="panel__body expansion__body">
+                    <ui:Label name="expansion-area" class="h3 expansion__area" picking-mode="Ignore" />
+                    <ui:Label name="expansion-facts" class="caption expansion__facts" picking-mode="Ignore" />
+                    <ui:Label name="expansion-all-open" text="The whole mountain is open." class="expansion__all-open" picking-mode="Ignore" />
+                    <ui:VisualElement name="expansion-rows" class="expansion__rows" />
+                    <ui:VisualElement class="expansion__money" picking-mode="Ignore">
+                        <ui:Label name="expansion-price" class="expansion__price" picking-mode="Ignore" />
+                        <ui:Label name="expansion-balance" class="caption expansion__balance" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="expansion-reason" class="caption expansion__reason" picking-mode="Ignore" />
+                    <ui:VisualElement name="expansion-actions" class="resort-settings__footer expansion__actions">
+                        <ui:Button name="expansion-show" text="Show on map" class="mogul-button resort-settings__button" />
+                        <ui:Button name="expansion-buy" text="Buy land" class="mogul-button resort-settings__button resort-settings__apply" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="expansion-confirm" class="expansion__confirm">
+                        <ui:Label name="expansion-confirm-text" class="expansion__confirm-text" picking-mode="Ignore" />
+                        <ui:VisualElement class="resort-settings__footer">
+                            <ui:Button name="expansion-cancel" text="Cancel" class="mogul-button resort-settings__button" />
+                            <ui:Button name="expansion-confirm-buy" text="Confirm" class="mogul-button resort-settings__button resort-settings__apply" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

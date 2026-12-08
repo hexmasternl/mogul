@@ -43,6 +43,27 @@ namespace Mogul.UI.Game
         /// <summary>The Resort value panel (game-resort-value), opened from the Resort menu.</summary>
         public ResortValuePanel ResortValue { get; private set; }
 
+        /// <summary>The weather panel the weather pill opens (game-play-weather design §7).</summary>
+        public WeatherPanel WeatherPanel { get; private set; }
+
+        /// <summary>The Research panel (game-play-research-panel), opened from the Resort menu, a locked build card or a notification.</summary>
+        public Mogul.UI.Hud.ResearchPanel Research { get; private set; }
+
+        /// <summary>The Expansion panel (game-play-area-unlocks), opened from Land in the Resort menu and the map's lock marker.</summary>
+        public Mogul.UI.Hud.ExpansionPanel Expansion { get; private set; }
+
+        /// <summary>The map's lock marker at the play-area edge nearest the offered area.</summary>
+        public Mogul.UI.Hud.LandLockMarker LockMarker { get; private set; }
+
+        /// <summary>Opens the Research panel; a build tool or popup in the way gives way first.</summary>
+        private void OpenResearch()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Research?.Open();
+        }
+
         /// <summary>The running game (published by the simulation runner); null until the base map is loaded.</summary>
         public GameSession Game => _game;
 
@@ -63,12 +84,25 @@ namespace Mogul.UI.Game
         /// <summary>The details panel of the selected object (game-play-lift-maintenance design §6).</summary>
         public Mogul.UI.Details.DetailsPanel Details { get; private set; }
 
+        /// <summary>The wait badges over busy lifts (game-play-lift-queues).</summary>
+        public LiftWaitBadges WaitBadges { get; private set; }
+
         /// <summary>The running game's maintenance notifications, listened to next to the HUD's own feed.</summary>
         public MaintenanceNotificationFeed MaintenanceNotifications { get; private set; }
 
         private System.Action _stopMaintenanceNotifications;
 
         private System.Action _stopVisitorNotifications;
+
+        private System.Action _stopResearchNotifications;
+        private System.Action _stopUnlockNotifications;
+
+        /// <summary>Opens the build row (a notification's Show in build menu): any open tool or popup gives way first.</summary>
+        private void OpenBuildMenu()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Open();
+        }
 
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
@@ -104,6 +138,7 @@ namespace Mogul.UI.Game
             Popups = new HudPopups();
             Hud.Drawer.Popups = Popups;
             BuildMenu.Popups = Popups;
+            Mogul.UI.Hud.ResearchLinks.OpenBuildMenu = OpenBuildMenu;
             SpeedControls = new SpeedControlsController(_document.rootVisualElement.Q("speed-controls"));
             ResortMenu = new ResortMenuController(_document.rootVisualElement, Popups);
             ResortSettings = new ResortSettingsPanel(_document.rootVisualElement, () => _game, () => _app.SaveCatalog.Slugs);
@@ -116,10 +151,31 @@ namespace Mogul.UI.Game
             SetUpSaving();
             LiftPasses = new LiftPassesPanel(_document.rootVisualElement, () => _game); // below Settings and Save
             SetUpDetails();
+            WaitBadges = new LiftWaitBadges(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
+            WeatherPanel = new WeatherPanel(_document.rootVisualElement, () => _game, Popups);
+            Hud.Weather.Clicked += WeatherPanel.Toggle;
             ResortMenu.AddEntry(new ResortMenuEntry(ResortValuePanel.EntryId, ResortValuePanel.EntryLabel, ResortValuePanel.IconClass, ResortValue.Open));
+            // After Resort value (game-play-research-panel design §8).
+            Research = new Mogul.UI.Hud.ResearchPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ResearchPanel.EntryId, Mogul.UI.Hud.ResearchPanel.EntryLabel,
+                Mogul.UI.Hud.ResearchPanel.IconClass, Research.Open));
+            Mogul.UI.Hud.ResearchLinks.OpenResearch = OpenResearch;
+            // Land: below Settings (game-play-area-unlocks design §8).
+            Expansion = new Mogul.UI.Hud.ExpansionPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ExpansionPanel.EntryId, Mogul.UI.Hud.ExpansionPanel.EntryLabel,
+                Mogul.UI.Hud.ExpansionPanel.IconClass, Expansion.Open), 1);
+            ResortMenu.RefreshLevel();
+            var safeArea = _document.rootVisualElement.Q("safe-area") ?? _document.rootVisualElement;
+            LockMarker = new Mogul.UI.Hud.LandLockMarker(safeArea, () => _game, Expansion.Open);
+            LockMarker.Button.SendToBack(); // under the HUD controls
+            Mogul.Simulation.Progression.ExpansionLinks.OpenPanel = Expansion.Open;
+            Mogul.Simulation.Progression.ExpansionLinks.IsPanelOpen = () => Expansion.IsOpen;
+            Expansion.OpenChanged += open => Mogul.Simulation.Progression.ExpansionLinks.RaisePanelOpenChanged(open);
+            Expansion.ShowOnMapRequested += id => Mogul.Simulation.Progression.ExpansionLinks.RaiseShowOnMap(id);
+            Expansion.Bought += id => Mogul.Simulation.Progression.ExpansionLinks.RaiseBought(id);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
@@ -148,6 +204,7 @@ namespace Mogul.UI.Game
             Hud?.Tick(Time.unscaledTimeAsDouble);
             SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current);
             Details?.Tick();
+            WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
         }
 
         private void OnDestroy()
@@ -156,6 +213,16 @@ namespace Mogul.UI.Game
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
             UseMaintenanceNotifications(null);
+            if (Mogul.UI.Hud.ResearchLinks.OpenBuildMenu == (System.Action)OpenBuildMenu)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenBuildMenu = null;
+            }
+
+            if (Mogul.UI.Hud.ResearchLinks.OpenResearch == (System.Action)OpenResearch)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenResearch = null;
+            }
+
             if (Session != null && BuildToolRegistry.Current == Session.Tools)
             {
                 BuildToolRegistry.Publish(null);
@@ -187,14 +254,17 @@ namespace Mogul.UI.Game
             UseMaintenanceNotifications(game);
             Details?.Close();
             ResortValue?.Close();
+            WeatherPanel?.Close();
+            Research?.Close();
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
+                game.UseWeatherSeed(Mogul.Simulation.Weather.WeatherService.NewSeed()); // a new game's own weather (game-play-weather design §2)
             }
         }
 
         /// <summary>
-        /// The details panel: selecting a lift, apartment, hotel, venue or service building in the world opens its content (a garage gets the
+        /// The details panel: selecting a lift, apartment, hotel, chalet, guesthouse, hostel, venue or service building in the world opens its content (a garage gets the
         /// mechanics, other service buildings their vehicles).
         /// </summary>
         private void SetUpDetails()
@@ -205,7 +275,11 @@ namespace Mogul.UI.Game
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, id), Details.Confirm));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Hotel, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, id), Details.Confirm));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lodging, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
+                new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lodging, id), Details.Confirm));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Venue, id => new Mogul.UI.Details.FoodAndDrinkDetailsContent(() => _game, id));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Retail, id =>
+                _game?.Retail.Find(id) != null ? new Mogul.UI.Details.RetailDetailsContent(() => _game, id) : null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.ServiceBuilding, id =>
             {
                 var building = _game?.ServiceBuildings.Find(id);
@@ -235,6 +309,10 @@ namespace Mogul.UI.Game
             _stopMaintenanceNotifications = null;
             _stopVisitorNotifications?.Invoke();
             _stopVisitorNotifications = null;
+            _stopResearchNotifications?.Invoke();
+            _stopResearchNotifications = null;
+            _stopUnlockNotifications?.Invoke();
+            _stopUnlockNotifications = null;
             MaintenanceNotifications?.Dispose();
             MaintenanceNotifications = null;
             if (game == null || Hud == null)
@@ -245,6 +323,8 @@ namespace Mogul.UI.Game
             MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds);
             _stopMaintenanceNotifications = Hud.Notifications.Listen(MaintenanceNotifications);
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
+            _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money
+            _stopUnlockNotifications = Hud.Notifications.Listen(game.Unlocks); // "<area> is ready to buy"
         }
     }
 }

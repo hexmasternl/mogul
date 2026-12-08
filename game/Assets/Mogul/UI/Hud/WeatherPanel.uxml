@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="WeatherPanel.uss" />
+    <!-- Weather panel (game-play-weather design §7; weather-forecast spec): right-anchored below the top HUD row, scrollable,
+         closed by its Close button, a tap outside or Escape. The Now and Forecast rows are filled in code. -->
+    <ui:VisualElement name="weather-frame" class="panel-frame weather-panel">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="weather-panel" class="panel weather-panel__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar weather-panel__header">
+                <ui:Label text="Weather" class="h2 panel__title" picking-mode="Ignore" />
+                <ui:Button name="weather-close" text="✕" class="mogul-button weather-panel__close" />
+            </ui:VisualElement>
+            <ui:ScrollView name="weather-body" class="panel__body weather-panel__body">
+                <ui:Label text="Now" class="caption weather-panel__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="weather-now" class="weather-panel__section" picking-mode="Ignore" />
+                <ui:Label text="Forecast" class="caption weather-panel__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="weather-forecast" class="weather-panel__section" picking-mode="Ignore" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

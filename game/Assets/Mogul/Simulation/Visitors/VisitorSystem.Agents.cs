@@ -105,7 +105,7 @@ namespace Mogul.Simulation.Visitors
                     {
                         WalkToVenue(world, v);
                     }
-                    else if (v.State == VisitorState.InVenue && v.WaitUntil <= now)
+                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.WaitUntil <= now)
                     {
                         v.VenuesLeft--;
                         if (v.VenuesLeft > 0)
@@ -185,6 +185,7 @@ namespace Mogul.Simulation.Visitors
                 var v = Registry.Find(id);
                 if (v != null)
                 {
+                    LeaveCarrier(v);
                     LeaveQueue(v);
                     ClearStuck(v);
                 }
@@ -268,6 +269,8 @@ namespace Mogul.Simulation.Visitors
             foreach (var v in Registry.All)
             {
                 v.VenuesLeft = 0;
+                v.RetailId = -1;
+                v.RetailPhase = 0;
                 if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation)
                 {
                     SendHome(world, v);
@@ -275,12 +278,15 @@ namespace Mogul.Simulation.Visitors
             }
 
             Queues.Clear();
+            _rentalLines.Clear();
             Stuck.Clear();
+            QueueStats.CloseDay();
         }
 
         /// <summary>Puts a visitor in their accommodation at once (18:00 stuck return, the night).</summary>
         private void SendHome(IVisitorWorld world, Visitor v)
         {
+            LeaveCarrier(v);
             LeaveQueue(v);
             ClearStuck(v);
             v.State = VisitorState.InAccommodation;
@@ -317,6 +323,14 @@ namespace Mogul.Simulation.Visitors
                         var mapped = e == null ? -1 : FindEdge(_network, e.Kind, e.RefId);
                         if (mapped < 0)
                         {
+                            if (v.State == VisitorState.Riding && e != null && e.Kind == NetworkEdgeKind.Ride)
+                            {
+                                // The lift is gone: its riders are set down at its top station (lift-riding spec).
+                                v.Position = old.Nodes[e.To].Position;
+                                v.Carrier = v.LiftId = -1;
+                                _virtualCarriers.Remove(e.RefId);
+                            }
+
                             v.Edge = -1;
                             v.Node = NearestNode(v.Position);
                             v.State = VisitorState.Walking;
@@ -452,16 +466,15 @@ namespace Mogul.Simulation.Visitors
             return float2.zero;
         }
 
-        private int HomeNode(Visitor v) => _network.Place(v.HomeKind switch
-        {
-            VisitorHomeKind.Hotel => NetworkPlaceKind.Hotel,
-            VisitorHomeKind.ParkingLot => NetworkPlaceKind.ParkingLot,
-            _ => NetworkPlaceKind.Apartment,
-        }, v.HomeId);
+        private int HomeNode(Visitor v) => _network.Place(VisitorHomeKinds.PlaceKindOf(v.HomeKind), v.HomeId);
 
         // --- moving ----------------------------------------------------------------------------------------------
 
-        private void Move(IVisitorWorld world, long before, long now)
+        /// <summary>
+        /// Movement once per step (game-play-real-time-motion design §1): walking, skiing, riding and boarding advance by
+        /// <paramref name="dt"/> motion seconds; decisions and timers use the step's end time <paramref name="now"/>.
+        /// </summary>
+        private void Move(IVisitorWorld world, long now, double dt)
         {
             var any = false;
             foreach (var v in Registry.All)
@@ -470,68 +483,30 @@ namespace Mogul.Simulation.Visitors
                 any |= v.IsOutside;
             }
 
+            if (dt <= 0.0)
+            {
+                return;
+            }
+
+            AdvanceMotion(dt);
             if (!any)
             {
                 return;
             }
 
-            for (double t = before; t < now;)
+            CountRiders(world);
+            Board(world, now);
+            PlaceQueues((float)dt);
+            foreach (var v in Registry.All)
             {
-                var dt = math.min(1.0, now - t);
-                t += dt;
-                Board(t, dt);
-                foreach (var v in Registry.All)
+                if (v.IsOutside)
                 {
-                    if (v.IsOutside)
-                    {
-                        StepVisitor(world, v, t, (float)dt);
-                    }
+                    StepVisitor(world, v, now, (float)dt);
                 }
             }
         }
 
-        /// <summary>Lifts board riders from the front of their queue at their capacity, from lift opening.</summary>
-        private void Board(double t, double dt)
-        {
-            if (HourOf((long)t) < Tuning.LiftOpenHour)
-            {
-                return;
-            }
-
-            foreach (var pair in Queues)
-            {
-                var queue = pair.Value;
-                if (queue.Count == 0 || !_network.Lifts.TryGetValue(pair.Key, out var lift))
-                {
-                    BoardingCredit.Remove(pair.Key);
-                    continue;
-                }
-
-                var capacity = lift.CapacityPerHour > 0f ? lift.CapacityPerHour : Tuning.DefaultLiftCapacity;
-                BoardingCredit.TryGetValue(pair.Key, out var credit);
-                credit = math.min(credit + capacity / 3600.0 * dt, math.max(1.0, capacity / 3600.0));
-                var ride = FindEdge(_network, NetworkEdgeKind.Ride, pair.Key);
-                while (credit >= 1.0 && queue.Count > 0)
-                {
-                    credit -= 1.0;
-                    var v = Registry.Find(queue[0]);
-                    queue.RemoveAt(0);
-                    if (v == null || ride < 0)
-                    {
-                        continue;
-                    }
-
-                    v.State = VisitorState.Riding;
-                    v.Edge = ride;
-                    v.Node = _network.Edges[ride].To;
-                    v.Along = 0f;
-                }
-
-                BoardingCredit[pair.Key] = credit;
-            }
-        }
-
-        private void StepVisitor(IVisitorWorld world, Visitor v, double t, float dt)
+        private void StepVisitor(IVisitorWorld world, Visitor v, long t, float dt)
         {
             // A visitor with no way on retries now and then and is stuck after the wait.
             if (!double.IsNaN(v.NoWaySince))
@@ -571,6 +546,17 @@ namespace Mogul.Simulation.Visitors
                         v.Node = -1;
                         v.Route.Clear();
                     }
+                    else if (v.WalkPurpose == ToRetail && v.RetailId >= 0)
+                    {
+                        if (v.RetailPhase == ToShopPhase)
+                        {
+                            ArriveAtShop(world, v, t);
+                        }
+                        else
+                        {
+                            ArriveAtRetail(v, t);
+                        }
+                    }
                     else if (v.WalkPurpose == ToVenue)
                     {
                         v.State = VisitorState.InVenue;
@@ -579,9 +565,12 @@ namespace Mogul.Simulation.Visitors
                     else if (v.Node >= 0 && _network.Nodes[v.Node].Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot
                              && v.Node == HomeNode(v))
                     {
-                        v.State = VisitorState.InAccommodation;
-                        v.Node = -1;
-                        v.Route.Clear();
+                        if (!TryWalkToShop(world, v, t))
+                        {
+                            v.State = VisitorState.InAccommodation;
+                            v.Node = -1;
+                            v.Route.Clear();
+                        }
                     }
                     else
                     {
@@ -592,30 +581,8 @@ namespace Mogul.Simulation.Visitors
                 }
 
                 case VisitorState.Riding:
-                {
-                    var e = _network.Edge(v.Edge);
-                    if (e == null || !_network.Lifts.TryGetValue(e.RefId, out var lift))
-                    {
-                        v.Edge = -1;
-                        Decide(world, v, t);
-                        break;
-                    }
-
-                    v.Along += (lift.Speed > 0f ? lift.Speed : Tuning.RideSpeed) * dt;
-                    if (v.Along >= e.Length)
-                    {
-                        v.Position = lift.Exit;
-                        v.Edge = -1;
-                        v.Node = e.To;
-                        Decide(world, v, t);
-                    }
-                    else
-                    {
-                        v.Position = math.lerp(lift.Entrance, lift.Exit, e.Length > 0f ? v.Along / e.Length : 1f);
-                    }
-
+                    Ride(world, v, t);
                     break;
-                }
 
                 case VisitorState.Skiing:
                 {
@@ -666,16 +633,18 @@ namespace Mogul.Simulation.Visitors
 
             if (homeward)
             {
+                if (v.Route.Count == 0 && TryWalkToShop(world, v, (long)t))
+                {
+                    return;
+                }
+
                 if (v.Route.Count == 0 && !PlanHome(v))
                 {
                     NoWay(v, t);
                     return;
                 }
 
-                var next = v.Route[0];
-                v.Route.RemoveAt(0);
-                Travel(v, _network.Edges[next]);
-                Way(v);
+                FollowRoute(v);
                 return;
             }
 
@@ -722,10 +691,7 @@ namespace Mogul.Simulation.Visitors
             // No way on during the day: walk home if there is a way, otherwise wait (and get stuck).
             if (PlanHome(v))
             {
-                var next = v.Route[0];
-                v.Route.RemoveAt(0);
-                Travel(v, _network.Edges[next]);
-                Way(v);
+                FollowRoute(v);
                 return;
             }
 
@@ -733,26 +699,128 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>From a building or lot: the nearest allowed lift base or zone with a slope at the visitor's level.</summary>
-        private int NearestStart(Visitor v, NetworkNode node)
+        private int NearestStart(Visitor v, NetworkNode node) => BestStart(v, node, false);
+
+        /// <summary>
+        /// Takes the next edge of the planned route; a ride on it (a gondola riding down) is joined at its queue.
+        /// </summary>
+        private void FollowRoute(Visitor v)
         {
-            var best = -1;
-            var bestLength = float.MaxValue;
+            var next = _network.Edges[v.Route[0]];
+            v.Route.RemoveAt(0);
+            if (next.Kind == NetworkEdgeKind.Ride)
+            {
+                Join(v, next.RefId);
+                return;
+            }
+
+            Travel(v, next);
+            Way(v);
+        }
+
+        /// <summary>Whether <paramref name="liftId"/> is a gondola leg riding down (gondola design §6).</summary>
+        private bool IsDownLeg(int liftId) => _network.Lifts.TryGetValue(liftId, out var lift) && lift.Down;
+
+        /// <summary>Whether the visitor may take <paramref name="e"/> from <paramref name="node"/> towards a lift or a zone.</summary>
+        private bool StartAllowed(Visitor v, NetworkNode node, NetworkEdge e, bool onMountain, bool allowDown)
+        {
+            if (onMountain ? e.Kind is not (NetworkEdgeKind.Connect or NetworkEdgeKind.Walk) : e.Kind != NetworkEdgeKind.Walk)
+            {
+                return false;
+            }
+
+            var to = _network.Nodes[e.To];
+            if (to.Kind == NetworkNodeKind.LiftBase)
+            {
+                return (allowDown || !IsDownLeg(to.RefId)) && _network.LiftAllowed(to.RefId, v.Skill);
+            }
+
+            return to.Kind == NetworkNodeKind.Zone && (onMountain
+                ? node.Kind == NetworkNodeKind.LiftExit && (HasSkiableSlope(v, to) || HasAllowedLift(v, to))
+                : HasSkiableSlope(v, to));
+        }
+
+        /// <summary>
+        /// Where to go from a zone, lift exit, building or lot (game-play-lift-queues design §3). Whether to walk to a zone or
+        /// to a lift follows the old nearest rule (the nearest allowed lift against the nearest zone). Among the lifts the
+        /// visitor takes the lowest walk time plus wait (queue and those already walking there); lifts at the long-queue
+        /// wait or more, or Stopped, only when every lift is; ties go to the shorter walk, then the lower lift id.
+        /// </summary>
+        private int BestStart(Visitor v, NetworkNode node, bool onMountain)
+        {
+            // A gondola riding down only when there is nothing else (gondola design §6): it is the way down, not a lift to pick.
+            var best = BestStart(v, node, onMountain, false);
+            return best >= 0 ? best : BestStart(v, node, onMountain, true);
+        }
+
+        private int BestStart(Visitor v, NetworkNode node, bool onMountain, bool allowDown)
+        {
+            var nearestZone = -1;
+            var nearestZoneLength = float.MaxValue;
+            var nearestLiftLength = float.MaxValue;
+            var anyShort = false;
             foreach (var ei in node.Out)
             {
                 var e = _network.Edges[ei];
-                if (e.Kind != NetworkEdgeKind.Walk || e.Length >= bestLength)
+                if (!StartAllowed(v, node, e, onMountain, allowDown))
                 {
                     continue;
                 }
 
+                if (_network.Nodes[e.To].Kind != NetworkNodeKind.LiftBase)
+                {
+                    if (e.Length < nearestZoneLength)
+                    {
+                        nearestZone = ei;
+                        nearestZoneLength = e.Length;
+                    }
+
+                    continue;
+                }
+
+                nearestLiftLength = math.min(nearestLiftLength, e.Length);
+                anyShort |= !IsLongWait(WaitAt(_network.Nodes[e.To]));
+            }
+
+            if (nearestZone >= 0 && nearestZoneLength < nearestLiftLength)
+            {
+                return nearestZone;
+            }
+
+            var best = -1;
+            var bestCost = double.MaxValue;
+            var bestLength = float.MaxValue;
+            var bestRef = int.MaxValue;
+            var speed = math.max(0.1f, Tuning.WalkSpeed);
+            foreach (var ei in node.Out)
+            {
+                var e = _network.Edges[ei];
                 var to = _network.Nodes[e.To];
-                var ok = to.Kind == NetworkNodeKind.LiftBase ? _network.LiftAllowed(to.RefId, v.Skill)
-                    : to.Kind == NetworkNodeKind.Zone && HasSkiableSlope(v, to);
-                if (ok)
+                if (to.Kind != NetworkNodeKind.LiftBase || !StartAllowed(v, node, e, onMountain, allowDown))
+                {
+                    continue;
+                }
+
+                var wait = WaitAt(to);
+                if (anyShort && IsLongWait(wait))
+                {
+                    continue;
+                }
+
+                var cost = e.Length / speed + (wait == LiftQueueStats.Stopped ? StoppedCostSeconds : wait * 60.0);
+                if (cost < bestCost - 1e-6
+                    || (math.abs(cost - bestCost) <= 1e-6 && (e.Length < bestLength || (e.Length == bestLength && to.RefId < bestRef))))
                 {
                     best = ei;
+                    bestCost = cost;
                     bestLength = e.Length;
+                    bestRef = to.RefId;
                 }
+            }
+
+            if (best >= 0)
+            {
+                HeadFor(bestRef);
             }
 
             return best;
@@ -814,27 +882,7 @@ namespace Mogul.Simulation.Visitors
                 return last;
             }
 
-            var best = -1;
-            var bestLength = float.MaxValue;
-            foreach (var ei in node.Out)
-            {
-                var e = _network.Edges[ei];
-                if (e.Kind is not (NetworkEdgeKind.Connect or NetworkEdgeKind.Walk) || e.Length >= bestLength)
-                {
-                    continue;
-                }
-
-                var to = _network.Nodes[e.To];
-                var ok = to.Kind == NetworkNodeKind.LiftBase ? _network.LiftAllowed(to.RefId, v.Skill)
-                    : to.Kind == NetworkNodeKind.Zone && node.Kind == NetworkNodeKind.LiftExit && (HasSkiableSlope(v, to) || HasAllowedLift(v, to));
-                if (ok)
-                {
-                    best = ei;
-                    bestLength = e.Length;
-                }
-            }
-
-            return best;
+            return BestStart(v, node, true);
         }
 
         private bool HasAllowedLift(Visitor v, NetworkNode zone)
@@ -851,7 +899,7 @@ namespace Mogul.Simulation.Visitors
             return false;
         }
 
-        /// <summary>The shortest way home over slopes the visitor can ski, connections and walks (no rides).</summary>
+        /// <summary>The shortest way home over slopes the visitor can ski, connections, walks and gondolas riding down (no rides up).</summary>
         private bool PlanHome(Visitor v)
         {
             v.Route.Clear();
@@ -897,7 +945,7 @@ namespace Mogul.Simulation.Visitors
                 foreach (var ei in _network.Nodes[u].Out)
                 {
                     var e = _network.Edges[ei];
-                    if (e.Kind == NetworkEdgeKind.Ride || (e.Kind == NetworkEdgeKind.Slope && !VisitorSkills.CanSki(v.Skill, e.Colour)))
+                    if ((e.Kind == NetworkEdgeKind.Ride && !IsDownLeg(e.RefId)) || (e.Kind == NetworkEdgeKind.Slope && !VisitorSkills.CanSki(v.Skill, e.Colour)))
                     {
                         continue;
                     }
@@ -963,6 +1011,7 @@ namespace Mogul.Simulation.Visitors
 
             v.State = VisitorState.Queueing;
             v.Edge = -1;
+            v.QueuedAt = MotionSeconds;
             queue.Add(v.Id);
         }
 
@@ -1030,6 +1079,7 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         public void DropAt(IVisitorWorld world, int visitorId, int node, long now)
         {
+            _world = world;
             SyncNetwork(world, now);
             var v = Registry.Find(visitorId);
             if (v == null || _network.Node(node) == null)
@@ -1037,6 +1087,7 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
+            LeaveCarrier(v);
             LeaveQueue(v);
             ClearStuck(v);
             v.Route.Clear();
@@ -1067,6 +1118,11 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Node = home;
+            if (_world != null && TryWalkToRental(_world, v, (long)t))
+            {
+                return;
+            }
+
             v.State = VisitorState.Walking;
             v.Route.Clear();
             var choice = NearestStart(v, _network.Nodes[home]);

@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df00245719e3ac74da74c651d6a70796, type: 3}
+  m_Name: GondolaLiftModelInfo
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Gondola.GondolaLiftModelInfo
+  _kits:
+  - TypeId: lift.gondola.8
+    BaseStation: {fileID: 8095813076202145311, guid: f3b2d46583d648c4494f8d0f8a51ec80, type: 3}
+    TopStation: {fileID: 3034027159983641687, guid: 16d1243d825840f4192b64648c813f3a, type: 3}
+    MidStation: {fileID: 4834671358618970372, guid: 4d4e399adfb40624a96bb595938608f0, type: 3}
+    Bullwheel: {fileID: 972197709492261956, guid: cf37f3ca3e60e4a459bdd3fa2481a035, type: 3}
+    HeadSupport:
+    - {fileID: -6532047563711337920, guid: 770421e0952f5144bbeb12837d455b5b, type: 3}
+    - {fileID: -2030662016797560911, guid: 770421e0952f5144bbeb12837d455b5b, type: 3}
+    HeadCompression:
+    - {fileID: -4796372773803904308, guid: 7f0864ebae42c5740ab86c47bdaea21b, type: 3}
+    - {fileID: 5839952592134695333, guid: 7f0864ebae42c5740ab86c47bdaea21b, type: 3}
+    CabinClosed:
+    - {fileID: 3888275731538702922, guid: 64771386045e1304e9a48f6ce7cffb5f, type: 3}
+    - {fileID: 1053099298024487236, guid: 64771386045e1304e9a48f6ce7cffb5f, type: 3}
+    CabinOpen:
+    - {fileID: -4464601275011812365, guid: 05512fe3ffef0d245bc17ca00c068eae, type: 3}
+    - {fileID: 8656208835223720192, guid: 05512fe3ffef0d245bc17ca00c068eae, type: 3}
+    RoofSubmesh: 3
+    WindowSubmesh: 2
+    BodySubmesh: 1
+    SittingPoints:
+    - {x: -0.69375, y: -3.13, z: -0.71}
+    - {x: -0.23125, y: -3.13, z: -0.71}
+    - {x: 0.23125, y: -3.13, z: -0.71}
+    - {x: 0.69375, y: -3.13, z: -0.71}
+    - {x: -0.69375, y: -3.13, z: 0.71}
+    - {x: -0.23125, y: -3.13, z: 0.71}
+    - {x: 0.23125, y: -3.13, z: 0.71}
+    - {x: 0.69375, y: -3.13, z: 0.71}
+    ParkingSlots:
+    - {x: -2, y: 4.6, z: -9.7}
+    - {x: -2, y: 4.6, z: -12.3}
+    - {x: -2, y: 4.6, z: -14.9}
+    - {x: -2, y: 4.6, z: -17.5}
+    - {x: 2, y: 4.6, z: -9.7}
+    - {x: 2, y: 4.6, z: -12.3}
+    - {x: 2, y: 4.6, z: -14.9}
+    - {x: 2, y: 4.6, z: -17.5}
+    CabinWidth: 2.05
+  - TypeId: lift.gondola.10
+    BaseStation: {fileID: 3632931657178197434, guid: 5410b4e54ddaa124b9ee43f4899f08ed, type: 3}
+    TopStation: {fileID: 2630872482190166759, guid: f0063e0934037704fad6947a5169b7ab, type: 3}
+    MidStation: {fileID: 2461956049629978999, guid: f1fc696f24f91ee40ac43e2cdf5cad19, type: 3}
+    Bullwheel: {fileID: 7190288865078287631, guid: c113408695f2ad84599e4258c29e974d, type: 3}
+    HeadSupport:
+    - {fileID: -97272039125788044, guid: 228c3b8299f9c2e4680bc662c1c623fe, type: 3}
+    - {fileID: 2475593141315915822, guid: 228c3b8299f9c2e4680bc662c1c623fe, type: 3}
+    HeadCompression:
+    - {fileID: 772814145702115046, guid: ee11078c586851044a6ab1bd2dce3051, type: 3}
+    - {fileID: 782949728871307635, guid: ee11078c586851044a6ab1bd2dce3051, type: 3}
+    CabinClosed:
+    - {fileID: -2856493733001416048, guid: 9163c2dd5c047e942b0e9115a8b5781f, type: 3}
+    - {fileID: 8241395318670171085, guid: 9163c2dd5c047e942b0e9115a8b5781f, type: 3}
+    CabinOpen:
+    - {fileID: 1603803399029731688, guid: b14db0be80340434abf7ed19c293dd52, type: 3}
+    - {fileID: -4170787522347446676, guid: b14db0be80340434abf7ed19c293dd52, type: 3}
+    RoofSubmesh: 3
+    WindowSubmesh: 2
+    BodySubmesh: 1
+    SittingPoints:
+    - {x: -0.88, y: -3.13, z: -0.71}
+    - {x: -0.44, y: -3.13, z: -0.71}
+    - {x: 0, y: -3.13, z: -0.71}
+    - {x: 0.44, y: -3.13, z: -0.71}
+    - {x: 0.88, y: -3.13, z: -0.71}
+    - {x: -0.88, y: -3.13, z: 0.71}
+    - {x: -0.44, y: -3.13, z: 0.71}
+    - {x: 0, y: -3.13, z: 0.71}
+    - {x: 0.44, y: -3.13, z: 0.71}
+    - {x: 0.88, y: -3.13, z: 0.71}
+    ParkingSlots:
+    - {x: -2, y: 4.6, z: -10}
+    - {x: -2, y: 4.6, z: -12.6}
+    - {x: -2, y: 4.6, z: -15.2}
+    - {x: -2, y: 4.6, z: -17.8}
+    - {x: 2, y: 4.6, z: -10}
+    - {x: 2, y: 4.6, z: -12.6}
+    - {x: 2, y: 4.6, z: -15.2}
+    - {x: 2, y: 4.6, z: -17.8}
+    CabinWidth: 2.4
+  _towerFoundation:
+  - {fileID: -5792981928346591301, guid: 7baffc35eb884924f96c72dc1bf3d089, type: 3}
+  - {fileID: -737798195789550038, guid: 7baffc35eb884924f96c72dc1bf3d089, type: 3}
+  _towerMastSegment:
+  - {fileID: 7612271645746401288, guid: e8bcb2bce2941e143a8e4f34465cc76c, type: 3}
+  - {fileID: -1026048035274992442, guid: e8bcb2bce2941e143a8e4f34465cc76c, type: 3}
+  _colourOffsets:
+  - {x: 0, y: 0}
+  - {x: 0.25, y: 0.25}
+  - {x: 0, y: 0.375}
+  - {x: 0.125, y: -0.25}
+  - {x: -0.625, y: -0.5}
+  - {x: 0.125, y: 0.375}
+  _palette: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  _cable: {fileID: 2100000, guid: 5a46d42f3ee3dc2449257ca12e18ad98, type: 2}
+  _glass: {fileID: 2100000, guid: a8015a05179c415468d6afb97bb6c81f, type: 2}
+  _roof: {fileID: 2100000, guid: 8f5ef5e0f9b4ea24d91dbffdb8a80cc8, type: 2}

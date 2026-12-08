@@ -74,6 +74,21 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator PanningNorthInANewGame_StopsAt1350m()
+        {
+            Assert.That(Bounds.FocusMax.y, Is.EqualTo(1350f), "the committed start bounds reach z = 1350 m");
+            _h.Rig.SetView(new CameraView(new float2(1980f, 1000f), 0f, 25f, 450f));
+            for (var i = 0; i < 480; i++)
+            {
+                _h.Rig.KeyPan(new float2(0f, 1f), 1f / 30f);
+                _h.Rig.Step(1f / 30f);
+            }
+
+            yield return _h.Settle();
+            Assert.That(_h.Rig.View.Focus.y, Is.EqualTo(1350f).Within(0.05f), "north edge");
+        }
+
+        [UnityTest]
         public IEnumerator RotatingPastTheArc_StopsAtItsEnds()
         {
             _h.Rig.SetView(new CameraView(new float2(2000f, 1000f), 0f, 25f, 450f));

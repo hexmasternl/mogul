@@ -3,6 +3,7 @@ using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Maintenance;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Structures;
+using Mogul.Simulation.Visitors;
 using UnityEngine.UIElements;
 
 namespace Mogul.UI.Details
@@ -10,7 +11,8 @@ namespace Mogul.UI.Details
     /// <summary>
     /// A lift's details (object-details-panel spec "Lift details", structure-details spec "Lift facts"): the common
     /// facts, its length along the line, its capacity at the set speed, its line speed (with − / + for detachable
-    /// chairlifts, lift-speed-control spec), its condition with the band, its status and its last maintenance.
+    /// chairlifts and gondolas, lift-speed-control spec), its condition with the band, its status and its last maintenance, and its queue,
+    /// wait now and peak wait today (game-play-lift-queues).
     /// Refreshed every frame the panel is open.
     /// </summary>
     public sealed class LiftDetailsContent : IDetailsContent
@@ -26,8 +28,8 @@ namespace Mogul.UI.Details
             LengthLabel = DetailsRows.Row(Root, "Length", "lift-length");
             CapacityLabel = DetailsRows.Row(Root, "Capacity", "lift-capacity");
             SpeedLabel = DetailsRows.Row(Root, "Line speed", "lift-speed");
-            var detachable = session()?.Lifts.FindDetachableLift(liftId) != null;
-            if (detachable)
+            var speedControlled = session()?.Lifts.FindSpeedControlled(liftId) != null;
+            if (speedControlled)
             {
                 var row = SpeedLabel.parent;
                 SlowerButton = StepButton("−", "lift-speed-down", () => Step(-SetLiftSpeedCommand.Step));
@@ -45,6 +47,12 @@ namespace Mogul.UI.Details
             ConditionLabel = DetailsRows.Row(Root, "Condition", "lift-condition");
             StatusLabel = DetailsRows.Row(Root, "Status", "lift-status");
             LastMaintenanceLabel = DetailsRows.Row(Root, "Last maintenance", "lift-last-maintenance");
+            QueueLabel = DetailsRows.Row(Root, "Queue", "lift-queue");
+            WaitLabel = DetailsRows.Row(Root, "Wait now", "lift-wait");
+            PeakWaitLabel = DetailsRows.Row(Root, "Peak wait today", "lift-peak-wait");
+            Gondola = GondolaDetailsBlock.For(Root, session, liftId);
+            CableCar = CableCarDetailsBlock.For(Root, session, liftId);
+            SummitMark = DetailsRows.Mark(Root, SummitStationText, "lift-summit");
         }
 
         public int LiftId { get; }
@@ -52,6 +60,19 @@ namespace Mogul.UI.Details
         public VisualElement Root { get; }
 
         public StructureFactsBlock Facts { get; }
+
+        /// <summary>The mid-station, direction and cabin colour rows; null for lifts other than gondolas.</summary>
+        public GondolaDetailsBlock Gondola { get; }
+
+        /// <summary>The type, cabin, trip, ride and tower rows; null for lifts other than cable cars.</summary>
+        public CableCarDetailsBlock CableCar { get; }
+
+        public const string SummitStationText = "Summit station";
+
+        /// <summary>The "Summit station" row (icon and text), shown while the lift's top station is a summit station (summit-stations).</summary>
+        public VisualElement SummitMark { get; }
+
+        public bool ShowsSummitStation => DetailsRows.IsMarkShown(SummitMark);
 
         public Label LengthLabel { get; }
 
@@ -70,6 +91,14 @@ namespace Mogul.UI.Details
         public Label StatusLabel { get; }
 
         public Label LastMaintenanceLabel { get; }
+
+        /// <summary>People in the queue (game-play-lift-queues).</summary>
+        public Label QueueLabel { get; }
+
+        /// <summary>The wait now in minutes, or Stopped.</summary>
+        public Label WaitLabel { get; }
+
+        public Label PeakWaitLabel { get; }
 
         private LiftCondition Condition => _session()?.Maintenance.ConditionOf(LiftId);
 
@@ -96,6 +125,14 @@ namespace Mogul.UI.Details
             ConditionLabel.text = ConditionText(c);
             StatusLabel.text = StatusText(session.Maintenance, c);
             LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
+            var stats = session.Visitors.QueueStats;
+            QueueFigures(session, stats, out var queue, out var wait, out var peak);
+            QueueLabel.text = queue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            WaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(wait);
+            PeakWaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(peak);
+            Gondola?.Refresh();
+            CableCar?.Refresh();
+            DetailsRows.ShowMark(SummitMark, session.IsSummitLift(LiftId));
         }
 
         private void Figures(GameSession session, out float length, out float capacity, out float speed, out float max)
@@ -120,19 +157,77 @@ namespace Mogul.UI.Details
             }
 
             var detachable = lifts.FindDetachableLift(LiftId);
-            length = detachable.Figures.Length;
-            capacity = detachable.Capacity;
-            speed = detachable.State.TargetSpeed;
-            max = detachable.Type.MaxSpeed;
+            if (detachable != null)
+            {
+                length = detachable.Figures.Length;
+                capacity = detachable.Capacity;
+                speed = detachable.State.TargetSpeed;
+                max = detachable.Type.MaxSpeed;
+                return;
+            }
+
+            var car = lifts.FindCableCar(LiftId);
+            if (car != null)
+            {
+                length = (float)car.Length;
+                capacity = car.Capacity;
+                speed = car.TargetSpeed;
+                max = car.MaxSpeed;
+                return;
+            }
+
+            var gondola = lifts.FindGondolaLift(LiftId);
+            length = GondolaLength(gondola);
+            capacity = gondola.Capacity;
+            speed = gondola.TargetSpeed;
+            max = gondola.MaxSpeed;
+        }
+
+        /// <summary>
+        /// The queue, wait now and peak wait; a gondola queues per leg (gondola design §6), so its queue is the sum over
+        /// its legs and its waits the longest, Stopped while it is stopped.
+        /// </summary>
+        private void QueueFigures(GameSession session, LiftQueueStats stats, out int queue, out int wait, out int peak)
+        {
+            var gondola = session.Lifts.FindGondolaLift(LiftId);
+            if (gondola == null)
+            {
+                queue = stats.QueueOf(LiftId);
+                wait = stats.WaitOf(LiftId);
+                peak = stats.PeakOf(LiftId);
+                return;
+            }
+
+            queue = wait = peak = 0;
+            foreach (var leg in Mogul.Simulation.Lifts.Gondola.GondolaLegs.IdsOf(gondola))
+            {
+                queue += stats.QueueOf(leg);
+                wait = Math.Max(wait, stats.WaitOf(leg));
+                peak = Math.Max(peak, stats.PeakOf(leg));
+            }
+
+            if (!gondola.State.Running)
+            {
+                wait = LiftQueueStats.Stopped;
+            }
+        }
+
+        /// <summary>Station to station along the slope, as the gondola's line figures measure it.</summary>
+        private static float GondolaLength(Mogul.Simulation.Lifts.Gondola.GondolaLift gondola)
+        {
+            var supports = gondola.Path.Supports;
+            var rise = supports[supports.Count - 1].Altitude - supports[0].Altitude;
+            var horizontal = gondola.Line.HorizontalLength;
+            return (float)Math.Sqrt(horizontal * horizontal + rise * rise);
         }
 
         private void Step(float delta)
         {
             var session = _session();
-            var lift = session?.Lifts.FindDetachableLift(LiftId);
+            var lift = session?.Lifts.FindSpeedControlled(LiftId);
             if (lift != null)
             {
-                new SetLiftSpeedCommand(LiftId, lift.State.TargetSpeed + delta).Execute(session);
+                new SetLiftSpeedCommand(LiftId, lift.TargetSpeed + delta).Execute(session);
                 Refresh();
             }
         }

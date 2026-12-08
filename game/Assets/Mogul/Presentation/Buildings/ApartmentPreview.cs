@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 namespace Mogul.Presentation.Buildings
 {
     /// <summary>
-    /// The apartment build preview (game-play-build-appartments design §3): one instance of the design's prefab
+    /// The accommodation build preview (game-play-build-appartments design §3; lodging since game-play-chalets-guesthouses-hostels): one instance of the design's prefab
     /// with its colliders off and kept out of <see cref="ApartmentView.All"/>, placed from each check result.
     /// When the spot is invalid every renderer is tinted with the invalid colour through a property block; when it
     /// is valid a ring marks each tree the build would remove. Never part of the world; <see cref="Dispose"/>
@@ -30,9 +30,16 @@ namespace Mogul.Presentation.Buildings
         private Material _marker;
         private Mesh _ring;
 
+        /// <summary>The apartment model; null for a lodging preview.</summary>
         public ApartmentView View { get; private set; }
 
-        public string DesignId => View != null ? View.DesignId : null;
+        /// <summary>The chalet, guesthouse or hostel model; null for an apartment preview.</summary>
+        public Lodging.LodgingModelView LodgingView { get; private set; }
+
+        /// <summary>The model shown, whichever catalogue it comes from.</summary>
+        public Transform Model => View != null ? View.transform : LodgingView != null ? LodgingView.transform : null;
+
+        public string DesignId => View != null ? View.DesignId : LodgingView != null ? LodgingView.DesignId : null;
 
         public bool IsValid { get; private set; } = true;
 
@@ -58,14 +65,46 @@ namespace Mogul.Presentation.Buildings
                 throw new System.ArgumentException($"No prefab for apartment design '{designId}'.", nameof(designId));
             }
 
-            var go = new GameObject("Apartment preview");
+            var preview = NewPreview(parent, "Apartment preview", marker);
+            preview.View = Instantiate(prefab, preview.transform);
+            preview.View.name = designId;
+            preview.View.MarkAsPreview();
+            return preview.Finish();
+        }
+
+        /// <summary>
+        /// The same preview for a chalet, guesthouse or hostel (game-play-chalets-guesthouses-hostels task 4.2): the
+        /// design's lodging prefab, standing on the poles of each lodging placement check.
+        /// </summary>
+        public static ApartmentPreview CreateLodging(Transform parent, Lodging.LodgingPrefabSet set, string designId, Material marker)
+        {
+            var prefab = set != null ? set.Get(designId) : null;
+            if (prefab == null)
+            {
+                throw new System.ArgumentException($"No prefab for lodging design '{designId}'.", nameof(designId));
+            }
+
+            var preview = NewPreview(parent, "Lodging preview", marker);
+            preview.LodgingView = Instantiate(prefab, preview.transform);
+            preview.LodgingView.name = designId;
+            preview.LodgingView.MarkAsPreview();
+            return preview.Finish();
+        }
+
+        private static ApartmentPreview NewPreview(Transform parent, string name, Material marker)
+        {
+            var go = new GameObject(name);
             go.SetActive(false); // so the view is marked as a preview before it is ever enabled
             go.transform.SetParent(parent, false);
             var preview = go.AddComponent<ApartmentPreview>();
             preview._marker = marker;
-            preview.View = Instantiate(prefab, go.transform);
-            preview.View.name = designId;
-            preview.View.MarkAsPreview();
+            return preview;
+        }
+
+        private ApartmentPreview Finish()
+        {
+            var go = gameObject;
+            var preview = this;
             foreach (var collider in go.GetComponentsInChildren<Collider>(true))
             {
                 collider.enabled = false;
@@ -93,12 +132,20 @@ namespace Mogul.Presentation.Buildings
             Issue = result.Issue;
             if (result.Issue == PlacementIssue.OutsideMap)
             {
-                View.gameObject.SetActive(false);
+                Model.gameObject.SetActive(false);
             }
             else
             {
-                View.gameObject.SetActive(true);
-                View.PlaceAt(centre, yawDegrees, result.FloorAltitude, result.Poles);
+                Model.gameObject.SetActive(true);
+                if (View != null)
+                {
+                    View.PlaceAt(centre, yawDegrees, result.FloorAltitude, result.Poles);
+                }
+                else
+                {
+                    LodgingView.PlaceAt(centre, yawDegrees, result.FloorAltitude, result.Poles);
+                }
+
                 _renderers = GetComponentsInChildren<Renderer>(true); // the poles are rebuilt
             }
 
@@ -222,9 +269,18 @@ namespace Mogul.Presentation.Buildings
 
         public void Dispose()
         {
-            if (this != null)
+            if (this == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
             {
                 Destroy(gameObject);
+            }
+            else
+            {
+                DestroyImmediate(gameObject); // edit-mode tests
             }
         }
 
@@ -232,7 +288,14 @@ namespace Mogul.Presentation.Buildings
         {
             if (_ring != null)
             {
-                Destroy(_ring);
+                if (Application.isPlaying)
+                {
+                    Destroy(_ring);
+                }
+                else
+                {
+                    DestroyImmediate(_ring);
+                }
             }
         }
     }

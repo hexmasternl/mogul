@@ -14,7 +14,7 @@ namespace Mogul.Tests.Viewing
         public void TheStartBounds_AreTheInitialLevelSetup()
         {
             Assert.That(Start.FocusMin, Is.EqualTo(new float2(1800f, 800f)));
-            Assert.That(Start.FocusMax, Is.EqualTo(new float2(2200f, 1050f)));
+            Assert.That(Start.FocusMax, Is.EqualTo(new float2(2200f, 1350f)));
             Assert.That(Start.HeadingFrom, Is.EqualTo(340f));
             Assert.That(Start.HeadingTo, Is.EqualTo(20f));
             Assert.That(Start.HeadingArc, Is.EqualTo(40f).Within(1e-4f));
@@ -25,9 +25,10 @@ namespace Mogul.Tests.Viewing
         [TestCase(2300f, 1000f, 2200f, 1000f)]
         [TestCase(1980f, 750f, 1980f, 800f)]
         [TestCase(1980f, 850f, 1980f, 850f)]
-        [TestCase(1980f, 1200f, 1980f, 1050f)]
+        [TestCase(1980f, 1200f, 1980f, 1200f)]
+        [TestCase(1980f, 1500f, 1980f, 1350f)]
         [TestCase(0f, 0f, 1800f, 800f)]
-        [TestCase(4000f, 4000f, 2200f, 1050f)]
+        [TestCase(4000f, 4000f, 2200f, 1350f)]
         public void TheFocus_IsClampedToTheRectangle(float x, float z, float expectedX, float expectedZ)
         {
             var clamped = Start.ClampFocus(new float2(x, z));

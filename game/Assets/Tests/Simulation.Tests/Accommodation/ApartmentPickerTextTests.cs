@@ -47,7 +47,8 @@ namespace Mogul.Tests.Accommodation
             Assert.AreEqual("Ground too steep here.", ApartmentIssueText.Format(PlacementIssue.TooSteep));
             Assert.AreEqual("Ground too uneven here.", ApartmentIssueText.Format(PlacementIssue.TooUneven));
             Assert.AreEqual("Outside the map.", ApartmentIssueText.Format(PlacementIssue.OutsideMap));
-            Assert.AreEqual("Space taken by another apartment.", ApartmentIssueText.Format(PlacementIssue.SpaceTaken));
+            Assert.AreEqual("Space taken by another building.", ApartmentIssueText.Format(PlacementIssue.SpaceTaken));
+            Assert.AreEqual("Outside the valley.", ApartmentIssueText.Format(PlacementIssue.OutsideValley));
         }
 
         [Test]

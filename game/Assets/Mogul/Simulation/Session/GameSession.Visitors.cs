@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Economy;
 using Mogul.Simulation.Services;
@@ -46,6 +48,11 @@ namespace Mogul.Simulation.Session
                 {
                     return result.WithIssue(ServicePlacementIssue.SpaceTaken);
                 }
+            }
+
+            if (!InPlayAreaAll(result.Outline))
+            {
+                return result.WithIssue(ServicePlacementIssue.OutsidePlayArea);
             }
 
             return OnSlope(result.Outline) ? result.WithIssue(ServicePlacementIssue.OnSlope) : result;
@@ -143,7 +150,7 @@ namespace Mogul.Simulation.Session
         private void StepVisitors(long before, long now)
         {
             Visitors.Tuning = VisitorTuning;
-            Visitors.Step(VisitorWorld, before, now);
+            Visitors.Step(VisitorWorld, before, now, Clock.StepSeconds);
         }
 
         /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>
@@ -194,6 +201,26 @@ namespace Mogul.Simulation.Session
                 }
             }
 
+            private readonly List<VisitorRetail> _retail = new List<VisitorRetail>();
+
+            public IReadOnlyList<VisitorRetail> Retail
+            {
+                get
+                {
+                    var all = _s.Retail.All;
+                    if (_retail.Count != all.Count)
+                    {
+                        _retail.Clear();
+                        foreach (var r in all)
+                        {
+                            _retail.Add(VisitorRetail.Of(r));
+                        }
+                    }
+
+                    return _retail;
+                }
+            }
+
             public float Reputation => _s.ResortValue.ReputationForDemand;
 
             public float ReputationFactor(float reputation) =>
@@ -205,6 +232,52 @@ namespace Mogul.Simulation.Session
 
             public string ResortName => _s.Resort.Name;
 
+            private readonly Dictionary<int, ILiftCarriers> _carriers = new Dictionary<int, ILiftCarriers>();
+
+            private readonly Dictionary<int, SessionLiftCarriers.GondolaCabinLoad> _loads = new Dictionary<int, SessionLiftCarriers.GondolaCabinLoad>();
+
+            public ILiftCarriers Carriers(int liftId)
+            {
+                if (_carriers.TryGetValue(liftId, out var carriers))
+                {
+                    return carriers;
+                }
+
+                if (Mogul.Simulation.Lifts.Gondola.GondolaLegs.TryDecode(liftId, out var gondolaId, out var from, out var to))
+                {
+                    var gondola = _s.Lifts.FindGondolaLift(gondolaId);
+                    if (gondola == null || from >= gondola.StationCount || to >= gondola.StationCount)
+                    {
+                        return null;
+                    }
+
+                    if (!_loads.TryGetValue(gondolaId, out var load) || load.Cabins != gondola.CabinCount)
+                    {
+                        _loads[gondolaId] = load = new SessionLiftCarriers.GondolaCabinLoad(gondola.CabinCount, gondola.Type.Seats);
+                    }
+
+                    carriers = SessionLiftCarriers.Of(gondola, from, to, load);
+                    _carriers[liftId] = carriers;
+                    return carriers;
+                }
+
+                var tow = _s.Lifts.Find(liftId);
+                var chair = tow == null ? _s.Lifts.FindChairLift(liftId) : null;
+                var detachable = tow == null && chair == null ? _s.Lifts.FindDetachableLift(liftId) : null;
+                var cableCar = tow == null && chair == null && detachable == null ? _s.Lifts.FindCableCar(liftId) : null;
+                carriers = tow != null ? SessionLiftCarriers.Of(tow)
+                    : chair != null ? SessionLiftCarriers.Of(chair)
+                    : detachable != null ? SessionLiftCarriers.Of(detachable)
+                    : cableCar != null ? SessionLiftCarriers.Of(cableCar)
+                    : null;
+                if (carriers != null)
+                {
+                    _carriers[liftId] = carriers;
+                }
+
+                return carriers;
+            }
+
             private long Signature()
             {
                 unchecked
@@ -214,9 +287,12 @@ namespace Mogul.Simulation.Session
                     foreach (var l in _s.Lifts.TowLifts) { Mix(l.Id); Mix((long)(l.Capacity * 10f)); }
                     foreach (var l in _s.Lifts.ChairLifts) { Mix(l.Id + 100_000); Mix((long)(l.Capacity * 10f)); }
                     foreach (var l in _s.Lifts.DetachableLifts) { Mix(l.Id + 200_000); Mix((long)(l.Capacity * 10f)); }
+                    foreach (var l in _s.Lifts.GondolaLifts) { Mix(l.Id + 250_000); Mix((long)(l.Capacity * 10f)); Mix(l.State.Running ? 1 : 0); }
+                    foreach (var l in _s.Lifts.CableCars) { Mix(l.Id + 260_000); Mix((long)(l.Capacity * 10f)); Mix(l.State.Running ? 1 : 0); }
                     foreach (var z in _s.SlopeNetwork.Zones) { Mix(z.Id + 300_000); Mix((long)z.Centre.x); Mix((long)z.Centre.y); }
                     foreach (var sl in _s.SlopeNetwork.Slopes) { Mix(sl.Id + 400_000); Mix(sl.StartZoneId); Mix(sl.EndZoneId); Mix((int)sl.Colour); }
                     foreach (var a in _s.Apartments.All) { Mix(a.Id + 500_000); }
+                    foreach (var l in _s.Lodging.All) { Mix(l.Id + 900_000); }
                     foreach (var ho in _s.Hotels.All) { Mix(ho.Id + 600_000); Mix(ho.Position.HasValue ? 1 : 0); }
                     foreach (var v in _s.Venues.All) { Mix(v.Id + 700_000); Mix(v.Position.HasValue ? 1 : 0); }
                     foreach (var p in _s.ParkingLots.All) { Mix(p.Id + 800_000); }
@@ -241,8 +317,21 @@ namespace Mogul.Simulation.Session
                 {
                     var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, a.Id);
                     var name = _s.Facts.For(r)?.Name ?? "Apartment";
-                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Apartment, a.Id, a.Centre, a.Design.MaxGuests, _s.NightlyValueOf(r), name));
+                    var budgets = a.Design.Variant == Mogul.Simulation.Accommodation.Apartments.ApartmentVariant.Luxurious
+                        ? BudgetMix.Luxurious
+                        : BudgetMix.Regular;
+                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Apartment, a.Id, a.Centre, a.Design.MaxGuests, _s.NightlyValueOf(r), name, budgets));
                     places.Add(new NetworkPlace(NetworkPlaceKind.Apartment, a.Id, a.Centre, name));
+                }
+
+                // Chalets, guesthouses and hostels (game-play-chalets-guesthouses-hostels design §5): capacity counts as beds.
+                foreach (var l in _s.Lodging.All)
+                {
+                    var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lodging, l.Id);
+                    var name = _s.Facts.For(r)?.Name ?? "Lodging";
+                    var design = l.Design;
+                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Lodging, l.Id, l.Centre, design.Guests, _s.NightlyValueOf(r), name, design.BudgetMix));
+                    places.Add(new NetworkPlace(NetworkPlaceKind.Lodging, l.Id, l.Centre, name));
                 }
 
                 foreach (var h in _s.Hotels.All)
@@ -250,7 +339,8 @@ namespace Mogul.Simulation.Session
                     var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, h.Id);
                     var name = _s.Facts.For(r)?.Name ?? "Hotel";
                     var at = h.Position ?? float2.zero;
-                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Hotel, h.Id, at, h.MaxGuests, _s.NightlyValueOf(r), name));
+                    var budgets = h.Design.Variant == HotelVariant.Luxurious ? BudgetMix.Luxurious : BudgetMix.Regular;
+                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Hotel, h.Id, at, h.MaxGuests, _s.NightlyValueOf(r), name, budgets));
                     if (h.Position.HasValue)
                     {
                         places.Add(new NetworkPlace(NetworkPlaceKind.Hotel, h.Id, at, name));
@@ -277,15 +367,48 @@ namespace Mogul.Simulation.Session
                     places.Add(new NetworkPlace(NetworkPlaceKind.ParkingLot, p.Id, p.Entrance, name));
                 }
 
-                var capacity = new Dictionary<int, (float Capacity, float Speed)>();
-                foreach (var l in _s.Lifts.TowLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
-                foreach (var l in _s.Lifts.ChairLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
-                foreach (var l in _s.Lifts.DetachableLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed);
+                var capacity = new Dictionary<int, (float Capacity, float Speed, NetworkLiftKind Kind)>();
+                foreach (var l in _s.Lifts.TowLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Tow);
+                foreach (var l in _s.Lifts.ChairLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Chair);
+                foreach (var l in _s.Lifts.DetachableLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Detachable);
+                foreach (var l in _s.Lifts.CableCars) capacity[l.Id] = (l.Capacity, l.Figures.Length / l.Figures.TravelTime, NetworkLiftKind.CableCar);
                 var lifts = new List<NetworkLift>();
+                var gondolaNames = new Dictionary<int, string>();
                 foreach (var end in _s.LiftEnds())
                 {
+                    if (_s.Lifts.FindGondolaLift(end.LiftId) != null)
+                    {
+                        gondolaNames[end.LiftId] = end.Name;
+                        continue;
+                    }
+
                     capacity.TryGetValue(end.LiftId, out var c);
-                    lifts.Add(new NetworkLift(end.LiftId, end.Name, end.Entrance, end.Exit, c.Capacity, c.Speed));
+                    lifts.Add(new NetworkLift(end.LiftId, end.Name, end.Entrance, end.Exit, c.Capacity, c.Speed, c.Kind));
+                }
+
+                // A gondola joins as one lift per leg, up and down (gondola design §6); a stopped gondola has none, and
+                // its cabins start empty when it runs again (its riders were set down when its legs went).
+                foreach (var g in _s.Lifts.GondolaLifts)
+                {
+                    if (!g.State.Running)
+                    {
+                        _loads.Remove(g.Id);
+                        foreach (var leg in Mogul.Simulation.Lifts.Gondola.GondolaLegs.IdsOf(g))
+                        {
+                            _carriers.Remove(leg);
+                        }
+
+                        continue;
+                    }
+
+                    gondolaNames.TryGetValue(g.Id, out var name);
+                    foreach (var (from, to) in Mogul.Simulation.Lifts.Gondola.GondolaLegs.Of(g.StationCount))
+                    {
+                        lifts.Add(new NetworkLift(Mogul.Simulation.Lifts.Gondola.GondolaLegs.Id(g.Id, from, to), name,
+                            Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(g.Line, from),
+                            Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(g.Line, to), g.Capacity, g.State.TargetSpeed,
+                            NetworkLiftKind.Gondola, g.Id, from, to, to < from));
+                    }
                 }
 
                 var regions = _s.Regions;
