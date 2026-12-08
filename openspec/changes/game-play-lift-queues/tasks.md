@@ -23,7 +23,7 @@
 ## 4. Resort value
 
 - [x] 4.1 Add the queue multiplier curve to `ResortValueTuning`, pass yesterday's average wait into the valuation, multiply Lift service, and add the long-queue reason text (design §6). Verify with edit-mode tests: base 80 and 20 min gives 56; 4 min leaves it unchanged; no complete day gives 1.0; a resort with ample capacity and 25 min average whose Lift service is a top reason reads "Lift queues are too long (average wait 25 min)"; the existing resort-value tests still pass.
-- [ ] 4.2 Update `docs/resort-value.md` (Lift service formula, reason texts, a worked example line) and `docs/lifts.md` §5 (queue lanes and area sizes, wait estimate, badge, notification, what is not built yet). Verify that the text matches `specs/resort-value` and `specs/lift-queues` and the links resolve.
+- [x] 4.2 Update `docs/resort-value.md` (Lift service formula, reason texts, a worked example line) and `docs/lifts.md` §5 (queue lanes and area sizes, wait estimate, badge, notification, what is not built yet). Verify that the text matches `specs/resort-value` and `specs/lift-queues` and the links resolve.
 
 ## 5. UI
 

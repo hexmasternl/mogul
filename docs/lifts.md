@@ -165,6 +165,17 @@ Example: in December, with lifts closing at 16:15, queues close at 15:45.
 
 A detailed queue is the most visible part of the lift for the player, so it gets real positions near the camera. Away from the camera, a queue is just an ordered list with a count and a wait time. Visitors switch between the two without the player noticing ([visitors.md](visitors.md) §9).
 
+### What is built now (game-play-lift-queues)
+
+- **Lanes.** Queued visitors stand one behind the other in lanes in front of the base station's loading point, in queue order, the front nearest the loading point. A lane has 10 places 1.2 m apart; lanes are 1.5 m apart and snake back away from the line. When a rider boards, everyone walks up one place. The queue area has a fixed size per type: **tow lifts 40, fixed-grip chairlifts 60, detachable chairlifts 80** places. Beyond that the line continues one behind the other straight back from the area's entrance, without blocking skiers.
+- **Wait now.** People in the queue ÷ the lift's capacity at its set line speed, in whole minutes rounded up (120 people at 600 p/h = 12 min). Waits are real-time minutes at Play speed, the same clock the carriers run on. A lift that is not carrying visitors (broken down, closed for safety, being serviced, or before the lifts open) shows **Stopped**.
+- **Statistics.** The game keeps each lift's peak wait today (reset when the lifts open) and, for every boarding, how long the rider stood in the queue; the day's average closes at the 21:00 night sweep and feeds the next night's resort value ([resort-value.md](resort-value.md) §3).
+- **Details panel.** The lift panel shows Queue, Wait now and Peak wait today, updated while it is open.
+- **Wait badge.** Above the base station of each lift with a wait of 5 min or more: the minutes and a band icon (5–9, 10–19, 20 min or more), so the band is never shown by colour alone. Tapping or clicking it selects the lift and opens its panel. Stopped lifts show no badge.
+- **Lift choice.** A visitor who can reach several allowed lifts picks the lowest walking time plus wait; a lift at 20 min or more, or stopped, is only picked when every other one is too ([visitors.md](visitors.md) §7).
+- **Long-queue warning.** When a lift's wait stays at 20 min or more for one game hour, one Warning "Queue at <lift>: <N> min" with Show me is raised; it is raised again only after the wait has fallen below 10 min.
+- **Not built yet.** Visitor mood, patience and leaving a queue, fences and mazes, enlarging the queue area, single-rider lanes, group boarding, the wait board at the entrance, the queue-closing time, spilled queues blocking skiers and the queue-time map overlay.
+
 ## 6. Riding
 
 ### Loading
