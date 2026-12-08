@@ -7,7 +7,7 @@
 - [x] 1.3 Implement `ResearchSystem`: budget, per-project points, unassigned points, active project, queue of 3 with start / queue / remove / move / stop, available and locked rules, accrual, invention with carry-over and queue advance, `IsUnlocked(itemId)` (design §1, §4). Verify with edit-mode tests covering every scenario in `specs/research-projects` except saving and the estimate.
 - [x] 1.4 Implement the daily instalment at the day change: month-length division, remainder on the last day, no payment and `PausedForMoney` when the balance is short, one Warning per shortfall, resume, budget None, and month and season totals (design §2). Verify with edit-mode tests for 28-, 29-, 30- and 31-day months (a full month sums to the budget exactly), a mid-month budget change, the Tl 900 balance case, three short days giving one warning, and results that are the same at normal and at high game speed.
 - [x] 1.5 Implement the estimated finish date (design §6). Verify with an edit-mode test that T-bar lift at Medium from 1 November 2026 finishes at the end of 7 December, that a queued project's estimate follows the active one, and that budget None gives no estimate.
-- [ ] 1.6 Wire `ResearchSystem` into `GameSession` with the player commands and events, and call it from the day change. Verify with an edit-mode session test that a budget set on 1 November gives the first instalment at the first day change and none while the clock is paused.
+- [x] 1.6 Wire `ResearchSystem` into `GameSession` with the player commands and events, and call it from the day change. Verify with an edit-mode session test that a budget set on 1 November gives the first instalment at the first day change and none while the clock is paused.
 
 ## 2. Locks
 
