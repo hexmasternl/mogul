@@ -18,7 +18,8 @@ namespace Mogul.Tests.Economy
         private static IEnumerable<string> LiftIds() =>
             TowLiftCatalogue.All.Select(t => t.Id)
                 .Concat(ChairLiftCatalogue.All.Select(t => t.Id))
-                .Concat(DetachableLiftCatalogue.All.Select(t => t.Id));
+                .Concat(DetachableLiftCatalogue.All.Select(t => t.Id))
+                .Concat(Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.All.Select(t => t.Id));
 
         private static IEnumerable<string> BuildingIds() =>
             HotelCatalogue.All.Select(d => d.Id).Concat(ApartmentCatalogue.All.Select(d => d.Id));
@@ -36,7 +37,7 @@ namespace Mogul.Tests.Economy
                 Assert.Greater(p.RunningPerHourTaler, 0, id);
             }
 
-            Assert.AreEqual(8, LiftIds().Count(), "Button, T-bar, three fixed-grip and three detachable types");
+            Assert.AreEqual(10, LiftIds().Count(), "Button, T-bar, three fixed-grip, three detachable and two gondola types");
         }
 
         [Test]
@@ -70,6 +71,7 @@ namespace Mogul.Tests.Economy
             {
                 TowLiftCatalogue.ButtonId, TowLiftCatalogue.TBarId, ChairLiftCatalogue.DoubleId, ChairLiftCatalogue.TripleId,
                 ChairLiftCatalogue.QuadId, DetachableLiftCatalogue.QuadId, DetachableLiftCatalogue.SixId, DetachableLiftCatalogue.EightId,
+                Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola8Id, Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola10Id,
             };
             for (var i = 1; i < order.Length; i++)
             {

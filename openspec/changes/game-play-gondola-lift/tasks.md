@@ -31,7 +31,8 @@
 
 ## 5. Economy, maintenance, speed and panel
 
-- [ ] 5.1 Add gondola entries to `DefaultPrices` above the detachable Eight and price lifts by station count (`specs/build-costs`). Verify with edit-mode tests: every type priced, tier ordering including Eight < Gondola 8 < Gondola 10, a mid-station adds exactly one station price.
+- [x] 5.1 Add gondola entries to `DefaultPrices` above the detachable Eight and price lifts by station count (`specs/build-costs`). Verify with edit-mode tests: every type priced, tier ordering including Eight < Gondola 8 < Gondola 10, a mid-station adds exactly one station price.
+  - Note: done before the build tool, which needs the price. Placeholder prices: Gondola 8 Tl 4.2 M per station, Tl 6,400/m, Tl 950/h; Gondola 10 Tl 4.8 M, Tl 7,200/m, Tl 1,100/h. `CostCalculator.QuoteLine` takes a station count (2 by default). The speed spec's "Tl 300 per hour" is an illustration; the factor is tested in 5.3.
 - [ ] 5.2 Add gondola wear (1.4 %/h) to `LiftWearTable` and gondolas to the maintained lifts (`specs/lift-condition`). Verify with edit-mode tests: a new gondola is 100 % Good, 10 hours at full speed gives 86 %, breakdowns and mechanic repairs work for gondolas.
 - [ ] 5.3 Put the speed rules behind a shared interface for detachables and gondolas, and show − / + in the gondola panel (`specs/lift-speed-control`). Verify with edit-mode tests: + disabled at 6.0 m/s, Tl 300 → Tl 240 at 3.0 m/s, capacity 1,500 p/h at 3.0 m/s, detachable tests unchanged.
 - [ ] 5.4 Add the gondola panel rows and cabin colour swatches (`specs/object-details-panel`). Verify with edit-mode UI tests: swatches ≥ 44×44 px with names, current one marked with a check mark, tapping recolours every cabin, mid-station and both-way text shown.
