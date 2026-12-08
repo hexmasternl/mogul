@@ -262,9 +262,11 @@ namespace Mogul.Simulation.Session
                 var tow = _s.Lifts.Find(liftId);
                 var chair = tow == null ? _s.Lifts.FindChairLift(liftId) : null;
                 var detachable = tow == null && chair == null ? _s.Lifts.FindDetachableLift(liftId) : null;
+                var cableCar = tow == null && chair == null && detachable == null ? _s.Lifts.FindCableCar(liftId) : null;
                 carriers = tow != null ? SessionLiftCarriers.Of(tow)
                     : chair != null ? SessionLiftCarriers.Of(chair)
                     : detachable != null ? SessionLiftCarriers.Of(detachable)
+                    : cableCar != null ? SessionLiftCarriers.Of(cableCar)
                     : null;
                 if (carriers != null)
                 {
@@ -284,6 +286,7 @@ namespace Mogul.Simulation.Session
                     foreach (var l in _s.Lifts.ChairLifts) { Mix(l.Id + 100_000); Mix((long)(l.Capacity * 10f)); }
                     foreach (var l in _s.Lifts.DetachableLifts) { Mix(l.Id + 200_000); Mix((long)(l.Capacity * 10f)); }
                     foreach (var l in _s.Lifts.GondolaLifts) { Mix(l.Id + 250_000); Mix((long)(l.Capacity * 10f)); Mix(l.State.Running ? 1 : 0); }
+                    foreach (var l in _s.Lifts.CableCars) { Mix(l.Id + 260_000); Mix((long)(l.Capacity * 10f)); Mix(l.State.Running ? 1 : 0); }
                     foreach (var z in _s.SlopeNetwork.Zones) { Mix(z.Id + 300_000); Mix((long)z.Centre.x); Mix((long)z.Centre.y); }
                     foreach (var sl in _s.SlopeNetwork.Slopes) { Mix(sl.Id + 400_000); Mix(sl.StartZoneId); Mix(sl.EndZoneId); Mix((int)sl.Colour); }
                     foreach (var a in _s.Apartments.All) { Mix(a.Id + 500_000); }
@@ -351,6 +354,7 @@ namespace Mogul.Simulation.Session
                 foreach (var l in _s.Lifts.TowLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Tow);
                 foreach (var l in _s.Lifts.ChairLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Chair);
                 foreach (var l in _s.Lifts.DetachableLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Detachable);
+                foreach (var l in _s.Lifts.CableCars) capacity[l.Id] = (l.Capacity, l.Figures.Length / l.Figures.TravelTime, NetworkLiftKind.CableCar);
                 var lifts = new List<NetworkLift>();
                 var gondolaNames = new Dictionary<int, string>();
                 foreach (var end in _s.LiftEnds())

@@ -5,6 +5,14 @@ using Unity.Mathematics;
 namespace Mogul.Simulation.Visitors
 {
     /// <summary>
+    /// Carriers that take whole cabin loads (cable car design §5): boarding keeps groups together, and a group that
+    /// does not fit in the cabin waits, with everyone behind it, for the next one.
+    /// </summary>
+    public interface IGroupBoarding
+    {
+    }
+
+    /// <summary>
     /// The carriers of one lift as the visitor simulation sees them (game-play-real-time-motion design §2): which carriers
     /// crossed the loading or unloading point in the last step, their free places and where they are. The session wraps
     /// its tow, chair and detachable lifts; a world without lift models gets a <see cref="VirtualLiftCarriers"/>.

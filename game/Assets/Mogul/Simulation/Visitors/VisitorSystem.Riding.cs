@@ -146,13 +146,20 @@ namespace Mogul.Simulation.Visitors
                     }
 
                     _boarding.Clear();
-                    while (_boarding.Count < free && queue.Count > 0)
+                    if (carriers is IGroupBoarding)
                     {
-                        var v = Registry.Find(queue[0]);
-                        queue.RemoveAt(0);
-                        if (v != null)
+                        TakeWholeGroups(queue, free);
+                    }
+                    else
+                    {
+                        while (_boarding.Count < free && queue.Count > 0)
                         {
-                            _boarding.Add(v);
+                            var v = Registry.Find(queue[0]);
+                            queue.RemoveAt(0);
+                            if (v != null)
+                            {
+                                _boarding.Add(v);
+                            }
                         }
                     }
 
@@ -180,6 +187,51 @@ namespace Mogul.Simulation.Visitors
                         LiftBoarded?.Invoke(v.Id);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Takes the queue front into <see cref="_boarding"/> in order, a group (its members standing together in the
+        /// queue) at a time, until the next group would not fit in <paramref name="free"/> places (cable-car-operation
+        /// "Riders board in cabin loads").
+        /// </summary>
+        private void TakeWholeGroups(List<int> queue, int free)
+        {
+            while (queue.Count > 0)
+            {
+                var first = Registry.Find(queue[0]);
+                if (first == null)
+                {
+                    queue.RemoveAt(0);
+                    continue;
+                }
+
+                var n = 1;
+                if (first.GroupId > 0)
+                {
+                    while (n < queue.Count)
+                    {
+                        var next = Registry.Find(queue[n]);
+                        if (next == null || next.GroupId != first.GroupId)
+                        {
+                            break;
+                        }
+
+                        n++;
+                    }
+                }
+
+                if (_boarding.Count + n > free)
+                {
+                    return;
+                }
+
+                for (var i = 0; i < n; i++)
+                {
+                    _boarding.Add(Registry.Find(queue[i]));
+                }
+
+                queue.RemoveRange(0, n);
             }
         }
 

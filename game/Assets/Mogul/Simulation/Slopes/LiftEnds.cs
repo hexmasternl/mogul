@@ -80,6 +80,12 @@ namespace Mogul.Simulation.Slopes
                 }
             }
 
+            // A cable car is joined behind its base station and left beyond its top station (up only).
+            foreach (var car in lifts.CableCars)
+            {
+                result.Add(new LiftEnds(car.Id, NextName(counts, car.Type.DisplayName), car.Line.Exit, car.Line.Entrance));
+            }
+
             return result;
         }
 

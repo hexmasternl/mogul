@@ -63,6 +63,48 @@ namespace Mogul.Simulation.Session
             private static long Key(int leg, int cabin) => ((long)leg << 32) | (uint)cabin;
         }
 
+        /// <summary>
+        /// A cable car (cable car design §5): two cabins; the one at the base with its doors open takes riders in whole
+        /// groups, and its riders get off when it stands at the top with its doors open.
+        /// </summary>
+        public static ILiftCarriers Of(Mogul.Simulation.Lifts.CableCar.CableCar car) => new CableCarCabins(car);
+
+        private sealed class CableCarCabins : ILiftCarriers, IGroupBoarding
+        {
+            private readonly Mogul.Simulation.Lifts.CableCar.CableCar _car;
+
+            public CableCarCabins(Mogul.Simulation.Lifts.CableCar.CableCar car) => _car = car;
+
+            public int CarrierCount => 2;
+
+            public bool Boarding => _car.State.Running;
+
+            public double UpLength => _car.Length;
+
+            public void CrossedLoading(List<int> into)
+            {
+                for (var c = 0; c < 2; c++)
+                {
+                    if (_car.RidesUp(c) && _car.AtBaseWithDoorsOpen(c))
+                    {
+                        into.Add(c);
+                    }
+                }
+            }
+
+            public bool PassedUnloading(int carrier) => _car.DoorsOpen && _car.CabinDistance(carrier) >= _car.Length - 1e-6;
+
+            public int RidersOn(int carrier) => _car.RidersOn(carrier);
+
+            public int FreePlaces(int carrier) => _car.FreePlaces(carrier);
+
+            public bool SetRiders(int carrier, int riders) => _car.SetRiders(carrier, riders);
+
+            public double UpDistance(int carrier) => _car.RidesUp(carrier) ? _car.CabinDistance(carrier) : -1.0;
+
+            public float2 Position(int carrier) => Xz(_car.CabinPosition(carrier));
+        }
+
         private static float2 Xz(float3 p) => new float2(p.x, p.z);
 
         private sealed class GondolaLeg : ILiftCarriers

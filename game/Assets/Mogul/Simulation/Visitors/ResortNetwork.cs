@@ -88,7 +88,7 @@ namespace Mogul.Simulation.Visitors
         public bool Down { get; }
     }
 
-    /// <summary>Tow lift, fixed-grip chairlift, detachable chairlift or gondola leg.</summary>
+    /// <summary>Tow lift, fixed-grip chairlift, detachable chairlift, gondola leg or cable car.</summary>
     public enum NetworkLiftKind
     {
         Tow = 0,
@@ -97,6 +97,9 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>One leg of a gondola (gondola design §6).</summary>
         Gondola = 3,
+
+        /// <summary>A cable car: riders board in whole cabin loads (cable car design §5).</summary>
+        CableCar = 4,
     }
 
     /// <summary>A building or parking lot visitors walk to and from.</summary>

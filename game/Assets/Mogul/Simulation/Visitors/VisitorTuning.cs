@@ -153,6 +153,7 @@ namespace Mogul.Simulation.Visitors
             NetworkLiftKind.Chair => ChairQueuePlaces > 0 ? ChairQueuePlaces : 60,
             NetworkLiftKind.Detachable => DetachableQueuePlaces > 0 ? DetachableQueuePlaces : 80,
             NetworkLiftKind.Gondola => DetachableQueuePlaces > 0 ? DetachableQueuePlaces : 80,
+            NetworkLiftKind.CableCar => 160,
             _ => TowQueuePlaces > 0 ? TowQueuePlaces : 40,
         };
 
