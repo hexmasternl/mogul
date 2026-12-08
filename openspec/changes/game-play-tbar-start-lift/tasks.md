@@ -28,7 +28,7 @@
 ## 5. Research panel
 
 - [x] 5.1 Update the research panel, notification and lock tests that use the T-bar lift project (`ResearchPanelTests`, `ResearchPickerLockTests`, `NotificationActionTests`, `ResearchProjectsTests`, `ResearchEstimateTests`, `ResearchNotificationTests`) to use the Triple chairlift or Cable car 80, following the modified `research-locks`, `research-projects`, `research-panel` and `player-notifications` scenarios. Verify those tests pass.
-- [ ] 5.2 Check the research tree view with the new Lifts branch: Triple chair is the root, the Gondola and Cable car nodes are no longer "Coming soon", and the node layout keeps every node to the right of its prerequisites. Update the play-mode tests (`ResearchTreePanelTests`, `ResearchPanelTests`) for the modified `research-tree-view` scenarios. Verify those tests pass, and check the panel in the editor in the day and night themes.
+- [x] 5.2 Check the research tree view with the new Lifts branch: Triple chair is the root, the Gondola and Cable car nodes are no longer "Coming soon", and the node layout keeps every node to the right of its prerequisites. Update the play-mode tests (`ResearchTreePanelTests`, `ResearchPanelTests`) for the modified `research-tree-view` scenarios. Verify those tests pass, and check the panel in the editor in the day and night themes.
 
 ## 6. Docs
 
