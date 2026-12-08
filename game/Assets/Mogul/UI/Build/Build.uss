@@ -163,6 +163,16 @@
     color: var(--color-on-brand);
 }
 
+.tow-picker__scroll {
+    flex-shrink: 1;
+    max-height: 640px;
+}
+
+.tow-picker__icon--cablecar {
+    background-color: var(--color-ink); /* cable car cabins: a dark body with a light band */
+    color: var(--color-on-brand);
+}
+
 .tow-picker__card--disabled {
     opacity: 0.6;
 }

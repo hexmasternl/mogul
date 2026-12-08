@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using UnityEngine.UIElements;
@@ -21,8 +22,9 @@ namespace Mogul.UI.Build.TowLift
         {
         }
 
-        /// <summary>The lift type choice with the tow lifts first and then the gondolas (gondola tow-lift-build-tool spec).</summary>
-        public TowLiftTypePicker(VisualTreeAsset asset, IReadOnlyList<TowLiftType> types, IReadOnlyList<GondolaLiftType> gondolas)
+        /// <summary>The lift type choice: the tow lifts, then the gondolas, then the cable cars (gondola and cable car tow-lift-build-tool specs).</summary>
+        public TowLiftTypePicker(VisualTreeAsset asset, IReadOnlyList<TowLiftType> types, IReadOnlyList<GondolaLiftType> gondolas,
+            IReadOnlyList<CableCarType> cableCars = null)
         {
             Root = asset.Instantiate();
             Root.name = "tow-picker-root";
@@ -71,6 +73,8 @@ namespace Mogul.UI.Build.TowLift
                 _texts[key] = text;
                 cards.Add(card);
             }
+
+            AddCableCarCards(cards, cableCars ?? Array.Empty<CableCarType>());
 
             CancelButton = Root.Q<Button>("tow-picker-cancel");
             CancelButton.clicked += () => Cancelled?.Invoke();
@@ -204,9 +208,29 @@ namespace Mogul.UI.Build.TowLift
             _texts[key].Q("tow-card-open-research")?.RemoveFromHierarchy();
         }
 
-        /// <summary>Locks or unlocks every gondola card by <paramref name="unlocks"/> (gondola task 1.2).</summary>
-        public void ApplyUnlocks(Mogul.Simulation.Lifts.ILiftUnlocks unlocks)
+        /// <summary>
+        /// Locks or unlocks every gondola and cable car card by <paramref name="unlocks"/> (gondola task 1.2, cable car
+        /// task 7.1); <paramref name="researchName"/> names the research a cable car needs (default "Cable car").
+        /// </summary>
+        public void ApplyUnlocks(Mogul.Simulation.Lifts.ILiftUnlocks unlocks, Func<string, string> researchName = null)
         {
+            foreach (var car in CableCarCatalogue.All)
+            {
+                if (CardOf(car) == null)
+                {
+                    continue;
+                }
+
+                if (unlocks.IsUnlocked(car.Id))
+                {
+                    SetUnlocked(car);
+                }
+                else
+                {
+                    SetLocked(car, researchName?.Invoke(car.ResearchId) ?? CableCarResearchName);
+                }
+            }
+
             foreach (var gondola in GondolaLiftCatalogue.All)
             {
                 if (CardOf(gondola) == null)
@@ -235,6 +259,101 @@ namespace Mogul.UI.Build.TowLift
             $"{GondolaLiftFigures.NominalCapacity(type).ToString("N0", Figures)} skiers per hour";
 
         public static string LengthText(in GondolaLiftType type) =>
+            $"{type.MinLength.ToString("N0", Figures)}–{type.MaxLength.ToString("N0", Figures)} m long";
+
+        // --- cable cars (cable car tow-lift-build-tool spec) -------------------------------------------------------
+
+        /// <summary>The length a cable car card's capacity is shown for (m): capacity depends on the length.</summary>
+        public const float CableCarCardLength = 2000f;
+
+        /// <summary>The research a locked cable car names when the research tree has no name for it.</summary>
+        public const string CableCarResearchName = "Cable car";
+
+        /// <summary>Raised when an unlocked cable car card is chosen.</summary>
+        public event Action<CableCarType> CableCarChosen;
+
+        private void AddCableCarCards(VisualElement cards, IReadOnlyList<CableCarType> cableCars)
+        {
+            foreach (var car in cableCars)
+            {
+                var chosen = car;
+                var key = KeyOf(car);
+                var card = new Button(() => ChooseCableCar(chosen)) { name = "tow-card-" + key };
+                card.AddToClassList("mogul-button");
+                card.AddToClassList("tow-picker__card");
+                var icon = new Label("◧") { name = "tow-card-icon" };
+                icon.AddToClassList("tow-picker__icon");
+                icon.AddToClassList("tow-picker__icon--cablecar");
+                card.Add(icon);
+                var text = new VisualElement();
+                text.AddToClassList("tow-picker__text");
+                text.Add(Line("tow-card-name", car.DisplayName, "tow-picker__name"));
+                text.Add(Line("tow-card-riders", RidersText(car), "body"));
+                text.Add(Line("tow-card-capacity", CapacityText(car), "body"));
+                text.Add(Line("tow-card-length", LengthText(car), "body"));
+                card.Add(text);
+                _texts[key] = text;
+                cards.Add(card);
+            }
+        }
+
+        public bool IsLocked(in CableCarType type) => _locked.Contains(KeyOf(type));
+
+        /// <summary>Chooses a cable car type, as its card does; does nothing while it is locked.</summary>
+        public void ChooseCableCar(CableCarType type)
+        {
+            if (!IsLocked(type))
+            {
+                CableCarChosen?.Invoke(type);
+            }
+        }
+
+        /// <summary>Shows a cable car card locked: a lock icon, "Requires research: <name>" and Open Research.</summary>
+        public void SetLocked(in CableCarType type, string projectName)
+        {
+            var key = KeyOf(type);
+            var text = _texts[key];
+            text.Q("tow-card-lock-row")?.RemoveFromHierarchy();
+            text.Q("tow-card-open-research")?.RemoveFromHierarchy();
+            _locked.Add(key);
+            CardOf(type).AddToClassList("tow-picker__card--locked");
+            var row = new VisualElement { name = "tow-card-lock-row" };
+            row.AddToClassList("tow-picker__lock-row");
+            var icon = new VisualElement { name = "tow-card-lock" };
+            icon.AddToClassList("tow-picker__lock");
+            row.Add(icon);
+            row.Add(Line("tow-card-requires", RequiresText(projectName), "tow-picker__requires"));
+            text.Add(row);
+            var open = new Button(() => OpenResearchRequested?.Invoke()) { name = "tow-card-open-research", text = "Open Research" };
+            open.AddToClassList("mogul-button");
+            open.AddToClassList("tow-picker__open-research");
+            text.Add(open);
+        }
+
+        public void SetUnlocked(in CableCarType type)
+        {
+            var key = KeyOf(type);
+            if (!_locked.Remove(key))
+            {
+                return;
+            }
+
+            CardOf(type).RemoveFromClassList("tow-picker__card--locked");
+            _texts[key].Q("tow-card-lock-row")?.RemoveFromHierarchy();
+            _texts[key].Q("tow-card-open-research")?.RemoveFromHierarchy();
+        }
+
+        public Button CardOf(in CableCarType type) => Root.Q<Button>("tow-card-" + KeyOf(type));
+
+        public static string KeyOf(in CableCarType type) => "cablecar-" + type.CabinSize;
+
+        public static string RidersText(in CableCarType type) => $"{type.CabinSize} riders per cabin";
+
+        /// <summary>The capacity of a 2,000 m cabin path at full speed, labelled "at 2 km".</summary>
+        public static string CapacityText(in CableCarType type) =>
+            $"{CableCarProfile.Capacity(type.CabinSize, CableCarCardLength, type.MaxSpeed).ToString("N0", Figures)} skiers per hour at 2 km";
+
+        public static string LengthText(in CableCarType type) =>
             $"{type.MinLength.ToString("N0", Figures)}–{type.MaxLength.ToString("N0", Figures)} m long";
 
         public Button CardOf(in TowLiftType type) => Root.Q<Button>("tow-card-" + KeyOf(type));
