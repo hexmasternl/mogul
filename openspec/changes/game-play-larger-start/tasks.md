@@ -21,6 +21,6 @@
 
 ## 4. Docs and check
 
-- [ ] 4.1 Update `docs/engine.md` (Camera ▸ Limits and the play area) to "focus x 1800–2200 m and z 800–1350 m" and mention the start area x 1448–2648 m, z 150–1350 m; verify `grep -n "800–1050" docs/engine.md` finds nothing.
+- [x] 4.1 Update `docs/engine.md` (Camera ▸ Limits and the play area) to "focus x 1800–2200 m and z 800–1350 m" and mention the start area x 1448–2648 m, z 150–1350 m; verify `grep -n "800–1050" docs/engine.md` finds nothing.
 - [ ] 4.2 Update `docs/financial.md`: starting capital Tl 2,000,000 (§3), the HUD example, and the §11 first-season table (starting capital and "Left after building"). Verify `grep -n "1,000,000" docs/financial.md` only finds prices, not the starting capital.
 - [ ] 4.3 In the Game scene, start a new game: confirm the money pill shows `Tl 2,000,000`, pan north and confirm in the camera read-out that the focus stops at z = 1350 m, and draw a slope ending near z 1300 m without the "leaves the play area" issue. Note in the PR how far up the ramp the new edge lies (input for the open question on 300 m).
