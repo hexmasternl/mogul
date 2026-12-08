@@ -6,7 +6,7 @@
 
 ## 2. Thumbnails
 
-- [ ] 2.1 Add the `BuildThumbnails` registry (ScriptableObject list of catalogue id → texture) and per-category placeholder textures in the design-system colours (design §5). Verify with an edit-mode test that an unknown id returns the placeholder for its category and never null.
+- [x] 2.1 Add the `BuildThumbnails` registry (ScriptableObject list of catalogue id → texture) and per-category placeholder textures in the design-system colours (design §5). Verify with an edit-mode test that an unknown id returns the placeholder for its category and never null.
 - [ ] 2.2 Add `BuildThumbnailBaker` (menu `Mogul/Render build thumbnails`) that renders every element offered by the lift, accommodation and services pickers from its prefab at LOD0, snow off, fixed three-quarter view, 512 × 512 on a sky background, writes `Content/UI/Thumbnails/<id>.png` and fills the registry (design §5). Run it and verify by opening the generated textures: every element is whole and recognisable.
 - [ ] 2.3 Add the coverage check: an edit-mode test that enumerates every element each picker offers and fails naming any element without a thumbnail (design §6). Verify it passes after 2.2 and fails when one entry is removed from the registry.
 
