@@ -127,9 +127,9 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void TheSaveFormat_IsVersion13()
+        public void TheSaveFormat_IsVersion13OrLater()
         {
-            Assert.AreEqual(13, SaveFormat.Current);
+            Assert.GreaterOrEqual(SaveFormat.Current, 13);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count);
         }
     }

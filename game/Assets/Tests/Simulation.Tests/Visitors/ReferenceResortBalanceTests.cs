@@ -33,12 +33,14 @@ namespace Mogul.Tests.Visitors
             public long ExpectedLiftPass;
             public long ExpectedAccommodation;
             public long Balance;
+            public string Waits = "";
 
             public override string ToString() =>
                 $"visitors {Visitors}, riders {Riders}, rides {Rides} ({(Visitors > 0 ? (double)Rides / Visitors : 0):0.00} per visitor, "
                 + $"{(Riders > 0 ? (double)Rides / Riders : 0):0.00} per rider), riders per lift [{string.Join(", ", RidersPerLift.Select(p => p.Key + ": " + p.Value))}], "
                 + $"peak queue {PeakQueue}, outside at 16:00 {OutsideAt16}, outside just before 21:00 {OutsideBefore21}, after the 21:00 night {OutsideAfter21}, "
-                + $"lift passes Tl {LiftPassToday} (expected {ExpectedLiftPass}), accommodation Tl {AccommodationToday} (expected {ExpectedAccommodation}), balance {Balance}";
+                + $"lift passes Tl {LiftPassToday} (expected {ExpectedLiftPass}), accommodation Tl {AccommodationToday} (expected {ExpectedAccommodation}), balance {Balance}, "
+                + $"waits {Waits}";
         }
 
         private static GameSession Resort(long day)
@@ -127,6 +129,9 @@ namespace Mogul.Tests.Visitors
             n.LiftPassToday = income.LiftPassToday;
             n.AccommodationToday = income.AccommodationToday;
             n.Balance = session.BalanceTaler;
+            var stats = session.Visitors.QueueStats;
+            n.Waits = "peaks [" + string.Join(", ", stats.Lifts.Select(p => p.Key + ": " + p.Value.PeakToday + " min")) + "], "
+                + $"average {stats.AverageWaitYesterday:0.000} min over {stats.YesterdayBoardings} boardings";
             return n;
 
         }

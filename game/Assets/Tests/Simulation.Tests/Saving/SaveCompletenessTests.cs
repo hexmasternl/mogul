@@ -179,6 +179,7 @@ namespace Mogul.Tests.Saving
             ["VisitorSystem.Stuck"] = "Visitors.Stuck (counts; notifications are not restored)",
             ["VisitorSystem.Queues"] = "Visitors.Queues",
             ["VisitorSystem.MotionSeconds"] = "Visitors.MotionSeconds (format 13, game-play-real-time-motion)",
+            ["VisitorSystem.QueueStats"] = "Visitors.QueueStats (format 14, game-play-lift-queues)",
             ["VisitorSystem.StuckToday"] = "Visitors.StuckToday",
             ["VisitorSystem.StatsDay"] = "Visitors.StatsDay",
             ["VisitorSystem.Opening"] = "Visitors.Opening (format 11)",

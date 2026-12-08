@@ -40,6 +40,30 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>The local day index of the last generation run, -1 before the first (format 12).</summary>
         public long LastGeneratedDay = -1;
+
+        /// <summary>The lifts' wait statistics (format 14, game-play-lift-queues); null in an older save (empty statistics).</summary>
+        public LiftQueueStatsSnapshot QueueStats;
+    }
+
+    /// <summary>Peak waits, long-queue timers and warnings per lift, and the day's measured waits (format 14).</summary>
+    public sealed class LiftQueueStatsSnapshot
+    {
+        public double TodayWaitSeconds;
+        public int TodayBoardings;
+        public double YesterdayWaitSeconds;
+        public int YesterdayBoardings;
+        public bool HasYesterday;
+        public List<LiftWaitSnapshot> Lifts = new List<LiftWaitSnapshot>();
+    }
+
+    public sealed class LiftWaitSnapshot
+    {
+        public int LiftId;
+        public int PeakToday;
+
+        /// <summary>Game time the current long-queue spell began; NaN outside a spell.</summary>
+        public double SpellStart = double.NaN;
+        public bool Warned;
     }
 
     /// <summary>When the resort opened for the season (format 11, game-play-resort-opening).</summary>
@@ -95,6 +119,9 @@ namespace Mogul.Simulation.Saving
         public int WalkPurpose;
         public int[] Route = new int[0];
         public double WaitUntil;
+
+        /// <summary>The motion clock when the visitor joined their lift queue (format 14, game-play-lift-queues).</summary>
+        public double QueuedAt;
         public double NoWaySince;
         public int VenuesLeft;
         public int VenueId;

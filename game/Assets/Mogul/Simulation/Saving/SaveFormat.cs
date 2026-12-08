@@ -67,9 +67,10 @@ namespace Mogul.Simulation.Saving
         /// and slopes (game-play-slope-creator). 10: adds parking lots, hotel and venue positions and the visitor simulation
         /// (game-play-visitor-spawning). 11: adds the season opening to the visitors (game-play-resort-opening). 12: adds the
         /// player's open-to-public state and the last generation day (game-play-open-to-public). 13: adds each rider's lift and
-        /// carrier and the visitors' motion clock, and drops the boarding credit (game-play-real-time-motion).
+        /// carrier and the visitors' motion clock, and drops the boarding credit (game-play-real-time-motion). 14: adds the lifts' wait
+        /// statistics and each visitor's queue time (game-play-lift-queues).
         /// </summary>
-        public const int Current = 13;
+        public const int Current = 14;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -452,7 +453,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14 };
 
         public static int Count => Steps.Length;
 
@@ -733,6 +734,34 @@ namespace Mogul.Simulation.Saving
             }
 
             visitors["MotionSeconds"] = 0.0;
+            return body;
+        }
+
+        /// <summary>
+        /// Version 14 adds the lifts' wait statistics (game-play-lift-queues design §7): an older save has none, so it
+        /// loads with empty statistics, and its queued visitors count as having joined at load (their queue time is the
+        /// saved motion clock).
+        /// </summary>
+        private static JObject V13ToV14(JObject body)
+        {
+            if (!(body["Visitors"] is JObject visitors))
+            {
+                return body;
+            }
+
+            var motion = visitors["MotionSeconds"]?.Value<double>() ?? 0.0;
+            if (visitors["Visitors"] is JArray list)
+            {
+                foreach (var v in list)
+                {
+                    if (v is JObject o)
+                    {
+                        o["QueuedAt"] = motion;
+                    }
+                }
+            }
+
+            visitors.Remove("QueueStats");
             return body;
         }
     }

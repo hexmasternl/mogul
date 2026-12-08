@@ -37,13 +37,24 @@ namespace Mogul.Simulation.Visitors
                     AppearanceSeed = x.AppearanceSeed, Rental = x.Rental, Passes = (int[])x.Passes.Clone(), PassesPaidTaler = x.PassesPaidTaler,
                     State = x.State.ToString(), Position = new Vec2 { X = x.Position.x, Y = x.Position.y }, Node = x.Node, Edge = x.Edge,
                     Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = new Vec2 { X = x.WalkTarget.x, Y = x.WalkTarget.y }, WalkPurpose = x.WalkPurpose,
-                    Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
+                    Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                 });
             }
 
             foreach (var pair in Queues)
             {
                 v.Queues.Add(new LiftQueueSnapshot { LiftId = pair.Key, Visitors = pair.Value.ToArray() });
+            }
+
+            v.QueueStats = new LiftQueueStatsSnapshot
+            {
+                TodayWaitSeconds = QueueStats.TodayWaitSeconds, TodayBoardings = QueueStats.TodayBoardings,
+                YesterdayWaitSeconds = QueueStats.YesterdayWaitSeconds, YesterdayBoardings = QueueStats.YesterdayBoardings,
+                HasYesterday = QueueStats.HasYesterday,
+            };
+            foreach (var pair in QueueStats.Lifts)
+            {
+                v.QueueStats.Lifts.Add(new LiftWaitSnapshot { LiftId = pair.Key, PeakToday = pair.Value.PeakToday, SpellStart = pair.Value.SpellStart, Warned = pair.Value.Warned });
             }
 
             foreach (var pair in Prices.Set)
@@ -142,7 +153,7 @@ namespace Mogul.Simulation.Visitors
                     Skill = Parse(x.Skill, VisitorSkill.Intermediate), AppearanceSeed = x.AppearanceSeed, Rental = x.Rental,
                     Passes = x.Passes ?? Array.Empty<int>(), PassesPaidTaler = x.PassesPaidTaler, State = Parse(x.State, VisitorState.InAccommodation),
                     Position = P(x.Position), Node = x.Node, Edge = x.Edge, Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = P(x.WalkTarget),
-                    WalkPurpose = (byte)x.WalkPurpose, Route = new List<int>(x.Route ?? Array.Empty<int>()), WaitUntil = x.WaitUntil,
+                    WalkPurpose = (byte)x.WalkPurpose, Route = new List<int>(x.Route ?? Array.Empty<int>()), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt,
                     NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                 };
                 visitor.PreviousPosition = visitor.Position;
@@ -153,6 +164,21 @@ namespace Mogul.Simulation.Visitors
             foreach (var q in v.Queues ?? new List<LiftQueueSnapshot>())
             {
                 Queues[q.LiftId] = new List<int>((q.Visitors ?? Array.Empty<int>()).Where(id => Registry.Find(id) != null));
+            }
+
+            // Wait statistics (format 14); an older save has none and loads with empty statistics.
+            var stats = v.QueueStats;
+            if (stats != null)
+            {
+                QueueStats.TodayWaitSeconds = stats.TodayWaitSeconds;
+                QueueStats.TodayBoardings = stats.TodayBoardings;
+                QueueStats.YesterdayWaitSeconds = stats.YesterdayWaitSeconds;
+                QueueStats.YesterdayBoardings = stats.YesterdayBoardings;
+                QueueStats.HasYesterday = stats.HasYesterday;
+                foreach (var l in stats.Lifts ?? new List<LiftWaitSnapshot>())
+                {
+                    QueueStats.Restore(l.LiftId, new LiftQueueStats.Lift { PeakToday = l.PeakToday, SpellStart = l.SpellStart, Warned = l.Warned });
+                }
             }
 
             foreach (var p in v.Prices ?? new List<NightlyPriceSnapshot>())
