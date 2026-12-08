@@ -70,9 +70,9 @@ namespace Mogul.Simulation.Saving
         /// carrier and the visitors' motion clock, and drops the boarding credit (game-play-real-time-motion). 14: adds the lifts' wait
         /// statistics and each visitor's queue time (game-play-lift-queues). 15: adds research: the budget, projects, queue,
         /// inventions and spending (game-play-research-panel). 16: adds the progression: revealed areas, the daily skier record and the sent
-        /// unlock notifications (game-play-area-unlocks).
+        /// unlock notifications (game-play-area-unlocks). 17: adds the weather seed and the Top and Valley snow depths (game-play-weather).
         /// </summary>
-        public const int Current = 16;
+        public const int Current = 17;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -455,7 +455,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17 };
 
         public static int Count => Steps.Length;
 
@@ -787,6 +787,21 @@ namespace Mogul.Simulation.Saving
         private static JObject V15ToV16(JObject body)
         {
             body["Progression"] = JValue.CreateNull();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 17 adds the weather (game-play-weather design §9): an older save gets the fixed seed 0x77656174 ("weat")
+        /// and the starting depths 114 cm at the Top and 64 cm in the Valley, so it always gets the same weather.
+        /// </summary>
+        private static JObject V16ToV17(JObject body)
+        {
+            body["Weather"] = new JObject
+            {
+                ["Seed"] = Mogul.Simulation.Weather.WeatherService.LegacySeed,
+                ["TopCm"] = Mogul.Simulation.Weather.SnowDepths.StartTopCm,
+                ["ValleyCm"] = Mogul.Simulation.Weather.SnowDepths.StartValleyCm,
+            };
             return body;
         }
     }

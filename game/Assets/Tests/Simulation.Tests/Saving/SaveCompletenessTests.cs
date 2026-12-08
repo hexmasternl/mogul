@@ -206,6 +206,8 @@ namespace Mogul.Tests.Saving
             ["VisitorSystem.Opening"] = "Visitors.Opening (format 11)",
             ["VisitorSystem.OpenToPublic"] = "Visitors.OpenToPublic (format 12, game-play-open-to-public)",
             ["VisitorSystem.LastGeneratedDay"] = "Visitors.LastGeneratedDay (format 12)",
+            ["GameSession.Weather"] = "Weather.Seed (format 17, game-play-weather)",
+            ["GameSession.SnowDepths"] = "Weather.TopCm and Weather.ValleyCm (format 17)",
         };
 
         [Test]

@@ -166,6 +166,7 @@ namespace Mogul.Simulation.Session
             CaptureVisitors(s);
             s.Research = Research.Capture();
             s.Progression = CaptureProgression();
+            s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
             s.ResortValue = new ResortValueSnapshot
             {
@@ -281,6 +282,9 @@ namespace Mogul.Simulation.Session
 
             Clock.Restore(snapshot.Clock.Steps, snapshot.Clock.Accumulated);
             Calendar.Set((snapshot.Calendar ?? new CalendarSnapshot()).GameSeconds);
+            var weather = snapshot.Weather ?? new WeatherSnapshot();
+            UseWeatherSeed(weather.Seed);
+            SnowDepths.Restore(weather.TopCm, weather.ValleyCm);
             BalanceTaler = snapshot.Economy.BalanceTaler;
             PassPrices.Restore(snapshot.Economy.PassPrices);
             RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);

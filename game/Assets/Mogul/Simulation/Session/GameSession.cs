@@ -345,6 +345,7 @@ namespace Mogul.Simulation.Session
             var before = Calendar.GameSeconds;
             Calendar.Advance(Clock.StepSeconds);
             AccrueRunningCosts(Calendar.GameSeconds - before);
+            StepWeather(before, Calendar.GameSeconds);
             StepResearch(before, Calendar.GameSeconds);
             TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.Chair.ChairLiftSystem.Step(Lifts.ChairLifts, Clock.StepSeconds);
