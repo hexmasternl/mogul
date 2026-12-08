@@ -28,6 +28,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Built gondolas (format version 19; empty in older saves).</summary>
         public List<GondolaLiftSnapshot> GondolaLifts = new List<GondolaLiftSnapshot>();
 
+        /// <summary>Built cable cars (format version 20; empty in older saves).</summary>
+        public List<CableCarSnapshot> CableCars = new List<CableCarSnapshot>();
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
@@ -286,6 +289,45 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>The riders of the cabins that carry any.</summary>
         public List<GondolaRiderSnapshot> Riders = new List<GondolaRiderSnapshot>();
+    }
+
+    /// <summary>
+    /// A cable car (format 20, game-play-cable-car design §10): its line (type, platforms, towers), the ground it
+    /// occupies, the running state, line and trip speed, the phase and time within its trip cycle, the stop ramp, the
+    /// swing and the riders per cabin (the riders themselves are the visitors riding it, saved with the visitors).
+    /// </summary>
+    public sealed class CableCarSnapshot
+    {
+        public int Id;
+        public string TypeId = "";
+        public Vec2 Base = new Vec2();
+        public Vec2 Top = new Vec2();
+        public List<CableCarTowerSnapshot> Towers = new List<CableCarTowerSnapshot>();
+        public List<OrientedRectSnapshot> Occupied = new List<OrientedRectSnapshot>();
+        public bool Running = true;
+
+        /// <summary>0 dwell, 1 travel.</summary>
+        public int Phase;
+
+        public long Trip;
+        public double TimeInPhase;
+        public float LineSpeed;
+        public float TripSpeed;
+        public double ProfileStart;
+        public double Progress;
+        public double Speed;
+        public bool Halted;
+        public float[] Swing = new float[2];
+        public float[] SwingRate = new float[2];
+
+        /// <summary>Riders per cabin (A, B).</summary>
+        public int[] Riders = new int[2];
+    }
+
+    public sealed class CableCarTowerSnapshot
+    {
+        public float Along;
+        public int Height;
     }
 
     public sealed class GondolaRiderSnapshot

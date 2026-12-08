@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(19, SaveFormat.Current);
+            Assert.AreEqual(20, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -157,6 +157,8 @@ namespace Mogul.Tests.Saving
             var gondola = GondolaSaveTests.AddWithMidStation(session, Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola8Id);
             new Mogul.Simulation.Lifts.Detachable.SetLiftSpeedCommand(gondola.Id, 4.5f).Execute(session);
             gondola.SetCabinColour(2);
+            // format 20: a Cable car 80 with one tower, part-way into its first trip (game-play-cable-car)
+            CableCarSaveTests.AddCableCar(session, Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar80Id);
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

@@ -94,6 +94,11 @@ namespace Mogul.Simulation.Session
                 s.GondolaLifts.Add(SaveGondola(lift));
             }
 
+            foreach (var car in Lifts.CableCars)
+            {
+                s.CableCars.Add(SaveCableCar(car));
+            }
+
             foreach (var a in Apartments.All)
             {
                 s.Apartments.Add(new ApartmentSnapshot
@@ -230,6 +235,7 @@ namespace Mogul.Simulation.Session
                 .Concat(snapshot.ChairLifts.Select(l => (l.Id, Kind: 1, Index: snapshot.ChairLifts.IndexOf(l))))
                 .Concat(snapshot.DetachableLifts.Select(l => (l.Id, Kind: 2, Index: snapshot.DetachableLifts.IndexOf(l))))
                 .Concat((snapshot.GondolaLifts ?? new List<GondolaLiftSnapshot>()).Select(l => (l.Id, Kind: 3, Index: snapshot.GondolaLifts.IndexOf(l))))
+                .Concat((snapshot.CableCars ?? new List<CableCarSnapshot>()).Select(l => (l.Id, Kind: 4, Index: snapshot.CableCars.IndexOf(l))))
                 .OrderBy(l => l.Id);
             foreach (var (id, kind, index) in lifts)
             {
@@ -244,6 +250,9 @@ namespace Mogul.Simulation.Session
                         break;
                     case 2:
                         RestoreDetachableLift(snapshot.DetachableLifts[index]);
+                        break;
+                    case 4:
+                        RestoreCableCar(snapshot.CableCars[index]);
                         break;
                     default:
                         RestoreGondolaLift(snapshot.GondolaLifts[index]);
@@ -337,6 +346,7 @@ namespace Mogul.Simulation.Session
                 .Concat((snapshot.ChairLifts ?? new List<ChairLiftSnapshot>()).Select(l => l.TypeId))
                 .Concat((snapshot.DetachableLifts ?? new List<DetachableLiftSnapshot>()).Select(l => l.TypeId))
                 .Concat((snapshot.GondolaLifts ?? new List<GondolaLiftSnapshot>()).Select(l => l.TypeId))
+                .Concat((snapshot.CableCars ?? new List<CableCarSnapshot>()).Select(l => l.TypeId))
                 .Concat((snapshot.Apartments ?? new List<ApartmentSnapshot>()).Select(a => a.DesignId))
                 .Concat((snapshot.Hotels ?? new List<HotelSnapshot>()).Select(h => h.DesignId))
                 .Concat((snapshot.Venues ?? new List<VenueSnapshot>()).Select(v => v.DesignId))
@@ -529,6 +539,58 @@ namespace Mogul.Simulation.Session
             lift.PreviousCableTravel = s.PreviousCableTravel;
             lift.SetCovers(s.HasCovers); // before the riders: fitting covers changes nobody's wish then
             lift.RestoreRiders(s.Riders, i => Bit(s.WantsCover, i));
+        }
+
+        private static CableCarSnapshot SaveCableCar(Mogul.Simulation.Lifts.CableCar.CableCar car)
+        {
+            var st = car.State;
+            return new CableCarSnapshot
+            {
+                Id = car.Id,
+                TypeId = car.Line.TypeId,
+                Base = V(car.Line.Base),
+                Top = V(car.Line.Top),
+                Towers = car.Line.Towers.Select(t => new CableCarTowerSnapshot { Along = t.Along, Height = t.Height }).ToList(),
+                Occupied = car.Occupied.Select(R).ToList(),
+                Running = st.Running,
+                Phase = (int)st.Phase,
+                Trip = st.Trip,
+                TimeInPhase = st.TimeInPhase,
+                LineSpeed = st.LineSpeed,
+                TripSpeed = st.TripSpeed,
+                ProfileStart = st.ProfileStart,
+                Progress = st.Progress,
+                Speed = st.Speed,
+                Halted = st.Halted,
+                Swing = (float[])car.Swing.Clone(),
+                SwingRate = (float[])car.SwingRate.Clone(),
+                Riders = new[] { car.RidersOn(0), car.RidersOn(1) },
+            };
+        }
+
+        private void RestoreCableCar(CableCarSnapshot s)
+        {
+            var line = new Mogul.Simulation.Lifts.CableCar.CableCarLine(s.TypeId, F(s.Base), F(s.Top),
+                (s.Towers ?? new List<CableCarTowerSnapshot>()).Select(t => new Mogul.Simulation.Lifts.CableCar.CableCarTower(t.Along, t.Height)).ToList());
+            var car = Lifts.AddCableCar(Mogul.Simulation.Lifts.CableCar.CableCarPath.Build(line, TowTerrain),
+                (s.Occupied ?? new List<OrientedRectSnapshot>()).Select(R).ToList());
+            var st = car.State;
+            st.Running = s.Running;
+            st.Phase = (Mogul.Simulation.Lifts.CableCar.CableCarPhase)s.Phase;
+            st.Trip = s.Trip;
+            st.TimeInPhase = s.TimeInPhase;
+            st.LineSpeed = s.LineSpeed;
+            st.TripSpeed = s.TripSpeed;
+            st.ProfileStart = s.ProfileStart;
+            st.Progress = s.Progress;
+            st.Speed = s.Speed;
+            st.Halted = s.Halted;
+            for (var c = 0; c < 2; c++)
+            {
+                car.Swing[c] = s.Swing != null && s.Swing.Length > c ? s.Swing[c] : 0f;
+                car.SwingRate[c] = s.SwingRate != null && s.SwingRate.Length > c ? s.SwingRate[c] : 0f;
+                car.SetRiders(c, s.Riders != null && s.Riders.Length > c ? s.Riders[c] : 0);
+            }
         }
 
         private static GondolaLiftSnapshot SaveGondola(Mogul.Simulation.Lifts.Gondola.GondolaLift lift)
