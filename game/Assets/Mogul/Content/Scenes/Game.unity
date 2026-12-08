@@ -927,6 +927,7 @@ MonoBehaviour:
   _pickerAsset: {fileID: 9197481963319205126, guid: 437afc976b1142b4dbdd50bd3d64aabe, type: 3}
   _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
   _prefabs: {fileID: 11400000, guid: beeb60a61bbbd174492043ded381c243, type: 2}
+  _lodgingPrefabs: {fileID: 11400000, guid: b7ff285abc7b4a941a3152baa4cae230, type: 2}
   _marker: {fileID: 2100000, guid: af9c4a9a3c13890479b357520e6ea809, type: 2}
   _runner: {fileID: 2088036624}
   _camera: {fileID: 0}

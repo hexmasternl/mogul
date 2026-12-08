@@ -320,6 +320,7 @@ namespace Mogul.Editor.Scenes
 
             tool.Runner = runner;
             tool.Prefabs = presenter.Prefabs;
+            tool.LodgingPrefabs = lodging.Prefabs;
             tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
             tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ApartmentPickerPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);

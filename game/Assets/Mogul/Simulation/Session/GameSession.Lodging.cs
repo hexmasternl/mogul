@@ -42,6 +42,15 @@ namespace Mogul.Simulation.Session
         public Quote QuoteLodging(in LodgingDesign design, in ApartmentPlacementResult placement) =>
             Costs.QuoteBuilding(design.Id, placement.Trees?.Length ?? 0);
 
+        /// <summary>The placement check of any accommodation design the build tool offers (apartment or lodging rules).</summary>
+        public ApartmentPlacementResult CheckAccommodation(in Mogul.Simulation.Accommodation.AccommodationDesign design, float2 centre,
+            float yawDegrees) =>
+            design.IsApartment ? CheckApartment(design.Apartment, centre, yawDegrees) : CheckLodging(design.Lodging, centre, yawDegrees);
+
+        /// <summary>The price of any accommodation design at a checked spot: build cost and trees.</summary>
+        public Quote QuoteAccommodation(in Mogul.Simulation.Accommodation.AccommodationDesign design, in ApartmentPlacementResult placement) =>
+            Costs.QuoteBuilding(design.Id, placement.Trees?.Length ?? 0);
+
         internal BuiltLodging AddLodging(string designId, float2 centre, float yawDegrees, in ApartmentPlacementResult placement)
         {
             var lodging = Lodging.Add(designId, centre, yawDegrees, placement);

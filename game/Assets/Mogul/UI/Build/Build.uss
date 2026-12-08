@@ -193,7 +193,7 @@
     margin-top: var(--space-2);
 }
 
-/* Apartment design picker: eight cards in a scrollable grid, and Cancel. */
+/* Accommodation design picker: a card per apartment and lodging design in a scrollable list of sections, and Cancel. */
 
 .apartment-picker {
     padding: var(--space-4);
@@ -209,6 +209,23 @@
 
 .apartment-picker__scroll {
     flex-shrink: 1;
+}
+
+/* Accommodation sections (game-play-chalets-guesthouses-hostels design §3): Apartments, Chalets, Guesthouses, Hostels. */
+.apartment-picker__sections {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.apartment-picker__section {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: var(--space-2);
+}
+
+.apartment-picker__heading {
+    -unity-font-style: bold;
+    margin: var(--space-2) var(--space-1) var(--space-1) var(--space-1);
 }
 
 .apartment-picker__cards {

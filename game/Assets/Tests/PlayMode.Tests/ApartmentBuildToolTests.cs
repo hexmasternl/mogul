@@ -67,6 +67,8 @@ namespace Mogul.Tests
             var presenter = Object.FindAnyObjectByType<ApartmentPresenter>();
             Assert.IsNotNull(presenter, "the Game scene shows built apartments");
             Assert.AreSame(tool.Prefabs, presenter.Prefabs);
+            Assert.IsNotNull(tool.LodgingPrefabs, "the tool previews lodging");
+            Assert.AreSame(tool.LodgingPrefabs, Object.FindAnyObjectByType<Mogul.Presentation.Buildings.Lodging.LodgingPresenter>().Prefabs);
             Assert.AreSame(SimulationRunner.Current, presenter.Runner);
         }
 
@@ -115,12 +117,12 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator Picker_ShowsAllEightDesigns_InCatalogueOrder()
+        public IEnumerator Picker_ShowsTheApartmentsFirst_InCatalogueOrder_ThenTheLodging()
         {
             yield return NewGame();
             yield return StartTool();
-            var cards = Tool.Picker.Cards.Children().ToList();
-            Assert.AreEqual(8, cards.Count);
+            var cards = Tool.Picker.AllCards.ToList();
+            Assert.AreEqual(17, cards.Count, "8 apartments, 3 chalets, 3 guesthouses, 3 hostels");
             for (var i = 0; i < 8; i++)
             {
                 var design = ApartmentCatalogue.All[i];
@@ -274,7 +276,7 @@ namespace Mogul.Tests
             var views = ApartmentView.All.Count;
             yield return StartPlacing(Medium);
             Tool.Rotate(-Tool.YawDegrees);
-            var forest = Spot(Tool.Design, Tool.YawDegrees, r => r.IsValid && r.Trees.Length >= 2);
+            var forest = Spot(Tool.Design.Apartment, Tool.YawDegrees, r => r.IsValid && r.Trees.Length >= 2);
             for (var i = 0; i < 10; i++)
             {
                 Tool.MoveTo(forest + new float2((9 - i) * 2f, 0f)); // ends on the forest spot
