@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Mogul.Simulation.Economy;
 using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
@@ -9,13 +10,21 @@ using UnityEngine.UIElements;
 namespace Mogul.UI.Build.TowLift
 {
     /// <summary>
-    /// The tow lift type choice (spec "Start from the build menu"): a card per type with its icon, name, riders
-    /// per carrier, capacity at full speed and length range, and Cancel. Cards are buttons, so a click, a tap and
-    /// keyboard Submit all choose.
+    /// The lift type choice (spec tow-lift-build-tool "Start from the build menu", game-ui-build-cards task 4.1): a
+    /// build card per type with its picture, name, riders per carrier, capacity at full speed, length range and "from"
+    /// price, and Cancel. Cards are buttons, so a click, a tap and keyboard Submit all choose. Card parts keep the
+    /// <c>tow-card-…</c> element names.
     /// </summary>
     public sealed class TowLiftTypePicker
     {
+        public const string ElementPrefix = "tow-card-";
+
         private static readonly CultureInfo Figures = CultureInfo.GetCultureInfo("en-GB");
+
+        private readonly Dictionary<string, BuildCard> _cards = new Dictionary<string, BuildCard>();
+        private readonly List<BuildCard> _ordered = new List<BuildCard>();
+        private readonly HashSet<string> _locked = new HashSet<string>();
+        private readonly BuildCardPrices _prices;
 
         public TowLiftTypePicker(VisualTreeAsset asset, IReadOnlyList<TowLiftType> types)
             : this(asset, types, Array.Empty<GondolaLiftType>())
@@ -24,63 +33,46 @@ namespace Mogul.UI.Build.TowLift
 
         /// <summary>The lift type choice: the tow lifts, then the gondolas, then the cable cars (gondola and cable car tow-lift-build-tool specs).</summary>
         public TowLiftTypePicker(VisualTreeAsset asset, IReadOnlyList<TowLiftType> types, IReadOnlyList<GondolaLiftType> gondolas,
-            IReadOnlyList<CableCarType> cableCars = null)
+            IReadOnlyList<CableCarType> cableCars = null, BuildCardPrices prices = null)
         {
+            _prices = prices ?? new BuildCardPrices(DefaultPrices.List);
             Root = asset.Instantiate();
             Root.name = "tow-picker-root";
             Root.pickingMode = PickingMode.Ignore;
             Root.style.flexGrow = 0;
-            var cards = Root.Q("tow-picker-cards");
+            CardsParent = Root.Q("tow-picker-cards");
             foreach (var type in types)
             {
                 var chosen = type;
-                var card = new Button(() => Choose(chosen)) { name = "tow-card-" + KeyOf(type) };
-                card.AddToClassList("mogul-button");
-                card.AddToClassList("tow-picker__card");
-                var icon = new Label(type.Id == TowLiftCatalogue.ButtonId ? "●" : "T") { name = "tow-card-icon" };
-                icon.AddToClassList("tow-picker__icon");
-                icon.AddToClassList("tow-picker__icon--" + KeyOf(type));
-                card.Add(icon);
-                var text = new VisualElement();
-                text.AddToClassList("tow-picker__text");
-                text.Add(Line("tow-card-name", type.DisplayName, "tow-picker__name"));
-                text.Add(Line("tow-card-riders", RidersText(type), "body"));
-                text.Add(Line("tow-card-capacity", CapacityText(type), "body"));
-                text.Add(Line("tow-card-length", LengthText(type), "body"));
-                card.Add(text);
-                _texts[KeyOf(type)] = text;
-                cards.Add(card);
+                AddCard(KeyOf(type), type.DisplayName, type.Id,
+                    RidersText(type), CapacityText(type), LengthText(type), type.MinLength, () => Choose(chosen));
             }
 
             foreach (var gondola in gondolas)
             {
                 var chosen = gondola;
-                var key = KeyOf(gondola);
-                var card = new Button(() => ChooseGondola(chosen)) { name = "tow-card-" + key };
-                card.AddToClassList("mogul-button");
-                card.AddToClassList("tow-picker__card");
-                var icon = new Label("▣") { name = "tow-card-icon" };
-                icon.AddToClassList("tow-picker__icon");
-                icon.AddToClassList("tow-picker__icon--gondola");
-                card.Add(icon);
-                var text = new VisualElement();
-                text.AddToClassList("tow-picker__text");
-                text.Add(Line("tow-card-name", gondola.DisplayName, "tow-picker__name"));
-                text.Add(Line("tow-card-riders", RidersText(gondola), "body"));
-                text.Add(Line("tow-card-capacity", CapacityText(gondola), "body"));
-                text.Add(Line("tow-card-length", LengthText(gondola), "body"));
-                card.Add(text);
-                _texts[key] = text;
-                cards.Add(card);
+                AddCard(KeyOf(gondola), gondola.DisplayName, gondola.Id,
+                    RidersText(gondola), CapacityText(gondola), LengthText(gondola), gondola.MinLength, () => ChooseGondola(chosen));
             }
 
-            AddCableCarCards(cards, cableCars ?? Array.Empty<CableCarType>());
+            foreach (var car in cableCars ?? Array.Empty<CableCarType>())
+            {
+                var chosen = car;
+                AddCard(KeyOf(car), car.DisplayName, car.Id,
+                    RidersText(car), CapacityText(car), LengthText(car), car.MinLength, () => ChooseCableCar(chosen));
+            }
 
             CancelButton = Root.Q<Button>("tow-picker-cancel");
             CancelButton.clicked += () => Cancelled?.Invoke();
         }
 
         public VisualElement Root { get; }
+
+        /// <summary>The wrapping row the cards sit in.</summary>
+        public VisualElement CardsParent { get; }
+
+        /// <summary>Every card, in the order shown.</summary>
+        public IReadOnlyList<BuildCard> Cards => _ordered;
 
         public Button CancelButton { get; }
 
@@ -91,8 +83,33 @@ namespace Mogul.UI.Build.TowLift
         /// <summary>Raised when the player chooses Open Research on a locked card (research-locks "Open Research").</summary>
         public event Action OpenResearchRequested;
 
-        private readonly Dictionary<string, VisualElement> _texts = new Dictionary<string, VisualElement>();
-        private readonly HashSet<string> _locked = new HashSet<string>();
+        /// <summary>The build card of <paramref name="key"/> ("button", "gondola-8", "cablecar-100"), or null.</summary>
+        public BuildCard BuildCardOf(string key) => _cards.TryGetValue(key, out var card) ? card : null;
+
+        /// <summary>Refreshes every card's affordability against the balance (build-cards "Money comes in while open").</summary>
+        public void ApplyBalance(long balanceTaler)
+        {
+            foreach (var card in _ordered)
+            {
+                card.ApplyBalance(balanceTaler);
+            }
+        }
+
+        private void AddCard(string key, string name, string id, string riders, string capacity, string length, float minLength, Action choose)
+        {
+            var data = new BuildCardData(ElementPrefix, key, name, id, BuildCardCategory.Lift, new[]
+            {
+                new BuildCardFact("riders", riders),
+                new BuildCardFact("capacity", capacity),
+                new BuildCardFact("length", length),
+            }, _prices.Prices.TryGetLift(id, out _) ? _prices.Lift(id, minLength) : (CardPrice?)null);
+            var card = new BuildCard(data, choose);
+            _cards[key] = card;
+            _ordered.Add(card);
+            CardsParent.Add(card.Root);
+        }
+
+        // --- tow lifts ------------------------------------------------------------------------------------------
 
         /// <summary>Whether <paramref name="type"/>'s card is locked (choosing it does nothing).</summary>
         public bool IsLocked(in TowLiftType type) => _locked.Contains(KeyOf(type));
@@ -104,47 +121,35 @@ namespace Mogul.UI.Build.TowLift
         /// Shows <paramref name="type"/> locked (research-locks "Locked items are shown, not hidden"): a lock icon, the
         /// reason in text and an Open Research button; the card body no longer chooses the type.
         /// </summary>
-        public void SetLocked(in TowLiftType type, string projectName)
-        {
-            var key = KeyOf(type);
-            var card = CardOf(type);
-            var text = _texts[key];
-            text.Q("tow-card-lock-row")?.RemoveFromHierarchy();
-            text.Q("tow-card-open-research")?.RemoveFromHierarchy();
-            _locked.Add(key);
-            card.AddToClassList("tow-picker__card--locked");
-            var row = new VisualElement { name = "tow-card-lock-row" };
-            row.AddToClassList("tow-picker__lock-row");
-            var icon = new VisualElement { name = "tow-card-lock" };
-            icon.AddToClassList("tow-picker__lock");
-            row.Add(icon);
-            row.Add(Line("tow-card-requires", RequiresText(projectName), "tow-picker__requires"));
-            text.Add(row);
-            var open = new Button(() => OpenResearchRequested?.Invoke()) { name = "tow-card-open-research", text = "Open Research" };
-            open.AddToClassList("mogul-button");
-            open.AddToClassList("tow-picker__open-research");
-            text.Add(open);
-        }
+        public void SetLocked(in TowLiftType type, string projectName) => Lock(KeyOf(type), RequiresText(projectName));
 
         /// <summary>Unlocks a card in place (research-locks "Pickers update on invention").</summary>
-        public void SetUnlocked(in TowLiftType type)
-        {
-            var key = KeyOf(type);
-            if (!_locked.Remove(key))
-            {
-                return;
-            }
-
-            CardOf(type).RemoveFromClassList("tow-picker__card--locked");
-            _texts[key].Q("tow-card-lock-row")?.RemoveFromHierarchy();
-            _texts[key].Q("tow-card-open-research")?.RemoveFromHierarchy();
-        }
+        public void SetUnlocked(in TowLiftType type) => Unlock(KeyOf(type));
 
         private void Choose(TowLiftType type)
         {
             if (!IsLocked(type))
             {
                 Chosen?.Invoke(type);
+            }
+        }
+
+        private void Lock(string key, string caption)
+        {
+            if (!_cards.TryGetValue(key, out var card))
+            {
+                return;
+            }
+
+            _locked.Add(key);
+            card.SetLocked(caption, () => OpenResearchRequested?.Invoke());
+        }
+
+        private void Unlock(string key)
+        {
+            if (_locked.Remove(key) && _cards.TryGetValue(key, out var card))
+            {
+                card.SetUnlocked();
             }
         }
 
@@ -167,46 +172,16 @@ namespace Mogul.UI.Build.TowLift
             }
         }
 
-        /// <summary>Shows a gondola card disabled with the "Needs research" caption, a lock icon and Open Research.</summary>
+        /// <summary>Shows a gondola card locked with the "Needs research" caption, a lock icon and Open Research.</summary>
         public void SetLocked(in GondolaLiftType type)
         {
-            var key = KeyOf(type);
-            var card = CardOf(type);
-            var text = _texts[key];
-            if (!_locked.Add(key))
+            if (!IsLocked(type))
             {
-                return;
+                Lock(KeyOf(type), NeedsResearchText);
             }
-
-            card.AddToClassList("tow-picker__card--locked");
-            card.AddToClassList("tow-picker__card--disabled");
-            var row = new VisualElement { name = "tow-card-lock-row" };
-            row.AddToClassList("tow-picker__lock-row");
-            var icon = new VisualElement { name = "tow-card-lock" };
-            icon.AddToClassList("tow-picker__lock");
-            row.Add(icon);
-            row.Add(Line("tow-card-requires", NeedsResearchText, "tow-picker__requires"));
-            text.Add(row);
-            var open = new Button(() => OpenResearchRequested?.Invoke()) { name = "tow-card-open-research", text = "Open Research" };
-            open.AddToClassList("mogul-button");
-            open.AddToClassList("tow-picker__open-research");
-            text.Add(open);
         }
 
-        public void SetUnlocked(in GondolaLiftType type)
-        {
-            var key = KeyOf(type);
-            if (!_locked.Remove(key))
-            {
-                return;
-            }
-
-            var card = CardOf(type);
-            card.RemoveFromClassList("tow-picker__card--locked");
-            card.RemoveFromClassList("tow-picker__card--disabled");
-            _texts[key].Q("tow-card-lock-row")?.RemoveFromHierarchy();
-            _texts[key].Q("tow-card-open-research")?.RemoveFromHierarchy();
-        }
+        public void SetUnlocked(in GondolaLiftType type) => Unlock(KeyOf(type));
 
         /// <summary>
         /// Locks or unlocks every gondola and cable car card by <paramref name="unlocks"/> (gondola task 1.2, cable car
@@ -249,7 +224,7 @@ namespace Mogul.UI.Build.TowLift
             }
         }
 
-        public Button CardOf(in GondolaLiftType type) => Root.Q<Button>("tow-card-" + KeyOf(type));
+        public Button CardOf(in GondolaLiftType type) => BuildCardOf(KeyOf(type))?.Root;
 
         public static string KeyOf(in GondolaLiftType type) => type.Id == GondolaLiftCatalogue.Gondola8Id ? "gondola-8" : "gondola-10";
 
@@ -272,31 +247,6 @@ namespace Mogul.UI.Build.TowLift
         /// <summary>Raised when an unlocked cable car card is chosen.</summary>
         public event Action<CableCarType> CableCarChosen;
 
-        private void AddCableCarCards(VisualElement cards, IReadOnlyList<CableCarType> cableCars)
-        {
-            foreach (var car in cableCars)
-            {
-                var chosen = car;
-                var key = KeyOf(car);
-                var card = new Button(() => ChooseCableCar(chosen)) { name = "tow-card-" + key };
-                card.AddToClassList("mogul-button");
-                card.AddToClassList("tow-picker__card");
-                var icon = new Label("◧") { name = "tow-card-icon" };
-                icon.AddToClassList("tow-picker__icon");
-                icon.AddToClassList("tow-picker__icon--cablecar");
-                card.Add(icon);
-                var text = new VisualElement();
-                text.AddToClassList("tow-picker__text");
-                text.Add(Line("tow-card-name", car.DisplayName, "tow-picker__name"));
-                text.Add(Line("tow-card-riders", RidersText(car), "body"));
-                text.Add(Line("tow-card-capacity", CapacityText(car), "body"));
-                text.Add(Line("tow-card-length", LengthText(car), "body"));
-                card.Add(text);
-                _texts[key] = text;
-                cards.Add(card);
-            }
-        }
-
         public bool IsLocked(in CableCarType type) => _locked.Contains(KeyOf(type));
 
         /// <summary>Chooses a cable car type, as its card does; does nothing while it is locked.</summary>
@@ -309,41 +259,11 @@ namespace Mogul.UI.Build.TowLift
         }
 
         /// <summary>Shows a cable car card locked: a lock icon, "Requires research: <name>" and Open Research.</summary>
-        public void SetLocked(in CableCarType type, string projectName)
-        {
-            var key = KeyOf(type);
-            var text = _texts[key];
-            text.Q("tow-card-lock-row")?.RemoveFromHierarchy();
-            text.Q("tow-card-open-research")?.RemoveFromHierarchy();
-            _locked.Add(key);
-            CardOf(type).AddToClassList("tow-picker__card--locked");
-            var row = new VisualElement { name = "tow-card-lock-row" };
-            row.AddToClassList("tow-picker__lock-row");
-            var icon = new VisualElement { name = "tow-card-lock" };
-            icon.AddToClassList("tow-picker__lock");
-            row.Add(icon);
-            row.Add(Line("tow-card-requires", RequiresText(projectName), "tow-picker__requires"));
-            text.Add(row);
-            var open = new Button(() => OpenResearchRequested?.Invoke()) { name = "tow-card-open-research", text = "Open Research" };
-            open.AddToClassList("mogul-button");
-            open.AddToClassList("tow-picker__open-research");
-            text.Add(open);
-        }
+        public void SetLocked(in CableCarType type, string projectName) => Lock(KeyOf(type), RequiresText(projectName));
 
-        public void SetUnlocked(in CableCarType type)
-        {
-            var key = KeyOf(type);
-            if (!_locked.Remove(key))
-            {
-                return;
-            }
+        public void SetUnlocked(in CableCarType type) => Unlock(KeyOf(type));
 
-            CardOf(type).RemoveFromClassList("tow-picker__card--locked");
-            _texts[key].Q("tow-card-lock-row")?.RemoveFromHierarchy();
-            _texts[key].Q("tow-card-open-research")?.RemoveFromHierarchy();
-        }
-
-        public Button CardOf(in CableCarType type) => Root.Q<Button>("tow-card-" + KeyOf(type));
+        public Button CardOf(in CableCarType type) => BuildCardOf(KeyOf(type))?.Root;
 
         public static string KeyOf(in CableCarType type) => "cablecar-" + type.CabinSize;
 
@@ -356,7 +276,9 @@ namespace Mogul.UI.Build.TowLift
         public static string LengthText(in CableCarType type) =>
             $"{type.MinLength.ToString("N0", Figures)}–{type.MaxLength.ToString("N0", Figures)} m long";
 
-        public Button CardOf(in TowLiftType type) => Root.Q<Button>("tow-card-" + KeyOf(type));
+        // --- tow lift texts -------------------------------------------------------------------------------------
+
+        public Button CardOf(in TowLiftType type) => BuildCardOf(KeyOf(type))?.Root;
 
         public static string KeyOf(in TowLiftType type) => type.Id == TowLiftCatalogue.ButtonId ? "button" : "tbar";
 
@@ -370,13 +292,16 @@ namespace Mogul.UI.Build.TowLift
             $"{type.MinLength.ToString("N0", Figures)}–{type.MaxLength.ToString("N0", Figures)} m long";
 
         /// <summary>Focuses the first card (for keyboard and controller players).</summary>
-        public void Focus() => Root.Q("tow-picker-cards")[0].Focus();
-
-        private static Label Line(string name, string text, string style)
+        public void Focus()
         {
-            var label = new Label(text) { name = name };
-            label.AddToClassList(style);
-            return label;
+            if (_ordered.Count > 0)
+            {
+                _ordered[0].Root.Focus();
+            }
+            else
+            {
+                CancelButton.Focus();
+            }
         }
     }
 }

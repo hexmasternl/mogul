@@ -41,7 +41,10 @@ namespace Mogul.Tests.Hud
         public void TheOverlayUsesTheDayDuskAt85Percent()
         {
             var uss = System.IO.File.ReadAllText("Assets/Mogul/UI/Build/Build.uss");
-            StringAssert.Contains("rgba(19, 52, 92, 0.85)", uss, "#13345c at 85 %");
+            StringAssert.Contains("background-color: var(--color-card-overlay)", uss);
+            var tokens = System.IO.File.ReadAllText("Assets/Mogul/UI/Tokens/mogul-tokens.uss");
+            StringAssert.Contains("--color-card-overlay: rgba(19, 52, 92, 0.85);", tokens, "#13345c at 85 % by day");
+            StringAssert.Contains("--color-card-overlay: rgba(29, 71, 120, 0.85);", tokens, "#1d4778 at 85 % at night");
         }
     }
 }

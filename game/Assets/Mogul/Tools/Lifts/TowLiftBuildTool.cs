@@ -184,7 +184,8 @@ namespace Mogul.Tools.Lifts
 
             _layer = layer;
             State = TowLiftToolState.ChooseType;
-            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All, GondolaLiftCatalogue.All, CableCarCatalogue.All);
+            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All, GondolaLiftCatalogue.All, CableCarCatalogue.All,
+                Session != null ? new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices) : null);
             Picker.Chosen += ChooseType;
             Picker.GondolaChosen += ChooseGondola;
             Picker.CableCarChosen += ChooseCableCar;

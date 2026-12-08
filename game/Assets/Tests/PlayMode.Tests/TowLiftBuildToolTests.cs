@@ -141,7 +141,8 @@ namespace Mogul.Tests
                 CollectionAssert.Contains(texts, TowLiftTypePicker.RidersText(type));
                 CollectionAssert.Contains(texts, TowLiftTypePicker.CapacityText(type));
                 CollectionAssert.Contains(texts, TowLiftTypePicker.LengthText(type));
-                Assert.IsNotNull(card.Q("tow-card-icon"), "icon");
+                Assert.IsNotNull(card.Q("tow-card-picture"), "a picture, not a text icon");
+                StringAssert.StartsWith("from Tl ", card.Q<Label>("tow-card-price").text, "the minimum price");
             }
 
             AssertControls(picker.Root);

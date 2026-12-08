@@ -78,7 +78,7 @@ namespace Mogul.Tests.Hud
         [Test]
         public void Overlay_IsDuskAt85Percent_WithSnowText()
         {
-            StringAssert.Contains("background-color: rgba(19, 52, 92, 0.85)", Rule(".build-card__overlay"));
+            StringAssert.Contains("background-color: var(--color-card-overlay)", Rule(".build-card__overlay"));
             StringAssert.Contains("color: var(--color-snow)", Rule(".build-card__fact"));
         }
 

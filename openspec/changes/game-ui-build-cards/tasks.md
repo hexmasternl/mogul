@@ -19,7 +19,7 @@
 
 ## 4. Pickers use the card
 
-- [ ] 4.1 Switch `TowLiftTypePicker` to build cards (pictures, facts, "from" price, cable car "at 2 km", gondola "Needs research" and cable car locks), keeping its public API and element names (design §1, §7). Verify with the existing tow lift, gondola and cable car picker tests (updated for the new parts) and the modified `tow-lift-build-tool` "Pick a type" scenario.
+- [x] 4.1 Switch `TowLiftTypePicker` to build cards (pictures, facts, "from" price, cable car "at 2 km", gondola "Needs research" and cable car locks), keeping its public API and element names (design §1, §7). Verify with the existing tow lift, gondola and cable car picker tests (updated for the new parts) and the modified `tow-lift-build-tool` "Pick a type" scenario.
 - [ ] 4.2 Switch `ApartmentDesignPicker` to build cards in a wrapping row per section, with region for lodging and "+N more" for services. Verify with the modified `apartment-build-tool` scenarios "All designs offered", "Card content" and "Lodging card content" and a layout test at 1280 × 720 that the choice scrolls.
 - [ ] 4.3 Switch `ServicePicker` and its card sources (service buildings, food & drink, `RetailIssueText.Card`, ski garden and ski school, parking lot) to build cards with thumbnail keys and prices. Verify with the existing service, retail, ski school and parking lot picker tests (updated) and the `build-cards` "Service facts" and "Building price" scenarios.
 - [ ] 4.4 Subscribe each open picker to balance changes and refresh affordability; unsubscribe when it closes. Verify with a play-mode test that earning money while the picker is open removes the "Not enough money" caption.

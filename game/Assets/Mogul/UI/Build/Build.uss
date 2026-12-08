@@ -114,7 +114,7 @@
 .tow-picker {
     padding: var(--space-4);
     align-items: stretch;
-    max-width: 720px;
+    max-width: 880px; /* four 200 px build cards a row */
 }
 
 .tow-picker__title {
@@ -475,7 +475,7 @@
 
 /* dusk at 85 % with snow text: at least 4.5:1 on any picture (build-cards "Facts overlay"). */
 .build-card__overlay {
-    background-color: rgba(19, 52, 92, 0.85);
+    background-color: var(--color-card-overlay);
     padding: var(--space-1) var(--space-2);
 }
 
@@ -526,7 +526,7 @@
     top: 0;
     left: 0;
     right: 0;
-    background-color: rgba(19, 52, 92, 0.92);
+    background-color: var(--color-card-state);
     padding: var(--space-1) var(--space-2);
     align-items: flex-start;
 }

@@ -72,7 +72,7 @@ namespace Mogul.Tests.Lifts
             Assert.IsTrue(picker.IsLocked(GondolaLiftCatalogue.Gondola10));
             Assert.IsFalse(picker.IsLocked(GondolaLiftCatalogue.Gondola8));
             var card = picker.CardOf(GondolaLiftCatalogue.Gondola10);
-            Assert.IsTrue(card.ClassListContains("tow-picker__card--disabled"));
+            Assert.IsTrue(card.ClassListContains("build-card--disabled"));
             CollectionAssert.Contains(card.Query<Label>().ToList().Select(l => l.text).ToList(), TowLiftTypePicker.NeedsResearchText);
             Assert.AreEqual("Needs research", TowLiftTypePicker.NeedsResearchText);
 
