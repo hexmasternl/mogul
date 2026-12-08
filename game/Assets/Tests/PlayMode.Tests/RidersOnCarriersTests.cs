@@ -39,7 +39,7 @@ namespace Mogul.Tests
         }
 
         /// <summary>A tow lift of <paramref name="typeId"/> somewhere on the base map.</summary>
-        private static TowLift BuildTow(GameSession session, string typeId, float length)
+        internal static TowLift BuildTow(GameSession session, string typeId, float length)
         {
             var field = session.Field;
             session.InPlayArea = _ => true;
@@ -67,7 +67,7 @@ namespace Mogul.Tests
         }
 
         /// <summary>Guests from a hotel at the map centre, enough for <paramref name="count"/> riders.</summary>
-        private static List<Visitor> Guests(GameSession session, int count)
+        internal static List<Visitor> Guests(GameSession session, int count)
         {
             var field = session.Field;
             var at = new float2(field.WidthMetres * 0.5f, field.DepthMetres * 0.5f);
