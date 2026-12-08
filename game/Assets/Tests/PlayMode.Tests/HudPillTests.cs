@@ -10,7 +10,8 @@ namespace Mogul.Tests
 {
     public sealed class FakeStatusSource : IResortStatusSource
     {
-        public ResortStatus Current { get; set; } = new ResortStatus(1_000_000, -4.3f, 114.4f, 63.6f, 1_240, 380);
+        public ResortStatus Current { get; set; } =
+            new ResortStatus(1_000_000, -4.3f, 114.4f, 63.6f, 1_240, 380, Mogul.Simulation.Weather.SkyCondition.Snow, 32.6f);
     }
 
     /// <summary>The status pills read the source every 0.25 s of real time and write only changes (game-player-hud 3.1).</summary>
@@ -47,6 +48,8 @@ namespace Mogul.Tests
         public IEnumerator Pills_ShowTheSourceFigures_WithVisibleLabels()
         {
             yield return NewGameWithFakeSource();
+            UseClearedScreenSize(1920, 1080); // room for the wind on the weather pill
+            yield return Frames(4);
             Assert.AreEqual("Tl 1,000,000", Hud.Money.Value.Text);
             Assert.AreEqual(HudFormat.Minus + "4 °C", Hud.Weather.Temperature.Text);
             Assert.AreEqual("114 cm", Hud.Weather.SnowTop.Text);
@@ -56,7 +59,9 @@ namespace Mogul.Tests
 
             // Labels are visible text, in order: Top before Valley, Resort before Slopes, each before its figure.
             var weather = Hud.WeatherPill.Query<Label>().ToList().ConvertAll(l => l.text);
-            CollectionAssert.AreEqual(new[] { HudFormat.Minus + "4 °C", "Top", "114 cm", "Valley", "64 cm" }, weather);
+            CollectionAssert.AreEqual(new[] { HudFormat.Minus + "4 °C", "33 km/h", "Top", "114 cm", "Valley", "64 cm" }, weather);
+            Assert.AreEqual(Mogul.Simulation.Weather.SkyCondition.Snow, Hud.Weather.Sky, "snowing in the village shows the snow icon");
+            Assert.IsTrue(Hud.WeatherPill.Q("weather-sky").ClassListContains("hud-icon--sky-snow"));
             var visitors = Hud.VisitorsPill.Query<Label>().ToList().ConvertAll(l => l.text);
             CollectionAssert.AreEqual(new[] { "Resort", "1,240", "Slopes", "380" }, visitors);
             foreach (var label in Hud.WeatherPill.Query<Label>().ToList())

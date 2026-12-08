@@ -100,6 +100,8 @@ namespace Mogul.Tools.Dev
                 return;
             }
 
+            session.Speed.Select(Mogul.Simulation.Session.GameSpeed.Play); // a dev sandbox has no speed controls: the lifts run at once
+
             var obstacles = new List<TowObstacle>();
             var trees = new List<int>();
             foreach (var asset in _lines)

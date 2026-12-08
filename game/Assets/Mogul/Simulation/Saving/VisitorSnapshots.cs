@@ -1,0 +1,249 @@
+using System.Collections.Generic;
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>A parking lot (format 10, game-play-visitor-spawning).</summary>
+    public sealed class ParkingLotSnapshot
+    {
+        public int Id;
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+    }
+
+    /// <summary>
+    /// The visitor simulation (format 10): visitors, groups, queues, the price book, refusal rings, income and the
+    /// stuck places. Its two random streams go in <see cref="RandomSnapshot.Streams"/> as "visitor-generator" and
+    /// "visitor-agents". Network node and edge indices are kept: the network is rebuilt the same way from the saved
+    /// lifts, slopes and buildings.
+    /// </summary>
+    public sealed class VisitorsSnapshot
+    {
+        public long NextNotificationId = 2_000_000;
+
+        /// <summary>Rentals and shops (format 18, game-play-ski-rental-and-shop); defaults in older saves.</summary>
+        public RetailVisitsSnapshot Retail = new RetailVisitsSnapshot();
+        public int StuckToday;
+        public long StatsDay = -1;
+
+        /// <summary>Motion seconds moved so far (format 13): the clock of carriers on lifts without a model.</summary>
+        public double MotionSeconds;
+        public List<VisitorGroupSnapshot> Groups = new List<VisitorGroupSnapshot>();
+        public List<VisitorSnapshot> Visitors = new List<VisitorSnapshot>();
+        public List<LiftQueueSnapshot> Queues = new List<LiftQueueSnapshot>();
+        public List<NightlyPriceSnapshot> Prices = new List<NightlyPriceSnapshot>();
+        public List<RefusalSnapshot> Refusals = new List<RefusalSnapshot>();
+        public VisitorIncomeSnapshot Income = new VisitorIncomeSnapshot();
+        public List<StuckPlaceSnapshot> Stuck = new List<StuckPlaceSnapshot>();
+
+        /// <summary>The season opening (format 11); from format 12 an older save gets one by migration when it was open.</summary>
+        public SeasonOpeningSnapshot Opening;
+
+        /// <summary>Whether the player has opened the resort to the public (format 12, game-play-open-to-public).</summary>
+        public bool OpenToPublic;
+
+        /// <summary>The local day index of the last generation run, -1 before the first (format 12).</summary>
+        public long LastGeneratedDay = -1;
+
+        /// <summary>The lifts' wait statistics (format 14, game-play-lift-queues); null in an older save (empty statistics).</summary>
+        public LiftQueueStatsSnapshot QueueStats;
+    }
+
+    /// <summary>Peak waits, long-queue timers and warnings per lift, and the day's measured waits (format 14).</summary>
+    public sealed class LiftQueueStatsSnapshot
+    {
+        public double TodayWaitSeconds;
+        public int TodayBoardings;
+        public double YesterdayWaitSeconds;
+        public int YesterdayBoardings;
+        public bool HasYesterday;
+        public List<LiftWaitSnapshot> Lifts = new List<LiftWaitSnapshot>();
+    }
+
+    public sealed class LiftWaitSnapshot
+    {
+        public int LiftId;
+        public int PeakToday;
+
+        /// <summary>Game time the current long-queue spell began; NaN outside a spell.</summary>
+        public double SpellStart = double.NaN;
+        public bool Warned;
+    }
+
+    /// <summary>When the resort opened for the season (format 11, game-play-resort-opening).</summary>
+    public sealed class SeasonOpeningSnapshot
+    {
+        public int SeasonYear;
+        public bool Open;
+        public long OpeningDay = -1;
+        public int GuaranteeDaysLeft;
+        public bool Announced = true;
+    }
+
+    public sealed class VisitorGroupSnapshot
+    {
+        public int Id;
+        public string Kind = "";
+        public string HomeKind = "";
+        public int HomeId;
+        public long StayStartDay;
+        public int StayDays;
+        public double ArriveAt;
+        public double GoOutAt;
+        public double LeaveAt;
+        public int NightlyPriceTaler;
+
+        /// <summary>
+        /// The stay group's budget (format 21, game-play-chalets-guesthouses-hostels); empty for day visitors and in older
+        /// saves, whose stay groups get it from their home's mix and group id on load.
+        /// </summary>
+        public string Budget = "";
+
+        public float Tolerance;
+        public bool HasArrived;
+        public long EveningPlannedDay;
+        public long MorningPlannedDay;
+    }
+
+    public sealed class VisitorSnapshot
+    {
+        public int Id;
+        public int GroupId;
+        public string Sex = "";
+        public string Sport = "";
+        public string Skill = "";
+        public ulong AppearanceSeed;
+        public bool Rental;
+        public int[] Passes = new int[0];
+        public long PassesPaidTaler;
+        public string State = "";
+        public Vec2 Position = new Vec2();
+        public int Node;
+        public int Edge;
+        public float Along;
+
+        /// <summary>The rider's lift and carrier (format 13, game-play-real-time-motion); −1 when not on a carrier.</summary>
+        public int LiftId = -1;
+        public int Carrier = -1;
+        public float Offset;
+        public Vec2 WalkTarget = new Vec2();
+        public int WalkPurpose;
+        public int[] Route = new int[0];
+        public double WaitUntil;
+
+        /// <summary>The motion clock when the visitor joined their lift queue (format 14, game-play-lift-queues).</summary>
+        public double QueuedAt;
+        public double NoWaySince;
+        public int VenuesLeft;
+        public int VenueId;
+
+        /// <summary>Retail visit (format 18, game-play-ski-rental-and-shop): building, phase, line join time, rented-until and went-without days.</summary>
+        public int RetailId = -1;
+        public int RetailPhase;
+        public double RetailSince;
+        public long RentedUntilDay = -1;
+        public long WentWithoutDay = -1;
+        public long ShopDay = -1;
+        public int ShopSale;
+    }
+
+    public sealed class LiftQueueSnapshot
+    {
+        public int LiftId;
+        public int[] Visitors = new int[0];
+    }
+
+    public sealed class NightlyPriceSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public int PriceTaler;
+    }
+
+    public sealed class RefusalSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public long[] Days = new long[0];
+        public long WarnedDay;
+        public int WarnedPrice;
+    }
+
+    public sealed class VisitorIncomeSnapshot
+    {
+        public long Day = -1;
+        public long AccommodationToday;
+        public long AccommodationSeason;
+        public long LiftPassToday;
+        public long LiftPassSeason;
+        public List<StructureTalerSnapshot> ByAccommodationToday = new List<StructureTalerSnapshot>();
+        public List<StructureTalerSnapshot> ByAccommodationSeason = new List<StructureTalerSnapshot>();
+
+        /// <summary>Rental and shop income (format 18, game-play-ski-rental-and-shop); 0 in older saves.</summary>
+        public long RentalToday;
+        public long RentalSeason;
+        public long ShopToday;
+        public long ShopSeason;
+
+        /// <summary>Income per retail building: Taler is today, Season this season.</summary>
+        public List<RetailIncomeSnapshot> ByRetail = new List<RetailIncomeSnapshot>();
+    }
+
+    public sealed class StructureTalerSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public long Taler;
+    }
+
+    /// <summary>One retail building's income today and this season (format 18).</summary>
+    public sealed class RetailIncomeSnapshot
+    {
+        public int Id;
+        public long Today;
+        public long Season;
+    }
+
+    public sealed class StuckPlaceSnapshot
+    {
+        public long Key;
+        public int Count;
+    }
+}
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>The visitors' retail state (format 18): rental price, lines, served counts and the price warning.</summary>
+    public sealed class RetailVisitsSnapshot
+    {
+        public int RentalPrice = 25;
+        public long ServedDay = -1;
+        public List<RentalLineSnapshot> Lines = new List<RentalLineSnapshot>();
+        public List<RetailCountSnapshot> ServedToday = new List<RetailCountSnapshot>();
+        public List<RentalRecordSnapshot> WarningRecords = new List<RentalRecordSnapshot>();
+        public long WarnedDay = -1;
+        public int WarnedPrice = -1;
+    }
+
+    public sealed class RentalLineSnapshot
+    {
+        public int RentalId;
+        public double Credit;
+        public int[] Visitors = new int[0];
+    }
+
+    public sealed class RetailCountSnapshot
+    {
+        public int Id;
+        public int Count;
+
+        /// <summary>Shop sales today (visits that ended in a sale); 0 for rentals.</summary>
+        public int Sales;
+    }
+
+    public sealed class RentalRecordSnapshot
+    {
+        public long Day;
+        public int RentalId;
+        public bool Refused;
+    }
+}

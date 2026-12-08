@@ -186,6 +186,13 @@ namespace Mogul.Presentation.Viewing
             WriteTransform();
         }
 
+        public void FocusOn(float2 point)
+        {
+            _targetFocus = point;
+            _grabbing = false;
+            ApplyLimitsToTarget();
+        }
+
         public void Zoom(float steps) => ScaleTarget(math.pow(ScrollStep, steps));
 
         public void Rotate(float degrees) => _targetHeading += degrees;

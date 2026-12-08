@@ -1,0 +1,217 @@
+using System.Collections;
+using System.Linq;
+using Mogul.Simulation.Progression;
+using Mogul.Simulation.Session;
+using Mogul.UI.Hud;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Mogul.Tests
+{
+    /// <summary>The Land entry, the level badge and the Expansion panel (game-play-area-unlocks tasks 6.1–6.3).</summary>
+    public sealed class ExpansionPanelTests : HudFixture
+    {
+        private static ResortMenuController Menu => GameUi.ResortMenu;
+
+        private static ExpansionPanel Panel => GameUi.Expansion;
+
+        private static GameSession Game => GameUi.Game;
+
+        private static IEnumerator Settle() { yield return new WaitForSecondsRealtime(0.3f); }
+
+        /// <summary>Lower slopes asks only for a best day of 150 and reputation 40, so a test can meet it without building.</summary>
+        private static void UseEasyOffer()
+        {
+            var d = AreaUnlockSettings.Default;
+            var offers = d.Offers.Select(o => o.AreaId != "lower-slopes" ? o : new AreaOffer(o.AreaId, o.PriceTaler, new[]
+            {
+                new AreaRequirement(RequirementKind.DailySkiers, 150), new AreaRequirement(RequirementKind.Reputation, 40),
+            }));
+            Game.UnlockSettings = new AreaUnlockSettings(offers, d.LevelTitles);
+            Game.Unlocks.Refresh();
+        }
+
+        private static void MeetEasyOffer()
+        {
+            Game.DailySkiers.RaiseBestTo(150);
+            Game.ResortValue.Reputation.Restore(40, null);
+            Game.Unlocks.Refresh();
+        }
+
+        private IEnumerator OpenFromMenu()
+        {
+            yield return NewGame();
+            UseClearedScreenSize(1920, 1080);
+            yield return Frames(3);
+            Click(Menu.Pill, touch: true);
+            yield return Settle();
+            Assert.IsTrue(Menu.IsOpen, "the menu opened");
+            AssertHitTarget(Menu.EntryButton(ExpansionPanel.EntryId));
+            Click(Menu.EntryButton(ExpansionPanel.EntryId), touch: true);
+            yield return Settle();
+        }
+
+        private static void AssertHitTarget(VisualElement button)
+        {
+            Assert.That(button.worldBound.width, Is.GreaterThanOrEqualTo(44f), button.name);
+            Assert.That(button.worldBound.height, Is.GreaterThanOrEqualTo(44f), button.name);
+        }
+
+        [UnityTest]
+        public IEnumerator Land_SitsRightBelowSettings_ClosesTheMenu_AndOpensThePanel()
+        {
+            yield return OpenFromMenu();
+            Assert.AreEqual(ResortMenuController.SettingsId, Menu.Entries[0].Id);
+            Assert.AreEqual(ExpansionPanel.EntryId, Menu.Entries[1].Id);
+            Assert.AreEqual("Land", Menu.Entries[1].Label);
+            Assert.IsFalse(Menu.IsOpen, "choosing Land closes the menu");
+            Assert.IsTrue(Panel.IsOpen, "and opens the Expansion panel");
+        }
+
+        [UnityTest]
+        public IEnumerator NewGame_ShowsLowerSlopesAt750000_AndEveryButtonIsAHitTarget()
+        {
+            yield return OpenFromMenu();
+            Assert.AreEqual("Lower slopes", Panel.AreaLabel.text);
+            Assert.AreEqual("Tl 750,000", Panel.PriceLabel.text);
+            StringAssert.Contains(" ha", Panel.FactsLabel.text);
+            Assert.AreEqual(4, Panel.RowCount, "lifts, slopes, daily skiers, reputation");
+            Assert.IsFalse(Panel.BuyButton.enabledSelf, "nothing is met in a new game");
+            foreach (var button in new[] { Panel.BuyButton, Panel.ShowButton, Panel.CloseButton })
+            {
+                AssertHitTarget(button);
+            }
+
+            Panel.Close();
+            Assert.IsFalse(Panel.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Level_IsShownOnThePillAndInTheMenu()
+        {
+            yield return NewGame();
+            Assert.AreEqual("1", Menu.LevelBadge.text);
+            Assert.AreEqual("Level 1 · Bunny hill", Menu.LevelLine.text);
+            UseEasyOffer();
+            MeetEasyOffer();
+            Game.Ledger.Set(900_000);
+            Assert.AreEqual(AreaPurchaseResult.Ok, Game.BuyNextArea("lower-slopes"));
+            yield return null;
+            Assert.AreEqual("2", Menu.LevelBadge.text);
+            Assert.AreEqual("Level 2 · Lower mountain", Menu.LevelLine.text);
+        }
+
+        [UnityTest]
+        public IEnumerator ARow_UpdatesWhileThePanelIsOpen_AndTheReadyMarkerAppears()
+        {
+            yield return NewGame();
+            UseEasyOffer();
+            Panel.Open();
+            yield return null;
+            Assert.AreEqual("0 / 150", Panel.RowValue(0).text);
+            Assert.AreEqual(DisplayStyle.None, Menu.EntryButton(ExpansionPanel.EntryId).Q("resort-menu-ready").style.display.value);
+            MeetEasyOffer();
+            yield return null;
+            Assert.AreEqual("150 / 150", Panel.RowValue(0).text);
+            Assert.IsTrue(Panel.RowElement(0).ClassListContains(ExpansionPanel.MetClass));
+            Assert.AreEqual(DisplayStyle.Flex, Menu.EntryButton(ExpansionPanel.EntryId).Q("resort-menu-ready").style.display.value);
+        }
+
+        [UnityTest]
+        public IEnumerator TooLittleMoney_DisablesBuy_WithTheMissingAmount()
+        {
+            yield return NewGame();
+            UseEasyOffer();
+            MeetEasyOffer();
+            Game.Ledger.Set(700_000);
+            Panel.Open();
+            yield return null;
+            Assert.IsFalse(Panel.BuyButton.enabledSelf);
+            Assert.AreEqual("Tl 50,000 missing", Panel.ReasonLabel.text);
+        }
+
+        [UnityTest]
+        public IEnumerator CancelEscapeAndClose_ChargeNothing_ConfirmChargesOnce()
+        {
+            yield return NewGame();
+            UseEasyOffer();
+            MeetEasyOffer();
+            Game.Ledger.Set(900_000);
+            Panel.Open();
+            yield return null;
+
+            Panel.AskConfirm();
+            Assert.IsTrue(Panel.IsConfirming);
+            yield return Frames(3);
+            Click(Panel.CancelButton, touch: true);
+            yield return null;
+            Assert.IsFalse(Panel.IsConfirming, "Cancel leaves the confirm step");
+
+            Panel.AskConfirm();
+            using (var e = NavigationCancelEvent.GetPooled())
+            {
+                e.target = Panel.Panel;
+                Panel.Panel.SendEvent(e);
+            }
+
+            yield return null;
+            Assert.IsFalse(Panel.IsConfirming, "Escape leaves the confirm step");
+            Panel.AskConfirm();
+            Panel.Close();
+            Assert.AreEqual(900_000, Game.BalanceTaler, "nothing charged");
+            Assert.IsFalse(Game.PlayArea.IsRevealed("lower-slopes"));
+
+            Panel.Open();
+            Panel.AskConfirm();
+            Assert.AreEqual(AreaPurchaseResult.Ok, Panel.Confirm());
+            Assert.AreEqual(150_000, Game.BalanceTaler);
+            Assert.IsTrue(Game.PlayArea.IsRevealed("lower-slopes"));
+            Assert.AreEqual(AreaPurchaseResult.NotOnOffer, Panel.Confirm(), "a second Confirm after the reveal");
+            Assert.AreEqual(150_000, Game.BalanceTaler);
+            Assert.AreEqual("West flank", Panel.AreaLabel.text);
+        }
+
+        [UnityTest]
+        public IEnumerator Level6Badge_FitsTheHud_At1440x1080_AtTheLargestUiScale()
+        {
+            yield return NewGame();
+            foreach (var id in Game.PlayArea.Definition.RevealOrder)
+            {
+                Game.PlayArea.Reveal(id);
+            }
+
+            var scales = Mogul.UI.Settings.GameSettings.AllowedUiScales;
+            App.Settings.Set(App.Settings.Current.WithUiScale(scales[scales.Count - 1]));
+            var texture = UseClearedScreenSize(1440, 1080);
+            yield return Frames(4);
+            Assert.AreEqual("6", Menu.LevelBadge.text);
+            var pill = HudRoot.Q("resort-pill").worldBound;
+            Assert.IsTrue(pill.Contains(Menu.LevelBadge.worldBound.center), "the badge sits inside the pill");
+            foreach (var other in new[] { GameUi.Hud.MoneyPill, GameUi.Hud.TimePill, GameUi.Hud.WeatherPill, GameUi.Hud.VisitorsPill })
+            {
+                Assert.IsFalse(pill.Overlaps(other.worldBound), "the resort pill and " + other.name);
+            }
+
+            Object.Destroy(texture);
+        }
+
+        [UnityTest]
+        public IEnumerator AfterEveryArea_ThereIsNoBuyButton()
+        {
+            yield return NewGame();
+            foreach (var id in Game.PlayArea.Definition.RevealOrder)
+            {
+                Game.PlayArea.Reveal(id);
+            }
+
+            Panel.Open();
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, Panel.Actions.style.display.value, "no Buy land");
+            Assert.AreEqual(DisplayStyle.Flex, Panel.AllOpenLabel.style.display.value);
+            Assert.AreEqual(ExpansionPanel.AllOpenText, Panel.AllOpenLabel.text);
+            Assert.AreEqual("6", Menu.LevelBadge.text);
+        }
+    }
+}

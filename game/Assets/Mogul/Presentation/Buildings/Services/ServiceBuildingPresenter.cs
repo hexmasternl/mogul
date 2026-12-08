@@ -22,6 +22,7 @@ namespace Mogul.Presentation.Buildings.Services
         [SerializeField] private SimulationRunner _runner;
 
         private readonly List<ServiceBuildingView> _views = new List<ServiceBuildingView>();
+        private readonly List<ParkingLotView> _lots = new List<ParkingLotView>();
         private GameSession _session;
 
         public ServiceBuildingPrefabSet Prefabs
@@ -43,6 +44,9 @@ namespace Mogul.Presentation.Buildings.Services
         }
 
         public IReadOnlyList<ServiceBuildingView> Views => _views;
+
+        /// <summary>The parking lots shown (game-play-visitor-spawning 3.2).</summary>
+        public IReadOnlyList<ParkingLotView> Lots => _lots;
 
         /// <summary>The view of a built building, or null.</summary>
         public ServiceBuildingView ViewOf(int buildingId)
@@ -84,6 +88,20 @@ namespace Mogul.Presentation.Buildings.Services
             {
                 OnBuilt(building);
             }
+
+            _session.ParkingLotBuilt += OnLotBuilt;
+            foreach (var lot in _session.ParkingLots.All)
+            {
+                OnLotBuilt(lot);
+            }
+        }
+
+        private void OnLotBuilt(Mogul.Simulation.Visitors.BuiltParkingLot lot)
+        {
+            var view = ParkingLotView.Create(transform, Mogul.Simulation.Visitors.ParkingLotDesign.Name + " " + lot.Id);
+            view.LotId = lot.Id;
+            view.Build(_session.Field, lot.Centre, lot.YawDegrees);
+            _lots.Add(view);
         }
 
         private void Detach()
@@ -94,6 +112,7 @@ namespace Mogul.Presentation.Buildings.Services
             }
 
             _session.ServiceBuildingBuilt -= OnBuilt;
+            _session.ParkingLotBuilt -= OnLotBuilt;
             _session.TreesCleared -= OnTreesCleared;
             _session.Maintenance.MechanicHired -= OnMechanicsChanged;
             _session.Maintenance.MechanicDismissed -= OnMechanicsChanged;

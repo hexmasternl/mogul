@@ -70,7 +70,8 @@ namespace Mogul.Tests
             Session.InPlayArea = _ => true;
         }
 
-        private static IEnumerator OpenTerrain()
+        /// <summary>Opens the editor and, unless <paramref name="flatten"/> is false, picks Flatten surface (Draw slope opens first).</summary>
+        private static IEnumerator OpenTerrain(bool flatten = true)
         {
             var menu = Hud.BuildMenu;
             if (!menu.IsOpen)
@@ -82,6 +83,12 @@ namespace Mogul.Tests
             Click(menu.TileOf(BuildCategory.Slopes));
             yield return null;
             yield return null;
+            if (flatten && Tool.IsActive)
+            {
+                Click(Tool.Panel.FlattenOption);
+                yield return null;
+                yield return null;
+            }
         }
 
         private IEnumerator MouseTo(Vector2 screen)
@@ -175,9 +182,15 @@ namespace Mogul.Tests
             Assert.AreSame(SimulationRunner.Current, tool.Runner);
             Assert.AreSame(tool, Hud.BuildMenu.Registry.ToolFor(BuildCategory.Slopes), "Terrain is the Slopes tool");
 
-            yield return OpenTerrain();
+            yield return OpenTerrain(flatten: false);
             Assert.IsTrue(tool.IsActive);
             Assert.IsFalse(Hud.BuildMenu.BuildButtonVisible, "the Build button hides while the editor runs");
+            Assert.AreEqual(DrawSlopeOption.OptionId, tool.Options[0].Id, "Draw slope is the first option");
+            Assert.AreEqual(FlattenSurfaceOption.OptionId, tool.Options[1].Id, "Flatten surface is the second");
+            Assert.AreEqual(DrawSlopeOption.OptionId, tool.Panel.SelectedOption, "Draw slope is selected on open");
+            Click(tool.Panel.FlattenOption);
+            yield return null;
+            yield return null;
             Assert.AreEqual(TerrainEditorState.Following, tool.State);
             Assert.AreEqual(FlattenSurfaceOption.OptionId, tool.Panel.SelectedOption);
             Assert.IsTrue(tool.Panel.IsSelected(FlattenSurfaceOption.OptionId), "Flatten surface is marked selected");
@@ -187,7 +200,7 @@ namespace Mogul.Tests
             Assert.AreEqual(16f, tool.Flatten.Mask.Side);
             Assert.AreEqual(DisplayStyle.None, tool.StepBar.Root.resolvedStyle.display, "no step bar until the mask is pinned");
             Assert.IsTrue(BuildPointer.ScrollClaimed, "the editor owns the wheel");
-            foreach (var button in new[] { tool.Panel.FlattenOption, tool.Panel.SmallerButton, tool.Panel.LargerButton, tool.Panel.CloseButton })
+            foreach (var button in new[] { tool.Panel.FlattenOption, tool.Panel.SlopeOption, tool.Panel.SmallerButton, tool.Panel.LargerButton, tool.Panel.CloseButton })
             {
                 Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height {button.layout}");
                 Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width {button.layout}");
@@ -389,6 +402,7 @@ namespace Mogul.Tests
             }
 
             Assert.IsNotNull(line, "a valid T-bar line on the base map");
+            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             Assert.IsTrue(new BuildTowLiftCommand(TowLiftCatalogue.TBarId, line.Request.Base, line.Request.Top).Execute(session).Built);
             yield return OpenTerrain();
             Tool.Pin(line.Request.Base);

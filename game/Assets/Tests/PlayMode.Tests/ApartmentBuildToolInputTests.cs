@@ -52,7 +52,7 @@ namespace Mogul.Tests
                         continue;
                     }
 
-                    if (Tool.ScreenToMap(screen, out var map) && wanted(Session.CheckApartment(Tool.Design, map, Tool.YawDegrees)))
+                    if (Tool.ScreenToMap(screen, out var map) && wanted(Session.CheckAccommodation(Tool.Design, map, Tool.YawDegrees)))
                     {
                         return screen;
                     }

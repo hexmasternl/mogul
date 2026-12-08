@@ -59,6 +59,27 @@ Standalone holiday homes, the first accommodation the player can build. Unlike t
 
 **Placement on poles:** an apartment can stand in the valley or on the mountain where the ground under its footprint is no steeper than 15° and drops no more than 3 m. Its bottom sits level at the highest terrain point under it; timber poles reach down to the ground everywhere else.
 
+### Chalets, guesthouses and hostels
+
+Three more types the player builds with the same **Accommodation** tool as holiday apartments: the picker groups its cards under Apartments, Chalets, Guesthouses and Hostels. Each type attracts its own visitors. Specs: [lodging-catalogue](../openspec/changes/game-play-chalets-guesthouses-hostels/specs/lodging-catalogue/spec.md), [lodging-placement](../openspec/changes/game-play-chalets-guesthouses-hostels/specs/lodging-placement/spec.md), [lodging-models](../openspec/changes/game-play-chalets-guesthouses-hostels/specs/lodging-models/spec.md), [lodging-guests](../openspec/changes/game-play-chalets-guesthouses-hostels/specs/lodging-guests/spec.md), [accommodation-options](../openspec/changes/game-play-chalets-guesthouses-hostels/specs/accommodation-options/spec.md).
+
+| Design | Units | Guests | Footprint | Levels | Build cost | Running cost / hour |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chalet Small / Medium / Large | 1 house | 6 / 8 / 12 | 10 × 8 / 12 × 9 / 14 × 11 m | 2 / 2 / 3 | Tl 700,000 / 1,000,000 / 1,600,000 | Tl 30 / 45 / 70 |
+| Guesthouse Small / Medium / Large | 6 / 10 / 15 rooms | 12 / 20 / 30 | 12 × 10 / 14 × 11 / 18 × 12 m | 2 / 3 / 3 | Tl 500,000 / 800,000 / 1,200,000 | Tl 20 / 35 / 50 |
+| Hostel Small / Medium / Large | 24 / 48 / 80 beds | 24 / 48 / 80 | 14 × 10 / 18 × 12 / 24 × 12 m | 2 / 3 / 4 | Tl 600,000 / 1,100,000 / 1,800,000 | Tl 25 / 45 / 70 |
+
+| Type | Where | Included services | Options | Stars | Visitor budgets |
+| --- | --- | --- | --- | --- | --- |
+| Chalet | Valley and mountain | Private kitchen, fireplace | Sauna, hot tub, private chef, grocery delivery | 2–5 | 50 % premium, 50 % luxury |
+| Guesthouse | Valley only | Breakfast | Half board, sauna, ski room, pet-friendly | 1–4 | 40 % economy, 60 % standard |
+| Hostel | Valley only | Shared kitchen, common room | Bar, après-ski bar, ski room, laundry | 1–3 | 100 % economy |
+
+- **Placement** follows the apartment rules: no steeper than 15° and no more than 3 m drop under the footprint, the floor level at the highest point on poles, trees under the footprint removed for a fee. A guesthouse or hostel whose footprint leaves the valley is refused with "Outside the valley.". Every building's footprint blocks every other: an apartment on a chalet is "Space taken by another building." and the other way round.
+- **Guests** book lodging like apartments and hotels: its guests count as beds, groups check the nightly price against the nightly value, pay price × guests × nights and refuse too-high prices (the price Warning). Several groups can share a chalet (it is let per bed for now).
+- **Budgets:** each stay group gets a budget (economy, standard, premium or luxury) from its accommodation's mix when it books. Regular apartments and hotels attract 50 % economy and 50 % standard, Luxurious ones 50 % premium and 50 % luxury. The details panel shows the budgets a building suits ("Suits: economy, standard"). For the resort value, hostel and guesthouse beds count as regular beds, chalet beds as luxurious beds.
+- **Nightly value** from the §6 table: a chalet the *Chalet for 8* value ÷ 8 (Tl 50 at 2 stars to Tl 200 at 5), a guesthouse the double room ÷ 2 (Tl 35 to Tl 130), a hostel the *Hostel bed* value (Tl 35, 45, 60).
+
 ### Hotel assets
 
 The hotels the player can build, each a modular building whose width is chosen when placing it. Specs: [hotel-catalogue](../openspec/changes/assets-hotel-assets/specs/hotel-catalogue/spec.md), [hotel-layout](../openspec/changes/assets-hotel-assets/specs/hotel-layout/spec.md), [hotel-models](../openspec/changes/assets-hotel-assets/specs/hotel-models/spec.md), [hotel-placement](../openspec/changes/assets-hotel-assets/specs/hotel-placement/spec.md).
@@ -194,20 +215,26 @@ The first implementation ([game-play-structure-details](../openspec/changes/game
 | Option | Applies to | Price | Running cost / day |
 | --- | --- | --- | --- |
 | Swimming pool | Hotel | Tl 900,000 | Tl 700 |
-| Sauna | Hotel | Tl 60,000 | Tl 120 |
-| Bar | Hotel | Tl 80,000 | Tl 250 |
+| Sauna | Hotel, chalet, guesthouse | Tl 60,000 | Tl 120 |
+| Bar | Hotel, hostel | Tl 80,000 | Tl 250 |
 | Restaurant | Hotel | Tl 250,000 | Tl 600 |
 | Spa | Luxurious hotel | Tl 350,000 | Tl 500 |
 | Massage salon | Luxurious hotel | Tl 150,000 | Tl 300 |
 | Nightclub | Luxurious hotel | Tl 300,000 | Tl 450 |
 | Sushi restaurant | Luxurious hotel | Tl 280,000 | Tl 650 |
-| Ski room | Apartment | Tl 40,000 | Tl 30 |
+| Ski room | Apartment, guesthouse, hostel | Tl 40,000 | Tl 30 |
 | Playroom | Apartment | Tl 25,000 | Tl 20 |
-| Laundry | Apartment | Tl 20,000 | Tl 30 |
-| Grocery delivery | Apartment | Tl 10,000 | Tl 60 |
+| Laundry | Apartment, hostel | Tl 20,000 | Tl 30 |
+| Grocery delivery | Apartment, chalet | Tl 10,000 | Tl 60 |
 | Ski pass desk | Apartment | Tl 10,000 | Tl 140 |
+| Hot tub | Chalet | Tl 40,000 | Tl 90 |
+| Private chef | Chalet | Tl 30,000 | Tl 450 |
+| Half board | Guesthouse | Tl 50,000 | Tl 200 |
+| Pet-friendly | Guesthouse | Tl 5,000 | Tl 20 |
+| Après-ski bar | Hostel | Tl 120,000 | Tl 350 |
 
 - A Regular hotel has the first four options, a Luxurious hotel all eight. Every apartment has the five **apartment add-ons**, whatever its size and variant; the services its variant always includes (sauna, extra bathroom, breakfast, ...) are listed as included, without a switch.
+- Every chalet, guesthouse and hostel has the four options of its type ([game-play-chalets-guesthouses-hostels](../openspec/changes/game-play-chalets-guesthouses-hostels/specs/accommodation-options/spec.md)); the type's included services are listed without a switch. A guesthouse's sauna and a hotel's sauna are the same option, switched per building.
 - Turning an option **on** costs its price, with the same affordability rule as building. Turning it **off** refunds **50 %** of the price paid and removes its running cost, so switching back and forth always loses money.
 - Hotel option prices do not scale with hotel size yet (balancing).
 
@@ -225,10 +252,18 @@ The first implementation ([game-play-structure-details](../openspec/changes/game
 Until the full quality score below exists, stars follow only the options ([accommodation-options spec](../openspec/changes/game-play-structure-details/specs/accommodation-options/spec.md)):
 
 ```
-stars = lowest star of the variant + ⌊3 × enabled options ÷ options of the building⌋
+stars = lowest star + ⌊(top star − lowest star) × enabled options ÷ options of the building⌋
 ```
 
-The lowest star is 1 for Regular and 2 for Luxurious buildings, so Regular buildings range from 1 to 4 stars and Luxurious ones from 2 to 5. A Regular hotel with 0, 2 or 4 of its 4 options has 1, 2 or 4 stars; a Luxurious hotel needs all 8 options for 5 stars. The details panel shows how many more options the next star needs, and the nightly value per guest from the §6 table (hotel double room ÷ 2, apartment for 4 ÷ 4). The rest of this section describes the planned full rating.
+| Building | Lowest star | Top star |
+| --- | --- | --- |
+| Regular apartment or hotel | 1 | 4 |
+| Luxurious apartment or hotel | 2 | 5 |
+| Chalet | 2 | 5 |
+| Guesthouse | 1 | 4 |
+| Hostel | 1 | 3 |
+
+A Regular hotel with 0, 2 or 4 of its 4 options has 1, 2 or 4 stars; a Luxurious hotel needs all 8 options for 5 stars; a hostel with 0 to 4 of its 4 options has 1, 1, 2, 2 or 3 stars. The details panel shows how many more options the next star needs, and the nightly value per guest from the §6 table (hotel double room ÷ 2 for hotels and guesthouses, apartment for 4 ÷ 4, chalet for 8 ÷ 8, hostel bed). The rest of this section describes the planned full rating.
 
 ### What the player sees
 

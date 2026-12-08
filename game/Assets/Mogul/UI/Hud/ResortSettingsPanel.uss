@@ -24,26 +24,6 @@
 
 .resort-settings__field {
     margin: 0;
-    min-height: var(--size-hit-target);
-}
-
-.resort-settings__field > .unity-base-text-field__input,
-.resort-settings__field > .unity-text-field__input {
-    min-height: var(--size-hit-target);
-    padding: 0 var(--space-2);
-    border-width: 1px;
-    border-radius: var(--radius-md);
-    border-color: var(--color-line);
-    background-color: var(--color-surface-100);
-    color: var(--color-ink);
-    font-size: 16px;
-    -unity-text-align: middle-left;
-}
-
-.resort-settings__field:focus > .unity-base-text-field__input,
-.resort-settings__field:focus > .unity-text-field__input {
-    border-width: 3px;
-    border-color: var(--color-brand);
 }
 
 .resort-settings__issue {
@@ -54,7 +34,7 @@
 }
 
 .resort-settings__save-file {
-    margin: var(--space-2) 0 var(--space-4) 0;
+    margin: var(--space-2) 0 var(--space-2) 0;
     padding: 0;
     color: var(--color-ink-muted);
 }
@@ -82,4 +62,82 @@
 
 .resort-settings__apply:focus {
     border-color: var(--color-ink);
+}
+
+/* Open to public (game-play-open-to-public design §8): a row with a switch-style Toggle; the row is the hit target. */
+.resort-open-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+}
+
+.resort-open-row__label {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+}
+
+.resort-open-row__state {
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.resort-open-switch {
+    margin: 0;
+    padding: 0;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+}
+
+.resort-open-switch .unity-toggle__input {
+    margin: 0;
+    padding: 0;
+}
+
+.resort-open-switch .unity-toggle__checkmark {
+    width: 52px;
+    height: 30px;
+    margin: 0;
+    padding: 3px;
+    border-width: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-300);
+    background-image: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+}
+
+.resort-open-switch:checked .unity-toggle__checkmark {
+    background-color: var(--color-valid);
+    justify-content: flex-end;
+}
+
+.resort-open-switch:focus .unity-toggle__checkmark {
+    border-width: 2px;
+    border-color: var(--color-ink);
+    padding: 1px;
+}
+
+.resort-open-switch__knob {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-snow);
+}
+
+.resort-settings__not-ready {
+    margin: var(--space-2) 0 0 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+.resort-settings__footer {
+    margin-top: var(--space-4);
 }

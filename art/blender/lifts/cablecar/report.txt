@@ -1,0 +1,117 @@
+Cable car kit report (game-play-cable-car task 5.1, cable-car-models spec)
+
+Shared pieces
+  ok   Bullwheel: LOD0 308, LOD1 88 (29% of LOD0)
+  ok   Tower_Foot: LOD0 96, LOD1 12 (12% of LOD0)
+  ok   Tower_Section: LOD0 128, LOD1 8 (6% of LOD0)
+  ok   Tower_Head: LOD0 688, LOD1 148 (22% of LOD0)
+  ok   tower saddles: tracks 12.000 m apart
+  ok   tower saddle shoes top at z = 0.000 (the saddle line, the pivot), saddle points at x = -6.50, -5.50, +5.50, +6.50
+  ok   15 m tower (2 sections + head): LOD0 1040 <= 3000, LOD1 176 (17%)
+  ok   60 m tower (11 sections + head): LOD0 2192 <= 3000, LOD1 248 (11%)
+  ok   every height 15-60 m in 5 m steps is whole sections + head, saddle at ground + height
+  ok   bullwheel groove radius 2.000 m (4 m across, CableCarLayout.BullwheelDiameter)
+
+Cable car 80 (lift.cablecar.80, cabin 7.2 x 3.8 m, 1 door(s) per side)
+  ok   cabin floor 27.04 m² (spec 26-28)
+  ok   inside height 2.45 m (spec 2.3-2.6)
+  ok   80 standing points, all on the floor inside the walls
+  ok   standing points at least 0.45 m apart
+  ok   carriage wheels on the track ropes 6.00 m above the floor (wheel bottoms 6.030), at x = +-0.50
+  ok   passing cabins 7.92 m apart (widest 4.08 m, doors open)
+  ok   cabin + Doors_Closed: LOD0 864 <= 1500, LOD1 200 (23%)
+  ok   Doors_Closed: glass on MogulCoverGlass
+  ok   cabin + Doors_Open: LOD0 864 <= 1500, LOD1 200 (23%)
+  ok   Doors_Open: glass on MogulCoverGlass
+  ok   Cabin: LOD0 720, LOD1 184 (26% of LOD0)
+  ok   Doors_Closed: LOD0 144, LOD1 16 (11% of LOD0)
+  ok   Doors_Open: LOD0 144, LOD1 16 (11% of LOD0)
+  ok   closed doors in the wall plane
+  ok   BaseStation: LOD0 2129 + bullwheel 308 = 2437 <= 12000
+  ok   BaseStation: LOD1 637 (30% of LOD0)
+  ok   BaseStation: tracks 12.00 m apart (saddles 12.00)
+  ok   BaseStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = +0.0
+  ok   BaseStation: extent x -9.00..+9.00, y -21.90..+8.00 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.4 m
+  ok   BaseStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
+  ok   BaseStation: Entrance at y = -32 (LiftEnds)
+  ok   TopStation: LOD0 1940 + bullwheel 308 = 2248 <= 12000
+  ok   TopStation: LOD1 496 (26% of LOD0)
+  ok   TopStation: tracks 12.00 m apart (saddles 12.00)
+  ok   TopStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = -0.0
+  ok   TopStation: extent x -8.00..+8.00, y -6.00..+18.00 inside the footprint x -8..+8, y -6..+18 (CableCarLayout), top 14.0 m
+  ok   TopStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
+  ok   TopStation: Exit at y = +26 (LiftEnds)
+  ok   top plinth outline 16 x 24 m at the deck bottom (z = 0)
+  ok   top deck bottom at z = 0.00 (nothing below the plinth top)
+  ok   3,500 m line without ropes: 2 stations + 3 x 60 m towers + 2 cabins = 13178 (leaves 31822 of 45000 for the ropes)
+
+Cable car 100 (lift.cablecar.100, cabin 8.4 x 4.0 m, 1 door(s) per side)
+  ok   cabin floor 33.28 m² (spec 32-35)
+  ok   inside height 2.45 m (spec 2.3-2.6)
+  ok   100 standing points, all on the floor inside the walls
+  ok   standing points at least 0.44 m apart
+  ok   carriage wheels on the track ropes 6.00 m above the floor (wheel bottoms 6.030), at x = +-0.50
+  ok   passing cabins 7.72 m apart (widest 4.28 m, doors open)
+  ok   cabin + Doors_Closed: LOD0 880 <= 1500, LOD1 200 (23%)
+  ok   Doors_Closed: glass on MogulCoverGlass
+  ok   cabin + Doors_Open: LOD0 880 <= 1500, LOD1 200 (23%)
+  ok   Doors_Open: glass on MogulCoverGlass
+  ok   Cabin: LOD0 736, LOD1 184 (25% of LOD0)
+  ok   Doors_Closed: LOD0 144, LOD1 16 (11% of LOD0)
+  ok   Doors_Open: LOD0 144, LOD1 16 (11% of LOD0)
+  ok   closed doors in the wall plane
+  ok   BaseStation: LOD0 2129 + bullwheel 308 = 2437 <= 12000
+  ok   BaseStation: LOD1 637 (30% of LOD0)
+  ok   BaseStation: tracks 12.00 m apart (saddles 12.00)
+  ok   BaseStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = +0.0
+  ok   BaseStation: extent x -9.00..+9.00, y -21.90..+8.00 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.4 m
+  ok   BaseStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
+  ok   BaseStation: Entrance at y = -32 (LiftEnds)
+  ok   TopStation: LOD0 1940 + bullwheel 308 = 2248 <= 12000
+  ok   TopStation: LOD1 496 (26% of LOD0)
+  ok   TopStation: tracks 12.00 m apart (saddles 12.00)
+  ok   TopStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = -0.0
+  ok   TopStation: extent x -8.00..+8.00, y -6.00..+18.00 inside the footprint x -8..+8, y -6..+18 (CableCarLayout), top 14.0 m
+  ok   TopStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
+  ok   TopStation: Exit at y = +26 (LiftEnds)
+  ok   top plinth outline 16 x 24 m at the deck bottom (z = 0)
+  ok   top deck bottom at z = 0.00 (nothing below the plinth top)
+  ok   3,500 m line without ropes: 2 stations + 3 x 60 m towers + 2 cabins = 13210 (leaves 31790 of 45000 for the ropes)
+
+Cable car 150 (lift.cablecar.150, cabin 12.2 x 4.0 m, 2 door(s) per side)
+  ok   cabin floor 48.48 m² (spec 48-52)
+  ok   inside height 2.45 m (spec 2.3-2.6)
+  ok   150 standing points, all on the floor inside the walls
+  ok   standing points at least 0.47 m apart
+  ok   carriage wheels on the track ropes 6.00 m above the floor (wheel bottoms 6.030), at x = +-0.50
+  ok   passing cabins 7.72 m apart (widest 4.28 m, doors open)
+  ok   cabin + Doors_Closed: LOD0 1180 <= 1500, LOD1 228 (19%)
+  ok   Doors_Closed: glass on MogulCoverGlass
+  ok   cabin + Doors_Open: LOD0 1180 <= 1500, LOD1 228 (19%)
+  ok   Doors_Open: glass on MogulCoverGlass
+  ok   Cabin: LOD0 892, LOD1 196 (22% of LOD0)
+  ok   Doors_Closed: LOD0 288, LOD1 32 (11% of LOD0)
+  ok   Doors_Open: LOD0 288, LOD1 32 (11% of LOD0)
+  ok   closed doors in the wall plane
+  ok   BaseStation: LOD0 2129 + bullwheel 308 = 2437 <= 12000
+  ok   BaseStation: LOD1 637 (30% of LOD0)
+  ok   BaseStation: tracks 12.00 m apart (saddles 12.00)
+  ok   BaseStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = +0.0
+  ok   BaseStation: extent x -9.00..+9.00, y -21.90..+8.00 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.4 m
+  ok   BaseStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
+  ok   BaseStation: Entrance at y = -32 (LiftEnds)
+  ok   TopStation: LOD0 1940 + bullwheel 308 = 2248 <= 12000
+  ok   TopStation: LOD1 496 (26% of LOD0)
+  ok   TopStation: tracks 12.00 m apart (saddles 12.00)
+  ok   TopStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = -0.0
+  ok   TopStation: extent x -8.00..+8.00, y -6.00..+18.00 inside the footprint x -8..+8, y -6..+18 (CableCarLayout), top 14.0 m
+  ok   TopStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
+  ok   TopStation: Exit at y = +26 (LiftEnds)
+  ok   top plinth outline 16 x 24 m at the deck bottom (z = 0)
+  ok   top deck bottom at z = 0.00 (nothing below the plinth top)
+  ok   3,500 m line without ropes: 2 stations + 3 x 60 m towers + 2 cabins = 13810 (leaves 31190 of 45000 for the ropes)
+
+  ok   materials ['MogulCoverGlass', 'MogulPalette', 'MogulRoofSlate'] (MogulCable is the ropes' material in Unity)
+  ok   station roofs on the snow-collecting roof slot (MogulRoofSlate)
+
+ALL OK

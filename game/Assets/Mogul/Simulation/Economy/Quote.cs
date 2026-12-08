@@ -23,6 +23,12 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>An accommodation option (sauna, pool, ski room, ...).</summary>
         Option,
+
+        /// <summary>A slope's preparation and markers, per whole metre of centre line.</summary>
+        Slope,
+
+        /// <summary>A mountain area's land and permit price (game-play-area-unlocks).</summary>
+        Land,
     }
 
     /// <summary>One labelled part of a <see cref="Quote"/>.</summary>

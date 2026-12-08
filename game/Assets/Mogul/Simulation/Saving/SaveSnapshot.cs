@@ -24,6 +24,16 @@ namespace Mogul.Simulation.Saving
         public List<TowLiftSnapshot> TowLifts = new List<TowLiftSnapshot>();
         public List<ChairLiftSnapshot> ChairLifts = new List<ChairLiftSnapshot>();
         public List<DetachableLiftSnapshot> DetachableLifts = new List<DetachableLiftSnapshot>();
+
+        /// <summary>Built gondolas (format version 19; empty in older saves).</summary>
+        public List<GondolaLiftSnapshot> GondolaLifts = new List<GondolaLiftSnapshot>();
+
+        /// <summary>Built cable cars (format version 20; empty in older saves).</summary>
+        public List<CableCarSnapshot> CableCars = new List<CableCarSnapshot>();
+
+        /// <summary>Whether a summit lift was ever built in this game, so the first-summit-lift event is not raised again (format 20).</summary>
+        public bool SummitReached;
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
@@ -34,6 +44,12 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Built ski schools with their instructor counts (format version 3; empty in older saves).</summary>
         public List<SkiSchoolSnapshot> SkiSchools = new List<SkiSchoolSnapshot>();
+
+        /// <summary>Built ski rentals and sports shops (format version 18; empty in older saves).</summary>
+        public List<RetailSnapshot> Retail = new List<RetailSnapshot>();
+
+        /// <summary>Built chalets, guesthouses and hostels (format version 21; empty in older saves).</summary>
+        public List<LodgingSnapshot> Lodging = new List<LodgingSnapshot>();
 
         /// <summary>Each lift's condition, status and claim (format 6, game-play-lift-maintenance; empty in older saves: every lift at 100%).</summary>
         public List<LiftConditionSnapshot> LiftConditions = new List<LiftConditionSnapshot>();
@@ -59,11 +75,51 @@ namespace Mogul.Simulation.Saving
         /// <summary>Enabled options per apartment and hotel (format 8; older saves: none).</summary>
         public List<AccommodationOptionsSnapshot> AccommodationOptions = new List<AccommodationOptionsSnapshot>();
 
+        /// <summary>Slope zones (format 9, game-play-slope-creator; older saves: none). Lift connections are derived on load.</summary>
+        public List<SlopeZoneSnapshot> SlopeZones = new List<SlopeZoneSnapshot>();
+
+        /// <summary>Slopes with their centre-line points and width (format 9; older saves: none). Segments are derived on load.</summary>
+        public List<SlopeSnapshot> Slopes = new List<SlopeSnapshot>();
+
+        /// <summary>Parking lots (format 10, game-play-visitor-spawning; older saves: none).</summary>
+        public List<ParkingLotSnapshot> ParkingLots = new List<ParkingLotSnapshot>();
+
+        /// <summary>The visitor simulation (format 10; older saves: no visitors and default prices).</summary>
+        public VisitorsSnapshot Visitors = new VisitorsSnapshot();
+
+        /// <summary>Research: budget, projects, queue, inventions and spending (format 15, game-play-research-panel; older saves: empty).</summary>
+        public ResearchSnapshot Research = new ResearchSnapshot();
+
+        /// <summary>Revealed areas, the daily skier record and the sent unlock notifications (format 16, game-play-area-unlocks; older saves: the start area only).</summary>
+        public ProgressionSnapshot Progression = new ProgressionSnapshot();
+
+        /// <summary>The weather seed and the Top and Valley snow depths (format 17, game-play-weather; older saves: fixed seed, 114/64 cm).</summary>
+        public WeatherSnapshot Weather = new WeatherSnapshot();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
         public RandomSnapshot Random = new RandomSnapshot();
         public ViewSnapshot View = new ViewSnapshot();
+    }
+
+    /// <summary>A slope zone: centre and diameter (format 9).</summary>
+    public sealed class SlopeZoneSnapshot
+    {
+        public int Id;
+        public Vec2 Centre = new Vec2();
+        public float Diameter;
+    }
+
+    /// <summary>A slope: its zones, control points (start, bends, end), width and the colour it had when saved (format 9).</summary>
+    public sealed class SlopeSnapshot
+    {
+        public int Id;
+        public int StartZoneId;
+        public int EndZoneId;
+        public List<Vec2> ControlPoints = new List<Vec2>();
+        public float Width;
+        public string Colour = "";
     }
 
     /// <summary>Which base map the save was made on: its id and the CRC32 of its height file.</summary>
@@ -210,6 +266,84 @@ namespace Mogul.Simulation.Saving
         public byte[] WantsCover = new byte[0];
     }
 
+    /// <summary>
+    /// A gondola (format 19, game-play-gondola-lift design §7): its line (type, stations, mid-station, towers), the ground
+    /// it occupies, its running state, set speed, cabin colour and swing, and the riders per cabin.
+    /// </summary>
+    public sealed class GondolaLiftSnapshot
+    {
+        public int Id;
+        public string TypeId = "";
+        public Vec2 BaseGround = new Vec2();
+        public Vec2 TopGround = new Vec2();
+
+        /// <summary>Whether it has a mid-station, at <see cref="MidStationAlong"/> metres along the line.</summary>
+        public bool HasMidStation;
+
+        public float MidStationAlong;
+        public List<ChairTowerSnapshot> Towers = new List<ChairTowerSnapshot>();
+
+        /// <summary>The station footprints and corridor it occupies.</summary>
+        public List<OrientedRectSnapshot> Occupied = new List<OrientedRectSnapshot>();
+
+        public CableDriveSnapshot Drive = new CableDriveSnapshot();
+        public double CableTravel;
+        public double PreviousCableTravel;
+        public int CabinColour;
+        public float SwingTheta;
+        public float SwingOmega;
+
+        /// <summary>The riders of the cabins that carry any.</summary>
+        public List<GondolaRiderSnapshot> Riders = new List<GondolaRiderSnapshot>();
+    }
+
+    /// <summary>
+    /// A cable car (format 20, game-play-cable-car design §10): its line (type, platforms, towers), the ground it
+    /// occupies, the running state, line and trip speed, the phase and time within its trip cycle, the stop ramp, the
+    /// swing and the riders per cabin (the riders themselves are the visitors riding it, saved with the visitors).
+    /// </summary>
+    public sealed class CableCarSnapshot
+    {
+        public int Id;
+        public string TypeId = "";
+        public Vec2 Base = new Vec2();
+        public Vec2 Top = new Vec2();
+        public List<CableCarTowerSnapshot> Towers = new List<CableCarTowerSnapshot>();
+        public List<OrientedRectSnapshot> Occupied = new List<OrientedRectSnapshot>();
+        public bool Running = true;
+
+        /// <summary>0 dwell, 1 travel.</summary>
+        public int Phase;
+
+        public long Trip;
+        public double TimeInPhase;
+        public float LineSpeed;
+        public float TripSpeed;
+        public double ProfileStart;
+        public double Progress;
+        public double Speed;
+        public bool Halted;
+        public float[] Swing = new float[2];
+        public float[] SwingRate = new float[2];
+
+        /// <summary>Riders per cabin (A, B).</summary>
+        public int[] Riders = new int[2];
+    }
+
+    public sealed class CableCarTowerSnapshot
+    {
+        public float Along;
+        public int Height;
+    }
+
+    public sealed class GondolaRiderSnapshot
+    {
+        public int Cabin;
+        public int Visitor;
+        public int Destination;
+        public bool Up;
+    }
+
     public sealed class PoleSnapshot
     {
         public Vec2 LocalPosition = new Vec2();
@@ -229,6 +363,21 @@ namespace Mogul.Simulation.Saving
         public List<PoleSnapshot> Poles = new List<PoleSnapshot>();
     }
 
+    /// <summary>
+    /// A built chalet, guesthouse or hostel as it was placed (format 21, game-play-chalets-guesthouses-hostels design §8);
+    /// restored without running the placement check again. Its build date, options, nightly price, refusals and guests
+    /// are saved per structure with the others.
+    /// </summary>
+    public sealed class LodgingSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+        public List<PoleSnapshot> Poles = new List<PoleSnapshot>();
+    }
+
     /// <summary>A built service building as it was placed; restored without running the placement check again.</summary>
     public sealed class ServiceBuildingSnapshot
     {
@@ -238,6 +387,16 @@ namespace Mogul.Simulation.Saving
         public float YawDegrees;
         public float FloorAltitude;
         public List<ServiceVehicleSnapshot> Vehicles = new List<ServiceVehicleSnapshot>();
+    }
+
+    /// <summary>A built retail building (ski rental or sports shop) as it was placed (format 18, game-play-ski-rental-and-shop).</summary>
+    public sealed class RetailSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
     }
 
     /// <summary>A built ski garden as it was placed; its netting and conveyor are laid on the terrain again on load.</summary>
@@ -400,12 +559,18 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public string DesignId = "";
         public int Rooms;
+
+        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        public Vec2 Position;
     }
 
     public sealed class VenueSnapshot
     {
         public int Id;
         public string DesignId = "";
+
+        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        public Vec2 Position;
     }
 
     /// <summary>

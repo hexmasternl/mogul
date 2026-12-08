@@ -27,7 +27,7 @@ Every lift is the same kind of object with different values per type:
 
 ## 2. Lift types
 
-Lift types unlock through research, in the tiers from game plan §6. The values below are starting points for balancing, based on typical real lifts.
+Lift types unlock through research, in the tiers from game plan §6. A new game has the Button lift and the Double chairlift; the Lifts branch of the research tree ([game plan §11](game-plan.md#11-research--progression), [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json)) then unlocks the T-bar, Triple, Quad, Detachable Quad, Six and Eight in that order, with the Gondola and Cable car as planned nodes. The values below are starting points for balancing, based on typical real lifts.
 
 | Tier | Type | Carrier | Max line speed | Typical interval | Capacity | Length | Max gradient | Pole spacing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -35,8 +35,8 @@ Lift types unlock through research, in the tiers from game plan §6. The values 
 | 2 | **T-bar** | 2 people | 3 m/s | 6.7 s (20 m spacing) | 1,080 p/h | 300–1,500 m | 30° | about 30 m (automatic) |
 | 3 | **Fixed-grip chairlift**: Double, Triple, Quad | 2–4 seats | 3.2 m/s | 7–8 s (22.4 / 24.0 / 25.6 m spacing) | 1,000–1,800 p/h (1,029 / 1,440 / 1,800) | 300–2,000 m | 45° | spans up to 250 m |
 | 4 | **Detachable chairlift**: Detachable Quad, Six, Eight | 4–8 seats | 5 m/s | 6–8 s (30 / 36 / 40 m spacing) | 2,400–3,600 p/h (2,400 / 3,000 / 3,600) | 800–3,000 m | 45° | spans up to 300 m |
-| 5 | **Gondola** | 8–10 per cabin | 6 m/s | 10–15 s | 2,000–3,600 p/h | 1,000–5,000 m | 45° | 100–400 m |
-| 6 | **Cable car** | 2 cabins of 60–150 | 12 m/s | 2 cabins shuttling | 500–1,200 p/h | 1,000–3,500 m | 60° | 0–3 towers, spans up to 2,500 m |
+| 5 | **Gondola**: Gondola 8, Gondola 10 | 8 or 10 per cabin | 6 m/s | 12 s (72 m spacing) | 2,400 / 3,000 p/h | 1,000–5,000 m in total, 300–3,500 m per section, at most one mid-station | 45° | spans up to 400 m, towers 8–40 m |
+| 6 | **Cable car**: Cable car 80, 100, 150 | 2 cabins of 80, 100 or 150 | 12 m/s | 2 cabins shuttling, 120 s in each station | depends on the length: about 660–2,400 p/h (1,022 for a Cable car 100 on 2,500 m) | 1,000–3,500 m | 60° | 0–3 towers of 15–60 m, spans up to 2,500 m, top station on rock |
 | 7 | **Funicular** | 1–2 trains of 100–400 | 12 m/s | 2 trains shuttling | 1,000–2,000 p/h | 500–3,000 m | 60° (tunnels allowed) | Track, no poles |
 
 ### What each type is like
@@ -45,14 +45,14 @@ Lift types unlock through research, in the tiers from game plan §6. The values 
 - **T-bar:** a longer drag lift for two people. Good capacity for its cost, but still tiring and awkward for snowboarders. Like all drag lifts, it closes when the track has too little snow.
 - **Fixed-grip chairlift** (Double, Triple, Quad: 2, 3 or 4 seats, cable gauge 4.0 / 4.6 / 5.2 m): the chair stays clamped to the moving cable, so it moves at the line speed of 3.2 m/s through the stations and around both bullwheels. The base station is the drive station (bullwheel under a canopy, machine house with motor and gearbox, operator hut, loading area with a load line); the top station is the return station (the same bullwheel and canopy, a counterweight tower that keeps the cable tight, operator hut, unloading ramp). Towers of 6–20 m carry support or compression sheaves. Visitors sit, so the track does not need snow and the line can cross any terrain. Loading at full speed is hard for beginners, which causes stops (§6).
 - **Detachable chairlift** (Detachable Quad, Six, Eight: 4, 6 or 8 seats, cable gauge 5.6 / 6.2 / 6.8 m): on the line the chairs are clamped to a cable running at up to 5 m/s. In each terminal a chair lets go of the cable, slows on a tyre conveyor to one fifth of the line speed (1 m/s, walking pace, at full speed) for loading or unloading and the turnaround, then speeds up and clamps back on as it leaves. Chairs bunch up in the terminals (about 6 m apart in a Quad's loading zone) and leave evenly spaced, so the stations do not change the capacity; they add about 6 s to the ride. The terminals are long and roofed over the whole chair rail; the base terminal holds the drive, the top terminal a tensioning carriage. Towers of 6–25 m. High capacity, short ride times, comfortable (comfort 60). Optional weather covers ("bubbles"), fitted or removed at any time: riders pull the tinted hood down once on their way, it opens before unloading and stays closed on the way down so the seats stay dry. Covers raise comfort to 80 and cut the weather a rider feels to 0.3. Later upgrade: heated seats.
-- **Gondola:** closed cabins, detachable like the chairlift. Pedestrians and non-skiers can ride, it works in poor weather, it can run downhill too, and it can have mid-stations. The main lift for linking villages and carrying people from the valley.
-- **Cable car:** two large cabins on a fixed track rope, going back and forth. Very long spans with few towers. Low capacity, but it reaches places no other lift can: peaks, glaciers, the next mountain.
+- **Gondola** (Gondola 8 and Gondola 10: 8 or 10 seats, cable gauge 6.4 / 7.0 m, see the [gondola catalogue spec](../openspec/changes/game-play-gondola-lift/specs/gondola-catalogue/spec.md)): closed cabins, detachable like the chairlift. The cable runs at up to 6.0 m/s, faster than any chairlift; cabins are 72 m apart on the cable, so one passes the boarding point every 12 s (2,400 / 3,000 p/h in each direction). Pedestrians and non-skiers can ride, it works in poor weather (comfort 90, weather exposure 0.1, wind limit 80 km/h), it carries riders **up and down**, and it can have one mid-station that cabins pass through without turning. The player picks one of six cabin colours in the lift panel; a colour change repaints every cabin at once. The main lift for linking villages and carrying people from the valley.
+- **Cable car** (Cable car 80, 100 and 150: cabins for 80, 100 or 150 standing people, see the [cable car catalogue spec](../openspec/changes/game-play-cable-car/specs/cable-car-catalogue/spec.md)): two large cabins, each on its own fixed track rope 12 m from the other, pulled back and forth by one haul rope from the bullwheel in the base station, so one cabin is at the base while the other is at the top and they pass halfway. Each trip speeds up at 0.5 m/s² to the line speed (up to 12.0 m/s), cruises and slows down to stop exactly at the platforms, where the cabins stand 120 s with their doors open. Very long spans (up to 2,500 m) over 0–3 lattice towers of 15–60 m; the top station stands on a rock plinth, so it can sit on 45° summit rock. Comfort 85, weather exposure 0.1, wind limit 80 km/h. Capacity depends on the length; it reaches places no other lift can: peaks, glaciers, the next mountain. A cable car whose top station exit is at 2,600 m or higher is a **summit lift**. For now it carries riders up only.
 - **Funicular:** trains on a track, often in tunnels. Prestige transport, unaffected by wind, high capacity per trip. Later in the game.
 
 ### Up, down, or both
 
 - Drag lifts and chairlifts carry visitors **up** only. Chairlifts can be set to also carry people down for pedestrians, at a lower capacity.
-- Gondolas, cable cars and funiculars carry visitors **both ways**. This matters at the end of the day and in spring, when the lower pistes may have no snow and visitors ride down instead (see [weather.md](weather.md) §6).
+- Gondolas, cable cars and funiculars carry visitors **both ways** (cable cars carry riders up only until riding down comes with pedestrians). This matters at the end of the day and in spring, when the lower pistes may have no snow and visitors ride down instead (see [weather.md](weather.md) §6).
 
 ## 3. Capacity, speed and ride time
 
@@ -74,11 +74,12 @@ The interval comes from the line speed and the spacing of the carriers on the ca
 For **cable cars and funiculars**, two cabins or trains shuttle back and forth:
 
 ```
-trip time = length / speed + time in the stations (loading, unloading, slowing down)
-capacity  = cabin size × 3600 / trip time
+travel time = 2 × speed / acceleration + (length − speed² / acceleration) / speed
+trip time   = travel time + dwell
+capacity    = cabin size × 3600 / trip time
 ```
 
-A 2,500 m cable car at 10 m/s takes 250 s plus about 150 s in the stations, so about 400 s per trip. With 100-person cabins, that is 100 × 3600 / 400 = **900 p/h** uphill.
+The length is that of the cabin path, the acceleration 0.5 m/s² and the dwell 120 s in each station. A path too short to reach the line speed speeds up to halfway and slows down from there. A Cable car 100 with a 2,500 m cabin path at 12.0 m/s speeds up for 24 s over 144 m, cruises 184.3 s and slows down for 24 s over 144 m: a travel time of about **232.3 s**, a trip time of 352.3 s and 100 × 3600 / 352.3 ≈ **1,022 p/h** uphill. At 6.0 m/s the travel time is 428.7 s and the capacity about 656 p/h. A Cable car 150 on a 1,000 m path carries about 2,375 p/h, a Cable car 80 on a 3,500 m path about 661 p/h. The ride time is the travel time.
 
 ### Effective capacity
 
@@ -96,11 +97,11 @@ The lift panel shows both numbers: the theoretical capacity and the actual throu
 ride time = length / line speed + time in the stations
 ```
 
-The Dorfbahn T-bar (640 m at 3 m/s) takes about 3.5 minutes. A 2,500 m detachable chair at 5 m/s takes about 9 minutes. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
+Ride times are **real seconds at Play**: lifts and their riders move in motion time, while the calendar runs 60 times faster ([seasons.md](seasons.md) §2, spec `motion-time`). The Dorfbahn T-bar (640 m at 3 m/s) takes about 213 real seconds, which is about 3.5 game hours on the clock. A 2,500 m detachable chair at 5 m/s takes about 9 real minutes. At Fast forward and Hyper speed rides speed up with everything else. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
 
 ### Speed setting
 
-The player can lower the line speed of any lift. A slower lift uses less energy, wears less and is easier for beginners, but carries fewer people and takes longer. In the stations, detachable chairlifts slow their chairs to one fifth of the line speed: walking pace (1 m/s) at the full 5 m/s, slower on a slowed lift (0.6 m/s at 3 m/s), never below 0.2 m/s since the line speed can only be lowered to 1 m/s. Gondolas slow down to walking speed in the stations.
+The player can lower the line speed of any lift. A slower lift uses less energy, wears less and is easier for beginners, but carries fewer people and takes longer. In the stations, detachable chairlifts slow their chairs to one fifth of the line speed: walking pace (1 m/s) at the full 5 m/s, slower on a slowed lift (0.6 m/s at 3 m/s), never below 0.2 m/s since the line speed can only be lowered to 1 m/s. Gondolas slow their cabins to one twentieth of the line speed in every station, the mid-station included: 0.3 m/s at the full 6.0 m/s, slow enough to walk in, and 0.2 m/s at 4.0 m/s. Slowing in the stations does not change the interval at which cabins pass the boarding point. A gondola's ride time is reported for every pair of stations in both directions; the ride through the mid-station is shorter than the two sections added up, because the cabin does not stop or turn there.
 
 ## 4. Building a lift
 
@@ -110,6 +111,10 @@ Every lift is built the same way (game plan §5–6): **base station → support
 2. **Support poles.** The game suggests pole positions along the line; the player can move, add or remove them. Each pole is checked (below). Tow lifts: the poles are placed automatically, evenly about every 30 m, with an extra pole where a span needs one (down to 15 m), and heights of 4.5–10 m chosen so the up cable stays 3.5–8 m above the track. The line keeps a corridor clear from station to station, 4 m to the right of the line (track side) and 3 m to the left; trees in it are cleared.
 3. **End station.** The player places it at the top. The line from the last pole to the station is checked too. The station's exit connects to a slope **start zone** when it lies inside one ([slopes.md](slopes.md) §4), and the tool snaps to nearby zones. If the exit leads nowhere, the game warns that visitors will have nowhere to go. In the same way, a base station connects to every slope end zone its queue entrance lies in.
 4. **Optional mid-station** (gondolas, some chairlifts, later research).
+
+**Gondolas** follow the same order in three steps (see the [gondola build tool spec](../openspec/changes/game-play-gondola-lift/specs/gondola-build-tool/spec.md)): base station, towers, end station. In the tower step the player places towers one by one; the first sets the line's direction and every later tower is projected onto that straight line. The game chooses each tower's height (8–40 m) and head (support or compression) so the cabins clear the ground, and shows the span from the previous support, the gradient and the height. **Confirm tower**, **Undo tower**, **Mid-station here**, **Next: end station**, **Back** and **Cancel** are on-screen buttons. **Mid-station here** puts a mid-station on the line instead of a tower, with the station spot checks plus the section rule (each section 300–3,500 m, for example "Too close to the base station: 200 m, min 300 m."); a line has at most one, and towers continue beyond it on the same line. In the end-station step, **Fill in towers** adds the fewest towers that fix spans over 400 m or cabins too close to the ground. The step bar shows the total and section lengths, rise, steepest gradient, towers, mid-station, capacity and the price by part; a mid-station adds exactly one station price.
+
+**Cable cars** are built in two steps with an optional third (see the [cable car build tool spec](../openspec/changes/game-play-cable-car/specs/cable-car-build-tool/spec.md) and the [line spec](../openspec/changes/game-play-cable-car/specs/cable-car-line/spec.md)). In step 1 the player places the base station (30 × 18 m, ground no steeper than 10° and within 2 m), checked on its own before anything else. In step 2 the camera is free to move up the mountain and the player places the top station (24 × 16 m on a rock plinth, ground up to 45° and 25 m of height difference). The line between them is straight; the game suggests the fewest towers (0–3) that keep the cabin floor 15 m above the ground and 5 m above the tree crowns outside the 60 m station approaches, with spans up to 2,500 m, no stretch steeper than 60° and no bend over a tower of more than 25°, and chooses each tower's height (15–60 m in 5 m steps). The track ropes sag between supports by 4 % of the span at mid-span. The step bar shows the length, rise, steepest gradient, towers, longest span, trip time, capacity, "Summit station" when the top station's exit is at 2,600 m or higher, and the price (two stations, the line, the trees; clearing summit rocks is part of the station price). **Edit towers** opens the optional **Towers** step ("Adjust the towers", the tower count out of 3): tap a tower to select it and drag it along the line, **Add tower** puts one in the middle of the longest span, **Remove tower** joins the spans, **Reset** brings back the game's suggestion and **Done** returns to step 2; after every change the heights are chosen again and the line is checked again. Only the station and tower footprints and the approaches are occupied and cleared; under the rest of the line trees, slopes, paths and roads stay, and other lifts may pass below with 15 m clearance.
 
 After confirming, the lift is built over some days of game time, depending on its size. The tutorial's first drag lift is built quickly.
 
@@ -165,6 +170,17 @@ Example: in December, with lifts closing at 16:15, queues close at 15:45.
 
 A detailed queue is the most visible part of the lift for the player, so it gets real positions near the camera. Away from the camera, a queue is just an ordered list with a count and a wait time. Visitors switch between the two without the player noticing ([visitors.md](visitors.md) §9).
 
+### What is built now (game-play-lift-queues)
+
+- **Lanes.** Queued visitors stand one behind the other in lanes in front of the base station's loading point, in queue order, the front nearest the loading point. A lane has 10 places 1.2 m apart; lanes are 1.5 m apart and snake back away from the line. When a rider boards, everyone walks up one place. The queue area has a fixed size per type: **tow lifts 40, fixed-grip chairlifts 60, detachable chairlifts 80** places. Beyond that the line continues one behind the other straight back from the area's entrance, without blocking skiers.
+- **Wait now.** People in the queue ÷ the lift's capacity at its set line speed, in whole minutes rounded up (120 people at 600 p/h = 12 min). Waits are real-time minutes at Play speed, the same clock the carriers run on. A lift that is not carrying visitors (broken down, closed for safety, being serviced, or before the lifts open) shows **Stopped**.
+- **Statistics.** The game keeps each lift's peak wait today (reset when the lifts open) and, for every boarding, how long the rider stood in the queue; the day's average closes at the 21:00 night sweep and feeds the next night's resort value ([resort-value.md](resort-value.md) §3).
+- **Details panel.** The lift panel shows Queue, Wait now and Peak wait today, updated while it is open.
+- **Wait badge.** Above the base station of each lift with a wait of 5 min or more: the minutes and a band icon (5–9, 10–19, 20 min or more), so the band is never shown by colour alone. Tapping or clicking it selects the lift and opens its panel. Stopped lifts show no badge.
+- **Lift choice.** A visitor who can reach several allowed lifts picks the lowest walking time plus wait; a lift at 20 min or more, or stopped, is only picked when every other one is too ([visitors.md](visitors.md) §7).
+- **Long-queue warning.** When a lift's wait stays at 20 min or more for one game hour, one Warning "Queue at <lift>: <N> min" with Show me is raised; it is raised again only after the wait has fallen below 10 min.
+- **Not built yet.** Visitor mood, patience and leaving a queue, fences and mazes, enlarging the queue area, single-rider lanes, group boarding, the wait board at the entrance, the queue-closing time, spilled queues blocking skiers and the queue-time map overlay.
+
 ## 6. Riding
 
 ### Loading
@@ -173,6 +189,13 @@ A detailed queue is the most visible part of the lift for the player, so it gets
 - **Fixed-grip chairs:** visitors board a chair moving at full line speed. Beginners and children sometimes misload, and the operator stops the lift for some seconds. On busy days this lowers throughput noticeably. Slowing the lift reduces misloads.
 - **Detachable lifts and gondolas:** carriers slow to walking speed in the station. Loading is easy for everyone and the line hardly ever stops.
 - **Cable cars and funiculars:** everyone boards together while the cabin waits.
+
+### Boarding passing carriers
+
+- Riders board the **carrier that passes the loading point**: the front of the queue takes its free places (one on a Button lift, two on a T-bar, the seat count on a chair). A carrier that passes while nobody waits goes up empty. Nobody boards while the lift is stopped or before the lifts open (`openspec/changes/game-play-real-time-motion`, spec `lift-riding`).
+- So the **throughput follows the carriers**: places × 3600 / (spacing / line speed) per real hour at Play, the capacity of §3 at the current speed, and no carrier ever holds more than its places. A T-bar at 3 m/s with carriers 20 m apart boards 18 riders a real minute.
+- A rider stays on their carrier: their position is the carrier's position in every step and every drawn frame. A stopped lift holds its riders where they are. At the unloading point they get off at the top station and go on from there; a removed lift sets its riders down at its top station.
+- A save records each rider's lift and carrier; carriers' rider counts are rebuilt from the riders on load.
 
 ### On the lift
 

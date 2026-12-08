@@ -79,7 +79,7 @@ namespace Mogul.Simulation.Maintenance
         /// </summary>
         public void Sync(LiftRegistry lifts)
         {
-            var total = lifts.TowLifts.Count + lifts.ChairLifts.Count + lifts.DetachableLifts.Count;
+            var total = lifts.Count;
             if (total == _conditions.Count)
             {
                 return;
@@ -96,6 +96,16 @@ namespace Mogul.Simulation.Maintenance
             }
 
             foreach (var l in lifts.DetachableLifts)
+            {
+                Add(l.Id, () => new MaintainedLift(l));
+            }
+
+            foreach (var l in lifts.GondolaLifts)
+            {
+                Add(l.Id, () => new MaintainedLift(l));
+            }
+
+            foreach (var l in lifts.CableCars)
             {
                 Add(l.Id, () => new MaintainedLift(l));
             }

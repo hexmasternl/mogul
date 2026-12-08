@@ -1,0 +1,155 @@
+using System.Linq;
+using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Saving;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Visitors;
+using Mogul.Tests.Saving;
+using Mogul.Tests.Visitors;
+using NUnit.Framework;
+
+namespace Mogul.Tests.Time
+{
+    /// <summary>
+    /// The same resort and actions give the same game whatever the speed and frame rate (game-hud-time-controls task 1.4,
+    /// time-controls spec "Same result at every speed").
+    /// </summary>
+    public sealed class SpeedDeterminismTests
+    {
+        /// <summary>Ten game hours by day: 600 simulation seconds at 60 game seconds each, 6000 steps.</summary>
+        private const long TenGameHourSteps = 6000;
+
+        /// <summary>Runs frames of the given real lengths in turn, at <paramref name="speed"/>, until the step target is reached.</summary>
+        private static void Run(GameSession session, GameSpeed speed, double[] frames, long target, System.Action each = null)
+        {
+            session.Speed.Select(speed);
+            var start = session.Clock.Steps;
+            var i = 0;
+            while (session.Clock.Steps - start < target)
+            {
+                var due = (target - (session.Clock.Steps - start)) * (double)session.Clock.StepSeconds;
+                var frame = frames[i++ % frames.Length] * session.Speed.Factor;
+                // The last frame stops on the target, the way the player would press Pause at that moment.
+                session.Advance(frame < due ? frame : due);
+                each?.Invoke();
+            }
+        }
+
+        [Test]
+        public void TenGameHours_AtPlayAndAtHyperSpeed_EndInTheSameGame()
+        {
+            var play = SaveTestWorld.Rich(out _, out _);
+            var hyper = SaveTestWorld.Rich(out _, out _);
+            var playFrames = new[] { 1.0 / 60.0, 1.0 / 30.0, 1.0 / 144.0 };
+            var hyperFrames = new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 };
+
+            Run(play, GameSpeed.Play, playFrames, TenGameHourSteps);
+            Run(hyper, GameSpeed.Hyper, hyperFrames, TenGameHourSteps);
+
+            Assert.AreEqual(play.Clock.Steps, hyper.Clock.Steps, "the same steps ran");
+            Assert.AreEqual(play.Calendar.GameSeconds, hyper.Calendar.GameSeconds, "game time");
+            Assert.AreEqual(play.BalanceTaler, hyper.BalanceTaler, "balance");
+            Assert.AreEqual(play.Visitors.Registry.Count, hyper.Visitors.Registry.Count, "visitor count");
+            for (var i = 0; i < play.Lifts.TowLifts.Count; i++)
+            {
+                Assert.AreEqual(play.Lifts.TowLifts[i].State.CableOffset, hyper.Lifts.TowLifts[i].State.CableOffset, "tow lift " + i);
+            }
+
+            var a = play.Capture();
+            var b = hyper.Capture();
+            b.Clock = a.Clock; // only the leftover partial step may differ with the frame split
+            CollectionAssert.AreEqual(
+                SaveFormat.Encode(SaveTestWorld.Header(play), a, SaveFormat.Deflate),
+                SaveFormat.Encode(SaveTestWorld.Header(play), b, SaveFormat.Deflate),
+                "the whole game state, lift states included");
+        }
+
+        /// <summary>
+        /// The rich world with its T-bar loop open to the public, a hotel and a parking lot, and 16 guests who arrived
+        /// at 07:00 (game-play-real-time-motion 1.2).
+        /// </summary>
+        private static GameSession VisitorResort()
+        {
+            var session = SaveTestWorld.Rich(out _, out _);
+            session.SetOpenToPublic(true);
+            Mogul.Tests.Slopes.SlopeSaveTests.AddTwoSlopes(session);
+            session.AddHotel(HotelCatalogue.IdOf(HotelSize.Small, HotelVariant.Regular), 18, VisitorSaveTests.HotelAt);
+            VisitorSaveTests.BuildALot(session);
+            var day = VisitorSim.DayOf(2027, 1, 12);
+            session.Calendar.Set(VisitorSystem.At(day, 7.0));
+            var world = session.VisitorWorld;
+            var home = world.Accommodations.First(h => h.Kind == VisitorHomeKind.Hotel);
+            for (var i = 0; i < 4; i++)
+            {
+                session.Visitors.Spawn(world, VisitorKind.StayGuest, home, 4, 7, session.Calendar.GameSeconds);
+            }
+
+            foreach (var v in session.Visitors.Registry.All)
+            {
+                v.Skill = VisitorSkill.Intermediate;
+            }
+
+            return session;
+        }
+
+        [Test]
+        public void TenGameHoursWithVisitors_AtPlayAndAtHyperSpeed_EndInTheSameGame()
+        {
+            var play = VisitorResort();
+            var hyper = VisitorResort();
+            var walked = false;
+            var skied = false;
+            var rode = false;
+            Run(play, GameSpeed.Play, new[] { 1.0 / 60.0, 1.0 / 30.0, 1.0 / 144.0 }, TenGameHourSteps, () =>
+            {
+                foreach (var v in play.Visitors.Registry.All)
+                {
+                    walked |= v.State == VisitorState.Walking;
+                    skied |= v.State == VisitorState.Skiing;
+                    rode |= v.State == VisitorState.Riding;
+                }
+            });
+            Run(hyper, GameSpeed.Hyper, new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 }, TenGameHourSteps);
+
+            Assert.IsTrue(walked && skied && rode, $"visitors walked ({walked}), skied ({skied}) and rode ({rode})");
+            Assert.AreEqual(play.Calendar.GameSeconds, hyper.Calendar.GameSeconds, "game time");
+            Assert.AreEqual(play.BalanceTaler, hyper.BalanceTaler, "balance");
+            var hv = hyper.Visitors.Registry.All.ToList();
+            var k = 0;
+            foreach (var v in play.Visitors.Registry.All)
+            {
+                Assert.AreEqual(v.State, hv[k].State, "visitor state " + v.Id);
+                Assert.AreEqual(v.Position, hv[k].Position, "visitor position " + v.Id);
+                k++;
+            }
+
+            Assert.AreEqual(k, hv.Count, "visitor count");
+            for (var i = 0; i < play.Lifts.TowLifts.Count; i++)
+            {
+                Assert.AreEqual(play.Lifts.TowLifts[i].State.CableOffset, hyper.Lifts.TowLifts[i].State.CableOffset, "tow lift " + i);
+            }
+
+            var a = play.Capture();
+            var b = hyper.Capture();
+            b.Clock = a.Clock;
+            CollectionAssert.AreEqual(
+                SaveFormat.Encode(SaveTestWorld.Header(play), a, SaveFormat.Deflate),
+                SaveFormat.Encode(SaveTestWorld.Header(play), b, SaveFormat.Deflate),
+                "the whole game state, visitors and carriers included");
+        }
+
+        [Test]
+        public void Paused30RealSeconds_MovesNoVisitorCarrierOrClock()
+        {
+            var session = VisitorResort();
+            Run(session, GameSpeed.Play, new[] { 1.0 / 60.0 }, 3000); // to 12:00: visitors are out on the lift and slopes
+            var before = SaveFormat.Encode(SaveTestWorld.Header(session), session.Capture(), SaveFormat.Deflate);
+            session.Speed.Select(GameSpeed.Paused);
+            for (var i = 0; i < 30 * 60; i++)
+            {
+                session.Advance(1.0 / 60.0 * session.Speed.Factor);
+            }
+
+            CollectionAssert.AreEqual(before, SaveFormat.Encode(SaveTestWorld.Header(session), session.Capture(), SaveFormat.Deflate), "nothing moved");
+        }
+    }
+}

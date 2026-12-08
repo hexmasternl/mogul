@@ -270,3 +270,66 @@
     border-radius: var(--radius-sm);
     background-color: var(--color-ink-muted);
 }
+
+/* ---------- Text inputs: one shared style for every TextField (text-input-style spec) ----------
+ *
+ * Unity 6.6 TextField hierarchy, confirmed at runtime (TextInputStyleTests logs it; no default runtime theme imported):
+ *   TextField                .unity-base-field .unity-base-text-field .unity-text-field .unity-base-field--no-label
+ *     Label                  .unity-base-field__label (only when the field has a label)
+ *     TextInput              .unity-base-field__input .unity-base-text-field__input
+ *                            .unity-base-text-field__input--single-line .unity-text-field__input
+ *       TextElement          .unity-text-element .unity-text-element__selectable .unity-text-element--inner-input-field-component
+ * There is no scroll view for a single-line field. The TextElement draws the typed text and the placeholder; without the
+ * default theme nothing lays it out, so it is one 20px line at the top of the 44px input. That is why
+ * `-unity-text-align: middle-left` on the input alone left the text at the top: it aligns inside a box that is only one
+ * line tall. So the input is a row that centres its child vertically, and the child fills the width (game-ui-text-input-alignment).
+ * Height is border-box: the 3px focus border takes 2px more on each side, so the focus padding is 2px less and the
+ * text does not move. Panels set only width and margins on their fields.
+ */
+.unity-text-field > .unity-base-text-field__input,
+.unity-text-field > .unity-text-field__input {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    height: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin: 0;
+    padding: 0 var(--space-2);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-100);
+    color: var(--color-ink);
+    font-size: 16px;
+    -unity-text-align: middle-left;
+}
+
+.unity-text-field:focus > .unity-base-text-field__input,
+.unity-text-field:focus > .unity-text-field__input {
+    padding: 0 6px;
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+/* The input's direct child (the text element, or the container around it) fills the width, centred by the row. */
+.unity-text-field > .unity-base-text-field__input > *,
+.unity-text-field > .unity-text-field__input > * {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+/* The inner text element draws both the typed text and the placeholder. */
+.unity-text-field .unity-text-element--inner-input-field-component {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.unity-text-field {
+    margin: 0;
+    min-height: var(--size-hit-target);
+}

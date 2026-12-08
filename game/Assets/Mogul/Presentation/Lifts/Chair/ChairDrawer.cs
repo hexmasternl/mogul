@@ -31,6 +31,7 @@ namespace Mogul.Presentation.Lifts.Chair
         private NativeArray<Matrix4x4> _matrices;
         private NativeArray<int> _counts;
         private NativeArray<double> _arcOut;
+        private NativeArray<int> _slots;
 
         public ChairDrawer(ChairLift lift, ChairLiftModelInfo.Kit kit, Material material)
         {
@@ -50,6 +51,7 @@ namespace Mogul.Presentation.Lifts.Chair
             _matrices = new NativeArray<Matrix4x4>(lift.ChairCount * Buckets, Allocator.Persistent);
             _counts = new NativeArray<int>(Buckets, Allocator.Persistent);
             _arcOut = new NativeArray<double>(lift.ChairCount, Allocator.Persistent);
+            _slots = new NativeArray<int>(lift.ChairCount, Allocator.Persistent);
         }
 
         /// <summary>Bucket index of a pose and LOD.</summary>
@@ -60,6 +62,9 @@ namespace Mogul.Presentation.Lifts.Chair
 
         /// <summary>The instance matrix of the n-th chair of a bucket (world space) after the last <see cref="Prepare"/>.</summary>
         public Matrix4x4 Matrix(int bucket, int n) => _matrices[bucket * _lift.ChairCount + n];
+
+        /// <summary>The world matrix chair <paramref name="chair"/> was drawn with by the last <see cref="Prepare"/> (riders sit on it).</summary>
+        public Matrix4x4 ChairMatrix(int chair) => _matrices[_slots[chair]];
 
         /// <summary>Arc length each chair was drawn at by the last <see cref="Prepare"/>.</summary>
         public double DrawnArcLength(int chair) => _arcOut[chair];
@@ -92,6 +97,7 @@ namespace Mogul.Presentation.Lifts.Chair
                 Matrices = _matrices,
                 Counts = _counts,
                 ArcOut = _arcOut,
+                SlotOut = _slots,
                 LoopLength = _lift.Loop.Length,
                 Offset = _lift.InterpolatedOffset(alpha),
                 Spacing = _lift.ChairSpacing,
@@ -147,6 +153,7 @@ namespace Mogul.Presentation.Lifts.Chair
                 _matrices.Dispose();
                 _counts.Dispose();
                 _arcOut.Dispose();
+                _slots.Dispose();
             }
         }
 
@@ -159,6 +166,7 @@ namespace Mogul.Presentation.Lifts.Chair
             public NativeArray<Matrix4x4> Matrices;
             public NativeArray<int> Counts;
             public NativeArray<double> ArcOut;
+            public NativeArray<int> SlotOut;
             public double LoopLength;
             public double Offset;
             public double Spacing;
@@ -202,6 +210,7 @@ namespace Mogul.Presentation.Lifts.Chair
                     var lod = ForceLod >= 0 ? ForceLod : math.distancesq(grip, CameraLocal) > Lod1DistanceSq ? 1 : 0;
                     var bucket = Bucket(barDown, lod);
                     var local = new float4x4(new float4(right, 0f), new float4(hangerUp, 0f), new float4(hangerForward, 0f), new float4(grip, 1f));
+                    SlotOut[i] = bucket * ChairCount + Counts[bucket];
                     Matrices[bucket * ChairCount + Counts[bucket]] = math.mul(LocalToWorld, local);
                     Counts[bucket]++;
                 }

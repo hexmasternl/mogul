@@ -10,8 +10,12 @@ namespace Mogul.Simulation.Lifts.Detachable
     /// chair, whether covers are fitted, and the cable drive. Chair i is at u = offset + i × spacing; its place on the
     /// loop is the track's x(u), so chairs can never overtake.
     /// </summary>
-    public sealed partial class DetachableLift
+    public sealed partial class DetachableLift : ISpeedControlledLift
     {
+        public float MaxSpeed => Type.MaxSpeed;
+
+        public float TargetSpeed => State.TargetSpeed;
+
         private readonly byte[] _riders;
         private readonly bool[] _wantsCover;
 
@@ -138,6 +142,19 @@ namespace Mogul.Simulation.Lifts.Detachable
                 _wantsCover[i] = riders[i] > 0 && wantsCover(i);
             }
         }
+
+        // --- carriers and riders (game-play-real-time-motion design §2) --------------------------------------------
+
+        /// <summary>The virtual distance moved in the last step.</summary>
+        public double LastStepMoved => Track.WrapU(State.CableOffset - PreviousOffset);
+
+        /// <summary>Adds the chairs that crossed the load line in the terminal in the last step, in crossing order.</summary>
+        public void ChairsCrossingLoad(List<int> into) => Ring.Crossing(PreviousOffset, LastStepMoved, Track.LoadLineU, into);
+
+        /// <summary>Whether chair <paramref name="index"/> reached the unloading point in the last step.</summary>
+        public bool PassedUnloading(int index) => Ring.Reached(index, PreviousOffset, LastStepMoved, Track.UnloadU);
+
+        public int FreePlaces(int index) => Type.Seats - _riders[index];
 
         /// <summary>Bullwheel rotation: the cable travelled divided by the radius, in [0, 2π).</summary>
         public double WheelAngleRadians => CableTravel / Path.Radius;

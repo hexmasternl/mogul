@@ -1,0 +1,5 @@
+Retail_SkiRental         footprint 16x12  x -8.00..+8.00 y(front -) -6.00..+5.80  fits  roof overhang 0.50 m  top 7.66 m  door front  tris LOD0 2000 (cap 136) / 4000  LOD1 532 / 1200 (13%)  materials MogulBuildingRoof+MogulPalette  ok
+Retail_SlopeSideRental   footprint 10x8  x -5.00..+5.00 y(front -) -4.00..+3.90  fits  roof overhang 0.50 m  top 5.08 m  door front  tris LOD0 1124 (cap 124) / 2500  LOD1 328 / 750 (13%)  materials MogulBuildingRoof+MogulPalette  ok
+Retail_SportsShop        footprint 14x10  x -7.00..+7.00 y(front -) -5.00..+4.90  fits  roof overhang 0.50 m  top 7.16 m  door front  tris LOD0 2084 (cap 124) / 4000  LOD1 484 / 1200 (12%)  materials MogulBuildingRoof+MogulPalette  ok
+Retail_SlopeSideShop     footprint 8x6  x -4.00..+4.00 y(front -) -3.00..+2.95  fits  roof overhang 0.50 m  top 4.56 m  door front  tris LOD0 1064 (cap 124) / 2500  LOD1 292 / 750 (12%)  materials MogulBuildingRoof+MogulPalette  ok
+ALL OK

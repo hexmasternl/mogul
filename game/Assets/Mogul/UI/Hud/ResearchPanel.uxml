@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="ResearchPanel.uss" />
+    <!-- Research panel (game-play-research-panel design §8; research-panel spec): right-anchored between the top HUD row
+         and the bottom bar, scrollable, closed by its Close button, a tap outside or Escape. Cards are built in code. -->
+    <ui:VisualElement name="research-frame" class="panel-frame research">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="research-panel" class="panel research__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar research__header">
+                <ui:Label name="research-title" text="Research" class="h2 panel__title research__title" picking-mode="Ignore" />
+                <ui:Button name="research-close" text="✕" class="mogul-button research__close" />
+            </ui:VisualElement>
+            <ui:ScrollView name="research-body" class="panel__body research__body">
+                <ui:Label text="Monthly budget" class="caption research__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="research-budgets" class="research__budgets" />
+                <ui:Label name="research-status" class="body research__status" picking-mode="Ignore" />
+                <ui:Label name="research-instalment" class="body research__line" picking-mode="Ignore" />
+                <ui:Label name="research-spent-month" class="body research__line" picking-mode="Ignore" />
+                <ui:Label name="research-spent-season" class="body research__line" picking-mode="Ignore" />
+                <ui:Label text="Research tree" class="caption research__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="research-tree-host" />
+                <ui:Label text="Projects" class="caption research__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="research-cards" class="research__cards" />
+                <ui:Button name="research-invented-toggle" class="mogul-button research__invented-toggle" />
+                <ui:VisualElement name="research-invented" class="research__invented" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

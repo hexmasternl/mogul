@@ -42,6 +42,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             SimulationRunner.Current.GameSpeed = 1f;
+            SimulationRunner.Current.Session.Speed.Select(Mogul.Simulation.Session.GameSpeed.Play); // games start paused (game-hud-time-controls)
             Calendar.Set(At(11, 1, 10, 0));
             yield return new WaitForSecondsRealtime(0.3f);
             StringAssert.EndsWith("10:00", Text.text);
@@ -97,6 +98,7 @@ namespace Mogul.Tests
         public IEnumerator TappingThePill_OpensNothing([Values(false, true)] bool touch)
         {
             yield return NewGame();
+            SimulationRunner.Current.Session.Speed.Select(Mogul.Simulation.Session.GameSpeed.Play); // games start paused (game-hud-time-controls)
             var before = Calendar.GameSeconds;
             Click(Hud.TimePill, touch);
             yield return Frames(3);

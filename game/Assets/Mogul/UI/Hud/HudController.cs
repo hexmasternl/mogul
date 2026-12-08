@@ -159,7 +159,7 @@ namespace Mogul.UI.Hud
             Polls++;
             var status = Status.Current;
             Money.Show(status.BalanceTaler, now);
-            Weather.Show(status.VillageTemperatureC, status.SnowDepthTopCm, status.SnowDepthValleyCm);
+            Weather.Show(status.VillageTemperatureC, status.SnowDepthTopCm, status.SnowDepthValleyCm, status.Sky, status.WindKmh);
             Visitors.Show(status.VisitorsInResort, status.VisitorsOnSlopes);
         }
 
@@ -173,6 +173,18 @@ namespace Mogul.UI.Hud
             if (float.IsNaN(width))
             {
                 return;
+            }
+
+            // The weather pill drops its wind first when the row is short of room (game-play-weather design risks).
+            var overflow = !float.IsNaN(TopRight.worldBound.xMax) && TopRight.worldBound.xMax > TopBar.worldBound.xMax + 0.5f;
+            if (!Weather.Compact && (overflow || width < MinCentreWidth) && Weather.Wind != null)
+            {
+                Weather.SetCompact(true); // the row lays out again and calls back
+            }
+
+            else if (Weather.Compact && !overflow && width - Weather.WindWidth >= MinCentreWidth)
+            {
+                Weather.SetCompact(false);
             }
 
             var wrap = width < MinCentreWidth;

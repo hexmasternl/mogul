@@ -85,9 +85,9 @@ namespace Mogul.Simulation.Economy.ResortValue
                 if (_calculator == null || _calculator.Tuning != Tuning)
                 {
                     _calculator = new ResortValueCalculator(Tuning);
-                    _calculator.Register(new LiftServiceProvider(new LiftRegistrySupply(_session.Lifts)));
-                    _calculator.Register(new AccommodationProvider(new ApartmentBedSource(_session.Apartments)));
-                    _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings)));
+                    _calculator.Register(new LiftServiceProvider(new LiftRegistrySupply(_session.Lifts), () => _session.Visitors?.QueueStats.AverageWaitYesterday));
+                    _calculator.Register(new AccommodationProvider(new ApartmentBedSource(_session.Apartments, _session.Lodging)));
+                    _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings, _session.SkiGardens, _session.Retail)));
                     _dirty = true;
                 }
 
@@ -186,7 +186,7 @@ namespace Mogul.Simulation.Economy.ResortValue
         private ResortValueResult Recompute(bool raise)
         {
             var calculator = Calculator;
-            var beds = new ApartmentBedSource(_session.Apartments).Beds().Total;
+            var beds = new ApartmentBedSource(_session.Apartments, _session.Lodging).Beds().Total;
             _result = calculator.Compute(_peak.Compute(Tuning, ReputationForDemand, beds));
             _dirty = false;
             if (raise)
@@ -238,6 +238,7 @@ namespace Mogul.Simulation.Economy.ResortValue
                 }
 
                 h = h * 31 + _session.Apartments.Count;
+                h = h * 31 + _session.Lodging.Count;
                 h = h * 31 + _session.ServiceBuildings.All.Count;
                 h = h * 31 + _session.SkiSchools.Count;
                 foreach (var school in _session.SkiSchools.All)

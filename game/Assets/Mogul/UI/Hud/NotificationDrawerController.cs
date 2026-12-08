@@ -44,6 +44,21 @@ namespace Mogul.UI.Hud
             LineButton.clicked += Open;
             DismissButton.clicked += () => Queue.Dismiss();
             CloseButton.clicked += Close;
+            ShowMeButton = new Button(ShowMe) { name = "notification-drawer-show-me", text = ShowMeText };
+            ShowMeButton.AddToClassList("mogul-button");
+            // 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off.
+            ShowMeButton.style.minWidth = 48;
+            ShowMeButton.style.minHeight = 48;
+            ShowMeButton.style.marginRight = 8;
+            ShowMeButton.style.display = DisplayStyle.None;
+            CloseButton.parent.Insert(CloseButton.parent.IndexOf(CloseButton), ShowMeButton);
+            ActionButton = new Button(RunAction) { name = "notification-drawer-action" };
+            ActionButton.AddToClassList("mogul-button");
+            ActionButton.style.minWidth = 48;
+            ActionButton.style.minHeight = 48;
+            ActionButton.style.marginRight = 8;
+            ActionButton.style.display = DisplayStyle.None;
+            CloseButton.parent.Insert(CloseButton.parent.IndexOf(ShowMeButton), ActionButton);
             _screen.RegisterCallback<GeometryChangedEvent>(_ => FitMessage());
             Message.RegisterCallback<GeometryChangedEvent>(_ => KeepMessageHeight());
 
@@ -83,6 +98,41 @@ namespace Mogul.UI.Hud
         public Label Time { get; }
 
         public Button CloseButton { get; }
+
+        public const string ShowMeText = "Show me";
+
+        /// <summary>Moves the camera to the notification's place and marks it read (only for notifications with a place).</summary>
+        public Button ShowMeButton { get; }
+
+        /// <summary>The shown notification's action (Show in build menu, Open Research), when it has one (player-notifications "Notification action button").</summary>
+        public Button ActionButton { get; }
+
+        /// <summary>
+        /// Runs a notification action by id; by default <see cref="ResearchLinks"/> (build row, Research panel). Tests
+        /// may replace it.
+        /// </summary>
+        public System.Func<string, System.Action> ActionFor { get; set; } = DefaultAction;
+
+        public static System.Action DefaultAction(string actionId) => actionId switch
+        {
+            NotificationActions.ShowInBuildMenu => ResearchLinks.OpenBuildMenu,
+            NotificationActions.OpenResearch => ResearchLinks.OpenResearch,
+            _ => null,
+        };
+
+        /// <summary>Runs the shown notification's action: the drawer closes (the notification is read), then the action runs.</summary>
+        public void RunAction()
+        {
+            var shown = Queue.Shown;
+            if (shown == null || !shown.HasAction || !Queue.IsOpen)
+            {
+                return;
+            }
+
+            var action = ActionFor?.Invoke(shown.ActionId);
+            Close();
+            action?.Invoke();
+        }
 
         public bool LineVisible => HudFade.IsVisible(Line);
 
@@ -157,7 +207,16 @@ namespace Mogul.UI.Hud
 
             if (shown != _rendered)
             {
+                if (_rendered != null)
+                {
+                    _rendered.Changed -= OnRetext;
+                }
+
                 _rendered = shown;
+                shown.Changed += OnRetext;
+                ShowMeButton.style.display = shown.WorldFocus.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+                ActionButton.text = shown.ActionLabel ?? string.Empty;
+                ActionButton.style.display = shown.HasAction ? DisplayStyle.Flex : DisplayStyle.None;
                 SetIcon(LineIcon, shown.Severity);
                 SetIcon(DrawerIcon, shown.Severity);
                 LineTitle.text = shown.Title;
@@ -184,6 +243,29 @@ namespace Mogul.UI.Hud
                 HudFade.Hide(Drawer);
                 HudFade.Show(Line);
             }
+        }
+
+        /// <summary>A count in the shown message changed (e.g. visitors stuck at a place).</summary>
+        private void OnRetext(Notification notification)
+        {
+            if (notification == _rendered)
+            {
+                Message.text = notification.Message;
+                KeepMessageHeight();
+            }
+        }
+
+        /// <summary>Centres the camera on the shown notification's place, then closes the drawer (the notification is read).</summary>
+        public void ShowMe()
+        {
+            var shown = Queue.Shown;
+            if (shown?.WorldFocus == null || !Queue.IsOpen)
+            {
+                return;
+            }
+
+            Mogul.Simulation.Viewing.CameraControls.Current?.FocusOn(shown.WorldFocus.Value);
+            Close();
         }
 
         private static void SetIcon(VisualElement icon, NotificationSeverity severity)

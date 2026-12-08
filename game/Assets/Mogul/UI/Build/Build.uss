@@ -158,6 +158,25 @@
     background-color: var(--color-ember); /* T-bar frames are orange */
 }
 
+.tow-picker__icon--gondola {
+    background-color: var(--color-brand); /* gondola cabins default to the first cabin colour */
+    color: var(--color-on-brand);
+}
+
+.tow-picker__scroll {
+    flex-shrink: 1;
+    max-height: 640px;
+}
+
+.tow-picker__icon--cablecar {
+    background-color: var(--color-ink); /* cable car cabins: a dark body with a light band */
+    color: var(--color-on-brand);
+}
+
+.tow-picker__card--disabled {
+    opacity: 0.6;
+}
+
 .tow-picker__text {
     flex-direction: column;
     flex-shrink: 1;
@@ -174,7 +193,7 @@
     margin-top: var(--space-2);
 }
 
-/* Apartment design picker: eight cards in a scrollable grid, and Cancel. */
+/* Accommodation design picker: a card per apartment and lodging design in a scrollable list of sections, and Cancel. */
 
 .apartment-picker {
     padding: var(--space-4);
@@ -190,6 +209,23 @@
 
 .apartment-picker__scroll {
     flex-shrink: 1;
+}
+
+/* Accommodation sections (game-play-chalets-guesthouses-hostels design §3): Apartments, Chalets, Guesthouses, Hostels. */
+.apartment-picker__sections {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.apartment-picker__section {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: var(--space-2);
+}
+
+.apartment-picker__heading {
+    -unity-font-style: bold;
+    margin: var(--space-2) var(--space-1) var(--space-1) var(--space-1);
 }
 
 .apartment-picker__cards {
@@ -342,4 +378,42 @@
     min-width: 120px;
     min-height: var(--size-hit-target);
     margin-left: var(--space-2);
+}
+
+/* Locked tow lift and apartment cards (research-locks spec): a lock icon, the reason in text and an Open Research button. */
+.tow-picker__card--locked,
+.apartment-picker__card--locked {
+    opacity: 0.9;
+}
+
+.tow-picker__lock-row,
+.apartment-picker__lock-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-1);
+}
+
+.tow-picker__lock,
+.apartment-picker__lock {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    margin-right: var(--space-1);
+    background-image: url("../../Content/UI/Icons/lock.svg");
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+.tow-picker__requires,
+.apartment-picker__requires {
+    margin: 0;
+    padding: 0;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.tow-picker__open-research,
+.apartment-picker__open-research {
+    min-width: 48px;
+    min-height: 48px;
+    margin: var(--space-1) 0 0 0;
 }

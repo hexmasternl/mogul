@@ -3,9 +3,13 @@
     <Style src="../Hud/HudIcons.uss" />
     <Style src="../Build/Build.uss" />
     <ui:Template src="CameraControls.uxml" name="CameraControls" />
+    <ui:Template src="../Hud/SpeedControls.uxml" name="SpeedControls" />
     <ui:Template src="../Hud/ResortSettingsPanel.uxml" name="ResortSettingsPanel" />
     <ui:Template src="../Hud/LiftPassesPanel.uxml" name="LiftPassesPanel" />
     <ui:Template src="../Hud/ResortValuePanel.uxml" name="ResortValuePanel" />
+    <ui:Template src="../Hud/WeatherPanel.uxml" name="WeatherPanel" />
+    <ui:Template src="../Hud/ResearchPanel.uxml" name="ResearchPanel" />
+    <ui:Template src="../Hud/ExpansionPanel.uxml" name="ExpansionPanel" />
     <ui:Template src="../Details/DetailsPanel.uxml" name="DetailsPanel" />
     <ui:Template src="../Saving/MessagePanel.uxml" name="MessagePanel" />
     <ui:VisualElement name="hud" class="screen--transparent" picking-mode="Ignore">
@@ -16,7 +20,7 @@
                 <ui:VisualElement name="hud-top-area" class="hud-top-area" picking-mode="Ignore">
                     <!-- Top bar (game-player-hud design §2): money left, notification line centre, weather and visitors right. -->
                     <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
-                        <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left" picking-mode="Ignore">
+                        <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left hud-slot--stack" picking-mode="Ignore">
                             <ui:VisualElement name="money-pill" class="hud-pill">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
@@ -24,6 +28,8 @@
                                     <ui:Label name="money-value" text="Tl 0" class="figure hud-pill__figure" picking-mode="Ignore" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
+                            <!-- Speed control group (game-hud-time-controls design §3): directly below the money pill. -->
+                            <ui:Instance template="SpeedControls" name="speed-controls-instance" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:VisualElement name="hud-top-centre" class="hud-slot hud-slot--centre" picking-mode="Ignore">
                             <!-- Collapsed notification line (spec player-notifications): ember capsule, whole line opens it. -->
@@ -43,7 +49,7 @@
                             <ui:Button name="resort-pill" class="hud-pill resort-pill">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
-                                    <ui:VisualElement class="hud-icon hud-icon--resort" picking-mode="Ignore" />
+                                    <ui:VisualElement name="resort-pill-icon" class="hud-icon hud-icon--resort resort-pill__icon resort-pill__icon--closed" picking-mode="Ignore" />
                                     <ui:Label text="Resort" class="caption hud-pill__caption resort-pill__caption" picking-mode="Ignore" />
                                     <ui:VisualElement name="resort-pill-chevron" class="hud-icon hud-icon--chevron resort-pill__chevron" picking-mode="Ignore" />
                                 </ui:VisualElement>
@@ -56,11 +62,14 @@
                                     <ui:Label name="time-text" text="Sun 1 Nov · 08:00" class="figure hud-pill__figure time-pill__text" picking-mode="Ignore" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
-                            <ui:VisualElement name="weather-pill" class="hud-pill">
+                            <!-- Weather pill (game-play-weather design §7): a button that opens the weather panel; sky icon, temperature, wind, snow depths. -->
+                            <ui:Button name="weather-pill" class="hud-pill weather-pill">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
-                                    <ui:VisualElement class="hud-icon hud-icon--temperature" picking-mode="Ignore" />
+                                    <ui:VisualElement name="weather-sky" class="hud-icon hud-icon--sun" picking-mode="Ignore" />
                                     <ui:Label name="weather-temperature" text="0 °C" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                    <ui:VisualElement name="weather-wind-icon" class="hud-icon hud-icon--wind hud-pill__gap" picking-mode="Ignore" />
+                                    <ui:Label name="weather-wind" text="0 km/h" class="figure hud-pill__figure" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-pill__divider" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-icon hud-icon--top" picking-mode="Ignore" />
                                     <ui:Label text="Top" class="caption hud-pill__caption" picking-mode="Ignore" />
@@ -69,7 +78,7 @@
                                     <ui:Label text="Valley" class="caption hud-pill__caption" picking-mode="Ignore" />
                                     <ui:Label name="weather-snow-valley" text="0 cm" class="figure hud-pill__figure" picking-mode="Ignore" />
                                 </ui:VisualElement>
-                            </ui:VisualElement>
+                            </ui:Button>
                             <ui:VisualElement name="visitors-pill" class="hud-pill hud-pill--last">
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
@@ -157,6 +166,9 @@
                 <ui:Instance template="ResortSettingsPanel" name="resort-settings-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="LiftPassesPanel" name="lift-passes-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="ResortValuePanel" name="resort-value-instance" class="hud-popup-layer__fill hud--hidden" />
+                <ui:Instance template="WeatherPanel" name="weather-instance" class="hud-popup-layer__fill hud--hidden" />
+                <ui:Instance template="ResearchPanel" name="research-instance" class="hud-popup-layer__fill hud--hidden" />
+                <ui:Instance template="ExpansionPanel" name="expansion-instance" class="hud-popup-layer__fill hud--hidden" picking-mode="Ignore" />
                 <ui:Instance template="MessagePanel" name="message-panel-instance" class="hud-popup-layer__fill" />
             </ui:VisualElement>
         </mogul:SafeAreaContainer>

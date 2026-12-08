@@ -15,6 +15,12 @@ namespace Mogul.Simulation.Terrain
         /// <summary>Altitude of the summit: 1,600 m above the valley floor.</summary>
         public const float Summit = 2800f;
 
+        /// <summary>
+        /// Lowest altitude of the summit band (summit-stations): a lift whose top station exit stands at or above it is a
+        /// summit lift. The top of the upper mountain band, 200 m below the summit.
+        /// </summary>
+        public const float SummitBand = 2600f;
+
         /// <summary>Width and depth of the base map (m).</summary>
         public const float MapSize = 4096f;
 

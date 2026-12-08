@@ -1,9 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="../Build.uss" />
     <ui:VisualElement name="apartment-picker" class="panel apartment-picker">
-        <ui:Label name="apartment-picker-title" text="Choose an apartment" class="h3 apartment-picker__title" />
+        <ui:Label name="apartment-picker-title" text="Choose accommodation" class="h3 apartment-picker__title" />
         <ui:ScrollView name="apartment-picker-scroll" class="apartment-picker__scroll">
-            <ui:VisualElement name="apartment-picker-cards" class="apartment-picker__cards" />
+            <ui:VisualElement name="apartment-picker-cards" class="apartment-picker__sections" />
         </ui:ScrollView>
         <ui:Button name="apartment-picker-cancel" text="Cancel" class="mogul-button apartment-picker__cancel" />
     </ui:VisualElement>

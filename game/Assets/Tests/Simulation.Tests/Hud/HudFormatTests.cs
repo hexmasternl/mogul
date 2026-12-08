@@ -10,6 +10,7 @@ namespace Mogul.Tests
 
         // Money pill shows the balance.
         [TestCase(1_000_000L, "Tl 1,000,000")]
+        [TestCase(2_000_000L, "Tl 2,000,000")] // the starting balance of a new game
         [TestCase(123_456_789L, "Tl 123.5 M")]
         [TestCase(99_999_999L, "Tl 99,999,999")]
         [TestCase(100_000_000L, "Tl 100.0 M")]

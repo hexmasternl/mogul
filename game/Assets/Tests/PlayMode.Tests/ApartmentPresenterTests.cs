@@ -85,6 +85,7 @@ namespace Mogul.Tests
             var spot = FindSpot(Session, design, 20f, r => r.IsValid && r.Poles.Any(p => !p.Hidden));
             var before = presenter.Views.Count;
             Session.BalanceTaler = 10_000_000; // a Large Luxurious apartment costs more than the starting balance (game-play-economy)
+            Session.DebugInvent("research.hospitality.luxury-apartments"); // and needs research (game-research-tree)
 
             var result = new BuildApartmentCommand(design.Id, spot, 20f).Execute(Session);
             yield return null;

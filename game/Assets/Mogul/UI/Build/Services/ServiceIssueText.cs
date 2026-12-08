@@ -15,6 +15,10 @@ namespace Mogul.UI.Build.Services
         public const string TooSteep = "Ground too steep here.";
         public const string TooUneven = "Ground too uneven here.";
         public const string SpaceTaken = "Space taken by another building.";
+        public const string OnSlope = "This spot is on a slope.";
+
+        /// <summary>Part of it is outside the revealed play area (game-play-area-unlocks).</summary>
+        public const string OutsidePlayArea = "Outside your land.";
 
         public static string Format(ServicePlacementIssue issue)
         {
@@ -25,6 +29,8 @@ namespace Mogul.UI.Build.Services
                 case ServicePlacementIssue.TooSteep: return TooSteep;
                 case ServicePlacementIssue.TooUneven: return TooUneven;
                 case ServicePlacementIssue.SpaceTaken: return SpaceTaken;
+                case ServicePlacementIssue.OnSlope: return OnSlope;
+                case ServicePlacementIssue.OutsidePlayArea: return OutsidePlayArea;
                 default: return Valid;
             }
         }

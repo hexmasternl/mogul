@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsEight_AndHasSevenMigrations()
+        public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(8, SaveFormat.Current);
+            Assert.AreEqual(21, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -114,7 +114,56 @@ namespace Mogul.Tests.Saving
                 Mogul.Simulation.Accommodation.Options.AccommodationOption.Sauna).Execute(session);
             session.AddVenue("venue.bar.village-pub");
             new Mogul.Simulation.Lifts.Detachable.SetLiftSpeedCommand(session.Lifts.DetachableLifts[0].Id, 3.5f).Execute(session);
+            // format 9: two slopes sharing a start zone at the T-bar's top, one ending at its queue
+            Mogul.Tests.Slopes.SlopeSaveTests.AddTwoSlopes(session);
+            // format 10: a placed hotel with a price, a parking lot, a stay group and a day group
+            Mogul.Tests.Visitors.VisitorSaveTests.AddVisitors(session);
+            // format 11: one step opens the resort in November (a ski loop and a hotel), with the day's arrivals
+            // format 12: the player opens the resort to the public (game-play-open-to-public)
+            session.SetOpenToPublic(true);
+            session.Step();
+            // format 13: riders on a T-bar carrier and the visitors' motion clock (game-play-real-time-motion)
+            var world = session.VisitorWorld;
+            var tBar = session.Lifts.TowLifts[0];
+            foreach (var v in System.Linq.Enumerable.ToList(session.Visitors.Registry.All))
+            {
+                if (v.State == Mogul.Simulation.Visitors.VisitorState.Expected)
+                {
+                    continue;
+                }
+
+                v.Skill = Mogul.Simulation.Visitors.VisitorSkill.Intermediate;
+                session.Visitors.DropAt(world, v.Id, world.Network.LiftBase(tBar.Id), session.Calendar.GameSeconds);
+            }
+
+            for (var i = 0; i < 4000 && !System.Linq.Enumerable.Any(session.Visitors.Registry.All, v => v.Carrier >= 0); i++)
+            {
+                session.Step();
+            }
+
+            Assert.IsTrue(System.Linq.Enumerable.Any(session.Visitors.Registry.All, v => v.Carrier >= 0), "a rider on a carrier");
+            // format 14: the lifts' wait statistics and the riders' measured waits (game-play-lift-queues)
+            Assert.Greater(session.Visitors.QueueStats.Lifts.Count, 0, "wait statistics per lift");
+            Assert.Greater(session.Visitors.QueueStats.TodayBoardings, 0, "measured waits");
+            // format 15: research (game-play-research-panel): a budget, spending and unassigned points; the T-bar lift is invented
+            session.SetResearchBudget(Mogul.Simulation.Research.ResearchBudget.Low);
+            session.Research.OnDayEnded(session.Today, session.Ledger);
+            Assert.IsTrue(session.Research.IsInvented(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId));
+            Assert.Greater(session.Research.UnassignedPoints, 0, "research points");
+            // format 16: progression (game-play-area-unlocks): a day's riders so far, a best day and a sent notification
+            session.DailySkiers.RaiseBestTo(120);
+            session.DailySkiers.Record(1);
+            // format 19: a Gondola 8 with a mid-station, slowed and in the third colour (game-play-gondola-lift)
+            var gondola = GondolaSaveTests.AddWithMidStation(session, Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola8Id);
+            new Mogul.Simulation.Lifts.Detachable.SetLiftSpeedCommand(gondola.Id, 4.5f).Execute(session);
+            gondola.SetCabinColour(2);
+            // format 20: a Cable car 80 with one tower, part-way into its first trip (game-play-cable-car)
+            CableCarSaveTests.AddCableCar(session, Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar80Id);
+            // format 21: a Small guesthouse with a sauna and a price, and stay groups with budgets (game-play-chalets-guesthouses-hostels)
+            LodgingSaveTests.AddGuesthouse(session);
             var snapshot = session.Capture();
+            snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
+            snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

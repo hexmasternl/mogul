@@ -8,6 +8,7 @@ auto-coder\claude.cmd            run a session
 auto-coder\claude.cmd -DryRun    only list the Ready issues and the changes they refer to
 auto-coder\claude.cmd -ShowTools also print every tool call
 auto-coder\claude.cmd -Model opus
+auto-coder\claude.cmd --resume session-quyh   continue an earlier session that did not finish
 ```
 
 Requires `git`, `gh` (logged in, with the `project` scope), `claude` and PowerShell 7 (`pwsh`).
@@ -32,10 +33,28 @@ Requires `git`, `gh` (logged in, with the `project` scope), `claude` and PowerSh
    runs in a subagent or Claude forgets to report it. The full stream is saved in
    `auto-coder/logs/session-xxxx.jsonl`.
 
+## `--resume`
+
+`--resume session-xxxx` (or just `xxxx`) continues a session that stopped before every issue reached **In review**,
+for example because its budget ran out. It:
+
+1. Finds the session's branch on origin and its **open** PR. A merged or closed PR can't be resumed.
+2. Takes the issues listed in the session's start commit (the PR's `Refs #n` lines if that fails) and keeps
+   those that are not yet in **In review** or **Done**. If none are left, it stops.
+3. Reuses the worktree `worktrees/autocoder/session-xxxx`, or recreates it from the branch if it was removed.
+   It fast-forwards a worktree that is behind origin and pushes commits that were never pushed. It stops if the
+   two have diverged or the worktree is on another branch.
+4. Starts a **new** Claude run with a fresh budget. It does not reload the old conversation, which would be
+   large and expensive. The prompt gets the extra section in `resume.md`: start at the first unticked task, read
+   the issue comments and PR description for what was partly done or blocked, and leave Unity's import noise out
+   of the commits. The log is appended to the same `logs/session-xxxx.jsonl`.
+
+`-DryRun --resume session-xxxx` shows which issues would be resumed without changing anything.
+
 ## Limits
 
-- Budget: **$100** per session (`--max-budget-usd`). A session that runs out stops partway through a step.
-  Everything that was pushed is kept.
+- Budget: **$150** per run (`--max-budget-usd`, `-MaxBudgetUsd` to change it). A run that runs out stops
+  partway through a step. Everything that was pushed is kept, and `--resume` continues from there.
 - Permissions: Claude may edit files, run any shell command, and use skills, subagents and web lookups. It can't
   ask questions, force-push, reset, rebase, amend, delete branches or worktrees, merge or close PRs, close issues,
   or push to `main` or `development`. These are deny rules matched against the command text. They are a safety

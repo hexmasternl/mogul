@@ -13,7 +13,7 @@ namespace Mogul.Simulation.Session
     /// </summary>
     public sealed partial class GameSession
     {
-        public const long StartingBalanceTaler = 1_000_000;
+        public const long StartingBalanceTaler = 2_000_000;
 
         /// <summary>The price list builds and running costs are priced from.</summary>
         [Mogul.Simulation.Saving.NotSaved("A rule of the game (DefaultPrices), the same in every game; not player state.")]
@@ -99,6 +99,24 @@ namespace Mogul.Simulation.Session
                 }
             }
 
+            var gondolas = Lifts.GondolaLifts;
+            for (var i = 0; i < gondolas.Count; i++)
+            {
+                if (gondolas[i].State.Running && prices.TryGetLift(gondolas[i].Type.Id, out var p))
+                {
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondolas[i]);
+                }
+            }
+
+            var cableCars = Lifts.CableCars;
+            for (var i = 0; i < cableCars.Count; i++)
+            {
+                if (cableCars[i].State.Running && prices.TryGetLift(cableCars[i].Type.Id, out var p))
+                {
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCars[i]);
+                }
+            }
+
             var apartments = Apartments.All;
             for (var i = 0; i < apartments.Count; i++)
             {
@@ -122,6 +140,10 @@ namespace Mogul.Simulation.Session
                 sum += AccommodationOptions.RunningCostPerHourTaler(
                     new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, hotels[i].Id));
             }
+
+            sum += ParkingLots.RunningCostPerHourTaler(prices);
+            sum += RetailRunningCostPerHourTaler(prices);
+            sum += LodgingRunningCostPerHourTaler(prices);
 
             for (var i = 0; i < _runningCostSources.Count; i++)
             {
@@ -148,8 +170,14 @@ namespace Mogul.Simulation.Session
         /// <paramref name="shown"/> the quote the tool showed (null: none shown). A shown quote that no longer matches
         /// refuses the build; otherwise the fresh price is charged when affordable.
         /// </summary>
-        internal Affordability ChargeBuild(Quote fresh, Quote shown)
+        /// <param name="itemId">The catalogue id being built; refused as <see cref="AffordabilityKind.Locked"/> when its research is not invented (research-locks).</param>
+        internal Affordability ChargeBuild(Quote fresh, Quote shown, string itemId = null)
         {
+            if (itemId != null && !IsUnlocked(itemId))
+            {
+                return new Affordability(AffordabilityKind.Locked, fresh.TotalTaler, BalanceTaler);
+            }
+
             if (shown != null && !shown.Equals(fresh))
             {
                 return new Affordability(AffordabilityKind.PriceChanged, fresh.TotalTaler, BalanceTaler);

@@ -51,6 +51,9 @@ namespace Mogul.Simulation.Lifts.Tow
 
         public float MinSpeed => TowLiftCatalogue.MinSpeed;
 
+        /// <summary>Tow lifts carry riders up only (gondola-catalogue "Both-way riding").</summary>
+        public bool RidesBothWays => false;
+
         public override string ToString() => Id;
     }
 

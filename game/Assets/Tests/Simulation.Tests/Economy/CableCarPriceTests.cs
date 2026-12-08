@@ -1,0 +1,79 @@
+using System;
+using System.Linq;
+using Mogul.Simulation.Economy;
+using Mogul.Simulation.Lifts.CableCar;
+using Mogul.Simulation.Lifts.Detachable;
+using Mogul.Simulation.Lifts.Gondola;
+using Mogul.Simulation.Maintenance;
+using Mogul.Simulation.Structures;
+using Mogul.Tests.Lifts;
+using NUnit.Framework;
+
+namespace Mogul.Tests.Economy
+{
+    /// <summary>Cable car prices, running cost and wear (cable car task 3.3, design §8).</summary>
+    public sealed class CableCarPriceTests
+    {
+        /// <summary>Game steps in one calendar hour (as RunningCostTests).</summary>
+        private const int StepsPerDayHour = 600;
+
+        [Test]
+        public void Prices_AreTheDesignsStartingValues_AboveTheGondolas()
+        {
+            var list = DefaultPrices.List;
+            Assert.AreEqual(new LiftPrice(6_000_000, 6_000, 1_200), list.Lift(CableCarCatalogue.CableCar80Id));
+            Assert.AreEqual(new LiftPrice(7_000_000, 6_500, 1_400), list.Lift(CableCarCatalogue.CableCar100Id));
+            Assert.AreEqual(new LiftPrice(9_000_000, 7_500, 1_800), list.Lift(CableCarCatalogue.CableCar150Id));
+            Assert.Greater(list.Lift(CableCarCatalogue.CableCar80Id).StationTaler, list.Lift(GondolaLiftCatalogue.Gondola10Id).StationTaler);
+        }
+
+        [Test]
+        public void A2500mCableCar100_CostsTwoStationsPlusTheLinePlusTrees()
+        {
+            var quote = new CostCalculator(DefaultPrices.List).QuoteLine(CableCarCatalogue.CableCar100Id, 2500f, 12, 2);
+            Assert.AreEqual(2 * 7_000_000 + 2500L * 6_500 + 12L * DefaultPrices.List.PerTreeTaler, quote.TotalTaler);
+            Assert.Greater(quote.TotalTaler, new CostCalculator(DefaultPrices.List).QuoteLine(DetachableLiftCatalogue.EightId, 3000f, 0, 2).TotalTaler,
+                "more than the longest detachable Eight");
+        }
+
+        [Test]
+        public void RunningCost_IsBookedEachGameHourWhileRunning()
+        {
+            var session = CableCarBuildTests.Session();
+            var car = CableCarBuildTests.Build(session).CableCar;
+            Assert.AreEqual(1_400, session.RunningCostPerHourTaler(new StructureRef(StructureKind.Lift, car.Id)), 1e-9);
+            var afterBuild = session.Ledger.BalanceTaler;
+            for (var i = 0; i < StepsPerDayHour; i++)
+            {
+                session.Step();
+            }
+
+            Assert.AreEqual(afterBuild - 1_400, session.Ledger.BalanceTaler, "one game hour at full speed");
+            car.SetRunning(false);
+            var stopped = session.Ledger.BalanceTaler;
+            for (var i = 0; i < StepsPerDayHour; i++)
+            {
+                session.Step();
+            }
+
+            Assert.AreEqual(stopped, session.Ledger.BalanceTaler, "a stopped cable car costs nothing");
+        }
+
+        [Test]
+        public void Wear_IsOnePercentPerRunningHour_AndMaintenanceKnowsTheCableCar()
+        {
+            Assert.AreEqual(1.0, LiftWearTable.WearPerHour(LiftKind.CableCar));
+            Assert.Less(LiftWearTable.WearPerHour(LiftKind.CableCar), LiftWearTable.WearPerHour(LiftKind.Detachable));
+            Assert.Greater(LiftWearTable.WearPerHour(LiftKind.CableCar), LiftWearTable.WearPerHour(LiftKind.FixedGripChair));
+            var session = CableCarBuildTests.Session();
+            var car = CableCarBuildTests.Build(session).CableCar;
+            var lift = new MaintainedLift(car);
+            Assert.AreEqual(LiftKind.CableCar, lift.Kind);
+            Assert.IsTrue(lift.IsDriveOn);
+            lift.Stop();
+            Assert.IsFalse(car.State.Running);
+            lift.Start();
+            Assert.IsTrue(car.State.Running);
+        }
+    }
+}

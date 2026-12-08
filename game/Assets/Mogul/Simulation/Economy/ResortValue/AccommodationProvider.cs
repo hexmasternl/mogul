@@ -1,5 +1,6 @@
 using System.Globalization;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Lodging;
 
 namespace Mogul.Simulation.Economy.ResortValue
 {
@@ -26,14 +27,21 @@ namespace Mogul.Simulation.Economy.ResortValue
     }
 
     /// <summary>
-    /// The session's apartments: each counts its maximum guests, as regular or luxurious beds by its variant. Hotels
-    /// count here once they can be built; accommodation stars (accomodations.md §5) will replace the variant then.
+    /// The session's apartments and lodging: each apartment counts its maximum guests, as regular or luxurious beds by
+    /// its variant; hostel and guesthouse beds are regular and chalet beds luxurious (game-play-chalets-guesthouses-hostels
+    /// design §6). Hotels count here once they can be built; accommodation stars (accomodations.md §5) will replace the
+    /// variant then.
     /// </summary>
     public sealed class ApartmentBedSource : IBedSource
     {
         private readonly ApartmentRegistry _apartments;
+        private readonly LodgingRegistry _lodging;
 
-        public ApartmentBedSource(ApartmentRegistry apartments) => _apartments = apartments;
+        public ApartmentBedSource(ApartmentRegistry apartments, LodgingRegistry lodging = null)
+        {
+            _apartments = apartments;
+            _lodging = lodging;
+        }
 
         public BedSupply Beds()
         {
@@ -52,8 +60,27 @@ namespace Mogul.Simulation.Economy.ResortValue
                 }
             }
 
+            if (_lodging != null)
+            {
+                foreach (var lodging in _lodging.All)
+                {
+                    var design = lodging.Design;
+                    if (IsLuxurious(design.Type))
+                    {
+                        luxurious += design.Guests;
+                    }
+                    else
+                    {
+                        regular += design.Guests;
+                    }
+                }
+            }
+
             return new BedSupply(regular, luxurious);
         }
+
+        /// <summary>Chalet beds suit premium and luxury guests; hostel and guesthouse beds economy and standard.</summary>
+        public static bool IsLuxurious(LodgingType type) => type == LodgingType.Chalet;
     }
 
     /// <summary>
@@ -101,7 +128,7 @@ namespace Mogul.Simulation.Economy.ResortValue
         }
 
         public string Describe() => _beds.Total == 0
-            ? "There are no beds, so nobody can stay overnight. Build apartments to raise this score."
+            ? "There are no beds, so nobody can stay overnight. Build apartments, chalets, guesthouses or hostels to raise this score."
             : string.Format(CultureInfo.InvariantCulture,
                 "{0} beds ({1} regular, {2} luxurious) for an expected {3:0} staying guests at the peak ({4:0.00}×). More beds, and beds that fit each budget, raise the score.",
                 _beds.Total, _beds.Regular, _beds.Luxurious, _stayDemand, BedRatio);

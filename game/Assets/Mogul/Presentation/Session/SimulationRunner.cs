@@ -14,17 +14,24 @@ namespace Mogul.Presentation.Session
     {
         [SerializeField] private BaseMapLoader _loader;
 
-        [Tooltip("Game seconds per real second.")]
+        [Tooltip("Debug multiplier on top of the player's game speed (Session.Speed); 1 for normal play, 0 stops the simulation for tools.")]
         [SerializeField] private float _gameSpeed = 1f;
 
         [Tooltip("Resort value and reputation numbers mapped onto the session at start-up; code defaults when empty.")]
         [SerializeField] private ResortValueSettingsAsset _resortValueSettings;
+
+        [Tooltip("Visitor simulation numbers mapped onto the session at start-up; code defaults when empty.")]
+        [SerializeField] private VisitorSettingsAsset _visitorSettings;
 
         /// <summary>The runner in the loaded game scene, if any (reset when play mode starts; no domain reload).</summary>
         public static SimulationRunner Current { get; private set; }
 
         public GameSession Session { get; private set; }
 
+        /// <summary>
+        /// The debug multiplier on the player's speed (game-hud-time-controls design §2): the runner advances by
+        /// real time × <c>Session.Speed.Factor</c> × this. Profilers and dev tools set it; the player never does.
+        /// </summary>
         public float GameSpeed
         {
             get => _gameSpeed;
@@ -45,12 +52,17 @@ namespace Mogul.Presentation.Session
         {
             Current = null;
             CurrentGame.Reset();
+            Mogul.Simulation.Progression.ExpansionLinks.Reset();
         }
 
         private void Awake()
         {
             Current = this;
             EnsureSession();
+            if (GetComponent<Mogul.Presentation.Visitors.VisitorRenderSource>() == null)
+            {
+                gameObject.AddComponent<Mogul.Presentation.Visitors.VisitorRenderSource>(); // draws the visitors (game-play-visitor-spawning 7.2)
+            }
         }
 
         /// <summary>Creates the session once the base map is loaded (safe to call more than once).</summary>
@@ -82,6 +94,11 @@ namespace Mogul.Presentation.Session
             {
                 Session.ResortValueTuning = _resortValueSettings.ToTuning();
             }
+
+            if (_visitorSettings != null)
+            {
+                Session.VisitorTuning = _visitorSettings.ToTuning();
+            }
             if (_loader.Map.Settings != null)
             {
                 Session.Regions = new Mogul.Simulation.Terrain.Generation.MapRegions(_loader.Map.Settings.Settings);
@@ -98,7 +115,8 @@ namespace Mogul.Presentation.Session
                 return;
             }
 
-            Session.Advance(Time.deltaTime * _gameSpeed);
+            // Every due step runs; Time.maximumDeltaTime caps a hitch (about 33 steps at Hyper speed).
+            Session.Advance(Time.deltaTime * Session.Speed.Factor * _gameSpeed);
         }
 
         private void OnDestroy()

@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using Mogul.Simulation.Lifts;
 
@@ -76,16 +77,23 @@ namespace Mogul.Simulation.Economy.ResortValue
 
     /// <summary>
     /// Lift service (resort-value.md §3): ratio curve of uphill capacity ÷ (D × on-slopes share × rides per hour),
-    /// times (0.8 + 0.2 × comfort). The same for every segment; no lifts scores 0.
+    /// times (0.8 + 0.2 × comfort), times the queue multiplier from the previous complete day's average wait
+    /// (game-play-lift-queues; 1.0 before the first complete day). The same for every segment; no lifts scores 0.
     /// </summary>
     public sealed class LiftServiceProvider : IResortFactorProvider
     {
         private readonly ILiftSupplySource _source;
+        private readonly Func<double?> _averageWait;
         private LiftSupply _supply;
         private float _needed;
         private float _score;
 
-        public LiftServiceProvider(ILiftSupplySource source) => _source = source;
+        /// <param name="averageWait">The previous complete day's average wait in minutes; null (or no source) before the first complete day.</param>
+        public LiftServiceProvider(ILiftSupplySource source, Func<double?> averageWait = null)
+        {
+            _source = source;
+            _averageWait = averageWait;
+        }
 
         public ResortFactor Factor => ResortFactor.LiftService;
 
@@ -94,15 +102,34 @@ namespace Mogul.Simulation.Economy.ResortValue
         /// <summary>Capacity ÷ what the expected peak needs, after <see cref="Prepare"/>.</summary>
         public float CapacityRatio { get; private set; }
 
+        /// <summary>The score from capacity and comfort alone, before the queue multiplier.</summary>
+        public float BaseScore { get; private set; }
+
+        /// <summary>The queue multiplier applied (1 before the first complete day).</summary>
+        public float QueueMultiplier { get; private set; } = 1f;
+
+        /// <summary>The previous complete day's average wait (minutes) the multiplier came from; null before the first.</summary>
+        public double? AverageWait { get; private set; }
+
+        /// <summary>Whether the queue multiplier costs Lift service more than capacity and comfort do (the long-queue reason).</summary>
+        public bool QueuesCostMost => BaseScore * (1f - QueueMultiplier) > 100f - BaseScore;
+
+        /// <summary>The multiplier for an average wait of <paramref name="minutes"/>; 1 for none.</summary>
+        public static float QueueMultiplierFor(double? minutes, ResortValueTuning tuning) =>
+            minutes.HasValue ? PiecewiseLinear.Evaluate(tuning.QueueCurve ?? ResortValueTuning.DefaultQueueCurve(), (float)minutes.Value) : 1f;
+
         public void Prepare(in FactorContext context)
         {
             var t = context.Tuning;
             _supply = _source.Supply(t);
             _needed = context.PeakDemand * t.OnSlopesShare * t.RidesPerHour;
             CapacityRatio = _needed > 0f ? _supply.PeoplePerHour / _needed : _supply.PeoplePerHour > 0f ? float.MaxValue : 0f;
-            _score = _supply.PeoplePerHour <= 0f
+            BaseScore = _supply.PeoplePerHour <= 0f
                 ? 0f
                 : PiecewiseLinear.ClampScore(PiecewiseLinear.Evaluate(t.RatioCurve, CapacityRatio) * (t.LiftComfortBase + (1f - t.LiftComfortBase) * _supply.Comfort));
+            AverageWait = _averageWait?.Invoke();
+            QueueMultiplier = QueueMultiplierFor(AverageWait, t);
+            _score = PiecewiseLinear.ClampScore(BaseScore * QueueMultiplier);
         }
 
         public float Score(in VisitorSegment segment) => _score;
@@ -111,6 +138,9 @@ namespace Mogul.Simulation.Economy.ResortValue
             ? "No lift is running, so nobody can get up the mountain. Build a lift to raise this score."
             : string.Format(CultureInfo.InvariantCulture,
                 "{0} running lift(s) carry {1:0} people per hour; the expected peak needs {2:0} ({3:0.00}× of that). Comfort {4:0}%. More capacity and chairlifts raise the score.",
-                _supply.Lifts, _supply.PeoplePerHour, _needed, CapacityRatio, _supply.Comfort * 100f);
+                _supply.Lifts, _supply.PeoplePerHour, _needed, CapacityRatio, _supply.Comfort * 100f)
+              + (AverageWait.HasValue && QueueMultiplier < 1f
+                  ? string.Format(CultureInfo.InvariantCulture, " Yesterday's average wait of {0:0} min cuts it to {1:0}%.", AverageWait.Value, QueueMultiplier * 100f)
+                  : string.Empty);
     }
 }

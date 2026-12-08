@@ -32,7 +32,24 @@ namespace Mogul.Presentation.Buildings.Services
 
         public ServiceBuildingView View { get; private set; }
 
-        public string DesignId => View != null ? View.DesignId : null;
+        public string DesignId => Lot != null ? Mogul.Simulation.Visitors.ParkingLotDesign.Id : View != null ? View.DesignId : null;
+
+        /// <summary>The parking lot drawn instead of a building (null for service buildings).</summary>
+        public ParkingLotView Lot { get; private set; }
+
+        /// <summary>A hidden parking lot preview (game-play-visitor-spawning 3.2): the lot laid over the ground, tinted when invalid.</summary>
+        public static ServiceBuildingPreview CreateParkingLot(Transform parent, Material marker)
+        {
+            var go = new GameObject("Parking lot preview");
+            go.SetActive(false);
+            go.transform.SetParent(parent, false);
+            var preview = go.AddComponent<ServiceBuildingPreview>();
+            preview._marker = marker;
+            preview.Lot = ParkingLotView.Create(go.transform, Mogul.Simulation.Visitors.ParkingLotDesign.Id);
+            preview._renderers = preview.Lot.Renderers;
+            preview._tint = new MaterialPropertyBlock();
+            return preview;
+        }
 
         public bool IsValid { get; private set; } = true;
 
@@ -95,7 +112,15 @@ namespace Mogul.Presentation.Buildings.Services
             YawDegrees = yawDegrees;
             IsValid = result.IsValid;
             Issue = result.Issue;
-            if (result.Issue == ServicePlacementIssue.OutsideMap)
+            if (Lot != null)
+            {
+                Lot.gameObject.SetActive(result.Issue != ServicePlacementIssue.OutsideMap);
+                if (result.Issue != ServicePlacementIssue.OutsideMap)
+                {
+                    Lot.Build(field, centre, yawDegrees);
+                }
+            }
+            else if (result.Issue == ServicePlacementIssue.OutsideMap)
             {
                 View.gameObject.SetActive(false);
             }
@@ -226,7 +251,7 @@ namespace Mogul.Presentation.Buildings.Services
         }
 
         /// <summary>A flat ring on the ground (XZ), facing up.</summary>
-        private static Mesh RingMesh(float inner, float outer, int segments)
+        internal static Mesh RingMesh(float inner, float outer, int segments)
         {
             var vertices = new Vector3[segments * 2];
             var indices = new int[segments * 6];

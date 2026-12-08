@@ -94,6 +94,14 @@ namespace Mogul.Simulation.Economy.ResortValue
         public float ComfortDetachable;
         public float ComfortGondola;
         public float LiftComfortBase;
+
+        /// <summary>
+        /// Lift service multiplier from the previous day's average wait in minutes (game-play-lift-queues): 1.0 up to 5 min,
+        /// 0.9 at 10, 0.7 at 20, 0.5 at 30 or more. Null (an older settings asset) uses <see cref="DefaultQueueCurve"/>.
+        /// </summary>
+        public ScoreCurve QueueCurve;
+
+        public static ScoreCurve DefaultQueueCurve() => new ScoreCurve(new[] { 5f, 10f, 20f, 30f }, new[] { 1f, 0.9f, 0.7f, 0.5f });
         public SurfaceTable StandardSurfaces;
         public SurfaceTable FreeriderSurfaces;
         public float SeatsPerVisitor;
@@ -162,6 +170,7 @@ namespace Mogul.Simulation.Economy.ResortValue
             ComfortDetachable = 1f,
             ComfortGondola = 1f,
             LiftComfortBase = 0.8f,
+            QueueCurve = DefaultQueueCurve(),
             StandardSurfaces = new SurfaceTable
             {
                 Corduroy = 100f, Packed = 85f, Powder = 70f, PowderBeginners = 40f, Moguls1 = 60f, Moguls2To3 = 30f, Ice = 25f, Slush = 35f,
@@ -208,6 +217,7 @@ namespace Mogul.Simulation.Economy.ResortValue
             copy.Weights = (float[])Weights.Clone();
             copy.RatioCurve = RatioCurve.Clone();
             copy.KmCurve = KmCurve.Clone();
+            copy.QueueCurve = QueueCurve?.Clone();
             copy.StandardSurfaces = StandardSurfaces.Clone();
             copy.FreeriderSurfaces = FreeriderSurfaces.Clone();
             copy.ValueForMoneyCurve = ValueForMoneyCurve.Clone();

@@ -22,6 +22,12 @@ namespace Mogul.Simulation.Lifts.Tow
         Rocks,
         Road,
         OtherLift,
+
+        /// <summary>A station stands on a built slope (slope-network "Slopes block other buildings").</summary>
+        Slope,
+
+        /// <summary>Part of it lies outside the revealed play area (game-play-area-unlocks design §7).</summary>
+        OutsidePlayArea,
     }
 
     /// <summary>One failed check: its kind, where it is, and the actual and allowed values where there are any.</summary>

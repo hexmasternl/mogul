@@ -45,6 +45,9 @@ namespace Mogul.UI.Hud
         /// <summary>Whole centimetres, never below zero: <c>114 cm</c>.</summary>
         public static string SnowDepth(float centimetres) => Signed(Math.Max(0L, Round(centimetres))) + " cm";
 
+        /// <summary>Whole km/h, never below zero: <c>33 km/h</c> (game-play-weather design §7).</summary>
+        public static string Wind(float kmh) => Signed(Math.Max(0L, Round(kmh))) + " km/h";
+
         /// <summary>A whole count with separators: <c>1,240</c>.</summary>
         public static string Count(int count) => Signed(count);
 

@@ -67,7 +67,12 @@ namespace Mogul.Presentation.Lifts.Tow
             _kit = set.Get(plan.Type.Id);
             Plan = plan;
             Lift = lift;
-            var yaw = Quaternion.Euler(0f, plan.YawDegrees, 0f);
+            if (lift != null)
+            {
+                Mogul.Presentation.Visitors.LiftRiderAnchors.Register(lift.Id, this);
+            }
+
+            var yaw =Quaternion.Euler(0f, plan.YawDegrees, 0f);
             BaseStation = Station(_kit.BaseStation, plan.Request.Base, plan.BaseAltitude, yaw, "Base station", out _baseWheel);
             TopStation = Station(_kit.TopStation, plan.Request.Top, plan.TopAltitude, yaw, "Top station", out _topWheel);
             BuildPoles(yaw);
@@ -234,6 +239,11 @@ namespace Mogul.Presentation.Lifts.Tow
 
         private void OnDestroy()
         {
+            if (Lift != null)
+            {
+                Mogul.Presentation.Visitors.LiftRiderAnchors.Unregister(Lift.Id, this);
+            }
+
             foreach (var mesh in PoleMeshes)
             {
                 if (mesh != null)

@@ -120,6 +120,7 @@ namespace Mogul.Tests.Economy
             var session = TowSession(Base + new float2(0.5f, 120f));
             var plan = session.PlanTowLine(TowLiftCatalogue.TBar, Base, TopFor(640f, 15f));
             var quote = session.QuoteTowLine(plan);
+            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base, TopFor(640f, 15f), quote).Execute(session);
             Assert.IsTrue(result.Built, result.Affordability.ToString());
             Assert.AreEqual(GameSession.StartingBalanceTaler - quote.TotalTaler, session.BalanceTaler);
@@ -134,6 +135,7 @@ namespace Mogul.Tests.Economy
             var plan = session.PlanTowLine(TowLiftCatalogue.TBar, Base, TopFor(640f, 15f));
             var quote = session.QuoteTowLine(plan);
             Assert.AreEqual(AffordabilityKind.TooExpensive, session.CanAfford(quote).Kind);
+            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base, TopFor(640f, 15f), quote).Execute(session);
             Assert.IsFalse(result.Built);
             Assert.AreEqual(AffordabilityKind.TooExpensive, result.Affordability.Kind);
@@ -171,6 +173,7 @@ namespace Mogul.Tests.Economy
         {
             var session = TowSession();
             var stale = session.QuoteTowLine(session.PlanTowLine(TowLiftCatalogue.TBar, Base, TopFor(400f, 15f)));
+            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base, TopFor(640f, 15f), stale).Execute(session);
             Assert.IsFalse(result.Built);
             Assert.AreEqual(AffordabilityKind.PriceChanged, result.Affordability.Kind);

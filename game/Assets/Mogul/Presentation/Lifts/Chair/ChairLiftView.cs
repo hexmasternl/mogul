@@ -58,6 +58,7 @@ namespace Mogul.Presentation.Lifts.Chair
             _info = info;
             _kit = info.Get(lift.Type.Id);
             Lift = lift;
+            Mogul.Presentation.Visitors.LiftRiderAnchors.Register(lift.Id, this);
             var line = lift.Line;
             var yaw = Quaternion.Euler(0f, line.Frame.YawDegrees, 0f);
             BaseStation = Station(_kit.BaseStation, line.BaseGround, Path.BaseGroundAltitude, yaw, "Base station", out _baseWheel);
@@ -215,6 +216,11 @@ namespace Mogul.Presentation.Lifts.Chair
 
         private void OnDestroy()
         {
+            if (Lift != null)
+            {
+                Mogul.Presentation.Visitors.LiftRiderAnchors.Unregister(Lift.Id, this);
+            }
+
             foreach (var mesh in TowerMeshes)
             {
                 if (mesh != null)

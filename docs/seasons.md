@@ -24,19 +24,23 @@ The player's first season starts on **1 November 2026**. Later maps or scenarios
 
 ### Clock and speed
 
-The game keeps a clock in minutes. Time runs only during play and stops when paused.
+The game keeps a clock in game seconds. Time runs only during play and stops when paused. A new game starts **paused** at Sunday 1 November 2026, 08:00, and so does a loaded save; the speed is not saved. While paused, nothing is simulated (no running costs, lifts or visitors move), but the camera, every build tool, menus, panels and saving keep working, so the first lift, slope and accommodation can be built before time runs.
 
-| Speed | Daytime (lifts open) | Night (lifts closed) |
-| --- | --- | --- |
-| Paused | stopped | stopped |
-| 1× | 1 real second = 2 game minutes | night is fast-forwarded |
-| 2× | 1 real second = 4 game minutes | night is fast-forwarded |
-| 4× | 1 real second = 8 game minutes | night is fast-forwarded |
+| Speed | Factor | Daytime | Night (lifts closed) |
+| --- | --- | --- | --- |
+| Pause | 0 | stopped | stopped |
+| Play | 1× | 1 real second = 60 game seconds (1 game minute) | about 10 real seconds |
+| Fast forward | 3× | 1 real second = 3 game minutes | about 3.3 real seconds |
+| Hyper speed | 10× | 1 real second = 10 game minutes | about 1 real second |
 
-- At 1×, an 8-hour skiing day takes about **4 real minutes**. A full season takes about 12 to 13 hours of play.
-- **Night fast-forward:** between lift closing and the next morning, nothing the player controls happens (grooming and snowmaking run automatically). The night passes in about **10 real seconds** at any speed. It shows a short dusk-to-dawn sky transition rather than a cut.
+- A skiing day (08:00 to 21:00) takes about **13 real minutes** at Play, about 4.3 at Fast forward and about 78 seconds at Hyper speed.
+- **Night fast-forward:** between lift closing and the next morning, nothing the player controls happens (grooming and snowmaking run automatically). The night runs faster than the day and scales with the speed like everything else (game-clock spec). It shows a short dusk-to-dawn sky transition rather than a cut.
+- The speed scales the whole simulation: the same fixed steps run in the same order at every speed and none is ever skipped, so the result is the same whatever the speed.
+- **Two clocks, one speed:** only the calendar runs fast. Everything that moves runs in **real time at Play**: visitors walking (1.2 m/s), skiing and riding, lift cables and their carriers. One fixed step is 0.1 simulation seconds of movement and, by day, 6 game seconds on the calendar (60×). The speed factor scales both alike, so at Hyper speed a 3 m/s T-bar moves 30 m and the clock 10 game minutes per real second. A 640 m T-bar ride at 3 m/s takes about 213 real seconds at Play, about 3.5 game hours; a 150 m walk about 2 game hours. See `openspec/changes/game-play-real-time-motion` (spec `motion-time`).
+- **What stays in game time:** the fixed hours (06:00 visitor generation, 07:00 departures, arrivals, 08:30 lifts open, 16:00 heading home, 18:00 stuck return, 21:00 night), venue stays (45 to 120 game minutes), the stuck wait (5 game minutes) and retry timers (30 game seconds) are measured on the calendar. So between lifts opening and heading home there are about 7.5 real minutes of motion at Play: a visitor gets one to three runs a day, queues grow, and visitors still out at 21:00 are sent home by the night.
 - Once night skiing is researched (§5), floodlit lifts keep the evening at normal speed until they close.
-- The pause, speed and "skip to morning" controls are on-screen buttons (touch-ready). Keyboard shortcuts are optional extras.
+- **Controls:** a group of four buttons (Pause, Play, Fast forward, Hyper speed) in the top-left corner, directly below the money pill, each at least 44×44 reference pixels; the selected one shows the `brand` fill and ring. Click or tap picks a speed (touch-ready). Keyboard shortcuts are optional extras: **Space** toggles Pause and the last running speed (Play on a new game), **1**, **2** and **3** pick Play, Fast forward and Hyper speed. They do nothing while a text field has focus. See `openspec/changes/game-hud-time-controls` (spec `time-controls`).
+- A "skip to morning" button and auto-pause while a panel is open are not part of the game yet.
 
 These values are starting points for playtesting, not fixed rules.
 
@@ -140,8 +144,7 @@ The season is a sequence of phases. Each sets base guest demand (as a share of t
 
 | Phase | Dates (typical) | Base demand | What happens |
 | --- | --- | --- | --- |
-| **Preparation** | 1 Nov → opening day | 0 | Lifts are closed. The player builds, makes snow and grooms. Good snowfall may allow an early opening. The first season's tutorial takes place here. |
-| **Opening and early season** | Opening day (target: first Saturday of December) → 19 Dec | 0.3 | Few guests and a thin snow base. Not every piste can open. |
+| **Early season** | 1 Nov → 19 Dec | 0.3 | Few guests and a thin snow base. Not every piste can open. The player builds the first lift, slope and accommodation while the first guests trickle in; the first season's tutorial takes place here. |
 | **Christmas and New Year** | 20 Dec → 6 Jan | 1.0 | The busiest weeks. Queues, full hotels and the highest prices. The shortest days of the year. |
 | **January** | 7 Jan → end of January | 0.5 | Cold, quiet, usually the best snow. Good for discount weeks and groups. |
 | **February holidays** | About 1 Feb → 10 Mar | 0.9 | School holidays in rolling waves. A long, high peak. |
@@ -149,7 +152,13 @@ The season is a sequence of phases. Each sets base guest demand (as a share of t
 | **Easter** | Good Friday → Easter Monday, plus the week around it | 0.8 | A short peak. Easter moves between 22 March and 25 April (2027: 28 March; 2028: 16 April; 2029: 1 April), so some seasons have Easter in deep spring snow and others in slush. |
 | **Closing** | Last 2 weeks of April | 0.25 | Low runs close as the snow fails; high runs carry on. The season ends on 30 April at the latest. |
 
-The player chooses the **opening day** and the **closing day**. The game shows whether the snow base allows them. Opening late loses income; opening on thin snow hurts reputation.
+There is **no preparation phase**: the season's demand starts on 1 November in every season (game-play-first-season-demand). Guests only come while the player has the resort **open to the public**, so the demand counts from the first day the resort is open. Guests still only come when there is something to ski and somewhere to sleep or park: stay guests need an apartment or hotel with free beds, day visitors a parking lot and a ski loop ([visitors.md](visitors.md) §5–§6), so an empty resort stays empty while the player builds. A new resort also draws extra guests in its **first season** (the new-resort boost, [visitors.md](visitors.md) §5).
+
+**What the game does now:** the player opens and closes the resort with the **Open to public** switch in the Resort settings panel (game-play-open-to-public). A new game starts closed, and the game never opens or closes the resort by itself: not when it becomes ready, not on a date, not at the start of a new season. The state carries over the summer, so a resort left open is open again on 1 November. The switch works at once, also while the game is paused. While the resort is open but not **ready** (a ski loop and an apartment, hotel or parking lot) the panel says that no guests will come yet; it still opens. The Resort pill shows the state: a red icon while closed, green while open and orange while the game is paused, and the Resort menu starts with "Closed to public" or "Open to public" (plus " · Paused").
+
+The first day of a season (November to April) that the resort is open is the season's **opening day**; reopening later in the season keeps it. After it the player gets one notification that the resort is open, when the first guests arrive. When the resort opens between 06:00 and 20:00 and no arrivals were made yet that day, the day's arrivals come at once; opening later leaves them to the next 06:00. Arrivals are made at most once a day, so closing and reopening the same day adds nobody. For the first 7 days from the opening day at least one stay-guest group arrives each open day; days spent closed in that week do not extend it ([visitors.md](visitors.md) §5). Closing stops new arrivals only: guests already in the resort finish their stay. There is no snow-base check yet.
+
+**Later:** the player chooses when the season closes, and the game shows whether the snow base allows opening. Opening on thin snow hurts reputation.
 
 ### Weekly rhythm
 
@@ -167,7 +176,7 @@ On 30 April (or on the closing day the player chose), the season ends:
 
 1. **Season summary:** guests, income, expenses, profit, reputation change, best and worst lifts, milestones reached. Shown as a full-screen report.
 2. **Off-season build phase:** time stops. The player builds, upgrades, researches and plans with the money earned. Projects have build times measured in off-season weeks, so the off-season has a fixed budget of time (May to October, 26 weeks).
-3. **New season:** when the player is ready, or when the off-season weeks run out, the next season starts on 1 November with preparation.
+3. **New season:** when the player is ready, or when the off-season weeks run out, the next season starts on 1 November with the early season.
 
 A later option (game plan §12) is a playable summer season with hiking and biking. The calendar already supports it because the date is always known.
 

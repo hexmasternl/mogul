@@ -9,7 +9,7 @@ the work unfinished. When something is unclear, make the most reasonable decisio
 `docs/game-plan.md`, the change's own artifacts (`proposal.md`, `design.md`, `specs/`, `tasks.md`),
 `CLAUDE.md` and the existing code, write the decision down in the commit message, and keep going.
 
-This session has a hard budget of **$100**. When it runs out the session stops mid-step, so commit and
+This session has a hard budget of **${{BUDGET}}**. When it runs out the session stops mid-step, so commit and
 push after every task: whatever is pushed is kept.
 
 ## Session facts
@@ -26,10 +26,10 @@ push after every task: whatever is pushed is kept.
 The worktree, the branch and the draft PR already exist. Do **not** create other worktrees or branches,
 and never touch the default repository folder (`{{REPO_ROOT}}`). Everything happens inside
 `{{WORKTREE}}`, on branch `{{BRANCH}}`.
-
+{{RESUME}}
 ## Issues to implement
 
-These issues are in the `Ready` lane and refer to OpenSpec changes that exist on `development`:
+{{ISSUES_INTRO}}
 
 {{ISSUES}}
 

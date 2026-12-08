@@ -1,3 +1,4 @@
+using Mogul.Presentation.Viewing;
 using Mogul.Simulation.Viewing;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -12,8 +13,8 @@ namespace Mogul.Tests.Viewing
         [Test]
         public void TheStartBounds_AreTheInitialLevelSetup()
         {
-            Assert.That(Start.FocusMin, Is.EqualTo(new float2(1800f, 900f)));
-            Assert.That(Start.FocusMax, Is.EqualTo(new float2(2200f, 1050f)));
+            Assert.That(Start.FocusMin, Is.EqualTo(new float2(1800f, 800f)));
+            Assert.That(Start.FocusMax, Is.EqualTo(new float2(2200f, 1350f)));
             Assert.That(Start.HeadingFrom, Is.EqualTo(340f));
             Assert.That(Start.HeadingTo, Is.EqualTo(20f));
             Assert.That(Start.HeadingArc, Is.EqualTo(40f).Within(1e-4f));
@@ -22,16 +23,35 @@ namespace Mogul.Tests.Viewing
         [TestCase(1980f, 1000f, 1980f, 1000f)]
         [TestCase(1700f, 1000f, 1800f, 1000f)]
         [TestCase(2300f, 1000f, 2200f, 1000f)]
-        [TestCase(1980f, 850f, 1980f, 900f)]
-        [TestCase(1980f, 1200f, 1980f, 1050f)]
-        [TestCase(0f, 0f, 1800f, 900f)]
-        [TestCase(4000f, 4000f, 2200f, 1050f)]
+        [TestCase(1980f, 750f, 1980f, 800f)]
+        [TestCase(1980f, 850f, 1980f, 850f)]
+        [TestCase(1980f, 1200f, 1980f, 1200f)]
+        [TestCase(1980f, 1500f, 1980f, 1350f)]
+        [TestCase(0f, 0f, 1800f, 800f)]
+        [TestCase(4000f, 4000f, 2200f, 1350f)]
         public void TheFocus_IsClampedToTheRectangle(float x, float z, float expectedX, float expectedZ)
         {
             var clamped = Start.ClampFocus(new float2(x, z));
             Assert.That(clamped.x, Is.EqualTo(expectedX).Within(1e-3f));
             Assert.That(clamped.y, Is.EqualTo(expectedZ).Within(1e-3f));
             Assert.IsTrue(Start.ContainsFocus(clamped));
+        }
+
+        [Test]
+        public void TheDefaultStartView_LiesInsideTheStartBounds()
+        {
+            var focus = CameraSettingsAsset.DefaultStartView.Focus;
+            Assert.That(focus, Is.EqualTo(new float2(1980f, 1000f)));
+            Assert.IsTrue(Start.ContainsFocus(focus));
+            var settings = UnityEngine.ScriptableObject.CreateInstance<CameraSettingsAsset>();
+            try
+            {
+                Assert.IsTrue(settings.StartBounds.ContainsFocus(settings.StartView.Focus), "the settings' field defaults");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
         }
 
         [TestCase(0f, 0f)]

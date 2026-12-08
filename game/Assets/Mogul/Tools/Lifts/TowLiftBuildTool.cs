@@ -2,6 +2,9 @@ using System;
 using System.Globalization;
 using Mogul.Presentation.Lifts.Tow;
 using Mogul.Presentation.Session;
+using Mogul.Simulation.Lifts;
+using Mogul.Simulation.Lifts.CableCar;
+using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain.Generation;
@@ -20,6 +23,12 @@ namespace Mogul.Tools.Lifts
         ChooseType,
         PlaceBase,
         PlaceTop,
+
+        /// <summary>A gondola type was chosen: the <see cref="GondolaBuildTool"/> runs (gondola tow-lift-build-tool spec).</summary>
+        Gondola,
+
+        /// <summary>A cable car type was chosen: the <see cref="CableCarBuildTool"/> runs (cable car tow-lift-build-tool spec).</summary>
+        CableCar,
     }
 
     /// <summary>
@@ -134,7 +143,10 @@ namespace Mogul.Tools.Lifts
             set => _camera = value;
         }
 
-        private GameSession Session => _runner != null ? _runner.EnsureSession() : null;
+        /// <summary>A session to use instead of the runner's (tests and development tools).</summary>
+        public GameSession SessionOverride { get; set; }
+
+        private GameSession Session => SessionOverride ?? (_runner != null ? _runner.EnsureSession() : null);
 
         private ITowTerrain Terrain => Session.TowTerrain;
 
@@ -172,11 +184,160 @@ namespace Mogul.Tools.Lifts
 
             _layer = layer;
             State = TowLiftToolState.ChooseType;
-            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All);
+            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All, GondolaLiftCatalogue.All, CableCarCatalogue.All);
             Picker.Chosen += ChooseType;
+            Picker.GondolaChosen += ChooseGondola;
+            Picker.CableCarChosen += ChooseCableCar;
             Picker.Cancelled += End;
+            Picker.OpenResearchRequested += OpenResearch;
+            ShowLocks();
             _layer.Add(Picker.Root);
             Picker.Focus();
+        }
+
+        /// <summary>Marks the types whose research is not invented as locked, and listens for inventions while choosing (research-locks).</summary>
+        private void ShowLocks()
+        {
+            var session = Session;
+            if (session == null)
+            {
+                return;
+            }
+
+            foreach (var type in TowLiftCatalogue.All)
+            {
+                var project = session.Research.LockingProject(type.Id);
+                if (project != null)
+                {
+                    Picker.SetLocked(type, project.Name);
+                }
+            }
+
+            Picker.ApplyUnlocks(new SessionLiftUnlocks(session), ResearchName);
+
+            _research = session.Research;
+            _research.InventedProject += OnInvented;
+        }
+
+        private Mogul.Simulation.Research.ResearchSystem _research;
+
+        private void OnInvented(Mogul.Simulation.Research.ResearchProject project)
+        {
+            if (Picker == null || _research == null)
+            {
+                return;
+            }
+
+            foreach (var type in TowLiftCatalogue.All)
+            {
+                if (_research.IsUnlocked(type.Id))
+                {
+                    Picker.SetUnlocked(type);
+                }
+            }
+
+            if (Session != null)
+            {
+                Picker.ApplyUnlocks(new SessionLiftUnlocks(Session), ResearchName);
+            }
+        }
+
+        /// <summary>Raised when an unlocked gondola type is chosen; the gondola build tool takes over from here.</summary>
+        public event Action<GondolaLiftType> GondolaChosen;
+
+        /// <summary>A gondola card: does nothing while the type is locked, else ends the type choice and hands over.</summary>
+        public void ChooseGondola(GondolaLiftType type)
+        {
+            if (State != TowLiftToolState.ChooseType || (Session != null && !Session.IsLiftUnlocked(type.Id)))
+            {
+                return;
+            }
+
+            StopListeningForInventions();
+            Picker.Root.RemoveFromHierarchy();
+            Picker = null;
+            State = TowLiftToolState.Gondola;
+            var start = Terrain.Size * 0.5f;
+            if (Camera != null && ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit))
+            {
+                start = hit;
+            }
+
+            Gondola = new GondolaBuildTool(Session, _layer, _stepBarAsset, type, start, GondolaPreviewFactory);
+            Gondola.Ended += End;
+            GondolaChosen?.Invoke(type);
+        }
+
+        /// <summary>The gondola build tool while a gondola is being built; null otherwise.</summary>
+        public GondolaBuildTool Gondola { get; private set; }
+
+        /// <summary>Makes the 3D preview of a gondola line (set by the presentation; null: no 3D preview).</summary>
+        public static Func<GondolaBuildTool, IGondolaPreview> GondolaPreviewFactory { get; set; }
+
+        /// <summary>Raised when an unlocked cable car type is chosen; the cable car build tool takes over from here.</summary>
+        public event Action<CableCarType> CableCarChosen;
+
+        /// <summary>A cable car card: does nothing while the type is locked, else ends the type choice and hands over.</summary>
+        public void ChooseCableCar(CableCarType type)
+        {
+            if (State != TowLiftToolState.ChooseType || (Session != null && !Session.IsLiftUnlocked(type.Id)))
+            {
+                return;
+            }
+
+            StopListeningForInventions();
+            Picker.Root.RemoveFromHierarchy();
+            Picker = null;
+            State = TowLiftToolState.CableCar;
+            var start = Terrain.Size * 0.5f;
+            if (Camera != null && ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit))
+            {
+                start = hit;
+            }
+
+            CableCarTool = new CableCarBuildTool(Session, _layer, _stepBarAsset, type, start, CableCarPreviewFactory ?? DefaultCableCarPreview(),
+                Application.isPlaying ? new CableCarTowerSuggester() : null);
+            CableCarTool.Ended += End;
+            CableCarChosen?.Invoke(type);
+        }
+
+        /// <summary>The cable car build tool while a cable car is being built; null otherwise.</summary>
+        public CableCarBuildTool CableCarTool { get; private set; }
+
+        /// <summary>Makes the 3D preview of a cable car line (set by the presentation; null: no 3D preview).</summary>
+        public static Func<CableCarBuildTool, ICableCarPreview> CableCarPreviewFactory { get; set; }
+
+        /// <summary>The 3D preview from the scene's cable car presenter (its model info) and the tow ghosts; null outside play mode.</summary>
+        private Func<CableCarBuildTool, ICableCarPreview> DefaultCableCarPreview()
+        {
+            var presenter = Application.isPlaying ? FindFirstObjectByType<Mogul.Presentation.Lifts.CableCar.CableCarPresenter>() : null;
+            if (presenter == null || presenter.Info == null)
+            {
+                return null;
+            }
+
+            var info = presenter.Info;
+            var terrain = Terrain;
+            return _ => new CableCarBuildPreview(transform, info, _prefabs, terrain);
+        }
+
+        /// <summary>The research tree's name for a research id (the "Requires research: …" text).</summary>
+        private string ResearchName(string researchId) => Session?.Research.Find(researchId)?.Name;
+
+        private void StopListeningForInventions()
+        {
+            if (_research != null)
+            {
+                _research.InventedProject -= OnInvented;
+                _research = null;
+            }
+        }
+
+        /// <summary>Open Research on a locked card: the tool ends (as Cancel) and the Research panel opens.</summary>
+        private void OpenResearch()
+        {
+            End();
+            Mogul.UI.Hud.ResearchLinks.OpenResearch?.Invoke();
         }
 
         public void End()
@@ -186,7 +347,24 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
+            if (CableCarTool != null)
+            {
+                var car = CableCarTool;
+                CableCarTool = null;
+                car.Ended -= End;
+                car.End();
+            }
+
+            if (Gondola != null)
+            {
+                var gondola = Gondola;
+                Gondola = null;
+                gondola.Ended -= End;
+                gondola.End();
+            }
+
             DisposePreviews();
+            StopListeningForInventions();
             Picker?.Root.RemoveFromHierarchy();
             StepBar?.Root.RemoveFromHierarchy();
             Picker = null;
@@ -201,11 +379,12 @@ namespace Mogul.Tools.Lifts
 
         public void ChooseType(TowLiftType type)
         {
-            if (State != TowLiftToolState.ChooseType)
+            if (State != TowLiftToolState.ChooseType || (Session != null && !Session.IsUnlocked(type.Id)))
             {
                 return;
             }
 
+            StopListeningForInventions();
             Type = type;
             Picker.Root.RemoveFromHierarchy();
             Picker = null;
@@ -274,6 +453,18 @@ namespace Mogul.Tools.Lifts
         /// <summary>Moves whichever station preview is active.</summary>
         public void MoveActiveStation(float2 position)
         {
+            if (State == TowLiftToolState.Gondola)
+            {
+                Gondola?.MoveActive(position);
+                return;
+            }
+
+            if (State == TowLiftToolState.CableCar)
+            {
+                CableCarTool?.MoveActive(position);
+                return;
+            }
+
             if (State == TowLiftToolState.PlaceBase)
             {
                 PlaceBase(position);
@@ -341,6 +532,18 @@ namespace Mogul.Tools.Lifts
         /// <summary>Keyboard Submit: confirms when Confirm is enabled.</summary>
         public void Submit()
         {
+            if (State == TowLiftToolState.Gondola)
+            {
+                Gondola?.Submit();
+                return;
+            }
+
+            if (State == TowLiftToolState.CableCar)
+            {
+                CableCarTool?.Submit();
+                return;
+            }
+
             if (State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop)
             {
                 StepBar.Submit();
@@ -350,6 +553,18 @@ namespace Mogul.Tools.Lifts
         /// <summary>Keyboard Cancel: Back in step 2, Cancel in step 1 and in the type choice.</summary>
         public void CancelAction()
         {
+            if (State == TowLiftToolState.Gondola)
+            {
+                Gondola?.CancelAction();
+                return;
+            }
+
+            if (State == TowLiftToolState.CableCar)
+            {
+                CableCarTool?.CancelAction();
+                return;
+            }
+
             if (State == TowLiftToolState.PlaceTop)
             {
                 Back();
@@ -375,12 +590,17 @@ namespace Mogul.Tools.Lifts
         public bool IsOnActiveStation(Vector2 screen)
         {
             var camera = Camera;
-            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop))
+            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar))
             {
                 return false;
             }
 
-            var at = State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
+            if (State == TowLiftToolState.CableCar)
+            {
+                return CableCarTool != null && ScreenToMap(screen, out var pressed) && CableCarTool.Grab(pressed);
+            }
+
+            var at = State == TowLiftToolState.Gondola && Gondola != null ? Gondola.ActivePosition : State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
             var world = new Vector3(at.x, Terrain.AltitudeAt(at.x, at.y) - Mogul.Simulation.Terrain.MapAltitude.ValleyFloor + 2f, at.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
@@ -391,6 +611,42 @@ namespace Mogul.Tools.Lifts
             var edge = camera.WorldToScreenPoint(world + camera.transform.right * GrabRadiusMetres);
             var radius = Mathf.Max(GrabRadiusPixels * UiScale, Vector2.Distance(centre, edge));
             return Vector2.Distance(centre, screen) <= radius;
+        }
+
+        /// <summary>A drag that started on the active preview: moves it (a cable car tower only along the line).</summary>
+        public void DragScreen(Vector2 screen)
+        {
+            if (!ScreenToMap(screen, out var map))
+            {
+                return;
+            }
+
+            if (State == TowLiftToolState.CableCar)
+            {
+                CableCarTool?.DragActive(map);
+            }
+            else
+            {
+                MoveActiveStation(map);
+            }
+        }
+
+        /// <summary>Keeps the cable car's tower and station hit targets at least 44 × 44 reference pixels at any zoom.</summary>
+        private void UpdatePickRadius()
+        {
+            var camera = Camera;
+            if (camera == null || !ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var centreMap))
+            {
+                return;
+            }
+
+            var world = new Vector3(centreMap.x, Terrain.AltitudeAt(centreMap.x, centreMap.y) - Mogul.Simulation.Terrain.MapAltitude.ValleyFloor, centreMap.y);
+            var a = camera.WorldToScreenPoint(world);
+            var b = camera.WorldToScreenPoint(world + camera.transform.right);
+            var pixelsPerMetre = Vector2.Distance(a, b);
+            CableCarTool.PickRadius = pixelsPerMetre > 1e-4f
+                ? Mathf.Max(CableCarBuildTool.DefaultPickRadius, GrabRadiusPixels * 0.5f * UiScale / pixelsPerMetre)
+                : CableCarBuildTool.DefaultPickRadius;
         }
 
         private static float UiScale => Mathf.Max(1f, Screen.height / 1080f);
@@ -419,7 +675,13 @@ namespace Mogul.Tools.Lifts
 
         private void Update()
         {
-            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop))
+            if (State == TowLiftToolState.CableCar && CableCarTool != null)
+            {
+                CableCarTool.Tick();
+                UpdatePickRadius();
+            }
+
+            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar))
             {
                 return;
             }
@@ -484,7 +746,7 @@ namespace Mogul.Tools.Lifts
 
                 if (_dragging && _grabbed)
                 {
-                    TapScreen(position);
+                    DragScreen(position);
                 }
             }
 

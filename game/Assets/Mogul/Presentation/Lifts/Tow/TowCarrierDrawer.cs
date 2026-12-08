@@ -43,6 +43,8 @@ namespace Mogul.Presentation.Lifts.Tow
         private readonly int[] _emptyCount = new int[Buckets];
         private readonly int[] _riddenCount = new int[Buckets];
         private readonly float[] _ridingHeights;
+        private readonly Vector3[] _ridingPoints;
+        private readonly Vector3[] _ridingForwards;
         private Vector3 _lastForward = Vector3.forward;
 
         /// <param name="terrain">Ground under ridden carriers; without it the rod is set for a 6 m cable.</param>
@@ -62,6 +64,8 @@ namespace Mogul.Presentation.Lifts.Tow
             }
 
             _ridingHeights = new float[lift.CarrierCount];
+            _ridingPoints = new Vector3[lift.CarrierCount];
+            _ridingForwards = new Vector3[lift.CarrierCount];
         }
 
         /// <summary>Carriers placed by the last <see cref="Prepare"/> (all of them).</summary>
@@ -75,6 +79,18 @@ namespace Mogul.Presentation.Lifts.Tow
 
         /// <summary>Height of each ridden carrier's disc or bar above the ground at the last prepare (NaN if not ridden).</summary>
         public float RidingHeight(int carrier) => _ridingHeights[carrier];
+
+        /// <summary>
+        /// The world riding point (disc or bar middle) of a ridden carrier at the last <see cref="Prepare"/>, and its
+        /// horizontal travel direction (game-play-real-time-motion design §3): riders are drawn on it. False when the
+        /// carrier was drawn empty.
+        /// </summary>
+        public bool TryRidingPoint(int carrier, out Vector3 world, out Vector3 forward)
+        {
+            world = _ridingPoints[carrier];
+            forward = _ridingForwards[carrier];
+            return !float.IsNaN(_ridingHeights[carrier]);
+        }
 
         /// <summary>RenderMeshInstanced calls made by the last <see cref="Draw"/>.</summary>
         public int DrawCalls { get; private set; }
@@ -143,6 +159,8 @@ namespace Mogul.Presentation.Lifts.Tow
                 _ends[bucket][n] = Place(right, hangerUp, hangerForward, clamp + down * (SpringBoxBottom + rod));
                 var riding = clamp + down * (SpringBoxBottom + rod + _endDrop);
                 _ridingHeights[i] = riding.y - Ground(riding);
+                _ridingPoints[i] = localToWorld.MultiplyPoint3x4(riding);
+                _ridingForwards[i] = localToWorld.MultiplyVector(forward).normalized;
             }
 
             InstanceCount = _lift.CarrierCount;

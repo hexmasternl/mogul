@@ -93,3 +93,53 @@
 .hud-icon--moon {
     background-image: url("../../Content/UI/Icons/moon.svg");
 }
+
+.hud-icon--speed-pause {
+    background-image: url("../../Content/UI/Icons/speed-pause.svg");
+}
+
+.hud-icon--speed-play {
+    background-image: url("../../Content/UI/Icons/speed-play.svg");
+}
+
+.hud-icon--speed-fast {
+    background-image: url("../../Content/UI/Icons/speed-fast.svg");
+}
+
+.hud-icon--speed-hyper {
+    background-image: url("../../Content/UI/Icons/speed-hyper.svg");
+}
+
+.hud-icon--research {
+    background-image: url("../../Content/UI/Icons/research.svg");
+}
+
+.hud-icon--lock {
+    background-image: url("../../Content/UI/Icons/lock.svg");
+}
+
+/* Weather (game-play-weather design §7): sky conditions and wind. */
+.hud-icon--sky-partly {
+    background-image: url("../../Content/UI/Icons/sky-partly.svg");
+}
+
+.hud-icon--sky-cloudy {
+    background-image: url("../../Content/UI/Icons/sky-cloudy.svg");
+}
+
+.hud-icon--sky-fog {
+    background-image: url("../../Content/UI/Icons/sky-fog.svg");
+}
+
+.hud-icon--sky-snow {
+    background-image: url("../../Content/UI/Icons/sky-snow.svg");
+}
+
+.hud-icon--sky-rain {
+    background-image: url("../../Content/UI/Icons/sky-rain.svg");
+}
+
+.hud-icon--wind {
+    background-image: url("../../Content/UI/Icons/wind.svg");
+}
+

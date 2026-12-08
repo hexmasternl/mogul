@@ -133,9 +133,11 @@ namespace Mogul.Tests
             yield return NewGame();
             yield return StartTool();
             var cards = Tool.Picker.Cards.Children().ToList();
-            Assert.AreEqual(5, cards.Count, "three buildings, then the ski garden and ski school (assets-ski-school)");
-            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[3]);
-            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[4]);
+            Assert.AreEqual(10, cards.Count, "three buildings, the parking lot (game-play-visitor-spawning), the ski garden and ski school (assets-ski-school), "
+                                             + "then the four retail buildings (game-play-ski-rental-and-shop)");
+            Assert.AreSame(Tool.Picker.CardOf(ServiceBuildTool.ParkingLotCard.Key), cards[3]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[4]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[5]);
             Assert.AreSame(Tool.Picker.CardOf(Garage), cards[0]);
             Assert.AreSame(Tool.Picker.CardOf(Rescue), cards[1]);
             Assert.AreSame(Tool.Picker.CardOf(Medical), cards[2]);
@@ -473,12 +475,16 @@ namespace Mogul.Tests
             var mode = new FakeMode();
             Tool.AddMode(mode);
             Tool.AddMode(mode);
-            Assert.AreEqual(2, Tool.Modes.Count, "a mode is added once, after the ski school mode of the Game scene");
+            Assert.AreEqual(3, Tool.Modes.Count, "a mode is added once, after the ski school and retail modes of the Game scene");
             try
             {
                 yield return StartTool();
                 var names = Tool.Picker.Cards.Children().Select(c => c.Q<Label>("service-card-name").text).ToArray();
-                CollectionAssert.AreEqual(new[] { "Maintenance garage", "Rescue station", "Medical centre", "Ski garden", "Ski school", "Fake garden", "Fake school" }, names);
+                CollectionAssert.AreEqual(new[]
+                {
+                    "Maintenance garage", "Rescue station", "Medical centre", "Parking lot", "Ski garden", "Ski school",
+                    "Ski rental", "Slope-side rental", "Sports shop", "Slope-side shop", "Fake garden", "Fake school",
+                }, names);
 
                 Assert.IsTrue(Tool.Choose("fake-school"), "the card belongs to the mode");
                 yield return null;

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a820be1ecd35854fbf49999aba364d3, type: 3}
+  m_Name: LodgingPrefabSet
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Lodging.LodgingPrefabSet
+  _entries:
+  - DesignId: chalet.small
+    Prefab: {fileID: 1641417665876519446, guid: c7b414a9ff831974cbf314f193c75292, type: 3}
+  - DesignId: chalet.medium
+    Prefab: {fileID: 4788898237433333152, guid: 05574a9827999374883b2b98d5ef3529, type: 3}
+  - DesignId: chalet.large
+    Prefab: {fileID: 4753638457571199848, guid: 458d06386db314e4dba10d47e2677edf, type: 3}
+  - DesignId: guesthouse.small
+    Prefab: {fileID: 5825610428933599545, guid: dd579f5f3a7b9e249b862413719a097a, type: 3}
+  - DesignId: guesthouse.medium
+    Prefab: {fileID: 9133953577868459041, guid: 7363697a64bb1de409d65948a9a1a448, type: 3}
+  - DesignId: guesthouse.large
+    Prefab: {fileID: 3933402953411310978, guid: 6973cf3bf18a03f489cf32256b2d6549, type: 3}
+  - DesignId: hostel.small
+    Prefab: {fileID: 5837912421746110748, guid: 0d73b84dd45e2884aa38cc939971469e, type: 3}
+  - DesignId: hostel.medium
+    Prefab: {fileID: 8186585366114279613, guid: 4c957997718a10c4bbbf1f5109939575, type: 3}
+  - DesignId: hostel.large
+    Prefab: {fileID: 4871221526094609601, guid: c67b1b5e86a586945a88f461ba3146ed, type: 3}

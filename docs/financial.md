@@ -38,7 +38,7 @@ The player's job is to keep income above running and maintenance costs over a wh
 
 ## 3. Starting money, loans and debt
 
-- **Starting capital:** about **Tl 1,000,000** in the normal difficulty. That is enough for the first drag lift, its pistes, a ticket office and a small reserve for running costs. Easier and harder starts change this amount.
+- **Starting capital:** **Tl 2,000,000** in the normal difficulty. That is enough for the first drag lift, its pistes, a ticket office and a solid reserve for running costs or a second build. Easier and harder starts change this amount.
 - **Bank loans:** the player can borrow to build faster. A loan has a size, an interest rate and a term in seasons. The bank lends more as the resort's value and profit grow. Repayments are taken each month.
 - **Negative balance:** the balance can briefly go below zero (an overdraft) at a high interest rate. While it is negative, the player cannot start new construction. After 30 days below zero, the bank forces a loan on worse terms. Running out of credit completely ends the game in the normal difficulty; sandbox mode has no bankruptcy.
 
@@ -98,6 +98,10 @@ Every asset slowly loses **condition** as it is used and as it ages. Maintenance
 - **Not enough crew:** assets lose condition. For lifts, low condition means lower reliability and more breakdowns ([lifts.md](lifts.md) §8). For accommodation and restaurants, low condition lowers their rating, the prices visitors accept (§7) and satisfaction.
 - **Spare parts and services:** each maintenance hour also uses spare parts, a cost per hour. Big jobs (a lift's yearly major service, a hotel renovation) are scheduled in the off-season and cost a lump sum.
 - **Insurance:** a yearly cost per asset, paid monthly, higher for lifts and for assets in poor condition.
+
+### Research (every day, while a budget is set)
+
+The player chooses a monthly **research budget** in the Research panel: None, Low, Medium or High (Tl 0, 20,000, 50,000 or 120,000 per month; a new game starts at None). At each day change the resort pays one instalment: the budget ÷ the days in that month in whole Taler, with the rounding remainder on the last day, so a full month costs exactly the budget. Each instalment is booked as one expense in the **Research** category. Research never overdraws: when the balance is below the instalment, nothing is paid that day and research pauses (one Warning) until a day change where the instalment can be paid. Every Tl 1,000 paid buys 1 research point ([game-plan.md](game-plan.md) §11). The panel shows what was spent this month and this season (from 1 November).
 
 ## 5. Staff
 
@@ -162,6 +166,10 @@ Stars are not bought: they are earned from a quality score based on room standar
 | **Shops** | Clothing, souvenirs | Small but steady |
 | **Parking** | Day visitors by car | Per car per day; optional |
 | **Spa and pool** | Stay guests | Later buildings; earns most on bad-weather days |
+
+### Retail (game-play-ski-rental-and-shop)
+
+Four retail designs, priced in `DefaultPrices` (build / running per game hour): Ski rental Tl 250,000 / Tl 20 (valley, 16 × 12 m, serves 90 visitors per game hour), Slope-side rental Tl 150,000 / Tl 14 (anywhere, 10 × 8 m, 45 per hour), Sports shop Tl 180,000 / Tl 15 (valley, 14 × 10 m, 20 shoppers at once) and Slope-side shop Tl 90,000 / Tl 10 (anywhere, 8 × 6 m, 8 shoppers). Building charges the design plus the trees under it; running costs are booked with the other hourly costs. Income keeps two more categories next to accommodation and lift passes, **Rental** and **Shops**, today and this season and per building (the `IncomeCategories` view). Beginners who need gear (about half of them) rent at the nearest rental before their first lift: one rental price for every rental (default Tl 25 per ski day, 0–999, set in the rental details) paid for the remaining ski days of the stay when it is at most Tl 30 × the group tolerance; otherwise they ski without gear for the stay. A wait over 30 minutes, or 16:00, means no gear today. Many price refusals (25 and at least 35 % in 5 days) raise a warning. After skiing 30 % of stay guests and 15 % of day visitors visit the nearest open shop (until 19:00) for 15–30 minutes; 60 % buy for Tl 10–80 and the resort books a 25 % margin.
 
 ## 7. Will visitors pay? Value for money
 
@@ -279,7 +287,7 @@ Rules:
 
 | Report | Shows |
 | --- | --- |
-| **HUD** | The balance in Taler (`Tl 1,000,000`, tabular figures; a negative balance gets a minus sign and a warning icon), with an `ember` flash when it rises, at most once a second ([game-hud spec](../openspec/specs/game-hud/spec.md)). Today’s income on the HUD is a later addition. |
+| **HUD** | The balance in Taler (`Tl 2,000,000`, tabular figures; a negative balance gets a minus sign and a warning icon), with an `ember` flash when it rises, at most once a second ([game-hud spec](../openspec/specs/game-hud/spec.md)). Today’s income on the HUD is a later addition. |
 | **Daily report** (each night) | Income and costs by category, visitors, refusals, weather, notes such as "34 visitors refused the day pass (price far above value)" |
 | **Finance panel** | Income and costs per day, week and season, as charts and tables; balance and loans |
 | **Per-asset profit** | Income and costs for each lift, building and piste. Pass income is shared over the lifts by rides and vertical metres, so the player can see which lifts earn their keep. |
@@ -303,17 +311,17 @@ An example to check that the numbers make sense. It assumes the MVP resort: one 
 
 | | Amount |
 | --- | --- |
-| Starting capital | Tl 1,000,000 |
+| Starting capital | Tl 2,000,000 |
 | T-bar, 640 m | −Tl 700,000 |
 | Two pistes, ticket office | −Tl 150,000 |
-| **Left after building** | **Tl 150,000** |
+| **Left after building** | **Tl 1,150,000** |
 | Season income: about 140 open days × 250 visitors × Tl 22 pass | +Tl 770,000 |
 | Operators, ticket sellers, patrol (seasonal) | −Tl 230,000 |
 | Maintenance crew (year-round, 1 technician) | −Tl 85,000 |
 | Energy, grooming, insurance, parts | −Tl 120,000 |
-| **End of first season** | **about Tl 485,000** |
+| **End of first season** | **about Tl 1,485,000** |
 
-That leaves enough for a second lift or the first research by the second season. This is a starting point for balancing, not a promise.
+The doubled starting capital (`game-play-larger-start`) leaves room for a second lift or the first research already in the first season, so prices or the first area unlock may need raising to keep the early game tight. This is a starting point for balancing, not a promise.
 
 ## 12. MVP scope
 

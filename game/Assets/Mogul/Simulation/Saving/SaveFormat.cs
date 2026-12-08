@@ -63,9 +63,19 @@ namespace Mogul.Simulation.Saving
         /// <see cref="SaveSnapshot.Calendar"/> (game-hud-time-of-day). 5: adds pass prices and the running-cost accrual to
         /// <see cref="SaveSnapshot.Economy"/> (game-play-economy). 6: adds lift conditions, mechanics, maintenance bookkeeping
         /// and the "lift-breakdowns" random stream (game-play-lift-maintenance). 7: adds the resort reputation
-        /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details).
+        /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details). 9: adds slope zones
+        /// and slopes (game-play-slope-creator). 10: adds parking lots, hotel and venue positions and the visitor simulation
+        /// (game-play-visitor-spawning). 11: adds the season opening to the visitors (game-play-resort-opening). 12: adds the
+        /// player's open-to-public state and the last generation day (game-play-open-to-public). 13: adds each rider's lift and
+        /// carrier and the visitors' motion clock, and drops the boarding credit (game-play-real-time-motion). 14: adds the lifts' wait
+        /// statistics and each visitor's queue time (game-play-lift-queues). 15: adds research: the budget, projects, queue,
+        /// inventions and spending (game-play-research-panel). 16: adds the progression: revealed areas, the daily skier record and the sent
+        /// unlock notifications (game-play-area-unlocks). 17: adds the weather seed and the Top and Valley snow depths (game-play-weather).
+        /// 18: adds the built retail buildings (game-play-ski-rental-and-shop). 19: adds the gondolas (game-play-gondola-lift). 20: adds the
+        /// cable cars and the first-summit-lift flag (game-play-cable-car). 21: adds the chalets, guesthouses and hostels and each stay
+        /// group's budget (game-play-chalets-guesthouses-hostels).
         /// </summary>
-        public const int Current = 8;
+        public const int Current = 21;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -448,7 +458,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21 };
 
         public static int Count => Steps.Length;
 
@@ -596,6 +606,236 @@ namespace Mogul.Simulation.Saving
                 }
             }
 
+            return body;
+        }
+
+        /// <summary>Version 9 adds slopes and slope zones (game-play-slope-creator design §9): an older game has none.</summary>
+        private static JObject V8ToV9(JObject body)
+        {
+            foreach (var key in new[] { "SlopeZones", "Slopes" })
+            {
+                if (!(body[key] is JArray))
+                {
+                    body[key] = new JArray();
+                }
+            }
+
+            return body;
+        }
+
+        /// <summary>Version 10 adds parking lots and visitors (game-play-visitor-spawning): an older game has none, and default prices.</summary>
+        private static JObject V9ToV10(JObject body)
+        {
+            if (!(body["ParkingLots"] is JArray))
+            {
+                body["ParkingLots"] = new JArray();
+            }
+
+            if (!(body["Visitors"] is JObject))
+            {
+                body["Visitors"] = JObject.FromObject(new VisitorsSnapshot(), JsonSerializer.Create(SaveFormat.Settings));
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 11 adds the season opening (game-play-resort-opening). An older game gets none: the visitor simulation
+        /// works it out on its first step (open from the first Saturday of December when that has passed, or from the load
+        /// day when the resort is ready; no announcement).
+        /// </summary>
+        private static JObject V10ToV11(JObject body)
+        {
+            if (body["Visitors"] is JObject visitors)
+            {
+                visitors.Remove("Opening");
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 12 adds the player's open-to-public state and the last generation day (game-play-open-to-public design
+        /// §6). A save with an opening record is open when the record says so. Without one (format 10 and older, or a
+        /// format-11 save that had not worked it out yet) the old automatic rule decides: open from the first Saturday of
+        /// December of its season and in January to April, with a late opening record (no announcement). The last
+        /// generation day is the save's day when it is open and past 06:00, so loading never gives an extra run.
+        /// </summary>
+        private static JObject V11ToV12(JObject body)
+        {
+            if (!(body["Visitors"] is JObject visitors))
+            {
+                return body;
+            }
+
+            var seconds = body["Calendar"]?["GameSeconds"]?.Value<long>() ?? Mogul.Simulation.Time.GameClockSettings.NewGameSeconds;
+            var date = Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(seconds).Date;
+            var today = Mogul.Simulation.Visitors.VisitorSystem.DayOf(seconds);
+            bool open;
+            if (visitors["Opening"] is JObject opening)
+            {
+                open = opening["Open"]?.Value<bool>() ?? false;
+            }
+            else
+            {
+                var season = date.Month >= 11 ? date.Year : date.Year - 1;
+                var fallback = new DateTime(season, 12, 1);
+                while (fallback.DayOfWeek != DayOfWeek.Saturday)
+                {
+                    fallback = fallback.AddDays(1);
+                }
+
+                open = date.Month <= 4 || (date.Month >= 11 && date >= fallback);
+                if (open)
+                {
+                    var openingDay = date > fallback ? today - (long)(date - fallback).TotalDays : today;
+                    var guarantee = Mogul.Simulation.Visitors.VisitorTuning.CreateDefault().GuaranteeDays;
+                    visitors["Opening"] = JObject.FromObject(new SeasonOpeningSnapshot
+                    {
+                        SeasonYear = season,
+                        Open = true,
+                        OpeningDay = openingDay,
+                        GuaranteeDaysLeft = (int)Math.Max(0L, guarantee - (today - openingDay)),
+                        Announced = true,
+                    }, JsonSerializer.Create(SaveFormat.Settings));
+                }
+            }
+
+            visitors["OpenToPublic"] = open;
+            visitors["LastGeneratedDay"] = open && Mogul.Simulation.Visitors.VisitorSystem.HourOf(seconds) >= 6.0 ? today : -1L;
+            return body;
+        }
+
+        /// <summary>
+        /// Version 13 puts riders on carriers (game-play-real-time-motion design §4): an older save's riders have no
+        /// carrier (−1), so the first step puts each on the nearest free carrier on the up side at or behind their place,
+        /// else at the lift's top station. The boarding credit is gone; the motion clock starts at 0.
+        /// </summary>
+        private static JObject V12ToV13(JObject body)
+        {
+            if (!(body["Visitors"] is JObject visitors))
+            {
+                return body;
+            }
+
+            if (visitors["Visitors"] is JArray list)
+            {
+                foreach (var v in list)
+                {
+                    if (v is JObject o)
+                    {
+                        o["LiftId"] = -1;
+                        o["Carrier"] = -1;
+                    }
+                }
+            }
+
+            if (visitors["Queues"] is JArray queues)
+            {
+                foreach (var q in queues)
+                {
+                    (q as JObject)?.Remove("BoardingCredit");
+                }
+            }
+
+            visitors["MotionSeconds"] = 0.0;
+            return body;
+        }
+
+        /// <summary>
+        /// Version 14 adds the lifts' wait statistics (game-play-lift-queues design §7): an older save has none, so it
+        /// loads with empty statistics, and its queued visitors count as having joined at load (their queue time is the
+        /// saved motion clock).
+        /// </summary>
+        private static JObject V13ToV14(JObject body)
+        {
+            if (!(body["Visitors"] is JObject visitors))
+            {
+                return body;
+            }
+
+            var motion = visitors["MotionSeconds"]?.Value<double>() ?? 0.0;
+            if (visitors["Visitors"] is JArray list)
+            {
+                foreach (var v in list)
+                {
+                    if (v is JObject o)
+                    {
+                        o["QueuedAt"] = motion;
+                    }
+                }
+            }
+
+            visitors.Remove("QueueStats");
+            return body;
+        }
+
+        /// <summary>
+        /// Version 15 adds research (game-play-research-panel design §9): an older save loads with the budget at None,
+        /// no active or queued project, no points and nothing invented. Lifts it already has stay built (new builds need the
+        /// inventions).
+        /// </summary>
+        private static JObject V14ToV15(JObject body)
+        {
+            // The research tree (game-research-tree design §8) shares this step: research is marked as missing (null),
+            // so the restore counts every node whose items the save already built as invented.
+            body["Research"] = JValue.CreateNull();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 16 adds the progression (game-play-area-unlocks design §9): an older save loads with only the start area
+        /// revealed, a best daily skier count of 0, an empty day and no unlock notification sent.
+        /// </summary>
+        private static JObject V15ToV16(JObject body)
+        {
+            body["Progression"] = JValue.CreateNull();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 17 adds the weather (game-play-weather design §9): an older save gets the fixed seed 0x77656174 ("weat")
+        /// and the starting depths 114 cm at the Top and 64 cm in the Valley, so it always gets the same weather.
+        /// </summary>
+        private static JObject V16ToV17(JObject body)
+        {
+            body["Weather"] = new JObject
+            {
+                ["Seed"] = Mogul.Simulation.Weather.WeatherService.LegacySeed,
+                ["TopCm"] = Mogul.Simulation.Weather.SnowDepths.StartTopCm,
+                ["ValleyCm"] = Mogul.Simulation.Weather.SnowDepths.StartValleyCm,
+            };
+            return body;
+        }
+
+        /// <summary>Version 18 adds the retail buildings (game-play-ski-rental-and-shop): an older save has none.</summary>
+        private static JObject V17ToV18(JObject body)
+        {
+            body["Retail"] = new JArray();
+            return body;
+        }
+
+        /// <summary>Version 19 adds the gondolas (game-play-gondola-lift): an older save has none.</summary>
+        private static JObject V18ToV19(JObject body)
+        {
+            body["GondolaLifts"] = new JArray();
+            return body;
+        }
+
+        /// <summary>Version 20 adds the cable cars (game-play-cable-car): an older save has none and no summit lift yet.</summary>
+        private static JObject V19ToV20(JObject body)
+        {
+            body["CableCars"] = new JArray();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 21 adds lodging (game-play-chalets-guesthouses-hostels): an older save has none. Its stay groups have no
+        /// budget; the session gives them one from their home's mix and group id after loading.
+        /// </summary>
+        private static JObject V20ToV21(JObject body)
+        {
+            body["Lodging"] = new JArray();
             return body;
         }
     }

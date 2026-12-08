@@ -9,6 +9,12 @@ namespace Mogul.Simulation.Maintenance
         TBar,
         FixedGripChair,
         Detachable,
+
+        /// <summary>Gondolas (game-play-gondola-lift).</summary>
+        Gondola,
+
+        /// <summary>Cable cars (game-play-cable-car).</summary>
+        CableCar,
     }
 
     /// <summary>A lift's condition band (lift-condition spec "Condition bands").</summary>
@@ -56,6 +62,8 @@ namespace Mogul.Simulation.Maintenance
             LiftKind.TBar => 0.5,
             LiftKind.FixedGripChair => 0.8,
             LiftKind.Detachable => 1.2,
+            LiftKind.Gondola => 1.4,
+            LiftKind.CableCar => 1.0,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -66,6 +74,8 @@ namespace Mogul.Simulation.Maintenance
             LiftKind.TBar => 45,
             LiftKind.FixedGripChair => 90,
             LiftKind.Detachable => 150,
+            LiftKind.Gondola => 180,
+            LiftKind.CableCar => 180,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 

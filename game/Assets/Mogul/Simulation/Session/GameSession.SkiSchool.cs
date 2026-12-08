@@ -17,8 +17,16 @@ namespace Mogul.Simulation.Session
         public event Action<BuiltSkiSchool> InstructorsChanged;
 
         /// <summary>Checks a ski garden placement against the terrain, the built buildings and the standing trees; changes nothing.</summary>
-        public SkiGardenPlacementResult CheckSkiGarden(float2 centre, float yawDegrees) =>
-            SkiGardenPlacement.Evaluate(RequireField(), centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+        public SkiGardenPlacementResult CheckSkiGarden(float2 centre, float yawDegrees)
+        {
+            var result = SkiGardenPlacement.Evaluate(RequireField(), centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+            if (result.IsValid && !InPlayAreaAll(result.Outline))
+            {
+                return result.WithIssue(SkiPlacementIssue.OutsidePlayArea);
+            }
+
+            return result.IsValid && OnSlope(result.Outline) ? result.WithIssue(SkiPlacementIssue.OnSlope) : result;
+        }
 
         /// <summary>
         /// Checks a ski school placement like <see cref="CheckSkiGarden"/>. While the resort has no ski garden, a spot
@@ -27,6 +35,16 @@ namespace Mogul.Simulation.Session
         public SkiSchoolPlacementResult CheckSkiSchool(float2 centre, float yawDegrees)
         {
             var result = SkiSchoolPlacement.Evaluate(RequireField(), centre, yawDegrees, BuildingFootprints(), Trees, _removedTrees);
+            if (result.IsValid && !InPlayAreaAll(result.Outline))
+            {
+                return result.WithIssue(SkiPlacementIssue.OutsidePlayArea);
+            }
+
+            if (result.IsValid && OnSlope(result.Outline))
+            {
+                return result.WithIssue(SkiPlacementIssue.OnSlope);
+            }
+
             return result.IsValid && SkiGardens.Count == 0 ? result.WithIssue(SkiPlacementIssue.NoSkiGarden) : result;
         }
 

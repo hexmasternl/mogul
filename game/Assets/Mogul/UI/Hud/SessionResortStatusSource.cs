@@ -26,7 +26,17 @@ namespace Mogul.UI.Hud
             {
                 var game = _game();
                 var status = _placeholder.Current;
-                return game == null ? status : status.WithBalance(game.BalanceTaler);
+                if (game == null)
+                {
+                    return status;
+                }
+
+                // The weather figures come from the session's weather (game-play-weather design §7).
+                var heights = game.WeatherHeights;
+                var village = game.WeatherAt(heights.Village);
+                var wind = game.WeatherAt(heights.Mid).WindKmh;
+                return status.WithBalance(game.BalanceTaler)
+                    .WithWeather(village.AirC, game.SnowDepths.TopCm, game.SnowDepths.ValleyCm, village.Sky, wind);
             }
         }
 

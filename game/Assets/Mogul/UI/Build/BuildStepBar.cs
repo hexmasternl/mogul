@@ -173,6 +173,8 @@ namespace Mogul.UI.Build
                     return "The balance is negative (" + HudFormat.Taler(affordability.BalanceTaler) + "): nothing can be built.";
                 case AffordabilityKind.PriceChanged:
                     return "The price changed: check the preview again.";
+                case AffordabilityKind.Locked:
+                    return "Requires research: this item is not invented yet.";
                 default:
                     return null;
             }
@@ -190,6 +192,8 @@ namespace Mogul.UI.Build
                     return "building";
                 case QuotePartKind.Earthworks:
                     return "earthworks";
+                case QuotePartKind.Slope:
+                    return "slope";
                 default:
                     return Clearing(quote.Trees, quote.Rocks);
             }

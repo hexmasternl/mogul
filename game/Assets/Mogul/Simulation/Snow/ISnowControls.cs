@@ -16,6 +16,11 @@ namespace Mogul.Simulation.Snow
 
         /// <summary>Back to the standing cover of a new game, and no snowfall.</summary>
         void ResetSnow();
+
+        /// <summary>Ends the Debug override: the weather decides the snowfall again (game-play-weather design §5).</summary>
+        void UseWeather()
+        {
+        }
     }
 
     /// <summary>The snow controls of the running game, or null outside a game.</summary>

@@ -93,3 +93,33 @@ The collapsed line, Dismiss and Close buttons SHALL each be at least 44×44 refe
 #### Scenario: Narrow window
 - **WHEN** a notification is shown collapsed in a 1440×1080 window
 - **THEN** the collapsed line does not intersect any of the top pills
+
+### Requirement: Show me moves the camera to the problem
+
+A notification MAY carry a world location. When it does, the open drawer SHALL show a **Show me** button of at least 44 × 44 reference pixels next to Close. Tapping or clicking it MUST move the camera smoothly so the location is the focus point at the centre of the screen, keep the current heading, and mark the notification read. Notifications without a location MUST NOT show the button.
+
+#### Scenario: Show me on a stuck notification
+- **GIVEN** an open Urgent notification about visitors stuck at a slope end zone
+- **WHEN** the player taps Show me
+- **THEN** the camera moves until the end zone is at the centre of the screen, and the notification is marked read
+
+#### Scenario: No location
+- **WHEN** the player opens a notification that has no world location
+- **THEN** the drawer shows Close and no Show me button
+
+### Requirement: Notification action button
+
+A notification MAY carry one action with a short label, such as **Show in build menu** or **Open Research**. When it does, the open drawer SHALL show a button with that label, at least 44 × 44 reference pixels, next to Close and Show me. Tapping or clicking it MUST run the action, mark the notification read and close the drawer. Notifications without an action MUST NOT show the button.
+
+#### Scenario: Show in build menu
+- **GIVEN** an open Info notification "T-bar lift invented" with a Show in build menu action
+- **WHEN** the player taps Show in build menu
+- **THEN** the drawer closes, the notification is marked read, and the build row opens
+
+#### Scenario: No action
+- **WHEN** the player opens a notification that has no action
+- **THEN** the drawer shows no action button
+
+#### Scenario: Keyboard
+- **WHEN** the drawer shows an action button and the player focuses it and presses Submit
+- **THEN** the action runs as if it had been tapped

@@ -1,0 +1,113 @@
+# object-details-panel Specification
+
+## Purpose
+
+Defines how the player opens information about built objects: selecting a lift or service building with a click or tap, and the edge-anchored details panel that shows the lift's condition and status or the maintenance garage's mechanics with hire and dismiss controls.
+
+## Requirements
+
+### Requirement: Selecting an object
+
+While no build tool is active, a click or a tap on a lift (station, pole or cable) or on a service building SHALL select it and open its details panel. A camera drag MUST NOT select anything. Selecting another object MUST replace the panel's contents.
+
+#### Scenario: Tap a lift
+- **WHEN** the player taps a lift's pole with no build tool open
+- **THEN** that lift's details panel opens
+
+#### Scenario: Dragging the camera
+- **WHEN** the player drags across a lift to pan the camera
+- **THEN** no panel opens
+
+#### Scenario: Build tool active
+- **WHEN** the apartment build tool is open and the player taps a lift
+- **THEN** no details panel opens
+
+### Requirement: Details panel layout
+
+The details panel SHALL be anchored to the right screen edge, scale with the UI scale, and MUST NOT overlap the HUD pills, notification drawer or Build button at 1280×720. Every control in it MUST be at least 44×44 px. It MUST have a close button, and Escape MUST also close it.
+
+#### Scenario: Close
+- **WHEN** the player taps the panel's close button
+- **THEN** the panel closes and nothing is selected
+
+### Requirement: Lift details
+
+The lift panel SHALL show the lift's name or type and its condition as a whole percentage with its band (Good, Worn, Poor, Critical). It MUST also show the lift's status: Running, Broken down, Closed for safety, Mechanic on the way, or Being serviced. It MUST also show the number of people in the queue, the wait now (in minutes, or Stopped) and the peak wait today. The panel MUST update while open.
+
+#### Scenario: Mechanic arrives
+- **WHEN** the panel of a broken-down lift is open and the claiming mechanic starts working
+- **THEN** the status changes from "Mechanic on the way" to "Being serviced" without reopening the panel
+
+#### Scenario: Queue grows while the panel is open
+- **GIVEN** the open panel of a running lift with a capacity of 600 people per hour and 60 people in its queue
+- **WHEN** the queue grows to 120 people
+- **THEN** the panel shows Queue 120, Wait now 12 min, and a Peak wait today of at least 12 min, without reopening the panel
+
+#### Scenario: Stopped lift
+- **WHEN** the panel of a broken-down lift with people in its queue is open
+- **THEN** Wait now reads Stopped
+
+### Requirement: Maintenance garage details
+
+The maintenance garage panel SHALL list each mechanic based there with their activity: "At the garage", "Riding to <lift>", "Servicing <lift>", "Repairing <lift>" or "Returning". It MUST also show the wage per mechanic per day, the number of lifts needing a repair or service, a Hire mechanic button and a Dismiss button per mechanic.
+
+#### Scenario: Garage panel
+- **WHEN** the player opens a garage with one mechanic servicing the Dorfbahn
+- **THEN** the panel lists "Servicing Dorfbahn", shows Tl 230 per day, and offers Hire mechanic and Dismiss
+
+### Requirement: Confirming dismissal
+
+Dismiss SHALL ask for confirmation with on-screen Confirm and Cancel buttons before the mechanic is dismissed. Cancel MUST change nothing.
+
+#### Scenario: Cancelled
+- **WHEN** the player taps Dismiss and then Cancel
+- **THEN** the mechanic is still employed
+
+### Requirement: Other service buildings
+
+Selecting a rescue station or a medical centre SHALL open a details panel with the building's name and the vehicles based there, and no hire controls.
+
+#### Scenario: Rescue station
+- **WHEN** the player taps a rescue station
+- **THEN** the panel shows "Rescue station" with its snowmobile and snowmobile with rescue sled
+
+### Requirement: Ski rental details
+
+Selecting a Ski rental or Slope-side rental SHALL open a details panel with the building's name, the people in its line now, the visitors served today, its rental income today and the rental price row. The panel MUST update while open.
+
+#### Scenario: Line grows while open
+- **GIVEN** the open panel of a Slope-side rental with 4 people in its line
+- **WHEN** 6 more rental visitors arrive
+- **THEN** the panel shows 10 in line without reopening
+
+### Requirement: Rental price row
+
+The ski rental details panel SHALL show the resort-wide rental price per day with a − and a + button that change it by Tl 1 per tap, a field to type it, the rental value of Tl 30 beside it, and a note that the price applies to every rental. Every button MUST be at least 44 × 44 reference pixels and nothing MAY depend on hover, right-click or a keyboard shortcut. While the field has focus, game keyboard shortcuts MUST NOT act.
+
+#### Scenario: Touch only
+- **WHEN** the player taps + three times in a Ski rental's panel at Tl 25
+- **THEN** the rental price is Tl 28 for every rental and the panel shows the rental value beside it
+
+#### Scenario: Typing a price
+- **WHEN** the player types 30 into the price field and presses Q while the field has focus
+- **THEN** the field shows 30 and no game shortcut acts
+
+### Requirement: Sports shop details
+
+Selecting a Sports shop or Slope-side shop SHALL open a details panel with the building's name, its shoppers inside now out of its capacity, the visits and sales today, and its shop income today, with no price controls. The panel MUST update while open.
+
+#### Scenario: Shop panel
+- **WHEN** the player taps a Slope-side shop with 3 shoppers inside that has made 12 sales today worth Tl 105 to the resort
+- **THEN** the panel shows "Slope-side shop", 3 / 8 shoppers, 12 sales and Tl 105 income today
+
+### Requirement: Gondola details
+
+A gondola's lift panel SHALL show, in addition to the lift details, its type, whether it has a mid-station, that it carries riders up and down, and a cabin colour choice of the six cabin colours as swatches of at least 44×44 px, each with a text name and the current one marked by more than colour alone. Choosing a swatch MUST change the lift's cabin colour at once.
+
+#### Scenario: Recolour from the panel
+- **WHEN** the player opens a gondola's panel and taps the third colour swatch
+- **THEN** every cabin of that gondola shows the third colour and the swatch is marked as current with a check mark
+
+#### Scenario: Mid-station shown
+- **WHEN** the player opens the panel of a gondola with a mid-station
+- **THEN** the panel says it has a mid-station and that it carries riders up and down
