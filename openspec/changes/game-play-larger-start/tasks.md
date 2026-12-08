@@ -4,7 +4,7 @@
 
 - [x] 1.1 In `game/Assets/Mogul/Presentation/Camera/PlayAreaSettingsAsset.cs` (`ResetToPlaceholder`), set `foot` to x 1448–2648, z 150–1350 and `lower-slopes` to x 1248–2848, z 1350–1800. Verify it compiles (`CompilePlayerScripts` or the editor).
 - [x] 1.2 In `game/Assets/Mogul/Content/Settings/PlayAreaSettings.asset`, change the two `y: 1050` points of `foot` and the two `y: 1050` points of `lower-slopes` to `1350`. Verify the asset diff touches only those four values.
-- [ ] 1.3 Update `game/Assets/Tests/Simulation.Tests/Viewing/PlayAreaTests.cs` to the new outlines and add cases: in a new game (2000, 1300) is inside and (2000, 1400) is outside; after revealing Lower slopes (2000, 1400) is inside; Foot and Lower slopes touch along z 1350 without overlapping. Verify the edit-mode tests pass.
+- [x] 1.3 Update `game/Assets/Tests/Simulation.Tests/Viewing/PlayAreaTests.cs` to the new outlines and add cases: in a new game (2000, 1300) is inside and (2000, 1400) is outside; after revealing Lower slopes (2000, 1400) is inside; Foot and Lower slopes touch along z 1350 without overlapping. Verify the edit-mode tests pass.
 
 ## 2. Camera start bounds uphill
 
