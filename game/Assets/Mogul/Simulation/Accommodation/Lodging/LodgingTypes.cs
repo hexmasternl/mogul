@@ -59,10 +59,35 @@ namespace Mogul.Simulation.Accommodation.Lodging
             Luxury = luxury;
         }
 
+        /// <summary>A Regular apartment or hotel: 50 % economy, 50 % standard (visitor-arrivals "Stay groups have a budget").</summary>
+        public static readonly BudgetMix Regular = new BudgetMix(50, 50, 0, 0);
+
+        /// <summary>A Luxurious apartment or hotel: 50 % premium, 50 % luxury.</summary>
+        public static readonly BudgetMix Luxurious = new BudgetMix(0, 0, 50, 50);
+
         public int Economy { get; }
         public int Standard { get; }
         public int Premium { get; }
         public int Luxury { get; }
+
+        /// <summary>False for <c>default</c> (no shares); such a mix is treated as <see cref="Regular"/>.</summary>
+        public bool IsSet => Economy + Standard + Premium + Luxury == 100;
+
+        /// <summary>
+        /// The budget at <paramref name="roll"/> in [0, 1): economy for the first share, then standard, premium and luxury.
+        /// An unset mix uses <see cref="Regular"/>.
+        /// </summary>
+        public VisitorBudget Pick(float roll)
+        {
+            var mix = IsSet ? this : Regular;
+            var at = roll * 100f;
+            if (at < mix.Economy) return VisitorBudget.Economy;
+            if (at < mix.Economy + mix.Standard) return VisitorBudget.Standard;
+            if (at < mix.Economy + mix.Standard + mix.Premium) return VisitorBudget.Premium;
+            if (mix.Luxury > 0) return VisitorBudget.Luxury;
+            // roll rounding past the last non-zero share
+            return mix.Premium > 0 ? VisitorBudget.Premium : mix.Standard > 0 ? VisitorBudget.Standard : VisitorBudget.Economy;
+        }
 
         /// <summary>The share of <paramref name="budget"/> in percent.</summary>
         public int PercentOf(VisitorBudget budget) => budget switch

@@ -286,7 +286,7 @@ namespace Mogul.Simulation.Visitors
                 if (stay > 0)
                 {
                     world.Receive(stay);
-                    Income.Accommodation(new StructureRef(group.HomeKind == VisitorHomeKind.Hotel ? StructureKind.Hotel : StructureKind.Apartment, group.HomeId), stay);
+                    Income.Accommodation(VisitorHomeKinds.StructureOf(group.HomeKind, group.HomeId), stay);
                 }
             }
 

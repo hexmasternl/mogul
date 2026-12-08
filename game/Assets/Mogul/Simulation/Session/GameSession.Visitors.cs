@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Economy;
 using Mogul.Simulation.Services;
@@ -290,6 +292,7 @@ namespace Mogul.Simulation.Session
                     foreach (var z in _s.SlopeNetwork.Zones) { Mix(z.Id + 300_000); Mix((long)z.Centre.x); Mix((long)z.Centre.y); }
                     foreach (var sl in _s.SlopeNetwork.Slopes) { Mix(sl.Id + 400_000); Mix(sl.StartZoneId); Mix(sl.EndZoneId); Mix((int)sl.Colour); }
                     foreach (var a in _s.Apartments.All) { Mix(a.Id + 500_000); }
+                    foreach (var l in _s.Lodging.All) { Mix(l.Id + 900_000); }
                     foreach (var ho in _s.Hotels.All) { Mix(ho.Id + 600_000); Mix(ho.Position.HasValue ? 1 : 0); }
                     foreach (var v in _s.Venues.All) { Mix(v.Id + 700_000); Mix(v.Position.HasValue ? 1 : 0); }
                     foreach (var p in _s.ParkingLots.All) { Mix(p.Id + 800_000); }
@@ -314,8 +317,21 @@ namespace Mogul.Simulation.Session
                 {
                     var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, a.Id);
                     var name = _s.Facts.For(r)?.Name ?? "Apartment";
-                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Apartment, a.Id, a.Centre, a.Design.MaxGuests, _s.NightlyValueOf(r), name));
+                    var budgets = a.Design.Variant == Mogul.Simulation.Accommodation.Apartments.ApartmentVariant.Luxurious
+                        ? BudgetMix.Luxurious
+                        : BudgetMix.Regular;
+                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Apartment, a.Id, a.Centre, a.Design.MaxGuests, _s.NightlyValueOf(r), name, budgets));
                     places.Add(new NetworkPlace(NetworkPlaceKind.Apartment, a.Id, a.Centre, name));
+                }
+
+                // Chalets, guesthouses and hostels (game-play-chalets-guesthouses-hostels design §5): capacity counts as beds.
+                foreach (var l in _s.Lodging.All)
+                {
+                    var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lodging, l.Id);
+                    var name = _s.Facts.For(r)?.Name ?? "Lodging";
+                    var design = l.Design;
+                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Lodging, l.Id, l.Centre, design.Guests, _s.NightlyValueOf(r), name, design.BudgetMix));
+                    places.Add(new NetworkPlace(NetworkPlaceKind.Lodging, l.Id, l.Centre, name));
                 }
 
                 foreach (var h in _s.Hotels.All)
@@ -323,7 +339,8 @@ namespace Mogul.Simulation.Session
                     var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, h.Id);
                     var name = _s.Facts.For(r)?.Name ?? "Hotel";
                     var at = h.Position ?? float2.zero;
-                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Hotel, h.Id, at, h.MaxGuests, _s.NightlyValueOf(r), name));
+                    var budgets = h.Design.Variant == HotelVariant.Luxurious ? BudgetMix.Luxurious : BudgetMix.Regular;
+                    _accommodations.Add(new VisitorHome(VisitorHomeKind.Hotel, h.Id, at, h.MaxGuests, _s.NightlyValueOf(r), name, budgets));
                     if (h.Position.HasValue)
                     {
                         places.Add(new NetworkPlace(NetworkPlaceKind.Hotel, h.Id, at, name));

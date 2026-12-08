@@ -19,12 +19,44 @@ namespace Mogul.Simulation.Visitors
         Expert,
     }
 
-    /// <summary>Where a visitor sleeps or parks.</summary>
+    /// <summary>Where a visitor sleeps or parks. Saved by name; new kinds are only ever appended.</summary>
     public enum VisitorHomeKind
     {
         Apartment,
         Hotel,
         ParkingLot,
+
+        /// <summary>A chalet, guesthouse or hostel (game-play-chalets-guesthouses-hostels).</summary>
+        Lodging,
+    }
+
+    /// <summary>How a home kind maps onto structures and network places.</summary>
+    public static class VisitorHomeKinds
+    {
+        /// <summary>The structure an accommodation home is (a parking lot maps to nothing useful and is never asked).</summary>
+        public static Mogul.Simulation.Structures.StructureRef StructureOf(VisitorHomeKind kind, int id) =>
+            new Mogul.Simulation.Structures.StructureRef(kind switch
+            {
+                VisitorHomeKind.Hotel => Mogul.Simulation.Structures.StructureKind.Hotel,
+                VisitorHomeKind.Lodging => Mogul.Simulation.Structures.StructureKind.Lodging,
+                _ => Mogul.Simulation.Structures.StructureKind.Apartment,
+            }, id);
+
+        /// <summary>The home kind of an accommodation structure kind (apartment, hotel or lodging).</summary>
+        public static VisitorHomeKind Of(Mogul.Simulation.Structures.StructureKind kind) => kind switch
+        {
+            Mogul.Simulation.Structures.StructureKind.Hotel => VisitorHomeKind.Hotel,
+            Mogul.Simulation.Structures.StructureKind.Lodging => VisitorHomeKind.Lodging,
+            _ => VisitorHomeKind.Apartment,
+        };
+
+        public static NetworkPlaceKind PlaceKindOf(VisitorHomeKind kind) => kind switch
+        {
+            VisitorHomeKind.Hotel => NetworkPlaceKind.Hotel,
+            VisitorHomeKind.ParkingLot => NetworkPlaceKind.ParkingLot,
+            VisitorHomeKind.Lodging => NetworkPlaceKind.Lodging,
+            _ => NetworkPlaceKind.Apartment,
+        };
     }
 
     /// <summary>The agent states (game-play-visitor-spawning design §4, a subset of simulator.md §5).</summary>

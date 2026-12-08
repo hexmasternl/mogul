@@ -1,13 +1,15 @@
 using System.Collections.Generic;
+using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Structures;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Visitors
 {
-    /// <summary>An apartment, hotel or parking lot as the visitor simulation sees it.</summary>
+    /// <summary>An apartment, hotel, lodging building or parking lot as the visitor simulation sees it.</summary>
     public readonly struct VisitorHome
     {
-        public VisitorHome(VisitorHomeKind kind, int id, float2 position, int capacity, double nightlyValue, string name)
+        public VisitorHome(VisitorHomeKind kind, int id, float2 position, int capacity, double nightlyValue, string name,
+            BudgetMix budgets = default)
         {
             Kind = kind;
             Id = id;
@@ -15,7 +17,14 @@ namespace Mogul.Simulation.Visitors
             Capacity = capacity;
             NightlyValue = nightlyValue;
             Name = name;
+            Budgets = budgets;
         }
+
+        /// <summary>
+        /// The budgets of the groups that book here (game-play-chalets-guesthouses-hostels design §5); <c>default</c>
+        /// (unset) counts as <see cref="BudgetMix.Regular"/>.
+        /// </summary>
+        public BudgetMix Budgets { get; }
 
         public VisitorHomeKind Kind { get; }
         public int Id { get; }
@@ -27,14 +36,9 @@ namespace Mogul.Simulation.Visitors
         public double NightlyValue { get; }
         public string Name { get; }
 
-        public StructureRef Structure => new StructureRef(Kind == VisitorHomeKind.Hotel ? StructureKind.Hotel : StructureKind.Apartment, Id);
+        public StructureRef Structure => VisitorHomeKinds.StructureOf(Kind, Id);
 
-        public NetworkPlaceKind PlaceKind => Kind switch
-        {
-            VisitorHomeKind.Hotel => NetworkPlaceKind.Hotel,
-            VisitorHomeKind.ParkingLot => NetworkPlaceKind.ParkingLot,
-            _ => NetworkPlaceKind.Apartment,
-        };
+        public NetworkPlaceKind PlaceKind => VisitorHomeKinds.PlaceKindOf(Kind);
     }
 
     /// <summary>A bar, restaurant or dancing guests visit in the evening.</summary>

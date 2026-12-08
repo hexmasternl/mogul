@@ -44,6 +44,7 @@ namespace Mogul.Simulation.Visitors
         Hotel,
         Venue,
         ParkingLot,
+        Lodging,
     }
 
     /// <summary>A lift as the network sees it.</summary>

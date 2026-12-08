@@ -466,12 +466,7 @@ namespace Mogul.Simulation.Visitors
             return float2.zero;
         }
 
-        private int HomeNode(Visitor v) => _network.Place(v.HomeKind switch
-        {
-            VisitorHomeKind.Hotel => NetworkPlaceKind.Hotel,
-            VisitorHomeKind.ParkingLot => NetworkPlaceKind.ParkingLot,
-            _ => NetworkPlaceKind.Apartment,
-        }, v.HomeId);
+        private int HomeNode(Visitor v) => _network.Place(VisitorHomeKinds.PlaceKindOf(v.HomeKind), v.HomeId);
 
         // --- moving ----------------------------------------------------------------------------------------------
 
