@@ -51,6 +51,21 @@ namespace Mogul.Tests.Research
         }
 
         [Test]
+        public void GondolasAndCableCars_AreChecked()
+        {
+            // research-tree "Gondolas and cable cars are checked" (game-play-tbar-start-lift design §3).
+            var ids = ResearchItems.CatalogueIds();
+            foreach (var id in new[] { "lift.gondola.8", "lift.gondola.10", "lift.cablecar.80", "lift.cablecar.100", "lift.cablecar.150" })
+            {
+                CollectionAssert.Contains(ids, id);
+            }
+
+            var text = File.ReadAllText(FilePath).Replace("\"lift.gondola.8\", \"lift.gondola.10\"", "\"lift.gondola.8\"");
+            var problems = ResearchTreeValidator.Check(ResearchTree.Parse(text));
+            Assert.IsTrue(problems.Any(p => p.Contains("lift.gondola.10") && p.Contains("not reachable")), string.Join("\n", problems));
+        }
+
+        [Test]
         public void LoadedAtStart_IsTheFileOnDisk()
         {
             var disk = FromDisk();

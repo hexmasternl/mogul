@@ -8,7 +8,7 @@
   - make `research.lifts.gondola` and `research.lifts.cable-car` real nodes (drop `planned`) that unlock `lift.gondola.8`/`lift.gondola.10` and `lift.cablecar.80`/`100`/`150`, with `unlocksText` set (design §2, §3)
 
   Verify with the `ShippedResearchTreeTests` scenarios "Triple chairlift is the first research", "No T-bar node" and "Shipped tree passes the check".
-- [ ] 1.2 Add the gondola and cable car type ids to `ResearchItems.CatalogueIds()` (design §3). Verify with an edit-mode test for "Gondolas and cable cars are checked" (a test tree without `lift.gondola.10` is reported as not reachable), and check that the shipped tree still passes.
+- [x] 1.2 Add the gondola and cable car type ids to `ResearchItems.CatalogueIds()` (design §3). Verify with an edit-mode test for "Gondolas and cable cars are checked" (a test tree without `lift.gondola.10` is reported as not reachable), and check that the shipped tree still passes.
 
 ## 2. Catalogue constants and dev tools
 
