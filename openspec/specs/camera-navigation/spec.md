@@ -176,11 +176,15 @@ A new game SHALL open at the start view set in the camera settings: a focus poin
 
 ### Requirement: Start bounds of a new game
 
-A new game SHALL keep the camera focus inside the start bounds from the camera settings, on top of the play area, until progression sets wider bounds. The defaults are focus x 1800–2200 m, z 800–1050 m and heading 340°–20°. Pushing against an edge stops at it and slides along it; Ignore limits lifts the bounds.
+A new game SHALL keep the camera focus inside the start bounds from the camera settings, on top of the play area, until progression sets wider bounds. The defaults are focus x 1800–2200 m, z 800–1350 m and heading 340°–20°. Pushing against an edge stops at it and slides along it; Ignore limits lifts the bounds.
 
 #### Scenario: Pan towards the valley
 - **WHEN** the player starts a new game and keeps panning south towards the valley
 - **THEN** the focus stops at z = 800 m and does not go further south
+
+#### Scenario: Pan up the hill
+- **WHEN** the player starts a new game and keeps panning north up the hill
+- **THEN** the focus stops at z = 1350 m and does not go further north
 
 #### Scenario: Slide along the valley edge
 - **WHEN** the focus is at z = 800 m and the player pans diagonally south-east
@@ -196,7 +200,7 @@ A new game SHALL keep the camera focus inside the start bounds from the camera s
 
 #### Scenario: Progression widens the bounds
 - **WHEN** wider bounds are set on the camera during play
-- **THEN** the focus can move beyond z = 800 m up to the new bounds, still within the play area
+- **THEN** the focus can move beyond z = 1350 m up to the new bounds, still within the play area
 
 ### Requirement: Camera read-out for development
 

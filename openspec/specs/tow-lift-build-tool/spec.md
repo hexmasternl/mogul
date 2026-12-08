@@ -8,7 +8,7 @@ Defines how the player builds a tow lift: starting from Lifts in the build menu,
 
 ### Requirement: Start from the build menu
 
-The tow lift build tool SHALL be the lift build tool that starts when the player chooses Lifts in the build menu. It MUST first show a choice between Button lift, T-bar, Gondola 8, Gondola 10, Cable car 80, Cable car 100 and Cable car 150, each with an icon, its name, its riders per carrier, its capacity at full speed and its length range, and a Cancel button. Choosing Button lift or T-bar starts step 1 of this tool; choosing a gondola type starts the gondola build tool; choosing a cable car type starts the cable car build tool; Cancel ends the tool.
+The tow lift build tool SHALL be the lift build tool that starts when the player chooses Lifts in the build menu. It MUST first show a choice between Button lift, T-bar, Gondola 8, Gondola 10, Cable car 80, Cable car 100 and Cable car 150, each with an icon, its name, its riders per carrier, its capacity at full speed and its length range, and a Cancel button. Choosing Button lift or T-bar starts step 1 of this tool; choosing a gondola type starts the gondola build tool; choosing a cable car type starts the cable car build tool; Cancel ends the tool. A type that requires research not yet invented MUST be shown locked, as `research-locks` describes, and choosing it MUST NOT start a tool.
 
 #### Scenario: Pick a type
 - **WHEN** the player chooses Lifts in the build menu
@@ -21,6 +21,10 @@ The tow lift build tool SHALL be the lift build tool that starts when the player
 #### Scenario: Choose a cable car
 - **WHEN** the cable car is unlocked and the player chooses Cable car 100
 - **THEN** the type choice closes and step 1 of the cable car build tool starts
+
+#### Scenario: T-bar not invented
+- **WHEN** the player chooses Lifts in a new game
+- **THEN** the T-bar card shows a lock, "Requires research: T-bar lift" and an Open Research button, and tapping the card does not start step 1
 
 ### Requirement: Step 1 places the base station
 
