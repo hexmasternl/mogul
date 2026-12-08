@@ -63,17 +63,21 @@ namespace Mogul.Simulation.Session
         /// <summary><paramref name="building"/>'s stars from its variant and enabled options.</summary>
         public StarRating StarsOf(StructureRef building)
         {
-            var luxurious = false;
-            if (building.Kind == StructureKind.Hotel)
+            var enabled = AccommodationOptions.Of(building).EnabledCount;
+            var count = OptionsOf(building).Count;
+            switch (building.Kind)
             {
-                luxurious = Hotels.Find(building.Id)?.Design.Variant == HotelVariant.Luxurious;
+                case StructureKind.Hotel:
+                    return StarRating.For(Hotels.Find(building.Id)?.Design.Variant == HotelVariant.Luxurious, enabled, count);
+                case StructureKind.Apartment:
+                    return StarRating.For(
+                        Apartments.Find(building.Id)?.Design.Variant == Mogul.Simulation.Accommodation.Apartments.ApartmentVariant.Luxurious, enabled, count);
+                case StructureKind.Lodging:
+                    var lodging = Lodging.Find(building.Id);
+                    return lodging != null ? StarRating.For(lodging.Design.Type, enabled, count) : StarRating.For(false, 0, 0);
+                default:
+                    return StarRating.For(false, enabled, count);
             }
-            else if (building.Kind == StructureKind.Apartment)
-            {
-                luxurious = Apartments.Find(building.Id)?.Design.Variant == Mogul.Simulation.Accommodation.Apartments.ApartmentVariant.Luxurious;
-            }
-
-            return StarRating.For(luxurious, AccommodationOptions.Of(building).EnabledCount, OptionsOf(building).Count);
         }
 
         /// <summary>What a guest pays per night at <paramref name="building"/>'s stars.</summary>

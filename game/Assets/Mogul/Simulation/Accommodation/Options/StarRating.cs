@@ -1,9 +1,10 @@
 namespace Mogul.Simulation.Accommodation.Options
 {
     /// <summary>
-    /// The simple star rule (accommodation-options spec "Star rating from options", design §4): the variant's lowest
-    /// star (Regular 1, Luxurious 2) plus ⌊3 × enabled ÷ count⌋, and how many more options the next star needs (0 at
-    /// the top). Computed on demand, never stored.
+    /// The simple star rule (accommodation-options spec "Star rating from options", design §4): the building's lowest
+    /// star plus ⌊(top − lowest) × enabled ÷ count⌋, and how many more options the next star needs (0 at the top). A
+    /// Regular apartment or hotel ranges 1–4, a Luxurious one 2–5, a chalet 2–5, a guesthouse 1–4 and a hostel 1–3.
+    /// Computed on demand, never stored.
     /// </summary>
     public readonly struct StarRating
     {
@@ -16,37 +17,61 @@ namespace Mogul.Simulation.Accommodation.Options
 
         public int Stars { get; }
 
-        /// <summary>Further options the next star needs; 0 when <see cref="Stars"/> is the variant's top.</summary>
+        /// <summary>Further options the next star needs; 0 when <see cref="Stars"/> is the building's top.</summary>
         public int OptionsForNextStar { get; }
 
         public int MaxStars { get; }
 
         public static int LowestStar(bool luxurious) => luxurious ? 2 : 1;
 
-        public static StarRating For(bool luxurious, int enabled, int optionCount)
+        /// <summary>The top star of a Regular (4) or Luxurious (5) apartment or hotel.</summary>
+        public static int TopStar(bool luxurious) => luxurious ? 5 : 4;
+
+        /// <summary>The lowest star of a lodging type: chalet 2, guesthouse and hostel 1 (lodging-guests "Star range by type").</summary>
+        public static int LowestStar(Mogul.Simulation.Accommodation.Lodging.LodgingType type) =>
+            type == Mogul.Simulation.Accommodation.Lodging.LodgingType.Chalet ? 2 : 1;
+
+        /// <summary>The top star of a lodging type: chalet 5, guesthouse 4, hostel 3.</summary>
+        public static int TopStar(Mogul.Simulation.Accommodation.Lodging.LodgingType type) => type switch
         {
-            var lowest = LowestStar(luxurious);
+            Mogul.Simulation.Accommodation.Lodging.LodgingType.Chalet => 5,
+            Mogul.Simulation.Accommodation.Lodging.LodgingType.Guesthouse => 4,
+            _ => 3,
+        };
+
+        /// <summary>The Regular (1–4) / Luxurious (2–5) rule of apartments and hotels.</summary>
+        public static StarRating For(bool luxurious, int enabled, int optionCount) =>
+            For(LowestStar(luxurious), TopStar(luxurious), enabled, optionCount);
+
+        /// <summary>The stars of a lodging building of <paramref name="type"/>.</summary>
+        public static StarRating For(Mogul.Simulation.Accommodation.Lodging.LodgingType type, int enabled, int optionCount) =>
+            For(LowestStar(type), TopStar(type), enabled, optionCount);
+
+        /// <summary>The stars of a building ranging from <paramref name="lowest"/> to <paramref name="top"/>.</summary>
+        public static StarRating For(int lowest, int top, int enabled, int optionCount)
+        {
             if (optionCount <= 0)
             {
                 return new StarRating(lowest, 0, lowest);
             }
 
+            var steps = System.Math.Max(0, top - lowest);
             enabled = System.Math.Max(0, System.Math.Min(enabled, optionCount));
-            var stars = lowest + Step(enabled, optionCount);
+            var stars = lowest + Step(steps, enabled, optionCount);
             var next = 0;
             for (var more = 1; enabled + more <= optionCount; more++)
             {
-                if (Step(enabled + more, optionCount) > stars - lowest)
+                if (Step(steps, enabled + more, optionCount) > stars - lowest)
                 {
                     next = more;
                     break;
                 }
             }
 
-            return new StarRating(stars, next, lowest + 3);
+            return new StarRating(stars, next, lowest + steps);
         }
 
-        private static int Step(int enabled, int count) => 3 * enabled / count;
+        private static int Step(int steps, int enabled, int count) => steps * enabled / count;
     }
 
     /// <summary>
