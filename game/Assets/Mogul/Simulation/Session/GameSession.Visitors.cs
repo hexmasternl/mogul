@@ -232,10 +232,30 @@ namespace Mogul.Simulation.Session
 
             private readonly Dictionary<int, ILiftCarriers> _carriers = new Dictionary<int, ILiftCarriers>();
 
+            private readonly Dictionary<int, SessionLiftCarriers.GondolaCabinLoad> _loads = new Dictionary<int, SessionLiftCarriers.GondolaCabinLoad>();
+
             public ILiftCarriers Carriers(int liftId)
             {
                 if (_carriers.TryGetValue(liftId, out var carriers))
                 {
+                    return carriers;
+                }
+
+                if (Mogul.Simulation.Lifts.Gondola.GondolaLegs.TryDecode(liftId, out var gondolaId, out var from, out var to))
+                {
+                    var gondola = _s.Lifts.FindGondolaLift(gondolaId);
+                    if (gondola == null || from >= gondola.StationCount || to >= gondola.StationCount)
+                    {
+                        return null;
+                    }
+
+                    if (!_loads.TryGetValue(gondolaId, out var load) || load.Cabins != gondola.CabinCount)
+                    {
+                        _loads[gondolaId] = load = new SessionLiftCarriers.GondolaCabinLoad(gondola.CabinCount, gondola.Type.Seats);
+                    }
+
+                    carriers = SessionLiftCarriers.Of(gondola, from, to, load);
+                    _carriers[liftId] = carriers;
                     return carriers;
                 }
 
@@ -263,6 +283,7 @@ namespace Mogul.Simulation.Session
                     foreach (var l in _s.Lifts.TowLifts) { Mix(l.Id); Mix((long)(l.Capacity * 10f)); }
                     foreach (var l in _s.Lifts.ChairLifts) { Mix(l.Id + 100_000); Mix((long)(l.Capacity * 10f)); }
                     foreach (var l in _s.Lifts.DetachableLifts) { Mix(l.Id + 200_000); Mix((long)(l.Capacity * 10f)); }
+                    foreach (var l in _s.Lifts.GondolaLifts) { Mix(l.Id + 250_000); Mix((long)(l.Capacity * 10f)); Mix(l.State.Running ? 1 : 0); }
                     foreach (var z in _s.SlopeNetwork.Zones) { Mix(z.Id + 300_000); Mix((long)z.Centre.x); Mix((long)z.Centre.y); }
                     foreach (var sl in _s.SlopeNetwork.Slopes) { Mix(sl.Id + 400_000); Mix(sl.StartZoneId); Mix(sl.EndZoneId); Mix((int)sl.Colour); }
                     foreach (var a in _s.Apartments.All) { Mix(a.Id + 500_000); }
@@ -331,10 +352,42 @@ namespace Mogul.Simulation.Session
                 foreach (var l in _s.Lifts.ChairLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Chair);
                 foreach (var l in _s.Lifts.DetachableLifts) capacity[l.Id] = (l.Capacity, l.State.TargetSpeed, NetworkLiftKind.Detachable);
                 var lifts = new List<NetworkLift>();
+                var gondolaNames = new Dictionary<int, string>();
                 foreach (var end in _s.LiftEnds())
                 {
+                    if (_s.Lifts.FindGondolaLift(end.LiftId) != null)
+                    {
+                        gondolaNames[end.LiftId] = end.Name;
+                        continue;
+                    }
+
                     capacity.TryGetValue(end.LiftId, out var c);
                     lifts.Add(new NetworkLift(end.LiftId, end.Name, end.Entrance, end.Exit, c.Capacity, c.Speed, c.Kind));
+                }
+
+                // A gondola joins as one lift per leg, up and down (gondola design §6); a stopped gondola has none, and
+                // its cabins start empty when it runs again (its riders were set down when its legs went).
+                foreach (var g in _s.Lifts.GondolaLifts)
+                {
+                    if (!g.State.Running)
+                    {
+                        _loads.Remove(g.Id);
+                        foreach (var leg in Mogul.Simulation.Lifts.Gondola.GondolaLegs.IdsOf(g))
+                        {
+                            _carriers.Remove(leg);
+                        }
+
+                        continue;
+                    }
+
+                    gondolaNames.TryGetValue(g.Id, out var name);
+                    foreach (var (from, to) in Mogul.Simulation.Lifts.Gondola.GondolaLegs.Of(g.StationCount))
+                    {
+                        lifts.Add(new NetworkLift(Mogul.Simulation.Lifts.Gondola.GondolaLegs.Id(g.Id, from, to), name,
+                            Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(g.Line, from),
+                            Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(g.Line, to), g.Capacity, g.State.TargetSpeed,
+                            NetworkLiftKind.Gondola, g.Id, from, to, to < from));
+                    }
                 }
 
                 var regions = _s.Regions;

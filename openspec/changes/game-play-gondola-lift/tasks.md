@@ -45,7 +45,8 @@
 
 ## 6. Visitors
 
-- [ ] 6.1 Add gondola edges in both directions to the visitor network, connect mid-stations to start and end zones, let the "way down" check accept a running gondola, and remove its edges while it is stopped (design §6). Verify with edit-mode tests for each scenario in `specs/visitor-movement` (beginner may queue for a gondola to a red-only top, riding down at 16:00, getting off at the mid-station for a blue slope, stuck at the top while the gondola is broken down).
+- [x] 6.1 Add gondola edges in both directions to the visitor network, connect mid-stations to start and end zones, let the "way down" check accept a running gondola, and remove its edges while it is stopped (design §6). Verify with edit-mode tests for each scenario in `specs/visitor-movement` (beginner may queue for a gondola to a red-only top, riding down at 16:00, getting off at the mid-station for a blue slope, stuck at the top while the gondola is broken down).
+  - Note: a gondola joins the network as one lift per leg (every ordered station pair, up and down; `GondolaLegs` ids from 1,000,000) with its own queue, sharing cabin places through `SessionLiftCarriers.GondolaCabinLoad`. Down legs are a way down: home routes may use them, and on the mountain they are chosen only when nothing else is left. A station in no zone connects its exits to its legs. A stopped gondola has no legs; its riders are set down at their destination and its cabins start empty again. The panel sums the legs' queues. Tests step motion at 1× game time so rides finish within the test hours.
 
 ## 7. Saving
 

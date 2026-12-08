@@ -649,10 +649,7 @@ namespace Mogul.Simulation.Visitors
                     return;
                 }
 
-                var next = v.Route[0];
-                v.Route.RemoveAt(0);
-                Travel(v, _network.Edges[next]);
-                Way(v);
+                FollowRoute(v);
                 return;
             }
 
@@ -699,10 +696,7 @@ namespace Mogul.Simulation.Visitors
             // No way on during the day: walk home if there is a way, otherwise wait (and get stuck).
             if (PlanHome(v))
             {
-                var next = v.Route[0];
-                v.Route.RemoveAt(0);
-                Travel(v, _network.Edges[next]);
-                Way(v);
+                FollowRoute(v);
                 return;
             }
 
@@ -712,8 +706,28 @@ namespace Mogul.Simulation.Visitors
         /// <summary>From a building or lot: the nearest allowed lift base or zone with a slope at the visitor's level.</summary>
         private int NearestStart(Visitor v, NetworkNode node) => BestStart(v, node, false);
 
+        /// <summary>
+        /// Takes the next edge of the planned route; a ride on it (a gondola riding down) is joined at its queue.
+        /// </summary>
+        private void FollowRoute(Visitor v)
+        {
+            var next = _network.Edges[v.Route[0]];
+            v.Route.RemoveAt(0);
+            if (next.Kind == NetworkEdgeKind.Ride)
+            {
+                Join(v, next.RefId);
+                return;
+            }
+
+            Travel(v, next);
+            Way(v);
+        }
+
+        /// <summary>Whether <paramref name="liftId"/> is a gondola leg riding down (gondola design §6).</summary>
+        private bool IsDownLeg(int liftId) => _network.Lifts.TryGetValue(liftId, out var lift) && lift.Down;
+
         /// <summary>Whether the visitor may take <paramref name="e"/> from <paramref name="node"/> towards a lift or a zone.</summary>
-        private bool StartAllowed(Visitor v, NetworkNode node, NetworkEdge e, bool onMountain)
+        private bool StartAllowed(Visitor v, NetworkNode node, NetworkEdge e, bool onMountain, bool allowDown)
         {
             if (onMountain ? e.Kind is not (NetworkEdgeKind.Connect or NetworkEdgeKind.Walk) : e.Kind != NetworkEdgeKind.Walk)
             {
@@ -723,7 +737,7 @@ namespace Mogul.Simulation.Visitors
             var to = _network.Nodes[e.To];
             if (to.Kind == NetworkNodeKind.LiftBase)
             {
-                return _network.LiftAllowed(to.RefId, v.Skill);
+                return (allowDown || !IsDownLeg(to.RefId)) && _network.LiftAllowed(to.RefId, v.Skill);
             }
 
             return to.Kind == NetworkNodeKind.Zone && (onMountain
@@ -739,6 +753,13 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         private int BestStart(Visitor v, NetworkNode node, bool onMountain)
         {
+            // A gondola riding down only when there is nothing else (gondola design §6): it is the way down, not a lift to pick.
+            var best = BestStart(v, node, onMountain, false);
+            return best >= 0 ? best : BestStart(v, node, onMountain, true);
+        }
+
+        private int BestStart(Visitor v, NetworkNode node, bool onMountain, bool allowDown)
+        {
             var nearestZone = -1;
             var nearestZoneLength = float.MaxValue;
             var nearestLiftLength = float.MaxValue;
@@ -746,7 +767,7 @@ namespace Mogul.Simulation.Visitors
             foreach (var ei in node.Out)
             {
                 var e = _network.Edges[ei];
-                if (!StartAllowed(v, node, e, onMountain))
+                if (!StartAllowed(v, node, e, onMountain, allowDown))
                 {
                     continue;
                 }
@@ -780,7 +801,7 @@ namespace Mogul.Simulation.Visitors
             {
                 var e = _network.Edges[ei];
                 var to = _network.Nodes[e.To];
-                if (to.Kind != NetworkNodeKind.LiftBase || !StartAllowed(v, node, e, onMountain))
+                if (to.Kind != NetworkNodeKind.LiftBase || !StartAllowed(v, node, e, onMountain, allowDown))
                 {
                     continue;
                 }
@@ -883,7 +904,7 @@ namespace Mogul.Simulation.Visitors
             return false;
         }
 
-        /// <summary>The shortest way home over slopes the visitor can ski, connections and walks (no rides).</summary>
+        /// <summary>The shortest way home over slopes the visitor can ski, connections, walks and gondolas riding down (no rides up).</summary>
         private bool PlanHome(Visitor v)
         {
             v.Route.Clear();
@@ -929,7 +950,7 @@ namespace Mogul.Simulation.Visitors
                 foreach (var ei in _network.Nodes[u].Out)
                 {
                     var e = _network.Edges[ei];
-                    if (e.Kind == NetworkEdgeKind.Ride || (e.Kind == NetworkEdgeKind.Slope && !VisitorSkills.CanSki(v.Skill, e.Colour)))
+                    if ((e.Kind == NetworkEdgeKind.Ride && !IsDownLeg(e.RefId)) || (e.Kind == NetworkEdgeKind.Slope && !VisitorSkills.CanSki(v.Skill, e.Colour)))
                     {
                         continue;
                     }

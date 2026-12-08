@@ -63,6 +63,23 @@ namespace Mogul.Simulation.Slopes
                 result.Add(FromLine(lift.Id, NextName(counts, lift.Type.DisplayName), lift.Line.BaseGround, lift.Line.TopGround));
             }
 
+            // A gondola is joined and left at every station, both ways (gondola design §6): the line's ends, the ends
+            // the other way round (in at the top, out at the base) and the mid-station.
+            foreach (var gondola in lifts.GondolaLifts)
+            {
+                var name = NextName(counts, gondola.Type.DisplayName);
+                var line = gondola.Line;
+                var top = Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(line, line.StationCount - 1);
+                var bottom = Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(line, 0);
+                result.Add(new LiftEnds(gondola.Id, name, top, bottom));
+                result.Add(new LiftEnds(gondola.Id, name, bottom, top));
+                if (line.HasMidStation)
+                {
+                    var mid = Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(line, 1);
+                    result.Add(new LiftEnds(gondola.Id, name, mid, mid));
+                }
+            }
+
             return result;
         }
 

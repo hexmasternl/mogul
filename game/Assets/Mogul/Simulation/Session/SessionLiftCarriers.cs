@@ -19,7 +19,93 @@ namespace Mogul.Simulation.Session
 
         public static ILiftCarriers Of(DetachableLift lift) => new Detachable(lift);
 
+        /// <summary>
+        /// One leg of a gondola (gondola design §6): cabins crossing the boarding point of <paramref name="from"/> in the
+        /// leg's direction, getting off at <paramref name="to"/>. The legs of a gondola share <paramref name="load"/>, so
+        /// a cabin's places are shared between riders bound for different stations.
+        /// </summary>
+        public static ILiftCarriers Of(Mogul.Simulation.Lifts.Gondola.GondolaLift lift, int from, int to, GondolaCabinLoad load) =>
+            new GondolaLeg(lift, from, to, load);
+
+        /// <summary>Riders per cabin per leg of one gondola, shared by its legs (rebuilt from the riders after a load).</summary>
+        public sealed class GondolaCabinLoad
+        {
+            private readonly int[] _total;
+            private readonly Dictionary<long, int> _legs = new Dictionary<long, int>();
+
+            public GondolaCabinLoad(int cabins, int seats)
+            {
+                _total = new int[cabins];
+                Seats = seats;
+            }
+
+            public int Seats { get; }
+
+            public int Cabins => _total.Length;
+
+            public int Total(int cabin) => _total[cabin];
+
+            public int Of(int leg, int cabin) => _legs.TryGetValue(Key(leg, cabin), out var n) ? n : 0;
+
+            public bool Set(int leg, int cabin, int riders)
+            {
+                var delta = riders - Of(leg, cabin);
+                if (riders < 0 || _total[cabin] + delta > Seats)
+                {
+                    return false;
+                }
+
+                _total[cabin] += delta;
+                _legs[Key(leg, cabin)] = riders;
+                return true;
+            }
+
+            private static long Key(int leg, int cabin) => ((long)leg << 32) | (uint)cabin;
+        }
+
         private static float2 Xz(float3 p) => new float2(p.x, p.z);
+
+        private sealed class GondolaLeg : ILiftCarriers
+        {
+            private readonly Mogul.Simulation.Lifts.Gondola.GondolaLift _lift;
+            private readonly GondolaCabinLoad _load;
+            private readonly int _leg;
+            private readonly double _boardX;
+            private readonly double _boardU;
+            private readonly double _unloadU;
+
+            public GondolaLeg(Mogul.Simulation.Lifts.Gondola.GondolaLift lift, int from, int to, GondolaCabinLoad load)
+            {
+                _lift = lift;
+                _load = load;
+                _leg = from * 4 + to;
+                var up = to > from;
+                _boardX = lift.BoardX(from, up);
+                _boardU = lift.BoardU(from, up);
+                _unloadU = lift.UnloadU(to, up);
+                UpLength = lift.Track.WrapX(lift.UnloadX(to, up) - _boardX);
+            }
+
+            public int CarrierCount => _lift.CabinCount;
+
+            public bool Boarding => _lift.State.Running && _lift.State.Speed > 0f;
+
+            public double UpLength { get; }
+
+            public void CrossedLoading(List<int> into) => _lift.Ring.Crossing(_lift.PreviousOffset, _lift.LastStepMoved, _boardU, into);
+
+            public bool PassedUnloading(int carrier) => _lift.Ring.Reached(carrier, _lift.PreviousOffset, _lift.LastStepMoved, _unloadU);
+
+            public int RidersOn(int carrier) => _load.Of(_leg, carrier);
+
+            public int FreePlaces(int carrier) => _load.Seats - _load.Total(carrier);
+
+            public bool SetRiders(int carrier, int riders) => _load.Set(_leg, carrier, riders);
+
+            public double UpDistance(int carrier) => _lift.Track.WrapX(_lift.CabinX(carrier) - _boardX);
+
+            public float2 Position(int carrier) => Xz(_lift.Loop.Evaluate(_lift.CabinX(carrier)).Position);
+        }
 
         private sealed class Tow : ILiftCarriers
         {

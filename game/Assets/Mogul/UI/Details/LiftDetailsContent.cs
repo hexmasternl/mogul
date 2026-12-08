@@ -114,9 +114,10 @@ namespace Mogul.UI.Details
             StatusLabel.text = StatusText(session.Maintenance, c);
             LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
             var stats = session.Visitors.QueueStats;
-            QueueLabel.text = stats.QueueOf(LiftId).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            WaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(stats.WaitOf(LiftId));
-            PeakWaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(stats.PeakOf(LiftId));
+            QueueFigures(session, stats, out var queue, out var wait, out var peak);
+            QueueLabel.text = queue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            WaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(wait);
+            PeakWaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(peak);
             Gondola?.Refresh();
         }
 
@@ -156,6 +157,35 @@ namespace Mogul.UI.Details
             capacity = gondola.Capacity;
             speed = gondola.TargetSpeed;
             max = gondola.MaxSpeed;
+        }
+
+        /// <summary>
+        /// The queue, wait now and peak wait; a gondola queues per leg (gondola design §6), so its queue is the sum over
+        /// its legs and its waits the longest, Stopped while it is stopped.
+        /// </summary>
+        private void QueueFigures(GameSession session, LiftQueueStats stats, out int queue, out int wait, out int peak)
+        {
+            var gondola = session.Lifts.FindGondolaLift(LiftId);
+            if (gondola == null)
+            {
+                queue = stats.QueueOf(LiftId);
+                wait = stats.WaitOf(LiftId);
+                peak = stats.PeakOf(LiftId);
+                return;
+            }
+
+            queue = wait = peak = 0;
+            foreach (var leg in Mogul.Simulation.Lifts.Gondola.GondolaLegs.IdsOf(gondola))
+            {
+                queue += stats.QueueOf(leg);
+                wait = Math.Max(wait, stats.WaitOf(leg));
+                peak = Math.Max(peak, stats.PeakOf(leg));
+            }
+
+            if (!gondola.State.Running)
+            {
+                wait = LiftQueueStats.Stopped;
+            }
         }
 
         /// <summary>Station to station along the slope, as the gondola's line figures measure it.</summary>
