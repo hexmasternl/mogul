@@ -12,7 +12,7 @@
 ## 2. Locks
 
 - [x] 2.1 Make the build commands refuse items that `IsUnlocked` rejects, without charging. Add a test-only helper to mark a project invented, and update existing tests and scenarios that build a T-bar in a fresh game to use it (design §4, risks). Verify with an edit-mode test that a T-bar build command in a new game builds and charges nothing and is accepted after invention, and that the whole edit-mode and play-mode suite passes.
-- [ ] 2.2 Show locked cards in `TowLiftTypePicker`: lock glyph, "Requires research: T-bar lift", an inert card body, an Open Research button of at least 44×44 reference pixels, and in-place unlocking on `Invented` (design §5). Verify with edit-mode UI tests for each scenario in `specs/research-locks` and the modified `tow-lift-build-tool` scenario, and with a keyboard-only test that focus reaches Open Research.
+- [x] 2.2 Show locked cards in `TowLiftTypePicker`: lock glyph, "Requires research: T-bar lift", an inert card body, an Open Research button of at least 44×44 reference pixels, and in-place unlocking on `Invented` (design §5). Verify with edit-mode UI tests for each scenario in `specs/research-locks` and the modified `tow-lift-build-tool` scenario, and with a keyboard-only test that focus reaches Open Research.
 
 ## 3. Notifications
 

@@ -175,8 +175,66 @@ namespace Mogul.Tools.Lifts
             Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All);
             Picker.Chosen += ChooseType;
             Picker.Cancelled += End;
+            Picker.OpenResearchRequested += OpenResearch;
+            ShowLocks();
             _layer.Add(Picker.Root);
             Picker.Focus();
+        }
+
+        /// <summary>Marks the types whose research is not invented as locked, and listens for inventions while choosing (research-locks).</summary>
+        private void ShowLocks()
+        {
+            var session = Session;
+            if (session == null)
+            {
+                return;
+            }
+
+            foreach (var type in TowLiftCatalogue.All)
+            {
+                var project = session.Research.LockingProject(type.Id);
+                if (project != null)
+                {
+                    Picker.SetLocked(type, project.Name);
+                }
+            }
+
+            _research = session.Research;
+            _research.InventedProject += OnInvented;
+        }
+
+        private Mogul.Simulation.Research.ResearchSystem _research;
+
+        private void OnInvented(Mogul.Simulation.Research.ResearchProject project)
+        {
+            if (Picker == null || _research == null)
+            {
+                return;
+            }
+
+            foreach (var type in TowLiftCatalogue.All)
+            {
+                if (_research.IsUnlocked(type.Id))
+                {
+                    Picker.SetUnlocked(type);
+                }
+            }
+        }
+
+        private void StopListeningForInventions()
+        {
+            if (_research != null)
+            {
+                _research.InventedProject -= OnInvented;
+                _research = null;
+            }
+        }
+
+        /// <summary>Open Research on a locked card: the tool ends (as Cancel) and the Research panel opens.</summary>
+        private void OpenResearch()
+        {
+            End();
+            Mogul.UI.Hud.ResearchLinks.OpenResearch?.Invoke();
         }
 
         public void End()
@@ -187,6 +245,7 @@ namespace Mogul.Tools.Lifts
             }
 
             DisposePreviews();
+            StopListeningForInventions();
             Picker?.Root.RemoveFromHierarchy();
             StepBar?.Root.RemoveFromHierarchy();
             Picker = null;
@@ -201,11 +260,12 @@ namespace Mogul.Tools.Lifts
 
         public void ChooseType(TowLiftType type)
         {
-            if (State != TowLiftToolState.ChooseType)
+            if (State != TowLiftToolState.ChooseType || (Session != null && !Session.IsUnlocked(type.Id)))
             {
                 return;
             }
 
+            StopListeningForInventions();
             Type = type;
             Picker.Root.RemoveFromHierarchy();
             Picker = null;

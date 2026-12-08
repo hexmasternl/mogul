@@ -25,7 +25,7 @@ namespace Mogul.UI.Build.TowLift
             foreach (var type in types)
             {
                 var chosen = type;
-                var card = new Button(() => Chosen?.Invoke(chosen)) { name = "tow-card-" + KeyOf(type) };
+                var card = new Button(() => Choose(chosen)) { name = "tow-card-" + KeyOf(type) };
                 card.AddToClassList("mogul-button");
                 card.AddToClassList("tow-picker__card");
                 var icon = new Label(type.Id == TowLiftCatalogue.ButtonId ? "●" : "T") { name = "tow-card-icon" };
@@ -39,6 +39,7 @@ namespace Mogul.UI.Build.TowLift
                 text.Add(Line("tow-card-capacity", CapacityText(type), "body"));
                 text.Add(Line("tow-card-length", LengthText(type), "body"));
                 card.Add(text);
+                _texts[KeyOf(type)] = text;
                 cards.Add(card);
             }
 
@@ -53,6 +54,66 @@ namespace Mogul.UI.Build.TowLift
         public event Action<TowLiftType> Chosen;
 
         public event Action Cancelled;
+
+        /// <summary>Raised when the player chooses Open Research on a locked card (research-locks "Open Research").</summary>
+        public event Action OpenResearchRequested;
+
+        private readonly Dictionary<string, VisualElement> _texts = new Dictionary<string, VisualElement>();
+        private readonly HashSet<string> _locked = new HashSet<string>();
+
+        /// <summary>Whether <paramref name="type"/>'s card is locked (choosing it does nothing).</summary>
+        public bool IsLocked(in TowLiftType type) => _locked.Contains(KeyOf(type));
+
+        /// <summary>The "Requires research: …" text for a project name.</summary>
+        public static string RequiresText(string projectName) => "Requires research: " + projectName;
+
+        /// <summary>
+        /// Shows <paramref name="type"/> locked (research-locks "Locked items are shown, not hidden"): a lock icon, the
+        /// reason in text and an Open Research button; the card body no longer chooses the type.
+        /// </summary>
+        public void SetLocked(in TowLiftType type, string projectName)
+        {
+            var key = KeyOf(type);
+            var card = CardOf(type);
+            var text = _texts[key];
+            text.Q("tow-card-lock-row")?.RemoveFromHierarchy();
+            text.Q("tow-card-open-research")?.RemoveFromHierarchy();
+            _locked.Add(key);
+            card.AddToClassList("tow-picker__card--locked");
+            var row = new VisualElement { name = "tow-card-lock-row" };
+            row.AddToClassList("tow-picker__lock-row");
+            var icon = new VisualElement { name = "tow-card-lock" };
+            icon.AddToClassList("tow-picker__lock");
+            row.Add(icon);
+            row.Add(Line("tow-card-requires", RequiresText(projectName), "tow-picker__requires"));
+            text.Add(row);
+            var open = new Button(() => OpenResearchRequested?.Invoke()) { name = "tow-card-open-research", text = "Open Research" };
+            open.AddToClassList("mogul-button");
+            open.AddToClassList("tow-picker__open-research");
+            text.Add(open);
+        }
+
+        /// <summary>Unlocks a card in place (research-locks "Pickers update on invention").</summary>
+        public void SetUnlocked(in TowLiftType type)
+        {
+            var key = KeyOf(type);
+            if (!_locked.Remove(key))
+            {
+                return;
+            }
+
+            CardOf(type).RemoveFromClassList("tow-picker__card--locked");
+            _texts[key].Q("tow-card-lock-row")?.RemoveFromHierarchy();
+            _texts[key].Q("tow-card-open-research")?.RemoveFromHierarchy();
+        }
+
+        private void Choose(TowLiftType type)
+        {
+            if (!IsLocked(type))
+            {
+                Chosen?.Invoke(type);
+            }
+        }
 
         public Button CardOf(in TowLiftType type) => Root.Q<Button>("tow-card-" + KeyOf(type));
 

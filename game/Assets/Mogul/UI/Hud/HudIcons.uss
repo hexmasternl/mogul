@@ -109,3 +109,11 @@
 .hud-icon--speed-hyper {
     background-image: url("../../Content/UI/Icons/speed-hyper.svg");
 }
+
+.hud-icon--research {
+    background-image: url("../../Content/UI/Icons/research.svg");
+}
+
+.hud-icon--lock {
+    background-image: url("../../Content/UI/Icons/lock.svg");
+}
