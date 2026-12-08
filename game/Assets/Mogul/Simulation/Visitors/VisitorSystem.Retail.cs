@@ -114,7 +114,7 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The rental lines by rental id.</summary>
         public IReadOnlyDictionary<int, RentalLine> RentalLines => _rentalLines;
 
-        /// <summary>Served visitors today per rental.</summary>
+        /// <summary>Served visitors today per rental, and visits today per shop.</summary>
         public IReadOnlyDictionary<int, int> RentalServedToday => _servedToday;
 
         private readonly SortedDictionary<int, int> _servedToday = new SortedDictionary<int, int>();
@@ -604,6 +604,8 @@ namespace Mogul.Simulation.Visitors
             v.RetailPhase = ShoppingPhase;
             v.WaitUntil = t + _agentRandom.NextFloat(Tuning.ShopMinMinutes, Tuning.ShopMaxMinutes) * 60f;
             v.ShopSale = _agentRandom.NextFloat() < Tuning.SaleChance ? _agentRandom.NextInt(Tuning.SaleMinTaler, Tuning.SaleMaxTaler + 1) : 0;
+            _servedToday.TryGetValue(shopId, out var visits);
+            _servedToday[shopId] = visits + 1;
             ShopEntered?.Invoke(shopId, v.Id);
         }
 
