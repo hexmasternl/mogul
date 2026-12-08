@@ -2,6 +2,7 @@
   "version": 1,
   "startSet": [
     "lift.tow.button",
+    "lift.tow.tbar",
     "lift.chair.double",
     "apartment.small.regular",
     "apartment.medium.regular",
@@ -16,12 +17,9 @@
     "parking-lot"
   ],
   "nodes": [
-    { "id": "research.lifts.tbar", "branch": "lifts", "name": "T-bar lift", "unlocksText": "T-bar",
-      "description": "A tow lift for two skiers at a time: longer and steeper lines than the Button lift.",
-      "costMonths": 1, "costPoints": 60, "prerequisites": [], "unlocks": ["lift.tow.tbar"] },
     { "id": "research.lifts.triple-chair", "branch": "lifts", "name": "Triple chairlift", "unlocksText": "Triple chairlift",
       "description": "A fixed-grip chairlift with three seats per chair.",
-      "costMonths": 2, "prerequisites": ["research.lifts.tbar"], "unlocks": ["lift.chair.triple"] },
+      "costMonths": 1, "costPoints": 60, "prerequisites": [], "unlocks": ["lift.chair.triple"] },
     { "id": "research.lifts.quad-chair", "branch": "lifts", "name": "Quad chairlift", "unlocksText": "Quad chairlift",
       "description": "A fixed-grip chairlift with four seats per chair.",
       "costMonths": 3, "prerequisites": ["research.lifts.triple-chair"], "unlocks": ["lift.chair.quad"] },
@@ -34,12 +32,12 @@
     { "id": "research.lifts.detachable-eight", "branch": "lifts", "name": "Detachable Eight", "unlocksText": "Detachable Eight",
       "description": "The biggest detachable chairlift: eight seats per chair.",
       "costMonths": 8, "prerequisites": ["research.lifts.detachable-six"], "unlocks": ["lift.detachable.eight"] },
-    { "id": "research.lifts.gondola", "branch": "lifts", "name": "Gondola",
+    { "id": "research.lifts.gondola", "branch": "lifts", "name": "Gondola", "unlocksText": "Gondola 8 and Gondola 10",
       "description": "Enclosed cabins on a long line, open in any weather.",
-      "costMonths": 8, "prerequisites": ["research.lifts.detachable-six"], "unlocks": [], "planned": true },
-    { "id": "research.lifts.cable-car", "branch": "lifts", "name": "Cable car",
+      "costMonths": 8, "prerequisites": ["research.lifts.detachable-six"], "unlocks": ["lift.gondola.8", "lift.gondola.10"] },
+    { "id": "research.lifts.cable-car", "branch": "lifts", "name": "Cable car", "unlocksText": "Cable car 80, 100 and 150",
       "description": "Two large cabins shuttling to the highest peaks.",
-      "costMonths": 12, "prerequisites": ["research.lifts.gondola"], "unlocks": [], "planned": true },
+      "costMonths": 12, "prerequisites": ["research.lifts.gondola"], "unlocks": ["lift.cablecar.80", "lift.cablecar.100", "lift.cablecar.150"] },
 
     { "id": "research.snow.grooming-basics", "branch": "snow", "name": "Grooming basics",
       "description": "Better piste grooming for smoother runs.",

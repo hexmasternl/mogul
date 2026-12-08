@@ -83,6 +83,9 @@ namespace Mogul.Simulation.Research
         /// <summary>The T-bar lift project's stable id.</summary>
         public const string TBarLiftId = "research.lifts.tbar";
 
+        /// <summary>The Triple chairlift project's stable id: the root and cheapest node of the Lifts branch.</summary>
+        public const string TripleChairLiftId = "research.lifts.triple-chair";
+
         private static ResearchTree _shipped;
 
         /// <summary>The shipped research tree, loaded on first use.</summary>

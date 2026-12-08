@@ -2,7 +2,7 @@
 
 ## 1. Research tree data
 
-- [ ] 1.1 In `Content/Resources/Research/research-tree.json`:
+- [x] 1.1 In `Content/Resources/Research/research-tree.json`:
   - add `lift.tow.tbar` to `startSet` and remove the `research.lifts.tbar` node
   - give `research.lifts.triple-chair` no prerequisites, `costMonths` 1 and `costPoints` 60
   - make `research.lifts.gondola` and `research.lifts.cable-car` real nodes (drop `planned`) that unlock `lift.gondola.8`/`lift.gondola.10` and `lift.cablecar.80`/`100`/`150`, with `unlocksText` set (design §2, §3)
