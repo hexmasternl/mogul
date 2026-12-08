@@ -108,6 +108,15 @@ namespace Mogul.Simulation.Session
                 }
             }
 
+            var cableCars = Lifts.CableCars;
+            for (var i = 0; i < cableCars.Count; i++)
+            {
+                if (cableCars[i].State.Running && prices.TryGetLift(cableCars[i].Type.Id, out var p))
+                {
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCars[i]);
+                }
+            }
+
             var apartments = Apartments.All;
             for (var i = 0; i < apartments.Count; i++)
             {

@@ -92,8 +92,16 @@ namespace Mogul.Simulation.Session
                     }
 
                     var gondola = Lifts.FindGondolaLift(structure.Id);
-                    return gondola != null && gondola.State.Running && prices.TryGetLift(gondola.Type.Id, out var gp)
-                        ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola)
+                    if (gondola != null)
+                    {
+                        return gondola.State.Running && prices.TryGetLift(gondola.Type.Id, out var gp)
+                            ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola)
+                            : 0;
+                    }
+
+                    var cableCar = Lifts.FindCableCar(structure.Id);
+                    return cableCar != null && cableCar.State.Running && prices.TryGetLift(cableCar.Type.Id, out var ccp)
+                        ? ccp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCar)
                         : 0;
                 case StructureKind.Apartment:
                     var apartment = Apartments.Find(structure.Id);

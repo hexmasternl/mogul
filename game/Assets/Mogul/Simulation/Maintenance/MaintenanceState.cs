@@ -104,6 +104,11 @@ namespace Mogul.Simulation.Maintenance
             {
                 Add(l.Id, () => new MaintainedLift(l));
             }
+
+            foreach (var l in lifts.CableCars)
+            {
+                Add(l.Id, () => new MaintainedLift(l));
+            }
         }
 
         private void Add(int id, System.Func<MaintainedLift> make)
