@@ -99,6 +99,15 @@ namespace Mogul.Simulation.Session
                 }
             }
 
+            var gondolas = Lifts.GondolaLifts;
+            for (var i = 0; i < gondolas.Count; i++)
+            {
+                if (gondolas[i].State.Running && prices.TryGetLift(gondolas[i].Type.Id, out var p))
+                {
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondolas[i].State.TargetSpeed, gondolas[i].Type.MaxSpeed);
+                }
+            }
+
             var apartments = Apartments.All;
             for (var i = 0; i < apartments.Count; i++)
             {

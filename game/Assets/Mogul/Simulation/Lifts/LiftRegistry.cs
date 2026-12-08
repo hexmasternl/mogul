@@ -69,5 +69,28 @@ namespace Mogul.Simulation.Lifts
         }
 
         public DetachableLift FindDetachableLift(int id) => _detachableLifts.Find(l => l.Id == id);
+
+        private readonly List<Mogul.Simulation.Lifts.Gondola.GondolaLift> _gondolaLifts = new List<Mogul.Simulation.Lifts.Gondola.GondolaLift>();
+
+        /// <summary>Gondolas (gondola design §4), in the occupancy with their station halls and corridor.</summary>
+        public IReadOnlyList<Mogul.Simulation.Lifts.Gondola.GondolaLift> GondolaLifts => _gondolaLifts;
+
+        /// <summary>Adds a gondola on a built cable path, with the footprints other lifts must keep clear of, and returns it.</summary>
+        public Mogul.Simulation.Lifts.Gondola.GondolaLift AddGondolaLift(Mogul.Simulation.Lifts.Gondola.GondolaCablePath path, IEnumerable<OrientedRect> occupied = null)
+        {
+            var lift = new Mogul.Simulation.Lifts.Gondola.GondolaLift(_nextId++, path);
+            _gondolaLifts.Add(lift);
+            if (occupied != null)
+            {
+                _occupied.AddRange(occupied);
+            }
+
+            return lift;
+        }
+
+        public Mogul.Simulation.Lifts.Gondola.GondolaLift FindGondolaLift(int id) => _gondolaLifts.Find(l => l.Id == id);
+
+        /// <summary>Every built lift of any family (tow, fixed-grip, detachable, gondola).</summary>
+        public int Count => _towLifts.Count + _chairLifts.Count + _detachableLifts.Count + _gondolaLifts.Count;
     }
 }

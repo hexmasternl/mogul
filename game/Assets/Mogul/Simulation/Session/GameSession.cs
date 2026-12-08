@@ -350,6 +350,7 @@ namespace Mogul.Simulation.Session
             TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.Chair.ChairLiftSystem.Step(Lifts.ChairLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.Detachable.DetachableLiftSystem.Step(Lifts.DetachableLifts, Clock.StepSeconds);
+            Mogul.Simulation.Lifts.Gondola.GondolaLiftSystem.Step(Lifts.GondolaLifts, Clock.StepSeconds);
             Maintenance.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
             StepVisitors(before, Calendar.GameSeconds);

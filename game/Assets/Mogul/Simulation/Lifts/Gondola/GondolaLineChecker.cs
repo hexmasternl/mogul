@@ -185,7 +185,7 @@ namespace Mogul.Simulation.Lifts.Gondola
         public const float CorridorSide = 3f;
 
         /// <summary>No clearance is needed within this distance of a station centre or a mid-station hall end (m).</summary>
-        public const float StationZone = 40f;
+        public const float StationZone = 70f;
 
         public const float StationMaxSteepnessDeg = 16f;
         public const float StationMaxHeightRange = 1.5f;
@@ -535,6 +535,30 @@ namespace Mogul.Simulation.Lifts.Gondola
             trees.CopyTo(plan.ClearedTrees);
             Dedupe(plan.Issues);
             plan.Issues.Sort(Compare);
+            return plan;
+        }
+
+        /// <summary>
+        /// The line up to its last support while the end station is not placed yet (step 2): towers and the
+        /// mid-station along the line from <paramref name="basePosition"/> in direction <paramref name="direction"/>.
+        /// The checker runs with a provisional end station 100 m beyond the last support; only the issues up to the
+        /// last support count. Returns the plan with the towers' chosen heights and heads.
+        /// </summary>
+        public static GondolaLinePlan CheckPartial(in GondolaLiftType type, float2 basePosition, float2 direction, float midAlong, IReadOnlyList<float> towerAlongs,
+            ITowTerrain terrain, GondolaSite site = null)
+        {
+            var last = float.IsNaN(midAlong) ? 0f : midAlong + GondolaTrackLayout.MidHalfLength;
+            foreach (var t in towerAlongs)
+            {
+                last = math.max(last, t);
+            }
+
+            var top = basePosition + math.normalizesafe(direction, new float2(0f, 1f)) * (last + 100f);
+            top = math.clamp(top, 1f, terrain.Size - 1f);
+            var plan = Check(type, basePosition, top, midAlong, towerAlongs, terrain, site);
+            plan.Issues.RemoveAll(i => i.Along > last + 0.5f || i.Station == 2
+                                       || i.Kind == GondolaIssueKind.TooShort || i.Kind == GondolaIssueKind.TooLong
+                                       || i.Kind == GondolaIssueKind.SectionTooLong || i.Kind == GondolaIssueKind.SectionTooShort);
             return plan;
         }
 

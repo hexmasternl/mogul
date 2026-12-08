@@ -110,7 +110,9 @@ namespace Mogul.Simulation.Structures
                     var tow = _session.Lifts.Find(s.Id);
                     var chair = tow == null ? _session.Lifts.FindChairLift(s.Id) : null;
                     var detachable = tow == null && chair == null ? _session.Lifts.FindDetachableLift(s.Id) : null;
-                    typeName = tow != null ? tow.Type.DisplayName : chair != null ? chair.Type.DisplayName : detachable?.Type.DisplayName;
+                    var gondola = tow == null && chair == null && detachable == null ? _session.Lifts.FindGondolaLift(s.Id) : null;
+                    typeName = tow != null ? tow.Type.DisplayName : chair != null ? chair.Type.DisplayName
+                        : detachable != null ? detachable.Type.DisplayName : gondola?.Type.DisplayName;
                     name = typeName == null ? null : typeName + " " + s.Id;
                     break;
                 case StructureKind.Apartment:

@@ -22,6 +22,9 @@ namespace Mogul.Tools.Lifts
         ChooseType,
         PlaceBase,
         PlaceTop,
+
+        /// <summary>A gondola type was chosen: the <see cref="GondolaBuildTool"/> runs (gondola tow-lift-build-tool spec).</summary>
+        Gondola,
     }
 
     /// <summary>
@@ -136,7 +139,10 @@ namespace Mogul.Tools.Lifts
             set => _camera = value;
         }
 
-        private GameSession Session => _runner != null ? _runner.EnsureSession() : null;
+        /// <summary>A session to use instead of the runner's (tests and development tools).</summary>
+        public GameSession SessionOverride { get; set; }
+
+        private GameSession Session => SessionOverride ?? (_runner != null ? _runner.EnsureSession() : null);
 
         private ITowTerrain Terrain => Session.TowTerrain;
 
@@ -242,8 +248,26 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
+            StopListeningForInventions();
+            Picker.Root.RemoveFromHierarchy();
+            Picker = null;
+            State = TowLiftToolState.Gondola;
+            var start = Terrain.Size * 0.5f;
+            if (Camera != null && ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit))
+            {
+                start = hit;
+            }
+
+            Gondola = new GondolaBuildTool(Session, _layer, _stepBarAsset, type, start, GondolaPreviewFactory);
+            Gondola.Ended += End;
             GondolaChosen?.Invoke(type);
         }
+
+        /// <summary>The gondola build tool while a gondola is being built; null otherwise.</summary>
+        public GondolaBuildTool Gondola { get; private set; }
+
+        /// <summary>Makes the 3D preview of a gondola line (set by the presentation; null: no 3D preview).</summary>
+        public static Func<GondolaBuildTool, IGondolaPreview> GondolaPreviewFactory { get; set; }
 
         private void StopListeningForInventions()
         {
@@ -266,6 +290,14 @@ namespace Mogul.Tools.Lifts
             if (!IsActive)
             {
                 return;
+            }
+
+            if (Gondola != null)
+            {
+                var gondola = Gondola;
+                Gondola = null;
+                gondola.Ended -= End;
+                gondola.End();
             }
 
             DisposePreviews();
@@ -358,6 +390,12 @@ namespace Mogul.Tools.Lifts
         /// <summary>Moves whichever station preview is active.</summary>
         public void MoveActiveStation(float2 position)
         {
+            if (State == TowLiftToolState.Gondola)
+            {
+                Gondola?.MoveActive(position);
+                return;
+            }
+
             if (State == TowLiftToolState.PlaceBase)
             {
                 PlaceBase(position);
@@ -425,6 +463,12 @@ namespace Mogul.Tools.Lifts
         /// <summary>Keyboard Submit: confirms when Confirm is enabled.</summary>
         public void Submit()
         {
+            if (State == TowLiftToolState.Gondola)
+            {
+                Gondola?.Submit();
+                return;
+            }
+
             if (State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop)
             {
                 StepBar.Submit();
@@ -434,6 +478,12 @@ namespace Mogul.Tools.Lifts
         /// <summary>Keyboard Cancel: Back in step 2, Cancel in step 1 and in the type choice.</summary>
         public void CancelAction()
         {
+            if (State == TowLiftToolState.Gondola)
+            {
+                Gondola?.CancelAction();
+                return;
+            }
+
             if (State == TowLiftToolState.PlaceTop)
             {
                 Back();
@@ -459,12 +509,12 @@ namespace Mogul.Tools.Lifts
         public bool IsOnActiveStation(Vector2 screen)
         {
             var camera = Camera;
-            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop))
+            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola))
             {
                 return false;
             }
 
-            var at = State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
+            var at = State == TowLiftToolState.Gondola && Gondola != null ? Gondola.ActivePosition : State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
             var world = new Vector3(at.x, Terrain.AltitudeAt(at.x, at.y) - Mogul.Simulation.Terrain.MapAltitude.ValleyFloor + 2f, at.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
@@ -503,7 +553,7 @@ namespace Mogul.Tools.Lifts
 
         private void Update()
         {
-            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop))
+            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola))
             {
                 return;
             }

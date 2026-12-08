@@ -86,7 +86,15 @@ namespace Mogul.Simulation.Session
                     }
 
                     var detachable = Lifts.FindDetachableLift(structure.Id);
-                    return detachable != null ? DetachableRunningCost(detachable, prices) : 0;
+                    if (detachable != null)
+                    {
+                        return DetachableRunningCost(detachable, prices);
+                    }
+
+                    var gondola = Lifts.FindGondolaLift(structure.Id);
+                    return gondola != null && gondola.State.Running && prices.TryGetLift(gondola.Type.Id, out var gp)
+                        ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola.State.TargetSpeed, gondola.Type.MaxSpeed)
+                        : 0;
                 case StructureKind.Apartment:
                     var apartment = Apartments.Find(structure.Id);
                     return apartment == null ? 0 : BuildingRunningCost(apartment.DesignId, prices) + OptionsRunningCost(structure);
