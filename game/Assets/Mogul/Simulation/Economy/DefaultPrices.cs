@@ -43,6 +43,9 @@ namespace Mogul.Simulation.Economy
                 [DetachableLiftCatalogue.EightId] = new LiftPrice(3_600_000, 5_600, 800),
                 [Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola8Id] = new LiftPrice(4_200_000, 6_400, 950),
                 [Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola10Id] = new LiftPrice(4_800_000, 7_200, 1_100),
+                [Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar80Id] = new LiftPrice(6_000_000, 6_000, 1_200),
+                [Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar100Id] = new LiftPrice(7_000_000, 6_500, 1_400),
+                [Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar150Id] = new LiftPrice(9_000_000, 7_500, 1_800),
             };
 
             var buildings = new Dictionary<string, BuildingPrice>();

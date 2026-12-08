@@ -92,11 +92,33 @@ namespace Mogul.Simulation.Lifts
 
         public Mogul.Simulation.Lifts.Gondola.GondolaLift FindGondolaLift(int id) => _gondolaLifts.Find(l => l.Id == id);
 
+        private readonly List<Mogul.Simulation.Lifts.CableCar.CableCar> _cableCars = new List<Mogul.Simulation.Lifts.CableCar.CableCar>();
+
+        /// <summary>Cable cars (cable car design §4), in the occupancy with their station and tower footprints and approaches only.</summary>
+        public IReadOnlyList<Mogul.Simulation.Lifts.CableCar.CableCar> CableCars => _cableCars;
+
+        /// <summary>Adds a cable car on a built cabin path, with the ground other lifts must keep clear of, and returns it.</summary>
+        public Mogul.Simulation.Lifts.CableCar.CableCar AddCableCar(Mogul.Simulation.Lifts.CableCar.CableCarPath path, IEnumerable<OrientedRect> occupied = null)
+        {
+            var car = new Mogul.Simulation.Lifts.CableCar.CableCar(_nextId++, path);
+            _cableCars.Add(car);
+            if (occupied != null)
+            {
+                var rects = new List<OrientedRect>(occupied);
+                car.Occupied = rects;
+                _occupied.AddRange(rects);
+            }
+
+            return car;
+        }
+
+        public Mogul.Simulation.Lifts.CableCar.CableCar FindCableCar(int id) => _cableCars.Find(l => l.Id == id);
+
         /// <summary>The detachable chairlift or gondola with this id, the lifts with a speed control; null for any other.</summary>
         public ISpeedControlledLift FindSpeedControlled(int id) =>
-            (ISpeedControlledLift)FindDetachableLift(id) ?? FindGondolaLift(id);
+            (ISpeedControlledLift)FindDetachableLift(id) ?? (ISpeedControlledLift)FindGondolaLift(id) ?? FindCableCar(id);
 
-        /// <summary>Every built lift of any family (tow, fixed-grip, detachable, gondola).</summary>
-        public int Count => _towLifts.Count + _chairLifts.Count + _detachableLifts.Count + _gondolaLifts.Count;
+        /// <summary>Every built lift of any family (tow, fixed-grip, detachable, gondola, cable car).</summary>
+        public int Count => _towLifts.Count + _chairLifts.Count + _detachableLifts.Count + _gondolaLifts.Count + _cableCars.Count;
     }
 }
