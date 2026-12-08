@@ -89,8 +89,17 @@ namespace Mogul.Presentation.Buildings.Services
                 ? RetailView.MinGroundAltitude(_session.Field, building.Design, building.Centre, building.YawDegrees)
                 : building.FloorAltitude;
             view.PlaceAt(building.Centre, building.YawDegrees, building.FloorAltitude, minGround);
+            AddPicks(view, building);
             _views.Add(view);
             ViewAdded?.Invoke(view, building);
+        }
+
+        /// <summary>A pick box over the whole footprint, so a tap on the building selects it and opens its details.</summary>
+        private static void AddPicks(RetailView view, BuiltRetail building)
+        {
+            var group = Selection.SelectionColliders.Group(view.transform, "Picks", Simulation.Viewing.SelectionKind.Retail, building.Id);
+            var size = building.Design.FootprintM;
+            Selection.SelectionColliders.Box(group, "Footprint", view.transform.position + Vector3.up * 3f, building.YawDegrees, new Vector3(size.x, 6f, size.y));
         }
 
         private void OnDestroy() => Detach();

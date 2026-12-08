@@ -98,6 +98,8 @@ namespace Mogul.Tests.Visitors
             Assert.Greater(sales.Count, 0);
             Assert.IsTrue(sales.All(s => s.Sale == 40));
             Assert.AreEqual(10L * sales.Count, system.Income.ShopToday);
+            Assert.IsTrue(system.ShopSalesToday.TryGetValue(1, out var counted));
+            Assert.AreEqual(sales.Count, counted, "the shop's sales today (details panel, task 7.2)");
         }
 
         [Test]

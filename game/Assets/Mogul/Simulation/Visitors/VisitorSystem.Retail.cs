@@ -120,6 +120,11 @@ namespace Mogul.Simulation.Visitors
         private readonly SortedDictionary<int, int> _servedToday = new SortedDictionary<int, int>();
         private long _servedDay = -1;
 
+        /// <summary>Sales today per shop: visits that ended in a sale, counted when the shopper leaves.</summary>
+        public IReadOnlyDictionary<int, int> ShopSalesToday => _salesToday;
+
+        private readonly SortedDictionary<int, int> _salesToday = new SortedDictionary<int, int>();
+
         /// <summary>Raised when a visitor leaves a rental without gear (rental id, visitor id, reason).</summary>
         public event Action<int, int, RentalRefusal> RentalRefused;
 
@@ -196,6 +201,7 @@ namespace Mogul.Simulation.Visitors
             {
                 _servedDay = day;
                 _servedToday.Clear();
+                _salesToday.Clear();
             }
 
             var hour = HourOf(now);
@@ -427,6 +433,7 @@ namespace Mogul.Simulation.Visitors
         {
             _rentalLines.Clear();
             _servedToday.Clear();
+            _salesToday.Clear();
             _servedDay = -1;
             RentalPricing.Price = RentalPricing.DefaultPrice;
             RentalWarning.Records.Clear();
@@ -447,7 +454,16 @@ namespace Mogul.Simulation.Visitors
 
             foreach (var pair in _servedToday)
             {
-                s.ServedToday.Add(new Saving.RetailCountSnapshot { Id = pair.Key, Count = pair.Value });
+                _salesToday.TryGetValue(pair.Key, out var sales);
+                s.ServedToday.Add(new Saving.RetailCountSnapshot { Id = pair.Key, Count = pair.Value, Sales = sales });
+            }
+
+            foreach (var pair in _salesToday)
+            {
+                if (!_servedToday.ContainsKey(pair.Key))
+                {
+                    s.ServedToday.Add(new Saving.RetailCountSnapshot { Id = pair.Key, Count = 0, Sales = pair.Value });
+                }
             }
 
             foreach (var r in RentalWarning.Records)
@@ -478,7 +494,15 @@ namespace Mogul.Simulation.Visitors
 
             foreach (var c in s.ServedToday ?? new List<Saving.RetailCountSnapshot>())
             {
-                _servedToday[c.Id] = c.Count;
+                if (c.Count > 0)
+                {
+                    _servedToday[c.Id] = c.Count;
+                }
+
+                if (c.Sales > 0)
+                {
+                    _salesToday[c.Id] = c.Sales;
+                }
             }
 
             foreach (var r in s.WarningRecords ?? new List<Saving.RentalRecordSnapshot>())
@@ -620,6 +644,12 @@ namespace Mogul.Simulation.Visitors
                 world.Receive(margin);
                 Income.StartDay(DayOf(now));
                 Income.Shop(new StructureRef(StructureKind.Retail, shopId), margin);
+            }
+
+            if (sale > 0)
+            {
+                _salesToday.TryGetValue(shopId, out var sales);
+                _salesToday[shopId] = sales + 1;
             }
 
             v.ShopSale = 0;

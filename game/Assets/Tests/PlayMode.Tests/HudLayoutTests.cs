@@ -339,6 +339,68 @@ namespace Mogul.Tests
             Object.Destroy(texture);
         }
 
+        /// <summary>
+        /// game-play-ski-rental-and-shop task 7.2: the Ski rental and Sports shop panels open by selection, fit the safe
+        /// area clear of the HUD at 1280×720 at the largest UI scale with 44 px controls, and the rental price field
+        /// takes the text-input focus that turns the game's keyboard shortcuts off.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RetailPanels_FitClearOfTheHud_At1280x720LargestScale_PriceFieldBlocksShortcuts()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(1280, 720);
+            yield return Frames(2);
+            var session = Mogul.Presentation.Session.SimulationRunner.Current.Session;
+            var placed = new Mogul.Simulation.Services.ServiceBuildingPlacementResult(Mogul.Simulation.Services.ServicePlacementIssue.None, 1200f, 1200f, null, null);
+            var rental = session.Retail.Add(Mogul.Simulation.Services.Retail.RetailCatalogue.SkiRentalId, new Unity.Mathematics.float2(50f, 50f), 0f, placed);
+            var shop = session.Retail.Add(Mogul.Simulation.Services.Retail.RetailCatalogue.SportsShopId, new Unity.Mathematics.float2(90f, 50f), 0f, placed);
+            foreach (var id in new[] { rental.Id, shop.Id })
+            {
+                Assert.IsTrue(Mogul.Simulation.Viewing.WorldSelectionHub.Select(
+                    new Mogul.Simulation.Viewing.SelectionTarget(Mogul.Simulation.Viewing.SelectionKind.Retail, id)));
+                yield return Frames(3);
+                var details = GameUi.Details;
+                Assert.IsTrue(details.IsOpen);
+                var content = (Mogul.UI.Details.RetailDetailsContent)details.Content;
+                Assert.AreEqual(id, content.RetailId);
+                var panel = details.Panel.worldBound;
+                AssertInside(SafeContent, panel, "details panel");
+                foreach (var (name, rect) in Elements())
+                {
+                    AssertNoOverlap(panel, rect, $"details panel and {name}");
+                }
+
+                foreach (var button in details.Container.Query<Button>().Where(IsShown).ToList())
+                {
+                    Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width");
+                    Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height");
+                }
+
+                if (id == rental.Id)
+                {
+                    Assert.IsNotNull(content.PriceField);
+                    content.PriceField.Focus();
+                    yield return Frames(2);
+                    Assert.IsTrue(Mogul.Simulation.Viewing.TextInputFocus.Active, "game shortcuts are off while the price field has focus");
+                    content.PriceField.Blur();
+                    yield return Frames(1);
+                    Capture(texture, "details-rental-1280x720-" + LargestScale);
+                }
+                else
+                {
+                    Assert.IsNotNull(content.SalesLabel, "the shop shows its sales today");
+                    Capture(texture, "details-shop-1280x720-" + LargestScale);
+                }
+
+                details.Close();
+                yield return Frames(1);
+            }
+
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
         [UnityTest]
         public IEnumerator NarrowWindow_LineStaysClearOfThePills_At1440x1080LargestScale()
         {

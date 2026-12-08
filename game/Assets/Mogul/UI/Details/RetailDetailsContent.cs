@@ -11,7 +11,8 @@ namespace Mogul.UI.Details
     /// <summary>
     /// A ski rental's or sports shop's details (game-play-ski-rental-and-shop object-details-panel spec). A rental shows
     /// its line now, visitors served and income today and the one rental price for every rental (− / field / +); a shop
-    /// shows its shoppers against its capacity, visits and income today. Refreshes while open.
+    /// shows its shoppers against its capacity, visits, sales and income today. Refreshes while open. Typing in the price
+    /// field turns the game's keyboard shortcuts off through <c>UiService</c>'s text-input focus, like every text field.
     /// </summary>
     public sealed class RetailDetailsContent : IDetailsContent
     {
@@ -33,6 +34,7 @@ namespace Mogul.UI.Details
             {
                 ShoppersLabel = DetailsRows.Row(Root, "Shoppers", "retail-shoppers");
                 ServedLabel = DetailsRows.Row(Root, "Visits today", "retail-visits");
+                SalesLabel = DetailsRows.Row(Root, "Sales today", "retail-sales");
             }
 
             IncomeLabel = DetailsRows.Row(Root, "Income today", "retail-income");
@@ -57,6 +59,9 @@ namespace Mogul.UI.Details
 
         public Label ServedLabel { get; }
 
+        /// <summary>A shop's sales today (visits that ended in a sale); null for rentals.</summary>
+        public Label SalesLabel { get; }
+
         public Label IncomeLabel { get; }
 
         public Button PriceMinus { get; private set; }
@@ -64,6 +69,9 @@ namespace Mogul.UI.Details
         public Button PricePlus { get; private set; }
 
         public TextField PriceField { get; private set; }
+
+        /// <summary>The rental value beside the price ("Value Tl 30": what visitors expect to pay per ski day).</summary>
+        public Label ValueLabel { get; private set; }
 
         /// <summary>The rental price shown.</summary>
         public int Price { get; private set; }
@@ -97,6 +105,11 @@ namespace Mogul.UI.Details
             if (ShoppersLabel != null)
             {
                 ShoppersLabel.text = visitors.ShoppersIn(RetailId) + " / " + building.Design.Capacity;
+            }
+
+            if (SalesLabel != null)
+            {
+                SalesLabel.text = (visitors.ShopSalesToday.TryGetValue(RetailId, out var sales) ? sales : 0).ToString(CultureInfo.InvariantCulture);
             }
 
             if (PriceField != null && PriceField.focusController?.focusedElement != PriceField)
@@ -144,6 +157,13 @@ namespace Mogul.UI.Details
             controls.Add(PriceMinus);
             controls.Add(PriceField);
             controls.Add(PricePlus);
+            ValueLabel = new Label("Value " + HudFormat.Taler(Mogul.Simulation.Visitors.RentalPricing.ExpectedPrice))
+            {
+                name = "retail-price-value", pickingMode = PickingMode.Ignore,
+            };
+            ValueLabel.AddToClassList("body");
+            ValueLabel.style.marginLeft = 8;
+            controls.Add(ValueLabel);
             row.Add(key);
             row.Add(controls);
             Root.Add(row);

@@ -45,6 +45,7 @@ namespace Mogul.Tests
 
             Assert.AreEqual(28, first.Price);
             Assert.AreEqual(28, session.Visitors.RentalPricing.Price);
+            StringAssert.Contains("30", first.ValueLabel.text, "the rental value beside the price");
             var second = new RetailDetailsContent(() => session, b.Id);
             second.Refresh();
             Assert.AreEqual(28, second.Price, "one price for every rental");

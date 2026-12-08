@@ -228,6 +228,9 @@ namespace Mogul.Simulation.Saving
     {
         public int Id;
         public int Count;
+
+        /// <summary>Shop sales today (visits that ended in a sale); 0 for rentals.</summary>
+        public int Sales;
     }
 
     public sealed class RentalRecordSnapshot

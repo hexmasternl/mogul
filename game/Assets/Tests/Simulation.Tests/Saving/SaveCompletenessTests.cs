@@ -185,6 +185,7 @@ namespace Mogul.Tests.Saving
             ["VisitorSystem._rentalLines"] = "Visitors.Retail.Lines (format 18)",
             ["VisitorSystem.RentalPricing"] = "Visitors.Retail.RentalPrice",
             ["VisitorSystem._servedToday"] = "Visitors.Retail.ServedToday",
+            ["VisitorSystem._salesToday"] = "Visitors.Retail.ServedToday[].Sales",
             ["VisitorSystem._servedDay"] = "Visitors.Retail.ServedDay",
             ["VisitorSystem.RentalWarning"] = "Visitors.Retail.WarningRecords, WarnedDay, WarnedPrice",
             ["VisitorSystem.Stuck"] = "Visitors.Stuck (counts; notifications are not restored)",

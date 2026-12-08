@@ -276,6 +276,8 @@ namespace Mogul.UI.Game
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Hotel, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, id), Details.Confirm));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Venue, id => new Mogul.UI.Details.FoodAndDrinkDetailsContent(() => _game, id));
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Retail, id =>
+                _game?.Retail.Find(id) != null ? new Mogul.UI.Details.RetailDetailsContent(() => _game, id) : null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.ServiceBuilding, id =>
             {
                 var building = _game?.ServiceBuildings.Find(id);
