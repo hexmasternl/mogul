@@ -7,7 +7,7 @@
 - [x] 1.2 Raise the long-queue Warning with the base station location after one continuous game hour at 20 min or more, and re-arm below 10 min (design §5). Verify with edit-mode tests: a lift at 24 min from 10:00 to 12:30 raises exactly one "Queue at <name>: 24 min" warning at 11:00; falling to 8 min and holding 22 min for an hour raises a second; a stopped lift raises none.
   - Note: the spell is one continuous **game** hour (a schedule; one real minute at Play) at 20 motion minutes or more; Stopped ends a spell but does not re-arm. Thresholds are `VisitorTuning.LongQueueMinutes` / `QueueRearmMinutes` / `LongQueueHoldHours`. Shares the commit with 1.1 (one `LiftQueueStats.Update`).
 - [x] 1.3 Save and load `QueuedAt` and the queue statistics, bump `SaveFormat.Current` to the next free version, and load older saves with empty statistics (design §7). Verify with tests: a round trip keeps an 18 min peak and the warned flag; an older-format save loads with empty statistics; the `[NotSaved]` reflection test passes; same-commands runs at normal and fastest speed end with the same peaks and average.
-  - Note: save format 14 (`V13ToV14`: queued visitors get `QueuedAt` = the saved motion clock, no statistics); fixture `v14.mgl`. The speed check extends `ReferenceResortBalanceTests` (Play vs Hyper): both runs give peaks [1: 7 min, 2: 0 min, 3: 0 min] and an average of 3.141 min over 116 boardings.
+  - Note: save format 14 (`V13ToV14`: queued visitors get `QueuedAt` = the saved motion clock, no statistics); fixture `v14.mgl`. The speed check extends `ReferenceResortBalanceTests` (Play vs Hyper): both runs give peaks [1: 7 min, 2: 0 min, 3: 0 min] and an average of 3.141 min over 116 boardings (after the 3.1 follow-up: peaks [1: 9 min, 2: 0 min, 3: 0 min], 3.499 min over 128 boardings, still equal at both speeds).
 
 ## 2. Queue positions
 
@@ -19,6 +19,7 @@
 
 - [x] 3.1 Replace nearest-lift choice with travel time plus wait, filtering lifts at 20 min or more or Stopped unless every candidate is, tie-breaking by distance then lift id, both at zones/lift exits and from buildings and lots (design §3). Verify with edit-mode tests: lift A at 20 m and 15 min vs. lift B at 150 m and 2 min → B; equal waits → the nearer lift; a single lift at 25 min is still chosen; the existing visitor-movement tests still pass.
   - Note: cost = walk time (edge length ÷ walking speed; connections are walked too) + wait in seconds, where the wait is estimated from the queue's length at the moment of choosing (so visitors deciding in the same step see each other). Zones have no wait. A lift counts as Stopped for the choice only when its carriers do not run; before the lifts open, visitors still head for the lift they will queue at (otherwise day visitors arriving before 08:30 walked to a zone instead).
+  - Note (follow-up from the 6.1 scenario): the wait at choice time counts the queue plus visitors already walking to that lift (a per-step cache), otherwise a crowd arriving together all picked the nearer lift. Whether to walk to a zone or a lift keeps the old nearest rule; the cost choice runs among lifts only (counting walkers made zones win and riders fell from 116 to 30 in the reference day).
 
 ## 4. Resort value
 

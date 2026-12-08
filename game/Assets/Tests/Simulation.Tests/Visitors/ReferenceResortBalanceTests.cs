@@ -65,6 +65,8 @@ namespace Mogul.Tests.Visitors
             var lastState = new Dictionary<int, VisitorState>();
             var everyone = new HashSet<int>();
             var riders = new HashSet<int>();
+            var paidStay = new Dictionary<int, long>();
+            var paidPasses = new Dictionary<int, long>();
             var frame = 0;
             const int Segment = 50; // observe every 50 steps (5 real seconds at Play): the same points at every speed
             while (session.Calendar.GameSeconds < VisitorSystem.At(day, 21.1))
@@ -104,17 +106,16 @@ namespace Mogul.Tests.Visitors
                     n.OutsideAt16 = outside;
                 }
 
+                // What today's arrivals paid, kept per group: day visitors who went home early leave the registry.
+                foreach (var g in session.Visitors.Registry.Groups.Where(g => g.HasArrived && g.StayStartDay == day))
+                {
+                    paidStay[g.Id] = g.Kind == VisitorKind.StayGuest ? (long)g.NightlyPriceTaler * g.Members.Count * g.StayDays : 0L;
+                    paidPasses[g.Id] = g.Members.Sum(id => session.Visitors.Registry.Find(id).PassesPaidTaler);
+                }
+
                 if (hour >= 20.9 && hour < 21.0)
                 {
-                    // Before the night sweep removes the day visitors: what today's arrivals paid.
                     n.OutsideBefore21 = outside;
-                    n.ExpectedAccommodation = session.Visitors.Registry.Groups
-                        .Where(g => g.Kind == VisitorKind.StayGuest && g.StayStartDay == day && g.HasArrived)
-                        .Sum(g => (long)g.NightlyPriceTaler * g.Members.Count * g.StayDays);
-                    n.ExpectedLiftPass = session.Visitors.Registry.Groups
-                        .Where(g => g.HasArrived && g.StayStartDay == day)
-                        .SelectMany(g => g.Members)
-                        .Sum(id => session.Visitors.Registry.Find(id).PassesPaidTaler);
                 }
 
                 if (n.OutsideAfter21 < 0 && hour >= 21.0)
@@ -123,6 +124,8 @@ namespace Mogul.Tests.Visitors
                 }
             }
 
+            n.ExpectedAccommodation = paidStay.Values.Sum();
+            n.ExpectedLiftPass = paidPasses.Values.Sum();
             n.Visitors = everyone.Count;
             n.Riders = riders.Count;
             var income = session.Visitors.Income;

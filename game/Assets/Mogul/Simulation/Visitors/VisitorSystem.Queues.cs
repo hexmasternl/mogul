@@ -20,6 +20,7 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         private void UpdateQueueStats(IVisitorWorld world, long now)
         {
+            _headingFresh = false; // visitors moved: rebuilt on the next choice
             _liftIds.Clear();
             _liftIds.AddRange(_network.Lifts.Keys);
             _liftIds.Sort();
@@ -65,7 +66,49 @@ namespace Mogul.Simulation.Visitors
                 return LiftQueueStats.Stopped;
             }
 
-            return LiftQueueStats.Estimate(Queues.TryGetValue(node.RefId, out var queue) ? queue.Count : 0, CapacityOf(lift));
+            var people = (Queues.TryGetValue(node.RefId, out var queue) ? queue.Count : 0) + HeadingTo(node.RefId);
+            return LiftQueueStats.Estimate(people, CapacityOf(lift));
+        }
+
+        [Mogul.Simulation.Saving.NotSaved("A cache rebuilt from the walking visitors on first use in each step.")]
+        private readonly Dictionary<int, int> _heading = new Dictionary<int, int>();
+
+        [Mogul.Simulation.Saving.NotSaved("Whether _heading matches the visitors in this step.")]
+        private bool _headingFresh;
+
+        /// <summary>
+        /// Visitors already walking to lift <paramref name="liftId"/>'s queue: counted with its queue for the choice, so a
+        /// crowd arriving at once spreads over the lifts instead of all picking the one that is empty now.
+        /// </summary>
+        private int HeadingTo(int liftId)
+        {
+            if (!_headingFresh)
+            {
+                _heading.Clear();
+                foreach (var v in Registry.All)
+                {
+                    var to = v.State == VisitorState.Walking && v.WalkPurpose == ToNode ? _network.Node(v.Node) : null;
+                    if (to != null && to.Kind == NetworkNodeKind.LiftBase)
+                    {
+                        _heading.TryGetValue(to.RefId, out var n);
+                        _heading[to.RefId] = n + 1;
+                    }
+                }
+
+                _headingFresh = true;
+            }
+
+            return _heading.TryGetValue(liftId, out var count) ? count : 0;
+        }
+
+        /// <summary>A visitor chose to walk to lift <paramref name="liftId"/>: counted at once for those choosing after them.</summary>
+        private void HeadFor(int liftId)
+        {
+            if (_headingFresh)
+            {
+                _heading.TryGetValue(liftId, out var n);
+                _heading[liftId] = n + 1;
+            }
         }
 
         /// <summary>A wait visitors avoid while they have another choice: the long-queue wait or more, or Stopped.</summary>

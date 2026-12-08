@@ -710,21 +710,43 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>
-        /// The way to a lift or zone with the lowest walk time plus wait (game-play-lift-queues design §3): lifts at the
-        /// long-queue wait or more, or Stopped, only when every other candidate is too; ties go to the shorter walk, then
-        /// the lower lift id. Zones have no wait.
+        /// Where to go from a zone, lift exit, building or lot (game-play-lift-queues design §3). Whether to walk to a zone or
+        /// to a lift follows the old nearest rule (the nearest allowed lift against the nearest zone). Among the lifts the
+        /// visitor takes the lowest walk time plus wait (queue and those already walking there); lifts at the long-queue
+        /// wait or more, or Stopped, only when every lift is; ties go to the shorter walk, then the lower lift id.
         /// </summary>
         private int BestStart(Visitor v, NetworkNode node, bool onMountain)
         {
+            var nearestZone = -1;
+            var nearestZoneLength = float.MaxValue;
+            var nearestLiftLength = float.MaxValue;
             var anyShort = false;
             foreach (var ei in node.Out)
             {
                 var e = _network.Edges[ei];
-                if (StartAllowed(v, node, e, onMountain) && !IsLongWait(WaitAt(_network.Nodes[e.To])))
+                if (!StartAllowed(v, node, e, onMountain))
                 {
-                    anyShort = true;
-                    break;
+                    continue;
                 }
+
+                if (_network.Nodes[e.To].Kind != NetworkNodeKind.LiftBase)
+                {
+                    if (e.Length < nearestZoneLength)
+                    {
+                        nearestZone = ei;
+                        nearestZoneLength = e.Length;
+                    }
+
+                    continue;
+                }
+
+                nearestLiftLength = math.min(nearestLiftLength, e.Length);
+                anyShort |= !IsLongWait(WaitAt(_network.Nodes[e.To]));
+            }
+
+            if (nearestZone >= 0 && nearestZoneLength < nearestLiftLength)
+            {
+                return nearestZone;
             }
 
             var best = -1;
@@ -735,12 +757,12 @@ namespace Mogul.Simulation.Visitors
             foreach (var ei in node.Out)
             {
                 var e = _network.Edges[ei];
-                if (!StartAllowed(v, node, e, onMountain))
+                var to = _network.Nodes[e.To];
+                if (to.Kind != NetworkNodeKind.LiftBase || !StartAllowed(v, node, e, onMountain))
                 {
                     continue;
                 }
 
-                var to = _network.Nodes[e.To];
                 var wait = WaitAt(to);
                 if (anyShort && IsLongWait(wait))
                 {
@@ -748,15 +770,19 @@ namespace Mogul.Simulation.Visitors
                 }
 
                 var cost = e.Length / speed + (wait == LiftQueueStats.Stopped ? StoppedCostSeconds : wait * 60.0);
-                var refId = to.Kind == NetworkNodeKind.LiftBase ? to.RefId : int.MaxValue;
                 if (cost < bestCost - 1e-6
-                    || (math.abs(cost - bestCost) <= 1e-6 && (e.Length < bestLength || (e.Length == bestLength && refId < bestRef))))
+                    || (math.abs(cost - bestCost) <= 1e-6 && (e.Length < bestLength || (e.Length == bestLength && to.RefId < bestRef))))
                 {
                     best = ei;
                     bestCost = cost;
                     bestLength = e.Length;
-                    bestRef = refId;
+                    bestRef = to.RefId;
                 }
+            }
+
+            if (best >= 0)
+            {
+                HeadFor(bestRef);
             }
 
             return best;
