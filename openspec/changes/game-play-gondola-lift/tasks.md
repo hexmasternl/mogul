@@ -2,7 +2,8 @@
 
 ## 1. Catalogue and unlocks
 
-- [ ] 1.1 Add `GondolaLiftCatalogue` with Gondola 8 and Gondola 10 (ids, seats, 6.0 m/s, 72 m spacing, gauges 6.4 / 7.0 m, station speed ÷ 20, section and total limits, max one mid-station, 45°, 400 m span, comfort 90, exposure 0.1, wind limit 80 km/h, both-way riding, research ids) and the line figures, including ride times per station pair (design §1). Verify with edit-mode tests for every scenario in `specs/gondola-catalogue`, and that both gondola maxima exceed every other lift type's.
+- [x] 1.1 Add `GondolaLiftCatalogue` with Gondola 8 and Gondola 10 (ids, seats, 6.0 m/s, 72 m spacing, gauges 6.4 / 7.0 m, station speed ÷ 20, section and total limits, max one mid-station, 45°, 400 m span, comfort 90, exposure 0.1, wind limit 80 km/h, both-way riding, research ids) and the line figures, including ride times per station pair (design §1). Verify with edit-mode tests for every scenario in `specs/gondola-catalogue`, and that both gondola maxima exceed every other lift type's.
+  - Note: ids follow the repo convention `lift.gondola.8` / `lift.gondola.10` (not `gondola-8`); both carry the existing research node `research.lifts.gondola`. Station speed factor 1/20, towers 8–40 m, cable 4.6 m above the station ground with the cabin floor 1.0 m up (platform height). The per-line figures (ride time per station pair, repeatable figures) need the track and the lift, so `GondolaLineFigures` and its tests land with 2.2; 1.1 covers the catalogue, capacity/interval/station speed and the section/total length rule (4,200 m without a mid-station is invalid).
 - [ ] 1.2 Add the `ILiftUnlocks` query with a default that unlocks everything, and use it in the lift type choice. Verify with an edit-mode test that a new game has both gondola types unlocked, and a UI test with a fake that locks Gondola 10 that it shows "Needs research" and does nothing when chosen.
 
 ## 2. Track and operation
