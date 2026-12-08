@@ -65,7 +65,37 @@ namespace Mogul.Simulation.Research
             _spentSeasonKey = snapshot.SpentSeasonKey;
             SpentSeasonTalerRaw = snapshot.SpentSeasonTaler;
             NextNotificationId = Math.Max(FirstNotificationId, snapshot.NextNotificationId);
+            Effects.Rebuild(_invented.Select(Find).Where(p => p != null));
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Gives a save without research data what it already built (game-research-tree design §8): every project
+        /// that unlocks one of <paramref name="builtItemIds"/> counts as invented, so the player can build it again.
+        /// Planned projects are skipped. Raises no notifications. Returns the ids added.
+        /// </summary>
+        public List<string> GrantBuilt(IEnumerable<string> builtItemIds)
+        {
+            var built = new HashSet<string>(builtItemIds ?? Enumerable.Empty<string>());
+            var added = new List<string>();
+            foreach (var project in Catalogue)
+            {
+                if (project.Planned || IsInvented(project.Id) || !project.Unlocks.Any(built.Contains))
+                {
+                    continue;
+                }
+
+                _invented.Add(project.Id);
+                added.Add(project.Id);
+            }
+
+            if (added.Count > 0)
+            {
+                Effects.Rebuild(_invented.Select(Find).Where(p => p != null));
+                Changed?.Invoke();
+            }
+
+            return added;
         }
     }
 }

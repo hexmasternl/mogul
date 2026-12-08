@@ -73,7 +73,8 @@ namespace Mogul.Simulation.Maintenance
                     m.Job = c != null && c.NeedsRepair ? MechanicJob.Repair : MechanicJob.Service;
                     m.Activity = MechanicActivity.Working;
                     m.RemainingSeconds = c == null ? 0
-                        : 60.0 * (m.Job == MechanicJob.Repair ? LiftWearTable.RepairMinutes(c.Kind) : LiftWearTable.ServiceMinutes(c.Kind));
+                        : 60.0 * (m.Job == MechanicJob.Repair ? LiftWearTable.RepairMinutes(c.Kind) : LiftWearTable.ServiceMinutes(c.Kind))
+                            * _session.Research.Effects.MechanicWorkTime; // read when the work starts (game-research-tree design §6)
                     break;
                 case MechanicActivity.Working:
                     FinishWork(m);
