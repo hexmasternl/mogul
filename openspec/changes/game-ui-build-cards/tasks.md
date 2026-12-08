@@ -2,7 +2,7 @@
 
 ## 1. Card prices
 
-- [ ] 1.1 Add `BuildCardPrices` in `Simulation/Economy` with `Building(designId)` (build cost) and `Lift(typeId, minLengthM, stations)` (shortest-line quote with no trees, `IsMinimum = true`), and a price text helper ("Tl 250,000" / "from Tl 85,000") on top of `HudFormat.Taler` (design §4). Verify with edit-mode tests: the Ski rental price equals its price list entry; the T-bar minimum equals 2 × station price + minimum length × price per metre; changing a price list entry changes the card price.
+- [x] 1.1 Add `BuildCardPrices` in `Simulation/Economy` with `Building(designId)` (build cost) and `Lift(typeId, minLengthM, stations)` (shortest-line quote with no trees, `IsMinimum = true`), and a price text helper ("Tl 250,000" / "from Tl 85,000") on top of `HudFormat.Taler` (design §4). Verify with edit-mode tests: the Ski rental price equals its price list entry; the T-bar minimum equals 2 × station price + minimum length × price per metre; changing a price list entry changes the card price.
 
 ## 2. Thumbnails
 
