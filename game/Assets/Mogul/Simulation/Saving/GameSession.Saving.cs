@@ -164,6 +164,7 @@ namespace Mogul.Simulation.Session
             };
             CaptureStructures(s);
             CaptureVisitors(s);
+            s.Research = Research.Capture();
             Maintenance.CaptureInto(s);
             s.ResortValue = new ResortValueSnapshot
             {
@@ -280,6 +281,7 @@ namespace Mogul.Simulation.Session
             RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
             RestoreStructures(snapshot);
             RestoreVisitors(snapshot);
+            Research.Restore(snapshot.Research);
             Maintenance.RestoreFrom(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);

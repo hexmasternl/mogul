@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsFourteen_AndHasThirteenMigrations()
+        public void TheCurrentVersion_IsFifteen_AndHasFourteenMigrations()
         {
-            Assert.AreEqual(14, SaveFormat.Current);
+            Assert.AreEqual(15, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -145,6 +145,11 @@ namespace Mogul.Tests.Saving
             // format 14: the lifts' wait statistics and the riders' measured waits (game-play-lift-queues)
             Assert.Greater(session.Visitors.QueueStats.Lifts.Count, 0, "wait statistics per lift");
             Assert.Greater(session.Visitors.QueueStats.TodayBoardings, 0, "measured waits");
+            // format 15: research (game-play-research-panel): a budget, spending and unassigned points; the T-bar lift is invented
+            session.SetResearchBudget(Mogul.Simulation.Research.ResearchBudget.Low);
+            session.Research.OnDayEnded(session.Today, session.Ledger);
+            Assert.IsTrue(session.Research.IsInvented(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId));
+            Assert.Greater(session.Research.UnassignedPoints, 0, "research points");
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

@@ -11,7 +11,7 @@ namespace Mogul.Simulation.Session
     public sealed partial class GameSession
     {
         /// <summary>The budget, projects, queue and inventions.</summary>
-        public ResearchSystem Research { get; private set; } = new ResearchSystem();
+        public ResearchSystem Research { get; } = new ResearchSystem();
 
         /// <summary>Today's local date (the day whose end pays the next instalment).</summary>
         public DateTime Today => Calendar.LocalDateTime.Date;

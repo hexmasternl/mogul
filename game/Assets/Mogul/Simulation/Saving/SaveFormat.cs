@@ -68,9 +68,10 @@ namespace Mogul.Simulation.Saving
         /// (game-play-visitor-spawning). 11: adds the season opening to the visitors (game-play-resort-opening). 12: adds the
         /// player's open-to-public state and the last generation day (game-play-open-to-public). 13: adds each rider's lift and
         /// carrier and the visitors' motion clock, and drops the boarding credit (game-play-real-time-motion). 14: adds the lifts' wait
-        /// statistics and each visitor's queue time (game-play-lift-queues).
+        /// statistics and each visitor's queue time (game-play-lift-queues). 15: adds research: the budget, projects, queue,
+        /// inventions and spending (game-play-research-panel).
         /// </summary>
-        public const int Current = 14;
+        public const int Current = 15;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -453,7 +454,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15 };
 
         public static int Count => Steps.Length;
 
@@ -762,6 +763,17 @@ namespace Mogul.Simulation.Saving
             }
 
             visitors.Remove("QueueStats");
+            return body;
+        }
+
+        /// <summary>
+        /// Version 15 adds research (game-play-research-panel design §9): an older save loads with the budget at None,
+        /// no active or queued project, no points and nothing invented. Lifts it already has stay built (new builds need the
+        /// inventions).
+        /// </summary>
+        private static JObject V14ToV15(JObject body)
+        {
+            body.Remove("Research");
             return body;
         }
     }

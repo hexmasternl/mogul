@@ -25,7 +25,7 @@
 
 ## 5. Saving
 
-- [ ] 5.1 Add `ResearchSnapshot` to `SaveSnapshot`, bump `SaveFormat.Current` to the next free version, and load older saves with empty research state (design §9). Verify with tests: the round trip from the `research-projects` spec gives identical research content; a previous-format save with a built T-bar loads with the T-bar running and T-bar lift not invented; the `[NotSaved]` reflection test passes.
+- [x] 5.1 Add `ResearchSnapshot` to `SaveSnapshot`, bump `SaveFormat.Current` to the next free version, and load older saves with empty research state (design §9). Verify with tests: the round trip from the `research-projects` spec gives identical research content; a previous-format save with a built T-bar loads with the T-bar running and T-bar lift not invented; the `[NotSaved]` reflection test passes.
 
 ## 6. Docs
 

@@ -71,6 +71,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>The visitor simulation (format 10; older saves: no visitors and default prices).</summary>
         public VisitorsSnapshot Visitors = new VisitorsSnapshot();
 
+        /// <summary>Research: budget, projects, queue, inventions and spending (format 15, game-play-research-panel; older saves: empty).</summary>
+        public ResearchSnapshot Research = new ResearchSnapshot();
+
         public TerrainSnapshot Terrain = new TerrainSnapshot();
         public CoverSnapshot Cover = new CoverSnapshot();
         public SnowSnapshot Snow = new SnowSnapshot();
