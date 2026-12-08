@@ -21,6 +21,9 @@ namespace Mogul.Simulation.Saving
         public long NextNotificationId = 2_000_000;
         public int StuckToday;
         public long StatsDay = -1;
+
+        /// <summary>Motion seconds moved so far (format 13): the clock of carriers on lifts without a model.</summary>
+        public double MotionSeconds;
         public List<VisitorGroupSnapshot> Groups = new List<VisitorGroupSnapshot>();
         public List<VisitorSnapshot> Visitors = new List<VisitorSnapshot>();
         public List<LiftQueueSnapshot> Queues = new List<LiftQueueSnapshot>();
@@ -83,6 +86,10 @@ namespace Mogul.Simulation.Saving
         public int Node;
         public int Edge;
         public float Along;
+
+        /// <summary>The rider's lift and carrier (format 13, game-play-real-time-motion); −1 when not on a carrier.</summary>
+        public int LiftId = -1;
+        public int Carrier = -1;
         public float Offset;
         public Vec2 WalkTarget = new Vec2();
         public int WalkPurpose;
@@ -97,7 +104,6 @@ namespace Mogul.Simulation.Saving
     {
         public int LiftId;
         public int[] Visitors = new int[0];
-        public double BoardingCredit;
     }
 
     public sealed class NightlyPriceSnapshot

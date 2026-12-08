@@ -8,7 +8,7 @@ using Unity.Mathematics;
 
 namespace Mogul.Simulation.Visitors
 {
-    /// <summary>Saving the visitor simulation (format 10, task 2.3).</summary>
+    /// <summary>Saving the visitor simulation (format 10, task 2.3; riders' carriers and the motion clock from format 13).</summary>
     public sealed partial class VisitorSystem
     {
         public const string GeneratorStreamName = "visitor-generator";
@@ -18,7 +18,7 @@ namespace Mogul.Simulation.Visitors
         {
             s.Random.Streams[GeneratorStreamName] = GeneratorState;
             s.Random.Streams[AgentStreamName] = AgentState;
-            var v = new VisitorsSnapshot { NextNotificationId = _nextNotificationId, StuckToday = StuckToday, StatsDay = StatsDay };
+            var v = new VisitorsSnapshot { NextNotificationId = _nextNotificationId, StuckToday = StuckToday, StatsDay = StatsDay, MotionSeconds = MotionSeconds };
             foreach (var g in Registry.Groups)
             {
                 v.Groups.Add(new VisitorGroupSnapshot
@@ -36,15 +36,14 @@ namespace Mogul.Simulation.Visitors
                     Id = x.Id, GroupId = x.GroupId, Sex = x.Sex.ToString(), Sport = x.Sport.ToString(), Skill = x.Skill.ToString(),
                     AppearanceSeed = x.AppearanceSeed, Rental = x.Rental, Passes = (int[])x.Passes.Clone(), PassesPaidTaler = x.PassesPaidTaler,
                     State = x.State.ToString(), Position = new Vec2 { X = x.Position.x, Y = x.Position.y }, Node = x.Node, Edge = x.Edge,
-                    Along = x.Along, Offset = x.Offset, WalkTarget = new Vec2 { X = x.WalkTarget.x, Y = x.WalkTarget.y }, WalkPurpose = x.WalkPurpose,
+                    Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = new Vec2 { X = x.WalkTarget.x, Y = x.WalkTarget.y }, WalkPurpose = x.WalkPurpose,
                     Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                 });
             }
 
             foreach (var pair in Queues)
             {
-                BoardingCredit.TryGetValue(pair.Key, out var credit);
-                v.Queues.Add(new LiftQueueSnapshot { LiftId = pair.Key, Visitors = pair.Value.ToArray(), BoardingCredit = credit });
+                v.Queues.Add(new LiftQueueSnapshot { LiftId = pair.Key, Visitors = pair.Value.ToArray() });
             }
 
             foreach (var pair in Prices.Set)
@@ -114,6 +113,7 @@ namespace Mogul.Simulation.Visitors
             _nextNotificationId = v.NextNotificationId;
             StuckToday = v.StuckToday;
             StatsDay = v.StatsDay;
+            MotionSeconds = v.MotionSeconds;
             var groups = new Dictionary<int, VisitorGroup>();
             foreach (var g in v.Groups ?? new List<VisitorGroupSnapshot>())
             {
@@ -141,7 +141,7 @@ namespace Mogul.Simulation.Visitors
                     StayDays = group.StayDays, Sex = Parse(x.Sex, VisitorSex.Female), Sport = Parse(x.Sport, VisitorSport.Ski),
                     Skill = Parse(x.Skill, VisitorSkill.Intermediate), AppearanceSeed = x.AppearanceSeed, Rental = x.Rental,
                     Passes = x.Passes ?? Array.Empty<int>(), PassesPaidTaler = x.PassesPaidTaler, State = Parse(x.State, VisitorState.InAccommodation),
-                    Position = P(x.Position), Node = x.Node, Edge = x.Edge, Along = x.Along, Offset = x.Offset, WalkTarget = P(x.WalkTarget),
+                    Position = P(x.Position), Node = x.Node, Edge = x.Edge, Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = P(x.WalkTarget),
                     WalkPurpose = (byte)x.WalkPurpose, Route = new List<int>(x.Route ?? Array.Empty<int>()), WaitUntil = x.WaitUntil,
                     NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                 };
@@ -153,7 +153,6 @@ namespace Mogul.Simulation.Visitors
             foreach (var q in v.Queues ?? new List<LiftQueueSnapshot>())
             {
                 Queues[q.LiftId] = new List<int>((q.Visitors ?? Array.Empty<int>()).Where(id => Registry.Find(id) != null));
-                BoardingCredit[q.LiftId] = q.BoardingCredit;
             }
 
             foreach (var p in v.Prices ?? new List<NightlyPriceSnapshot>())

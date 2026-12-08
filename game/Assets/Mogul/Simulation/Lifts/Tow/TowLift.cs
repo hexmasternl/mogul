@@ -12,6 +12,7 @@ namespace Mogul.Simulation.Lifts.Tow
     public sealed class TowLift
     {
         private readonly BitArray _ridden;
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from the riders' saved carriers on load (game-play-real-time-motion design §4); the pose is saved as Ridden.")]
         private readonly byte[] _riders;
 
         public TowLift(int id, TowLinePlan plan)

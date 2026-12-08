@@ -21,9 +21,9 @@ namespace Mogul.Tests.Saving
         public const string FixtureMapId = "test-slope";
 
         [Test]
-        public void TheCurrentVersion_IsTwelve_AndHasElevenMigrations()
+        public void TheCurrentVersion_IsThirteen_AndHasTwelveMigrations()
         {
-            Assert.AreEqual(12, SaveFormat.Current);
+            Assert.AreEqual(13, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -122,6 +122,26 @@ namespace Mogul.Tests.Saving
             // format 12: the player opens the resort to the public (game-play-open-to-public)
             session.SetOpenToPublic(true);
             session.Step();
+            // format 13: riders on a T-bar carrier and the visitors' motion clock (game-play-real-time-motion)
+            var world = session.VisitorWorld;
+            var tBar = session.Lifts.TowLifts[0];
+            foreach (var v in System.Linq.Enumerable.ToList(session.Visitors.Registry.All))
+            {
+                if (v.State == Mogul.Simulation.Visitors.VisitorState.Expected)
+                {
+                    continue;
+                }
+
+                v.Skill = Mogul.Simulation.Visitors.VisitorSkill.Intermediate;
+                session.Visitors.DropAt(world, v.Id, world.Network.LiftBase(tBar.Id), session.Calendar.GameSeconds);
+            }
+
+            for (var i = 0; i < 4000 && !System.Linq.Enumerable.Any(session.Visitors.Registry.All, v => v.Carrier >= 0); i++)
+            {
+                session.Step();
+            }
+
+            Assert.IsTrue(System.Linq.Enumerable.Any(session.Visitors.Registry.All, v => v.Carrier >= 0), "a rider on a carrier");
             var snapshot = session.Capture();
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

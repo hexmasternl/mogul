@@ -66,9 +66,10 @@ namespace Mogul.Simulation.Saving
         /// (game-resort-value). 8: adds build dates, hotels, venues and accommodation options (game-play-structure-details). 9: adds slope zones
         /// and slopes (game-play-slope-creator). 10: adds parking lots, hotel and venue positions and the visitor simulation
         /// (game-play-visitor-spawning). 11: adds the season opening to the visitors (game-play-resort-opening). 12: adds the
-        /// player's open-to-public state and the last generation day (game-play-open-to-public).
+        /// player's open-to-public state and the last generation day (game-play-open-to-public). 13: adds each rider's lift and
+        /// carrier and the visitors' motion clock, and drops the boarding credit (game-play-real-time-motion).
         /// </summary>
-        public const int Current = 12;
+        public const int Current = 13;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -451,7 +452,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13 };
 
         public static int Count => Steps.Length;
 
@@ -696,6 +697,42 @@ namespace Mogul.Simulation.Saving
 
             visitors["OpenToPublic"] = open;
             visitors["LastGeneratedDay"] = open && Mogul.Simulation.Visitors.VisitorSystem.HourOf(seconds) >= 6.0 ? today : -1L;
+            return body;
+        }
+
+        /// <summary>
+        /// Version 13 puts riders on carriers (game-play-real-time-motion design §4): an older save's riders have no
+        /// carrier (−1), so the first step puts each on the nearest free carrier on the up side at or behind their place,
+        /// else at the lift's top station. The boarding credit is gone; the motion clock starts at 0.
+        /// </summary>
+        private static JObject V12ToV13(JObject body)
+        {
+            if (!(body["Visitors"] is JObject visitors))
+            {
+                return body;
+            }
+
+            if (visitors["Visitors"] is JArray list)
+            {
+                foreach (var v in list)
+                {
+                    if (v is JObject o)
+                    {
+                        o["LiftId"] = -1;
+                        o["Carrier"] = -1;
+                    }
+                }
+            }
+
+            if (visitors["Queues"] is JArray queues)
+            {
+                foreach (var q in queues)
+                {
+                    (q as JObject)?.Remove("BoardingCredit");
+                }
+            }
+
+            visitors["MotionSeconds"] = 0.0;
             return body;
         }
     }
