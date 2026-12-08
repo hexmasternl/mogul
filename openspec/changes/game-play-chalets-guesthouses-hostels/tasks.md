@@ -60,4 +60,5 @@
 
 ## 8. Docs
 
-- [ ] 8.1 Add a *Chalets, guesthouses and hostels* section to `docs/accomodations.md` (designs, placement, options, stars, budgets, specs links), like *Holiday apartments*, and update the "Options in the game today" table and the simple star rule. Verify the links resolve.
+- [x] 8.1 Add a *Chalets, guesthouses and hostels* section to `docs/accomodations.md` (designs, placement, options, stars, budgets, specs links), like *Holiday apartments*, and update the "Options in the game today" table and the simple star rule. Verify the links resolve.
+  - Note: new *Chalets, guesthouses and hostels* section after *Holiday apartments* (designs with guests, footprints, levels and prices; type table with regions, included services, options, star range and budget mix; placement, guests, budgets and nightly value; links to the five specs), the "Options in the game today" table lists the lodging options (shared options name every type they apply to) and the simple star rule is now lowest + ⌊(top − lowest) × enabled ÷ options⌋ with a range table. All five new links resolve; the older links to `assets-apartment-assets`, `assets-hotel-assets` and `game-play-structure-details` were already broken (those changes are archived) and are left as they were. Like them, the new links will need the `archive/` path once this change is archived.
