@@ -18,7 +18,7 @@
 ## 3. Locks
 
 - [x] 3.1 Check that gondola and cable car types are locked through `Research.IsUnlocked` / `GameSession.IsLiftUnlocked`, and that the tow lift build tool hands the picker a session-backed `ILiftUnlocks` and re-applies it when a node is invented (design §3). Fix any gap. Verify with edit-mode tests for the `research-tree` scenarios "New game availability", "Gondola locked in a new game" and "Gondola unlocked by invention", and the `gondola-catalogue` and `cable-car-catalogue` "Research node unlocks the type" scenarios.
-- [ ] 3.2 Verify the picker with play-mode tests for the `tow-lift-build-tool` scenarios "New game line-up", "Locked cable car", "Locked gondola" and "Gondola unlocked while the choice is open".
+- [x] 3.2 Verify the picker with play-mode tests for the `tow-lift-build-tool` scenarios "New game line-up", "Locked cable car", "Locked gondola" and "Gondola unlocked while the choice is open".
 
 ## 4. Saves
 
