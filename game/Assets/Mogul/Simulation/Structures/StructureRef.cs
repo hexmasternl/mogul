@@ -12,6 +12,9 @@ namespace Mogul.Simulation.Structures
         ServiceBuilding,
         SkiGarden,
         SkiSchool,
+
+        /// <summary>A ski rental or sports shop (game-play-ski-rental-and-shop design §1).</summary>
+        Retail,
     }
 
     /// <summary>One built structure: its kind and its id in that kind's registry (lift ids are shared by every lift kind).</summary>
