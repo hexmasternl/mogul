@@ -1,0 +1,84 @@
+using System.Collections;
+using Mogul.Simulation.Research;
+using Mogul.Simulation.Views;
+using Mogul.UI.Hud;
+using NUnit.Framework;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Mogul.Tests
+{
+    /// <summary>The notification action button (game-play-research-panel task 3.1, player-notifications "Notification action button").</summary>
+    public sealed class NotificationActionTests : HudFixture
+    {
+        private static NotificationDrawerController Drawer => Hud.Drawer;
+
+        private static IEnumerator OpenDrawer(bool touch)
+        {
+            yield return Frames(2);
+            Click(Drawer.LineButton, touch);
+            yield return Frames(3);
+            Assert.IsTrue(Drawer.Queue.IsOpen, "the drawer opened");
+        }
+
+        [UnityTest]
+        public IEnumerator Invention_ShowInBuildMenu_ClosesTheDrawer_MarksRead_AndOpensTheBuildRow([Values(false, true)] bool touch)
+        {
+            yield return NewGame();
+            GameUi.Game.DebugInvent(ResearchCatalogue.TBarLiftId); // raises "T-bar lift invented" with Show in build menu
+            yield return OpenDrawer(touch);
+            var shown = Drawer.Queue.Shown;
+            Assert.AreEqual("T-bar lift invented", shown.Title);
+            Assert.AreEqual(NotificationSeverity.Info, shown.Severity);
+            Assert.IsTrue(IsShown(Drawer.ActionButton));
+            Assert.AreEqual("Show in build menu", Drawer.ActionButton.text);
+            Assert.GreaterOrEqual(Drawer.ActionButton.worldBound.width, 44f);
+            Assert.GreaterOrEqual(Drawer.ActionButton.worldBound.height, 44f);
+            var unread = Drawer.Queue.UnreadCount;
+
+            Click(Drawer.ActionButton, touch);
+            yield return Frames(3);
+            Assert.IsFalse(Drawer.Queue.IsOpen, "the drawer closed");
+            Assert.AreEqual(unread - 1, Drawer.Queue.UnreadCount, "the notification is read");
+            Assert.IsTrue(GameUi.BuildMenu.IsOpen, "the build row opened");
+        }
+
+        [UnityTest]
+        public IEnumerator NoAction_NoButton()
+        {
+            yield return NewGame();
+            Hud.Notifications.Add(new Notification(1, NotificationSeverity.Warning, "Plain", "No action here.", 0));
+            yield return OpenDrawer(false);
+            Assert.IsFalse(IsShown(Drawer.ActionButton));
+        }
+
+        [UnityTest]
+        public IEnumerator Keyboard_SubmitRunsTheAction()
+        {
+            yield return NewGame();
+            var ran = 0;
+            Drawer.ActionFor = id => id == NotificationActions.OpenResearch ? () => ran++ : null;
+            try
+            {
+                Hud.Notifications.Add(new Notification(2, NotificationSeverity.Warning, ResearchSystem.ShortOfMoneyTitle, "…", 0, null,
+                    ResearchSystem.OpenResearchLabel, NotificationActions.OpenResearch));
+                yield return OpenDrawer(false);
+                Assert.AreEqual("Open Research", Drawer.ActionButton.text);
+                Drawer.ActionButton.Focus();
+                yield return null;
+                using (var submit = NavigationSubmitEvent.GetPooled())
+                {
+                    Drawer.ActionButton.SendEvent(submit);
+                }
+
+                yield return Frames(2);
+                Assert.AreEqual(1, ran, "Submit runs the action as a tap does");
+                Assert.IsFalse(Drawer.Queue.IsOpen);
+            }
+            finally
+            {
+                Drawer.ActionFor = NotificationDrawerController.DefaultAction;
+            }
+        }
+    }
+}

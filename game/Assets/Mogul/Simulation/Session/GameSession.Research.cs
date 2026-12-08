@@ -18,16 +18,16 @@ namespace Mogul.Simulation.Session
 
         public bool SetResearchBudget(ResearchBudget budget) => Research.SetBudget(budget);
 
-        public bool StartResearch(string projectId) => Research.Start(projectId);
+        public bool StartResearch(string projectId) => Stamp().Start(projectId);
 
-        public bool QueueResearch(string projectId) => Research.Enqueue(projectId);
+        public bool QueueResearch(string projectId) => Stamp().Enqueue(projectId);
 
         public bool RemoveQueued(string projectId) => Research.RemoveQueued(projectId);
 
         /// <summary>Moves a queued project up (−1) or down (+1).</summary>
         public bool MoveQueued(string projectId, int by) => Research.MoveQueued(projectId, by);
 
-        public bool StopResearch() => Research.Stop();
+        public bool StopResearch() => Stamp().Stop();
 
         /// <summary>Whether a buildable item (catalogue id) is invented or needs no research (research-locks).</summary>
         public bool IsUnlocked(string itemId) => Research.IsUnlocked(itemId);
@@ -36,13 +36,21 @@ namespace Mogul.Simulation.Session
         /// Marks a research project invented at once: for tests, scenarios and development tools that build locked
         /// items in a new game (design risks). Not a player command.
         /// </summary>
-        public bool DebugInvent(string projectId) => Research.Invent(projectId);
+        public bool DebugInvent(string projectId) => Stamp().Invent(projectId);
+
+        /// <summary>Stamps research notifications with the current game time.</summary>
+        private ResearchSystem Stamp()
+        {
+            Research.NotificationTime = Calendar.GameSeconds;
+            return Research;
+        }
 
         /// <summary>Pays one instalment for every local day that ended between <paramref name="before"/> and <paramref name="now"/>.</summary>
         private void StepResearch(long before, long now)
         {
             var from = GameCalendar.DayIndexAt(before);
             var to = GameCalendar.DayIndexAt(now);
+            Research.NotificationTime = now;
             for (var day = from; day < to; day++)
             {
                 Research.OnDayEnded(GameClockSettings.Epoch.Date.AddDays(day), Ledger);

@@ -364,6 +364,7 @@ namespace Mogul.Simulation.Research
         {
             _invented.Add(project.Id);
             InventedProject?.Invoke(project);
+            RaiseInvented(project);
         }
 
         private static bool Contains(IReadOnlyList<string> list, string value)

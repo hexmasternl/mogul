@@ -16,7 +16,7 @@
 
 ## 3. Notifications
 
-- [ ] 3.1 Add the optional action to `Notification` and the action button to the drawer, and raise the invention Info notification ("T-bar lift invented", Show in build menu) and the lack-of-money Warning (Open Research) (design §7). Verify with edit-mode UI tests: the button shows only when an action is set, it is at least 44×44 reference pixels, tapping or Submit runs the action, marks the notification read and closes the drawer, and Show in build menu opens the build row.
+- [x] 3.1 Add the optional action to `Notification` and the action button to the drawer, and raise the invention Info notification ("T-bar lift invented", Show in build menu) and the lack-of-money Warning (Open Research) (design §7). Verify with edit-mode UI tests: the button shows only when an action is set, it is at least 44×44 reference pixels, tapping or Submit runs the action, marks the notification read and closes the drawer, and Show in build menu opens the build row.
 
 ## 4. Research panel
 

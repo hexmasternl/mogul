@@ -60,6 +60,7 @@ namespace Mogul.Simulation.Research
                 {
                     PausedForMoney = true;
                     ShortOfMoney?.Invoke();
+                    RaiseShortOfMoney(instalment);
                     Changed?.Invoke();
                 }
 

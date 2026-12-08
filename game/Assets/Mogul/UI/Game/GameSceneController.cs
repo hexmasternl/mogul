@@ -73,6 +73,15 @@ namespace Mogul.UI.Game
 
         private System.Action _stopVisitorNotifications;
 
+        private System.Action _stopResearchNotifications;
+
+        /// <summary>Opens the build row (a notification's Show in build menu): any open tool or popup gives way first.</summary>
+        private void OpenBuildMenu()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Open();
+        }
+
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
 
@@ -107,6 +116,7 @@ namespace Mogul.UI.Game
             Popups = new HudPopups();
             Hud.Drawer.Popups = Popups;
             BuildMenu.Popups = Popups;
+            Mogul.UI.Hud.ResearchLinks.OpenBuildMenu = OpenBuildMenu;
             SpeedControls = new SpeedControlsController(_document.rootVisualElement.Q("speed-controls"));
             ResortMenu = new ResortMenuController(_document.rootVisualElement, Popups);
             ResortSettings = new ResortSettingsPanel(_document.rootVisualElement, () => _game, () => _app.SaveCatalog.Slugs);
@@ -161,6 +171,11 @@ namespace Mogul.UI.Game
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
             UseMaintenanceNotifications(null);
+            if (Mogul.UI.Hud.ResearchLinks.OpenBuildMenu == (System.Action)OpenBuildMenu)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenBuildMenu = null;
+            }
+
             if (Session != null && BuildToolRegistry.Current == Session.Tools)
             {
                 BuildToolRegistry.Publish(null);
@@ -240,6 +255,8 @@ namespace Mogul.UI.Game
             _stopMaintenanceNotifications = null;
             _stopVisitorNotifications?.Invoke();
             _stopVisitorNotifications = null;
+            _stopResearchNotifications?.Invoke();
+            _stopResearchNotifications = null;
             MaintenanceNotifications?.Dispose();
             MaintenanceNotifications = null;
             if (game == null || Hud == null)
@@ -250,6 +267,7 @@ namespace Mogul.UI.Game
             MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds);
             _stopMaintenanceNotifications = Hud.Notifications.Listen(MaintenanceNotifications);
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
+            _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money
         }
     }
 }
