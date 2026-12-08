@@ -13,7 +13,7 @@ namespace Mogul.Simulation.Session
     /// </summary>
     public sealed partial class GameSession
     {
-        public const long StartingBalanceTaler = 1_000_000;
+        public const long StartingBalanceTaler = 2_000_000;
 
         /// <summary>The price list builds and running costs are priced from.</summary>
         [Mogul.Simulation.Saving.NotSaved("A rule of the game (DefaultPrices), the same in every game; not player state.")]
