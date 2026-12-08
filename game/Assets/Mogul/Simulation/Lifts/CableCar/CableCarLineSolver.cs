@@ -810,24 +810,49 @@ namespace Mogul.Simulation.Lifts.CableCar
         }
 
         /// <summary>The shortfall summed over the samples of span <paramref name="k"/> (0: clear).</summary>
-        public float SpanDeficit((float Along, float Saddle)[] supports, int k, out float worstAlong)
+        public float SpanDeficit((float Along, float Saddle)[] supports, int k, out float worstAlong) => SpanDeficit(supports, k, out worstAlong, false);
+
+        /// <summary>Whether span <paramref name="k"/> keeps its clearance everywhere (stops at the first shortfall).</summary>
+        public bool SpanClear((float Along, float Saddle)[] supports, int k) => SpanDeficit(supports, k, out _, true) <= 0f;
+
+        private float SpanDeficit((float Along, float Saddle)[] supports, int k, out float worstAlong, bool stopAtFirst)
         {
             var sum = 0f;
             var worst = 0f;
-            worstAlong = (supports[k].Along + supports[k + 1].Along) * 0.5f;
-            var from = (int)math.ceil(supports[k].Along / CableCarLineSolver.SampleStep);
+            var a0 = supports[k].Along;
+            var span = supports[k + 1].Along - a0;
+            var a = supports[k].Saddle;
+            var b = supports[k + 1].Saddle;
+            worstAlong = a0 + span * 0.5f;
+            if (span <= 0f)
+            {
+                return 0f;
+            }
+
+            var inv = 1f / span;
+            var sag = CableCarLayout.SagFraction * 4f * span;
+            var from = (int)math.ceil(a0 / CableCarLineSolver.SampleStep);
             var to = math.min(Required.Length - 1, (int)math.floor(supports[k + 1].Along / CableCarLineSolver.SampleStep));
+            var required = Required;
             for (var i = from; i <= to; i++)
             {
-                if (float.IsNegativeInfinity(Required[i]))
+                var r = required[i];
+                if (float.IsNegativeInfinity(r))
                 {
                     continue;
                 }
 
-                var along = AlongOf(i);
-                var d = Required[i] - FloorAt(supports, along);
+                var along = math.min(i * CableCarLineSolver.SampleStep, Length);
+                var t = (along - a0) * inv;
+                var floor = a + (b - a) * t - sag * t * (1f - t) - CableCarLayout.Hanger;
+                var d = r - floor;
                 if (d > 0f)
                 {
+                    if (stopAtFirst)
+                    {
+                        return d;
+                    }
+
                     sum += d;
                     if (d > worst)
                     {
