@@ -7,7 +7,7 @@
 
 ## 1. Tree data and checks
 
-- [ ] 1.1 Add `ResearchTree`, `ResearchNode`, `ResearchBranch` and the JSON loader in `Mogul.Simulation.Research` (design §1, §4). Verify with edit-mode tests: a small test tree loads with its nodes, branches in order, prerequisites and unlocks; `costMonths` is converted to RP with #34's rate.
+- [x] 1.1 Add `ResearchTree`, `ResearchNode`, `ResearchBranch` and the JSON loader in `Mogul.Simulation.Research` (design §1, §4). Verify with edit-mode tests: a small test tree loads with its nodes, branches in order, prerequisites and unlocks; `costMonths` is converted to RP with #34's rate.
 - [ ] 1.2 Add `ResearchTreeValidator` with all rules from design §2. Verify with edit-mode tests on small bad trees: duplicate id, unknown prerequisite, a cycle (A ↔ B), an unknown unlock id on a non-planned node, an orphan catalogue item, an item unlocked twice, an unknown effect key, a zero cost; each is reported by name.
 - [ ] 1.3 Write `Content/Research/research-tree.json` with the start set and the nodes from design §3, and load it at game start. Verify with an edit-mode test that the shipped file passes the validator, that the T-bar is the cheapest non-planned node, and that the node table in `specs/research-tree` matches the file.
 

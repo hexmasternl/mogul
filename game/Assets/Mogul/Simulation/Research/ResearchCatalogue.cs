@@ -9,19 +9,42 @@ namespace Mogul.Simulation.Research
     /// projects that must be invented first and the buildable item ids (catalogue ids such as
     /// <c>lift.tow.tbar</c>) it unlocks. Immutable.
     /// </summary>
-    public sealed class ResearchProject
+    public class ResearchProject
     {
         public ResearchProject(string id, string name, string branch, double points, IReadOnlyList<string> prerequisites,
             IReadOnlyList<string> unlocks, string unlocksText = null)
+            : this(id, name, branch, points, prerequisites, unlocks, unlocksText, null, null, false, true)
+        {
+        }
+
+        /// <summary>
+        /// The full form used by research tree nodes (game-research-tree design §1). With <paramref name="checkPoints"/>
+        /// false a zero or negative cost is kept so the tree check can report it by name.
+        /// </summary>
+        protected ResearchProject(string id, string name, string branch, double points, IReadOnlyList<string> prerequisites,
+            IReadOnlyList<string> unlocks, string unlocksText, string description, IReadOnlyList<ResearchEffect> effects,
+            bool planned, bool checkPoints)
         {
             Id = string.IsNullOrEmpty(id) ? throw new ArgumentException("A project needs an id.", nameof(id)) : id;
             Name = name ?? throw new ArgumentNullException(nameof(name));
             Branch = branch ?? string.Empty;
-            Points = points > 0 ? points : throw new ArgumentOutOfRangeException(nameof(points), "A project needs points.");
+            Points = points > 0 || !checkPoints ? points : throw new ArgumentOutOfRangeException(nameof(points), "A project needs points.");
             Prerequisites = prerequisites ?? Array.Empty<string>();
             Unlocks = unlocks ?? Array.Empty<string>();
             UnlocksText = unlocksText ?? string.Empty;
+            Description = description ?? string.Empty;
+            Effects = effects ?? Array.Empty<ResearchEffect>();
+            Planned = planned;
         }
+
+        /// <summary>What the project is about, for the details card.</summary>
+        public string Description { get; }
+
+        /// <summary>The upgrade effects it applies once invented (game-research-tree design §6).</summary>
+        public IReadOnlyList<ResearchEffect> Effects { get; }
+
+        /// <summary>A feature not in the game yet: shown as "Coming soon", never startable or queueable.</summary>
+        public bool Planned { get; }
 
         /// <summary>Stable id, the same in every game version (saved).</summary>
         public string Id { get; }
