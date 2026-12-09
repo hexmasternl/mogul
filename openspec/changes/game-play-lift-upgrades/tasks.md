@@ -39,4 +39,4 @@
 
 ## 8. Docs
 
-- [ ] 8.1 Update `docs/lifts.md` §8, §10 and §11 and `docs/game-plan.md` §6 and §11 with the upgrades, replacement, works and the new research nodes.
+- [x] 8.1 Update `docs/lifts.md` §8, §10 and §11 and `docs/game-plan.md` §6 and §11 with the upgrades, replacement, works and the new research nodes.

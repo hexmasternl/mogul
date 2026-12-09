@@ -232,6 +232,23 @@ When a lift closes during the day, visitors on it are unloaded at the top, and v
 
 **First playable version.** The first version uses a condition (0–100%) in place of reliability. It wears only while the lift runs: 0.4% (Button lift), 0.5% (T-bar), 0.8% (fixed-grip chair) or 1.2% (detachable) per game hour of daytime. The breakdown chance per running game hour is 0.5% (Good, 80% and up), 3% (Worn) or 10% (Poor). Below 25% the lift closes for safety. A broken-down or closed lift stays stopped until a mechanic repairs or services it. A routine **service does not stop the lift**. Maintenance happens during opening hours, not overnight. The details panel shows the condition, its band and the status. See [emergency-services.md](emergency-services.md) §3 for mechanics, times and costs.
 
+### Upgrades, replacement and works
+
+An existing lift can be improved without demolishing it (game-play-lift-upgrades):
+
+- **Upgrades** are bought per lift in its details panel once their research is invented. Each costs a share of the lift's line price (its stations plus its price per metre times its length, without trees) and closes the lift for a few game days of works:
+
+  | Upgrade | Fits | Effect | Price | Works | Needs |
+  | --- | --- | --- | --- | --- | --- |
+  | Extra carriers | tow, fixed-grip, detachable, gondola | carrier spacing × 0.8 (a quarter more carriers and capacity), running cost × 1.1 | 15 % | 2 days | – |
+  | Stronger drive | every lift | maximum line speed × 1.15, running cost × 1.1 | 20 % | 3 days | – |
+  | Heavy-duty sheaves | every lift | wear × 0.75 (on top of the research multiplier) | 10 % | 1 day | – |
+  | Weather covers | detachable | covers fitted, comfort 80 | 12 % | 2 days | – |
+  | Heated seats | detachable | comfort + 10 | 8 % | 2 days | Weather covers |
+
+- **Replacement** swaps a lift for a larger type on the same stations: a larger variant of its family (Button lift → T-bar, Gondola 8 → Gondola 10, Cable car 80 → 100 → 150) or any type of a higher tier (tow < fixed-grip < detachable < gondola < cable car), as far as the build tools offer it. The preview runs the new type's line checks with the old lift left out and places the supports itself; a larger station may not fit (a building in the way, a line too short). The price is the new line price minus 20 % of the old line price as salvage. The works take 3 (tow), 7 (fixed-grip), 10 (detachable), 14 (gondola) or 21 (cable car) game days. The new lift keeps the id, name, slope connections and queue statistics, loses its upgrades and starts at 100 % with a fresh service. If something was built on the line meanwhile, the replacement is paid back and the old lift stays.
+- **Works**: the queue closes at once, the lift runs until its last riders are off and stops, then the work time counts down day and night. While under works a lift neither wears nor costs running money and a mechanic does not start it. When the work is done the lift reopens inside the opening hours (08:30–16:30), otherwise at the next opening, with a notification.
+
 ## 9. Costs and staff
 
 Each lift has:
@@ -257,6 +274,7 @@ Rough real-world reference points for balancing (game prices will be tuned):
 
 - **Tap a lift** (station, pole or cable) to open its details panel. It shows: name, type, status (open, slowed, closed and why), length, vertical rise, capacity and today's throughput, queue length and wait, ride time, opening and queue-closing times, reliability, upkeep, and the pistes it serves. The panel in the [design system showcase](../design-system/showcase.html) is this panel.
 - **Controls** in the panel, all on-screen buttons: open or close, speed, opening hours, queue-closing time, upgrade, repair, replace, demolish.
+- **Built now:** the panel shows the maximum speed (and comfort for detachables) with upgrades, the works status with the days left ("Upgrade works – 2 days left", "Being replaced – 14 days left"), an **Upgrades** section with one row per fitting upgrade (Fitted, Requires research with Open Research, Needs, Not enough money or Buy with a Confirm / Cancel step), and **Replace** with a type choice (locked types shown with a lock and Open Research) and a preview with price, work time, reasons, Confirm, Back and Cancel (§8).
 - **Queue overlay** (game plan §14): wait times at every lift on the map, coloured and labelled.
 - **Notifications:** lift closed by wind, lightning or breakdown; queue longer than 15 minutes; queue area full; return lift closing soon.
 
@@ -279,7 +297,7 @@ The first playable version (game plan §15) needs:
   - Mid-stations, carrying people down, return lifts, single-rider lanes and other upgrades.
   - Breakdowns, evacuations and maintenance.
   - Lightning and icing.
-  - Replacing a lift along the same line.
+- **Built after the MVP:** lift upgrades (Extra carriers, Stronger drive, Heavy-duty sheaves, Weather covers, Heated seats) and replacing a lift along the same line, both with works that close the lift for a few days (§8).
 
 ## 12. Open questions
 

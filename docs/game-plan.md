@@ -83,6 +83,8 @@ Lift building always follows the same steps: **base station → support poles �
 
 Lift properties include length, vertical rise, capacity (people per hour), speed, build cost, upkeep, reliability and noise/visual impact. Lifts can be upgraded, repaired and replaced. See [lifts.md](lifts.md) for lift types, capacity, building, queues and operations.
 
+**Upgrades and replacement.** From the lift's details panel the player buys researched upgrades for one lift: Extra carriers (a quarter more carriers and capacity), Stronger drive (top speed +15 %), Heavy-duty sheaves (wear −25 %), and for detachables Weather covers and Heated seats (comfort +10, needs covers). Each costs a share of the lift's line price. **Replace** swaps the lift for a larger variant or a higher tier on the same stations, priced as the new line minus 20 % salvage for the old one; it keeps the lift's id, name and slope connections and drops its upgrades. Both close the lift for **works** of a few game days: the queue closes, the lift empties and stops, and it reopens inside opening hours when the work is done. See [lifts.md](lifts.md) §8.
+
 ## 7. Pistes & Terrain
 
 - **Pistes** are drawn by the player between lift exits and lift entrances or the village. See [slopes.md](slopes.md) for terrain, difficulty, zones and the slope creator.
@@ -153,7 +155,8 @@ The player can see income, expenses and trends in a simple finance panel. See [f
   - **Pistes & Snow:** grooming basics → winch groomer, snowmaking → terrain park → night lighting.
   - **Hospitality:** Luxury apartments; Village dining → Après-ski → Après-ski dancing; Mountain huts → Mountain restaurants; Hotels; Luxury hotels (needs Hotels and Luxury apartments) → Spa & wellness.
   - **Infrastructure:** ski shuttle bus → road extension → village connection lift (also needs the Gondola).
-  - **Operations:** Lift maintenance (lift wear −10 %) → Staff training (mechanic work time −20 %); faster ticket gates. Upgrade effects multiply and follow only from what is invented.
+  - **Lift upgrades** (Lifts branch): Extra carriers (no prerequisite), Weather covers (after the Detachable Quad) → Heated seats.
+  - **Operations:** Lift maintenance (lift wear −10 %) → Staff training (mechanic work time −20 %), Stronger drive and Heavy-duty sheaves (both after Lift maintenance); faster ticket gates. Upgrade effects multiply and follow only from what is invented.
   - Nodes for features that are not in the game yet are shown as **Coming soon** and can't be researched; the change that adds each feature fills in its node. A node can be started when all its prerequisites are invented, and queued behind a prerequisite that is active or earlier in the queue.
   - Costs are stored in months at the Medium budget (50 RP a month); the T-bar keeps 60 RP and is the cheapest node.
   - The Research panel shows the tree as a graph with a lane per branch and lines from each prerequisite: drag or one finger pans, the wheel or a pinch zooms, and on-screen arrows, +, − and Fit do the same; tapping a node opens its details card with Research and Queue.
