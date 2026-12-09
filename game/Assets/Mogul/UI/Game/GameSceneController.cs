@@ -270,6 +270,9 @@ namespace Mogul.UI.Game
         private void SetUpDetails()
         {
             Details = new Mogul.UI.Details.DetailsPanel(_document.rootVisualElement);
+            // A replacement preview belongs to the lift panel that showed it (lift-replacement): gone with the panel.
+            Details.Opened += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
+            Details.Closed += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lift, id => new Mogul.UI.Details.LiftDetailsContent(() => _game, id));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Apartment, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, id), Details.Confirm));

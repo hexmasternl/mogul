@@ -163,7 +163,16 @@ namespace Mogul.Tools.Lifts
             }
 
             BuildToolRegistry.Ready += Register;
+            ReplacePreview = new LiftReplaceWorldPreview(transform, _prefabs, () => Session?.TowTerrain, () =>
+            {
+                var presenter = FindFirstObjectByType<Mogul.Presentation.Lifts.CableCar.CableCarPresenter>();
+                return presenter != null ? presenter.Info : null;
+            });
+            Mogul.UI.Details.LiftReplaceLinks.ShowPreview = ReplacePreview.Show;
         }
+
+        /// <summary>The in-world preview of a lift replacement chosen in the lift panel (lift-replacement).</summary>
+        public LiftReplaceWorldPreview ReplacePreview { get; private set; }
 
         private void Register(BuildToolRegistry registry) => registry.Register(BuildCategory.Lifts, this);
 
@@ -171,6 +180,16 @@ namespace Mogul.Tools.Lifts
         {
             BuildToolRegistry.Ready -= Register;
             DisposePreviews();
+            if (ReplacePreview != null)
+            {
+                if (Mogul.UI.Details.LiftReplaceLinks.ShowPreview == (Action<Mogul.Simulation.Lifts.LiftReplacePreview>)ReplacePreview.Show)
+                {
+                    Mogul.UI.Details.LiftReplaceLinks.ShowPreview = null;
+                }
+
+                ReplacePreview.Dispose();
+                ReplacePreview = null;
+            }
         }
 
         // --- tool lifecycle ---------------------------------------------------------------------------------------

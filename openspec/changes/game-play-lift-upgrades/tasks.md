@@ -28,10 +28,10 @@
 
 ## 6. Details panel UI
 
-- [ ] 6.1 Add the Upgrades section to `LiftDetailsContent`: rows with name, effect, price, work days and state (Fitted, Locked with Open Research, Needs, Not enough money, Buy), 44×44 px controls, live updates; "Repair the lift first" for broken-down lifts. Verify with play-mode tests for "Locked upgrade", "Heated seats need covers", "Unlocked while the panel is open" and "Broken-down lift".
-- [ ] 6.2 Add the Buy confirmation with Confirm / Cancel that charges and starts works. Verify with play-mode tests for "Confirm a purchase" and "Cancel a purchase".
-- [ ] 6.3 Show the works status with days left in the panel and the upgraded capacity, maximum speed and comfort. Verify with a play-mode test for "Days left".
-- [ ] 6.4 Add the Replace button, the type choice with locked cards and Cancel, and the in-world preview with price, work time, reasons, Confirm, Back and Cancel, reusing the build tools' line preview. Verify with play-mode tests for "Replace a worn lift", "Under works", "Locked target" and a touch-only run of the whole flow.
+- [x] 6.1 Add the Upgrades section to `LiftDetailsContent`: rows with name, effect, price, work days and state (Fitted, Locked with Open Research, Needs, Not enough money, Buy), 44×44 px controls, live updates; "Repair the lift first" for broken-down lifts. Verify with play-mode tests for "Locked upgrade", "Heated seats need covers", "Unlocked while the panel is open" and "Broken-down lift".
+- [x] 6.2 Add the Buy confirmation with Confirm / Cancel that charges and starts works. Verify with play-mode tests for "Confirm a purchase" and "Cancel a purchase".
+- [x] 6.3 Show the works status with days left in the panel and the upgraded capacity, maximum speed and comfort. Verify with a play-mode test for "Days left".
+- [x] 6.4 Add the Replace button, the type choice with locked cards and Cancel, and the in-world preview with price, work time, reasons, Confirm, Back and Cancel, reusing the build tools' line preview. Verify with play-mode tests for "Replace a worn lift", "Under works", "Locked target" and a touch-only run of the whole flow.
 
 ## 7. Saving
 

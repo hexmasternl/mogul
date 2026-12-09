@@ -3,6 +3,19 @@ using System.Collections.Generic;
 
 namespace Mogul.Simulation.Lifts
 {
+    /// <summary>The one state an upgrade row in the lift panel shows (lift-upgrades "Upgrades section in the lift panel").</summary>
+    public enum LiftUpgradeOffer
+    {
+        Fitted,
+        Locked,
+        Needs,
+
+        /// <summary>The lift can't take upgrades now (broken down, closed for safety or under works).</summary>
+        Unavailable,
+        NotEnoughMoney,
+        Buy,
+    }
+
     /// <summary>
     /// The effective figures of one lift's fitted upgrades (game-play-lift-upgrades design §1): spacing, maximum speed,
     /// wear, comfort and running cost factors, and whether covers are fitted. Each lift family reads them when it builds

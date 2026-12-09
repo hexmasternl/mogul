@@ -44,6 +44,12 @@ namespace Mogul.UI.Details
                 row.Add(stepper);
             }
 
+            MaxSpeedLabel = DetailsRows.Row(Root, "Max speed", "lift-max-speed");
+            if (session()?.Lifts.FindDetachableLift(liftId) != null)
+            {
+                ComfortLabel = DetailsRows.Row(Root, "Comfort", "lift-comfort");
+            }
+
             ConditionLabel = DetailsRows.Row(Root, "Condition", "lift-condition");
             StatusLabel = DetailsRows.Row(Root, "Status", "lift-status");
             LastMaintenanceLabel = DetailsRows.Row(Root, "Last maintenance", "lift-last-maintenance");
@@ -53,7 +59,21 @@ namespace Mogul.UI.Details
             Gondola = GondolaDetailsBlock.For(Root, session, liftId);
             CableCar = CableCarDetailsBlock.For(Root, session, liftId);
             SummitMark = DetailsRows.Mark(Root, SummitStationText, "lift-summit");
+            Upgrades = LiftUpgradesBlock.For(Root, session, liftId);
+            Replace = new LiftReplaceBlock(Root, session, liftId);
         }
+
+        /// <summary>The Upgrades section (lift-upgrades); null when no upgrade fits the lift.</summary>
+        public LiftUpgradesBlock Upgrades { get; }
+
+        /// <summary>Replace, the type choice and the preview (lift-replacement).</summary>
+        public LiftReplaceBlock Replace { get; }
+
+        /// <summary>The lift's maximum line speed with its upgrades (lift-upgrades "Upgrade effects on the lift").</summary>
+        public Label MaxSpeedLabel { get; }
+
+        /// <summary>The rider comfort with covers and heated seats; null for lifts other than detachables.</summary>
+        public Label ComfortLabel { get; }
 
         public int LiftId { get; }
 
@@ -120,10 +140,16 @@ namespace Mogul.UI.Details
             LengthLabel.text = Math.Round(length) + " m";
             CapacityLabel.text = Math.Round(capacity) + " riders / h";
             SpeedLabel.text = speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s";
+            MaxSpeedLabel.text = MaxSpeed(session).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s";
+            if (ComfortLabel != null)
+            {
+                ComfortLabel.text = Math.Round(session.Lifts.FindDetachableLift(LiftId)?.Comfort ?? 0f).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
             SlowerButton?.SetEnabled(speed > SetLiftSpeedCommand.Lowest + 1e-3f);
             FasterButton?.SetEnabled(speed < max - 1e-3f);
             ConditionLabel.text = ConditionText(c);
-            StatusLabel.text = StatusText(session.Maintenance, c);
+            StatusLabel.text = WorksText(session.LiftWorks.Find(LiftId)) ?? StatusText(session.Maintenance, c);
             LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
             var stats = session.Visitors.QueueStats;
             QueueFigures(session, stats, out var queue, out var wait, out var peak);
@@ -133,6 +159,32 @@ namespace Mogul.UI.Details
             Gondola?.Refresh();
             CableCar?.Refresh();
             DetailsRows.ShowMark(SummitMark, session.IsSummitLift(LiftId));
+            Upgrades?.Refresh();
+            Replace.Refresh();
+        }
+
+        /// <summary>
+        /// The works status (lift-works "Works status"), which goes before the condition status: "Upgrade works – 2 days
+        /// left" or "Being replaced – 14 days left", the days rounded up; null without works.
+        /// </summary>
+        public static string WorksText(Mogul.Simulation.Lifts.LiftWorksJob job)
+        {
+            if (job == null)
+            {
+                return null;
+            }
+
+            var days = job.DaysLeft;
+            return (job.Kind == Mogul.Simulation.Lifts.LiftWorksKind.Upgrade ? "Upgrade works" : "Being replaced") + " – "
+                + (days == 1 ? "1 day" : days + " days") + " left";
+        }
+
+        /// <summary>The lift's maximum line speed with its upgrades.</summary>
+        private float MaxSpeed(GameSession session)
+        {
+            var lifts = session.Lifts;
+            return lifts.Find(LiftId)?.MaxSpeed ?? lifts.FindChairLift(LiftId)?.MaxSpeed ?? lifts.FindDetachableLift(LiftId)?.MaxSpeed
+                ?? lifts.FindGondolaLift(LiftId)?.MaxSpeed ?? lifts.FindCableCar(LiftId)?.MaxSpeed ?? 0f;
         }
 
         private void Figures(GameSession session, out float length, out float capacity, out float speed, out float max)
