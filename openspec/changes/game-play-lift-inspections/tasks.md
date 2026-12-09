@@ -37,7 +37,7 @@
 ## 7. Docs and integration check
 
 - [x] 7.1 Add an inspections paragraph to `docs/lifts.md` §8 and `docs/emergency-services.md` §3 that matches the specs and links to `specs/lift-inspections`. Verify that the text matches the specs and the links resolve.
-- [ ] 7.2 In a play-mode scenario, start on 20 September with two lifts (one Good, one Poor and never serviced) and one mechanic, and run to 2 November at Hyper speed. Verify:
+- [x] 7.2 In a play-mode scenario, start on 20 September with two lifts (one Good, one Poor and never serviced) and one mechanic, and run to 2 November at Hyper speed. Verify:
   - the reminder appears on 24 September;
   - both yearly inspections run on their days and the fees are taken;
   - a failed lift is serviced, re-inspected and reopened;

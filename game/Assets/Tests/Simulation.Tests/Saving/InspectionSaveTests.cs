@@ -15,7 +15,7 @@ namespace Mogul.Tests.Saving
     {
         private static long At(int year, int month, int day, int hour = 0, int minute = 0) => InspectionTests.At(year, month, day, hour, minute);
 
-        private static GameSession SaveAndLoad(GameSession session, System.Action<SaveSnapshot> edit = null)
+        internal static GameSession SaveAndLoad(GameSession session, System.Action<SaveSnapshot> edit = null)
         {
             var snapshot = SaveFormat.FromJson(SaveFormat.ToJson(session.Capture()));
             edit?.Invoke(snapshot);
