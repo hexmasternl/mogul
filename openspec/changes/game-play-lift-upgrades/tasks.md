@@ -2,7 +2,7 @@
 
 ## 1. Upgrade catalogue and modifiers
 
-- [ ] 1.1 Add `LiftUpgradeCatalogue` with the five upgrades, their families, price shares, work days, research node ids and needed upgrade (design §1). Verify with edit-mode tests for the `lift-upgrades` scenarios "Upgrades for a T-bar", "Upgrades for a cable car" and "Upgrades for a detachable".
+- [x] 1.1 Add `LiftUpgradeCatalogue` with the five upgrades, their families, price shares, work days, research node ids and needed upgrade (design §1). Verify with edit-mode tests for the `lift-upgrades` scenarios "Upgrades for a T-bar", "Upgrades for a cable car" and "Upgrades for a detachable".
 - [ ] 1.2 Add per-lift fitted upgrades (`LiftUpgrades`) and `LiftModifiers.For(liftId)` (spacing, max speed rounded up to 0.1 m/s, wear, comfort, running cost). Verify with edit-mode tests of the factors for each upgrade combination.
 - [ ] 1.3 Make each lift family read the modifiers when it builds its loop and clamps speed, and make `LiftCondition` and the running costs multiply their rates. Verify with edit-mode tests for "Extra carriers on a T-bar", "Stronger drive on a T-bar", "Sheaves and research multiply" and "Heated seats on a covered lift".
 
