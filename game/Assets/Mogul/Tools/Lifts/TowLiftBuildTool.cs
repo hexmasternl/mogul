@@ -192,6 +192,7 @@ namespace Mogul.Tools.Lifts
             Picker.Cancelled += End;
             Picker.OpenResearchRequested += OpenResearch;
             ShowLocks();
+            Mogul.UI.Build.BuildCardBalance.Watch(Picker.Root, Session?.Ledger, Picker.ApplyBalance);
             _layer.Add(Picker.Root);
             Picker.Focus();
         }

@@ -233,6 +233,7 @@ namespace Mogul.Tools.Buildings
                 }
             }
 
+            Mogul.UI.Build.BuildCardBalance.Watch(Picker.Root, session?.Ledger, Picker.ApplyBalance);
             _layer?.Add(Picker.Root);
             Picker.Focus();
         }

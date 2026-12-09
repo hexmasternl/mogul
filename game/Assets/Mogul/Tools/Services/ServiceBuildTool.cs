@@ -221,7 +221,7 @@ namespace Mogul.Tools.Services
         /// <summary>Every card the picker shows, in order: the service buildings, then each mode's cards.</summary>
         public List<ServiceCard> AllCards()
         {
-            var cards = new List<ServiceCard>(ServicePicker.CardsFor(ServiceBuildingCatalogue.All)) { ParkingLotCard };
+            var cards = new List<ServiceCard>(ServicePicker.CardsFor(ServiceBuildingCatalogue.All, Session != null ? new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices) : null)) { ParkingLotCard };
             foreach (var mode in _modes)
             {
                 cards.AddRange(mode.Cards);
@@ -271,6 +271,7 @@ namespace Mogul.Tools.Services
             Picker = new ServicePicker(_pickerAsset, AllCards());
             Picker.Chosen += key => Choose(key);
             Picker.Cancelled += End;
+            Mogul.UI.Build.BuildCardBalance.Watch(Picker.Root, Session?.Ledger, Picker.ApplyBalance);
             _layer?.Add(Picker.Root);
             Picker.Focus();
         }

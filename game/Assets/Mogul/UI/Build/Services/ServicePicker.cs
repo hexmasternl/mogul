@@ -273,11 +273,11 @@ namespace Mogul.UI.Build.Services
         private static BuildCardPrices _defaultPrices;
 
         /// <summary>The cards of <paramref name="designs"/>, in their order.</summary>
-        public static IEnumerable<ServiceCard> CardsFor(IEnumerable<ServiceBuildingDesign> designs)
+        public static IEnumerable<ServiceCard> CardsFor(IEnumerable<ServiceBuildingDesign> designs, BuildCardPrices prices = null)
         {
             foreach (var design in designs)
             {
-                yield return CardFor(design);
+                yield return CardFor(design, prices);
             }
         }
 
