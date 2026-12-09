@@ -3,7 +3,7 @@
     <ui:VisualElement name="tow-picker" class="panel tow-picker">
         <ui:Label name="tow-picker-title" text="Choose a lift" class="h3 tow-picker__title" />
         <ui:ScrollView name="tow-picker-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden" class="tow-picker__scroll">
-            <ui:VisualElement name="tow-picker-cards" class="tow-picker__cards" />
+            <ui:VisualElement name="tow-picker-cards" class="build-card-row" />
         </ui:ScrollView>
         <ui:Button name="tow-picker-cancel" text="Cancel" class="mogul-button tow-picker__cancel" />
     </ui:VisualElement>

@@ -83,6 +83,7 @@ namespace Mogul.UI.Build.Apartment
 
             CancelButton = Root.Q<Button>("apartment-picker-cancel");
             CancelButton.clicked += () => Cancelled?.Invoke();
+            BuildCardGrid.Wire(Root, () => _cards.ConvertAll(c => (VisualElement)c), CancelButton, Root.Q<ScrollView>("apartment-picker-scroll"));
         }
 
         public VisualElement Root { get; }

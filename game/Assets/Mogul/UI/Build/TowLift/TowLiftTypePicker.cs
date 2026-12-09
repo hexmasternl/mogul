@@ -64,6 +64,7 @@ namespace Mogul.UI.Build.TowLift
 
             CancelButton = Root.Q<Button>("tow-picker-cancel");
             CancelButton.clicked += () => Cancelled?.Invoke();
+            BuildCardGrid.Wire(Root, () => _ordered.ConvertAll(c => (VisualElement)c.Root), CancelButton, Root.Q<ScrollView>("tow-picker-scroll"));
         }
 
         public VisualElement Root { get; }

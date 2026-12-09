@@ -683,6 +683,18 @@ namespace Mogul.Tools.Lifts
                 UpdatePickRadius();
             }
 
+            if (State == TowLiftToolState.ChooseType)
+            {
+                // Escape closes the lift type choice, as in the other build pickers (build-cards "Mouse, touch and keyboard").
+                var keys = Keyboard.current;
+                if (keys != null && !Mogul.Simulation.Viewing.TextInputFocus.Active && keys.escapeKey.wasPressedThisFrame)
+                {
+                    End();
+                }
+
+                return;
+            }
+
             if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar))
             {
                 return;

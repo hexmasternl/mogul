@@ -115,6 +115,7 @@ namespace Mogul.UI.Build.Services
             Cards = Root.Q("service-picker-cards");
             CancelButton = Root.Q<Button>("service-picker-cancel");
             CancelButton.clicked += () => Cancelled?.Invoke();
+            BuildCardGrid.Wire(Root, () => _buildCards.ConvertAll(c => (VisualElement)c.Root), CancelButton, Root.Q<ScrollView>("service-picker-scroll"));
         }
 
         /// <summary>A picker with <paramref name="cards"/> added in order.</summary>
