@@ -28,7 +28,10 @@
 ## 5. Docs and integration
 
 - [x] 5.1 Describe the build card and the thumbnail render command in `docs/engine.md` (including "re-render thumbnails after changing a model") and point to it from `docs/lifts.md` and `docs/accomodations.md` where they describe the pickers. Verify the docs name the menu command as it appears in the editor.
-- [ ] 5.2 Check the three pickers at 1280 × 720, 1440 × 1080 at the largest UI scale and 21:9, in Day and Night themes, on a touch simulator. Verify every card has the same size, nothing overlaps, and record screenshots in the task notes.
+- [x] 5.2 Check the three pickers at 1280 × 720, 1440 × 1080 at the largest UI scale and 21:9, in Day and Night themes, on a touch simulator. Verify every card has the same size, nothing overlaps, and record screenshots in the task notes.
+  - Notes: play-mode `BuildPickerLayoutReview` runs the game on the touch (mobile) platform and opens the lift, accommodation and Services pickers at 1280 × 720 (UI scale 100), 1440 × 1080 (UI scale 130, the largest) and 2560 × 1080 (21:9), in Day and Night. Every card is 200 × 280 reference pixels and the same size on screen, no two cards overlap, cards stay inside the picker, lock captions stay inside their card, and the picker and its 44 px Cancel stay on screen. Screenshots: [screenshots/](screenshots/) (`build-cards-<picker>-<screen>-<theme>.png`, 18 pictures).
+  - Found and fixed: the "Requires research: Cable car" caption ran past the card edge at 1280 × 720 (the state row did not stretch); it now wraps inside the card.
+  - Left as is: at 21:9 and at the largest UI scale the picker panel reaches up over the HUD's top pills (it is drawn above them while open). The cards and Cancel are unaffected; revisit the picker height after a playtest.
 
 ## Workflow follow-up
 

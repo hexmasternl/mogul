@@ -388,12 +388,13 @@
     right: 0;
     background-color: var(--color-card-state);
     padding: var(--space-1) var(--space-2);
-    align-items: flex-start;
+    align-items: stretch; /* the caption wraps inside the card instead of running past its edge */
 }
 
 .build-card__state-line {
     flex-direction: row;
     align-items: center;
+    flex-shrink: 1;
 }
 
 .build-card__lock {
@@ -416,6 +417,7 @@
 }
 
 .build-card__open-research {
+    align-self: flex-start;
     min-width: 48px;
     min-height: 48px;
     margin: var(--space-1) 0 0 0;
