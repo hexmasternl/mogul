@@ -278,6 +278,22 @@ namespace Mogul.Simulation.Session
                 return carriers;
             }
 
+            /// <summary>Drops the carriers cached for lift <paramref name="liftId"/> (it was replaced by a new lift under its id).</summary>
+            public void ForgetLift(int liftId)
+            {
+                _carriers.Remove(liftId);
+                _loads.Remove(liftId);
+                foreach (var leg in new List<int>(_carriers.Keys))
+                {
+                    if (Mogul.Simulation.Lifts.Gondola.GondolaLegs.TryDecode(leg, out var gondolaId, out _, out _) && gondolaId == liftId)
+                    {
+                        _carriers.Remove(leg);
+                    }
+                }
+
+                _signature = long.MinValue; // the network is built again
+            }
+
             private long Signature()
             {
                 unchecked

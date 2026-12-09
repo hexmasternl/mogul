@@ -79,7 +79,11 @@ namespace Mogul.Simulation.Maintenance
         public string TypeName { get; }
 
         /// <summary>The lift's label until lifts get names: "&lt;Type&gt; &lt;id&gt;" (design §5), e.g. "T-bar 3".</summary>
-        public string Label => TypeName + " " + Id;
+        public string Label => Name ?? TypeName + " " + Id;
+
+        /// <summary>The name a replaced lift kept (game-play-lift-upgrades); null: the label comes from the type and id.</summary>
+        [Mogul.Simulation.Saving.NotSaved("Read from the session's LiftUpgrades names, which are saved there.")]
+        public string Name { get; internal set; }
 
         /// <summary>The base station on the map (x, z).</summary>
         public float2 Base { get; }

@@ -87,38 +87,53 @@ namespace Mogul.Simulation.Maintenance
 
             foreach (var l in lifts.TowLifts)
             {
-                Add(l.Id, () => new MaintainedLift(l));
+                Add(l.Id, () => new MaintainedLift(l), lifts);
             }
 
             foreach (var l in lifts.ChairLifts)
             {
-                Add(l.Id, () => new MaintainedLift(l));
+                Add(l.Id, () => new MaintainedLift(l), lifts);
             }
 
             foreach (var l in lifts.DetachableLifts)
             {
-                Add(l.Id, () => new MaintainedLift(l));
+                Add(l.Id, () => new MaintainedLift(l), lifts);
             }
 
             foreach (var l in lifts.GondolaLifts)
             {
-                Add(l.Id, () => new MaintainedLift(l));
+                Add(l.Id, () => new MaintainedLift(l), lifts);
             }
 
             foreach (var l in lifts.CableCars)
             {
-                Add(l.Id, () => new MaintainedLift(l));
+                Add(l.Id, () => new MaintainedLift(l), lifts);
             }
         }
 
-        private void Add(int id, System.Func<MaintainedLift> make)
+        /// <summary>Drops lift <paramref name="liftId"/>'s record (a replaced lift: the next sync adds a fresh one).</summary>
+        internal bool Remove(int liftId)
+        {
+            if (!_byId.TryGetValue(liftId, out var condition))
+            {
+                return false;
+            }
+
+            _byId.Remove(liftId);
+            _conditions.Remove(condition);
+            return true;
+        }
+
+        private void Add(int id, System.Func<MaintainedLift> make, LiftRegistry lifts)
         {
             if (_byId.ContainsKey(id))
             {
                 return;
             }
 
-            var condition = new LiftCondition(make());
+            var lift = make();
+            lift.Name = lifts.NameOf(id); // a replaced lift keeps its name (game-play-lift-upgrades)
+            var condition = new LiftCondition(lift);
             _byId.Add(id, condition);
             var at = 0;
             while (at < _conditions.Count && _conditions[at].LiftId < id)

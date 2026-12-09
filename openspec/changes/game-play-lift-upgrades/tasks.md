@@ -22,9 +22,9 @@
 
 ## 5. Replacement
 
-- [ ] 5.1 Add the eligible-target rule (same family larger variant, or higher tier; build-tool types only) (`lift-replacement` "Eligible target types"). Verify with edit-mode tests for "Choices for a Button lift" and "Choices for a Gondola 10".
-- [ ] 5.2 Add the replace planner: hand the existing stations to the target family's line solver and checks with the old lift and corridor excluded, and fill in supports automatically (design §4). Verify with edit-mode tests for "Valid replacement", "Line too short" and "Larger station in the way".
-- [ ] 5.3 Finish a replacement: remove the old lift, build the new one from the plan under the same id and name, recompute lift ends and slope connections, reset condition and upgrades. Verify with edit-mode tests for "Connections kept" and "Upgrades dropped".
+- [x] 5.1 Add the eligible-target rule (same family larger variant, or higher tier; build-tool types only) (`lift-replacement` "Eligible target types"). Verify with edit-mode tests for "Choices for a Button lift" and "Choices for a Gondola 10".
+- [x] 5.2 Add the replace planner: hand the existing stations to the target family's line solver and checks with the old lift and corridor excluded, and fill in supports automatically (design §4). Verify with edit-mode tests for "Valid replacement", "Line too short" and "Larger station in the way".
+- [x] 5.3 Finish a replacement: remove the old lift, build the new one from the plan under the same id and name, recompute lift ends and slope connections, reset condition and upgrades. Verify with edit-mode tests for "Connections kept" and "Upgrades dropped".
 
 ## 6. Details panel UI
 

@@ -33,6 +33,26 @@ namespace Mogul.Simulation.Lifts
 
         private LiftModifiers? Modifiers(int id) => ModifiersFor?.Invoke(id);
 
+        /// <summary>
+        /// The name a replaced lift keeps (game-play-lift-upgrades design §4); the session hands in its
+        /// <see cref="LiftUpgrades.NameOf"/>. Null: names come from the type and id.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("A hook the session wires to its LiftUpgrades, not state.")]
+        internal System.Func<int, string> NameFor { get; set; }
+
+        /// <summary>The name lift <paramref name="id"/> kept when it was replaced; null when it has none.</summary>
+        public string NameOf(int id) => NameFor?.Invoke(id);
+
+        /// <summary>Puts every family's lifts back in ascending id (a lift rebuilt under its old id joins its place).</summary>
+        internal void SortById()
+        {
+            _towLifts.Sort((a, b) => a.Id.CompareTo(b.Id));
+            _chairLifts.Sort((a, b) => a.Id.CompareTo(b.Id));
+            _detachableLifts.Sort((a, b) => a.Id.CompareTo(b.Id));
+            _gondolaLifts.Sort((a, b) => a.Id.CompareTo(b.Id));
+            _cableCars.Sort((a, b) => a.Id.CompareTo(b.Id));
+        }
+
         public IReadOnlyList<TowLift> TowLifts => _towLifts;
 
         /// <summary>Fixed-grip chairlifts (chair design §4); not in the occupancy yet, the line-solver change adds that.</summary>

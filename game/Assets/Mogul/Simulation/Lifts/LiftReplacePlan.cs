@@ -11,7 +11,7 @@ namespace Mogul.Simulation.Lifts
     public sealed class LiftReplacePlan
     {
         public LiftReplacePlan(string targetTypeId, float2 basePosition, float2 topPosition, IReadOnlyList<float> towers = null,
-            float midAlong = 0f, long price = 0)
+            float midAlong = float.NaN, long price = 0)
         {
             TargetTypeId = targetTypeId ?? throw new ArgumentNullException(nameof(targetTypeId));
             Base = basePosition;
@@ -36,7 +36,7 @@ namespace Mogul.Simulation.Lifts
         /// </summary>
         public IReadOnlyList<float> Towers { get; }
 
-        /// <summary>A gondola's mid-station distance along the line (m); 0 for none.</summary>
+        /// <summary>A gondola's mid-station distance along the line (m); NaN for none.</summary>
         public float MidAlong { get; }
 
         /// <summary>What the replacement cost (Tl), for the panel; charged when it was confirmed.</summary>
