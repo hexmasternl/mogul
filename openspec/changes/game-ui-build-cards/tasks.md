@@ -27,7 +27,7 @@
 
 ## 5. Docs and integration
 
-- [ ] 5.1 Describe the build card and the thumbnail render command in `docs/engine.md` (including "re-render thumbnails after changing a model") and point to it from `docs/lifts.md` and `docs/accomodations.md` where they describe the pickers. Verify the docs name the menu command as it appears in the editor.
+- [x] 5.1 Describe the build card and the thumbnail render command in `docs/engine.md` (including "re-render thumbnails after changing a model") and point to it from `docs/lifts.md` and `docs/accomodations.md` where they describe the pickers. Verify the docs name the menu command as it appears in the editor.
 - [ ] 5.2 Check the three pickers at 1280 × 720, 1440 × 1080 at the largest UI scale and 21:9, in Day and Night themes, on a touch simulator. Verify every card has the same size, nothing overlaps, and record screenshots in the task notes.
 
 ## Workflow follow-up
