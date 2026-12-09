@@ -90,7 +90,7 @@ namespace Mogul.Simulation.Economy.Finance
             return t;
         }
 
-        internal void Clear()
+        public void Clear()
         {
             Array.Clear(ByCategory, 0, ByCategory.Length);
             Structures.Clear();
@@ -130,6 +130,9 @@ namespace Mogul.Simulation.Economy.Finance
             _ledger.Booked += OnBooked;
             Array.Fill(ClosingBalances, NoBalance);
         }
+
+        /// <summary>Raised after the periods rolled at a day change (the finance panel refreshes).</summary>
+        public event Action DayChanged;
 
         public PeriodTotals Today { get; } = new PeriodTotals();
 
@@ -235,6 +238,7 @@ namespace Mogul.Simulation.Economy.Finance
             }
 
             _date = newDate;
+            DayChanged?.Invoke();
         }
 
         private void RollSeason(int endedStartYear)

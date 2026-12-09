@@ -24,10 +24,10 @@
 
 ## 5. Finance panel
 
-- [ ] 5.1 Add `FinancePanel` (uxml/uss/cs) in `Mogul.UI.Hud` with the tabs, summary, category rows and Close, and register the Finances entry through `ResortMenu.AddEntry` in `GameSceneController` (design §5). Verify with edit-mode UI tests for "Open the panel", "Switch to Season", "A day with sales", "Close" and "Sales while open".
-- [ ] 5.2 Add the balance line chart and the month result bar chart as `Painter2D` elements with axis labels, zero line, loss pattern, tap columns of at least 44 reference pixels, the value caption and Left/Right keyboard selection. Verify with edit-mode UI tests for "Mid-season", "A loss month", "Tap a bar" and "Hover does nothing".
-- [ ] 5.3 Add the per-structure list with the sort button and the end-of-day caption; choosing a row closes the panel, calls `WorldSelectionHub.Select` and moves the camera with the Show me focus move. Verify with edit-mode UI tests for "Sorted list", "Flip the order" and "Tap a lift".
-- [ ] 5.4 Check the panel at 1280×720 at the largest UI scale and at 3840×2160 in both themes, by mouse, by touch simulation and by keyboard only. Verify the "Small window" scenario with a play-mode UI test and screenshots.
+- [x] 5.1 Add `FinancePanel` (uxml/uss/cs) in `Mogul.UI.Hud` with the tabs, summary, category rows and Close, and register the Finances entry through `ResortMenu.AddEntry` in `GameSceneController` (design §5). Verify with edit-mode UI tests for "Open the panel", "Switch to Season", "A day with sales", "Close" and "Sales while open".
+- [x] 5.2 Add the balance line chart and the month result bar chart as `Painter2D` elements with axis labels, zero line, loss pattern, tap columns of at least 44 reference pixels, the value caption and Left/Right keyboard selection. Verify with edit-mode UI tests for "Mid-season", "A loss month", "Tap a bar" and "Hover does nothing".
+- [x] 5.3 Add the per-structure list with the sort button and the end-of-day caption; choosing a row closes the panel, calls `WorldSelectionHub.Select` and moves the camera with the Show me focus move. Verify with edit-mode UI tests for "Sorted list", "Flip the order" and "Tap a lift".
+- [x] 5.4 Check the panel at 1280×720 at the largest UI scale and at 3840×2160 in both themes, by mouse, by touch simulation and by keyboard only. Verify the "Small window" scenario with a play-mode UI test and screenshots.
 
 ## 6. Docs
 

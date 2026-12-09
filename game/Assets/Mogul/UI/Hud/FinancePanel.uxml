@@ -1,0 +1,37 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="FinancePanel.uss" />
+    <!-- Finance panel (game-play-finance-panel design §5): anchored to the left edge inside the safe area, scrolling, closed by its
+         Close button, a tap outside or Escape. Tabs, category rows, charts and structure rows are added in code. -->
+    <ui:VisualElement name="finance-frame" class="panel-frame finance">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="finance-panel" class="panel finance__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar finance__header">
+                <ui:Label name="finance-title" text="Finances" class="h2 panel__title finance__title" picking-mode="Ignore" />
+                <ui:Button name="finance-close" text="✕" class="mogul-button finance__close" />
+            </ui:VisualElement>
+            <ui:VisualElement name="finance-tabs" class="finance__tabs" />
+            <ui:ScrollView name="finance-body" class="panel__body finance__body">
+                <ui:VisualElement name="finance-summary" class="finance__summary" picking-mode="Ignore">
+                    <ui:Label name="finance-income" class="body finance__summary-line" picking-mode="Ignore" />
+                    <ui:Label name="finance-expenses" class="body finance__summary-line" picking-mode="Ignore" />
+                    <ui:Label name="finance-result" class="h2 finance__result" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="finance-rows" class="finance__rows" picking-mode="Ignore" />
+                <ui:Label text="Balance, season so far" class="caption finance__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="finance-balance-host" class="finance__chart-host" />
+                <ui:Label name="finance-balance-caption" text="Tap the line to see a day" class="label finance__value-caption" picking-mode="Ignore" />
+                <ui:Label text="Result per month, November to October" class="caption finance__caption" picking-mode="Ignore" />
+                <ui:ScrollView name="finance-result-scroll" mode="Horizontal" class="finance__chart-scroll">
+                    <ui:VisualElement name="finance-result-host" class="finance__chart-host finance__chart-host--wide" />
+                </ui:ScrollView>
+                <ui:Label name="finance-result-caption" text="Tap a bar to see a month" class="label finance__value-caption" picking-mode="Ignore" />
+                <ui:VisualElement class="finance__structures-header" picking-mode="Ignore">
+                    <ui:Label text="Structures" class="caption finance__caption finance__structures-title" picking-mode="Ignore" />
+                    <ui:Button name="finance-sort" class="mogul-button finance__sort" />
+                </ui:VisualElement>
+                <ui:Label name="finance-structures-note" text="Lift-pass income is shared over the lifts at the end of each day, by rides and rise." class="caption finance__note" picking-mode="Ignore" />
+                <ui:VisualElement name="finance-structures" class="finance__structures" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

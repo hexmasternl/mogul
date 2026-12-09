@@ -49,6 +49,8 @@ namespace Mogul.UI.Game
         /// <summary>The Research panel (game-play-research-panel), opened from the Resort menu, a locked build card or a notification.</summary>
         public Mogul.UI.Hud.ResearchPanel Research { get; private set; }
 
+        public Mogul.UI.Hud.FinancePanel Finance { get; private set; }
+
         /// <summary>The Expansion panel (game-play-area-unlocks), opened from Land in the Resort menu and the map's lock marker.</summary>
         public Mogul.UI.Hud.ExpansionPanel Expansion { get; private set; }
 
@@ -163,6 +165,10 @@ namespace Mogul.UI.Game
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ResearchPanel.EntryId, Mogul.UI.Hud.ResearchPanel.EntryLabel,
                 Mogul.UI.Hud.ResearchPanel.IconClass, Research.Open));
             Mogul.UI.Hud.ResearchLinks.OpenResearch = OpenResearch;
+            // After Research (game-play-finance-panel design §5).
+            Finance = new Mogul.UI.Hud.FinancePanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.FinancePanel.EntryId, Mogul.UI.Hud.FinancePanel.EntryLabel,
+                Mogul.UI.Hud.FinancePanel.IconClass, Finance.Open));
             // Land: below Settings (game-play-area-unlocks design §8).
             Expansion = new Mogul.UI.Hud.ExpansionPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ExpansionPanel.EntryId, Mogul.UI.Hud.ExpansionPanel.EntryLabel,
@@ -256,6 +262,7 @@ namespace Mogul.UI.Game
             ResortValue?.Close();
             WeatherPanel?.Close();
             Research?.Close();
+            Finance?.Close();
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));

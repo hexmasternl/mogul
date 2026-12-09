@@ -82,7 +82,9 @@ namespace Mogul.Simulation.Economy
         }
 
         private readonly List<Part> _parts = new List<Part>();
+        [Mogul.Simulation.Saving.NotSaved("Scratch list for the hourly booking; refilled each hour.")]
         private readonly List<FinanceBooking> _booking = new List<FinanceBooking>();
+        [Mogul.Simulation.Saving.NotSaved("Scratch list for the single-rate overload; refilled on each call.")]
         private readonly List<RunningCostRate> _single = new List<RunningCostRate>(1);
 
         /// <summary>Taler accrued since the last booking, including the carried rounding remainders.</summary>
