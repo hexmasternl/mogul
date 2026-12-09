@@ -67,7 +67,7 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void RegularApartmentGuests_AreEconomyOrStandard_AndDayVisitorsHaveNone()
+        public void RegularApartmentGuests_AreEconomyOrStandard_AndDayVisitorsAreStandard()
         {
             var (system, world) = VisitorSim.HotelWorld(capacity: 200);
             world.AccommodationList[0] = new VisitorHome(VisitorHomeKind.Apartment, 1, VisitorSim.HotelAt, 200, 75.0, "Apartment 1", BudgetMix.Regular);
@@ -83,7 +83,7 @@ namespace Mogul.Tests.Visitors
                 }
                 else
                 {
-                    Assert.IsNull(g.Budget, "day visitors have no budget yet");
+                    Assert.AreEqual(VisitorBudget.Standard, g.Budget, "day visitors are standard");
                 }
             }
 

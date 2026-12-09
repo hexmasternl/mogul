@@ -147,6 +147,34 @@ namespace Mogul.Simulation.Visitors
 
         public float QueueLaneSpacing = 1.5f;
 
+        // --- mood (game-play-visitor-inspect): starting values, all tunable --------------------------------------------
+
+        /// <summary>The accepted wait in a lift queue: base + per-patience × patience (minutes).</summary>
+        public float AcceptedWaitBaseMinutes = 5f;
+
+        public float AcceptedWaitPerPatience = 0.15f;
+
+        /// <summary>A wait of this many minutes or less is pleasantly short.</summary>
+        public float ShortWaitMinutes = 2f;
+
+        /// <summary>The long-wait loss is base + minutes over the accepted wait ÷ this, at most the maximum.</summary>
+        public float LongWaitMoodBase = 2f;
+
+        public float LongWaitMinutesPerPoint = 2f;
+
+        public float LongWaitMoodMax = 12f;
+
+        public float ShortWaitMood = 1f;
+        public float GoodRunMood = 3f;
+        public float DullRunMood = 1f;
+        public float StuckMood = 15f;
+        public float LiftStoppedMood = 6f;
+        public float VenueMood = 5f;
+        public float ArrivalMood = 3f;
+
+        /// <summary>The wait a visitor with <paramref name="patience"/> accepts without losing mood (minutes).</summary>
+        public float AcceptedWaitMinutes(int patience) => AcceptedWaitBaseMinutes + AcceptedWaitPerPatience * patience;
+
         /// <summary>The queue area's places of a lift of <paramref name="kind"/>.</summary>
         public int QueueAreaPlaces(NetworkLiftKind kind) => kind switch
         {

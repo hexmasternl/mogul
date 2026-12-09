@@ -107,6 +107,7 @@ namespace Mogul.Simulation.Visitors
                     }
                     else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.WaitUntil <= now)
                     {
+                        OnVenueLeft(v, now);
                         v.VenuesLeft--;
                         if (v.VenuesLeft > 0)
                         {
@@ -156,6 +157,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             Pay(world, group, now);
+            OnArrived(world, group, now);
             var day = DayOf(now);
             group.MorningPlannedDay = day;
             if (group.Kind == VisitorKind.DayVisitor)
@@ -188,6 +190,7 @@ namespace Mogul.Simulation.Visitors
                     LeaveCarrier(v);
                     LeaveQueue(v);
                     ClearStuck(v);
+                    Feed.Forget(id);
                 }
             }
 
@@ -277,6 +280,7 @@ namespace Mogul.Simulation.Visitors
                 }
             }
 
+            NightMood();
             Queues.Clear();
             _rentalLines.Clear();
             Stuck.Clear();
@@ -597,6 +601,7 @@ namespace Mogul.Simulation.Visitors
                     v.Along += Tuning.SkiSpeed(v.Skill) * dt;
                     if (v.Along >= slope.Length)
                     {
+                        OnRunFinished(v, e.RefId, e.Colour, t);
                         v.Edge = -1;
                         v.Node = e.To;
                         v.Position = _network.Nodes[e.To].Position;
@@ -1071,6 +1076,10 @@ namespace Mogul.Simulation.Visitors
             var node = _network.Node(v.Node);
             var name = StuckPlaceName(node);
             Raise(Stuck.Add(KeyOf(node), name, node?.Position ?? v.Position, t, NextNotificationId));
+            if (node != null)
+            {
+                OnStuck(v, node, (long)t);
+            }
         }
 
         private void ClearStuck(Visitor v)

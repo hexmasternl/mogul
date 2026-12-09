@@ -216,6 +216,9 @@ namespace Mogul.Simulation.Visitors
             Queues.Clear();
             QueueStats.Clear();
             _stoppedLifts.Clear();
+            Feed.Clear();
+            _boardingLifts.Clear();
+            _boardingSeen = false;
             ResetRetail();
             _headingFresh = false;
             MotionSeconds = 0.0;
@@ -290,6 +293,11 @@ namespace Mogul.Simulation.Visitors
                 {
                     world.Receive(stay, Economy.Finance.FinanceCategory.Accommodation, VisitorHomeKinds.StructureOf(group.HomeKind, group.HomeId));
                     Income.Accommodation(VisitorHomeKinds.StructureOf(group.HomeKind, group.HomeId), stay);
+                    var share = stay / group.Members.Count; // nights are split equally over the members
+                    foreach (var memberId in group.Members)
+                    {
+                        Spend(Registry.Find(memberId), share);
+                    }
                 }
             }
 
@@ -299,6 +307,7 @@ namespace Mogul.Simulation.Visitors
                 var (passes, total) = group.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(group.StayDays, prices) : (new[] { 1 }, (long)prices[0]);
                 v.Passes = passes;
                 v.PassesPaidTaler = total;
+                Spend(v, total);
                 if (total > 0)
                 {
                     world.Receive(total, Economy.Finance.FinanceCategory.LiftPasses);

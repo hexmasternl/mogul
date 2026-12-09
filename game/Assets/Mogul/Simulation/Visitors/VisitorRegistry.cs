@@ -111,6 +111,27 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The sale rolled on entering a shop (Tl; 0: buys nothing), booked on leaving.</summary>
         public int ShopSale;
 
+        // --- mood (game-play-visitor-inspect) --------------------------------------------------------------------
+
+        /// <summary>Mood 0–100 (<see cref="VisitorMood"/>); written only by simulation events.</summary>
+        public float Mood = VisitorMood.DayStart;
+
+        /// <summary>Patience 0–100; the accepted lift wait is <see cref="VisitorTuning.AcceptedWaitMinutes"/> of it.</summary>
+        public byte Patience = 50;
+
+        /// <summary>The five latest thoughts.</summary>
+        public VisitorThoughts Thoughts = new VisitorThoughts();
+
+        /// <summary>Taler spent today and this stay (this visitor's share of nights and passes, their own venue and shop spending).</summary>
+        public long SpentToday;
+
+        public long SpentStay;
+
+        /// <summary>The display name, such as "Lena K." (from sex and appearance seed).</summary>
+        public string Name => VisitorNames.NameOf(Sex, AppearanceSeed);
+
+        public VisitorMoodBand MoodBand => VisitorMood.BandOf(Mood);
+
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
         public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding
@@ -141,8 +162,8 @@ namespace Mogul.Simulation.Visitors
         public int NightlyPriceTaler;
 
         /// <summary>
-        /// A stay group's budget, from its accommodation's budget mix (visitor-arrivals "Stay groups have a budget");
-        /// null for day visitors, who have no budget yet.
+        /// The group's budget (visitor-arrivals "Every group has a budget"): a stay group's from its accommodation's
+        /// budget mix, standard for day visitors. Null only on a group made by hand before it is filled in.
         /// </summary>
         public Mogul.Simulation.Economy.ResortValue.VisitorBudget? Budget;
 
@@ -235,6 +256,8 @@ namespace Mogul.Simulation.Visitors
             visitor.HomeId = group.HomeId;
             visitor.StayStartDay = group.StayStartDay;
             visitor.StayDays = group.StayDays;
+            visitor.Mood = VisitorMood.Start(group.Kind);
+            visitor.Patience = VisitorNames.PatienceOf(visitor.AppearanceSeed);
             group.Members.Add(visitor.Id);
             Count++;
             Changed?.Invoke();

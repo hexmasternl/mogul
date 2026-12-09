@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(24, SaveFormat.Current);
+            Assert.AreEqual(25, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -169,6 +169,15 @@ namespace Mogul.Tests.Saving
             // format 24: a lift-pass booking and a ride on the T-bar, so the finance records are not empty (game-play-finance-panel)
             session.Ledger.Receive(1_000, Mogul.Simulation.Economy.Finance.FinanceCategory.LiftPasses);
             session.Finance.RecordRide(tBar.Id);
+            // format 25: a visitor at mood 42 with three thoughts and some spending (game-play-visitor-inspect)
+            var moody = System.Linq.Enumerable.First(session.Visitors.Registry.All);
+            moody.Mood = 42f;
+            moody.SpentStay = 300;
+            moody.SpentToday = 120;
+            moody.Thoughts.Restore(new Mogul.Simulation.Visitors.Thought[0]);
+            moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(1_000, Mogul.Simulation.Visitors.ThoughtKind.LongWait, Mogul.Simulation.Visitors.ThoughtSubjectKind.Lift, tBar.Id, 18, false));
+            moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(2_000, Mogul.Simulation.Visitors.ThoughtKind.GoodRun, Mogul.Simulation.Visitors.ThoughtSubjectKind.Slope, 1, 0, true));
+            moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(3_000, Mogul.Simulation.Visitors.ThoughtKind.Stuck, Mogul.Simulation.Visitors.ThoughtSubjectKind.StuckPlace, 77, 0, false));
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

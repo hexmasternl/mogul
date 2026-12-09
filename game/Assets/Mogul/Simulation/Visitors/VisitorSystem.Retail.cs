@@ -291,6 +291,7 @@ namespace Mogul.Simulation.Visitors
                 if (taler > 0)
                 {
                     world.Receive(taler, Economy.Finance.FinanceCategory.Rentals, new StructureRef(StructureKind.Retail, rentalId));
+                    Spend(v, taler);
                 }
 
                 Income.StartDay(day);
@@ -638,6 +639,7 @@ namespace Mogul.Simulation.Visitors
         {
             var shopId = v.RetailId;
             var sale = v.ShopSale;
+            Spend(v, sale);
             var margin = (long)Math.Round(sale * (double)Tuning.ShopMargin, MidpointRounding.AwayFromZero);
             if (margin > 0)
             {

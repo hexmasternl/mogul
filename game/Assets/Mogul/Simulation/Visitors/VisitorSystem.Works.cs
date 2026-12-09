@@ -37,6 +37,8 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
+            OnLiftStopped(liftId, false, now);
+
             var leaving = new List<int>(queue);
             queue.Clear();
             foreach (var id in leaving)

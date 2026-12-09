@@ -144,6 +144,23 @@ namespace Mogul.Simulation.Saving
         public long WentWithoutDay = -1;
         public long ShopDay = -1;
         public int ShopSale;
+
+        /// <summary>Mood, patience, the latest thoughts and spending (format 25, game-play-visitor-inspect); −1 in an older save (the start mood and a patience drawn from the visitor id).</summary>
+        public int Patience = -1;
+        public float Mood = -1f;
+        public List<ThoughtSnapshot> Thoughts = new List<ThoughtSnapshot>();
+        public long SpentToday;
+        public long SpentStay;
+    }
+
+    public sealed class ThoughtSnapshot
+    {
+        public long Time;
+        public string Kind = "";
+        public string SubjectKind = "";
+        public long SubjectId;
+        public int Value;
+        public bool Positive;
     }
 
     public sealed class LiftQueueSnapshot

@@ -39,6 +39,7 @@ namespace Mogul.Simulation.Visitors
                     Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = new Vec2 { X = x.WalkTarget.x, Y = x.WalkTarget.y }, WalkPurpose = x.WalkPurpose,
                     Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                     RetailId = x.RetailId, RetailPhase = x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
+                    Patience = x.Patience, Mood = x.Mood, Thoughts = CaptureThoughts(x.Thoughts), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
                 });
             }
 
@@ -110,9 +111,11 @@ namespace Mogul.Simulation.Visitors
         {
             foreach (var g in Registry.Groups)
             {
-                if (g.Kind == VisitorKind.StayGuest && !g.Budget.HasValue)
+                if (!g.Budget.HasValue)
                 {
-                    g.Budget = BudgetFor(mixOf(g), g.Id);
+                    g.Budget = g.Kind == VisitorKind.StayGuest
+                        ? BudgetFor(mixOf(g), g.Id)
+                        : Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard;
                 }
             }
         }
@@ -182,9 +185,16 @@ namespace Mogul.Simulation.Visitors
                     WalkPurpose = (byte)x.WalkPurpose, Route = new List<int>(x.Route ?? Array.Empty<int>()), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt,
                     NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                     RetailId = x.RetailId, RetailPhase = (byte)x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
+                    Patience = x.Patience >= 0 ? (byte)System.Math.Min(100, x.Patience) : VisitorNames.PatienceForId(x.Id),
+                    Mood = x.Mood >= 0f ? VisitorMood.Clamp(x.Mood) : VisitorMood.Start(group.Kind), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
                 };
                 visitor.PreviousPosition = visitor.Position;
+                visitor.Thoughts.Restore(RestoreThoughts(x.Thoughts));
                 Registry.Restore(visitor, x.Id);
+                foreach (var t in visitor.Thoughts.Items)
+                {
+                    Feed.Record(x.Id, t);
+                }
                 group.Members.Add(x.Id);
             }
 
@@ -261,6 +271,28 @@ namespace Mogul.Simulation.Visitors
             foreach (var st in v.Stuck ?? new List<StuckPlaceSnapshot>())
             {
                 Stuck.Restore(st.Key, st.Count);
+            }
+        }
+
+        private static List<ThoughtSnapshot> CaptureThoughts(VisitorThoughts thoughts)
+        {
+            var list = new List<ThoughtSnapshot>();
+            foreach (var t in thoughts.Items)
+            {
+                list.Add(new ThoughtSnapshot { Time = t.Time, Kind = t.Kind.ToString(), SubjectKind = t.SubjectKind.ToString(), SubjectId = t.SubjectId, Value = t.Value, Positive = t.Positive });
+            }
+
+            return list;
+        }
+
+        private static IEnumerable<Thought> RestoreThoughts(List<ThoughtSnapshot> snapshots)
+        {
+            foreach (var t in snapshots ?? new List<ThoughtSnapshot>())
+            {
+                if (Enum.TryParse<ThoughtKind>(t.Kind, out var kind) && Enum.TryParse<ThoughtSubjectKind>(t.SubjectKind, out var subject))
+                {
+                    yield return new Thought(t.Time, kind, subject, t.SubjectId, t.Value, t.Positive);
+                }
             }
         }
 

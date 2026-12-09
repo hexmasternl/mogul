@@ -184,6 +184,7 @@ namespace Mogul.Simulation.Visitors
                         v.Carrier = c;
                         v.Position = carriers.Position(c);
                         QueueStats.RecordBoarding(MotionSeconds - v.QueuedAt);
+                        OnBoarded(v, pair.Key, MotionSeconds - v.QueuedAt, now);
                         LiftBoarded?.Invoke(v.Id);
                         LiftRide?.Invoke(pair.Key);
                     }

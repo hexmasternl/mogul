@@ -77,9 +77,9 @@ namespace Mogul.Simulation.Saving
         /// group's budget (game-play-chalets-guesthouses-hostels). 22: adds each lift's fitted upgrades and kept name and the lift
         /// works with a replacement's plan (game-play-lift-upgrades). 23: adds the lift certificates, inspection history and bookings and
         /// the inspection random stream (game-play-lift-inspections). 24: adds the finance records and the running-cost remainders per structure
-        /// (game-play-finance-panel).
+        /// (game-play-finance-panel). 25: adds each visitor's patience, mood, latest thoughts and spending (game-play-visitor-inspect).
         /// </summary>
-        public const int Current = 24;
+        public const int Current = 25;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -462,7 +462,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25 };
 
         public static int Count => Steps.Length;
 
@@ -887,5 +887,12 @@ namespace Mogul.Simulation.Saving
         /// resort-wide part. Nothing in the data changes; the missing <c>Finance</c> record is the marker.
         /// </summary>
         private static JObject V23ToV24(JObject body) => body;
+
+        /// <summary>
+        /// Version 25 adds each visitor's patience, mood, thoughts and spending (game-play-visitor-inspect design §8). Nothing in the
+        /// data changes: a visitor without them (patience and mood −1) gets a patience drawn from its id, the start mood for its kind,
+        /// no thoughts and no spending on load, deterministically.
+        /// </summary>
+        private static JObject V24ToV25(JObject body) => body;
     }
 }
