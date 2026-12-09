@@ -59,9 +59,13 @@ namespace Mogul.UI.Details
             Gondola = GondolaDetailsBlock.For(Root, session, liftId);
             CableCar = CableCarDetailsBlock.For(Root, session, liftId);
             SummitMark = DetailsRows.Mark(Root, SummitStationText, "lift-summit");
+            Certificate = new LiftCertificateBlock(Root, session, liftId);
             Upgrades = LiftUpgradesBlock.For(Root, session, liftId);
             Replace = new LiftReplaceBlock(Root, session, liftId);
         }
+
+        /// <summary>The Certificate section (lift-inspections): state, next inspection, findings, required work and History.</summary>
+        public LiftCertificateBlock Certificate { get; }
 
         /// <summary>The Upgrades section (lift-upgrades); null when no upgrade fits the lift.</summary>
         public LiftUpgradesBlock Upgrades { get; }
@@ -149,7 +153,7 @@ namespace Mogul.UI.Details
             SlowerButton?.SetEnabled(speed > SetLiftSpeedCommand.Lowest + 1e-3f);
             FasterButton?.SetEnabled(speed < max - 1e-3f);
             ConditionLabel.text = ConditionText(c);
-            StatusLabel.text = WorksText(session.LiftWorks.Find(LiftId)) ?? StatusText(session.Maintenance, c);
+            StatusLabel.text = WorksText(session.LiftWorks.Find(LiftId)) ?? StatusText(session.Maintenance, c, session.Inspections);
             LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
             var stats = session.Visitors.QueueStats;
             QueueFigures(session, stats, out var queue, out var wait, out var peak);
@@ -159,6 +163,7 @@ namespace Mogul.UI.Details
             Gondola?.Refresh();
             CableCar?.Refresh();
             DetailsRows.ShowMark(SummitMark, session.IsSummitLift(LiftId));
+            Certificate.Refresh();
             Upgrades?.Refresh();
             Replace.Refresh();
         }
@@ -301,7 +306,35 @@ namespace Mogul.UI.Details
         /// Running, Broken down or Closed for safety; while a mechanic has claimed the lift, "Mechanic on the way" until
         /// they arrive and "Being serviced" while they are at the station.
         /// </summary>
-        public static string StatusText(MaintenanceSystem maintenance, LiftCondition c)
+        public static string StatusText(MaintenanceSystem maintenance, LiftCondition c) => StatusText(maintenance, c, null);
+
+        /// <summary>
+        /// The status with the certificate (lift-inspections, design §1), in this order: Broken down, Closed for safety,
+        /// Mechanic on the way or Being serviced; then "Awaiting inspection" when an inspection is booked and the lift may
+        /// not run; then "No certificate" when the certificate is not Valid; else Running.
+        /// </summary>
+        public static string StatusText(MaintenanceSystem maintenance, LiftCondition c, InspectionSystem inspections)
+        {
+            var text = StatusTextWithoutCertificate(maintenance, c);
+            var cert = inspections?.CertificateOf(c.LiftId);
+            if (cert == null || c.Status != LiftStatus.Running || text != LiftWearTable.NameOf(LiftStatus.Running))
+            {
+                return text;
+            }
+
+            if (cert.HasBooking && !inspections.MayRun(c.LiftId))
+            {
+                return AwaitingInspectionText;
+            }
+
+            return cert.State != CertificateState.Valid ? NoCertificateText : text;
+        }
+
+        public const string AwaitingInspectionText = "Awaiting inspection";
+
+        public const string NoCertificateText = "No certificate";
+
+        private static string StatusTextWithoutCertificate(MaintenanceSystem maintenance, LiftCondition c)
         {
             var mechanic = c.ClaimedBy != 0 ? maintenance.State.FindMechanic(c.ClaimedBy) : null;
             if (mechanic != null && mechanic.ClaimedLiftId == c.LiftId)

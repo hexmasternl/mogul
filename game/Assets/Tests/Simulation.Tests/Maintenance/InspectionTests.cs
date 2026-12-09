@@ -17,10 +17,10 @@ namespace Mogul.Tests.Maintenance
     /// </summary>
     public sealed class InspectionTests
     {
-        private static long At(int year, int month, int day, int hour = 0, int minute = 0) =>
+        internal static long At(int year, int month, int day, int hour = 0, int minute = 0) =>
             InspectionSystem.ToGameSeconds(new DateTime(year, month, day, hour, minute, 0));
 
-        private static GameSession World(long start)
+        internal static GameSession World(long start)
         {
             var session = MaintenanceTestWorld.Session();
             session.Maintenance.BreakdownScale = 0;
@@ -29,7 +29,7 @@ namespace Mogul.Tests.Maintenance
             return session;
         }
 
-        private static void RunTo(GameSession session, long gameSeconds)
+        internal static void RunTo(GameSession session, long gameSeconds)
         {
             var guard = 0;
             while (session.Calendar.GameSeconds < gameSeconds && guard++ < 3_000_000)
@@ -54,12 +54,12 @@ namespace Mogul.Tests.Maintenance
         }
 
         /// <summary>A seed whose first inspection draw passes any chance of 5 % or more.</summary>
-        private static readonly uint PassSeed = SeedWhere(v => v < 5f);
+        internal static readonly uint PassSeed = SeedWhere(v => v < 5f);
 
         /// <summary>A seed whose first inspection draw fails any chance below 99 %.</summary>
-        private static readonly uint FailSeed = SeedWhere(v => v >= 99f);
+        internal static readonly uint FailSeed = SeedWhere(v => v >= 99f);
 
-        private static TowLift TBar(GameSession session, float x = 500f) => MaintenanceTestWorld.Tow(session, TowLiftCatalogue.TBarId, new float2(x, 300f), 600f);
+        internal static TowLift TBar(GameSession session, float x = 500f) => MaintenanceTestWorld.Tow(session, TowLiftCatalogue.TBarId, new float2(x, 300f), 600f);
 
         // ---- 1. certificates and the run gate -----------------------------------------------------------------
 
@@ -180,7 +180,7 @@ namespace Mogul.Tests.Maintenance
             Assert.AreEqual(0.0, session.RunningCostPerHourTaler(), "no running cost is booked");
         }
 
-        private static void RunToStable(GameSession session, int steps)
+        internal static void RunToStable(GameSession session, int steps)
         {
             for (var i = 0; i < steps; i++)
             {
@@ -396,9 +396,9 @@ namespace Mogul.Tests.Maintenance
             Assert.IsTrue(session.Maintenance.ConditionOf(lift.Id).InspectionWorkOutstanding);
         }
 
-        private static GameSession FailedWorld(out int liftId, out Mechanic mechanic) => FailedWorld(out liftId, out mechanic, out _, true);
+        internal static GameSession FailedWorld(out int liftId, out Mechanic mechanic) => FailedWorld(out liftId, out mechanic, out _, true);
 
-        private static GameSession FailedWorld(out int liftId, out Mechanic mechanic, out int garageId, bool hire)
+        internal static GameSession FailedWorld(out int liftId, out Mechanic mechanic, out int garageId, bool hire)
         {
             var session = World(At(2027, 3, 1, 10));
             var garage = MaintenanceTestWorld.Garage(session, MechanicHiringTests.GarageSpot);

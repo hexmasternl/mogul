@@ -26,9 +26,9 @@
 
 ## 5. Player information
 
-- [ ] 5.1 Add the status texts "No certificate" and "Awaiting inspection" with the precedence of design §1 to the lift panel. Verify with edit-mode UI tests matching the `object-details-panel` delta scenarios.
-- [ ] 5.2 Add the Certificate section (state, next inspection, findings, required work with to do / in progress / done) and the History button (at least 44×44 reference pixels) with the 5 newest entries to `LiftDetailsContent` (design §8). Verify with edit-mode UI tests: the section updates live when a re-inspection passes; History opens by click and by tap; no information needs hover.
-- [ ] 5.3 Add the notifications: passed (Info), failed (Warning), expired (Warning), major incident (Urgent), all with the lift as their location, and the 24 September reminder (Info, once per season year). Verify with edit-mode tests: each is raised once with the right severity, and **Show me** moves the camera to the lift.
+- [x] 5.1 Add the status texts "No certificate" and "Awaiting inspection" with the precedence of design §1 to the lift panel. Verify with edit-mode UI tests matching the `object-details-panel` delta scenarios.
+- [x] 5.2 Add the Certificate section (state, next inspection, findings, required work with to do / in progress / done) and the History button (at least 44×44 reference pixels) with the 5 newest entries to `LiftDetailsContent` (design §8). Verify with edit-mode UI tests: the section updates live when a re-inspection passes; History opens by click and by tap; no information needs hover.
+- [x] 5.3 Add the notifications: passed (Info), failed (Warning), expired (Warning), major incident (Urgent), all with the lift as their location, and the 24 September reminder (Info, once per season year). Verify with edit-mode tests: each is raised once with the right severity, and **Show me** moves the camera to the lift.
 
 ## 6. Saving
 
