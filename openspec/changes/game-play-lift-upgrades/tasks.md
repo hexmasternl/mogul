@@ -12,7 +12,7 @@
 
 ## 3. Research
 
-- [ ] 3.1 Add the five nodes to `research-tree.json`, add the upgrade ids to `ResearchItems.CatalogueIds()`, and grant fitted upgrades (and covers on older saves) in `GrantBuilt` (design §6). Verify with edit-mode tests for the `research-tree` scenarios "Upgrade unlocked by invention", "Unreachable upgrade reported" and "Older save with a covered detachable", and that the shipped tree passes the check.
+- [x] 3.1 Add the five nodes to `research-tree.json`, add the upgrade ids to `ResearchItems.CatalogueIds()`, and grant fitted upgrades (and covers on older saves) in `GrantBuilt` (design §6). Verify with edit-mode tests for the `research-tree` scenarios "Upgrade unlocked by invention", "Unreachable upgrade reported" and "Older save with a covered detachable", and that the shipped tree passes the check.
 
 ## 4. Works
 

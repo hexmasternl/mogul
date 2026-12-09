@@ -389,7 +389,17 @@ namespace Mogul.Simulation.Session
                 .Concat((snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).Select(b => b.DesignId))
                 .Concat((snapshot.Retail ?? new List<RetailSnapshot>()).Select(r => r.DesignId))
                 .Concat((snapshot.Lodging ?? new List<LodgingSnapshot>()).Select(l => l.DesignId))
+                .Concat(UpgradeItemIds(snapshot))
                 .Where(id => !string.IsNullOrEmpty(id));
+
+        /// <summary>
+        /// The lift upgrade ids fitted in <paramref name="snapshot"/>; a detachable with covers counts as having Weather
+        /// covers (game-play-lift-upgrades design §6).
+        /// </summary>
+        private static IEnumerable<string> UpgradeItemIds(SaveSnapshot snapshot) =>
+            (snapshot.DetachableLifts ?? new List<DetachableLiftSnapshot>()).Where(l => l.HasCovers)
+                .Select(_ => Mogul.Simulation.Lifts.LiftUpgradeCatalogue.WeatherCoversId)
+                .Take(1);
 
         /// <summary>Restores the zones and slopes on the restored ground, connects them to the lifts and raises <see cref="SlopeBuilt"/> per slope.</summary>
         private void RestoreSlopes(SaveSnapshot snapshot)

@@ -41,6 +41,13 @@ namespace Mogul.Tests.Research
             ("operations.lift-maintenance", new[] { ResearchEffectKeys.LiftWearRate }, new string[0], false),
             ("operations.staff-training", new[] { ResearchEffectKeys.MechanicWorkTime }, new[] { "operations.lift-maintenance" }, false),
             ("operations.ticket-gates", new string[0], new string[0], true),
+
+            // game-play-lift-upgrades research-tree delta "Lift upgrade nodes"
+            ("lifts.extra-carriers", new[] { "upgrade.lift.extra-carriers" }, new string[0], false),
+            ("lifts.weather-covers", new[] { "upgrade.lift.weather-covers" }, new[] { "lifts.detachable-quad" }, false),
+            ("lifts.heated-seats", new[] { "upgrade.lift.heated-seats" }, new[] { "lifts.weather-covers" }, false),
+            ("operations.stronger-drive", new[] { "upgrade.lift.stronger-drive" }, new[] { "operations.lift-maintenance" }, false),
+            ("operations.heavy-duty-sheaves", new[] { "upgrade.lift.heavy-duty-sheaves" }, new[] { "operations.lift-maintenance" }, false),
         };
 
         private static ResearchTree FromDisk() => ResearchTree.Parse(File.ReadAllText(FilePath));
