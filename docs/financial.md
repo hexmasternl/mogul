@@ -354,6 +354,14 @@ The first playable version (game plan §15) needs:
 - **Running costs:** running lifts and standing apartments accrue their hourly cost every simulation step over game (calendar) time and are booked once per game hour in whole Taler, carrying the rounding remainder. Bookings may take the balance below zero. Lifts cost money only while their drive runs; there are no opening hours yet, so a running lift also costs at night.
 - **Lift pass prices:** 1-, 3-, 5- and 7-day passes (defaults Tl 45, 120, 190, 250; 0 to 999) set in the Lift passes panel of the Resort menu and saved with the game. Nothing sells them yet.
 
+### Implemented so far (game-play-finance-panel)
+
+- **Categories:** every booking in the `Ledger` carries a `FinanceCategory` and, when it belongs to one, a structure. Income: Lift passes, Accommodation, Food & drink, Ski school, Rentals, Other income. Expenses: Construction, Land & permits, Running costs, Wages, Research, Snowmaking, Loans (reserved, nothing books into it yet), Other expenses. A refund is income in an expense category and lowers that expense. Inspection fees count as Running costs of the lift.
+- **Running costs per structure:** the hourly booking is one balance change made of one part per structure (and a resort-wide part for parking and registered sources); each part carries its own rounding remainder.
+- **Records:** `FinanceRecords` keeps totals per category and per structure for today, this month and the season year (1 November to 31 October), the closing balance of every day of the season year, and monthly results (earlier season years keep their 12 months). Saved with the game (format 24).
+- **Lift-pass share:** at the day change the day's Lift passes income is shared over the lifts by rides times vertical rise in whole metres (remainder to the largest weight, ties to the lowest id). This only changes the per-structure figures.
+- **Finance panel:** Resort menu, Finances: tabs Today, This month and Season, summary with Profit or Loss, one row per category with money, a balance line chart, a result-per-month bar chart (losses hatched below zero), and the structures sorted by operating profit (income minus running costs; build cost shown separately) with a flip button. Tapping a chart shows its value in a caption; tapping a structure row selects it and moves the camera there. Not yet: daily report, season summary, pricing panel, CSV export.
+
 ## 13. Open questions
 
 - Is "Taler" the right name, or should the currency be named after the region or the resort?

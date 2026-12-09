@@ -31,7 +31,7 @@
 
 ## 6. Docs
 
-- [ ] 6.1 Update `docs/financial.md` §9 (Finance panel, per-asset profit) and §12 (implemented so far) with the categories, periods, lift-pass share and panel as built. Verify that the text matches `specs/finance-records` and `specs/finance-panel` and that the links resolve.
+- [x] 6.1 Update `docs/financial.md` §9 (Finance panel, per-asset profit) and §12 (implemented so far) with the categories, periods, lift-pass share and panel as built. Verify that the text matches `specs/finance-records` and `specs/finance-panel` and that the links resolve.
 
 ## Notes
 
