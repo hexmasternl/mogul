@@ -38,13 +38,17 @@ namespace Mogul.UI.Build.Services
         /// <summary>"Tl 250,000".</summary>
         public static string PriceText(long taler) => HudFormat.Taler(taler);
 
-        /// <summary>The card: name, footprint, region, what it does and its build price (without trees).</summary>
+        /// <summary>
+        /// The card: name, picture, footprint, region and what it does as facts, and its build price (without trees) in
+        /// the card's price row (game-ui-build-cards design §1, §4).
+        /// </summary>
         public static ServiceCard Card(in RetailDesign design, long priceTaler) =>
             new ServiceCard(KeyOf(design), design.Name,
-                new ServiceCardLine("footprint", FootprintText(design)),
-                new ServiceCardLine("region", RegionText(design)),
-                new ServiceCardLine(design.Kind == RetailKind.Rental ? "rate" : "capacity", DoesText(design)),
-                new ServiceCardLine("price", PriceText(priceTaler)));
+                    new ServiceCardLine("footprint", FootprintText(design)),
+                    new ServiceCardLine("region", RegionText(design)),
+                    new ServiceCardLine(design.Kind == RetailKind.Rental ? "rate" : "capacity", DoesText(design)))
+                .WithPicture(design.Id)
+                .WithPrice(new Mogul.Simulation.Economy.CardPrice(priceTaler, false));
 
         /// <summary>The step bar's figures line: the design's name, and how many trees placing removes.</summary>
         public static string FiguresLine(in RetailDesign design, int treesRemoved) =>

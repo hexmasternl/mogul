@@ -55,13 +55,17 @@ namespace Mogul.UI.Build.Services
         /// <summary>The Ski garden card: name, footprint and conveyor.</summary>
         public static ServiceCard GardenCard() =>
             new ServiceCard(GardenKey, SkiSchoolCatalogue.GardenItem.Name,
-                new ServiceCardLine("footprint", GardenFootprint),
-                new ServiceCardLine("conveyor", GardenConveyor));
+                    new ServiceCardLine("footprint", GardenFootprint),
+                    new ServiceCardLine("conveyor", GardenConveyor))
+                .WithPicture(SkiSchoolCatalogue.SkiGardenId)
+                .WithPrice(ServicePicker.DefaultCardPrices.TryBuilding(SkiSchoolCatalogue.SkiGardenId));
 
         /// <summary>The Ski school card: name and instructors, locked while the resort has no ski garden.</summary>
         public static ServiceCard SchoolCard(bool hasGarden) =>
             new ServiceCard(SchoolKey, SkiSchoolCatalogue.SchoolItem.Name,
                     new ServiceCardLine("instructors", SchoolInstructors))
+                .WithPicture(SkiSchoolCatalogue.SkiSchoolId)
+                .WithPrice(ServicePicker.DefaultCardPrices.TryBuilding(SkiSchoolCatalogue.SkiSchoolId))
                 .WithLock(hasGarden ? null : NeedsGarden);
     }
 }

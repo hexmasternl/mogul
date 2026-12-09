@@ -84,7 +84,7 @@ namespace Mogul.Tests
             yield return null;
             Click(Hud.BuildMenu.TileOf(BuildCategory.Services));
             yield return null;
-            Assert.IsTrue(Tool.Picker.CardOf(SkiSchoolIssueText.SchoolKey).enabledSelf, "the Ski school card is enabled after loading a garden");
+            Assert.IsFalse(Tool.Picker.IsLocked(SkiSchoolIssueText.SchoolKey), "the Ski school card is enabled after loading a garden");
             Click(Tool.Picker.CancelButton);
             yield return null;
         }

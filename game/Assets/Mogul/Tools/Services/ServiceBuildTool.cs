@@ -111,7 +111,9 @@ namespace Mogul.Tools.Services
             new ServiceCardLine("footprint", ServicePicker.FootprintText(Mogul.Simulation.Visitors.ParkingLotDesign.Design)),
             new ServiceCardLine("capacity", Mogul.Simulation.Visitors.ParkingLotDesign.Cars + " cars · "
                                              + Mogul.Simulation.Visitors.ParkingLotDesign.VisitorCapacity + " day visitors a day"),
-            new ServiceCardLine("region", ServicePicker.RegionText(Mogul.Simulation.Visitors.ParkingLotDesign.Design)));
+            new ServiceCardLine("region", ServicePicker.RegionText(Mogul.Simulation.Visitors.ParkingLotDesign.Design)))
+            .WithPicture(Mogul.Simulation.Visitors.ParkingLotDesign.Id)
+            .WithPrice(ServicePicker.DefaultCardPrices.TryBuilding(Mogul.Simulation.Visitors.ParkingLotDesign.Id));
 
         /// <summary>True while a parking lot is being placed.</summary>
         public bool IsPlacingLot => State == ServiceToolState.PlaceBuilding && Design.Id == Mogul.Simulation.Visitors.ParkingLotDesign.Id;
