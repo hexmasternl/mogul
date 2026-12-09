@@ -77,7 +77,7 @@ namespace Mogul.Simulation.Session
             {
                 if (tows[i].State.Running && prices.TryGetLift(tows[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler;
+                    sum += p.RunningPerHourTaler * tows[i].Modifiers.RunningCostFactor;
                 }
             }
 
@@ -86,7 +86,7 @@ namespace Mogul.Simulation.Session
             {
                 if (chairs[i].State.Running && prices.TryGetLift(chairs[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler;
+                    sum += p.RunningPerHourTaler * chairs[i].Modifiers.RunningCostFactor;
                 }
             }
 
@@ -95,7 +95,7 @@ namespace Mogul.Simulation.Session
             {
                 if (detachables[i].State.Running && prices.TryGetLift(detachables[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(detachables[i]);
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(detachables[i]) * detachables[i].Modifiers.RunningCostFactor;
                 }
             }
 
@@ -104,7 +104,7 @@ namespace Mogul.Simulation.Session
             {
                 if (gondolas[i].State.Running && prices.TryGetLift(gondolas[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondolas[i]);
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondolas[i]) * gondolas[i].Modifiers.RunningCostFactor;
                 }
             }
 
@@ -113,7 +113,7 @@ namespace Mogul.Simulation.Session
             {
                 if (cableCars[i].State.Running && prices.TryGetLift(cableCars[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCars[i]);
+                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCars[i]) * cableCars[i].Modifiers.RunningCostFactor;
                 }
             }
 

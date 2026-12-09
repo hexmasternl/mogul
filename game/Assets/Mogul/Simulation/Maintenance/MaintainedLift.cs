@@ -134,9 +134,14 @@ namespace Mogul.Simulation.Maintenance
         /// This lift's wear multiplier: a detachable lift's set line speed factor (lift-speed-control spec "Speed sets
         /// wear"), 1 for every other lift.
         /// </summary>
-        public double WearFactor => _detachable != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_detachable)
+        public double WearFactor => (_detachable != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_detachable)
             : _gondola != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_gondola)
-            : _cableCar != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_cableCar) : 1.0;
+            : _cableCar != null ? Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.Wear(_cableCar) : 1.0) * Modifiers.WearFactor;
+
+        /// <summary>The lift's fitted upgrades' figures (game-play-lift-upgrades): Heavy-duty sheaves lower the wear.</summary>
+        public Mogul.Simulation.Lifts.LiftModifiers Modifiers =>
+            _tow?.Modifiers ?? _chair?.Modifiers ?? _detachable?.Modifiers ?? _gondola?.Modifiers ?? _cableCar?.Modifiers
+            ?? Mogul.Simulation.Lifts.LiftModifiers.None;
 
         /// <summary>The lift's own smooth start.</summary>
         public void Start()

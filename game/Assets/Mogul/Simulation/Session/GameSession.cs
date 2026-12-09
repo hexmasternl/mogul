@@ -35,6 +35,7 @@ namespace Mogul.Simulation.Session
             Trees = trees ?? new TreeGridIndex(null);
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
+            Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             InitProgression();
         }
 

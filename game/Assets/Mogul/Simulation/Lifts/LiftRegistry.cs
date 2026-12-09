@@ -24,6 +24,15 @@ namespace Mogul.Simulation.Lifts
             set => _nextId = value;
         }
 
+        /// <summary>
+        /// The upgrade figures a lift is built with (game-play-lift-upgrades design §1); the session hands in its
+        /// <see cref="LiftUpgrades.ModifiersOf"/> so a restored lift gets its upgrades before its riders. None when unset.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("A hook the session wires to its LiftUpgrades, not state.")]
+        internal System.Func<int, LiftModifiers> ModifiersFor { get; set; }
+
+        private LiftModifiers? Modifiers(int id) => ModifiersFor?.Invoke(id);
+
         public IReadOnlyList<TowLift> TowLifts => _towLifts;
 
         /// <summary>Fixed-grip chairlifts (chair design §4); not in the occupancy yet, the line-solver change adds that.</summary>
@@ -42,7 +51,8 @@ namespace Mogul.Simulation.Lifts
                 throw new System.ArgumentException("Only a valid line can be built: " + string.Join(", ", plan.Issues), nameof(plan));
             }
 
-            var lift = new TowLift(_nextId++, plan);
+            var id = _nextId++;
+            var lift = new TowLift(id, plan, Modifiers(id));
             _towLifts.Add(lift);
             _occupied.AddRange(plan.Occupied);
             return lift;
@@ -53,7 +63,8 @@ namespace Mogul.Simulation.Lifts
         /// <summary>Adds a chairlift on a built cable path and returns it.</summary>
         public ChairLift AddChairLift(ChairCablePath path)
         {
-            var lift = new ChairLift(_nextId++, path);
+            var id = _nextId++;
+            var lift = new ChairLift(id, path, Modifiers(id));
             _chairLifts.Add(lift);
             return lift;
         }
@@ -63,7 +74,8 @@ namespace Mogul.Simulation.Lifts
         /// <summary>Adds a detachable chairlift on a built cable path and returns it.</summary>
         public DetachableLift AddDetachableLift(DetachableCablePath path)
         {
-            var lift = new DetachableLift(_nextId++, path);
+            var id = _nextId++;
+            var lift = new DetachableLift(id, path, Modifiers(id));
             _detachableLifts.Add(lift);
             return lift;
         }
@@ -78,7 +90,8 @@ namespace Mogul.Simulation.Lifts
         /// <summary>Adds a gondola on a built cable path, with the footprints other lifts must keep clear of, and returns it.</summary>
         public Mogul.Simulation.Lifts.Gondola.GondolaLift AddGondolaLift(Mogul.Simulation.Lifts.Gondola.GondolaCablePath path, IEnumerable<OrientedRect> occupied = null)
         {
-            var lift = new Mogul.Simulation.Lifts.Gondola.GondolaLift(_nextId++, path);
+            var id = _nextId++;
+            var lift = new Mogul.Simulation.Lifts.Gondola.GondolaLift(id, path, Modifiers(id));
             _gondolaLifts.Add(lift);
             if (occupied != null)
             {
@@ -100,7 +113,8 @@ namespace Mogul.Simulation.Lifts
         /// <summary>Adds a cable car on a built cabin path, with the ground other lifts must keep clear of, and returns it.</summary>
         public Mogul.Simulation.Lifts.CableCar.CableCar AddCableCar(Mogul.Simulation.Lifts.CableCar.CableCarPath path, IEnumerable<OrientedRect> occupied = null)
         {
-            var car = new Mogul.Simulation.Lifts.CableCar.CableCar(_nextId++, path);
+            var id = _nextId++;
+            var car = new Mogul.Simulation.Lifts.CableCar.CableCar(id, path, Modifiers(id));
             _cableCars.Add(car);
             if (occupied != null)
             {
@@ -117,6 +131,122 @@ namespace Mogul.Simulation.Lifts
         /// <summary>The detachable chairlift or gondola with this id, the lifts with a speed control; null for any other.</summary>
         public ISpeedControlledLift FindSpeedControlled(int id) =>
             (ISpeedControlledLift)FindDetachableLift(id) ?? (ISpeedControlledLift)FindGondolaLift(id) ?? FindCableCar(id);
+
+        /// <summary>The type id of the lift with this id, of any family; null for an unknown id.</summary>
+        public string TypeIdOf(int id) =>
+            Find(id)?.Type.Id ?? FindChairLift(id)?.Type.Id ?? FindDetachableLift(id)?.Type.Id ?? FindGondolaLift(id)?.Type.Id
+            ?? FindCableCar(id)?.Type.Id;
+
+        /// <summary>
+        /// Applies upgrade figures to the lift with this id (game-play-lift-upgrades design §2): the family rebuilds its
+        /// carriers at the new spacing and clamps its speed. Returns whether the number of carriers changed (views redraw).
+        /// </summary>
+        public bool ApplyModifiers(int id, LiftModifiers modifiers)
+        {
+            var tow = Find(id);
+            if (tow != null)
+            {
+                var before = tow.CarrierCount;
+                tow.ApplyModifiers(modifiers);
+                return before != tow.CarrierCount;
+            }
+
+            var chair = FindChairLift(id);
+            if (chair != null)
+            {
+                var before = chair.ChairCount;
+                chair.ApplyModifiers(modifiers);
+                return before != chair.ChairCount;
+            }
+
+            var detachable = FindDetachableLift(id);
+            if (detachable != null)
+            {
+                var before = detachable.ChairCount;
+                detachable.ApplyModifiers(modifiers);
+                return before != detachable.ChairCount;
+            }
+
+            var gondola = FindGondolaLift(id);
+            if (gondola != null)
+            {
+                var before = gondola.CabinCount;
+                gondola.ApplyModifiers(modifiers);
+                return before != gondola.CabinCount;
+            }
+
+            FindCableCar(id)?.ApplyModifiers(modifiers);
+            return false;
+        }
+
+        /// <summary>
+        /// Takes the lift with this id out of the registry with the ground it occupied (lift-replacement design §4); ids
+        /// are not handed out again. False for an unknown id.
+        /// </summary>
+        internal bool Remove(int id)
+        {
+            var tow = Find(id);
+            if (tow != null)
+            {
+                _towLifts.Remove(tow);
+                RemoveOccupied(tow.Plan.Occupied);
+                return true;
+            }
+
+            var chair = FindChairLift(id);
+            if (chair != null)
+            {
+                return _chairLifts.Remove(chair);
+            }
+
+            var detachable = FindDetachableLift(id);
+            if (detachable != null)
+            {
+                return _detachableLifts.Remove(detachable);
+            }
+
+            var gondola = FindGondolaLift(id);
+            if (gondola != null)
+            {
+                _gondolaLifts.Remove(gondola);
+                RemoveOccupied(gondola.Occupied);
+                return true;
+            }
+
+            var car = FindCableCar(id);
+            if (car != null)
+            {
+                _cableCars.Remove(car);
+                RemoveOccupied(car.Occupied);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The ground the lift with this id occupies (stations, corridor, towers); empty for chairlifts and unknown ids.</summary>
+        public IReadOnlyList<OrientedRect> OccupiedBy(int id)
+        {
+            var tow = Find(id);
+            if (tow != null)
+            {
+                return new List<OrientedRect>(tow.Plan.Occupied);
+            }
+
+            return (IReadOnlyList<OrientedRect>)FindGondolaLift(id)?.Occupied ?? FindCableCar(id)?.Occupied ?? System.Array.Empty<OrientedRect>();
+        }
+
+        private void RemoveOccupied(IEnumerable<OrientedRect> rects)
+        {
+            foreach (var r in rects)
+            {
+                var at = _occupied.FindIndex(o => o.Equals(r));
+                if (at >= 0)
+                {
+                    _occupied.RemoveAt(at);
+                }
+            }
+        }
 
         /// <summary>Every built lift of any family (tow, fixed-grip, detachable, gondola, cable car).</summary>
         public int Count => _towLifts.Count + _chairLifts.Count + _detachableLifts.Count + _gondolaLifts.Count + _cableCars.Count;

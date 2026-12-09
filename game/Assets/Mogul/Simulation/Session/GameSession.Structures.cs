@@ -83,13 +83,13 @@ namespace Mogul.Simulation.Session
                     var tow = Lifts.Find(structure.Id);
                     if (tow != null)
                     {
-                        return tow.State.Running && prices.TryGetLift(tow.Type.Id, out var tp) ? tp.RunningPerHourTaler : 0;
+                        return tow.State.Running && prices.TryGetLift(tow.Type.Id, out var tp) ? tp.RunningPerHourTaler * tow.Modifiers.RunningCostFactor : 0;
                     }
 
                     var chair = Lifts.FindChairLift(structure.Id);
                     if (chair != null)
                     {
-                        return chair.State.Running && prices.TryGetLift(chair.Type.Id, out var cp) ? cp.RunningPerHourTaler : 0;
+                        return chair.State.Running && prices.TryGetLift(chair.Type.Id, out var cp) ? cp.RunningPerHourTaler * chair.Modifiers.RunningCostFactor : 0;
                     }
 
                     var detachable = Lifts.FindDetachableLift(structure.Id);
@@ -102,13 +102,13 @@ namespace Mogul.Simulation.Session
                     if (gondola != null)
                     {
                         return gondola.State.Running && prices.TryGetLift(gondola.Type.Id, out var gp)
-                            ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola)
+                            ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola) * gondola.Modifiers.RunningCostFactor
                             : 0;
                     }
 
                     var cableCar = Lifts.FindCableCar(structure.Id);
                     return cableCar != null && cableCar.State.Running && prices.TryGetLift(cableCar.Type.Id, out var ccp)
-                        ? ccp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCar)
+                        ? ccp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCar) * cableCar.Modifiers.RunningCostFactor
                         : 0;
                 case StructureKind.Apartment:
                     var apartment = Apartments.Find(structure.Id);
@@ -138,7 +138,7 @@ namespace Mogul.Simulation.Session
 
         private static double DetachableRunningCost(Mogul.Simulation.Lifts.Detachable.DetachableLift lift, Mogul.Simulation.Economy.PriceList prices) =>
             lift.State.Running && prices.TryGetLift(lift.Type.Id, out var p)
-                ? p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(lift)
+                ? p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(lift) * lift.Modifiers.RunningCostFactor
                 : 0;
 
         /// <summary>The running cost of an accommodation's enabled options per game hour.</summary>
