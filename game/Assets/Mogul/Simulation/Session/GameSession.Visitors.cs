@@ -228,7 +228,8 @@ namespace Mogul.Simulation.Session
 
             public int[] PassPrices => PassPlanner.PricesOf(_s.PassPrices);
 
-            public void Receive(long taler) => _s.Ledger.Receive(taler);
+            public void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, Mogul.Simulation.Structures.StructureRef? structure = null) =>
+                _s.Ledger.Receive(taler, category, structure);
 
             public string ResortName => _s.Resort.Name;
 

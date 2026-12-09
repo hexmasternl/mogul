@@ -126,7 +126,7 @@ namespace Mogul.Tests.Saving
         {
             var body = Newtonsoft.Json.Linq.JObject.Parse("{\"a\":1}");
 
-            var migrated = Migrations.Run(body, SaveFormat.Current - 1);
+            var migrated = Migrations.Run(body, 22);
 
             Assert.IsNotNull(migrated["Inspections"]);
             Assert.AreEqual(0, ((Newtonsoft.Json.Linq.JArray)migrated["Inspections"]["Certificates"]).Count);

@@ -22,7 +22,7 @@ namespace Mogul.Tests.Saving
         {
             var session = MaintenanceTestWorld.Session();
             session.Maintenance.BreakdownScale = 0.0;
-            session.Ledger.Receive(50_000_000);
+            session.Ledger.Receive(50_000_000, Mogul.Simulation.Economy.Finance.FinanceCategory.OtherIncome);
             return session;
         }
 

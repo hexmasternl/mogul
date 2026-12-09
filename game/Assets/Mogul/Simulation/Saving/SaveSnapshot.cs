@@ -49,6 +49,9 @@ namespace Mogul.Simulation.Saving
         /// </summary>
         public InspectionSnapshot Inspections = new InspectionSnapshot();
 
+        /// <summary>The finance records (format 24, game-play-finance-panel); null in older saves: empty records.</summary>
+        public FinanceSnapshot Finance;
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>

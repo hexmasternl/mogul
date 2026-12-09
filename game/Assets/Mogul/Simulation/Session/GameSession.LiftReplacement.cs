@@ -6,6 +6,7 @@ using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Structures;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Session
@@ -102,7 +103,8 @@ namespace Mogul.Simulation.Session
                 return false;
             }
 
-            paid = Ledger.Charge(new Quote(new[] { new QuotePart(QuotePartKind.Line, preview.Price) }, 0, 0));
+            paid = Ledger.Charge(new Quote(new[] { new QuotePart(QuotePartKind.Line, preview.Price) }, 0, 0),
+                Mogul.Simulation.Economy.Finance.FinanceCategory.Construction, new StructureRef(StructureKind.Lift, liftId));
             if (!paid.IsOk)
             {
                 return false;
@@ -210,7 +212,7 @@ namespace Mogul.Simulation.Session
             var preview = PlanReplacementLine(id, plan.TargetTypeId, plan.Base, plan.Top, plan.Towers);
             if (!preview.IsLineValid)
             {
-                Ledger.Receive(plan.Price);
+                Ledger.Receive(plan.Price, Mogul.Simulation.Economy.Finance.FinanceCategory.Construction, new StructureRef(StructureKind.Lift, id));
                 return;
             }
 

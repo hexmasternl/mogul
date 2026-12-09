@@ -103,7 +103,8 @@ namespace Mogul.Simulation.Session
             }
 
             paid = Ledger.Charge(new Mogul.Simulation.Economy.Quote(
-                new[] { new Mogul.Simulation.Economy.QuotePart(Mogul.Simulation.Economy.QuotePartKind.Line, price) }, 0, 0));
+                new[] { new Mogul.Simulation.Economy.QuotePart(Mogul.Simulation.Economy.QuotePartKind.Line, price) }, 0, 0),
+                Mogul.Simulation.Economy.Finance.FinanceCategory.Construction, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, liftId));
             if (!paid.IsOk)
             {
                 return false;
@@ -111,7 +112,7 @@ namespace Mogul.Simulation.Session
 
             if (!StartUpgradeWorks(liftId, upgradeId))
             {
-                Ledger.Receive(price);
+                Ledger.Receive(price, Mogul.Simulation.Economy.Finance.FinanceCategory.Construction, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, liftId));
                 return false;
             }
 

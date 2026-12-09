@@ -105,7 +105,7 @@ namespace Mogul.Tests.Maintenance
         {
             var session = World(At(2026, 11, 3, 10));
             var booked = 0L;
-            session.Ledger.Booked += (_, amount) => booked += amount == 1_500 ? 1 : 0;
+            session.Ledger.Booked += b => booked += -b.Amount == 1_500 ? 1 : 0;
 
             var lift = MaintenanceTestWorld.Tow(session, TowLiftCatalogue.ButtonId, new float2(300f, 300f), 300f);
 
@@ -318,7 +318,7 @@ namespace Mogul.Tests.Maintenance
             Assert.AreEqual(7, lift.Id);
             session.Maintenance.SetLastServiced(lift.Id, At(2027, 10, 1));
             var fees = new List<long>();
-            session.Ledger.Booked += (_, amount) => { if (amount == 2_500) fees.Add(amount); };
+            session.Ledger.Booked += b => { if (-b.Amount == 2_500) fees.Add(-b.Amount); };
             session.Calendar.Set(At(2027, 10, 8, 6, 59));
             session.Inspections.StreamState = PassSeed;
             var c = session.Inspections.CertificateOf(lift.Id);
@@ -525,7 +525,7 @@ namespace Mogul.Tests.Maintenance
                 var lift = TBar(session);
                 session.Ledger.Set(100);
                 var taken = new List<long>();
-                session.Ledger.Booked += (_, amount) => { if (amount == 2_500) taken.Add(amount); };
+                session.Ledger.Booked += b => { if (-b.Amount == 2_500) taken.Add(-b.Amount); };
                 session.Calendar.Set(At(2027, 10, 2, 6, 59));
                 session.Inspections.StreamState = seed;
 

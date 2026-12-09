@@ -290,7 +290,7 @@ namespace Mogul.Simulation.Visitors
                 var taler = RentalPricing.Price * daysLeft;
                 if (taler > 0)
                 {
-                    world.Receive(taler);
+                    world.Receive(taler, Economy.Finance.FinanceCategory.Rentals, new StructureRef(StructureKind.Retail, rentalId));
                 }
 
                 Income.StartDay(day);
@@ -641,7 +641,7 @@ namespace Mogul.Simulation.Visitors
             var margin = (long)Math.Round(sale * (double)Tuning.ShopMargin, MidpointRounding.AwayFromZero);
             if (margin > 0)
             {
-                world.Receive(margin);
+                world.Receive(margin, Economy.Finance.FinanceCategory.OtherIncome, new StructureRef(StructureKind.Retail, shopId));
                 Income.StartDay(DayOf(now));
                 Income.Shop(new StructureRef(StructureKind.Retail, shopId), margin);
             }

@@ -82,8 +82,8 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The current 1-, 3-, 5- and 7-day pass prices.</summary>
         int[] PassPrices { get; }
 
-        /// <summary>Books income on the balance.</summary>
-        void Receive(long taler);
+        /// <summary>Books income on the balance in <paramref name="category"/>, for <paramref name="structure"/> when it belongs to one.</summary>
+        void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, StructureRef? structure = null);
 
         /// <summary>The resort's name, for the opening notification.</summary>
         string ResortName { get; }
@@ -124,7 +124,7 @@ namespace Mogul.Simulation.Visitors
 
         public long Received { get; private set; }
 
-        public void Receive(long taler) => Received += taler;
+        public void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, StructureRef? structure = null) => Received += taler;
 
         public string ResortName { get; set; } = "Alpenrose";
 

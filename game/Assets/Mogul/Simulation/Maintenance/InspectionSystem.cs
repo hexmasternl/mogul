@@ -391,7 +391,7 @@ namespace Mogul.Simulation.Maintenance
             var fee = kind == InspectionKind.Acceptance || condition == null ? 0L : InspectionTable.Fee(condition.Kind);
             if (fee > 0)
             {
-                _session.Ledger.Book(fee);
+                _session.Ledger.Book(fee, Mogul.Simulation.Economy.Finance.FinanceCategory.RunningCosts, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, c.LiftId));
             }
 
             c.HasBooking = false;

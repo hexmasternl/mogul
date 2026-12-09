@@ -79,6 +79,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Told the id of every visitor who boards a lift (the daily skier record, game-play-area-unlocks).</summary>
         public event Action<int> LiftBoarded;
 
+        /// <summary>Raised with the lift id when a visitor boards a lift (finance records: rides per lift).</summary>
+        public event Action<int> LiftRide;
+
         /// <summary>A visitor arrived (appeared in their accommodation or at their parking lot).</summary>
         public event Action<VisitorGroup> GroupArrived;
 
@@ -285,7 +288,7 @@ namespace Mogul.Simulation.Visitors
                 var stay = (long)group.NightlyPriceTaler * group.Members.Count * group.StayDays;
                 if (stay > 0)
                 {
-                    world.Receive(stay);
+                    world.Receive(stay, Economy.Finance.FinanceCategory.Accommodation, VisitorHomeKinds.StructureOf(group.HomeKind, group.HomeId));
                     Income.Accommodation(VisitorHomeKinds.StructureOf(group.HomeKind, group.HomeId), stay);
                 }
             }
@@ -298,7 +301,7 @@ namespace Mogul.Simulation.Visitors
                 v.PassesPaidTaler = total;
                 if (total > 0)
                 {
-                    world.Receive(total);
+                    world.Receive(total, Economy.Finance.FinanceCategory.LiftPasses);
                     Income.LiftPass(total);
                 }
             }

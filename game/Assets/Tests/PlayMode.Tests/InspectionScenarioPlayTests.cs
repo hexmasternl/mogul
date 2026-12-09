@@ -66,7 +66,7 @@ namespace Mogul.Tests
             using var feed = new MaintenanceNotificationFeed(session.Maintenance, () => session.Calendar.GameSeconds, session);
             feed.Raised += n => raised.Add((session.Calendar.GameSeconds, n));
             var fees = new List<long>();
-            session.Ledger.Booked += (_, amount) => { if (amount == InspectionTable.Fee(LiftKind.FixedGripChair)) fees.Add(amount); };
+            session.Ledger.Booked += b => { if (-b.Amount == InspectionTable.Fee(LiftKind.FixedGripChair)) fees.Add(-b.Amount); };
 
             var until = At(2027, 11, 2, 9);
             var hired = false;

@@ -63,6 +63,12 @@ namespace Mogul.Simulation.Session
         internal void RecordBuilt(StructureKind kind, int id)
         {
             BuildDates.Record(new StructureRef(kind, id), Calendar.GameSeconds);
+            if (_pendingBuildCostTaler != 0)
+            {
+                Finance.AssignBuildCost(new StructureRef(kind, id), _pendingBuildCostTaler);
+                _pendingBuildCostTaler = 0;
+            }
+
             if (kind == StructureKind.Lift)
             {
                 CheckSummit();

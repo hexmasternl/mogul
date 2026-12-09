@@ -76,9 +76,10 @@ namespace Mogul.Simulation.Saving
         /// cable cars and the first-summit-lift flag (game-play-cable-car). 21: adds the chalets, guesthouses and hostels and each stay
         /// group's budget (game-play-chalets-guesthouses-hostels). 22: adds each lift's fitted upgrades and kept name and the lift
         /// works with a replacement's plan (game-play-lift-upgrades). 23: adds the lift certificates, inspection history and bookings and
-        /// the inspection random stream (game-play-lift-inspections).
+        /// the inspection random stream (game-play-lift-inspections). 24: adds the finance records and the running-cost remainders per structure
+        /// (game-play-finance-panel).
         /// </summary>
-        public const int Current = 23;
+        public const int Current = 24;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -461,7 +462,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24 };
 
         public static int Count => Steps.Length;
 
@@ -879,5 +880,12 @@ namespace Mogul.Simulation.Saving
             body["Inspections"] = new JObject { ["Certificates"] = new JArray(), ["ReminderYear"] = 0 };
             return body;
         }
+
+        /// <summary>
+        /// Version 24 adds the finance records (game-play-finance-panel design §6): an older save has none, so it loads with
+        /// empty records on the save's season year (the chart starts at load) and its single running-cost remainder as a
+        /// resort-wide part. Nothing in the data changes; the missing <c>Finance</c> record is the marker.
+        /// </summary>
+        private static JObject V23ToV24(JObject body) => body;
     }
 }

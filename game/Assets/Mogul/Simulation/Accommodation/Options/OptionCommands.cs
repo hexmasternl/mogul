@@ -75,7 +75,7 @@ namespace Mogul.Simulation.Accommodation.Options
             }
 
             var quote = QuoteOf(Option);
-            var paid = session.Ledger.Charge(quote);
+            var paid = session.Ledger.Charge(quote, Mogul.Simulation.Economy.Finance.FinanceCategory.Construction, Building);
             if (!paid.IsOk)
             {
                 return new OptionChangeResult(OptionChangeKind.CannotAfford, 0, paid);
@@ -123,7 +123,7 @@ namespace Mogul.Simulation.Accommodation.Options
 
             var refund = RefundOf(options.PaidTaler(Option));
             session.AccommodationOptions.For(Building).Disable(Option);
-            session.Ledger.Receive(refund);
+            session.Ledger.Receive(refund, Mogul.Simulation.Economy.Finance.FinanceCategory.Construction, Building);
             session.RaiseAccommodationChanged(Building);
             return new OptionChangeResult(OptionChangeKind.Disabled, refund);
         }

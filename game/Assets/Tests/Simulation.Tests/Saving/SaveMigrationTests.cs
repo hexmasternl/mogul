@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(23, SaveFormat.Current);
+            Assert.AreEqual(24, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -166,6 +166,9 @@ namespace Mogul.Tests.Saving
             Assert.IsTrue(session.StartUpgradeWorks(session.Lifts.ChairLifts[0].Id, Mogul.Simulation.Lifts.LiftUpgradeCatalogue.StrongerDriveId));
             // format 23: the T-bar's certificate is withdrawn with a re-inspection booked (game-play-lift-inspections)
             Assert.IsTrue(session.Inspections.WithdrawAndBook(tBar.Id));
+            // format 24: a lift-pass booking and a ride on the T-bar, so the finance records are not empty (game-play-finance-panel)
+            session.Ledger.Receive(1_000, Mogul.Simulation.Economy.Finance.FinanceCategory.LiftPasses);
+            session.Finance.RecordRide(tBar.Id);
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

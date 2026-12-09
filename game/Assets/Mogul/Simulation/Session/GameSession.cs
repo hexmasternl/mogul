@@ -35,6 +35,8 @@ namespace Mogul.Simulation.Session
             Trees = trees ?? new TreeGridIndex(null);
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
+            Finance = new Mogul.Simulation.Economy.Finance.FinanceRecords(Ledger, () => Calendar.LocalDateTime);
+            Visitors.LiftRide += id => Finance.RecordRide(id);
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
@@ -347,6 +349,11 @@ namespace Mogul.Simulation.Session
         {
             var before = Calendar.GameSeconds;
             Calendar.Advance(Clock.StepSeconds);
+            if (Mogul.Simulation.Time.GameCalendar.DayIndexAt(before) != Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds))
+            {
+                Finance.OnDayChanged(Calendar.LocalDateTime, Ledger.BalanceTaler, LiftRiseMetres);
+            }
+
             AccrueRunningCosts(Calendar.GameSeconds - before);
             StepWeather(before, Calendar.GameSeconds);
             StepResearch(before, Calendar.GameSeconds);
