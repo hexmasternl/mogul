@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(22, SaveFormat.Current);
+            Assert.AreEqual(23, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -164,6 +164,8 @@ namespace Mogul.Tests.Saving
             // format 22: Heavy-duty sheaves on the T-bar, and Stronger drive works under way on the chair lift (game-play-lift-upgrades)
             Assert.IsTrue(session.DebugFitUpgrade(tBar.Id, Mogul.Simulation.Lifts.LiftUpgradeCatalogue.HeavyDutySheavesId));
             Assert.IsTrue(session.StartUpgradeWorks(session.Lifts.ChairLifts[0].Id, Mogul.Simulation.Lifts.LiftUpgradeCatalogue.StrongerDriveId));
+            // format 23: the T-bar's certificate is withdrawn with a re-inspection booked (game-play-lift-inspections)
+            Assert.IsTrue(session.Inspections.WithdrawAndBook(tBar.Id));
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

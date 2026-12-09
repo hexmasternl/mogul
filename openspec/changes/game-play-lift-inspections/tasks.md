@@ -32,7 +32,7 @@
 
 ## 6. Saving
 
-- [ ] 6.1 Add `InspectionSnapshot`, bump `SaveFormat.Current` to the next free version, and migrate older saves so every built lift is Valid until the 31 October that ends the save's season year (design §9). Verify with tests: a round trip with a booked re-inspection runs it at the saved time; an older save from 10 January 2027 loads with certificates Valid until 31 October 2027 and empty histories; the `[NotSaved]` reflection test passes.
+- [x] 6.1 Add `InspectionSnapshot`, bump `SaveFormat.Current` to the next free version, and migrate older saves so every built lift is Valid until the 31 October that ends the save's season year (design §9). Verify with tests: a round trip with a booked re-inspection runs it at the saved time; an older save from 10 January 2027 loads with certificates Valid until 31 October 2027 and empty histories; the `[NotSaved]` reflection test passes.
 
 ## 7. Docs and integration check
 

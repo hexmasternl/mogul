@@ -75,9 +75,10 @@ namespace Mogul.Simulation.Saving
         /// 18: adds the built retail buildings (game-play-ski-rental-and-shop). 19: adds the gondolas (game-play-gondola-lift). 20: adds the
         /// cable cars and the first-summit-lift flag (game-play-cable-car). 21: adds the chalets, guesthouses and hostels and each stay
         /// group's budget (game-play-chalets-guesthouses-hostels). 22: adds each lift's fitted upgrades and kept name and the lift
-        /// works with a replacement's plan (game-play-lift-upgrades).
+        /// works with a replacement's plan (game-play-lift-upgrades). 23: adds the lift certificates, inspection history and bookings and
+        /// the inspection random stream (game-play-lift-inspections).
         /// </summary>
-        public const int Current = 22;
+        public const int Current = 23;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -460,7 +461,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23 };
 
         public static int Count => Steps.Length;
 
@@ -865,6 +866,17 @@ namespace Mogul.Simulation.Saving
 
             body["LiftUpgrades"] = upgrades;
             body["LiftWorks"] = new JArray();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 23 adds the lift certificates (game-play-lift-inspections design §9): an older save has no certificates,
+        /// bookings or history; on load every built lift is certified until the 31 October that ends the season year of the
+        /// save's date, so a save made in October still gets its yearly inspections if their day has not passed.
+        /// </summary>
+        private static JObject V22ToV23(JObject body)
+        {
+            body["Inspections"] = new JObject { ["Certificates"] = new JArray(), ["ReminderYear"] = 0 };
             return body;
         }
     }

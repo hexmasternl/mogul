@@ -43,6 +43,12 @@ namespace Mogul.Simulation.Saving
         /// <summary>Lift works in progress, with a replacement's plan (format 22; older saves: none).</summary>
         public List<LiftWorksSnapshot> LiftWorks = new List<LiftWorksSnapshot>();
 
+        /// <summary>
+        /// The lift certificates, inspection bookings and history and the inspection stream's reminder year (format 23,
+        /// game-play-lift-inspections; older saves: empty, and every lift is certified until the next 31 October on load).
+        /// </summary>
+        public InspectionSnapshot Inspections = new InspectionSnapshot();
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
@@ -629,5 +635,47 @@ namespace Mogul.Simulation.Saving
         /// <summary>A gondola's mid-station distance along the line (m); null for none.</summary>
         public float? MidAlong;
         public long Price;
+    }
+
+    /// <summary>The inspections of a game (format 23): every lift's certificate and the season year of the last reminder.</summary>
+    public sealed class InspectionSnapshot
+    {
+        public List<LiftCertificateSnapshot> Certificates = new List<LiftCertificateSnapshot>();
+
+        /// <summary>The calendar year the 24 September reminder was last raised in; 0 before the first.</summary>
+        public int ReminderYear;
+    }
+
+    /// <summary>
+    /// One lift's certificate (format 23): state ("Valid", "Withdrawn", "Expired"), expiry, booking, findings and required work
+    /// ("None", "FullService", "Repair") with its done flag, the last 5 inspections, the breakdown times of the last 90 game
+    /// days and the incident state of the open breakdown. Times are calendar game seconds.
+    /// </summary>
+    public sealed class LiftCertificateSnapshot
+    {
+        public int LiftId;
+        public string State;
+        public long ExpiresAt;
+        public long BuiltAt;
+        public bool HasBooking;
+        public string BookedKind;
+        public long BookedAt;
+        public List<string> Findings = new List<string>();
+        public string Work;
+        public bool WorkDone;
+        public List<InspectionRecordSnapshot> History = new List<InspectionRecordSnapshot>();
+        public List<long> BreakdownTimes = new List<long>();
+        public long BreakdownStartedAt = -1;
+        public bool IncidentChecked;
+        public bool IncidentRaised;
+    }
+
+    /// <summary>One inspection in a lift's history (format 23): kind ("Acceptance", "Yearly", "Reinspection", "Incident").</summary>
+    public sealed class InspectionRecordSnapshot
+    {
+        public long At;
+        public string Kind;
+        public bool Passed;
+        public long FeeTaler;
     }
 }

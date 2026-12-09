@@ -209,6 +209,7 @@ namespace Mogul.Simulation.Session
             s.Progression = CaptureProgression();
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
+            Inspections.CaptureInto(s);
             s.ResortValue = new ResortValueSnapshot
             {
                 Reputation = ResortValue.Reputation.Value,
@@ -367,6 +368,7 @@ namespace Mogul.Simulation.Session
             }
 
             Maintenance.RestoreFrom(snapshot);
+            Inspections.RestoreFrom(snapshot);
             RestoreLiftWorks(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
