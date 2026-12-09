@@ -106,5 +106,32 @@ namespace Mogul.Simulation.Economy
 
         public BuildingPrice Building(string designId) =>
             TryGetBuilding(designId, out var price) ? price : throw new KeyNotFoundException($"No price list entry for building '{designId}'.");
+
+        /// <summary>The share of an old lift's line price credited when it is replaced (lift-replacement "Replacement price").</summary>
+        public const double SalvageShare = 0.2;
+
+        /// <summary>A line length in whole metres, as every lift price counts it (build-costs "Lift price follows its length").</summary>
+        public static long WholeMetres(float lengthM) => (long)System.Math.Round(lengthM, System.MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// A lift's line price without trees (game-play-lift-upgrades design §5): the type's station price times its
+        /// stations plus its price per metre times the line length in whole metres; the build price adds the trees.
+        /// </summary>
+        public long LinePrice(string typeId, int stations, float lengthM)
+        {
+            var price = Lift(typeId);
+            return stations * price.StationTaler + WholeMetres(lengthM) * price.PerMetreTaler;
+        }
+
+        /// <summary>An upgrade's price: its share times the lift's line price, rounded to whole Tl (lift-upgrades "Upgrade price").</summary>
+        public static long UpgradePrice(double share, long linePrice) =>
+            (long)System.Math.Round(share * linePrice, System.MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// A replacement's price: the new type's line price minus a salvage credit of 20 % of the old lift's line price,
+        /// never below zero (lift-replacement "Replacement price").
+        /// </summary>
+        public static long ReplacementPrice(long newLinePrice, long oldLinePrice) =>
+            System.Math.Max(0L, newLinePrice - (long)System.Math.Round(SalvageShare * oldLinePrice, System.MidpointRounding.AwayFromZero));
     }
 }

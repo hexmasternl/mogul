@@ -33,6 +33,52 @@ namespace Mogul.Simulation.Session
             return true;
         }
 
+        /// <summary>
+        /// The built lift's line price without trees (game-play-lift-upgrades design §5): its stations and its line from
+        /// station centre to station centre, as when it was built. Zero for an unknown id or an unpriced type.
+        /// </summary>
+        public long LinePriceOf(int liftId)
+        {
+            var typeId = Lifts.TypeIdOf(liftId);
+            if (typeId == null || !Costs.Prices.TryGetLift(typeId, out _))
+            {
+                return 0;
+            }
+
+            var tow = Lifts.Find(liftId);
+            if (tow != null)
+            {
+                return Costs.Prices.LinePrice(typeId, 2, tow.Plan.Length);
+            }
+
+            var gondola = Lifts.FindGondolaLift(liftId);
+            if (gondola != null)
+            {
+                return Costs.Prices.LinePrice(typeId, gondola.StationCount, Chord(gondola.Line.BaseGround, gondola.Line.TopGround));
+            }
+
+            var car = Lifts.FindCableCar(liftId);
+            if (car != null)
+            {
+                return Costs.Prices.LinePrice(typeId, 2, Chord(car.Line.Base, car.Line.Top));
+            }
+
+            var line = (Mogul.Simulation.Lifts.Cable.CableLiftLine)Lifts.FindChairLift(liftId)?.Line ?? Lifts.FindDetachableLift(liftId).Line;
+            return Costs.Prices.LinePrice(typeId, 2, Chord(line.BaseGround, line.TopGround));
+        }
+
+        /// <summary>The price of fitting <paramref name="upgradeId"/> to lift <paramref name="liftId"/>: its share of the lift's line price.</summary>
+        public long UpgradePrice(int liftId, string upgradeId) =>
+            Mogul.Simulation.Economy.PriceList.UpgradePrice(LiftUpgradeCatalogue.Get(upgradeId).PriceShare, LinePriceOf(liftId));
+
+        /// <summary>The line between two station centres on the ground (m), as the line solvers measure it.</summary>
+        private float Chord(Unity.Mathematics.float2 a, Unity.Mathematics.float2 b)
+        {
+            var horizontal = Unity.Mathematics.math.distance(a, b);
+            var rise = TowTerrain.AltitudeAt(b.x, b.y) - TowTerrain.AltitudeAt(a.x, a.y);
+            return Unity.Mathematics.math.sqrt(horizontal * horizontal + rise * rise);
+        }
+
         /// <summary>Applies lift <paramref name="liftId"/>'s fitted upgrades to the lift (design §2); raises <see cref="LiftRebuilt"/> when its carriers changed.</summary>
         internal void ApplyUpgrades(int liftId)
         {

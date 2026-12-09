@@ -8,7 +8,7 @@
 
 ## 2. Prices
 
-- [ ] 2.1 Factor `PriceList.LinePrice` (no trees) out of the lift build price and add the upgrade and replacement prices (design §5). Verify with edit-mode tests for "Price follows the line" and "Salvage credit", and that existing `build-costs` tests still pass.
+- [x] 2.1 Factor `PriceList.LinePrice` (no trees) out of the lift build price and add the upgrade and replacement prices (design §5). Verify with edit-mode tests for "Price follows the line" and "Salvage credit", and that existing `build-costs` tests still pass.
 
 ## 3. Research
 
