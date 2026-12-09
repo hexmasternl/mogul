@@ -21,7 +21,6 @@ namespace Mogul.Simulation.Session
         public const double LiftClosingHour = 16.5;
 
         /// <summary>The works of every lift.</summary>
-        [Mogul.Simulation.Saving.NotSaved("not saved yet: the lift-works save format follows in game-play-lift-upgrades 7.1")]
         public LiftWorks LiftWorks { get; } = new LiftWorks();
 
         /// <summary>Raised with the lift id when a lift's works start.</summary>

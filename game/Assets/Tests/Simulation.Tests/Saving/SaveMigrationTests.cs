@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(21, SaveFormat.Current);
+            Assert.AreEqual(22, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -161,6 +161,9 @@ namespace Mogul.Tests.Saving
             CableCarSaveTests.AddCableCar(session, Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar80Id);
             // format 21: a Small guesthouse with a sauna and a price, and stay groups with budgets (game-play-chalets-guesthouses-hostels)
             LodgingSaveTests.AddGuesthouse(session);
+            // format 22: Heavy-duty sheaves on the T-bar, and Stronger drive works under way on the chair lift (game-play-lift-upgrades)
+            Assert.IsTrue(session.DebugFitUpgrade(tBar.Id, Mogul.Simulation.Lifts.LiftUpgradeCatalogue.HeavyDutySheavesId));
+            Assert.IsTrue(session.StartUpgradeWorks(session.Lifts.ChairLifts[0].Id, Mogul.Simulation.Lifts.LiftUpgradeCatalogue.StrongerDriveId));
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

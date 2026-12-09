@@ -7,7 +7,6 @@ namespace Mogul.Simulation.Session
     public sealed partial class GameSession
     {
         /// <summary>The upgrades fitted to each lift, and the names replaced lifts keep.</summary>
-        [Mogul.Simulation.Saving.NotSaved("not saved yet: the lift-upgrades save format follows in game-play-lift-upgrades 7.1")]
         public LiftUpgrades LiftUpgrades { get; } = new LiftUpgrades();
 
         /// <summary>

@@ -96,6 +96,8 @@ namespace Mogul.Tests.Saving
             ["LiftRegistry._gondolaLifts"] = "GondolaLifts (format 19)",
             ["LiftRegistry._cableCars"] = "CableCars (format 20)",
             ["GameSession.SummitReached"] = "SummitReached (format 20)",
+            ["GameSession.LiftUpgrades"] = "LiftUpgrades (format 22: fitted upgrade ids and kept names per lift)",
+            ["GameSession.LiftWorks"] = "LiftWorks (format 22: kind, upgrade or replace plan, phase and work time per lift)",
             ["CableCar._riders"] = "CableCars[].Riders (the riders themselves are the visitors riding it)",
             ["CableCar.Id"] = "CableCars[].Id",
             ["CableCar.Path"] = "rebuilt from the line (type, platforms, towers)",

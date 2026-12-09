@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -73,9 +74,10 @@ namespace Mogul.Simulation.Saving
         /// unlock notifications (game-play-area-unlocks). 17: adds the weather seed and the Top and Valley snow depths (game-play-weather).
         /// 18: adds the built retail buildings (game-play-ski-rental-and-shop). 19: adds the gondolas (game-play-gondola-lift). 20: adds the
         /// cable cars and the first-summit-lift flag (game-play-cable-car). 21: adds the chalets, guesthouses and hostels and each stay
-        /// group's budget (game-play-chalets-guesthouses-hostels).
+        /// group's budget (game-play-chalets-guesthouses-hostels). 22: adds each lift's fitted upgrades and kept name and the lift
+        /// works with a replacement's plan (game-play-lift-upgrades).
         /// </summary>
-        public const int Current = 21;
+        public const int Current = 22;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -458,7 +460,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22 };
 
         public static int Count => Steps.Length;
 
@@ -836,6 +838,33 @@ namespace Mogul.Simulation.Saving
         private static JObject V20ToV21(JObject body)
         {
             body["Lodging"] = new JArray();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 22 adds lift upgrades and works (game-play-lift-upgrades design §7): an older save has no upgrades and
+        /// no works, except that a detachable that had covers gets Weather covers fitted.
+        /// </summary>
+        private static JObject V21ToV22(JObject body)
+        {
+            var upgrades = new JArray();
+            if (body["DetachableLifts"] is JArray detachables)
+            {
+                foreach (var lift in detachables.OfType<JObject>())
+                {
+                    if (lift["HasCovers"]?.Type == JTokenType.Boolean && (bool)lift["HasCovers"])
+                    {
+                        upgrades.Add(new JObject
+                        {
+                            ["LiftId"] = lift["Id"],
+                            ["UpgradeIds"] = new JArray(Mogul.Simulation.Lifts.LiftUpgradeCatalogue.WeatherCoversId),
+                        });
+                    }
+                }
+            }
+
+            body["LiftUpgrades"] = upgrades;
+            body["LiftWorks"] = new JArray();
             return body;
         }
     }

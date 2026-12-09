@@ -35,7 +35,7 @@
 
 ## 7. Saving
 
-- [ ] 7.1 Add a save format version with `LiftUpgradeSnapshot` and `LiftWorksSnapshot` (including the replace plan), and the upgrade step from older formats (design §7). Verify with edit-mode tests for the `lift-upgrades` "Round trip" and "Older save", `lift-works` "Round trip" and `lift-replacement` "Save during replacement" scenarios.
+- [x] 7.1 Add a save format version with `LiftUpgradeSnapshot` and `LiftWorksSnapshot` (including the replace plan), and the upgrade step from older formats (design §7). Verify with edit-mode tests for the `lift-upgrades` "Round trip" and "Older save", `lift-works` "Round trip" and `lift-replacement` "Save during replacement" scenarios.
 
 ## 8. Docs
 

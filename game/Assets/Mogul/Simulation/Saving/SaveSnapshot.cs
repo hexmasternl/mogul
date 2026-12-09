@@ -34,6 +34,15 @@ namespace Mogul.Simulation.Saving
         /// <summary>Whether a summit lift was ever built in this game, so the first-summit-lift event is not raised again (format 20).</summary>
         public bool SummitReached;
 
+        /// <summary>
+        /// Each lift's fitted upgrades and the name a replaced lift keeps (format 22, game-play-lift-upgrades; older
+        /// saves: none, except Weather covers on detachables that had covers).
+        /// </summary>
+        public List<LiftUpgradeSnapshot> LiftUpgrades = new List<LiftUpgradeSnapshot>();
+
+        /// <summary>Lift works in progress, with a replacement's plan (format 22; older saves: none).</summary>
+        public List<LiftWorksSnapshot> LiftWorks = new List<LiftWorksSnapshot>();
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
@@ -582,5 +591,43 @@ namespace Mogul.Simulation.Saving
         public string Kind = "";
         public int Id;
         public SortedDictionary<string, long> PaidTaler = new SortedDictionary<string, long>();
+    }
+
+    /// <summary>One lift's fitted upgrades by id, in the order they were fitted, and its kept name (format 22).</summary>
+    public sealed class LiftUpgradeSnapshot
+    {
+        public int LiftId;
+        public List<string> UpgradeIds = new List<string>();
+
+        /// <summary>The name a replaced lift keeps; null when its name comes from its type and id.</summary>
+        public string Name;
+    }
+
+    /// <summary>
+    /// One lift's works (format 22): the kind ("Upgrade" or "Replacement"), the upgrade or the replacement plan, the
+    /// phase ("Emptying", "Working" or "Reopening") and the work time in game seconds.
+    /// </summary>
+    public sealed class LiftWorksSnapshot
+    {
+        public int LiftId;
+        public string Kind;
+        public string UpgradeId;
+        public LiftReplacePlanSnapshot Replace;
+        public string Phase;
+        public long TotalSeconds;
+        public long SecondsLeft;
+    }
+
+    /// <summary>A confirmed replacement's plan, so loading does not solve the line again (format 22).</summary>
+    public sealed class LiftReplacePlanSnapshot
+    {
+        public string TargetTypeId;
+        public Vec2 Base = new Vec2();
+        public Vec2 Top = new Vec2();
+        public List<float> Towers = new List<float>();
+
+        /// <summary>A gondola's mid-station distance along the line (m); null for none.</summary>
+        public float? MidAlong;
+        public long Price;
     }
 }

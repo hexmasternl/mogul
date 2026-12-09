@@ -100,6 +100,7 @@ namespace Mogul.Simulation.Session
             }
 
             s.SummitReached = SummitReached;
+            CaptureLiftUpgrades(s);
 
             foreach (var a in Apartments.All)
             {
@@ -252,6 +253,7 @@ namespace Mogul.Simulation.Session
             Unlocks.Suspended = true;
             RestoreProgression(snapshot.Progression);
             RestoreTerrain(snapshot.Terrain);
+            RestoreLiftUpgrades(snapshot); // before the lifts, so each is built with its upgrades (design §7)
 
             var lifts = snapshot.TowLifts.Select(l => (l.Id, Kind: 0, Index: snapshot.TowLifts.IndexOf(l)))
                 .Concat(snapshot.ChairLifts.Select(l => (l.Id, Kind: 1, Index: snapshot.ChairLifts.IndexOf(l))))
@@ -365,6 +367,7 @@ namespace Mogul.Simulation.Session
             }
 
             Maintenance.RestoreFrom(snapshot);
+            RestoreLiftWorks(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
