@@ -222,6 +222,7 @@ namespace Mogul.Simulation.Session
 
             Lifts.Remove(id);
             Maintenance.State.Remove(id);
+            Inspections.Forget(id); // the new lift gets its own acceptance inspection
             LiftUpgrades.Clear(id);
             _visitorWorld?.ForgetLift(id);
             LiftRemoved?.Invoke(id);

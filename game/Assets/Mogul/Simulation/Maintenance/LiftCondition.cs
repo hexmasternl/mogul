@@ -38,8 +38,18 @@ namespace Mogul.Simulation.Maintenance
         /// <summary>A repair is due: the lift broke down.</summary>
         public bool NeedsRepair => Status == LiftStatus.BrokenDown;
 
-        /// <summary>A service is due: closed for safety, or below Good (and not broken down, which is a repair).</summary>
-        public bool NeedsService => !NeedsRepair && (Status == LiftStatus.ClosedForSafety || Percent < LiftWearTable.GoodFrom);
+        /// <summary>
+        /// The lift's failed inspection still needs work that is not done (game-play-lift-inspections design §5); set by
+        /// the <see cref="InspectionSystem"/> from the lift's certificate.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("Derived from the lift's certificate, which is saved with the inspections.")]
+        public bool InspectionWorkOutstanding { get; internal set; }
+
+        /// <summary>
+        /// A service is due: closed for safety, below Good, or required by a failed inspection (and not broken down,
+        /// which is a repair).
+        /// </summary>
+        public bool NeedsService => !NeedsRepair && (Status == LiftStatus.ClosedForSafety || Percent < LiftWearTable.GoodFrom || InspectionWorkOutstanding);
 
         /// <summary>A repair or service is due.</summary>
         public bool NeedsWork => NeedsRepair || NeedsService;

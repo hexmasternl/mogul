@@ -356,6 +356,7 @@ namespace Mogul.Simulation.Session
             Mogul.Simulation.Lifts.Gondola.GondolaLiftSystem.Step(Lifts.GondolaLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.CableCar.CableCarSystem.Step(Lifts.CableCars, Clock.StepSeconds);
             Maintenance.Step(before, Calendar.GameSeconds);
+            Inspections.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
             StepVisitors(before, Calendar.GameSeconds);
             StepLiftWorks(before, Calendar.GameSeconds);

@@ -202,7 +202,7 @@ namespace Mogul.Simulation.Session
         {
             LiftWorks.Remove(job.LiftId);
             var c = Maintenance.ConditionOf(job.LiftId);
-            if (c != null && c.Status == Mogul.Simulation.Maintenance.LiftStatus.Running)
+            if (c != null && c.Status == Mogul.Simulation.Maintenance.LiftStatus.Running && Inspections.MayRun(job.LiftId))
             {
                 c.Lift.Start();
             }

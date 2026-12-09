@@ -18,6 +18,9 @@ namespace Mogul.Simulation.Maintenance
         /// <summary>Raised with the lift id when a broken-down or closed lift runs again after a mechanic's work.</summary>
         public event Action<int> LiftBackInService;
 
+        /// <summary>Raises <see cref="LiftBackInService"/> for a lift an inspection just started again.</summary>
+        internal void NotifyBackInService(int liftId) => LiftBackInService?.Invoke(liftId);
+
         /// <summary>Raised with (mechanic id, lift id) when a mechanic finishes a service or repair.</summary>
         public event Action<int, int> WorkFinished;
 
@@ -111,7 +114,7 @@ namespace Mogul.Simulation.Maintenance
             c.LastServicedAt = _session.Calendar.GameSeconds;
             var wasStopped = c.Status != LiftStatus.Running;
             c.Status = LiftStatus.Running;
-            if (wasStopped)
+            if (wasStopped && _session.Inspections.MayRun(liftId))
             {
                 if (!_session.LiftWorks.HasWorks(liftId))
                 {
@@ -121,7 +124,10 @@ namespace Mogul.Simulation.Maintenance
                 LiftBackInService?.Invoke(liftId);
             }
 
+            // Without a valid certificate (or with an incident inspection pending) the lift stays stopped: the passed
+            // inspection starts it and raises "running again" then (game-play-lift-inspections design §5).
             WorkFinished?.Invoke(m.Id, liftId);
+            _session.Inspections.OnWorkFinished(liftId);
         }
 
         /// <summary>After stepping on: the nearest free repair, else service, else lift below 90%; or ride home.</summary>

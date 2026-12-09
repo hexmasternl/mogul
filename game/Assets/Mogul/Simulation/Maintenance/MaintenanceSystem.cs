@@ -48,6 +48,13 @@ namespace Mogul.Simulation.Maintenance
             c.Percent = Math.Max(0.0, Math.Min(LiftCondition.Full, percent));
         }
 
+        /// <summary>Sets when lift <paramref name="liftId"/> was last serviced (calendar game seconds; null: never) without events: scenarios and tests.</summary>
+        public void SetLastServiced(int liftId, long? gameSeconds)
+        {
+            var c = ConditionOf(liftId) ?? throw new ArgumentException("No lift " + liftId, nameof(liftId));
+            c.LastServicedAt = gameSeconds;
+        }
+
         /// <summary>The condition of lift <paramref name="liftId"/> (a 100% record for a newly built lift); null for an unknown id.</summary>
         public LiftCondition ConditionOf(int liftId)
         {
@@ -131,6 +138,7 @@ namespace Mogul.Simulation.Maintenance
                     c.Status = LiftStatus.BrokenDown;
                     c.Lift.Stop();
                     LiftBrokeDown?.Invoke(c.LiftId);
+                    _session.Inspections.NoteBreakdown(c.LiftId);
                     OnLiftBrokeDown(c);
                 }
             }
@@ -153,6 +161,7 @@ namespace Mogul.Simulation.Maintenance
             c.Status = LiftStatus.BrokenDown;
             c.Lift.Stop();
             LiftBrokeDown?.Invoke(c.LiftId);
+            _session.Inspections.NoteBreakdown(c.LiftId);
             OnLiftBrokeDown(c);
             return true;
         }

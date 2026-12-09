@@ -2,27 +2,27 @@
 
 ## 1. Certificates and the run gate
 
-- [ ] 1.1 Add `InspectionSystem` and `LiftCertificate` (state, expiry, booking, findings, required work, history ring of 5, breakdown times, incident state) in `Mogul.Simulation.Maintenance`, owned by the game session next to `MaintenanceSystem` (design §1). Verify with edit-mode tests: a certificate is created for every built lift kind, and removed with the lift.
-- [ ] 1.2 Implement the certificate expiry rule and the acceptance inspection on build (free, always passes, recorded in the history). Verify with edit-mode tests: a lift built on 3 November 2026 is Valid until 31 October 2027; a lift built on 12 October 2027 is Valid until 31 October 2028; no fee is taken.
-- [ ] 1.3 Extend the maintenance run query so a lift runs only with a Valid certificate and no pending incident inspection, using the smooth stop and start (design §2). Verify with edit-mode tests for a tow lift, a chairlift and a gondola: a Withdrawn lift stops smoothly, doesn't wear, rolls no breakdowns and books no running cost.
+- [x] 1.1 Add `InspectionSystem` and `LiftCertificate` (state, expiry, booking, findings, required work, history ring of 5, breakdown times, incident state) in `Mogul.Simulation.Maintenance`, owned by the game session next to `MaintenanceSystem` (design §1). Verify with edit-mode tests: a certificate is created for every built lift kind, and removed with the lift.
+- [x] 1.2 Implement the certificate expiry rule and the acceptance inspection on build (free, always passes, recorded in the history). Verify with edit-mode tests: a lift built on 3 November 2026 is Valid until 31 October 2027; a lift built on 12 October 2027 is Valid until 31 October 2028; no fee is taken.
+- [x] 1.3 Extend the maintenance run query so a lift runs only with a Valid certificate and no pending incident inspection, using the smooth stop and start (design §2). Verify with edit-mode tests for a tow lift, a chairlift and a gondola: a Withdrawn lift stops smoothly, doesn't wear, rolls no breakdowns and books no running cost.
 
 ## 2. Schedule, pass chance and results
 
-- [ ] 2.1 Add the tunable inspection table (base chance per band, age, service and breakdown deductions, fees per `LiftKind`) and the pass-chance calculation with findings (design §4). Verify with edit-mode tests: the spec examples give 93 % and 10 %; a Critical, broken-down or closed-for-safety lift fails without a roll; the findings list each deduction that applied.
-- [ ] 2.2 Add the saved inspection random stream, and the daily 07:00 step that runs due inspections in lift id order (design §3, §4). Verify with edit-mode tests: the same seed and inputs give the same results; the breakdown stream is unchanged by inspections; the results are the same at every game speed.
-- [ ] 2.3 Implement the yearly round (1–20 October, day 1 + id mod 20, only Valid certificates ending on this 31 October) and expiry at 1 November 00:00 with the Warning notification. Verify with edit-mode tests: lift id 7 is inspected on 8 October; a pass renews it until next 31 October; a Withdrawn lift gets no yearly inspection; an unrenewed lift is Expired on 1 November and stops.
-- [ ] 2.4 Implement failure (withdraw, stop, findings, required work, Warning notification) and the re-inspection booking after the work is done (design §5). Verify with edit-mode tests: work done at 14:30 books 07:00 the next day; work done at 06:30 books 07:00 the next day; a pass restarts the lift with the expiry rule; a fail withdraws it again.
-- [ ] 2.5 Charge the fees per lift kind on every non-acceptance inspection, booked against the lift (design §7). Verify with edit-mode tests: a T-bar yearly inspection takes Tl 2,500 whether it passes or fails; the balance may go negative.
+- [x] 2.1 Add the tunable inspection table (base chance per band, age, service and breakdown deductions, fees per `LiftKind`) and the pass-chance calculation with findings (design §4). Verify with edit-mode tests: the spec examples give 93 % and 10 %; a Critical, broken-down or closed-for-safety lift fails without a roll; the findings list each deduction that applied.
+- [x] 2.2 Add the saved inspection random stream, and the daily 07:00 step that runs due inspections in lift id order (design §3, §4). Verify with edit-mode tests: the same seed and inputs give the same results; the breakdown stream is unchanged by inspections; the results are the same at every game speed.
+- [x] 2.3 Implement the yearly round (1–20 October, day 1 + id mod 20, only Valid certificates ending on this 31 October) and expiry at 1 November 00:00 with the Warning notification. Verify with edit-mode tests: lift id 7 is inspected on 8 October; a pass renews it until next 31 October; a Withdrawn lift gets no yearly inspection; an unrenewed lift is Expired on 1 November and stops.
+- [x] 2.4 Implement failure (withdraw, stop, findings, required work, Warning notification) and the re-inspection booking after the work is done (design §5). Verify with edit-mode tests: work done at 14:30 books 07:00 the next day; work done at 06:30 books 07:00 the next day; a pass restarts the lift with the expiry rule; a fail withdraws it again.
+- [x] 2.5 Charge the fees per lift kind on every non-acceptance inspection, booked against the lift (design §7). Verify with edit-mode tests: a T-bar yearly inspection takes Tl 2,500 whether it passes or fails; the balance may go negative.
 
 ## 3. Mechanics and lift condition
 
-- [ ] 3.1 Make `NeedsService` true while inspection work is outstanding, and mark the work done when a service or repair on the lift finishes (design §5). Verify with edit-mode tests: a lift at 91 % that failed is claimed by an idle mechanic; finishing the service marks the work done and books the re-inspection.
-- [ ] 3.2 Keep a restored lift stopped while it lacks a Valid certificate or waits for an incident inspection, and move the "running again" notification to its actual start. Verify with edit-mode tests matching the `lift-condition` delta scenarios.
+- [x] 3.1 Make `NeedsService` true while inspection work is outstanding, and mark the work done when a service or repair on the lift finishes (design §5). Verify with edit-mode tests: a lift at 91 % that failed is claimed by an idle mechanic; finishing the service marks the work done and books the re-inspection.
+- [x] 3.2 Keep a restored lift stopped while it lacks a Valid certificate or waits for an incident inspection, and move the "running again" notification to its actual start. Verify with edit-mode tests matching the `lift-condition` delta scenarios.
 
 ## 4. Major incidents and reputation
 
-- [ ] 4.1 Track breakdown start times and the 90-day breakdown history, and raise a major incident once when a breakdown is still open after 4 game hours with riders on the line (design §6). Verify with edit-mode tests: 12 riders at 10:00 give an incident at 14:00, once; an empty line gives none; the repair keeps the lift on "Awaiting inspection" with a booking for 07:00 the next day.
-- [ ] 4.2 Add `ResortReputation.ApplyPenalty` (clamped at 0) and apply −3 on a major incident. Verify with edit-mode tests: 47.3 becomes 44.3 at once and the nightly update starts from 44.3; 2 becomes 0.
+- [x] 4.1 Track breakdown start times and the 90-day breakdown history, and raise a major incident once when a breakdown is still open after 4 game hours with riders on the line (design §6). Verify with edit-mode tests: 12 riders at 10:00 give an incident at 14:00, once; an empty line gives none; the repair keeps the lift on "Awaiting inspection" with a booking for 07:00 the next day.
+- [x] 4.2 Add `ResortReputation.ApplyPenalty` (clamped at 0) and apply −3 on a major incident. Verify with edit-mode tests: 47.3 becomes 44.3 at once and the nightly update starts from 44.3; 2 becomes 0.
 
 ## 5. Player information
 
