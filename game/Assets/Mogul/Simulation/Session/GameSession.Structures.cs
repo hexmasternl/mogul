@@ -80,6 +80,11 @@ namespace Mogul.Simulation.Session
             switch (structure.Kind)
             {
                 case StructureKind.Lift:
+                    if (LiftWorks.HasWorks(structure.Id))
+                    {
+                        return 0; // nothing runs during works (lift-works "Nothing runs during works")
+                    }
+
                     var tow = Lifts.Find(structure.Id);
                     if (tow != null)
                     {

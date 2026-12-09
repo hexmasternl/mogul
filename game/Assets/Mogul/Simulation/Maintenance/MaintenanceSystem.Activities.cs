@@ -113,7 +113,11 @@ namespace Mogul.Simulation.Maintenance
             c.Status = LiftStatus.Running;
             if (wasStopped)
             {
-                c.Lift.Start();
+                if (!_session.LiftWorks.HasWorks(liftId))
+                {
+                    c.Lift.Start(); // a lift under works stays stopped until its works reopen it
+                }
+
                 LiftBackInService?.Invoke(liftId);
             }
 
@@ -132,6 +136,31 @@ namespace Mogul.Simulation.Maintenance
             {
                 StartRide(m, m.Home.xz, MechanicActivity.Returning);
             }
+        }
+
+        /// <summary>
+        /// Cancels every mechanic job on lift <paramref name="liftId"/> (lift-works "Nothing runs during works": the lift
+        /// is being replaced): the claim is freed and a mechanic on the way or at work rides back to the garage. Returns
+        /// how many mechanics were sent back.
+        /// </summary>
+        public int CancelJobsFor(int liftId)
+        {
+            var sent = 0;
+            var mechanics = State.Mechanics;
+            for (var i = 0; i < mechanics.Count; i++)
+            {
+                var m = mechanics[i];
+                if (m.ClaimedLiftId != liftId)
+                {
+                    continue;
+                }
+
+                Release(m);
+                StartRide(m, m.Home.xz, MechanicActivity.Returning);
+                sent++;
+            }
+
+            return sent;
         }
 
         /// <summary>Starts a straight ride over the terrain from where <paramref name="m"/> is to <paramref name="target"/>.</summary>

@@ -16,9 +16,9 @@
 
 ## 4. Works
 
-- [ ] 4.1 Add `LiftWorks` with the Emptying and Working phases: close the queue, wait for riders to unload, stop, count game hours (design §3). Verify with edit-mode tests for "Riders finish their ride" and "Stopped lift".
-- [ ] 4.2 Skip wear, breakdown rolls and running costs, refuse opening, and cancel mechanic jobs on replacement while works run. Verify with an edit-mode test for "No running cost" and a test that a claimed mechanic goes back.
-- [ ] 4.3 Finish works: apply the upgrade (rebuild the loop while stopped, fit covers through the existing operation), reopen inside opening hours or at the next opening, raise "<lift> has reopened". Verify with edit-mode tests for "Reopens on its own" and "Finishes at night".
+- [x] 4.1 Add `LiftWorks` with the Emptying and Working phases: close the queue, wait for riders to unload, stop, count game hours (design §3). Verify with edit-mode tests for "Riders finish their ride" and "Stopped lift".
+- [x] 4.2 Skip wear, breakdown rolls and running costs, refuse opening, and cancel mechanic jobs on replacement while works run. Verify with an edit-mode test for "No running cost" and a test that a claimed mechanic goes back.
+- [x] 4.3 Finish works: apply the upgrade (rebuild the loop while stopped, fit covers through the existing operation), reopen inside opening hours or at the next opening, raise "<lift> has reopened". Verify with edit-mode tests for "Reopens on its own" and "Finishes at night".
 
 ## 5. Replacement
 

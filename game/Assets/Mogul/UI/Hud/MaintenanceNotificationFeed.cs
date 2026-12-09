@@ -18,8 +18,10 @@ namespace Mogul.UI.Hud
 
         private readonly MaintenanceSystem _maintenance;
         private readonly Func<double> _gameTime;
+        private readonly Mogul.Simulation.Session.GameSession _session;
 
-        public MaintenanceNotificationFeed(MaintenanceSystem maintenance, Func<double> gameTime = null)
+        /// <param name="session">The game whose lift works raise "&lt;lift&gt; has reopened" (game-play-lift-upgrades); none when null.</param>
+        public MaintenanceNotificationFeed(MaintenanceSystem maintenance, Func<double> gameTime = null, Mogul.Simulation.Session.GameSession session = null)
         {
             _maintenance = maintenance ?? throw new ArgumentNullException(nameof(maintenance));
             _gameTime = gameTime;
@@ -27,6 +29,11 @@ namespace Mogul.UI.Hud
             _maintenance.LiftClosedForSafety += OnClosed;
             _maintenance.LiftBackInService += OnBack;
             _maintenance.LiftsNeedMechanics += OnNeedMechanics;
+            _session = session;
+            if (_session != null)
+            {
+                _session.LiftReopened += OnReopened;
+            }
         }
 
         public event Action<Notification> Raised;
@@ -43,6 +50,10 @@ namespace Mogul.UI.Hud
             _maintenance.LiftClosedForSafety -= OnClosed;
             _maintenance.LiftBackInService -= OnBack;
             _maintenance.LiftsNeedMechanics -= OnNeedMechanics;
+            if (_session != null)
+            {
+                _session.LiftReopened -= OnReopened;
+            }
         }
 
         private string Label(int liftId) => _maintenance.ConditionOf(liftId)?.Lift.Label ?? "Lift " + liftId;
@@ -54,6 +65,10 @@ namespace Mogul.UI.Hud
             Raise(NotificationSeverity.Warning, ClosedTitle(Label(liftId)), "Its condition fell below 25%. It stays stopped until a mechanic services it.");
 
         private void OnBack(int liftId) => Raise(NotificationSeverity.Info, BackTitle(Label(liftId)), "A mechanic finished the work.");
+
+        public static string ReopenedTitle(string lift) => lift + " has reopened";
+
+        private void OnReopened(int liftId) => Raise(NotificationSeverity.Info, ReopenedTitle(Label(liftId)), "The works are done.");
 
         private void OnNeedMechanics() =>
             Raise(NotificationSeverity.Warning, NeedMechanicsTitle, "Worn lifts break down more often. Mechanics service and repair them.");

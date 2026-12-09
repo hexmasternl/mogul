@@ -54,6 +54,8 @@ namespace Mogul.Presentation.Lifts.Tow
             _session = session;
             _session.TowLiftBuilt += OnTowLiftBuilt;
             _session.TreesCleared += OnTreesCleared;
+            _session.LiftRebuilt += OnRebuilt;
+            _session.LiftRemoved += OnRemoved;
             foreach (var lift in _session.Lifts.TowLifts)
             {
                 OnTowLiftBuilt(lift);
@@ -69,11 +71,40 @@ namespace Mogul.Presentation.Lifts.Tow
 
             _session.TowLiftBuilt -= OnTowLiftBuilt;
             _session.TreesCleared -= OnTreesCleared;
+            _session.LiftRebuilt -= OnRebuilt;
+            _session.LiftRemoved -= OnRemoved;
             _session = null;
         }
 
         private void OnTowLiftBuilt(TowLift lift) =>
             _views.Add(TowLiftView.Create(transform, _prefabs, lift.Plan, lift, _session.TowTerrain));
+
+        /// <summary>A tow lift's hangers were spread again (Extra carriers): its view is drawn anew with the new hangers.</summary>
+        private void OnRebuilt(int liftId)
+        {
+            var lift = DropView(liftId);
+            if (lift != null)
+            {
+                OnTowLiftBuilt(lift);
+            }
+        }
+
+        private void OnRemoved(int liftId) => DropView(liftId);
+
+        /// <summary>Drops the view of tow lift <paramref name="liftId"/>; returns its lift, or null when it has no view.</summary>
+        private TowLift DropView(int liftId)
+        {
+            var at = _views.FindIndex(v => v != null && v.Lift != null && v.Lift.Id == liftId);
+            if (at < 0)
+            {
+                return null;
+            }
+
+            var lift = _views[at].Lift;
+            Destroy(_views[at].gameObject);
+            _views.RemoveAt(at);
+            return lift;
+        }
 
         private void OnTreesCleared(int[] trees)
         {

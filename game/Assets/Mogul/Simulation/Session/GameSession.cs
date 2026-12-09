@@ -36,6 +36,7 @@ namespace Mogul.Simulation.Session
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
+            Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
             InitProgression();
         }
 
@@ -356,6 +357,7 @@ namespace Mogul.Simulation.Session
             Maintenance.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
             StepVisitors(before, Calendar.GameSeconds);
+            StepLiftWorks(before, Calendar.GameSeconds);
             StepProgression(before, Calendar.GameSeconds);
             CheckSummitIfLiftsChanged();
         }

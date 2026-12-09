@@ -99,9 +99,9 @@ namespace Mogul.Simulation.Maintenance
             for (var i = 0; i < conditions.Count; i++)
             {
                 var c = conditions[i];
-                if (!c.Lift.IsCableMoving)
+                if (!c.Lift.IsCableMoving || _session.LiftWorks.HasWorks(c.LiftId))
                 {
-                    continue;
+                    continue; // a lift under works neither wears nor rolls for breakdowns (lift-works spec)
                 }
 
                 var before = c.Percent;

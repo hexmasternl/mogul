@@ -651,11 +651,23 @@ namespace Mogul.Simulation.Visitors
             switch (node.Kind)
             {
                 case NetworkNodeKind.LiftBase:
-                    if (_network.LiftAllowed(node.RefId, v.Skill))
+                    if (LiftUsable(node.RefId, v.Skill))
                     {
                         Join(v, node.RefId);
                         Way(v);
                         return;
+                    }
+
+                    if (IsLiftClosed(node.RefId))
+                    {
+                        // Its queue is closed (lift works): choose again from here, as from any other place.
+                        var other = NearestStart(v, node);
+                        if (other >= 0)
+                        {
+                            Travel(v, _network.Edges[other]);
+                            Way(v);
+                            return;
+                        }
                     }
 
                     break;
@@ -732,7 +744,7 @@ namespace Mogul.Simulation.Visitors
             var to = _network.Nodes[e.To];
             if (to.Kind == NetworkNodeKind.LiftBase)
             {
-                return (allowDown || !IsDownLeg(to.RefId)) && _network.LiftAllowed(to.RefId, v.Skill);
+                return (allowDown || !IsDownLeg(to.RefId)) && LiftUsable(to.RefId, v.Skill);
             }
 
             return to.Kind == NetworkNodeKind.Zone && (onMountain
@@ -890,7 +902,7 @@ namespace Mogul.Simulation.Visitors
             foreach (var ei in zone.Out)
             {
                 var to = _network.Nodes[_network.Edges[ei].To];
-                if (to.Kind == NetworkNodeKind.LiftBase && _network.LiftAllowed(to.RefId, v.Skill))
+                if (to.Kind == NetworkNodeKind.LiftBase && LiftUsable(to.RefId, v.Skill))
                 {
                     return true;
                 }

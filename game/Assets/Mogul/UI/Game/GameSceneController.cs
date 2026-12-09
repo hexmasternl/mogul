@@ -320,7 +320,7 @@ namespace Mogul.UI.Game
                 return;
             }
 
-            MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds);
+            MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds, game);
             _stopMaintenanceNotifications = Hud.Notifications.Listen(MaintenanceNotifications);
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
             _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money

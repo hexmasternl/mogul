@@ -123,7 +123,7 @@ namespace Mogul.Simulation.Visitors
             foreach (var pair in Queues)
             {
                 var queue = pair.Value;
-                if (queue.Count == 0 || !_network.Lifts.ContainsKey(pair.Key))
+                if (queue.Count == 0 || !_network.Lifts.ContainsKey(pair.Key) || IsLiftClosed(pair.Key))
                 {
                     continue;
                 }

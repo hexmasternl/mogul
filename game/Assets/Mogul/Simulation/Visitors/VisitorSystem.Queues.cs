@@ -31,7 +31,7 @@ namespace Mogul.Simulation.Visitors
             {
                 var lift = _network.Lifts[id];
                 var count = Queues.TryGetValue(id, out var queue) ? queue.Count : 0;
-                var boarding = CarriersOf(world, id)?.Boarding ?? false;
+                var boarding = !IsLiftClosed(id) && (CarriersOf(world, id)?.Boarding ?? false);
                 if (!boarding)
                 {
                     _stoppedLifts.Add(id);
