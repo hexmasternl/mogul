@@ -14,7 +14,7 @@ Before starting, check that `game-play-visitor-inspect` (#60) has landed on `dev
 
 ## 3. Saving
 
-- [ ] 3.1 Save and load day ratings, `LastRatedDay`, tallies, the rating sum and count in `ResortValueService`, and the feed; bump `SaveFormat.Current` to the next free version; older saves load empty (design §6). Verify with tests: a round trip keeps 57 reviews in order and a mid-stay guest's ratings and tally; a mid-day save gives the same reputation after the night; the `[NotSaved]` reflection test passes; same-command runs at normal and fastest speed write the same reviews.
+- [x] 3.1 Save and load day ratings, `LastRatedDay`, tallies, the rating sum and count in `ResortValueService`, and the feed; bump `SaveFormat.Current` to the next free version; older saves load empty (design §6). Verify with tests: a round trip keeps 57 reviews in order and a mid-stay guest's ratings and tally; a mid-day save gives the same reputation after the night; the `[NotSaved]` reflection test passes; same-command runs at normal and fastest speed write the same reviews.
 
 ## 4. Panel
 

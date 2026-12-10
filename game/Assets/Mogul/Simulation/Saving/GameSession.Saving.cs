@@ -224,6 +224,8 @@ namespace Mogul.Simulation.Session
                 Reputation = ResortValue.Reputation.Value,
                 ReputationHistory = ResortValue.Reputation.History(),
                 LowAppealNights = ResortValue.EarlyLeave.Counters(),
+                RatingSum = ResortValue.PendingRatingSum,
+                RatedVisitors = ResortValue.PendingRatedVisitors,
             };
             return s;
         }
@@ -397,6 +399,7 @@ namespace Mogul.Simulation.Session
             RestoreLiftWorks(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
+            ResortValue.RestoreDayRatings(resortValue.RatingSum, resortValue.RatedVisitors); // format 28; none in an older save
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));

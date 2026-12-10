@@ -547,6 +547,11 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Consecutive low-appeal nights per segment (21, by segment index).</summary>
         public int[] LowAppealNights = new int[0];
+
+        /// <summary>The day ratings recorded since the last night: their sum and number (format 28, game-play-guest-reviews).</summary>
+        public double RatingSum;
+
+        public int RatedVisitors;
     }
 
     /// <summary>Maintenance bookkeeping (design §8).</summary>

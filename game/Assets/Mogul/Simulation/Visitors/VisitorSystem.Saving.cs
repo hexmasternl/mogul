@@ -46,6 +46,7 @@ namespace Mogul.Simulation.Visitors
                     SalesPhase = x.SalesPhase, SalesSince = x.SalesSince, Comfort = x.Comfort, ComfortDropPerHour = x.ComfortDropPerHour,
                     ToiletKind = x.ToiletAt.Kind.ToString(), ToiletId = x.ToiletAt.Id, ToiletPhase = x.ToiletPhase, ToiletSince = x.ToiletSince,
                     DayEndedDay = x.DayEndedDay, LockerRoom = x.LockerRoom, LockerDay = x.LockerDay,
+                    DayRatings = new List<float>(x.DayRatings), LastRatedDay = x.LastRatedDay, Tally = CaptureTally(x.Tally),
                 });
             }
 
@@ -120,6 +121,7 @@ namespace Mogul.Simulation.Visitors
             v.Retail = CaptureRetail();
             v.Lessons = CaptureLessons();
             v.Amenities = CaptureAmenities();
+            v.Reviews = CaptureReviews();
             s.Visitors = v;
         }
 
@@ -220,11 +222,13 @@ namespace Mogul.Simulation.Visitors
                     Comfort = x.Comfort >= 0f ? System.Math.Min(100f, x.Comfort) : 100f, ComfortDropPerHour = x.ComfortDropPerHour,
                     ToiletAt = Ref(x.ToiletKind, x.ToiletId), ToiletPhase = (byte)x.ToiletPhase, ToiletSince = x.ToiletSince,
                     DayEndedDay = x.DayEndedDay, LockerRoom = x.LockerRoom, LockerDay = x.LockerDay,
+                    DayRatings = new List<float>(x.DayRatings ?? new List<float>()), LastRatedDay = x.LastRatedDay,
                 };
                 // Skill points (format 26); an older save puts each visitor in the middle of their level's band.
                 visitor.SetSkillPoints(x.SkillPoints >= 0 ? x.SkillPoints : VisitorSkills.MiddleOf(visitor.Skill));
                 visitor.PreviousPosition = visitor.Position;
                 visitor.Thoughts.Restore(RestoreThoughts(x.Thoughts));
+                RestoreTally(visitor.Tally, x.Tally); // format 28; an older save has an empty tally
                 Registry.Restore(visitor, x.Id);
                 foreach (var t in visitor.Thoughts.Items)
                 {
@@ -323,6 +327,7 @@ namespace Mogul.Simulation.Visitors
             RestoreRetail(v.Retail);
             RestoreLessons(v.Lessons);
             RestoreAmenities(v.Amenities);
+            RestoreReviews(v.Reviews);
 
             foreach (var st in v.Stuck ?? new List<StuckPlaceSnapshot>())
             {
@@ -350,6 +355,78 @@ namespace Mogul.Simulation.Visitors
                     yield return new Thought(t.Time, kind, subject, t.SubjectId, t.Value, t.Positive);
                 }
             }
+        }
+
+        // --- ratings and reviews (format 28, game-play-guest-reviews) ------------------------------------------------
+
+        private static List<TallySnapshot> CaptureTally(VisitTally tally)
+        {
+            var list = new List<TallySnapshot>();
+            foreach (var topic in ReviewTopics.All)
+            {
+                var e = tally[topic];
+                if (e.Count > 0 || e.PosSum != 0f || e.NegSum != 0f)
+                {
+                    list.Add(new TallySnapshot
+                    {
+                        Topic = topic.ToString(), PosSum = e.PosSum, NegSum = e.NegSum, Count = e.Count, PlaceKind = e.PlaceKind.ToString(),
+                        PlaceId = e.PlaceId, PlaceAbs = e.PlaceAbs,
+                    });
+                }
+            }
+
+            return list;
+        }
+
+        private static void RestoreTally(VisitTally tally, List<TallySnapshot> snapshots)
+        {
+            tally.Clear();
+            foreach (var t in snapshots ?? new List<TallySnapshot>())
+            {
+                if (Enum.TryParse<ReviewTopic>(t.Topic, out var topic))
+                {
+                    tally.Restore(topic, new TallyEntry
+                    {
+                        PosSum = t.PosSum, NegSum = t.NegSum, Count = (ushort)Math.Max(0, Math.Min(ushort.MaxValue, t.Count)),
+                        PlaceKind = Parse(t.PlaceKind, ThoughtSubjectKind.None), PlaceId = t.PlaceId, PlaceAbs = t.PlaceAbs,
+                    });
+                }
+            }
+        }
+
+        private List<ReviewSnapshot> CaptureReviews()
+        {
+            var list = new List<ReviewSnapshot>();
+            foreach (var r in Reviews.Items)
+            {
+                list.Add(new ReviewSnapshot
+                {
+                    WriterName = r.WriterName, Skill = r.Skill.ToString(), Budget = r.Budget.ToString(), Kind = r.Kind.ToString(), Days = r.Days,
+                    Stars = r.Stars, Rating = r.Rating, Text = r.Text, HasTopic = r.HasTopic, Topic = r.Topic.ToString(),
+                    PlaceKind = r.PlaceKind.ToString(), PlaceId = r.PlaceId, PlaceName = r.PlaceName, Time = r.Time,
+                });
+            }
+
+            return list;
+        }
+
+        /// <summary>Puts the reviews back in write order; an older save (null) has none.</summary>
+        private void RestoreReviews(List<ReviewSnapshot> snapshots)
+        {
+            var reviews = new List<Mogul.Simulation.Visitors.Reviews.Review>();
+            foreach (var r in snapshots ?? new List<ReviewSnapshot>())
+            {
+                reviews.Add(new Mogul.Simulation.Visitors.Reviews.Review
+                {
+                    WriterName = r.WriterName ?? "", Skill = Parse(r.Skill, VisitorSkill.Intermediate),
+                    Budget = Parse(r.Budget, Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard), Kind = Parse(r.Kind, VisitorKind.StayGuest),
+                    Days = r.Days, Stars = Math.Max(1, Math.Min(5, r.Stars)), Rating = r.Rating, Text = r.Text ?? "", HasTopic = r.HasTopic,
+                    Topic = Parse(r.Topic, ReviewTopic.LiftsAndQueues), PlaceKind = Parse(r.PlaceKind, ThoughtSubjectKind.None), PlaceId = r.PlaceId,
+                    PlaceName = r.PlaceName ?? "", Time = r.Time,
+                });
+            }
+
+            Reviews.Restore(reviews);
         }
 
         private static T Parse<T>(string text, T fallback) where T : struct => Enum.TryParse<T>(text, out var value) ? value : fallback;

@@ -79,9 +79,10 @@ namespace Mogul.Simulation.Saving
         /// the inspection random stream (game-play-lift-inspections). 24: adds the finance records and the running-cost remainders per structure
         /// (game-play-finance-panel). 25: adds each visitor's patience, mood, latest thoughts and spending (game-play-visitor-inspect).
         /// 26: adds each visitor's skill points and lesson state, the lesson prices, today's sessions, figures and warning records,
-        /// and the ski school income (game-play-ski-school-lessons).
+        /// and the ski school income (game-play-ski-school-lessons). 27: adds the guest amenities (game-play-guest-amenities). 28: adds each
+        /// visitor's day ratings and visit tally, the day ratings recorded since the last night and the guest reviews (game-play-guest-reviews).
         /// </summary>
-        public const int Current = 27;
+        public const int Current = 28;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -464,7 +465,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28 };
 
         public static int Count => Steps.Length;
 
@@ -911,5 +912,12 @@ namespace Mogul.Simulation.Saving
         /// days already paid.
         /// </summary>
         private static JObject V26ToV27(JObject body) => body;
+
+        /// <summary>
+        /// Version 28 adds the guest reviews (game-play-guest-reviews design §6). Nothing in the data changes: a save without them loads
+        /// with an empty review feed, no day ratings recorded since the last night, and every visitor without day ratings and with an
+        /// empty visit tally.
+        /// </summary>
+        private static JObject V27ToV28(JObject body) => body;
     }
 }
