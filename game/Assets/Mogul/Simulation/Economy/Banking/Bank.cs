@@ -15,7 +15,10 @@ namespace Mogul.Simulation.Economy.Banking
         /// <summary>The first id bank notifications use (milestones start at 5,000,000).</summary>
         public const long FirstNotificationId = 6_000_000;
 
+        [Mogul.Simulation.Saving.NotSaved("The session's ledger, saved as Economy.BalanceTaler.")]
         private readonly Ledger _ledger;
+
+        [Mogul.Simulation.Saving.NotSaved("The session's finance records, saved as Finance.")]
         private readonly FinanceRecords _records;
         private readonly List<Loan> _loans = new List<Loan>();
 
@@ -31,6 +34,7 @@ namespace Mogul.Simulation.Economy.Banking
         public CollateralRegister Collateral { get; }
 
         /// <summary>The bank's numbers (the balance file's <c>bank</c> section).</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), the same in every game; not player state.")]
         public BankTuning Tuning { get; set; }
 
         /// <summary>Raised after a loan, the count or the status changed (the Bank panel refreshes).</summary>
@@ -60,6 +64,7 @@ namespace Mogul.Simulation.Economy.Banking
         public long NextNotificationId { get; set; } = FirstNotificationId;
 
         /// <summary>The game time stamped on notifications; the session sets it before each day change.</summary>
+        [Mogul.Simulation.Saving.NotSaved("Set from the calendar before each day change.")]
         public double NotificationTime { get; set; }
 
         /// <summary>Whether an administration loan is active.</summary>

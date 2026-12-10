@@ -222,6 +222,7 @@ namespace Mogul.Simulation.Session
             Maintenance.CaptureInto(s);
             Inspections.CaptureInto(s);
             s.Finance = FinanceSaving.Capture(Finance, RunningCosts);
+            s.Bank = BankSaving.Capture(Bank); // format 34 (game-play-bank-loans)
             s.ResortValue = new ResortValueSnapshot
             {
                 Reputation = ResortValue.Reputation.Value,
@@ -413,6 +414,10 @@ namespace Mogul.Simulation.Session
             }
 
             Grooming.Restore(snapshot.Grooming); // after the slopes, garages and calendar (format 32; older saves migrate here)
+            if (!BankSaving.Restore(Bank, snapshot.Bank, Calendar.LocalDateTime))
+            {
+                MigrateBank(snapshot); // format 34: an older save gets no loans and collateral from today's price list
+            }
             RestoreMilestones(snapshot.Milestones); // after the visitors, which reset the daily visitor count
             Milestones.Suspended = false;
             if (snapshot.Milestones?.States == null || snapshot.Milestones.States.Count == 0)

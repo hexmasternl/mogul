@@ -29,7 +29,7 @@
 
 ## 5. Saving
 
-- [ ] 5.1 Add `BankSnapshot` to `SaveSnapshot`, take the next free `SaveFormat.Current`, and add the migration with the price-list collateral (design §7). Verify with edit-mode tests for both "Round trip" scenarios, "Round trip during a warning" and "Older save", and that the unsaved-state reflection test passes.
+- [x] 5.1 Add `BankSnapshot` to `SaveSnapshot`, take the next free `SaveFormat.Current`, and add the migration with the price-list collateral (design §7). Verify with edit-mode tests for both "Round trip" scenarios, "Round trip during a warning" and "Older save", and that the unsaved-state reflection test passes.
 
 ## 6. UI
 

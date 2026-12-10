@@ -120,6 +120,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Slope grooming, groomer kinds and the night run (format 32, game-play-piste-grooming; older saves: null, migrated on restore).</summary>
         public GroomingSnapshot Grooming;
 
+        /// <summary>Loans, debt state and collateral (format 34, game-play-bank-loans; older saves: null, migrated on restore).</summary>
+        public BankSnapshot Bank;
+
         /// <summary>The weather seed and the Top and Valley snow depths (format 17, game-play-weather; older saves: fixed seed, 114/64 cm).</summary>
         public WeatherSnapshot Weather = new WeatherSnapshot();
 

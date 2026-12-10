@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(33, SaveFormat.Current);
+            Assert.AreEqual(34, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -215,6 +215,10 @@ namespace Mogul.Tests.Saving
             // format 33: peak at 115 % and a season pass at Tl 480 (game-play-lift-pass-types-periods)
             session.PassPrices.SetPercent(Mogul.Simulation.Economy.PricePeriod.Peak, 115);
             session.PassPrices.Set(Mogul.Simulation.Economy.PassPrices.SeasonId, 480);
+            // format 34: a voluntary loan and three days below zero with the first warning raised (game-play-bank-loans)
+            Assert.IsTrue(session.Bank.TakeLoan(100_000, 2).IsOk);
+            session.Bank.NegativeDays = 3;
+            session.Bank.RaisedWarnings = Mogul.Simulation.Economy.Banking.BankWarnings.FirstNegativeDay;
             var snapshot = session.Capture();
             // format 33: this season's sale of 30 passes, its count and one holder among the visitors
             snapshot.Visitors.Amenities ??= new AmenityVisitsSnapshot();
