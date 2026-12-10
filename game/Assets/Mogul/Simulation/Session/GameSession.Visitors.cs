@@ -399,6 +399,8 @@ namespace Mogul.Simulation.Session
                     foreach (var ho in _s.Hotels.All) { Mix(ho.Id + 600_000); Mix(ho.Position.HasValue ? 1 : 0); }
                     foreach (var v in _s.Venues.All) { Mix(v.Id + 700_000); Mix(v.Position.HasValue ? 1 : 0); }
                     foreach (var p in _s.ParkingLots.All) { Mix(p.Id + 800_000); Mix(_s.ParkingLots.IsConnected(p.Id) ? 1 : 0); }
+                    foreach (var st in _s.Shuttle.Stops) { Mix(st.Id + 1_000_000); }
+                    foreach (var ln in _s.Shuttle.Lines) { Mix(ln.Id + 1_100_000); Mix(ln.Buses.Count); Mix(ln.StopIds.Count); Mix((long)ln.LoopLength); }
                     return h;
                 }
             }
@@ -521,7 +523,30 @@ namespace Mogul.Simulation.Session
                 var regions = _s.Regions;
                 System.Func<float2, bool> inValley = regions == null ? null
                     : p => regions.Classify(p.x, p.y) == Mogul.Simulation.Terrain.Generation.MapRegion.Valley;
-                _network = ResortNetworkBuilder.Build(lifts, new SlopeNetworkSource(_s.SlopeNetwork, _s.Grooming.CurrentColour), places, inValley, _s.VisitorTuning);
+                var stops = new List<NetworkStop>();
+                foreach (var st in _s.Shuttle.Stops)
+                {
+                    stops.Add(new NetworkStop(st.Id, st.Centre, st.Name));
+                }
+
+                var buses = new List<NetworkBusEdge>();
+                foreach (var ln in _s.Shuttle.Lines)
+                {
+                    for (var i = 0; i < ln.StopIds.Count; i++)
+                    {
+                        for (var j = 0; j < ln.StopIds.Count; j++)
+                        {
+                            if (i != j)
+                            {
+                                var along = ln.StopOffsets[j] - ln.StopOffsets[i];
+                                buses.Add(new NetworkBusEdge(ln.Id, ln.StopIds[i], ln.StopIds[j], ln.RideSeconds(i, j), along > 0f ? along : along + ln.LoopLength));
+                            }
+                        }
+                    }
+                }
+
+                _network = ResortNetworkBuilder.Build(lifts, new SlopeNetworkSource(_s.SlopeNetwork, _s.Grooming.CurrentColour), places, inValley, _s.VisitorTuning,
+                    stops, buses);
             }
         }
     }
