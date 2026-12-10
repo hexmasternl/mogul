@@ -30,5 +30,5 @@ Before starting, check `development` for other changes that bumped `SaveFormat.C
 
 ## 6. Docs and wrap-up
 
-- [ ] 6.1 Rewrite `docs/game-plan.md` §11: no visible tree, the list of available projects with switches, the even split, carry-over to the other switched-on projects, the new-research notification; drop the tree-view and queue text.
+- [x] 6.1 Rewrite `docs/game-plan.md` §11: no visible tree, the list of available projects with switches, the even split, carry-over to the other switched-on projects, the new-research notification; drop the tree-view and queue text.
 - [ ] 6.2 Run all edit-mode and play-mode tests and `openspec validate game-play-research-parallel-projects`.
