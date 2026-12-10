@@ -231,9 +231,10 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>A session on a fresh copy of <paramref name="baseField"/>, restored from <paramref name="snapshot"/> (for tests and tools).</summary>
-        public static GameSession Restore(SaveSnapshot snapshot, HeightField baseField, MapCover cover)
+        public static GameSession Restore(SaveSnapshot snapshot, HeightField baseField, MapCover cover,
+            Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
-            var session = FromMap(baseField.Clone(), cover);
+            var session = FromMap(baseField.Clone(), cover, balance); // the current balance file, never a saved one (balance-parameters)
             session.RestoreFrom(snapshot);
             return session;
         }
