@@ -27,7 +27,7 @@ Every lift is the same kind of object with different values per type:
 
 ## 2. Lift types
 
-Lift types unlock through research, in the tiers from game plan §6. A new game has the Button lift and the Double chairlift; the Lifts branch of the research tree ([game plan §11](game-plan.md#11-research--progression), [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json)) then unlocks the T-bar, Triple, Quad, Detachable Quad, Six and Eight in that order, with the Gondola and Cable car as planned nodes. The values below are starting points for balancing, based on typical real lifts.
+Lift types unlock through research, in the tiers from game plan §6. A new game has the Button lift, the T-bar and the Double chairlift; the Lifts branch of the research tree ([game plan §11](game-plan.md#11-research--progression), [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json)) then unlocks the Triple, Quad, Detachable Quad, Six and Eight in that order, with the Gondola (Gondola 8 and 10) after the Detachable Six and the Cable car (80, 100 and 150) after the Gondola. The Triple chairlift is the first lift research. The values below are starting points for balancing, based on typical real lifts.
 
 | Tier | Type | Carrier | Max line speed | Typical interval | Capacity | Length | Max gradient | Pole spacing |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ The lift panel shows both numbers: the theoretical capacity and the actual throu
 ride time = length / line speed + time in the stations
 ```
 
-Ride times are **real seconds at Play**: lifts and their riders move in motion time, while the calendar runs 60 times faster ([seasons.md](seasons.md) §2, spec `motion-time`). The Dorfbahn T-bar (640 m at 3 m/s) takes about 213 real seconds, which is about 3.5 game hours on the clock. A 2,500 m detachable chair at 5 m/s takes about 9 real minutes. At Fast forward and Hyper speed rides speed up with everything else. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
+Ride times are **real seconds at Play**: lifts and their riders move in motion time, while the calendar runs 15 times faster ([seasons.md](seasons.md) §2, spec `motion-time`). The Dorfbahn T-bar (640 m at 3 m/s) takes about 213 real seconds, which is about 53 game minutes on the clock. A 2,500 m detachable chair at 5 m/s takes about 9 real minutes. At Fast, Faster and Fastest rides speed up with everything else. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
 
 ### Speed setting
 
@@ -105,7 +105,7 @@ The player can lower the line speed of any lift. A slower lift uses less energy,
 
 ## 4. Building a lift
 
-Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch. For the two tow lifts (Button lift and T-bar) step 2 is automatic: the player places only the two stations, and the game places the poles about every 30 m (see the [tow lift line spec](../openspec/specs/tow-lift-line/spec.md) and the [build tool spec](../openspec/specs/tow-lift-build-tool/spec.md)).
+The **Lifts** option of the build menu first opens the lift type choice: a build card per lift type with its picture, riders per carrier, capacity, length range and its "from" price (two stations plus the minimum length), with locked types showing **Open Research** (see [engine.md §8, Build cards and their thumbnails](engine.md#build-cards-and-their-thumbnails)). Every lift is built the same way (game plan §5–6): **base station → support poles → end station**. Each step shows a preview with explicit **Confirm** and **Cancel** buttons, so it works by touch. For the two tow lifts (Button lift and T-bar) step 2 is automatic: the player places only the two stations, and the game places the poles about every 30 m (see the [tow lift line spec](../openspec/specs/tow-lift-line/spec.md) and the [build tool spec](../openspec/specs/tow-lift-build-tool/spec.md)).
 
 1. **Base station.** The player places it at the bottom. It needs a flat enough area for the station and its queue area, and a way in from a piste, path or the village.
 2. **Support poles.** The game suggests pole positions along the line; the player can move, add or remove them. Each pole is checked (below). Tow lifts: the poles are placed automatically, evenly about every 30 m, with an extra pole where a span needs one (down to 15 m), and heights of 4.5–10 m chosen so the up cable stays 3.5–8 m above the track. The line keeps a corridor clear from station to station, 4 m to the right of the line (track side) and 3 m to the left; trees in it are cleared.
@@ -179,7 +179,7 @@ A detailed queue is the most visible part of the lift for the player, so it gets
 - **Wait badge.** Above the base station of each lift with a wait of 5 min or more: the minutes and a band icon (5–9, 10–19, 20 min or more), so the band is never shown by colour alone. Tapping or clicking it selects the lift and opens its panel. Stopped lifts show no badge.
 - **Lift choice.** A visitor who can reach several allowed lifts picks the lowest walking time plus wait; a lift at 20 min or more, or stopped, is only picked when every other one is too ([visitors.md](visitors.md) §7).
 - **Long-queue warning.** When a lift's wait stays at 20 min or more for one game hour, one Warning "Queue at <lift>: <N> min" with Show me is raised; it is raised again only after the wait has fallen below 10 min.
-- **Not built yet.** Visitor mood, patience and leaving a queue, fences and mazes, enlarging the queue area, single-rider lanes, group boarding, the wait board at the entrance, the queue-closing time, spilled queues blocking skiers and the queue-time map overlay.
+- **Not built yet.** Visitor mood, patience and leaving a queue, fences and mazes, enlarging the queue area, single-rider lanes, group boarding, the wait board at the entrance, the queue-closing time, spilled queues blocking skiers. (The queue-time map overlay is built: §10.)
 
 ## 6. Riding
 
@@ -232,6 +232,34 @@ When a lift closes during the day, visitors on it are unloaded at the top, and v
 
 **First playable version.** The first version uses a condition (0–100%) in place of reliability. It wears only while the lift runs: 0.4% (Button lift), 0.5% (T-bar), 0.8% (fixed-grip chair) or 1.2% (detachable) per game hour of daytime. The breakdown chance per running game hour is 0.5% (Good, 80% and up), 3% (Worn) or 10% (Poor). Below 25% the lift closes for safety. A broken-down or closed lift stays stopped until a mechanic repairs or services it. A routine **service does not stop the lift**. Maintenance happens during opening hours, not overnight. The details panel shows the condition, its band and the status. See [emergency-services.md](emergency-services.md) §3 for mechanics, times and costs.
 
+### Upgrades, replacement and works
+
+An existing lift can be improved without demolishing it (game-play-lift-upgrades):
+
+- **Upgrades** are bought per lift in its details panel once their research is invented. Each costs a share of the lift's line price (its stations plus its price per metre times its length, without trees) and closes the lift for a few game days of works:
+
+  | Upgrade | Fits | Effect | Price | Works | Needs |
+  | --- | --- | --- | --- | --- | --- |
+  | Extra carriers | tow, fixed-grip, detachable, gondola | carrier spacing × 0.8 (a quarter more carriers and capacity), running cost × 1.1 | 15 % | 2 days | – |
+  | Stronger drive | every lift | maximum line speed × 1.15, running cost × 1.1 | 20 % | 3 days | – |
+  | Heavy-duty sheaves | every lift | wear × 0.75 (on top of the research multiplier) | 10 % | 1 day | – |
+  | Weather covers | detachable | covers fitted, comfort 80 | 12 % | 2 days | – |
+  | Heated seats | detachable | comfort + 10 | 8 % | 2 days | Weather covers |
+
+- **Replacement** swaps a lift for a larger type on the same stations: a larger variant of its family (Button lift → T-bar, Gondola 8 → Gondola 10, Cable car 80 → 100 → 150) or any type of a higher tier (tow < fixed-grip < detachable < gondola < cable car), as far as the build tools offer it. The preview runs the new type's line checks with the old lift left out and places the supports itself; a larger station may not fit (a building in the way, a line too short). The price is the new line price minus 20 % of the old line price as salvage. The works take 3 (tow), 7 (fixed-grip), 10 (detachable), 14 (gondola) or 21 (cable car) game days. The new lift keeps the id, name, slope connections and queue statistics, loses its upgrades and starts at 100 % with a fresh service. If something was built on the line meanwhile, the replacement is paid back and the old lift stays.
+- **Works**: the queue closes at once, the lift runs until its last riders are off and stops, then the work time counts down day and night. While under works a lift neither wears nor costs running money and a mechanic does not start it. When the work is done the lift reopens inside the opening hours (08:30–16:30), otherwise at the next opening, with a notification.
+
+### Inspections and certificates
+
+Every lift needs a safety **certificate** to run (game-play-lift-inspections; see the [lift inspections spec](../openspec/changes/game-play-lift-inspections/specs/lift-inspections/spec.md)):
+
+- **Valid, Withdrawn or Expired.** Only a Valid certificate lets the lift run. A new lift is certified at once by a free **acceptance inspection**. Every passed inspection makes the certificate Valid until 31 October 24:00 of the season year (1 November to 31 October); an inspection held in October makes it Valid until 31 October of the next year.
+- **Yearly inspection** at 07:00 on a day between 1 and 20 October, fixed per lift (1 + the lift's id modulo 20). At 1 November 00:00 a certificate that was not renewed Expires, the lift stops with its normal smooth stop and a Warning is raised. On 24 September at 08:00 an Info reminder tells the player to service worn lifts.
+- **Pass chance:** Good 98 %, Worn 85 % or Poor 55 %, minus 2 points per full year since the lift was built (at most 20), minus 10 when no service or repair was finished in the last 60 game days, minus 3 per breakdown in the last 90 game days (at most 15). A Critical, broken-down or closed lift fails without a roll. Results come from their own saved random stream, so the same save gives the same results at every game speed. Every inspection except the acceptance costs a fee by type (Button lift Tl 1,500, T-bar Tl 2,500, fixed-grip chair Tl 5,000, detachable Tl 8,000, gondola Tl 10,000, cable car Tl 12,000), pass or fail; the balance may go below zero.
+- **A failed inspection** withdraws the certificate and stops the lift. It lists the findings (condition, age, no service, breakdowns) and the required work (Repair when broken down, otherwise Full service). A mechanic does that work like any service, even at 80 % or more; the first 07:00 at least one game hour after it is done, a **re-inspection** runs. A pass starts the lift again with its normal smooth start; a fail withdraws it again.
+- **Major incident:** a breakdown that is still open after 4 game hours with at least one rider on the line raises an Urgent notification and takes 3 points off the reputation at once ([resort-value.md](resort-value.md) §6). After the repair the lift stays stopped ("Awaiting inspection") until an incident inspection, booked for the first 07:00 an hour later, passes.
+- The lift panel has a **Certificate** section (state, next inspection, findings, required work and a History button with the last 5 inspections), and the status reads "No certificate" or "Awaiting inspection" when it applies. Upgrades and moving a lift will use the same withdraw-and-book entry point later.
+
 ## 9. Costs and staff
 
 Each lift has:
@@ -257,7 +285,8 @@ Rough real-world reference points for balancing (game prices will be tuned):
 
 - **Tap a lift** (station, pole or cable) to open its details panel. It shows: name, type, status (open, slowed, closed and why), length, vertical rise, capacity and today's throughput, queue length and wait, ride time, opening and queue-closing times, reliability, upkeep, and the pistes it serves. The panel in the [design system showcase](../design-system/showcase.html) is this panel.
 - **Controls** in the panel, all on-screen buttons: open or close, speed, opening hours, queue-closing time, upgrade, repair, replace, demolish.
-- **Queue overlay** (game plan §14): wait times at every lift on the map, coloured and labelled.
+- **Built now:** the panel shows the maximum speed (and comfort for detachables) with upgrades, the works status with the days left ("Upgrade works – 2 days left", "Being replaced – 14 days left"), an **Upgrades** section with one row per fitting upgrade (Fitted, Requires research with Open Research, Needs, Not enough money or Buy with a Confirm / Cancel step), and **Replace** with a type choice (locked types shown with a lock and Open Research) and a preview with price, work time, reasons, Confirm, Back and Cancel (§8).
+- **Queue times overlay** (game plan §14, [map-overlays spec](../openspec/specs/map-overlays/spec.md)): a label over every lift's base station with its wait ("12 min") or "Stopped", with an icon and colour per band (under 5, 5–9, 10–19, 20 or more minutes); tapping a label opens the lift's panel. While it is on, the wait badges are hidden so each lift has one wait label.
 - **Notifications:** lift closed by wind, lightning or breakdown; queue longer than 15 minutes; queue area full; return lift closing soon.
 
 ## 11. MVP scope
@@ -265,7 +294,7 @@ Rough real-world reference points for balancing (game prices will be tuned):
 The first playable version (game plan §15) needs:
 
 - **In:**
-  - The rope tow / button lift and the T-bar (one as the start lift, one as the research unlock).
+  - The rope tow / button lift and the T-bar, both start lifts (the Triple chairlift is the first lift research).
   - The base station → poles → end station build flow with preview, Confirm and Cancel, and validity checks.
   - Length, vertical rise, speed, capacity, ride time.
   - Queues with real visitor positions and a wait time.
@@ -279,7 +308,7 @@ The first playable version (game plan §15) needs:
   - Mid-stations, carrying people down, return lifts, single-rider lanes and other upgrades.
   - Breakdowns, evacuations and maintenance.
   - Lightning and icing.
-  - Replacing a lift along the same line.
+- **Built after the MVP:** lift upgrades (Extra carriers, Stronger drive, Heavy-duty sheaves, Weather covers, Heated seats) and replacing a lift along the same line, both with works that close the lift for a few days (§8).
 
 ## 12. Open questions
 

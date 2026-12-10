@@ -1,6 +1,8 @@
 using System.Globalization;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Hotels;
 using Mogul.Simulation.Accommodation.Lodging;
+using Mogul.Simulation.Progression;
 
 namespace Mogul.Simulation.Economy.ResortValue
 {
@@ -27,20 +29,22 @@ namespace Mogul.Simulation.Economy.ResortValue
     }
 
     /// <summary>
-    /// The session's apartments and lodging: each apartment counts its maximum guests, as regular or luxurious beds by
-    /// its variant; hostel and guesthouse beds are regular and chalet beds luxurious (game-play-chalets-guesthouses-hostels
-    /// design §6). Hotels count here once they can be built; accommodation stars (accomodations.md §5) will replace the
-    /// variant then.
+    /// The session's apartments, lodging and hotels: each apartment counts its maximum guests, as regular or luxurious
+    /// beds by its variant; hostel and guesthouse beds are regular and chalet beds luxurious (game-play-chalets-guesthouses-hostels
+    /// design §6); each hotel counts rooms × <see cref="BuiltHotel.GuestsPerRoom"/> guests, luxurious when its design's
+    /// variant is luxurious (game-visitor-park-evaluation design §6). Accommodation and the peak demand D both read it.
     /// </summary>
-    public sealed class ApartmentBedSource : IBedSource
+    public sealed class SessionBedSource : IBedSource
     {
         private readonly ApartmentRegistry _apartments;
         private readonly LodgingRegistry _lodging;
+        private readonly HotelRegistry _hotels;
 
-        public ApartmentBedSource(ApartmentRegistry apartments, LodgingRegistry lodging = null)
+        public SessionBedSource(ApartmentRegistry apartments, LodgingRegistry lodging = null, HotelRegistry hotels = null)
         {
             _apartments = apartments;
             _lodging = lodging;
+            _hotels = hotels;
         }
 
         public BedSupply Beds()
@@ -76,6 +80,21 @@ namespace Mogul.Simulation.Economy.ResortValue
                 }
             }
 
+            if (_hotels != null)
+            {
+                foreach (var hotel in _hotels.All)
+                {
+                    if (hotel.Design.Variant == HotelVariant.Luxurious)
+                    {
+                        luxurious += hotel.MaxGuests;
+                    }
+                    else
+                    {
+                        regular += hotel.MaxGuests;
+                    }
+                }
+            }
+
             return new BedSupply(regular, luxurious);
         }
 
@@ -86,7 +105,9 @@ namespace Mogul.Simulation.Economy.ResortValue
     /// <summary>
     /// Accommodation (resort-value.md §3), per budget: 0.6 × ratio curve(beds ÷ stay demand) + 0.4 × budget match,
     /// with stay demand = D × stay share and budget match = 100 × min(1, fitting beds ÷ the class's share of the stay
-    /// demand). Economy and standard form the regular class, premium and luxury the luxurious class.
+    /// demand). Economy and standard form the regular class, premium and luxury the luxurious class. When no
+    /// luxurious accommodation feature is available (luxurious apartments and hotels, chalets), the class split is
+    /// dropped: every bed fits every budget, budget match = 100 × min(1, beds ÷ stay demand) (design §5).
     /// </summary>
     public sealed class AccommodationProvider : IResortFactorProvider
     {
@@ -98,11 +119,22 @@ namespace Mogul.Simulation.Economy.ResortValue
         private float _luxuriousMatch;
         private float _bedShare;
 
-        public AccommodationProvider(IBedSource source) => _source = source;
+        private readonly IFeatureAvailability _features;
+
+        /// <param name="features">The game's available features; null treats every feature as available.</param>
+        public AccommodationProvider(IBedSource source, IFeatureAvailability features = null)
+        {
+            _source = source;
+            _features = features;
+        }
 
         public ResortFactor Factor => ResortFactor.Accommodation;
 
-        public bool IsAvailable => _source != null;
+        /// <summary>The beds exist and at least one accommodation feature is available.</summary>
+        public bool IsAvailable => _source != null && FeatureGate.Any(_features, FeatureGroup.Accommodation);
+
+        /// <summary>Whether a luxurious accommodation feature is available, so premium and luxury guests expect luxurious beds.</summary>
+        public bool LuxuriousAvailable => FeatureGate.Any(_features, Features.LuxuriousAccommodation);
 
         /// <summary>Beds ÷ stay demand, after <see cref="Prepare"/>.</summary>
         public float BedRatio { get; private set; }
@@ -115,6 +147,13 @@ namespace Mogul.Simulation.Economy.ResortValue
             _stayDemand = context.PeakDemand * t.StayShare;
             BedRatio = _stayDemand > 0f ? _beds.Total / _stayDemand : _beds.Total > 0 ? float.MaxValue : 0f;
             _ratioScore = PiecewiseLinear.Score(t.RatioCurve, BedRatio);
+            if (!LuxuriousAvailable)
+            {
+                _regularMatch = Match(_beds.Total, _stayDemand);
+                _luxuriousMatch = _regularMatch;
+                return;
+            }
+
             var regularShare = t.BudgetShares[(int)VisitorBudget.Economy] + t.BudgetShares[(int)VisitorBudget.Standard];
             var luxuriousShare = t.BudgetShares[(int)VisitorBudget.Premium] + t.BudgetShares[(int)VisitorBudget.Luxury];
             _regularMatch = Match(_beds.Regular, _stayDemand * regularShare);
@@ -128,10 +167,45 @@ namespace Mogul.Simulation.Economy.ResortValue
         }
 
         public string Describe() => _beds.Total == 0
-            ? "There are no beds, so nobody can stay overnight. Build apartments, chalets, guesthouses or hostels to raise this score."
+            ? "There are no beds, so nobody can stay overnight. Build " + BuildableText() + " to raise this score."
             : string.Format(CultureInfo.InvariantCulture,
-                "{0} beds ({1} regular, {2} luxurious) for an expected {3:0} staying guests at the peak ({4:0.00}×). More beds, and beds that fit each budget, raise the score.",
-                _beds.Total, _beds.Regular, _beds.Luxurious, _stayDemand, BedRatio);
+                "{0} beds ({1} regular, {2} luxurious) for an expected {3:0} staying guests at the peak ({4:0.00}×). {5}",
+                _beds.Total, _beds.Regular, _beds.Luxurious, _stayDemand, BedRatio,
+                LuxuriousAvailable ? "More beds, and beds that fit each budget, raise the score." : "More beds raise the score.");
+
+        /// <summary>"apartments, chalets, guesthouses or hostels": only the accommodation the player can build (design §8).</summary>
+        private string BuildableText()
+        {
+            var names = new System.Collections.Generic.List<string>(5);
+            if (FeatureGate.Any(_features, Features.RegularApartment, Features.LuxuriousApartment))
+            {
+                names.Add("apartments");
+            }
+
+            if (FeatureGate.Any(_features, Features.RegularHotel, Features.LuxuriousHotel))
+            {
+                names.Add("hotels");
+            }
+
+            if (FeatureGate.Is(_features, Features.Chalet))
+            {
+                names.Add("chalets");
+            }
+
+            if (FeatureGate.Is(_features, Features.Guesthouse))
+            {
+                names.Add("guesthouses");
+            }
+
+            if (FeatureGate.Is(_features, Features.Hostel))
+            {
+                names.Add("hostels");
+            }
+
+            return names.Count <= 1
+                ? (names.Count == 1 ? names[0] : "accommodation")
+                : string.Join(", ", names.GetRange(0, names.Count - 1)) + " or " + names[names.Count - 1];
+        }
 
         private static float Match(int beds, float demand) => demand <= 0f ? 100f : 100f * System.Math.Min(1f, beds / demand);
     }

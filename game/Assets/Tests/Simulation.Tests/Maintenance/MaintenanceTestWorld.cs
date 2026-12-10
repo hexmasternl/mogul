@@ -20,16 +20,15 @@ namespace Mogul.Tests.Maintenance
         public static Mogul.Simulation.Terrain.HeightField ValleyAndSlope() =>
             ChairLiftTestLines.Field((x, z) => 1400f + math.max(0f, z - SlopeFrom) * math.tan(math.radians(12f)));
 
-        public static GameSession Session(Mogul.Simulation.Terrain.HeightField field = null)
+        public static GameSession Session(Mogul.Simulation.Terrain.HeightField field = null, Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
-            var session = GameSession.FromMap(field ?? ValleyAndSlope(), new MapCover());
+            var session = GameSession.FromMap(field ?? ValleyAndSlope(), new MapCover(), balance);
             session.InPlayArea = _ => true;
             return session;
         }
 
         public static TowLift Tow(GameSession session, string typeId, float2 basePoint, float length)
         {
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(typeId, basePoint, basePoint + new float2(0f, length)).Execute(session);
             Assert.IsTrue(result.Built, "the tow lift is built: " + string.Join(", ", result.Plan.Issues));
             return result.Lift;
@@ -39,9 +38,9 @@ namespace Mogul.Tests.Maintenance
             session.Lifts.AddChairLift(ChairCablePath.Build(
                 new ChairLiftLine(ChairLiftCatalogue.DoubleId, basePoint, basePoint + new float2(0f, length), Towers(length, 10)), session.Field));
 
-        public static DetachableLift Detachable(GameSession session, float2 basePoint, float length = 800f) =>
+        public static DetachableLift Detachable(GameSession session, float2 basePoint, float length = 800f, string typeId = DetachableLiftCatalogue.QuadId) =>
             session.Lifts.AddDetachableLift(DetachableCablePath.Build(
-                new DetachableLiftLine(DetachableLiftCatalogue.QuadId, basePoint, basePoint + new float2(0f, length), Towers(length, 12)), session.Field));
+                new DetachableLiftLine(typeId, basePoint, basePoint + new float2(0f, length), Towers(length, 12)), session.Field));
 
         public static BuiltServiceBuilding Garage(GameSession session, float2 centre)
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Economy;
+using Mogul.Simulation.Economy.Finance;
 using Mogul.Simulation.Research;
 using NUnit.Framework;
 
@@ -30,13 +31,13 @@ namespace Mogul.Tests.Research
             var r = new ResearchSystem();
             r.SetBudget(budget);
             var ledger = new Ledger(1_000_000);
-            var booked = new List<(ExpenseCategory, long)>();
-            ledger.Booked += (c, t) => booked.Add((c, t));
+            var booked = new List<(FinanceCategory, long)>();
+            ledger.Booked += b => booked.Add((b.Category, -b.Amount));
             var paid = PayMonth(r, ledger, year, month);
             Assert.AreEqual(ResearchBudgetPresets.MonthlyTaler(budget), paid);
             Assert.AreEqual(1_000_000 - paid, ledger.BalanceTaler);
             Assert.AreEqual(DateTime.DaysInMonth(year, month), booked.Count, "one booking per day");
-            Assert.IsTrue(booked.TrueForAll(b => b.Item1 == ExpenseCategory.Research));
+            Assert.IsTrue(booked.TrueForAll(b => b.Item1 == FinanceCategory.Research));
             Assert.AreEqual(paid / ResearchBudgetPresets.TalerPerPoint, r.UnassignedPoints, 1e-9, "no money lost to rounding");
         }
 
@@ -74,13 +75,13 @@ namespace Mogul.Tests.Research
         {
             var r = new ResearchSystem();
             r.SetBudget(ResearchBudget.Medium);
-            r.Start(ResearchCatalogue.TBarLiftId);
+            r.Start(ResearchCatalogue.TripleChairLiftId);
             var ledger = new Ledger(900);
             var warnings = 0;
             r.ShortOfMoney += () => warnings++;
             Assert.AreEqual(0, r.OnDayEnded(new DateTime(2026, 11, 3), ledger));
             Assert.AreEqual(900, ledger.BalanceTaler);
-            Assert.AreEqual(0, r.PointsOf(ResearchCatalogue.TBarLiftId));
+            Assert.AreEqual(0, r.PointsOf(ResearchCatalogue.TripleChairLiftId));
             Assert.IsTrue(r.PausedForMoney);
             Assert.AreEqual(ResearchStatus.PausedNoMoney, r.Status);
             r.OnDayEnded(new DateTime(2026, 11, 4), ledger);
@@ -91,7 +92,7 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(1666, r.OnDayEnded(new DateTime(2026, 11, 6), ledger));
             Assert.IsFalse(r.PausedForMoney);
             Assert.AreEqual(ResearchStatus.Researching, r.Status);
-            Assert.AreEqual(1.666, r.PointsOf(ResearchCatalogue.TBarLiftId), 1e-9);
+            Assert.AreEqual(1.666, r.PointsOf(ResearchCatalogue.TripleChairLiftId), 1e-9);
 
             ledger.Set(0);
             r.OnDayEnded(new DateTime(2026, 11, 7), ledger);
@@ -113,7 +114,7 @@ namespace Mogul.Tests.Research
         public void BudgetNone_KeepsProgress_AndRaisesNoWarning()
         {
             var r = new ResearchSystem();
-            r.Start(ResearchCatalogue.TBarLiftId);
+            r.Start(ResearchCatalogue.TripleChairLiftId);
             r.AddPoints(30);
             var warnings = 0;
             r.ShortOfMoney += () => warnings++;
@@ -123,7 +124,7 @@ namespace Mogul.Tests.Research
                 Assert.AreEqual(0, r.OnDayEnded(new DateTime(2026, 11, d), ledger));
             }
 
-            Assert.AreEqual(30, r.PointsOf(ResearchCatalogue.TBarLiftId), 1e-9);
+            Assert.AreEqual(30, r.PointsOf(ResearchCatalogue.TripleChairLiftId), 1e-9);
             Assert.AreEqual(0, warnings);
             Assert.AreEqual(ResearchStatus.PausedNoBudget, r.Status);
         }

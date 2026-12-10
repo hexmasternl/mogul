@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Mogul.Simulation.Economy;
 using Mogul.Simulation.Services;
 using UnityEngine.UIElements;
 
@@ -47,6 +48,26 @@ namespace Mogul.UI.Build.Services
 
         public IReadOnlyList<ServiceCardLine> Lines { get; }
 
+        /// <summary>The catalogue id of the card's picture (game-ui-build-cards design §5); null shows the placeholder.</summary>
+        public string ThumbnailId { get; private set; }
+
+        /// <summary>The card's price row (the build cost), or null when the item has no price list entry.</summary>
+        public CardPrice? Price { get; private set; }
+
+        /// <summary>This card, with the picture of catalogue id <paramref name="thumbnailId"/>.</summary>
+        public ServiceCard WithPicture(string thumbnailId)
+        {
+            ThumbnailId = thumbnailId;
+            return this;
+        }
+
+        /// <summary>This card, with <paramref name="price"/> in its price row (null: no price).</summary>
+        public ServiceCard WithPrice(CardPrice? price)
+        {
+            Price = price;
+            return this;
+        }
+
         /// <summary>
         /// Null for a card that can be chosen; otherwise the caption shown on the disabled card (e.g. "Place a ski
         /// garden first", assets-ski-school spec ski-school-build-tool). A locked card does nothing when chosen.
@@ -65,10 +86,11 @@ namespace Mogul.UI.Build.Services
 
     /// <summary>
     /// The one Services picker (game-play-build-service-buildings design §7, spec service-build-tool "Choose one of
-    /// the service buildings"): a card per service item, in the order they are added, and Cancel. Cards are buttons,
-    /// so a click, a tap and keyboard Submit all choose; <see cref="Chosen"/> gives the card's key and the tool
-    /// starts that item's placement mode. The three service building cards show name, footprint, included vehicles
-    /// and where the building may stand.
+    /// the service buildings"; game-ui-build-cards design §1): a build card per service item, in the order they are added,
+    /// in a wrapping row, and Cancel. Cards are buttons, so a click, a tap and keyboard Submit all choose;
+    /// <see cref="Chosen"/> gives the card's key and the tool starts that item's placement mode. Each card shows its
+    /// picture, up to three fact lines (the <see cref="ServiceCard.Lines"/>) and its build price; a disabled card (the
+    /// ski school without a garden) is dimmed with its caption and does nothing when chosen.
     /// </summary>
     public sealed class ServicePicker
     {
@@ -81,6 +103,8 @@ namespace Mogul.UI.Build.Services
         private static readonly CultureInfo Figures = CultureInfo.GetCultureInfo("en-GB");
 
         private readonly List<ServiceCard> _cards = new List<ServiceCard>();
+        private readonly List<BuildCard> _buildCards = new List<BuildCard>();
+        private readonly Dictionary<string, BuildCard> _byKey = new Dictionary<string, BuildCard>();
 
         public ServicePicker(VisualTreeAsset asset)
         {
@@ -91,6 +115,7 @@ namespace Mogul.UI.Build.Services
             Cards = Root.Q("service-picker-cards");
             CancelButton = Root.Q<Button>("service-picker-cancel");
             CancelButton.clicked += () => Cancelled?.Invoke();
+            BuildCardGrid.Wire(Root, () => _buildCards.ConvertAll(c => (VisualElement)c.Root), CancelButton, Root.Q<ScrollView>("service-picker-scroll"));
         }
 
         /// <summary>A picker with <paramref name="cards"/> added in order.</summary>
@@ -131,74 +156,80 @@ namespace Mogul.UI.Build.Services
                 throw new ArgumentException($"The service picker already has a card '{card.Key}'.", nameof(card));
             }
 
-            var key = card.Key;
-            Button button = null;
-            button = new Button(() =>
+            if (card.Lines.Count > BuildCardData.MaxFacts)
             {
-                if (button.enabledSelf)
-                {
-                    Chosen?.Invoke(key);
-                }
-            }) { name = CardPrefix + key };
-            button.AddToClassList("mogul-button");
-            button.AddToClassList("service-picker__card");
-            button.Add(Line(CardPrefix + "name", card.Name, "service-picker__name"));
-            foreach (var line in card.Lines)
-            {
-                button.Add(Line(CardPrefix + line.Name, line.Text, "body"));
+                throw new ArgumentException($"A service card shows at most {BuildCardData.MaxFacts} facts.", nameof(card));
             }
 
-            Cards.Add(button);
+            var key = card.Key;
+            var facts = new BuildCardFact[card.Lines.Count];
+            for (var i = 0; i < facts.Length; i++)
+            {
+                facts[i] = new BuildCardFact(card.Lines[i].Name, card.Lines[i].Text);
+            }
+
+            var data = new BuildCardData(CardPrefix, key, card.Name, card.ThumbnailId, BuildCardCategory.Service, facts, card.Price);
+            var buildCard = new BuildCard(data, () => Chosen?.Invoke(key));
+            Cards.Add(buildCard.Root);
+            _buildCards.Add(buildCard);
+            _byKey.Add(key, buildCard);
             if (card.IsLocked)
             {
                 SetLocked(key, card.LockedCaption);
             }
 
             _cards.Add(card);
-            return button;
+            return buildCard.Root;
         }
 
-        public Button CardOf(string key) => Cards.Q<Button>(CardPrefix + key);
+        public Button CardOf(string key) => BuildCardOf(key)?.Root;
+
+        /// <summary>The build card of <paramref name="key"/>, or null.</summary>
+        public BuildCard BuildCardOf(string key) => key != null && _byKey.TryGetValue(key, out var card) ? card : null;
+
+        /// <summary>Every build card, in the order shown.</summary>
+        public IReadOnlyList<BuildCard> BuildCards => _buildCards;
 
         /// <summary>Name of the caption label on a locked card.</summary>
         public const string LockedName = CardPrefix + "locked";
 
         /// <summary>
-        /// Locks the card of <paramref name="key"/> (disabled, with <paramref name="caption"/> shown under its lines)
-        /// or, with a null caption, unlocks it. Does nothing for an unknown key.
+        /// Disables the card of <paramref name="key"/> (dimmed, with <paramref name="caption"/> shown on its picture;
+        /// choosing it does nothing) or, with a null caption, enables it again (build-cards "Disabled and locked cards").
+        /// Does nothing for an unknown key.
         /// </summary>
         public void SetLocked(string key, string caption)
         {
-            var button = CardOf(key);
-            if (button == null)
+            var card = BuildCardOf(key);
+            if (card == null)
             {
                 return;
             }
 
-            var label = button.Q<Label>(LockedName);
             if (caption == null)
             {
-                label?.RemoveFromHierarchy();
-                button.SetEnabled(true);
-                button.RemoveFromClassList("service-picker__card--locked");
-                return;
+                card.SetUnlocked();
             }
-
-            if (label == null)
+            else
             {
-                label = new Label { name = LockedName };
-                label.AddToClassList("body");
-                label.AddToClassList("service-picker__locked");
-                button.Add(label);
+                card.SetDisabled(caption);
             }
-
-            label.text = caption;
-            button.SetEnabled(false);
-            button.AddToClassList("service-picker__card--locked");
         }
+
+        /// <summary>Whether the card of <paramref name="key"/> is disabled (choosing it does nothing).</summary>
+        public bool IsLocked(string key) => BuildCardOf(key)?.IsDisabled ?? false;
 
         /// <summary>The caption of a locked card, or null when it can be chosen.</summary>
         public string LockedCaptionOf(string key) => CardOf(key)?.Q<Label>(LockedName)?.text;
+
+        /// <summary>Marks the cards the player can't afford with <paramref name="balanceTaler"/> (build-cards "Affordability").</summary>
+        public void ApplyBalance(long balanceTaler)
+        {
+            foreach (var card in _buildCards)
+            {
+                card.ApplyBalance(balanceTaler);
+            }
+        }
 
         public Button CardOf(in ServiceBuildingDesign design) => CardOf(KeyOf(design));
 
@@ -225,19 +256,29 @@ namespace Mogul.UI.Build.Services
             return id.StartsWith(prefix, StringComparison.Ordinal) ? id.Substring(prefix.Length) : id;
         }
 
-        /// <summary>The card of a service building: name, footprint, vehicles and region.</summary>
-        public static ServiceCard CardFor(in ServiceBuildingDesign design) =>
+        /// <summary>
+        /// The card of a service building: name, its picture, footprint, vehicles and region, and its build cost when the
+        /// price list (<paramref name="prices"/>, the default list when null) has one.
+        /// </summary>
+        public static ServiceCard CardFor(in ServiceBuildingDesign design, BuildCardPrices prices = null) =>
             new ServiceCard(KeyOf(design), design.Name,
-                new ServiceCardLine("footprint", FootprintText(design)),
-                new ServiceCardLine("vehicles", VehiclesText(design)),
-                new ServiceCardLine("region", RegionText(design)));
+                    new ServiceCardLine("footprint", FootprintText(design)),
+                    new ServiceCardLine("vehicles", VehiclesText(design)),
+                    new ServiceCardLine("region", RegionText(design)))
+                .WithPicture(design.Id)
+                .WithPrice((prices ?? DefaultCardPrices).TryBuilding(design.Id));
+
+        /// <summary>Card prices from the game's default price list.</summary>
+        public static BuildCardPrices DefaultCardPrices => _defaultPrices ??= new BuildCardPrices(DefaultPrices.List);
+
+        private static BuildCardPrices _defaultPrices;
 
         /// <summary>The cards of <paramref name="designs"/>, in their order.</summary>
-        public static IEnumerable<ServiceCard> CardsFor(IEnumerable<ServiceBuildingDesign> designs)
+        public static IEnumerable<ServiceCard> CardsFor(IEnumerable<ServiceBuildingDesign> designs, BuildCardPrices prices = null)
         {
             foreach (var design in designs)
             {
-                yield return CardFor(design);
+                yield return CardFor(design, prices);
             }
         }
 
@@ -292,13 +333,6 @@ namespace Mogul.UI.Build.Services
                 case ServiceVehicleKind.SnowmobileWithRescueSled: return one ? "snowmobile with rescue sled" : "snowmobiles with rescue sled";
                 default: return ServiceVehicles.NameOf(kind).ToLowerInvariant();
             }
-        }
-
-        private static Label Line(string name, string text, string style)
-        {
-            var label = new Label(text) { name = name };
-            label.AddToClassList(style);
-            return label;
         }
     }
 }

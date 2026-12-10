@@ -139,7 +139,10 @@ namespace Mogul.Tests
             yield return StartTool();
             var keys = Tool.AllCards().Select(c => c.Key).ToList();
             var expected = RetailCatalogue.All.Select(d => RetailIssueText.KeyOf(d)).ToList();
-            CollectionAssert.AreEqual(expected, keys.Skip(keys.Count - 4).ToList(), "the four retail cards come last, in catalogue order");
+            // game-play-guest-amenities: the three amenity cards now follow the retail cards.
+            CollectionAssert.AreEqual(expected, keys.Skip(keys.Count - 7).Take(4).ToList(), "the four retail cards, in catalogue order, before the amenities");
+            CollectionAssert.AreEqual(Mogul.Simulation.Services.Amenities.AmenityCatalogue.All.Select(d => Mogul.UI.Build.Services.AmenityIssueText.KeyOf(d)).ToList(),
+                keys.Skip(keys.Count - 3).ToList(), "the three amenity cards come last");
             Assert.Greater(keys.IndexOf(expected[0]), keys.IndexOf(SkiSchoolIssueText.SchoolKey));
 
             var rental = Tool.Picker.CardOf(Key(RetailCatalogue.SkiRentalId));
@@ -154,7 +157,7 @@ namespace Mogul.Tests
                 var key = Key(design.Id);
                 yield return SkiSchoolBuildModeTests.ShowCard(key);
                 var card = Tool.Picker.CardOf(key);
-                Assert.IsTrue(card.enabledSelf, key);
+                Assert.IsFalse(Tool.Picker.IsLocked(key), key);
                 Assert.GreaterOrEqual(card.layout.width + 0.5f, 44f, key);
                 Assert.GreaterOrEqual(card.layout.height + 0.5f, 44f, key);
             }

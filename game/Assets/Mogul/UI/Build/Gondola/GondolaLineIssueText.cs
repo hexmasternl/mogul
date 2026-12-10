@@ -18,7 +18,8 @@ namespace Mogul.UI.Build.Gondola
         public const string Rocks = "Rocks are in the way.";
         public const string Road = "The road is in the way.";
         public const string OtherLift = "Another lift is in the way.";
-        public const string OnSlope = "A station is on a slope.";
+        /// <summary>A station or tower breaks a built slope's middle-section clearance (game-play-piste-lift-connections).</summary>
+        public const string OnSlope = "A slope is in the way.";
         public const string Clearance = "Cabins would touch the ground here. Add a tower or a taller one.";
         public const string NotAlongLine = "Place the tower further along the line.";
         public const string InStation = "Too close to a station for a tower.";

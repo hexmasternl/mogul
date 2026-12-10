@@ -23,7 +23,7 @@ namespace Mogul.Simulation.Session
             Lifts = Lifts,
             Buildings = BuildingFootprints(),
             InPlayArea = InPlayArea,
-            OnSlope = rect => OnSlope(rect),
+            OnSlope = rect => SlopeInTheWay(rect, Mogul.Simulation.Slopes.SlopeLimits.AerialClearance),
             Cables = LiftCables(),
         };
 
@@ -45,15 +45,20 @@ namespace Mogul.Simulation.Session
         public Quote QuoteCableCarLine(CableCarLinePlan plan) => Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, 2);
 
         /// <summary>The built lifts' cables as polylines about 5 m apart (x, altitude, z), for crossing checks.</summary>
-        public List<IReadOnlyList<float3>> LiftCables()
+        public List<IReadOnlyList<float3>> LiftCables(int exceptLiftId = -1)
         {
             var cables = new List<IReadOnlyList<float3>>();
-            foreach (var l in Lifts.TowLifts) cables.Add(Sampled(l.Path.Loop));
-            foreach (var l in Lifts.ChairLifts) cables.Add(Sampled(l.Loop));
-            foreach (var l in Lifts.DetachableLifts) cables.Add(Sampled(l.Loop));
-            foreach (var l in Lifts.GondolaLifts) cables.Add(Sampled(l.Loop));
+            foreach (var l in Lifts.TowLifts) if (l.Id != exceptLiftId) cables.Add(Sampled(l.Path.Loop));
+            foreach (var l in Lifts.ChairLifts) if (l.Id != exceptLiftId) cables.Add(Sampled(l.Loop));
+            foreach (var l in Lifts.DetachableLifts) if (l.Id != exceptLiftId) cables.Add(Sampled(l.Loop));
+            foreach (var l in Lifts.GondolaLifts) if (l.Id != exceptLiftId) cables.Add(Sampled(l.Loop));
             foreach (var c in Lifts.CableCars)
             {
+                if (c.Id == exceptLiftId)
+                {
+                    continue;
+                }
+
                 var points = new List<float3>();
                 var lh = c.Line.HorizontalLength;
                 for (var a = 0f; a <= lh; a += 5f)

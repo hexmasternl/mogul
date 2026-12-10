@@ -22,6 +22,7 @@ namespace Mogul.Tests.Saving
         /// <summary>A 1,100 m gondola of <paramref name="typeId"/> at x 2700 with a mid-station 550 m along.</summary>
         public static GondolaLift AddWithMidStation(GameSession session, string typeId)
         {
+            session.DebugInvent(GondolaLiftCatalogue.ResearchId); // a built gondola was unlocked (a load grants the node anyway)
             var line = new GondolaLiftLine(typeId, new float2(2700f, 300f), new float2(2700f, 1400f),
                 new[] { new ChairTower(200f, 16), new ChairTower(400f, 18), new ChairTower(700f, 16), new ChairTower(900f, 20) }, 550f);
             return session.Lifts.AddGondolaLift(GondolaCablePath.Build(line, session.Field),

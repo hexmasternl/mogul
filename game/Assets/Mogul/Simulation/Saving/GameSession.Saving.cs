@@ -35,7 +35,7 @@ namespace Mogul.Simulation.Session
             {
                 Resort = new ResortSnapshot { Name = Resort.Name, Slug = Resort.Slug },
                 Clock = new ClockSnapshot { Steps = Clock.Steps, StepSeconds = Clock.StepSeconds, Accumulated = Clock.Accumulated },
-                Calendar = new CalendarSnapshot { GameSeconds = Calendar.GameSeconds },
+                Calendar = new CalendarSnapshot { GameSeconds = Calendar.GameSeconds, RemainderTenths = Calendar.RemainderTenths },
                 Economy = new EconomySnapshot
                 {
                     BalanceTaler = BalanceTaler,
@@ -100,6 +100,7 @@ namespace Mogul.Simulation.Session
             }
 
             s.SummitReached = SummitReached;
+            CaptureLiftUpgrades(s);
 
             foreach (var a in Apartments.All)
             {
@@ -165,6 +166,14 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var a in Amenities.All)
+            {
+                s.Amenities.Add(new AmenitySnapshot
+                {
+                    Id = a.Id, DesignId = a.DesignId, Centre = V(a.Centre), YawDegrees = a.YawDegrees, FloorAltitude = a.FloorAltitude,
+                });
+            }
+
             foreach (var g in SkiGardens.All)
             {
                 s.SkiGardens.Add(new SkiGardenSnapshot { Id = g.Id, Centre = V(g.Centre), YawDegrees = g.YawDegrees });
@@ -208,19 +217,24 @@ namespace Mogul.Simulation.Session
             s.Progression = CaptureProgression();
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
+            Inspections.CaptureInto(s);
+            s.Finance = FinanceSaving.Capture(Finance, RunningCosts);
             s.ResortValue = new ResortValueSnapshot
             {
                 Reputation = ResortValue.Reputation.Value,
                 ReputationHistory = ResortValue.Reputation.History(),
                 LowAppealNights = ResortValue.EarlyLeave.Counters(),
+                RatingSum = ResortValue.PendingRatingSum,
+                RatedVisitors = ResortValue.PendingRatedVisitors,
             };
             return s;
         }
 
         /// <summary>A session on a fresh copy of <paramref name="baseField"/>, restored from <paramref name="snapshot"/> (for tests and tools).</summary>
-        public static GameSession Restore(SaveSnapshot snapshot, HeightField baseField, MapCover cover)
+        public static GameSession Restore(SaveSnapshot snapshot, HeightField baseField, MapCover cover,
+            Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
-            var session = FromMap(baseField.Clone(), cover);
+            var session = FromMap(baseField.Clone(), cover, balance); // the current balance file, never a saved one (balance-parameters)
             session.RestoreFrom(snapshot);
             return session;
         }
@@ -241,7 +255,7 @@ namespace Mogul.Simulation.Session
             }
 
             if (Lifts.Count + Apartments.Count + Lodging.Count + ServiceBuildings.Count
-                + SkiGardens.Count + SkiSchools.Count + Retail.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
+                + SkiGardens.Count + SkiSchools.Count + Retail.Count + Amenities.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
                 || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
@@ -252,6 +266,7 @@ namespace Mogul.Simulation.Session
             Unlocks.Suspended = true;
             RestoreProgression(snapshot.Progression);
             RestoreTerrain(snapshot.Terrain);
+            RestoreLiftUpgrades(snapshot); // before the lifts, so each is built with its upgrades (design §7)
 
             var lifts = snapshot.TowLifts.Select(l => (l.Id, Kind: 0, Index: snapshot.TowLifts.IndexOf(l)))
                 .Concat(snapshot.ChairLifts.Select(l => (l.Id, Kind: 1, Index: snapshot.ChairLifts.IndexOf(l))))
@@ -318,6 +333,12 @@ namespace Mogul.Simulation.Session
                 RetailBuilt?.Invoke(building);
             }
 
+            foreach (var a in (snapshot.Amenities ?? new List<AmenitySnapshot>()).OrderBy(a => a.Id))
+            {
+                var amenity = Amenities.Restore(a.Id, a.DesignId, F(a.Centre), a.YawDegrees, a.FloorAltitude);
+                AmenityBuilt?.Invoke(amenity);
+            }
+
             foreach (var l in (snapshot.Lodging ?? new List<LodgingSnapshot>()).OrderBy(l => l.Id))
             {
                 if (!Mogul.Simulation.Accommodation.Lodging.LodgingCatalogue.TryGet(l.DesignId, out _))
@@ -349,24 +370,38 @@ namespace Mogul.Simulation.Session
             }
 
             Clock.Restore(snapshot.Clock.Steps, snapshot.Clock.Accumulated);
-            Calendar.Set((snapshot.Calendar ?? new CalendarSnapshot()).GameSeconds);
+            var calendar = snapshot.Calendar ?? new CalendarSnapshot();
+            Calendar.Set(calendar.GameSeconds, calendar.RemainderTenths);
             var weather = snapshot.Weather ?? new WeatherSnapshot();
             UseWeatherSeed(weather.Seed);
             SnowDepths.Restore(weather.TopCm, weather.ValleyCm);
             BalanceTaler = snapshot.Economy.BalanceTaler;
             PassPrices.Restore(snapshot.Economy.PassPrices);
-            RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
+            var remainders = FinanceSaving.RemaindersOf(snapshot.Finance);
+            if (remainders != null)
+            {
+                RunningCosts.Restore(remainders, snapshot.Economy.SecondsIntoHour);
+            }
+            else
+            {
+                RunningCosts.Restore(snapshot.Economy.AccruedRunningCostTaler, snapshot.Economy.SecondsIntoHour);
+            }
+
+            FinanceSaving.Restore(Finance, snapshot.Finance, Calendar.LocalDateTime);
             RestoreStructures(snapshot);
             RestoreVisitors(snapshot);
             Research.Restore(snapshot.Research);
-            if (snapshot.Research == null)
-            {
-                Research.GrantBuilt(BuiltItemIds(snapshot)); // a save from before research (game-research-tree design §8)
-            }
+            // Every load: a node whose items the save already built counts as invented, so the player can build them again
+            // (game-research-tree design §8; game-play-tbar-start-lift design §4 covers gondolas and cable cars built before
+            // they were gated). Planned nodes are skipped and no notification is raised.
+            Research.GrantBuilt(BuiltItemIds(snapshot, snapshot.Research == null));
 
             Maintenance.RestoreFrom(snapshot);
+            Inspections.RestoreFrom(snapshot);
+            RestoreLiftWorks(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
+            ResortValue.RestoreDayRatings(resortValue.RatingSum, resortValue.RatedVisitors); // format 28; none in an older save
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
@@ -376,8 +411,11 @@ namespace Mogul.Simulation.Session
             Unlocks.Refresh();
         }
 
-        /// <summary>The catalogue ids of every lift and building in <paramref name="snapshot"/>.</summary>
-        private static IEnumerable<string> BuiltItemIds(SaveSnapshot snapshot) =>
+        /// <summary>
+        /// The catalogue ids of every lift and building in <paramref name="snapshot"/>; fitted upgrades only for a save from
+        /// before research (<paramref name="withUpgrades"/>), since a covered detachable type does not mean Weather covers was researched.
+        /// </summary>
+        private static IEnumerable<string> BuiltItemIds(SaveSnapshot snapshot, bool withUpgrades) =>
             (snapshot.TowLifts ?? new List<TowLiftSnapshot>()).Select(l => l.Plan?.TypeId)
                 .Concat((snapshot.ChairLifts ?? new List<ChairLiftSnapshot>()).Select(l => l.TypeId))
                 .Concat((snapshot.DetachableLifts ?? new List<DetachableLiftSnapshot>()).Select(l => l.TypeId))
@@ -388,8 +426,19 @@ namespace Mogul.Simulation.Session
                 .Concat((snapshot.Venues ?? new List<VenueSnapshot>()).Select(v => v.DesignId))
                 .Concat((snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).Select(b => b.DesignId))
                 .Concat((snapshot.Retail ?? new List<RetailSnapshot>()).Select(r => r.DesignId))
+                .Concat((snapshot.Amenities ?? new List<AmenitySnapshot>()).Select(a => a.DesignId))
                 .Concat((snapshot.Lodging ?? new List<LodgingSnapshot>()).Select(l => l.DesignId))
+                .Concat(withUpgrades ? UpgradeItemIds(snapshot) : Enumerable.Empty<string>())
                 .Where(id => !string.IsNullOrEmpty(id));
+
+        /// <summary>
+        /// The lift upgrade ids fitted in <paramref name="snapshot"/>; a detachable with covers counts as having Weather
+        /// covers (game-play-lift-upgrades design §6).
+        /// </summary>
+        private static IEnumerable<string> UpgradeItemIds(SaveSnapshot snapshot) =>
+            (snapshot.DetachableLifts ?? new List<DetachableLiftSnapshot>()).Where(l => l.HasCovers)
+                .Select(_ => Mogul.Simulation.Lifts.LiftUpgradeCatalogue.WeatherCoversId)
+                .Take(1);
 
         /// <summary>Restores the zones and slopes on the restored ground, connects them to the lifts and raises <see cref="SlopeBuilt"/> per slope.</summary>
         private void RestoreSlopes(SaveSnapshot snapshot)

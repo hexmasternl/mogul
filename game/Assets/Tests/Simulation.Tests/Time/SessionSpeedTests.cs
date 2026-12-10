@@ -22,12 +22,12 @@ namespace Mogul.Tests.Time
         }
 
         [Test]
-        public void ASessionRestoredFromASave_StartsPaused_EvenWhenSavedAtHyperSpeed()
+        public void ASessionRestoredFromASave_StartsPaused_EvenWhenSavedAtFastest()
         {
             var session = SaveTestWorld.Rich(out var baseField, out var cover);
             var local = (long)(new DateTime(2026, 12, 9, 14, 37, 0) - GameClockSettings.Epoch).TotalSeconds;
             session.Calendar.Set(local);
-            session.Speed.Select(GameSpeed.Hyper);
+            session.Speed.Select(GameSpeed.Fastest);
 
             var file = SaveFormat.Encode(SaveTestWorld.Header(session), session.Capture(), SaveFormat.Deflate);
             var (_, decoded) = SaveFormat.Decode(file);

@@ -10,11 +10,11 @@ namespace Mogul.Tests.Economy
 {
     /// <summary>
     /// Hourly running costs (running-costs spec; game-play-economy task 3.2). A game hour is booked on calendar time:
-    /// by day one fixed step (0.1 s) is 6 game seconds, so one game hour is 600 steps.
+    /// by day one fixed step (0.1 s) is 1.5 game seconds, so one game hour is 2 400 steps.
     /// </summary>
     public sealed class RunningCostTests
     {
-        private const int StepsPerDayHour = 600;
+        private const int StepsPerDayHour = 2_400;
         private static readonly long ButtonRun = DefaultPrices.List.Lift(TowLiftCatalogue.ButtonId).RunningPerHourTaler;
         private static readonly long TBarRun = DefaultPrices.List.Lift(TowLiftCatalogue.TBarId).RunningPerHourTaler;
 
@@ -29,7 +29,6 @@ namespace Mogul.Tests.Economy
         private static TowLift Build(GameSession session, string typeId, float x = 0f)
         {
             var b = Base + new Unity.Mathematics.float2(x, 0f);
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(typeId, b, b + (TopFor(300f, 15f) - Base)).Execute(session);
             Assert.IsTrue(result.Built, string.Join(", ", result.Plan.Issues) + " " + result.Affordability);
             return result.Lift;
@@ -113,7 +112,7 @@ namespace Mogul.Tests.Economy
 
             Assert.AreEqual(normal.Calendar.GameSeconds, fast.Calendar.GameSeconds);
             Assert.AreEqual(normal.BalanceTaler, fast.BalanceTaler);
-            Assert.AreEqual(GameSession.StartingBalanceTaler - normal.QuoteTowLine(normal.Lifts.TowLifts[0].Plan).TotalTaler
+            Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - normal.QuoteTowLine(normal.Lifts.TowLifts[0].Plan).TotalTaler
                 - normal.QuoteTowLine(normal.Lifts.TowLifts[1].Plan).TotalTaler - 10 * (ButtonRun + TBarRun), normal.BalanceTaler);
         }
 
@@ -148,7 +147,7 @@ namespace Mogul.Tests.Economy
             var ledger = new Ledger(0);
             for (var i = 0; i < 1_000 * StepsPerDayHour; i++)
             {
-                running.Accrue(6, rate, ledger);
+                running.Accrue(i % 2 == 0 ? 1 : 2, rate, ledger); // 1.5 game seconds a step on average
             }
 
             var exact = rate * 1_000;

@@ -54,6 +54,7 @@ namespace Mogul.Presentation.Lifts.CableCar
             Detach();
             _session = session;
             _session.CableCarBuilt += OnBuilt;
+            _session.LiftRemoved += OnRemoved;
             foreach (var car in _session.Lifts.CableCars)
             {
                 OnBuilt(car);
@@ -68,6 +69,7 @@ namespace Mogul.Presentation.Lifts.CableCar
             }
 
             _session.CableCarBuilt -= OnBuilt;
+            _session.LiftRemoved -= OnRemoved;
             foreach (var view in _views)
             {
                 if (view != null)
@@ -81,6 +83,17 @@ namespace Mogul.Presentation.Lifts.CableCar
         }
 
         private void OnBuilt(CableCarLift car) => _views.Add(CableCarView.Create(transform, _info, car, _session.TowTerrain.AltitudeAt));
+
+        /// <summary>Drops the view of a cable car taken out of the game (replaced).</summary>
+        private void OnRemoved(int liftId)
+        {
+            var at = _views.FindIndex(v => v != null && v.Car != null && v.Car.Id == liftId);
+            if (at >= 0)
+            {
+                Destroy(_views[at].gameObject);
+                _views.RemoveAt(at);
+            }
+        }
 
         private void OnDestroy() => Detach();
     }

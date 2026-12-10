@@ -92,5 +92,16 @@ namespace Mogul.Tests.Lifts
             Assert.AreEqual("A building is in the way.", GondolaLineIssueText.Format(issue, G8));
             Assert.AreEqual(1, plan.ClearedTrees.Length, "only the tree in the corridor");
         }
+
+        [Test]
+        public void TowerOnASlopesMiddleSection_IsASlopeInTheWay()
+        {
+            // The site's slope query answers for the middle section of a built slope around the tower at 700 m.
+            var site = new GondolaSite { OnSlope = r => r.Contains(At(700f)) };
+            var plan = GondolaLineChecker.Check(G8, Base, At(1500f), float.NaN, new[] { 70f, 380f, 700f, 1000f, 1300f }, Slope(10f), site);
+            var issue = plan.Issues.First(i => i.Kind == GondolaIssueKind.Slope);
+            Assert.AreEqual(700f, issue.Along, 0.01f, "the tower is marked");
+            Assert.AreEqual("A slope is in the way.", GondolaLineIssueText.OnSlope);
+        }
     }
 }

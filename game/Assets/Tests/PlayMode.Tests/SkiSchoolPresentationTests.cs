@@ -348,5 +348,31 @@ namespace Mogul.Tests
             Assert.IsTrue(new DismissInstructorCommand(school.Id).Execute(session));
             CollectionAssert.AreEqual(figures, presenter.FiguresOf(school.Id).ToList(), "the last two are removed");
         }
+
+        [Test]
+        public void Teaching_AnInstructorIsDrawnAtItsGroupsHead_AndReturnsToItsSpotAfterTheSession()
+        {
+            var session = Session();
+            var presenter = NewObject<SkiInstructorPresenter>("Instructors");
+            presenter.Prefabs = Prefabs;
+            presenter.Attach(session);
+            Assert.IsTrue(new BuildSkiGardenCommand(GardenSpot, 0f).Execute(session).Built);
+            var school = new BuildSkiSchoolCommand(SchoolSpot, 0f).Execute(session).School;
+            var figures = presenter.FiguresOf(school.Id).ToList();
+            Assert.IsTrue(presenter.TryStandingPose(figures[1], out var standing));
+
+            var head = GardenSpot + new float2(4f, 6f);
+            presenter.Place(new[] { new Mogul.Simulation.Visitors.TeachingInstructor(school.Id, 1, head) });
+            var p = figures[1].transform.position;
+            Assert.AreEqual(head.x, p.x, 1e-3f);
+            Assert.AreEqual(head.y, p.z, 1e-3f);
+            Assert.AreEqual(SkiGardenView.GroundY(session.Field, head.x, head.y), p.y, 1e-3f, "on the ground");
+            Assert.IsTrue(presenter.TryStandingPose(figures[0], out var first));
+            Assert.AreEqual(first.position, figures[0].transform.position, "a free instructor keeps its spot");
+
+            presenter.Place(new Mogul.Simulation.Visitors.TeachingInstructor[0]);
+            Assert.AreEqual(standing.position, figures[1].transform.position, "back at its spot after the session");
+            Assert.AreEqual(standing.rotation, figures[1].transform.rotation);
+        }
     }
 }

@@ -11,8 +11,12 @@ namespace Mogul.Simulation.Time
         /// <summary>The calendar's zero: 1 November 2026, 00:00 standard time.</summary>
         public static readonly DateTime Epoch = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
-        /// <summary>Game seconds per simulation second during the game day (one game minute per real second).</summary>
-        public const int DayRate = 60;
+        /// <summary>
+        /// Game seconds per simulation second during the game day: 15, so one game hour takes 4 real minutes at Play and
+        /// the 08:00-21:00 day about 52 (game-play-game-speeds). A 0.1 s step is 1.5 game seconds; the calendar carries
+        /// the fraction (<see cref="GameCalendar.RemainderTenths"/>). The speed factors scale this rate.
+        /// </summary>
+        public const int DayRate = 15;
 
         /// <summary>Real seconds (at speed 1) a standard-time night of 21:00 → 08:00 takes to fast-forward.</summary>
         public const int NightRealSeconds = 10;

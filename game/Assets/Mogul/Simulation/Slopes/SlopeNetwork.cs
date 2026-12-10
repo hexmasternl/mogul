@@ -13,6 +13,7 @@ namespace Mogul.Simulation.Slopes
     {
         private readonly List<SlopeZone> _zones = new List<SlopeZone>();
         private readonly List<Slope> _slopes = new List<Slope>();
+        private readonly Dictionary<int, (SlopeProfile Profile, SlopeSections Sections)> _sections = new Dictionary<int, (SlopeProfile, SlopeSections)>();
 
         /// <summary>The id the next zone gets; a restored game sets it so ids continue.</summary>
         public int NextZoneId { get; internal set; } = 1;
@@ -31,6 +32,31 @@ namespace Mogul.Simulation.Slopes
 
         public Slope FindSlope(int id) => _slopes.Find(s => s.Id == id);
 
+        /// <summary>
+        /// A built slope's official points and sections (game-play-piste-lift-connections design §1): computed from
+        /// its centre line and its zones, never saved. Cached per slope until the slope's profile changes.
+        /// </summary>
+        public SlopeSections SectionsOf(Slope slope)
+        {
+            if (slope == null)
+            {
+                throw new ArgumentNullException(nameof(slope));
+            }
+
+            if (_sections.TryGetValue(slope.Id, out var cached) && ReferenceEquals(cached.Profile, slope.Profile))
+            {
+                return cached.Sections;
+            }
+
+            var start = FindZone(slope.StartZoneId);
+            var end = FindZone(slope.EndZoneId);
+            var points = slope.Profile.Points;
+            var sections = SlopeSections.Of(points, start?.Centre ?? points[0], start?.Radius ?? 0f, end?.Centre ?? points[points.Length - 1],
+                end?.Radius ?? 0f);
+            _sections[slope.Id] = (slope.Profile, sections);
+            return sections;
+        }
+
         /// <summary>The zone whose circle holds <paramref name="point"/> (the one with the nearest centre), or null.</summary>
         public SlopeZone ZoneAt(float2 point)
         {
@@ -48,6 +74,36 @@ namespace Mogul.Simulation.Slopes
 
             return best;
         }
+
+        /// <summary>
+        /// The first built slope whose middle section comes within <paramref name="clearance"/> of <paramref name="rect"/>
+        /// (lifts built later respect slopes; game-play-piste-lift-connections design §6), or null. Zones and end
+        /// sections never count. <paramref name="along"/> is where on that slope's centre line the breach is.
+        /// </summary>
+        public Slope MiddleBreach(in Mogul.Simulation.Lifts.OrientedRect rect, float clearance, out float along)
+        {
+            foreach (var slope in _slopes)
+            {
+                var sections = SectionsOf(slope);
+                if (sections.MiddleLength <= 0f)
+                {
+                    continue;
+                }
+
+                var at = slope.Outline.FirstOverlap(rect, clearance, sections.MiddleStart, sections.MiddleEnd);
+                if (at >= 0f)
+                {
+                    along = at;
+                    return slope;
+                }
+            }
+
+            along = -1f;
+            return null;
+        }
+
+        /// <summary>Whether <paramref name="rect"/> comes within <paramref name="clearance"/> of any built slope's middle section.</summary>
+        public bool BreachesMiddle(in Mogul.Simulation.Lifts.OrientedRect rect, float clearance) => MiddleBreach(rect, clearance, out _) != null;
 
         /// <summary>Adds a new zone and returns it.</summary>
         public SlopeZone AddZone(float2 centre, float diameter)
@@ -88,6 +144,7 @@ namespace Mogul.Simulation.Slopes
         {
             _zones.Clear();
             _slopes.Clear();
+            _sections.Clear();
             NextZoneId = 1;
             NextSlopeId = 1;
         }

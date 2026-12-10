@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Mogul.Simulation.Progression;
 
 namespace Mogul.Simulation.Economy.ResortValue
 {
@@ -98,13 +99,20 @@ namespace Mogul.Simulation.Economy.ResortValue
     public abstract class PerSkillProvider : IResortFactorProvider
     {
         protected readonly IPisteSource Source;
+        protected readonly IFeatureAvailability Features;
         protected readonly float[] Scores = new float[ResortFactors.SkillProfileCount];
 
-        protected PerSkillProvider(IPisteSource source) => Source = source;
+        /// <param name="features">The game's available features; null treats every feature as available.</param>
+        protected PerSkillProvider(IPisteSource source, IFeatureAvailability features = null)
+        {
+            Source = source;
+            Features = features;
+        }
 
         public abstract ResortFactor Factor { get; }
 
-        public virtual bool IsAvailable => Source != null;
+        /// <summary>The pistes exist and slopes are available (design §3).</summary>
+        public virtual bool IsAvailable => Source != null && FeatureGate.Is(Features, Mogul.Simulation.Progression.Features.Slopes);
 
         public void Prepare(in FactorContext context)
         {
@@ -129,7 +137,7 @@ namespace Mogul.Simulation.Economy.ResortValue
     /// </summary>
     public sealed class TerrainProvider : PerSkillProvider
     {
-        public TerrainProvider(IPisteSource source) : base(source)
+        public TerrainProvider(IPisteSource source, IFeatureAvailability features = null) : base(source, features)
         {
         }
 
@@ -165,7 +173,7 @@ namespace Mogul.Simulation.Economy.ResortValue
     /// </summary>
     public sealed class PisteQualityProvider : PerSkillProvider
     {
-        public PisteQualityProvider(IPisteSource source) : base(source)
+        public PisteQualityProvider(IPisteSource source, IFeatureAvailability features = null) : base(source, features)
         {
         }
 
@@ -220,7 +228,7 @@ namespace Mogul.Simulation.Economy.ResortValue
     /// </summary>
     public sealed class SnowConditionsProvider : PerSkillProvider
     {
-        public SnowConditionsProvider(IPisteSource source) : base(source)
+        public SnowConditionsProvider(IPisteSource source, IFeatureAvailability features = null) : base(source, features)
         {
         }
 
@@ -270,7 +278,7 @@ namespace Mogul.Simulation.Economy.ResortValue
 
     /// <summary>
     /// Value for money (resort-value.md §3; financial.md §7): curve of day-pass price ÷ value, with value =
-    /// reference pass value(open km the level can ski) × (0.8 + 0.2 × lift comfort). A value of 0 scores 0. Needs
+    /// reference pass value(open km the level can ski) × (0.8 + 0.2 × relative lift comfort, see <see cref="LiftComfort"/>). A value of 0 scores 0. Needs
     /// pistes, lifts and prices.
     /// </summary>
     public sealed class ValueForMoneyProvider : PerSkillProvider
@@ -278,7 +286,8 @@ namespace Mogul.Simulation.Economy.ResortValue
         private readonly ILiftSupplySource _lifts;
         private readonly IPassPriceSource _prices;
 
-        public ValueForMoneyProvider(IPisteSource pistes, ILiftSupplySource lifts, IPassPriceSource prices) : base(pistes)
+        public ValueForMoneyProvider(IPisteSource pistes, ILiftSupplySource lifts, IPassPriceSource prices, IFeatureAvailability features = null)
+            : base(pistes, features)
         {
             _lifts = lifts;
             _prices = prices;
@@ -286,15 +295,16 @@ namespace Mogul.Simulation.Economy.ResortValue
 
         public override ResortFactor Factor => ResortFactor.ValueForMoney;
 
-        public override bool IsAvailable => Source != null && _lifts != null && _prices != null;
+        /// <summary>Pistes, lifts and prices exist, and slopes and at least one lift type are available (design §3).</summary>
+        public override bool IsAvailable => base.IsAvailable && _lifts != null && _prices != null && FeatureGate.Any(Features, FeatureGroup.Lifts);
 
         public override string Describe() => base.Describe() + " A lower day-pass price, or more terrain for the same price, raises the score.";
 
         protected override float Compute(in FactorContext context, SkillProfile skill)
         {
             var t = context.Tuning;
-            var comfort = _lifts.Supply(t).Comfort;
-            var value = PiecewiseLinear.Evaluate(t.PassValueCurve, PisteSkill.OpenKm(Source.Pistes, skill)) * (t.LiftComfortBase + (1f - t.LiftComfortBase) * comfort);
+            var relative = LiftComfort.Relative(_lifts.Supply(t).Comfort, LiftComfort.Best(t, Features));
+            var value = PiecewiseLinear.Evaluate(t.PassValueCurve, PisteSkill.OpenKm(Source.Pistes, skill)) * LiftComfort.Multiplier(t, relative);
             return value <= 0f ? 0f : PiecewiseLinear.Evaluate(t.ValueForMoneyCurve, _prices.DayPassPrice / value);
         }
     }

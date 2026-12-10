@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Chair;
 using Mogul.Simulation.Lifts.Detachable;
+using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Services;
 using Mogul.Simulation.Services.FoodAndDrink;
@@ -34,6 +36,16 @@ namespace Mogul.Simulation.Research
                 ids.Add(t.Id);
             }
 
+            foreach (var t in GondolaLiftCatalogue.All)
+            {
+                ids.Add(t.Id);
+            }
+
+            foreach (var t in CableCarCatalogue.All)
+            {
+                ids.Add(t.Id);
+            }
+
             foreach (var d in ApartmentCatalogue.All)
             {
                 ids.Add(d.Id);
@@ -57,6 +69,11 @@ namespace Mogul.Simulation.Research
             ids.Add(SkiSchoolCatalogue.SkiGardenId);
             ids.Add(SkiSchoolCatalogue.SkiSchoolId);
             ids.Add(ParkingLotDesign.Id);
+            foreach (var u in Mogul.Simulation.Lifts.LiftUpgradeCatalogue.All)
+            {
+                ids.Add(u.Id); // lift upgrades are unlocked like catalogue items (game-play-lift-upgrades design §6)
+            }
+
             return ids;
         }
     }

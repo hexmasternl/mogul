@@ -113,7 +113,7 @@ namespace Mogul.Simulation.Structures
                     var gondola = tow == null && chair == null && detachable == null ? _session.Lifts.FindGondolaLift(s.Id) : null;
                     typeName = tow != null ? tow.Type.DisplayName : chair != null ? chair.Type.DisplayName
                         : detachable != null ? detachable.Type.DisplayName : gondola?.Type.DisplayName;
-                    name = typeName == null ? null : typeName + " " + s.Id;
+                    name = typeName == null ? null : _session.Lifts.NameOf(s.Id) ?? typeName + " " + s.Id;
                     break;
                 case StructureKind.Apartment:
                     var apartment = _session.Apartments.Find(s.Id);
@@ -173,6 +173,15 @@ namespace Mogul.Simulation.Structures
                     {
                         name = retail.Design.Name;
                         typeName = retail.Design.Kind == Mogul.Simulation.Services.Retail.RetailKind.Rental ? "Rental" : "Shop";
+                    }
+
+                    break;
+                case StructureKind.Amenity:
+                    var amenity = _session.Amenities.Find(s.Id);
+                    if (amenity != null)
+                    {
+                        name = amenity.Design.Name;
+                        typeName = "Amenity";
                     }
 
                     break;

@@ -133,6 +133,7 @@ namespace Mogul.Editor.Scenes
             SetUpServices(world.transform, runner);
             SetUpSkiSchool(world.transform, runner);
             SetUpRetail(world.transform, runner);
+            SetUpAmenities(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
             SetUpMaintenance(world.transform, runner);
 
@@ -514,6 +515,47 @@ namespace Mogul.Editor.Scenes
             mode.Tool = world.Find(ServiceBuildingsName).GetComponent<Tools.Services.ServiceBuildTool>();
             mode.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
             EditorUtility.SetDirty(mode);
+        }
+
+        public const string AmenitiesName = "Amenities";
+
+        /// <summary>
+        /// The built amenities (AmenityPresenter) and the amenity placement mode added to the one Services build tool
+        /// (game-play-guest-amenities task 3.1), on an "Amenities" object under the world. Call after <see cref="SetUpRetail"/>
+        /// so the amenity cards follow the retail cards.
+        /// </summary>
+        public static void SetUpAmenities(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, AmenitiesName);
+            if (!root.TryGetComponent<Presentation.Buildings.Services.AmenityPresenter>(out var presenter))
+            {
+                presenter = root.AddComponent<Presentation.Buildings.Services.AmenityPresenter>();
+            }
+
+            presenter.Runner = runner;
+            EditorUtility.SetDirty(presenter);
+
+            if (!root.TryGetComponent<Tools.Services.AmenityBuildMode>(out var mode))
+            {
+                mode = root.AddComponent<Tools.Services.AmenityBuildMode>();
+            }
+
+            mode.Runner = runner;
+            mode.Tool = world.Find(ServiceBuildingsName).GetComponent<Tools.Services.ServiceBuildTool>();
+            mode.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(mode);
+        }
+
+        /// <summary>Batch mode: adds the amenity presenter and placement mode to the saved Game scene without regenerating the rest.</summary>
+        public static void AddAmenitiesFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpAmenities(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Amenities added to " + ScenePath);
         }
 
         /// <summary>Batch mode: adds the retail presenter and placement mode to the saved Game scene without regenerating the rest.</summary>

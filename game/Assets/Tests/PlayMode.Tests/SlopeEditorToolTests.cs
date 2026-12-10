@@ -253,7 +253,7 @@ namespace Mogul.Tests
             tool.Pin(end);
             yield return null;
             var view = tool.Slope.View;
-            var overlay = tool.Slope.Overlay;
+            Assert.IsTrue(tool.Slope.ShowsSteepness, "the steepness overlay shows while drawing");
             Assert.IsTrue(view.StripShown, "a slope preview shows");
 
             Click(tool.Panel.FlattenOption);
@@ -261,7 +261,8 @@ namespace Mogul.Tests
             yield return null;
             Assert.IsNotNull(tool.Flatten, "Flatten surface is selected");
             Assert.IsTrue(view == null, "the slope preview is gone");
-            Assert.IsTrue(overlay == null, "the steepness overlay is gone");
+            Assert.IsFalse(Mogul.Simulation.Viewing.MapOverlayService.Current.IsActive(Mogul.Simulation.Viewing.MapOverlayIds.Steepness),
+                "the steepness overlay is gone");
             Assert.AreEqual(0, Game.SlopeNetwork.Slopes.Count, "nothing was built");
 
             Click(tool.Panel.SlopeOption);
@@ -482,10 +483,9 @@ namespace Mogul.Tests
             yield return ToShapeStep();
             var view = Slope.View;
             Assert.IsTrue(view.StripShown, "the white strip with its mask shows");
-            Assert.IsTrue(Slope.Overlay.IsShowing, "the steepness overlay shows while drawing");
+            Assert.IsTrue(Slope.ShowsSteepness, "the steepness overlay shows while drawing");
             Assert.AreEqual(0, view.GetComponentsInChildren<Collider>(true).Length, "the preview has no colliders");
             Assert.IsTrue(view.GetComponentsInChildren<Transform>(true).All(t => t.gameObject.layer == 2), "Ignore Raycast layer");
-            Assert.AreEqual(0, Slope.Overlay.GetComponentsInChildren<Collider>(true).Length);
             var middle = Slope.Plan.Profile.PointAt(Slope.Plan.Length * 0.5f);
             Assert.IsTrue(Tool.ScreenToMap(ScreenOf(middle), out var hit), "camera rays reach the ground through the preview");
             Assert.Less(math.distance(hit, middle), 3f);
@@ -524,6 +524,212 @@ namespace Mogul.Tests
 
             Assert.AreEqual(0, Slope.Floating.Count, "gone after 2 s");
             Assert.IsNull(label.panel, "removed from the UI");
+        }
+
+        // --- game-play-piste-lift-connections 4.1 ------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Preview_MarksOfficialPointsAndEndSections_AndTheyMoveWhenTheEndZoneIsResized()
+        {
+            yield return StartGame();
+            yield return ToShapeStep();
+            var view = Slope.View;
+            Assert.IsTrue(view.SectionsShown, "official points and end sections are marked from step 3 on");
+            StringAssert.Contains(SlopeEditText.LiftCrossingAllowed, Slope.Figures, "the legend names the end sections");
+            StringAssert.Contains(SlopeEditText.KeepClearOfLifts, Slope.Figures, "and the middle section");
+            var sections = Slope.Plan.Sections;
+            Assert.AreEqual(SlopeLimits.ZoneDefault * 0.5f, sections.OfficialStart, 0.6f, "the official start lies on the start zone's edge");
+            var endBefore = view.OfficialEndShown;
+            var end = Slope.EndZone.Centre;
+
+            Slope.Back();
+            Slope.Resize(2);
+            Tool.Pin(end);
+            yield return null;
+            Assert.AreEqual(3, Slope.Step);
+            Assert.AreEqual(SlopeLimits.ZoneDefault + 2f * SlopeLimits.ZoneStep, Slope.EndZone.Diameter, 0.01f);
+            Assert.Greater(math.distance(view.OfficialEndShown, endBefore), 5f, "the official end mark moved up the line");
+            Assert.Greater(math.distance(view.OfficialEndShown, end), math.distance(endBefore, end), "further from the end zone's centre");
+        }
+
+        // --- game-play-piste-lift-connections 4.2 ------------------------------------------------------------------
+        // Driven only by what touch offers: taps, press-and-drag, and the on-screen Smaller/Larger and Undo buttons.
+
+        /// <summary>A map point inside a placed zone but off the centre line (sideways from the line's direction).</summary>
+        private static float2 InsideZoneOffTheLine(float2 centre, float2 other, float diameter)
+        {
+            var along = math.normalize(other - centre);
+            return centre + new float2(along.y, -along.x) * (diameter * 0.35f);
+        }
+
+        private void DragZoneHandle(float2 from, float2 to, int steps = 8)
+        {
+            Assert.IsTrue(Slope.TryGrab(from, 4f), "the press lands on the zone handle");
+            for (var i = 1; i <= steps; i++)
+            {
+                Slope.Drag(math.lerp(from, to, i / (float)steps));
+            }
+
+            Slope.Release(to);
+        }
+
+        [UnityTest]
+        public IEnumerator ZoneEdit_MoveStartOntoATBar_ConnectsAndUndoPutsItBack()
+        {
+            yield return StartGame();
+            var (top, bottom, liftId) = BuildTBar();
+            var along = math.normalize(top - bottom);
+            var right = new float2(along.y, -along.x);
+            yield return OpenTerrain();
+            var start = top + right * 110f;
+            var end = bottom + right * 110f;
+            Tool.Pin(start);
+            Tool.Pin(end);
+            yield return null;
+            if (Slope.Step != 3)
+            {
+                Assert.Inconclusive("no room beside the T-bar for the test slope");
+            }
+
+            Slope.Tap(InsideZoneOffTheLine(start, end, Slope.StartZone.Diameter), 4f);
+            Assert.AreEqual(1, Slope.SelectedZone, "a tap inside the start zone, off the line, selects it");
+            Assert.IsTrue(Slope.View.ZoneHandleShown.HasValue, "with a centre handle");
+            Assert.AreEqual(SlopeEditText.Smaller, Slope.SmallerLabel, "the size buttons now work on the zone");
+
+            var exit = Game.LiftEnds().First(e => e.LiftId == liftId);
+            DragZoneHandle(start, exit.Exit);
+            yield return null;
+            Assert.Less(math.distance(Slope.StartZone.Centre, exit.Exit), 1f, "the zone followed the drag");
+            Assert.AreEqual(Slope.StartZone.Centre, Slope.Plan.ControlPoints[0], "the line's top end follows the zone");
+            StringAssert.Contains(SlopeEditText.ConnectedText(exit.Name), Slope.Figures);
+
+            Assert.IsTrue(Slope.CanUndo);
+            Slope.Undo();
+            yield return null;
+            Assert.Less(math.distance(Slope.StartZone.Centre, start), 0.01f, "Undo puts the zone back");
+            Assert.AreEqual(start, Slope.Plan.ControlPoints[0], "and the top of the line");
+        }
+
+        [UnityTest]
+        public IEnumerator ZoneEdit_JoinedZone_HasNoHandleAndSaysShared()
+        {
+            yield return StartGame();
+            var (start, end) = FindSlopeSpot();
+            Assert.IsTrue(Game.BuildSlope(new SlopeRequest(start, SlopeLimits.ZoneDefault, end, SlopeLimits.ZoneDefault)).Built);
+            var along = math.normalize(end - start);
+            var right = new float2(along.y, -along.x);
+            yield return OpenTerrain();
+            Tool.Pin(start); // snaps to the built zone
+            var placed = false;
+            foreach (var side in new[] { 90f, -90f, 130f, -130f })
+            {
+                Tool.Pin(end + right * side);
+                yield return null;
+                if (Slope.Step == 3)
+                {
+                    placed = true;
+                    break;
+                }
+            }
+
+            if (!placed)
+            {
+                Assert.Inconclusive("no second end for a slope from the built zone");
+            }
+
+            Assert.IsTrue(Slope.StartZone.Joins);
+            Slope.Tap(InsideZoneOffTheLine(Slope.StartZone.Centre, Slope.EndZone.Centre, Slope.StartZone.Diameter), 4f);
+            Assert.AreEqual(1, Slope.SelectedZone);
+            Assert.IsFalse(Slope.View.ZoneHandleShown.HasValue, "a joined zone shows no move handle");
+            StringAssert.Contains(SlopeEditText.SharedZone, Slope.Figures, "the step bar says the zone is shared");
+            var diameter = Slope.StartZone.Diameter;
+            Tool.Larger();
+            Assert.AreEqual(diameter, Slope.StartZone.Diameter, "and it cannot be resized");
+        }
+
+        [UnityTest]
+        public IEnumerator ZoneEdit_EndDraggedAboveTheStart_StopsAtItsLastValidPlace()
+        {
+            yield return StartGame();
+            yield return ToShapeStep();
+            var start = Slope.StartZone.Centre;
+            var end = Slope.EndZone.Centre;
+            Slope.Tap(InsideZoneOffTheLine(end, start, Slope.EndZone.Diameter), 4f);
+            Assert.AreEqual(2, Slope.SelectedZone);
+
+            var mid = math.lerp(end, start, 0.2f);
+            Assert.IsTrue(Slope.TryGrab(end, 4f));
+            Slope.Drag(mid);
+            Slope.Drag(start + (start - end) * 0.1f);
+            Slope.Release(start);
+            yield return null;
+            Assert.Less(math.distance(Slope.EndZone.Centre, mid), 0.01f, "the zone stopped at its last place below the start");
+            Assert.AreEqual(SlopeTexts.Issue(SlopeIssueKind.EndNotLower), Slope.Reason);
+        }
+
+        [UnityTest]
+        public IEnumerator ZoneEdit_LargerTwiceOnThePlacedEndZone_MovesTheOfficialEndAndThePrice()
+        {
+            yield return StartGame();
+            yield return ToShapeStep();
+            var before = Slope.Plan.Sections.OfficialEnd;
+            Slope.Tap(InsideZoneOffTheLine(Slope.EndZone.Centre, Slope.StartZone.Centre, Slope.EndZone.Diameter), 4f);
+            Assert.AreEqual(2, Slope.SelectedZone);
+            Tool.Larger();
+            Tool.Larger();
+            yield return null;
+            Assert.AreEqual(SlopeLimits.ZoneDefault + 2f * SlopeLimits.ZoneStep, Slope.EndZone.Diameter, 0.01f);
+            Assert.AreEqual(before - 2f * SlopeLimits.ZoneStep * 0.5f, Slope.Plan.Sections.OfficialEnd, 1f, "the official end moves up the line");
+            Assert.IsNotNull(Slope.Estimate, "the price is worked out again");
+            Slope.Undo();
+            Assert.AreEqual(SlopeLimits.ZoneDefault + SlopeLimits.ZoneStep, Slope.EndZone.Diameter, 0.01f, "Undo takes back one resize");
+        }
+
+        // --- game-play-piste-lift-connections 3.3 ------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator SharedZone_IsDrawnOnceAsPreparedSnow()
+        {
+            yield return StartGame();
+            var (start, end) = FindSlopeSpot();
+            var first = Game.BuildSlope(new SlopeRequest(start, SlopeLimits.ZoneDefault, end, SlopeLimits.ZoneDefault));
+            Assert.IsTrue(first.Built, string.Join(", ", first.Estimate.Plan.Issues.Select(i => i.Text)));
+            var shared = Game.SlopeNetwork.FindZone(first.Slope.StartZoneId);
+
+            var along = math.normalize(end - start);
+            var right = new float2(along.y, -along.x);
+            SlopeBuildResult second = null;
+            foreach (var side in new[] { 90f, -90f, 130f, -130f, 60f, -60f })
+            {
+                var other = end + right * side;
+                var result = Game.BuildSlope(new SlopeRequest(shared.Centre, shared.Diameter, other, SlopeLimits.ZoneDefault, null, SlopeLimits.WidthDefault, shared.Id));
+                if (result.Built)
+                {
+                    second = result;
+                    break;
+                }
+            }
+
+            if (second == null)
+            {
+                Assert.Inconclusive("no second slope from the shared zone fits on the base map");
+            }
+
+            yield return null;
+            var view = Object.FindAnyObjectByType<SlopeNetworkView>();
+            Assert.IsNotNull(view, "built slopes have a renderer");
+            Assert.AreEqual(3, view.Zones.Count, "three zones: one shared start and two ends");
+            Assert.IsTrue(view.Zones.ContainsKey(shared.Id), "the shared zone is drawn");
+            Assert.AreEqual(1, view.GetComponentsInChildren<MeshFilter>().Count(f => f.name == "Zone " + shared.Id), "drawn once");
+            Assert.AreEqual(1f, SlopeNetworkView.PreparedSnow.a, "opaque, so overlaps show no doubled brightness");
+            var mesh = view.Zones[shared.Id].sharedMesh;
+            Assert.Greater(mesh.vertexCount, 48, "the disc has inner rings that follow the ground");
+            var field = Game.Field;
+            foreach (var v in mesh.vertices.Where((_, i) => i % 11 == 0))
+            {
+                var ground = Mogul.Simulation.Terrain.MapAltitude.ToWorldY(field.AltitudeAt(v.x, v.z));
+                Assert.AreEqual(ground + SlopeNetworkView.Raise, v.y, 0.6f, "the zone lies on the ground");
+            }
         }
 
         // --- 7.1 ---------------------------------------------------------------------------------------------------
@@ -610,6 +816,157 @@ namespace Mogul.Tests
             Assert.IsTrue(network.Strips.ContainsKey(loaded.Id), "the loaded slope is drawn");
         }
 
+        // --- game-play-piste-lift-connections 7.1 ------------------------------------------------------------------
+
+        /// <summary>
+        /// game-play-piste-lift-connections 7.1: a T-bar with a slope whose start zone covers the top station and whose
+        /// end zone covers the base station; expert guests from a hotel by the base ski the loop for 30 game minutes and
+        /// nobody gets stuck. The visitors glide through both zones on their way between the lift and the run.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Connections_TBarLoopWithZonesOverBothStations_ThirtyMinutesWithVisitors_NobodyStuck()
+        {
+            yield return StartGame();
+            var session = Game;
+            session.Ledger.Set(500_000_000);
+            session.Maintenance.BreakdownScale = 0;
+            var (top, bottom, liftId) = BuildTBar();
+            var request = SlopeBesideTBar(top, bottom);
+            var built = session.BuildSlope(request);
+            Assert.IsTrue(built.Built, "the slope is built");
+            var slope = built.Slope;
+            var startZone = session.SlopeNetwork.FindZone(slope.StartZoneId);
+            var endZone = session.SlopeNetwork.FindZone(slope.EndZoneId);
+            Assert.IsTrue(startZone.Contains(top), "the start zone covers the top station");
+            Assert.IsTrue(endZone.Contains(bottom), "the end zone covers the base station");
+
+            var net = session.VisitorWorld.Network;
+            Assert.IsTrue(net.HasSkiLoop, "the T-bar and the slope make a loop");
+            var exit = net.LiftExit(liftId);
+            Assert.GreaterOrEqual(exit, 0);
+            var sections = session.SlopeNetwork.SectionsOf(slope);
+            var glide = net.Edges[net.Nodes[exit].Out[0]];
+            Assert.AreEqual(math.distance(net.Lifts[liftId].Exit, slope.Profile.PointAt(sections.OfficialStart)), glide.Length, 1f,
+                "the exit's connection ends at the official start point");
+
+            // A hotel 60 m behind the base station; expert guests arrive the evening before Tuesday 12 January 2027.
+            var along = math.normalize(top - bottom);
+            session.AddHotel(Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.IdOf(
+                Mogul.Simulation.Accommodation.Hotels.HotelSize.Small, Mogul.Simulation.Accommodation.Hotels.HotelVariant.Regular), 40, bottom - along * 60f);
+            session.SetOpenToPublic(true);
+            var day = DayIndexOf(2027, 1, 12);
+            session.Calendar.Set(Mogul.Simulation.Visitors.VisitorSystem.At(day - 1, 19.0));
+            var world = session.VisitorWorld;
+            var home = world.Accommodations.First(h => h.Kind == Mogul.Simulation.Visitors.VisitorHomeKind.Hotel);
+            for (var i = 0; i < 6; i++)
+            {
+                var group = session.Visitors.Spawn(world, Mogul.Simulation.Visitors.VisitorKind.StayGuest, home, 2, 7, session.Calendar.GameSeconds);
+                foreach (var id in group.Members)
+                {
+                    session.Visitors.Registry.Find(id).Skill = Mogul.Simulation.Visitors.VisitorSkill.Expert;
+                }
+            }
+
+            yield return StepUntil(session, Mogul.Simulation.Visitors.VisitorSystem.At(day, 10.0), null);
+
+            var rode = false;
+            var skied = false;
+            var glided = false;
+            var stuck = 0;
+            yield return StepUntil(session, Mogul.Simulation.Visitors.VisitorSystem.At(day, 10.5), () =>
+            {
+                foreach (var v in session.Visitors.Registry.All)
+                {
+                    rode |= v.State == Mogul.Simulation.Visitors.VisitorState.Riding;
+                    skied |= v.State == Mogul.Simulation.Visitors.VisitorState.Skiing;
+                    glided |= Mogul.Simulation.Visitors.VisitorSystem.IsGliding(v);
+                    stuck += v.State == Mogul.Simulation.Visitors.VisitorState.Stuck ? 1 : 0;
+                }
+            });
+
+            Assert.AreEqual(0, stuck, "no visitor gets stuck");
+            Assert.IsTrue(rode, "visitors ride the T-bar");
+            Assert.IsTrue(skied, "visitors ski the slope");
+            Assert.IsTrue(glided, "visitors glide through the zones");
+        }
+
+        /// <summary>
+        /// game-play-piste-lift-connections 7.1: a saved resort with a T-bar and a slope whose zones cover both stations
+        /// loads with every zone drawn and the same trees removed. The save format did not change (29), so a save made in
+        /// the Game scene stands for an older one; the format-29 fixture in Simulation.Tests is for the test map and
+        /// cannot be continued on the shipped map ("made for a different map").
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Connections_AnOlderSave_LoadsWithZonesDrawnAndTheSameTrees()
+        {
+            yield return StartGame(fileSaves: true);
+            var session = Game;
+            session.Ledger.Set(500_000_000);
+            var (top, bottom, _) = BuildTBar();
+            var built = session.BuildSlope(SlopeBesideTBar(top, bottom));
+            Assert.IsTrue(built.Built, "the slope is built");
+            var trees = session.RemovedTrees.ToArray();
+            var zoneIds = session.SlopeNetwork.Zones.Select(z => z.Id).ToArray();
+            Assert.Greater(zoneIds.Length, 0, "the slope has zones");
+
+            // Main menu (saves first), then Continue.
+            Tool.End();
+            Click(GameUi.MainMenuButton);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene, "the main menu", 1200);
+            yield return null;
+            Click(Q("continue"));
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene, "the Game scene", 1200);
+            yield return WaitForGameScene();
+            yield return null;
+
+            CollectionAssert.AreEquivalent(trees, Game.RemovedTrees.ToArray(), "the same trees are removed");
+            CollectionAssert.AreEquivalent(zoneIds, Game.SlopeNetwork.Zones.Select(z => z.Id).ToArray(), "the same zones");
+            var view = Object.FindAnyObjectByType<SlopeNetworkView>();
+            Assert.IsNotNull(view);
+            foreach (var zone in Game.SlopeNetwork.Zones)
+            {
+                Assert.IsTrue(view.Zones.ContainsKey(zone.Id), "zone " + zone.Id + " is drawn");
+            }
+        }
+
+        /// <summary>Steps the session to <paramref name="until"/>, calling <paramref name="each"/> every 10 steps.</summary>
+        private static IEnumerator StepUntil(GameSession session, long until, System.Action each)
+        {
+            var steps = 0;
+            while (session.Calendar.GameSeconds < until)
+            {
+                session.Step();
+                steps++;
+                if (steps % 10 == 0)
+                {
+                    each?.Invoke();
+                }
+
+                if (steps % 2000 == 0)
+                {
+                    yield return null;
+                }
+            }
+
+            each?.Invoke();
+        }
+
+        /// <summary>The local day index of a calendar date (as VisitorSystem.DayOf counts days).</summary>
+        private static long DayIndexOf(int year, int month, int dayOfMonth)
+        {
+            var target = new System.DateTime(year, month, dayOfMonth);
+            for (long d = 0; d < 4000; d++)
+            {
+                if (Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(Mogul.Simulation.Visitors.VisitorSystem.At(d, 12.0)).Date == target)
+                {
+                    return d;
+                }
+            }
+
+            Assert.Fail("no such date");
+            return 0;
+        }
+
         // --- helpers -----------------------------------------------------------------------------------------------
 
         /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>
@@ -629,7 +986,6 @@ namespace Mogul.Tests
                     }
 
                     var top = p + math.normalize(uphill) * 400f;
-                    session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
                     var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, p, top).Execute(session);
                     if (!result.Built)
                     {
@@ -693,6 +1049,73 @@ namespace Mogul.Tests
 
             request = null;
             return false;
+        }
+
+        // --- game-ui-map-overlays 3.2: the map's steepness overlay while drawing ---------------------------------------
+
+        private static MapOverlayService Overlays => MapOverlayService.Current;
+
+        /// <summary>Ends Draw slope by stepping back and closing the editor, as Escape does.</summary>
+        private static IEnumerator CloseTheEditor()
+        {
+            for (var i = 0; i < 5 && Tool.IsActive; i++)
+            {
+                Tool.CancelAction();
+                yield return null;
+            }
+
+            Assert.IsFalse(Tool.IsActive, "the editor is closed");
+        }
+
+        [UnityTest]
+        public IEnumerator OverlayOnOpen_DrawSlopeShowsTheMapSteepnessOverlay()
+        {
+            yield return StartGame();
+            Assert.IsNull(Overlays.Active);
+            yield return OpenTerrain();
+            Assert.IsTrue(Slope.ShowsSteepness, "the steepness overlay is shown on the terrain");
+            Assert.AreEqual(MapOverlayIds.Steepness, Overlays.ActiveId);
+            Assert.IsTrue(Mogul.Presentation.Overlays.MapOverlayPresenter.Current.Renderer.IsOn, "the terrain tint is on");
+            yield return CloseTheEditor();
+        }
+
+        [UnityTest]
+        public IEnumerator PreviousOverlayRestored_GuestDensityComesBackAfterCancel()
+        {
+            yield return StartGame();
+            Assert.IsTrue(Overlays.SetActive(MapOverlayIds.GuestDensity));
+            yield return ToShapeStep();
+            Assert.IsTrue(Slope.ShowsSteepness, "steepness while drawing");
+            yield return CloseTheEditor();
+            Assert.AreEqual(MapOverlayIds.GuestDensity, Overlays.ActiveId, "guest density is on again");
+        }
+
+        [UnityTest]
+        public IEnumerator NothingOnBefore_NoOverlayAfterConfirmingASlope()
+        {
+            yield return StartGame();
+            yield return ToShapeStep();
+            Assert.IsTrue(Slope.CanConfirm, Slope.Reason);
+            Tool.Confirm();
+            yield return null;
+            Assert.AreEqual(1, Game.SlopeNetwork.Slopes.Count, "the slope is built");
+            yield return CloseTheEditor();
+            Assert.IsNull(Overlays.Active, "no overlay is shown");
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerPicksAnotherOverlayWhileDrawing_ItStaysOn()
+        {
+            yield return StartGame();
+            yield return OpenTerrain();
+            Assert.IsTrue(Slope.ShowsSteepness);
+            Click(GameUi.OverlayControl.Button);
+            yield return null;
+            Click(GameUi.OverlayControl.ButtonOf(MapOverlayIds.SnowDepth));
+            yield return null;
+            Assert.AreEqual(MapOverlayIds.SnowDepth, Overlays.ActiveId);
+            yield return CloseTheEditor();
+            Assert.AreEqual(MapOverlayIds.SnowDepth, Overlays.ActiveId, "the snow depth overlay stays on");
         }
     }
 }

@@ -23,7 +23,7 @@ namespace Mogul.Tests.Visitors
             income.Shop(Shop, 15); // 25 % of Tl 60 in sales
             var view = new IncomeCategories(income);
 
-            CollectionAssert.AreEqual(new[] { "Accommodation", "Lift passes", "Rental", "Shops" }, view.All().Select(c => c.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "Accommodation", "Lift passes", "Rental", "Shops", "Ski school", "Lockers" }, view.All().Select(c => c.Name).ToArray());
             Assert.AreEqual(900, view.Get(IncomeCategories.LiftPasses).Today);
             Assert.AreEqual(200, view.Get(IncomeCategories.Rental).Today);
             Assert.AreEqual(15, view.Get(IncomeCategories.Shops).Today);

@@ -27,19 +27,29 @@ namespace Mogul.Simulation.Visitors
             QueueStats.Keep(_network.Lifts.ContainsKey);
             var open = HourOf(now) >= Tuning.LiftOpenHour;
             _stoppedLifts.Clear();
+            _boardingNow.Clear();
             foreach (var id in _liftIds)
             {
                 var lift = _network.Lifts[id];
                 var count = Queues.TryGetValue(id, out var queue) ? queue.Count : 0;
-                var boarding = CarriersOf(world, id)?.Boarding ?? false;
+                var boarding = !IsLiftClosed(id) && (CarriersOf(world, id)?.Boarding ?? false);
                 if (!boarding)
                 {
                     _stoppedLifts.Add(id);
                 }
+                else
+                {
+                    _boardingNow.Add(id);
+                }
 
                 Raise(QueueStats.Update(id, lift.Name, lift.Entrance, count, CapacityOf(lift), open && boarding, now, Tuning, NextNotificationId));
             }
+
+            NoteBoardingLifts(_boardingNow, now);
         }
+
+        [Mogul.Simulation.Saving.NotSaved("Scratch list for one step.")]
+        private readonly List<int> _boardingNow = new List<int>();
 
         [Mogul.Simulation.Saving.NotSaved("Rebuilt from the lifts after every step.")]
         private readonly HashSet<int> _stoppedLifts = new HashSet<int>();
@@ -87,7 +97,7 @@ namespace Mogul.Simulation.Visitors
                 _heading.Clear();
                 foreach (var v in Registry.All)
                 {
-                    var to = v.State == VisitorState.Walking && v.WalkPurpose == ToNode ? _network.Node(v.Node) : null;
+                    var to = v.State == VisitorState.Walking && (v.WalkPurpose == ToNode || v.WalkPurpose == Glide) ? _network.Node(v.Node) : null;
                     if (to != null && to.Kind == NetworkNodeKind.LiftBase)
                     {
                         _heading.TryGetValue(to.RefId, out var n);

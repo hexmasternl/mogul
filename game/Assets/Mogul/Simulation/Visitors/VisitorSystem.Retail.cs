@@ -49,11 +49,14 @@ namespace Mogul.Simulation.Visitors
     /// <summary>The one rental price for every rental (game-play-ski-rental-and-shop design §3, §7).</summary>
     public sealed class RentalPricing
     {
-        public const int DefaultPrice = 25;
-        public const int MaxPrice = 999;
+        /// <summary>The default rental price per ski day (balance file).</summary>
+        public static int DefaultPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.Rental.DefaultTaler;
+
+        public static int MinPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.Rental.MinTaler;
+        public static int MaxPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.Rental.MaxTaler;
 
         /// <summary>What a visitor expects to pay per ski day before tolerance.</summary>
-        public const int ExpectedPrice = 30;
+        public static int ExpectedPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.RentalExpectedTaler;
 
         private int _price = DefaultPrice;
 
@@ -63,7 +66,7 @@ namespace Mogul.Simulation.Visitors
             get => _price;
             set
             {
-                var clamped = Math.Max(0, Math.Min(MaxPrice, value));
+                var clamped = Math.Max(MinPrice, Math.Min(MaxPrice, value));
                 if (clamped != _price)
                 {
                     _price = clamped;
@@ -290,7 +293,8 @@ namespace Mogul.Simulation.Visitors
                 var taler = RentalPricing.Price * daysLeft;
                 if (taler > 0)
                 {
-                    world.Receive(taler);
+                    world.Receive(taler, Economy.Finance.FinanceCategory.Rentals, new StructureRef(StructureKind.Retail, rentalId));
+                    Spend(v, taler);
                 }
 
                 Income.StartDay(day);
@@ -419,6 +423,11 @@ namespace Mogul.Simulation.Visitors
             v.Edge = -1;
             v.Route.Clear();
             v.Node = NearestNode(v.Position);
+            if (TryWalkToPassOrAfter(world, v, now)) // a pass, a locker and a lesson after the rental (guest amenities, ski school)
+            {
+                return;
+            }
+
             Decide(world, v, now);
         }
     }
@@ -627,7 +636,7 @@ namespace Mogul.Simulation.Visitors
             v.State = VisitorState.InVenue;
             v.RetailPhase = ShoppingPhase;
             v.WaitUntil = t + _agentRandom.NextFloat(Tuning.ShopMinMinutes, Tuning.ShopMaxMinutes) * 60f;
-            v.ShopSale = _agentRandom.NextFloat() < Tuning.SaleChance ? _agentRandom.NextInt(Tuning.SaleMinTaler, Tuning.SaleMaxTaler + 1) : 0;
+            v.ShopSale = _agentRandom.NextFloat() < Money.ShopSaleChance ? _agentRandom.NextInt(Money.ShopSaleMinTaler, Money.ShopSaleMaxTaler + 1) : 0;
             _servedToday.TryGetValue(shopId, out var visits);
             _servedToday[shopId] = visits + 1;
             ShopEntered?.Invoke(shopId, v.Id);
@@ -638,10 +647,11 @@ namespace Mogul.Simulation.Visitors
         {
             var shopId = v.RetailId;
             var sale = v.ShopSale;
-            var margin = (long)Math.Round(sale * (double)Tuning.ShopMargin, MidpointRounding.AwayFromZero);
+            Spend(v, sale);
+            var margin = (long)Math.Round(sale * (double)Money.ShopMargin, MidpointRounding.AwayFromZero);
             if (margin > 0)
             {
-                world.Receive(margin);
+                world.Receive(margin, Economy.Finance.FinanceCategory.OtherIncome, new StructureRef(StructureKind.Retail, shopId));
                 Income.StartDay(DayOf(now));
                 Income.Shop(new StructureRef(StructureKind.Retail, shopId), margin);
             }

@@ -21,9 +21,9 @@ namespace Mogul.Simulation.Maintenance
             for (var i = 0; i < conditions.Count; i++)
             {
                 var c = conditions[i];
-                if (c.ClaimedBy != 0)
+                if (c.ClaimedBy != 0 || _session.LiftWorks.Find(c.LiftId)?.Kind == Mogul.Simulation.Lifts.LiftWorksKind.Replacement)
                 {
-                    continue;
+                    continue; // claimed, or being replaced: the new lift comes at 100 %
                 }
 
                 var d = math.distancesq(origin, c.Lift.Top);

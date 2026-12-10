@@ -1,0 +1,246 @@
+/* Map overlays (game-ui-map-overlays design §3, §5): the Overlays button with its column, the legend and the world labels.
+   Colours only from tokens, so the Day and Night themes switch everything in the same frame. */
+
+.overlay-group {
+    position: relative;
+    margin-left: var(--space-2);
+    flex-shrink: 0;
+}
+
+/* Grows upwards from just above the Overlays button: the legend on top, the column below it. */
+.overlay-stack {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    padding-bottom: var(--space-2);
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.overlays-button {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 var(--space-2);
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+}
+
+.overlays-button--selected {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.overlay-column {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.overlay-button {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin-top: var(--space-1);
+    padding: 0 var(--space-2);
+}
+
+/* The active overlay: filled and ringed, never by colour alone. */
+.overlay-button--active {
+    background-color: var(--color-brand);
+    border-width: 3px;
+    border-color: var(--color-dusk);
+    color: var(--color-on-brand);
+}
+
+.overlay-button--active .hud-icon {
+    -unity-background-image-tint-color: var(--color-on-brand);
+}
+
+.overlay-button__label,
+.overlays-button__label {
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+/* ---------- Legend ---------- */
+
+.overlay-legend {
+    width: 220px;
+    margin-bottom: var(--space-1);
+}
+
+.overlay-legend__title-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 0 0 var(--space-2);
+}
+
+.overlay-legend__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    color: var(--color-snow);
+    -unity-text-align: middle-left;
+}
+
+.overlay-legend__title-bar .hud-icon {
+    -unity-background-image-tint-color: var(--color-snow);
+}
+
+.overlay-legend__control {
+    width: var(--size-hit-target);
+    height: var(--size-hit-target);
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    padding: 0;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--color-dusk);
+    color: var(--color-snow);
+    -unity-text-align: middle-center;
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay-legend__control .hud-icon {
+    margin: 0;
+    -unity-background-image-tint-color: var(--color-snow);
+}
+
+.overlay-legend__body {
+    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-2);
+}
+
+.overlay-legend--collapsed .overlay-legend__body {
+    display: none;
+}
+
+.overlay-legend__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 28px;
+}
+
+.overlay-legend__row-label {
+    color: var(--color-ink);
+    white-space: nowrap;
+}
+
+.overlay-swatch {
+    width: 28px;
+    height: 22px;
+    margin-right: var(--space-2);
+    border-radius: var(--radius-sm);
+    border-width: 1px;
+    border-color: var(--color-line);
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay-swatch__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: var(--radius-sm);
+}
+
+.overlay-swatch .hud-icon {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    margin: 0;
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+/* ---------- Band marks: piste shapes and level bars, drawn with boxes ---------- */
+
+.overlay-mark {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.overlay-mark__shape {
+    width: 10px;
+    height: 10px;
+    background-color: var(--color-snow);
+    border-width: 1px;
+    border-color: var(--color-ink);
+}
+
+.overlay-mark--circle .overlay-mark__shape {
+    border-radius: 5px;
+}
+
+.overlay-mark--diamond .overlay-mark__shape,
+.overlay-mark--double-diamond .overlay-mark__shape {
+    rotate: 45deg;
+    width: 8px;
+    height: 8px;
+    margin: 0 2px;
+}
+
+.overlay-mark__bar {
+    width: 3px;
+    margin: 0 1px;
+    background-color: var(--color-ink);
+}
+
+.overlay-mark__bar--empty {
+    height: 4px;
+    background-color: var(--color-line);
+}
+
+/* ---------- Token fills and rings ---------- */
+
+.overlay-swatch--piste-green { background-color: var(--color-piste-green); }
+.overlay-swatch--piste-blue { background-color: var(--color-piste-blue); }
+.overlay-swatch--piste-red { background-color: var(--color-piste-red); }
+.overlay-swatch--piste-black { background-color: var(--color-piste-black); }
+.overlay-swatch--invalid { background-color: var(--color-invalid); }
+.overlay-swatch--sky { background-color: var(--color-sky); }
+.overlay-swatch--brand { background-color: var(--color-brand); }
+.overlay-swatch--ember { background-color: var(--color-ember); }
+.overlay-swatch--ink-muted { background-color: var(--color-ink-muted); }
+.overlay-swatch--valid { background-color: var(--color-valid); }
+.overlay-swatch--gold { background-color: var(--color-gold); }
+
+.overlay-ring--piste-green { border-color: var(--color-piste-green); }
+.overlay-ring--piste-blue { border-color: var(--color-piste-blue); }
+.overlay-ring--piste-red { border-color: var(--color-piste-red); }
+.overlay-ring--piste-black { border-color: var(--color-piste-black); }
+.overlay-ring--invalid { border-color: var(--color-invalid); }
+.overlay-ring--sky { border-color: var(--color-sky); }
+.overlay-ring--brand { border-color: var(--color-brand); }
+.overlay-ring--ember { border-color: var(--color-ember); }
+.overlay-ring--ink-muted { border-color: var(--color-ink-muted); }
+.overlay-ring--valid { border-color: var(--color-valid); }
+.overlay-ring--gold { border-color: var(--color-gold); }
+
+/* ---------- World labels ---------- */
+
+.overlay-label {
+    flex-direction: row;
+    align-items: center;
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin: 0;
+    padding: 0 var(--space-2);
+    border-width: 3px;
+    border-radius: var(--radius-pill);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-100);
+    color: var(--color-ink);
+}
+
+.overlay-label__icon {
+    margin-right: var(--space-1);
+}
+
+.overlay-label__text {
+    white-space: nowrap;
+    -unity-font-style: bold;
+}

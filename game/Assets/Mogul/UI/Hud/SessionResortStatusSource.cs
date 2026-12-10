@@ -46,7 +46,14 @@ namespace Mogul.UI.Hud
             var game = _game();
             if (game != null)
             {
-                game.Ledger.Receive(taler);
+                if (taler >= 0)
+                {
+                    game.Ledger.Receive(taler, Mogul.Simulation.Economy.Finance.FinanceCategory.OtherIncome);
+                }
+                else
+                {
+                    game.Ledger.Book(-taler, Mogul.Simulation.Economy.Finance.FinanceCategory.OtherExpenses);
+                }
             }
             else
             {

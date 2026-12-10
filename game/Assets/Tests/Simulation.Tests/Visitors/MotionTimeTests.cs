@@ -60,8 +60,9 @@ namespace Mogul.Tests.Visitors
             var (system, world, v) = OneVisitor(VisitorSkill.Intermediate);
             system.DropAt(world, v.Id, world.Network.Zone(1), At(10.0));
             Assert.AreEqual(VisitorState.Skiing, v.State);
+            var startAlong = v.Along; // runs start at the official start point (game-play-piste-lift-connections)
             Play(system, world, At(10.0), 50);
-            Assert.AreEqual(40.0, v.Along, 0.81, "8 m/s for 5 real seconds");
+            Assert.AreEqual(40.0, v.Along - startAlong, 0.81, "8 m/s for 5 real seconds");
         }
 
         [Test]
@@ -69,10 +70,11 @@ namespace Mogul.Tests.Visitors
         {
             var (system, world, v) = OneVisitor(VisitorSkill.Novice);
             system.DropAt(world, v.Id, world.Network.Zone(1), At(10.0));
+            var startAlong = v.Along;
             var end = Play(system, world, At(10.0), 600);
             Assert.AreEqual(At(11.0), end);
             Assert.AreEqual(VisitorState.Skiing, v.State);
-            Assert.AreEqual(360.0, v.Along, 0.61, "6 m/s for 60 real seconds, not 21.6 km");
+            Assert.AreEqual(360.0, v.Along - startAlong, 0.61, "6 m/s for 60 real seconds, not 21.6 km");
         }
 
         [Test]

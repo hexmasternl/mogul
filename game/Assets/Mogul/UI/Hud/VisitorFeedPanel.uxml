@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="VisitorFeedPanel.uss" />
+    <!-- What visitors say (game-play-visitor-inspect, visitor-feed): anchored to the left edge inside the safe area, scrolling, closed by
+         its Close button, a tap outside or Escape. The negative and positive groups are added in code. -->
+    <ui:VisualElement name="visitor-feed-frame" class="panel-frame visitor-feed">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="visitor-feed-panel" class="panel visitor-feed__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar visitor-feed__header">
+                <ui:Label name="visitor-feed-title" text="What visitors say" class="h2 panel__title visitor-feed__title" picking-mode="Ignore" />
+                <ui:Button name="visitor-feed-close" text="✕" class="mogul-button visitor-feed__close" />
+            </ui:VisualElement>
+            <ui:ScrollView name="visitor-feed-body" class="panel__body visitor-feed__body">
+                <ui:Label name="visitor-feed-empty" text="Visitors have nothing to say yet." class="body visitor-feed__empty" picking-mode="Ignore" />
+                <ui:Label name="visitor-feed-negative-heading" text="Not so good" class="caption visitor-feed__heading" picking-mode="Ignore" />
+                <ui:VisualElement name="visitor-feed-negative" class="visitor-feed__list" />
+                <ui:Label name="visitor-feed-positive-heading" text="Going well" class="caption visitor-feed__heading" picking-mode="Ignore" />
+                <ui:VisualElement name="visitor-feed-positive" class="visitor-feed__list" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

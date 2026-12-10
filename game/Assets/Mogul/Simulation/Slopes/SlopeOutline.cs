@@ -162,6 +162,99 @@ namespace Mogul.Simulation.Slopes
             return -1f;
         }
 
+        /// <summary>
+        /// The distance along the centre line, between <paramref name="fromAlong"/> and <paramref name="toAlong"/>, of the
+        /// first point whose strip widened by <paramref name="clearance"/> overlaps <paramref name="rect"/>, or −1.
+        /// </summary>
+        public float FirstOverlap(in OrientedRect rect, float clearance, float fromAlong, float toAlong)
+        {
+            var (rMin, rMax) = rect.Bounds();
+            if (rMax.x < Min.x - clearance || rMax.y < Min.y - clearance || rMin.x > Max.x + clearance || rMin.y > Max.y + clearance
+                || toAlong < fromAlong)
+            {
+                return -1f;
+            }
+
+            var reach = HalfWidth + clearance;
+            const float step = 2.5f;
+            var walked = 0f;
+            for (var i = 0; i < _points.Length - 1; i++)
+            {
+                var a = _points[i];
+                var b = _points[i + 1];
+                var len = math.distance(a, b);
+                if (walked + len >= fromAlong && walked <= toAlong)
+                {
+                    var lo = math.max(0f, fromAlong - walked);
+                    var hi = math.min(len, toAlong - walked);
+                    var count = math.max(1, (int)math.ceil((hi - lo) / step));
+                    for (var k = 0; k <= count; k++)
+                    {
+                        var d = lo + (hi - lo) * k / count;
+                        var p = len > 1e-6f ? math.lerp(a, b, d / len) : a;
+                        var n = len > 1e-6f ? new float2(b.y - a.y, a.x - b.x) / len : float2.zero;
+                        if (SegmentOverlaps(rect, p - n * reach, p + n * reach))
+                        {
+                            return walked + d;
+                        }
+                    }
+                }
+
+                walked += len;
+                if (walked > toAlong)
+                {
+                    break;
+                }
+            }
+
+            return -1f;
+        }
+
+        /// <summary>Whether the segment a→b touches the rectangle (Liang–Barsky clip in the rectangle's own axes).</summary>
+        public static bool SegmentOverlaps(in OrientedRect rect, float2 a, float2 b)
+        {
+            var la = rect.ToLocal(a);
+            var lb = rect.ToLocal(b);
+            var d = lb - la;
+            var t0 = 0f;
+            var t1 = 1f;
+            return Clip(-d.x, la.x + rect.HalfWidth, ref t0, ref t1) && Clip(d.x, rect.HalfWidth - la.x, ref t0, ref t1)
+                && Clip(-d.y, la.y + rect.HalfLength, ref t0, ref t1) && Clip(d.y, rect.HalfLength - la.y, ref t0, ref t1);
+        }
+
+        private static bool Clip(float p, float q, ref float t0, ref float t1)
+        {
+            if (math.abs(p) < 1e-9f)
+            {
+                return q >= 0f;
+            }
+
+            var r = q / p;
+            if (p < 0f)
+            {
+                if (r > t1)
+                {
+                    return false;
+                }
+
+                t0 = math.max(t0, r);
+            }
+            else
+            {
+                if (r < t0)
+                {
+                    return false;
+                }
+
+                t1 = math.min(t1, r);
+            }
+
+            return true;
+        }
+
+        /// <summary>Whether a disc overlaps the strip (the centre line within the half width plus <paramref name="radius"/>).</summary>
+        public bool OverlapsDisc(float2 centre, float radius) => Nearest(centre).Distance <= HalfWidth + radius;
+
         /// <summary>The distance along the centre line where the strip first overlaps a building footprint, or −1.</summary>
         public float FirstOverlap(in BuildingFootprint footprint) =>
             FirstOverlap(new OrientedRect(footprint.Centre, Heading(footprint.YawDegrees), footprint.SizeM.y * 0.5f, footprint.SizeM.x * 0.5f));

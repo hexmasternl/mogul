@@ -39,6 +39,14 @@ namespace Mogul.Simulation.Visitors
                     Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = new Vec2 { X = x.WalkTarget.x, Y = x.WalkTarget.y }, WalkPurpose = x.WalkPurpose,
                     Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                     RetailId = x.RetailId, RetailPhase = x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
+                    Patience = x.Patience, Mood = x.Mood, Thoughts = CaptureThoughts(x.Thoughts), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
+                    SkillPoints = x.SkillPoints, Lesson = x.Lesson.ToString(), LessonsRefused = x.LessonsRefused, LessonDay = x.LessonDay,
+                    LessonFullDay = x.LessonFullDay, LessonSchool = x.LessonSchool, LessonSlot = x.LessonSlot, LessonPhase = x.LessonPhase.ToString(),
+                    PassUntilDay = x.PassUntilDay, WentWithoutPassDay = x.WentWithoutPassDay, SalesKind = x.SalesPoint.Kind.ToString(), SalesId = x.SalesPoint.Id,
+                    SalesPhase = x.SalesPhase, SalesSince = x.SalesSince, Comfort = x.Comfort, ComfortDropPerHour = x.ComfortDropPerHour,
+                    ToiletKind = x.ToiletAt.Kind.ToString(), ToiletId = x.ToiletAt.Id, ToiletPhase = x.ToiletPhase, ToiletSince = x.ToiletSince,
+                    DayEndedDay = x.DayEndedDay, LockerRoom = x.LockerRoom, LockerDay = x.LockerDay,
+                    DayRatings = new List<float>(x.DayRatings), LastRatedDay = x.LastRatedDay, Tally = CaptureTally(x.Tally),
                 });
             }
 
@@ -83,6 +91,20 @@ namespace Mogul.Simulation.Visitors
                 {
                     Id = p.Key.Id, Today = Income.ByRetailToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
                 }).ToList(),
+                SkiSchoolToday = Income.SkiSchoolToday, SkiSchoolSeason = Income.SkiSchoolSeason,
+                BySchool = Income.BySchoolSeason.Select(p => new RetailIncomeSnapshot
+                {
+                    Id = p.Key.Id, Today = Income.BySchoolToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
+                }).ToList(),
+                BySalesPoint = Income.BySalesPointSeason.Select(p => new StructureIncomeSnapshot
+                {
+                    Kind = p.Key.Kind.ToString(), Id = p.Key.Id, Today = Income.BySalesPointToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
+                }).ToList(),
+                LockersToday = Income.LockersToday, LockersSeason = Income.LockersSeason,
+                ByLockerRoom = Income.ByLockerRoomSeason.Select(p => new StructureIncomeSnapshot
+                {
+                    Kind = p.Key.Kind.ToString(), Id = p.Key.Id, Today = Income.ByLockerRoomToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
+                }).ToList(),
             };
             foreach (var pair in Stuck.Places)
             {
@@ -97,6 +119,9 @@ namespace Mogul.Simulation.Visitors
                 GuaranteeDaysLeft = Opening.GuaranteeDaysLeft, Announced = Opening.Announced,
             };
             v.Retail = CaptureRetail();
+            v.Lessons = CaptureLessons();
+            v.Amenities = CaptureAmenities();
+            v.Reviews = CaptureReviews();
             s.Visitors = v;
         }
 
@@ -110,11 +135,15 @@ namespace Mogul.Simulation.Visitors
         {
             foreach (var g in Registry.Groups)
             {
-                if (g.Kind == VisitorKind.StayGuest && !g.Budget.HasValue)
+                if (!g.Budget.HasValue)
                 {
-                    g.Budget = BudgetFor(mixOf(g), g.Id);
+                    g.Budget = g.Kind == VisitorKind.StayGuest
+                        ? BudgetFor(mixOf(g), g.Id)
+                        : Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard;
                 }
             }
+
+            FillMissingLessons(); // a save before lessons: each visitor's lesson type from their seed and budget
         }
 
         public void RestoreFrom(SaveSnapshot s)
@@ -182,9 +211,29 @@ namespace Mogul.Simulation.Visitors
                     WalkPurpose = (byte)x.WalkPurpose, Route = new List<int>(x.Route ?? Array.Empty<int>()), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt,
                     NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                     RetailId = x.RetailId, RetailPhase = (byte)x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
+                    Patience = x.Patience >= 0 ? (byte)System.Math.Min(100, x.Patience) : VisitorNames.PatienceForId(x.Id),
+                    Mood = x.Mood >= 0f ? VisitorMood.Clamp(x.Mood) : VisitorMood.Start(group.Kind), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
+                    Lesson = Parse(x.Lesson, LessonType.None), LessonsRefused = x.LessonsRefused, LessonDay = x.LessonDay, LessonFullDay = x.LessonFullDay,
+                    LessonSchool = x.LessonSchool, LessonSlot = (byte)x.LessonSlot, LessonPhase = Parse(x.LessonPhase, LessonPhase.None),
+                    // Format 27: an older save paid on arrival, so the passes cover the stay (the day for a day visitor).
+                    PassUntilDay = x.PassUntilDay != long.MinValue ? x.PassUntilDay
+                        : group.Kind == VisitorKind.StayGuest ? group.StayStartDay + group.StayDays - 1 : group.StayStartDay,
+                    WentWithoutPassDay = x.WentWithoutPassDay, SalesPoint = Ref(x.SalesKind, x.SalesId), SalesPhase = (byte)x.SalesPhase, SalesSince = x.SalesSince,
+                    Comfort = x.Comfort >= 0f ? System.Math.Min(100f, x.Comfort) : 100f, ComfortDropPerHour = x.ComfortDropPerHour,
+                    ToiletAt = Ref(x.ToiletKind, x.ToiletId), ToiletPhase = (byte)x.ToiletPhase, ToiletSince = x.ToiletSince,
+                    DayEndedDay = x.DayEndedDay, LockerRoom = x.LockerRoom, LockerDay = x.LockerDay,
+                    DayRatings = new List<float>(x.DayRatings ?? new List<float>()), LastRatedDay = x.LastRatedDay,
                 };
+                // Skill points (format 26); an older save puts each visitor in the middle of their level's band.
+                visitor.SetSkillPoints(x.SkillPoints >= 0 ? x.SkillPoints : VisitorSkills.MiddleOf(visitor.Skill));
                 visitor.PreviousPosition = visitor.Position;
+                visitor.Thoughts.Restore(RestoreThoughts(x.Thoughts));
+                RestoreTally(visitor.Tally, x.Tally); // format 28; an older save has an empty tally
                 Registry.Restore(visitor, x.Id);
+                foreach (var t in visitor.Thoughts.Items)
+                {
+                    Feed.Record(x.Id, t);
+                }
                 group.Members.Add(x.Id);
             }
 
@@ -240,6 +289,25 @@ namespace Mogul.Simulation.Visitors
                 Income.RestoreRetail(new StructureRef(StructureKind.Retail, r.Id), r.Today, r.Season);
             }
 
+            foreach (var r in income.BySalesPoint ?? new List<StructureIncomeSnapshot>())
+            {
+                Income.RestoreSalesPoint(Ref(r.Kind, r.Id), r.Today, r.Season);
+            }
+
+            Income.LockersToday = income.LockersToday;
+            Income.LockersSeason = income.LockersSeason;
+            foreach (var r in income.ByLockerRoom ?? new List<StructureIncomeSnapshot>())
+            {
+                Income.RestoreLockerRoom(Ref(r.Kind, r.Id), r.Today, r.Season);
+            }
+
+            Income.SkiSchoolToday = income.SkiSchoolToday;
+            Income.SkiSchoolSeason = income.SkiSchoolSeason;
+            foreach (var r in income.BySchool ?? new List<RetailIncomeSnapshot>())
+            {
+                Income.RestoreSchool(new StructureRef(StructureKind.SkiSchool, r.Id), r.Today, r.Season);
+            }
+
             foreach (var t in income.ByAccommodationToday ?? new List<StructureTalerSnapshot>())
             {
                 if (Enum.TryParse<StructureKind>(t.Kind, out var kind))
@@ -257,6 +325,9 @@ namespace Mogul.Simulation.Visitors
             }
 
             RestoreRetail(v.Retail);
+            RestoreLessons(v.Lessons);
+            RestoreAmenities(v.Amenities);
+            RestoreReviews(v.Reviews);
 
             foreach (var st in v.Stuck ?? new List<StuckPlaceSnapshot>())
             {
@@ -264,8 +335,196 @@ namespace Mogul.Simulation.Visitors
             }
         }
 
+        private static List<ThoughtSnapshot> CaptureThoughts(VisitorThoughts thoughts)
+        {
+            var list = new List<ThoughtSnapshot>();
+            foreach (var t in thoughts.Items)
+            {
+                list.Add(new ThoughtSnapshot { Time = t.Time, Kind = t.Kind.ToString(), SubjectKind = t.SubjectKind.ToString(), SubjectId = t.SubjectId, Value = t.Value, Positive = t.Positive });
+            }
+
+            return list;
+        }
+
+        private static IEnumerable<Thought> RestoreThoughts(List<ThoughtSnapshot> snapshots)
+        {
+            foreach (var t in snapshots ?? new List<ThoughtSnapshot>())
+            {
+                if (Enum.TryParse<ThoughtKind>(t.Kind, out var kind) && Enum.TryParse<ThoughtSubjectKind>(t.SubjectKind, out var subject))
+                {
+                    yield return new Thought(t.Time, kind, subject, t.SubjectId, t.Value, t.Positive);
+                }
+            }
+        }
+
+        // --- ratings and reviews (format 28, game-play-guest-reviews) ------------------------------------------------
+
+        private static List<TallySnapshot> CaptureTally(VisitTally tally)
+        {
+            var list = new List<TallySnapshot>();
+            foreach (var topic in ReviewTopics.All)
+            {
+                var e = tally[topic];
+                if (e.Count > 0 || e.PosSum != 0f || e.NegSum != 0f)
+                {
+                    list.Add(new TallySnapshot
+                    {
+                        Topic = topic.ToString(), PosSum = e.PosSum, NegSum = e.NegSum, Count = e.Count, PlaceKind = e.PlaceKind.ToString(),
+                        PlaceId = e.PlaceId, PlaceAbs = e.PlaceAbs,
+                    });
+                }
+            }
+
+            return list;
+        }
+
+        private static void RestoreTally(VisitTally tally, List<TallySnapshot> snapshots)
+        {
+            tally.Clear();
+            foreach (var t in snapshots ?? new List<TallySnapshot>())
+            {
+                if (Enum.TryParse<ReviewTopic>(t.Topic, out var topic))
+                {
+                    tally.Restore(topic, new TallyEntry
+                    {
+                        PosSum = t.PosSum, NegSum = t.NegSum, Count = (ushort)Math.Max(0, Math.Min(ushort.MaxValue, t.Count)),
+                        PlaceKind = Parse(t.PlaceKind, ThoughtSubjectKind.None), PlaceId = t.PlaceId, PlaceAbs = t.PlaceAbs,
+                    });
+                }
+            }
+        }
+
+        private List<ReviewSnapshot> CaptureReviews()
+        {
+            var list = new List<ReviewSnapshot>();
+            foreach (var r in Reviews.Items)
+            {
+                list.Add(new ReviewSnapshot
+                {
+                    WriterName = r.WriterName, Skill = r.Skill.ToString(), Budget = r.Budget.ToString(), Kind = r.Kind.ToString(), Days = r.Days,
+                    Stars = r.Stars, Rating = r.Rating, Text = r.Text, HasTopic = r.HasTopic, Topic = r.Topic.ToString(),
+                    PlaceKind = r.PlaceKind.ToString(), PlaceId = r.PlaceId, PlaceName = r.PlaceName, Time = r.Time,
+                });
+            }
+
+            return list;
+        }
+
+        /// <summary>Puts the reviews back in write order; an older save (null) has none.</summary>
+        private void RestoreReviews(List<ReviewSnapshot> snapshots)
+        {
+            var reviews = new List<Mogul.Simulation.Visitors.Reviews.Review>();
+            foreach (var r in snapshots ?? new List<ReviewSnapshot>())
+            {
+                reviews.Add(new Mogul.Simulation.Visitors.Reviews.Review
+                {
+                    WriterName = r.WriterName ?? "", Skill = Parse(r.Skill, VisitorSkill.Intermediate),
+                    Budget = Parse(r.Budget, Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard), Kind = Parse(r.Kind, VisitorKind.StayGuest),
+                    Days = r.Days, Stars = Math.Max(1, Math.Min(5, r.Stars)), Rating = r.Rating, Text = r.Text ?? "", HasTopic = r.HasTopic,
+                    Topic = Parse(r.Topic, ReviewTopic.LiftsAndQueues), PlaceKind = Parse(r.PlaceKind, ThoughtSubjectKind.None), PlaceId = r.PlaceId,
+                    PlaceName = r.PlaceName ?? "", Time = r.Time,
+                });
+            }
+
+            Reviews.Restore(reviews);
+        }
+
         private static T Parse<T>(string text, T fallback) where T : struct => Enum.TryParse<T>(text, out var value) ? value : fallback;
 
         private static float2 P(Vec2 v) => v == null ? float2.zero : new float2(v.X, v.Y);
+    }
+}
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>Saving the amenity state (game-play-guest-amenities task 2.2).</summary>
+    public sealed partial class VisitorSystem
+    {
+        private static Mogul.Simulation.Structures.StructureRef Ref(string kind, int id) =>
+            new Mogul.Simulation.Structures.StructureRef(
+                System.Enum.TryParse<Mogul.Simulation.Structures.StructureKind>(kind, out var k) ? k : Mogul.Simulation.Structures.StructureKind.Lift, id);
+
+        private Saving.AmenityVisitsSnapshot CaptureAmenities()
+        {
+            var s = new Saving.AmenityVisitsSnapshot { PassDay = _passDay, ToiletDay = _toiletDay, LockerPrice = LockerPricing.Price };
+            foreach (var pair in _passLines)
+            {
+                s.PassLines.Add(new Saving.AmenityLineSnapshot
+                {
+                    Kind = pair.Key.Kind.ToString(), Id = pair.Key.Id, Credit = pair.Value.Credit, Visitors = pair.Value.Visitors.ToArray(),
+                });
+            }
+
+            var keys = new System.Collections.Generic.SortedSet<Mogul.Simulation.Structures.StructureRef>(_passFigures.Keys);
+            keys.UnionWith(_passWarnedDay.Keys);
+            foreach (var key in keys)
+            {
+                _passFigures.TryGetValue(key, out var f);
+                s.PassFigures.Add(new Saving.PassFiguresSnapshot
+                {
+                    Kind = key.Kind.ToString(), Id = key.Id, ServedToday = f?.ServedToday ?? 0, GaveUpToday = f?.GaveUpToday ?? 0,
+                    WaitSecondsToday = f?.WaitSecondsToday ?? 0, ServedSeason = f?.ServedSeason ?? 0, TalerSeason = f?.TalerSeason ?? 0,
+                    WarnedDay = _passWarnedDay.TryGetValue(key, out var warned) ? warned : -1,
+                });
+            }
+
+            foreach (var pair in _toiletLines)
+            {
+                s.ToiletLines.Add(new Saving.AmenityLineSnapshot { Kind = pair.Key.Kind.ToString(), Id = pair.Key.Id, Visitors = pair.Value.ToArray() });
+            }
+
+            foreach (var pair in _toiletVisitsToday)
+            {
+                s.ToiletVisits.Add(new Saving.RetailCountSnapshot { Id = pair.Key, Count = pair.Value });
+            }
+
+            return s;
+        }
+
+        /// <summary>Puts the amenity state back; an older save (null) has no lines, no figures and the default locker price.</summary>
+        private void RestoreAmenities(Saving.AmenityVisitsSnapshot s)
+        {
+            ResetPasses();
+            ResetComfort();
+            ResetLockers();
+            if (s == null)
+            {
+                return;
+            }
+
+            _passDay = s.PassDay;
+            _toiletDay = s.ToiletDay;
+            LockerPricing.Price = s.LockerPrice;
+            foreach (var l in s.PassLines ?? new System.Collections.Generic.List<Saving.AmenityLineSnapshot>())
+            {
+                var line = new PassLine { Credit = l.Credit };
+                line.Visitors.AddRange(l.Visitors ?? System.Array.Empty<int>());
+                _passLines[Ref(l.Kind, l.Id)] = line;
+            }
+
+            foreach (var f in s.PassFigures ?? new System.Collections.Generic.List<Saving.PassFiguresSnapshot>())
+            {
+                var key = Ref(f.Kind, f.Id);
+                _passFigures[key] = new PassSalesFigures
+                {
+                    ServedToday = f.ServedToday, GaveUpToday = f.GaveUpToday, WaitSecondsToday = f.WaitSecondsToday,
+                    ServedSeason = f.ServedSeason, TalerSeason = f.TalerSeason,
+                };
+                if (f.WarnedDay >= 0)
+                {
+                    _passWarnedDay[key] = f.WarnedDay;
+                }
+            }
+
+            foreach (var l in s.ToiletLines ?? new System.Collections.Generic.List<Saving.AmenityLineSnapshot>())
+            {
+                _toiletLines[Ref(l.Kind, l.Id)] = new System.Collections.Generic.List<int>(l.Visitors ?? System.Array.Empty<int>());
+            }
+
+            foreach (var c in s.ToiletVisits ?? new System.Collections.Generic.List<Saving.RetailCountSnapshot>())
+            {
+                _toiletVisitsToday[c.Id] = c.Count;
+            }
+        }
     }
 }

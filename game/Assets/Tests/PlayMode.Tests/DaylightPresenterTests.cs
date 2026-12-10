@@ -134,7 +134,7 @@ namespace Mogul.Tests
                     calendar.Advance(step);
                 }
 
-                _presenter.Apply(GameCalendar.Interpolate(calendar.GameSeconds, step, (float)(accumulated / step)));
+                _presenter.Apply(calendar.Interpolate(step, (float)(accumulated / step)));
                 var ambient = Luminance(RenderSettings.ambientSkyColor);
                 if (!float.IsNaN(previousIntensity))
                 {

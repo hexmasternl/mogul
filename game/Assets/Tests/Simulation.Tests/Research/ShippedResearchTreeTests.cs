@@ -13,14 +13,13 @@ namespace Mogul.Tests.Research
         /// <summary>The spec's node table: id (without the <c>research.</c> prefix), unlocks (or effect key), needs, planned.</summary>
         private static readonly (string Id, string[] Unlocks, string[] Needs, bool Planned)[] SpecTable =
         {
-            ("lifts.tbar", new[] { "lift.tow.tbar" }, new string[0], false),
-            ("lifts.triple-chair", new[] { "lift.chair.triple" }, new[] { "lifts.tbar" }, false),
+            ("lifts.triple-chair", new[] { "lift.chair.triple" }, new string[0], false),
             ("lifts.quad-chair", new[] { "lift.chair.quad" }, new[] { "lifts.triple-chair" }, false),
             ("lifts.detachable-quad", new[] { "lift.detachable.quad" }, new[] { "lifts.quad-chair" }, false),
             ("lifts.detachable-six", new[] { "lift.detachable.six" }, new[] { "lifts.detachable-quad" }, false),
             ("lifts.detachable-eight", new[] { "lift.detachable.eight" }, new[] { "lifts.detachable-six" }, false),
-            ("lifts.gondola", new string[0], new[] { "lifts.detachable-six" }, true),
-            ("lifts.cable-car", new string[0], new[] { "lifts.gondola" }, true),
+            ("lifts.gondola", new[] { "lift.gondola.8", "lift.gondola.10" }, new[] { "lifts.detachable-six" }, false),
+            ("lifts.cable-car", new[] { "lift.cablecar.80", "lift.cablecar.100", "lift.cablecar.150" }, new[] { "lifts.gondola" }, false),
             ("snow.grooming-basics", new string[0], new string[0], true),
             ("snow.winch-groomer", new string[0], new[] { "snow.grooming-basics" }, true),
             ("snow.snowmaking", new string[0], new[] { "snow.grooming-basics" }, true),
@@ -41,6 +40,13 @@ namespace Mogul.Tests.Research
             ("operations.lift-maintenance", new[] { ResearchEffectKeys.LiftWearRate }, new string[0], false),
             ("operations.staff-training", new[] { ResearchEffectKeys.MechanicWorkTime }, new[] { "operations.lift-maintenance" }, false),
             ("operations.ticket-gates", new string[0], new string[0], true),
+
+            // game-play-lift-upgrades research-tree delta "Lift upgrade nodes"
+            ("lifts.extra-carriers", new[] { "upgrade.lift.extra-carriers" }, new string[0], false),
+            ("lifts.weather-covers", new[] { "upgrade.lift.weather-covers" }, new[] { "lifts.detachable-quad" }, false),
+            ("lifts.heated-seats", new[] { "upgrade.lift.heated-seats" }, new[] { "lifts.weather-covers" }, false),
+            ("operations.stronger-drive", new[] { "upgrade.lift.stronger-drive" }, new[] { "operations.lift-maintenance" }, false),
+            ("operations.heavy-duty-sheaves", new[] { "upgrade.lift.heavy-duty-sheaves" }, new[] { "operations.lift-maintenance" }, false),
         };
 
         private static ResearchTree FromDisk() => ResearchTree.Parse(File.ReadAllText(FilePath));
@@ -49,6 +55,21 @@ namespace Mogul.Tests.Research
         public void ShippedFile_PassesTheCheck()
         {
             CollectionAssert.IsEmpty(ResearchTreeValidator.Check(FromDisk()));
+        }
+
+        [Test]
+        public void GondolasAndCableCars_AreChecked()
+        {
+            // research-tree "Gondolas and cable cars are checked" (game-play-tbar-start-lift design §3).
+            var ids = ResearchItems.CatalogueIds();
+            foreach (var id in new[] { "lift.gondola.8", "lift.gondola.10", "lift.cablecar.80", "lift.cablecar.100", "lift.cablecar.150" })
+            {
+                CollectionAssert.Contains(ids, id);
+            }
+
+            var text = File.ReadAllText(FilePath).Replace("\"lift.gondola.8\", \"lift.gondola.10\"", "\"lift.gondola.8\"");
+            var problems = ResearchTreeValidator.Check(ResearchTree.Parse(text));
+            Assert.IsTrue(problems.Any(p => p.Contains("lift.gondola.10") && p.Contains("not reachable")), string.Join("\n", problems));
         }
 
         [Test]
@@ -64,15 +85,38 @@ namespace Mogul.Tests.Research
         }
 
         [Test]
-        public void TBar_IsTheCheapestNodeThatIsNotPlanned()
+        public void TripleChair_IsTheFirstResearch()
+        {
+            // research-tree "Triple chairlift is the first research" (game-play-tbar-start-lift design §2).
+            var tree = FromDisk();
+            var triple = tree.Find(ResearchCatalogue.TripleChairLiftId);
+            Assert.IsNotNull(triple);
+            CollectionAssert.IsEmpty(triple.Prerequisites, "the Triple chairlift is the Lifts root");
+            Assert.AreEqual(60.0, triple.Points, 1e-9, "the Triple chairlift takes over the T-bar's 60 RP");
+            foreach (var n in tree.Nodes.Where(n => !n.Planned && n != triple))
+            {
+                Assert.Greater(n.Points, triple.Points, n.Id);
+            }
+        }
+
+        [Test]
+        public void NoTBarNode()
+        {
+            // research-tree "No T-bar node": the T-bar is in the start set and no node unlocks it.
+            var tree = FromDisk();
+            Assert.IsNull(tree.Find("research.lifts.tbar"));
+            CollectionAssert.Contains(tree.StartSet, "lift.tow.tbar");
+            Assert.IsFalse(tree.Nodes.Any(n => n.Unlocks.Contains("lift.tow.tbar")));
+        }
+
+        [Test]
+        public void GondolaAndCableCar_AreRealNodes()
         {
             var tree = FromDisk();
-            var tbar = tree.Find(ResearchCatalogue.TBarLiftId);
-            Assert.AreEqual(60.0, tbar.Points, 1e-9, "the research panel's T-bar cost is kept");
-            foreach (var n in tree.Nodes.Where(n => !n.Planned && n != tbar))
-            {
-                Assert.Greater(n.Points, tbar.Points, n.Id);
-            }
+            Assert.IsFalse(tree.Find("research.lifts.gondola").Planned);
+            Assert.IsFalse(tree.Find("research.lifts.cable-car").Planned);
+            Assert.AreEqual("Gondola 8 and Gondola 10", tree.Find("research.lifts.gondola").UnlocksText);
+            Assert.AreEqual("Cable car 80, 100 and 150", tree.Find("research.lifts.cable-car").UnlocksText);
         }
 
         [Test]
@@ -80,7 +124,7 @@ namespace Mogul.Tests.Research
         {
             CollectionAssert.AreEquivalent(new[]
             {
-                "lift.tow.button", "lift.chair.double", "apartment.small.regular", "apartment.medium.regular", "apartment.double.regular",
+                "lift.tow.button", "lift.tow.tbar", "lift.chair.double", "apartment.small.regular", "apartment.medium.regular", "apartment.double.regular",
                 "apartment.large.regular", "venue.restaurant.regular", "service.maintenance-garage", "service.rescue-station",
                 "service.medical-centre", "service.ski-garden", "service.ski-school", "parking-lot",
             }, FromDisk().StartSet);

@@ -300,7 +300,6 @@ namespace Mogul.Tests
                 var side = new float2(up.y, -up.x);
                 foreach (var length in new[] { 400f, 330f })
                 {
-                    session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
                     var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, at, at + up * length).Execute(session);
                     if (!tow.Built)
                     {

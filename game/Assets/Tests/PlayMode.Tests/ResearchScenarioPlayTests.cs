@@ -15,9 +15,9 @@ namespace Mogul.Tests
 {
     /// <summary>
     /// The research integration check in the Game scene (game-play-research-panel task 7.1): a new game on 1 November
-    /// 2026 with the T-bar locked, Research opened from the Resort menu, Medium chosen and T-bar lift started, then day
+    /// 2026 with the T-bar free, Research opened from the Resort menu, Medium chosen and Triple chairlift started, then day
     /// changes to 8 December: an instalment each day, the invention at the end of 7 December, Show in build menu, and
-    /// the T-bar choosable. The save-and-continue half runs through the session in ResearchScenarioTests.
+    /// the Triple chairlift unlocked. The save-and-continue half runs through the session in ResearchScenarioTests.
     /// </summary>
     public sealed class ResearchScenarioPlayTests : HudFixture
     {
@@ -38,21 +38,22 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator NewGame_ResearchTheTBarAtMedium_InventedAtTheEndOfSevenDecember()
+        public IEnumerator NewGame_ResearchTheTripleAtMedium_InventedAtTheEndOfSevenDecember()
         {
             yield return NewGame();
             Assert.AreEqual(new DateTime(2026, 11, 1), Game.Today);
 
-            // The T-bar is locked in the tow lift picker.
+            // The T-bar is a start lift; the gondolas are locked in the tow lift picker.
             Click(GameUi.BuildMenu.BuildButton);
             yield return null;
             Click(GameUi.BuildMenu.TileOf(BuildCategory.Lifts));
             yield return Frames(2);
-            Assert.IsTrue(Tool.Picker.IsLocked(TowLiftCatalogue.TBar));
+            Assert.IsFalse(Tool.Picker.IsLocked(TowLiftCatalogue.TBar));
+            Assert.IsTrue(Tool.Picker.IsLocked(Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.All[0]));
             Click(Tool.Picker.CancelButton);
             yield return Frames(2);
 
-            // Research from the Resort menu: Medium, start T-bar lift.
+            // Research from the Resort menu: Medium, start Triple chairlift.
             Click(GameUi.ResortMenu.Pill, touch: true);
             yield return Settle();
             Click(GameUi.ResortMenu.EntryButton(ResearchPanel.EntryId), touch: true);
@@ -61,10 +62,10 @@ namespace Mogul.Tests
             Assert.IsTrue(panel.IsOpen);
             Click(panel.BudgetButton(ResearchBudget.Medium), touch: true);
             yield return Frames(2);
-            yield return ResearchPanelTests.ScrollInto(panel.ActionOf(ResearchCatalogue.TBarLiftId, "start")); // below the research tree (game-research-tree)
-            Click(panel.ActionOf(ResearchCatalogue.TBarLiftId, "start"), touch: true);
+            yield return ResearchPanelTests.ScrollInto(panel.ActionOf(ResearchCatalogue.TripleChairLiftId, "start")); // below the research tree (game-research-tree)
+            Click(panel.ActionOf(ResearchCatalogue.TripleChairLiftId, "start"), touch: true);
             yield return Frames(2);
-            Assert.AreEqual(ResearchCatalogue.TBarLiftId, Game.Research.ActiveId);
+            Assert.AreEqual(ResearchCatalogue.TripleChairLiftId, Game.Research.ActiveId);
             Click(panel.CloseButton, touch: true);
             yield return Frames(2);
 
@@ -76,12 +77,12 @@ namespace Mogul.Tests
                 CrossMidnight();
                 Assert.AreEqual(before - ResearchBudgetPresets.DailyInstalmentTaler(ResearchBudget.Medium, ending), Game.BalanceTaler,
                     "the instalment at the end of " + ending.ToShortDateString());
-                Assert.AreEqual(ending >= new DateTime(2026, 12, 7), Game.Research.IsInvented(ResearchCatalogue.TBarLiftId), ending.ToShortDateString());
+                Assert.AreEqual(ending >= new DateTime(2026, 12, 7), Game.Research.IsInvented(ResearchCatalogue.TripleChairLiftId), ending.ToShortDateString());
             }
 
             yield return Frames(3);
             var drawer = Hud.Drawer;
-            Assert.AreEqual("T-bar lift invented", drawer.Queue.Shown.Title);
+            Assert.AreEqual("Triple chairlift invented", drawer.Queue.Shown.Title);
             Click(drawer.LineButton, touch: true);
             yield return Frames(3);
             Click(drawer.ActionButton, touch: true);
@@ -90,10 +91,11 @@ namespace Mogul.Tests
 
             Click(GameUi.BuildMenu.TileOf(BuildCategory.Lifts), touch: true);
             yield return Frames(2);
-            Assert.IsFalse(Tool.Picker.IsLocked(TowLiftCatalogue.TBar), "the T-bar is no longer locked");
+            Assert.IsTrue(Game.IsUnlocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId), "the Triple chairlift is no longer locked");
+            Assert.IsFalse(Tool.Picker.IsLocked(TowLiftCatalogue.TBar));
             Click(Tool.Picker.CardOf(TowLiftCatalogue.TBar), touch: true);
             yield return Frames(2);
-            Assert.AreEqual(TowLiftToolState.PlaceBase, Tool.State, "the T-bar can now be built");
+            Assert.AreEqual(TowLiftToolState.PlaceBase, Tool.State, "the lift picker still works");
             Tool.End();
         }
     }

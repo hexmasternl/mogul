@@ -3,6 +3,7 @@ using Mogul.Presentation.Session;
 using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Visitors;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -13,7 +14,9 @@ namespace Mogul.Presentation.Buildings.Services
     /// a row near the bottom of the ski garden nearest to the school, facing downhill, in the fixed order male skis,
     /// female board, female skis, male board, … (<see cref="SkiSchoolPrefabSet.InstructorAt"/>). Schools sharing a
     /// garden each get their own row, one behind the other. When a school's count changes, figures are added to or
-    /// removed from the end of its row; a new garden re-assigns schools to their nearest garden. No simulation.
+    /// removed from the end of its row; a new garden re-assigns schools to their nearest garden. Instructors teaching a
+    /// lesson (game-play-ski-school-lessons design §6) are drawn at their group's head each frame and return to their
+    /// standing spot when the session ends.
     /// </summary>
     [DefaultExecutionOrder(-290)]
     public sealed class SkiInstructorPresenter : MonoBehaviour
@@ -34,6 +37,10 @@ namespace Mogul.Presentation.Buildings.Services
 
         private readonly Dictionary<int, List<GameObject>> _figures = new Dictionary<int, List<GameObject>>();
         private readonly Dictionary<int, Transform> _rows = new Dictionary<int, Transform>();
+        private readonly Dictionary<GameObject, Pose> _standing = new Dictionary<GameObject, Pose>();
+        private readonly List<TeachingInstructor> _teaching = new List<TeachingInstructor>();
+        private readonly HashSet<GameObject> _moved = new HashSet<GameObject>();
+        private readonly HashSet<GameObject> _stillTeaching = new HashSet<GameObject>();
         private GameSession _session;
 
         public SkiSchoolPrefabSet Prefabs
@@ -153,6 +160,8 @@ namespace Mogul.Presentation.Buildings.Services
                 {
                     var last = list[list.Count - 1];
                     list.RemoveAt(list.Count - 1);
+                    _standing.Remove(last);
+                    _moved.Remove(last);
                     last.SetActive(false);
                     if (Application.isPlaying)
                     {
@@ -190,9 +199,75 @@ namespace Mogul.Presentation.Buildings.Services
                     var local = new float2(RowStartXM + i * FigureStepM, -SkiSchoolCatalogue.GardenLengthM * 0.5f + FirstRowFromBottomM + row * RowStepM);
                     var p = SkiGardenPlacement.ToWorld(garden.Centre, garden.YawDegrees, local);
                     var y = MapAltitude.ToWorldY(_session.Field.AltitudeAt(p.x, p.y));
-                    list[i].transform.SetPositionAndRotation(new Vector3(p.x, y, p.y), Quaternion.Euler(0f, garden.YawDegrees + 180f, 0f));
+                    var pose = new Pose(new Vector3(p.x, y, p.y), Quaternion.Euler(0f, garden.YawDegrees + 180f, 0f));
+                    _standing[list[i]] = pose;
+                    if (!_moved.Contains(list[i]))
+                    {
+                        list[i].transform.SetPositionAndRotation(pose.position, pose.rotation);
+                    }
                 }
             }
+        }
+
+        /// <summary>Where a figure stands when it is not teaching.</summary>
+        public bool TryStandingPose(GameObject figure, out Pose pose) => _standing.TryGetValue(figure, out pose);
+
+        private void LateUpdate()
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            _session.Visitors.TeachingInstructors(_teaching);
+            Place(_teaching);
+        }
+
+        /// <summary>
+        /// Draws each instructor in <paramref name="teaching"/> at its position on the ground, facing the way it moves, and
+        /// every other figure at its standing spot.
+        /// </summary>
+        public void Place(IReadOnlyList<TeachingInstructor> teaching)
+        {
+            if (_session == null || _session.Field == null)
+            {
+                return;
+            }
+
+            if (teaching.Count == 0 && _moved.Count == 0)
+            {
+                return;
+            }
+
+            var stillTeaching = _stillTeaching;
+            stillTeaching.Clear();
+            foreach (var t in teaching)
+            {
+                if (!_figures.TryGetValue(t.SchoolId, out var list) || t.Instructor < 0 || t.Instructor >= list.Count)
+                {
+                    continue;
+                }
+
+                var figure = list[t.Instructor].transform;
+                var y = MapAltitude.ToWorldY(_session.Field.AltitudeAt(t.Position.x, t.Position.y));
+                var target = new Vector3(t.Position.x, y, t.Position.y);
+                var step = target - figure.position;
+                step.y = 0f;
+                var rotation = step.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(step.normalized, Vector3.up) : figure.rotation;
+                figure.SetPositionAndRotation(target, rotation);
+                stillTeaching.Add(list[t.Instructor]);
+            }
+
+            foreach (var figure in _moved)
+            {
+                if (!stillTeaching.Contains(figure) && figure != null && _standing.TryGetValue(figure, out var pose))
+                {
+                    figure.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                }
+            }
+
+            _moved.Clear();
+            _moved.UnionWith(stillTeaching);
         }
 
         private Transform Row(int schoolId)

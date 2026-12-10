@@ -170,11 +170,12 @@ namespace Mogul.Tests
             var school = Tool.Picker.CardOf(SkiSchoolIssueText.SchoolKey);
             Assert.IsNotNull(garden);
             Assert.IsNotNull(school);
-            Assert.IsTrue(garden.enabledSelf);
+            Assert.IsFalse(Tool.Picker.IsLocked(SkiSchoolIssueText.GardenKey));
             CollectionAssert.IsSupersetOf(garden.Query<Label>().ToList().Select(l => l.text).ToList(), new[] { "Ski garden", "40 × 20 m", "30 m conveyor" });
             CollectionAssert.IsSupersetOf(school.Query<Label>().ToList().Select(l => l.text).ToList(), new[] { "Ski school", "3–10 instructors" });
 
-            Assert.IsFalse(school.enabledSelf, "the school card is disabled while there is no garden");
+            Assert.IsTrue(Tool.Picker.IsLocked(SkiSchoolIssueText.SchoolKey), "the school card is disabled while there is no garden");
+            Assert.IsTrue(school.ClassListContains("build-card--disabled"), "the disabled card is dimmed");
             Assert.AreEqual("Place a ski garden first", Tool.Picker.LockedCaptionOf(SkiSchoolIssueText.SchoolKey));
             Assert.IsTrue(school.Q<Label>(ServicePicker.LockedName).visible);
             yield return ShowCard(SkiSchoolIssueText.SchoolKey);
@@ -196,11 +197,11 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             yield return StartTool();
-            Assert.IsFalse(Tool.Picker.CardOf(SkiSchoolIssueText.SchoolKey).enabledSelf);
+            Assert.IsTrue(Tool.Picker.IsLocked(SkiSchoolIssueText.SchoolKey));
             var built = new BuildSkiGardenCommand(GardenSpot(Session, 0f, r => r.IsValid), 0f).Execute(Session);
             Assert.IsTrue(built.Built);
             yield return null;
-            Assert.IsTrue(Tool.Picker.CardOf(SkiSchoolIssueText.SchoolKey).enabledSelf, "the open picker re-checks on SkiGardenBuilt");
+            Assert.IsFalse(Tool.Picker.IsLocked(SkiSchoolIssueText.SchoolKey), "the open picker re-checks on SkiGardenBuilt");
             Assert.IsNull(Tool.Picker.LockedCaptionOf(SkiSchoolIssueText.SchoolKey));
 
             Click(Tool.Picker.CancelButton);

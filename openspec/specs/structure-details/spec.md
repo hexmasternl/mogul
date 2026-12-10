@@ -97,3 +97,43 @@ A service building's panel SHALL show, besides the common facts, the vehicles ba
 #### Scenario: Dismissing lowers it
 - **WHEN** the player dismisses a mechanic and confirms
 - **THEN** the mechanic is gone and the shown running cost drops by the same amount
+
+### Requirement: Ski school facts
+
+A ski school's panel SHALL show, besides the common facts: the number of instructors out of 10 with Hire instructor and Dismiss, the wage per instructor per day, the three lesson prices each with −, a number field and + (steps of Tl 5, limited to 0–999) and a note that they apply to every ski school, today's sessions with the busy instructors in each, today's pupils, today's refusals for "price" and "full", and the school's ski school income today and this season. Hire instructor MUST be disabled at 10 and Dismiss at 3; Dismiss MUST ask for confirmation. Every control MUST be usable by tap or click alone, at least 44 × 44 reference pixels, without hover or right-click.
+
+#### Scenario: Hiring raises capacity and cost
+- **WHEN** the player taps Hire instructor on a school with 3 instructors
+- **THEN** the panel shows 4 instructors and the shown running cost rises by the wage per hour
+
+#### Scenario: Price by touch
+- **WHEN** the player taps + next to the Adult group price of Tl 55
+- **THEN** the Adult group price is Tl 60 for every ski school
+
+#### Scenario: Dismiss at minimum
+- **WHEN** a school's panel shows 3 instructors
+- **THEN** Dismiss is disabled
+
+### Requirement: Amenity facts
+
+Built amenities SHALL be selectable. Besides the common facts and a Show coverage toggle, the panel MUST show, updating while open: for a pass office the line, served today, average wait, gave up today and pass sales today and this season; for a locker room the lockers in use out of 80 and locker income today and this season; for a toilet block the visitors inside out of 6, the line and visits today.
+
+#### Scenario: Pass office panel
+- **WHEN** the player taps a Lift pass office that has served 300 visitors today
+- **THEN** its panel opens and shows 300 served today, the average wait, the line and today's sales
+
+### Requirement: Locker price row
+
+A Locker room's panel SHALL show the locker price row: − and + buttons that change the resort-wide locker price by Tl 1 and a number field from 0 to 99. Keyboard shortcuts MUST be suppressed while the field has focus, and every control in an amenity's panel MUST be at least 44×44 reference pixels.
+
+#### Scenario: Locker price by touch
+- **WHEN** the player taps + twice in a Locker room's panel at a price of Tl 5
+- **THEN** the locker price is Tl 7 for every Locker room
+
+### Requirement: Lift windows in the lift panel
+
+A lift's panel SHALL show its ticket window's people in line, visitors served today and pass sales today.
+
+#### Scenario: Window figures
+- **WHEN** the player opens the panel of a lift whose window sold 40 passes today
+- **THEN** it shows 40 served today and their sales

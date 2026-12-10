@@ -52,6 +52,8 @@ namespace Mogul.Presentation.Lifts.Gondola
             Detach();
             _session = session;
             _session.GondolaLiftBuilt += OnBuilt;
+            _session.LiftRebuilt += OnRebuilt;
+            _session.LiftRemoved += OnRemoved;
             foreach (var lift in _session.Lifts.GondolaLifts)
             {
                 OnBuilt(lift);
@@ -66,6 +68,8 @@ namespace Mogul.Presentation.Lifts.Gondola
             }
 
             _session.GondolaLiftBuilt -= OnBuilt;
+            _session.LiftRebuilt -= OnRebuilt;
+            _session.LiftRemoved -= OnRemoved;
             foreach (var view in _views)
             {
                 if (view != null)
@@ -79,6 +83,33 @@ namespace Mogul.Presentation.Lifts.Gondola
         }
 
         private void OnBuilt(GondolaLift lift) => _views.Add(GondolaLiftView.Create(transform, _info, lift));
+
+        /// <summary>A gondola's cabins were spread again (Extra carriers): its view is drawn anew with the new cabins.</summary>
+        private void OnRebuilt(int liftId)
+        {
+            var lift = DropView(liftId);
+            if (lift != null)
+            {
+                OnBuilt(lift);
+            }
+        }
+
+        private void OnRemoved(int liftId) => DropView(liftId);
+
+        /// <summary>Drops the view of gondola <paramref name="liftId"/>; returns its lift, or null when it has no view.</summary>
+        private GondolaLift DropView(int liftId)
+        {
+            var at = _views.FindIndex(v => v != null && v.Lift != null && v.Lift.Id == liftId);
+            if (at < 0)
+            {
+                return null;
+            }
+
+            var lift = _views[at].Lift;
+            Destroy(_views[at].gameObject);
+            _views.RemoveAt(at);
+            return lift;
+        }
 
         private void OnDestroy() => Detach();
     }

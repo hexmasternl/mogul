@@ -33,8 +33,8 @@ namespace Mogul.Simulation.Lifts.Detachable
         /// <summary>The cover opens this far before the unloading point, before the bar goes up (m).</summary>
         public const float CoverOpenBeforeUnload = 40f;
 
-        /// <summary>Rider comfort (0–100): higher with covers fitted.</summary>
-        public float Comfort => HasCovers ? Type.ComfortCovered : Type.ComfortOpen;
+        /// <summary>Rider comfort (0–100): higher with covers fitted, plus the Heated seats bonus (up to 100).</summary>
+        public float Comfort => Modifiers.Comfort(HasCovers ? Type.ComfortCovered : Type.ComfortOpen);
 
         /// <summary>
         /// Fits or removes the covers on every chair at once. Riders already on a chair when covers are fitted keep

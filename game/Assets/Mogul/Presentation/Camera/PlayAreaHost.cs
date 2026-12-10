@@ -56,6 +56,11 @@ namespace Mogul.Presentation.Viewing
                 {
                     gameObject.AddComponent<Mogul.Presentation.Progression.AreaUnlockPresenter>(); // outline, Show on map, fly-over
                 }
+
+                if (GetComponent<Mogul.Presentation.Overlays.MapOverlayPresenter>() == null)
+                {
+                    gameObject.AddComponent<Mogul.Presentation.Overlays.MapOverlayPresenter>(); // the terrain-tint map overlays (game-ui-map-overlays)
+                }
             }
             else
             {

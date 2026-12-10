@@ -10,7 +10,7 @@ namespace Mogul.Tests.Time
 {
     /// <summary>
     /// The clock at each game speed, driven the way the runner drives it: real frame time × the speed factor
-    /// (game-hud-time-controls task 1.3, time-controls spec "Four game speeds" and "Nothing is simulated while paused").
+    /// (game-hud-time-controls task 1.3, time-controls spec "Five game speeds" and "Nothing is simulated while paused").
     /// </summary>
     public sealed class SpeedClockTests
     {
@@ -30,24 +30,25 @@ namespace Mogul.Tests.Time
             }
         }
 
-        [TestCase(GameSpeed.Play, 11)]
-        [TestCase(GameSpeed.FastForward, 13)]
-        [TestCase(GameSpeed.Hyper, 20)]
-        public void SixtyRealSeconds_From1000_ReachTheHour(GameSpeed speed, int hour)
+        [TestCase(GameSpeed.Play, 10, 15)]
+        [TestCase(GameSpeed.Fast, 11, 0)]
+        [TestCase(GameSpeed.Faster, 12, 0)]
+        [TestCase(GameSpeed.Fastest, 15, 0)]
+        public void SixtyRealSeconds_From1000_ReachTheirTime(GameSpeed speed, int hour, int minute)
         {
             var session = NewSession();
             session.Calendar.Set(10 * 3600);
             session.Speed.Select(speed);
             RunReal(session, 60.0);
-            Assert.AreEqual(new DateTime(2026, 11, 1, hour, 0, 0), session.Calendar.LocalDateTime);
+            Assert.AreEqual(new DateTime(2026, 11, 1, hour, minute, 0), session.Calendar.LocalDateTime);
         }
 
         [Test]
-        public void TheNightAtHyperSpeed_TakesAboutOneRealSecond()
+        public void TheNightAtFastest_TakesAboutHalfARealSecond()
         {
             var session = NewSession();
             session.Calendar.Set(21 * 3600);
-            session.Speed.Select(GameSpeed.Hyper);
+            session.Speed.Select(GameSpeed.Fastest);
             var real = 0.0;
             while (session.Calendar.LocalDateTime < new DateTime(2026, 11, 2, 8, 0, 0) && real < 10.0)
             {
@@ -55,7 +56,17 @@ namespace Mogul.Tests.Time
                 real += Frame;
             }
 
-            Assert.That(real, Is.EqualTo(1.0).Within(0.5), "real seconds from 21:00 to 08:00 at Hyper speed");
+            Assert.That(real, Is.EqualTo(0.5).Within(0.25), "real seconds from 21:00 to 08:00 at Fastest");
+        }
+
+        [Test]
+        public void FourRealMinutesAtPlay_From1000_Reach1100()
+        {
+            var session = NewSession();
+            session.Calendar.Set(10 * 3600);
+            session.Speed.Select(GameSpeed.Play);
+            RunReal(session, 240.0);
+            Assert.AreEqual(new DateTime(2026, 11, 1, 11, 0, 0), session.Calendar.LocalDateTime);
         }
 
         [Test]

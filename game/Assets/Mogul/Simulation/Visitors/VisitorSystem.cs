@@ -25,10 +25,22 @@ namespace Mogul.Simulation.Visitors
         private ResortNetwork _network = ResortNetwork.Empty;
         private long _nextNotificationId = 2_000_000;
 
-        public VisitorSystem(VisitorTuning tuning = null) => Tuning = tuning ?? VisitorTuning.CreateDefault();
+        public VisitorSystem(VisitorTuning tuning = null)
+        {
+            Tuning = tuning ?? VisitorTuning.CreateDefault();
+            LessonPrices.Changed += _ => LessonSettingsChanged();
+        }
 
         [Mogul.Simulation.Saving.NotSaved("The session's tuning, mapped from the settings asset each step.")]
         public VisitorTuning Tuning { get; set; }
+
+        /// <summary>The money numbers of visitors (price tolerance, shop sales) from the balance file; the session sets its own.</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), set from the session's balance; not player state.")]
+        public Mogul.Simulation.Economy.VisitorMoney Money { get; set; } = Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors;
+
+        /// <summary>Ski instructor wage per instructor per season day (Tl), from the balance file; the session sets its own.</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), set from the session's balance; not player state.")]
+        public long InstructorWagePerDayTaler { get; set; } = Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Staff.InstructorWagePerDayTaler;
 
         public VisitorRegistry Registry { get; } = new VisitorRegistry();
 
@@ -79,6 +91,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Told the id of every visitor who boards a lift (the daily skier record, game-play-area-unlocks).</summary>
         public event Action<int> LiftBoarded;
 
+        /// <summary>Raised with the lift id when a visitor boards a lift (finance records: rides per lift).</summary>
+        public event Action<int> LiftRide;
+
+        /// <summary>Told the id of every visitor who finishes a run down a slope (game-play-game-speeds 4.1: runs per visitor).</summary>
+        public event Action<int> RunFinished;
+
         /// <summary>A visitor arrived (appeared in their accommodation or at their parking lot).</summary>
         public event Action<VisitorGroup> GroupArrived;
 
@@ -126,12 +144,16 @@ namespace Mogul.Simulation.Visitors
             UpdateGroups(world, now);
             Move(world, now, motionSeconds);
             StepRentals(world, before, now);
+            StepPasses(world, before, now);
+            StepComfort(world, before, now);
+            StepLockers();
             StepShops(world, now);
+            StepLessons(world, now);
             UpdateQueueStats(world, now);
         }
 
         /// <summary>
-        /// Steps over a calendar interval with the motion seconds the day rate gives it (60 game seconds per simulation
+        /// Steps over a calendar interval with the motion seconds the day rate gives it (GameClockSettings.DayRate game seconds per simulation
         /// second): for tests and tools that step the visitors without a session.
         /// </summary>
         public void Step(IVisitorWorld world, long before, long now) =>
@@ -213,7 +235,15 @@ namespace Mogul.Simulation.Visitors
             Queues.Clear();
             QueueStats.Clear();
             _stoppedLifts.Clear();
+            Feed.Clear();
+            Reviews.Clear();
+            _boardingLifts.Clear();
+            _boardingSeen = false;
             ResetRetail();
+            ResetPasses();
+            ResetComfort();
+            ResetLockers();
+            ResetLessons();
             _headingFresh = false;
             MotionSeconds = 0.0;
             _virtualCarriers.Clear();
@@ -275,7 +305,13 @@ namespace Mogul.Simulation.Visitors
 
         // --- payments --------------------------------------------------------------------------------------------
 
-        /// <summary>A group arrives: stay guests pay price × guests × nights and buy passes; day visitors buy a 1-day pass.</summary>
+        /// <summary>Whether <paramref name="world"/> sells passes at sales points instead of on arrival.</summary>
+        private static bool SellsAtSalesPoints(IVisitorWorld world) => (world as IAmenityWorld)?.SellsPassesAtSalesPoints == true;
+
+        /// <summary>
+        /// A group arrives: stay guests pay price × guests × nights. In a world without sales points they also buy their
+        /// passes here (day visitors a 1-day pass); otherwise passes are bought at a sales point before the first lift.
+        /// </summary>
         private void Pay(IVisitorWorld world, VisitorGroup group, long now)
         {
             Income.StartDay(DayOf(now));
@@ -285,20 +321,32 @@ namespace Mogul.Simulation.Visitors
                 var stay = (long)group.NightlyPriceTaler * group.Members.Count * group.StayDays;
                 if (stay > 0)
                 {
-                    world.Receive(stay);
+                    world.Receive(stay, Economy.Finance.FinanceCategory.Accommodation, VisitorHomeKinds.StructureOf(group.HomeKind, group.HomeId));
                     Income.Accommodation(VisitorHomeKinds.StructureOf(group.HomeKind, group.HomeId), stay);
+                    var share = stay / group.Members.Count; // nights are split equally over the members
+                    foreach (var memberId in group.Members)
+                    {
+                        Spend(Registry.Find(memberId), share);
+                    }
                 }
+            }
+
+            if (SellsAtSalesPoints(world))
+            {
+                return; // passes are bought at a sales point before the first lift (game-play-guest-amenities design §3)
             }
 
             foreach (var id in group.Members)
             {
                 var v = Registry.Find(id);
+                v.PassUntilDay = group.Kind == VisitorKind.StayGuest ? group.StayStartDay + group.StayDays - 1 : group.StayStartDay;
                 var (passes, total) = group.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(group.StayDays, prices) : (new[] { 1 }, (long)prices[0]);
                 v.Passes = passes;
                 v.PassesPaidTaler = total;
+                Spend(v, total);
                 if (total > 0)
                 {
-                    world.Receive(total);
+                    world.Receive(total, Economy.Finance.FinanceCategory.LiftPasses);
                     Income.LiftPass(total);
                 }
             }

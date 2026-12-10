@@ -30,7 +30,7 @@ namespace Mogul.Tests.Economy
             var costs = new CostCalculator(Prices);
             var without = costs.QuoteLine(GondolaLiftCatalogue.Gondola8Id, 2400f, 0, 2);
             var with = costs.QuoteLine(GondolaLiftCatalogue.Gondola8Id, 2400f, 0, 3);
-            Assert.AreEqual(Prices.Lift(GondolaLiftCatalogue.Gondola8Id).StationTaler, with.TotalTaler - without.TotalTaler);
+            Assert.AreEqual(Prices.Lift(GondolaLiftCatalogue.Gondola8Id).StationTaler, with.RawTotalTaler - without.RawTotalTaler);
             Assert.AreEqual(costs.QuoteLine(GondolaLiftCatalogue.Gondola8Id, 2400f, 0).TotalTaler, without.TotalTaler, "two stations by default");
         }
     }

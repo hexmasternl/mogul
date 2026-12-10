@@ -169,7 +169,7 @@ namespace Mogul.Tests.Saving
                 Assert.IsTrue(g.Budget.HasValue, "group " + g.Id);
             }
 
-            Assert.IsTrue(session.Visitors.Registry.Groups.Where(g => g.Kind == VisitorKind.DayVisitor).All(g => !g.Budget.HasValue));
+            Assert.IsTrue(session.Visitors.Registry.Groups.Where(g => g.Kind == VisitorKind.DayVisitor).All(g => g.Budget == Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard));
         }
     }
 }

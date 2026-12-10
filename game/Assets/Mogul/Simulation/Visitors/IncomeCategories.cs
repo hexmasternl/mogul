@@ -36,14 +36,22 @@ namespace Mogul.Simulation.Visitors
 
         public IncomeCategories(VisitorIncome income) => _income = income ?? throw new ArgumentNullException(nameof(income));
 
-        /// <summary>The four categories in order: Accommodation, Lift passes, Rental, Shops. A new list per call.</summary>
+        /// <summary>The categories in order: Accommodation, Lift passes, Rental, Shops, Ski school, Lockers. A new list per call.</summary>
         public IReadOnlyList<IncomeCategory> All() => new[]
         {
             new IncomeCategory(Accommodation, _income.AccommodationToday, _income.AccommodationSeason),
             new IncomeCategory(LiftPasses, _income.LiftPassToday, _income.LiftPassSeason),
             new IncomeCategory(Rental, _income.RentalToday, _income.RentalSeason),
             new IncomeCategory(Shops, _income.ShopToday, _income.ShopSeason),
+            new IncomeCategory(SkiSchool, _income.SkiSchoolToday, _income.SkiSchoolSeason),
+            new IncomeCategory(Lockers, _income.LockersToday, _income.LockersSeason),
         };
+
+        /// <summary>Locker rentals (game-play-guest-amenities design §6); booked under Other income in the ledger.</summary>
+        public const string Lockers = "Lockers";
+
+        /// <summary>Lesson payments (game-play-ski-school-lessons design §7).</summary>
+        public const string SkiSchool = "Ski school";
 
         /// <summary>The category named <paramref name="name"/>.</summary>
         public IncomeCategory Get(string name)

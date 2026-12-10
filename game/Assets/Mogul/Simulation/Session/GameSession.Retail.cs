@@ -49,21 +49,5 @@ namespace Mogul.Simulation.Session
             RetailBuilt?.Invoke(building);
             return building;
         }
-
-        /// <summary>What the built retail buildings cost per game hour at their price-list running cost.</summary>
-        private double RetailRunningCostPerHourTaler(PriceList prices)
-        {
-            double sum = 0;
-            var all = Retail.All;
-            for (var i = 0; i < all.Count; i++)
-            {
-                if (prices.TryGetBuilding(all[i].DesignId, out var p))
-                {
-                    sum += p.RunningPerHourTaler;
-                }
-            }
-
-            return sum;
-        }
     }
 }

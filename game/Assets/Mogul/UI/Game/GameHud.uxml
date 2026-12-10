@@ -1,12 +1,16 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mogul="Mogul.UI.Shell">
     <Style src="GameHud.uss" />
     <Style src="../Hud/HudIcons.uss" />
+    <Style src="../Hud/MapOverlays.uss" />
     <Style src="../Build/Build.uss" />
     <ui:Template src="CameraControls.uxml" name="CameraControls" />
     <ui:Template src="../Hud/SpeedControls.uxml" name="SpeedControls" />
     <ui:Template src="../Hud/ResortSettingsPanel.uxml" name="ResortSettingsPanel" />
     <ui:Template src="../Hud/LiftPassesPanel.uxml" name="LiftPassesPanel" />
     <ui:Template src="../Hud/ResortValuePanel.uxml" name="ResortValuePanel" />
+    <ui:Template src="../Hud/FinancePanel.uxml" name="FinancePanel" />
+    <ui:Template src="../Hud/VisitorFeedPanel.uxml" name="VisitorFeedPanel" />
+    <ui:Template src="../Hud/GuestReviewsPanel.uxml" name="GuestReviewsPanel" />
     <ui:Template src="../Hud/WeatherPanel.uxml" name="WeatherPanel" />
     <ui:Template src="../Hud/ResearchPanel.uxml" name="ResearchPanel" />
     <ui:Template src="../Hud/ExpansionPanel.uxml" name="ExpansionPanel" />
@@ -166,6 +170,9 @@
                 <ui:Instance template="ResortSettingsPanel" name="resort-settings-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="LiftPassesPanel" name="lift-passes-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="ResortValuePanel" name="resort-value-instance" class="hud-popup-layer__fill hud--hidden" />
+                <ui:Instance template="FinancePanel" name="finance-instance" class="hud-popup-layer__fill hud--hidden" />
+                <ui:Instance template="VisitorFeedPanel" name="visitor-feed-instance" class="hud-popup-layer__fill hud--hidden" />
+                <ui:Instance template="GuestReviewsPanel" name="guest-reviews-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="WeatherPanel" name="weather-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="ResearchPanel" name="research-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="ExpansionPanel" name="expansion-instance" class="hud-popup-layer__fill hud--hidden" picking-mode="Ignore" />

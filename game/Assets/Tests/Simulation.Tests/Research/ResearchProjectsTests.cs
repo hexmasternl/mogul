@@ -24,14 +24,14 @@ namespace Mogul.Tests.Research
         }
 
         [Test]
-        public void NewGame_TBarLocked_ButtonLiftFree()
+        public void NewGame_TripleLocked_ButtonLiftAndTBarFree()
         {
             var r = new ResearchSystem();
             Assert.AreEqual(ResearchBudget.None, r.Budget);
             Assert.IsTrue(r.IsUnlocked(TowLiftCatalogue.ButtonId));
-            Assert.IsFalse(r.IsUnlocked(TowLiftCatalogue.TBarId));
-            Assert.AreSame(ResearchCatalogue.TBarLift, r.LockingProject(TowLiftCatalogue.TBarId));
-            Assert.IsTrue(r.IsAvailable(ResearchCatalogue.TBarLiftId));
+            Assert.IsFalse(r.IsUnlocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId));
+            Assert.AreSame(ResearchCatalogue.Tree.Find(ResearchCatalogue.TripleChairLiftId), r.LockingProject(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId));
+            Assert.IsTrue(r.IsAvailable(ResearchCatalogue.TripleChairLiftId));
         }
 
         [Test]
@@ -152,10 +152,10 @@ namespace Mogul.Tests.Research
         public void Accrual_GoesToTheActiveProject()
         {
             var r = new ResearchSystem();
-            r.Start(ResearchCatalogue.TBarLiftId);
+            r.Start(ResearchCatalogue.TripleChairLiftId);
             r.AddPoints(10);
             r.AddPoints(1.666);
-            Assert.AreEqual(11.666, r.PointsOf(ResearchCatalogue.TBarLiftId), Tol);
+            Assert.AreEqual(11.666, r.PointsOf(ResearchCatalogue.TripleChairLiftId), Tol);
         }
 
         [Test]
@@ -164,27 +164,27 @@ namespace Mogul.Tests.Research
             var r = new ResearchSystem();
             r.AddPoints(5);
             Assert.AreEqual(5, r.UnassignedPoints, Tol);
-            r.Start(ResearchCatalogue.TBarLiftId);
-            Assert.AreEqual(5, r.PointsOf(ResearchCatalogue.TBarLiftId), Tol);
+            r.Start(ResearchCatalogue.TripleChairLiftId);
+            Assert.AreEqual(5, r.PointsOf(ResearchCatalogue.TripleChairLiftId), Tol);
             Assert.AreEqual(0, r.UnassignedPoints, Tol);
         }
 
         [Test]
-        public void Finishing_InventsTheTBar_AndCarriesTheRestOver()
+        public void Finishing_InventsTheTriple_AndCarriesTheRestOver()
         {
             var r = new ResearchSystem();
             var invented = new List<string>();
             r.InventedProject += p => invented.Add(p.Id);
-            r.Start(ResearchCatalogue.TBarLiftId);
+            r.Start(ResearchCatalogue.TripleChairLiftId);
             r.AddPoints(59.5);
-            Assert.IsFalse(r.IsUnlocked(TowLiftCatalogue.TBarId));
+            Assert.IsFalse(r.IsUnlocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId));
             r.AddPoints(1.666);
-            Assert.IsTrue(r.IsInvented(ResearchCatalogue.TBarLiftId));
-            Assert.IsTrue(r.IsUnlocked(TowLiftCatalogue.TBarId));
+            Assert.IsTrue(r.IsInvented(ResearchCatalogue.TripleChairLiftId));
+            Assert.IsTrue(r.IsUnlocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId));
             Assert.IsNull(r.ActiveId);
             Assert.AreEqual(1.166, r.UnassignedPoints, 1e-9);
-            CollectionAssert.AreEqual(new[] { ResearchCatalogue.TBarLiftId }, invented);
-            Assert.IsFalse(r.IsAvailable(ResearchCatalogue.TBarLiftId), "an invented project is no longer available");
+            CollectionAssert.AreEqual(new[] { ResearchCatalogue.TripleChairLiftId }, invented);
+            Assert.IsFalse(r.IsAvailable(ResearchCatalogue.TripleChairLiftId), "an invented project is no longer available");
         }
 
         [Test]

@@ -35,7 +35,7 @@ namespace Mogul.Tests.Visitors
             var factor = Factor(50f);
             for (var i = 0; i < 20; i++)
             {
-                var tolerance = random.NextFloat(tuning.ToleranceMin, tuning.ToleranceMax);
+                var tolerance = random.NextFloat(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.ToleranceMin, Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.ToleranceMax);
                 Assert.IsFalse(PriceRules.Accepts(300, 75.0, factor, factor, tolerance), $"group {i} accepts");
             }
         }
@@ -49,7 +49,7 @@ namespace Mogul.Tests.Visitors
             var accepted = 0;
             for (var i = 0; i < 20; i++)
             {
-                if (PriceRules.Accepts(75, 75.0, factor, factor, random.NextFloat(tuning.ToleranceMin, tuning.ToleranceMax)))
+                if (PriceRules.Accepts(75, 75.0, factor, factor, random.NextFloat(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.ToleranceMin, Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.ToleranceMax)))
                 {
                     accepted++;
                 }

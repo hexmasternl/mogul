@@ -30,13 +30,13 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(11, session.Calendar.Month);
             Assert.AreEqual(ResearchBudget.None, session.Research.Budget);
             Assert.IsTrue(session.SetResearchBudget(ResearchBudget.Medium), "a player command: works while paused");
-            Assert.IsTrue(session.StartResearch(ResearchCatalogue.TBarLiftId));
+            Assert.IsTrue(session.StartResearch(ResearchCatalogue.TripleChairLiftId));
             var research = new List<long>();
-            session.Ledger.Booked += (c, t) =>
+            session.Ledger.Booked += b =>
             {
-                if (c == ExpenseCategory.Research)
+                if (b.Category == Mogul.Simulation.Economy.Finance.FinanceCategory.Research)
                 {
-                    research.Add(t);
+                    research.Add(-b.Amount);
                 }
             };
 
@@ -45,7 +45,7 @@ namespace Mogul.Tests.Research
 
             StepUntilDay(session, 2);
             CollectionAssert.AreEqual(new[] { 1666L }, research, "one instalment at the first day change");
-            Assert.AreEqual(1.666, session.Research.PointsOf(ResearchCatalogue.TBarLiftId), 1e-9);
+            Assert.AreEqual(1.666, session.Research.PointsOf(ResearchCatalogue.TripleChairLiftId), 1e-9);
             Assert.AreEqual(1666, session.Research.SpentThisMonthTaler(session.Today));
         }
 
@@ -57,7 +57,7 @@ namespace Mogul.Tests.Research
             foreach (var s in new[] { slow, fast })
             {
                 s.SetResearchBudget(ResearchBudget.High);
-                s.StartResearch(ResearchCatalogue.TBarLiftId);
+                s.StartResearch(ResearchCatalogue.TripleChairLiftId);
             }
 
             // Normal speed: small advances; high speed: big advances (more steps per frame).
@@ -73,7 +73,7 @@ namespace Mogul.Tests.Research
             }
 
             Assert.AreEqual(slow.Calendar.Day, fast.Calendar.Day);
-            Assert.AreEqual(slow.Research.PointsOf(ResearchCatalogue.TBarLiftId), fast.Research.PointsOf(ResearchCatalogue.TBarLiftId), 1e-9);
+            Assert.AreEqual(slow.Research.PointsOf(ResearchCatalogue.TripleChairLiftId), fast.Research.PointsOf(ResearchCatalogue.TripleChairLiftId), 1e-9);
             Assert.AreEqual(slow.Research.SpentThisSeasonTaler(slow.Today), fast.Research.SpentThisSeasonTaler(fast.Today));
             Assert.Greater(slow.Research.SpentThisSeasonTaler(slow.Today), 0);
         }

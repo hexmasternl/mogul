@@ -166,6 +166,8 @@ The first version ([openspec change game-play-lift-maintenance](../openspec/chan
 - **Mechanics are based at a maintenance garage**, up to 4 per garage, at Tl 230 per mechanic per day. Each has their own snowmobile and rides it straight over the terrain at 30 km/h to the top station, with 10 s to step off and on. There are no shifts, vans, lift rides or workshops yet; mechanics pause at night.
 - **Planning:** repairs first, then lifts below 80%, nearest first, one mechanic per lift. After a job a mechanic goes on to the nearest lift below 90% before returning. Idle mechanics look for work every 15 game minutes and at once on a breakdown. There is no workload panel yet: the "Lifts need maintenance" warning comes when a lift first drops below 80% while no mechanic is hired.
 
+**Inspections (game-play-lift-inspections).** A lift that fails its yearly inspection has to be serviced or repaired by a mechanic before its re-inspection: the failed inspection's required work (Full service, or Repair for a broken-down lift) makes the lift count as due for service even at 80 % or more, and a mechanic who finishes it books the re-inspection for the first 07:00 at least one game hour later. A lift without a Valid certificate, or one that waits for an incident inspection, stays stopped after the work ("running again" is raised only when it starts), so neglected lifts cost the player the whole season. A breakdown that is still open after 4 game hours with riders on the line is a major incident, which takes 3 reputation points and needs an incident inspection after the repair. See [lifts.md](lifts.md) §8 and the [lift inspections spec](../openspec/changes/game-play-lift-inspections/specs/lift-inspections/spec.md).
+
 ## 4. Piste grooming
 
 ### What grooming does

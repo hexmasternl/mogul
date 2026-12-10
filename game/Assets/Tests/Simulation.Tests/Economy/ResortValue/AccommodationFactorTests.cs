@@ -10,7 +10,7 @@ namespace Mogul.Tests.Economy.ResortValue
         [Test]
         public void NoBeds_ScoresZero_ButIsAvailable()
         {
-            var provider = new AccommodationProvider(new ApartmentBedSource(new ApartmentRegistry()));
+            var provider = new AccommodationProvider(new SessionBedSource(new ApartmentRegistry()));
             Assert.IsTrue(provider.IsAvailable);
             Assert.AreEqual(0f, Factors.Score(provider, 270f, Factors.Segment(SkillProfile.Intermediate)));
         }

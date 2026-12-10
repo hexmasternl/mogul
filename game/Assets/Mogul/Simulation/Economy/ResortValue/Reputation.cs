@@ -98,6 +98,12 @@ namespace Mogul.Simulation.Economy.ResortValue
             Value = Clamp(Value + rate * (target - Value));
         }
 
+        /// <summary>
+        /// Takes <paramref name="points"/> off the reputation at once, not below 0 (a major incident, resort-reputation spec
+        /// "Major incident penalty"); the nightly update continues from the lowered value.
+        /// </summary>
+        public void ApplyPenalty(double points) => Value = Clamp(Value - Math.Max(0.0, points));
+
         /// <summary>The target a night moves towards.</summary>
         public double Target(double resortValue, double meanDayRating, int ratedVisitors)
         {

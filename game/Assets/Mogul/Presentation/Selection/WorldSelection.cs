@@ -1,3 +1,5 @@
+using Mogul.Presentation.Session;
+using Mogul.Presentation.Visitors;
 using Mogul.Simulation.Viewing;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -28,6 +30,9 @@ namespace Mogul.Presentation.Selection
             get => _camera != null ? _camera : Camera.main;
             set => _camera = value;
         }
+
+        /// <summary>The drawn visitors to pick among; null: the running game's render source.</summary>
+        public IVisitorRenderSource VisitorSource { get; set; }
 
         /// <summary>The drag threshold in screen pixels at the current resolution.</summary>
         public static float DragThreshold => DragThresholdPx * Mathf.Max(1f, Screen.height / 720f);
@@ -106,6 +111,14 @@ namespace Mogul.Presentation.Selection
             if (camera == null)
             {
                 return false;
+            }
+
+            // A visitor under the tap wins over a structure (visitor-inspection "Visitor in front of a lift").
+            var visitor = VisitorPicker.Pick(camera, VisitorSource ?? (SimulationRunner.Current != null ? SimulationRunner.Current.GetComponent<VisitorRenderSource>() : null), screen);
+            if (visitor > 0)
+            {
+                target = new SelectionTarget(SelectionKind.Visitor, visitor);
+                return true;
             }
 
             Physics.SyncTransforms();

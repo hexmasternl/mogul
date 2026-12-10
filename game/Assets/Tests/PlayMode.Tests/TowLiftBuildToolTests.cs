@@ -60,7 +60,6 @@ namespace Mogul.Tests
             yield return null; // the menu lays out before its entries can be clicked
             Click(menu.TileOf(BuildCategory.Lifts));
             yield return null;
-            Session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             Click(Tool.Picker.CardOf(type));
             yield return null;
         }
@@ -142,7 +141,8 @@ namespace Mogul.Tests
                 CollectionAssert.Contains(texts, TowLiftTypePicker.RidersText(type));
                 CollectionAssert.Contains(texts, TowLiftTypePicker.CapacityText(type));
                 CollectionAssert.Contains(texts, TowLiftTypePicker.LengthText(type));
-                Assert.IsNotNull(card.Q("tow-card-icon"), "icon");
+                Assert.IsNotNull(card.Q("tow-card-picture"), "a picture, not a text icon");
+                StringAssert.StartsWith("from Tl ", card.Q<Label>("tow-card-price").text, "the minimum price");
             }
 
             AssertControls(picker.Root);

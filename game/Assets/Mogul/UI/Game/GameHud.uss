@@ -45,6 +45,16 @@
     align-items: flex-start;
 }
 
+/* The five-button speed group (at least 252px) is wider than the money pill. It is placed absolutely, directly below
+   the money pill (top: 100% of the slot, plus the group's own space-2 margin), so it neither widens the left slot (which
+   pushed the visitors pill off screen at 1440x1080 at the largest UI scale) nor stretches it (game-play-game-speeds 3.4). */
+#speed-controls-instance {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    align-items: flex-start;
+}
+
 .hud-top-second-row {
     flex-direction: row;
     justify-content: center;

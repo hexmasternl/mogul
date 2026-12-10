@@ -17,15 +17,38 @@ namespace Mogul.Simulation.Lifts.Chair
         /// <summary>The bar goes up this far before the unloading point (m).</summary>
         public const float BarUpBeforeUnload = 30f;
 
-        private readonly byte[] _riders;
+        private byte[] _riders;
 
-        public ChairLift(int id, ChairCablePath path)
+        public ChairLift(int id, ChairCablePath path, LiftModifiers? modifiers = null)
         {
             Id = id;
             Path = path;
-            Ring = new CarrierRing(path.Loop.Length, path.Type.NominalSpacing);
+            Modifiers = modifiers ?? LiftModifiers.None;
+            Ring = new CarrierRing(path.Loop.Length, Modifiers.Spacing(path.Type.NominalSpacing));
             _riders = new byte[Ring.Count];
-            State = CableDrive.StartedAt(path.Type.MaxSpeed);
+            State = CableDrive.StartedAt(MaxSpeed);
+        }
+
+        /// <summary>The fitted upgrades' figures (game-play-lift-upgrades design §1).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from the saved fitted upgrades (LiftUpgrades) when the lift is restored.")]
+        public LiftModifiers Modifiers { get; private set; }
+
+        /// <summary>The maximum line speed: the type's, raised by a Stronger drive.</summary>
+        public float MaxSpeed => Modifiers.MaxSpeed(Type.MaxSpeed);
+
+        /// <summary>Applies new upgrade figures while the lift is stopped and empty (see <c>TowLift.ApplyModifiers</c>).</summary>
+        public void ApplyModifiers(LiftModifiers modifiers)
+        {
+            var oldMax = MaxSpeed;
+            Modifiers = modifiers;
+            var ring = new CarrierRing(Path.Loop.Length, modifiers.Spacing(Type.NominalSpacing));
+            if (ring.Count != Ring.Count)
+            {
+                _riders = new byte[ring.Count];
+            }
+
+            Ring = ring;
+            State.TargetSpeed = LiftModifiers.KeepShare(State.TargetSpeed, CableDrive.MinSpeed, oldMax, MaxSpeed);
         }
 
         public int Id { get; }
@@ -38,7 +61,7 @@ namespace Mogul.Simulation.Lifts.Chair
 
         public CableLoopPath Loop => Path.Loop;
 
-        public CarrierRing Ring { get; }
+        public CarrierRing Ring { get; private set; }
 
         public int ChairCount => Ring.Count;
 
@@ -58,7 +81,7 @@ namespace Mogul.Simulation.Lifts.Chair
         public float RideTimeSeconds => Figures.RideTimeSeconds;
 
         /// <summary>Sets the line speed, clamped to [0.5 m/s, the type's maximum]; the cable eases towards it.</summary>
-        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(speed, Type.MaxSpeed);
+        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(speed, MaxSpeed);
 
         public void Start() => State.Running = true;
 

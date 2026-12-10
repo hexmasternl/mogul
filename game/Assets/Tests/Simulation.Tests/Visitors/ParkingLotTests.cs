@@ -24,7 +24,7 @@ namespace Mogul.Tests.Visitors
             var before = session.BalanceTaler;
             var result = new BuildParkingLotCommand(At, 0f).Execute(session);
             Assert.IsTrue(result.Built);
-            Assert.AreEqual(DefaultPrices.ParkingLotTaler, before - session.BalanceTaler, "the build price is taken");
+            Assert.AreEqual(DefaultPrices.List.Building(Mogul.Simulation.Visitors.ParkingLotDesign.Id).BuildTaler, before - session.BalanceTaler, "the build price is taken");
             Assert.AreEqual(1, session.ParkingLots.Count);
             Assert.AreEqual(150, result.Lot.Capacity, "60 cars × 2.5");
             Assert.AreEqual(150, session.ParkingLots.TotalCapacity);
@@ -55,7 +55,7 @@ namespace Mogul.Tests.Visitors
             var session = Session();
             var before = session.RunningCostPerHourTaler();
             Assert.IsTrue(new BuildParkingLotCommand(At, 0f).Execute(session).Built);
-            Assert.AreEqual(before + DefaultPrices.ParkingLotRunningPerHourTaler, session.RunningCostPerHourTaler(), 1e-6);
+            Assert.AreEqual(before + DefaultPrices.List.Building(Mogul.Simulation.Visitors.ParkingLotDesign.Id).RunningPerHourTaler, session.RunningCostPerHourTaler(), 1e-6);
         }
 
         [Test]

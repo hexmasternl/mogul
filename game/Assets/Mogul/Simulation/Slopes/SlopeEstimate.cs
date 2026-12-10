@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Mogul.Simulation.Economy;
 using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Session;
@@ -56,7 +57,7 @@ namespace Mogul.Simulation.Slopes
 
     /// <summary>
     /// The obstacles of a running game for slopes (design §3): the map's shacks and every built building footprint,
-    /// the lift stations and towers, and the tow lifts' tracks. Chair lift cables are not obstacles.
+    /// the lift parts a slope's middle section keeps clear of. Aerial lift cables are not obstacles.
     /// </summary>
     public sealed class SessionSlopeObstacles : ISlopeObstacles
     {
@@ -93,37 +94,76 @@ namespace Mogul.Simulation.Slopes
             return first;
         }
 
-        public float LiftInTheWay(SlopeOutline outline)
+        public bool BuildingInZone(float2 centre, float radius)
         {
-            var first = -1f;
-            foreach (var tow in _session.Lifts.TowLifts)
+            if (_session.Cover != null)
             {
-                first = Earliest(first, outline.FirstOverlap(tow.Plan.BaseFootprint));
-                first = Earliest(first, outline.FirstOverlap(tow.Plan.TopFootprint));
+                foreach (var shack in _session.Cover.Shacks)
+                {
+                    if (new OrientedRect(shack.Position, new float2(0f, 1f), ShackHalfSide, ShackHalfSide).Overlaps(centre, radius))
+                    {
+                        return true;
+                    }
+                }
             }
 
+            foreach (var footprint in _session.BuildingFootprints())
+            {
+                if (Mogul.Simulation.Lifts.Gondola.GondolaLineChecker.AsRect(footprint).Overlaps(centre, radius))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public IReadOnlyList<OrientedRect> TowLiftParts()
+        {
+            var parts = new List<OrientedRect>();
+            foreach (var tow in _session.Lifts.TowLifts)
+            {
+                parts.Add(tow.Plan.BaseFootprint);
+                parts.Add(tow.Plan.Corridor);
+                parts.Add(tow.Plan.TopFootprint);
+            }
+
+            return parts;
+        }
+
+        public IReadOnlyList<OrientedRect> AerialLiftParts()
+        {
+            var parts = new List<OrientedRect>();
             foreach (var chair in _session.Lifts.ChairLifts)
             {
-                first = Earliest(first, CableLift(outline, chair.Line));
+                AddCableLift(parts, chair.Line);
             }
 
             foreach (var lift in _session.Lifts.DetachableLifts)
             {
-                first = Earliest(first, CableLift(outline, lift.Line));
+                AddCableLift(parts, lift.Line);
             }
 
-            return first;
-        }
-
-        public float TowTrackInTheWay(SlopeOutline outline)
-        {
-            var first = -1f;
-            foreach (var tow in _session.Lifts.TowLifts)
+            foreach (var gondola in _session.Lifts.GondolaLifts)
             {
-                first = Earliest(first, outline.FirstOverlap(tow.Plan.Corridor));
+                // The gondola's occupied ground ends with its corridor under the cable, which slopes may pass under.
+                for (var i = 0; i < gondola.Occupied.Count - 1; i++)
+                {
+                    parts.Add(gondola.Occupied[i]);
+                }
             }
 
-            return first;
+            foreach (var car in _session.Lifts.CableCars)
+            {
+                // Base, top and the tower footprints; the approaches after them lie under the cable.
+                var count = math.min(car.Occupied.Count, 2 + car.Line.Towers.Count);
+                for (var i = 0; i < count; i++)
+                {
+                    parts.Add(car.Occupied[i]);
+                }
+            }
+
+            return parts;
         }
 
         public bool HasLiftEntrance(float2 centre, float diameter)
@@ -140,18 +180,17 @@ namespace Mogul.Simulation.Slopes
             return false;
         }
 
-        private static float CableLift(SlopeOutline outline, Mogul.Simulation.Lifts.Cable.CableLiftLine line)
+        /// <summary>The station and tower footprints of a chair or detachable line.</summary>
+        public static void AddCableLift(List<OrientedRect> parts, Mogul.Simulation.Lifts.Cable.CableLiftLine line)
         {
             var frame = line.Frame;
-            var first = Earliest(-1f, outline.FirstOverlap(new OrientedRect(line.BaseGround, frame.Forward, CableStationHalfLength, CableStationHalfWidth)));
-            first = Earliest(first, outline.FirstOverlap(new OrientedRect(line.TopGround, frame.Forward, CableStationHalfLength, CableStationHalfWidth)));
+            parts.Add(new OrientedRect(line.BaseGround, frame.Forward, CableStationHalfLength, CableStationHalfWidth));
+            parts.Add(new OrientedRect(line.TopGround, frame.Forward, CableStationHalfLength, CableStationHalfWidth));
             foreach (var tower in line.Towers)
             {
                 var at = frame.ToMap(new float2(0f, tower.DistanceAlong));
-                first = Earliest(first, outline.FirstOverlap(new OrientedRect(at, frame.Forward, TowerHalfSide, TowerHalfSide)));
+                parts.Add(new OrientedRect(at, frame.Forward, TowerHalfSide, TowerHalfSide));
             }
-
-            return first;
         }
 
         private static float Earliest(float a, float b) => a < 0f ? b : b < 0f ? a : math.min(a, b);

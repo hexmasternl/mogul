@@ -3,7 +3,7 @@
     <ui:VisualElement name="service-picker" class="panel service-picker">
         <ui:Label name="service-picker-title" text="Choose a service" class="h3 service-picker__title" />
         <ui:ScrollView name="service-picker-scroll" class="service-picker__scroll">
-            <ui:VisualElement name="service-picker-cards" class="service-picker__cards" />
+            <ui:VisualElement name="service-picker-cards" class="build-card-row" />
         </ui:ScrollView>
         <ui:Button name="service-picker-cancel" text="Cancel" class="mogul-button service-picker__cancel" />
     </ui:VisualElement>

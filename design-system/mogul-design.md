@@ -44,6 +44,8 @@ Two themes: **Day** (default) and **Night skiing**.
 | `brand` | `#1f5fa8` | `#5aa2e6` | Alpine blue. Primary buttons, selection, active tool, links, focus rings. |
 | `on-brand` | `#ffffff` | `#0b1a2e` | Text and icons on `brand` (6.4:1 by day). |
 | `dusk` | `#13345c` | `#1d4778` | Panel title bars, top HUD strip, header bands. Carries `gold` headings. |
+| `card-overlay` | `rgba(19, 52, 92, 0.85)` | `rgba(29, 71, 120, 0.85)` | `dusk` at 85 %: the fact overlay on build cards. Text on it is `snow` (≥4.5:1 over any picture). |
+| `card-state` | `rgba(19, 52, 92, 0.92)` | `rgba(29, 71, 120, 0.92)` | `dusk` at 92 %: the locked or disabled band at the top of a build card picture. |
 | `gold` | `#f5b942` | `#f5b942` | Golden-hour headings on `dusk` (7.1:1) and at night. Never text on light grounds. |
 | `heading` | `#a85400` | `#f5b942` | Golden-hour heading text on light grounds (4.8:1 on `surface-200`). |
 | `ember` | `#e07a1f` | `#f08c32` | Sunset-orange accent fill: notifications, unlock badges, income flash, milestones. Fill only; text on it is `ink`. |

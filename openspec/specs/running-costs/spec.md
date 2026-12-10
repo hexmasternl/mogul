@@ -24,7 +24,7 @@ Every built lift and every built hotel and apartment SHALL cost its running cost
 
 ### Requirement: Booked once per game hour
 
-Running costs SHALL accrue with simulated game time and be booked from the balance in one whole-Taler amount each time a full game hour has passed, so the balance changes in visible steps rather than every frame. An asset built or stopped part-way through an hour MUST pay only for the share of the hour it ran, rounded to whole Taler at booking. Booking MUST depend only on simulated time, never on the frame rate or game speed.
+Running costs SHALL accrue with simulated game time and be booked from the balance each time a full game hour has passed, so the balance changes in one visible step per hour rather than every frame. The balance change for the hour is the sum of the recorded parts (see "Recorded per structure"). An asset built or stopped part-way through an hour MUST pay only for the share of the hour it ran. Booking MUST depend only on simulated time, never on the frame rate or game speed.
 
 #### Scenario: Two lifts, one hour
 - **WHEN** a Button lift and a T-bar both run for one full game hour
@@ -53,3 +53,23 @@ The part of the current game hour already accrued SHALL be saved with the game, 
 #### Scenario: Save mid-hour
 - **WHEN** the player saves 40 game minutes into an hour, loads the save and lets 20 game minutes pass
 - **THEN** the booking at the end of the hour is the same as without the save and load
+
+### Requirement: Recorded per structure
+
+Each hourly booking SHALL be recorded in the **Running costs** finance category (see `finance-records`) as one part per structure that ran, plus one resort-wide part for sources without a structure. Each part MUST accrue and carry its own rounding remainder and be booked in whole Taler.
+
+#### Scenario: One part per lift
+- **WHEN** a Button lift and a T-bar both run for one full game hour
+- **THEN** a Running costs part is recorded for each lift
+
+#### Scenario: Parts add up
+- **WHEN** a booking is made with parts for two lifts and a hotel
+- **THEN** the drop in balance equals the sum of the three recorded parts
+
+### Requirement: Amenities pay running costs
+
+Every built Lift pass office, Locker room and Toilet block SHALL cost its running cost from the price list for every game hour it stands, booked with the other hourly running costs. A lift's ticket window MUST have no running cost of its own.
+
+#### Scenario: Toilet block standing
+- **WHEN** a Toilet block stands for one game hour
+- **THEN** Tl 5 is taken from the balance with that hour's running costs

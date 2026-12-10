@@ -16,14 +16,14 @@ namespace Mogul.Tests.Research
             var r = new ResearchSystem();
             var raised = new List<Notification>();
             r.Raised += raised.Add;
-            r.Start(ResearchCatalogue.TBarLiftId);
+            r.Start(ResearchCatalogue.TripleChairLiftId);
             r.AddPoints(60);
             Assert.AreEqual(1, raised.Count);
             Assert.AreEqual(NotificationSeverity.Info, raised[0].Severity);
-            Assert.AreEqual("T-bar lift invented", raised[0].Title);
+            Assert.AreEqual("Triple chairlift invented", raised[0].Title);
             Assert.AreEqual("Show in build menu", raised[0].ActionLabel);
             Assert.AreEqual(NotificationActions.ShowInBuildMenu, raised[0].ActionId);
-            StringAssert.Contains("T-bar", raised[0].Message);
+            StringAssert.Contains("Triple chairlift", raised[0].Message);
         }
 
         [Test]

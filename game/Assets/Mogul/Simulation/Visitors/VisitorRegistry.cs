@@ -20,6 +20,40 @@ namespace Mogul.Simulation.Visitors
         public VisitorSport Sport;
         public VisitorSkill Skill;
 
+        /// <summary>
+        /// Skill points 0–100 behind <see cref="Skill"/> (game-play-ski-school-lessons design §1). Change them with
+        /// <see cref="SetSkillPoints"/>, which keeps the level in step; the level stays a field for the hot routing code.
+        /// </summary>
+        public byte SkillPoints;
+
+        /// <summary>Sets the skill points (clamped to 0–100) and the level that follows from them.</summary>
+        public void SetSkillPoints(int points)
+        {
+            SkillPoints = (byte)Math.Max(0, Math.Min(VisitorSkills.MaxPoints, points));
+            Skill = VisitorSkills.LevelOf(SkillPoints);
+        }
+
+        // --- lessons (game-play-ski-school-lessons) --------------------------------------------------------------
+
+        /// <summary>The lesson the visitor wants; drawn at arrival.</summary>
+        public LessonType Lesson;
+
+        /// <summary>The visitor refused a lesson price: no more lessons this stay.</summary>
+        public bool LessonsRefused;
+
+        /// <summary>The day index of the visitor's booked lesson (one a day); −1: none.</summary>
+        public long LessonDay = -1;
+
+        /// <summary>The day the visitor found the school full (they may book again the next day); −1: none.</summary>
+        public long LessonFullDay = -1;
+
+        /// <summary>The school of the booked lesson, its slot (0 morning, 1 afternoon) and the visitor's lesson phase.</summary>
+        public int LessonSchool = -1;
+
+        public byte LessonSlot;
+
+        public LessonPhase LessonPhase;
+
         /// <summary>The seed the appearance is made from (with sex, sport and rental), so only the seed is saved.</summary>
         public ulong AppearanceSeed;
 
@@ -111,10 +145,86 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The sale rolled on entering a shop (Tl; 0: buys nothing), booked on leaving.</summary>
         public int ShopSale;
 
+        // --- guest amenities (game-play-guest-amenities) -----------------------------------------------------------
+
+        /// <summary>The last day the visitor's passes cover; −1: none (they buy at a sales point before their first lift).</summary>
+        public long PassUntilDay = -1;
+
+        /// <summary>The day the visitor gave up queueing for a pass (no skiing that day); −1: none.</summary>
+        public long WentWithoutPassDay = -1;
+
+        /// <summary>The sales point the visitor walks to or waits at.</summary>
+        public Mogul.Simulation.Structures.StructureRef SalesPoint;
+
+        /// <summary>0 none, 1 walking to the sales point, 2 in its line.</summary>
+        public byte SalesPhase;
+
+        /// <summary>When the visitor joined the pass line (game seconds).</summary>
+        public double SalesSince;
+
+        /// <summary>Comfort 0–100: 100 when going out, falling while out; met by a toilet.</summary>
+        public float Comfort = 100f;
+
+        /// <summary>Comfort lost per game hour out (9–15, drawn once per visitor).</summary>
+        public float ComfortDropPerHour;
+
+        /// <summary>The toilet the visitor walks to or uses: a toilet block or a venue.</summary>
+        public Mogul.Simulation.Structures.StructureRef ToiletAt;
+
+        /// <summary>0 none, 1 walking to the toilet, 2 in its line, 3 inside.</summary>
+        public byte ToiletPhase;
+
+        /// <summary>When the visitor joined the toilet line (game seconds).</summary>
+        public double ToiletSince;
+
+        /// <summary>The day the visitor ended their ski day early at comfort 0 (they head home); −1: none.</summary>
+        public long DayEndedDay = -1;
+
+        /// <summary>The locker room the visitor holds a locker in; −1: none.</summary>
+        public int LockerRoom = -1;
+
+        /// <summary>The last day the visitor decided about a locker (rented or refused); −1: none.</summary>
+        public long LockerDay = -1;
+
+        // --- mood (game-play-visitor-inspect) --------------------------------------------------------------------
+
+        /// <summary>Mood 0–100 (<see cref="VisitorMood"/>); written only by simulation events.</summary>
+        public float Mood = VisitorMood.DayStart;
+
+        /// <summary>Patience 0–100; the accepted lift wait is <see cref="VisitorTuning.AcceptedWaitMinutes"/> of it.</summary>
+        public byte Patience = 50;
+
+        /// <summary>The five latest thoughts.</summary>
+        public VisitorThoughts Thoughts = new VisitorThoughts();
+
+        /// <summary>Taler spent today and this stay (this visitor's share of nights and passes, their own venue and shop spending).</summary>
+        public long SpentToday;
+
+        public long SpentStay;
+
+        // --- ratings (game-play-guest-reviews) -------------------------------------------------------------------
+
+        /// <summary>The day ratings (0–100, the mood at the end of each day) of this visit, oldest first.</summary>
+        public List<float> DayRatings = new List<float>();
+
+        /// <summary>The day index of the latest day rating, so a day is rated at most once; −1: none.</summary>
+        public long LastRatedDay = -1;
+
+        /// <summary>Per topic the mood gained and lost this visit and where (visitor-ratings "Visit tally").</summary>
+        public VisitTally Tally = new VisitTally();
+
+        /// <summary>The visit rating so far: the mean of <see cref="DayRatings"/> (0 without any).</summary>
+        public double VisitRating => VisitorRatings.VisitRating(DayRatings);
+
+        /// <summary>The display name, such as "Lena K." (from sex and appearance seed).</summary>
+        public string Name => VisitorNames.NameOf(Sex, AppearanceSeed);
+
+        public VisitorMoodBand MoodBand => VisitorMood.BandOf(Mood);
+
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
         public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding
-                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving;
+                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving || State == VisitorState.InLesson;
     }
 
     /// <summary>A group that arrives, stays and leaves together, sharing home, stay and plan (design §1).</summary>
@@ -141,8 +251,8 @@ namespace Mogul.Simulation.Visitors
         public int NightlyPriceTaler;
 
         /// <summary>
-        /// A stay group's budget, from its accommodation's budget mix (visitor-arrivals "Stay groups have a budget");
-        /// null for day visitors, who have no budget yet.
+        /// The group's budget (visitor-arrivals "Every group has a budget"): a stay group's from its accommodation's
+        /// budget mix, standard for day visitors. Null only on a group made by hand before it is filled in.
         /// </summary>
         public Mogul.Simulation.Economy.ResortValue.VisitorBudget? Budget;
 
@@ -235,6 +345,9 @@ namespace Mogul.Simulation.Visitors
             visitor.HomeId = group.HomeId;
             visitor.StayStartDay = group.StayStartDay;
             visitor.StayDays = group.StayDays;
+            visitor.Mood = VisitorMood.Start(group.Kind);
+            visitor.Patience = VisitorNames.PatienceOf(visitor.AppearanceSeed);
+            visitor.SkillPoints = VisitorSkills.PointsFor(visitor.Skill, visitor.AppearanceSeed);
             group.Members.Add(visitor.Id);
             Count++;
             Changed?.Invoke();

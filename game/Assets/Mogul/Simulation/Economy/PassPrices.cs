@@ -34,16 +34,18 @@ namespace Mogul.Simulation.Economy
         public const string ThreeDayId = "pass-3d";
         public const string FiveDayId = "pass-5d";
         public const string SevenDayId = "pass-7d";
-        public const int MinPrice = 0;
-        public const int MaxPrice = 999;
+        public static int MinPrice => BalanceCatalogue.Shipped.PlayerPrices.LiftPassMin;
+        public static int MaxPrice => BalanceCatalogue.Shipped.PlayerPrices.LiftPassMax;
 
-        /// <summary>The four pass types in panel order.</summary>
-        public static readonly IReadOnlyList<PassType> Types = new[]
+        private static IReadOnlyList<PassType> _types;
+
+        /// <summary>The four pass types in panel order, with their default prices from the balance file.</summary>
+        public static IReadOnlyList<PassType> Types => _types ??= new[]
         {
-            new PassType(OneDayId, "1 day", 1, 45),
-            new PassType(ThreeDayId, "3 days", 3, 120),
-            new PassType(FiveDayId, "5 days", 5, 190),
-            new PassType(SevenDayId, "7 days", 7, 250),
+            new PassType(OneDayId, "1 day", 1, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(OneDayId)),
+            new PassType(ThreeDayId, "3 days", 3, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(ThreeDayId)),
+            new PassType(FiveDayId, "5 days", 5, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(FiveDayId)),
+            new PassType(SevenDayId, "7 days", 7, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(SevenDayId)),
         };
 
         private readonly int[] _prices = new int[4];

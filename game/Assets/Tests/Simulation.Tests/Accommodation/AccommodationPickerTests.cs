@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using Mogul.Simulation.Accommodation;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Accommodation.Lodging;
+using Mogul.Simulation.Economy;
+using Mogul.UI.Build;
 using Mogul.UI.Build.Apartment;
 using NUnit.Framework;
 using UnityEditor;
@@ -32,7 +34,7 @@ namespace Mogul.Tests.Accommodation
             var sections = picker.Cards.Children().ToList();
             CollectionAssert.AreEqual(new[] { "Apartments", "Chalets", "Guesthouses", "Hostels" },
                 sections.Select(s => s.Q<Label>(className: "apartment-picker__heading").text));
-            CollectionAssert.AreEqual(new[] { 8, 3, 3, 3 }, sections.Select(s => s.Q(className: "apartment-picker__cards").childCount));
+            CollectionAssert.AreEqual(new[] { 8, 3, 3, 3 }, sections.Select(s => s.Q(className: "build-card-row").childCount));
 
             var expected = ApartmentCatalogue.All.Select(d => (AccommodationDesign)d).Concat(LodgingCatalogue.All.Select(d => (AccommodationDesign)d)).ToList();
             for (var i = 0; i < expected.Count; i++)
@@ -44,32 +46,49 @@ namespace Mogul.Tests.Accommodation
             Assert.IsNotNull(picker.CardOf(LodgingCatalogue.Get("chalet.small")).GetFirstAncestorOfType<ScrollView>(), "the choice scrolls");
         }
 
+
+        private static string Fact(BuildCard card, string name) => card.FactLabel(name).text;
+
         [Test]
         public void CardContent_LuxuriousLargeApartment()
         {
-            var card = Picker().CardOf(ApartmentCatalogue.Get(ApartmentSize.Large, ApartmentVariant.Luxurious));
-            CollectionAssert.AreEqual(new[]
-            {
-                "Luxurious Large", "18 guests", "4 levels", "15 × 11 m", "Sauna, extra bathroom, breakfast, whirlpool, private indoor pool, butler",
-            }, Texts(card));
+            var design = (AccommodationDesign)ApartmentCatalogue.Get(ApartmentSize.Large, ApartmentVariant.Luxurious);
+            var card = Picker().BuildCardOf(design);
+            Assert.AreEqual("Luxurious Large", card.Header.text);
+            Assert.AreEqual("18 guests", Fact(card, "guests"));
+            Assert.AreEqual("4 levels · 15 × 11 m", Fact(card, "size"));
+            CollectionAssert.AreEqual(new[] { "sauna", "extra bathroom", "breakfast", "whirlpool", "private indoor pool", "butler" },
+                ApartmentDesignPicker.ServiceItems(design));
+            var services = Fact(card, "services");
+            Assert.AreEqual(FactLineFitter.Fit(ApartmentDesignPicker.ServiceItems(design), BuildCard.OverlayTextWidth, FactLineFitter.EstimateWidth), services);
+            StringAssert.StartsWith("Sauna, ", services, "in catalogue order, as far as they fit");
+            StringAssert.IsMatch(@"\+\d+ more$", services, "the services that don't fit end with +N more");
+            Assert.AreEqual(BuildCardText.Price(new BuildCardPrices(DefaultPrices.List).Building(design.Id)), card.PriceLabel.text);
+            Assert.AreEqual(BuildCardCategory.Accommodation, card.Data.Category);
+            Assert.AreEqual(design.Id, card.Data.ThumbnailId);
         }
 
         [Test]
         public void LodgingCardContent_HostelMedium()
         {
-            var card = Picker().CardOf(LodgingCatalogue.Get("hostel.medium"));
-            CollectionAssert.AreEqual(new[] { "Medium hostel", "48 guests", "3 levels", "18 × 12 m", "Shared kitchen, common room", "Valley only" },
-                Texts(card));
+            var card = Picker().BuildCardOf(LodgingCatalogue.Get("hostel.medium"));
+            Assert.AreEqual("Medium hostel", card.Header.text);
+            Assert.AreEqual("48 guests", Fact(card, "guests"));
+            Assert.AreEqual("3 levels · 18 × 12 m · Valley only", Fact(card, "size"));
+            Assert.AreEqual("Shared kitchen, common room", Fact(card, "services"));
+            StringAssert.StartsWith("Tl ", card.PriceLabel.text);
         }
 
         [Test]
         public void LodgingCardContent_ChaletAndGuesthouse()
         {
             var picker = Picker();
-            CollectionAssert.AreEqual(new[] { "Large chalet", "12 guests", "3 levels", "14 × 11 m", "Private kitchen, fireplace", "Valley and mountain" },
-                Texts(picker.CardOf(LodgingCatalogue.Get("chalet.large"))));
-            CollectionAssert.AreEqual(new[] { "Small guesthouse", "12 guests", "2 levels", "12 × 10 m", "Breakfast", "Valley only" },
-                Texts(picker.CardOf(LodgingCatalogue.Get("guesthouse.small"))));
+            var chalet = picker.BuildCardOf(LodgingCatalogue.Get("chalet.large"));
+            Assert.AreEqual(new[] { "Large chalet", "12 guests", "3 levels · 14 × 11 m · Valley and mountain", "Private kitchen, fireplace" },
+                new[] { chalet.Header.text, Fact(chalet, "guests"), Fact(chalet, "size"), Fact(chalet, "services") });
+            var guesthouse = picker.BuildCardOf(LodgingCatalogue.Get("guesthouse.small"));
+            Assert.AreEqual(new[] { "Small guesthouse", "12 guests", "2 levels · 12 × 10 m · Valley only", "Breakfast" },
+                new[] { guesthouse.Header.text, Fact(guesthouse, "guests"), Fact(guesthouse, "size"), Fact(guesthouse, "services") });
         }
 
         [Test]
@@ -78,19 +97,42 @@ namespace Mogul.Tests.Accommodation
             var picker = Picker();
             foreach (var button in picker.Root.Query<Button>().ToList())
             {
-                Assert.IsTrue(button.ClassListContains("apartment-picker__card") || button.ClassListContains("apartment-picker__cancel"), button.name);
+                Assert.IsTrue(button.ClassListContains("build-card") || button.ClassListContains("apartment-picker__cancel"), button.name);
             }
 
+            Assert.GreaterOrEqual(BuildCard.Width, 44f, "card width");
+            Assert.GreaterOrEqual(BuildCard.Height, 44f, "card height");
             var uss = File.ReadAllText("Assets/Mogul/UI/Build/Build.uss");
             var tokens = File.ReadAllText("Assets/Mogul/UI/Tokens/mogul-tokens.uss");
-            var card = Regex.Match(uss, @"\.apartment-picker__card\s*\{([^}]*)\}").Groups[1].Value;
-            Assert.GreaterOrEqual(int.Parse(Regex.Match(card, @"width:\s*(\d+)px").Groups[1].Value), 44, "card width");
-            StringAssert.Contains("min-height: var(--size-build-tile)", card);
-            Assert.GreaterOrEqual(int.Parse(Regex.Match(tokens, @"--size-build-tile:\s*(\d+)px").Groups[1].Value), 44, "card height");
             var cancel = Regex.Match(uss, @"\.apartment-picker__cancel\s*\{([^}]*)\}").Groups[1].Value;
             StringAssert.Contains("min-height: var(--size-hit-target)", cancel);
             Assert.GreaterOrEqual(int.Parse(Regex.Match(cancel, @"min-width:\s*(\d+)px").Groups[1].Value), 44, "cancel width");
             StringAssert.Contains("--size-hit-target: 44px", tokens);
+        }
+
+        [Test]
+        public void ApplyBalance_MarksTheDesignsThePlayerCannotAfford()
+        {
+            var picker = Picker();
+            picker.ApplyBalance(0);
+            Assert.IsTrue(picker.BuildCards.All(c => !c.IsAffordable));
+            picker.ApplyBalance(long.MaxValue / 2);
+            Assert.IsTrue(picker.BuildCards.All(c => c.IsAffordable));
+        }
+
+        [Test]
+        public void LockedCard_KeepsItsElementNames_AndDoesNotChoose()
+        {
+            var picker = Picker();
+            var design = (AccommodationDesign)ApartmentCatalogue.Get(ApartmentSize.Large, ApartmentVariant.Luxurious);
+            var chosen = 0;
+            picker.Chosen += _ => chosen++;
+            picker.SetLocked(design, "Luxury apartments");
+            Assert.IsTrue(picker.IsLocked(design));
+            Assert.IsNotNull(picker.CardOf(design).Q<Button>("apartment-card-open-research"));
+            Assert.IsNotNull(picker.CardOf(design).Q<Label>("apartment-card-requires"));
+            picker.BuildCardOf(design).Choose();
+            Assert.AreEqual(0, chosen);
         }
 
         [Test]

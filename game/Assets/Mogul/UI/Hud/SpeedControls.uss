@@ -1,13 +1,15 @@
-/* Speed control group (game-hud-time-controls design §3, time-controls spec). Tokens only. */
+/* Speed control group (game-hud-time-controls design §3, time-controls spec, game-play-game-speeds). Tokens only. */
 
 .speed-controls {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
     margin-top: var(--space-2);
 }
 
 .speed-button {
     width: var(--size-hit-target);
+    flex-shrink: 0;
     min-width: var(--size-hit-target);
     height: var(--size-hit-target);
     min-height: var(--size-hit-target);
@@ -44,4 +46,29 @@
 
 .speed-button--selected > .speed-button__icon {
     -unity-background-image-tint-color: var(--color-on-brand);
+}
+
+/* Running speeds also show their game-time factor (15×, 60×, 120×, 300×) as visible text under the icon
+   (game-play-game-speeds design §4). Under rather than beside the icon, so each button keeps the 44px width and the
+   five-button group still fits the top bar at 1440×1080 and the largest UI scale (time-controls "HUD still fits"). */
+.speed-button--factor {
+    flex-direction: column;
+    padding: 0 var(--space-1);
+}
+
+.speed-button--factor > .speed-button__icon {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+}
+
+.speed-button__factor {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    color: var(--color-ink);
+}
+
+.speed-button--selected > .speed-button__factor {
+    color: var(--color-on-brand);
 }

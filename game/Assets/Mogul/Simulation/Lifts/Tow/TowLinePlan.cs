@@ -23,11 +23,14 @@ namespace Mogul.Simulation.Lifts.Tow
         Road,
         OtherLift,
 
-        /// <summary>A station stands on a built slope (slope-network "Slopes block other buildings").</summary>
+        /// <summary>A station or the track comes within 10 m of a built slope's middle section (slope-network "Lifts built later respect slopes").</summary>
         Slope,
 
         /// <summary>Part of it lies outside the revealed play area (game-play-area-unlocks design §7).</summary>
         OutsidePlayArea,
+
+        /// <summary>A station stands on a building (checked when a lift is replaced on its line; lift-replacement spec).</summary>
+        Building,
     }
 
     /// <summary>One failed check: its kind, where it is, and the actual and allowed values where there are any.</summary>

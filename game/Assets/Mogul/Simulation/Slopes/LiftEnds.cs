@@ -49,25 +49,25 @@ namespace Mogul.Simulation.Slopes
             var counts = new Dictionary<string, int>();
             foreach (var tow in lifts.TowLifts)
             {
-                var name = NextName(counts, tow.Type.DisplayName);
+                var name = lifts.NameOf(tow.Id) ?? NextName(counts, tow.Type.DisplayName);
                 result.Add(FromLine(tow.Id, name, tow.Plan.Request.Base, tow.Plan.Request.Top));
             }
 
             foreach (var chair in lifts.ChairLifts)
             {
-                result.Add(FromLine(chair.Id, NextName(counts, chair.Type.DisplayName), chair.Line.BaseGround, chair.Line.TopGround));
+                result.Add(FromLine(chair.Id, lifts.NameOf(chair.Id) ?? NextName(counts, chair.Type.DisplayName), chair.Line.BaseGround, chair.Line.TopGround));
             }
 
             foreach (var lift in lifts.DetachableLifts)
             {
-                result.Add(FromLine(lift.Id, NextName(counts, lift.Type.DisplayName), lift.Line.BaseGround, lift.Line.TopGround));
+                result.Add(FromLine(lift.Id, lifts.NameOf(lift.Id) ?? NextName(counts, lift.Type.DisplayName), lift.Line.BaseGround, lift.Line.TopGround));
             }
 
             // A gondola is joined and left at every station, both ways (gondola design §6): the line's ends, the ends
             // the other way round (in at the top, out at the base) and the mid-station.
             foreach (var gondola in lifts.GondolaLifts)
             {
-                var name = NextName(counts, gondola.Type.DisplayName);
+                var name = lifts.NameOf(gondola.Id) ?? NextName(counts, gondola.Type.DisplayName);
                 var line = gondola.Line;
                 var top = Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(line, line.StationCount - 1);
                 var bottom = Mogul.Simulation.Lifts.Gondola.GondolaLegs.StationPoint(line, 0);
@@ -83,7 +83,7 @@ namespace Mogul.Simulation.Slopes
             // A cable car is joined behind its base station and left beyond its top station (up only).
             foreach (var car in lifts.CableCars)
             {
-                result.Add(new LiftEnds(car.Id, NextName(counts, car.Type.DisplayName), car.Line.Exit, car.Line.Entrance));
+                result.Add(new LiftEnds(car.Id, lifts.NameOf(car.Id) ?? NextName(counts, car.Type.DisplayName), car.Line.Exit, car.Line.Entrance));
             }
 
             return result;

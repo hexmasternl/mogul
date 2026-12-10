@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(21, SaveFormat.Current);
+            Assert.AreEqual(29, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -145,10 +145,10 @@ namespace Mogul.Tests.Saving
             // format 14: the lifts' wait statistics and the riders' measured waits (game-play-lift-queues)
             Assert.Greater(session.Visitors.QueueStats.Lifts.Count, 0, "wait statistics per lift");
             Assert.Greater(session.Visitors.QueueStats.TodayBoardings, 0, "measured waits");
-            // format 15: research (game-play-research-panel): a budget, spending and unassigned points; the T-bar lift is invented
+            // format 15: research (game-play-research-panel): a budget, spending and unassigned points; the Triple chairlift is invented
             session.SetResearchBudget(Mogul.Simulation.Research.ResearchBudget.Low);
             session.Research.OnDayEnded(session.Today, session.Ledger);
-            Assert.IsTrue(session.Research.IsInvented(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId));
+            Assert.IsTrue(session.Research.IsInvented(Mogul.Simulation.Research.ResearchCatalogue.TripleChairLiftId));
             Assert.Greater(session.Research.UnassignedPoints, 0, "research points");
             // format 16: progression (game-play-area-unlocks): a day's riders so far, a best day and a sent notification
             session.DailySkiers.RaiseBestTo(120);
@@ -161,6 +161,45 @@ namespace Mogul.Tests.Saving
             CableCarSaveTests.AddCableCar(session, Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar80Id);
             // format 21: a Small guesthouse with a sauna and a price, and stay groups with budgets (game-play-chalets-guesthouses-hostels)
             LodgingSaveTests.AddGuesthouse(session);
+            // format 22: Heavy-duty sheaves on the T-bar, and Stronger drive works under way on the chair lift (game-play-lift-upgrades)
+            Assert.IsTrue(session.DebugFitUpgrade(tBar.Id, Mogul.Simulation.Lifts.LiftUpgradeCatalogue.HeavyDutySheavesId));
+            Assert.IsTrue(session.StartUpgradeWorks(session.Lifts.ChairLifts[0].Id, Mogul.Simulation.Lifts.LiftUpgradeCatalogue.StrongerDriveId));
+            // format 23: the T-bar's certificate is withdrawn with a re-inspection booked (game-play-lift-inspections)
+            Assert.IsTrue(session.Inspections.WithdrawAndBook(tBar.Id));
+            // format 24: a lift-pass booking and a ride on the T-bar, so the finance records are not empty (game-play-finance-panel)
+            session.Ledger.Receive(1_000, Mogul.Simulation.Economy.Finance.FinanceCategory.LiftPasses);
+            session.Finance.RecordRide(tBar.Id);
+            // format 25: a visitor at mood 42 with three thoughts and some spending (game-play-visitor-inspect)
+            var moody = System.Linq.Enumerable.First(session.Visitors.Registry.All);
+            moody.Mood = 42f;
+            moody.SpentStay = 300;
+            moody.SpentToday = 120;
+            moody.Thoughts.Restore(new Mogul.Simulation.Visitors.Thought[0]);
+            moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(1_000, Mogul.Simulation.Visitors.ThoughtKind.LongWait, Mogul.Simulation.Visitors.ThoughtSubjectKind.Lift, tBar.Id, 18, false));
+            moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(2_000, Mogul.Simulation.Visitors.ThoughtKind.GoodRun, Mogul.Simulation.Visitors.ThoughtSubjectKind.Slope, 1, 0, true));
+            moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(3_000, Mogul.Simulation.Visitors.ThoughtKind.Stuck, Mogul.Simulation.Visitors.ThoughtSubjectKind.StuckPlace, 77, 0, false));
+            // format 26: a visitor with 33 skill points who refused lesson prices, and an Adult group price of Tl 60 (game-play-ski-school-lessons)
+            moody.SetSkillPoints(33);
+            moody.Lesson = Mogul.Simulation.Visitors.LessonType.AdultGroup;
+            moody.LessonsRefused = true;
+            session.Visitors.LessonPrices[Mogul.Simulation.Visitors.LessonType.AdultGroup] = 60;
+            // format 27: a visitor at comfort 60 with a pass for today, and a locker price of Tl 7 (game-play-guest-amenities)
+            moody.Comfort = 60f;
+            session.Visitors.LockerPricing.Price = 7;
+            // format 28: a visitor with day ratings 70 and 55 and a Pistes tally, a pending day rating and one guest review (game-play-guest-reviews)
+            moody.DayRatings.AddRange(new[] { 70f, 55f });
+            moody.LastRatedDay = 3;
+            moody.Tally.Add(Mogul.Simulation.Visitors.ThoughtKind.GoodRun, 4f, Mogul.Simulation.Visitors.ThoughtSubjectKind.Slope, 1);
+            session.ResortValue.RecordDayRating(62.5);
+            session.Visitors.Reviews.Add(new Mogul.Simulation.Visitors.Reviews.Review
+            {
+                WriterName = "Lena K.", Skill = Mogul.Simulation.Visitors.VisitorSkill.Intermediate, Kind = Mogul.Simulation.Visitors.VisitorKind.StayGuest,
+                Days = 4, Stars = 2, Rating = 34, Text = "Waited ages at T-bar, twice. Not coming back.", HasTopic = true,
+                Topic = Mogul.Simulation.Visitors.ReviewTopic.LiftsAndQueues, PlaceKind = Mogul.Simulation.Visitors.ThoughtSubjectKind.Lift,
+                PlaceId = tBar.Id, PlaceName = "T-bar", Time = 5_000,
+            });
+            // format 29: the calendar carries half a game second (game-play-game-speeds)
+            session.Calendar.Set(session.Calendar.GameSeconds, 5);
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

@@ -1,0 +1,52 @@
+# Tasks
+
+## 1. Structure identity and build values
+
+- [ ] 1.1 Add `Slope` and `ParkingLot` to `StructureKind` and `SelectionKind`, and record build dates for parking lots (design §1). Verify with edit-mode tests that both kinds round-trip through `StructureRef` ordering and the build date book.
+- [ ] 1.2 Add `BuildValueBook`, fill it from every build command with the quote total minus clearing, and add the price-list fallback per kind (design §2). Verify with edit-mode tests for the `structure-demolition` scenarios "Recorded value" and "Older save".
+
+## 2. Resale rules
+
+- [ ] 2.1 Add `ResaleValue.Refund` and `ResaleValue.LiftFee` with the share table, condition factor and minimum fee (design §3). Verify with edit-mode tests for "New hotel", "Two years old", "Floor", "Worn lift", "Minimum fee", "No fee for a building" and "Slope".
+
+## 3. Demolition core
+
+- [ ] 3.1 Add the `IDemolishable` adapters for every kind and the `Demolition` service with `GameSession.QuoteDemolition` and `GameSession.Demolish` (design §1). Verify with edit-mode tests for "Lift amounts", "Income" and "Cannot pay the fee".
+- [ ] 3.2 Add remove paths to every registry and raise `StructureRemoved`; subscribe running costs, build date and value books, maintenance jobs, visitor plans and footprint caches (design §6). Verify with edit-mode tests for "Running cost stops" and a test that demolishes one structure of each kind and runs a game day with no exception or dangling id.
+- [ ] 3.3 Keep terrain, trees and rocks unchanged on removal and free the footprint (design §6). Verify with an edit-mode test for "Build on the old spot".
+
+## 4. Network warnings
+
+- [ ] 4.1 Add `DemolitionImpact` comparing reachability before and after on a copy of the adjacency (design §4). Verify with edit-mode tests for "Stranded slope", "Lift without a way down", "Last loop" and "Nothing disconnected", and that a pre-existing dead end is not listed.
+
+## 5. Removing safely
+
+- [ ] 5.1 Add the lift `Demolishing` state: close queue, refuse opening, no wear, breakdowns, running cost or mechanic jobs, remove when empty; immediate removal for stopped or broken lifts (design §5). Verify with edit-mode tests for "Riders finish" and "Broken-down lift" on a tow lift, a chairlift and a gondola.
+- [ ] 5.2 Add the slope removal state: route planning ignores it, skiers on it finish, removed when empty (design §5). Verify with an edit-mode test for "Skiers finish".
+- [ ] 5.3 Put visitors inside or queuing for a demolished building at its entrance, and move or release cars of a demolished parking lot (design §6). Verify with an edit-mode test for "Restaurant guests" and a parking lot test.
+- [ ] 5.4 Re-house stay guests or refund their remaining nights (design §7). Verify with edit-mode tests for "Re-housed" and "Refunded", and that no night is overbooked.
+- [ ] 5.5 Move or dismiss mechanics and instructors of a demolished garage or ski school (design §7). Verify with an edit-mode test for "Last garage" and one where mechanics move to a second garage.
+
+## 6. Move
+
+- [ ] 6.1 Add `GameSession.QuoteMove` and `GameSession.Move` that keep the id and state, clear the new spot, move vehicles and entrance targets and raise `StructureMoved` (design §8). Verify with edit-mode tests for "Move a hotel", "Guests stay" and "Garage vehicles".
+- [ ] 6.2 Add the relocate mode to every building placement tool and the parking lot tool: own footprint ignored, same rules and reasons, move price in the step bar, Confirm / Cancel (design §8). Verify with play-mode tests for "Move a hotel" (panel), "Overlapping its old spot", "Cancelled", "On a slope" and "Not enough money".
+
+## 7. Details panel
+
+- [ ] 7.1 Make slopes and parking lots selectable and add their details contents (reuse the avalanche-control slope panel if it has landed). Verify with play-mode tests for "Tap a slope", "Tap a parking lot", "Slope panel" and "Parking lot panel".
+- [ ] 7.2 Add the Demolish button to every details content and Move to every building and parking lot content, at least 44 × 44 px, no hover or right-click. Verify with play-mode tests for "Demolish a bar", "No move for lifts" and "Touch only".
+- [ ] 7.3 Add the demolition confirmation dialog (name, refund, fee, net, warnings, affected guests and staff, Confirm / Cancel, money check) and close the panel on Confirm. Verify with play-mode tests for "Cancelled", "Lift amounts", "Cannot pay the fee" and "Panel closes".
+
+## 8. Saving
+
+- [ ] 8.1 Add the new save version with build values and removal states, and the loader for the previous version (design §9). Verify with edit-mode tests for "Save while emptying", "Round trip" (moved bar) and the save-game round trip and unsaved-state tests.
+
+## 9. Docs and integration
+
+- [ ] 9.1 Update `docs/financial.md` §4 (resale share, lift fee, move price) and `docs/slopes.md` §5 (slope refund) to match the specs. Verify by reading both sections against `structure-demolition` and `building-relocation`.
+- [ ] 9.2 Play through: build a T-bar, a slope and a hotel with guests, demolish the slope, move the hotel, demolish the T-bar with riders on it, save and load. Verify the balance changes match the confirmations and nothing is left behind.
+
+## Workflow follow-up
+
+- After archiving, close issue #65 and move it to Done on the project board.

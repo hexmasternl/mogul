@@ -28,6 +28,12 @@ namespace Mogul.UI.Build.Terrain
         public const string Undo = "Undo";
         public const string RemovePoint = "Remove point";
         public const string JoinedZone = "Joins the existing zone";
+        public const string SharedZone = "Shared zone: it cannot be moved or resized";
+        public const string LiftCrossingAllowed = "Lift crossing allowed";
+        public const string KeepClearOfLifts = "Keep clear of lifts";
+
+        /// <summary>The step-3 legend of the sections: the striped end sections and the plain middle section.</summary>
+        public static string SectionLegend => "▨ " + LiftCrossingAllowed + " · ■ " + KeepClearOfLifts;
 
         /// <summary>The title of a step (1 start zone, 2 end zone, 3 shape).</summary>
         public static string StepTitle(int step) => step switch

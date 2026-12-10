@@ -28,8 +28,34 @@ namespace Mogul.Simulation.Session
         public SlopePlan PlanSlope(SlopeRequest request, float sampleStep = SlopeLimits.SampleStep) =>
             SlopePlanner.Plan(RequireField(), request, new SessionSlopeObstacles(this), InPlayArea, sampleStep);
 
-        /// <summary>The standing trees and rocks (cover indices, ascending) whose base lies inside <paramref name="outline"/>.</summary>
-        public (int[] Trees, int[] Rocks) CoverToClear(SlopeOutline outline)
+        /// <summary>
+        /// The piste area a planned slope prepares (game-play-piste-lift-connections design §4): its strip, the zones it
+        /// builds itself (a joined zone was built by an earlier slope) and the lift ground in it that keeps its height.
+        /// </summary>
+        public SlopeArea SlopeAreaOf(SlopePlan plan)
+        {
+            var zones = new List<(float2, float)>();
+            if (plan.Request.StartZoneId <= 0 || SlopeNetwork.FindZone(plan.Request.StartZoneId) == null)
+            {
+                zones.Add((plan.Request.StartCentre, plan.Request.StartDiameter * 0.5f));
+            }
+
+            if (plan.Request.EndZoneId <= 0 || SlopeNetwork.FindZone(plan.Request.EndZoneId) == null)
+            {
+                zones.Add((plan.Request.EndCentre, plan.Request.EndDiameter * 0.5f));
+            }
+
+            var obstacles = new SessionSlopeObstacles(this);
+            var fixedGround = new List<OrientedRect>(obstacles.TowLiftParts());
+            fixedGround.AddRange(obstacles.AerialLiftParts());
+            return new SlopeArea(plan.Outline, zones, fixedGround);
+        }
+
+        /// <summary>The standing trees and rocks (cover indices, ascending) whose base lies on a strip.</summary>
+        public (int[] Trees, int[] Rocks) CoverToClear(SlopeOutline outline) => CoverToClear(new SlopeArea(outline));
+
+        /// <summary>The standing trees and rocks (cover indices, ascending) whose base lies inside <paramref name="outline"/> (strip and zones).</summary>
+        public (int[] Trees, int[] Rocks) CoverToClear(SlopeArea outline)
         {
             var trees = new List<int>();
             if (Trees != null)
@@ -67,12 +93,15 @@ namespace Mogul.Simulation.Session
         /// The light smoothing a slope gets (design §5), checked on the smoothed ground: when it would change the
         /// slope's colour it is halved, then halved again, then dropped, so the colour shown stays the colour built.
         /// </summary>
-        public SlopeSmoothingPlan PlanSlopeSmoothing(SlopePlan plan)
+        public SlopeSmoothingPlan PlanSlopeSmoothing(SlopePlan plan) => PlanSlopeSmoothing(plan, SlopeAreaOf(plan));
+
+        /// <summary>The light smoothing of <paramref name="area"/>, halved until it keeps the colour (see above).</summary>
+        public SlopeSmoothingPlan PlanSlopeSmoothing(SlopePlan plan, SlopeArea area)
         {
             var field = RequireField();
             foreach (var scale in new[] { 1f, 0.5f, 0.25f })
             {
-                var smoothing = SlopeSmoothing.Plan(field, plan.Outline, scale);
+                var smoothing = SlopeSmoothing.Plan(field, area, scale);
                 if (smoothing.IsEmpty || ColourAfter(plan.Profile, smoothing, field) == plan.Profile.Colour)
                 {
                     return smoothing;
@@ -86,8 +115,9 @@ namespace Mogul.Simulation.Session
         public SlopeEstimate EstimateSlope(SlopeRequest request)
         {
             var plan = PlanSlope(request);
-            var (trees, rocks) = CoverToClear(plan.Outline);
-            var smoothing = PlanSlopeSmoothing(plan);
+            var area = SlopeAreaOf(plan);
+            var (trees, rocks) = CoverToClear(area);
+            var smoothing = PlanSlopeSmoothing(plan, area);
             var quote = Costs.QuoteSlope(plan.Length, trees.Length, rocks.Length, smoothing.ReshapedArea, smoothing.EarthMoved);
             return new SlopeEstimate(plan, trees, rocks, smoothing, quote);
         }
@@ -176,7 +206,10 @@ namespace Mogul.Simulation.Session
             return SlopeProfile.FromPoints(profile.Points, heights).Colour;
         }
 
-        /// <summary>Whether a rectangle overlaps any built slope (slope-network "Slopes block other buildings").</summary>
+        /// <summary>
+        /// Whether a rectangle overlaps any built slope's outline, strip or zone (slope-network "Slopes block other
+        /// buildings"). Lift tools use <see cref="SlopeInTheWay"/> instead.
+        /// </summary>
         public bool OnSlope(in OrientedRect rect)
         {
             foreach (var slope in SlopeNetwork.Slopes)
@@ -187,21 +220,66 @@ namespace Mogul.Simulation.Session
                 }
             }
 
-            return false;
-        }
-
-        /// <summary>Whether a building footprint overlaps any built slope.</summary>
-        public bool OnSlope(in BuildingFootprint footprint)
-        {
-            foreach (var slope in SlopeNetwork.Slopes)
+            foreach (var zone in SlopeNetwork.Zones)
             {
-                if (slope.Outline.FirstOverlap(footprint) >= 0f)
+                if (rect.Overlaps(zone.Centre, zone.Radius))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>Whether a building footprint overlaps any built slope's strip or zones.</summary>
+        public bool OnSlope(in BuildingFootprint footprint) => OnSlope(Mogul.Simulation.Lifts.Gondola.GondolaLineChecker.AsRect(footprint));
+
+        /// <summary>
+        /// Whether a lift part comes within <paramref name="clearance"/> of a built slope's middle section (slope-network
+        /// "Lifts built later respect slopes"). Lift parts in zones and end sections are fine.
+        /// </summary>
+        public bool SlopeInTheWay(in OrientedRect rect, float clearance) => SlopeNetwork.BreachesMiddle(rect, clearance);
+
+        /// <summary>
+        /// The first station or tower of a chairlift or detachable line within 5 m of a built slope's middle section
+        /// (slope-network "Lifts built later respect slopes"), or null; the cable between towers may pass over slopes.
+        /// </summary>
+        public OrientedRect? CableLiftSlopeBreach(Mogul.Simulation.Lifts.Cable.CableLiftLine line)
+        {
+            var parts = new List<OrientedRect>();
+            SessionSlopeObstacles.AddCableLift(parts, line);
+            foreach (var part in parts)
+            {
+                if (SlopeInTheWay(part, SlopeLimits.AerialClearance))
+                {
+                    return part;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// "A slope is in the way." (tow-lift-line "Slope clearance"): a station footprint or the track corridor within
+        /// 10 m of a built slope's middle section. The mark sits on the lift line level with the breach.
+        /// </summary>
+        private void AddTowSlopeIssue(Mogul.Simulation.Lifts.Tow.TowLinePlan plan, float2 basePosition, float2 topPosition)
+        {
+            foreach (var part in new[] { plan.BaseFootprint, plan.Corridor, plan.TopFootprint })
+            {
+                var slope = SlopeNetwork.MiddleBreach(part, SlopeLimits.TowClearance, out var along);
+                if (slope == null)
+                {
+                    continue;
+                }
+
+                var dir = math.normalizesafe(topPosition - basePosition);
+                var at = slope.Profile.PointAt(along);
+                var distance = math.clamp(math.dot(at - basePosition, dir), 0f, math.distance(basePosition, topPosition));
+                plan.Issues.Add(new Mogul.Simulation.Lifts.Tow.TowLineIssue(Mogul.Simulation.Lifts.Tow.TowLineIssueKind.Slope, basePosition + dir * distance,
+                    distance));
+                return;
+            }
         }
 
         /// <summary>Whether a rectangle given by its four corners in order overlaps any built slope.</summary>

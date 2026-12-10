@@ -13,7 +13,7 @@ namespace Mogul.Tests
     /// <summary>The Research entry and panel (game-play-research-panel task 4.1, spec research-panel).</summary>
     public sealed class ResearchPanelTests : HudFixture
     {
-        private const string TBar = ResearchCatalogue.TBarLiftId;
+        private const string Triple = ResearchCatalogue.TripleChairLiftId;
 
         private static ResortMenuController Menu => GameUi.ResortMenu;
 
@@ -81,7 +81,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator NewGame_ShowsTheTBarCard_NoneSelected_AndPausedNoBudget()
+        public IEnumerator NewGame_ShowsTheTripleCard_NoneSelected_AndPausedNoBudget()
         {
             yield return NewGame();
             yield return OpenFromTheMenu(true);
@@ -89,15 +89,15 @@ namespace Mogul.Tests
             StringAssert.StartsWith("✓ None · Tl 0 / month", Panel.BudgetButton(ResearchBudget.None).text, "selected by a check mark, not colour alone");
             Assert.AreEqual("Medium · Tl 50,000 / month", Panel.BudgetButton(ResearchBudget.Medium).text);
             Assert.AreEqual("Status: Paused (no budget)", Panel.Status.text);
-            var card = Panel.CardOf(TBar);
-            var name = ResearchPanel.CardName(TBar);
-            Assert.AreEqual("T-bar lift", card.Q<Label>(name + "-name").text);
+            var card = Panel.CardOf(Triple);
+            var name = ResearchPanel.CardName(Triple);
+            Assert.AreEqual("Triple chairlift", card.Q<Label>(name + "-name").text);
             Assert.AreEqual("Branch: Lifts", card.Q<Label>(name + "-branch").text);
-            Assert.AreEqual("Unlocks: T-bar", card.Q<Label>(name + "-unlocks").text);
+            Assert.AreEqual("Unlocks: Triple chairlift", card.Q<Label>(name + "-unlocks").text);
             Assert.AreEqual("0 / 60 RP", card.Q<Label>(name + "-points").text);
             Assert.AreEqual("Prerequisites: none", card.Q<Label>(name + "-prerequisites").text);
-            Assert.IsNotNull(Panel.ActionOf(TBar, "start"), "a Start button");
-            Assert.IsNotNull(Panel.ActionOf(TBar, "queue"), "a Queue button");
+            Assert.IsNotNull(Panel.ActionOf(Triple, "start"), "a Start button");
+            Assert.IsNotNull(Panel.ActionOf(Triple, "queue"), "a Queue button");
         }
 
         [UnityTest]
@@ -120,15 +120,15 @@ namespace Mogul.Tests
             yield return OpenFromTheMenu(false);
             Click(Panel.BudgetButton(ResearchBudget.Medium));
             yield return Frames(2); // the cards are rebuilt and laid out again
-            yield return ScrollInto(Panel.ActionOf(TBar, "start")); // the cards sit below the research tree (game-research-tree)
-            Click(Panel.ActionOf(TBar, "start"));
+            yield return ScrollInto(Panel.ActionOf(Triple, "start")); // the cards sit below the research tree (game-research-tree)
+            Click(Panel.ActionOf(Triple, "start"));
             yield return Frames(2);
-            var name = ResearchPanel.CardName(TBar);
-            Assert.AreEqual(TBar, Game.Research.ActiveId);
-            Assert.AreEqual("Active", Panel.CardOf(TBar).Q<Label>(name + "-tag").text);
-            Assert.IsNotNull(Panel.ActionOf(TBar, "stop"));
-            Assert.IsNull(Panel.ActionOf(TBar, "start"));
-            Assert.AreEqual("Estimated finish: 7 December 2026", Panel.CardOf(TBar).Q<Label>(name + "-estimate").text);
+            var name = ResearchPanel.CardName(Triple);
+            Assert.AreEqual(Triple, Game.Research.ActiveId);
+            Assert.AreEqual("Active", Panel.CardOf(Triple).Q<Label>(name + "-tag").text);
+            Assert.IsNotNull(Panel.ActionOf(Triple, "stop"));
+            Assert.IsNull(Panel.ActionOf(Triple, "start"));
+            Assert.AreEqual("Estimated finish: 7 December 2026", Panel.CardOf(Triple).Q<Label>(name + "-estimate").text);
             Assert.AreEqual("Status: Researching", Panel.Status.text);
             Assert.AreEqual("Spent this month: Tl 0", Panel.SpentMonth.text);
             StringAssert.Contains("Tl 1,666", Panel.Instalment.text);
@@ -137,13 +137,13 @@ namespace Mogul.Tests
             StepToNextDay();
             yield return Frames(2);
             Assert.Greater(Panel.Refreshes, refreshes);
-            Assert.AreEqual("1.6 / 60 RP", Panel.CardOf(TBar).Q<Label>(name + "-points").text);
+            Assert.AreEqual("1.6 / 60 RP", Panel.CardOf(Triple).Q<Label>(name + "-points").text);
             Assert.AreEqual("Spent this month: Tl 1,666", Panel.SpentMonth.text);
             Assert.AreEqual("Spent this season: Tl 1,666", Panel.SpentSeason.text);
 
             Game.SetResearchBudget(ResearchBudget.None);
             yield return Frames(2);
-            Assert.AreEqual(ResearchPanel.NoEstimateText, Panel.CardOf(TBar).Q<Label>(name + "-estimate").text);
+            Assert.AreEqual(ResearchPanel.NoEstimateText, Panel.CardOf(Triple).Q<Label>(name + "-estimate").text);
         }
 
         [UnityTest]
@@ -162,9 +162,9 @@ namespace Mogul.Tests
         public IEnumerator InventedList_IsCollapsed_AndExpandsOnTap([Values(false, true)] bool touch)
         {
             yield return NewGame();
-            Game.DebugInvent(TBar);
+            Game.DebugInvent(Triple);
             yield return OpenFromTheMenu(touch);
-            Assert.IsNull(Panel.CardOf(TBar), "an invented project has no card");
+            Assert.IsNull(Panel.CardOf(Triple), "an invented project has no card");
             Assert.IsFalse(Panel.InventedExpanded);
             Assert.IsFalse(IsShown(Panel.InventedList));
             StringAssert.Contains("Invented (1)", Panel.InventedToggle.text);
@@ -172,7 +172,7 @@ namespace Mogul.Tests
             Click(Panel.InventedToggle, touch);
             yield return Frames(2);
             Assert.IsTrue(Panel.InventedExpanded);
-            Assert.AreEqual("T-bar lift", Panel.InventedList.Q<Label>().text);
+            Assert.AreEqual("Triple chairlift", Panel.InventedList.Q<Label>().text);
         }
 
         [UnityTest]
@@ -220,7 +220,7 @@ namespace Mogul.Tests
             foreach (var button in new[]
                      {
                          Panel.CloseButton, Panel.BudgetButton(ResearchBudget.None), Panel.BudgetButton(ResearchBudget.High),
-                         Panel.ActionOf(TBar, "start"), Panel.ActionOf(TBar, "queue"), Panel.InventedToggle,
+                         Panel.ActionOf(Triple, "start"), Panel.ActionOf(Triple, "queue"), Panel.InventedToggle,
                      })
             {
                 Assert.GreaterOrEqual(button.worldBound.width, 44f, button.name);
@@ -274,7 +274,7 @@ namespace Mogul.Tests
             Assert.IsTrue(Panel.IsOpen, "opened from the Resort menu by focus and Submit");
 
             var medium = Panel.BudgetButton(ResearchBudget.Medium);
-            var queue = Panel.ActionOf(TBar, "queue");
+            var queue = Panel.ActionOf(Triple, "queue");
             Assert.IsTrue(medium.canGrabFocus && queue.canGrabFocus && Panel.CloseButton.canGrabFocus, "every control takes focus");
             medium.Focus();
             Send(NavigationSubmitEvent.GetPooled(), medium);
@@ -282,13 +282,13 @@ namespace Mogul.Tests
             Assert.AreEqual(ResearchBudget.Medium, Game.Research.Budget);
             Assert.AreSame(Panel.BudgetButton(ResearchBudget.Medium), Panel.Panel.focusController.focusedElement, "focus stays on the control after the refresh");
 
-            var start = Panel.ActionOf(TBar, "start");
+            var start = Panel.ActionOf(Triple, "start");
             start.Focus();
             Send(NavigationSubmitEvent.GetPooled(), start);
             yield return Frames(2);
-            Assert.AreEqual(TBar, Game.Research.ActiveId);
+            Assert.AreEqual(Triple, Game.Research.ActiveId);
 
-            var stop = Panel.ActionOf(TBar, "stop");
+            var stop = Panel.ActionOf(Triple, "stop");
             Assert.IsTrue(stop.canGrabFocus);
             Send(NavigationCancelEvent.GetPooled(), Panel.Panel);
             yield return Frames(2);

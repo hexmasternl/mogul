@@ -169,7 +169,7 @@ namespace Mogul.Simulation.Session
                 return AreaPurchaseResult.RequirementsNotMet;
             }
 
-            var paid = Ledger.Charge(LandQuote(offer));
+            var paid = Ledger.Charge(LandQuote(offer), Mogul.Simulation.Economy.Finance.FinanceCategory.LandAndPermits);
             if (!paid.IsOk)
             {
                 return AreaPurchaseResult.TooExpensive;
@@ -180,8 +180,9 @@ namespace Mogul.Simulation.Session
             return AreaPurchaseResult.Ok;
         }
 
-        /// <summary>The land and permit price of an offer as a one-line quote.</summary>
-        public static Quote LandQuote(AreaOffer offer) => new Quote(new[] { new QuotePart(QuotePartKind.Land, offer.PriceTaler) }, 0, 0);
+        /// <summary>The land and permit price of an offer as a one-line quote, rounded (already round in the balance file).</summary>
+        public static Quote LandQuote(AreaOffer offer) =>
+            BalanceCatalogue.Shipped.Rounding.RoundQuote(new[] { new QuotePart(QuotePartKind.Land, offer.PriceTaler) }, 0, 0);
 
         private void OnAreaRevealed(string id)
         {

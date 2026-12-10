@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Mogul.Simulation.Economy.ResortValue;
+using Mogul.Simulation.Progression;
 
 namespace Mogul.Tests.Economy.ResortValue
 {
@@ -70,6 +71,27 @@ namespace Mogul.Tests.Economy.ResortValue
     {
         public static readonly ResortValueTuning Tuning = ResortValueTuning.CreateDefault();
         public static readonly SegmentTable Table = new SegmentTable(Tuning);
+
+        /// <summary>Every feature available: the default the providers assume without an availability (null).</summary>
+        public static FeatureAvailability AllAvailable => new FeatureAvailability();
+
+        /// <summary>Only <paramref name="ids"/> available.</summary>
+        public static FeatureAvailability Only(params string[] ids) => new FeatureAvailability(FeatureStartingSet.Of(ids));
+
+        /// <summary>Every feature except <paramref name="ids"/> available.</summary>
+        public static FeatureAvailability AllExcept(params string[] ids)
+        {
+            var keep = new List<string>();
+            foreach (var d in FeatureCatalogue.All)
+            {
+                if (System.Array.IndexOf(ids, d.Id) < 0)
+                {
+                    keep.Add(d.Id);
+                }
+            }
+
+            return new FeatureAvailability(FeatureStartingSet.Of(keep.ToArray()));
+        }
 
         /// <summary>The first segment with this skill and budget.</summary>
         public static VisitorSegment Segment(SkillProfile skill, VisitorBudget budget = VisitorBudget.Standard)

@@ -16,6 +16,19 @@ namespace Mogul.Simulation.Visitors
         private const byte ToHome = 1;
         private const byte ToVenue = 2;
 
+        /// <summary>
+        /// Gliding on skis or board through a slope zone: from a lift exit onto the piste, or from a slope's official end
+        /// point to a lift's queue entrance (game-play-piste-lift-connections design §8). Moves at the glide speed and is
+        /// drawn skiing; on arrival it is the same as walking to a node.
+        /// </summary>
+        public const byte Glide = 10;
+
+        /// <summary>Whether a visitor is gliding through a zone on skis or board (drawn in the skiing pose).</summary>
+        public static bool IsGliding(Visitor v) => v != null && v.State == VisitorState.Walking && v.WalkPurpose == Glide;
+
+        /// <summary>The glide speed (m/s), never below 1 m/s so old tuning assets without it still move.</summary>
+        private float GlideSpeed => Tuning.GlideSpeed > 1f ? Tuning.GlideSpeed : 4f;
+
         /// <summary>Seconds between retries of a visitor with no way on.</summary>
         private const double RetrySeconds = 30.0;
 
@@ -105,8 +118,10 @@ namespace Mogul.Simulation.Visitors
                     {
                         WalkToVenue(world, v);
                     }
-                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.WaitUntil <= now)
+                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.LessonPhase == LessonPhase.None
+                             && v.SalesPhase == 0 && v.ToiletPhase == 0 && v.WaitUntil <= now)
                     {
+                        OnVenueLeft(v, now);
                         v.VenuesLeft--;
                         if (v.VenuesLeft > 0)
                         {
@@ -124,6 +139,7 @@ namespace Mogul.Simulation.Visitors
             {
                 foreach (var g in leaving)
                 {
+                    LeaveResort(Registry.FindGroup(g), now);
                     RemoveGroup(g);
                 }
             }
@@ -156,6 +172,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             Pay(world, group, now);
+            OnArrived(world, group, now);
             var day = DayOf(now);
             group.MorningPlannedDay = day;
             if (group.Kind == VisitorKind.DayVisitor)
@@ -188,6 +205,7 @@ namespace Mogul.Simulation.Visitors
                     LeaveCarrier(v);
                     LeaveQueue(v);
                     ClearStuck(v);
+                    Feed.Forget(id);
                 }
             }
 
@@ -210,6 +228,7 @@ namespace Mogul.Simulation.Visitors
 
             foreach (var g in gone)
             {
+                LeaveResort(Registry.FindGroup(g), time);
                 RemoveGroup(g);
             }
         }
@@ -263,22 +282,34 @@ namespace Mogul.Simulation.Visitors
 
             foreach (var g in dayGroups)
             {
+                LeaveResort(Registry.FindGroup(g), time);
                 RemoveGroup(g);
             }
 
             foreach (var v in Registry.All)
             {
+                if (v.State != VisitorState.Expected)
+                {
+                    EndDay(v, time); // a stay guest's day ends with the night (visitor-ratings "Day rating")
+                }
+
                 v.VenuesLeft = 0;
                 v.RetailId = -1;
                 v.RetailPhase = 0;
+                v.SalesPhase = 0;
+                v.ToiletPhase = 0;
+                v.LockerRoom = -1;
                 if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation)
                 {
                     SendHome(world, v);
                 }
             }
 
+            NightMood();
             Queues.Clear();
             _rentalLines.Clear();
+            _passLines.Clear();
+            _toiletLines.Clear();
             Stuck.Clear();
             QueueStats.CloseDay();
         }
@@ -346,7 +377,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
-                    case VisitorState.Walking when v.WalkPurpose == ToNode:
+                    case VisitorState.Walking when v.WalkPurpose == ToNode || v.WalkPurpose == Glide:
                     case VisitorState.Queueing:
                     case VisitorState.Stuck:
                         v.Node = MapNode(old, v.Node);
@@ -531,7 +562,7 @@ namespace Mogul.Simulation.Visitors
                 {
                     var to = v.WalkTarget - v.Position;
                     var d = math.length(to);
-                    var step = Tuning.WalkSpeed * dt;
+                    var step = (v.WalkPurpose == Glide ? GlideSpeed : Tuning.WalkSpeed) * dt;
                     if (d > step)
                     {
                         v.Position += to / d * step;
@@ -556,6 +587,22 @@ namespace Mogul.Simulation.Visitors
                         {
                             ArriveAtRetail(v, t);
                         }
+                    }
+                    else if (v.WalkPurpose == ToSales && v.SalesPhase == 1)
+                    {
+                        ArriveAtSalesPoint(v, t);
+                    }
+                    else if (v.WalkPurpose == ToToilet && v.ToiletPhase == 1)
+                    {
+                        ArriveAtToilet(v, t);
+                    }
+                    else if (v.WalkPurpose == ToSchool)
+                    {
+                        ArriveAtSchool(world, v, t);
+                    }
+                    else if (v.WalkPurpose == ToGarden)
+                    {
+                        ArriveAtGarden(world, v, t);
                     }
                     else if (v.WalkPurpose == ToVenue)
                     {
@@ -584,6 +631,10 @@ namespace Mogul.Simulation.Visitors
                     Ride(world, v, t);
                     break;
 
+                case VisitorState.InLesson:
+                    StepGardenPupil(world, v, t);
+                    break;
+
                 case VisitorState.Skiing:
                 {
                     var e = _network.Edge(v.Edge);
@@ -594,12 +645,14 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
-                    v.Along += Tuning.SkiSpeed(v.Skill) * dt;
-                    if (v.Along >= slope.Length)
+                    v.Along += Tuning.SkiSpeed(PaceOf(v)) * dt;
+                    if (v.Along >= slope.OfficialEnd)
                     {
+                        // The run ends at the official end point; from there the visitor glides on (design §8).
+                        OnRunFinished(v, e.RefId, e.Colour, t);
                         v.Edge = -1;
                         v.Node = e.To;
-                        v.Position = _network.Nodes[e.To].Position;
+                        v.Position = slope.OfficialEndPoint;
                         Decide(world, v, t);
                     }
                     else
@@ -623,8 +676,16 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
-            v.Position = node.Position;
-            var homeward = HourOf((long)t) >= Tuning.HomewardHour;
+            if (node.Kind != NetworkNodeKind.Zone)
+            {
+                v.Position = node.Position; // in a zone the visitor stays where it arrived (an exit or an official end point)
+            }
+            if (DecideInLesson(world, v, node, t))
+            {
+                return;
+            }
+
+            var homeward = HourOf((long)t) >= Tuning.HomewardHour || DayEnded(v, DayOf((long)t));
             if (!homeward && v.Kind == VisitorKind.DayVisitor)
             {
                 var g = Registry.FindGroup(v.GroupId);
@@ -633,6 +694,7 @@ namespace Mogul.Simulation.Visitors
 
             if (homeward)
             {
+                v.LockerRoom = -1; // heading home: the locker is emptied and free again (game-play-guest-amenities design §6)
                 if (v.Route.Count == 0 && TryWalkToShop(world, v, (long)t))
                 {
                     return;
@@ -648,14 +710,54 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
+            // A toilet at a lift top or slope end below 35 comfort (game-play-guest-amenities design §5).
+            if (TryWalkToToilet(world, v, node))
+            {
+                return;
+            }
+
+            // No pass for today yet: to a sales point first; without one today, home (design §3).
+            if (node.Kind == NetworkNodeKind.LiftBase && SellsAtSalesPoints(world))
+            {
+                var today = DayOf((long)t);
+                if (NeedsPass(v, today) && TryWalkToSalesPoint(world, v, (long)t))
+                {
+                    return;
+                }
+
+                if (WithoutPassToday(v, today))
+                {
+                    if (v.Route.Count == 0 && !PlanHome(v))
+                    {
+                        NoWay(v, t);
+                        return;
+                    }
+
+                    FollowRoute(v);
+                    return;
+                }
+            }
+
             switch (node.Kind)
             {
                 case NetworkNodeKind.LiftBase:
-                    if (_network.LiftAllowed(node.RefId, v.Skill))
+                    if (LiftUsable(node.RefId, v.Skill))
                     {
                         Join(v, node.RefId);
                         Way(v);
                         return;
+                    }
+
+                    if (IsLiftClosed(node.RefId))
+                    {
+                        // Its queue is closed (lift works): choose again from here, as from any other place.
+                        var other = NearestStart(v, node);
+                        if (other >= 0)
+                        {
+                            Travel(v, _network.Edges[other]);
+                            Way(v);
+                            return;
+                        }
                     }
 
                     break;
@@ -732,7 +834,7 @@ namespace Mogul.Simulation.Visitors
             var to = _network.Nodes[e.To];
             if (to.Kind == NetworkNodeKind.LiftBase)
             {
-                return (allowDown || !IsDownLeg(to.RefId)) && _network.LiftAllowed(to.RefId, v.Skill);
+                return (allowDown || !IsDownLeg(to.RefId)) && LiftUsable(to.RefId, v.Skill);
             }
 
             return to.Kind == NetworkNodeKind.Zone && (onMountain
@@ -890,7 +992,7 @@ namespace Mogul.Simulation.Visitors
             foreach (var ei in zone.Out)
             {
                 var to = _network.Nodes[_network.Edges[ei].To];
-                if (to.Kind == NetworkNodeKind.LiftBase && _network.LiftAllowed(to.RefId, v.Skill))
+                if (to.Kind == NetworkNodeKind.LiftBase && LiftUsable(to.RefId, v.Skill))
                 {
                     return true;
                 }
@@ -988,10 +1090,17 @@ namespace Mogul.Simulation.Visitors
             if (e.Kind == NetworkEdgeKind.Slope)
             {
                 v.State = VisitorState.Skiing;
+                v.Along = _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
             }
             else if (e.Kind == NetworkEdgeKind.Ride)
             {
                 v.State = VisitorState.Riding;
+            }
+            else if (e.Kind == NetworkEdgeKind.Connect && GlideTarget(e, out var target))
+            {
+                v.State = VisitorState.Walking;
+                v.WalkPurpose = Glide;
+                v.WalkTarget = target;
             }
             else
             {
@@ -999,6 +1108,44 @@ namespace Mogul.Simulation.Visitors
                 v.WalkPurpose = ToNode;
                 v.WalkTarget = _network.Nodes[e.To].Position;
             }
+        }
+
+        /// <summary>
+        /// Where a glide along connection <paramref name="e"/> ends (game-play-piste-lift-connections design §8): from a lift
+        /// exit, the nearest official start point of the slopes leaving the zone; into a lift base, its queue entrance.
+        /// Connections that touch no zone (gondola stations) are walked.
+        /// </summary>
+        private bool GlideTarget(NetworkEdge e, out float2 target)
+        {
+            var from = _network.Nodes[e.From];
+            var to = _network.Nodes[e.To];
+            target = to.Position;
+            if (from.Kind == NetworkNodeKind.Zone && to.Kind == NetworkNodeKind.LiftBase)
+            {
+                return true;
+            }
+
+            if (from.Kind != NetworkNodeKind.LiftExit || to.Kind != NetworkNodeKind.Zone)
+            {
+                return false;
+            }
+
+            var best = float.MaxValue;
+            foreach (var slope in _network.Slopes.Values)
+            {
+                if (slope.StartZoneId == to.RefId)
+                {
+                    var p = slope.OfficialStartPoint;
+                    var d = math.distancesq(from.Position, p);
+                    if (d < best)
+                    {
+                        best = d;
+                        target = p;
+                    }
+                }
+            }
+
+            return true;
         }
 
         private void Join(Visitor v, int liftId)
@@ -1059,6 +1206,10 @@ namespace Mogul.Simulation.Visitors
             var node = _network.Node(v.Node);
             var name = StuckPlaceName(node);
             Raise(Stuck.Add(KeyOf(node), name, node?.Position ?? v.Position, t, NextNotificationId));
+            if (node != null)
+            {
+                OnStuck(v, node, (long)t);
+            }
         }
 
         private void ClearStuck(Visitor v)
@@ -1118,7 +1269,14 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Node = home;
-            if (_world != null && TryWalkToRental(_world, v, (long)t))
+            if (_world != null && SellsAtSalesPoints(_world) && WithoutPassToday(v, DayOf((long)t)))
+            {
+                v.Node = -1;
+                return; // gave up on a pass today: no skiing until tomorrow
+            }
+
+            v.Comfort = 100f;
+            if (_world != null && (TryWalkToRental(_world, v, (long)t) || TryWalkToPassOrAfter(_world, v, (long)t)))
             {
                 return;
             }

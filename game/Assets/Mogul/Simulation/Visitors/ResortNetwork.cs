@@ -28,10 +28,13 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Riding a lift from its base to its exit.</summary>
         Ride,
 
-        /// <summary>Skiing a slope downhill from its start zone to its end zone.</summary>
+        /// <summary>Skiing a slope downhill from its official start point to its official end point (its length is the run).</summary>
         Slope,
 
-        /// <summary>A lift exit inside a zone, or a zone holding a lift's entrance: a few steps.</summary>
+        /// <summary>
+        /// A lift exit inside a zone, or a zone holding a lift's entrance: a glide on skis between the exit and the official
+        /// start point, or the official end point and the queue entrance (game-play-piste-lift-connections design §8).
+        /// </summary>
         Connect,
 
         /// <summary>Walking between places in the valley or within the walk radius.</summary>
@@ -165,6 +168,28 @@ namespace Mogul.Simulation.Visitors
         public float[] Distances { get; }
         public float HalfWidth { get; }
         public float Length => Distances.Length > 0 ? Distances[Distances.Length - 1] : 0f;
+
+        /// <summary>
+        /// Distance along the centre line of the official start point, where the line leaves the start zone
+        /// (game-play-piste-lift-connections design §1); set by the network builder, 0 until then.
+        /// </summary>
+        public float OfficialStart { get; internal set; }
+
+        /// <summary>Distance along the centre line of the official end point, where the line enters the end zone; the length until set.</summary>
+        public float OfficialEnd
+        {
+            get => _officialEnd < 0f ? Length : _officialEnd;
+            internal set => _officialEnd = value;
+        }
+
+        private float _officialEnd = -1f;
+
+        /// <summary>The run skied: the centre line between the official points.</summary>
+        public float Run => math.max(0f, OfficialEnd - OfficialStart);
+
+        public float2 OfficialStartPoint => PointAt(OfficialStart, out _);
+
+        public float2 OfficialEndPoint => PointAt(OfficialEnd, out _);
 
         /// <summary>The centre-line point <paramref name="along"/> metres from the start, and the direction there.</summary>
         public float2 PointAt(float along, out float2 direction)
@@ -343,6 +368,52 @@ namespace Mogul.Simulation.Visitors
     /// </summary>
     public static class ResortNetworkBuilder
     {
+        /// <summary>The official points of a slope from its centre line and zones (the same rule as the slope tool's).</summary>
+        private static void SetOfficialPoints(SourceSlope slope, SourceZone start, SourceZone end)
+        {
+            if (slope.CentreLine.Count < 2)
+            {
+                return;
+            }
+
+            var sections = SlopeSections.Of(slope.CentreLine, start.Centre, start.Radius, end.Centre, end.Radius);
+            slope.OfficialStart = sections.OfficialStart;
+            slope.OfficialEnd = sections.OfficialEnd;
+        }
+
+        /// <summary>
+        /// The glide from a lift exit in <paramref name="zone"/> onto the piste: to the nearest official start point of
+        /// the slopes leaving the zone (the zone's centre when none does).
+        /// </summary>
+        private static float GlideFromExit(ResortNetwork net, SourceZone zone, float2 exit)
+        {
+            var best = float.MaxValue;
+            foreach (var slope in net.Slopes.Values)
+            {
+                if (slope.StartZoneId == zone.Id)
+                {
+                    best = math.min(best, math.distance(exit, slope.OfficialStartPoint));
+                }
+            }
+
+            return best < float.MaxValue ? best : math.distance(exit, zone.Centre);
+        }
+
+        /// <summary>The glide from the nearest official end point of the slopes into <paramref name="zone"/> to a lift's queue entrance.</summary>
+        private static float GlideToEntrance(ResortNetwork net, SourceZone zone, float2 entrance)
+        {
+            var best = float.MaxValue;
+            foreach (var slope in net.Slopes.Values)
+            {
+                if (slope.EndZoneId == zone.Id)
+                {
+                    best = math.min(best, math.distance(slope.OfficialEndPoint, entrance));
+                }
+            }
+
+            return best < float.MaxValue ? best : math.distance(entrance, zone.Centre);
+        }
+
         public static ResortNetwork Build(IReadOnlyList<NetworkLift> lifts, ISlopeSource slopes, IReadOnlyList<NetworkPlace> places,
             Func<float2, bool> inValley = null, VisitorTuning tuning = null)
         {
@@ -376,7 +447,8 @@ namespace Mogul.Simulation.Visitors
                     }
 
                     net.Slopes[slope.Id] = slope;
-                    net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, slope.Colour, slope.Length);
+                    SetOfficialPoints(slope, net.Zones[slope.StartZoneId], net.Zones[slope.EndZoneId]);
+                    net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, slope.Colour, slope.Run);
                 }
 
                 foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
@@ -386,12 +458,12 @@ namespace Mogul.Simulation.Visitors
                         var z = net.Zone(zone.Id);
                         if (zone.Contains(lift.Exit))
                         {
-                            net.AddEdge(NetworkEdgeKind.Connect, net.LiftExit(lift.Id), z, -1, PisteColour.Green, math.distance(lift.Exit, zone.Centre));
+                            net.AddEdge(NetworkEdgeKind.Connect, net.LiftExit(lift.Id), z, -1, PisteColour.Green, GlideFromExit(net, zone, lift.Exit));
                         }
 
                         if (zone.Contains(lift.Entrance))
                         {
-                            net.AddEdge(NetworkEdgeKind.Connect, z, net.LiftBase(lift.Id), -1, PisteColour.Green, math.distance(lift.Entrance, zone.Centre));
+                            net.AddEdge(NetworkEdgeKind.Connect, z, net.LiftBase(lift.Id), -1, PisteColour.Green, GlideToEntrance(net, zone, lift.Entrance));
                         }
                     }
                 }

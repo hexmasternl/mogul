@@ -138,6 +138,21 @@ The slope creator always shows **where the steepest section is** and what it wou
   - **Another slope**: the end zone then becomes a **junction** on that slope (see below).
 - Several slopes can end in the same end zone. A popular lift's base often collects three or four slopes.
 
+### Zones are piste
+
+- A built slope's start and end zones are **part of the piste**: they are drawn as prepared snow, their trees and rocks are cleared and their bumps smoothed, just like the strip, and that work is in the slope's price. Lift stations, towers and tow tracks inside a zone stay where they are, and the ground under them keeps its height.
+- A **shared zone** is built and paid for once, by the first slope that uses it. A later slope joining it does not clear or smooth it again.
+- The ground in a zone never changes a slope's colour: the colour comes from the centre line between the zones.
+- Zones may overlap lift stations, towers, tow tracks, other zones and other slopes. They may not cover a building that is not part of a lift, or leave the play area.
+
+### Official start and end points
+
+- The **official start point** is where the centre line leaves the start zone; the **official end point** is where it enters the end zone. When the line leaves a zone more than once, the last exit and the first entry count. The slope's **run** is the centre line between the two.
+- The first 50 m of the run after the official start and the last 50 m before the official end are the **end sections** ("Lift crossing allowed"). On a run shorter than 200 m each end section is a quarter of the run. The rest is the **middle section** ("Keep clear of lifts").
+- In its middle section a slope keeps **10 m** from a tow lift's track and stations and **5 m** from the stations and towers of chairlifts, detachables, gondolas and cable cars. Passing under an aerial cable between towers is fine. Zones and end sections have no lift clearance: that is where slopes meet their lifts.
+- The same rule works the other way round: a lift built later may not break a built slope's middle-section clearance ("A slope is in the way."), but its stations may stand in zones and end sections.
+- Visitors leaving a lift glide on skis from the exit to the official start point of the slope they choose; at the bottom they glide from the official end point to the queue of the next lift ([simulator.md](simulator.md) §4).
+
 ### Junctions
 
 Slopes can split and join along the way:
@@ -159,11 +174,13 @@ The first version is **Draw slope**, the first option of the terrain editor (the
 - **Three steps.** 1. *Start zone*: a round zone follows the pointer (the screen centre on touch); tap to place it. 2. *End zone*: the same; the end must lie lower than the start. 3. *Shape*: the slope runs as a smooth line from zone to zone. Dragging the line adds a bend point, dragging a bend point moves it, tapping one selects it for **Remove point**. **Back** returns to the previous step and keeps what was placed before it.
 - **Zone sizes.** Zones are 40–160 m across in 10 m steps (60 m to start), set with Smaller/Larger, the mouse wheel or `[`/`]`. A zone placed inside an existing zone joins it and keeps its size. A zone that holds a lift's top exit (start) or base entrance (end) connects to that lift, and the step bar says so: "Connected to T-bar 1".
 - **One width.** The whole slope has one width, 15–80 m in 5 m steps (30 m to start), set with Narrower/Wider or `-`/`=`. There are no width handles yet.
-- **Checks.** The line may not climb more than 0.5 m, no 30 m stretch may be steeper than 38°, and the outline may not cross a building, a lift station or tower, a tow track or the edge of the play area. Warnings, which do not block: a dead end (no lift at the end zone) and a long flat stretch (under 3° for 100 m).
-- **Clearing and smoothing are automatic.** Every tree and rock inside the outline is cleared. The ground inside it gets one light smoothing pass: bumps of more than 0.5 m are evened out (fully from 1 m), no point moves more than 2 m, a 6 m band blends into the ground around it, and the pass is scaled back (or skipped) if it would change the slope's colour.
+- **Checks.** The line may not climb more than 0.5 m and no 30 m stretch may be steeper than 38°. The strip and the zones may not cover a building that is not part of a lift or leave the play area. In the middle section the strip must keep its lift clearance (§4): "The slope comes too close to a tow lift." or "The slope comes too close to a lift station or tower.". Lifts in the zones and end sections, and other slopes and zones anywhere, never block a slope; slopes already built are not checked again. Warnings, which do not block: a dead end (no lift at the end zone) and a long flat stretch (under 3° for 100 m).
+- **Clearing and smoothing are automatic.** Every tree and rock inside the outline (the strip and the zones this slope builds) is cleared. The ground inside it gets one light smoothing pass: bumps of more than 0.5 m are evened out (fully from 1 m), no point moves more than 2 m, a 6 m band blends into the ground around it, and the pass is scaled back (or skipped) if it would change the slope's colour.
 - **Price.** Tl 30 per metre of slope, plus clearing per tree and rock, plus earthworks for the smoothed area and the earth moved, shown as parts and a total in the step bar.
 - **Immediate build.** Confirm pays and builds at once: there is no construction time yet. A red "−Tl 35,000" floats up from the slope and fades in 2 seconds. **Undo** (and Ctrl+Z) steps back through the changes of the slope being drawn; there is no redo. Cancel discards it.
 - While drawing, the steepness overlay is on, the preview shows each segment's colour on the edges and marks the steepest stretch, and the step bar names the colour with its icon ("◆ red").
+- **Sections on the preview.** From step 3 on, dark bars across the strip mark the official start and end points and the end sections are striped amber over the blue mask; the step bar's legend reads "▨ Lift crossing allowed · ■ Keep clear of lifts". The marks move whenever the line or a zone changes.
+- **Editing placed zones.** In step 3, tapping inside a placed zone (not on the line or a bend point) selects it: it gets an outer ring and a centre handle of at least 44×44 px. Dragging the handle moves the zone and the end of the line with it; the end zone stops at its last place below the start ("The end must be lower than the start."). While a zone is selected, Smaller/Larger, the wheel and `[`/`]` resize it, and Undo takes back moves and resizes. A zone joined from an existing slope cannot be moved or resized; the step bar says it is shared.
 
 ### Step by step
 
@@ -273,8 +290,8 @@ The winter surcharge rewards planning: heavy shaping is cheaper in the off-seaso
 
 - **Tap a slope** to open its details panel: name, groomed and effective colour, length, vertical drop, steepest section, width, snow base, surface, conditions score, grooming plan, skiers today, injuries this week, and the zones it connects. Buttons: edit, open or close, groom tonight, demolish.
 - **Tap a zone** to see every slope and lift that starts or ends there.
-- **Overlays** (game plan §14): steepness (a colour map of the terrain, useful before drawing), snow depth, effective colours, crowding.
-- The **steepness overlay** turns on automatically while the slope creator is open, so the player can see where each colour is possible.
+- **Overlays** (game plan §14, [map-overlays spec](../openspec/specs/map-overlays/spec.md)): the **Overlays** button at the bottom left, next to Main menu, unfolds one button each for Steepness, Snow depth, Guest density, Queue times and Locked areas; one overlay is on at a time and a legend on the left lists its bands. **Steepness** tints the play area by the colour a slope there would get (green up to 12°, blue 12–20°, red 20–28°, black 28–38°, hatched over 38°), measured as the slope creator measures it. **Snow depth** shades the ground by the natural depth at its height and labels every slope with its snow base (thin-snow icon under 30 cm). **Guest density** shows where visitors are on the ground. Effective colours and per-slope crowding are later overlays.
+- The **steepness overlay** turns on automatically while the slope creator is open, so the player can see where each colour is possible; when drawing ends, the overlay that was on before comes back.
 
 ## 8. Scope
 
