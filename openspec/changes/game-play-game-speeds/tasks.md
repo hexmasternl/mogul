@@ -29,4 +29,4 @@
 
 ## 5. Docs
 
-- [ ] 5.1 Update `docs/seasons.md` §2 (speed table, day lengths, two-clocks examples, controls and shortcuts) and `docs/simulator.md` (time bases: 1.5 game seconds per step by day).
+- [x] 5.1 Update `docs/seasons.md` §2 (speed table, day lengths, two-clocks examples, controls and shortcuts) and `docs/simulator.md` (time bases: 1.5 game seconds per step by day).

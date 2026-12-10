@@ -69,7 +69,7 @@ flowchart TD
 
 The simulator runs on a **fixed time step** of 0.1 simulation seconds, independent of the frame rate. The renderer smoothly interpolates between steps, so movement looks fluid at any frame rate.
 
-There are two time bases ([seasons.md](seasons.md) §2, `openspec/changes/game-play-real-time-motion`, spec `motion-time`). **Motion time** is the step's simulation seconds: 1 simulation second is 1 real second at Play, and all movement (visitors walking, skiing and riding, lift cables and carriers, boarding) advances by it. **Calendar time** is game seconds: each step advances the calendar by 6 game seconds by day (60×) and more at night, and every schedule and wait (fixed hours, arrivals, venue stays, the stuck wait, retries) is measured on it. The game speed scales both alike.
+There are two time bases ([seasons.md](seasons.md) §2, `openspec/changes/game-play-real-time-motion`, spec `motion-time`). **Motion time** is the step's simulation seconds: 1 simulation second is 1 real second at Play, and all movement (visitors walking, skiing and riding, lift cables and carriers, boarding) advances by it. **Calendar time** is game seconds: each step advances the calendar by 1.5 game seconds by day (15×; the half second is carried between steps in tenths, so the calendar never drifts) and more at night, and every schedule and wait (fixed hours, arrivals, venue stays, the stuck wait, retries) is measured on it. The game speed scales both alike.
 
 Different parts update at different rates, because they change at different speeds:
 

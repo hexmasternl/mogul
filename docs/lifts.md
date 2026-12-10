@@ -97,7 +97,7 @@ The lift panel shows both numbers: the theoretical capacity and the actual throu
 ride time = length / line speed + time in the stations
 ```
 
-Ride times are **real seconds at Play**: lifts and their riders move in motion time, while the calendar runs 60 times faster ([seasons.md](seasons.md) §2, spec `motion-time`). The Dorfbahn T-bar (640 m at 3 m/s) takes about 213 real seconds, which is about 3.5 game hours on the clock. A 2,500 m detachable chair at 5 m/s takes about 9 real minutes. At Fast forward and Hyper speed rides speed up with everything else. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
+Ride times are **real seconds at Play**: lifts and their riders move in motion time, while the calendar runs 15 times faster ([seasons.md](seasons.md) §2, spec `motion-time`). The Dorfbahn T-bar (640 m at 3 m/s) takes about 213 real seconds, which is about 53 game minutes on the clock. A 2,500 m detachable chair at 5 m/s takes about 9 real minutes. At Fast, Faster and Fastest rides speed up with everything else. Visitors dislike long rides on slow, exposed lifts in the cold, and like short rides on fast, covered ones.
 
 ### Speed setting
 
