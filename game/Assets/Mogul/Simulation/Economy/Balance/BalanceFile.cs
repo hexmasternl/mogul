@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+
+namespace Mogul.Simulation.Economy
+{
+    /// <summary>
+    /// Reads the balance file (game-economy-balance-parameters design §1–§3): JSON with one object per section, parsed
+    /// with Newtonsoft like <c>ResearchTree.Parse</c>. A missing or mistyped value throws a <see cref="FormatException"/>
+    /// that names its JSON path (<c>lifts['lift.tow.tbar'].stationTaler</c>); content mistakes (zero prices, broken
+    /// orders) are left for <see cref="BalanceValidator"/>.
+    /// </summary>
+    public static class BalanceFile
+    {
+        /// <summary>Parses a complete balance file.</summary>
+        public static BalanceParameters Parse(string json) => Parse(ParseObject(json, "The balance file"));
+
+        /// <summary>Parses an already loaded (and perhaps merged) balance document.</summary>
+        public static BalanceParameters Parse(JObject root)
+        {
+            if (root == null)
+            {
+                throw new ArgumentNullException(nameof(root));
+            }
+
+            var version = (int)Long(root, "version", string.Empty);
+            var start = Section(root, "start", string.Empty);
+            var rounding = Section(root, "rounding", string.Empty);
+            var steps = new List<RoundingStep>();
+            var stepsArray = rounding["steps"] as JArray ?? throw Missing("rounding.steps", "a list");
+            for (var i = 0; i < stepsArray.Count; i++)
+            {
+                var path = $"rounding.steps[{i}]";
+                var step = stepsArray[i] as JObject ?? throw Missing(path, "an object");
+                steps.Add(new RoundingStep(Long(step, "from", path), Long(step, "step", path)));
+            }
+
+            var lifts = new Dictionary<string, LiftPrice>();
+            foreach (var (id, o, path) in Entries(root, "lifts"))
+            {
+                lifts[id] = new LiftPrice(Long(o, "stationTaler", path), Long(o, "perMetreTaler", path), Long(o, "runningPerHourTaler", path));
+            }
+
+            var buildings = new Dictionary<string, BuildingPrice>();
+            foreach (var (id, o, path) in Entries(root, "buildings"))
+            {
+                buildings[id] = new BuildingPrice(Long(o, "buildTaler", path), Long(o, "runningPerHourTaler", path));
+            }
+
+            var options = new Dictionary<string, OptionBalance>();
+            foreach (var (id, o, path) in Entries(root, "options"))
+            {
+                options[id] = new OptionBalance(Long(o, "buildTaler", path), Long(o, "runningPerDayTaler", path));
+            }
+
+            var areas = new Dictionary<string, long>();
+            foreach (var (id, o, path) in Entries(root, "areas"))
+            {
+                areas[id] = Long(o, "landTaler", path);
+            }
+
+            var terrain = Section(root, "terrain", string.Empty);
+            var research = Section(root, "research", string.Empty);
+            var monthly = Section(research, "monthlyTaler", "research");
+            var staff = Section(root, "staff", string.Empty);
+            var visitors = Section(root, "visitors", string.Empty);
+            var player = Section(root, "playerPrices", string.Empty);
+            var passes = Section(player, "liftPasses", "playerPrices");
+            var rental = Section(player, "rental", "playerPrices");
+            var nightly = Section(player, "nightly", "playerPrices");
+            var passDefaults = new Dictionary<string, int>();
+            foreach (var p in passes.Properties())
+            {
+                if (p.Name != "min" && p.Name != "max")
+                {
+                    passDefaults[p.Name] = (int)Long(passes, p.Name, "playerPrices.liftPasses");
+                }
+            }
+
+            return new BalanceParameters(
+                version,
+                new BalanceStart(Long(start, "balanceTaler", "start")),
+                steps,
+                lifts,
+                buildings,
+                options,
+                new TerrainPrices(Long(terrain, "perTreeTaler", "terrain"), Long(terrain, "perRockTaler", "terrain"),
+                    Long(terrain, "perCubicMetreTaler", "terrain"), Long(terrain, "perSquareMetreTaler", "terrain"),
+                    Long(terrain, "perSlopeMetreTaler", "terrain")),
+                areas,
+                new ResearchMoney(Long(monthly, "none", "research.monthlyTaler"), Long(monthly, "low", "research.monthlyTaler"),
+                    Long(monthly, "medium", "research.monthlyTaler"), Long(monthly, "high", "research.monthlyTaler"),
+                    Double(research, "talerPerPoint", "research")),
+                new StaffMoney(Long(staff, "mechanicWagePerDayTaler", "staff")),
+                new VisitorMoney((float)Double(visitors, "toleranceMin", "visitors"), (float)Double(visitors, "toleranceMax", "visitors"),
+                    (int)Long(visitors, "rentalExpectedTaler", "visitors"), (float)Double(visitors, "shopSaleChance", "visitors"),
+                    (int)Long(visitors, "shopSaleMinTaler", "visitors"), (int)Long(visitors, "shopSaleMaxTaler", "visitors"),
+                    (float)Double(visitors, "shopMargin", "visitors")),
+                new PlayerPrices(passDefaults, (int)Long(passes, "min", "playerPrices.liftPasses"), (int)Long(passes, "max", "playerPrices.liftPasses"),
+                    new PlayerPriceRange((int)Long(rental, "default", "playerPrices.rental"), (int)Long(rental, "min", "playerPrices.rental"),
+                        (int)Long(rental, "max", "playerPrices.rental")),
+                    (int)Long(nightly, "min", "playerPrices.nightly"), (int)Long(nightly, "max", "playerPrices.nightly")));
+        }
+
+        /// <summary>Parses <paramref name="json"/> as one JSON object; <paramref name="what"/> names it in the error.</summary>
+        internal static JObject ParseObject(string json, string what)
+        {
+            try
+            {
+                return JObject.Parse(json ?? string.Empty);
+            }
+            catch (Newtonsoft.Json.JsonException e)
+            {
+                throw new FormatException(what + " is not valid JSON: " + e.Message, e);
+            }
+        }
+
+        /// <summary>The path of <paramref name="key"/> under <paramref name="parent"/>, bracketed when the key has dots.</summary>
+        internal static string PathOf(string parent, string key)
+        {
+            var part = key.IndexOf('.') >= 0 || key.IndexOf(' ') >= 0 ? "['" + key + "']" : key;
+            if (string.IsNullOrEmpty(parent))
+            {
+                return part;
+            }
+
+            return part.StartsWith("[", StringComparison.Ordinal) ? parent + part : parent + "." + part;
+        }
+
+        private static FormatException Missing(string path, string what) =>
+            new FormatException($"The balance file needs {what} at '{path}'.");
+
+        private static JObject Section(JObject parent, string key, string parentPath)
+        {
+            var path = PathOf(parentPath, key);
+            return parent[key] as JObject ?? throw Missing(path, "a section (object)");
+        }
+
+        private static IEnumerable<(string id, JObject entry, string path)> Entries(JObject root, string section)
+        {
+            var o = Section(root, section, string.Empty);
+            var list = new List<(string, JObject, string)>();
+            foreach (var p in o.Properties())
+            {
+                var path = PathOf(section, p.Name);
+                list.Add((p.Name, p.Value as JObject ?? throw Missing(path, "an object"), path));
+            }
+
+            return list;
+        }
+
+        private static long Long(JObject o, string key, string parentPath)
+        {
+            var token = o[key];
+            if (token == null || (token.Type != JTokenType.Integer && token.Type != JTokenType.Float))
+            {
+                throw Missing(PathOf(parentPath, key), "a number");
+            }
+
+            var value = (double)token;
+            if (Math.Abs(value - Math.Round(value)) > 1e-9)
+            {
+                throw Missing(PathOf(parentPath, key), "a whole number");
+            }
+
+            return (long)Math.Round(value);
+        }
+
+        private static double Double(JObject o, string key, string parentPath)
+        {
+            var token = o[key];
+            if (token == null || (token.Type != JTokenType.Integer && token.Type != JTokenType.Float))
+            {
+                throw Missing(PathOf(parentPath, key), "a number");
+            }
+
+            return (double)token;
+        }
+    }
+}

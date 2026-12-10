@@ -2,7 +2,7 @@
 
 ## 1. Balance file and model
 
-- [ ] 1.1 Add `BalanceParameters` (immutable, typed sections) and `BalanceFile.Parse` in `Mogul.Simulation.Economy`, using Newtonsoft as `ResearchTree.Parse` does (design §1). Parse errors name the JSON path. Verify with edit-mode tests that parse a small sample file and report a missing section by path.
+- [x] 1.1 Add `BalanceParameters` (immutable, typed sections) and `BalanceFile.Parse` in `Mogul.Simulation.Economy`, using Newtonsoft as `ResearchTree.Parse` does (design §1). Parse errors name the JSON path. Verify with edit-mode tests that parse a small sample file and report a missing section by path.
 - [ ] 1.2 Create `Content/Resources/Economy/balance.json` with today's values from:
   - `DefaultPrices` and `StartingBalanceTaler`
   - `AccommodationOptionTable` and `ResearchBudgetPresets`
