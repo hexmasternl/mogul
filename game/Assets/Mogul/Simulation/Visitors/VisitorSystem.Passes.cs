@@ -450,6 +450,7 @@ namespace Mogul.Simulation.Visitors
         private void ResetPasses()
         {
             PassCounts.Clear();
+            ResetSeasonPasses();
             _passLines.Clear();
             _passFigures.Clear();
             _passWarnedDay.Clear();

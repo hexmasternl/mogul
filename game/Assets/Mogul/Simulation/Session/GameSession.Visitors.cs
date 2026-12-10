@@ -154,7 +154,7 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>
-        private sealed class SessionVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld
+        private sealed class SessionVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld, ISeasonPassWorld
         {
             private readonly List<VisitorAmenity> _amenities = new List<VisitorAmenity>();
             private int _amenityCount = -1;
@@ -289,6 +289,13 @@ namespace Mogul.Simulation.Session
                 Mogul.Simulation.Economy.ResortValue.ReputationFactor.Of(reputation, _s.ResortValueTuning);
 
             public int[] PassPricesOn(System.DateTime date) => _s.PassPrices.DayPassPricesOn(date);
+
+            public bool SellsSeasonPasses => true;
+
+            public int SeasonPassPrice => _s.PassPrices.Get(Mogul.Simulation.Economy.PassPrices.SeasonId);
+
+            public int StandardDayPassPrice =>
+                _s.PassPrices.EffectivePrice(Mogul.Simulation.Economy.PassPrices.OneDayId, Mogul.Simulation.Economy.PricePeriod.Standard);
 
             public void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, Mogul.Simulation.Structures.StructureRef? structure = null) =>
                 _s.Ledger.Receive(taler, category, structure);

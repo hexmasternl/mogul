@@ -259,7 +259,8 @@ namespace Mogul.Simulation.Economy
 
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
-            IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler)
+            IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
+            SeasonPassBalance seasonPasses)
         {
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
@@ -274,6 +275,7 @@ namespace Mogul.Simulation.Economy
             Staff = staff ?? throw new ArgumentNullException(nameof(staff));
             Visitors = visitors ?? throw new ArgumentNullException(nameof(visitors));
             PlayerPrices = playerPrices ?? throw new ArgumentNullException(nameof(playerPrices));
+            SeasonPasses = seasonPasses ?? throw new ArgumentNullException(nameof(seasonPasses));
         }
 
         public int Version { get; }
@@ -304,6 +306,9 @@ namespace Mogul.Simulation.Economy
         public VisitorMoney Visitors { get; }
 
         public PlayerPrices PlayerPrices { get; }
+
+        /// <summary>The season pass sale to local skiers and the holders' visit rates (game-play-lift-pass-types-periods).</summary>
+        public SeasonPassBalance SeasonPasses { get; }
 
         /// <summary>The lift inspection fee per lift kind key (<c>button-lift</c>, <c>t-bar</c> …; the acceptance inspection is free).</summary>
         public IReadOnlyDictionary<string, long> InspectionFeeTaler => _inspections;

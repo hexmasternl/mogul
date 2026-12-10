@@ -167,6 +167,7 @@ namespace Mogul.Simulation.Economy
             }
 
             PlayerPrices(problems, balance.PlayerPrices);
+            SeasonPasses(problems, balance.SeasonPasses);
             return problems;
         }
 
@@ -336,6 +337,24 @@ namespace Mogul.Simulation.Economy
             if (range.MinTaler > range.MaxTaler || range.DefaultTaler < range.MinTaler || range.DefaultTaler > range.MaxTaler)
             {
                 problems.Add($"{path} lies outside its limits {range.MinTaler}–{range.MaxTaler}.");
+            }
+        }
+
+        private static void SeasonPasses(List<string> problems, SeasonPassBalance s)
+        {
+            if (s.LocalBuyersBase < 0)
+            {
+                problems.Add("seasonPasses.localBuyersBase must not be negative.");
+            }
+
+            if (s.FullAcceptanceRatio < 0f || s.ZeroAcceptanceRatio <= s.FullAcceptanceRatio)
+            {
+                problems.Add("seasonPasses: zeroAcceptanceRatio must be above fullAcceptanceRatio, and both at least 0.");
+            }
+
+            if (s.WeekdayVisitRate < 0f || s.WeekdayVisitRate > 1f || s.WeekendVisitRate < 0f || s.WeekendVisitRate > 1f)
+            {
+                problems.Add("seasonPasses: the visit rates must lie from 0 to 1.");
             }
         }
 

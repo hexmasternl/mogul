@@ -96,7 +96,7 @@ namespace Mogul.Simulation.Visitors
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
-    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld
+    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld, ISeasonPassWorld
     {
         /// <summary>The built amenities (game-play-guest-amenities).</summary>
         public List<VisitorAmenity> AmenityList { get; } = new List<VisitorAmenity>();
@@ -148,6 +148,15 @@ namespace Mogul.Simulation.Visitors
         public Mogul.Simulation.Economy.PassPrices PriceBook { get; set; }
 
         public int[] PassPricesOn(System.DateTime date) => PriceBook != null ? PriceBook.DayPassPricesOn(date) : PassPrices;
+
+        /// <summary>Off unless a test turns the season pass sale on.</summary>
+        public bool SellsSeasonPasses { get; set; }
+
+        public int SeasonPassTaler { get; set; } = 450;
+
+        public int SeasonPassPrice => PriceBook?.Get(Mogul.Simulation.Economy.PassPrices.SeasonId) ?? SeasonPassTaler;
+
+        public int StandardDayPassPrice => PriceBook?.EffectivePrice(Mogul.Simulation.Economy.PassPrices.OneDayId, Mogul.Simulation.Economy.PricePeriod.Standard) ?? PassPrices[0];
 
         public long Received { get; private set; }
 

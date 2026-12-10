@@ -30,6 +30,8 @@ namespace Mogul.Tests.Economy
     ""lockers"": { ""default"": 5, ""min"": 0, ""max"": 99 },
     ""lessons"": { ""kidsGroup"": 45, ""adultGroup"": 55, ""private"": 160, ""min"": 0, ""max"": 999 },
     ""pricePeriods"": { ""default"": 100, ""min"": 50, ""max"": 200, ""step"": 5 }
+  },
+  ""seasonPasses"": { ""localBuyersBase"": 40, ""fullAcceptanceRatio"": 8, ""zeroAcceptanceRatio"": 16, ""weekdayVisitRate"": 0.1, ""weekendVisitRate"": 0.35
   }
 }";
 

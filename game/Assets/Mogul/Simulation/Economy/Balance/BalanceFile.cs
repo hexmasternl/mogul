@@ -71,6 +71,7 @@ namespace Mogul.Simulation.Economy
             var lockers = Section(player, "lockers", "playerPrices");
             var lessons = Section(player, "lessons", "playerPrices");
             var periods = Section(player, "pricePeriods", "playerPrices");
+            var seasonPasses = Section(root, "seasonPasses", string.Empty);
             var inspectionSection = Section(root, "inspections", string.Empty);
             var inspections = new Dictionary<string, long>();
             foreach (var p in inspectionSection.Properties())
@@ -115,7 +116,10 @@ namespace Mogul.Simulation.Economy
                     Range(lockers, "default", "playerPrices.lockers"), Range(lessons, "kidsGroup", "playerPrices.lessons"),
                     Range(lessons, "adultGroup", "playerPrices.lessons"), Range(lessons, "private", "playerPrices.lessons"),
                     Range(periods, "default", "playerPrices.pricePeriods"), (int)Long(periods, "step", "playerPrices.pricePeriods")),
-                inspections);
+                inspections,
+                new SeasonPassBalance((int)Long(seasonPasses, "localBuyersBase", "seasonPasses"), (float)Double(seasonPasses, "fullAcceptanceRatio", "seasonPasses"),
+                    (float)Double(seasonPasses, "zeroAcceptanceRatio", "seasonPasses"), (float)Double(seasonPasses, "weekdayVisitRate", "seasonPasses"),
+                    (float)Double(seasonPasses, "weekendVisitRate", "seasonPasses")));
         }
 
         /// <summary>

@@ -43,6 +43,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             MarkGenerated(day);
+            TrySellSeasonPasses(world, day, date);
 
             // The new-resort boost raises the candidates only; the price check keeps the real reputation factor.
             var demand = phase * NewResortDemand.Factor(day, Tuning);
