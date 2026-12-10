@@ -266,7 +266,7 @@
 .notification-pill__handle {
     margin: 0;
     border-width: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: initial;
     color: var(--color-ink);
 }
 
@@ -410,7 +410,7 @@
     padding: 0 var(--space-4);
     border-width: 0;
     border-radius: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: initial;
     color: var(--color-ink);
 }
 
