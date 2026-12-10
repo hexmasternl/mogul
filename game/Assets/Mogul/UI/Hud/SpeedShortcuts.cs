@@ -34,13 +34,13 @@ namespace Mogul.UI.Hud
 
             if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
             {
-                speed.Select(GameSpeed.FastForward);
+                speed.Select(GameSpeed.Fast);
                 return true;
             }
 
             if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
             {
-                speed.Select(GameSpeed.Hyper);
+                speed.Select(GameSpeed.Fastest);
                 return true;
             }
 

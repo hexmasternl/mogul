@@ -117,7 +117,7 @@ namespace Mogul.Presentation.Session
                 return;
             }
 
-            // Every due step runs; Time.maximumDeltaTime caps a hitch (about 33 steps at Hyper speed).
+            // Every due step runs; Time.maximumDeltaTime (1/3 s) caps a hitch: about 67 steps at Fastest (factor 20).
             Session.Advance(Time.deltaTime * Session.Speed.Factor * _gameSpeed);
         }
 

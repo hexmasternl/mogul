@@ -15,7 +15,7 @@ namespace Mogul.UI.Hud
         public const string SelectedClass = "speed-button--selected";
 
         /// <summary>The speeds in the order of the buttons, left to right.</summary>
-        public static readonly GameSpeed[] Order = { GameSpeed.Paused, GameSpeed.Play, GameSpeed.FastForward, GameSpeed.Hyper };
+        public static readonly GameSpeed[] Order = { GameSpeed.Paused, GameSpeed.Play, GameSpeed.Fast, GameSpeed.Fastest };
 
         /// <summary>The accessible label of each speed (also the button's tooltip).</summary>
         public static string LabelOf(GameSpeed speed)
@@ -24,7 +24,7 @@ namespace Mogul.UI.Hud
             {
                 case GameSpeed.Paused: return "Pause";
                 case GameSpeed.Play: return "Play";
-                case GameSpeed.FastForward: return "Fast forward";
+                case GameSpeed.Fast: return "Fast forward";
                 default: return "Hyper speed";
             }
         }
@@ -35,7 +35,7 @@ namespace Mogul.UI.Hud
             {
                 case GameSpeed.Paused: return "speed-pause";
                 case GameSpeed.Play: return "speed-play";
-                case GameSpeed.FastForward: return "speed-fast-forward";
+                case GameSpeed.Fast: return "speed-fast-forward";
                 default: return "speed-hyper";
             }
         }
