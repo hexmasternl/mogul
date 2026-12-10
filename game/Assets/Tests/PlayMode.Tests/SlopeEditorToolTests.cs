@@ -816,6 +816,147 @@ namespace Mogul.Tests
             Assert.IsTrue(network.Strips.ContainsKey(loaded.Id), "the loaded slope is drawn");
         }
 
+        // --- game-play-piste-lift-connections 7.1 ------------------------------------------------------------------
+
+        /// <summary>
+        /// game-play-piste-lift-connections 7.1: a T-bar with a slope whose start zone covers the top station and whose
+        /// end zone covers the base station; expert guests from a hotel by the base ski the loop for 30 game minutes and
+        /// nobody gets stuck. The visitors glide through both zones on their way between the lift and the run.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Connections_TBarLoopWithZonesOverBothStations_ThirtyMinutesWithVisitors_NobodyStuck()
+        {
+            yield return StartGame();
+            var session = Game;
+            session.Ledger.Set(500_000_000);
+            session.Maintenance.BreakdownScale = 0;
+            var (top, bottom, liftId) = BuildTBar();
+            var request = SlopeBesideTBar(top, bottom);
+            var built = session.BuildSlope(request);
+            Assert.IsTrue(built.Built, "the slope is built");
+            var slope = built.Slope;
+            var startZone = session.SlopeNetwork.FindZone(slope.StartZoneId);
+            var endZone = session.SlopeNetwork.FindZone(slope.EndZoneId);
+            Assert.IsTrue(startZone.Contains(top), "the start zone covers the top station");
+            Assert.IsTrue(endZone.Contains(bottom), "the end zone covers the base station");
+
+            var net = session.VisitorWorld.Network;
+            Assert.IsTrue(net.HasSkiLoop, "the T-bar and the slope make a loop");
+            var exit = net.LiftExit(liftId);
+            Assert.GreaterOrEqual(exit, 0);
+            var sections = session.SlopeNetwork.SectionsOf(slope);
+            var glide = net.Edges[net.Nodes[exit].Out[0]];
+            Assert.AreEqual(math.distance(net.Lifts[liftId].Exit, slope.Profile.PointAt(sections.OfficialStart)), glide.Length, 1f,
+                "the exit's connection ends at the official start point");
+
+            // A hotel 60 m behind the base station; expert guests arrive the evening before Tuesday 12 January 2027.
+            var along = math.normalize(top - bottom);
+            session.AddHotel(Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.IdOf(
+                Mogul.Simulation.Accommodation.Hotels.HotelSize.Small, Mogul.Simulation.Accommodation.Hotels.HotelVariant.Regular), 40, bottom - along * 60f);
+            session.SetOpenToPublic(true);
+            var day = DayIndexOf(2027, 1, 12);
+            session.Calendar.Set(Mogul.Simulation.Visitors.VisitorSystem.At(day - 1, 19.0));
+            var world = session.VisitorWorld;
+            var home = world.Accommodations.First(h => h.Kind == Mogul.Simulation.Visitors.VisitorHomeKind.Hotel);
+            for (var i = 0; i < 6; i++)
+            {
+                var group = session.Visitors.Spawn(world, Mogul.Simulation.Visitors.VisitorKind.StayGuest, home, 2, 7, session.Calendar.GameSeconds);
+                foreach (var id in group.Members)
+                {
+                    session.Visitors.Registry.Find(id).Skill = Mogul.Simulation.Visitors.VisitorSkill.Expert;
+                }
+            }
+
+            yield return StepUntil(session, Mogul.Simulation.Visitors.VisitorSystem.At(day, 10.0), null);
+
+            var rode = false;
+            var skied = false;
+            var glided = false;
+            var stuck = 0;
+            yield return StepUntil(session, Mogul.Simulation.Visitors.VisitorSystem.At(day, 10.5), () =>
+            {
+                foreach (var v in session.Visitors.Registry.All)
+                {
+                    rode |= v.State == Mogul.Simulation.Visitors.VisitorState.Riding;
+                    skied |= v.State == Mogul.Simulation.Visitors.VisitorState.Skiing;
+                    glided |= Mogul.Simulation.Visitors.VisitorSystem.IsGliding(v);
+                    stuck += v.State == Mogul.Simulation.Visitors.VisitorState.Stuck ? 1 : 0;
+                }
+            });
+
+            Assert.AreEqual(0, stuck, "no visitor gets stuck");
+            Assert.IsTrue(rode, "visitors ride the T-bar");
+            Assert.IsTrue(skied, "visitors ski the slope");
+            Assert.IsTrue(glided, "visitors glide through the zones");
+        }
+
+        /// <summary>
+        /// game-play-piste-lift-connections 7.1: a save from before this change (the format-29 fixture, with two slopes
+        /// sharing a zone at a T-bar) loads with every zone drawn and the same trees removed.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Connections_AnOlderSave_LoadsWithZonesDrawnAndTheSameTrees()
+        {
+            var fixture = System.IO.Path.Combine(Application.dataPath, "Tests", "Simulation.Tests", "Saving", "Fixtures", "v29.mgl");
+            var (_, snapshot) = Mogul.Simulation.Saving.SaveFormat.Decode(System.IO.File.ReadAllBytes(fixture));
+            Assert.Greater(snapshot.SlopeZones?.Count ?? 0, 0, "the fixture has zones");
+            Boot(catalog: new FileSaveCatalog());
+            System.IO.Directory.CreateDirectory(SavesDirectory);
+            System.IO.File.Copy(fixture, System.IO.Path.Combine(SavesDirectory, "older.mgl"));
+            yield return LoadMainMenu();
+            Click(Q("continue"));
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene, "the Game scene", 1200);
+            yield return WaitForGameScene();
+            yield return null;
+
+            CollectionAssert.AreEquivalent(snapshot.Cover.RemovedTrees, Game.RemovedTrees.ToArray(), "the same trees are removed");
+            var view = Object.FindAnyObjectByType<SlopeNetworkView>();
+            Assert.IsNotNull(view);
+            Assert.Greater(Game.SlopeNetwork.Zones.Count, 0);
+            foreach (var zone in Game.SlopeNetwork.Zones)
+            {
+                Assert.IsTrue(view.Zones.ContainsKey(zone.Id), "zone " + zone.Id + " is drawn");
+            }
+        }
+
+        /// <summary>Steps the session to <paramref name="until"/>, calling <paramref name="each"/> every 10 steps.</summary>
+        private static IEnumerator StepUntil(GameSession session, long until, System.Action each)
+        {
+            var steps = 0;
+            while (session.Calendar.GameSeconds < until)
+            {
+                session.Step();
+                steps++;
+                if (steps % 10 == 0)
+                {
+                    each?.Invoke();
+                }
+
+                if (steps % 2000 == 0)
+                {
+                    yield return null;
+                }
+            }
+
+            each?.Invoke();
+        }
+
+        /// <summary>The local day index of a calendar date (as VisitorSystem.DayOf counts days).</summary>
+        private static long DayIndexOf(int year, int month, int dayOfMonth)
+        {
+            var target = new System.DateTime(year, month, dayOfMonth);
+            for (long d = 0; d < 4000; d++)
+            {
+                if (Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(Mogul.Simulation.Visitors.VisitorSystem.At(d, 12.0)).Date == target)
+                {
+                    return d;
+                }
+            }
+
+            Assert.Fail("no such date");
+            return 0;
+        }
+
         // --- helpers -----------------------------------------------------------------------------------------------
 
         /// <summary>A T-bar on the base map: its top exit, base entrance and id.</summary>
