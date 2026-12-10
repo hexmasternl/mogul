@@ -9,20 +9,21 @@ namespace Mogul.Presentation.Slopes
 {
     /// <summary>
     /// Draws the built slopes (slope-network "Built slopes are drawn", design §7): each slope's strip and each zone (once,
-    /// however many slopes share it) as
-    /// prepared white snow just above the ground, with no planning mask or centre line. A strip is built when the
-    /// slope is built or loaded and rebuilt when the ground under it changes. It follows the runner's session.
+    /// however many slopes share it) as prepared snow just above the ground, with no planning mask or centre line. The
+    /// material is Mogul/SlopeSnow (game-play-slope-snow-markers design §1): the terrain's snow colour and lighting at
+    /// full cover, opaque so overlaps show no doubled brightness. A strip is built when the slope is built or loaded and
+    /// rebuilt when the ground under it changes. It follows the runner's session.
     /// </summary>
     public sealed class SlopeNetworkView : MonoBehaviour
     {
         /// <summary>Height above the ground (m): enough to avoid z-fighting at the default camera distances.</summary>
         public const float Raise = 0.12f;
 
-        /// <summary>
-        /// Prepared snow, fully opaque so where zones and strips overlap they read as one area of snow with no doubled
-        /// brightness (game-play-piste-lift-connections design §5).
-        /// </summary>
-        public static readonly Color PreparedSnow = new Color(0.97f, 0.98f, 1f, 1f);
+        /// <summary>The slope snow material's name under a Resources folder.</summary>
+        public const string SlopeSnowResource = "MogulSlopeSnow";
+
+        /// <summary>The slope snow material (Mogul/SlopeSnow) from Resources.</summary>
+        public static Material LoadSlopeSnow() => Resources.Load<Material>(SlopeSnowResource);
 
         [SerializeField] private SimulationRunner _runner;
         [SerializeField] private Material _material;
@@ -56,7 +57,7 @@ namespace Mogul.Presentation.Slopes
                 view = go.AddComponent<SlopeNetworkView>();
             }
 
-            view._material = view._material != null ? view._material : material;
+            view._material = view._material != null ? view._material : material != null ? material : LoadSlopeSnow();
             view._runner = view._runner != null ? view._runner : runner;
             view.Attach();
             return view;
@@ -215,7 +216,7 @@ namespace Mogul.Presentation.Slopes
 
             if (!_strips.TryGetValue(slope.Id, out var strip) || strip == null)
             {
-                strip = SlopeMeshes.Part(transform, "Slope " + slope.Id, _material, PreparedSnow, 1);
+                strip = SlopeSnowPart("Slope " + slope.Id);
                 _strips[slope.Id] = strip;
             }
 
@@ -235,11 +236,19 @@ namespace Mogul.Presentation.Slopes
 
             if (!_zones.TryGetValue(zone.Id, out var disc) || disc == null)
             {
-                disc = SlopeMeshes.Part(transform, "Zone " + zone.Id, _material, PreparedSnow, 1);
+                disc = SlopeSnowPart("Zone " + zone.Id);
                 _zones[zone.Id] = disc;
             }
 
             SlopeMeshes.GroundDisc(disc.sharedMesh, zone.Centre, zone.Radius, _session.Field, Raise);
+        }
+
+        /// <summary>A strip or zone in slope snow: no colour block, receives shadows like the terrain, casts none.</summary>
+        private MeshFilter SlopeSnowPart(string name)
+        {
+            var part = SlopeMeshes.Part(transform, name, _material, 1);
+            part.GetComponent<MeshRenderer>().receiveShadows = true;
+            return part;
         }
     }
 }

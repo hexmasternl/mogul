@@ -37,6 +37,8 @@ namespace Mogul.Tools.Terrain
         [SerializeField] private Material _marker;
         [Tooltip("Transparent unlit material for the flattened-ground preview.")]
         [SerializeField] private Material _graded;
+        [Tooltip("Built slope snow (Mogul/SlopeSnow): terrain snow colour and lighting at full cover. Loaded from Resources when empty.")]
+        [SerializeField] private Material _slopeSnow;
         [SerializeField] private SimulationRunner _runner;
         [SerializeField] private Camera _camera;
 
@@ -84,6 +86,13 @@ namespace Mogul.Tools.Terrain
             set => _graded = value;
         }
 
+        /// <summary>The built slopes' material (game-play-slope-snow-markers design §1); the Resources copy when not set.</summary>
+        public Material SlopeSnow
+        {
+            get => _slopeSnow != null ? _slopeSnow : _slopeSnow = SlopeNetworkView.LoadSlopeSnow();
+            set => _slopeSnow = value;
+        }
+
         public SimulationRunner Runner
         {
             get => _runner;
@@ -113,7 +122,7 @@ namespace Mogul.Tools.Terrain
             }
 
             BuildToolRegistry.Ready += Register;
-            SlopeNetworkView.Ensure(transform, _graded, _runner); // built slopes are drawn whether or not the editor is open
+            SlopeNetworkView.Ensure(transform, SlopeSnow, _runner); // built slopes are drawn whether or not the editor is open
         }
 
         /// <summary>

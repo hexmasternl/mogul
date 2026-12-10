@@ -621,6 +621,7 @@ namespace Mogul.Editor.Scenes
             tool.Runner = runner;
             tool.Marker = Lifts.TowLiftPrefabBuilder.EnsureMarkerMaterial();
             tool.Graded = EnsureGradedMaterial();
+            tool.SlopeSnow = AssetDatabase.LoadAssetAtPath<Material>(SlopeSnowMaterialPath);
             tool.PanelAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(TerrainEditorPanelPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
             EditorUtility.SetDirty(tool);
@@ -629,6 +630,9 @@ namespace Mogul.Editor.Scenes
         public const string TerrainEditorPanelPath = "Assets/Mogul/UI/Build/Terrain/TerrainEditorPanel.uxml";
 
         public const string GradedMaterialPath = ModelImport.MaterialsFolder + "MogulGraded.mat";
+
+        /// <summary>The built slopes' snow material (game-play-slope-snow-markers), in Resources so the view can load it too.</summary>
+        public const string SlopeSnowMaterialPath = "Assets/Mogul/Content/Resources/" + Mogul.Presentation.Slopes.SlopeNetworkView.SlopeSnowResource + ".mat";
 
         /// <summary>
         /// The flatten preview's material (design §4): URP Unlit, transparent with alpha blending and no depth write;

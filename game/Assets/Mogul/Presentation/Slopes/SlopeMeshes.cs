@@ -196,6 +196,14 @@ namespace Mogul.Presentation.Slopes
         /// <summary>A child object drawing a dynamic mesh in <paramref name="material"/> tinted <paramref name="colour"/>.</summary>
         public static MeshFilter Part(Transform parent, string name, Material material, Color colour, int sortingOrder = 0)
         {
+            var filter = Part(parent, name, material, sortingOrder);
+            SetColour(filter.GetComponent<MeshRenderer>(), colour);
+            return filter;
+        }
+
+        /// <summary>A child object drawing a dynamic mesh in <paramref name="material"/> as it is (no colour block).</summary>
+        public static MeshFilter Part(Transform parent, string name, Material material, int sortingOrder)
+        {
             var go = new GameObject(name);
             go.layer = 2; // Ignore Raycast: previews never block camera rays
             go.transform.SetParent(parent, false);
@@ -208,7 +216,6 @@ namespace Mogul.Presentation.Slopes
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.sortingOrder = sortingOrder;
-            SetColour(renderer, colour);
             return filter;
         }
 
