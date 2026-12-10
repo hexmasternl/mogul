@@ -172,7 +172,7 @@ namespace Mogul.Tests
             var result = value.Result;
             var beginner = value.Calculator.Segments.Segments.First(s => s.Skill == SkillProfile.Beginner && s.Budget == VisitorBudget.Standard);
             var withRental = result.Score(ResortFactor.Services, beginner.Index);
-            var without = new ServicesProvider(new SessionServiceSource(session.SkiSchools, session.ServiceBuildings, session.SkiGardens));
+            var without = new ServicesProvider(new SessionServiceSource(session.SkiSchools, session.ServiceBuildings, session.SkiGardens, null, session.ParkingLots), session.Features);
             without.Prepare(new FactorContext(value.Tuning, result.PeakDemand));
             var withoutRental = without.Score(beginner);
             log.AppendFormat(CultureInfo.InvariantCulture, "Services for beginners: {0:F1} with the rental, {1:F1} without.", withRental, withoutRental);
