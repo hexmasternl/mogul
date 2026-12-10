@@ -393,27 +393,27 @@ namespace Mogul.UI.Hud
             switch (entry.Kind)
             {
                 case ResearchCardKind.Available:
-                    actions.Add(MakeAction(name, "start", "Start", () => session?.StartResearch(p.Id)));
+                    actions.Add(MakeAction(name, "start", "Start", () => session?.SetResearchOn(p.Id, true)));
                     var full = _research.QueueFull;
-                    var queue = MakeAction(name, "queue", full ? QueueFullText : "Queue", () => session?.QueueResearch(p.Id));
+                    var queue = MakeAction(name, "queue", full ? QueueFullText : "Queue", () => session?.SetResearchOn(p.Id, true));
                     queue.SetEnabled(!full);
                     actions.Add(queue);
                     break;
                 case ResearchCardKind.Active:
-                    actions.Add(MakeAction(name, "stop", "Stop", () => session?.StopResearch()));
+                    actions.Add(MakeAction(name, "stop", "Stop", () => session?.SetResearchOn(p.Id, false)));
                     break;
                 case ResearchCardKind.Queued:
-                    var up = MakeAction(name, "up", "Move up", () => session?.MoveQueued(p.Id, -1));
+                    var up = MakeAction(name, "up", "Move up", () => { });
                     up.SetEnabled(entry.QueuePosition > 1);
-                    var down = MakeAction(name, "down", "Move down", () => session?.MoveQueued(p.Id, +1));
+                    var down = MakeAction(name, "down", "Move down", () => { });
                     down.SetEnabled(entry.QueuePosition < _research.Queue.Count);
                     actions.Add(up);
                     actions.Add(down);
-                    actions.Add(MakeAction(name, "remove", "Remove", () => session?.RemoveQueued(p.Id)));
+                    actions.Add(MakeAction(name, "remove", "Remove", () => session?.SetResearchOn(p.Id, false)));
                     break;
                 case ResearchCardKind.Locked when _research.ActiveId != null && _research.CanQueue(p.Id):
                     var behind = _research.QueueFull;
-                    var queueBehind = MakeAction(name, "queue", behind ? QueueFullText : "Queue", () => session?.QueueResearch(p.Id));
+                    var queueBehind = MakeAction(name, "queue", behind ? QueueFullText : "Queue", () => session?.SetResearchOn(p.Id, true));
                     queueBehind.SetEnabled(!behind); // queued behind its active or queued prerequisite (research-tree)
                     actions.Add(queueBehind);
                     break;

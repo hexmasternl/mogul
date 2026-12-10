@@ -18,16 +18,11 @@ namespace Mogul.Simulation.Session
 
         public bool SetResearchBudget(ResearchBudget budget) => Research.SetBudget(budget);
 
-        public bool StartResearch(string projectId) => Stamp().Start(projectId);
-
-        public bool QueueResearch(string projectId) => Stamp().Enqueue(projectId);
-
-        public bool RemoveQueued(string projectId) => Research.RemoveQueued(projectId);
-
-        /// <summary>Moves a queued project up (−1) or down (+1).</summary>
-        public bool MoveQueued(string projectId, int by) => Research.MoveQueued(projectId, by);
-
-        public bool StopResearch() => Stamp().Stop();
+        /// <summary>
+        /// Switches research on a project on or off (game-play-research-parallel-projects design §1): on only for an
+        /// available project, off only for a switched-on one. A player command: works while time is paused.
+        /// </summary>
+        public bool SetResearchOn(string projectId, bool on) => Stamp().SetOn(projectId, on);
 
         /// <summary>Whether a buildable item (catalogue id) is invented or needs no research (research-locks).</summary>
         public bool IsUnlocked(string itemId) => Research.IsUnlocked(itemId);

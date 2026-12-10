@@ -19,7 +19,7 @@ Before starting, check `development` for other changes that bumped `SaveFormat.C
 
 ## 4. Session commands
 
-- [ ] 4.1 Replace `StartResearch`, `QueueResearch`, `RemoveQueued`, `MoveQueued` and `StopResearch` in `GameSession.Research.cs` with `SetResearchOn(id, on)` (works while paused, stamps notifications). Update every caller and test. Verify the solution compiles (`CompilePlayerScripts`) and edit-mode tests pass.
+- [x] 4.1 Replace `StartResearch`, `QueueResearch`, `RemoveQueued`, `MoveQueued` and `StopResearch` in `GameSession.Research.cs` with `SetResearchOn(id, on)` (works while paused, stamps notifications). Update every caller and test. Verify the solution compiles (`CompilePlayerScripts`) and edit-mode tests pass.
 
 ## 5. Research panel
 

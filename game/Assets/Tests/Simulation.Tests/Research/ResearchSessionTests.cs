@@ -30,7 +30,7 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(11, session.Calendar.Month);
             Assert.AreEqual(ResearchBudget.None, session.Research.Budget);
             Assert.IsTrue(session.SetResearchBudget(ResearchBudget.Medium), "a player command: works while paused");
-            Assert.IsTrue(session.StartResearch(ResearchCatalogue.TripleChairLiftId));
+            Assert.IsTrue(session.SetResearchOn(ResearchCatalogue.TripleChairLiftId, true));
             var research = new List<long>();
             session.Ledger.Booked += b =>
             {
@@ -57,7 +57,7 @@ namespace Mogul.Tests.Research
             foreach (var s in new[] { slow, fast })
             {
                 s.SetResearchBudget(ResearchBudget.High);
-                s.StartResearch(ResearchCatalogue.TripleChairLiftId);
+                s.SetResearchOn(ResearchCatalogue.TripleChairLiftId, true);
             }
 
             // Normal speed: small advances; high speed: big advances (more steps per frame).
@@ -83,8 +83,8 @@ namespace Mogul.Tests.Research
         {
             // game-play-research-parallel-projects task 1.3.
             var session = NewSession();
-            session.Research.SetOn(ResearchCatalogue.TripleChairLiftId, true);
-            session.Research.SetOn("research.hospitality.hotels", true);
+            session.SetResearchOn(ResearchCatalogue.TripleChairLiftId, true);
+            session.SetResearchOn("research.hospitality.hotels", true);
             Assert.IsTrue(session.DebugInvent(ResearchCatalogue.TripleChairLiftId));
             CollectionAssert.AreEqual(new[] { "research.hospitality.hotels" }, session.Research.SwitchedOn);
             Assert.Greater(session.DebugInventAll(), 0);
