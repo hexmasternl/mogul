@@ -136,6 +136,31 @@ namespace Mogul.Simulation.Milestones
         /// <summary>The nightly evaluation (registered after the reputation update).</summary>
         public void Night() => Evaluate();
 
+        /// <summary>Applies a claimed reward (the session books Taler and boosts the reputation); nothing when unset.</summary>
+        [Mogul.Simulation.Saving.NotSaved("Wiring to the session's ledger and reputation.")]
+        public Action<MilestoneReward> ApplyReward { get; set; }
+
+        /// <summary>Whether <paramref name="id"/> is completed and not claimed yet (its Claim action is available).</summary>
+        public bool CanClaim(string id) => _states.TryGetValue(id ?? string.Empty, out var s) && s.IsCompleted && !s.IsClaimed;
+
+        /// <summary>
+        /// Claims a completed milestone's reward (design §4): applies it once, records the claim date and raises
+        /// <see cref="Changed"/>. A milestone that is not completed or already claimed changes nothing and returns false.
+        /// </summary>
+        public bool Claim(string id)
+        {
+            if (!CanClaim(id))
+            {
+                return false;
+            }
+
+            var state = _states[id];
+            state.ClaimedAt = _now();
+            ApplyReward?.Invoke(Definition(id).Reward);
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <summary>Tells listeners the states changed (a claim or a restore).</summary>
         internal void RaiseChanged() => Changed?.Invoke();
     }

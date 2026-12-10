@@ -10,7 +10,7 @@
 
 - [x] 2.1 Add `MilestoneSystem` with per-id state (completed day, claimed day), `Evaluate()` using a start-of-evaluation snapshot for prerequisites, latched completion and a `Changed` event (design §3); verify with edit-mode tests: a chain advances one step per evaluation, a completed milestone stays completed after its metric falls, and two runs on the same state give the same result
 - [x] 2.2 Register the system on `GameSession` as an `INightTick` after the reputation, and evaluate after each structure-built event (tow lift, chairlift, detachable chairlift, slope); verify with edit-mode tests that building a first tow lift while paused completes `first-lift` at once, and that `visitors-100` completes only at the night tick
-- [ ] 2.3 Add `Claim(id)`: Taler grant through `Ledger.Receive`, reputation boost through a new clamped `Reputation.Boost(int)`, once only (design §4); verify with edit-mode tests: Tl 400,000 + Tl 25,000 = Tl 425,000, a second claim changes nothing, claiming an uncompleted milestone returns false, a boost of 5 at 98 gives 100
+- [x] 2.3 Add `Claim(id)`: Taler grant through `Ledger.Receive`, reputation boost through a new clamped `Reputation.Boost(int)`, once only (design §4); verify with edit-mode tests: Tl 400,000 + Tl 25,000 = Tl 425,000, a second claim changes nothing, claiming an uncompleted milestone returns false, a boost of 5 at 98 gives 100
 - [ ] 2.4 Add the completed-milestone query by id that throws on unknown ids; verify with edit-mode tests for completed, claimed, not completed and unknown ids
 
 ## 3. Notifications

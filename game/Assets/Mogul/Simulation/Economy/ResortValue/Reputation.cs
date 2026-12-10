@@ -80,6 +80,12 @@ namespace Mogul.Simulation.Economy.ResortValue
         }
 
         /// <summary>
+        /// Adds <paramref name="points"/> at once, capped at 100 (a milestone reward; game-play-milestones design §4). Later
+        /// nights move the value towards its target as usual, so the boost decays.
+        /// </summary>
+        public void Boost(int points) => Value = Math.Max(0.0, Math.Min(100.0, Value + points));
+
+        /// <summary>
         /// The nightly update: pushes the current value into the ring, then moves towards
         /// target = (1 − w_r) × <paramref name="resortValue"/> + w_r × <paramref name="meanDayRating"/>, with
         /// w_r = 0.6 × min(1, <paramref name="ratedVisitors"/> ÷ 50) (0 without ratings).

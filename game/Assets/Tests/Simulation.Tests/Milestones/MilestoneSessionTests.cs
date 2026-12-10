@@ -45,5 +45,51 @@ namespace Mogul.Tests.Milestones
             StepOverMidnight(session);
             Assert.AreEqual(MilestoneStatus.Completed, session.Milestones.StatusOf(MilestoneCatalogue.Visitors100Id));
         }
+
+        // ---- 2.3 claiming ----
+
+        [Test]
+        public void ClaimATalerGrant_AddsItOnce()
+        {
+            var session = MaintenanceTestWorld.Session();
+            MaintenanceTestWorld.Tow(session, TowLiftCatalogue.ButtonId, new float2(400f, 400f), 400f);
+            session.Ledger.Set(400_000);
+
+            Assert.IsTrue(session.Milestones.Claim(MilestoneCatalogue.FirstLiftId));
+            Assert.AreEqual(425_000, session.Ledger.BalanceTaler);
+            Assert.AreEqual(MilestoneStatus.Claimed, session.Milestones.StatusOf(MilestoneCatalogue.FirstLiftId));
+
+            Assert.IsFalse(session.Milestones.Claim(MilestoneCatalogue.FirstLiftId), "a second claim");
+            Assert.AreEqual(425_000, session.Ledger.BalanceTaler, "changes nothing");
+        }
+
+        [Test]
+        public void ClaimingAnUncompletedMilestone_ReturnsFalse()
+        {
+            var session = MaintenanceTestWorld.Session();
+            var balance = session.Ledger.BalanceTaler;
+            Assert.IsFalse(session.Milestones.Claim(MilestoneCatalogue.FirstSlopeId));
+            Assert.IsFalse(session.Milestones.Claim(MilestoneCatalogue.Lifts3Id));
+            Assert.AreEqual(balance, session.Ledger.BalanceTaler);
+            Assert.AreEqual(MilestoneStatus.Active, session.Milestones.StatusOf(MilestoneCatalogue.FirstSlopeId));
+        }
+
+        [Test]
+        public void AReputationBoostOf5_At98_Gives100()
+        {
+            var session = MaintenanceTestWorld.Session();
+            var reputation = session.ResortValue.Reputation;
+            reputation.Restore(98.0, new double[0]);
+            var system = new MilestoneSystem(new[]
+            {
+                new MilestoneDefinition("boost", "Boost", MilestoneMetric.Lifts, 1, new ReputationBoost(5)),
+            }, new MilestoneContext(() => 1, null, null, null, null), () => 0L)
+            {
+                ApplyReward = r => reputation.Boost(((ReputationBoost)r).Points),
+            };
+            system.Evaluate();
+            Assert.IsTrue(system.Claim("boost"));
+            Assert.AreEqual(100.0, reputation.Value, 1e-9);
+        }
     }
 }
