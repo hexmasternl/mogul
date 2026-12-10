@@ -332,6 +332,8 @@ namespace Mogul.UI.Game
                     ? new Mogul.UI.Details.GarageDetailsContent(() => _game, id, Details.Confirm)
                     : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
             });
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Amenity, id =>
+                _game?.Amenities.Find(id) != null ? new Mogul.UI.Details.AmenityDetailsContent(() => _game, id) : null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.SkiSchool, id =>
                 _game?.SkiSchools.Find(id) != null ? new Mogul.UI.Details.SkiSchoolDetailsContent(() => _game, id, Details.Confirm) : null);
             Follow = new Mogul.UI.Hud.VisitorFollow(_document.rootVisualElement, () => _game, AnyPanelOpen);

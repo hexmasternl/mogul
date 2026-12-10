@@ -659,6 +659,7 @@ Transform:
   - {fileID: 172900608}
   - {fileID: 1598880676}
   - {fileID: 480895871}
+  - {fileID: 1823677296}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &798493648
@@ -1194,6 +1195,68 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Viewing.PlayAreaHost
   _settings: {fileID: 11400000, guid: 7be59f0e8ef4c4848b3356b73eb37871, type: 2}
   _unlockSettings: {fileID: 11400000, guid: 8d4f2a6c1e3b4d5f8a9b0c1d2e3f4a5b, type: 2}
+--- !u!1 &1823677295
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1823677296}
+  - component: {fileID: 1823677298}
+  - component: {fileID: 1823677297}
+  m_Layer: 0
+  m_Name: Amenities
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1823677296
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1823677295}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 697769849}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1823677297
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1823677295}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3626b15600d536e47a87d14089b01f5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Tools::Mogul.Tools.Services.AmenityBuildMode
+  _tool: {fileID: 1650190109}
+  _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
+  _runner: {fileID: 2088036624}
+  _camera: {fileID: 0}
+--- !u!114 &1823677298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1823677295}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7af9d76f5d0c3d5408878720ed73babf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.AmenityPresenter
+  _runner: {fileID: 2088036624}
 --- !u!1 &2086872758
 GameObject:
   m_ObjectHideFlags: 0

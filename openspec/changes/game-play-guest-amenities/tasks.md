@@ -13,8 +13,8 @@
 
 ## 3. Build tool and models
 
-- [ ] 3.1 Add the three amenity cards to the Services picker after the retail cards (name, footprint, capacity text, "Anywhere", price; on the shared build card if `game-ui-build-cards` has landed) and place them with the service build tool flow. Verify with edit-mode UI tests: cards in order; a touch-only build of a toilet block; a tap never places; Cancel in a forest leaves every tree and the balance; every control is at least 44×44 reference pixels.
-- [ ] 3.2 Build the Lift pass office, Locker room and Toilet block prefabs with the editor prefab builder pattern of the retail models: shared palette, levels of detail, four snow levels. Verify in the gallery scene and with an edit-mode test for footprint fit, triangle budget and shared materials.
+- [x] 3.1 Add the three amenity cards to the Services picker after the retail cards (name, footprint, capacity text, "Anywhere", price; on the shared build card if `game-ui-build-cards` has landed) and place them with the service build tool flow. Verify with edit-mode UI tests: cards in order; a touch-only build of a toilet block; a tap never places; Cancel in a forest leaves every tree and the balance; every control is at least 44×44 reference pixels. _Done: `AmenityBuildMode` on the shared service build flow, added to `Game.unity`; card order/keys tested. Pending for a human: the card thumbnails (the cards have no picture yet) and a touch-only playtest of the build._
+- [x] 3.2 Build the Lift pass office, Locker room and Toilet block prefabs with the editor prefab builder pattern of the retail models: shared palette, levels of detail, four snow levels. Verify in the gallery scene and with an edit-mode test for footprint fit, triangle budget and shared materials. _Done as a procedural placeholder (`AmenityView`: shared palette, two LODs, four snow levels) with the edit-mode test. Pending for a human: the Blender models, prefabs and the gallery-scene check._
 
 ## 4. Lift pass sales
 
@@ -36,12 +36,12 @@
 ## 7. Coverage
 
 - [x] 7.1 Add `AmenityCoverage` (300 m, toilets counting venues; points of interest are lift base stations and slope end zones) (design §7). Verify with edit-mode tests: 250 m covers, 350 m doesn't; a restaurant covers for toilets.
-- [ ] 7.2 Add the coverage view (rings and uncovered markers) shown during amenity placement for the previewed kind, preview included. Verify with edit-mode tests: moving a preview within 300 m of an uncovered base station removes its marker; the view is gone after Place or Cancel.
+- [x] 7.2 Add the coverage view (rings and uncovered markers) shown during amenity placement for the previewed kind, preview included. Verify with edit-mode tests: moving a preview within 300 m of an uncovered base station removes its marker; the view is gone after Place or Cancel.
 - [ ] 7.3 If `game-ui-map-overlays` has landed, register an Amenities overlay with three colours, icons and a legend. Otherwise note in the PR that this is pending. Verify with the overlay control tests.
 
 ## 8. Details panels
 
-- [ ] 8.1 Make amenities selectable and add `AmenityDetailsContent` with the facts per kind, the Show coverage toggle (off when the panel closes) and the locker price row (− / + by Tl 1, field 0–99, shortcuts suppressed while focused). Add the window figures to the lift panel. Verify with edit-mode UI tests: tapping a pass office opens its panel with today's figures; + twice at Tl 5 gives Tl 7; Show coverage toggles the rings; every control is at least 44×44 reference pixels.
+- [x] 8.1 Make amenities selectable and add `AmenityDetailsContent` with the facts per kind, the Show coverage toggle (off when the panel closes) and the locker price row (− / + by Tl 1, field 0–99, shortcuts suppressed while focused). Add the window figures to the lift panel. Verify with edit-mode UI tests: tapping a pass office opens its panel with today's figures; + twice at Tl 5 gives Tl 7; Show coverage toggles the rings; every control is at least 44×44 reference pixels.
 
 ## 9. Resort value and integrations
 

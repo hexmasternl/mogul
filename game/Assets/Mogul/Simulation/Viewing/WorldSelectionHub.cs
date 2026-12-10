@@ -22,6 +22,9 @@ namespace Mogul.Simulation.Viewing
 
         /// <summary>A ski school (game-play-ski-school-lessons): instructors, lesson prices and today's lessons.</summary>
         SkiSchool,
+
+        /// <summary>A lift pass office, locker room or toilet block (game-play-guest-amenities).</summary>
+        Amenity,
     }
 
     /// <summary>One selected object: its kind and its id in that kind's registry.</summary>

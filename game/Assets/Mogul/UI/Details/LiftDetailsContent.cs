@@ -56,6 +56,8 @@ namespace Mogul.UI.Details
             QueueLabel = DetailsRows.Row(Root, "Queue", "lift-queue");
             WaitLabel = DetailsRows.Row(Root, "Wait now", "lift-wait");
             PeakWaitLabel = DetailsRows.Row(Root, "Peak wait today", "lift-peak-wait");
+            WindowSoldLabel = DetailsRows.Row(Root, "Passes sold at the window today", "lift-window-sold");
+            WindowWaitLabel = DetailsRows.Row(Root, "Average pass wait", "lift-window-wait");
             Gondola = GondolaDetailsBlock.For(Root, session, liftId);
             CableCar = CableCarDetailsBlock.For(Root, session, liftId);
             SummitMark = DetailsRows.Mark(Root, SummitStationText, "lift-summit");
@@ -124,6 +126,12 @@ namespace Mogul.UI.Details
 
         public Label PeakWaitLabel { get; }
 
+        /// <summary>Lift passes the base station's ticket window sold today (game-play-guest-amenities task 8.1).</summary>
+        public Label WindowSoldLabel { get; }
+
+        /// <summary>The average wait at the ticket window today.</summary>
+        public Label WindowWaitLabel { get; }
+
         private LiftCondition Condition => _session()?.Maintenance.ConditionOf(LiftId);
 
         public string Title => Facts.Name ?? Condition?.Lift.Label ?? "Lift";
@@ -160,6 +168,9 @@ namespace Mogul.UI.Details
             QueueLabel.text = queue.ToString(System.Globalization.CultureInfo.InvariantCulture);
             WaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(wait);
             PeakWaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(peak);
+            session.Visitors.PassFigures.TryGetValue(new StructureRef(StructureKind.Lift, LiftId), out var window);
+            WindowSoldLabel.text = (window?.ServedToday ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            WindowWaitLabel.text = Math.Round(window?.AverageWaitMinutes ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture) + " min";
             Gondola?.Refresh();
             CableCar?.Refresh();
             DetailsRows.ShowMark(SummitMark, session.IsSummitLift(LiftId));
