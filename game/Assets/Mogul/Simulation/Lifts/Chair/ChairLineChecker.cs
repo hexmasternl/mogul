@@ -447,6 +447,108 @@ namespace Mogul.Simulation.Lifts.Chair
             plan.SteepestGradientDeg = steepest;
         }
 
+        // --- Fill in towers ---------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The towers with the fewest added that fix every span that is too long or whose seats come too close to the
+        /// ground (chair-lift-build-tool "Fill in towers"): for each failing span, tries 1, 2, … towers spread evenly
+        /// over it until it passes. The given towers are kept. Returns null when no placement up to 12 towers per span
+        /// fixes it.
+        /// </summary>
+        public static List<float> FillInTowers(IChairLineSpec spec, float2 basePosition, float2 top, IReadOnlyList<float> towerAlongs,
+            ITowTerrain terrain, GondolaSite site = null)
+        {
+            var towers = new List<float>(towerAlongs);
+            var plan = Check(spec, basePosition, top, towers, terrain, site);
+            if (!plan.Issues.Exists(IsSpanTrouble))
+            {
+                return towers;
+            }
+
+            var lh = plan.HorizontalLength;
+            var centres = plan.SupportCentres;
+            for (var k = 0; k < centres.Length - 1; k++)
+            {
+                var a = centres[k];
+                var b = centres[k + 1];
+                if (a == b || !SpanFails(Check(spec, basePosition, top, towers, terrain, site), a, b))
+                {
+                    continue;
+                }
+
+                var lo = math.max(a, spec.HallBeyond + 0.5f);
+                var hi = math.min(b, lh - spec.HallBeyond - 0.5f);
+                // Next to a station the cable is low, so a span from a station also tries its first tower close to it.
+                var fromStation = plan.SupportIsStation[k];
+                var toStation = plan.SupportIsStation[k + 1];
+                var fixedSpan = false;
+                for (var n = 1; n <= 12 && !fixedSpan; n++)
+                {
+                    for (var layout = 0; layout < 2 && !fixedSpan; layout++)
+                    {
+                        if (layout == 1 && !fromStation && !toStation)
+                        {
+                            continue;
+                        }
+
+                        var trial = new List<float>(towers);
+                        trial.AddRange(Spread(a, b, n, layout == 1 && fromStation ? spec.EndTowerDistance : 0f,
+                            layout == 1 && toStation ? spec.EndTowerDistance : 0f, lo, hi));
+                        trial.Sort();
+                        if (!SpanFails(Check(spec, basePosition, top, trial, terrain, site), a, b))
+                        {
+                            towers = trial;
+                            fixedSpan = true;
+                        }
+                    }
+                }
+
+                if (!fixedSpan)
+                {
+                    return null;
+                }
+            }
+
+            return towers;
+        }
+
+        /// <summary>
+        /// <paramref name="n"/> towers over the span from <paramref name="a"/> to <paramref name="b"/>: spread evenly
+        /// between the ends, or, with an anchor distance at an end, with a tower that far from that end and the rest
+        /// spread evenly in between.
+        /// </summary>
+        private static IEnumerable<float> Spread(float a, float b, int n, float anchorA, float anchorB, float lo, float hi)
+        {
+            var start = anchorA > 0f ? a + anchorA : a;
+            var end = anchorB > 0f ? b - anchorB : b;
+            var fixedEnds = (anchorA > 0f ? 1 : 0) + (anchorB > 0f ? 1 : 0);
+            if (n < fixedEnds || end <= start)
+            {
+                yield break;
+            }
+
+            if (anchorA > 0f)
+            {
+                yield return math.clamp(start, lo, hi);
+            }
+
+            var free = n - fixedEnds;
+            for (var i = 1; i <= free; i++)
+            {
+                yield return math.clamp(start + (end - start) * i / (free + 1), lo, hi);
+            }
+
+            if (anchorB > 0f)
+            {
+                yield return math.clamp(end, lo, hi);
+            }
+        }
+
+        private static bool IsSpanTrouble(GondolaLineIssue i) => i.Kind == GondolaIssueKind.SpanTooLong || i.Kind == GondolaIssueKind.Clearance;
+
+        private static bool SpanFails(ChairLinePlan plan, float a, float b) =>
+            plan.Issues.Exists(i => IsSpanTrouble(i) && i.Along > a + 0.01f && i.Along <= b + 0.01f);
+
         private static void Dedupe(List<GondolaLineIssue> issues)
         {
             var seen = new HashSet<(GondolaIssueKind, int, int)>();

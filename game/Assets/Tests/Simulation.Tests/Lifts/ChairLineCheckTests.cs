@@ -23,15 +23,16 @@ namespace Mogul.Tests.Lifts
 
         private static float2 At(float along) => Base + new float2(0f, along);
 
-        /// <summary>Towers every <paramref name="step"/> m up to (not into) the end station.</summary>
+        /// <summary>A tower 40 m from each station and towers every <paramref name="step"/> m in between.</summary>
         internal static List<float> Every(float step, float length)
         {
-            var list = new List<float>();
-            for (var a = step; a < length - 30f; a += step)
+            var list = new List<float> { 40f };
+            for (var a = step; a < length - 60f; a += step)
             {
                 list.Add(a);
             }
 
+            list.Add(length - 40f);
             return list;
         }
 
@@ -56,7 +57,7 @@ namespace Mogul.Tests.Lifts
                 var plan = ChairLineChecker.Check(spec, Base, At(1000f), Every(200f, 1000f), Slope(15f));
                 Assert.IsTrue(plan.IsValid, spec + ": " + string.Join(", ", plan.Issues));
                 Assert.Greater(plan.Length, 1000f);
-                Assert.AreEqual(4, plan.Towers.Count);
+                Assert.AreEqual(6, plan.Towers.Count);
                 Assert.Greater(plan.Chairs, 0);
             }
         }
@@ -84,7 +85,7 @@ namespace Mogul.Tests.Lifts
         {
             var triple = ChairLineChecker.Check(Triple, Base, At(900f), new[] { 280f, 500f, 700f }, Flat());
             Assert.AreEqual("Gap 280 m, max 250 m.", Text(triple, GondolaIssueKind.SpanTooLong));
-            var detachable = ChairLineChecker.Check(DQuad, Base, At(900f), new[] { 280f, 560f }, Flat());
+            var detachable = ChairLineChecker.Check(DQuad, Base, At(900f), new[] { 40f, 320f, 600f, 860f }, Flat());
             Assert.IsFalse(detachable.Issues.Any(i => i.Kind == GondolaIssueKind.SpanTooLong), string.Join(", ", detachable.Issues));
         }
 

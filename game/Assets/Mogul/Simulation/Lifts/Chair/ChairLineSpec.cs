@@ -52,6 +52,9 @@ namespace Mogul.Simulation.Lifts.Chair
         /// <summary>No seat clearance is needed this close to either bullwheel (m).</summary>
         float StationZone { get; }
 
+        /// <summary>Where Fill in towers puts the tower nearest a station (m from its bullwheel).</summary>
+        float EndTowerDistance { get; }
+
         /// <summary>The level stretch through each station a tower cannot stand in (m; 0 for a fixed-grip station).</summary>
         float TerminalLength { get; }
 
@@ -113,6 +116,8 @@ namespace Mogul.Simulation.Lifts.Chair
 
         public float StationZone { get; private set; }
 
+        public float EndTowerDistance { get; private set; }
+
         public float TerminalLength { get; private set; }
 
         public int MinTowerHeight { get; private set; }
@@ -147,6 +152,7 @@ namespace Mogul.Simulation.Lifts.Chair
             SeatClearance = ChairLineDesigner.SeatClearance,
             StationZone = ChairLineDesigner.StationZone,
             TerminalLength = 0f,
+            EndTowerDistance = ChairLineDesigner.EndTowerDistance,
             MinTowerHeight = ChairTower.MinHeight,
             MaxTowerHeight = ChairTower.MaxHeight,
             SagFraction = ChairCablePath.SagFraction,
@@ -174,6 +180,7 @@ namespace Mogul.Simulation.Lifts.Chair
             SeatClearance = DetachableLineDesigner.SeatClearance,
             StationZone = DetachableLineDesigner.TerminalZone,
             TerminalLength = DetachableTrack.TerminalLength,
+            EndTowerDistance = DetachableLineDesigner.EndTowerDistance,
             MinTowerHeight = DetachableLiftCatalogue.MinTowerHeight,
             MaxTowerHeight = DetachableLiftCatalogue.MaxTowerHeight,
             SagFraction = DetachableCablePath.SagFraction,
