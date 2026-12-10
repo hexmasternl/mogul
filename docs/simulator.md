@@ -212,6 +212,15 @@ A spatial grid over the map keeps lookups fast, such as "who is near this point"
 - **Stops:** visitors stop at junctions to regroup with their group, and sometimes to rest on long pistes.
 - **Avoidance:** skiers steer around nearby skiers using the spatial grid. It does not need to be perfect, just believable.
 
+### Gliding through zones
+
+A slope zone is piste ([slopes.md](slopes.md) §4), so visitors cross it on their skis or board, never on foot. There are two glide legs, both in the skiing pose at the glide speed (`GlideSpeed`, 4 m/s):
+
+- **Onto the piste:** from the lift exit to the official start point of the slope the visitor takes, where its centre line leaves the start zone.
+- **To the queue:** from the official end point of the slope just skied, where its centre line enters the end zone, to the entrance of the lift's queue. The visitor joins the queue there.
+
+The run itself is skied between the two official points. In the network these legs are the connection edges: a lift exit connects to the zone around it with the length of the glide to the nearest official start point, and a zone connects to a lift whose entrance it holds with the length of the glide from the nearest official end point. A slope edge's length is its run. Connections that touch no zone, such as between two legs of a gondola at a station, are walked.
+
 ### Walking
 
 In the village and around stations, visitors walk on paths at walking speed, carrying their skis or board.

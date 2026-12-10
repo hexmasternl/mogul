@@ -16,6 +16,19 @@ namespace Mogul.Simulation.Visitors
         private const byte ToHome = 1;
         private const byte ToVenue = 2;
 
+        /// <summary>
+        /// Gliding on skis or board through a slope zone: from a lift exit onto the piste, or from a slope's official end
+        /// point to a lift's queue entrance (game-play-piste-lift-connections design §8). Moves at the glide speed and is
+        /// drawn skiing; on arrival it is the same as walking to a node.
+        /// </summary>
+        public const byte Glide = 10;
+
+        /// <summary>Whether a visitor is gliding through a zone on skis or board (drawn in the skiing pose).</summary>
+        public static bool IsGliding(Visitor v) => v != null && v.State == VisitorState.Walking && v.WalkPurpose == Glide;
+
+        /// <summary>The glide speed (m/s), never below 1 m/s so old tuning assets without it still move.</summary>
+        private float GlideSpeed => Tuning.GlideSpeed > 1f ? Tuning.GlideSpeed : 4f;
+
         /// <summary>Seconds between retries of a visitor with no way on.</summary>
         private const double RetrySeconds = 30.0;
 
@@ -364,7 +377,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
-                    case VisitorState.Walking when v.WalkPurpose == ToNode:
+                    case VisitorState.Walking when v.WalkPurpose == ToNode || v.WalkPurpose == Glide:
                     case VisitorState.Queueing:
                     case VisitorState.Stuck:
                         v.Node = MapNode(old, v.Node);
@@ -549,7 +562,7 @@ namespace Mogul.Simulation.Visitors
                 {
                     var to = v.WalkTarget - v.Position;
                     var d = math.length(to);
-                    var step = Tuning.WalkSpeed * dt;
+                    var step = (v.WalkPurpose == Glide ? GlideSpeed : Tuning.WalkSpeed) * dt;
                     if (d > step)
                     {
                         v.Position += to / d * step;
@@ -633,12 +646,13 @@ namespace Mogul.Simulation.Visitors
                     }
 
                     v.Along += Tuning.SkiSpeed(PaceOf(v)) * dt;
-                    if (v.Along >= slope.Length)
+                    if (v.Along >= slope.OfficialEnd)
                     {
+                        // The run ends at the official end point; from there the visitor glides on (design §8).
                         OnRunFinished(v, e.RefId, e.Colour, t);
                         v.Edge = -1;
                         v.Node = e.To;
-                        v.Position = _network.Nodes[e.To].Position;
+                        v.Position = slope.OfficialEndPoint;
                         Decide(world, v, t);
                     }
                     else
@@ -662,7 +676,10 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
-            v.Position = node.Position;
+            if (node.Kind != NetworkNodeKind.Zone)
+            {
+                v.Position = node.Position; // in a zone the visitor stays where it arrived (an exit or an official end point)
+            }
             if (DecideInLesson(world, v, node, t))
             {
                 return;
@@ -1073,10 +1090,17 @@ namespace Mogul.Simulation.Visitors
             if (e.Kind == NetworkEdgeKind.Slope)
             {
                 v.State = VisitorState.Skiing;
+                v.Along = _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
             }
             else if (e.Kind == NetworkEdgeKind.Ride)
             {
                 v.State = VisitorState.Riding;
+            }
+            else if (e.Kind == NetworkEdgeKind.Connect && GlideTarget(e, out var target))
+            {
+                v.State = VisitorState.Walking;
+                v.WalkPurpose = Glide;
+                v.WalkTarget = target;
             }
             else
             {
@@ -1084,6 +1108,44 @@ namespace Mogul.Simulation.Visitors
                 v.WalkPurpose = ToNode;
                 v.WalkTarget = _network.Nodes[e.To].Position;
             }
+        }
+
+        /// <summary>
+        /// Where a glide along connection <paramref name="e"/> ends (game-play-piste-lift-connections design §8): from a lift
+        /// exit, the nearest official start point of the slopes leaving the zone; into a lift base, its queue entrance.
+        /// Connections that touch no zone (gondola stations) are walked.
+        /// </summary>
+        private bool GlideTarget(NetworkEdge e, out float2 target)
+        {
+            var from = _network.Nodes[e.From];
+            var to = _network.Nodes[e.To];
+            target = to.Position;
+            if (from.Kind == NetworkNodeKind.Zone && to.Kind == NetworkNodeKind.LiftBase)
+            {
+                return true;
+            }
+
+            if (from.Kind != NetworkNodeKind.LiftExit || to.Kind != NetworkNodeKind.Zone)
+            {
+                return false;
+            }
+
+            var best = float.MaxValue;
+            foreach (var slope in _network.Slopes.Values)
+            {
+                if (slope.StartZoneId == to.RefId)
+                {
+                    var p = slope.OfficialStartPoint;
+                    var d = math.distancesq(from.Position, p);
+                    if (d < best)
+                    {
+                        best = d;
+                        target = p;
+                    }
+                }
+            }
+
+            return true;
         }
 
         private void Join(Visitor v, int liftId)

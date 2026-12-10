@@ -33,7 +33,8 @@
 ## 6. Visitors glide through zones
 
 - [x] 6.1 Give `Connect` edges real endpoints in `ResortNetworkBuilder` (lift exit → each leaving slope's official start point; official end point → lift entrance) and add `VisitorTuning.GlideSpeed`; verify `ResortNetwork` tests check edge lengths against the official points.
-- [ ] 6.2 Move agents along glide legs in the skiing/boarding pose and join the queue at the entrance; verify a simulation test of the T-bar loop (queue, ride, glide 25 m, ski, glide, queue) and a play-mode check that gliding visitors use the skiing pose; update `docs/simulator.md` for the glide legs.
+- [x] 6.2 Move agents along glide legs in the skiing/boarding pose and join the queue at the entrance; verify a simulation test of the T-bar loop (queue, ride, glide 25 m, ski, glide, queue) and a play-mode check that gliding visitors use the skiing pose; update `docs/simulator.md` for the glide legs.
+  - Note: GlideLegTests (EditMode) and VisitorGlidePoseTests (PlayMode) run in the combined test pass. A human should still watch a T-bar loop in play: visitors glide on skis from the exit to the official start point and from the official end point into the queue, never walking across a zone.
 
 ## 7. Integration
 

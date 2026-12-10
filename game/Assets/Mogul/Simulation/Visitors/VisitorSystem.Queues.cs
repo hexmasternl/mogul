@@ -97,7 +97,7 @@ namespace Mogul.Simulation.Visitors
                 _heading.Clear();
                 foreach (var v in Registry.All)
                 {
-                    var to = v.State == VisitorState.Walking && v.WalkPurpose == ToNode ? _network.Node(v.Node) : null;
+                    var to = v.State == VisitorState.Walking && (v.WalkPurpose == ToNode || v.WalkPurpose == Glide) ? _network.Node(v.Node) : null;
                     if (to != null && to.Kind == NetworkNodeKind.LiftBase)
                     {
                         _heading.TryGetValue(to.RefId, out var n);
