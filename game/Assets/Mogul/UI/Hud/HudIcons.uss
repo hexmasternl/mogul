@@ -147,3 +147,7 @@
 .hud-icon--finances {
     background-image: url("../../Content/UI/Icons/finances.svg");
 }
+
+.hud-icon--reviews {
+    background-image: url("../../Content/UI/Icons/reviews.svg");
+}

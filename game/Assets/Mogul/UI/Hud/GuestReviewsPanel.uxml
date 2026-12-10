@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="GuestReviewsPanel.uss" />
+    <!-- Guest reviews (game-play-guest-reviews design §5): anchored to the left edge inside the safe area, scrolling, closed by
+         its Close button, a tap outside or Escape. The review cards are added in code, newest first. -->
+    <ui:VisualElement name="guest-reviews-frame" class="panel-frame guest-reviews">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="guest-reviews-panel" class="panel guest-reviews__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar guest-reviews__header">
+                <ui:Label name="guest-reviews-title" text="Guest reviews" class="h2 panel__title guest-reviews__title" picking-mode="Ignore" />
+                <ui:Button name="guest-reviews-close" text="✕" class="mogul-button guest-reviews__close" />
+            </ui:VisualElement>
+            <ui:VisualElement name="guest-reviews-summary" class="guest-reviews__summary" picking-mode="Ignore">
+                <ui:VisualElement class="guest-reviews__star guest-reviews__star--on guest-reviews__summary-star" picking-mode="Ignore" />
+                <ui:Label name="guest-reviews-average" text="–" class="h2 guest-reviews__average" picking-mode="Ignore" />
+                <ui:Label name="guest-reviews-count" text="0 reviews" class="body guest-reviews__count" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:ScrollView name="guest-reviews-body" class="panel__body guest-reviews__body">
+                <ui:Label name="guest-reviews-empty" text="No guest has written a review yet." class="body guest-reviews__empty" picking-mode="Ignore" />
+                <ui:VisualElement name="guest-reviews-list" class="guest-reviews__list" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

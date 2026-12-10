@@ -1,0 +1,128 @@
+/* Guest reviews (game-play-guest-reviews design §5). Tokens only; every button is at least a 44 x 44 hit target (48 here:
+   layout snaps to physical pixels at the panel scale and can shave a fraction off). */
+
+.guest-reviews {
+    position: absolute;
+    left: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 440px;
+    max-width: 100%;
+}
+
+.guest-reviews__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.guest-reviews__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.guest-reviews__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.guest-reviews__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.guest-reviews__summary {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: var(--space-2);
+}
+
+.guest-reviews__summary-star {
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+}
+
+.guest-reviews__average {
+    margin: 0 var(--space-2) 0 var(--space-1);
+    padding: 0;
+}
+
+.guest-reviews__count {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.guest-reviews__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.guest-reviews__empty {
+    white-space: normal;
+}
+
+.guest-reviews__card {
+    margin-bottom: var(--space-2);
+    padding: var(--space-2) 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-ink-muted);
+}
+
+.guest-reviews__card-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.guest-reviews__stars {
+    flex-direction: row;
+}
+
+.guest-reviews__star {
+    width: 14px;
+    height: 14px;
+    margin-right: var(--space-1);
+    border-radius: 7px;
+    border-width: 2px;
+    border-color: var(--color-gold);
+}
+
+.guest-reviews__star--on {
+    background-color: var(--color-gold);
+}
+
+.guest-reviews__date {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.guest-reviews__text {
+    margin: var(--space-1) 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.guest-reviews__card-bottom {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.guest-reviews__writer {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+    color: var(--color-ink-muted);
+}
