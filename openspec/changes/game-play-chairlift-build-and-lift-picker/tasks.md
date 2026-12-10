@@ -1,7 +1,7 @@
 ## 1. Locked build cards
 
 - [x] 1.1 In `BuildCard.SetLocked`, hide the price text and "Not enough money" caption and show "Not available" in the price row with `build-card__price--invalid`; make `ApplyBalance` skip a locked card; make `SetUnlocked` restore the price and re-apply the last balance. Leave `SetDisabled` keeping its price. Edit-mode tests for lock, unlock and balance changes while locked.
-- [ ] 1.2 Centre the locked overlay in `Build.uss`: `.build-card__state` `align-items: center`, `.build-card__state-line` `justify-content: center`, caption text centred, `.build-card__open-research` `align-self: center` (still ≥ 44×44). Play-mode/layout test that the line and button centres match the card centre; check in Day and Night themes.
+- [x] 1.2 Centre the locked overlay in `Build.uss`: `.build-card__state` `align-items: center`, `.build-card__state-line` `justify-content: center`, caption text centred, `.build-card__open-research` `align-self: center` (still ≥ 44×44). Play-mode/layout test that the line and button centres match the card centre; check in Day and Night themes.
 
 ## 2. Full lift line-up in the type choice
 

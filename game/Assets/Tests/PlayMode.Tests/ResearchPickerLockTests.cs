@@ -200,5 +200,21 @@ namespace Mogul.Tests
                 ResearchLinks.OpenResearch = previous;
             }
         }
+
+        [UnityTest]
+        public IEnumerator LockedOverlay_IsCentredOnTheCard()
+        {
+            // build-cards "Locked overlay centred" (game-play-chairlift-build-and-lift-picker 1.2).
+            yield return NewGame();
+            yield return OpenPicker(false);
+            yield return Frames(3);
+            var card = Tool.Picker.CardOf(CableCar80);
+            var centre = card.worldBound.center.x;
+            var line = card.Q(className: "build-card__state-line");
+            var open = card.Q<Button>("tow-card-open-research");
+            Assert.AreEqual(centre, line.worldBound.center.x, 1.5f, "the lock and caption line is centred");
+            Assert.AreEqual(centre, open.worldBound.center.x, 1.5f, "the Open Research button is centred");
+            Assert.GreaterOrEqual(open.resolvedStyle.width, 44f);
+            Assert.GreaterOrEqual(open.resolvedStyle.height, 44f);        }
     }
 }
