@@ -12,7 +12,8 @@
 
 ## 2. Marker placement
 
-- [ ] 2.1 Add `SlopeMarkers` in `Simulation/Slopes` with the tunables (spacing 50 m, edge offset 1 m, pole height 2 m, disc 0.6 m) and `Place(slope, sections, field)`, which returns pole pairs between the official start and end points on the ground. Verify with `SlopeMarkersTests`: a 600 m run gives pairs about every 50 m from start to end, a 30 m run gives one pair, no pole lies inside a start or end zone (including a shared zone), and each pole is `HalfWidth + 1 m` from the centre line.
+- [x] 2.1 Add `SlopeMarkers` in `Simulation/Slopes` with the tunables (spacing 50 m, edge offset 1 m, pole height 2 m, disc 0.6 m) and `Place(slope, sections, field)`, which returns pole pairs between the official start and end points on the ground. Verify with `SlopeMarkersTests`: a 600 m run gives pairs about every 50 m from start to end, a 30 m run gives one pair, no pole lies inside a start or end zone (including a shared zone), and each pole is `HalfWidth + 1 m` from the centre line.
+  - Note: `SlopeMarkers.Place(network, slope, field)` keeps poles out of every zone of the network (0.5 m margin), not only the slope's own two, so a slope passing another zone gets no pole in it either. The pairs are spread evenly over the stretch where both poles stand clear of zones, about 50 m apart.
 
 ## 3. Marker rendering
 
