@@ -242,6 +242,7 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, long> _areas;
         private readonly Dictionary<string, long> _inspections;
         private PriceList _prices;
+        private PriceRounding _rounding;
 
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
@@ -293,6 +294,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The lift inspection fee per lift kind key (<c>button-lift</c>, <c>t-bar</c> …; the acceptance inspection is free).</summary>
         public IReadOnlyDictionary<string, long> InspectionFeeTaler => _inspections;
+
+        /// <summary>The price rounding rule built from the rounding steps.</summary>
+        public PriceRounding Rounding => _rounding ??= new PriceRounding(RoundingSteps);
 
         /// <summary>The price list built from the lifts, buildings and terrain sections.</summary>
         public PriceList Prices => _prices ??= new PriceList(_lifts, _buildings, Terrain.PerTreeTaler, Terrain.PerRockTaler, Terrain.PerCubicMetreTaler,
