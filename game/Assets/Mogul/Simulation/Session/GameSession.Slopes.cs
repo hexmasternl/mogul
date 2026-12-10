@@ -241,6 +241,25 @@ namespace Mogul.Simulation.Session
         public bool SlopeInTheWay(in OrientedRect rect, float clearance) => SlopeNetwork.BreachesMiddle(rect, clearance);
 
         /// <summary>
+        /// The first station or tower of a chairlift or detachable line within 5 m of a built slope's middle section
+        /// (slope-network "Lifts built later respect slopes"), or null; the cable between towers may pass over slopes.
+        /// </summary>
+        public OrientedRect? CableLiftSlopeBreach(Mogul.Simulation.Lifts.Cable.CableLiftLine line)
+        {
+            var parts = new List<OrientedRect>();
+            SessionSlopeObstacles.AddCableLift(parts, line);
+            foreach (var part in parts)
+            {
+                if (SlopeInTheWay(part, SlopeLimits.AerialClearance))
+                {
+                    return part;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// "A slope is in the way." (tow-lift-line "Slope clearance"): a station footprint or the track corridor within
         /// 10 m of a built slope's middle section. The mark sits on the lift line level with the breach.
         /// </summary>

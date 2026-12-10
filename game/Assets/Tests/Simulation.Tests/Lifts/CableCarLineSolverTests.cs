@@ -237,5 +237,21 @@ namespace Mogul.Tests.Lifts
 
             public IReadOnlyList<OrientedRect> Occupied { get; }
         }
+
+        [Test]
+        public void TowerOnASlopesMiddleSection_IsASlopeInTheWay_ButTheCableOverItIsNot()
+        {
+            var tower = Base + new float2(0f, 800f);
+            var site = new CableCarSite { OnSlope = r => r.Contains(tower) };
+            var plan = CableCarLineSolver.Check(Car100, Base, TopAt(2400f), new[] { new CableCarTower(800f, 30), new CableCarTower(1600f, 30) },
+                Profile(ValleyProfile(2400f, 900f)), site);
+            Assert.Contains(CableCarLineIssueText.OnSlope, Reasons(plan));
+            Assert.AreEqual("A slope is in the way.", CableCarLineIssueText.OnSlope);
+
+            var under = new CableCarSite { OnSlope = r => r.Contains(Base + new float2(0f, 1200f)) };
+            var free = CableCarLineSolver.Check(Car100, Base, TopAt(2400f), new[] { new CableCarTower(800f, 30), new CableCarTower(1600f, 30) },
+                Profile(ValleyProfile(2400f, 900f)), under);
+            Assert.IsFalse(free.Issues.Any(i => i.Kind == CableCarIssueKind.Slope), "a slope under the open span does not count");
+        }
     }
 }

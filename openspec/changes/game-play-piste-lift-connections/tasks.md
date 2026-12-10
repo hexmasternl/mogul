@@ -28,7 +28,7 @@
 ## 5. Lifts respect slopes
 
 - [x] 5.1 Add a middle-section clearance query on `SlopeNetwork` and call it from the tow line solver (stations + corridor, 10 m) with "A slope is in the way."; verify tow-lift-line tests: corridor across a slope's middle is invalid, top station in a start zone with the corridor over the first 50 m is valid.
-- [ ] 5.2 Call the same query from the chairlift/detachable, gondola and cable car line checks for station and tower footprints (5 m), ignoring the cable span; verify tests for a tower on a slope's middle section (invalid) and a base station in an end zone (valid) for each lift family.
+- [x] 5.2 Call the same query from the chairlift/detachable, gondola and cable car line checks for station and tower footprints (5 m), ignoring the cable span; verify tests for a tower on a slope's middle section (invalid) and a base station in an end zone (valid) for each lift family.
 
 ## 6. Visitors glide through zones
 

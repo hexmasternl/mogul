@@ -77,6 +77,7 @@ namespace Mogul.Simulation.Lifts.Gondola
         public Func<float2, bool> InPlayArea { get; set; }
 
         /// <summary>Whether a rectangle overlaps a built slope; null: never.</summary>
+        /// <summary>Whether a station or tower footprint breaks a built slope's middle-section clearance (the cable may pass over slopes).</summary>
         public Func<OrientedRect, bool> OnSlope { get; set; }
     }
 
@@ -509,6 +510,10 @@ namespace Mogul.Simulation.Lifts.Gondola
                 var c = frame.ToMap(new float2(0f, tower.DistanceAlong));
                 var rect = OrientedRect.FromFrame(frame, tower.DistanceAlong - TowerHalf, tower.DistanceAlong + TowerHalf, -gauge * 0.5f - TowerHalf, gauge * 0.5f + TowerHalf);
                 Blockers(plan.Issues, rect, terrain, site, null, c, tower.DistanceAlong, true);
+                if (site.OnSlope != null && site.OnSlope(rect))
+                {
+                    plan.Issues.Add(new GondolaLineIssue(GondolaIssueKind.Slope, c, tower.DistanceAlong));
+                }
                 if (site.InPlayArea != null && !site.InPlayArea(c))
                 {
                     plan.Issues.Add(new GondolaLineIssue(GondolaIssueKind.OutsidePlayArea, c, tower.DistanceAlong));

@@ -21,7 +21,8 @@ namespace Mogul.UI.Build.CableCar
         public const string Shack = "A shack is in the way.";
         public const string Building = "A building is in the way.";
         public const string Road = "The road is in the way.";
-        public const string OnSlope = "A station is on a slope.";
+        /// <summary>A station or tower breaks a built slope's middle-section clearance (game-play-piste-lift-connections).</summary>
+        public const string OnSlope = "A slope is in the way.";
         public const string OtherLift = "Another lift is in the way.";
 
         public static string Format(in CableCarLineIssue issue)
