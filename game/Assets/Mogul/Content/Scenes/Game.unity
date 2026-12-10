@@ -1270,6 +1270,7 @@ GameObject:
   - component: {fileID: 2086872761}
   - component: {fileID: 2086872762}
   - component: {fileID: 2086872763}
+  - component: {fileID: 2086872764}
   m_Layer: 0
   m_Name: Lifts
   m_TagString: Untagged
@@ -1350,6 +1351,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.CableCar.CableCarPresenter
   _info: {fileID: 11400000, guid: 7708bc23af252fb4f899a82b90b7f4a4, type: 2}
+  _runner: {fileID: 2088036624}
+--- !u!114 &2086872764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2086872758}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 075fa31fd7637f9eb4c9a1cac9f8345a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Chair.ChairLiftPresenter
+  _chairInfo: {fileID: 11400000, guid: 079fffaeed7bf114ebbe1aee1dd014dd, type: 2}
+  _detachableInfo: {fileID: 11400000, guid: 6fe10af366e0bf94dbf91fbdde4dcbfc, type: 2}
   _runner: {fileID: 2088036624}
 --- !u!1 &2088036622
 GameObject:

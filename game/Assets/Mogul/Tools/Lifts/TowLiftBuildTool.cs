@@ -4,6 +4,8 @@ using Mogul.Presentation.Lifts.Tow;
 using Mogul.Presentation.Session;
 using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.CableCar;
+using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Session;
@@ -29,6 +31,9 @@ namespace Mogul.Tools.Lifts
 
         /// <summary>A cable car type was chosen: the <see cref="CableCarBuildTool"/> runs (cable car tow-lift-build-tool spec).</summary>
         CableCar,
+
+        /// <summary>A fixed-grip or detachable chairlift was chosen: the <see cref="ChairLiftBuildTool"/> runs.</summary>
+        Chair,
     }
 
     /// <summary>
@@ -326,6 +331,57 @@ namespace Mogul.Tools.Lifts
             return _ => new CableCarBuildPreview(transform, info, _prefabs, terrain);
         }
 
+        /// <summary>Raised when an unlocked chairlift type of either family is chosen; the chairlift build tool takes over.</summary>
+        public event Action<IChairLineSpec> ChairChosen;
+
+        /// <summary>A fixed-grip chairlift card: does nothing while the type is locked, else hands over to the chairlift tool.</summary>
+        public void ChooseChair(ChairLiftType type) => StartChair(ChairLineSpec.From(type));
+
+        /// <summary>A detachable chairlift card: does nothing while the type is locked, else hands over to the chairlift tool.</summary>
+        public void ChooseDetachable(DetachableLiftType type) => StartChair(ChairLineSpec.From(type));
+
+        private void StartChair(IChairLineSpec spec)
+        {
+            if (State != TowLiftToolState.ChooseType || (Session != null && !Session.IsLiftUnlocked(spec.TypeId)))
+            {
+                return;
+            }
+
+            StopListeningForInventions();
+            Picker.Root.RemoveFromHierarchy();
+            Picker = null;
+            State = TowLiftToolState.Chair;
+            var start = Terrain.Size * 0.5f;
+            if (Camera != null && ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit))
+            {
+                start = hit;
+            }
+
+            ChairTool = new ChairLiftBuildTool(Session, _layer, _stepBarAsset, spec, start, ChairPreviewFactory ?? DefaultChairPreview());
+            ChairTool.Ended += End;
+            ChairChosen?.Invoke(spec);
+        }
+
+        /// <summary>The chairlift build tool while a chairlift is being built; null otherwise.</summary>
+        public ChairLiftBuildTool ChairTool { get; private set; }
+
+        /// <summary>Makes the 3D preview of a chairlift line (tests; null: the scene's chairlift presenter and the tow ghosts).</summary>
+        public static Func<ChairLiftBuildTool, IChairLiftPreview> ChairPreviewFactory { get; set; }
+
+        /// <summary>The 3D preview from the scene's chairlift presenter (its station prefabs) and the tow ghosts; null outside play mode.</summary>
+        private Func<ChairLiftBuildTool, IChairLiftPreview> DefaultChairPreview()
+        {
+            if (!Application.isPlaying)
+            {
+                return null;
+            }
+
+            var presenter = FindFirstObjectByType<Mogul.Presentation.Lifts.Chair.ChairLiftPresenter>();
+            var terrain = Terrain;
+            Func<string, (GameObject, GameObject)> stations = presenter != null ? presenter.StationsOf : (Func<string, (GameObject, GameObject)>)null;
+            return _ => new ChairLiftBuildPreview(transform, stations, _prefabs, terrain);
+        }
+
         /// <summary>The name of the project that still locks a lift type (the "Requires research: …" text), or null.</summary>
         private string ResearchName(string liftTypeId) => Session?.Research.LockingProject(liftTypeId)?.Name;
 
@@ -358,6 +414,14 @@ namespace Mogul.Tools.Lifts
                 CableCarTool = null;
                 car.Ended -= End;
                 car.End();
+            }
+
+            if (ChairTool != null)
+            {
+                var chair = ChairTool;
+                ChairTool = null;
+                chair.Ended -= End;
+                chair.End();
             }
 
             if (Gondola != null)
@@ -464,6 +528,12 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
+            if (State == TowLiftToolState.Chair)
+            {
+                ChairTool?.MoveActive(position);
+                return;
+            }
+
             if (State == TowLiftToolState.CableCar)
             {
                 CableCarTool?.MoveActive(position);
@@ -543,6 +613,12 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
+            if (State == TowLiftToolState.Chair)
+            {
+                ChairTool?.Submit();
+                return;
+            }
+
             if (State == TowLiftToolState.CableCar)
             {
                 CableCarTool?.Submit();
@@ -561,6 +637,12 @@ namespace Mogul.Tools.Lifts
             if (State == TowLiftToolState.Gondola)
             {
                 Gondola?.CancelAction();
+                return;
+            }
+
+            if (State == TowLiftToolState.Chair)
+            {
+                ChairTool?.CancelAction();
                 return;
             }
 
@@ -595,7 +677,7 @@ namespace Mogul.Tools.Lifts
         public bool IsOnActiveStation(Vector2 screen)
         {
             var camera = Camera;
-            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar))
+            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar || State == TowLiftToolState.Chair))
             {
                 return false;
             }
@@ -605,7 +687,9 @@ namespace Mogul.Tools.Lifts
                 return CableCarTool != null && ScreenToMap(screen, out var pressed) && CableCarTool.Grab(pressed);
             }
 
-            var at = State == TowLiftToolState.Gondola && Gondola != null ? Gondola.ActivePosition : State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
+            var at = State == TowLiftToolState.Gondola && Gondola != null ? Gondola.ActivePosition
+                : State == TowLiftToolState.Chair && ChairTool != null ? ChairTool.ActivePosition
+                : State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
             var world = new Vector3(at.x, Terrain.AltitudeAt(at.x, at.y) - Mogul.Simulation.Terrain.MapAltitude.ValleyFloor + 2f, at.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
@@ -698,7 +782,7 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
-            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar))
+            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar || State == TowLiftToolState.Chair))
             {
                 return;
             }

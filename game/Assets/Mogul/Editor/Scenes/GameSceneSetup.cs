@@ -118,6 +118,7 @@ namespace Mogul.Editor.Scenes
             lifts.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath);
             EditorUtility.SetDirty(lifts);
             SetUpGondolas(liftsObject, runner);
+            SetUpChairLifts(liftsObject, runner);
             SetUpCableCars(liftsObject, runner);
 
             // The Lifts build tool (tow lifts design §8), registered with the HUD's build menu at start.
@@ -184,6 +185,31 @@ namespace Mogul.Editor.Scenes
             gondolas.Runner = runner;
             gondolas.Info = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Gondola.GondolaLiftModelInfo>(Lifts.GondolaLiftPrefabBuilder.InfoPath);
             EditorUtility.SetDirty(gondolas);
+        }
+
+        /// <summary>The chairlift views of both families (game-play-chairlift-build-and-lift-picker), on the Lifts object.</summary>
+        public static void SetUpChairLifts(GameObject liftsObject, SimulationRunner runner)
+        {
+            if (!liftsObject.TryGetComponent<Presentation.Lifts.Chair.ChairLiftPresenter>(out var chairs))
+            {
+                chairs = liftsObject.AddComponent<Presentation.Lifts.Chair.ChairLiftPresenter>();
+            }
+
+            chairs.Runner = runner;
+            chairs.ChairInfo = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Chair.ChairLiftModelInfo>(Lifts.ChairLiftPrefabBuilder.InfoPath);
+            chairs.DetachableInfo = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Detachable.DetachableLiftModelInfo>(Lifts.DetachableLiftPrefabBuilder.InfoPath);
+            EditorUtility.SetDirty(chairs);
+        }
+
+        /// <summary>Batch mode: adds the chairlift presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddChairLiftsFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var presenter = Object.FindAnyObjectByType<Presentation.Lifts.Tow.TowLiftPresenter>();
+            SetUpChairLifts(presenter.gameObject, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>Batch mode: adds the gondola presenter to the saved Game scene without regenerating the rest.</summary>

@@ -23,7 +23,7 @@
 
 - [x] 4.1 Add `ChairLiftBuildTool` (following `GondolaBuildTool`, without the mid-station): states PlaceBase, PlaceTowers, PlaceEnd; rotate control; Confirm, Confirm tower, Undo tower, Next: end station, Fill in towers, Back, Cancel; live figures and price; Confirm disabled when invalid or not affordable, with the reason.
 - [x] 4.2 Add the preview (stations, towers, cable, invalid tint and warning markers) that never touches the session, and the step bar texts; feedback by colour, icon and text.
-- [ ] 4.3 Wire pointer, touch and keyboard input through `TowLiftBuildTool` as for the gondola tool: tap/drag to place, drag elsewhere moves the camera, submit presses the step's Confirm, cancel goes Back or Cancel. Hide the build menu while active and restore it when the tool ends.
+- [x] 4.3 Wire pointer, touch and keyboard input through `TowLiftBuildTool` as for the gondola tool: tap/drag to place, drag elsewhere moves the camera, submit presses the step's Confirm, cancel goes Back or Cancel. Hide the build menu while active and restore it when the tool ends.
 - [ ] 4.4 Hook `ChairChosen` / `DetachableChosen` up to the tool. Tool tests: full build of a Double and of a Detachable Quad, span and length errors per family, Back keeps towers, Cancel leaves no trace.
 
 ## 5. Tutorial and HUD hooks
