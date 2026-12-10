@@ -260,8 +260,9 @@ namespace Mogul.Simulation.Economy
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
-            SeasonPassBalance seasonPasses)
+            SeasonPassBalance seasonPasses, Banking.BankTuning bank = null)
         {
+            Bank = bank ?? Banking.BankTuning.Default;
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
             Start = start ?? throw new ArgumentNullException(nameof(start));
@@ -309,6 +310,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The season pass sale to local skiers and the holders' visit rates (game-play-lift-pass-types-periods).</summary>
         public SeasonPassBalance SeasonPasses { get; }
+
+        /// <summary>The bank's numbers: credit limit, loans, overdraft and debt rules (game-play-bank-loans design §8).</summary>
+        public Banking.BankTuning Bank { get; }
 
         /// <summary>The lift inspection fee per lift kind key (<c>button-lift</c>, <c>t-bar</c> …; the acceptance inspection is free).</summary>
         public IReadOnlyDictionary<string, long> InspectionFeeTaler => _inspections;

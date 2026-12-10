@@ -168,6 +168,7 @@ namespace Mogul.Simulation.Economy
 
             PlayerPrices(problems, balance.PlayerPrices);
             SeasonPasses(problems, balance.SeasonPasses);
+            problems.AddRange(balance.Bank.Problems());
             return problems;
         }
 

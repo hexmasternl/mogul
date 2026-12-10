@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Economy.Banking;
 using Newtonsoft.Json.Linq;
 
 namespace Mogul.Simulation.Economy
@@ -72,6 +73,18 @@ namespace Mogul.Simulation.Economy
             var lessons = Section(player, "lessons", "playerPrices");
             var periods = Section(player, "pricePeriods", "playerPrices");
             var seasonPasses = Section(root, "seasonPasses", string.Empty);
+            var bank = Section(root, "bank", string.Empty);
+            var termSection = Section(bank, "termRatesBp", "bank");
+            var termRates = new Dictionary<int, int>();
+            foreach (var p in termSection.Properties())
+            {
+                if (!int.TryParse(p.Name, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var term))
+                {
+                    throw Missing(PathOf("bank.termRatesBp", p.Name), "a term in whole seasons as its key");
+                }
+
+                termRates[term] = (int)Long(termSection, p.Name, "bank.termRatesBp");
+            }
             var inspectionSection = Section(root, "inspections", string.Empty);
             var inspections = new Dictionary<string, long>();
             foreach (var p in inspectionSection.Properties())
@@ -119,7 +132,13 @@ namespace Mogul.Simulation.Economy
                 inspections,
                 new SeasonPassBalance((int)Long(seasonPasses, "localBuyersBase", "seasonPasses"), (float)Double(seasonPasses, "fullAcceptanceRatio", "seasonPasses"),
                     (float)Double(seasonPasses, "zeroAcceptanceRatio", "seasonPasses"), (float)Double(seasonPasses, "weekdayVisitRate", "seasonPasses"),
-                    (float)Double(seasonPasses, "weekendVisitRate", "seasonPasses")));
+                    (float)Double(seasonPasses, "weekendVisitRate", "seasonPasses")),
+                new BankTuning(Long(bank, "starterCreditTaler", "bank"), Double(bank, "collateralShare", "bank"), Double(bank, "profitMultiple", "bank"),
+                    Long(bank, "amountStepTaler", "bank"), (int)Long(bank, "maxVoluntaryLoans", "bank"), termRates,
+                    (int)Long(bank, "earlyRepaymentFeeBp", "bank"), (int)Long(bank, "overdraftRateBp", "bank"), (int)Long(bank, "rescueExtraBp", "bank"),
+                    (int)Long(bank, "rescueTermSeasons", "bank"), Long(bank, "rescueTopUpTaler", "bank"), (int)Long(bank, "administrationRateBp", "bank"),
+                    (int)Long(bank, "administrationTermSeasons", "bank"), (int)Long(bank, "forcedLoanDay", "bank"), (int)Long(bank, "secondWarningDay", "bank"),
+                    (int)Long(bank, "bankruptcyWarningDays", "bank"), (int)Long(bank, "finalWarningDaysLeft", "bank")));
         }
 
         /// <summary>
