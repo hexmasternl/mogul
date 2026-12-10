@@ -127,6 +127,9 @@ namespace Mogul.Tests
             var panel = (LiftDetailsContent)GameUi.Details.Content;
             panel.Refresh();
             Assert.AreEqual(LiftCertificateBlock.StateText(cert), panel.Certificate.StateLabel.text);
+            yield return null;
+            GameUi.Details.Body.ScrollTo(panel.Certificate.HistoryButton); // the Certificate section sits at the panel's fold
+            yield return Frames(2);
             Click(panel.Certificate.HistoryButton, touch: true);
             yield return null;
             Assert.IsTrue(panel.Certificate.IsHistoryOpen, "History opens by tap");

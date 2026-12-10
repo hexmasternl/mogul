@@ -40,12 +40,12 @@ namespace Mogul.Tests.Slopes
             Assert.That(estimate.Rocks.Length, Is.EqualTo(1));
             Assert.That(estimate.Quote.Trees, Is.EqualTo(28));
             Assert.That(estimate.Quote.Rocks, Is.EqualTo(1));
-            Assert.That(estimate.Quote.PartTaler(QuotePartKind.Slope), Is.EqualTo(600 * prices.PerSlopeMetreTaler));
-            Assert.That(estimate.Quote.PartTaler(QuotePartKind.Clearing), Is.EqualTo(28 * prices.PerTreeTaler + prices.PerRockTaler));
+            Assert.That(estimate.Quote.RawPartTaler(QuotePartKind.Slope), Is.EqualTo(600 * prices.PerSlopeMetreTaler));
+            Assert.That(estimate.Quote.RawPartTaler(QuotePartKind.Clearing), Is.EqualTo(28 * prices.PerTreeTaler + prices.PerRockTaler));
             var square = (long)System.Math.Ceiling(estimate.Smoothing.ReshapedArea - 1e-6);
             var cubic = (long)System.Math.Ceiling(estimate.Smoothing.EarthMoved - 1e-6);
             Assert.That(square, Is.GreaterThan(0));
-            Assert.That(estimate.Quote.PartTaler(QuotePartKind.Earthworks), Is.EqualTo(square * prices.PerSquareMetreTaler + cubic * prices.PerCubicMetreTaler));
+            Assert.That(estimate.Quote.RawPartTaler(QuotePartKind.Earthworks), Is.EqualTo(square * prices.PerSquareMetreTaler + cubic * prices.PerCubicMetreTaler));
         }
 
         [Test]
@@ -54,14 +54,14 @@ namespace Mogul.Tests.Slopes
             var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), new MapCover());
             var quote = session.EstimateSlope(Down()).Quote;
             Assert.That(quote.Parts.Select(p => p.Kind), Has.No.Member(QuotePartKind.Earthworks));
-            Assert.That(quote.TotalTaler, Is.EqualTo(600 * DefaultPrices.PerSlopeMetreTaler));
+            Assert.That(quote.RawTotalTaler, Is.EqualTo(600 * DefaultPrices.List.PerSlopeMetreTaler));
         }
 
         [Test]
         public void DefaultPriceListHasTheSlopePrice()
         {
-            Assert.That(DefaultPrices.List.PerSlopeMetreTaler, Is.EqualTo(DefaultPrices.PerSlopeMetreTaler));
-            Assert.That(DefaultPrices.PerSlopeMetreTaler, Is.GreaterThan(0));
+            Assert.That(DefaultPrices.List.PerSlopeMetreTaler, Is.EqualTo(DefaultPrices.List.PerSlopeMetreTaler));
+            Assert.That(DefaultPrices.List.PerSlopeMetreTaler, Is.GreaterThan(0));
         }
 
         [Test]
@@ -122,6 +122,38 @@ namespace Mogul.Tests.Slopes
             Assert.That(result.Built, Is.True);
             Assert.That(session.SlopeNetwork.Zones.Count, Is.EqualTo(3));
             Assert.That(session.SlopeNetwork.SlopesFrom(zone.Id).Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TreesInANewZoneArePricedAndRemoved()
+        {
+            var cover = new MapCover();
+            cover.Trees.Add(new TreePlacement { Position = new float2(620f, 1010f), Scale = 1f }); // start zone, beside the strip
+            cover.Trees.Add(new TreePlacement { Position = new float2(575f, 395f), Scale = 1f }); // end zone, beside the strip
+            cover.Trees.Add(new TreePlacement { Position = new float2(640f, 1000f), Scale = 1f }); // outside the 60 m zone
+            var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), cover);
+
+            var estimate = session.EstimateSlope(Down());
+            Assert.That(estimate.Trees, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(estimate.Quote.Trees, Is.EqualTo(2));
+
+            Assert.That(session.BuildSlope(Down(), estimate.Quote).Built, Is.True);
+            Assert.That(session.RemovedTrees.OrderBy(t => t), Is.EqualTo(new[] { 0, 1 }));
+        }
+
+        [Test]
+        public void AJoinedZoneIsNotPricedAgain()
+        {
+            var cover = new MapCover();
+            cover.Trees.Add(new TreePlacement { Position = new float2(620f, 1010f), Scale = 1f });
+            var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), cover);
+            var zone = session.SlopeNetwork.AddZone(Top, 60f); // built by an earlier slope
+
+            var joined = session.EstimateSlope(new SlopeRequest(zone.Centre, zone.Diameter, Bottom, 60f, null, 30f, zone.Id));
+            Assert.That(joined.Trees, Is.Empty, "The joined zone's clearing is not priced again.");
+
+            var fresh = session.EstimateSlope(Down());
+            Assert.That(fresh.Trees, Is.EqualTo(new[] { 0 }), "A new zone in the same place would be.");
         }
     }
 }

@@ -202,8 +202,8 @@ namespace Mogul.Tests
                 }
             }
 
-            // Motion runs in real time while the calendar runs 60 times faster by day, so one cabin passes a
-            // station every 12 calendar minutes and a ride takes calendar hours; the test watches until the evening.
+            // Motion runs in real time while the calendar runs 15 times faster by day, so one cabin passes a
+            // station every 3 calendar minutes and a ride takes calendar hours; the test watches until the evening.
             var stuckMax = 0;
             void WatchAll()
             {
@@ -229,8 +229,11 @@ namespace Mogul.Tests
             Assert.Greater(intermediateOnBlue.Count, 0, "and ski the blue slope from there");
             Assert.IsEmpty(beginners.Where(v => v.State == VisitorState.Skiing && world.Network.Edge(v.Edge)?.RefId == red.Slope.Id), "no beginner on the red slope");
 
-            // 16:00: two more beginner guests stand at the top; they ride down and get home.
+            // 16:00: two more beginner guests stand at the top; they ride down and get home. They are put there on the hour:
+            // a 0.1 s step is only 1.5 calendar seconds now, so put there at 15:57 they glide to the station before 16:00 and,
+            // having no pass, walk down the mountain to buy one.
             Debug.Log(log.ToString());
+            yield return StepUntil(session, VisitorSystem.At(day, 16.0), WatchAll);
             var latecomers = session.Visitors.Spawn(world, VisitorKind.StayGuest, home, 2, 7, session.Calendar.GameSeconds);
             var atTop = latecomers.Members.Select(id => session.Visitors.Registry.Find(id)).ToList();
             foreach (var v in atTop)
@@ -275,6 +278,8 @@ namespace Mogul.Tests
             var content = (LiftDetailsContent)details.Content;
             yield return Frames(2);
             Assert.IsNotNull(content.Gondola, "the gondola rows");
+            details.Body.ScrollTo(content.Gondola.Swatches[3]); // the swatches sit below the panel's fold, as the player scrolls to them
+            yield return Frames(2);
             Click(content.Gondola.Swatches[3], touch: true);
             yield return null;
             Assert.AreEqual(3, lift.CabinColour, "the swatch recolours the cabins");
@@ -284,6 +289,8 @@ namespace Mogul.Tests
 
             var speed = lift.State.TargetSpeed;
             Assert.IsNotNull(content.SlowerButton, "a gondola has speed buttons");
+            details.Body.ScrollTo(content.SlowerButton);
+            yield return Frames(2);
             Click(content.SlowerButton, touch: true);
             yield return null;
             log.AppendFormat(CultureInfo.InvariantCulture, "Panel: colour {0}, speed {1:F1} -> {2:F1} m/s ({3}).", lift.CabinColour, speed, lift.State.TargetSpeed, content.SpeedLabel.text);

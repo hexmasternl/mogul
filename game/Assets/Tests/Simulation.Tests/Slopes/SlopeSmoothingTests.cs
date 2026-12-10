@@ -108,5 +108,31 @@ namespace Mogul.Tests.Slopes
             Assert.That(trees, Is.EqualTo(new[] { 0, 1 }));
             Assert.That(rocks, Is.EqualTo(new[] { 0 }));
         }
+
+        [Test]
+        public void GroundUnderALiftStationInAZoneKeepsItsHeight()
+        {
+            // A 1.5 m hump inside the end zone, beside the strip, with a tow station standing on it.
+            var humpAt = new float2(620f, 400f);
+            var field = TerrainFlattenTests.Field((x, z) => 1400f + (z - 200f) * math.tan(math.radians(15f))
+                                                            + 1.5f * math.exp(-math.distancesq(new float2(x, z), humpAt) / 8f), 601);
+            var strip = Outline(field);
+            var zones = new[] { (Top, 30f), (Bottom, 30f) };
+            var station = new Mogul.Simulation.Lifts.OrientedRect(humpAt, new float2(0f, 1f), 4f, 3f);
+
+            var free = SlopeSmoothing.Plan(field, new SlopeArea(strip, zones));
+            var masked = SlopeSmoothing.Plan(field, new SlopeArea(strip, zones, new[] { station }));
+
+            var hx = (int)math.round(humpAt.x / field.Spacing);
+            var hz = (int)math.round(humpAt.y / field.Spacing);
+            Assert.That(free.DeltaAt(hx, hz), Is.LessThan(-0.4f), "Without the station the hump in the zone is lowered.");
+            for (var z = hz - 1; z <= hz + 1; z++)
+            {
+                for (var x = hx - 1; x <= hx + 1; x++)
+                {
+                    Assert.That(masked.DeltaAt(x, z), Is.EqualTo(0f), "The ground under the station keeps its height.");
+                }
+            }
+        }
     }
 }

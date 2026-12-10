@@ -31,7 +31,7 @@ namespace Mogul.Tests.Economy
             var type = TowLiftCatalogue.TBar;
             var entry = DefaultPrices.List.Lift(type.Id);
             var price = Prices.Lift(type.Id, type.MinLength);
-            Assert.AreEqual(2 * entry.StationTaler + (long)System.Math.Round(type.MinLength) * entry.PerMetreTaler, price.Taler);
+            Assert.AreEqual(DefaultPrices.List.Rounding.Round(2 * entry.StationTaler + (long)System.Math.Round(type.MinLength) * entry.PerMetreTaler), price.Taler);
             Assert.IsTrue(price.IsMinimum);
             StringAssert.StartsWith("from Tl ", BuildCardText.Price(price));
             Assert.AreEqual("from " + Mogul.UI.Hud.HudFormat.Taler(price.Taler), BuildCardText.Price(price));
@@ -48,10 +48,10 @@ namespace Mogul.Tests.Economy
             var list = new PriceList(lifts, buildings, DefaultPrices.List.PerTreeTaler, DefaultPrices.List.PerRockTaler,
                 DefaultPrices.List.PerCubicMetreTaler, DefaultPrices.List.PerSquareMetreTaler);
             var prices = new BuildCardPrices(list);
-            Assert.AreEqual(123_456, prices.Building(RetailCatalogue.SkiRentalId).Taler);
+            Assert.AreEqual(123_000, prices.Building(RetailCatalogue.SkiRentalId).Taler, "Tl 123,456 rounded to the Tl 1,000 step");
             Assert.AreEqual(new CostCalculator(list).QuoteBuilding(RetailCatalogue.SkiRentalId, 0).TotalTaler,
                 prices.Building(RetailCatalogue.SkiRentalId).Taler, "the card and placement agree");
-            Assert.AreEqual(2 * 100_000 + (long)System.Math.Round(TowLiftCatalogue.TBar.MinLength) * 100,
+            Assert.AreEqual(list.Rounding.Round(2 * 100_000 + (long)System.Math.Round(TowLiftCatalogue.TBar.MinLength) * 100),
                 prices.Lift(TowLiftCatalogue.TBarId, TowLiftCatalogue.TBar.MinLength).Taler);
         }
 

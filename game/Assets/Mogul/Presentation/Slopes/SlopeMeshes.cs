@@ -130,6 +130,63 @@ namespace Mogul.Presentation.Slopes
             mesh.RecalculateBounds();
         }
 
+        /// <summary>
+        /// A disc that follows the ground (game-play-piste-lift-connections design §5): rings about
+        /// <paramref name="ringStep"/> metres apart, each draped on the terrain, so a 160 m zone does not cut into a
+        /// hillside the way a flat fan would.
+        /// </summary>
+        public static void GroundDisc(Mesh mesh, float2 centre, float radius, HeightField field, float raise, float ringStep = 4f, int segments = 48)
+        {
+            mesh.Clear();
+            if (field == null || radius <= 0f)
+            {
+                return;
+            }
+
+            var rings = math.max(1, (int)math.ceil(radius / ringStep));
+            var vertices = new Vector3[1 + rings * segments];
+            var indices = new List<int>(segments * 3 + (rings - 1) * segments * 6);
+            vertices[0] = OnGround(field, centre, raise);
+            for (var r = 0; r < rings; r++)
+            {
+                var ringRadius = radius * (r + 1) / rings;
+                for (var i = 0; i < segments; i++)
+                {
+                    var a = i / (float)segments * math.PI * 2f;
+                    vertices[1 + r * segments + i] = OnGround(field, centre + new float2(math.cos(a), math.sin(a)) * ringRadius, raise);
+                }
+            }
+
+            for (var i = 0; i < segments; i++)
+            {
+                indices.Add(0);
+                indices.Add(1 + (i + 1) % segments);
+                indices.Add(1 + i);
+            }
+
+            for (var r = 1; r < rings; r++)
+            {
+                var inner = 1 + (r - 1) * segments;
+                var outer = 1 + r * segments;
+                for (var i = 0; i < segments; i++)
+                {
+                    var j = (i + 1) % segments;
+                    indices.Add(inner + i);
+                    indices.Add(inner + j);
+                    indices.Add(outer + i);
+                    indices.Add(inner + j);
+                    indices.Add(outer + j);
+                    indices.Add(outer + i);
+                }
+            }
+
+            mesh.indexFormat = vertices.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.vertices = vertices;
+            mesh.triangles = DoubleSided(indices.ToArray());
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+        }
+
         /// <summary>A child object drawing a dynamic mesh in <paramref name="material"/> tinted <paramref name="colour"/>.</summary>
         public static MeshFilter Part(Transform parent, string name, Material material, Color colour, int sortingOrder = 0)
         {

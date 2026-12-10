@@ -86,9 +86,10 @@ namespace Mogul.Simulation.Accommodation.Options
             return new OptionChangeResult(OptionChangeKind.Enabled, quote.TotalTaler, paid);
         }
 
-        /// <summary>The price of <paramref name="option"/> as a quote, for the confirm dialog's affordability check.</summary>
+        /// <summary>The price of <paramref name="option"/> as a quote, rounded (price-rounding), for the confirm dialog's affordability check.</summary>
         public static Quote QuoteOf(AccommodationOption option) =>
-            new Quote(new[] { new QuotePart(QuotePartKind.Option, AccommodationOptionTable.Get(option).PriceTaler) }, 0, 0);
+            Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Rounding.RoundQuote(
+                new[] { new QuotePart(QuotePartKind.Option, AccommodationOptionTable.Get(option).PriceTaler) }, 0, 0);
     }
 
     /// <summary>

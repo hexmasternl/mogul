@@ -57,6 +57,8 @@ namespace Mogul.UI.Game
         /// <summary>The What visitors say panel, opened from the Resort menu (game-play-visitor-inspect).</summary>
         public Mogul.UI.Hud.VisitorFeedPanel VisitorFeed { get; private set; }
 
+        public Mogul.UI.Hud.GuestReviewsPanel GuestReviews { get; private set; }
+
         /// <summary>The Expansion panel (game-play-area-unlocks), opened from Land in the Resort menu and the map's lock marker.</summary>
         public Mogul.UI.Hud.ExpansionPanel Expansion { get; private set; }
 
@@ -190,6 +192,10 @@ namespace Mogul.UI.Game
             VisitorFeed = new Mogul.UI.Hud.VisitorFeedPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.VisitorFeedPanel.EntryId, Mogul.UI.Hud.VisitorFeedPanel.EntryLabel,
                 Mogul.UI.Hud.VisitorFeedPanel.IconClass, VisitorFeed.Open));
+            // After What visitors say (game-play-guest-reviews design §5): the reviews of the groups that left.
+            GuestReviews = new Mogul.UI.Hud.GuestReviewsPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.GuestReviewsPanel.EntryId, Mogul.UI.Hud.GuestReviewsPanel.EntryLabel,
+                Mogul.UI.Hud.GuestReviewsPanel.IconClass, GuestReviews.Open));
             // Land: below Settings (game-play-area-unlocks design §8).
             Expansion = new Mogul.UI.Hud.ExpansionPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ExpansionPanel.EntryId, Mogul.UI.Hud.ExpansionPanel.EntryLabel,
@@ -291,6 +297,7 @@ namespace Mogul.UI.Game
             Research?.Close();
             Finance?.Close();
             VisitorFeed?.Close();
+            GuestReviews?.Close();
             Follow?.Stop();
             Overlays?.Clear(); // a new or continued game starts with no overlay (map-overlays spec "The active overlay is not saved")
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
@@ -396,7 +403,8 @@ namespace Mogul.UI.Game
         /// <summary>Whether a panel or popup is open that Escape closes before it ends following a visitor.</summary>
         private bool AnyPanelOpen() =>
             (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Research != null && Research.IsOpen)
-            || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
+            || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen)
+            || (GuestReviews != null && GuestReviews.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 
         private void OnSelected(Mogul.Simulation.Viewing.SelectionTarget target)
         {

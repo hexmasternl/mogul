@@ -208,7 +208,7 @@ namespace Mogul.Tests.Accommodation
             Assert.IsNull(tool.Built);
             Assert.AreEqual("guesthouse.small", tool.BuiltLodging.DesignId);
             Assert.AreEqual(1, session.Lodging.Count);
-            Assert.AreEqual(before - 500_000 - session.Prices.PerTreeTaler, session.BalanceTaler);
+            Assert.AreEqual(before - session.Prices.Rounding.Round(500_000 + session.Prices.PerTreeTaler), session.BalanceTaler);
             CollectionAssert.Contains(session.RemovedTrees, 0);
             Assert.IsTrue(tool.LastResult.HasValue && tool.LastResult.Value.Built);
         }

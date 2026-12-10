@@ -35,14 +35,28 @@ namespace Mogul.Simulation.Economy
     public readonly struct QuotePart : IEquatable<QuotePart>
     {
         public QuotePart(QuotePartKind kind, long taler)
+            : this(kind, taler, taler)
+        {
+        }
+
+        /// <summary>A part shown as <paramref name="taler"/>, worked out unrounded as <paramref name="rawTaler"/> (price-rounding).</summary>
+        public QuotePart(QuotePartKind kind, long taler, long rawTaler)
         {
             Kind = kind;
             Taler = taler;
+            RawTaler = rawTaler;
         }
 
         public QuotePartKind Kind { get; }
 
+        /// <summary>The amount shown and charged: rounded to the step of the quote's total (price-rounding).</summary>
         public long Taler { get; }
+
+        /// <summary>The amount before rounding.</summary>
+        public long RawTaler { get; }
+
+        /// <summary>A part that costs something but rounds to Tl 0: shown as <c>included</c>.</summary>
+        public bool IsIncluded => Taler == 0 && RawTaler > 0;
 
         public bool Equals(QuotePart other) => Kind == other.Kind && Taler == other.Taler;
 
@@ -65,15 +79,22 @@ namespace Mogul.Simulation.Economy
             Trees = trees;
             Rocks = rocks;
             long total = 0;
+            long raw = 0;
             foreach (var part in parts)
             {
                 total += part.Taler;
+                raw += part.RawTaler;
             }
 
             TotalTaler = total;
+            RawTotalTaler = raw;
         }
 
+        /// <summary>The price shown and charged: the rounded total (price-rounding), the sum of the parts.</summary>
         public long TotalTaler { get; }
+
+        /// <summary>The unrounded sum of the parts (tests and diagnostics).</summary>
+        public long RawTotalTaler { get; }
 
         public IReadOnlyList<QuotePart> Parts { get; }
 
@@ -82,6 +103,21 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>Boulders and rock outcrops the build removes (priced in the clearing part).</summary>
         public int Rocks { get; }
+
+        /// <summary>The unrounded amount of one part, 0 when the quote has none of that kind.</summary>
+        public long RawPartTaler(QuotePartKind kind)
+        {
+            long sum = 0;
+            foreach (var part in Parts)
+            {
+                if (part.Kind == kind)
+                {
+                    sum += part.RawTaler;
+                }
+            }
+
+            return sum;
+        }
 
         /// <summary>The amount of one part, 0 when the quote has none of that kind.</summary>
         public long PartTaler(QuotePartKind kind)

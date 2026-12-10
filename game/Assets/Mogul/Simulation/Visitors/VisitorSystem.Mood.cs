@@ -28,6 +28,75 @@ namespace Mogul.Simulation.Visitors
             var thought = new Thought(time, kind, subjectKind, subjectId, value, positive);
             v.Thoughts.Add(thought);
             Feed.Record(v.Id, thought);
+            v.Tally.Add(kind, delta, subjectKind, subjectId);
+        }
+
+        /// <summary>Raised with every day rating (0–100) a visitor gives; the session records it for tonight's reputation update.</summary>
+        public event Action<double> DayRated;
+
+        /// <summary>
+        /// The end of a visitor's day (visitor-ratings "Day rating", design §1): going home, going to their accommodation for
+        /// the night or leaving early. Their mood becomes today's day rating, at most once per day; false when today is rated.
+        /// </summary>
+        public bool EndDay(Visitor v, long now)
+        {
+            var day = DayOf(now);
+            if (v == null || v.LastRatedDay == day)
+            {
+                return false;
+            }
+
+            v.LastRatedDay = day;
+            var rating = VisitorRatings.DayRating(v.Mood);
+            v.DayRatings.Add(rating);
+            DayRated?.Invoke(rating);
+            return true;
+        }
+
+        /// <summary>
+        /// A group leaves the resort for good (day visitors going home, a stay ending): day visitors end their day here (a
+        /// stay guest's last day was rated the night before).
+        /// </summary>
+        private void LeaveResort(VisitorGroup group, long now)
+        {
+            if (group == null || !group.HasArrived)
+            {
+                return;
+            }
+
+            var members = new System.Collections.Generic.List<Visitor>(group.Members.Count);
+            foreach (var id in group.Members)
+            {
+                var v = Registry.Find(id);
+                if (v == null)
+                {
+                    continue;
+                }
+
+                members.Add(v);
+                if (group.Kind == VisitorKind.DayVisitor)
+                {
+                    EndDay(v, now);
+                }
+            }
+
+            Reviews.Add(Mogul.Simulation.Visitors.Reviews.ReviewWriter.Write(group, members, ReviewTemplates, SubjectName, now));
+        }
+
+        /// <summary>The reviews of the groups that left (guest-reviews), newest last; the latest 200.</summary>
+        public Mogul.Simulation.Visitors.Reviews.ReviewFeed Reviews { get; } = new Mogul.Simulation.Visitors.Reviews.ReviewFeed();
+
+        /// <summary>The review sentences (code defaults; the runner maps the designer asset onto it).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Design text from the ReviewTemplates asset, not player state.")]
+        public Mogul.Simulation.Visitors.Reviews.ReviewTemplates ReviewTemplates { get; set; } = Mogul.Simulation.Visitors.Reviews.ReviewTemplates.CreateDefault();
+
+        /// <summary>A place was removed (demolished): visit tallies that name it keep their sums but no longer name it.</summary>
+        public void RemovePlace(ThoughtSubjectKind kind, long id)
+        {
+            foreach (var v in Registry.All)
+            {
+                v.Tally.RemovePlace(kind, id);
+            }
         }
 
         /// <summary>The current name of a thought's place ("Dorfbahn"); a place that is gone reads "a place that is gone".</summary>
@@ -141,6 +210,7 @@ namespace Mogul.Simulation.Visitors
         /// <summary>A visitor finished a run on slope <paramref name="slopeId"/> of <paramref name="colour"/>.</summary>
         private void OnRunFinished(Visitor v, int slopeId, PisteColour colour, long now)
         {
+            RunFinished?.Invoke(v.Id);
             if (VisitorSkills.Enjoys(v.Skill, colour))
             {
                 Think(v, now, ThoughtKind.GoodRun, ThoughtSubjectKind.Slope, slopeId, 0, true, Tuning.GoodRunMood);

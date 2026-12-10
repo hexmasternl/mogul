@@ -75,6 +75,9 @@ namespace Mogul.Tests.Lifts
                 foreach (var id in group.Members)
                 {
                     session.Visitors.Registry.Find(id).Skill = VisitorSkill.Intermediate;
+                    // With a pass for today: at 15 game seconds per simulation second the pass office serves 32 buyers
+                    // too slowly (in motion time) for a queue to build at the base (game-play-game-speeds).
+                    session.Visitors.Registry.Find(id).PassUntilDay = VisitorSystem.DayOf(session.Calendar.GameSeconds);
                     session.Visitors.DropAt(world, id, world.Network.LiftBase(tow.Id), session.Calendar.GameSeconds);
                 }
             }

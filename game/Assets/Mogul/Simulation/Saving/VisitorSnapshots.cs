@@ -28,6 +28,9 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Pass lines, toilets and lockers (format 27, game-play-guest-amenities); null in an older save.</summary>
         public AmenityVisitsSnapshot Amenities;
+
+        /// <summary>The guest reviews in write order, oldest first (format 28, game-play-guest-reviews); empty in an older save.</summary>
+        public List<ReviewSnapshot> Reviews = new List<ReviewSnapshot>();
         public int StuckToday;
         public long StatsDay = -1;
 
@@ -187,6 +190,45 @@ namespace Mogul.Simulation.Saving
         public long DayEndedDay = -1;
         public int LockerRoom = -1;
         public long LockerDay = -1;
+
+        /// <summary>Day ratings of this visit, oldest first (format 28, game-play-guest-reviews); empty in an older save.</summary>
+        public List<float> DayRatings = new List<float>();
+
+        public long LastRatedDay = -1;
+
+        /// <summary>The visit tally: one entry per topic with a moment (format 28).</summary>
+        public List<TallySnapshot> Tally = new List<TallySnapshot>();
+    }
+
+    /// <summary>One topic of a visitor's visit tally (format 28).</summary>
+    public sealed class TallySnapshot
+    {
+        public string Topic = "";
+        public float PosSum;
+        public float NegSum;
+        public int Count;
+        public string PlaceKind = "";
+        public long PlaceId;
+        public float PlaceAbs;
+    }
+
+    /// <summary>One guest review (format 28, game-play-guest-reviews).</summary>
+    public sealed class ReviewSnapshot
+    {
+        public string WriterName = "";
+        public string Skill = "";
+        public string Budget = "";
+        public string Kind = "";
+        public int Days;
+        public int Stars;
+        public double Rating;
+        public string Text = "";
+        public bool HasTopic;
+        public string Topic = "";
+        public string PlaceKind = "";
+        public long PlaceId;
+        public string PlaceName = "";
+        public long Time;
     }
 
     /// <summary>The visitors' amenity state (format 27): pass lines and figures, toilet lines and visits, the locker price.</summary>

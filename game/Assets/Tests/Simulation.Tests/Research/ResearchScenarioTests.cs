@@ -65,7 +65,7 @@ namespace Mogul.Tests.Research
         {
             var straight = Run(false);
             Assert.AreEqual(new DateTime(2026, 12, 7), straight.Invented);
-            Assert.AreEqual(GameSession.StartingBalanceTaler - 50_000 - 7 * 1612, straight.Balance);
+            Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - 50_000 - 7 * 1612, straight.Balance);
             Assert.AreEqual(1.284, straight.Unassigned, 1e-9, "the extra points are held");
             var saved = Run(true);
             Assert.AreEqual(straight, saved, "a save and load on 20 November changes nothing");

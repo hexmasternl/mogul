@@ -53,11 +53,11 @@ namespace Mogul.Simulation.Visitors
         public const float LockerHomeDistanceM = 300f;
 
         /// <summary>What a visitor expects to pay for a locker per day, before group tolerance.</summary>
-        public const int LockerExpectedPrice = 8;
+        public static int LockerExpectedPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.LockerExpectedTaler;
 
-        public const int LockerDefaultPrice = 5;
+        public static int LockerDefaultPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.Lockers.DefaultTaler;
 
-        public const int LockerMaxPrice = 99;
+        public static int LockerMaxPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.Lockers.MaxTaler;
 
         /// <summary>Mood changes (game-play-visitor-inspect): giving up on a pass, comfort running out, a rented locker.</summary>
         public const float GaveUpPassMood = 12f;

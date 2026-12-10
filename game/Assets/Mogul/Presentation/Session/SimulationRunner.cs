@@ -99,6 +99,8 @@ namespace Mogul.Presentation.Session
             {
                 Session.VisitorTuning = _visitorSettings.ToTuning();
             }
+
+            Session.Visitors.ReviewTemplates = ReviewTemplatesAsset.Load(); // the designer's review sentences (game-play-guest-reviews)
             if (_loader.Map.Settings != null)
             {
                 Session.Regions = new Mogul.Simulation.Terrain.Generation.MapRegions(_loader.Map.Settings.Settings);
@@ -115,7 +117,7 @@ namespace Mogul.Presentation.Session
                 return;
             }
 
-            // Every due step runs; Time.maximumDeltaTime caps a hitch (about 33 steps at Hyper speed).
+            // Every due step runs; Time.maximumDeltaTime (1/3 s) caps a hitch: about 67 steps at Fastest (factor 20).
             Session.Advance(Time.deltaTime * Session.Speed.Factor * _gameSpeed);
         }
 

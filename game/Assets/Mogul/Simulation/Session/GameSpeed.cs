@@ -2,13 +2,14 @@ using System;
 
 namespace Mogul.Simulation.Session
 {
-    /// <summary>The four game speeds the player can pick (time-controls spec).</summary>
+    /// <summary>The five game speeds the player can pick (time-controls spec, game-play-game-speeds).</summary>
     public enum GameSpeed
     {
         Paused = 0,
         Play = 1,
-        FastForward = 2,
-        Hyper = 3,
+        Fast = 2,
+        Faster = 3,
+        Fastest = 4,
     }
 
     /// <summary>
@@ -18,17 +19,23 @@ namespace Mogul.Simulation.Session
     /// </summary>
     public sealed class GameSpeedControl
     {
-        /// <summary>The default factors: Pause 0, Play 1, Fast forward 3, Hyper speed 10 (tunable).</summary>
-        public static readonly float[] DefaultFactors = { 0f, 1f, 3f, 10f };
+        /// <summary>
+        /// The default factors relative to Play: Pause 0, Play 1, Fast 4, Faster 8, Fastest 20 (tunable). With the 15×
+        /// daytime clock rate they give 15, 60, 120 and 300 game seconds per real second by day.
+        /// </summary>
+        public static readonly float[] DefaultFactors = { 0f, 1f, 4f, 8f, 20f };
+
+        /// <summary>The number of speeds, Pause included.</summary>
+        public const int SpeedCount = 5;
 
         private readonly float[] _factors;
 
         public GameSpeedControl(GameSpeed start = GameSpeed.Paused, float[] factors = null)
         {
             _factors = (float[])(factors ?? DefaultFactors).Clone();
-            if (_factors.Length != 4)
+            if (_factors.Length != SpeedCount)
             {
-                throw new ArgumentException("One factor per speed: Paused, Play, FastForward, Hyper.", nameof(factors));
+                throw new ArgumentException("One factor per speed: Paused, Play, Fast, Faster, Fastest.", nameof(factors));
             }
 
             Current = start;
@@ -49,6 +56,13 @@ namespace Mogul.Simulation.Session
         public event Action<GameSpeed> Changed;
 
         public float FactorOf(GameSpeed speed) => _factors[(int)speed];
+
+        /// <summary>
+        /// Game seconds per real second by day at <paramref name="speed"/>: its factor times the daytime clock rate
+        /// (15, 60, 120 and 300 with the defaults), for the HUD's factor labels.
+        /// </summary>
+        public float GameTimeFactorOf(GameSpeed speed, int dayRate = Mogul.Simulation.Time.GameClockSettings.DayRate) =>
+            FactorOf(speed) * dayRate;
 
         /// <summary>Sets the factor of <paramref name="speed"/> (tuning; Paused stays 0).</summary>
         public void SetFactor(GameSpeed speed, float factor)

@@ -45,10 +45,9 @@ namespace Mogul.Simulation.Economy.ResortValue
         private Reputation _reputation;
         private EarlyLeaveRule _earlyLeave;
 
-        [Mogul.Simulation.Saving.NotSaved("Day ratings come from visitors, who are not simulated yet; a save between days loses none today.")]
+        /// <summary>The day ratings recorded since the last night (saved from format 28, game-play-guest-reviews).</summary>
         private double _ratingSum;
 
-        [Mogul.Simulation.Saving.NotSaved("Day ratings come from visitors, who are not simulated yet.")]
         private int _ratedVisitors;
 
         [Mogul.Simulation.Saving.NotSaved("Recalculation bookkeeping; a loaded game recomputes on its first step.")]
@@ -125,6 +124,14 @@ namespace Mogul.Simulation.Economy.ResortValue
         /// <summary>The reputation D is estimated with (the previous night's).</summary>
         public float ReputationForDemand => (float)_reputation.Value;
 
+        /// <summary>The day ratings recorded since the last night: their sum and number (saved, so a mid-day load changes no night).</summary>
+        public double PendingRatingSum => _ratingSum;
+
+        public int PendingRatedVisitors => _ratedVisitors;
+
+        /// <summary>The target tonight's update would move the reputation towards, with the ratings recorded so far.</summary>
+        public double TonightsTarget => _reputation.Target(Result.Value, _ratedVisitors > 0 ? _ratingSum / _ratedVisitors : 0.0, _ratedVisitors);
+
         /// <summary>The visitor simulation's day ratings (0–100) for tonight's update; cleared after each night.</summary>
         public void RecordDayRating(double rating)
         {
@@ -155,6 +162,13 @@ namespace Mogul.Simulation.Economy.ResortValue
             _reputation.Restore(reputation, history);
             _earlyLeave.Restore(lowAppealNights);
             _dirty = true;
+        }
+
+        /// <summary>Restores the day ratings recorded since the last night (format 28; an older save has none).</summary>
+        public void RestoreDayRatings(double sum, int count)
+        {
+            _ratedVisitors = Math.Max(0, count);
+            _ratingSum = _ratedVisitors > 0 ? sum : 0.0;
         }
 
         /// <summary>Registers a provider for a factor whose system now exists (or a test double); recomputes on the next step.</summary>

@@ -111,17 +111,24 @@ namespace Mogul.Simulation.Slopes
         /// <summary>Changes smaller than this do not count as reshaped ground (m).</summary>
         public const float MovedThreshold = 0.01f;
 
-        /// <summary>Plans the smoothing of <paramref name="outline"/>, its changes scaled by <paramref name="scale"/> (0–1).</summary>
-        public static SlopeSmoothingPlan Plan(HeightField field, SlopeOutline outline, float scale = 1f)
+        /// <summary>Plans the smoothing of a strip alone, its changes scaled by <paramref name="scale"/> (0–1).</summary>
+        public static SlopeSmoothingPlan Plan(HeightField field, SlopeOutline outline, float scale = 1f) =>
+            Plan(field, new SlopeArea(outline ?? throw new ArgumentNullException(nameof(outline))), scale);
+
+        /// <summary>
+        /// Plans the smoothing of <paramref name="area"/> (strip and zones), its changes scaled by <paramref name="scale"/>
+        /// (0–1). The ground under the area's lift footprints keeps its height.
+        /// </summary>
+        public static SlopeSmoothingPlan Plan(HeightField field, SlopeArea area, float scale = 1f)
         {
             if (field == null)
             {
                 throw new ArgumentNullException(nameof(field));
             }
 
-            if (outline == null)
+            if (area == null)
             {
-                throw new ArgumentNullException(nameof(outline));
+                throw new ArgumentNullException(nameof(area));
             }
 
             if (scale <= 0f)
@@ -130,10 +137,10 @@ namespace Mogul.Simulation.Slopes
             }
 
             var spacing = field.Spacing;
-            var x0 = math.max(0, (int)math.floor((outline.Min.x - BlendBand) / spacing));
-            var z0 = math.max(0, (int)math.floor((outline.Min.y - BlendBand) / spacing));
-            var x1 = math.min(field.SizeX - 1, (int)math.ceil((outline.Max.x + BlendBand) / spacing));
-            var z1 = math.min(field.SizeZ - 1, (int)math.ceil((outline.Max.y + BlendBand) / spacing));
+            var x0 = math.max(0, (int)math.floor((area.Min.x - BlendBand) / spacing));
+            var z0 = math.max(0, (int)math.floor((area.Min.y - BlendBand) / spacing));
+            var x1 = math.min(field.SizeX - 1, (int)math.ceil((area.Max.x + BlendBand) / spacing));
+            var z1 = math.min(field.SizeZ - 1, (int)math.ceil((area.Max.y + BlendBand) / spacing));
             if (x1 < x0 || z1 < z0)
             {
                 return SlopeSmoothingPlan.None;
@@ -148,13 +155,14 @@ namespace Mogul.Simulation.Slopes
                 {
                     var gx = region.XMin + x;
                     var gz = region.YMin + z;
-                    var beyond = outline.Distance(new float2(gx * spacing, gz * spacing)) - outline.HalfWidth;
+                    var p = new float2(gx * spacing, gz * spacing);
+                    var beyond = area.Beyond(p);
                     if (beyond >= BlendBand)
                     {
                         continue;
                     }
 
-                    var weight = beyond <= 0f ? 1f : 1f - math.smoothstep(0f, BlendBand, beyond);
+                    var weight = (beyond <= 0f ? 1f : 1f - math.smoothstep(0f, BlendBand, beyond)) * area.FixedWeight(p);
                     var i = z * region.Width + x;
                     var diff = target[i] - field[gx, gz];
                     var amount = diff * math.smoothstep(BumpThreshold, FullFrom, math.abs(diff));

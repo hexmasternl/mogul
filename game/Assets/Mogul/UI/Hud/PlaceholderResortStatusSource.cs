@@ -8,7 +8,7 @@ namespace Mogul.UI.Hud
     /// </summary>
     public sealed class PlaceholderResortStatusSource : IResortStatusSource
     {
-        public const long StartingBalanceTaler = 2_000_000;
+        public static long StartingBalanceTaler => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler;
         public const float TemperatureC = -4f;
         public const float SnowTopCm = 114f;
         public const float SnowValleyCm = 64f;

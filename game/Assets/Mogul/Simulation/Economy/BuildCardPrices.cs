@@ -39,12 +39,12 @@ namespace Mogul.Simulation.Economy
 
         public PriceList Prices => _costs.Prices;
 
-        /// <summary>A building's build cost, without trees (cleared trees are added during placement).</summary>
-        public CardPrice Building(string designId) => new CardPrice(_costs.Prices.Building(designId).BuildTaler, false);
+        /// <summary>A building's build cost, rounded, without trees (cleared trees are added during placement).</summary>
+        public CardPrice Building(string designId) => new CardPrice(_costs.Prices.Rounding.Round(_costs.Prices.Building(designId).BuildTaler), false);
 
         /// <summary>A building's build cost, or null when the price list has no entry for <paramref name="designId"/>.</summary>
         public CardPrice? TryBuilding(string designId) =>
-            _costs.Prices.TryGetBuilding(designId, out var price) ? new CardPrice(price.BuildTaler, false) : (CardPrice?)null;
+            _costs.Prices.TryGetBuilding(designId, out var price) ? new CardPrice(_costs.Prices.Rounding.Round(price.BuildTaler), false) : (CardPrice?)null;
 
         /// <summary>
         /// A lift's minimum price: the shortest valid line, <paramref name="stations"/> stations plus

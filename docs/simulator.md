@@ -69,7 +69,7 @@ flowchart TD
 
 The simulator runs on a **fixed time step** of 0.1 simulation seconds, independent of the frame rate. The renderer smoothly interpolates between steps, so movement looks fluid at any frame rate.
 
-There are two time bases ([seasons.md](seasons.md) §2, `openspec/changes/game-play-real-time-motion`, spec `motion-time`). **Motion time** is the step's simulation seconds: 1 simulation second is 1 real second at Play, and all movement (visitors walking, skiing and riding, lift cables and carriers, boarding) advances by it. **Calendar time** is game seconds: each step advances the calendar by 6 game seconds by day (60×) and more at night, and every schedule and wait (fixed hours, arrivals, venue stays, the stuck wait, retries) is measured on it. The game speed scales both alike.
+There are two time bases ([seasons.md](seasons.md) §2, `openspec/changes/game-play-real-time-motion`, spec `motion-time`). **Motion time** is the step's simulation seconds: 1 simulation second is 1 real second at Play, and all movement (visitors walking, skiing and riding, lift cables and carriers, boarding) advances by it. **Calendar time** is game seconds: each step advances the calendar by 1.5 game seconds by day (15×; the half second is carried between steps in tenths, so the calendar never drifts) and more at night, and every schedule and wait (fixed hours, arrivals, venue stays, the stuck wait, retries) is measured on it. The game speed scales both alike.
 
 Different parts update at different rates, because they change at different speeds:
 
@@ -211,6 +211,15 @@ A spatial grid over the map keeps lookups fast, such as "who is near this point"
 - **Falls:** the chance rises on icy or slushy snow, on mogul pistes, on pistes near the top of the visitor's level, in poor visibility and in crowds. A fall costs time and mood. A small share of falls and collisions cause an **injury**, which calls the first-aid and rescue service ([emergency-services.md](emergency-services.md) §2).
 - **Stops:** visitors stop at junctions to regroup with their group, and sometimes to rest on long pistes.
 - **Avoidance:** skiers steer around nearby skiers using the spatial grid. It does not need to be perfect, just believable.
+
+### Gliding through zones
+
+A slope zone is piste ([slopes.md](slopes.md) §4), so visitors cross it on their skis or board, never on foot. There are two glide legs, both in the skiing pose at the glide speed (`GlideSpeed`, 4 m/s):
+
+- **Onto the piste:** from the lift exit to the official start point of the slope the visitor takes, where its centre line leaves the start zone.
+- **To the queue:** from the official end point of the slope just skied, where its centre line enters the end zone, to the entrance of the lift's queue. The visitor joins the queue there.
+
+The run itself is skied between the two official points. In the network these legs are the connection edges: a lift exit connects to the zone around it with the length of the glide to the nearest official start point, and a zone connects to a lift whose entrance it holds with the length of the glide from the nearest official end point. A slope edge's length is its run. Connections that touch no zone, such as between two legs of a gondola at a station, are walked.
 
 ### Walking
 

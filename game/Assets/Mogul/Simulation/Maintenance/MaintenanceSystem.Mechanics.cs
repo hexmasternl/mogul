@@ -7,8 +7,11 @@ namespace Mogul.Simulation.Maintenance
     /// <summary>Hiring and dismissing mechanics, their snowmobiles and their wages (design §4).</summary>
     public sealed partial class MaintenanceSystem
     {
-        /// <summary>Wage per mechanic per game day (Taler).</summary>
-        public const long WageTalerPerDay = 230;
+        /// <summary>Wage per mechanic per game day (Taler) in the shipped balance file; a session pays <see cref="WagePerDayTaler"/>.</summary>
+        public static long WageTalerPerDay => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Staff.MechanicWagePerDayTaler;
+
+        /// <summary>Wage per mechanic per game day (Taler) from the session's balance (balance-parameters "Wage from the file").</summary>
+        public long WagePerDayTaler => _session.Balance.Staff.MechanicWagePerDayTaler;
 
         /// <summary>The most mechanics one garage holds.</summary>
         public const int MaxMechanicsPerGarage = 4;
@@ -74,7 +77,7 @@ namespace Mogul.Simulation.Maintenance
             var home = HomeOf(garage, spot, out var heading);
             var mechanic = new Mechanic(State.NextMechanicId++, garageId, vehicle.Id, home, heading);
             State.AddMechanic(mechanic);
-            Wages.PayWages(WageTalerPerDay); // the first day's wage
+            Wages.PayWages(WagePerDayTaler); // the first day's wage
             MechanicHired?.Invoke(mechanic.Id);
             return mechanic;
         }
@@ -132,7 +135,7 @@ namespace Mogul.Simulation.Maintenance
             State.LastWageDay = day;
             if (State.MechanicCount > 0)
             {
-                Wages.PayWages(days * State.MechanicCount * WageTalerPerDay);
+                Wages.PayWages(days * State.MechanicCount * WagePerDayTaler);
             }
         }
 

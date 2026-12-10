@@ -82,27 +82,38 @@ namespace Mogul.Simulation.Progression
         public override string ToString() => $"{Kind} {Target}{(Filter != null ? " (" + Filter + ")" : string.Empty)}";
     }
 
-    /// <summary>The unlock offer of one area: its requirements and its land and permit price in whole Taler.</summary>
+    /// <summary>
+    /// The unlock offer of one area: its requirements and its land and permit price in whole Taler. The price comes from
+    /// the balance file (<c>areas.&lt;id&gt;.landTaler</c>) unless the offer was made with one.
+    /// </summary>
     public sealed class AreaOffer
     {
-        public AreaOffer(string areaId, long priceTaler, IEnumerable<AreaRequirement> requirements)
+        private readonly long? _priceTaler;
+
+        /// <summary>An offer whose land price is the balance file's (0 when the file has none: the check reports it).</summary>
+        public AreaOffer(string areaId, IEnumerable<AreaRequirement> requirements)
         {
             AreaId = areaId;
-            PriceTaler = priceTaler;
             Requirements = (requirements ?? Enumerable.Empty<AreaRequirement>()).ToArray();
         }
 
+        /// <summary>An offer with its own land price (tests and later templates).</summary>
+        public AreaOffer(string areaId, long priceTaler, IEnumerable<AreaRequirement> requirements)
+            : this(areaId, requirements) => _priceTaler = priceTaler;
+
         public string AreaId { get; }
 
-        public long PriceTaler { get; }
+        /// <summary>The land and permit price: the offer's own, or the shipped balance file's for its area.</summary>
+        public long PriceTaler => _priceTaler ??
+            (Mogul.Simulation.Economy.BalanceCatalogue.Shipped.TryGetLandTaler(AreaId, out var taler) ? taler : 0);
 
         public IReadOnlyList<AreaRequirement> Requirements { get; }
     }
 
     /// <summary>
     /// The tunable unlock table (game-play-area-unlocks design §2): an offer per lockable area and a title per resort
-    /// level. <see cref="Default"/> holds the values of the area-unlocks and resort-level specs; the
-    /// <c>AreaUnlockSettings.asset</c> carries the same values for designers.
+    /// level. <see cref="Default"/> holds the requirements of the area-unlocks and resort-level specs (land prices come
+    /// from the balance file); the <c>AreaUnlockSettings.asset</c> carries the same requirements for designers.
     /// </summary>
     public sealed class AreaUnlockSettings
     {
@@ -164,29 +175,29 @@ namespace Mogul.Simulation.Progression
         /// <summary>The default table (area-unlocks "Default offer values", resort-level "Level titles").</summary>
         public static AreaUnlockSettings Default => new AreaUnlockSettings(new[]
         {
-            new AreaOffer("lower-slopes", 750_000, new[]
+            new AreaOffer("lower-slopes", new[]
             {
                 new AreaRequirement(RequirementKind.Lifts, 2), new AreaRequirement(RequirementKind.Slopes, 3),
                 new AreaRequirement(RequirementKind.DailySkiers, 150), new AreaRequirement(RequirementKind.Reputation, 40),
             }),
-            new AreaOffer("west-flank", 1_500_000, new[]
+            new AreaOffer("west-flank", new[]
             {
                 new AreaRequirement(RequirementKind.Lifts, 4), new AreaRequirement(RequirementKind.Slopes, 6),
                 new AreaRequirement(RequirementKind.DailySkiers, 300), new AreaRequirement(RequirementKind.Reputation, 50),
             }),
-            new AreaOffer("east-flank", 2_500_000, new[]
+            new AreaOffer("east-flank", new[]
             {
                 new AreaRequirement(RequirementKind.Lifts, 5), new AreaRequirement(RequirementKind.Lifts, 1, AreaRequirement.ChairFamily),
                 new AreaRequirement(RequirementKind.DailySkiers, 500), new AreaRequirement(RequirementKind.Reputation, 60),
             }),
-            new AreaOffer("upper-mountain", 4_000_000, new[]
+            new AreaOffer("upper-mountain", new[]
             {
                 new AreaRequirement(RequirementKind.DailySkiers, 800),
                 new AreaRequirement(RequirementKind.Buildings, 1, Mogul.Simulation.Services.ServiceBuildingCatalogue.MaintenanceGarageId),
                 new AreaRequirement(RequirementKind.Buildings, 1, Mogul.Simulation.Services.ServiceBuildingCatalogue.RescueStationId),
                 new AreaRequirement(RequirementKind.Reputation, 65),
             }),
-            new AreaOffer("summit", 6_000_000, new[]
+            new AreaOffer("summit", new[]
             {
                 new AreaRequirement(RequirementKind.DailySkiers, 1000), new AreaRequirement(RequirementKind.Lifts, 1, AreaRequirement.DetachableFamily),
                 new AreaRequirement(RequirementKind.Reputation, 70),

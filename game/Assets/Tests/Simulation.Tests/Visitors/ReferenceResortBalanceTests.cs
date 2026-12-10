@@ -13,7 +13,7 @@ namespace Mogul.Tests.Visitors
     /// <summary>
     /// The knock-on numbers of real-time motion (game-play-real-time-motion 5.1, design §6): a reference resort (the save
     /// world's T-bar with its slope loop, a hotel by its base, the save world's apartment block and a parking lot) runs one
-    /// first-season game day at Play and at Hyper speed. Both give the same numbers; they are written to the test output
+    /// first-season game day at Play and at Fastest. Both give the same numbers; they are written to the test output
     /// and recorded in the task note.
     /// </summary>
     public sealed class ReferenceResortBalanceTests
@@ -140,13 +140,13 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void AReferenceDay_GivesTheSameNumbersAtPlayAndHyper_AndIncomeMatchesTheArrivals()
+        public void AReferenceDay_GivesTheSameNumbersAtPlayAndFastest_AndIncomeMatchesTheArrivals()
         {
             var play = RunDay(GameSpeed.Play, new[] { 1.0 / 60.0, 1.0 / 30.0, 1.0 / 144.0 });
-            var hyper = RunDay(GameSpeed.Hyper, new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 });
+            var fastest = RunDay(GameSpeed.Fastest, new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 });
             TestContext.WriteLine("Play:  " + play);
-            TestContext.WriteLine("Hyper: " + hyper);
-            Assert.AreEqual(play.ToString(), hyper.ToString(), "the same day at both speeds");
+            TestContext.WriteLine("Fastest: " + fastest);
+            Assert.AreEqual(play.ToString(), fastest.ToString(), "the same day at both speeds");
             Assert.Greater(play.Visitors, 0, "visitors came");
             Assert.Greater(play.Rides, 0, "and rode");
             Assert.AreEqual(play.ExpectedAccommodation, play.AccommodationToday, "accommodation income matches the arrivals");

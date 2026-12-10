@@ -276,6 +276,18 @@ namespace Mogul.Tests
                 }
             }
 
+            // Past the start zone and its end section the way keeps the slope's middle section clear of the lift's stations and
+            // towers (game-play-piste-lift-connections): no centre cell within half the width, the clearance and a cell of one.
+            var parts = new SessionSlopeObstacles(session).AerialLiftParts();
+            var margin = SlopeLimits.WidthDefault * 0.5f + SlopeLimits.AerialClearance + cell;
+            var nearStart = ZoneDiameter * 0.5f + SlopeLimits.EndSectionLength - cell;
+            var blocked = new bool[nx * nz];
+            for (var i = 0; i < blocked.Length; i++)
+            {
+                var p = new float2(i % nx * cell, i / nx * cell);
+                blocked[i] = math.distance(p, exit) > nearStart && parts.Any(part => part.Overlaps(p, margin));
+            }
+
             var distance = new float[nx * nz];
             var from = new int[nx * nz];
             for (var i = 0; i < distance.Length; i++)
@@ -316,6 +328,11 @@ namespace Mogul.Tests
                         }
 
                         var q = qz * nx + qx;
+                        if (blocked[q])
+                        {
+                            continue;
+                        }
+
                         var step = cell * math.sqrt(dx * dx + dz * dz);
                         var drop = altitude[i] - altitude[q];
                         if (drop <= 0.01f || drop > step * maxGrade)

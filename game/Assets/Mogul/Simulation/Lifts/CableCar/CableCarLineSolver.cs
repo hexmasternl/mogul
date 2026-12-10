@@ -73,6 +73,7 @@ namespace Mogul.Simulation.Lifts.CableCar
         public Func<float2, bool> InPlayArea { get; set; }
 
         /// <summary>Whether a rectangle overlaps a built slope; null: never.</summary>
+        /// <summary>Whether a station or tower footprint breaks a built slope's middle-section clearance (the cable may pass over slopes).</summary>
         public Func<OrientedRect, bool> OnSlope { get; set; }
 
         /// <summary>
@@ -392,6 +393,14 @@ namespace Mogul.Simulation.Lifts.CableCar
                 if (site.OnSlope(plan.TopFootprint))
                 {
                     plan.Issues.Add(new CableCarLineIssue(CableCarIssueKind.Slope, topPlatform, lh));
+                }
+
+                for (var i = 0; i < plan.TowerFootprints.Length; i++)
+                {
+                    if (site.OnSlope(plan.TowerFootprints[i]))
+                    {
+                        plan.Issues.Add(new CableCarLineIssue(CableCarIssueKind.Slope, plan.TowerFootprints[i].Centre, kept[i].Along, 0f, 0f, i));
+                    }
                 }
             }
 

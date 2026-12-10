@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(27, SaveFormat.Current);
+            Assert.AreEqual(29, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -186,6 +186,20 @@ namespace Mogul.Tests.Saving
             // format 27: a visitor at comfort 60 with a pass for today, and a locker price of Tl 7 (game-play-guest-amenities)
             moody.Comfort = 60f;
             session.Visitors.LockerPricing.Price = 7;
+            // format 28: a visitor with day ratings 70 and 55 and a Pistes tally, a pending day rating and one guest review (game-play-guest-reviews)
+            moody.DayRatings.AddRange(new[] { 70f, 55f });
+            moody.LastRatedDay = 3;
+            moody.Tally.Add(Mogul.Simulation.Visitors.ThoughtKind.GoodRun, 4f, Mogul.Simulation.Visitors.ThoughtSubjectKind.Slope, 1);
+            session.ResortValue.RecordDayRating(62.5);
+            session.Visitors.Reviews.Add(new Mogul.Simulation.Visitors.Reviews.Review
+            {
+                WriterName = "Lena K.", Skill = Mogul.Simulation.Visitors.VisitorSkill.Intermediate, Kind = Mogul.Simulation.Visitors.VisitorKind.StayGuest,
+                Days = 4, Stars = 2, Rating = 34, Text = "Waited ages at T-bar, twice. Not coming back.", HasTopic = true,
+                Topic = Mogul.Simulation.Visitors.ReviewTopic.LiftsAndQueues, PlaceKind = Mogul.Simulation.Visitors.ThoughtSubjectKind.Lift,
+                PlaceId = tBar.Id, PlaceName = "T-bar", Time = 5_000,
+            });
+            // format 29: the calendar carries half a game second (game-play-game-speeds)
+            session.Calendar.Set(session.Calendar.GameSeconds, 5);
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

@@ -164,7 +164,7 @@ namespace Mogul.Presentation.Lighting
                 return;
             }
 
-            Apply(GameCalendar.Interpolate(session.Calendar.GameSeconds, session.Clock.StepSeconds, session.Clock.Alpha));
+            Apply(session.Calendar.Interpolate(session.Clock.StepSeconds, session.Clock.Alpha));
         }
 
         /// <summary>The overcast sun at full cloud: 30% of the clear sun (game-play-weather design §8).</summary>

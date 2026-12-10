@@ -47,5 +47,40 @@ namespace Mogul.Tests.Slopes
             Assert.That(network.LiftsEnterableAt(top.Id), Is.Empty);
             Assert.That(network.SlopesFromLift(8), Is.Empty);
         }
+
+        [Test]
+        public void SectionsOfABuiltSlopeComeFromItsZones()
+        {
+            var field = FlattenCheckTests.Slope(15f);
+            var network = new SlopeNetwork();
+            var top = network.AddZone(new float2(600f, 1000f), 60f);
+            var bottom = network.AddZone(new float2(600f, 400f), 80f);
+            var slope = new Slope(1, top.Id, bottom.Id, new[] { top.Centre, bottom.Centre }, 30f, field);
+            network.AddSlope(slope);
+
+            var sections = network.SectionsOf(slope);
+
+            Assert.That(sections.OfficialStart, Is.EqualTo(30f).Within(0.5f));
+            Assert.That(sections.OfficialEnd, Is.EqualTo(slope.Length - 40f).Within(0.5f));
+            Assert.That(sections.EndLength, Is.EqualTo(50f).Within(0.01f));
+        }
+
+        [Test]
+        public void SectionsAreTheSameAfterSaveAndLoad()
+        {
+            var session = Mogul.Tests.Saving.SaveTestWorld.Rich(out var baseField, out var cover);
+            SlopeSaveTests.AddTwoSlopes(session);
+            var snapshot = Mogul.Simulation.Saving.SaveFormat.FromJson(Mogul.Simulation.Saving.SaveFormat.ToJson(session.Capture()));
+            var restored = GameSession.Restore(snapshot, baseField, cover);
+
+            for (var i = 0; i < session.SlopeNetwork.Slopes.Count; i++)
+            {
+                var before = session.SlopeNetwork.SectionsOf(session.SlopeNetwork.Slopes[i]);
+                var after = restored.SlopeNetwork.SectionsOf(restored.SlopeNetwork.Slopes[i]);
+                Assert.That(after.OfficialStart, Is.EqualTo(before.OfficialStart).Within(0.01f));
+                Assert.That(after.OfficialEnd, Is.EqualTo(before.OfficialEnd).Within(0.01f));
+                Assert.That(after.EndLength, Is.EqualTo(before.EndLength).Within(0.01f));
+            }
+        }
     }
 }

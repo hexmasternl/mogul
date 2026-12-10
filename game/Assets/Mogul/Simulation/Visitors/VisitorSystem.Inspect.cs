@@ -29,7 +29,8 @@ namespace Mogul.Simulation.Visitors
                 case VisitorState.Stuck:
                     return "Stuck near " + SubjectName(ThoughtSubjectKind.StuckPlace, KeyOf(_network.Node(v.Node)));
                 case VisitorState.Walking:
-                    return v.WalkPurpose == ToHome ? "Walking to " + HomeName(v)
+                    return v.WalkPurpose == Glide ? (_network.Node(v.Node) is { Kind: NetworkNodeKind.LiftBase } toLift ? "Gliding to " + toLift.Name : "Gliding onto the piste")
+                        : v.WalkPurpose == ToHome ? "Walking to " + HomeName(v)
                         : v.WalkPurpose == ToVenue ? "Walking to " + SubjectName(ThoughtSubjectKind.Venue, v.VenueId)
                         : v.WalkPurpose == ToRetail ? "Walking to a shop"
                         : v.WalkPurpose == ToSales ? "Walking to buy a lift pass"

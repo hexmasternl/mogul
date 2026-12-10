@@ -197,7 +197,7 @@ namespace Mogul.Tests.Economy
             var booked = new List<FinanceBooking>();
             session.Ledger.Booked += booked.Add;
             var lift = Build(session, TowLiftCatalogue.TBarId);
-            var price = GameSession.StartingBalanceTaler - session.BalanceTaler;
+            var price = Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - session.BalanceTaler;
             Assert.AreEqual(1, booked.FindAll(b => b.Category == FinanceCategory.Construction).Count);
             Assert.AreEqual(price, session.Finance.Today.Of(FinanceCategory.Construction));
             Assert.AreEqual(price, session.Finance.Today.Structures[new StructureRef(StructureKind.Lift, lift.Id)].BuildCost);
@@ -224,7 +224,7 @@ namespace Mogul.Tests.Economy
             var parts = new List<FinanceBooking>();
             session.Ledger.Booked += parts.Add;
             var before = session.BalanceTaler;
-            for (var i = 0; i < 600; i++)
+            for (var i = 0; i < 2_400; i++) // one game hour
             {
                 session.Step();
             }

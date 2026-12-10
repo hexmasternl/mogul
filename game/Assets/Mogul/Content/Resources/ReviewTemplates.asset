@@ -1,0 +1,183 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a2820ce6997a2a418e6affb828164c5, type: 3}
+  m_Name: ReviewTemplates
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Session.ReviewTemplatesAsset
+  Templates:
+    Groups:
+    - Topic: 0
+      Positive: 0
+      WithPlace:
+      - Waited ages at {place}, {count}. Not coming back.
+      - The queue at {place} ate half my day.
+      - Spent more time in the line for {place} than on the snow.
+      - '{days} and {place} was always packed.'
+      General:
+      - Far too much queueing for the lifts.
+      - The lifts couldn't cope with the crowds.
+      - Too much standing around, too little skiing.
+    - Topic: 0
+      Positive: 1
+      WithPlace:
+      - Walked straight onto {place} every time.
+      - '{place} got us up the hill in no time.'
+      - Hardly any queue at {place}. Bliss.
+      General:
+      - Short queues everywhere, loads of skiing.
+      - The lifts ran like clockwork.
+      - Never waited long for a lift.
+    - Topic: 1
+      Positive: 0
+      WithPlace:
+      - '{place} was no fun for someone at my level.'
+      - Kept ending up on {place}, not my kind of run.
+      - Got stuck near {place} and couldn't find a way on.
+      General:
+      - Not enough runs that suit me.
+      - The pistes didn't match my skiing at all.
+      - Found myself stranded on the mountain.
+    - Topic: 1
+      Positive: 1
+      WithPlace:
+      - Perfect runs on {place}, would book again.
+      - Skied {place} {count} and loved it.
+      - '{place} is a gem of a run.'
+      General:
+      - Great runs for my level.
+      - Brilliant skiing for {days}.
+      - The pistes were just right for me.
+    - Topic: 2
+      Positive: 0
+      WithPlace:
+      - Poor snow on {place}.
+      - '{place} was icy and bare.'
+      - Patchy cover on {place}.
+      General:
+      - The snow let us down.
+      - Icy, thin cover everywhere.
+      - Not much snow to speak of.
+    - Topic: 2
+      Positive: 1
+      WithPlace:
+      - Fresh powder on {place}!
+      - Perfect snow on {place}.
+      - '{place} was beautifully groomed.'
+      General:
+      - The snow was excellent.
+      - Lovely snow for {days}.
+      - Great cover from top to bottom.
+    - Topic: 3
+      Positive: 0
+      WithPlace:
+      - Couldn't find a table at {place}.
+      - '{place} was a disappointment.'
+      - Long wait for food at {place}.
+      General:
+      - Hard to get a decent meal here.
+      - Not enough places to eat.
+      - The food was nothing special.
+    - Topic: 3
+      Positive: 1
+      WithPlace:
+      - Lovely evening at {place}.
+      - "Best apr\xE8s ski at {place}!"
+      - Great food and drinks at {place}.
+      General:
+      - Lovely evenings out.
+      - Great places to eat and drink.
+      - "The apr\xE8s ski was the highlight."
+    - Topic: 4
+      Positive: 0
+      WithPlace:
+      - '{place} was pricey for what it is.'
+      - Not impressed with {place}.
+      - '{place} didn''t live up to its price.'
+      General:
+      - Our room was overpriced.
+      - The accommodation was a let-down.
+      - Paid too much for our beds.
+    - Topic: 4
+      Positive: 1
+      WithPlace:
+      - Lovely room at {place}.
+      - '{place} was great value.'
+      - Would stay at {place} again.
+      General:
+      - Comfortable stay at a fair price.
+      - A great place to sleep after skiing.
+      - Our accommodation was spot on.
+    - Topic: 5
+      Positive: 0
+      WithPlace:
+      - Everything at {place} cost too much.
+      - '{place} wants far too much money.'
+      - Steep prices at {place}.
+      General:
+      - Everything here costs too much.
+      - Ski lessons cost a fortune here.
+      - Too pricey for what you get.
+    - Topic: 5
+      Positive: 1
+      WithPlace:
+      - Fair prices at {place}.
+      - '{place} was good value.'
+      - Reasonable prices at {place}.
+      General:
+      - Good value for money.
+      - Fair prices all round.
+      - Didn't break the bank.
+    - Topic: 6
+      Positive: 0
+      WithPlace:
+      - '{place} let us down.'
+      - Poor service at {place}.
+      - Nothing worked at {place}.
+      General:
+      - Never a toilet near when you need one.
+      - The services here need work.
+      - Little things kept going wrong.
+    - Topic: 6
+      Positive: 1
+      WithPlace:
+      - Great service at {place}.
+      - '{place} was really handy.'
+      - Everything ran smoothly at {place}.
+      General:
+      - Learned a lot at ski school.
+      - Handy lockers and good facilities.
+      - Everything was well organised.
+    Neutral:
+    - Stars: 1
+      Sentences:
+      - A miserable trip, nothing went right.
+      - Wouldn't recommend it.
+      - '{days} I won''t get back.'
+    - Stars: 2
+      Sentences:
+      - Expected more from this place.
+      - A disappointing visit.
+      - Not great, not terrible. Mostly not great.
+    - Stars: 3
+      Sentences:
+      - A decent few days, nothing special.
+      - It was fine.
+      - OK for a short visit.
+    - Stars: 4
+      Sentences:
+      - Nice resort, had a good time.
+      - A pleasant stay of {days}, would come back.
+      - Enjoyed it overall.
+    - Stars: 5
+      Sentences:
+      - Fantastic visit, can't wait to return!
+      - Everything was perfect.
+      - Best ski trip in years.

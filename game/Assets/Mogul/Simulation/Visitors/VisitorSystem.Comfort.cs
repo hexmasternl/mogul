@@ -96,6 +96,7 @@ namespace Mogul.Simulation.Visitors
                 {
                     v.DayEndedDay = day;
                     OnComfortRanOut(v, now);
+                    EndDay(v, now); // leaving early: today's day rating is the mood now
                     ComfortRanOut?.Invoke(v.Id);
                 }
             }
@@ -285,6 +286,7 @@ namespace Mogul.Simulation.Visitors
             {
                 v.DayEndedDay = DayOf(now);
                 OnComfortRanOut(v, now);
+                EndDay(v, now); // leaving early: today's day rating is the mood now
                 ComfortRanOut?.Invoke(v.Id);
             }
 

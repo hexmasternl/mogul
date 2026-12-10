@@ -79,5 +79,46 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(0, source.Zones.Count);
             Assert.AreEqual(0, source.Slopes.Count);
         }
+
+        [Test]
+        public void ConnectEdges_RunToAndFromTheOfficialPoints()
+        {
+            // Lift exit at (1000, 908), the 60 m top zone's centre; entrance at (1000, 290), the bottom zone's centre.
+            var net = Loop(PisteColour.Blue);
+            var slope = net.Slopes[1];
+            Assert.AreEqual(30f, slope.OfficialStart, 0.01f, "the line leaves the 60 m top zone 30 m from its centre");
+            Assert.AreEqual(slope.Length - 30f, slope.OfficialEnd, 0.01f);
+
+            var exitEdge = net.Edges[net.Nodes[net.LiftExit(1)].Out[0]];
+            Assert.AreEqual(NetworkEdgeKind.Connect, exitEdge.Kind);
+            Assert.AreEqual(Unity.Mathematics.math.distance(net.Lifts[1].Exit, slope.OfficialStartPoint), exitEdge.Length, 0.01f,
+                "the glide from the exit ends at the official start point");
+
+            NetworkEdge slopeEdge = null;
+            NetworkEdge toQueue = null;
+            foreach (var e in net.Edges)
+            {
+                if (e.Kind == NetworkEdgeKind.Slope)
+                {
+                    slopeEdge = e;
+                }
+
+                if (e.Kind == NetworkEdgeKind.Connect && e.To == net.LiftBase(1))
+                {
+                    toQueue = e;
+                }
+            }
+
+            Assert.AreEqual(slope.Run, slopeEdge.Length, 0.01f, "the slope edge is the run between the official points");
+            Assert.AreEqual(Unity.Mathematics.math.distance(slope.OfficialEndPoint, net.Lifts[1].Entrance), toQueue.Length, 0.01f,
+                "the glide to the queue starts at the official end point");
+            Assert.AreEqual(30f, toQueue.Length, 0.01f);
+        }
+
+        [Test]
+        public void GlideSpeed_IsFourMetresPerSecond()
+        {
+            Assert.AreEqual(4f, VisitorTuning.CreateDefault().GlideSpeed);
+        }
     }
 }

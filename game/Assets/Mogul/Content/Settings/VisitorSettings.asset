@@ -29,8 +29,6 @@ MonoBehaviour:
     - 35
     - 20
     - 30
-    ToleranceMin: 0.85
-    ToleranceMax: 1.25
     StayMinDays: 3
     StaySpanDays: 11
     StayArrivalFromHour: 10
@@ -55,6 +53,7 @@ MonoBehaviour:
     VenueMinMinutes: 45
     VenueMaxMinutes: 120
     WalkSpeed: 1.2
+    GlideSpeed: 4
     SkiSpeeds:
     - 4
     - 6

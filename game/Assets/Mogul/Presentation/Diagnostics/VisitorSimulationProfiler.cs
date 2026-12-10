@@ -24,7 +24,7 @@ namespace Mogul.Presentation.Diagnostics
     /// <c>-mogulProfileVisitors &lt;report path&gt;</c>: Medium quality at 1920x1080, loads the Game scene, builds up to
     /// three T-bar loops (a T-bar and a slope from its top back to its base) on the real terrain near the start view,
     /// a hotel beside each, puts 500 stay guests in them the evening before a January Tuesday, runs the night through,
-    /// and measures frame times, the simulation step and the visitor drawing at 1x and 3x game speed with the camera on
+    /// and measures frame times, the simulation step and the visitor drawing at Play, Fast and Fastest game speed with the camera on
     /// the first loop. The profiler drives the session itself (runner speed 0) so it can time the steps.
     /// </summary>
     public sealed class VisitorSimulationProfiler : MonoBehaviour
@@ -152,13 +152,14 @@ namespace Mogul.Presentation.Diagnostics
 
             yield return Measure($"{session.Visitors.Registry.Count} visitors, 10:30, 1x", session, source, 1f, text);
             text.AppendLine(States(session));
-            yield return Measure($"{session.Visitors.Registry.Count} visitors, 3x", session, source, 3f, text);
+            var fast = session.Speed.FactorOf(GameSpeed.Fast);
+            yield return Measure($"{session.Visitors.Registry.Count} visitors, Fast {fast:0}x", session, source, fast, text);
             text.AppendLine(States(session));
-            // Hyper speed (game-hud-time-controls 6.1): the top factor of the speed table.
-            var hyper = session.Speed.FactorOf(GameSpeed.Hyper);
+            // Fastest (game-play-game-speeds 2.2, 4.2): the top factor of the speed table.
+            var fastest = session.Speed.FactorOf(GameSpeed.Fastest);
             var stepsBefore = session.Clock.Steps;
             var simulatedBefore = session.Clock.SimulatedSeconds;
-            yield return Measure($"{session.Visitors.Registry.Count} visitors, Hyper speed {hyper:0}x", session, source, hyper, text);
+            yield return Measure($"{session.Visitors.Registry.Count} visitors, Fastest {fastest:0}x", session, source, fastest, text);
             text.AppendLine(string.Format(CultureInfo.InvariantCulture, "  ({0} steps for {1:F1} simulated seconds: no due step skipped)",
                 session.Clock.Steps - stepsBefore, session.Clock.SimulatedSeconds - simulatedBefore));
             text.AppendLine(States(session));

@@ -27,11 +27,6 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Weights of group sizes 1, 2, 3 and 4 (%).</summary>
         public float[] GroupSizeWeights;
 
-        /// <summary>Range of a group's price tolerance.</summary>
-        public float ToleranceMin;
-
-        public float ToleranceMax;
-
         /// <summary>Stay length: StayMinDays + round(StaySpanDays × Beta(a, b)).</summary>
         public int StayMinDays;
 
@@ -88,16 +83,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Chance per evening that a stay guest visits venues.</summary>
         public float EveningVenueChance;
 
-        /// <summary>Shop visits after skiing (game-play-ski-rental-and-shop design §4): chance per stay guest and day visitor, minutes inside, closing hour, sale chance and range (Tl), margin booked.</summary>
+        /// <summary>Shop visits after skiing (game-play-ski-rental-and-shop design §4): chance per stay guest and day visitor, minutes inside and closing hour; the sale chance, range and margin are in the balance file.</summary>
         public float ShopChanceStay;
         public float ShopChanceDay;
         public float ShopMinMinutes;
         public float ShopMaxMinutes;
         public float ShopCloseHour;
-        public float SaleChance;
-        public int SaleMinTaler;
-        public int SaleMaxTaler;
-        public float ShopMargin;
 
         public int EveningVenuesMin;
 
@@ -111,6 +102,12 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Walking speed (m/s).</summary>
         public float WalkSpeed;
+
+        /// <summary>
+        /// Gliding speed on skis or board between a lift exit and a slope's official start point, and from the official
+        /// end point to a queue entrance (m/s; game-play-piste-lift-connections design §8).
+        /// </summary>
+        public float GlideSpeed;
 
         /// <summary>Ski speed by skill level, beginner to expert (m/s).</summary>
         public float[] SkiSpeeds;
@@ -184,13 +181,6 @@ namespace Mogul.Simulation.Visitors
 
         public float PrivateLessonSharePremium = 0.4f;
 
-        /// <summary>What a lesson is worth before tolerance (Tl per lesson day) per type.</summary>
-        public int KidsGroupLessonValue = 50;
-
-        public int AdultGroupLessonValue = 60;
-
-        public int PrivateLessonValue = 180;
-
         /// <summary>The sessions: morning 10:00–12:30, afternoon 13:30–15:30; no booking from the afternoon start.</summary>
         public float MorningLessonStartHour = 10f;
 
@@ -213,20 +203,8 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Below this many points a group stays in the garden.</summary>
         public int GardenOnlyBelowPoints = 10;
 
-        /// <summary>Instructor wage per instructor per season day (Tl).</summary>
-        public int InstructorWagePerDay = 190;
-
         public float LessonFinishedMood = 6f;
         public float LessonRefusedMood = 4f;
-
-        /// <summary>The lesson value of <paramref name="type"/> before tolerance.</summary>
-        public int LessonValue(LessonType type) => type switch
-        {
-            LessonType.KidsGroup => KidsGroupLessonValue,
-            LessonType.AdultGroup => AdultGroupLessonValue,
-            LessonType.Private => PrivateLessonValue,
-            _ => 0,
-        };
 
         /// <summary>The wait a visitor with <paramref name="patience"/> accepts without losing mood (minutes).</summary>
         public float AcceptedWaitMinutes(int patience) => AcceptedWaitBaseMinutes + AcceptedWaitPerPatience * patience;
@@ -270,8 +248,6 @@ namespace Mogul.Simulation.Visitors
             SaturdayStayFactor = 2.5f,
             WeekdayFactors = new[] { 1.8f, 1f, 1f, 1f, 1f, 1f, 2f },
             GroupSizeWeights = new[] { 15f, 35f, 20f, 30f },
-            ToleranceMin = 0.85f,
-            ToleranceMax = 1.25f,
             StayMinDays = 3,
             StaySpanDays = 11,
             StayArrivalFromHour = 10f,
@@ -296,15 +272,12 @@ namespace Mogul.Simulation.Visitors
             ShopMinMinutes = 15f,
             ShopMaxMinutes = 30f,
             ShopCloseHour = 19f,
-            SaleChance = 0.6f,
-            SaleMinTaler = 10,
-            SaleMaxTaler = 80,
-            ShopMargin = 0.25f,
             EveningVenuesMin = 1,
             EveningVenuesMax = 2,
             VenueMinMinutes = 45f,
             VenueMaxMinutes = 120f,
             WalkSpeed = 1.2f,
+            GlideSpeed = 4f,
             SkiSpeeds = new[] { 4f, 6f, 8f, 10f, 12f },
             RideSpeed = 3f,
             DefaultLiftCapacity = 600f,

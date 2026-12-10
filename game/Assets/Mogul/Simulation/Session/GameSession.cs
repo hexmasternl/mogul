@@ -25,9 +25,13 @@ namespace Mogul.Simulation.Session
         /// <param name="trees">The map's trees for buildings; none when null.</param>
         /// <param name="cover">The map's cover (shacks and rocks for terrain edits); none when null.</param>
         /// <param name="removedRocks">The removed-rock set <paramref name="towTerrain"/> reads; a new set when null.</param>
+        /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
         public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null,
-            MapCover cover = null, ISet<int> removedRocks = null)
+            MapCover cover = null, ISet<int> removedRocks = null, Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
+            Balance = balance ?? Mogul.Simulation.Economy.BalanceCatalogue.Shipped;
+            Prices = Balance.Prices;
+            Ledger = new Mogul.Simulation.Economy.Ledger(Balance.Start.BalanceTaler);
             TowTerrain = towTerrain ?? throw new ArgumentNullException(nameof(towTerrain));
             _removedTrees = removedTrees ?? throw new ArgumentNullException(nameof(removedTrees));
             _removedRocks = removedRocks ?? new HashSet<int>();
@@ -36,7 +40,10 @@ namespace Mogul.Simulation.Session
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
             Finance = new Mogul.Simulation.Economy.Finance.FinanceRecords(Ledger, () => Calendar.LocalDateTime);
+            Visitors.Money = Balance.Visitors; // visitor money numbers from this game's balance (game-economy-balance-parameters 3.4)
+            Visitors.InstructorWagePerDayTaler = Balance.Staff.InstructorWagePerDayTaler;
             Visitors.LiftRide += id => Finance.RecordRide(id);
+            Visitors.DayRated += rating => ResortValue.RecordDayRating(rating); // visitor day ratings feed tonight's reputation update
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
@@ -44,12 +51,13 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
-        public static GameSession FromMap(HeightField field, MapCover cover)
+        /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
+        public static GameSession FromMap(HeightField field, MapCover cover, Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
             var removed = new HashSet<int>();
             var removedRocks = new HashSet<int>();
             return new GameSession(new MapTowTerrain(field, cover, removed, removedRocks), removed, field, TreeGridIndex.FromCover(cover),
-                cover, removedRocks);
+                cover, removedRocks, balance);
         }
 
         private readonly ISet<int> _removedRocks;
@@ -240,7 +248,7 @@ namespace Mogul.Simulation.Session
 
         /// <summary>
         /// The game date and time of day (game-hud-time-of-day design §1–§3), advanced once per fixed step. Calendar
-        /// time runs at 60 game seconds per simulation second by day (faster at night); physical motion (lifts,
+        /// time runs at GameClockSettings.DayRate (15) game seconds per simulation second by day (faster at night); physical motion (lifts,
         /// cabins, tows) keeps using the step's simulation seconds (<see cref="FixedStepClock.StepSeconds"/>).
         /// </summary>
         public Mogul.Simulation.Time.GameCalendar Calendar { get; } = new Mogul.Simulation.Time.GameCalendar();
@@ -317,15 +325,7 @@ namespace Mogul.Simulation.Session
                 }
             }
 
-            if (OnSlope(plan.BaseFootprint))
-            {
-                plan.Issues.Add(new TowLineIssue(TowLineIssueKind.Slope, basePosition, 0f));
-            }
-            else if (OnSlope(plan.TopFootprint))
-            {
-                plan.Issues.Add(new TowLineIssue(TowLineIssueKind.Slope, topPosition, plan.HorizontalLength));
-            }
-
+            AddTowSlopeIssue(plan, basePosition, topPosition);
             return plan;
         }
 

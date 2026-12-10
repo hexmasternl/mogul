@@ -35,7 +35,7 @@ namespace Mogul.Simulation.Session
             {
                 Resort = new ResortSnapshot { Name = Resort.Name, Slug = Resort.Slug },
                 Clock = new ClockSnapshot { Steps = Clock.Steps, StepSeconds = Clock.StepSeconds, Accumulated = Clock.Accumulated },
-                Calendar = new CalendarSnapshot { GameSeconds = Calendar.GameSeconds },
+                Calendar = new CalendarSnapshot { GameSeconds = Calendar.GameSeconds, RemainderTenths = Calendar.RemainderTenths },
                 Economy = new EconomySnapshot
                 {
                     BalanceTaler = BalanceTaler,
@@ -224,14 +224,17 @@ namespace Mogul.Simulation.Session
                 Reputation = ResortValue.Reputation.Value,
                 ReputationHistory = ResortValue.Reputation.History(),
                 LowAppealNights = ResortValue.EarlyLeave.Counters(),
+                RatingSum = ResortValue.PendingRatingSum,
+                RatedVisitors = ResortValue.PendingRatedVisitors,
             };
             return s;
         }
 
         /// <summary>A session on a fresh copy of <paramref name="baseField"/>, restored from <paramref name="snapshot"/> (for tests and tools).</summary>
-        public static GameSession Restore(SaveSnapshot snapshot, HeightField baseField, MapCover cover)
+        public static GameSession Restore(SaveSnapshot snapshot, HeightField baseField, MapCover cover,
+            Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
-            var session = FromMap(baseField.Clone(), cover);
+            var session = FromMap(baseField.Clone(), cover, balance); // the current balance file, never a saved one (balance-parameters)
             session.RestoreFrom(snapshot);
             return session;
         }
@@ -367,7 +370,8 @@ namespace Mogul.Simulation.Session
             }
 
             Clock.Restore(snapshot.Clock.Steps, snapshot.Clock.Accumulated);
-            Calendar.Set((snapshot.Calendar ?? new CalendarSnapshot()).GameSeconds);
+            var calendar = snapshot.Calendar ?? new CalendarSnapshot();
+            Calendar.Set(calendar.GameSeconds, calendar.RemainderTenths);
             var weather = snapshot.Weather ?? new WeatherSnapshot();
             UseWeatherSeed(weather.Seed);
             SnowDepths.Restore(weather.TopCm, weather.ValleyCm);
@@ -397,6 +401,7 @@ namespace Mogul.Simulation.Session
             RestoreLiftWorks(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
+            ResortValue.RestoreDayRatings(resortValue.RatingSum, resortValue.RatedVisitors); // format 28; none in an older save
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));

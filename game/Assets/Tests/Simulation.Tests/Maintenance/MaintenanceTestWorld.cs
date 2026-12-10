@@ -20,9 +20,9 @@ namespace Mogul.Tests.Maintenance
         public static Mogul.Simulation.Terrain.HeightField ValleyAndSlope() =>
             ChairLiftTestLines.Field((x, z) => 1400f + math.max(0f, z - SlopeFrom) * math.tan(math.radians(12f)));
 
-        public static GameSession Session(Mogul.Simulation.Terrain.HeightField field = null)
+        public static GameSession Session(Mogul.Simulation.Terrain.HeightField field = null, Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
-            var session = GameSession.FromMap(field ?? ValleyAndSlope(), new MapCover());
+            var session = GameSession.FromMap(field ?? ValleyAndSlope(), new MapCover(), balance);
             session.InPlayArea = _ => true;
             return session;
         }
