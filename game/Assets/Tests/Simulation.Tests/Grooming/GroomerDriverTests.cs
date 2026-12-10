@@ -20,7 +20,7 @@ namespace Mogul.Tests.Grooming
         /// <summary>A valley with <paramref name="slopes"/> slopes and two garages, clock at 3 December 18:00.</summary>
         public static GameSession TwoGarages(int slopes, out BuiltServiceBuilding a, out BuiltServiceBuilding b)
         {
-            var session = NightRunStepTests.Resort(slopes, out _);
+            var session = NightRunStepTests.Resort(slopes, out _, mechanics: 0);
             a = session.ServiceBuildings.All.Single(g => g.Design.Kind == ServiceBuildingKind.MaintenanceGarage);
             b = MaintenanceTestWorld.Garage(session, GarageB);
             return session;
@@ -52,7 +52,7 @@ namespace Mogul.Tests.Grooming
         [Test]
         public void BusyMechanic_DoesNotDrive()
         {
-            var session = NightRunStepTests.Resort(0, out _);
+            var session = NightRunStepTests.Resort(0, out _, mechanics: 0);
             var garage = session.ServiceBuildings.All.Single(g => g.Design.Kind == ServiceBuildingKind.MaintenanceGarage);
             var lift = MaintenanceTestWorld.Tow(session, TowLiftCatalogue.TBarId, new float2(600f, 300f), 400f);
             Hire(session, garage, 1);
@@ -84,7 +84,7 @@ namespace Mogul.Tests.Grooming
         [Test]
         public void WinchGroomerFirst_AtTheOwnGarage()
         {
-            var session = NightRunStepTests.Resort(0, out _);
+            var session = NightRunStepTests.Resort(0, out _, mechanics: 0);
             var garage = session.ServiceBuildings.All.Single(g => g.Design.Kind == ServiceBuildingKind.MaintenanceGarage);
             var fleet = session.Grooming.GroomersAt(garage.Id);
             var winch = new Groomer(garage.Id, 1, fleet[1].VehicleId, GroomerKind.Winch, fleet[1].Home);
@@ -151,13 +151,13 @@ namespace Mogul.Tests.Grooming
             Assert.AreNotEqual(0, session.Maintenance.ConditionOf(lift.Id).ClaimedBy, "they can claim lift jobs again");
         }
 
-        /// <summary>Steps the whole session (maintenance and grooming) in 60 s steps to <paramref name="to"/>.</summary>
-        public static void Step(GameSession session, long to)
+        /// <summary>Steps the whole session (maintenance and grooming) in <paramref name="step"/> s steps to <paramref name="to"/>.</summary>
+        public static void Step(GameSession session, long to, long step = 60)
         {
             var t = session.Calendar.GameSeconds;
             while (t < to)
             {
-                var next = System.Math.Min(to, t + 60);
+                var next = System.Math.Min(to, t + step);
                 session.Calendar.Set(next);
                 session.Maintenance.Step(t, next);
                 session.Grooming.Step(t, next);

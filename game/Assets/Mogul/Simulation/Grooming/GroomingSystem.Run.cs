@@ -23,15 +23,22 @@ namespace Mogul.Simulation.Grooming
         }
 
         /// <summary>
-        /// The groomers taking part in a run from <paramref name="start"/> to <paramref name="end"/>: every groomer of
-        /// the fleet, ready at its garage at the start.
+        /// The groomers taking part in a run from <paramref name="start"/> to <paramref name="end"/>: only groomers with
+        /// a driver (game-play-mechanic-pool design §2), ready after the driver's ride in and home in time for the ride back.
         /// </summary>
         private List<GroomerSlot> Slots(long start, long end, IReadOnlyList<GroomerDriver> drivers)
         {
             var slots = new List<GroomerSlot>();
             foreach (var g in Fleet())
             {
-                slots.Add(GroomerSlot.From(g, start, end));
+                foreach (var d in drivers)
+                {
+                    if (d.GarageId == g.GarageId && d.Index == g.Index)
+                    {
+                        slots.Add(d.SlotFor(g, start, end));
+                        break;
+                    }
+                }
             }
 
             return slots;

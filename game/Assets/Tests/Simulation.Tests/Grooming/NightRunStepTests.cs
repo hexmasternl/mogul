@@ -13,8 +13,8 @@ namespace Mogul.Tests.Grooming
     /// <summary>slope-grooming "Last groomed date" and the run through the night (task 2.3).</summary>
     public sealed class NightRunStepTests
     {
-        /// <summary>A valley with a garage and <paramref name="slopes"/> 900 m × 60 m slopes on the hill, clock at 3 December 18:00.</summary>
-        public static GameSession Resort(int slopes, out List<Slope> built, bool garage = true)
+        /// <summary>A valley with a garage, <paramref name="mechanics"/> mechanics there and <paramref name="slopes"/> 900 m × 60 m slopes on the hill, clock at 3 December 18:00.</summary>
+        public static GameSession Resort(int slopes, out List<Slope> built, bool garage = true, int mechanics = 2)
         {
             var session = GameSession.FromMap(MaintenanceTestWorld.ValleyAndSlope(), new MapCover());
             session.InPlayArea = _ => true;
@@ -27,7 +27,11 @@ namespace Mogul.Tests.Grooming
 
             if (garage)
             {
-                MaintenanceTestWorld.Garage(session, new float2(1200f, 150f));
+                var g = MaintenanceTestWorld.Garage(session, new float2(1200f, 150f));
+                for (var i = 0; i < mechanics; i++)
+                {
+                    new Mogul.Simulation.Maintenance.HireMechanicCommand(g.Id).Execute(session); // drivers for its 2 groomers
+                }
             }
 
             session.Calendar.Set(At(12, 3, 18));
