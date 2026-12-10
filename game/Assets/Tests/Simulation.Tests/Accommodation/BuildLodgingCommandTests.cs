@@ -72,7 +72,7 @@ namespace Mogul.Tests.Accommodation
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, cleared);
             CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3 }, session.RemovedTrees.ToArray(), "the tree outside still stands");
 
-            var expected = 700_000 + 4 * session.Prices.PerTreeTaler;
+            var expected = session.Prices.Rounding.Round(700_000 + 4 * session.Prices.PerTreeTaler);
             Assert.AreEqual(expected, result.Quote.TotalTaler);
             Assert.AreEqual(before - expected, session.BalanceTaler);
             Assert.IsNotNull(session.BuildDates.Of(new StructureRef(StructureKind.Lodging, built.Id)));

@@ -38,10 +38,10 @@ namespace Mogul.Tests.Economy
             Assert.IsTrue(short400.IsValid && long800.IsValid, string.Join(", ", short400.Issues.Concat(long800.Issues)));
             var a = session.QuoteTowLine(short400);
             var b = session.QuoteTowLine(long800);
-            Assert.AreEqual(400 * TBar.PerMetreTaler, b.TotalTaler - a.TotalTaler);
-            Assert.AreEqual(2 * TBar.StationTaler, a.PartTaler(QuotePartKind.Stations));
-            Assert.AreEqual(400 * TBar.PerMetreTaler, a.PartTaler(QuotePartKind.Line));
-            Assert.AreEqual(0, a.PartTaler(QuotePartKind.Clearing));
+            Assert.AreEqual(400 * TBar.PerMetreTaler, b.RawTotalTaler - a.RawTotalTaler);
+            Assert.AreEqual(2 * TBar.StationTaler, a.RawPartTaler(QuotePartKind.Stations));
+            Assert.AreEqual(400 * TBar.PerMetreTaler, a.RawPartTaler(QuotePartKind.Line));
+            Assert.AreEqual(0, a.RawPartTaler(QuotePartKind.Clearing));
         }
 
         [Test]
@@ -53,8 +53,9 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual(2, plan.ClearedTrees.Length);
             var quote = session.QuoteTowLine(plan);
             Assert.AreEqual(2, quote.Trees);
-            Assert.AreEqual(2 * DefaultPrices.List.PerTreeTaler, quote.PartTaler(QuotePartKind.Clearing));
-            Assert.AreEqual(2 * TBar.StationTaler + 400 * TBar.PerMetreTaler + 2 * DefaultPrices.List.PerTreeTaler, quote.TotalTaler);
+            Assert.AreEqual(2 * DefaultPrices.List.PerTreeTaler, quote.RawPartTaler(QuotePartKind.Clearing));
+            Assert.AreEqual(2 * TBar.StationTaler + 400 * TBar.PerMetreTaler + 2 * DefaultPrices.List.PerTreeTaler, quote.RawTotalTaler);
+            Assert.AreEqual(DefaultPrices.List.Rounding.Round(quote.RawTotalTaler), quote.TotalTaler, "the price is rounded once, on its total");
         }
 
         [Test]
@@ -71,7 +72,8 @@ namespace Mogul.Tests.Economy
             var placement = session.CheckApartment(design, centre, 0f);
             Assert.IsTrue(placement.IsValid, placement.Issue.ToString());
             var quote = session.QuoteApartment(design, placement);
-            Assert.AreEqual(DefaultPrices.List.Building(id).BuildTaler + 2 * DefaultPrices.List.PerTreeTaler, quote.TotalTaler);
+            Assert.AreEqual(DefaultPrices.List.Building(id).BuildTaler + 2 * DefaultPrices.List.PerTreeTaler, quote.RawTotalTaler);
+            Assert.AreEqual(DefaultPrices.List.Rounding.Round(quote.RawTotalTaler), quote.TotalTaler, "rounded by the price rounding rule");
 
             var before = session.BalanceTaler;
             var result = new BuildApartmentCommand(id, centre, 0f, quote).Execute(session);
@@ -90,13 +92,13 @@ namespace Mogul.Tests.Economy
             var small = session.PlanFlatten(spot, 20f);
             var large = session.PlanFlatten(spot, 40f);
             Assert.Greater(session.QuoteFlatten(large).TotalTaler, session.QuoteFlatten(small).TotalTaler);
-            Assert.AreEqual(0, session.QuoteFlatten(large).PartTaler(QuotePartKind.Clearing));
+            Assert.AreEqual(0, session.QuoteFlatten(large).RawPartTaler(QuotePartKind.Clearing));
 
             var forest = GameSession.FromMap(FlattenCheckTests.Slope(8f), cover);
             var quote = forest.QuoteFlatten(forest.PlanFlatten(spot, 20f));
             Assert.AreEqual(1, quote.Trees);
             Assert.AreEqual(1, quote.Rocks);
-            Assert.AreEqual(DefaultPrices.List.PerTreeTaler + DefaultPrices.List.PerRockTaler, quote.PartTaler(QuotePartKind.Clearing));
+            Assert.AreEqual(DefaultPrices.List.PerTreeTaler + DefaultPrices.List.PerRockTaler, quote.RawPartTaler(QuotePartKind.Clearing));
             Assert.Greater(quote.PartTaler(QuotePartKind.Earthworks), 0);
         }
 
@@ -123,7 +125,7 @@ namespace Mogul.Tests.Economy
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base, TopFor(640f, 15f), quote).Execute(session);
             Assert.IsTrue(result.Built, result.Affordability.ToString());
             Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - quote.TotalTaler, session.BalanceTaler);
-            Assert.AreEqual(684_000 + DefaultPrices.List.PerTreeTaler, quote.TotalTaler);
+            Assert.AreEqual(DefaultPrices.List.Rounding.Round(2 * TBar.StationTaler + 640 * TBar.PerMetreTaler + DefaultPrices.List.PerTreeTaler), quote.TotalTaler);
         }
 
         [Test]
@@ -137,7 +139,7 @@ namespace Mogul.Tests.Economy
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base, TopFor(640f, 15f), quote).Execute(session);
             Assert.IsFalse(result.Built);
             Assert.AreEqual(AffordabilityKind.TooExpensive, result.Affordability.Kind);
-            Assert.AreEqual(684_000, result.Affordability.PriceTaler);
+            Assert.AreEqual(quote.TotalTaler, result.Affordability.PriceTaler);
             Assert.AreEqual(200_000, session.BalanceTaler);
             Assert.IsEmpty(session.Lifts.TowLifts);
         }

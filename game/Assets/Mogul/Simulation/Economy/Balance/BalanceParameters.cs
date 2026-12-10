@@ -300,7 +300,7 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The price list built from the lifts, buildings and terrain sections.</summary>
         public PriceList Prices => _prices ??= new PriceList(_lifts, _buildings, Terrain.PerTreeTaler, Terrain.PerRockTaler, Terrain.PerCubicMetreTaler,
-            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler);
+            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding);
 
         /// <summary>The option with <paramref name="key"/>.</summary>
         public OptionBalance Option(string key) =>

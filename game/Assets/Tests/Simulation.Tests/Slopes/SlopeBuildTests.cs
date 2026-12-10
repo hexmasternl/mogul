@@ -40,12 +40,12 @@ namespace Mogul.Tests.Slopes
             Assert.That(estimate.Rocks.Length, Is.EqualTo(1));
             Assert.That(estimate.Quote.Trees, Is.EqualTo(28));
             Assert.That(estimate.Quote.Rocks, Is.EqualTo(1));
-            Assert.That(estimate.Quote.PartTaler(QuotePartKind.Slope), Is.EqualTo(600 * prices.PerSlopeMetreTaler));
-            Assert.That(estimate.Quote.PartTaler(QuotePartKind.Clearing), Is.EqualTo(28 * prices.PerTreeTaler + prices.PerRockTaler));
+            Assert.That(estimate.Quote.RawPartTaler(QuotePartKind.Slope), Is.EqualTo(600 * prices.PerSlopeMetreTaler));
+            Assert.That(estimate.Quote.RawPartTaler(QuotePartKind.Clearing), Is.EqualTo(28 * prices.PerTreeTaler + prices.PerRockTaler));
             var square = (long)System.Math.Ceiling(estimate.Smoothing.ReshapedArea - 1e-6);
             var cubic = (long)System.Math.Ceiling(estimate.Smoothing.EarthMoved - 1e-6);
             Assert.That(square, Is.GreaterThan(0));
-            Assert.That(estimate.Quote.PartTaler(QuotePartKind.Earthworks), Is.EqualTo(square * prices.PerSquareMetreTaler + cubic * prices.PerCubicMetreTaler));
+            Assert.That(estimate.Quote.RawPartTaler(QuotePartKind.Earthworks), Is.EqualTo(square * prices.PerSquareMetreTaler + cubic * prices.PerCubicMetreTaler));
         }
 
         [Test]
@@ -54,7 +54,7 @@ namespace Mogul.Tests.Slopes
             var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), new MapCover());
             var quote = session.EstimateSlope(Down()).Quote;
             Assert.That(quote.Parts.Select(p => p.Kind), Has.No.Member(QuotePartKind.Earthworks));
-            Assert.That(quote.TotalTaler, Is.EqualTo(600 * DefaultPrices.List.PerSlopeMetreTaler));
+            Assert.That(quote.RawTotalTaler, Is.EqualTo(600 * DefaultPrices.List.PerSlopeMetreTaler));
         }
 
         [Test]

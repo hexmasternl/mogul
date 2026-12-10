@@ -31,7 +31,7 @@ namespace Mogul.Tests.Economy
         public void A2500mCableCar100_CostsTwoStationsPlusTheLinePlusTrees()
         {
             var quote = new CostCalculator(DefaultPrices.List).QuoteLine(CableCarCatalogue.CableCar100Id, 2500f, 12, 2);
-            Assert.AreEqual(2 * 7_000_000 + 2500L * 6_500 + 12L * DefaultPrices.List.PerTreeTaler, quote.TotalTaler);
+            Assert.AreEqual(2 * 7_000_000 + 2500L * 6_500 + 12L * DefaultPrices.List.PerTreeTaler, quote.RawTotalTaler);
             Assert.Greater(quote.TotalTaler, new CostCalculator(DefaultPrices.List).QuoteLine(DetachableLiftCatalogue.EightId, 3000f, 0, 2).TotalTaler,
                 "more than the longest detachable Eight");
         }

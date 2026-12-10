@@ -31,7 +31,7 @@ namespace Mogul.Tests.Economy
             var type = TowLiftCatalogue.TBar;
             var entry = DefaultPrices.List.Lift(type.Id);
             var price = Prices.Lift(type.Id, type.MinLength);
-            Assert.AreEqual(2 * entry.StationTaler + (long)System.Math.Round(type.MinLength) * entry.PerMetreTaler, price.Taler);
+            Assert.AreEqual(DefaultPrices.List.Rounding.Round(2 * entry.StationTaler + (long)System.Math.Round(type.MinLength) * entry.PerMetreTaler), price.Taler);
             Assert.IsTrue(price.IsMinimum);
             StringAssert.StartsWith("from Tl ", BuildCardText.Price(price));
             Assert.AreEqual("from " + Mogul.UI.Hud.HudFormat.Taler(price.Taler), BuildCardText.Price(price));

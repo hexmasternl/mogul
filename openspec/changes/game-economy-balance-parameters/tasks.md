@@ -36,7 +36,7 @@
 ## 4. Price rounding
 
 - [x] 4.1 Add `PriceRounding` (built from the balance steps) with `Round` and `RoundQuote` (design §5). Verify with edit-mode tests for the `price-rounding` scenarios "Large price", "Middle price", "Small price", "Tiny price is not free" and "Steps from the file".
-- [ ] 4.2 Make `CostCalculator` return rounded quotes. `Quote.TotalTaler` is the rounded total, `RawTotalTaler` the raw sum, and the parts are rounded so they add up to the total. Verify with edit-mode tests for:
+- [x] 4.2 Make `CostCalculator` return rounded quotes. `Quote.TotalTaler` is the rounded total, `RawTotalTaler` the raw sum, and the parts are rounded so they add up to the total. Verify with edit-mode tests for:
   - `price-rounding` "Lift with many parts" and "Parts add up" (property test over random lines, slopes, flattens and buildings)
   - `build-costs` "Longer line costs more", "Trees in the corridor", "Mid-station", "Rounded price", "Apartment in the forest", "Larger flatten costs more" and "Clearing a forest patch"
 

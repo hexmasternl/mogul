@@ -49,7 +49,8 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, BuildingPrice> _buildings;
 
         public PriceList(IDictionary<string, LiftPrice> lifts, IDictionary<string, BuildingPrice> buildings,
-            long perTreeTaler, long perRockTaler, long perCubicMetreTaler, long perSquareMetreTaler, long? perSlopeMetreTaler = null)
+            long perTreeTaler, long perRockTaler, long perCubicMetreTaler, long perSquareMetreTaler, long? perSlopeMetreTaler = null,
+            PriceRounding rounding = null)
         {
             _lifts = new Dictionary<string, LiftPrice>(lifts ?? throw new ArgumentNullException(nameof(lifts)), StringComparer.Ordinal);
             _buildings = new Dictionary<string, BuildingPrice>(buildings ?? throw new ArgumentNullException(nameof(buildings)), StringComparer.Ordinal);
@@ -58,7 +59,11 @@ namespace Mogul.Simulation.Economy
             PerCubicMetreTaler = perCubicMetreTaler;
             PerSquareMetreTaler = perSquareMetreTaler;
             PerSlopeMetreTaler = perSlopeMetreTaler ?? BalanceCatalogue.Shipped.Terrain.PerSlopeMetreTaler;
+            Rounding = rounding ?? BalanceCatalogue.Shipped.Rounding;
         }
+
+        /// <summary>The rounding rule every quote from this list is rounded by (price-rounding).</summary>
+        public PriceRounding Rounding { get; }
 
         /// <summary>Price per whole metre of slope for preparation and markers (game-play-slope-creator design §6).</summary>
         public long PerSlopeMetreTaler { get; }

@@ -39,7 +39,7 @@ namespace Mogul.Simulation.Economy
         {
             var price = Prices.Lift(liftTypeId);
             var metres = PriceList.WholeMetres(lengthM); // Stations + Line is Prices.LinePrice(...)
-            return new Quote(new[]
+            return Prices.Rounding.RoundQuote(new[]
             {
                 new QuotePart(QuotePartKind.Stations, stations * price.StationTaler),
                 new QuotePart(QuotePartKind.Line, metres * price.PerMetreTaler),
@@ -53,7 +53,7 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>Any priced building design and the trees removed under it.</summary>
         public Quote QuoteBuilding(string designId, int trees) =>
-            new Quote(new[]
+            Prices.Rounding.RoundQuote(new[]
             {
                 new QuotePart(QuotePartKind.Building, Prices.Building(designId).BuildTaler),
                 new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),
@@ -72,7 +72,7 @@ namespace Mogul.Simulation.Economy
 
             var cubicMetres = (long)Math.Ceiling(Math.Max(0.0, plan.Volume) - 1e-6);
             var squareMetres = (long)Math.Ceiling(ReshapedArea(plan.Side, plan.Band) - 1e-6);
-            return new Quote(new[]
+            return Prices.Rounding.RoundQuote(new[]
             {
                 new QuotePart(QuotePartKind.Earthworks, cubicMetres * Prices.PerCubicMetreTaler + squareMetres * Prices.PerSquareMetreTaler),
                 new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler + rocks * Prices.PerRockTaler),
@@ -99,7 +99,7 @@ namespace Mogul.Simulation.Economy
                 parts.Add(new QuotePart(QuotePartKind.Earthworks, cubic * Prices.PerCubicMetreTaler + square * Prices.PerSquareMetreTaler));
             }
 
-            return new Quote(parts, trees, rocks);
+            return Prices.Rounding.RoundQuote(parts, trees, rocks);
         }
 
         /// <summary>The square of <paramref name="side"/> plus every point within <paramref name="band"/> of it (m²).</summary>

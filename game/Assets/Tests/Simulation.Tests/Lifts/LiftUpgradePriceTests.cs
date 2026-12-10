@@ -35,7 +35,7 @@ namespace Mogul.Tests.Lifts
             var lift = MaintenanceTestWorld.Tow(session, TowLiftCatalogue.TBarId, new float2(400f, 400f), 600f);
             var quote = session.Costs.QuoteTowLine(lift.Plan);
 
-            Assert.AreEqual(quote.PartTaler(QuotePartKind.Stations) + quote.PartTaler(QuotePartKind.Line), session.LinePriceOf(lift.Id));
+            Assert.AreEqual(quote.RawPartTaler(QuotePartKind.Stations) + quote.RawPartTaler(QuotePartKind.Line), session.LinePriceOf(lift.Id));
         }
 
         [Test]
