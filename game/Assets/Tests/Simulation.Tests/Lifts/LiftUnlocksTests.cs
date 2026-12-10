@@ -80,7 +80,7 @@ namespace Mogul.Tests.Lifts
             Assert.AreEqual(3, picker.Cards.Count(c => !c.IsLocked));
             foreach (var card in locked)
             {
-                Assert.AreEqual("Requires research: Project " + card.Data.Id, card.Root.Q<Label>("tow-card-requires").text, card.Data.Key);
+                Assert.AreEqual("Requires research: Project " + card.Data.ThumbnailId, card.Root.Q<Label>("tow-card-requires").text, card.Data.Key);
                 Assert.AreEqual("Not available", card.PriceLabel.text, card.Data.Key);
             }
 

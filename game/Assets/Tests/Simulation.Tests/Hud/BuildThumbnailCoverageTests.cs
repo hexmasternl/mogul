@@ -45,7 +45,8 @@ namespace Mogul.Tests.Hud
         public static List<(string Picker, string Name, string Id)> OfferedCards()
         {
             var cards = new List<(string, string, string)>();
-            var lifts = new TowLiftTypePicker(Load(TowPickerPath), TowLiftCatalogue.All, GondolaLiftCatalogue.All, CableCarCatalogue.All);
+            var lifts = new TowLiftTypePicker(Load(TowPickerPath), TowLiftCatalogue.All, GondolaLiftCatalogue.All, CableCarCatalogue.All, null,
+                Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.All, Mogul.Simulation.Lifts.Detachable.DetachableLiftCatalogue.All);
             cards.AddRange(lifts.Cards.Select(c => (BuildPickerElements.Lifts, c.Data.Name, c.Data.ThumbnailId)));
 
             var accommodation = new ApartmentDesignPicker(Load(AccommodationPickerPath), AccommodationDesign.All);

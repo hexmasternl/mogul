@@ -53,6 +53,18 @@ MonoBehaviour:
     Texture: {fileID: 2800000, guid: 4de46255e05867642902481c739b595a, type: 3}
   - Id: lift.cablecar.80
     Texture: {fileID: 2800000, guid: 91cdea6a8a9b7864ca0ca7d404a956e3, type: 3}
+  - Id: lift.chair.double
+    Texture: {fileID: 2800000, guid: 130578b474a3f6243ab3ecde8773b48d, type: 3}
+  - Id: lift.chair.quad
+    Texture: {fileID: 2800000, guid: f9078ca74f3dd154aa13db5c9a44371f, type: 3}
+  - Id: lift.chair.triple
+    Texture: {fileID: 2800000, guid: 3e171396001d8ed4586445c14e06582d, type: 3}
+  - Id: lift.detachable.eight
+    Texture: {fileID: 2800000, guid: df6ccb5be76feaa45be530ec0570d5ce, type: 3}
+  - Id: lift.detachable.quad
+    Texture: {fileID: 2800000, guid: ec9f800e1984ec34c983816e9d3a8ecf, type: 3}
+  - Id: lift.detachable.six
+    Texture: {fileID: 2800000, guid: 54233321d8cb2c94cb66492a7ebf0c92, type: 3}
   - Id: lift.gondola.10
     Texture: {fileID: 2800000, guid: 23c8a46d81c5f5d40be89181560c473e, type: 3}
   - Id: lift.gondola.8
