@@ -556,6 +556,82 @@ namespace Mogul.Tests
             Assert.AreEqual(lockedCount - 1, Labels.Shown.Count);
         }
 
+// --- 8.1 Integration: touch only, a busy resort, and what the overlays cost -------------------------------------
+
+        [UnityTest]
+        public IEnumerator TouchOnly_StepThroughEveryOverlay_InABusyResort_AndRecordTheCost()
+        {
+            yield return NewGame();
+            var focus = Mogul.Presentation.Viewing.CameraRig.Current.View.Focus;
+            var lifts = new List<int>();
+            for (var i = 0; i < 10; i++)
+            {
+                lifts.Add(LiftAt(new float2(-450f + i * 100f, (i % 2) * 40f)));
+            }
+
+            for (var i = 0; i < 10; i++)
+            {
+                AddOnTheGround(50, i % 3 == 0 ? VisitorState.Queueing : i % 3 == 1 ? VisitorState.Skiing : VisitorState.Walking,
+                    focus + new float2(-400f + i * 90f, -200f + (i % 4) * 100f), 6f);
+            }
+
+            RunAtTen();
+            yield return WaitFor(() => Session.Visitors.Network != null && Session.Visitors.Network.Lifts.Count >= 10, "ten lifts in the network", 600);
+            Session.Speed.Select(GameSpeed.Paused);
+            Presenter.Steepness.Bind();
+
+            Click(Control.Button, touch: true);
+            yield return null;
+            var report = new System.Text.StringBuilder("Map overlay cost (editor, batch mode; service tick + labels per frame):\n");
+            foreach (var id in MapOverlayIds.BuiltIn)
+            {
+                Click(Control.ButtonOf(id), touch: true);
+                yield return null;
+                Assert.AreEqual(id, Overlays.ActiveId, id + " by touch");
+                if (id == MapOverlayIds.Steepness)
+                {
+                    Presenter.Steepness.CompleteNow(); // the one-off classification runs within its own budget; measure the steady state
+                }
+
+                yield return Frames(30);
+                var watch = new System.Diagnostics.Stopwatch();
+                var camera = Camera.main;
+                var layer = Labels;
+                var service = Overlays;
+                const int frames = 120;
+                for (var f = 0; f < frames; f++)
+                {
+                    watch.Start();
+                    service.Tick(1f / 60f);
+                    layer.Tick(1f / 60f, camera);
+                    watch.Stop();
+                    yield return null;
+                }
+
+                var ms = watch.Elapsed.TotalMilliseconds / frames;
+                report.AppendLine($"  {id}: {ms:0.000} ms/frame, labels {layer.Shown.Count}");
+                Assert.Less(ms, 4.0, id + " stays well inside the frame in the editor");
+            }
+
+            Debug.Log(report.ToString());
+
+            Click(Control.ButtonOf(MapOverlayIds.SnowDepth), touch: true);
+            yield return null;
+            Click(Control.CollapseButton, touch: true);
+            yield return null;
+            Assert.IsTrue(Control.IsLegendCollapsed, "collapse by touch");
+            Click(Control.CloseButton, touch: true);
+            yield return null;
+            Assert.IsNull(Overlays.Active, "close by touch");
+
+            Click(Control.ButtonOf(MapOverlayIds.GuestDensity), touch: true);
+            yield return null;
+            Assert.IsTrue(WorldSelectionHub.Select(new SelectionTarget(SelectionKind.Lift, lifts[3])));
+            yield return null;
+            Assert.IsTrue(GameUi.Details.IsOpen, "a lift opens with guest density on");
+            Assert.AreEqual(MapOverlayIds.GuestDensity, Overlays.ActiveId);
+        }
+
         // --- Selection and saving -------------------------------------------------------------------------------------
 
         [UnityTest]
