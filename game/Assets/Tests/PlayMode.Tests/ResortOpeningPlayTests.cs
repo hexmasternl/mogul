@@ -162,7 +162,7 @@ namespace Mogul.Tests
             Hud.Notifications.Add(info[0]);
             yield return Frames(2);
             Assert.AreSame(info[0], Hud.Notifications.Latest, "the opening notification is shown");
-            Click(Hud.Drawer.LineButton);
+            Click(Hud.Drawer.Pill.TitleButton);
             yield return Frames(2);
             var button = Hud.Drawer.ShowMeButton;
             Assert.IsTrue(Hud.Notifications.IsOpen, "the drawer is open");

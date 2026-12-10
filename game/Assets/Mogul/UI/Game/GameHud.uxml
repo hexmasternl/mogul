@@ -23,7 +23,7 @@
             <ui:VisualElement name="resort-menu-dismiss" class="hud-popup-layer__fill hud-blocker hud--hidden" />
             <ui:VisualElement name="content" class="content game-hud" picking-mode="Ignore">
                 <ui:VisualElement name="hud-top-area" class="hud-top-area" picking-mode="Ignore">
-                    <!-- Top bar (game-player-hud design §2): money left, notification line centre, weather and visitors right. -->
+                    <!-- Top bar (game-player-hud design §2): money and Goals left, notification pill centre, Resort, time, weather and visitors right. -->
                     <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
                         <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left hud-slot--stack" picking-mode="Ignore">
                             <ui:VisualElement name="hud-top-left-row" class="hud-top-left-row" picking-mode="Ignore">
@@ -35,7 +35,7 @@
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <!-- Goals pill (game-play-milestones design §6): opens the Milestones panel; the badge counts unclaimed rewards. -->
-                                <ui:Button name="goals-pill" class="hud-pill goals-pill">
+                                <ui:Button name="goals-pill" class="hud-pill hud-pill--last goals-pill">
                                     <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
                                         <ui:VisualElement class="hud-icon hud-icon--top goals-pill__icon" picking-mode="Ignore" />
@@ -48,16 +48,24 @@
                             <ui:Instance template="SpeedControls" name="speed-controls-instance" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:VisualElement name="hud-top-centre" class="hud-slot hud-slot--centre" picking-mode="Ignore">
-                            <!-- Collapsed notification line (spec player-notifications): ember capsule, whole line opens it. -->
-                            <ui:VisualElement name="notification" class="notification hud-fade hud-fade--out" picking-mode="Ignore">
-                                <ui:Button name="notification-line" class="notification__line">
-                                    <ui:VisualElement name="notification-icon" class="hud-icon notification__icon" picking-mode="Ignore" />
-                                    <ui:Label name="notification-title" class="label notification__title" picking-mode="Ignore" />
-                                    <ui:Label name="notification-more" class="caption notification__more" picking-mode="Ignore" />
-                                </ui:Button>
-                                <ui:Button name="notification-dismiss" tooltip="Dismiss" class="notification__dismiss">
-                                    <ui:VisualElement class="hud-icon hud-icon--dismiss notification__icon" picking-mode="Ignore" />
-                                </ui:Button>
+                            <!-- Notification pill (game-ui-notification-pill design §3): hidden until the first notification; the unread
+                                 count, or the latest notification taking over (snow fill, brand text, OK); the centred handle opens the drawer. -->
+                            <ui:VisualElement name="notification-pill" class="hud-pill notification-pill hud--hidden">
+                                <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
+                                <ui:VisualElement name="notification-pill-body" class="notification-pill__body" picking-mode="Ignore">
+                                    <ui:VisualElement class="notification-pill__half notification-pill__half--left" picking-mode="Ignore">
+                                        <ui:Button name="notification-pill-title" class="notification-pill__title">
+                                            <ui:VisualElement name="notification-pill-icon" class="hud-icon notification-pill__icon" picking-mode="Ignore" />
+                                            <ui:Label name="notification-pill-label" class="label notification-pill__label" picking-mode="Ignore" />
+                                        </ui:Button>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="notification-pill__half notification-pill__half--right" picking-mode="Ignore">
+                                        <ui:Button name="notification-pill-ok" text="OK" class="notification-pill__ok" />
+                                    </ui:VisualElement>
+                                    <ui:Button name="notification-pill-handle" tooltip="Notifications" class="notification-pill__handle">
+                                        <ui:VisualElement name="notification-pill-chevron" class="hud-icon hud-icon--chevron notification-pill__chevron" picking-mode="Ignore" />
+                                    </ui:Button>
+                                </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="hud-top-right" class="hud-slot hud-slot--right" picking-mode="Ignore">
@@ -108,7 +116,7 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <!-- Second row the notification line moves to when the centre slot is too narrow (task 4.3). -->
+                    <!-- Second row the notification pill moves to when the centre slot is too narrow (task 4.3). -->
                     <ui:VisualElement name="hud-top-second-row" class="hud-top-second-row hud--hidden" picking-mode="Ignore" />
                     <!-- Expanded notification drawer: hangs from the bottom of the top rows, at the top centre. -->
                     <ui:VisualElement name="hud-drawer-anchor" class="hud-drawer-anchor" picking-mode="Ignore">

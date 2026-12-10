@@ -23,16 +23,11 @@ namespace Mogul.UI.Hud
         private readonly VisualElement _screen;
         private Notification _rendered;
 
-        public NotificationDrawerController(VisualElement root, NotificationHistory queue)
+        public NotificationDrawerController(VisualElement root, NotificationHistory queue, NotificationPillController pill)
         {
             Queue = queue;
+            Pill = pill;
             _screen = root;
-            Line = root.Q("notification");
-            LineButton = root.Q<Button>("notification-line");
-            LineIcon = root.Q("notification-icon");
-            LineTitle = root.Q<Label>("notification-title");
-            More = root.Q<Label>("notification-more");
-            DismissButton = root.Q<Button>("notification-dismiss");
             Drawer = root.Q("notification-drawer");
             DrawerIcon = root.Q("notification-drawer-icon");
             DrawerSeverity = root.Q<Label>("notification-drawer-severity");
@@ -42,8 +37,8 @@ namespace Mogul.UI.Hud
             Time = root.Q<Label>("notification-drawer-time");
             CloseButton = root.Q<Button>("notification-drawer-close");
 
-            LineButton.clicked += Open;
-            DismissButton.clicked += () => Queue.Acknowledge();
+            Pill.TitleClicked += OpenTakeover;
+            Pill.HandleClicked += Toggle;
             CloseButton.clicked += Close;
             ShowMeButton = new Button(ShowMe) { name = "notification-drawer-show-me", text = ShowMeText };
             ShowMeButton.AddToClassList("mogul-button");
@@ -63,7 +58,6 @@ namespace Mogul.UI.Hud
             _screen.RegisterCallback<GeometryChangedEvent>(_ => FitMessage());
             Message.RegisterCallback<GeometryChangedEvent>(_ => KeepMessageHeight());
 
-            HudFade.HideNow(Line);
             HudFade.HideNow(Drawer);
             Queue.Changed += Render;
             Render();
@@ -71,18 +65,8 @@ namespace Mogul.UI.Hud
 
         public NotificationHistory Queue { get; }
 
-        /// <summary>The collapsed line (ember capsule holding the line button and Dismiss).</summary>
-        public VisualElement Line { get; }
-
-        public Button LineButton { get; }
-
-        public VisualElement LineIcon { get; }
-
-        public Label LineTitle { get; }
-
-        public Label More { get; }
-
-        public Button DismissButton { get; }
+        /// <summary>The pill whose handle and title open the drawer.</summary>
+        public NotificationPillController Pill { get; }
 
         public VisualElement Drawer { get; }
 
@@ -165,8 +149,6 @@ namespace Mogul.UI.Hud
             action?.Invoke();
         }
 
-        public bool LineVisible => HudFade.IsVisible(Line);
-
         public bool DrawerVisible => HudFade.IsVisible(Drawer);
 
         public static string SeverityLabel(NotificationSeverity severity) => severity switch
@@ -198,12 +180,27 @@ namespace Mogul.UI.Hud
 
         private Notification _opened;
 
-        /// <summary>The notification the line or the open drawer shows: the opened one, else the takeover (interim view until the pill, task 2.1).</summary>
-        public Notification Shown => Queue.IsOpen ? _opened : Queue.Takeover;
+        /// <summary>The notification the open drawer shows, or null while it is closed.</summary>
+        public Notification Shown => Queue.IsOpen ? _opened : null;
 
-        private void Open()
+        /// <summary>The pill's title: opens the drawer on the takeover notification (else on the latest).</summary>
+        public void OpenTakeover() => Open(Queue.Takeover ?? Queue.Latest);
+
+        /// <summary>The pill's handle: opens the drawer, or closes it when it is open.</summary>
+        public void Toggle()
         {
-            var opening = Queue.Takeover ?? Queue.Latest;
+            if (Queue.IsOpen)
+            {
+                Close();
+            }
+            else
+            {
+                Open(Queue.Takeover ?? Queue.Latest);
+            }
+        }
+
+        private void Open(Notification opening)
+        {
             if (opening != null && Queue.Open())
             {
                 _opened = opening;
@@ -227,10 +224,9 @@ namespace Mogul.UI.Hud
         private void Close()
         {
             _popups?.Closed(HudPopup.NotificationDrawer);
-            Queue.Close();
-            if (Shown != null)
+            if (Queue.Close())
             {
-                LineButton.Focus();
+                Pill.Handle.Focus();
             }
         }
 
@@ -239,7 +235,6 @@ namespace Mogul.UI.Hud
             var shown = Shown;
             if (shown == null)
             {
-                HudFade.Hide(Line);
                 HudFade.Hide(Drawer);
                 return;
             }
@@ -254,9 +249,7 @@ namespace Mogul.UI.Hud
                 _rendered = shown;
                 shown.Changed += OnRetext;
                 ShowMeButton.style.display = shown.WorldFocus.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
-                SetIcon(LineIcon, shown.Severity);
                 SetIcon(DrawerIcon, shown.Severity);
-                LineTitle.text = shown.Title;
                 DrawerSeverity.text = SeverityLabel(shown.Severity);
                 DrawerTitle.text = shown.Title;
                 Message.text = shown.Message;
@@ -266,21 +259,7 @@ namespace Mogul.UI.Hud
             }
 
             RefreshAction(); // re-checked on every redraw, so a reward claimed elsewhere hides Claim
-            var more = Math.Max(0, Queue.UnreadCount - 1);
-            More.text = more > 0 ? "+" + more : string.Empty;
-            More.style.display = more > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            DismissButton.style.display = Queue.Takeover != null && !Queue.IsOpen ? DisplayStyle.Flex : DisplayStyle.None;
-
-            if (Queue.IsOpen)
-            {
-                HudFade.Hide(Line);
-                HudFade.Show(Drawer);
-            }
-            else
-            {
-                HudFade.Hide(Drawer);
-                HudFade.Show(Line);
-            }
+            HudFade.Show(Drawer);
         }
 
         /// <summary>A count in the shown message changed (e.g. visitors stuck at a place).</summary>

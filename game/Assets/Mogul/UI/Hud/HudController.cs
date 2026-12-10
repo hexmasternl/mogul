@@ -18,8 +18,11 @@ namespace Mogul.UI.Hud
         /// <summary>How often the status source is read, in real seconds (design §3: shown within 0.5 s).</summary>
         public const double PollSeconds = 0.25;
 
-        /// <summary>Below this width (reference px) the centre slot gives the notification line a row of its own (design §2).</summary>
-        public const float MinCentreWidth = 240f;
+        /// <summary>
+        /// Below this width (reference px) the centre slot gives the notification pill a row of its own: the pill's minimum
+        /// width (severity icon, handle and OK; game-ui-notification-pill design risks).
+        /// </summary>
+        public const float MinCentreWidth = 176f;
 
         /// <summary>Profiler marker around <see cref="Tick"/>; the HUD's share of the 1 ms UI budget (design: UI budget).</summary>
         public const string TickMarkerName = "Mogul.Hud.Tick";
@@ -55,7 +58,9 @@ namespace Mogul.UI.Hud
             Visitors = new VisitorsPillController(VisitorsPill);
             Goals = new GoalsPillController(GoalsPill);
             Notifications = new NotificationHistory(() => _now);
-            Drawer = new NotificationDrawerController(root, Notifications);
+            NotificationPill = root.Q("notification-pill");
+            Pill = new NotificationPillController(NotificationPill, Notifications);
+            Drawer = new NotificationDrawerController(root, Notifications, Pill);
             TopCentre.RegisterCallback<GeometryChangedEvent>(_ => UpdateWrap());
         }
 
@@ -108,13 +113,18 @@ namespace Mogul.UI.Hud
 
         public GoalsPillController Goals { get; }
 
-        /// <summary>The unread notifications and the drawer's rules.</summary>
+        /// <summary>The notification history: the pill's and the drawer's rules.</summary>
         public NotificationHistory Notifications { get; }
 
-        /// <summary>The collapsed line and the open drawer.</summary>
+        /// <summary>The notification pill in the top bar (game-ui-notification-pill design §3).</summary>
+        public VisualElement NotificationPill { get; }
+
+        public NotificationPillController Pill { get; }
+
+        /// <summary>The notification drawer under the pill.</summary>
         public NotificationDrawerController Drawer { get; }
 
-        /// <summary>True while the notification line sits on its own row under the pills.</summary>
+        /// <summary>True while the notification pill sits on its own row under the pills.</summary>
         public bool LineWrapped { get; private set; }
 
         /// <summary>Where the pills read their figures from.</summary>
@@ -172,7 +182,7 @@ namespace Mogul.UI.Hud
         }
 
         /// <summary>
-        /// Moves the notification line under the pills when the centre slot is narrower than <see cref="MinCentreWidth"/>,
+        /// Moves the notification pill under the other pills when the centre slot is narrower than <see cref="MinCentreWidth"/>,
         /// and back when it is wide enough again. The slot keeps its flex share either way, so its width is the test.
         /// </summary>
         public void UpdateWrap()
@@ -217,7 +227,7 @@ namespace Mogul.UI.Hud
             }
 
             LineWrapped = wrap;
-            (wrap ? TopSecondRow : TopCentre).Add(Drawer.Line);
+            (wrap ? TopSecondRow : TopCentre).Add(NotificationPill);
             TopSecondRow.EnableInClassList("hud--hidden", !wrap);
         }
 

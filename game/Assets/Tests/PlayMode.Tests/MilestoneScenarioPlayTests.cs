@@ -38,13 +38,13 @@ namespace Mogul.Tests
             var balance = Game.BalanceTaler;
             var drawer = hud.Drawer;
             yield return WaitFor(() => drawer.Shown != null, "a notification");
-            Click(drawer.LineButton, touch);
+            Click(drawer.Pill.TitleButton, touch);
             yield return Frames(2);
             for (var i = 0; i < 10 && drawer.Shown?.Title != "Milestone reached: Open your first lift"; i++)
             {
                 Click(drawer.CloseButton, touch); // read the others first
                 yield return Frames(2);
-                Click(drawer.LineButton, touch);
+                Click(drawer.Pill.TitleButton, touch);
                 yield return Frames(2);
             }
 

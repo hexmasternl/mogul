@@ -17,7 +17,7 @@ namespace Mogul.Tests
         private static IEnumerator OpenDrawer(bool touch)
         {
             yield return Frames(2);
-            Click(Drawer.LineButton, touch);
+            Click(Drawer.Pill.TitleButton, touch);
             yield return Frames(3);
             Assert.IsTrue(Drawer.Queue.IsOpen, "the drawer opened");
         }

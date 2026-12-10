@@ -30,7 +30,7 @@ namespace Mogul.Tests
             var place = camera.TargetView.Focus + new float2(120f, -80f);
             var notification = Raise(place);
             yield return Frames(2);
-            Click(Hud.Drawer.LineButton);
+            Click(Hud.Drawer.Pill.TitleButton);
             yield return Frames(2);
             Assert.IsTrue(Hud.Notifications.IsOpen);
             var button = Hud.Drawer.ShowMeButton;
@@ -51,7 +51,7 @@ namespace Mogul.Tests
             yield return NewGame();
             Raise(null);
             yield return Frames(2);
-            Click(Hud.Drawer.LineButton);
+            Click(Hud.Drawer.Pill.TitleButton);
             yield return Frames(2);
             Assert.IsTrue(Hud.Notifications.IsOpen);
             Assert.AreEqual(DisplayStyle.None, Hud.Drawer.ShowMeButton.resolvedStyle.display);
@@ -63,7 +63,7 @@ namespace Mogul.Tests
             yield return NewGame();
             var notification = Raise(new float2(100f, 100f));
             yield return Frames(2);
-            Click(Hud.Drawer.LineButton);
+            Click(Hud.Drawer.Pill.TitleButton);
             yield return Frames(2);
             notification.Retext("12 visitors are stuck here.");
             Assert.AreEqual("12 visitors are stuck here.", Hud.Drawer.Message.text);

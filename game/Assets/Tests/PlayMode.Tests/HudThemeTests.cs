@@ -24,7 +24,7 @@ namespace Mogul.Tests
             yield return new WaitForSecondsRealtime(0.35f);
 
             var pill = Hud.MoneyPill.Q(className: "hud-pill__body");
-            var line = Hud.Drawer.LineButton;
+            var line = Hud.Drawer.Pill.TitleButton;
             var build = GameUi.BuildMenu.BuildButton;
             Assert.AreEqual(Hex("#eaf3fc"), pill.resolvedStyle.backgroundColor, "Day surface-200");
             Assert.AreEqual(Hex("#e07a1f"), line.resolvedStyle.backgroundColor, "Day ember");

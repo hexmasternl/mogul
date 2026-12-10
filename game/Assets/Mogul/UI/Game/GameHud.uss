@@ -54,7 +54,7 @@
 
 /* The Goals pill is a button: no button chrome, at least 44 px tall, no hover state (touch-ready). */
 .goals-pill {
-    margin: 0 var(--space-2) 0 0;
+    margin: 0; /* hud-pill--last: the space-4 gap to the notification pill is the centre slot's margin */
     padding: 0;
     border-width: 0;
     flex-shrink: 0;
@@ -200,66 +200,78 @@
     translate: 0 -8px;
 }
 
-/* ---------- Collapsed notification line: ember fill, ink text, one line ---------- */
+/* ---------- Notification pill (game-ui-notification-pill design §3): fills the centre slot; the handle sits at its
+   centre, the text in the left half before it and OK at the far right. Hidden (display: none) until it appears. ---------- */
 
-.notification {
-    flex-direction: row;
-    align-items: stretch;
+.notification-pill {
+    flex-grow: 1;
     flex-shrink: 1;
-    min-width: 0;
-    max-width: 640px;
-    border-radius: 23px;
-    background-color: var(--color-ember);
-}
-
-.notification__line,
-.notification__dismiss {
-    flex-direction: row;
-    align-items: center;
-    min-height: var(--size-hit-target);
-    margin: 0;
-    border-width: 0;
-    border-radius: 23px;
-    background-color: var(--color-ember);
-    color: var(--color-ink);
-}
-
-.notification__line {
-    flex-shrink: 1;
-    min-width: 0;
-    padding: 0 var(--space-2) 0 var(--space-4);
-}
-
-/* 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off. */
-.notification__dismiss {
-    flex-shrink: 0;
-    width: 48px;
-    min-width: 48px;
-    min-height: 48px;
-    padding: 0;
-    justify-content: center;
-}
-
-.notification__line {
-    min-height: 48px;
-}
-
-.notification__line:focus,
-.notification__dismiss:focus {
-    border-width: 3px;
-    border-color: var(--color-brand);
-}
-
-.notification__icon {
-    -unity-background-image-tint-color: var(--color-ink);
-    margin-right: var(--space-2);
-}
-
-.notification__dismiss > .notification__icon {
+    min-width: 176px; /* severity icon, handle and OK: below this the text has gone entirely */
     margin-right: 0;
 }
 
-.notification__title {
+.notification-pill__body {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 48px;
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: 24px;
+    background-color: var(--color-surface-200);
+}
+
+.notification-pill--takeover > .notification-pill__body {
+    background-color: var(--color-snow);
+    border-color: var(--color-brand);
+}
+
+.notification-pill__half {
+    width: 50%;
+    flex-direction: row;
+    align-items: stretch;
+    overflow: hidden;
+}
+
+/* The text never runs under the handle: the left half keeps half the handle's width (24 px) free at its end. */
+.notification-pill__half--left {
+    padding-right: 24px;
+}
+
+.notification-pill__half--right {
+    justify-content: flex-end;
+    padding-left: 24px;
+}
+
+.notification-pill__title,
+.notification-pill__ok,
+.notification-pill__handle {
+    margin: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--color-ink);
+}
+
+.notification-pill__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    min-height: 46px;
+    padding: 0 var(--space-2) 0 var(--space-4);
+    border-radius: 23px;
+}
+
+.notification-pill__icon {
+    margin-right: var(--space-2);
+}
+
+.notification-pill--takeover .notification-pill__icon {
+    -unity-background-image-tint-color: var(--color-brand);
+}
+
+.notification-pill__label {
     flex-shrink: 1;
     min-width: 0;
     margin: 0;
@@ -272,14 +284,54 @@
     -unity-text-overflow-position: end;
 }
 
-.notification__more {
-    flex-shrink: 0;
-    margin: 0 0 0 var(--space-2);
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-sm);
-    background-color: var(--color-dusk);
-    color: var(--color-gold);
+.notification-pill--takeover .notification-pill__label,
+.notification-pill--takeover .notification-pill__ok {
+    color: var(--color-brand);
     -unity-font-style: bold;
+}
+
+/* 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off. */
+.notification-pill__ok {
+    flex-shrink: 0;
+    min-width: 56px;
+    min-height: 46px;
+    padding: 0 var(--space-4);
+    border-radius: 23px;
+    -unity-text-align: middle-center;
+    font-size: 16px;
+}
+
+.notification-pill__handle {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 48px;
+    min-height: 46px;
+    margin-left: -24px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 23px;
+}
+
+.notification-pill__chevron {
+    margin-right: 0;
+}
+
+.notification-pill--open .notification-pill__chevron {
+    rotate: 180deg;
+}
+
+.notification-pill--takeover .notification-pill__chevron {
+    -unity-background-image-tint-color: var(--color-brand);
+}
+
+.notification-pill__title:focus,
+.notification-pill__ok:focus,
+.notification-pill__handle:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
 }
 
 /* ---------- Expanded drawer: hangs under the top rows, top centre ---------- */

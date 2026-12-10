@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 
 namespace Mogul.Tests
 {
-    /// <summary>Raises each severity from a test feed and pictures the line and the drawer (game-player-hud 4.2).</summary>
+    /// <summary>Raises each severity from a test feed and pictures the pill and the drawer (game-player-hud 4.2).</summary>
     public sealed class NotificationDrawerRenderTests : HudFixture
     {
         [UnityTest]
@@ -32,17 +32,17 @@ namespace Mogul.Tests
                     "The queue at the valley station keeps growing while the lift runs at half speed. ", 3)), 9 * 3600 + 15 * 60);
                 yield return new WaitForSecondsRealtime(0.3f);
 
-                Assert.AreSame(Hud.Notifications.Latest, Hud.Notifications.Latest);
-                Assert.IsTrue(drawer.LineVisible, $"{label}: the line shows");
-                Assert.AreEqual(title, drawer.LineTitle.text);
-                Assert.IsTrue(drawer.LineIcon.ClassListContains(icon), $"{label} icon on the line");
-                Assert.AreEqual(severity != NotificationSeverity.Urgent, IsShown(drawer.DismissButton), $"{label}: Dismiss");
-                Capture(texture, "hud-notification-" + label.ToLowerInvariant() + "-line");
+                Assert.IsTrue(drawer.Pill.Visible, $"{label}: the pill shows");
+                Assert.IsTrue(drawer.Pill.IsTakeover, $"{label}: it takes over the pill");
+                Assert.AreEqual(title, drawer.Pill.Label.text);
+                Assert.IsTrue(drawer.Pill.Icon.ClassListContains(icon), $"{label} icon on the pill");
+                Assert.IsTrue(IsShown(drawer.Pill.OkButton), $"{label}: OK");
+                Capture(texture, "hud-notification-" + label.ToLowerInvariant() + "-pill");
 
-                Click(drawer.LineButton);
+                Click(drawer.Pill.TitleButton);
                 yield return new WaitForSecondsRealtime(0.3f);
                 Assert.IsTrue(drawer.DrawerVisible, $"{label}: the drawer opens");
-                Assert.IsFalse(IsShown(drawer.Line), "the line hides while open");
+                Assert.IsFalse(drawer.Pill.IsTakeover, "opening ends the takeover");
                 Assert.AreEqual(label, drawer.DrawerSeverity.text);
                 Assert.IsTrue(drawer.DrawerIcon.ClassListContains(icon), $"{label} icon in the drawer");
                 Assert.AreEqual("Day 1, 09:15", drawer.Time.text);
@@ -51,7 +51,7 @@ namespace Mogul.Tests
                 Click(drawer.CloseButton);
                 yield return new WaitForSecondsRealtime(0.4f);
                 Assert.IsFalse(IsShown(drawer.Drawer), "the drawer is display: none after closing");
-                Assert.IsFalse(IsShown(drawer.Line), "nothing left to show");
+                Assert.AreEqual("No new notifications", drawer.Pill.Label.text, "the pill stays, with nothing unread");
             }
         }
     }

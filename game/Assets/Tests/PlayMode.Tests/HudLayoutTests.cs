@@ -47,7 +47,7 @@ namespace Mogul.Tests
                 ["time pill"] = Hud.TimePill.worldBound,
                 ["weather pill"] = Hud.WeatherPill.worldBound,
                 ["visitors pill"] = Hud.VisitorsPill.worldBound,
-                ["notification line"] = Hud.Drawer.Line.worldBound,
+                ["notification line"] = Hud.NotificationPill.worldBound,
                 ["Build button"] = GameUi.BuildMenu.BuildButton.worldBound,
                 ["Main menu button"] = Hud.MainMenuButton.worldBound,
                 ["camera controls"] = HudRoot.Q("camera-controls-strip").worldBound,
@@ -67,7 +67,7 @@ namespace Mogul.Tests
 
         private static void AssertLaidOutWithoutOverlap(string where)
         {
-            Assert.IsTrue(Hud.Drawer.LineVisible, $"{where}: the notification line shows");
+            Assert.IsTrue(Hud.Drawer.Pill.Visible, $"{where}: the notification line shows");
             var safe = SafeContent;
             var elements = new List<KeyValuePair<string, Rect>>(Elements());
             foreach (var (name, rect) in elements)
@@ -86,7 +86,7 @@ namespace Mogul.Tests
             }
 
             // The title is cut off on one line, never wrapped: the line is no taller than a hit target plus a little.
-            Assert.LessOrEqual(Hud.Drawer.LineTitle.layout.height, 30f, $"{where}: the title stays on one line");
+            Assert.LessOrEqual(Hud.Pill.Label.layout.height, 30f, $"{where}: the title stays on one line");
         }
 
         private IEnumerator NewGameWithLongNotification()
@@ -453,13 +453,13 @@ namespace Mogul.Tests
             SetScale(LargestScale);
             var texture = UseClearedScreenSize(1440, 1080);
             yield return Frames(4);
-            var line = Hud.Drawer.Line.worldBound;
+            var line = Hud.NotificationPill.worldBound;
             foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "line and " + pill.name);
             }
 
-            Assert.IsTrue(Hud.Drawer.Line.worldBound.width >= 200f, "the line keeps a readable width");
+            Assert.IsTrue(Hud.NotificationPill.worldBound.width >= 200f, "the line keeps a readable width");
             Object.Destroy(texture);
         }
 
@@ -473,7 +473,7 @@ namespace Mogul.Tests
 
             Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
             Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
-            var line = Hud.Drawer.Line.worldBound;
+            var line = Hud.NotificationPill.worldBound;
             foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
@@ -488,7 +488,7 @@ namespace Mogul.Tests
             texture = UseClearedScreenSize(2560, 1080); // with the Goals pill, 16:9 at 130 % leaves the centre just under 240 reference px
             yield return Frames(4);
             Assert.IsFalse(Hud.LineWrapped, "back in the top bar when there is room");
-            Assert.AreSame(Hud.TopCentre, Hud.Drawer.Line.parent);
+            Assert.AreSame(Hud.TopCentre, Hud.NotificationPill.parent);
             Object.Destroy(texture);
         }
     }
