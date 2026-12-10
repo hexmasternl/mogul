@@ -48,8 +48,7 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(LiftStatus.Running, loaded.Maintenance.ConditionOf(six.Id).Status);
             Assert.IsTrue(loaded.Research.IsInvented("research.lifts.detachable-six"));
             Assert.IsTrue(loaded.IsUnlocked(DetachableLiftCatalogue.SixId), "the Detachable Six can be built again");
-            Assert.IsNull(loaded.Research.ActiveId);
-            Assert.AreEqual(0, loaded.Research.Queue.Count);
+            Assert.AreEqual(0, loaded.Research.SwitchedOn.Count, "no project is switched on");
             Assert.AreEqual(Mogul.Simulation.Research.ResearchBudget.None, loaded.Research.Budget);
         }
 

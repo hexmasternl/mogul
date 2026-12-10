@@ -11,8 +11,9 @@ namespace Mogul.Simulation.Research
         public ResearchSnapshot Capture() => new ResearchSnapshot
         {
             Budget = Budget.ToString(),
-            Active = SwitchedOn.Count > 0 ? SwitchedOn[0] : string.Empty,
-            Queue = SwitchedOn.Skip(1).ToList(),
+            On = new List<string>(SwitchedOn),
+            Active = string.Empty, // legacy fields, read from older saves only
+            Queue = new List<string>(),
             Points = _points.Where(p => p.Value > 0).OrderBy(p => p.Key, StringComparer.Ordinal)
                 .Select(p => new ResearchPointsSnapshot { Id = p.Key, Points = p.Value }).ToList(),
             Unassigned = UnassignedPoints,
@@ -52,8 +53,11 @@ namespace Mogul.Simulation.Research
                 }
             }
 
+            // The switched-on set (design §5): the saved set, plus, from a save before format 30 (which wrote no set but
+            // its active project and queue; newer saves write those empty), the active project and every queued project.
+            // Only projects that are available after loading are kept, so removed ids and still-locked ones stay off.
             _on.Clear();
-            var on = new List<string> { snapshot.Active };
+            var on = new List<string>(snapshot.On ?? new List<string>()) { snapshot.Active };
             on.AddRange(snapshot.Queue ?? new List<string>());
             foreach (var id in on)
             {
@@ -91,6 +95,7 @@ namespace Mogul.Simulation.Research
                 }
 
                 _invented.Add(project.Id);
+                _on.Remove(project.Id); // research-tree "Switched-on node invented by a built item"
                 added.Add(project.Id);
             }
 

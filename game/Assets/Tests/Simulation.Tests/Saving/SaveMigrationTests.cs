@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(29, SaveFormat.Current);
+            Assert.AreEqual(30, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -200,6 +200,10 @@ namespace Mogul.Tests.Saving
             });
             // format 29: the calendar carries half a game second (game-play-game-speeds)
             session.Calendar.Set(session.Calendar.GameSeconds, 5);
+            // format 30: two switched-on research projects that share the unassigned points (game-play-research-parallel-projects)
+            Assert.IsTrue(session.Research.SetOn("research.hospitality.mountain-huts", true));
+            Assert.IsTrue(session.Research.SetOn("research.operations.lift-maintenance", true));
+            session.Research.Distribute(0);
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

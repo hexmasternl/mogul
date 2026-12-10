@@ -15,7 +15,7 @@ Before starting, check `development` for other changes that bumped `SaveFormat.C
 
 ## 3. Saving
 
-- [ ] 3.1 Add `On` to `ResearchSnapshot`, write `Active`/`Queue` empty, bump `SaveFormat.Current` to the next free version, and in `Restore` rebuild the switched-on set from `On` or, for older saves, from `Active` plus available queued ids; drop removed ids; make `GrantBuilt` remove what it invents from the set (design §5). Verify with tests for "Round trip", "Saves with an active project and queue", "Old save with a T-bar", `research-tree` "Switched-on node invented by a built item", "Invented T-bar node in a save", "Active T-bar node in a save", and the `[NotSaved]` reflection test.
+- [x] 3.1 Add `On` to `ResearchSnapshot`, write `Active`/`Queue` empty, bump `SaveFormat.Current` to the next free version, and in `Restore` rebuild the switched-on set from `On` or, for older saves, from `Active` plus available queued ids; drop removed ids; make `GrantBuilt` remove what it invents from the set (design §5). Verify with tests for "Round trip", "Saves with an active project and queue", "Old save with a T-bar", `research-tree` "Switched-on node invented by a built item", "Invented T-bar node in a save", "Active T-bar node in a save", and the `[NotSaved]` reflection test.
 
 ## 4. Session commands
 

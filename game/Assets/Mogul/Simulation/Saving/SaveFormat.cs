@@ -81,9 +81,11 @@ namespace Mogul.Simulation.Saving
         /// 26: adds each visitor's skill points and lesson state, the lesson prices, today's sessions, figures and warning records,
         /// and the ski school income (game-play-ski-school-lessons). 27: adds the guest amenities (game-play-guest-amenities). 28: adds each
         /// visitor's day ratings and visit tally, the day ratings recorded since the last night and the guest reviews (game-play-guest-reviews).
-        /// 29: adds the tenths of a game second the calendar carries between steps (game-play-game-speeds).
+        /// 29: adds the tenths of a game second the calendar carries between steps (game-play-game-speeds). 30: replaces research's active
+        /// project and queue with the switched-on projects (game-play-research-parallel-projects; an older save's active and queued
+        /// projects come back switched on when available, done on restore).
         /// </summary>
-        public const int Current = 29;
+        public const int Current = 30;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -466,7 +468,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30 };
 
         public static int Count => Steps.Length;
 
@@ -926,5 +928,11 @@ namespace Mogul.Simulation.Saving
         /// Nothing in the data changes: a save without it loads with no carried fraction.
         /// </summary>
         private static JObject V28ToV29(JObject body) => body;
+
+        /// <summary>
+        /// Version 30 saves the switched-on research projects (game-play-research-parallel-projects design §5). The older
+        /// Active and Queue fields are kept in the body and turned into switched-on projects on restore.
+        /// </summary>
+        private static JObject V29ToV30(JObject body) => body;
     }
 }
