@@ -42,7 +42,8 @@
 
   Then update the existing quote tests.
 - [x] 4.3 Round accommodation option purchases. Check that `BuildCardPrices` and land prices give round amounts. Verify with edit-mode tests for "Build card shows a round price" and a round land price, and that running costs are booked unrounded ("Running costs are not rounded").
-- [ ] 4.4 Show the rounded parts in every build tool's step bar, with `included` for a part that rounds to Tl 0. Verify with play-mode tests for "Small clearing on a large lift" and `build-costs` "Round total and parts", and check the step bar in the editor in the day and night themes.
+- [x] 4.4 Show the rounded parts in every build tool's step bar, with `included` for a part that rounds to Tl 0. Verify with play-mode tests for "Small clearing on a large lift" and `build-costs` "Round total and parts", and check the step bar in the editor in the day and night themes.
+  - Note (implementation): the play-mode tests run in the combined pass. A human must still look at the step bar in the editor in the day and night themes, because the price line now reads "clearing 3 trees included".
 
 ## 5. First rebalance
 

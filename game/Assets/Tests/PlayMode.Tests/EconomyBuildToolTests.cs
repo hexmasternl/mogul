@@ -86,6 +86,44 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator StepBar_ShowsARoundTotal_AndPartsThatAddUp()
+        {
+            // build-costs "Round total and parts", price-rounding "Parts add up" (game-economy-balance-parameters 4.4).
+            yield return NewGame();
+            yield return StartTBarAtTheForestBase();
+            var quote = Tool.Quote;
+            Assert.IsNotNull(quote);
+            var rounding = Session.Prices.Rounding;
+            Assert.AreEqual(rounding.Round(quote.RawTotalTaler), quote.TotalTaler, "the total is rounded once");
+            long sum = 0;
+            foreach (var part in quote.Parts)
+            {
+                sum += part.Taler;
+                Assert.AreEqual(0, part.Taler % rounding.StepFor(quote.RawTotalTaler), part.Kind.ToString());
+                StringAssert.Contains(part.IsIncluded ? BuildStepBar.Included : HudFormat.Taler(part.Taler), Tool.StepBar.PriceText);
+            }
+
+            Assert.AreEqual(quote.TotalTaler, sum, "the shown parts add up to the total");
+            StringAssert.StartsWith("Price: " + HudFormat.Taler(quote.TotalTaler), Tool.StepBar.PriceText);
+        }
+
+        [Test]
+        public void SmallClearingOnALargeLift_ShowsAsIncluded()
+        {
+            // price-rounding "Small clearing on a large lift": the design's example T-bar prices.
+            var shipped = Mogul.Simulation.Economy.DefaultPrices.List;
+            var lifts = new System.Collections.Generic.Dictionary<string, Mogul.Simulation.Economy.LiftPrice>
+            {
+                [TowLiftCatalogue.TBarId] = new Mogul.Simulation.Economy.LiftPrice(100_000, 250, 40),
+            };
+            var list = new Mogul.Simulation.Economy.PriceList(lifts, new System.Collections.Generic.Dictionary<string, Mogul.Simulation.Economy.BuildingPrice>(),
+                150, shipped.PerRockTaler, shipped.PerCubicMetreTaler, shipped.PerSquareMetreTaler, shipped.PerSlopeMetreTaler, shipped.Rounding);
+            var quote = new Mogul.Simulation.Economy.CostCalculator(list).QuoteLine(TowLiftCatalogue.TBarId, 655f, 3);
+            Assert.AreEqual("Price: " + HudFormat.Taler(364_000) + " (stations " + HudFormat.Taler(200_000) + ", line " + HudFormat.Taler(164_000)
+                            + ", clearing 3 trees included)", BuildStepBar.PriceLine(quote));
+        }
+
+        [UnityTest]
         public IEnumerator TooLittleMoney_DisablesConfirm_WithTheReason()
         {
             yield return NewGame();

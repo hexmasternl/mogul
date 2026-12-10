@@ -138,7 +138,14 @@ namespace Mogul.UI.Build
             }
         }
 
-        /// <summary><c>Price: Tl 684,400 (stations Tl 300,000, line Tl 384,000, clearing 1 tree Tl 400)</c>.</summary>
+        /// <summary>What a part that rounds to Tl 0 shows instead of an amount.</summary>
+        public const string Included = "included";
+
+        /// <summary>
+        /// <c>Price: Tl 364,000 (stations Tl 200,000, line Tl 164,000, clearing 3 trees included)</c>: the rounded total and
+        /// its parts on the total's step, adding up to it; a part that costs something but rounds to Tl 0 shows as
+        /// <c>included</c> (price-rounding "Shown parts add up to the rounded price").
+        /// </summary>
         public static string PriceLine(Quote quote)
         {
             var text = new StringBuilder("Price: ").Append(HudFormat.Taler(quote.TotalTaler));
@@ -153,7 +160,7 @@ namespace Mogul.UI.Build
                         text.Append(", ");
                     }
 
-                    text.Append(PartLabel(part.Kind, quote)).Append(' ').Append(HudFormat.Taler(part.Taler));
+                    text.Append(PartLabel(part.Kind, quote)).Append(' ').Append(part.IsIncluded ? Included : HudFormat.Taler(part.Taler));
                 }
 
                 text.Append(')');
