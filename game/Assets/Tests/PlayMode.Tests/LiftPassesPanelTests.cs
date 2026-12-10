@@ -280,5 +280,70 @@ namespace Mogul.Tests
             yield return Settle();
             Assert.IsFalse(App.Ui.IsTextInputFocused);
         }
+
+        // --- game-play-lift-pass-types-periods 5.3: the panel at small screens and the largest UI scale --------------
+
+        private static void AssertInside(Rect outer, Rect inner, string what) =>
+            Assert.IsTrue(inner.xMin >= outer.xMin - 1f && inner.xMax <= outer.xMax + 1f && inner.yMin >= outer.yMin - 1f && inner.yMax <= outer.yMax + 1f,
+                $"{what}: {inner} is not inside {outer}");
+
+        [UnityTest]
+        public IEnumerator AtTheLargestScale_TheBodyScrolls_TheFooterStaysVisible_ClearOfTheHud(
+            [Values(1280, 1440)] int width)
+        {
+            var height = width == 1280 ? 720 : 1080;
+            var scales = Mogul.UI.Settings.GameSettings.AllowedUiScales;
+            RenderTexture texture = null;
+            yield return OpenByTouch(() => App.Settings.Set(App.Settings.Current.WithUiScale(scales[scales.Count - 1])), width, height);
+            texture = App.Ui.Panel.targetTexture;
+            yield return Frames(4);
+            var screen = HudRoot.worldBound;
+            var frame = HudRoot.Q("lift-passes-frame").worldBound;
+            AssertInside(screen, frame, "the panel stays on screen");
+            foreach (var button in new[] { Panel.ApplyButton, Panel.CancelButton })
+            {
+                AssertInside(frame, button.worldBound, button.name + " inside the panel");
+                Assert.GreaterOrEqual(button.worldBound.yMin, Panel.Scroll.worldBound.yMax - 1f, button.name + " sits below the scrolling body");
+                Assert.GreaterOrEqual(button.worldBound.height, 43f, button.name);
+            }
+
+            foreach (var name in new[] { "hud-top-area", "main-menu", "build", "camera-controls-strip" })
+            {
+                var e = HudRoot.Q(name);
+                if (e != null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.width > 0f)
+                {
+                    AssertNoOverlap(frame, e.worldBound, name);
+                }
+            }
+
+            Capture(texture, $"lift-passes-{width}x{height}-scale{scales[scales.Count - 1]}");
+            var viewport = Panel.Scroll.contentViewport.worldBound;
+            var content = Panel.Scroll.contentContainer.worldBound;
+            if (content.height > viewport.height + 1f)
+            {
+                Assert.AreEqual(ScrollView.TouchScrollBehavior.Clamped, Panel.Scroll.touchScrollBehavior, "drag and swipe scroll the body");
+                var before = Panel.Scroll.scrollOffset.y;
+                var wheel = new Event { type = EventType.ScrollWheel, delta = new Vector2(0f, 10f), mousePosition = viewport.center };
+                using (var e = WheelEvent.GetPooled(wheel))
+                {
+                    e.target = Panel.Scroll;
+                    Panel.Scroll.SendEvent(e);
+                }
+
+                yield return Frames(3);
+                Assert.Greater(Panel.Scroll.scrollOffset.y, before, "the mouse wheel scrolls the body");
+                Panel.Scroll.scrollOffset = new Vector2(0f, 100000f);
+                yield return Frames(3);
+                var last = Panel.PercentPlusButton(PricePeriod.Low).worldBound;
+                Assert.LessOrEqual(last.yMax, Panel.Scroll.contentViewport.worldBound.yMax + 1f, "the last row scrolls into view");
+                Capture(texture, $"lift-passes-{width}x{height}-scale{scales[scales.Count - 1]}-scrolled");
+            }
+            else
+            {
+                Assert.AreNotEqual(1280, width, "at 1280 × 720 and the largest scale the body is taller than the room");
+            }
+
+            App.Settings.Set(App.Settings.Current.WithUiScale(100));
+        }
     }
 }
