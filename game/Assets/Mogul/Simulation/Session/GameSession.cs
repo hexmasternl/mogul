@@ -367,7 +367,10 @@ namespace Mogul.Simulation.Session
             Calendar.Advance(Clock.StepSeconds);
             if (Mogul.Simulation.Time.GameCalendar.DayIndexAt(before) != Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds))
             {
-                Finance.OnDayChanged(Calendar.LocalDateTime, Ledger.BalanceTaler, LiftRiseMetres);
+                var closing = Ledger.BalanceTaler;
+                Finance.OnDayChanged(Calendar.LocalDateTime, closing, LiftRiseMetres);
+                Bank.NotificationTime = Calendar.GameSeconds;
+                Bank.OnDayChanged(Calendar.LocalDateTime, closing); // after the records: payments and debt rules book into the new day
             }
 
             AccrueRunningCosts(Calendar.GameSeconds - before);

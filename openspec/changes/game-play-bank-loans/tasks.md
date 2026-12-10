@@ -15,7 +15,7 @@
 ## 3. Loans
 
 - [x] 3.1 Implement the annuity schedule and `TakeLoan` with its limits and reasons (design §4). Verify with edit-mode tests for "Payment of a one-season loan", "First payment split", "Take a loan", "Above the limit", "Too many loans" and "Longer term costs more".
-- [ ] 3.2 Add `Bank.OnDayChanged` after `Finance.OnDayChanged` in `GameSession.Step` and take payments on the 1st (design §2). Verify with edit-mode tests for "Paid on the 1st", "Off-season", "Payment overdraws", "Last payment" and "A monthly payment".
+- [x] 3.2 Add `Bank.OnDayChanged` after `Finance.OnDayChanged` in `GameSession.Step` and take payments on the 1st (design §2). Verify with edit-mode tests for "Paid on the 1st", "Off-season", "Payment overdraws", "Last payment" and "A monthly payment".
 - [ ] 3.3 Implement `Repay` with the fee. Verify with edit-mode tests for "Repay early" and "Not enough money".
 
 ## 4. Debt rules
