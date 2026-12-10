@@ -10,10 +10,10 @@ namespace Mogul.Simulation.Session
     public sealed partial class GameSession
     {
         /// <summary>The footprints of every bus stop.</summary>
-        public List<BuildingFootprint> StopFootprints() => new List<BuildingFootprint>();
+        public List<BuildingFootprint> StopFootprints() => System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(Shuttle.Stops, s => s.Footprint));
 
         /// <summary>The hourly running cost of roads, bus stops and buses.</summary>
-        public double InfrastructureRunningCostPerHourTaler(Mogul.Simulation.Economy.PriceList prices) => RoadRunningCostPerHourTaler(prices);
+        public double InfrastructureRunningCostPerHourTaler(Mogul.Simulation.Economy.PriceList prices) => RoadRunningCostPerHourTaler(prices) + Shuttle.RunningCostPerHourTaler(prices);
 
         /// <summary>Whether a lot's entrance is within 5 m of a road reachable from the map edge (design D4).</summary>
         public bool IsLotConnected(BuiltParkingLot lot) => lot != null && ParkingLots.IsConnected(lot.Id);
@@ -55,6 +55,7 @@ namespace Mogul.Simulation.Session
         public void StepInfrastructure(long before, long now)
         {
             Cars.Step(Roads, ParkingLots, Visitors.Registry, before, now);
+            Shuttle.Step(before, now, ShuttleRiders);
         }
 
         /// <summary>Called whenever a road was added or the roads were reset.</summary>
