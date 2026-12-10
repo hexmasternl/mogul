@@ -526,6 +526,53 @@ namespace Mogul.Tests
             Assert.IsNull(label.panel, "removed from the UI");
         }
 
+        // --- game-play-piste-lift-connections 3.3 ------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator SharedZone_IsDrawnOnceAsPreparedSnow()
+        {
+            yield return StartGame();
+            var (start, end) = FindSlopeSpot();
+            var first = Game.BuildSlope(new SlopeRequest(start, SlopeLimits.ZoneDefault, end, SlopeLimits.ZoneDefault));
+            Assert.IsTrue(first.Built, string.Join(", ", first.Estimate.Plan.Issues.Select(i => i.Text)));
+            var shared = Game.SlopeNetwork.FindZone(first.Slope.StartZoneId);
+
+            var along = math.normalize(end - start);
+            var right = new float2(along.y, -along.x);
+            SlopeBuildResult second = null;
+            foreach (var side in new[] { 90f, -90f, 130f, -130f, 60f, -60f })
+            {
+                var other = end + right * side;
+                var result = Game.BuildSlope(new SlopeRequest(shared.Centre, shared.Diameter, other, SlopeLimits.ZoneDefault, null, SlopeLimits.WidthDefault, shared.Id));
+                if (result.Built)
+                {
+                    second = result;
+                    break;
+                }
+            }
+
+            if (second == null)
+            {
+                Assert.Inconclusive("no second slope from the shared zone fits on the base map");
+            }
+
+            yield return null;
+            var view = Object.FindAnyObjectByType<SlopeNetworkView>();
+            Assert.IsNotNull(view, "built slopes have a renderer");
+            Assert.AreEqual(3, view.Zones.Count, "three zones: one shared start and two ends");
+            Assert.IsTrue(view.Zones.ContainsKey(shared.Id), "the shared zone is drawn");
+            Assert.AreEqual(1, view.GetComponentsInChildren<MeshFilter>().Count(f => f.name == "Zone " + shared.Id), "drawn once");
+            Assert.AreEqual(1f, SlopeNetworkView.PreparedSnow.a, "opaque, so overlaps show no doubled brightness");
+            var mesh = view.Zones[shared.Id].sharedMesh;
+            Assert.Greater(mesh.vertexCount, 48, "the disc has inner rings that follow the ground");
+            var field = Game.Field;
+            foreach (var v in mesh.vertices.Where((_, i) => i % 11 == 0))
+            {
+                var ground = Mogul.Simulation.Terrain.MapAltitude.ToWorldY(field.AltitudeAt(v.x, v.z));
+                Assert.AreEqual(ground + SlopeNetworkView.Raise, v.y, 0.6f, "the zone lies on the ground");
+            }
+        }
+
         // --- 7.1 ---------------------------------------------------------------------------------------------------
 
         [UnityTest]

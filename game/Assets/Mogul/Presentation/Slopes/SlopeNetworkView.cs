@@ -8,7 +8,8 @@ using UnityEngine;
 namespace Mogul.Presentation.Slopes
 {
     /// <summary>
-    /// Draws the built slopes (slope-network "Built slopes are drawn", design §7): each slope's outline as a strip of
+    /// Draws the built slopes (slope-network "Built slopes are drawn", design §7): each slope's strip and each zone (once,
+    /// however many slopes share it) as
     /// prepared white snow just above the ground, with no planning mask or centre line. A strip is built when the
     /// slope is built or loaded and rebuilt when the ground under it changes. It follows the runner's session.
     /// </summary>
@@ -17,16 +18,24 @@ namespace Mogul.Presentation.Slopes
         /// <summary>Height above the ground (m): enough to avoid z-fighting at the default camera distances.</summary>
         public const float Raise = 0.12f;
 
-        public static readonly Color PreparedSnow = new Color(0.97f, 0.98f, 1f, 0.92f);
+        /// <summary>
+        /// Prepared snow, fully opaque so where zones and strips overlap they read as one area of snow with no doubled
+        /// brightness (game-play-piste-lift-connections design §5).
+        /// </summary>
+        public static readonly Color PreparedSnow = new Color(0.97f, 0.98f, 1f, 1f);
 
         [SerializeField] private SimulationRunner _runner;
         [SerializeField] private Material _material;
 
         private GameSession _session;
         private readonly Dictionary<int, MeshFilter> _strips = new Dictionary<int, MeshFilter>();
+        private readonly Dictionary<int, MeshFilter> _zones = new Dictionary<int, MeshFilter>();
 
         /// <summary>The strips drawn, by slope id (for tests).</summary>
         public IReadOnlyDictionary<int, MeshFilter> Strips => _strips;
+
+        /// <summary>The zones drawn, by zone id: each zone once, however many slopes share it (for tests).</summary>
+        public IReadOnlyDictionary<int, MeshFilter> Zones => _zones;
 
         public Material Material
         {
@@ -109,6 +118,16 @@ namespace Mogul.Presentation.Slopes
             }
 
             _strips.Clear();
+            foreach (var zone in _zones.Values)
+            {
+                if (zone != null)
+                {
+                    SlopeMeshes.DestroyMesh(zone);
+                    Destroy(zone.gameObject);
+                }
+            }
+
+            _zones.Clear();
             _session = null;
         }
 
@@ -133,6 +152,16 @@ namespace Mogul.Presentation.Slopes
                     Draw(slope);
                 }
             }
+
+            foreach (var zone in _session.SlopeNetwork.Zones)
+            {
+                var r = zone.Radius;
+                if (zone.Centre.x + r >= region.XMin * spacing && zone.Centre.x - r <= region.XMax * spacing && zone.Centre.y + r >= region.YMin * spacing
+                    && zone.Centre.y - r <= region.YMax * spacing)
+                {
+                    DrawZone(zone);
+                }
+            }
         }
 
         private void Draw(Slope slope)
@@ -150,6 +179,25 @@ namespace Mogul.Presentation.Slopes
 
             var points = SlopeMeshes.Thin(slope.Profile.Points, 2);
             SlopeMeshes.Ribbon(strip.sharedMesh, points, 0, points.Length - 1, -slope.HalfWidth, slope.HalfWidth, _session.Field, Raise);
+            DrawZone(_session.SlopeNetwork.FindZone(slope.StartZoneId));
+            DrawZone(_session.SlopeNetwork.FindZone(slope.EndZoneId));
+        }
+
+        /// <summary>Draws a zone as a ground-following disc of prepared snow, once per zone id (shared zones included).</summary>
+        private void DrawZone(SlopeZone zone)
+        {
+            if (zone == null || _session?.Field == null || _material == null)
+            {
+                return;
+            }
+
+            if (!_zones.TryGetValue(zone.Id, out var disc) || disc == null)
+            {
+                disc = SlopeMeshes.Part(transform, "Zone " + zone.Id, _material, PreparedSnow, 1);
+                _zones[zone.Id] = disc;
+            }
+
+            SlopeMeshes.GroundDisc(disc.sharedMesh, zone.Centre, zone.Radius, _session.Field, Raise);
         }
     }
 }
