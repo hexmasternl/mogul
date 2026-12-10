@@ -41,7 +41,7 @@
   - `build-costs` "Longer line costs more", "Trees in the corridor", "Mid-station", "Rounded price", "Apartment in the forest", "Larger flatten costs more" and "Clearing a forest patch"
 
   Then update the existing quote tests.
-- [ ] 4.3 Round accommodation option purchases. Check that `BuildCardPrices` and land prices give round amounts. Verify with edit-mode tests for "Build card shows a round price" and a round land price, and that running costs are booked unrounded ("Running costs are not rounded").
+- [x] 4.3 Round accommodation option purchases. Check that `BuildCardPrices` and land prices give round amounts. Verify with edit-mode tests for "Build card shows a round price" and a round land price, and that running costs are booked unrounded ("Running costs are not rounded").
 - [ ] 4.4 Show the rounded parts in every build tool's step bar, with `included` for a part that rounds to Tl 0. Verify with play-mode tests for "Small clearing on a large lift" and `build-costs` "Round total and parts", and check the step bar in the editor in the day and night themes.
 
 ## 5. First rebalance
