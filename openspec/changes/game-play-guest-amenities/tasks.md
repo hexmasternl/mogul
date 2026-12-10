@@ -35,7 +35,7 @@
 
 ## 7. Coverage
 
-- [ ] 7.1 Add `AmenityCoverage` (300 m, toilets counting venues; points of interest are lift base stations and slope end zones) (design §7). Verify with edit-mode tests: 250 m covers, 350 m doesn't; a restaurant covers for toilets.
+- [x] 7.1 Add `AmenityCoverage` (300 m, toilets counting venues; points of interest are lift base stations and slope end zones) (design §7). Verify with edit-mode tests: 250 m covers, 350 m doesn't; a restaurant covers for toilets.
 - [ ] 7.2 Add the coverage view (rings and uncovered markers) shown during amenity placement for the previewed kind, preview included. Verify with edit-mode tests: moving a preview within 300 m of an uncovered base station removes its marker; the view is gone after Place or Cancel.
 - [ ] 7.3 If `game-ui-map-overlays` has landed, register an Amenities overlay with three colours, icons and a legend. Otherwise note in the PR that this is pending. Verify with the overlay control tests.
 
@@ -45,7 +45,7 @@
 
 ## 9. Resort value and integrations
 
-- [ ] 9.1 Add the toilets and lockers items to the Services checklist with their leave-out rules and reason texts (design §8). Verify with edit-mode tests: 2 of 4 points covered scores 50; adding a toilet block raises Services for every skill; 80 lockers for a peak of 200 scores 100; the toilets reason text appears when it is the lowest item.
+- [x] 9.1 Add the toilets and lockers items to the Services checklist with their leave-out rules and reason texts (design §8). Verify with edit-mode tests: 2 of 4 points covered scores 50; adding a toilet block raises Services for every skill; 80 lockers for a peak of 200 scores 100; the toilets reason text appears when it is the lowest item.
 - [ ] 9.2 If `game-visitor-park-evaluation` has landed, register the three amenities as start features in `feature-availability`. If `game-play-visitor-inspect` has landed, add the mood effects and thoughts ("No toilet anywhere near.", "Handy to leave my bag in a locker.", "Gave up queueing for a lift pass."). Otherwise note both as pending in the PR. Verify with the related tests.
 
 ## 10. Docs

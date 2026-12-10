@@ -106,6 +106,11 @@ namespace Mogul.Simulation.Progression
         public const string Rental = "service.rental";
         public const string Shop = "service.shop";
 
+        /// <summary>Guest amenities (game-play-guest-amenities): available from the start, no research.</summary>
+        public const string PassOffice = "service.pass-office";
+        public const string Lockers = "service.lockers";
+        public const string Toilets = "service.toilets";
+
         public const string Slopes = "terrain.slopes";
 
         /// <summary>The drag lifts (comfort drag).</summary>
@@ -118,7 +123,7 @@ namespace Mogul.Simulation.Progression
         public static readonly string[] FirstAid = { RescueStation, MedicalCentre };
 
         /// <summary>The features behind the Services checklist items (ski school, first aid, parking, rental).</summary>
-        public static readonly string[] ServiceChecklist = { SkiSchool, RescueStation, MedicalCentre, ParkingLot, Rental };
+        public static readonly string[] ServiceChecklist = { SkiSchool, RescueStation, MedicalCentre, ParkingLot, Rental, Toilets, Lockers };
     }
 
     /// <summary>Every buildable feature (feature-availability "Feature catalogue").</summary>
@@ -150,6 +155,9 @@ namespace Mogul.Simulation.Progression
             new FeatureDefinition(Features.ParkingLot, "Parking lot", FeatureGroup.Services, "parking-lot"),
             new FeatureDefinition(Features.Rental, "Ski rental", FeatureGroup.Services, "retail.ski-rental", "retail.slope-side-rental"),
             new FeatureDefinition(Features.Shop, "Sports shop", FeatureGroup.Services, "retail.sports-shop", "retail.slope-side-shop"),
+            new FeatureDefinition(Features.PassOffice, "Lift pass office", FeatureGroup.Services, "amenity.pass-office"),
+            new FeatureDefinition(Features.Lockers, "Locker room", FeatureGroup.Services, "amenity.lockers"),
+            new FeatureDefinition(Features.Toilets, "Toilet block", FeatureGroup.Services, "amenity.toilets"),
             new FeatureDefinition(Features.Slopes, "Slopes", FeatureGroup.Terrain),
         };
 

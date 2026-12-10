@@ -242,6 +242,7 @@ namespace Mogul.Simulation.Economy.ResortValue
                 case ResortFactor.Services:
                     var services = Provider(ResortFactor.Services) as ServicesProvider;
                     return services?.RentalReason(segment.Skill)
+                           ?? services?.AmenityReason(segment.Skill)
                            ?? "Missing services for " + skill + " (" + (services?.MissingItemsText(segment.Skill) ?? "ski school, first aid") + ")";
                 default:
                     return result.Score(ResortFactor.Terrain, segment.Index) <= 0f && result.IsAvailable(ResortFactor.Terrain)

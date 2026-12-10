@@ -121,8 +121,14 @@ namespace Mogul.Simulation.Economy.ResortValue
         private readonly float? _rentalScore;
 
         public ServiceChecklist(int skiSchools, int instructors, bool firstAid, bool rentalExists = false, bool rental = false,
-            bool parkingExists = false, int parkingSpaces = 0, float? rentalScore = null, bool skiSchoolExists = true, bool firstAidExists = true)
+            bool parkingExists = false, int parkingSpaces = 0, float? rentalScore = null, bool skiSchoolExists = true, bool firstAidExists = true,
+            bool toiletsExist = false, float toiletsScore = 0f, bool lockersExist = false, int lockers = 0, float dayVisitorPeak = 0f)
         {
+            ToiletsExist = toiletsExist;
+            ToiletsScore = toiletsScore;
+            LockersExist = lockersExist;
+            Lockers = lockers;
+            DayVisitorPeak = dayVisitorPeak;
             SkiSchoolExists = skiSchoolExists;
             FirstAidExists = firstAidExists;
             SkiSchools = skiSchools;
@@ -163,8 +169,27 @@ namespace Mogul.Simulation.Economy.ResortValue
 
         public int ParkingSpaces { get; }
 
+        /// <summary>The toilets item is on the checklist (game-play-guest-amenities design §8).</summary>
+        public bool ToiletsExist { get; }
+
+        /// <summary>100 × lift bases and slope end zones with a toilet or venue within 300 m ÷ all of them; 0 without any.</summary>
+        public float ToiletsScore { get; }
+
+        /// <summary>The lockers item is on the checklist (left out while <see cref="DayVisitorPeak"/> is 0).</summary>
+        public bool LockersExist { get; }
+
+        /// <summary>Lockers in every built locker room.</summary>
+        public int Lockers { get; }
+
+        /// <summary>The day-visitor peak the lockers are measured against (30 % of it should find a locker).</summary>
+        public float DayVisitorPeak { get; }
+
+        /// <summary>Whether the lockers item counts: it exists and there are day visitors to judge it by.</summary>
+        public bool LockersCount => LockersExist && DayVisitorPeak > 0f;
+
         /// <summary>The items on the checklist for every skill (ski school, first aid, parking); rental is extra for beginners and novices.</summary>
-        public int CommonItems => (SkiSchoolExists ? 1 : 0) + (FirstAidExists ? 1 : 0) + (ParkingExists ? 1 : 0);
+        public int CommonItems => (SkiSchoolExists ? 1 : 0) + (FirstAidExists ? 1 : 0) + (ParkingExists ? 1 : 0) + (ToiletsExist ? 1 : 0)
+                                  + (LockersCount ? 1 : 0);
 
         /// <summary>
         /// This checklist with only the items whose feature is available (design §7): ski school (ski school), first aid
@@ -176,7 +201,22 @@ namespace Mogul.Simulation.Economy.ResortValue
                 RentalExists && features.IsAvailable(Features.Rental), Rental,
                 ParkingExists && features.IsAvailable(Features.ParkingLot), ParkingSpaces, _rentalScore,
                 SkiSchoolExists && features.IsAvailable(Features.SkiSchool),
-                FirstAidExists && features.AnyAvailable(Features.FirstAid));
+                FirstAidExists && features.AnyAvailable(Features.FirstAid),
+                ToiletsExist && features.IsAvailable(Features.Toilets), ToiletsScore,
+                LockersExist && features.IsAvailable(Features.Lockers), Lockers, DayVisitorPeak);
+    }
+
+    /// <summary>The toilets and lockers items' inputs (game-play-guest-amenities design §8).</summary>
+    public interface IAmenityChecklistSource
+    {
+        /// <summary>0–100: the share of lift bases and slope end zones with a toilet or venue within 300 m.</summary>
+        float ToiletCoveragePercent { get; }
+
+        /// <summary>Lockers in every built locker room.</summary>
+        int Lockers { get; }
+
+        /// <summary>The day-visitor peak (today's day visitors).</summary>
+        float DayVisitorPeak { get; }
     }
 
     /// <summary>Where Services reads its checklist.</summary>
@@ -199,10 +239,13 @@ namespace Mogul.Simulation.Economy.ResortValue
         private readonly SkiGardenRegistry _gardens;
         private readonly Mogul.Simulation.Services.Retail.RetailRegistry _retail;
         private readonly Mogul.Simulation.Visitors.ParkingLotRegistry _parking;
+        private readonly IAmenityChecklistSource _amenities;
 
         public SessionServiceSource(SkiSchoolRegistry schools, ServiceBuildingRegistry buildings, SkiGardenRegistry gardens = null,
-            Mogul.Simulation.Services.Retail.RetailRegistry retail = null, Mogul.Simulation.Visitors.ParkingLotRegistry parking = null)
+            Mogul.Simulation.Services.Retail.RetailRegistry retail = null, Mogul.Simulation.Visitors.ParkingLotRegistry parking = null,
+            IAmenityChecklistSource amenities = null)
         {
+            _amenities = amenities;
             _schools = schools;
             _buildings = buildings;
             _gardens = gardens;
@@ -227,13 +270,18 @@ namespace Mogul.Simulation.Economy.ResortValue
 
             var parkingExists = _parking != null;
             var spaces = _parking?.TotalCapacity ?? 0;
+            var a = _amenities;
             if (_retail == null)
             {
-                return new ServiceChecklist(_schools.Count, instructors, firstAid, parkingExists: parkingExists, parkingSpaces: spaces);
+                return new ServiceChecklist(_schools.Count, instructors, firstAid, parkingExists: parkingExists, parkingSpaces: spaces,
+                    toiletsExist: a != null, toiletsScore: a?.ToiletCoveragePercent ?? 0f, lockersExist: a != null, lockers: a?.Lockers ?? 0,
+                    dayVisitorPeak: a?.DayVisitorPeak ?? 0f);
             }
 
             var rental = RentalScore();
-            return new ServiceChecklist(_schools.Count, instructors, firstAid, true, rental >= 100f, parkingExists, spaces, rental);
+            return new ServiceChecklist(_schools.Count, instructors, firstAid, true, rental >= 100f, parkingExists, spaces, rental,
+                toiletsExist: a != null, toiletsScore: a?.ToiletCoveragePercent ?? 0f, lockersExist: a != null, lockers: a?.Lockers ?? 0,
+                dayVisitorPeak: a?.DayVisitorPeak ?? 0f);
         }
 
         private float RentalScore()
@@ -349,6 +397,21 @@ namespace Mogul.Simulation.Economy.ResortValue
                 _lowestOther = System.Math.Min(_lowestOther, parking);
             }
 
+            _toiletsScore = _list.ToiletsScore;
+            if (_list.ToiletsExist)
+            {
+                sum += _toiletsScore;
+                items++;
+            }
+
+            _lockersScore = 100f;
+            if (_list.LockersCount)
+            {
+                _lockersScore = PiecewiseLinear.Score(context.Tuning.RatioCurve, _list.Lockers / (_list.DayVisitorPeak * LockerShareOfPeak));
+                sum += _lockersScore;
+                items++;
+            }
+
             _beginnerScore = _list.RentalExists ? PiecewiseLinear.ClampScore((sum + _list.RentalScore) / (items + 1)) : items > 0 ? sum / items : 0f;
 
             // Only the rental is on the checklist (every other item locked): the other skills have nothing to judge by,
@@ -357,6 +420,40 @@ namespace Mogul.Simulation.Economy.ResortValue
         }
 
         public float Score(in VisitorSegment segment) => UsesRental(segment.Skill) ? _beginnerScore : _score;
+
+        /// <summary>The share of the day-visitor peak that should find a locker.</summary>
+        public const float LockerShareOfPeak = 0.3f;
+
+        private float _toiletsScore = 100f;
+        private float _lockersScore = 100f;
+
+        /// <summary>The toilets item of the last calculation (100 when it is not on the checklist).</summary>
+        public float ToiletsScore => _list.ToiletsExist ? _toiletsScore : 100f;
+
+        /// <summary>The lockers item of the last calculation (100 when it is not on the checklist).</summary>
+        public float LockersScore => _list.LockersCount ? _lockersScore : 100f;
+
+        /// <summary>
+        /// "No toilets near the slopes" or "Not enough lockers" when that item is below 100 and the lowest Services item
+        /// of the segment (the rental counted for beginners and novices); null otherwise (design §8).
+        /// </summary>
+        public string AmenityReason(SkillProfile skill)
+        {
+            var others = _lowestOther;
+            if (_list.RentalExists && UsesRental(skill))
+            {
+                others = System.Math.Min(others, _list.RentalScore);
+            }
+
+            var toilets = ToiletsScore;
+            var lockers = LockersScore;
+            if (toilets < 100f && toilets <= others && toilets <= lockers)
+            {
+                return "No toilets near the slopes";
+            }
+
+            return lockers < 100f && lockers <= others && lockers < toilets ? "Not enough lockers" : null;
+        }
 
         /// <summary>Beginners and novices count the rental item; the other skills do not.</summary>
         public static bool UsesRental(SkillProfile skill) => skill == SkillProfile.Beginner || skill == SkillProfile.Novice;
@@ -407,6 +504,24 @@ namespace Mogul.Simulation.Economy.ResortValue
                 if (_parkingScore < 100f)
                 {
                     missing.Add("parking");
+                }
+            }
+
+            if (_list.ToiletsExist)
+            {
+                all.Add("toilets");
+                if (ToiletsScore < 100f)
+                {
+                    missing.Add("toilets");
+                }
+            }
+
+            if (_list.LockersCount)
+            {
+                all.Add("lockers");
+                if (LockersScore < 100f)
+                {
+                    missing.Add("lockers");
                 }
             }
 
@@ -463,6 +578,24 @@ namespace Mogul.Simulation.Economy.ResortValue
                 if (_list.RentalScore < 100f)
                 {
                     build.Add("a ski rental near the ski school");
+                }
+            }
+
+            if (_list.ToiletsExist)
+            {
+                text.Append(string.Format(CultureInfo.InvariantCulture, "Toilets: {0:0} % of lift bases and slope ends have one within 300 m. ", _list.ToiletsScore));
+                if (ToiletsScore < 100f)
+                {
+                    build.Add("toilet blocks near lift bases and slope ends");
+                }
+            }
+
+            if (_list.LockersCount)
+            {
+                text.Append(string.Format(CultureInfo.InvariantCulture, "Lockers: {0} for an expected {1:0} day visitors. ", _list.Lockers, _list.DayVisitorPeak));
+                if (LockersScore < 100f)
+                {
+                    build.Add("more locker rooms");
                 }
             }
 

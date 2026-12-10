@@ -40,6 +40,49 @@ namespace Mogul.Simulation.Session
         public Quote QuoteAmenity(string designId, in ServiceBuildingPlacementResult placement) =>
             Costs.QuoteBuilding(designId, placement.Trees?.Length ?? 0);
 
+        /// <summary>The toilets and lockers inputs of the Services checklist (game-play-guest-amenities design §8).</summary>
+        public Mogul.Simulation.Economy.ResortValue.IAmenityChecklistSource AmenityChecklist => _amenityChecklist ??= new SessionAmenityChecklist(this);
+
+        [Mogul.Simulation.Saving.NotSaved("A view over the amenities and visitors.")]
+        private SessionAmenityChecklist _amenityChecklist;
+
+        private sealed class SessionAmenityChecklist : Mogul.Simulation.Economy.ResortValue.IAmenityChecklistSource
+        {
+            private readonly GameSession _s;
+
+            public SessionAmenityChecklist(GameSession session) => _s = session;
+
+            public float ToiletCoveragePercent => AmenityCoverage.SharePercent(AmenityKind.Toilets, _s.VisitorWorld);
+
+            public int Lockers
+            {
+                get
+                {
+                    var n = 0;
+                    foreach (var a in _s.Amenities.All)
+                    {
+                        n += a.Kind == AmenityKind.Lockers ? a.Design.Capacity : 0;
+                    }
+
+                    return n;
+                }
+            }
+
+            public float DayVisitorPeak
+            {
+                get
+                {
+                    var n = 0;
+                    foreach (var v in _s.Visitors.Registry.All)
+                    {
+                        n += v.Kind == Mogul.Simulation.Visitors.VisitorKind.DayVisitor ? 1 : 0;
+                    }
+
+                    return n;
+                }
+            }
+        }
+
         internal BuiltAmenity AddAmenity(string designId, float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement)
         {
             var amenity = Amenities.Add(designId, centre, yawDegrees, placement);
