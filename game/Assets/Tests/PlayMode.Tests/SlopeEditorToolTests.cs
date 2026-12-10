@@ -253,7 +253,7 @@ namespace Mogul.Tests
             tool.Pin(end);
             yield return null;
             var view = tool.Slope.View;
-            var overlay = tool.Slope.Overlay;
+            Assert.IsTrue(tool.Slope.ShowsSteepness, "the steepness overlay shows while drawing");
             Assert.IsTrue(view.StripShown, "a slope preview shows");
 
             Click(tool.Panel.FlattenOption);
@@ -261,7 +261,8 @@ namespace Mogul.Tests
             yield return null;
             Assert.IsNotNull(tool.Flatten, "Flatten surface is selected");
             Assert.IsTrue(view == null, "the slope preview is gone");
-            Assert.IsTrue(overlay == null, "the steepness overlay is gone");
+            Assert.IsFalse(Mogul.Simulation.Viewing.MapOverlayService.Current.IsActive(Mogul.Simulation.Viewing.MapOverlayIds.Steepness),
+                "the steepness overlay is gone");
             Assert.AreEqual(0, Game.SlopeNetwork.Slopes.Count, "nothing was built");
 
             Click(tool.Panel.SlopeOption);
@@ -482,10 +483,9 @@ namespace Mogul.Tests
             yield return ToShapeStep();
             var view = Slope.View;
             Assert.IsTrue(view.StripShown, "the white strip with its mask shows");
-            Assert.IsTrue(Slope.Overlay.IsShowing, "the steepness overlay shows while drawing");
+            Assert.IsTrue(Slope.ShowsSteepness, "the steepness overlay shows while drawing");
             Assert.AreEqual(0, view.GetComponentsInChildren<Collider>(true).Length, "the preview has no colliders");
             Assert.IsTrue(view.GetComponentsInChildren<Transform>(true).All(t => t.gameObject.layer == 2), "Ignore Raycast layer");
-            Assert.AreEqual(0, Slope.Overlay.GetComponentsInChildren<Collider>(true).Length);
             var middle = Slope.Plan.Profile.PointAt(Slope.Plan.Length * 0.5f);
             Assert.IsTrue(Tool.ScreenToMap(ScreenOf(middle), out var hit), "camera rays reach the ground through the preview");
             Assert.Less(math.distance(hit, middle), 3f);
@@ -692,6 +692,73 @@ namespace Mogul.Tests
 
             request = null;
             return false;
+        }
+
+        // --- game-ui-map-overlays 3.2: the map's steepness overlay while drawing ---------------------------------------
+
+        private static MapOverlayService Overlays => MapOverlayService.Current;
+
+        /// <summary>Ends Draw slope by stepping back and closing the editor, as Escape does.</summary>
+        private static IEnumerator CloseTheEditor()
+        {
+            for (var i = 0; i < 5 && Tool.IsActive; i++)
+            {
+                Tool.CancelAction();
+                yield return null;
+            }
+
+            Assert.IsFalse(Tool.IsActive, "the editor is closed");
+        }
+
+        [UnityTest]
+        public IEnumerator OverlayOnOpen_DrawSlopeShowsTheMapSteepnessOverlay()
+        {
+            yield return StartGame();
+            Assert.IsNull(Overlays.Active);
+            yield return OpenTerrain();
+            Assert.IsTrue(Slope.ShowsSteepness, "the steepness overlay is shown on the terrain");
+            Assert.AreEqual(MapOverlayIds.Steepness, Overlays.ActiveId);
+            Assert.IsTrue(Mogul.Presentation.Overlays.MapOverlayPresenter.Current.Renderer.IsOn, "the terrain tint is on");
+            yield return CloseTheEditor();
+        }
+
+        [UnityTest]
+        public IEnumerator PreviousOverlayRestored_GuestDensityComesBackAfterCancel()
+        {
+            yield return StartGame();
+            Assert.IsTrue(Overlays.SetActive(MapOverlayIds.GuestDensity));
+            yield return ToShapeStep();
+            Assert.IsTrue(Slope.ShowsSteepness, "steepness while drawing");
+            yield return CloseTheEditor();
+            Assert.AreEqual(MapOverlayIds.GuestDensity, Overlays.ActiveId, "guest density is on again");
+        }
+
+        [UnityTest]
+        public IEnumerator NothingOnBefore_NoOverlayAfterConfirmingASlope()
+        {
+            yield return StartGame();
+            yield return ToShapeStep();
+            Assert.IsTrue(Slope.CanConfirm, Slope.Reason);
+            Tool.Confirm();
+            yield return null;
+            Assert.AreEqual(1, Game.SlopeNetwork.Slopes.Count, "the slope is built");
+            yield return CloseTheEditor();
+            Assert.IsNull(Overlays.Active, "no overlay is shown");
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerPicksAnotherOverlayWhileDrawing_ItStaysOn()
+        {
+            yield return StartGame();
+            yield return OpenTerrain();
+            Assert.IsTrue(Slope.ShowsSteepness);
+            Click(GameUi.OverlayControl.Button);
+            yield return null;
+            Click(GameUi.OverlayControl.ButtonOf(MapOverlayIds.SnowDepth));
+            yield return null;
+            Assert.AreEqual(MapOverlayIds.SnowDepth, Overlays.ActiveId);
+            yield return CloseTheEditor();
+            Assert.AreEqual(MapOverlayIds.SnowDepth, Overlays.ActiveId, "the snow depth overlay stays on");
         }
     }
 }

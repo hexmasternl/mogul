@@ -18,7 +18,7 @@
 ## 3. Steepness overlay
 
 - [x] 3.1 Implement the steepness overlay: classes on an 8 m grid with the slope creator's steepness window and limits plus a too-steep class over 38°, only inside the play area, recomputed in the edited rectangle after terrain edits (design §2). Verify with edit-mode tests on a synthetic height field: 8° → green, 16° → blue, 24° → red, 33° → black, 42° → too steep; a cell outside the play area has no class; a flatten in one rectangle reclassifies only that rectangle.
-- [ ] 3.2 Move `DrawSlopeOption` to `MapOverlayService.PushOverride("steepness")` / `PopOverride()` and remove `SteepnessOverlayView` (design §6). Verify with play-mode tests for the slope-creator scenarios "Overlay on open", "Previous overlay restored", "Nothing on before" and "Player picks another overlay while drawing", and that existing slope-creator tests pass.
+- [x] 3.2 Move `DrawSlopeOption` to `MapOverlayService.PushOverride("steepness")` / `PopOverride()` and remove `SteepnessOverlayView` (design §6). Verify with play-mode tests for the slope-creator scenarios "Overlay on open", "Previous overlay restored", "Nothing on before" and "Player picks another overlay while drawing", and that existing slope-creator tests pass.
 
 ## 4. Snow depth overlay
 
