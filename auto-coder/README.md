@@ -51,9 +51,25 @@ for example because its budget ran out. It:
 
 `-DryRun --resume session-xxxx` shows which issues would be resumed without changing anything.
 
+## Automatic resume
+
+A headless run is a single turn: if Claude replies without a tool call ("I'll wait for the subagent"), the session
+ends, and any subagent or test run still going in the background is stopped about ten minutes later. `prompt.md`
+forbids this (foreground subagents and Unity runs only, never end the turn while something runs), and `Monitor` is
+denied. As a safety net, the runner resumes the session by itself when a run:
+
+- ended without an error and without Claude's `FINISH` line,
+- left the PR an open draft,
+- made new commits (so a run that gets nowhere is not repeated),
+- and left at least $10 of the budget.
+
+The resumed run gets what is left of the budget, so the whole chain stays within `-MaxBudgetUsd`. At most
+`-MaxAutoResumes` (default 3) automatic resumes follow one another; `-MaxAutoResumes 0` turns this off. A session that
+finished with blocked issues is not resumed automatically: use `--resume` after looking at the blocker.
+
 ## Limits
 
-- Budget: **$150** per run (`--max-budget-usd`, `-MaxBudgetUsd` to change it). A run that runs out stops
+- Budget: **$150** per run, shared with its automatic resumes (`--max-budget-usd`, `-MaxBudgetUsd` to change it). A run that runs out stops
   partway through a step. Everything that was pushed is kept, and `--resume` continues from there.
 - Permissions: Claude may edit files, run any shell command, and use skills, subagents and web lookups. It can't
   ask questions, force-push, reset, rebase, amend, delete branches or worktrees, merge or close PRs, close issues,

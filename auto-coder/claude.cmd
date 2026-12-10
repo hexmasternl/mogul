@@ -16,6 +16,8 @@ rem                      same worktree, branch and PR, its unfinished issues,
 rem                      a fresh budget
 rem          --shutdown  shut the computer down (shutdown -s -t 60), but ONLY when
 rem                      the session succeeds (all issues In review, PR opened)
+rem          -MaxAutoResumes  how often the runner may resume by itself when
+rem                      Claude stops early (default 3, 0 = never)
 rem
 rem  Spending is capped at $150 per run (MaxBudgetUsd in autocoder.ps1).
 rem ---------------------------------------------------------------------------

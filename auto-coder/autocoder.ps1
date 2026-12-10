@@ -26,7 +26,11 @@ param(
     # Continue an earlier session: 'session-quyh', 'quyh' or 'autocoder/session-quyh'.
     [string] $Resume,
     # Shut the computer down (shutdown -s -t 60) when, and only when, the session succeeds.
-    [switch] $Shutdown
+    [switch] $Shutdown,
+    # How many times the runner may resume the session by itself when Claude stops early.
+    [int] $MaxAutoResumes = 3,
+    # Set by the runner when it resumes itself: how many automatic resumes came before this run.
+    [int] $AutoResumeCount = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -319,7 +323,7 @@ $prompt = (Get-Content (Join-Path $ScriptDir 'prompt.md') -Raw -Encoding utf8).
 # and web lookups. Destructive git/GitHub operations and every way of asking a human are denied.
 $allowed = @(
     'Read', 'Edit', 'Write', 'Glob', 'Grep', 'NotebookEdit', 'TodoWrite', 'Skill', 'Agent',
-    'Bash', 'PowerShell', 'WebFetch', 'WebSearch', 'ToolSearch', 'Monitor'
+    'Bash', 'PowerShell', 'WebFetch', 'WebSearch', 'ToolSearch'
 )
 $deniedCommands = @(
     'git push --force*', 'git push -f*', 'git push * --force*', 'git push * -f*', 'git push *+*',
@@ -329,8 +333,10 @@ $deniedCommands = @(
     'gh pr merge*', 'gh pr close*', 'gh issue close*', 'gh issue delete*', 'gh repo*',
     'gh project delete*', 'gh project item-delete*', 'gh api *DELETE*', 'rm -rf /*', 'rm -rf ~*'
 )
+# Monitor is denied too: in a headless run, a turn that ends while it watches a background job ends
+# the session, and the job is killed about ten minutes later (session qfvj, December 2026).
 $disallowed = @('AskUserQuestion', 'EnterPlanMode', 'ExitPlanMode', 'EnterWorktree', 'ExitWorktree',
-    'CronCreate', 'ScheduleWakeup', 'RemoteTrigger', 'PushNotification') +
+    'CronCreate', 'ScheduleWakeup', 'RemoteTrigger', 'PushNotification', 'Monitor') +
     ($deniedCommands | ForEach-Object { "Bash($_)"; "PowerShell($_)" })
 
 $claudeArgs = @(
@@ -355,7 +361,9 @@ Write-Event SETUP "$runKind Claude (budget `$$MaxBudgetUsd, unattended). Full lo
 $StatusPattern = '^\W*\[autocoder\]\W*\s*([A-Z]+)\s*(.*)$'
 $RunnerEvents  = @('PUSH', 'LANE')   # sourced by the runner; Claude's own copies would be duplicates
 $lastCommit    = (Invoke-Native git -C $worktree rev-parse "refs/heads/$branch").Trim()
+$startCommit   = $lastCommit
 $lastPushed    = $lastCommit
+$claudeFinished = $false            # Claude printed its FINISH line
 $gitClock      = [System.Diagnostics.Stopwatch]::StartNew()
 $moveCalls     = @{}                 # tool_use id of every move-issue.ps1 call
 
@@ -395,6 +403,8 @@ try {
                 if ($block.type -eq 'text') {
                     foreach ($l in ($block.text -split "`r?`n")) {
                         if ($l -match $StatusPattern -and $Matches[1].ToUpper() -notin $RunnerEvents) {
+                            # Only the main agent's FINISH counts, not a subagent's.
+                            if ($Matches[1].ToUpper() -eq 'FINISH' -and -not $msg.parent_tool_use_id) { $claudeFinished = $true }
                             Write-Event $Matches[1].ToUpper() $Matches[2].Trim()
                         }
                     }
@@ -460,4 +470,39 @@ Write-Event FINISH "Session $session ended. Worktree: $worktree"
 # Success: Claude finished without an error and the PR is open for review, meaning every issue
 # reached In review. A draft PR (blocked issues, budget exhausted, ...) is not a success.
 $success = $result -and -not $result.is_error -and $claudeExit -eq 0 -and $pr -and -not $pr.isDraft
+
+# --- automatic resume --------------------------------------------------------------------------
+
+# Claude sometimes ends its turn while a subagent or test run is still going ("I'll wait for it").
+# Headless, that ends the session with issues untouched. Resume it, with what is left of the budget,
+# when the run ended without an error before Claude printed FINISH, the PR is still an open draft,
+# the run made progress (new commits), and the resume limit is not reached.
+if (-not $success) {
+    $spent     = if ($result) { [decimal]$result.total_cost_usd } else { $MaxBudgetUsd }
+    $remaining = [math]::Floor($MaxBudgetUsd - $spent)
+    $madeProgress = $lastCommit -ne $startCommit
+    $why = if (-not $result -or $result.is_error -or $claudeExit -ne 0) { 'Claude ended with an error' }
+           elseif ($claudeFinished)                  { 'Claude finished the session (FINISH)' }
+           elseif (-not $pr -or $pr.state -ne 'OPEN' -or -not $pr.isDraft) { 'the PR is not an open draft' }
+           elseif (-not $madeProgress)               { 'the run made no new commits' }
+           elseif ($remaining -lt 10)                { "only `$$remaining of the budget is left" }
+           elseif ($AutoResumeCount -ge $MaxAutoResumes) { "the limit of $MaxAutoResumes automatic resume(s) is reached" }
+           else { $null }
+
+    if ($why) {
+        Write-Event INFO "No automatic resume: $why."
+    } else {
+        $next = $AutoResumeCount + 1
+        Write-Event SETUP "Claude stopped before it finished. Automatic resume $next of $MaxAutoResumes with the `$$remaining budget that is left."
+        $resumeArgs = @('-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath,
+            '-Resume', $session, '-MaxBudgetUsd', "$remaining",
+            '-MaxAutoResumes', "$MaxAutoResumes", '-AutoResumeCount', "$next")
+        if ($ShowTools) { $resumeArgs += '-ShowTools' }
+        if ($Shutdown)  { $resumeArgs += '-Shutdown' }
+        if ($Model)     { $resumeArgs += @('-Model', $Model) }
+        & pwsh @resumeArgs
+        exit $LASTEXITCODE
+    }
+}
+
 Exit-Session $success

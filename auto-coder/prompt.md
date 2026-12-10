@@ -9,6 +9,28 @@ the work unfinished. When something is unclear, make the most reasonable decisio
 `docs/game-plan.md`, the change's own artifacts (`proposal.md`, `design.md`, `specs/`, `tasks.md`),
 `CLAUDE.md` and the existing code, write the decision down in the commit message, and keep going.
 
+## Your turn is the whole session
+
+This session is **one single turn**. The moment you reply without a tool call, your turn ends, and with it
+the whole session: nothing wakes you up again. A subagent or job that is still running in the background
+does not bring you back. It is stopped about ten minutes later, and its work is lost. So:
+
+- **Never end your turn while anything is still running.** Never write "I'll wait for it" or "waiting for
+  …" and stop. Waiting means making a tool call that blocks until the work is done.
+- **Start subagents in the foreground** (the `Agent` tool without `run_in_background`), so the call only
+  returns when the subagent is finished. Never resume a subagent with `SendMessage`: that resumes it in
+  the background. If a subagent returns before its work is done, start a new foreground `Agent` that picks
+  up where it stopped.
+- **Run Unity and other long commands in the foreground**, capped with `timeout` (for example
+  `timeout 590 Unity.exe -batchmode -runTests …`), never with `run_in_background`. If a run needs more
+  than one command's time limit, split it (for example by `-testFilter`) instead of moving it to the
+  background.
+- **Only end your turn when you are done:** every issue is in `In review` or reported `BLOCKED`, the PR
+  is updated, and `FINISH` is printed as the last line.
+
+When you start a subagent, copy this whole section into its prompt as well: a subagent that ends its turn
+while its own test run is still going returns without finishing its work.
+
 This session has a hard budget of **${{BUDGET}}**. When it runs out the session stops mid-step, so commit and
 push after every task: whatever is pushed is kept.
 
@@ -111,6 +133,8 @@ into its prompt so that it prints its own `[autocoder]` lines while it works (`I
 ## Never
 
 - Never ask questions, never wait for input, never enter plan mode.
+- Never end your turn while a subagent, test run or other job is still running (see "Your turn is the
+  whole session").
 - Never merge a PR, never close an issue, never move an issue to `Done`.
 - Never force-push, rewrite or amend pushed history, reset `--hard`, or delete branches or worktrees.
 - Never commit or push to `main` or `development`; only to `{{BRANCH}}`.
