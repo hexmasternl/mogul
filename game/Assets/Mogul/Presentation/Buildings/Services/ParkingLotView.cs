@@ -36,6 +36,11 @@ namespace Mogul.Presentation.Buildings.Services
 
         public float YawDegrees { get; private set; }
 
+        public float2 SizeM { get; private set; } = ParkingLotDesign.FootprintM;
+
+        /// <summary>Bays drawn by the last <see cref="Build"/> (one per space).</summary>
+        public int BayCount { get; private set; }
+
         /// <summary>The surface, line and sign renderers (for the preview's tint).</summary>
         public Renderer[] Renderers { get; private set; } = new Renderer[0];
 
@@ -62,11 +67,12 @@ namespace Mogul.Presentation.Buildings.Services
         }
 
         /// <summary>Lays the lot over the ground at <paramref name="centre"/> turned by <paramref name="yawDegrees"/>.</summary>
-        public void Build(HeightField field, float2 centre, float yawDegrees)
+        public void Build(HeightField field, float2 centre, float yawDegrees, float2? sizeM = null)
         {
             Centre = centre;
             YawDegrees = yawDegrees;
-            var size = ParkingLotDesign.FootprintM;
+            var size = sizeM ?? ParkingLotDesign.FootprintM;
+            SizeM = size;
             var verts = new Vector3[(CellsX + 1) * (CellsZ + 1)];
             var tris = new int[CellsX * CellsZ * 6];
             for (var j = 0; j <= CellsZ; j++)
@@ -126,14 +132,30 @@ namespace Mogul.Presentation.Buildings.Services
                 tris.AddRange(new[] { start, start + 1, start + 2, start + 2, start + 1, start + 3 });
             }
 
-            var x0 = -bays * BayWidth * 0.5f;
-            for (var i = 0; i <= bays; i++)
+            // One marked bay per space, in the rows BuiltParkingLot.BayPosition parks cars in (game-play-parking-roads-shuttle 3.2).
+            var spaces = ParkingLotDesign.SpacesOf(size);
+            var perRow = math.max(1, (int)math.floor(size.x / 2.5f));
+            var rows = math.max(1, (spaces + perRow - 1) / perRow);
+            var cellX = size.x / perRow;
+            var cellZ = size.y / rows;
+            var depth = math.min(BayDepth, cellZ * 0.8f) * 0.5f;
+            BayCount = 0;
+            for (var b = 0; b < spaces; b++)
             {
-                var x = x0 + i * BayWidth;
-                Line(new float2(x, -BayDepth), new float2(x, BayDepth));
+                var row = b / perRow;
+                var col = b % perRow;
+                var cx = -size.x * 0.5f + (col + 0.5f) * cellX;
+                var cz = size.y * 0.5f - (row + 0.5f) * cellZ;
+                Line(new float2(cx - cellX * 0.5f, cz - depth), new float2(cx - cellX * 0.5f, cz + depth));
+                if (col == perRow - 1 || b == spaces - 1)
+                {
+                    Line(new float2(cx + cellX * 0.5f, cz - depth), new float2(cx + cellX * 0.5f, cz + depth));
+                }
+
+                BayCount++;
             }
 
-            Line(new float2(x0, 0f), new float2(-x0, 0f));
+            _ = bays;
             _lines.Clear();
             _lines.SetVertices(verts);
             _lines.SetTriangles(tris, 0);

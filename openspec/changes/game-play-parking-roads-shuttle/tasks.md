@@ -17,7 +17,7 @@
 ## 3. Cars (simulation and presentation)
 
 - [x] 3.1 Add car agents per day visitor group: spawn at the map edge so the group steps out at its arrival time (never before 06:00), drive the road route to a free bay, park, and drive out to the map edge when the whole group is back. Verify with tests that a group arrives at the lot entrance within 08:00 to 10:00, that the bay is freed after leaving, and that the car is removed at the map edge.
-- [ ] 3.2 Draw driving and parked cars (instanced low-poly models in the design system's palette) and draw lots at their size with bays and the entrance sign. Verify in Play mode that 12 parked groups show 12 cars and that a resized lot shows the right number of bays.
+- [x] 3.2 Draw driving and parked cars (instanced low-poly models in the design system's palette) and draw lots at their size with bays and the entrance sign. Verify in Play mode that 12 parked groups show 12 cars and that a resized lot shows the right number of bays.
 - [ ] 3.3 Update `docs/visitors.md` §6 (arrival by car, connected lots, capacity) and verify that it matches the `visitor-arrivals` delta.
 
 ## 4. Shuttle bus (simulation)
