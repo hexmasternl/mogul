@@ -82,6 +82,18 @@ namespace Mogul.Simulation.Slopes
         public const float FlatDegrees = 3f;
         public const float FlatLength = 100f;
 
+        /// <summary>
+        /// Length of each end section after the official start and before the official end (m); a run shorter than
+        /// four times this gets a quarter of its length each (game-play-piste-lift-connections design §1).
+        /// </summary>
+        public const float EndSectionLength = 50f;
+
+        /// <summary>Clearance the middle section keeps from tow lift tracks and stations (m; a tuning value).</summary>
+        public const float TowClearance = 10f;
+
+        /// <summary>Clearance the middle section keeps from aerial lift stations and towers (m; a tuning value).</summary>
+        public const float AerialClearance = 5f;
+
         /// <summary>The next zone size by <paramref name="steps"/> (negative: smaller), clamped.</summary>
         public static float StepZone(float diameter, int steps) =>
             math.clamp(math.round(diameter / ZoneStep + steps) * ZoneStep, ZoneMin, ZoneMax);
