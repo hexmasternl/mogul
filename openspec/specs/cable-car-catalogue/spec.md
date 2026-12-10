@@ -90,14 +90,19 @@ Every cable car type SHALL report that it carries riders up only. Riding down is
 - **WHEN** the riding directions of a Cable car 150 are read
 - **THEN** it reports up only
 
-### Requirement: Research id
+### Requirement: Research node unlocks the type
 
-Every cable car type SHALL carry the id of the Cable car research node that unlocks it. While no research system exists, every type MUST count as unlocked.
+Every cable car type SHALL carry the id of the Cable car research node that unlocks it, `research.lifts.cable-car`. A cable car type MUST count as locked until that node is invented, and as unlocked from then on.
 
 #### Scenario: Same node for all sizes
 - **WHEN** the research ids of the three cable car types are read
 - **THEN** all three carry the same Cable car node id
 
-#### Scenario: No research system yet
-- **WHEN** a new game is started without a research system and the cable car types are checked for being unlocked
+#### Scenario: Locked in a new game
+- **WHEN** a new game is started and the cable car types are checked for being unlocked
+- **THEN** all three are locked
+
+#### Scenario: Unlocked by the cable car node
+- **GIVEN** a game where `research.lifts.cable-car` is invented
+- **WHEN** the cable car types are checked for being unlocked
 - **THEN** all three are unlocked

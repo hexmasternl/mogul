@@ -97,14 +97,6 @@ Every gondola SHALL report a comfort value of 90 (0–100) and a weather exposur
 - **WHEN** the comfort and exposure of a Gondola 8 and of a covered detachable Eight are read
 - **THEN** the gondola has comfort 90 against 80 and exposure 0.1 against 0.3
 
-### Requirement: Research id
-
-Every gondola type SHALL carry the id of the research item that unlocks it. While no research system exists, every type MUST count as unlocked.
-
-#### Scenario: No research system yet
-- **WHEN** a new game is started and the gondola types are checked for being unlocked
-- **THEN** both are unlocked
-
 ### Requirement: Derived line figures
 
 For any gondola line, the game SHALL report its total length, the length of each section, vertical rise, average gradient, steepest gradient, number of towers, whether it has a mid-station, number of cabins, capacity and the ride time between each pair of stations. These figures MUST be the same every time they are computed for the same line.
@@ -112,3 +104,20 @@ For any gondola line, the game SHALL report its total length, the length of each
 #### Scenario: Repeatable figures
 - **WHEN** the figures of the same line are computed twice
 - **THEN** both results are equal
+
+### Requirement: Research node unlocks the type
+
+Every gondola type SHALL carry the id of the research node that unlocks it, `research.lifts.gondola`. A gondola type MUST count as locked until that node is invented, and as unlocked from then on.
+
+#### Scenario: Same node for both types
+- **WHEN** the research ids of Gondola 8 and Gondola 10 are read
+- **THEN** both carry `research.lifts.gondola`
+
+#### Scenario: Locked in a new game
+- **WHEN** a new game is started and the gondola types are checked for being unlocked
+- **THEN** both are locked
+
+#### Scenario: Unlocked by the gondola node
+- **GIVEN** a game where `research.lifts.gondola` is invented
+- **WHEN** the gondola types are checked for being unlocked
+- **THEN** both are unlocked

@@ -16,7 +16,7 @@ The Research panel SHALL show the research tree as a graph: one labelled lane pe
 
 #### Scenario: Prerequisite lines
 - **WHEN** the tree is shown
-- **THEN** a line runs from the T-bar node to the Triple chair node, and the Triple chair node is to the right of the T-bar node
+- **THEN** a line runs from the Triple chair node to the Quad chair node, and the Quad chair node is to the right of the Triple chair node
 
 ### Requirement: Node display
 
@@ -24,7 +24,7 @@ Each node box SHALL show the node's name, an icon for its kind, its state, and i
 
 #### Scenario: Coming soon node
 - **WHEN** the tree is shown
-- **THEN** the Gondola node reads "Coming soon"
+- **THEN** the Grooming basics node reads "Coming soon"
 
 #### Scenario: State without colour
 - **WHEN** the tree is shown in greyscale
@@ -59,8 +59,8 @@ Clicking or tapping a node SHALL select it and open its details card in the pane
 - **THEN** its details card opens, lists Triple chair as a missing prerequisite, and shows no Research action
 
 #### Scenario: Research from the card
-- **WHEN** the player taps the T-bar node in a new game and chooses Research
-- **THEN** the T-bar becomes the active project and its node reads "In progress"
+- **WHEN** the player taps the Triple chair node in a new game and chooses Research
+- **THEN** the Triple chair becomes the active project and its node reads "In progress"
 
 #### Scenario: Drag does not select
 - **WHEN** the player drags the tree starting on a node
@@ -71,8 +71,8 @@ Clicking or tapping a node SHALL select it and open its details card in the pane
 Focus navigation SHALL move between nodes and the on-screen buttons; the submit action MUST open the focused node's details card and the cancel action MUST close an open card.
 
 #### Scenario: Enter opens a node
-- **WHEN** the T-bar node has focus and the player presses Enter
-- **THEN** the T-bar details card opens
+- **WHEN** the Triple chair node has focus and the player presses Enter
+- **THEN** the Triple chair details card opens
 
 #### Scenario: Escape closes the card
 - **WHEN** a details card is open and the player presses Escape

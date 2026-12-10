@@ -12,34 +12,26 @@ Any buildable catalogue item SHALL be able to name a research project it require
 
 #### Scenario: Start lift
 - **WHEN** a new game starts
-- **THEN** the Button lift can be built and requires no research
+- **THEN** the Button lift, the T-bar and the Double chairlift can be built and require no research
 
 #### Scenario: Command refused
-- **WHEN** a build command for a T-bar arrives while T-bar lift is not invented
+- **WHEN** a build command for a Cable car 80 arrives while the Cable car project is not invented
 - **THEN** nothing is built and nothing is charged
-
-### Requirement: T-bar starts locked
-
-In a new game the T-bar SHALL require the research project T-bar lift. Once that project is invented, the T-bar MUST be buildable for the rest of the game.
-
-#### Scenario: After invention
-- **WHEN** T-bar lift is invented
-- **THEN** the T-bar can be chosen and built like the Button lift
 
 ### Requirement: Locked items are shown, not hidden
 
 A build picker SHALL show a locked item in its normal place, with a lock icon and the text "Requires research: <project name>", in text and not by colour alone. The locked card MUST NOT start the build when chosen, and MUST offer an **Open Research** button of at least 44×44 reference pixels that opens the Research panel.
 
 #### Scenario: Locked card
-- **WHEN** the T-bar is locked and the player opens a build picker that lists it
-- **THEN** its card shows a lock icon, "Requires research: T-bar lift" and an Open Research button
+- **WHEN** the Cable car 80 is locked and the player opens a build picker that lists it
+- **THEN** its card shows a lock icon, "Requires research: Cable car" and an Open Research button
 
 #### Scenario: Choosing a locked card
-- **WHEN** the player taps the body of the locked T-bar card
+- **WHEN** the player taps the body of the locked Cable car 80 card
 - **THEN** no build starts and the picker stays open
 
 #### Scenario: Open Research
-- **WHEN** the player taps Open Research on the locked T-bar card
+- **WHEN** the player taps Open Research on the locked Cable car 80 card
 - **THEN** the picker closes and the Research panel opens
 
 ### Requirement: Pickers update on invention
@@ -47,5 +39,13 @@ A build picker SHALL show a locked item in its normal place, with a lock icon an
 An open build picker SHALL update when an invention unlocks one of its items, without being closed and reopened.
 
 #### Scenario: Invented while open
-- **WHEN** the tow lift type choice is open and T-bar lift is invented
-- **THEN** the T-bar card loses its lock and can be chosen
+- **WHEN** the tow lift type choice is open and the Cable car project is invented
+- **THEN** the Cable car 80, 100 and 150 cards lose their lock and can be chosen
+
+### Requirement: T-bar is a start lift
+
+In a new game the T-bar SHALL be buildable without research, like the Button lift and the Double chairlift. No research project MUST unlock the T-bar.
+
+#### Scenario: T-bar in a new game
+- **WHEN** a new game starts and the player chooses the T-bar in the tow lift type choice
+- **THEN** the card shows no lock and step 1 of the tow lift build tool starts
