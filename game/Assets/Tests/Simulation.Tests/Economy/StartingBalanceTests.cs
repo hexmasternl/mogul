@@ -52,8 +52,8 @@ namespace Mogul.Tests.Economy
         [Test]
         public void PriceList_FollowsTheBalanceFile()
         {
-            var balance = ShippedWith(@"{ ""lifts"": { ""lift.tow.button"": { ""perMetreTaler"": 120 } } }");
-            Assert.AreEqual(120L, balance.Prices.Lift(TowLiftCatalogue.ButtonId).PerMetreTaler);
+            var balance = ShippedWith(@"{ ""lifts"": { ""lift.tow.button"": { ""perMetreTaler"": 180 } } }");
+            Assert.AreEqual(180L, balance.Prices.Lift(TowLiftCatalogue.ButtonId).PerMetreTaler);
             Assert.AreEqual(BalanceCatalogue.Shipped.Lifts[TowLiftCatalogue.ButtonId].PerMetreTaler, DefaultPrices.List.Lift(TowLiftCatalogue.ButtonId).PerMetreTaler);
         }
     }

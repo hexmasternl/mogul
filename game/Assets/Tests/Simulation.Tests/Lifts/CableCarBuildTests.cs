@@ -90,7 +90,7 @@ namespace Mogul.Tests.Lifts
             var result = new BuildCableCarCommand(CableCarCatalogue.CableCar100Id, Base, TopAt(Length), plan.Towers, quote).Execute(session);
             Assert.IsTrue(result.Built);
             Assert.AreEqual(before - quote.TotalTaler, session.Ledger.BalanceTaler);
-            Assert.AreEqual(2 * 7_000_000 + (long)Math.Round(plan.Length) * 6_500, quote.RawTotalTaler);
+            Assert.AreEqual(2 * 5_200_000 + (long)Math.Round(plan.Length) * 4_400, quote.RawTotalTaler);
         }
 
         [Test]

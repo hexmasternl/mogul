@@ -48,10 +48,10 @@ namespace Mogul.Tests.Economy
             var list = new PriceList(lifts, buildings, DefaultPrices.List.PerTreeTaler, DefaultPrices.List.PerRockTaler,
                 DefaultPrices.List.PerCubicMetreTaler, DefaultPrices.List.PerSquareMetreTaler);
             var prices = new BuildCardPrices(list);
-            Assert.AreEqual(123_456, prices.Building(RetailCatalogue.SkiRentalId).Taler);
+            Assert.AreEqual(123_000, prices.Building(RetailCatalogue.SkiRentalId).Taler, "Tl 123,456 rounded to the Tl 1,000 step");
             Assert.AreEqual(new CostCalculator(list).QuoteBuilding(RetailCatalogue.SkiRentalId, 0).TotalTaler,
                 prices.Building(RetailCatalogue.SkiRentalId).Taler, "the card and placement agree");
-            Assert.AreEqual(2 * 100_000 + (long)System.Math.Round(TowLiftCatalogue.TBar.MinLength) * 100,
+            Assert.AreEqual(list.Rounding.Round(2 * 100_000 + (long)System.Math.Round(TowLiftCatalogue.TBar.MinLength) * 100),
                 prices.Lift(TowLiftCatalogue.TBarId, TowLiftCatalogue.TBar.MinLength).Taler);
         }
 

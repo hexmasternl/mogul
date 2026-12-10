@@ -30,6 +30,36 @@ namespace Mogul.Tests.Economy
             CollectionAssert.AreEqual(new[] { 1_000L, 100L, 10L }, b.RoundingSteps.Select(s => s.StepTaler).ToArray());
         }
 
+        [TestCase("lift.tow.button", 40_000, 120, 25)]
+        [TestCase("lift.tow.tbar", 100_000, 250, 40)]
+        [TestCase("lift.chair.double", 300_000, 700, 90)]
+        [TestCase("lift.chair.triple", 380_000, 850, 110)]
+        [TestCase("lift.chair.quad", 450_000, 1_000, 130)]
+        [TestCase("lift.detachable.quad", 1_800_000, 2_500, 250)]
+        [TestCase("lift.detachable.six", 2_200_000, 3_000, 320)]
+        [TestCase("lift.detachable.eight", 2_600_000, 3_500, 400)]
+        [TestCase("lift.gondola.8", 3_000_000, 4_000, 480)]
+        [TestCase("lift.gondola.10", 3_400_000, 4_500, 550)]
+        [TestCase("lift.cablecar.80", 4_500_000, 4_000, 600)]
+        [TestCase("lift.cablecar.100", 5_200_000, 4_400, 700)]
+        [TestCase("lift.cablecar.150", 6_500_000, 5_000, 900)]
+        public void ShippedFile_HasTheFirstPassLiftValues(string id, long station, long perMetre, long running)
+        {
+            // Design §6, first rebalance (game-economy-balance-parameters task 5.1).
+            Assert.AreEqual(new LiftPrice(station, perMetre, running), Shipped().Lifts[id]);
+        }
+
+        [Test]
+        public void ShippedFile_HasTheFirstPassTerrainValues()
+        {
+            var t = Shipped().Terrain;
+            Assert.AreEqual(150L, t.PerTreeTaler);
+            Assert.AreEqual(600L, t.PerRockTaler);
+            Assert.AreEqual(8L, t.PerCubicMetreTaler);
+            Assert.AreEqual(2L, t.PerSquareMetreTaler);
+            Assert.AreEqual(20L, t.PerSlopeMetreTaler);
+        }
+
         [Test]
         public void ShippedFile_HasThePriceListValues()
         {

@@ -125,7 +125,8 @@ namespace Mogul.Tests.Economy
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base, TopFor(640f, 15f), quote).Execute(session);
             Assert.IsTrue(result.Built, result.Affordability.ToString());
             Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - quote.TotalTaler, session.BalanceTaler);
-            Assert.AreEqual(DefaultPrices.List.Rounding.Round(2 * TBar.StationTaler + 640 * TBar.PerMetreTaler + DefaultPrices.List.PerTreeTaler), quote.TotalTaler);
+            Assert.AreEqual(2 * TBar.StationTaler + 640 * TBar.PerMetreTaler + DefaultPrices.List.PerTreeTaler, quote.RawTotalTaler);
+            Assert.AreEqual(360_000, quote.TotalTaler, "a 640 m T-bar and one tree: Tl 360,150 before rounding");
         }
 
         [Test]
