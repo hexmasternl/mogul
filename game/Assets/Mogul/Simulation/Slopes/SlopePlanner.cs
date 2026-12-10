@@ -123,6 +123,9 @@ namespace Mogul.Simulation.Slopes
         /// <summary>Distance along the line where the strip first covers a building (shack, apartment, hotel, service building), or −1.</summary>
         float BuildingInTheWay(SlopeOutline outline);
 
+        /// <summary>Whether a zone disc covers a building that is not part of a lift (lifts, slopes and other zones never block a zone).</summary>
+        bool BuildingInZone(float2 centre, float radius);
+
         /// <summary>
         /// The ground of every tow lift a slope's middle section must keep <see cref="SlopeLimits.TowClearance"/> from:
         /// station footprints and track corridors.
@@ -254,12 +257,16 @@ namespace Mogul.Simulation.Slopes
 
             if (obstacles != null)
             {
-                Add(issues, SlopeIssueKind.BuildingInTheWay, obstacles.BuildingInTheWay(outline));
+                Add(issues, SlopeIssueKind.BuildingInTheWay, Earliest(obstacles.BuildingInTheWay(outline),
+                    obstacles.BuildingInZone(request.StartCentre, request.StartDiameter * 0.5f) ? 0f : -1f,
+                    obstacles.BuildingInZone(request.EndCentre, request.EndDiameter * 0.5f) ? profile.Length : -1f));
                 Add(issues, SlopeIssueKind.LiftTooClose, FirstMiddleBreach(outline, sections, obstacles.AerialLiftParts(), SlopeLimits.AerialClearance));
                 Add(issues, SlopeIssueKind.TowTooClose, FirstMiddleBreach(outline, sections, obstacles.TowLiftParts(), SlopeLimits.TowClearance));
             }
 
-            Add(issues, SlopeIssueKind.OutsidePlayArea, FirstOutside(profile, request.Width * 0.5f, field, inPlayArea));
+            Add(issues, SlopeIssueKind.OutsidePlayArea, Earliest(FirstOutside(profile, request.Width * 0.5f, field, inPlayArea),
+                ZoneOutside(request.StartCentre, request.StartDiameter * 0.5f, field, inPlayArea) ? 0f : -1f,
+                ZoneOutside(request.EndCentre, request.EndDiameter * 0.5f, field, inPlayArea) ? profile.Length : -1f));
 
             var warnings = new List<SlopeWarningKind>();
             if (obstacles != null && !obstacles.HasLiftEntrance(request.EndCentre, request.EndDiameter))
@@ -328,6 +335,42 @@ namespace Mogul.Simulation.Slopes
 
         private static bool Outside(float2 p, HeightField field, Func<float2, bool> inPlayArea) =>
             p.x < 0f || p.y < 0f || p.x > field.WidthMetres || p.y > field.DepthMetres || (inPlayArea != null && !inPlayArea(p));
+
+        /// <summary>The smallest of the distances that are not −1, or −1.</summary>
+        private static float Earliest(params float[] alongs)
+        {
+            var first = -1f;
+            foreach (var a in alongs)
+            {
+                if (a >= 0f && (first < 0f || a < first))
+                {
+                    first = a;
+                }
+            }
+
+            return first;
+        }
+
+        /// <summary>Whether a zone's centre or a point of its edge (about every 5 m) leaves the map or the play area.</summary>
+        private static bool ZoneOutside(float2 centre, float radius, HeightField field, Func<float2, bool> inPlayArea)
+        {
+            if (Outside(centre, field, inPlayArea))
+            {
+                return true;
+            }
+
+            var count = math.max(8, (int)math.ceil(2f * math.PI * radius / EdgeCheckStep));
+            for (var i = 0; i < count; i++)
+            {
+                math.sincos(2f * math.PI * i / count, out var s, out var c);
+                if (Outside(centre + new float2(c, s) * radius, field, inPlayArea))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>Every point about <paramref name="step"/> m apart, keeping the first and last.</summary>
         internal static float2[] Decimate(float2[] points, float step)

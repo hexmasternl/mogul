@@ -8,7 +8,7 @@
 ## 2. Slope validity
 
 - [x] 2.1 Replace `LiftInTheWay`/`TowTrackInTheWay` with section-aware `TowTooClose`/`LiftTooClose` issues in `SlopePlanner` and `SlopeEstimate` (strip inflated by the clearance, hits in zones or end sections ignored, aerial cables ignored) with the new step-bar texts; verify `SlopePlannerTests` cover: tow track 30 m after the official start (valid), 6 m from a track mid-slope (invalid), under a chairlift cable (valid), 3 m from a chairlift tower mid-slope (invalid).
-- [ ] 2.2 Check zone discs against buildings that are not lift parts and against the play area; ignore lifts, slopes and zones for zones; verify with planner tests for a zone over an apartment (invalid), a zone over a T-bar top station (valid) and a zone over another slope (valid).
+- [x] 2.2 Check zone discs against buildings that are not lift parts and against the play area; ignore lifts, slopes and zones for zones; verify with planner tests for a zone over an apartment (invalid), a zone over a T-bar top station (valid) and a zone over another slope (valid).
 
 ## 3. Zones as piste area
 

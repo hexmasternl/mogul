@@ -20,6 +20,8 @@ namespace Mogul.Tests.Slopes
 
             public float BuildingInTheWay(SlopeOutline outline) => Building.HasValue ? outline.FirstOverlap(Building.Value) : -1f;
 
+            public bool BuildingInZone(float2 centre, float radius) => Building.HasValue && Building.Value.Overlaps(centre, radius);
+
             public System.Collections.Generic.IReadOnlyList<OrientedRect> AerialLiftParts() => Aerial;
 
             public System.Collections.Generic.IReadOnlyList<OrientedRect> TowLiftParts() => Tow;
@@ -155,6 +157,45 @@ namespace Mogul.Tests.Slopes
             obstacles.Aerial.Add(new OrientedRect(new float2(600f, 950f), new float2(0f, 1f), 10f, 6f));
             obstacles.Tow.Add(new OrientedRect(new float2(600f, 445f), new float2(0f, 1f), 5f, 4f));
             Assert.That(SlopePlanner.Plan(Hill(), Down(), obstacles, null).Issues, Is.Empty);
+        }
+
+        [Test]
+        public void ZoneOverAnApartmentIsRefused()
+        {
+            var obstacles = WithLift();
+            // Beside the strip (edge at x 615) but inside the 60 m end zone around (600, 400).
+            obstacles.Building = new OrientedRect(new float2(625f, 400f), new float2(0f, 1f), 4f, 4f);
+            var plan = SlopePlanner.Plan(Hill(), Down(), obstacles, null);
+            Assert.That(plan.Has(SlopeIssueKind.BuildingInTheWay), Is.True);
+            Assert.That(plan.Issues[0].Along, Is.EqualTo(plan.Length).Within(0.01f), "Marked at the end zone.");
+        }
+
+        [Test]
+        public void ZoneOverATBarTopStationIsFine()
+        {
+            var obstacles = WithLift();
+            obstacles.Tow.Add(new OrientedRect(new float2(610f, 1005f), new float2(0f, 1f), 6f, 4f));
+            obstacles.Tow.Add(new OrientedRect(new float2(610f, 900f), new float2(0f, 1f), 99f, 2f));
+            var plan = SlopePlanner.Plan(Hill(), Down(), obstacles, null);
+            Assert.That(plan.Has(SlopeIssueKind.TowTooClose), Is.True, "The track still runs down the middle of this slope.");
+
+            var stationOnly = WithLift();
+            stationOnly.Tow.Add(new OrientedRect(new float2(610f, 1005f), new float2(0f, 1f), 6f, 4f));
+            Assert.That(SlopePlanner.Plan(Hill(), Down(), stationOnly, null).Issues, Is.Empty, "The top station in the start zone is fine.");
+        }
+
+        [Test]
+        public void ZoneOverAnotherSlopeIsFine()
+        {
+            var session = Mogul.Simulation.Session.GameSession.FromMap(Hill(), new Mogul.Simulation.Terrain.Generation.MapCover());
+            var network = session.SlopeNetwork;
+            var a = network.AddZone(new float2(300f, 1000f), 60f);
+            var b = network.AddZone(new float2(300f, 400f), 60f);
+            network.AddSlope(new Slope(network.NextSlopeId, a.Id, b.Id, new[] { a.Centre, b.Centre }, 30f, session.Field));
+
+            // The new slope's 100 m end zone around (360, 500) covers part of the first slope's strip.
+            var plan = session.PlanSlope(new SlopeRequest(new float2(420f, 1000f), 60f, new float2(360f, 500f), 100f));
+            Assert.That(plan.IsValid, Is.True, string.Join(", ", System.Linq.Enumerable.Select(plan.Issues, i => i.Text)));
         }
 
         [Test]

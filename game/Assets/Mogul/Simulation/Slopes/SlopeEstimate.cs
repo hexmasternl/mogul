@@ -94,6 +94,30 @@ namespace Mogul.Simulation.Slopes
             return first;
         }
 
+        public bool BuildingInZone(float2 centre, float radius)
+        {
+            if (_session.Cover != null)
+            {
+                foreach (var shack in _session.Cover.Shacks)
+                {
+                    if (new OrientedRect(shack.Position, new float2(0f, 1f), ShackHalfSide, ShackHalfSide).Overlaps(centre, radius))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            foreach (var footprint in _session.BuildingFootprints())
+            {
+                if (Mogul.Simulation.Lifts.Gondola.GondolaLineChecker.AsRect(footprint).Overlaps(centre, radius))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public IReadOnlyList<OrientedRect> TowLiftParts()
         {
             var parts = new List<OrientedRect>();
