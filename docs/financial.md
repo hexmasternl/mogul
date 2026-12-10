@@ -171,6 +171,14 @@ Stars are not bought: they are earned from a quality score based on room standar
 
 Four retail designs, priced in `DefaultPrices` (build / running per game hour): Ski rental Tl 250,000 / Tl 20 (valley, 16 × 12 m, serves 90 visitors per game hour), Slope-side rental Tl 150,000 / Tl 14 (anywhere, 10 × 8 m, 45 per hour), Sports shop Tl 180,000 / Tl 15 (valley, 14 × 10 m, 20 shoppers at once) and Slope-side shop Tl 90,000 / Tl 10 (anywhere, 8 × 6 m, 8 shoppers). Building charges the design plus the trees under it; running costs are booked with the other hourly costs. Income keeps two more categories next to accommodation and lift passes, **Rental** and **Shops**, today and this season and per building (the `IncomeCategories` view). Beginners who need gear (about half of them) rent at the nearest rental before their first lift: one rental price for every rental (default Tl 25 per ski day, 0–999, set in the rental details) paid for the remaining ski days of the stay when it is at most Tl 30 × the group tolerance; otherwise they ski without gear for the stay. A wait over 30 minutes, or 16:00, means no gear today. Many price refusals (25 and at least 35 % in 5 days) raise a warning. After skiing 30 % of stay guests and 15 % of day visitors visit the nearest open shop (until 19:00) for 15–30 minutes; 60 % buy for Tl 10–80 and the resort books a 25 % margin.
 
+### Guest amenities (game-play-guest-amenities)
+
+Three amenities, buildable anywhere on the map and priced in `DefaultPrices` (build / running per game hour): Lift pass office Tl 80,000 / Tl 8 (10 × 8 m, sells 120 passes per game hour), Locker room Tl 60,000 / Tl 4 (8 × 6 m, 80 lockers) and Toilet block Tl 40,000 / Tl 5 (6 × 4 m, 6 at once). The ticket window every lift has at its base station costs nothing.
+
+- **Lift passes at sales points.** Pass income is no longer booked when a visitor arrives but when a pass office or lift window sells the pass (§7, [visitors.md](visitors.md) §7). It is still Lift passes income, and is also kept per sales point (today and this season), with passes sold, average wait and give-ups today shown in the office's and the lift's details. Visitors who give up in line pay nothing.
+- **Locker income.** One locker price per day for every locker room (default Tl 5, 0–99, set in a locker room's details with − / field / +). Each rental books the price as **Lockers** income (the sixth `IncomeCategories` entry, today, this season and per locker room), shown under Other income in the finance panel.
+- Toilets are free to use; they earn through resort value (Services) and visitor mood.
+
 ### Ski school (game-play-ski-school-lessons)
 
 One price per lesson type for every ski school, set in the ski school panel with − / field / + in steps of Tl 5 (0–999): kids group Tl 45, adult group Tl 55 and private Tl 160 by default. A visitor books when the price is at most the lesson's value (Tl 50, Tl 60, Tl 180) times their group's tolerance; the school earns the price per pupil per session as **Ski school** income (today, this season and per school, the fifth `IncomeCategories` entry). Instructors cost Tl 190 each per season day, booked as wages of their school once a day; the school's running cost in its details includes them. Many refusals for price, or for lack of free instructors (25 and at least 35 % in 5 days), raise a warning.
@@ -236,6 +244,10 @@ pass value = reference value of the terrain this visitor can ski
 ### Changing value during a stay
 
 Multi-day passes are bought for the whole stay. If the conditions turn bad (rain, many closures), guests who bought an expensive pass feel cheated and lose mood. The player can set a **conditions policy**: an automatic discount or a refund voucher when more than a set share of the terrain is closed. It costs money, but protects reputation.
+
+### Where passes are sold (game-play-guest-amenities)
+
+The pass price is accepted or refused as above, but the purchase now happens at a **sales point**: a lift pass office (120 sales per game hour) or the ticket window at every lift's base station (30 per hour). Visitors pick the one with the shortest walk plus wait, so a single busy window builds a line that a nearby office relieves. A visitor in line for more than 45 minutes gives up and pays nothing that day (a day visitor goes home; a stay guest tries again tomorrow), so slow sales points cost both income and mood.
 
 ### Accommodation value
 

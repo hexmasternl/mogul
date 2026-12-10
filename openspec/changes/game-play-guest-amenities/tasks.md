@@ -50,4 +50,4 @@
 
 ## 10. Docs
 
-- [ ] 10.1 Update `docs/visitors.md` (§2 comfort field, §7 pass purchase, toilets, lockers), `docs/financial.md` (§6 locker income, §7 ticket office and windows) and `docs/resort-value.md` (§3 Services items, reason texts) to describe what was built.
+- [x] 10.1 Update `docs/visitors.md` (§2 comfort field, §7 pass purchase, toilets, lockers), `docs/financial.md` (§6 locker income, §7 ticket office and windows) and `docs/resort-value.md` (§3 Services items, reason texts) to describe what was built.
