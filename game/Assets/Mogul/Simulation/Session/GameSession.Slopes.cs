@@ -240,6 +240,29 @@ namespace Mogul.Simulation.Session
         /// </summary>
         public bool SlopeInTheWay(in OrientedRect rect, float clearance) => SlopeNetwork.BreachesMiddle(rect, clearance);
 
+        /// <summary>
+        /// "A slope is in the way." (tow-lift-line "Slope clearance"): a station footprint or the track corridor within
+        /// 10 m of a built slope's middle section. The mark sits on the lift line level with the breach.
+        /// </summary>
+        private void AddTowSlopeIssue(Mogul.Simulation.Lifts.Tow.TowLinePlan plan, float2 basePosition, float2 topPosition)
+        {
+            foreach (var part in new[] { plan.BaseFootprint, plan.Corridor, plan.TopFootprint })
+            {
+                var slope = SlopeNetwork.MiddleBreach(part, SlopeLimits.TowClearance, out var along);
+                if (slope == null)
+                {
+                    continue;
+                }
+
+                var dir = math.normalizesafe(topPosition - basePosition);
+                var at = slope.Profile.PointAt(along);
+                var distance = math.clamp(math.dot(at - basePosition, dir), 0f, math.distance(basePosition, topPosition));
+                plan.Issues.Add(new Mogul.Simulation.Lifts.Tow.TowLineIssue(Mogul.Simulation.Lifts.Tow.TowLineIssueKind.Slope, basePosition + dir * distance,
+                    distance));
+                return;
+            }
+        }
+
         /// <summary>Whether a rectangle given by its four corners in order overlaps any built slope.</summary>
         public bool OnSlope(float2[] corners)
         {

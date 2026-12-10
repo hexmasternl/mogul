@@ -20,7 +20,8 @@ namespace Mogul.UI.Build.TowLift
         public const string Rocks = "Rocks are in the way.";
         public const string Road = "The road is in the way.";
         public const string OtherLift = "Another lift is in the way.";
-        public const string OnSlope = "A station is on a slope.";
+        /// <summary>The line breaks a built slope's middle-section clearance (game-play-piste-lift-connections).</summary>
+        public const string OnSlope = "A slope is in the way.";
 
         /// <summary>Part of it is outside the revealed play area (game-play-area-unlocks).</summary>
         public const string OutsidePlayArea = "Outside your land.";

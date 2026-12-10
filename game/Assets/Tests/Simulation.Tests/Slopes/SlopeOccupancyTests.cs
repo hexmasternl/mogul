@@ -44,17 +44,40 @@ namespace Mogul.Tests.Slopes
             AddSlope(session, new float2(400f, 300f), new float2(800f, 300f));
             var plan = session.PlanTowLine(TowLiftCatalogue.TBar, SlopeLiftConnectionTests.TBarBase, SlopeLiftConnectionTests.TBarTop);
             Assert.That(plan.Issues.Select(i => i.Kind), Has.Member(TowLineIssueKind.Slope));
-            Assert.That(TowLineIssueText.Format(plan.Issues.First(i => i.Kind == TowLineIssueKind.Slope), TowLiftCatalogue.TBar), Is.EqualTo("A station is on a slope."));
+            Assert.That(TowLineIssueText.Format(plan.Issues.First(i => i.Kind == TowLineIssueKind.Slope), TowLiftCatalogue.TBar), Is.EqualTo("A slope is in the way."));
         }
 
         [Test]
-        public void TowTrackMayCrossUnderNothingButStationsCount()
+        public void TowTrackAcrossTheMiddleOfASlopeIsInvalid()
         {
-            // A slope across the middle of the line does not stop the stations (only stations are blocked).
+            // A 660 m slope (600 m run) across the T-bar's line; the track crosses it 200 m below the official start.
             var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), new MapCover());
-            AddSlope(session, new float2(400f, 500f), new float2(800f, 500f));
+            AddSlope(session, new float2(370f, 500f), new float2(1030f, 500f));
+            var plan = session.PlanTowLine(TowLiftCatalogue.TBar, SlopeLiftConnectionTests.TBarBase, SlopeLiftConnectionTests.TBarTop);
+            var issue = plan.Issues.FirstOrDefault(i => i.Kind == TowLineIssueKind.Slope);
+            Assert.That(plan.Issues.Select(i => i.Kind), Has.Member(TowLineIssueKind.Slope));
+            Assert.That(TowLineIssueText.Format(issue, TowLiftCatalogue.TBar), Is.EqualTo("A slope is in the way."));
+            Assert.That(issue.Position.y, Is.InRange(460f, 540f), "The crossing is marked on the line.");
+        }
+
+        [Test]
+        public void TopStationInAStartZoneWithTheTrackOverTheFirst50MetresIsValid()
+        {
+            var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), new MapCover());
+            // The 80 m start zone around (600, 720) holds the top station; the slope leaves eastwards, away from the track.
+            AddSlope(session, new float2(600f, 720f), new float2(1000f, 600f), 30f, 80f);
             var plan = session.PlanTowLine(TowLiftCatalogue.TBar, SlopeLiftConnectionTests.TBarBase, SlopeLiftConnectionTests.TBarTop);
             Assert.That(plan.Issues.Select(i => i.Kind), Has.No.Member(TowLineIssueKind.Slope));
+        }
+
+        [Test]
+        public void TowTrackSixMetresBesideTheMiddleIsInvalid()
+        {
+            // A slope running beside the track: strip edge 6 m from the corridor's centre line.
+            var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), new MapCover());
+            AddSlope(session, new float2(621f, 900f), new float2(621f, 100f));
+            var plan = session.PlanTowLine(TowLiftCatalogue.TBar, SlopeLiftConnectionTests.TBarBase, SlopeLiftConnectionTests.TBarTop);
+            Assert.That(plan.Issues.Select(i => i.Kind), Has.Member(TowLineIssueKind.Slope));
         }
 
         [Test]

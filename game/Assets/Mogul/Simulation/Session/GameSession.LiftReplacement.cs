@@ -178,10 +178,7 @@ namespace Mogul.Simulation.Session
                 plan.Issues.Add(new TowLineIssue(TowLineIssueKind.OutsidePlayArea, basePosition, 0f));
             }
 
-            if (SlopeInTheWay(plan.BaseFootprint, 0f) || SlopeInTheWay(plan.TopFootprint, 0f))
-            {
-                plan.Issues.Add(new TowLineIssue(TowLineIssueKind.Slope, SlopeInTheWay(plan.BaseFootprint, 0f) ? basePosition : topPosition, 0f));
-            }
+            AddTowSlopeIssue(plan, basePosition, topPosition);
 
             foreach (var b in BuildingFootprints())
             {
