@@ -89,7 +89,11 @@ namespace Mogul.Simulation.Economy
 
         private readonly int[] _prices = new int[Types.Count];
 
-        public PassPrices() => ResetToDefaults();
+        public PassPrices()
+        {
+            ResetToDefaults();
+            ResetPercents();
+        }
 
         /// <summary>Raised after a price changed, with the pass id.</summary>
         public event Action<string> Changed;
@@ -163,6 +167,125 @@ namespace Mogul.Simulation.Economy
                     _prices[i] = Clamp(price);
                 }
             }
+        }
+
+
+        // --- price periods (game-play-lift-pass-types-periods design §2) ------------------------------------------
+
+        /// <summary>The limits, step and default of a price period percentage, from the balance file (50–200, 5, 100).</summary>
+        public static int PercentMin => BalanceCatalogue.Shipped.PlayerPrices.PricePeriodPercent.MinTaler;
+
+        public static int PercentMax => BalanceCatalogue.Shipped.PlayerPrices.PricePeriodPercent.MaxTaler;
+
+        public static int PercentDefault => BalanceCatalogue.Shipped.PlayerPrices.PricePeriodPercent.DefaultTaler;
+
+        public static int PercentStep => Math.Max(1, BalanceCatalogue.Shipped.PlayerPrices.PricePeriodStep);
+
+        /// <summary>The save keys of the periods' percentages.</summary>
+        public static string KeyOf(PricePeriod period) => period switch
+        {
+            PricePeriod.Low => "low",
+            PricePeriod.Standard => "standard",
+            _ => "peak",
+        };
+
+        private readonly int[] _percents = new int[3];
+
+        /// <summary>Raised after a period percentage changed, with the period.</summary>
+        public event Action<PricePeriod> PeriodChanged;
+
+        /// <summary>The percentage of <paramref name="period"/>.</summary>
+        public int GetPercent(PricePeriod period) => _percents[(int)period];
+
+        /// <summary>Sets a period percentage, limited to 50–200 and rounded to a multiple of 5; returns the value set.</summary>
+        public int SetPercent(PricePeriod period, int percent)
+        {
+            var clamped = ClampPercent(percent);
+            if (_percents[(int)period] != clamped)
+            {
+                _percents[(int)period] = clamped;
+                PeriodChanged?.Invoke(period);
+            }
+
+            return clamped;
+        }
+
+        /// <summary>Limits a percentage to 50–200 and rounds it to the nearest multiple of 5 (250 → 200, 117 → 115).</summary>
+        public static int ClampPercent(int percent)
+        {
+            var step = PercentStep;
+            var limited = Math.Min(PercentMax, Math.Max(PercentMin, percent));
+            var rounded = (limited + step / 2) / step * step;
+            return Math.Min(PercentMax, Math.Max(PercentMin, rounded));
+        }
+
+        public void ResetPercents()
+        {
+            for (var i = 0; i < _percents.Length; i++)
+            {
+                _percents[i] = ClampPercent(PercentDefault);
+            }
+        }
+
+        /// <summary>The period percentages keyed "low", "standard", "peak" (for saving).</summary>
+        public Dictionary<string, int> PercentsToDictionary()
+        {
+            var all = new Dictionary<string, int>(3);
+            foreach (var period in PricePeriods.PanelOrder)
+            {
+                all[KeyOf(period)] = GetPercent(period);
+            }
+
+            return all;
+        }
+
+        /// <summary>Restores saved percentages; a missing one (a save from before price periods) gets the default 100 %.</summary>
+        public void RestorePercents(IReadOnlyDictionary<string, int> percents)
+        {
+            ResetPercents();
+            if (percents == null)
+            {
+                return;
+            }
+
+            foreach (var period in PricePeriods.PanelOrder)
+            {
+                if (percents.TryGetValue(KeyOf(period), out var p))
+                {
+                    _percents[(int)period] = ClampPercent(p);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The effective price of pass <paramref name="id"/> on <paramref name="date"/>: the base price × the date's period
+        /// percentage / 100, rounded half up and limited to 0–999; the season pass ignores periods.
+        /// </summary>
+        public int EffectivePrice(string id, DateTime date) => EffectivePrice(id, PricePeriods.Of(date));
+
+        /// <summary>The effective price of pass <paramref name="id"/> in <paramref name="period"/>.</summary>
+        public int EffectivePrice(string id, PricePeriod period)
+        {
+            var type = TypeOf(id);
+            var price = Get(id);
+            return type.Kind == PassKind.Season ? price : Apply(price, GetPercent(period));
+        }
+
+        /// <summary>base × percent / 100, rounded half up and limited to 0–999 (Tl 45 at 120 % is Tl 54).</summary>
+        public static int Apply(int baseTaler, int percent) => Clamp((int)(((long)baseTaler * percent + 50) / 100));
+
+        /// <summary>The effective day-pass prices on <paramref name="date"/>, in 1/3/5/7-day order (what visitors pay that day).</summary>
+        public int[] DayPassPricesOn(DateTime date)
+        {
+            var period = PricePeriods.Of(date);
+            var days = DayPassTypes;
+            var prices = new int[days.Count];
+            for (var i = 0; i < days.Count; i++)
+            {
+                prices[i] = EffectivePrice(days[i].Id, period);
+            }
+
+            return prices;
         }
 
         public static int Clamp(int priceTaler) => Math.Min(MaxPrice, Math.Max(MinPrice, priceTaler));

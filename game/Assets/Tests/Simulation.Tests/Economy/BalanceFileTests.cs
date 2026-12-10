@@ -28,7 +28,8 @@ namespace Mogul.Tests.Economy
     ""rental"": { ""default"": 25, ""min"": 0, ""max"": 999 },
     ""nightly"": { ""min"": 0, ""max"": 9999 },
     ""lockers"": { ""default"": 5, ""min"": 0, ""max"": 99 },
-    ""lessons"": { ""kidsGroup"": 45, ""adultGroup"": 55, ""private"": 160, ""min"": 0, ""max"": 999 }
+    ""lessons"": { ""kidsGroup"": 45, ""adultGroup"": 55, ""private"": 160, ""min"": 0, ""max"": 999 },
+    ""pricePeriods"": { ""default"": 100, ""min"": 50, ""max"": 200, ""step"": 5 }
   }
 }";
 

@@ -372,6 +372,13 @@ namespace Mogul.Simulation.Economy
             InRange(problems, "playerPrices.lessons.kidsGroup", prices.KidsGroupLesson);
             InRange(problems, "playerPrices.lessons.adultGroup", prices.AdultGroupLesson);
             InRange(problems, "playerPrices.lessons.private", prices.PrivateLesson);
+            InRange(problems, "playerPrices.pricePeriods.default", prices.PricePeriodPercent);
+            if (prices.PricePeriodStep <= 0 || prices.PricePeriodPercent.MinTaler % Math.Max(1, prices.PricePeriodStep) != 0
+                                              || prices.PricePeriodPercent.MaxTaler % Math.Max(1, prices.PricePeriodStep) != 0
+                                              || prices.PricePeriodPercent.DefaultTaler % Math.Max(1, prices.PricePeriodStep) != 0)
+            {
+                problems.Add("playerPrices.pricePeriods: step must be above 0 and divide min, max and default.");
+            }
 
             if (prices.NightlyMin > prices.NightlyMax)
             {

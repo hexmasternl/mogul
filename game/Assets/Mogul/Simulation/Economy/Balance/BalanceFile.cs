@@ -70,6 +70,7 @@ namespace Mogul.Simulation.Economy
             var nightly = Section(player, "nightly", "playerPrices");
             var lockers = Section(player, "lockers", "playerPrices");
             var lessons = Section(player, "lessons", "playerPrices");
+            var periods = Section(player, "pricePeriods", "playerPrices");
             var inspectionSection = Section(root, "inspections", string.Empty);
             var inspections = new Dictionary<string, long>();
             foreach (var p in inspectionSection.Properties())
@@ -112,7 +113,8 @@ namespace Mogul.Simulation.Economy
                         (int)Long(rental, "max", "playerPrices.rental")),
                     (int)Long(nightly, "min", "playerPrices.nightly"), (int)Long(nightly, "max", "playerPrices.nightly"),
                     Range(lockers, "default", "playerPrices.lockers"), Range(lessons, "kidsGroup", "playerPrices.lessons"),
-                    Range(lessons, "adultGroup", "playerPrices.lessons"), Range(lessons, "private", "playerPrices.lessons")),
+                    Range(lessons, "adultGroup", "playerPrices.lessons"), Range(lessons, "private", "playerPrices.lessons"),
+                    Range(periods, "default", "playerPrices.pricePeriods"), (int)Long(periods, "step", "playerPrices.pricePeriods")),
                 inspections);
         }
 

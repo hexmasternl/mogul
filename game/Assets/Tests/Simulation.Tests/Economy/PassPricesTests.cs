@@ -82,5 +82,58 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual(50, prices.Get(PassPrices.OneDayId));
             Assert.AreEqual(450, prices.Get(PassPrices.SeasonId));
         }
+
+        [Test]
+        public void NewGame_HasEveryPeriodAt100Percent()
+        {
+            var prices = new PassPrices();
+            Assert.AreEqual(100, prices.GetPercent(PricePeriod.Peak));
+            Assert.AreEqual(100, prices.GetPercent(PricePeriod.Standard));
+            Assert.AreEqual(100, prices.GetPercent(PricePeriod.Low));
+        }
+
+        [TestCase(PassPrices.OneDayId, 45, PricePeriod.Peak, 120, 2026, 12, 28, 54)]
+        [TestCase(PassPrices.ThreeDayId, 125, PricePeriod.Low, 85, 2027, 1, 12, 106)]
+        [TestCase(PassPrices.SevenDayId, 900, PricePeriod.Peak, 150, 2026, 12, 28, 999)]
+        [TestCase(PassPrices.SeasonId, 450, PricePeriod.Low, 80, 2027, 1, 12, 450)]
+        public void EffectivePrice_IsBaseTimesThePeriodPercentage(string id, int basePrice, PricePeriod period, int percent, int y, int m, int d, int expected)
+        {
+            var prices = new PassPrices();
+            prices.Set(id, basePrice);
+            prices.SetPercent(period, percent);
+            Assert.AreEqual(expected, prices.EffectivePrice(id, new System.DateTime(y, m, d)));
+        }
+
+        [TestCase(250, 200)]
+        [TestCase(117, 115)]
+        [TestCase(118, 120)]
+        [TestCase(10, 50)]
+        [TestCase(85, 85)]
+        public void Percent_IsLimitedAndRoundedToSteps(int typed, int expected)
+        {
+            var prices = new PassPrices();
+            Assert.AreEqual(expected, prices.SetPercent(PricePeriod.Peak, typed));
+            Assert.AreEqual(expected, prices.GetPercent(PricePeriod.Peak));
+        }
+
+        [Test]
+        public void EffectivePrice_SwitchesWithTheCalendar()
+        {
+            var prices = new PassPrices();
+            prices.SetPercent(PricePeriod.Peak, 120);
+            Assert.AreEqual(45, prices.DayPassPricesOn(new System.DateTime(2026, 12, 19))[0]);
+            Assert.AreEqual(54, prices.DayPassPricesOn(new System.DateTime(2026, 12, 20))[0]);
+        }
+
+        [Test]
+        public void RestorePercents_FillsMissingWith100()
+        {
+            var prices = new PassPrices();
+            prices.RestorePercents(new System.Collections.Generic.Dictionary<string, int> { ["peak"] = 115 });
+            Assert.AreEqual(115, prices.GetPercent(PricePeriod.Peak));
+            Assert.AreEqual(100, prices.GetPercent(PricePeriod.Low));
+            prices.RestorePercents(null);
+            Assert.AreEqual(100, prices.GetPercent(PricePeriod.Peak));
+        }
     }
 }

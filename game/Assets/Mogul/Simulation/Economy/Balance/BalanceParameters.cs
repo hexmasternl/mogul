@@ -190,9 +190,12 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, int> _liftPasses;
 
         public PlayerPrices(IDictionary<string, int> liftPassDefaults, int liftPassMin, int liftPassMax, PlayerPriceRange rental, int nightlyMin,
-            int nightlyMax, PlayerPriceRange lockers, PlayerPriceRange kidsGroupLesson, PlayerPriceRange adultGroupLesson, PlayerPriceRange privateLesson)
+            int nightlyMax, PlayerPriceRange lockers, PlayerPriceRange kidsGroupLesson, PlayerPriceRange adultGroupLesson, PlayerPriceRange privateLesson,
+            PlayerPriceRange pricePeriodPercent, int pricePeriodStep)
         {
             Lockers = lockers;
+            PricePeriodPercent = pricePeriodPercent;
+            PricePeriodStep = pricePeriodStep;
             KidsGroupLesson = kidsGroupLesson;
             AdultGroupLesson = adultGroupLesson;
             PrivateLesson = privateLesson;
@@ -227,6 +230,12 @@ namespace Mogul.Simulation.Economy
         public PlayerPriceRange AdultGroupLesson { get; }
 
         public PlayerPriceRange PrivateLesson { get; }
+
+        /// <summary>The percentage of each lift-pass price period (game-play-lift-pass-types-periods): default and limits.</summary>
+        public PlayerPriceRange PricePeriodPercent { get; }
+
+        /// <summary>The step a price period percentage moves in (5).</summary>
+        public int PricePeriodStep { get; }
 
         /// <summary>The default price of lift pass <paramref name="passId"/>.</summary>
         public int LiftPassDefault(string passId) =>
