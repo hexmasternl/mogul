@@ -62,9 +62,5 @@ namespace Mogul.Simulation.Economy.Banking
                 OnAdministrationEnded();
             }
         }
-
-        partial void OnAdministrationEnded();
-
-        private bool ApplyDebtRules(long closingBalance, DateTime newDate) => false;
     }
 }

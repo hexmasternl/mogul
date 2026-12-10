@@ -20,7 +20,7 @@
 
 ## 4. Debt rules
 
-- [ ] 4.1 Overdraft interest and the negative-day count in `Bank.OnDayChanged`. Verify with edit-mode tests for "A day below zero", "Positive day", "Counting" and "Reset".
+- [x] 4.1 Overdraft interest and the negative-day count in `Bank.OnDayChanged`. Verify with edit-mode tests for "A day below zero", "Positive day", "Counting" and "Reset".
 - [ ] 4.2 Debt warnings with the Open Bank action through `player-notifications`. Verify with edit-mode tests for "First negative day" and "Ten days left".
 - [ ] 4.3 Rescue loan against the bank ceiling. Verify with edit-mode tests for "Rescue on day 30" and "Rescue loans ignore the voluntary limit".
 - [ ] 4.4 Bankruptcy warning, administration and the rules in administration. Verify with edit-mode tests for "No rescue possible", "Recovered in time", "Administration", "No new loans" (simulation side) and "Leaving administration".
