@@ -58,6 +58,11 @@ namespace Mogul.Presentation.Maintenance
                 return;
             }
 
+            if (!_figure.gameObject.activeSelf)
+            {
+                _figure.gameObject.SetActive(true);
+            }
+
             var rotation = Quaternion.Euler(-pitch, heading, 0f);
             _snowmobile.SetPositionAndRotation(position, rotation);
             Standing = StandingOf(mechanic);
@@ -72,6 +77,36 @@ namespace Mogul.Presentation.Maintenance
         }
 
         /// <summary>0 while riding, 1 while working, blending over the step-off and step-on seconds.</summary>
+        /// <summary>
+        /// Draws a groomer driver's snowmobile (game-play-mechanic-pool task 3.3): with the seated figure while riding to
+        /// or from another garage, alone while parked beside the groomer's garage, hidden in its own spot (the garage
+        /// draws the parked snowmobile then).
+        /// </summary>
+        public void ApplyDriver(Mogul.Simulation.Grooming.DriverPlace place, float altitude)
+        {
+            var shown = !place.AtHome;
+            if (gameObject.activeSelf != shown)
+            {
+                gameObject.SetActive(shown);
+            }
+
+            if (!shown)
+            {
+                return;
+            }
+
+            var position = new Vector3(place.Position.x, altitude, place.Position.y);
+            var rotation = Quaternion.Euler(0f, place.Heading, 0f);
+            _snowmobile.SetPositionAndRotation(position, rotation);
+            Standing = 0f;
+            if (_figure.gameObject.activeSelf != place.Riding)
+            {
+                _figure.gameObject.SetActive(place.Riding); // parked: the driver is in the groomer
+            }
+
+            _figure.SetPositionAndRotation(position + rotation * new Vector3(0f, SeatHeight - 0.45f, -0.3f), rotation);
+        }
+
         public static float StandingOf(Mechanic mechanic)
         {
             var blend = (float)math.saturate(mechanic.RemainingSeconds / MaintenanceSystem.StepOffSeconds);

@@ -23,6 +23,20 @@ namespace Mogul.Simulation.Grooming
         /// <summary>The groomer mechanic <paramref name="mechanicId"/> drives tonight; null when none.</summary>
         public GroomerDriver DriverFor(int mechanicId) => _drivers.Find(d => d.MechanicId == mechanicId);
 
+        /// <summary>Where driver <paramref name="mechanicId"/>'s snowmobile is at <paramref name="seconds"/>; null when they don't drive tonight.</summary>
+        public DriverPlace? DriverPlaceAt(int mechanicId, double seconds)
+        {
+            var d = DriverFor(mechanicId);
+            var run = CurrentRun;
+            if (d == null || run == null)
+            {
+                return null;
+            }
+
+            var route = run.RouteOf(d.GarageId, d.Index);
+            return d.PlaceAt(seconds, run.StartSeconds, route?.HomeAtSeconds ?? run.EndSeconds - d.RideBackSeconds);
+        }
+
         /// <summary>The drivers the groomers would get now, from the free mechanics; changes nothing.</summary>
         public List<GroomerDriver> AssignDrivers() => GroomerDriverAssigner.Assign(Fleet(), FreeMechanics());
 

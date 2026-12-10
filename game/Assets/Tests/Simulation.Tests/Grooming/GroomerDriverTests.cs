@@ -151,6 +151,43 @@ namespace Mogul.Tests.Grooming
             Assert.AreNotEqual(0, session.Maintenance.ConditionOf(lift.Id).ClaimedBy, "they can claim lift jobs again");
         }
 
+        [Test]
+        public void DriverPlace_RidesIn_ParksBesideTheGarage_RidesBack_AndEndsInItsSpot()
+        {
+            var from = new float2(0f, 0f);
+            var groomer = new float2(100f, 0f);
+            var home = new float2(0f, 10f);
+            var d = new GroomerDriver(1, 1, 2, 0, from, groomer, home, 12.0, 10.0);
+
+            var riding = d.PlaceAt(1006, 1000, 2000);
+            Assert.IsTrue(riding.Riding);
+            Assert.IsFalse(riding.AtHome);
+            Assert.AreEqual(50f, riding.Position.x, 1e-3f, "half way at half the ride");
+            Assert.AreEqual(90f, riding.Heading, 1e-3f, "heading east");
+
+            var parked = d.PlaceAt(1500, 1000, 2000);
+            Assert.IsFalse(parked.Riding);
+            Assert.IsFalse(parked.AtHome);
+            Assert.AreEqual(GroomerDriver.ParkAside, math.distance(parked.Position, groomer), 1e-3f, "beside the groomer's spot");
+
+            var back = d.PlaceAt(2005, 1000, 2000);
+            Assert.IsTrue(back.Riding);
+            Assert.AreEqual(0.5f, math.distance(back.Position, groomer) / math.distance(home, groomer), 1e-3f);
+
+            var done = d.PlaceAt(2011, 1000, 2000);
+            Assert.IsTrue(done.AtHome);
+            Assert.AreEqual(home, done.Position);
+        }
+
+        [Test]
+        public void DriverPlace_AtTheOwnGarage_StaysInItsSpot()
+        {
+            var spot = new float2(5f, 5f);
+            var d = new GroomerDriver(1, 1, 1, 0, spot, new float2(8f, 5f), spot, 0.0, 0.0);
+
+            Assert.IsTrue(d.PlaceAt(1500, 1000, 2000).AtHome);
+        }
+
         /// <summary>Steps the whole session (maintenance and grooming) in <paramref name="step"/> s steps to <paramref name="to"/>.</summary>
         public static void Step(GameSession session, long to, long step = 60)
         {

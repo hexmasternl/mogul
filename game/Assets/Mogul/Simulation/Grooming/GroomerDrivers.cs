@@ -77,6 +77,52 @@ namespace Mogul.Simulation.Grooming
         /// <summary>Whether the driver drives a groomer of another garage than their own.</summary>
         public bool AtAnotherGarage => GarageId != HomeGarageId;
 
+        /// <summary>How far beside the groomer's spot the snowmobile parks while its driver is out grooming (m).</summary>
+        public const float ParkAside = 4f;
+
+        /// <summary>
+        /// Where the snowmobile is at <paramref name="seconds"/>: riding in from <see cref="From"/> after
+        /// <paramref name="runStartSeconds"/>, parked beside the groomer's spot while the groomer is out, riding back
+        /// home once the groomer is home at <paramref name="groomerHomeAtSeconds"/>, then in its own spot. A driver of
+        /// their own garage who was already there never leaves the spot.
+        /// </summary>
+        public DriverPlace PlaceAt(double seconds, double runStartSeconds, double groomerHomeAtSeconds)
+        {
+            var arrive = runStartSeconds + RideInSeconds;
+            if (RideInSeconds > 0 && seconds < arrive)
+            {
+                var t = (float)math.saturate((seconds - runStartSeconds) / RideInSeconds);
+                return new DriverPlace(math.lerp(From, GroomerHome, t), HeadingOf(From, GroomerHome), true, false);
+            }
+
+            if (!AtAnotherGarage && RideBackSeconds <= 0)
+            {
+                return RideInSeconds > 0
+                    ? new DriverPlace(GroomerHome + new float2(ParkAside, 0f), HeadingOf(From, GroomerHome), false, false)
+                    : new DriverPlace(MechanicHome, 0f, false, true);
+            }
+
+            var back = math.max(groomerHomeAtSeconds, arrive);
+            if (seconds < back)
+            {
+                return new DriverPlace(GroomerHome + new float2(ParkAside, 0f), HeadingOf(From, GroomerHome), false, false);
+            }
+
+            if (seconds < back + RideBackSeconds)
+            {
+                var t = (float)math.saturate((seconds - back) / RideBackSeconds);
+                return new DriverPlace(math.lerp(GroomerHome, MechanicHome, t), HeadingOf(GroomerHome, MechanicHome), true, false);
+            }
+
+            return new DriverPlace(MechanicHome, 0f, false, true);
+        }
+
+        private static float HeadingOf(float2 a, float2 b)
+        {
+            var d = b - a;
+            return math.lengthsq(d) > 1e-8f ? math.degrees(math.atan2(d.x, d.y)) : 0f;
+        }
+
         /// <summary>The planner's slot for the groomer: ready after the ride in, home in time for the ride back.</summary>
         public GroomerSlot SlotFor(Groomer groomer, double startSeconds, double endSeconds) =>
             new GroomerSlot(groomer.GarageId, groomer.Index, groomer.Kind, groomer.Home, startSeconds + RideInSeconds, endSeconds - RideBackSeconds);
@@ -176,4 +222,32 @@ namespace Mogul.Simulation.Grooming
             busy.Add(m.Id);
         }
     }
+}
+
+namespace Mogul.Simulation.Grooming
+{
+    /// <summary>Where a groomer driver's snowmobile is at a moment of the night (for drawing; game-play-mechanic-pool task 3.3).</summary>
+    public readonly struct DriverPlace
+    {
+        public DriverPlace(Unity.Mathematics.float2 position, float heading, bool riding, bool atHome)
+        {
+            Position = position;
+            Heading = heading;
+            Riding = riding;
+            AtHome = atHome;
+        }
+
+        /// <summary>The snowmobile's place (map X/Z).</summary>
+        public Unity.Mathematics.float2 Position { get; }
+
+        /// <summary>Degrees clockwise from +Z.</summary>
+        public float Heading { get; }
+
+        /// <summary>On the snowmobile, riding to the groomer's garage or back home.</summary>
+        public bool Riding { get; }
+
+        /// <summary>The snowmobile stands in its own spot at the home garage (drawn as the garage's parked vehicle).</summary>
+        public bool AtHome { get; }
+    }
+
 }

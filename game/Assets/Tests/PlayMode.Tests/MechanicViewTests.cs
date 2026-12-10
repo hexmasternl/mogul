@@ -113,5 +113,41 @@ namespace Mogul.Tests
             Assert.IsNull(presenter.ViewOf(mechanic.Id), "a dismissed mechanic's view goes");
             Object.Destroy(presenter.gameObject);
         }
+
+        [UnityTest]
+        public IEnumerator Driver_RidesToAnotherGarageOnTheSnowmobile_WhileAnOwnDriverStaysParked()
+        {
+            yield return NewGame();
+            var design = ServiceBuildingCatalogue.Get(ServiceBuildingCatalogue.MaintenanceGarageId);
+            var a = new BuildServiceBuildingCommand(design.Id, ServiceBuildingPresenterTests.FindSpot(Session, design, 0f, r => r.IsValid), 0f).Execute(Session).Building;
+            var b = new BuildServiceBuildingCommand(design.Id, ServiceBuildingPresenterTests.FindSpot(Session, design, 0f, r => r.IsValid), 0f).Execute(Session).Building;
+            Assert.IsNotNull(a);
+            Assert.IsNotNull(b);
+            for (var i = 0; i < 3; i++)
+            {
+                new HireMechanicCommand(a.Id).Execute(Session);
+            }
+
+            yield return null; // the service building presenter spawns the forecourt vehicles
+            var day = Mogul.Simulation.Time.GameCalendar.DayIndexAt(Session.Calendar.GameSeconds);
+            var start = Mogul.Simulation.Grooming.GroomingRules.AtLocal(day, Mogul.Simulation.Grooming.GroomingRules.RunStartHour);
+            Session.Calendar.Set(start);
+            Session.Grooming.Step(start - 1, start);
+            var away = System.Linq.Enumerable.Single(Session.Grooming.Drivers, d => d.AtAnotherGarage);
+            var own = System.Linq.Enumerable.First(Session.Grooming.Drivers, d => !d.AtAnotherGarage);
+            Assert.Greater(away.RideInSeconds, 2.0);
+            Session.Calendar.Set(start + (long)(away.RideInSeconds * 0.5));
+
+            var presenter = NewPresenter();
+            presenter.Sync(Session, 0f);
+
+            var view = presenter.ViewOf(away.MechanicId);
+            Assert.IsTrue(view.gameObject.activeSelf, "riding to the other garage");
+            Assert.IsTrue(view.Figure.gameObject.activeSelf, "seated on the snowmobile");
+            var expected = math.lerp(away.From, away.GroomerHome, (float)((Session.Calendar.GameSeconds - start) / away.RideInSeconds));
+            Assert.Less(math.distance(((float3)view.Snowmobile.position).xz, expected), 1f);
+            Assert.IsFalse(presenter.ViewOf(own.MechanicId).gameObject.activeSelf, "an own-garage driver's snowmobile stays in its spot");
+            Object.Destroy(presenter.gameObject);
+        }
     }
 }

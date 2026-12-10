@@ -17,7 +17,7 @@
 
 - [x] 3.1 Add the Staff entry to the Resort menu below Land and the Staff panel with the Mechanics section, Hire and Dismiss (Confirm / Cancel) and the disabled texts (design §4). Verify with edit-mode UI tests for each `staff-panel` scenario, including touch only.
 - [x] 3.2 Change the Maintenance garage panel: activities including the groomer ones, Manage mechanics, no Hire or Dismiss, "No driver" for undriven groomers at night. Verify with edit-mode UI tests for the *Maintenance garage details* scenarios.
-- [ ] 3.3 Show drivers riding to another garage on their snowmobile and back, using the existing mechanic visuals; a driver's snowmobile parks beside the groomer's garage while they drive. Verify in play mode with a mechanic driving at another garage.
+- [x] 3.3 Show drivers riding to another garage on their snowmobile and back, using the existing mechanic visuals; a driver's snowmobile parks beside the groomer's garage while they drive. Verify in play mode with a mechanic driving at another garage.
 
 ## 4. Saving and wrap-up
 
