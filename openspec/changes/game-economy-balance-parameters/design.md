@@ -252,3 +252,9 @@ These are a starting point. The test guards the targets, not the exact values, s
 - Should lifts get opening hours so they stop costing at night, and should upkeep then gain a fixed daily part as the issue suggests?
 - Starting balance: keep Tl 2,000,000 with cheaper lifts (chosen), or keep prices and raise the start?
 - Should area land prices drop with the rest, now that the first lifts are cheaper? Left unchanged in this pass.
+- Play-through result (task 5.4, automated as a money run in `FirstResortPlayThroughTests`):
+  - The first resort costs Tl 833,000 to build: two 400 m Button lifts, a 640 m T-bar and four 600 m slopes. That leaves Tl 1,167,000 of the Tl 2,000,000 start.
+  - Each day the lifts run 24 hours and one mechanic is paid: Tl 2,390 a day.
+  - At 100 day passes of Tl 45 a day, the balance grows by Tl 2,110 a day, which is Tl 44,310 over three weeks.
+  - No values were tuned after the run.
+  - Still open: does the real visitor simulation bring about 100 pass buyers a day to a resort this size? That needs a hand playtest in the editor.
