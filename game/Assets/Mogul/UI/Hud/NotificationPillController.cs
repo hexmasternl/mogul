@@ -15,6 +15,13 @@ namespace Mogul.UI.Hud
         public const string HiddenClass = "hud--hidden";
         public const string TakeoverClass = "notification-pill--takeover";
         public const string OpenClass = "notification-pill--open";
+        public const string EnteringClass = "notification-pill--entering";
+
+        /// <summary>How long the entry transition runs (USS), in seconds; it ends within the spec's 0.5 s.</summary>
+        public const float EntrySeconds = 0.4f;
+
+        /// <summary>The start pose is held for one layout pass before the transition starts (ms).</summary>
+        private const long EntryDelayMs = 16;
 
         private static readonly NotificationSeverity[] Severities =
         {
@@ -78,12 +85,34 @@ namespace Mogul.UI.Hud
             _ => unread + " Unread notifications",
         };
 
+        /// <summary>
+        /// The entry animation (design §4): the pill is laid out in its start pose (narrow, above its place, transparent)
+        /// and released on the next scheduler tick, so the USS transition (0.4 s, ease-out) brings it into place.
+        /// </summary>
+        private void Enter()
+        {
+            Root.AddToClassList(EnteringClass);
+            Root.RemoveFromClassList(HiddenClass);
+            Root.schedule.Execute(() => Root.RemoveFromClassList(EnteringClass)).StartingIn(EntryDelayMs);
+        }
+
+        /// <summary>True while the pill is in its entry start pose, before the transition runs.</summary>
+        public bool Entering => Root.ClassListContains(EnteringClass);
+
         /// <summary>Marks the handle as pointing up while the drawer is open.</summary>
         public void SetOpen(bool open) => Root.EnableInClassList(OpenClass, open);
 
         public void Render()
         {
-            Root.EnableInClassList(HiddenClass, !History.HasAppeared);
+            if (!History.HasAppeared)
+            {
+                Root.AddToClassList(HiddenClass);
+            }
+            else if (Root.ClassListContains(HiddenClass))
+            {
+                Enter();
+            }
+
             var takeover = History.Takeover;
             Root.EnableInClassList(TakeoverClass, takeover != null);
             SetOpen(History.IsOpen);

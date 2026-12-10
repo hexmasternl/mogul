@@ -208,6 +208,16 @@
     flex-shrink: 1;
     min-width: 176px; /* severity icon, handle and OK: below this the text has gone entirely */
     margin-right: 0;
+    transition-property: scale, translate, opacity;
+    transition-duration: 400ms;
+    transition-timing-function: ease-out;
+}
+
+/* Entry (design §4): the first notification grows the pill from its centre and slides it down within 0.5 s. */
+.notification-pill--entering {
+    scale: 0.2 1;
+    translate: 0 -100%;
+    opacity: 0;
 }
 
 .notification-pill__body {

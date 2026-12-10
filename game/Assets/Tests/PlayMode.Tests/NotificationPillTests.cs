@@ -152,6 +152,41 @@ namespace Mogul.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator FirstNotification_PillEntersWithin0_5s()
+        {
+            yield return NewGameWithFeed();
+            Assert.AreEqual(DisplayStyle.None, Hud.NotificationPill.resolvedStyle.display, "display: none before");
+
+            var start = Time.realtimeSinceStartup;
+            _feed.Raise(NotificationSeverity.Info, "Dorfbahn reopened", "Info.");
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, Hud.NotificationPill.resolvedStyle.display, "laid out straight away");
+            var root = Hud.NotificationPill;
+            while (Time.realtimeSinceStartup - start < 1f
+                   && !(root.resolvedStyle.opacity > 0.999f && Mathf.Abs(root.resolvedStyle.scale.value.x - 1f) < 0.001f
+                        && Mathf.Abs(root.resolvedStyle.translate.y) < 0.01f))
+            {
+                yield return null;
+            }
+
+            Assert.Less(Time.realtimeSinceStartup - start, 0.5f, "in place within 0.5 s");
+            Assert.IsFalse(Pill.Entering);
+        }
+
+        [UnityTest]
+        public IEnumerator Takeover_EndsAfter10RealSeconds_WhileThePauseHoldsGameTime()
+        {
+            yield return NewGameWithFeed();
+            Mogul.Simulation.Session.CurrentGame.Session.Speed.Select(Mogul.Simulation.Session.GameSpeed.Paused);
+            _feed.Raise(NotificationSeverity.Info, "Dorfbahn reopened", "Info.");
+            yield return new WaitForSecondsRealtime(9f);
+            Assert.IsTrue(Pill.IsTakeover, "still taking over at 9 s");
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.IsFalse(Pill.IsTakeover, "back to the normal state after 10 s of real time");
+            Assert.AreEqual("1 Unread notification", Pill.Label.text, "a timeout is not reading");
+        }
+
         private static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
     }
 }
