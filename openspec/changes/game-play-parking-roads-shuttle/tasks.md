@@ -10,7 +10,7 @@
 ## 2. Sized and connected parking lots (simulation)
 
 - [x] 2.1 Give `BuiltParkingLot` a size (default 40 × 25 m), with `Spaces = floor(area × 0.06)` and `Capacity = floor(Spaces × 2.5)`. Pass the size through `CheckParkingLot`, `QuoteParkingLot` and `BuildParkingLotCommand`, and check the side limits (20 to 100 m, 5 m steps). Verify with tests that the default lot has 60 spaces and 150 visitors and that the limits clamp.
-- [ ] 2.2 Switch parking prices to per space (build Tl 670, run Tl 0.135 per hour, booked as snow clearing). Verify with tests that a 60-space lot costs about today's price and that a 120-space lot runs at twice the cost.
+- [x] 2.2 Switch parking prices to per space (build Tl 670, run Tl 0.135 per hour, booked as snow clearing). Verify with tests that a 60-space lot costs about today's price and that a 120-space lot runs at twice the cost.
 - [ ] 2.3 Derive road connection for lots (entrance within 5 m of a road reachable from the map edge), recomputed on every road or lot change, and make the day visitor cap and the lot assignment use connected lots only. Verify with tests for an unconnected lot taking no visitors, connecting later, and two connected lots capping at 450.
 - [ ] 2.4 Add road and stop footprints to the lot placement overlap check. Verify with a test that a lot over a road is invalid.
 
