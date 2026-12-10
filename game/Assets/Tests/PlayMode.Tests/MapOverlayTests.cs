@@ -150,7 +150,12 @@ namespace Mogul.Tests
             RunAtTen();
             Queue(a, PeopleFor(a, 3));
             Queue(b, PeopleFor(b, 24));
-            yield return WaitFor(() => GameUi.WaitBadges.Shown.ContainsKey(b), "lift B shows its wait badge", 600);
+            // The badges refresh every 0.25 s of real time; batch frames are far shorter, so refresh them here.
+            yield return WaitFor(() =>
+            {
+                GameUi.WaitBadges.Refresh();
+                return GameUi.WaitBadges.Shown.ContainsKey(b);
+            }, "lift B shows its wait badge", 600);
 
             Click(Control.Button);
             yield return null;
