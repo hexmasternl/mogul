@@ -14,6 +14,11 @@ At 19:00, after drivers are assigned (`maintenance-mechanics`), the game SHALL p
 - **WHEN** the night run is planned
 - **THEN** the 2 ha slope is skipped and the 1 ha slope is groomed
 
+#### Scenario: Too big for one garage
+- **GIVEN** a resort with 1 garage whose 2 groomers can't finish all slopes with grooming on in one night
+- **WHEN** several nights pass
+- **THEN** each night the slopes groomed longest ago are groomed first, and slopes that miss a night keep ageing
+
 #### Scenario: Not enough drivers
 - **GIVEN** 4 groomers and 3 mechanics free at 19:00
 - **WHEN** the night run is planned

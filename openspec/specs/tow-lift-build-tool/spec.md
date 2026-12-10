@@ -8,11 +8,11 @@ Defines how the player builds a tow lift: starting from Lifts in the build menu,
 
 ### Requirement: Start from the build menu
 
-The tow lift build tool SHALL be the lift build tool that starts when the player chooses Lifts in the build menu. It MUST first show a choice between Button lift, T-bar, Gondola 8, Gondola 10, Cable car 80, Cable car 100 and Cable car 150, each as a build card (`build-cards`) with its picture, its name, its riders per carrier, its capacity at full speed, its length range and its minimum price, and a Cancel button. Choosing Button lift or T-bar starts step 1 of this tool; choosing a gondola type starts the gondola build tool; choosing a cable car type starts the cable car build tool; Cancel ends the tool. A type that requires research not yet invented MUST be shown locked, as `research-locks` describes, and choosing it MUST NOT start a tool.
+The tow lift build tool SHALL be the lift build tool that starts when the player chooses Lifts in the build menu. It MUST first show a choice of every lift type in the game, in this order from small to large: Button lift, T-bar, Double chairlift, Triple chairlift, Quad chairlift, Detachable Quad, Detachable Six, Detachable Eight, Gondola 8, Gondola 10, Cable car 80, Cable car 100 and Cable car 150. Each type MUST be shown as a build card (`build-cards`) with its picture, its name, its riders per carrier, its capacity at full speed, its length range and its minimum price, and the choice MUST have a Cancel button. Choosing Button lift or T-bar starts step 1 of this tool; choosing a fixed-grip or detachable chairlift type starts the chairlift build tool; choosing a gondola type starts the gondola build tool; choosing a cable car type starts the cable car build tool; Cancel ends the tool. A type that requires research not yet invented MUST be shown locked, as `research-locks` and "Locked lift types" describe, and choosing it MUST NOT start a tool.
 
 #### Scenario: Pick a type
 - **WHEN** the player chooses Lifts in the build menu
-- **THEN** the tool shows Button lift, T-bar, Gondola 8, Gondola 10, Cable car 80, Cable car 100 and Cable car 150 with their pictures, riders, capacity, length range and "from" price, and a Cancel button
+- **THEN** the tool shows 13 cards in this order: Button lift, T-bar, Double chairlift, Triple chairlift, Quad chairlift, Detachable Quad, Detachable Six, Detachable Eight, Gondola 8, Gondola 10, Cable car 80, Cable car 100 and Cable car 150, each with its picture, riders, capacity and length range, and a Cancel button
 
 #### Scenario: Cancel the choice
 - **WHEN** the player chooses Cancel in the type choice
@@ -22,21 +22,33 @@ The tow lift build tool SHALL be the lift build tool that starts when the player
 - **WHEN** the cable car is unlocked and the player chooses Cable car 100
 - **THEN** the type choice closes and step 1 of the cable car build tool starts
 
+#### Scenario: Choose the Double chairlift
+- **WHEN** the player chooses the Double chairlift in a new game
+- **THEN** the type choice closes and step 1 of the chairlift build tool starts for a Double chairlift
+
+#### Scenario: Choose a detachable
+- **WHEN** the Detachable Six is unlocked and the player chooses it
+- **THEN** the type choice closes and step 1 of the chairlift build tool starts for a Detachable Six
+
 #### Scenario: T-bar not invented
 - **WHEN** the player chooses Lifts in a new game, where no research is invented, and taps the T-bar card
 - **THEN** the T-bar card shows no lock and step 1 of the tow lift build tool starts
 
 ### Requirement: Step 1 places the base station
 
-In step 1 the tool SHALL show a preview of the base station on the terrain, facing uphill along the steepest direction of the ground under it, and whether the spot is valid, with the reason if it is not (tow-lift-line "Base station on its own"). The step bar MUST show "Place the base station", a **Confirm** button that is disabled while the spot is invalid, and a **Cancel** button.
+In step 1 the tool SHALL show a preview of the base station on the terrain, facing uphill along the steepest direction of the ground under it, and whether the spot is valid, with the reason if it is not (tow-lift-line "Base station on its own"). When the station needs levelling, the preview MUST also show its levelled area and blend band (`lift-station-levelling`). The step bar MUST show "Place the base station", a **Confirm** button that is disabled while the spot is invalid, and a **Cancel** button.
 
 #### Scenario: Valid base spot
 - **WHEN** the player taps a gentle snow slope in step 1
 - **THEN** the base station preview moves there, faces uphill, is shown as valid, and Confirm is enabled
 
+#### Scenario: Levelled base spot
+- **WHEN** the player taps a 20° bank with nothing in the way
+- **THEN** the preview is shown as valid with the levelled area and blend band drawn, and Confirm is enabled
+
 #### Scenario: Invalid base spot
-- **WHEN** the player taps a 20° bank
-- **THEN** the preview is shown as invalid with "Ground too steep for the base station." and Confirm is disabled
+- **WHEN** the player taps ground where levelling would need more than 8 m of cut or fill
+- **THEN** the preview is shown as invalid with "Ground too steep to level for the base station." and Confirm is disabled
 
 ### Requirement: Moving a station preview
 
@@ -72,7 +84,7 @@ While the top station preview is placed, the tool SHALL show the whole line live
 
 ### Requirement: Confirm builds the lift
 
-Confirming a valid line in step 2 SHALL build the tow lift at once: the lift's price is taken from the balance, the stations, poles, cable and carriers appear in the world, the trees in the corridor are removed, the lift starts running, and the tool ends.
+Confirming a valid line in step 2 SHALL build the tow lift at once: the lift's price is taken from the balance, any planned station levelling is applied, the stations, poles, cable and carriers appear in the world, the trees in the corridor and the levelled areas are removed, the lift starts running, and the tool ends.
 
 #### Scenario: Build
 - **WHEN** the player confirms a valid Button lift line
@@ -82,9 +94,13 @@ Confirming a valid line in step 2 SHALL build the tow lift at once: the lift's p
 - **WHEN** the step bar shows `Tl 684,000` for a valid T-bar line and the player confirms it
 - **THEN** the balance drops by exactly Tl 684,000
 
+#### Scenario: Build with a levelled station
+- **WHEN** the player confirms a valid line whose base station shows a levelling
+- **THEN** the ground under the base station and its apron is levelled and blended as previewed, and the lift stands on it
+
 #### Scenario: Cancel in step 2
 - **WHEN** the player chooses Cancel in step 2
-- **THEN** nothing is built, all previews are removed, the balance is unchanged, and the tool ends
+- **THEN** nothing is built, no ground is changed, all previews are removed, the balance is unchanged, and the tool ends
 
 ### Requirement: Feedback never by colour alone
 
@@ -116,11 +132,15 @@ While the tool is active, previews SHALL NOT change the world: no trees are remo
 
 ### Requirement: Lift price in step 2
 
-While the line is valid in step 2, the step bar SHALL show the lift's price and its parts (stations, line, trees cleared) as build-costs defines. Confirm MUST be disabled, with the reason in the step bar, when the price is more than the balance or the balance is negative.
+While the line is valid in step 2, the step bar SHALL show the lift's price and its parts (stations, line, trees cleared, and Terrain work when a station is levelled) as build-costs defines. Confirm MUST be disabled, with the reason in the step bar, when the price is more than the balance or the balance is negative.
 
 #### Scenario: Not enough money
 - **WHEN** the line is valid but its price is more than the balance
 - **THEN** Confirm is disabled and the step bar shows "Not enough money" with the price needed
+
+#### Scenario: Terrain work part
+- **WHEN** the line is valid and its top station is levelled
+- **THEN** the step bar shows a Terrain work part and the total includes it
 
 ### Requirement: Cable car capacity in the type choice
 
@@ -132,25 +152,34 @@ For a cable car type, the capacity the type choice shows SHALL be that of a 2,00
 
 ### Requirement: Locked lift types
 
-A lift type that is not unlocked by research SHALL be shown in its place in the type choice with a lock icon and a text caption, not by colour alone, and choosing it MUST NOT start a tool. A locked cable car type MUST read "Requires research: <research name>"; a locked gondola type MUST be shown disabled with the caption "Needs research".
+A lift type that is not unlocked by research SHALL be shown in its place in the type choice, dimmed, with a lock icon and the caption "Requires research: <research name>", not by colour alone, and with "Not available" in place of its price, as `build-cards` describes. This MUST hold for every lift type alike, whatever its family. Choosing a locked type MUST NOT start a tool, and its Open Research button MUST open the Research panel.
 
 #### Scenario: Locked cable car
 - **WHEN** the Cable car research is not invented and the player chooses Cable car 150
-- **THEN** it shows a lock icon and "Requires research: Cable car", no tool starts and the type choice stays open
+- **THEN** it shows a lock icon, "Requires research: Cable car" and "Not available", no tool starts and the type choice stays open
 
 #### Scenario: Locked gondola
 - **WHEN** Gondola 10 is not unlocked and the player chooses it
-- **THEN** it is shown disabled with "Needs research", no tool starts and the type choice stays open
+- **THEN** it shows a lock icon, "Requires research: Gondola" and "Not available", no tool starts and the type choice stays open
+
+#### Scenario: Locked Triple chairlift
+- **WHEN** `research.lifts.triple-chair` is not invented and the player taps the Triple chairlift card
+- **THEN** it shows a lock icon, "Requires research: Triple chairlift" and "Not available" with no price, no tool starts and the type choice stays open
 
 ### Requirement: New game lift line-up
 
-In a new game the type choice SHALL offer the Button lift and the T-bar as choosable, and MUST show every gondola and cable car type locked, as "Locked lift types" describes. Once a node is invented, the cards of the types it unlocks MUST lose their lock, also while the type choice is open.
+In a new game the type choice SHALL offer the Button lift, the T-bar and the Double chairlift as choosable, each with its price, and MUST show the Triple and Quad chairlift, every detachable chairlift, every gondola and every cable car type locked, as "Locked lift types" describes. Once a node is invented, the cards of the types it unlocks MUST lose their lock and show their price, also while the type choice is open.
 
 #### Scenario: New game line-up
 - **WHEN** the player chooses Lifts in the build menu in a new game
-- **THEN** the Button lift and T-bar cards can be chosen, and Gondola 8, Gondola 10, Cable car 80, Cable car 100 and Cable car 150 show a lock icon and their caption
+- **THEN** the Button lift, T-bar and Double chairlift cards show their "from" price and can be chosen, and the other ten cards show a lock icon, their caption and "Not available"
 
 #### Scenario: Gondola unlocked while the choice is open
 - **GIVEN** the type choice is open and `research.lifts.gondola` is the active project
 - **WHEN** the gondola node is invented
-- **THEN** the Gondola 8 and Gondola 10 cards lose their lock and can be chosen
+- **THEN** the Gondola 8 and Gondola 10 cards lose their lock, show their price and can be chosen
+
+#### Scenario: Triple chairlift unlocked while the choice is open
+- **GIVEN** the type choice is open and `research.lifts.triple-chair` is the active project
+- **WHEN** the node is invented
+- **THEN** the Triple chairlift card loses its lock, shows its "from" price and can be chosen, and the Quad chairlift card stays locked

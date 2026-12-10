@@ -57,11 +57,19 @@ The lift panel SHALL show the lift's name or type and its condition as a whole p
 
 ### Requirement: Maintenance garage details
 
-The maintenance garage panel SHALL list each mechanic based there with their activity: "At the garage", "Riding to <lift>", "Servicing <lift>", "Repairing <lift>" or "Returning". It MUST also show the wage per mechanic per day, the number of lifts needing a repair or service, a Hire mechanic button and a Dismiss button per mechanic.
+The maintenance garage panel SHALL list each mechanic based there with their activity: "At the garage", "Riding to <lift>", "Servicing <lift>", "Repairing <lift>", "Driving groomer", "Driving groomer on <slope>" or "Returning". It MUST also show the number of lifts needing a repair or service and a **Manage mechanics** button of at least 44×44 reference pixels that opens the Staff panel. It MUST NOT offer Hire or Dismiss. At night, a groomer of the garage without a driver MUST show "No driver".
 
 #### Scenario: Garage panel
 - **WHEN** the player opens a garage with one mechanic servicing the Dorfbahn
-- **THEN** the panel lists "Servicing Dorfbahn", shows Tl 230 per day, and offers Hire mechanic and Dismiss
+- **THEN** the panel lists "Servicing Dorfbahn", offers Manage mechanics, and shows no Hire or Dismiss button
+
+#### Scenario: Manage mechanics
+- **WHEN** the player taps Manage mechanics
+- **THEN** the Staff panel opens
+
+#### Scenario: Groomer without driver
+- **WHEN** the player opens a garage at night with one driven groomer and one without a driver
+- **THEN** one groomer row shows its activity and the other shows "No driver"
 
 ### Requirement: Confirming dismissal
 
@@ -119,3 +127,24 @@ A gondola's lift panel SHALL show, in addition to the lift details, its type, wh
 #### Scenario: Mid-station shown
 - **WHEN** the player opens the panel of a gondola with a mid-station
 - **THEN** the panel says it has a mid-station and that it carries riders up and down
+
+### Requirement: Groomers in the garage panel
+
+The maintenance garage panel SHALL also list the garage's 2 groomers with their kind ("Standard groomer" or "Winch groomer") and activity: "At the garage", "Driving to <slope>", "Grooming <slope>" or "Returning". The rows MUST update while the panel is open.
+
+#### Scenario: Groomers in the panel
+- **WHEN** the player opens a garage at night while one groomer grooms Slope 3 and the other is at the garage
+- **THEN** the panel lists "Standard groomer: Grooming Slope 3" and "Standard groomer: At the garage"
+
+### Requirement: Make winch groomer
+
+Once `research.snow.winch-groomer` is invented, each standard groomer row in the garage panel SHALL have a "Make winch groomer" button of at least 44×44 reference pixels that shows the price and asks for Confirm or Cancel. Confirm MUST convert the groomer; Cancel MUST change nothing. Before the invention the button MUST NOT be shown.
+
+#### Scenario: Winch conversion offered
+- **GIVEN** `research.snow.winch-groomer` is invented
+- **WHEN** the player opens a garage with 2 standard groomers at home
+- **THEN** each groomer row has a "Make winch groomer" button showing Tl 40,000
+
+#### Scenario: No conversion before research
+- **WHEN** the player opens a garage before the winch groomer is invented
+- **THEN** no "Make winch groomer" button is shown

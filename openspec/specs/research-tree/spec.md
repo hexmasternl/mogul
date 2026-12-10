@@ -57,50 +57,41 @@ In a new game, exactly the catalogue items in the start set SHALL be available t
 
 ### Requirement: Node states
 
-Each node SHALL have exactly one state, derived from the research progress: **Invented** when it has been invented; **In progress** when it is the active project; **Queued** when it is in the research queue; **Coming soon** when it is planned; **Available** when every prerequisite is invented; **Locked** otherwise.
+Each node SHALL have exactly one state, derived from the research progress: **Invented** when it has been invented; **Coming soon** when it is planned; **On** when it is switched on; **Off** when every prerequisite is invented and it is not switched on; **Locked** otherwise. A node is **available** when it is On or Off. The states are used by the simulation and the Research panel list; the tree itself is not shown to the player.
 
 #### Scenario: Available after its prerequisite
 - **GIVEN** a game where `research.lifts.triple-chair` is invented
 - **WHEN** the state of `research.lifts.quad-chair` is read
-- **THEN** it is Available
+- **THEN** it is Off, and so available
 
 #### Scenario: Locked without its prerequisite
 - **WHEN** the state of `research.lifts.quad-chair` is read in a new game
 - **THEN** it is Locked
 
-### Requirement: Prerequisites gate starting and queueing
-
-A node SHALL be startable as the active project only when it is not planned, not invented, and every prerequisite is invented. A node SHALL be queueable only when it is not planned, not invented, not already active or queued, and every prerequisite is invented, active or earlier in the queue. A request that breaks these rules MUST be refused and change nothing. When a queued or active node is removed, every queued node that needs it MUST be removed from the queue too.
-
-#### Scenario: Queue behind the active prerequisite
-- **GIVEN** `research.lifts.triple-chair` is the active project
-- **WHEN** the player queues `research.lifts.quad-chair`
-- **THEN** it is queued
-
-#### Scenario: Refuse a node with a missing prerequisite
-- **WHEN** the player tries to start `research.lifts.quad-chair` in a new game
-- **THEN** the request is refused and the active project is unchanged
-
-#### Scenario: Removing a prerequisite clears its dependants
-- **GIVEN** `research.lifts.triple-chair` is active and `research.lifts.quad-chair` is queued
-- **WHEN** the player cancels `research.lifts.triple-chair`
-- **THEN** `research.lifts.quad-chair` is no longer in the queue
+#### Scenario: Switched on
+- **GIVEN** a new game where the player switched on `research.lifts.triple-chair`
+- **WHEN** its state is read
+- **THEN** it is On
 
 ### Requirement: Planned nodes
 
 A planned node SHALL be part of the tree and shown, but MUST NOT be startable or queueable, and MUST NOT count as invented for any other node's prerequisites.
 
 #### Scenario: Planned node cannot be started
-- **WHEN** the player tries to start `research.snow.grooming-basics`
+- **WHEN** the player tries to start `research.snow.snowmaking`
 - **THEN** the request is refused
 
 ### Requirement: Upgrade effects
 
-An upgrade effect SHALL change a named simulation value by a multiplier from the moment its node is invented. Effects on the same value MUST multiply. The active effects MUST follow only from the set of invented nodes, so a loaded game has the same effects as when it was saved. The known effects are: lift wear rate (`operations.lift-maintenance`, × 0.9) and mechanic work time (`operations.staff-training`, × 0.8).
+An upgrade effect SHALL change a named simulation value by a multiplier from the moment its node is invented. Effects on the same value MUST multiply. The active effects MUST follow only from the set of invented nodes, so a loaded game has the same effects as when it was saved. The known effects are: lift wear rate (`operations.lift-maintenance`, × 0.9), mechanic work time (`operations.staff-training`, × 0.8) and groomer speed (`snow.grooming-basics`, × 1.25).
 
 #### Scenario: Effect applied on invention
 - **WHEN** `research.operations.lift-maintenance` is invented
 - **THEN** the lift wear multiplier becomes 0.9
+
+#### Scenario: Groomer speed
+- **WHEN** `research.snow.grooming-basics` is invented
+- **THEN** the groomer speed multiplier becomes 1.25, and a standard groomer grooms 3.75 hectares per hour
 
 #### Scenario: Effects survive loading
 - **GIVEN** a game with `research.operations.lift-maintenance` and `research.operations.staff-training` invented
@@ -109,7 +100,7 @@ An upgrade effect SHALL change a named simulation value by a multiplier from the
 
 ### Requirement: Older saves get research data
 
-When any save is loaded, every node that is not planned and unlocks a catalogue item built in that save SHALL count as invented. A save written before research data existed SHALL also load with the start set available, no active project and an empty queue. Every built structure MUST be restored and keep working, whatever the lock state of its type.
+When any save is loaded, every node that is not planned and unlocks a catalogue item built in that save SHALL count as invented. A save written before research data existed SHALL also load with the start set available and no node switched on. Every built structure MUST be restored and keep working, whatever the lock state of its type.
 
 #### Scenario: Old save with a detachable
 - **GIVEN** a save without research data that holds a built Detachable Six and a Button lift
@@ -126,6 +117,11 @@ When any save is loaded, every node that is not planned and unlocks a catalogue 
 - **WHEN** it is loaded
 - **THEN** the gondola is restored and runs, `research.lifts.gondola` is Invented, and Gondola 8 and Gondola 10 can be built
 
+#### Scenario: Switched-on node invented by a built item
+- **GIVEN** a save in which `research.lifts.gondola` is switched on and not invented, and a Gondola 8 is built
+- **WHEN** it is loaded
+- **THEN** `research.lifts.gondola` is Invented and no longer switched on
+
 ### Requirement: Shipped tree content
 
 The shipped tree SHALL hold at least these nodes with these prerequisites and unlocks (costs are tunable):
@@ -139,8 +135,8 @@ The shipped tree SHALL hold at least these nodes with these prerequisites and un
 | `research.lifts.detachable-eight` | Detachable Eight | `lifts.detachable-six` | no |
 | `research.lifts.gondola` | Gondola 8, Gondola 10 | `lifts.detachable-six` | no |
 | `research.lifts.cable-car` | Cable car 80, 100, 150 | `lifts.gondola` | no |
-| `research.snow.grooming-basics` | Grooming upgrade | – | yes |
-| `research.snow.winch-groomer` | Winch groomer | `snow.grooming-basics` | yes |
+| `research.snow.grooming-basics` | Groomer speed +25 % | – | no |
+| `research.snow.winch-groomer` | Winch groomer | `snow.grooming-basics` | no |
 | `research.snow.snowmaking` | Snowmaking | `snow.grooming-basics` | yes |
 | `research.snow.terrain-park` | Terrain park | `snow.snowmaking` | yes |
 | `research.snow.night-lighting` | Night lighting | `snow.terrain-park` | yes |
@@ -175,6 +171,11 @@ The tree MUST NOT hold a node that unlocks the T-bar. The Triple chairlift node 
 - **WHEN** the state of `research.hospitality.luxury-hotels` is read
 - **THEN** it is Locked
 
+#### Scenario: Winch groomer is reachable
+- **GIVEN** a game where `research.snow.grooming-basics` is invented
+- **WHEN** the state of `research.snow.winch-groomer` is read
+- **THEN** it is Available
+
 ### Requirement: Every other lift type needs research
 
 Every lift type of every lift catalogue (tow lifts, fixed-grip chairlifts, detachable chairlifts, gondolas and cable cars) SHALL be a catalogue item the tree check knows. The Button lift, the T-bar and the Double chairlift MUST be in the start set. Every other lift type MUST be unlocked by exactly one node that is not planned.
@@ -194,7 +195,7 @@ Every lift type of every lift catalogue (tow lifts, fixed-grip chairlifts, detac
 
 ### Requirement: Removed node ids in saves
 
-A save SHALL load when it names a node id that the tree no longer holds, such as `research.lifts.tbar`. Such an id MUST be ignored wherever it appears (invented, active, queued or with saved points): it raises no error, unlocks nothing, applies no effect, and is not written back on the next save. An active project with such an id MUST NOT stay the active project, and its saved points are dropped.
+A save SHALL load when it names a node id that the tree no longer holds, such as `research.lifts.tbar`. Such an id MUST be ignored wherever it appears (invented, switched on, active, queued or with saved points): it raises no error, unlocks nothing, applies no effect, is not switched on, and is not written back on the next save. Its saved points are dropped.
 
 #### Scenario: Invented T-bar node in a save
 - **GIVEN** a save that lists `research.lifts.tbar` and `research.hospitality.hotels` as invented
@@ -202,9 +203,9 @@ A save SHALL load when it names a node id that the tree no longer holds, such as
 - **THEN** it loads without an error, `research.hospitality.hotels` is Invented, the T-bar can be built, and the next save does not list `research.lifts.tbar`
 
 #### Scenario: Active T-bar node in a save
-- **GIVEN** a save whose active project is `research.lifts.tbar` with 30 points and whose queue holds `research.hospitality.hotels`
+- **GIVEN** an older save whose active project is `research.lifts.tbar` with 30 points and whose queue holds `research.hospitality.hotels`
 - **WHEN** it is loaded
-- **THEN** it loads without an error, `research.lifts.tbar` is not the active project, and `research.hospitality.hotels` is still queued or has become the active project
+- **THEN** it loads without an error, `research.lifts.tbar` is not switched on and not written back, and `research.hospitality.hotels` is switched on
 
 ### Requirement: Lift upgrade nodes
 
@@ -230,3 +231,16 @@ A node SHALL be able to unlock lift upgrade ids from the lift upgrade catalogue,
 #### Scenario: Older save with a covered detachable
 - **WHEN** a save without research data for these nodes holds a detachable with covers
 - **THEN** it loads with `research.lifts.weather-covers` invented
+
+### Requirement: Prerequisites gate switching on
+
+A node SHALL be switchable on only when it is not planned, not invented, and every prerequisite is invented. A request that breaks this rule MUST be refused and change nothing. A switched-on node never loses its prerequisites, because invented nodes stay invented.
+
+#### Scenario: Refuse a node with a missing prerequisite
+- **WHEN** the player tries to switch on `research.lifts.quad-chair` in a new game
+- **THEN** the request is refused and no node is switched on
+
+#### Scenario: Switch on after the prerequisite
+- **GIVEN** `research.lifts.triple-chair` is invented
+- **WHEN** the player switches on `research.lifts.quad-chair`
+- **THEN** it is On
