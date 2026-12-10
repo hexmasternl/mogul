@@ -105,7 +105,8 @@ namespace Mogul.Simulation.Visitors
                     {
                         WalkToVenue(world, v);
                     }
-                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.LessonPhase == LessonPhase.None && v.WaitUntil <= now)
+                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.LessonPhase == LessonPhase.None
+                             && v.SalesPhase == 0 && v.ToiletPhase == 0 && v.WaitUntil <= now)
                     {
                         OnVenueLeft(v, now);
                         v.VenuesLeft--;
@@ -274,6 +275,9 @@ namespace Mogul.Simulation.Visitors
                 v.VenuesLeft = 0;
                 v.RetailId = -1;
                 v.RetailPhase = 0;
+                v.SalesPhase = 0;
+                v.ToiletPhase = 0;
+                v.LockerRoom = -1;
                 if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation)
                 {
                     SendHome(world, v);
@@ -283,6 +287,8 @@ namespace Mogul.Simulation.Visitors
             NightMood();
             Queues.Clear();
             _rentalLines.Clear();
+            _passLines.Clear();
+            _toiletLines.Clear();
             Stuck.Clear();
             QueueStats.CloseDay();
         }
@@ -561,6 +567,14 @@ namespace Mogul.Simulation.Visitors
                             ArriveAtRetail(v, t);
                         }
                     }
+                    else if (v.WalkPurpose == ToSales && v.SalesPhase == 1)
+                    {
+                        ArriveAtSalesPoint(v, t);
+                    }
+                    else if (v.WalkPurpose == ToToilet && v.ToiletPhase == 1)
+                    {
+                        ArriveAtToilet(v, t);
+                    }
                     else if (v.WalkPurpose == ToSchool)
                     {
                         ArriveAtSchool(world, v, t);
@@ -646,7 +660,7 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
-            var homeward = HourOf((long)t) >= Tuning.HomewardHour;
+            var homeward = HourOf((long)t) >= Tuning.HomewardHour || DayEnded(v, DayOf((long)t));
             if (!homeward && v.Kind == VisitorKind.DayVisitor)
             {
                 var g = Registry.FindGroup(v.GroupId);
@@ -655,6 +669,7 @@ namespace Mogul.Simulation.Visitors
 
             if (homeward)
             {
+                v.LockerRoom = -1; // heading home: the locker is emptied and free again (game-play-guest-amenities design §6)
                 if (v.Route.Count == 0 && TryWalkToShop(world, v, (long)t))
                 {
                     return;
@@ -668,6 +683,34 @@ namespace Mogul.Simulation.Visitors
 
                 FollowRoute(v);
                 return;
+            }
+
+            // A toilet at a lift top or slope end below 35 comfort (game-play-guest-amenities design §5).
+            if (TryWalkToToilet(world, v, node))
+            {
+                return;
+            }
+
+            // No pass for today yet: to a sales point first; without one today, home (design §3).
+            if (node.Kind == NetworkNodeKind.LiftBase && SellsAtSalesPoints(world))
+            {
+                var today = DayOf((long)t);
+                if (NeedsPass(v, today) && TryWalkToSalesPoint(world, v, (long)t))
+                {
+                    return;
+                }
+
+                if (WithoutPassToday(v, today))
+                {
+                    if (v.Route.Count == 0 && !PlanHome(v))
+                    {
+                        NoWay(v, t);
+                        return;
+                    }
+
+                    FollowRoute(v);
+                    return;
+                }
             }
 
             switch (node.Kind)
@@ -1156,7 +1199,14 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Node = home;
-            if (_world != null && (TryWalkToRental(_world, v, (long)t) || TryWalkToSchool(_world, v, (long)t)))
+            if (_world != null && SellsAtSalesPoints(_world) && WithoutPassToday(v, DayOf((long)t)))
+            {
+                v.Node = -1;
+                return; // gave up on a pass today: no skiing until tomorrow
+            }
+
+            v.Comfort = 100f;
+            if (_world != null && (TryWalkToRental(_world, v, (long)t) || TryWalkToPassOrAfter(_world, v, (long)t)))
             {
                 return;
             }

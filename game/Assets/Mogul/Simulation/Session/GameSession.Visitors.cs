@@ -154,8 +154,34 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>
-        private sealed class SessionVisitorWorld : IVisitorWorld, ILessonWorld
+        private sealed class SessionVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld
         {
+            private readonly List<VisitorAmenity> _amenities = new List<VisitorAmenity>();
+            private int _amenityCount = -1;
+
+            /// <summary>The built amenities (game-play-guest-amenities), rebuilt when one is added.</summary>
+            public IReadOnlyList<VisitorAmenity> Amenities
+            {
+                get
+                {
+                    var all = _s.Amenities.All;
+                    if (_amenityCount != all.Count)
+                    {
+                        _amenityCount = all.Count;
+                        _amenities.Clear();
+                        foreach (var a in all)
+                        {
+                            _amenities.Add(VisitorAmenity.Of(a));
+                        }
+                    }
+
+                    return _amenities;
+                }
+            }
+
+            /// <summary>The game sells passes at sales points (game-play-guest-amenities design §3).</summary>
+            public bool SellsPassesAtSalesPoints => true;
+
             private readonly GameSession _s;
             private readonly List<VisitorHome> _accommodations = new List<VisitorHome>();
             private readonly List<VisitorHome> _lots = new List<VisitorHome>();

@@ -32,7 +32,15 @@ namespace Mogul.Simulation.Visitors
                     return v.WalkPurpose == ToHome ? "Walking to " + HomeName(v)
                         : v.WalkPurpose == ToVenue ? "Walking to " + SubjectName(ThoughtSubjectKind.Venue, v.VenueId)
                         : v.WalkPurpose == ToRetail ? "Walking to a shop"
+                        : v.WalkPurpose == ToSales ? "Walking to buy a lift pass"
+                        : v.WalkPurpose == ToToilet ? "Walking to a toilet"
                         : _network.Node(v.Node) is { } node && !string.IsNullOrEmpty(node.Name) ? "Walking to " + node.Name : "Walking";
+                case VisitorState.InVenue when v.SalesPhase == 2:
+                    return "Waiting in the lift pass line";
+                case VisitorState.InVenue when v.ToiletPhase == 2:
+                    return "Waiting for a toilet";
+                case VisitorState.InVenue when v.ToiletPhase == 3:
+                    return "At the toilet";
                 case VisitorState.InVenue:
                     return v.RetailId >= 0
                         ? (v.RetailPhase == 1 ? "Waiting in the rental line" : v.RetailPhase == 2 ? "Being fitted for gear" : "Shopping")

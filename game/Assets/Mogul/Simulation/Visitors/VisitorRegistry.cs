@@ -145,6 +145,47 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The sale rolled on entering a shop (Tl; 0: buys nothing), booked on leaving.</summary>
         public int ShopSale;
 
+        // --- guest amenities (game-play-guest-amenities) -----------------------------------------------------------
+
+        /// <summary>The last day the visitor's passes cover; −1: none (they buy at a sales point before their first lift).</summary>
+        public long PassUntilDay = -1;
+
+        /// <summary>The day the visitor gave up queueing for a pass (no skiing that day); −1: none.</summary>
+        public long WentWithoutPassDay = -1;
+
+        /// <summary>The sales point the visitor walks to or waits at.</summary>
+        public Mogul.Simulation.Structures.StructureRef SalesPoint;
+
+        /// <summary>0 none, 1 walking to the sales point, 2 in its line.</summary>
+        public byte SalesPhase;
+
+        /// <summary>When the visitor joined the pass line (game seconds).</summary>
+        public double SalesSince;
+
+        /// <summary>Comfort 0–100: 100 when going out, falling while out; met by a toilet.</summary>
+        public float Comfort = 100f;
+
+        /// <summary>Comfort lost per game hour out (9–15, drawn once per visitor).</summary>
+        public float ComfortDropPerHour;
+
+        /// <summary>The toilet the visitor walks to or uses: a toilet block or a venue.</summary>
+        public Mogul.Simulation.Structures.StructureRef ToiletAt;
+
+        /// <summary>0 none, 1 walking to the toilet, 2 in its line, 3 inside.</summary>
+        public byte ToiletPhase;
+
+        /// <summary>When the visitor joined the toilet line (game seconds).</summary>
+        public double ToiletSince;
+
+        /// <summary>The day the visitor ended their ski day early at comfort 0 (they head home); −1: none.</summary>
+        public long DayEndedDay = -1;
+
+        /// <summary>The locker room the visitor holds a locker in; −1: none.</summary>
+        public int LockerRoom = -1;
+
+        /// <summary>The last day the visitor decided about a locker (rented or refused); −1: none.</summary>
+        public long LockerDay = -1;
+
         // --- mood (game-play-visitor-inspect) --------------------------------------------------------------------
 
         /// <summary>Mood 0–100 (<see cref="VisitorMood"/>); written only by simulation events.</summary>

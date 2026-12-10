@@ -256,6 +256,21 @@ namespace Mogul.Simulation.Visitors
             }
         }
 
+        /// <summary>A visitor gave up queueing for a lift pass (game-play-guest-amenities).</summary>
+        private void OnGaveUpPass(Visitor v, long now)
+        {
+        }
+
+        /// <summary>A visitor's comfort ran out with no toilet reached: they end their ski day.</summary>
+        private void OnComfortRanOut(Visitor v, long now)
+        {
+        }
+
+        /// <summary>A visitor rented a locker.</summary>
+        private void OnLockerRented(Visitor v, long now)
+        {
+        }
+
         /// <summary>The night (21:00): a stay guest's mood moves halfway back to its start and today's spending starts over.</summary>
         private void NightMood()
         {

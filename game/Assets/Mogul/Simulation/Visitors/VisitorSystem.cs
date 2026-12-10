@@ -133,6 +133,9 @@ namespace Mogul.Simulation.Visitors
             UpdateGroups(world, now);
             Move(world, now, motionSeconds);
             StepRentals(world, before, now);
+            StepPasses(world, before, now);
+            StepComfort(world, before, now);
+            StepLockers();
             StepShops(world, now);
             StepLessons(world, now);
             UpdateQueueStats(world, now);
@@ -225,6 +228,9 @@ namespace Mogul.Simulation.Visitors
             _boardingLifts.Clear();
             _boardingSeen = false;
             ResetRetail();
+            ResetPasses();
+            ResetComfort();
+            ResetLockers();
             ResetLessons();
             _headingFresh = false;
             MotionSeconds = 0.0;
@@ -287,7 +293,13 @@ namespace Mogul.Simulation.Visitors
 
         // --- payments --------------------------------------------------------------------------------------------
 
-        /// <summary>A group arrives: stay guests pay price × guests × nights and buy passes; day visitors buy a 1-day pass.</summary>
+        /// <summary>Whether <paramref name="world"/> sells passes at sales points instead of on arrival.</summary>
+        private static bool SellsAtSalesPoints(IVisitorWorld world) => (world as IAmenityWorld)?.SellsPassesAtSalesPoints == true;
+
+        /// <summary>
+        /// A group arrives: stay guests pay price × guests × nights. In a world without sales points they also buy their
+        /// passes here (day visitors a 1-day pass); otherwise passes are bought at a sales point before the first lift.
+        /// </summary>
         private void Pay(IVisitorWorld world, VisitorGroup group, long now)
         {
             Income.StartDay(DayOf(now));
@@ -307,9 +319,15 @@ namespace Mogul.Simulation.Visitors
                 }
             }
 
+            if (SellsAtSalesPoints(world))
+            {
+                return; // passes are bought at a sales point before the first lift (game-play-guest-amenities design §3)
+            }
+
             foreach (var id in group.Members)
             {
                 var v = Registry.Find(id);
+                v.PassUntilDay = group.Kind == VisitorKind.StayGuest ? group.StayStartDay + group.StayDays - 1 : group.StayStartDay;
                 var (passes, total) = group.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(group.StayDays, prices) : (new[] { 1 }, (long)prices[0]);
                 v.Passes = passes;
                 v.PassesPaidTaler = total;

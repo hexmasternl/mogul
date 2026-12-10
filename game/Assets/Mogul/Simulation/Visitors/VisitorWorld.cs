@@ -96,8 +96,16 @@ namespace Mogul.Simulation.Visitors
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
-    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld
+    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld
     {
+        /// <summary>The built amenities (game-play-guest-amenities).</summary>
+        public List<VisitorAmenity> AmenityList { get; } = new List<VisitorAmenity>();
+
+        public IReadOnlyList<VisitorAmenity> Amenities => AmenityList;
+
+        /// <summary>Off by default so the older visitor tests keep paying on arrival; the pass sale tests turn it on.</summary>
+        public bool SellsPassesAtSalesPoints { get; set; }
+
         /// <summary>The ski schools (game-play-ski-school-lessons).</summary>
         public List<LessonSchool> SchoolList { get; } = new List<LessonSchool>();
 

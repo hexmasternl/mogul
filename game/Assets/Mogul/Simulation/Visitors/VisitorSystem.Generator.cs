@@ -312,6 +312,7 @@ namespace Mogul.Simulation.Visitors
                 : Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard;
             InitIdentity(group);
 
+            _world = world; // going out on arrival sees the world's rentals, sales points and amenities
             SyncNetwork(world, now);
             UpdateGroups(world, now);
             return group;

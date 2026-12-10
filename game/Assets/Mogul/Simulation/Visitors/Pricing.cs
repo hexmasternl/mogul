@@ -311,6 +311,9 @@ namespace Mogul.Simulation.Visitors
             RentalToday = 0;
             ShopToday = 0;
             SkiSchoolToday = 0;
+            LockersToday = 0;
+            _bySalesPointToday.Clear();
+            _byLockerRoomToday.Clear();
             _bySchoolToday.Clear();
             _byRetailToday.Clear();
             _byAccommodationToday.Clear();
@@ -332,6 +335,72 @@ namespace Mogul.Simulation.Visitors
             LiftPassSeason += taler;
         }
 
+        private readonly SortedDictionary<StructureRef, long> _bySalesPointToday = new SortedDictionary<StructureRef, long>();
+        private readonly SortedDictionary<StructureRef, long> _bySalesPointSeason = new SortedDictionary<StructureRef, long>();
+
+        /// <summary>Lift-pass income per sales point (a pass office or a lift's window) today and this season.</summary>
+        public IReadOnlyDictionary<StructureRef, long> BySalesPointToday => _bySalesPointToday;
+
+        public IReadOnlyDictionary<StructureRef, long> BySalesPointSeason => _bySalesPointSeason;
+
+        /// <summary>Books passes sold at <paramref name="salesPoint"/> (game-play-guest-amenities design §3).</summary>
+        public void LiftPass(StructureRef salesPoint, long taler)
+        {
+            LiftPass(taler);
+            _bySalesPointToday.TryGetValue(salesPoint, out var t);
+            _bySalesPointToday[salesPoint] = t + taler;
+            _bySalesPointSeason.TryGetValue(salesPoint, out var s);
+            _bySalesPointSeason[salesPoint] = s + taler;
+        }
+
+        internal void RestoreSalesPoint(StructureRef salesPoint, long today, long season)
+        {
+            if (today != 0)
+            {
+                _bySalesPointToday[salesPoint] = today;
+            }
+
+            if (season != 0)
+            {
+                _bySalesPointSeason[salesPoint] = season;
+            }
+        }
+
+        /// <summary>Locker rentals (game-play-guest-amenities design §6) today and this season, in total and per locker room.</summary>
+        public long LockersToday;
+        public long LockersSeason;
+
+        private readonly SortedDictionary<StructureRef, long> _byLockerRoomToday = new SortedDictionary<StructureRef, long>();
+        private readonly SortedDictionary<StructureRef, long> _byLockerRoomSeason = new SortedDictionary<StructureRef, long>();
+
+        public IReadOnlyDictionary<StructureRef, long> ByLockerRoomToday => _byLockerRoomToday;
+
+        public IReadOnlyDictionary<StructureRef, long> ByLockerRoomSeason => _byLockerRoomSeason;
+
+        /// <summary>Books a locker rental in <paramref name="room"/>.</summary>
+        public void Lockers(StructureRef room, long taler)
+        {
+            LockersToday += taler;
+            LockersSeason += taler;
+            _byLockerRoomToday.TryGetValue(room, out var t);
+            _byLockerRoomToday[room] = t + taler;
+            _byLockerRoomSeason.TryGetValue(room, out var s);
+            _byLockerRoomSeason[room] = s + taler;
+        }
+
+        internal void RestoreLockerRoom(StructureRef room, long today, long season)
+        {
+            if (today != 0)
+            {
+                _byLockerRoomToday[room] = today;
+            }
+
+            if (season != 0)
+            {
+                _byLockerRoomSeason[room] = season;
+            }
+        }
+
         internal void RestoreSeason(StructureRef structure, long taler) => _byAccommodationSeason[structure] = taler;
 
         internal void RestoreToday(StructureRef structure, long taler) => _byAccommodationToday[structure] = taler;
@@ -341,6 +410,11 @@ namespace Mogul.Simulation.Visitors
             AccommodationToday = AccommodationSeason = LiftPassToday = LiftPassSeason = 0;
             RentalToday = RentalSeason = ShopToday = ShopSeason = 0;
             SkiSchoolToday = SkiSchoolSeason = 0;
+            LockersToday = LockersSeason = 0;
+            _bySalesPointToday.Clear();
+            _bySalesPointSeason.Clear();
+            _byLockerRoomToday.Clear();
+            _byLockerRoomSeason.Clear();
             _bySchoolToday.Clear();
             _bySchoolSeason.Clear();
             _byRetailToday.Clear();

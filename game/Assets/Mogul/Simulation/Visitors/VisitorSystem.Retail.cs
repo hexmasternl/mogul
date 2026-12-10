@@ -420,7 +420,7 @@ namespace Mogul.Simulation.Visitors
             v.Edge = -1;
             v.Route.Clear();
             v.Node = NearestNode(v.Position);
-            if (TryWalkToSchool(world, v, now)) // a lesson after the rental (game-play-ski-school-lessons design §3)
+            if (TryWalkToPassOrAfter(world, v, now)) // a pass, a locker and a lesson after the rental (guest amenities, ski school)
             {
                 return;
             }
