@@ -1,6 +1,6 @@
 ## 1. Calendar rate and exact steps
 
-- [ ] 1.1 Add a sub-second remainder (tenths of a game second) to `GameCalendar` and make `AdvanceSeconds` exact: add `rate × step × 10` tenths per step, roll whole seconds into `GameSeconds`, keep the 21:00 / 08:00 boundary split exact in tenths, and clear the remainder when the morning lands on 08:00:00; unit-test a 1.5 s day step, a boundary-crossing step and 10 000 steps from 08:00 ending at 12:10:00.
+- [x] 1.1 Add a sub-second remainder (tenths of a game second) to `GameCalendar` and make `AdvanceSeconds` exact: add `rate × step × 10` tenths per step, roll whole seconds into `GameSeconds`, keep the 21:00 / 08:00 boundary split exact in tenths, and clear the remainder when the morning lands on 08:00:00; unit-test a 1.5 s day step, a boundary-crossing step and 10 000 steps from 08:00 ending at 12:10:00.
 - [ ] 1.2 Set `GameClockSettings.DayRate` to 15 and update its doc comment; check `VisitorSystem.Step`, `MechanicPresenter` and every other `DayRate` user still derive correctly.
 - [ ] 1.3 Add the remainder to `CalendarSnapshot` (optional, default 0) in `SaveSnapshot.cs` and save/restore it in `GameSession.Saving.cs`, following the existing format-version convention; test a save-mid-second round trip and loading an older save.
 
