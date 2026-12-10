@@ -7,7 +7,7 @@
 ## 2. Speeds
 
 - [x] 2.1 Change `GameSpeed` to `Paused, Play, Fast, Faster, Fastest` and `GameSpeedControl.DefaultFactors` to `{ 0, 1, 4, 8, 20 }` (five factors, tunable); update `GameSession`, `SimulationRunner` (hitch-cap comment) and the dev sandboxes under `Tools/Dev/`.
-- [ ] 2.2 Switch `VisitorSimulationProfiler` and other profiler scenarios from `Hyper` to `Fastest`.
+- [x] 2.2 Switch `VisitorSimulationProfiler` and other profiler scenarios from `Hyper` to `Fastest`.
 - [ ] 2.3 Update tests that reference the old speeds or the 60× rate (clock times after N real seconds, speed scenarios) to the new values.
 
 ## 3. HUD and shortcuts
