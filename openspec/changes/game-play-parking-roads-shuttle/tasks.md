@@ -3,7 +3,7 @@
 ## 1. Road network (simulation)
 
 - [x] 1.1 Add `Mogul.Simulation.Infrastructure.RoadNetwork` (nodes, 6 m edges, snapping a new road onto an existing edge, joining at crossings, shortest route, reachability from the map-edge node). Verify with EditMode tests for split, crossing join, shortest route and reachability.
-- [ ] 1.2 Add the fixed valley road points to tuning data (chosen from the committed base map: map edge to the valley floor's centre, 5° or flatter) and create the valley road in `GameSession` on new game and on load when missing. Verify with a test that a new game and an older save both have the valley road, and that the balance is unchanged.
+- [x] 1.2 Add the fixed valley road points to tuning data (chosen from the committed base map: map edge to the valley floor's centre, 5° or flatter) and create the valley road in `GameSession` on new game and on load when missing. Verify with a test that a new game and an older save both have the valley road, and that the balance is unchanged.
 - [ ] 1.3 Add road placement checks (valley floor, play area, at most 7° along the length, no building, lot, stop, lift station or corridor, or slope in the way) with the reason texts from the `roads` spec. Verify with one test per reason.
 - [ ] 1.4 Add the road price per metre and the running cost per metre per hour (labelled snow clearing) to `DefaultPrices` and `PriceList`, add a `BuildRoadCommand` that re-checks, quotes and charges, and register roads as a running-cost source. Verify with tests for the quote, the charge, not enough money, and hourly booking.
 

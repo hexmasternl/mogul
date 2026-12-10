@@ -214,6 +214,7 @@ namespace Mogul.Simulation.Session
             };
             CaptureStructures(s);
             CaptureVisitors(s);
+            s.Infrastructure = CaptureInfrastructure(); // format 35 (game-play-parking-roads-shuttle)
             s.Research = Research.Capture();
             s.Progression = CaptureProgression();
             s.Milestones = CaptureMilestones(); // format 31 (game-play-milestones)
@@ -396,6 +397,7 @@ namespace Mogul.Simulation.Session
             FinanceSaving.Restore(Finance, snapshot.Finance, Calendar.LocalDateTime);
             RestoreStructures(snapshot);
             RestoreVisitors(snapshot);
+            RestoreInfrastructure(snapshot.Infrastructure); // format 35; older saves migrate here
             Research.Restore(snapshot.Research);
             // Every load: a node whose items the save already built counts as invented, so the player can build them again
             // (game-research-tree design §8; game-play-tbar-start-lift design §4 covers gondolas and cable cars built before

@@ -123,6 +123,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Loans, debt state and collateral (format 34, game-play-bank-loans; older saves: null, migrated on restore).</summary>
         public BankSnapshot Bank;
 
+        /// <summary>Roads, bus stops, shuttle lines and cars (format 35, game-play-parking-roads-shuttle; null in older saves).</summary>
+        public InfrastructureSnapshot Infrastructure;
+
         /// <summary>The weather seed and the Top and Valley snow depths (format 17, game-play-weather; older saves: fixed seed, 114/64 cm).</summary>
         public WeatherSnapshot Weather = new WeatherSnapshot();
 
