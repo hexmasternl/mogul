@@ -114,6 +114,23 @@ namespace Mogul.Simulation.Lifts.Chair
             return OrientedRect.FromFrame(frame, math.min(a, b), math.max(a, b), -half, half);
         }
 
+        /// <summary>
+        /// The ground a chairlift from <paramref name="basePosition"/> to <paramref name="top"/> keeps clear of other
+        /// lifts: base station, end station and the corridor (also rebuilt this way for a loaded chairlift).
+        /// </summary>
+        public static OrientedRect[] Occupied(IChairLineSpec spec, float2 basePosition, float2 top)
+        {
+            var frame = new LineFrame(basePosition, top);
+            var lh = frame.HorizontalLength;
+            var half = spec.Gauge * 0.5f + CorridorSide;
+            return new[]
+            {
+                StationFootprint(spec, frame, 0f, 1f),
+                StationFootprint(spec, frame, lh, -1f),
+                OrientedRect.FromFrame(frame, 0f, math.max(lh, 0.1f), -half, half),
+            };
+        }
+
         /// <summary>The base station facing <paramref name="facingDegrees"/> (yaw, 0 = north) at <paramref name="position"/> (step 1).</summary>
         public static List<GondolaLineIssue> CheckBase(IChairLineSpec spec, float2 position, float facingDegrees, ITowTerrain terrain, GondolaSite site = null)
         {
@@ -137,9 +154,9 @@ namespace Mogul.Simulation.Lifts.Chair
             var plan = new ChairLinePlan(spec, basePosition, top);
             var frame = plan.Frame;
             var lh = frame.HorizontalLength;
-            plan.Footprints = new[] { StationFootprint(spec, frame, 0f, 1f), StationFootprint(spec, frame, lh, -1f) };
-            var half = spec.Gauge * 0.5f + CorridorSide;
-            plan.Corridor = OrientedRect.FromFrame(frame, 0f, math.max(lh, 0.1f), -half, half);
+            var occupied = Occupied(spec, basePosition, top);
+            plan.Footprints = new[] { occupied[0], occupied[1] };
+            plan.Corridor = occupied[2];
 
             if (lh < 2f * spec.HallBeyond + 2f)
             {

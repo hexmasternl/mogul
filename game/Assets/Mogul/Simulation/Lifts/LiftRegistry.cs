@@ -55,10 +55,10 @@ namespace Mogul.Simulation.Lifts
 
         public IReadOnlyList<TowLift> TowLifts => _towLifts;
 
-        /// <summary>Fixed-grip chairlifts (chair design §4); not in the occupancy yet, the line-solver change adds that.</summary>
+        /// <summary>Fixed-grip chairlifts (chair design §4); tool-built and loaded ones are in the occupancy with their stations and corridor.</summary>
         public IReadOnlyList<ChairLift> ChairLifts => _chairLifts;
 
-        /// <summary>Detachable chairlifts (detachable design §4); not in the occupancy yet, the line-solver change adds that.</summary>
+        /// <summary>Detachable chairlifts (detachable design §4); tool-built and loaded ones are in the occupancy with their stations and corridor.</summary>
         public IReadOnlyList<DetachableLift> DetachableLifts => _detachableLifts;
 
         public IReadOnlyList<OrientedRect> Occupied => _occupied;
@@ -81,23 +81,49 @@ namespace Mogul.Simulation.Lifts
         public TowLift Find(int id) => _towLifts.Find(l => l.Id == id);
 
         /// <summary>Adds a chairlift on a built cable path and returns it.</summary>
-        public ChairLift AddChairLift(ChairCablePath path)
+        public ChairLift AddChairLift(ChairCablePath path, IEnumerable<OrientedRect> occupied = null)
         {
             var id = _nextId++;
             var lift = new ChairLift(id, path, Modifiers(id));
             _chairLifts.Add(lift);
+            AddChairOccupied(id, occupied);
             return lift;
         }
 
         public ChairLift FindChairLift(int id) => _chairLifts.Find(l => l.Id == id);
 
         /// <summary>Adds a detachable chairlift on a built cable path and returns it.</summary>
-        public DetachableLift AddDetachableLift(DetachableCablePath path)
+        public DetachableLift AddDetachableLift(DetachableCablePath path, IEnumerable<OrientedRect> occupied = null)
         {
             var id = _nextId++;
             var lift = new DetachableLift(id, path, Modifiers(id));
             _detachableLifts.Add(lift);
+            AddChairOccupied(id, occupied);
             return lift;
+        }
+
+        /// <summary>The ground each chairlift (either family) keeps clear: its stations and corridor (chair-lift-build-tool).</summary>
+        private readonly Dictionary<int, List<OrientedRect>> _chairOccupied = new Dictionary<int, List<OrientedRect>>();
+
+        private void AddChairOccupied(int id, IEnumerable<OrientedRect> occupied)
+        {
+            if (occupied == null)
+            {
+                return;
+            }
+
+            var rects = new List<OrientedRect>(occupied);
+            _chairOccupied[id] = rects;
+            _occupied.AddRange(rects);
+        }
+
+        private void RemoveChairOccupied(int id)
+        {
+            if (_chairOccupied.TryGetValue(id, out var rects))
+            {
+                _chairOccupied.Remove(id);
+                RemoveOccupied(rects);
+            }
         }
 
         public DetachableLift FindDetachableLift(int id) => _detachableLifts.Find(l => l.Id == id);
@@ -216,12 +242,14 @@ namespace Mogul.Simulation.Lifts
             var chair = FindChairLift(id);
             if (chair != null)
             {
+                RemoveChairOccupied(id);
                 return _chairLifts.Remove(chair);
             }
 
             var detachable = FindDetachableLift(id);
             if (detachable != null)
             {
+                RemoveChairOccupied(id);
                 return _detachableLifts.Remove(detachable);
             }
 
@@ -244,13 +272,18 @@ namespace Mogul.Simulation.Lifts
             return false;
         }
 
-        /// <summary>The ground the lift with this id occupies (stations, corridor, towers); empty for chairlifts and unknown ids.</summary>
+        /// <summary>The ground the lift with this id occupies (stations, corridor, towers); empty for unknown ids and sandbox chairlifts.</summary>
         public IReadOnlyList<OrientedRect> OccupiedBy(int id)
         {
             var tow = Find(id);
             if (tow != null)
             {
                 return new List<OrientedRect>(tow.Plan.Occupied);
+            }
+
+            if (_chairOccupied.TryGetValue(id, out var chair))
+            {
+                return new List<OrientedRect>(chair);
             }
 
             return (IReadOnlyList<OrientedRect>)FindGondolaLift(id)?.Occupied ?? FindCableCar(id)?.Occupied ?? System.Array.Empty<OrientedRect>();
