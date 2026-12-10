@@ -44,6 +44,25 @@ namespace Mogul.Simulation.Visitors
 
         public VisitorRegistry Registry { get; } = new VisitorRegistry();
 
+        /// <summary>The distinct visitors in the resort per game day (game-play-milestones task 1.3).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Saved with the milestones from format 31.")]
+        public DailyVisitorCount DailyVisitors { get; } = new DailyVisitorCount();
+
+        /// <summary>Closes the visitor day at the nightly tick: the next day starts with the visitors still in the resort.</summary>
+        public void CloseVisitorDay()
+        {
+            var present = new List<int>();
+            foreach (var g in Registry.Groups)
+            {
+                if (g.HasArrived)
+                {
+                    present.AddRange(g.Members);
+                }
+            }
+
+            DailyVisitors.CloseDay(present);
+        }
+
         public PriceBook Prices { get; } = new PriceBook();
 
         public RefusalMonitor Refusals { get; } = new RefusalMonitor();
@@ -228,6 +247,7 @@ namespace Mogul.Simulation.Visitors
         internal void Reset()
         {
             Registry.Clear();
+            DailyVisitors.Clear();
             Prices.Clear();
             Refusals.Clear();
             Income.Clear();

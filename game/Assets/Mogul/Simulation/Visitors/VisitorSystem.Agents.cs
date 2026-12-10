@@ -169,6 +169,7 @@ namespace Mogul.Simulation.Visitors
                 v.Position = v.PreviousPosition = home;
                 v.Node = -1;
                 v.Edge = -1;
+                DailyVisitors.Record(id);
             }
 
             Pay(world, group, now);

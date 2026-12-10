@@ -57,7 +57,7 @@ namespace Mogul.Simulation.Milestones
             () => session.SlopeNetwork.Slopes.Count,
             () => TopsOf(session),
             () => session.ResortValue.Result.Stars,
-            () => 0); // the visitor day count follows with the visitor system counter
+            () => session.Visitors.DailyVisitors.LastDayCount);
 
         private static IEnumerable<MilestoneLiftTop> TopsOf(GameSession session)
         {
