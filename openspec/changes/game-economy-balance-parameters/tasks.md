@@ -48,7 +48,8 @@
 ## 5. First rebalance
 
 - [x] 5.1 Put the first-pass lift and terrain values of design §6 in `balance.json`. Verify that the validator reports no problems.
-- [ ] 5.2 Add `EconomyBalanceTests` for the `balance-parameters` "First balance targets" scenarios: "Reference first resort is affordable", "Reference resort covers its running costs" and "Bigger lifts stay a goal", plus the Double target. Verify that they pass on the shipped file and fail on the old values (run them once against a test copy with the old values).
+- [x] 5.2 Add `EconomyBalanceTests` for the `balance-parameters` "First balance targets" scenarios: "Reference first resort is affordable", "Reference resort covers its running costs" and "Bigger lifts stay a goal", plus the Double target. Verify that they pass on the shipped file and fail on the old values (run them once against a test copy with the old values).
+  - Note (implementation): `EconomyBalanceTests` runs in the combined pass. `TheOldValues_MissTheTargets` is the run against the old values, kept as a test: the old prices fail both the affordability target and the running-cost target. Worked numbers: the reference resort costs Tl 833,000 (42 %) and runs at Tl 2,390 a day against Tl 4,500 of passes. A 1,000 m Double costs Tl 1,300,000 and a 1,500 m Detachable Quad Tl 7,350,000.
 - [ ] 5.3 Update tests and play-mode fixtures that assert exact old prices (for example a 640 m T-bar at Tl 684,000) to read them from the price list or to use the new rounded amounts. Verify that both test suites pass.
 - [ ] 5.4 Playtest a new game: build two Button lifts, a T-bar and four slopes, run a few in-game weeks at default prices, and check that money is left and the balance grows. Record the result and any tuning in the change's design open questions.
 
