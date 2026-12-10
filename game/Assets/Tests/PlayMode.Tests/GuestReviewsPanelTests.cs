@@ -135,5 +135,97 @@ namespace Mogul.Tests
             yield return Frames(2);
             Assert.IsFalse(Panel.IsOpen, "Escape");
         }
+
+        // --- 4.2 ---------------------------------------------------------------------------------------------------
+
+        private IEnumerator Pick(GuestReviewFilter filter, string option, bool touch)
+        {
+            var button = Panel.FilterButton(filter);
+            Assert.GreaterOrEqual(button.worldBound.width + 0.5f, 44f, filter + " filter");
+            Assert.GreaterOrEqual(button.worldBound.height + 0.5f, 44f, filter + " filter");
+            Click(button, touch);
+            yield return Frames(3);
+            Assert.AreEqual(filter, Panel.OpenFilter);
+            var choice = Panel.OptionButton(option);
+            Assert.IsNotNull(choice, option);
+            foreach (var b in Panel.Options.Query<Button>().ToList())
+            {
+                Assert.GreaterOrEqual(b.worldBound.width + 0.5f, 44f, b.text);
+                Assert.GreaterOrEqual(b.worldBound.height + 0.5f, 44f, b.text);
+            }
+
+            Click(choice, touch);
+            yield return Frames(3);
+            Assert.IsNull(Panel.OpenFilter, "choosing closes the options");
+        }
+
+        [UnityTest]
+        public IEnumerator TheOneStarFilter_Lists12Of80_WithAverage1([Values(false, true)] bool touch)
+        {
+            yield return NewGame();
+            Session.Visitors.Reviews.Clear();
+            for (var i = 0; i < 80; i++)
+            {
+                Session.Visitors.Reviews.Add(NewReview(i < 12 ? 1 : 2 + i % 4, "Review " + i));
+            }
+
+            yield return OpenFromTheMenu(touch);
+            Assert.AreEqual("80 reviews", Panel.CountLabel.text);
+            Assert.AreEqual("Stars: All", Panel.FilterButton(GuestReviewFilter.Stars).text);
+            yield return Pick(GuestReviewFilter.Stars, "1 star", touch);
+            Assert.AreEqual("Stars: 1 star", Panel.FilterButton(GuestReviewFilter.Stars).text);
+            Assert.AreEqual(12, Panel.CardCount);
+            Assert.AreEqual("12 reviews", Panel.CountLabel.text);
+            Assert.AreEqual("1.0", Panel.AverageLabel.text);
+            Assert.AreEqual("Review 11", Panel.CardText(0), "still newest first");
+        }
+
+        [UnityTest]
+        public IEnumerator BeginnerAndLiftsAndQueues_Combine_AndTheAverageIsTheirs()
+        {
+            yield return NewGame();
+            Session.Visitors.Reviews.Clear();
+            var feed = Session.Visitors.Reviews;
+            feed.Add(NewReview(1, "Beginner queues 1", VisitorSkill.Beginner, topic: ReviewTopic.LiftsAndQueues));
+            feed.Add(NewReview(2, "Beginner queues 2", VisitorSkill.Beginner, topic: ReviewTopic.LiftsAndQueues));
+            feed.Add(NewReview(5, "Beginner pistes", VisitorSkill.Beginner, topic: ReviewTopic.Pistes));
+            feed.Add(NewReview(4, "Expert queues", VisitorSkill.Expert, topic: ReviewTopic.LiftsAndQueues));
+            feed.Add(NewReview(3, "Beginner neutral", VisitorSkill.Beginner));
+            yield return OpenFromTheMenu(true);
+            yield return Pick(GuestReviewFilter.Topic, "Lifts & queues", true);
+            Assert.AreEqual(3, Panel.CardCount);
+            yield return Pick(GuestReviewFilter.Skill, "Beginner", true);
+            Assert.AreEqual(2, Panel.CardCount);
+            Assert.AreEqual("Beginner queues 2", Panel.CardText(0));
+            Assert.AreEqual("Beginner queues 1", Panel.CardText(1));
+            Assert.AreEqual("1.5", Panel.AverageLabel.text);
+            Assert.AreEqual("2 reviews", Panel.CountLabel.text);
+        }
+
+        [UnityTest]
+        public IEnumerator NoMatch_ShowsClearFilters_WhichRestoresAll()
+        {
+            yield return NewGame();
+            Session.Visitors.Reviews.Clear();
+            Session.Visitors.Reviews.Add(NewReview(4, "Good", budget: VisitorBudget.Standard));
+            Session.Visitors.Reviews.Add(NewReview(3, "Fine", budget: VisitorBudget.Economy));
+            yield return OpenFromTheMenu(false);
+            Assert.IsFalse(IsShown(Panel.ClearFiltersButton));
+            yield return Pick(GuestReviewFilter.Budget, "Luxury", false);
+            Assert.AreEqual(0, Panel.CardCount);
+            Assert.IsTrue(IsShown(Panel.NoMatchLabel));
+            Assert.AreEqual(GuestReviewsPanel.NoMatchText, Panel.NoMatchLabel.text);
+            Assert.IsFalse(IsShown(Panel.EmptyLabel), "not the no-reviews-yet text");
+            Assert.IsTrue(IsShown(Panel.ClearFiltersButton));
+            Assert.GreaterOrEqual(Panel.ClearFiltersButton.worldBound.width + 0.5f, 44f);
+            Assert.GreaterOrEqual(Panel.ClearFiltersButton.worldBound.height + 0.5f, 44f);
+            Click(Panel.ClearFiltersButton, true);
+            yield return Frames(3);
+            Assert.AreEqual(2, Panel.CardCount);
+            Assert.AreEqual("3.5", Panel.AverageLabel.text);
+            Assert.AreEqual("Budget: All", Panel.FilterButton(GuestReviewFilter.Budget).text);
+            Assert.IsFalse(IsShown(Panel.NoMatchLabel));
+            Assert.IsFalse(IsShown(Panel.ClearFiltersButton));
+        }
     }
 }

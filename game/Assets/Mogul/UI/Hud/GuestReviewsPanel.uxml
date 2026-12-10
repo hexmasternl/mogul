@@ -14,8 +14,13 @@
                 <ui:Label name="guest-reviews-average" text="–" class="h2 guest-reviews__average" picking-mode="Ignore" />
                 <ui:Label name="guest-reviews-count" text="0 reviews" class="body guest-reviews__count" picking-mode="Ignore" />
             </ui:VisualElement>
+            <!-- Stars, Skill, Budget and Topic: each button opens its options below the row; filters are not saved. -->
+            <ui:VisualElement name="guest-reviews-filters" class="guest-reviews__filters" />
+            <ui:VisualElement name="guest-reviews-options" class="guest-reviews__options" />
             <ui:ScrollView name="guest-reviews-body" class="panel__body guest-reviews__body">
                 <ui:Label name="guest-reviews-empty" text="No guest has written a review yet." class="body guest-reviews__empty" picking-mode="Ignore" />
+                <ui:Label name="guest-reviews-no-match" text="No reviews match these filters." class="body guest-reviews__empty" picking-mode="Ignore" />
+                <ui:Button name="guest-reviews-clear" text="Clear filters" class="mogul-button guest-reviews__clear" />
                 <ui:VisualElement name="guest-reviews-list" class="guest-reviews__list" />
             </ui:ScrollView>
         </ui:VisualElement>

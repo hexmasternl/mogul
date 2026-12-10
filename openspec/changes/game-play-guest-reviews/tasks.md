@@ -19,7 +19,7 @@ Before starting, check that `game-play-visitor-inspect` (#60) has landed on `dev
 ## 4. Panel
 
 - [x] 4.1 Add the Resort menu entry **Guest reviews** and its left-anchored panel: average and count, newest-first list, empty text, Close / tap outside / Escape, refresh at most twice a second (design §5). Verify with edit-mode UI tests: opening shows the newest review first; a review written while open appears on top and updates the average; the empty state text shows; every control is at least 44×44 px; one top popup at a time still holds.
-- [ ] 4.2 Add the Stars, Skill, Budget and Topic filters, the no-match text with Clear filters, and the average that follows the filter (design §5). Verify with edit-mode UI tests: 12 of 80 one-star reviews list 12 with average 1.0; Beginner + Lifts & queues combine; no match shows Clear filters, which restores all.
+- [x] 4.2 Add the Stars, Skill, Budget and Topic filters, the no-match text with Clear filters, and the average that follows the filter (design §5). Verify with edit-mode UI tests: 12 of 80 one-star reviews list 12 with average 1.0; Beginner + Lifts & queues combine; no match shows Clear filters, which restores all.
 - [ ] 4.3 Add Show me on review cards (camera focus and selection; hidden for removed places) (design §5). Verify with edit-mode UI tests: Show me on a Dorfbahn review moves the focus to its base station and opens its details panel; a demolished lift's review keeps its text and has no Show me. Check the panel at 1280×720 and 1440×1080 at the largest UI scale for overlap with the HUD.
 
 ## 5. Docs and balance

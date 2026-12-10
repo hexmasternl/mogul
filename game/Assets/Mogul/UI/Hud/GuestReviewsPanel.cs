@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Mogul.Simulation.Economy.ResortValue;
 using Mogul.Simulation.Session;
+using Mogul.Simulation.Visitors;
 using Mogul.Simulation.Visitors.Reviews;
 using Mogul.UI.Details;
 using UnityEngine;
@@ -9,6 +11,15 @@ using UnityEngine.UIElements;
 
 namespace Mogul.UI.Hud
 {
+    /// <summary>The four filters of the Guest reviews panel (guest-reviews "Filters").</summary>
+    public enum GuestReviewFilter
+    {
+        Stars,
+        Skill,
+        Budget,
+        Topic,
+    }
+
     /// <summary>
     /// The Guest reviews panel (guest-reviews spec "Guest reviews panel", design §5), opened from the Resort menu: the average
     /// stars (one decimal) and the number of reviews, then the reviews of the groups that left, newest first. Anchored to the
@@ -24,6 +35,14 @@ namespace Mogul.UI.Hud
         public const string HiddenClass = "hud--hidden";
         public const string EmptyText = "No guest has written a review yet.";
         public const string StarOnClass = "guest-reviews__star--on";
+        public const string NoMatchText = "No reviews match these filters.";
+        public const string ClearFiltersText = "Clear filters";
+        public const string AllText = "All";
+        public const string FilterOpenClass = "guest-reviews__filter--open";
+        public const string FilterSetClass = "guest-reviews__filter--set";
+        public const string OptionSelectedClass = "guest-reviews__option--selected";
+
+        private static readonly GuestReviewFilter[] Filters = { GuestReviewFilter.Stars, GuestReviewFilter.Skill, GuestReviewFilter.Budget, GuestReviewFilter.Topic };
 
         /// <summary>The least real time between two refreshes while open (ms).</summary>
         public const int RefreshIntervalMs = 500;
@@ -37,6 +56,10 @@ namespace Mogul.UI.Hud
         private readonly VisualElement _hud;
         private readonly List<Review> _shown = new List<Review>();
         private IVisualElementScheduledItem _timer;
+        private readonly Dictionary<GuestReviewFilter, Button> _filterButtons = new Dictionary<GuestReviewFilter, Button>();
+
+        /// <summary>The chosen option per filter; -1 is All (stars 1–5, otherwise the enum value).</summary>
+        private readonly Dictionary<GuestReviewFilter, int> _chosen = new Dictionary<GuestReviewFilter, int>();
         private ReviewFeed _feed;
         private bool _dirty;
 
@@ -55,6 +78,24 @@ namespace Mogul.UI.Hud
             AverageLabel = Container.Q<Label>("guest-reviews-average");
             CountLabel = Container.Q<Label>("guest-reviews-count");
             List = Container.Q("guest-reviews-list");
+            NoMatchLabel = Container.Q<Label>("guest-reviews-no-match");
+            ClearFiltersButton = Container.Q<Button>("guest-reviews-clear");
+            Options = Container.Q("guest-reviews-options");
+            var filters = Container.Q("guest-reviews-filters");
+            foreach (var f in Filters)
+            {
+                _chosen[f] = -1;
+                var filter = f;
+                var button = new Button(() => ToggleOptions(filter)) { name = "guest-reviews-filter-" + f.ToString().ToLowerInvariant() };
+                button.AddToClassList("mogul-button");
+                button.AddToClassList("guest-reviews__filter");
+                _filterButtons[f] = button;
+                filters.Add(button);
+            }
+
+            ClearFiltersButton.clicked += ClearFilters;
+            ShowOptions(null);
+            UpdateFilterButtons();
             CloseButton.clicked += Close;
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
             Panel.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
@@ -82,6 +123,16 @@ namespace Mogul.UI.Hud
         /// <summary>The review cards, newest first.</summary>
         public VisualElement List { get; }
 
+        public Label NoMatchLabel { get; }
+
+        public Button ClearFiltersButton { get; }
+
+        /// <summary>The options of the open filter (44 px buttons); empty when none is open.</summary>
+        public VisualElement Options { get; }
+
+        /// <summary>The filter whose options are showing, or null.</summary>
+        public GuestReviewFilter? OpenFilter { get; private set; }
+
         public bool IsOpen { get; private set; }
 
         /// <summary>Times the content was rebuilt (for tests: at most twice a second).</summary>
@@ -101,6 +152,165 @@ namespace Mogul.UI.Hud
 
         /// <summary>The writer line of the listed card at <paramref name="index"/>.</summary>
         public string WriterText(int index) => List[index].Q<Label>(className: "guest-reviews__writer").text;
+
+        /// <summary>The button of <paramref name="filter"/> in the filter row ("Stars: All").</summary>
+        public Button FilterButton(GuestReviewFilter filter) => _filterButtons[filter];
+
+        /// <summary>The option button labelled <paramref name="label"/> of the open filter, or null.</summary>
+        public Button OptionButton(string label) => Options.Query<Button>().Where(b => b.text == label).First();
+
+        /// <summary>The chosen option of <paramref name="filter"/> as shown ("All", "1 star", "Beginner", "Lifts &amp; queues").</summary>
+        public string ChosenText(GuestReviewFilter filter) => OptionText(filter, _chosen[filter]);
+
+        /// <summary>Whether any filter is set.</summary>
+        public bool IsFiltered
+        {
+            get
+            {
+                foreach (var f in Filters)
+                {
+                    if (_chosen[f] >= 0)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>Sets <paramref name="filter"/> to <paramref name="value"/> (-1: All), closes its options and refreshes.</summary>
+        public void Choose(GuestReviewFilter filter, int value)
+        {
+            _chosen[filter] = value;
+            ShowOptions(null);
+            UpdateFilterButtons();
+            Refresh();
+        }
+
+        /// <summary>Back to all reviews (Clear filters).</summary>
+        public void ClearFilters()
+        {
+            foreach (var f in Filters)
+            {
+                _chosen[f] = -1;
+            }
+
+            ShowOptions(null);
+            UpdateFilterButtons();
+            Refresh();
+        }
+
+        /// <summary>Whether <paramref name="review"/> passes every chosen filter.</summary>
+        public bool Matches(Review review)
+        {
+            var stars = _chosen[GuestReviewFilter.Stars];
+            var skill = _chosen[GuestReviewFilter.Skill];
+            var budget = _chosen[GuestReviewFilter.Budget];
+            var topic = _chosen[GuestReviewFilter.Topic];
+            return (stars < 0 || review.Stars == stars)
+                   && (skill < 0 || (int)review.Skill == skill)
+                   && (budget < 0 || (int)review.Budget == budget)
+                   && (topic < 0 || (review.HasTopic && (int)review.Topic == topic));
+        }
+
+        /// <summary>The option values of a filter in order, All (-1) first.</summary>
+        public static IReadOnlyList<int> OptionValues(GuestReviewFilter filter)
+        {
+            var values = new List<int> { -1 };
+            switch (filter)
+            {
+                case GuestReviewFilter.Stars:
+                    for (var s = 1; s <= 5; s++)
+                    {
+                        values.Add(s);
+                    }
+
+                    break;
+                case GuestReviewFilter.Skill:
+                    foreach (VisitorSkill s in Enum.GetValues(typeof(VisitorSkill)))
+                    {
+                        values.Add((int)s);
+                    }
+
+                    break;
+                case GuestReviewFilter.Budget:
+                    foreach (VisitorBudget b in Enum.GetValues(typeof(VisitorBudget)))
+                    {
+                        values.Add((int)b);
+                    }
+
+                    break;
+                default:
+                    foreach (var t in ReviewTopics.All)
+                    {
+                        values.Add((int)t);
+                    }
+
+                    break;
+            }
+
+            return values;
+        }
+
+        /// <summary>The text of an option: "All", "1 star", "3 stars", "Beginner", "Economy", "Lifts &amp; queues".</summary>
+        public static string OptionText(GuestReviewFilter filter, int value)
+        {
+            if (value < 0)
+            {
+                return AllText;
+            }
+
+            return filter switch
+            {
+                GuestReviewFilter.Stars => value == 1 ? "1 star" : value.ToString(CultureInfo.InvariantCulture) + " stars",
+                GuestReviewFilter.Skill => ((VisitorSkill)value).ToString(),
+                GuestReviewFilter.Budget => ((VisitorBudget)value).ToString(),
+                _ => ReviewTopics.Name((ReviewTopic)value),
+            };
+        }
+
+        public static string FilterName(GuestReviewFilter filter) => filter.ToString();
+
+        private void ToggleOptions(GuestReviewFilter filter) => ShowOptions(OpenFilter == filter ? (GuestReviewFilter?)null : filter);
+
+        private void ShowOptions(GuestReviewFilter? filter)
+        {
+            OpenFilter = filter;
+            Options.Clear();
+            if (filter.HasValue)
+            {
+                var f = filter.Value;
+                foreach (var value in OptionValues(f))
+                {
+                    var v = value;
+                    var option = new Button(() => Choose(f, v)) { name = "guest-reviews-option-" + f.ToString().ToLowerInvariant() + "-" + v, text = OptionText(f, v) };
+                    option.AddToClassList("mogul-button");
+                    option.AddToClassList("guest-reviews__option");
+                    if (_chosen[f] == v)
+                    {
+                        option.AddToClassList(OptionSelectedClass);
+                    }
+
+                    Options.Add(option);
+                }
+            }
+
+            Options.style.display = filter.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+            foreach (var pair in _filterButtons)
+            {
+                pair.Value.EnableInClassList(FilterOpenClass, filter == pair.Key);
+            }
+        }
+
+        private void UpdateFilterButtons()
+        {
+            foreach (var pair in _filterButtons)
+            {
+                pair.Value.text = FilterName(pair.Key) + ": " + ChosenText(pair.Key);
+                pair.Value.EnableInClassList(FilterSetClass, _chosen[pair.Key] >= 0);
+            }
+        }
 
         public void Open()
         {
@@ -129,6 +339,7 @@ namespace Mogul.UI.Hud
             }
 
             IsOpen = false;
+            ShowOptions(null);
             _timer?.Pause();
             _timer = null;
             Bind(null);
@@ -155,13 +366,21 @@ namespace Mogul.UI.Hud
             _shown.Clear();
             foreach (var review in _feed.NewestFirst())
             {
-                _shown.Add(review);
+                if (Matches(review))
+                {
+                    _shown.Add(review);
+                }
             }
 
             AverageLabel.text = AverageText(_shown);
             CountLabel.text = CountText(_shown.Count);
             EmptyLabel.text = EmptyText;
-            EmptyLabel.style.display = _shown.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            NoMatchLabel.text = NoMatchText;
+            var none = _feed.Count == 0;
+            var noMatch = !none && _shown.Count == 0;
+            EmptyLabel.style.display = none ? DisplayStyle.Flex : DisplayStyle.None;
+            NoMatchLabel.style.display = noMatch ? DisplayStyle.Flex : DisplayStyle.None;
+            ClearFiltersButton.style.display = noMatch && IsFiltered ? DisplayStyle.Flex : DisplayStyle.None;
             List.Clear();
             for (var i = 0; i < _shown.Count; i++)
             {
