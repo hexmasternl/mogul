@@ -116,7 +116,7 @@ namespace Mogul.Tests
             }
 
             Assert.IsNull(Panel.RowOf(Quad), "the Quad chairlift is locked");
-            Assert.IsNull(Panel.RowOf("research.snow.grooming-basics"), "Grooming basics is Coming soon");
+            Assert.IsNull(Panel.RowOf("research.snow.snowmaking"), "Snowmaking is Coming soon");
             Assert.AreEqual(ResearchPanel.ListOrder(Game.Research).Count, Panel.Rows.childCount);
         }
 

@@ -32,6 +32,9 @@ namespace Mogul.Simulation.Grooming
         public const string WinchResearchId = "research.snow.winch-groomer";
         public const string GroomingBasicsResearchId = "research.snow.grooming-basics";
 
+        /// <summary>The research-locked item the winch groomer node unlocks: converting groomers at a garage.</summary>
+        public const string WinchConversionItemId = "upgrade.groomer.winch";
+
         private const long Day = GameCalendar.SecondsPerDay;
 
         /// <summary>

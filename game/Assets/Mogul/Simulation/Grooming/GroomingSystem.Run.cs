@@ -6,7 +6,7 @@ namespace Mogul.Simulation.Grooming
     public sealed partial class GroomingSystem
     {
         /// <summary>The groomer speed multiplier from research (1 without it).</summary>
-        public double SpeedMultiplier => 1.0;
+        public double SpeedMultiplier => _session.Research.Effects.GroomerSpeed;
 
         /// <summary>The run planned for the night starting at 19:00 on <paramref name="nightDay"/>, from the current state; changes nothing.</summary>
         public NightGroomingRun PlanRun(long nightDay)

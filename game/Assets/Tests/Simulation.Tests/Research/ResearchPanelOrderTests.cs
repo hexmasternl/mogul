@@ -33,7 +33,7 @@ namespace Mogul.Tests.Research
             var ids = ResearchPanel.ListOrder(new ResearchSystem()).Select(p => p.Id).ToList();
             CollectionAssert.Contains(ids, ResearchCatalogue.TripleChairLiftId);
             CollectionAssert.DoesNotContain(ids, "research.lifts.quad-chair");
-            CollectionAssert.DoesNotContain(ids, "research.snow.grooming-basics");
+            CollectionAssert.DoesNotContain(ids, "research.snow.snowmaking");
             CollectionAssert.DoesNotContain(ids, "research.lifts.tbar");
             Assert.AreEqual(ResearchCatalogue.TripleChairLiftId, ids[0]);
         }

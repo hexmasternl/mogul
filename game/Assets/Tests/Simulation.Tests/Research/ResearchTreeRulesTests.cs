@@ -13,7 +13,8 @@ namespace Mogul.Tests.Research
         private const string Quad = "research.lifts.quad-chair";
         private const string DetQuad = "research.lifts.detachable-quad";
         private const string Gondola = "research.lifts.gondola";
-        private const string Grooming = "research.snow.grooming-basics";
+        private const string Snowmaking = "research.snow.snowmaking";
+        private const string GroomingBasics = "research.snow.grooming-basics";
 
         [Test]
         public void NewGame_States()
@@ -23,7 +24,7 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(ResearchNodeState.Locked, r.StateOf(Quad), "Locked without its prerequisite");
             Assert.AreEqual(ResearchNodeState.Locked, r.StateOf(DetQuad));
             Assert.AreEqual(ResearchNodeState.Locked, r.StateOf(Gondola), "a real node behind the Detachable Six");
-            Assert.AreEqual(ResearchNodeState.ComingSoon, r.StateOf(Grooming));
+            Assert.AreEqual(ResearchNodeState.ComingSoon, r.StateOf(Snowmaking));
             Assert.AreEqual(ResearchNodeState.Off, r.StateOf("research.hospitality.hotels"));
         }
 
@@ -82,11 +83,11 @@ namespace Mogul.Tests.Research
         public void PlannedNodes_CannotBeSwitchedOnOrInvented()
         {
             var r = new ResearchSystem();
-            Assert.IsFalse(r.SetOn(Grooming, true));
-            Assert.IsFalse(r.Invent(Grooming));
-            Assert.AreEqual(ResearchNodeState.ComingSoon, r.StateOf(Grooming));
-            Assert.IsFalse(r.IsAvailable("research.snow.winch-groomer"), "a planned prerequisite never counts as invented");
-            Assert.IsFalse(r.SetOn("research.snow.winch-groomer", true));
+            Assert.IsFalse(r.SetOn(Snowmaking, true));
+            Assert.IsFalse(r.Invent(Snowmaking));
+            Assert.AreEqual(ResearchNodeState.ComingSoon, r.StateOf(Snowmaking));
+            Assert.IsFalse(r.IsAvailable("research.snow.terrain-park"), "a planned prerequisite never counts as invented");
+            Assert.IsFalse(r.SetOn("research.snow.terrain-park", true));
         }
 
         [Test]

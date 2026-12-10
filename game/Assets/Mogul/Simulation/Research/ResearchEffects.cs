@@ -20,6 +20,9 @@ namespace Mogul.Simulation.Research
         /// <summary>The mechanic work time multiplier (<see cref="ResearchEffectKeys.MechanicWorkTime"/>).</summary>
         public double MechanicWorkTime => Multiplier(ResearchEffectKeys.MechanicWorkTime);
 
+        /// <summary>Multiplies every groomer's hectares per hour (1.25 with Grooming basics).</summary>
+        public double GroomerSpeed => Multiplier(ResearchEffectKeys.GroomerSpeed);
+
         /// <summary>Applies <paramref name="project"/>'s effects (it was just invented).</summary>
         public void Apply(ResearchProject project)
         {
