@@ -36,18 +36,22 @@ namespace Mogul.Simulation.Economy.Finance
 
         public long Of(FinanceCategory category) => ByCategory[(int)category];
 
-        public long Income => Sum(true);
+        public long Income => Sum(FinanceCategoryKind.Income);
 
-        public long Expenses => Sum(false);
+        public long Expenses => Sum(FinanceCategoryKind.Expense);
 
+        /// <summary>Income minus expenses; financing (loan principal) never counts (game-play-bank-loans).</summary>
         public long Result => Income - Expenses;
 
-        private long Sum(bool income)
+        /// <summary>Loan received minus Loan repaid: the net financing movement of the period.</summary>
+        public long NetFinancing => Of(FinanceCategory.LoanReceived) - Of(FinanceCategory.LoanRepaid);
+
+        private long Sum(FinanceCategoryKind kind)
         {
             long sum = 0;
             for (var i = 0; i < ByCategory.Length; i++)
             {
-                if (FinanceCategories.IsIncome((FinanceCategory)i) == income)
+                if (FinanceCategories.KindOf((FinanceCategory)i) == kind)
                 {
                     sum += ByCategory[i];
                 }
@@ -59,7 +63,7 @@ namespace Mogul.Simulation.Economy.Finance
         internal void Add(FinanceCategory category, long amount, StructureRef? structure)
         {
             ByCategory[(int)category] += amount;
-            if (!structure.HasValue)
+            if (!structure.HasValue || FinanceCategories.IsFinancing(category))
             {
                 return;
             }
@@ -313,6 +317,11 @@ namespace Mogul.Simulation.Economy.Finance
             ThisMonth.Add(booking.Category, amount, booking.Structure);
             Season.Add(booking.Category, amount, booking.Structure);
             var month = MonthIndexOf(Date);
+            if (FinanceCategories.IsFinancing(booking.Category))
+            {
+                return;
+            }
+
             if (FinanceCategories.IsIncome(booking.Category))
             {
                 MonthIncome[month] += amount;

@@ -2,7 +2,7 @@
 
 ## 1. Finance records: financing
 
-- [ ] 1.1 Append `LoanReceived = 14` and `LoanRepaid = 15` to `FinanceCategory`, add the financing kind and `IsFinancing` to `FinanceCategories`, and audit every `IsIncome` use so financing never counts as expense (design §5). Verify with the edit-mode test for "Every category is classified".
+- [x] 1.1 Append `LoanReceived = 14` and `LoanRepaid = 15` to `FinanceCategory`, add the financing kind and `IsFinancing` to `FinanceCategories`, and audit every `IsIncome` use so financing never counts as expense (design §5). Verify with the edit-mode test for "Every category is classified".
 - [ ] 1.2 Add financing bookings to `Ledger` and keep their period totals in `FinanceRecords` outside the result, monthly results and structure totals. Verify with edit-mode tests for "Totals add up with a loan" and "Loan month".
 
 ## 2. Bank state and tuning

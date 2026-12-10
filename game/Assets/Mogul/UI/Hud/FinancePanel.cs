@@ -429,7 +429,7 @@ namespace Mogul.UI.Hud
             foreach (var category in FinanceCategories.All)
             {
                 var amount = totals.Of(category);
-                if (FinanceCategories.IsIncome(category) != income || amount == 0)
+                if (FinanceCategories.KindOf(category) != (income ? FinanceCategoryKind.Income : FinanceCategoryKind.Expense) || amount == 0)
                 {
                     continue;
                 }
