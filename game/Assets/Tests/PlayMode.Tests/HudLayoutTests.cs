@@ -213,6 +213,49 @@ namespace Mogul.Tests
         }
 
         /// <summary>
+        /// The five-button speed group with its factor labels fits the HUD at the sizes game-play-game-speeds 3.4 names, at
+        /// the largest UI scale, in Day and Night: every HUD element inside the safe area and clear of the others, each button
+        /// at least 44 reference px and each factor label on its button.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FiveSpeedButtons_WithFactors_Fit_At1280To3840_LargestScale_DayAndNight()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            foreach (var theme in new[] { Theme.Day, Theme.Night })
+            {
+                App.Settings.Set(App.Settings.Current.WithTheme(theme));
+                foreach (var size in new[] { new Vector2Int(1280, 720), new Vector2Int(1440, 1080), new Vector2Int(2560, 1080), new Vector2Int(3840, 2160) })
+                {
+                    var texture = UseClearedScreenSize(size.x, size.y);
+                    yield return Frames(4);
+                    var where = $"{size.x}×{size.y} at {LargestScale}% ({theme})";
+                    AssertLaidOutWithoutOverlap(where);
+                    foreach (var speed in SpeedControlsController.Order)
+                    {
+                        var button = GameUi.SpeedControls.ButtonOf(speed).worldBound;
+                        Assert.GreaterOrEqual(button.width, 44f - 0.01f, $"{where}: {speed} width");
+                        Assert.GreaterOrEqual(button.height, 44f - 0.01f, $"{where}: {speed} height");
+                        AssertInside(SafeContent, button, $"{where}: {speed} button");
+                        var factor = GameUi.SpeedControls.FactorLabelOf(speed);
+                        if (factor != null)
+                        {
+                            AssertInside(button, factor.worldBound, $"{where}: {speed} factor label", 1f);
+                        }
+                    }
+
+                    if (size.x == 1440)
+                    {
+                        Capture(texture, $"hud-speed-group-{size.x}x{size.y}-{theme}");
+                    }
+
+                    App.Ui.Panel.targetTexture = null;
+                    Object.Destroy(texture);
+                }
+            }
+        }
+
+        /// <summary>
         /// The open build row with its four tiles (Slopes, Lifts, Accommodation, Services; game-play-build-service-buildings
         /// design §7) stays inside the safe area and clear of the bottom corners at every shape and scale.
         /// </summary>

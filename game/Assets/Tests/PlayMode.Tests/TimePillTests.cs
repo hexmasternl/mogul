@@ -38,7 +38,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator OneRealSecondFrom1000_Shows1001_WithinHalfASecond()
+        public IEnumerator FourRealSecondsFrom1000_Show1001_WithinHalfASecond()
         {
             yield return NewGame();
             SimulationRunner.Current.GameSpeed = 1f;
@@ -49,14 +49,35 @@ namespace Mogul.Tests
 
             Calendar.Set(At(11, 1, 10, 0));
             var start = Time.realtimeSinceStartupAsDouble;
-            while (!Text.text.EndsWith("10:01") && Time.realtimeSinceStartupAsDouble - start < 3.0)
+            while (!Text.text.EndsWith("10:01") && Time.realtimeSinceStartupAsDouble - start < 6.0)
             {
                 yield return null;
             }
 
             var elapsed = Time.realtimeSinceStartupAsDouble - start;
             StringAssert.EndsWith("10:01", Text.text);
-            Assert.That(elapsed, Is.LessThanOrEqualTo(1.5), "10:01 shows within half a second of the minute passing");
+            Assert.That(elapsed, Is.LessThanOrEqualTo(4.5), "10:01 shows within half a second of the minute passing (4 real seconds at Play)");
+        }
+
+        [UnityTest]
+        public IEnumerator OneRealSecondAtFastest_From1000_Shows1005_WithinHalfASecond()
+        {
+            yield return NewGame();
+            SimulationRunner.Current.GameSpeed = 1f;
+            SimulationRunner.Current.Session.Speed.Select(Mogul.Simulation.Session.GameSpeed.Fastest);
+            Calendar.Set(At(11, 1, 10, 0));
+            var start = Time.realtimeSinceStartupAsDouble;
+            // A slow batch-mode frame can carry the clock past 10:05 in one go, so wait for 10:05 or later.
+            int Minute() => int.Parse(Text.text.Substring(Text.text.Length - 2));
+            while (!(Text.text.Contains("10:") && Minute() >= 5) && Time.realtimeSinceStartupAsDouble - start < 3.0)
+            {
+                yield return null;
+            }
+
+            var elapsed = Time.realtimeSinceStartupAsDouble - start;
+            StringAssert.Contains("10:0", Text.text, "10:05 shows by the time 1 real second has passed");
+            Assert.That(Minute(), Is.InRange(5, 9));
+            Assert.That(elapsed, Is.LessThanOrEqualTo(1.5), "10:05 shows within half a second of 1 real second at Fastest (300 game seconds)");
         }
 
         [UnityTest]
