@@ -107,8 +107,9 @@ namespace Mogul.Simulation.Economy.ResortValue
         public float Score(in VisitorSegment segment) => _score;
 
         public string Describe() => string.Format(CultureInfo.InvariantCulture,
-            "{0} seats ({1} on the mountain) for an expected {2:0} guests eating at the peak. More seats, and some on the mountain, raise the score.",
-            _seats.Seats, _seats.MountainSeats, _needed);
+            "{0} seats ({1} on the mountain) for an expected {2:0} guests eating at the peak. {3}",
+            _seats.Seats, _seats.MountainSeats, _needed,
+            MountainSeatsExpected ? "More seats, and some on the mountain, raise the score." : "More seats raise the score.");
     }
 
     /// <summary>
@@ -272,6 +273,8 @@ namespace Mogul.Simulation.Economy.ResortValue
         private float _score;
         private float _beginnerScore;
         private float _lowestOther;
+        private float _parkingScore = 100f;
+        private float _demand;
 
         private readonly IFeatureAvailability _features;
 
@@ -327,10 +330,13 @@ namespace Mogul.Simulation.Economy.ResortValue
                 _lowestOther = System.Math.Min(_lowestOther, firstAid);
             }
 
+            _demand = context.PeakDemand;
+            _parkingScore = 100f;
             if (_list.ParkingExists)
             {
                 var demand = context.PeakDemand;
                 var parking = PiecewiseLinear.Score(context.Tuning.RatioCurve, demand > 0f ? _list.ParkingSpaces / demand : 0f);
+                _parkingScore = parking;
                 sum += parking;
                 items++;
                 _lowestOther = System.Math.Min(_lowestOther, parking);
@@ -362,13 +368,109 @@ namespace Mogul.Simulation.Economy.ResortValue
             return _list.RentalScore <= 0f ? "No ski rental for beginners" : "The ski rental is far from the ski school";
         }
 
-        public string Describe() => string.Format(CultureInfo.InvariantCulture,
-            "Ski school: {0}. First aid: {1}.{2} Beginners and novices care most. Build a ski school with instructors and a medical centre or rescue station to raise the score.",
-            _list.SkiSchools == 0 ? "none" : _list.Instructors > 0 ? "open with " + _list.Instructors + " instructor(s)" : "built, no instructors",
-            _list.FirstAid ? "yes" : "none",
-            !_list.RentalExists ? ""
-            : _list.RentalScore >= 100f ? " Ski rental: near the ski school (beginners and novices)."
-            : _list.RentalScore > 0f ? " Ski rental: far from the ski school (beginners and novices)."
-            : " Ski rental: none (beginners and novices).");
+        /// <summary>
+        /// The available checklist items that are not fully met for <paramref name="skill"/>, such as "ski school, first
+        /// aid"; every available item when none is missing. Locked items are never named (design §8).
+        /// </summary>
+        public string MissingItemsText(SkillProfile skill)
+        {
+            var missing = new System.Collections.Generic.List<string>(4);
+            var all = new System.Collections.Generic.List<string>(4);
+            if (_list.SkiSchoolExists)
+            {
+                all.Add("ski school");
+                if (_list.SkiSchools == 0 || _list.Instructors == 0)
+                {
+                    missing.Add("ski school");
+                }
+            }
+
+            if (_list.FirstAidExists)
+            {
+                all.Add("first aid");
+                if (!_list.FirstAid)
+                {
+                    missing.Add("first aid");
+                }
+            }
+
+            if (_list.ParkingExists)
+            {
+                all.Add("parking");
+                if (_parkingScore < 100f)
+                {
+                    missing.Add("parking");
+                }
+            }
+
+            if (_list.RentalExists && UsesRental(skill))
+            {
+                all.Add("ski rental");
+                if (_list.RentalScore < 100f)
+                {
+                    missing.Add("ski rental");
+                }
+            }
+
+            return string.Join(", ", missing.Count > 0 ? missing : all);
+        }
+
+        public string Describe()
+        {
+            var text = new System.Text.StringBuilder();
+            var build = new System.Collections.Generic.List<string>(4);
+            if (_list.SkiSchoolExists)
+            {
+                text.Append("Ski school: ").Append(_list.SkiSchools == 0 ? "none" : _list.Instructors > 0 ? "open with " + _list.Instructors + " instructor(s)" : "built, no instructors").Append(". ");
+                if (_list.SkiSchools == 0 || _list.Instructors == 0)
+                {
+                    build.Add("a ski school with instructors");
+                }
+            }
+
+            if (_list.FirstAidExists)
+            {
+                text.Append("First aid: ").Append(_list.FirstAid ? "yes" : "none").Append(". ");
+                if (!_list.FirstAid)
+                {
+                    var rescue = FeatureGate.Is(_features, Features.RescueStation);
+                    var medical = FeatureGate.Is(_features, Features.MedicalCentre);
+                    build.Add(rescue && medical ? "a medical centre or rescue station" : medical ? "a medical centre" : "a rescue station");
+                }
+            }
+
+            if (_list.ParkingExists)
+            {
+                text.Append(string.Format(CultureInfo.InvariantCulture, "Parking: {0} spaces for an expected {1:0} visitors. ", _list.ParkingSpaces, _demand));
+                if (_parkingScore < 100f)
+                {
+                    build.Add("more parking lots");
+                }
+            }
+
+            if (_list.RentalExists)
+            {
+                text.Append(_list.RentalScore >= 100f ? "Ski rental: near the ski school (beginners and novices). "
+                    : _list.RentalScore > 0f ? "Ski rental: far from the ski school (beginners and novices). "
+                    : "Ski rental: none (beginners and novices). ");
+                if (_list.RentalScore < 100f)
+                {
+                    build.Add("a ski rental near the ski school");
+                }
+            }
+
+            text.Append("Beginners and novices care most.");
+            if (build.Count > 0)
+            {
+                text.Append(" Build ").Append(Join(build)).Append(" to raise the score.");
+            }
+
+            return text.ToString();
+        }
+
+        /// <summary>"a, b and c".</summary>
+        internal static string Join(System.Collections.Generic.IReadOnlyList<string> items) => items.Count <= 1
+            ? (items.Count == 1 ? items[0] : string.Empty)
+            : string.Join(", ", System.Linq.Enumerable.Take(items, items.Count - 1)) + " and " + items[items.Count - 1];
     }
 }

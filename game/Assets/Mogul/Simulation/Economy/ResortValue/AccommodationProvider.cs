@@ -149,10 +149,45 @@ namespace Mogul.Simulation.Economy.ResortValue
         }
 
         public string Describe() => _beds.Total == 0
-            ? "There are no beds, so nobody can stay overnight. Build apartments, chalets, guesthouses or hostels to raise this score."
+            ? "There are no beds, so nobody can stay overnight. Build " + BuildableText() + " to raise this score."
             : string.Format(CultureInfo.InvariantCulture,
-                "{0} beds ({1} regular, {2} luxurious) for an expected {3:0} staying guests at the peak ({4:0.00}×). More beds, and beds that fit each budget, raise the score.",
-                _beds.Total, _beds.Regular, _beds.Luxurious, _stayDemand, BedRatio);
+                "{0} beds ({1} regular, {2} luxurious) for an expected {3:0} staying guests at the peak ({4:0.00}×). {5}",
+                _beds.Total, _beds.Regular, _beds.Luxurious, _stayDemand, BedRatio,
+                LuxuriousAvailable ? "More beds, and beds that fit each budget, raise the score." : "More beds raise the score.");
+
+        /// <summary>"apartments, chalets, guesthouses or hostels": only the accommodation the player can build (design §8).</summary>
+        private string BuildableText()
+        {
+            var names = new System.Collections.Generic.List<string>(5);
+            if (FeatureGate.Any(_features, Features.RegularApartment, Features.LuxuriousApartment))
+            {
+                names.Add("apartments");
+            }
+
+            if (FeatureGate.Any(_features, Features.RegularHotel, Features.LuxuriousHotel))
+            {
+                names.Add("hotels");
+            }
+
+            if (FeatureGate.Is(_features, Features.Chalet))
+            {
+                names.Add("chalets");
+            }
+
+            if (FeatureGate.Is(_features, Features.Guesthouse))
+            {
+                names.Add("guesthouses");
+            }
+
+            if (FeatureGate.Is(_features, Features.Hostel))
+            {
+                names.Add("hostels");
+            }
+
+            return names.Count <= 1
+                ? (names.Count == 1 ? names[0] : "accommodation")
+                : string.Join(", ", names.GetRange(0, names.Count - 1)) + " or " + names[names.Count - 1];
+        }
 
         private static float Match(int beds, float demand) => demand <= 0f ? 100f : 100f * System.Math.Min(1f, beds / demand);
     }

@@ -226,7 +226,9 @@ namespace Mogul.Simulation.Economy.ResortValue
 
                     return Provider(ResortFactor.LiftService) is LiftServiceProvider lifts && lifts.QueuesCostMost && lifts.AverageWait.HasValue
                         ? "Lift queues are too long (average wait " + System.Math.Round(lifts.AverageWait.Value).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " min)"
-                        : "Not enough lift capacity or comfort for " + budget;
+                        : Provider(ResortFactor.LiftService) is LiftServiceProvider { CanBeMoreComfortable: false }
+                            ? "Not enough lift capacity for " + budget
+                            : "Not enough lift capacity or comfort for " + budget;
                 case ResortFactor.PisteQuality:
                     return "Poor piste surfaces for " + skill;
                 case ResortFactor.SnowConditions:
@@ -238,8 +240,9 @@ namespace Mogul.Simulation.Economy.ResortValue
                         ? "No beds: " + budget + " cannot stay overnight"
                         : "Too few fitting beds for " + budget;
                 case ResortFactor.Services:
-                    return (Provider(ResortFactor.Services) as ServicesProvider)?.RentalReason(segment.Skill)
-                           ?? "Missing services for " + skill + " (ski school, first aid)";
+                    var services = Provider(ResortFactor.Services) as ServicesProvider;
+                    return services?.RentalReason(segment.Skill)
+                           ?? "Missing services for " + skill + " (" + (services?.MissingItemsText(segment.Skill) ?? "ski school, first aid") + ")";
                 default:
                     return "Lift passes feel too expensive for " + skill;
             }

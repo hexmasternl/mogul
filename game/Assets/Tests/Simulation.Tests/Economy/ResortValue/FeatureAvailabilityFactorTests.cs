@@ -194,6 +194,65 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.That(provider.MountainVenueAvailable, Is.False);
         }
 
+        // ---- 2.5 reasons and explanations ----
+
+        [Test]
+        public void Locked_first_aid_is_not_named_in_the_services_reason_or_explanation()
+        {
+            var features = Factors.AllExcept(Features.RescueStation, Features.MedicalCentre, Features.Rental);
+            var services = new ServicesProvider(new FixedServices(new ServiceChecklist(0, 0, false)), features);
+            var result = Calculator(new LiftServiceProvider(new FixedLifts(4800f, 0.8f), null, features), services).Compute(400f);
+
+            var reason = System.Linq.Enumerable.First(result.Reasons, r => r.Factor == ResortFactor.Services);
+            StringAssert.Contains("ski school", reason.Text);
+            StringAssert.DoesNotContain("first aid", reason.Text);
+            StringAssert.DoesNotContain("first aid", services.Describe().ToLowerInvariant());
+            StringAssert.DoesNotContain("medical", services.Describe());
+            StringAssert.DoesNotContain("rescue", services.Describe());
+        }
+
+        [Test]
+        public void Available_first_aid_is_named_when_missing()
+        {
+            var services = new ServicesProvider(new FixedServices(new ServiceChecklist(1, 1, false)), Factors.Only(Features.SkiSchool, Features.MedicalCentre));
+            Calculator(new LiftServiceProvider(new FixedLifts(4800f, 0.8f)), services).Compute(400f);
+
+            Assert.That(services.MissingItemsText(SkillProfile.Intermediate), Is.EqualTo("first aid"));
+            StringAssert.Contains("a medical centre", services.Describe());
+            StringAssert.DoesNotContain("rescue", services.Describe());
+        }
+
+        [Test]
+        public void Lift_service_does_not_suggest_more_comfortable_lifts_when_only_drag_lifts_are_available()
+        {
+            var t = Factors.Tuning;
+            var dragOnly = new LiftServiceProvider(new FixedLifts(300f, t.ComfortDrag), null, Factors.Only(DragOnly));
+            Factors.Score(dragOnly, 400f, Factors.Segment(SkillProfile.Intermediate));
+            StringAssert.DoesNotContain("comfortable lifts", dragOnly.Describe());
+            StringAssert.DoesNotContain("chairlift", dragOnly.Describe());
+            StringAssert.Contains("More capacity raises the score.", dragOnly.Describe());
+
+            var withChairs = new LiftServiceProvider(new FixedLifts(300f, t.ComfortDrag), null, Factors.AllAvailable);
+            Factors.Score(withChairs, 400f, Factors.Segment(SkillProfile.Intermediate));
+            StringAssert.Contains("more comfortable lifts", withChairs.Describe());
+
+            var c = Calculator(dragOnly, new AccommodationProvider(new FixedBeds(400, 100)));
+            var reason = System.Linq.Enumerable.First(c.Compute(400f).Reasons, r => r.Factor == ResortFactor.LiftService);
+            StringAssert.StartsWith("Not enough lift capacity for", reason.Text);
+        }
+
+        [Test]
+        public void Accommodation_and_food_explanations_name_only_available_features()
+        {
+            var beds = new AccommodationProvider(new FixedBeds(0, 0), Factors.Only(Features.RegularApartment, Features.Hostel));
+            Factors.Score(beds, 400f, Factors.Segment(SkillProfile.Intermediate));
+            Assert.That(beds.Describe(), Does.Contain("Build apartments or hostels"));
+
+            var food = new FoodAndDrinkProvider(new FixedSeats(50, 0), Factors.Only(Features.Bar));
+            Factors.Score(food, 400f, Factors.Segment(SkillProfile.Intermediate));
+            StringAssert.DoesNotContain("mountain, raise", food.Describe());
+        }
+
         [Test]
         public void Best_comfort_is_the_most_comfortable_available_lift_type()
         {
