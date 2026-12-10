@@ -13,7 +13,7 @@
   - the rounding steps
 
   Values stay unchanged in this task; the rebalance is task 5. Verify with an edit-mode test that `BalanceFile.Parse` of the shipped file gives every value the code constants give today.
-- [ ] 1.3 Add `BalanceCatalogue.Shipped` (lazy `Resources.Load<TextAsset>("Economy/balance")`, like `ResearchCatalogue.Tree`). Verify with an edit-mode test that it loads.
+- [x] 1.3 Add `BalanceCatalogue.Shipped` (lazy `Resources.Load<TextAsset>("Economy/balance")`, like `ResearchCatalogue.Tree`). Verify with an edit-mode test that it loads.
 
 ## 2. Validator and overrides
 
