@@ -26,7 +26,7 @@ namespace Mogul.Simulation.Grooming
         public const int RunEndHour = GameClockSettings.DayStartHour;
 
         /// <summary>Price of converting a standard groomer to a winch groomer (Taler).</summary>
-        public const long WinchConversionTaler = 40_000;
+        public static long WinchConversionTaler => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Staff.WinchGroomerConversionTaler;
 
         /// <summary>The research node that allows the winch conversion and the one with the groomer speed effect.</summary>
         public const string WinchResearchId = "research.snow.winch-groomer";

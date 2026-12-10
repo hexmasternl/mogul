@@ -18,7 +18,7 @@ namespace Mogul.Tests.Economy
   ""terrain"": { ""perTreeTaler"": 150, ""perRockTaler"": 600, ""perCubicMetreTaler"": 8, ""perSquareMetreTaler"": 2, ""perSlopeMetreTaler"": 20 },
   ""areas"": { ""lower-slopes"": { ""landTaler"": 750000 } },
   ""research"": { ""monthlyTaler"": { ""none"": 0, ""low"": 20000, ""medium"": 50000, ""high"": 120000 }, ""talerPerPoint"": 1000 },
-  ""staff"": { ""mechanicWagePerDayTaler"": 230, ""instructorWagePerDayTaler"": 190 },
+  ""staff"": { ""mechanicWagePerDayTaler"": 230, ""instructorWagePerDayTaler"": 190, ""winchGroomerConversionTaler"": 40000 },
   ""inspections"": { ""t-bar"": 2500 },
   ""visitors"": { ""toleranceMin"": 0.85, ""toleranceMax"": 1.25, ""rentalExpectedTaler"": 30, ""shopSaleChance"": 0.6, ""shopSaleMinTaler"": 10,
     ""shopSaleMaxTaler"": 80, ""shopMargin"": 0.25, ""lockerExpectedTaler"": 8, ""kidsGroupLessonValueTaler"": 50,
@@ -74,7 +74,7 @@ namespace Mogul.Tests.Economy
         [Test]
         public void Parse_MissingSection_NamesItsPath()
         {
-            var json = Sample.Replace(@"""staff"": { ""mechanicWagePerDayTaler"": 230, ""instructorWagePerDayTaler"": 190 },", string.Empty);
+            var json = Sample.Replace(@"""staff"": { ""mechanicWagePerDayTaler"": 230, ""instructorWagePerDayTaler"": 190, ""winchGroomerConversionTaler"": 40000 },", string.Empty);
             var e = Assert.Throws<FormatException>(() => BalanceFile.Parse(json));
             StringAssert.Contains("'staff'", e.Message);
         }
