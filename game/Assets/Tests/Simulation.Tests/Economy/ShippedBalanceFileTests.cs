@@ -1,0 +1,104 @@
+using System.IO;
+using System.Linq;
+using Mogul.Simulation.Accommodation.Options;
+using Mogul.Simulation.Economy;
+using Mogul.Simulation.Maintenance;
+using Mogul.Simulation.Progression;
+using Mogul.Simulation.Research;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Visitors;
+using NUnit.Framework;
+
+namespace Mogul.Tests.Economy
+{
+    /// <summary>
+    /// The shipped balance file carries the values the code constants had (game-economy-balance-parameters task 1.2).
+    /// </summary>
+    public sealed class ShippedBalanceFileTests
+    {
+        private const string FilePath = "Assets/Mogul/Content/Resources/Economy/balance.json";
+
+        private static BalanceParameters Shipped() => BalanceFile.Parse(File.ReadAllText(Path.Combine(ProjectPaths.Project, FilePath)));
+
+        [Test]
+        public void ShippedFile_Parses()
+        {
+            var b = Shipped();
+            Assert.AreEqual(1, b.Version);
+            Assert.AreEqual(3, b.RoundingSteps.Count);
+            CollectionAssert.AreEqual(new[] { 100_000L, 1_000L, 0L }, b.RoundingSteps.Select(s => s.FromTaler).ToArray());
+            CollectionAssert.AreEqual(new[] { 1_000L, 100L, 10L }, b.RoundingSteps.Select(s => s.StepTaler).ToArray());
+        }
+
+        [Test]
+        public void ShippedFile_HasThePriceListValues()
+        {
+            var b = Shipped();
+            var code = DefaultPrices.List;
+            CollectionAssert.AreEquivalent(code.Lifts.Keys.ToArray(), b.Lifts.Keys.ToArray());
+            foreach (var pair in code.Lifts)
+            {
+                Assert.AreEqual(pair.Value.StationTaler, b.Lifts[pair.Key].StationTaler, pair.Key);
+                Assert.AreEqual(pair.Value.PerMetreTaler, b.Lifts[pair.Key].PerMetreTaler, pair.Key);
+                Assert.AreEqual(pair.Value.RunningPerHourTaler, b.Lifts[pair.Key].RunningPerHourTaler, pair.Key);
+            }
+
+            CollectionAssert.AreEquivalent(code.Buildings.Keys.ToArray(), b.Buildings.Keys.ToArray());
+            foreach (var pair in code.Buildings)
+            {
+                Assert.AreEqual(pair.Value.BuildTaler, b.Buildings[pair.Key].BuildTaler, pair.Key);
+                Assert.AreEqual(pair.Value.RunningPerHourTaler, b.Buildings[pair.Key].RunningPerHourTaler, pair.Key);
+            }
+
+            Assert.AreEqual(code.PerTreeTaler, b.Terrain.PerTreeTaler);
+            Assert.AreEqual(code.PerRockTaler, b.Terrain.PerRockTaler);
+            Assert.AreEqual(code.PerCubicMetreTaler, b.Terrain.PerCubicMetreTaler);
+            Assert.AreEqual(code.PerSquareMetreTaler, b.Terrain.PerSquareMetreTaler);
+            Assert.AreEqual(code.PerSlopeMetreTaler, b.Terrain.PerSlopeMetreTaler);
+        }
+
+        [Test]
+        public void ShippedFile_HasTheOtherMoneyValues()
+        {
+            var b = Shipped();
+            Assert.AreEqual(GameSession.StartingBalanceTaler, b.Start.BalanceTaler);
+            foreach (var option in AccommodationOptionTable.All)
+            {
+                var key = string.Concat(option.Option.ToString().Select((c, i) => i > 0 && char.IsUpper(c) ? "-" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));
+                Assert.AreEqual(option.PriceTaler, b.Option(key).BuildTaler, key);
+                Assert.AreEqual(option.RunningPerDayTaler, b.Option(key).RunningPerDayTaler, key);
+            }
+
+            Assert.AreEqual(ResearchBudgetPresets.MonthlyTaler(ResearchBudget.None), b.Research.NoneTaler);
+            Assert.AreEqual(ResearchBudgetPresets.MonthlyTaler(ResearchBudget.Low), b.Research.LowTaler);
+            Assert.AreEqual(ResearchBudgetPresets.MonthlyTaler(ResearchBudget.Medium), b.Research.MediumTaler);
+            Assert.AreEqual(ResearchBudgetPresets.MonthlyTaler(ResearchBudget.High), b.Research.HighTaler);
+            Assert.AreEqual(ResearchBudgetPresets.TalerPerPoint, b.Research.TalerPerPoint);
+            Assert.AreEqual(MaintenanceSystem.WageTalerPerDay, b.Staff.MechanicWagePerDayTaler);
+            foreach (var type in PassPrices.Types)
+            {
+                Assert.AreEqual(type.DefaultPriceTaler, b.PlayerPrices.LiftPassDefault(type.Id), type.Id);
+            }
+
+            Assert.AreEqual(PassPrices.MinPrice, b.PlayerPrices.LiftPassMin);
+            Assert.AreEqual(PassPrices.MaxPrice, b.PlayerPrices.LiftPassMax);
+            Assert.AreEqual(RentalPricing.DefaultPrice, b.PlayerPrices.Rental.DefaultTaler);
+            Assert.AreEqual(RentalPricing.MaxPrice, b.PlayerPrices.Rental.MaxTaler);
+            Assert.AreEqual(RentalPricing.ExpectedPrice, b.Visitors.RentalExpectedTaler);
+            Assert.AreEqual(PriceBook.MinPrice, b.PlayerPrices.NightlyMin);
+            Assert.AreEqual(PriceBook.MaxPrice, b.PlayerPrices.NightlyMax);
+            var tuning = VisitorTuning.CreateDefault();
+            Assert.AreEqual(tuning.ToleranceMin, b.Visitors.ToleranceMin, 1e-6f);
+            Assert.AreEqual(tuning.ToleranceMax, b.Visitors.ToleranceMax, 1e-6f);
+            Assert.AreEqual(tuning.SaleChance, b.Visitors.ShopSaleChance, 1e-6f);
+            Assert.AreEqual(tuning.SaleMinTaler, b.Visitors.ShopSaleMinTaler);
+            Assert.AreEqual(tuning.SaleMaxTaler, b.Visitors.ShopSaleMaxTaler);
+            Assert.AreEqual(tuning.ShopMargin, b.Visitors.ShopMargin, 1e-6f);
+            foreach (var offer in AreaUnlockSettings.Default.Offers)
+            {
+                Assert.IsTrue(b.TryGetLandTaler(offer.AreaId, out var land), offer.AreaId);
+                Assert.AreEqual(offer.PriceTaler, land, offer.AreaId);
+            }
+        }
+    }
+}

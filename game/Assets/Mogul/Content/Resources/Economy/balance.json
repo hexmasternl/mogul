@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "start": { "balanceTaler": 2000000 },
+  "rounding": {
+    "steps": [
+      { "from": 100000, "step": 1000 },
+      { "from": 1000, "step": 100 },
+      { "from": 0, "step": 10 }
+    ]
+  },
+  "lifts": {
+    "lift.tow.button": { "stationTaler": 50000, "perMetreTaler": 250, "runningPerHourTaler": 60 },
+    "lift.tow.tbar": { "stationTaler": 150000, "perMetreTaler": 600, "runningPerHourTaler": 90 },
+    "lift.chair.double": { "stationTaler": 400000, "perMetreTaler": 1200, "runningPerHourTaler": 200 },
+    "lift.chair.triple": { "stationTaler": 500000, "perMetreTaler": 1500, "runningPerHourTaler": 240 },
+    "lift.chair.quad": { "stationTaler": 600000, "perMetreTaler": 1800, "runningPerHourTaler": 280 },
+    "lift.detachable.quad": { "stationTaler": 2500000, "perMetreTaler": 4000, "runningPerHourTaler": 500 },
+    "lift.detachable.six": { "stationTaler": 3000000, "perMetreTaler": 4800, "runningPerHourTaler": 650 },
+    "lift.detachable.eight": { "stationTaler": 3600000, "perMetreTaler": 5600, "runningPerHourTaler": 800 },
+    "lift.gondola.8": { "stationTaler": 4200000, "perMetreTaler": 6400, "runningPerHourTaler": 950 },
+    "lift.gondola.10": { "stationTaler": 4800000, "perMetreTaler": 7200, "runningPerHourTaler": 1100 },
+    "lift.cablecar.80": { "stationTaler": 6000000, "perMetreTaler": 6000, "runningPerHourTaler": 1200 },
+    "lift.cablecar.100": { "stationTaler": 7000000, "perMetreTaler": 6500, "runningPerHourTaler": 1400 },
+    "lift.cablecar.150": { "stationTaler": 9000000, "perMetreTaler": 7500, "runningPerHourTaler": 1800 }
+  },
+  "buildings": {
+    "hotel.small.regular": { "buildTaler": 4000000, "runningPerHourTaler": 120 },
+    "hotel.small.luxurious": { "buildTaler": 6500000, "runningPerHourTaler": 200 },
+    "hotel.medium.regular": { "buildTaler": 9000000, "runningPerHourTaler": 260 },
+    "hotel.medium.luxurious": { "buildTaler": 14000000, "runningPerHourTaler": 420 },
+    "hotel.large.regular": { "buildTaler": 22000000, "runningPerHourTaler": 600 },
+    "hotel.large.luxurious": { "buildTaler": 35000000, "runningPerHourTaler": 950 },
+    "apartment.small.regular": { "buildTaler": 400000, "runningPerHourTaler": 15 },
+    "apartment.small.luxurious": { "buildTaler": 650000, "runningPerHourTaler": 25 },
+    "apartment.medium.regular": { "buildTaler": 600000, "runningPerHourTaler": 25 },
+    "apartment.medium.luxurious": { "buildTaler": 950000, "runningPerHourTaler": 40 },
+    "apartment.double.regular": { "buildTaler": 900000, "runningPerHourTaler": 35 },
+    "apartment.double.luxurious": { "buildTaler": 1400000, "runningPerHourTaler": 55 },
+    "apartment.large.regular": { "buildTaler": 1300000, "runningPerHourTaler": 50 },
+    "apartment.large.luxurious": { "buildTaler": 2000000, "runningPerHourTaler": 80 },
+    "chalet.small": { "buildTaler": 700000, "runningPerHourTaler": 30 },
+    "chalet.medium": { "buildTaler": 1000000, "runningPerHourTaler": 45 },
+    "chalet.large": { "buildTaler": 1600000, "runningPerHourTaler": 70 },
+    "guesthouse.small": { "buildTaler": 500000, "runningPerHourTaler": 20 },
+    "guesthouse.medium": { "buildTaler": 800000, "runningPerHourTaler": 35 },
+    "guesthouse.large": { "buildTaler": 1200000, "runningPerHourTaler": 50 },
+    "hostel.small": { "buildTaler": 600000, "runningPerHourTaler": 25 },
+    "hostel.medium": { "buildTaler": 1100000, "runningPerHourTaler": 45 },
+    "hostel.large": { "buildTaler": 1800000, "runningPerHourTaler": 70 },
+    "parking-lot": { "buildTaler": 40000, "runningPerHourTaler": 8 },
+    "retail.ski-rental": { "buildTaler": 250000, "runningPerHourTaler": 20 },
+    "retail.slope-side-rental": { "buildTaler": 150000, "runningPerHourTaler": 14 },
+    "retail.sports-shop": { "buildTaler": 180000, "runningPerHourTaler": 15 },
+    "retail.slope-side-shop": { "buildTaler": 90000, "runningPerHourTaler": 10 },
+    "amenity.pass-office": { "buildTaler": 80000, "runningPerHourTaler": 8 },
+    "amenity.lockers": { "buildTaler": 60000, "runningPerHourTaler": 4 },
+    "amenity.toilets": { "buildTaler": 40000, "runningPerHourTaler": 5 }
+  },
+  "options": {
+    "swimming-pool": { "buildTaler": 900000, "runningPerDayTaler": 700 },
+    "sauna": { "buildTaler": 60000, "runningPerDayTaler": 120 },
+    "bar": { "buildTaler": 80000, "runningPerDayTaler": 250 },
+    "restaurant": { "buildTaler": 250000, "runningPerDayTaler": 600 },
+    "spa": { "buildTaler": 350000, "runningPerDayTaler": 500 },
+    "massage-salon": { "buildTaler": 150000, "runningPerDayTaler": 300 },
+    "nightclub": { "buildTaler": 300000, "runningPerDayTaler": 450 },
+    "sushi-restaurant": { "buildTaler": 280000, "runningPerDayTaler": 650 },
+    "ski-room": { "buildTaler": 40000, "runningPerDayTaler": 30 },
+    "playroom": { "buildTaler": 25000, "runningPerDayTaler": 20 },
+    "laundry": { "buildTaler": 20000, "runningPerDayTaler": 30 },
+    "grocery-delivery": { "buildTaler": 10000, "runningPerDayTaler": 60 },
+    "ski-pass-desk": { "buildTaler": 10000, "runningPerDayTaler": 140 },
+    "hot-tub": { "buildTaler": 40000, "runningPerDayTaler": 90 },
+    "private-chef": { "buildTaler": 30000, "runningPerDayTaler": 450 },
+    "half-board": { "buildTaler": 50000, "runningPerDayTaler": 200 },
+    "pet-friendly": { "buildTaler": 5000, "runningPerDayTaler": 20 },
+    "apres-ski-bar": { "buildTaler": 120000, "runningPerDayTaler": 350 }
+  },
+  "terrain": {
+    "perTreeTaler": 400,
+    "perRockTaler": 1500,
+    "perCubicMetreTaler": 25,
+    "perSquareMetreTaler": 4,
+    "perSlopeMetreTaler": 30
+  },
+  "areas": {
+    "lower-slopes": { "landTaler": 750000 },
+    "west-flank": { "landTaler": 1500000 },
+    "east-flank": { "landTaler": 2500000 },
+    "upper-mountain": { "landTaler": 4000000 },
+    "summit": { "landTaler": 6000000 }
+  },
+  "research": {
+    "monthlyTaler": { "none": 0, "low": 20000, "medium": 50000, "high": 120000 },
+    "talerPerPoint": 1000
+  },
+  "staff": { "mechanicWagePerDayTaler": 230 },
+  "visitors": {
+    "toleranceMin": 0.85,
+    "toleranceMax": 1.25,
+    "rentalExpectedTaler": 30,
+    "shopSaleChance": 0.6,
+    "shopSaleMinTaler": 10,
+    "shopSaleMaxTaler": 80,
+    "shopMargin": 0.25
+  },
+  "playerPrices": {
+    "liftPasses": { "pass-1d": 45, "pass-3d": 120, "pass-5d": 190, "pass-7d": 250, "min": 0, "max": 999 },
+    "rental": { "default": 25, "min": 0, "max": 999 },
+    "nightly": { "min": 0, "max": 9999 }
+  }
+}
