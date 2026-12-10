@@ -37,6 +37,7 @@ namespace Mogul.Simulation.Session
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
             Finance = new Mogul.Simulation.Economy.Finance.FinanceRecords(Ledger, () => Calendar.LocalDateTime);
             Visitors.LiftRide += id => Finance.RecordRide(id);
+            Visitors.DayRated += rating => ResortValue.RecordDayRating(rating); // visitor day ratings feed tonight's reputation update
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works

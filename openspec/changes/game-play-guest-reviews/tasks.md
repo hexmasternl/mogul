@@ -4,8 +4,8 @@ Before starting, check that `game-play-visitor-inspect` (#60) has landed on `dev
 
 ## 1. Ratings
 
-- [ ] 1.1 Add the `EndDay` hook with `DayRatings` and `LastRatedDay` per visitor, called from the evening path, early leave and stay end, and record each rating in `ResortValueService.RecordDayRating` (design §1). Verify with edit-mode tests: a day visitor going home with mood 72 gets one rating 72; early leave at 18 then the evening sweep gives one rating; a three-day stay with 80, 60, 40 gives visit rating 60; the night after 60 ratings averaging 80 with value 50 uses target 68.
-- [ ] 1.2 Add `VisitTally` and the thought kind → topic map, fed by the mood-change path, and `RemovePlace` on demolition (design §2). Verify with edit-mode tests: waits −8 and −6 at Dorfbahn and −3 at Bergbahn give −17, 3 moments, Dorfbahn; demolishing Dorfbahn keeps the sums and clears the place; every #60 thought kind is mapped or listed as ignored.
+- [x] 1.1 Add the `EndDay` hook with `DayRatings` and `LastRatedDay` per visitor, called from the evening path, early leave and stay end, and record each rating in `ResortValueService.RecordDayRating` (design §1). Verify with edit-mode tests: a day visitor going home with mood 72 gets one rating 72; early leave at 18 then the evening sweep gives one rating; a three-day stay with 80, 60, 40 gives visit rating 60; the night after 60 ratings averaging 80 with value 50 uses target 68.
+- [x] 1.2 Add `VisitTally` and the thought kind → topic map, fed by the mood-change path, and `RemovePlace` on demolition (design §2). Verify with edit-mode tests: waits −8 and −6 at Dorfbahn and −3 at Bergbahn give −17, 3 moments, Dorfbahn; demolishing Dorfbahn keeps the sums and clears the place; every #60 thought kind is mapped or listed as ignored.
 
 ## 2. Reviews
 

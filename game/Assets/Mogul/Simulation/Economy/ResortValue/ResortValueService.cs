@@ -125,6 +125,14 @@ namespace Mogul.Simulation.Economy.ResortValue
         /// <summary>The reputation D is estimated with (the previous night's).</summary>
         public float ReputationForDemand => (float)_reputation.Value;
 
+        /// <summary>The day ratings recorded since the last night: their sum and number (saved, so a mid-day load changes no night).</summary>
+        public double PendingRatingSum => _ratingSum;
+
+        public int PendingRatedVisitors => _ratedVisitors;
+
+        /// <summary>The target tonight's update would move the reputation towards, with the ratings recorded so far.</summary>
+        public double TonightsTarget => _reputation.Target(Result.Value, _ratedVisitors > 0 ? _ratingSum / _ratedVisitors : 0.0, _ratedVisitors);
+
         /// <summary>The visitor simulation's day ratings (0–100) for tonight's update; cleared after each night.</summary>
         public void RecordDayRating(double rating)
         {

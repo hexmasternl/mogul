@@ -28,6 +28,58 @@ namespace Mogul.Simulation.Visitors
             var thought = new Thought(time, kind, subjectKind, subjectId, value, positive);
             v.Thoughts.Add(thought);
             Feed.Record(v.Id, thought);
+            v.Tally.Add(kind, delta, subjectKind, subjectId);
+        }
+
+        /// <summary>Raised with every day rating (0–100) a visitor gives; the session records it for tonight's reputation update.</summary>
+        public event Action<double> DayRated;
+
+        /// <summary>
+        /// The end of a visitor's day (visitor-ratings "Day rating", design §1): going home, going to their accommodation for
+        /// the night or leaving early. Their mood becomes today's day rating, at most once per day; false when today is rated.
+        /// </summary>
+        public bool EndDay(Visitor v, long now)
+        {
+            var day = DayOf(now);
+            if (v == null || v.LastRatedDay == day)
+            {
+                return false;
+            }
+
+            v.LastRatedDay = day;
+            var rating = VisitorRatings.DayRating(v.Mood);
+            v.DayRatings.Add(rating);
+            DayRated?.Invoke(rating);
+            return true;
+        }
+
+        /// <summary>
+        /// A group leaves the resort for good (day visitors going home, a stay ending): day visitors end their day here (a
+        /// stay guest's last day was rated the night before).
+        /// </summary>
+        private void LeaveResort(VisitorGroup group, long now)
+        {
+            if (group == null || !group.HasArrived)
+            {
+                return;
+            }
+
+            if (group.Kind == VisitorKind.DayVisitor)
+            {
+                foreach (var id in group.Members)
+                {
+                    EndDay(Registry.Find(id), now);
+                }
+            }
+        }
+
+        /// <summary>A place was removed (demolished): visit tallies that name it keep their sums but no longer name it.</summary>
+        public void RemovePlace(ThoughtSubjectKind kind, long id)
+        {
+            foreach (var v in Registry.All)
+            {
+                v.Tally.RemovePlace(kind, id);
+            }
         }
 
         /// <summary>The current name of a thought's place ("Dorfbahn"); a place that is gone reads "a place that is gone".</summary>

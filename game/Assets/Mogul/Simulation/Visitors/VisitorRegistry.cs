@@ -202,6 +202,20 @@ namespace Mogul.Simulation.Visitors
 
         public long SpentStay;
 
+        // --- ratings (game-play-guest-reviews) -------------------------------------------------------------------
+
+        /// <summary>The day ratings (0–100, the mood at the end of each day) of this visit, oldest first.</summary>
+        public List<float> DayRatings = new List<float>();
+
+        /// <summary>The day index of the latest day rating, so a day is rated at most once; −1: none.</summary>
+        public long LastRatedDay = -1;
+
+        /// <summary>Per topic the mood gained and lost this visit and where (visitor-ratings "Visit tally").</summary>
+        public VisitTally Tally = new VisitTally();
+
+        /// <summary>The visit rating so far: the mean of <see cref="DayRatings"/> (0 without any).</summary>
+        public double VisitRating => VisitorRatings.VisitRating(DayRatings);
+
         /// <summary>The display name, such as "Lena K." (from sex and appearance seed).</summary>
         public string Name => VisitorNames.NameOf(Sex, AppearanceSeed);
 

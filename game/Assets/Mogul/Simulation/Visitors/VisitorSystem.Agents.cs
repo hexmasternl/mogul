@@ -126,6 +126,7 @@ namespace Mogul.Simulation.Visitors
             {
                 foreach (var g in leaving)
                 {
+                    LeaveResort(Registry.FindGroup(g), now);
                     RemoveGroup(g);
                 }
             }
@@ -214,6 +215,7 @@ namespace Mogul.Simulation.Visitors
 
             foreach (var g in gone)
             {
+                LeaveResort(Registry.FindGroup(g), time);
                 RemoveGroup(g);
             }
         }
@@ -267,11 +269,17 @@ namespace Mogul.Simulation.Visitors
 
             foreach (var g in dayGroups)
             {
+                LeaveResort(Registry.FindGroup(g), time);
                 RemoveGroup(g);
             }
 
             foreach (var v in Registry.All)
             {
+                if (v.State != VisitorState.Expected)
+                {
+                    EndDay(v, time); // a stay guest's day ends with the night (visitor-ratings "Day rating")
+                }
+
                 v.VenuesLeft = 0;
                 v.RetailId = -1;
                 v.RetailPhase = 0;
