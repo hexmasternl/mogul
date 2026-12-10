@@ -618,7 +618,8 @@ namespace Mogul.Simulation.Session
         private void RestoreChairLift(ChairLiftSnapshot s)
         {
             var line = new ChairLiftLine(s.TypeId, F(s.BaseGround), F(s.TopGround), s.Towers.Select(LoadTower).ToList());
-            var lift = Lifts.AddChairLift(ChairCablePath.Build(line, RequireField()));
+            var lift = Lifts.AddChairLift(ChairCablePath.Build(line, RequireField()),
+                ChairLineChecker.Occupied(ChairLineSpec.From(line.Type), line.BaseGround, line.TopGround)); // corridor back in the occupancy
             ApplyDrive(ref lift.State, s.Drive);
             lift.PreviousOffset = s.Drive.PreviousOffset;
             lift.RestoreRiders(s.Riders);
@@ -627,7 +628,8 @@ namespace Mogul.Simulation.Session
         private void RestoreDetachableLift(DetachableLiftSnapshot s)
         {
             var line = new DetachableLiftLine(s.TypeId, F(s.BaseGround), F(s.TopGround), s.Towers.Select(LoadTower).ToList());
-            var lift = Lifts.AddDetachableLift(DetachableCablePath.Build(line, RequireField()));
+            var lift = Lifts.AddDetachableLift(DetachableCablePath.Build(line, RequireField()),
+                ChairLineChecker.Occupied(ChairLineSpec.From(line.Type), line.BaseGround, line.TopGround));
             ApplyDrive(ref lift.State, s.Drive);
             lift.PreviousOffset = s.Drive.PreviousOffset;
             lift.CableTravel = s.CableTravel;

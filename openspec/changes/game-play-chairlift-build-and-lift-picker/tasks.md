@@ -17,7 +17,7 @@
 - [x] 3.2 Add `ChairLineChecker` (like `GondolaLineChecker`): base and end station ground, length, spans, steepest gradient, seat clearance (from `ChairLineDesigner` / `DetachableLineDesigner`), buildings, trees, other lifts (occupancy) and play area, each with a reason text and a place on the line. Unit tests for each reason, for both families.
 - [x] 3.3 Tower height and head choice per placed tower, and **Fill in towers** (fewest towers that fix spans and clearance), reusing the designers' clearance search. Unit tests.
 - [x] 3.4 Add `BuildChairLiftCommand` and `BuildDetachableLiftCommand`: re-check the line and the research lock, charge stations + length × price per metre + clearing, remove corridor trees, add the lift to `LiftRegistry` with its corridor in the occupancy, connect the stations to the slope start and end zones, start the lift, and raise a chairlift build event. Tests: built and charged, refused when locked or invalid or unaffordable, nothing changes on refusal.
-- [ ] 3.5 On load, add restored chairlift and detachable corridors to the occupancy; save/load round-trip test for a tool-built chairlift.
+- [x] 3.5 On load, add restored chairlift and detachable corridors to the occupancy; save/load round-trip test for a tool-built chairlift.
 
 ## 4. Chairlift build tool
 
