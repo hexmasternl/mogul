@@ -2,13 +2,13 @@
 
 ## 1. Catalogue, placement and prices
 
-- [ ] 1.1 Add `Mogul.Simulation.Services.Amenities` with `AmenityKind`, `AmenityDesign` and `AmenityCatalogue` (pass office 10 × 8 m, 120 per hour; locker room 8 × 6 m, 80 lockers; toilet block 6 × 4 m, 6 at once; all map-wide) (design §1). Verify with edit-mode tests: three designs in order with stable ids, footprints and capacities as specified.
-- [ ] 1.2 Implement `AmenityPlacement` with the slope-side retail rules (map, 8°, 1.5 m, plinth at the highest point, trees, "space taken" both ways), extracting shared helpers from the retail placement if needed (design §2). Verify with edit-mode tests: valid on 5° mountain ground; "too steep" at 12°; "space taken" over a pass office; an apartment over a toilet block is "space taken"; repeat checks give the same result; existing retail and service placement tests still pass.
-- [ ] 1.3 Add the three amenities to `DefaultPrices` (Tl 80,000 / 8, Tl 60,000 / 4, Tl 40,000 / 5) and include built amenities in `RunningCosts`. Verify with edit-mode tests: the price-list completeness check covers them; a toilet block standing one hour books Tl 5; a lift's window costs nothing.
+- [x] 1.1 Add `Mogul.Simulation.Services.Amenities` with `AmenityKind`, `AmenityDesign` and `AmenityCatalogue` (pass office 10 × 8 m, 120 per hour; locker room 8 × 6 m, 80 lockers; toilet block 6 × 4 m, 6 at once; all map-wide) (design §1). Verify with edit-mode tests: three designs in order with stable ids, footprints and capacities as specified.
+- [x] 1.2 Implement `AmenityPlacement` with the slope-side retail rules (map, 8°, 1.5 m, plinth at the highest point, trees, "space taken" both ways), extracting shared helpers from the retail placement if needed (design §2). Verify with edit-mode tests: valid on 5° mountain ground; "too steep" at 12°; "space taken" over a pass office; an apartment over a toilet block is "space taken"; repeat checks give the same result; existing retail and service placement tests still pass.
+- [x] 1.3 Add the three amenities to `DefaultPrices` (Tl 80,000 / 8, Tl 60,000 / 4, Tl 40,000 / 5) and include built amenities in `RunningCosts`. Verify with edit-mode tests: the price-list completeness check covers them; a toilet block standing one hour books Tl 5; a lift's window costs nothing.
 
 ## 2. Registry, build command and saving
 
-- [ ] 2.1 Add `AmenityRegistry` on `GameSession` and `BuildAmenityCommand` (quote, charge, remove trees, record build date). Verify with edit-mode tests: building a pass office with Tl 100,000 leaves Tl 20,000 and one office; an invalid spot or too little money changes nothing.
+- [x] 2.1 Add `AmenityRegistry` on `GameSession` and `BuildAmenityCommand` (quote, charge, remove trees, record build date). Verify with edit-mode tests: building a pass office with Tl 100,000 leaves Tl 20,000 and one office; an invalid spot or too little money changes nothing.
 - [ ] 2.2 Add the amenities save section and the new visitor fields, bump `SaveFormat.Current`, add the migration (empty section; visitors already in the resort keep their passes) and ship the new fixture (design §9). Verify with edit-mode tests: save, load and save again gives identical content; the previous fixture loads with no amenities and no visitor goes to a sales point for days already paid.
 
 ## 3. Build tool and models

@@ -68,6 +68,11 @@ namespace Mogul.Simulation.Economy
             buildings[Mogul.Simulation.Services.Retail.RetailCatalogue.SlopeSideRentalId] = new BuildingPrice(150_000, 14);
             buildings[Mogul.Simulation.Services.Retail.RetailCatalogue.SportsShopId] = new BuildingPrice(180_000, 15);
             buildings[Mogul.Simulation.Services.Retail.RetailCatalogue.SlopeSideShopId] = new BuildingPrice(90_000, 10);
+
+            // Provisional amenity prices (amenity-catalogue spec).
+            buildings[Mogul.Simulation.Services.Amenities.AmenityCatalogue.PassOfficeId] = new BuildingPrice(80_000, 8);
+            buildings[Mogul.Simulation.Services.Amenities.AmenityCatalogue.LockersId] = new BuildingPrice(60_000, 4);
+            buildings[Mogul.Simulation.Services.Amenities.AmenityCatalogue.ToiletsId] = new BuildingPrice(40_000, 5);
             return new PriceList(lifts, buildings, PerTreeTaler, PerRockTaler, PerCubicMetreTaler, PerSquareMetreTaler, PerSlopeMetreTaler);
         }
 

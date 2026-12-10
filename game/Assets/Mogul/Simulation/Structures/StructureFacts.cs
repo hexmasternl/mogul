@@ -176,6 +176,15 @@ namespace Mogul.Simulation.Structures
                     }
 
                     break;
+                case StructureKind.Amenity:
+                    var amenity = _session.Amenities.Find(s.Id);
+                    if (amenity != null)
+                    {
+                        name = amenity.Design.Name;
+                        typeName = "Amenity";
+                    }
+
+                    break;
                 case StructureKind.SkiGarden:
                     if (_session.SkiGardens.Find(s.Id) != null)
                     {

@@ -173,6 +173,12 @@ namespace Mogul.Simulation.Session
                 AddBuildingRate(into, Mogul.Simulation.Structures.StructureKind.Lodging, lodging[i].Id, lodging[i].DesignId, prices);
             }
 
+            var amenities = Amenities.All;
+            for (var i = 0; i < amenities.Count; i++)
+            {
+                AddBuildingRate(into, Mogul.Simulation.Structures.StructureKind.Amenity, amenities[i].Id, amenities[i].DesignId, prices);
+            }
+
             AddRate(into, null, ParkingLots.RunningCostPerHourTaler(prices));
             for (var i = 0; i < _runningCostSources.Count; i++)
             {

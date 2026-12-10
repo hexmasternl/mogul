@@ -139,6 +139,9 @@ namespace Mogul.Simulation.Session
                 case StructureKind.Retail:
                     var retail = Retail.Find(structure.Id);
                     return retail == null ? 0 : BuildingRunningCost(retail.DesignId, prices);
+                case StructureKind.Amenity:
+                    var amenity = Amenities.Find(structure.Id);
+                    return amenity == null ? 0 : BuildingRunningCost(amenity.DesignId, prices);
                 case StructureKind.SkiSchool:
                     var school = SkiSchools.Find(structure.Id);
                     return school == null ? 0 : BuildingRunningCost(Mogul.Simulation.Services.SkiSchool.SkiSchoolCatalogue.SkiSchoolId, prices) + InstructorWagesPerHour(school);
