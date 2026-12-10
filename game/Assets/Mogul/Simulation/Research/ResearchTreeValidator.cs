@@ -74,6 +74,8 @@ namespace Mogul.Simulation.Research
                 ids.Add(u.Id); // lift upgrades are unlocked like catalogue items (game-play-lift-upgrades design §6)
             }
 
+            ids.Add(Mogul.Simulation.Grooming.GroomingRules.WinchConversionItemId); // the winch groomer conversion (game-play-piste-grooming)
+
             return ids;
         }
     }
@@ -87,8 +89,11 @@ namespace Mogul.Simulation.Research
         /// <summary>Multiplies a mechanic's service and repair time when the work starts.</summary>
         public const string MechanicWorkTime = "mechanic.work-time";
 
+        /// <summary>Multiplies every groomer's hectares per hour (game-play-piste-grooming).</summary>
+        public const string GroomerSpeed = "groomer.speed";
+
         /// <summary>Every known key.</summary>
-        public static readonly string[] All = { LiftWearRate, MechanicWorkTime };
+        public static readonly string[] All = { LiftWearRate, MechanicWorkTime, GroomerSpeed };
     }
 
     /// <summary>

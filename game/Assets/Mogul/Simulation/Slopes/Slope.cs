@@ -57,6 +57,15 @@ namespace Mogul.Simulation.Slopes
         /// <summary>The slope's colour: the colour of its steepest segment.</summary>
         public Mogul.Simulation.Economy.ResortValue.PisteColour Colour => Profile.Colour;
 
+        /// <summary>
+        /// The local calendar day the slope was built (days since 1 November 2026, see <c>GameCalendar.DayIndexAt</c>);
+        /// null when unknown (slopes from saves written before game-play-piste-grooming). Set once, never changed.
+        /// </summary>
+        public long? BuiltOnDay { get; private set; }
+
+        /// <summary>Records the build day; ignored when one is already known (slope-grooming "Slopes record their build date").</summary>
+        public void RecordBuiltOn(long day) => BuiltOnDay ??= day;
+
         /// <summary>The strip the slope covers (its centre line widened by half the width on each side).</summary>
         public SlopeOutline Outline { get; private set; }
 

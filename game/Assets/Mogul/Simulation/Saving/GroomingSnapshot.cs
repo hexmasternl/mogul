@@ -1,0 +1,96 @@
+using System.Collections.Generic;
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>
+    /// Piste grooming (format 32, game-play-piste-grooming design §8): per slope the build day, grooming switch and last
+    /// groomed night; the kind of every converted groomer; and the night run while one is in progress. Null in older
+    /// saves: every slope then has grooming on, an unknown build date and last groomed on the loaded date.
+    /// </summary>
+    public sealed class GroomingSnapshot
+    {
+        public List<SlopeGroomingSnapshot> Slopes = new List<SlopeGroomingSnapshot>();
+
+        /// <summary>Groomers that are not standard (garage id, index, kind id "winch").</summary>
+        public List<GroomerKindSnapshot> Groomers = new List<GroomerKindSnapshot>();
+
+        /// <summary>The night run in progress; null by day.</summary>
+        public NightRunSnapshot Run;
+
+        /// <summary>The fleet size at the last 19:00 (game-play-mechanic-pool); 0 in older saves.</summary>
+        public int GroomersLastNight;
+
+        /// <summary>Groomers that had a driver at the last 19:00; 0 in older saves.</summary>
+        public int DriversLastNight;
+    }
+
+    public sealed class SlopeGroomingSnapshot
+    {
+        public int SlopeId;
+        public long? BuiltOnDay;
+        public bool GroomingOn = true;
+        public long LastGroomedDay;
+        public bool EverGroomed;
+        public long? GroomedAtSeconds;
+
+        /// <summary>Skipped while a groomer able to groom it had no driver (game-play-mechanic-pool); false in older saves.</summary>
+        public bool MissedForLackOfDriver;
+    }
+
+    public sealed class GroomerKindSnapshot
+    {
+        public int GarageId;
+        public int Index;
+        public string Kind;
+    }
+
+    public sealed class NightRunSnapshot
+    {
+        public long NightDay;
+        public long StartSeconds;
+        public long EndSeconds;
+        public List<int> Skipped = new List<int>();
+        public List<GroomerRouteSnapshot> Routes = new List<GroomerRouteSnapshot>();
+
+        /// <summary>Tonight's groomer drivers (game-play-mechanic-pool); empty in older saves: no drivers until the next 19:00.</summary>
+        public List<GroomerDriverSnapshot> Drivers = new List<GroomerDriverSnapshot>();
+    }
+
+    public sealed class GroomerRouteSnapshot
+    {
+        public int GarageId;
+        public int Index;
+        public string Kind;
+        public float[] Home;
+        public double ReadyAt;
+        public double HomeBy;
+        public double ReturnStart;
+        public double HomeAt;
+        public List<GroomingLegSnapshot> Legs = new List<GroomingLegSnapshot>();
+    }
+
+    public sealed class GroomingLegSnapshot
+    {
+        public int SlopeId;
+        public double Depart;
+        public float[] From;
+        public double Arrive;
+        public double End;
+        public float[] Start;
+        public float[] Finish;
+    }
+
+    /// <summary>A groomer's driver for the night run in progress (game-play-mechanic-pool design §5).</summary>
+    public sealed class GroomerDriverSnapshot
+    {
+        public int MechanicId;
+        public int HomeGarageId;
+        public int GarageId;
+        public int Index;
+        public float[] From;
+        public float[] GroomerHome;
+        public float[] MechanicHome;
+        public double RideIn;
+        public double RideBack;
+    }
+}

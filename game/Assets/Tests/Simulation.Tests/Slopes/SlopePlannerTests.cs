@@ -20,8 +20,6 @@ namespace Mogul.Tests.Slopes
 
             public float BuildingInTheWay(SlopeOutline outline) => Building.HasValue ? outline.FirstOverlap(Building.Value) : -1f;
 
-            public bool BuildingInZone(float2 centre, float radius) => Building.HasValue && Building.Value.Overlaps(centre, radius);
-
             public System.Collections.Generic.IReadOnlyList<OrientedRect> AerialLiftParts() => Aerial;
 
             public System.Collections.Generic.IReadOnlyList<OrientedRect> TowLiftParts() => Tow;
@@ -160,14 +158,17 @@ namespace Mogul.Tests.Slopes
         }
 
         [Test]
-        public void ZoneOverAnApartmentIsRefused()
+        public void ZoneOverABuildingBesideTheStripIsFine()
         {
             var obstacles = WithLift();
-            // Beside the strip (edge at x 615) but inside the 60 m end zone around (600, 400).
+            // Beside the strip (edge at x 615) but inside the 60 m end zone around (600, 400): a pass office by the lift.
             obstacles.Building = new OrientedRect(new float2(625f, 400f), new float2(0f, 1f), 4f, 4f);
             var plan = SlopePlanner.Plan(Hill(), Down(), obstacles, null);
-            Assert.That(plan.Has(SlopeIssueKind.BuildingInTheWay), Is.True);
-            Assert.That(plan.Issues[0].Along, Is.EqualTo(plan.Length).Within(0.01f), "Marked at the end zone.");
+            Assert.That(plan.Has(SlopeIssueKind.BuildingInTheWay), Is.False, "Only the strip is checked against buildings.");
+
+            // The same building on the strip is still in the way.
+            obstacles.Building = new OrientedRect(new float2(605f, 420f), new float2(0f, 1f), 4f, 4f);
+            Assert.That(SlopePlanner.Plan(Hill(), Down(), obstacles, null).Has(SlopeIssueKind.BuildingInTheWay), Is.True);
         }
 
         [Test]

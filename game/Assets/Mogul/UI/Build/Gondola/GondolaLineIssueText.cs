@@ -34,6 +34,10 @@ namespace Mogul.UI.Build.Gondola
                 case GondolaIssueKind.OutsidePlayArea: return OutsidePlayArea;
                 case GondolaIssueKind.StationGround:
                     return $"Ground too steep for the {StationName(issue.Station)}.";
+                case GondolaIssueKind.StationTooSteepToLevel:
+                    return LevellingIssueText.TooSteepToLevel(StationName(issue.Station));
+                case GondolaIssueKind.Levelling:
+                    return LevellingIssueText.Format(issue.Actual, StationName(issue.Station));
                 case GondolaIssueKind.TooShort:
                     return $"Too short: {Number(issue.Actual)} m, min {Number(issue.Limit)} m for a {type.DisplayName}.";
                 case GondolaIssueKind.TooLong:

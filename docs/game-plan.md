@@ -35,7 +35,7 @@ The game is desktop-only at launch, but it is designed for touch from day one so
 
 - A **mountain range** of several large mountains next to each other.
 - Each mountain has **one or more villages** at its base. These are the entry points for guests.
-- The terrain has varied slopes, ridges, valleys, forests, rocks and cliffs. Steepness decides what can be built where and how hard a piste is.
+- The terrain has varied slopes, ridges, valleys, forests, rocks and cliffs. Steepness decides what can be built where and how hard a piste is. Lift stations level slightly too steep ground themselves (up to 8 m of cut or fill, charged as Terrain work); the cable car top station keeps its rock plinth instead.
 - **Altitude matters**: higher areas have more reliable snow but cost more to build on and are harder to reach.
 - At the start, most of the world is **locked** (fogged or greyed out). The player unlocks areas as they progress.
 
@@ -47,7 +47,7 @@ Build lifts & pistes ─► Skiers arrive ─► Earn money ─► Research & bu
         └──────────── Unlock new areas & lift types ◄─────────────┘
 ```
 
-1. **Build** lifts and the pistes they serve.
+1. **Build** lifts and the pistes they serve. A lift station on ground that is a little too steep or bumpy is levelled automatically as part of the lift: the station and an 8 m approach apron are set flat at the average height and eased back into the slope like a terrain flatten. The preview shows the levelled area and the trees and rocks it clears, and the price shows it as a **Terrain work** part (flatten prices). A levelling that would raise or lower ground by more than 8 m, or touch a lift, building, the road, a built slope or the edge of the land, is refused with its reason; the line's own steepness limits never change.
 2. **Skiers arrive** from the village, buy lift passes, ride lifts and ski down.
 3. **Earn money** from lift passes, lodging, food and other services.
 4. **Spend** it on research, new lifts, accommodation, restaurants and services.
@@ -88,7 +88,7 @@ Lift properties include length, vertical rise, capacity (people per hour), speed
 ## 7. Pistes & Terrain
 
 - **Pistes** are drawn by the player between lift exits and lift entrances or the village. See [slopes.md](slopes.md) for terrain, difficulty, zones and the slope creator.
-- Difficulty comes from slope steepness: **green / blue / red / black** (plus off-piste and freeride zones later).
+- Difficulty comes from slope steepness: **green / blue / red / black** (plus off-piste and freeride zones later). A lift station's levelling never reaches over a built slope, so it never changes a slope's difficulty.
 - Pistes need **grooming** (snow groomers) and **snowmaking** (snow cannons) to stay in good condition.
 - Optional terrain features later: snow parks, cross-country trails, sledging runs, kids' areas.
 - Balance matters: a resort needs a good mix of difficulty levels for its guests.
@@ -153,7 +153,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 
 ## 11. Research & Progression
 
-- **Research tree** with five branches, in this order: *Lifts*, *Pistes & Snow*, *Hospitality*, *Infrastructure* and *Operations*. The whole tree (start set, nodes, costs, prerequisites, unlocks and effects) is one data file, [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json), checked by a test; the rules are in the `research-tree` and `research-tree-view` specs.
+- **Research tree** with five branches, in this order: *Lifts*, *Pistes & Snow*, *Hospitality*, *Infrastructure* and *Operations*. The whole tree (start set, nodes, costs, prerequisites, unlocks and effects) is one data file, [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json), checked by a test; the rules are in the `research-tree` and `research-projects` specs.
   - **Start set** (available in a new game): Button lift, T-bar, Double chairlift, the four Regular apartments, Regular restaurant, Maintenance garage, Rescue station, Medical centre, ski garden, ski school and parking lot. Everything else is locked until a node that unlocks it is invented.
   - **Lifts:** Triple chair → Quad chair → Detachable Quad → Detachable Six → Detachable Eight; Gondola (after the Detachable Six) → Cable car.
   - **Pistes & Snow:** grooming basics → winch groomer, snowmaking → terrain park → night lighting.
@@ -161,13 +161,13 @@ The player can see income, expenses and trends in a simple finance panel. See [f
   - **Infrastructure:** ski shuttle bus → road extension → village connection lift (also needs the Gondola).
   - **Lift upgrades** (Lifts branch): Extra carriers (no prerequisite), Weather covers (after the Detachable Quad) → Heated seats.
   - **Operations:** Lift maintenance (lift wear −10 %) → Staff training (mechanic work time −20 %), Stronger drive and Heavy-duty sheaves (both after Lift maintenance); faster ticket gates. Upgrade effects multiply and follow only from what is invented.
-  - Nodes for features that are not in the game yet are shown as **Coming soon** and can't be researched; the change that adds each feature fills in its node. A node can be started when all its prerequisites are invented, and queued behind a prerequisite that is active or earlier in the queue.
+  - Nodes for features that are not in the game yet are **planned**: they are never listed and can't be researched; the change that adds each feature fills in its node. A node can be switched on when it is not planned and all its prerequisites are invented.
   - Costs are stored in months at the Medium budget (50 RP a month); the Triple chairlift (the Lifts root) costs 60 RP and is the cheapest node.
-  - The Research panel shows the tree as a graph with a lane per branch and lines from each prerequisite: drag or one finger pans, the wheel or a pinch zooms, and on-screen arrows, +, − and Fit do the same; tapping a node opens its details card with Research and Queue.
+  - The tree is **not shown** to the player, to keep the surprise of what comes next: it stays in the data file and decides availability through prerequisites. The Research panel lists only the **available** projects (every prerequisite invented), in catalogue order, each with its name, a short description, what it unlocks, a progress bar and percentage, its estimated finish date ("Switched off" or "No estimate" otherwise) and an on/off switch. When an invention makes projects available, one Info notification "New research available: <names>" offers Open Research; a newly available project starts switched off.
   - Every save loads with every node whose items it already built counted as invented, and ids of nodes that no longer exist (such as the old T-bar node) are ignored.
 - Research costs money (and possibly time) and unlocks new lift types, buildings, upgrades and efficiencies.
 - **Research budget:** the player sets a monthly budget in the Research panel (Resort menu ▸ Research) with the presets None, Low, Medium and High (Tl 0, 20,000, 50,000 and 120,000 per month). A new game starts at None. The budget is paid in daily instalments at each day change (the budget ÷ the days in the month, the rounding remainder on the last day), booked as a Research expense ([financial.md](financial.md) §4). Research never puts the resort into debt: when the balance can't pay the instalment, nothing is paid, research pauses with one warning, and it resumes by itself.
-- **Research points:** every Tl 1,000 paid gives 1 research point (RP). The points go to the one **active project**; up to three more projects wait in a queue the player can reorder. A finished project is **invented**: its item unlocks at once, an Info notification offers Show in build menu, and the extra points carry over to the next project in the queue. Each project card shows its branch, what it unlocks, its points, its prerequisites and an estimated finish date at the current budget.
+- **Research points:** every Tl 1,000 paid gives 1 research point (RP). Any number of available projects can be **switched on**; at each day change the day's points, plus any points held while nothing was switched on, are split **evenly** over the switched-on projects. Switching a project off keeps its points. A finished project is **invented**: its item unlocks at once, an Info notification offers Show in build menu, and its extra points are split over the other switched-on projects (with none left they are held until the next day change). With nothing switched on the points are saved, the status reads Idle (no project) and the panel says "No research selected: points are being saved". The estimated finish date follows the even split, including the share a project gets once others finish.
 - **Locks:** an item that isn't invented yet stays visible in the build menu with a lock, "Requires research: <project>" and an Open Research button. The first lift invention is the **Triple chairlift** (project *Triple chairlift*, branch *Lifts*, 60 RP: about five weeks at Medium). The Button lift, the T-bar and the Double chairlift are available from the start; gondolas and cable cars are real research nodes after the Detachable Six.
 - **Area unlocks**: new parts of the mountain open as the player reaches milestones (reputation, guest count, number of lifts) or buys land and permits.
 - **Progression arc:**
@@ -187,7 +187,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 ## 13. Win Conditions & Goals
 
 - Mogul is mainly a **sandbox with goals**. There is no hard end.
-- Milestones and objectives guide the player: "Reach 1,000 daily skiers", "Connect to the neighbouring village", "Build a gondola to the summit".
+- Milestones and objectives guide the player: "Reach 1,000 daily skiers", "Connect to the neighbouring village", "Build a gondola to the summit". The milestones, their rewards and the Goals panel are described in [milestones.md](milestones.md).
 - The long-term goal is to develop the **whole region** into one large, connected ski resort.
 
 ## 14. Camera & UI
@@ -196,7 +196,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 - **Build menu** in a bottom or side bar with large, tappable icons.
 - **Selection model**: tap/click an object to open its details panel (stats, upgrades, demolish).
 - **Overlays** you can toggle with buttons (not hover): slope steepness, snow depth, guest density, queue times, locked areas. One is on at a time, each with a legend; see the [map-overlays spec](../openspec/specs/map-overlays/spec.md).
-- Notifications for important events (lift breakdown, weather warning, milestone reached).
+- Notifications for important events (lift breakdown, weather warning, milestone reached). They gather in the **notification pill** in the top bar, which fills the space between the money and Goals pills and the Resort pill. The pill is hidden until the first notification of the session, then grows in from its centre and stays. Normally it shows the unread count ("No new notifications", "1 Unread notification", "3 Unread notifications"). A new notification **takes over** the pill for 10 seconds of real time (also while paused): snow fill with brand text, its severity icon, its title cut off with an ellipsis and an **OK** button that marks it read. The latest notification always wins; one that is pushed off or times out stays unread. The handle at the pill's centre pulls down the **notification drawer**: the 25 latest notifications of the session, newest first, unread ones marked with a dot and a bold title, with Mark all read and Close. A row opens the notification's details (severity with a label, title, message, game time, Show me and an action such as Show in build menu where present, and Back). Tapping the takeover title opens its details directly. The history is not saved.
 - **Resort pill and menu**: a Resort pill in the top-right group of the HUD (left of the weather pill) opens a drop-down Resort menu by tap or click, never on hover. Its first entry, **Settings**, opens the Resort settings panel where the player names the resort; the save file name (`<slug>.mgl`) is previewed live. Later entries (Save, Finances, …) plug into the same menu. Only one top popup (Resort menu, notification drawer, build row) is open at a time.
 
 ## 15. MVP Scope (First Playable)

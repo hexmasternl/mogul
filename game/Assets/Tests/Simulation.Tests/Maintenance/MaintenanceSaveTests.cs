@@ -124,6 +124,31 @@ namespace Mogul.Tests.Maintenance
         }
 
         [Test]
+        public void MechanicsAtTwoGarages_LoadIntoThePool_KeepingTheirGarageAsHome()
+        {
+            var session = MaintenanceTestWorld.Session();
+            var a = MaintenanceTestWorld.Garage(session, MechanicHiringTests.GarageSpot);
+            var b = MaintenanceTestWorld.Garage(session, MechanicPoolTests.SecondGarageSpot);
+            new HireMechanicCommand(a.Id).Execute(session);
+            new HireMechanicCommand(a.Id).Execute(session);
+            new HireMechanicCommand(a.Id).Execute(session);
+            new HireMechanicCommand(b.Id).Execute(session);
+            var homes = session.Mechanics.All.ToDictionary(m => m.Id, m => (m.GarageId, m.Home));
+
+            var restored = SaveAndLoad(session);
+
+            Assert.AreEqual(4, restored.Mechanics.Count);
+            Assert.AreEqual(8, restored.Mechanics.Cap);
+            foreach (var m in restored.Mechanics.All)
+            {
+                Assert.AreEqual(homes[m.Id].GarageId, m.GarageId, "mechanic " + m.Id + " keeps their garage");
+                Assert.AreEqual(homes[m.Id].Home, m.Home);
+            }
+
+            Assert.AreEqual(b.Id, new HireMechanicCommand().Execute(restored).GarageId, "the next hire goes to the emptier garage");
+        }
+
+        [Test]
         public void AVersion5Save_LoadsWithEveryLiftAt100Percent_AndNoMechanics()
         {
             var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(Path.Combine(SaveMigrationTests.FixturesFolder, "v5.mgl")));

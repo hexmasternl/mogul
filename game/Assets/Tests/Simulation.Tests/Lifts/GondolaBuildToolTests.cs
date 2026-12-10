@@ -86,7 +86,7 @@ namespace Mogul.Tests.Lifts
                 var ended = 0;
                 tow.Ended += () => ended++;
                 tow.Begin(layer);
-                Assert.AreEqual(7, tow.Picker.Root.Q("tow-picker-cards").childCount, "Button lift, T-bar, Gondola 8, Gondola 10, Cable car 80, 100, 150");
+                Assert.AreEqual(13, tow.Picker.Root.Q("tow-picker-cards").childCount, "tow lifts, six chairlifts, two gondolas, three cable cars");
 
                 tow.ChooseGondola(GondolaLiftCatalogue.Gondola10);
                 Assert.AreEqual(TowLiftToolState.Gondola, tow.State);
@@ -118,7 +118,8 @@ namespace Mogul.Tests.Lifts
             tool.PlaceBase(new float2(3500f, 1000f));
             Assert.IsFalse(tool.StepBar.IsValid);
             Assert.IsFalse(tool.StepBar.ConfirmButton.enabledSelf);
-            Assert.AreEqual("Ground too steep for the base station.", tool.StepBar.Reason);
+            StringAssert.StartsWith("Ground too steep", tool.StepBar.Reason); // levelled ground that is still too steep: "... to level for ..."
+            StringAssert.EndsWith("for the base station.", tool.StepBar.Reason);
             Assert.AreEqual("!", tool.StepBar.Icon, "an icon as well as the colour");
             tool.Confirm();
             Assert.AreEqual(GondolaToolState.PlaceBase, tool.State);

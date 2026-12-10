@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Terrain;
 using Unity.Mathematics;
 using UnityEngine;
@@ -45,7 +47,9 @@ namespace Mogul.Presentation.Terrain
         private Mesh _mesh;
         private MeshRenderer _renderer;
         private MaterialPropertyBlock _block;
-        private (float2 Centre, float Side, float Band, bool Valid, HeightField Field) _shown;
+        private (float2 Centre, float2 AxisZ, float HalfWidth, float HalfLength, float Band, bool Valid, object Ground) _shown;
+        private Func<float, float, float> _altitude;
+        private float2 _mapSize;
         private bool _hasShown;
 
         public bool IsValidStyle { get; private set; } = true;
@@ -60,9 +64,13 @@ namespace Mogul.Presentation.Terrain
 
         public float2 Centre => _shown.Centre;
 
-        public float Side => _shown.Side;
+        /// <summary>The square's side (for a rectangle: its width across).</summary>
+        public float Side => _shown.HalfWidth * 2f;
 
         public float Band => _shown.Band;
+
+        /// <summary>The levelled rectangle shown by <see cref="ShowRect"/> (a north-facing square for <see cref="Show"/>).</summary>
+        public OrientedRect Area => new OrientedRect(_shown.Centre, _shown.AxisZ, _shown.HalfLength, _shown.HalfWidth);
 
         /// <summary>The square outline's centre-line points, in world space (for tests).</summary>
         public IReadOnlyList<Vector3> SquarePoints => _squarePoints;
@@ -98,22 +106,35 @@ namespace Mogul.Presentation.Terrain
         /// Shows the mask: a square of <paramref name="side"/> m at <paramref name="centre"/> with a band of
         /// <paramref name="band"/> m around it, draped on <paramref name="field"/>, in the valid or invalid style.
         /// </summary>
-        public void Show(float2 centre, float side, float band, bool valid, HeightField field)
+        public void Show(float2 centre, float side, float band, bool valid, HeightField field) =>
+            ShowShape(centre, new float2(0f, 1f), side * 0.5f, side * 0.5f, band, valid, field, field.AltitudeAt, new float2(field.WidthMetres, field.DepthMetres));
+
+        /// <summary>
+        /// Shows a lift station's levelling (lift-station-levelling): the turned levelled area and its band, draped on
+        /// the ground <paramref name="altitude"/> gives (a map of <paramref name="mapSize"/> metres), in the same styles.
+        /// </summary>
+        public void ShowRect(in OrientedRect area, float band, bool valid, Func<float, float, float> altitude, float2 mapSize) =>
+            ShowShape(area.Centre, area.AxisZ, area.HalfWidth, area.HalfLength, band, valid, altitude, altitude, mapSize);
+
+        private void ShowShape(float2 centre, float2 axisZ, float halfWidth, float halfLength, float band, bool valid, object ground,
+            Func<float, float, float> altitude, float2 mapSize)
         {
             gameObject.SetActive(true);
-            var key = (centre, side, band, valid, field);
+            var key = (centre, axisZ, halfWidth, halfLength, band, valid, ground);
             if (_hasShown && key.Equals(_shown))
             {
                 return;
             }
 
             _shown = key;
+            _altitude = altitude;
+            _mapSize = mapSize;
             _hasShown = true;
             IsValidStyle = valid;
             Dashed = !valid;
             Hatched = !valid;
             Colour = valid ? ValidColour : InvalidColour;
-            Rebuild(field);
+            Rebuild();
             _block.SetColor(BaseColorId, Colour);
             _renderer.SetPropertyBlock(_block);
         }
@@ -124,29 +145,30 @@ namespace Mogul.Presentation.Terrain
             if (_hasShown)
             {
                 _hasShown = false;
-                Show(_shown.Centre, _shown.Side, _shown.Band, _shown.Valid, field);
+                ShowShape(_shown.Centre, _shown.AxisZ, _shown.HalfWidth, _shown.HalfLength, _shown.Band, _shown.Valid, field, field.AltitudeAt,
+                    new float2(field.WidthMetres, field.DepthMetres));
             }
         }
 
         public void Hide() => gameObject.SetActive(false);
 
-        private void Rebuild(HeightField field)
+        private void Rebuild()
         {
             _vertices.Clear();
             _indices.Clear();
             _squarePoints.Clear();
             _bandPoints.Clear();
-            var c = _shown.Centre;
-            var half = _shown.Side * 0.5f;
-            Outline(field, c, half, SquareWidth, Dashed, _squarePoints);
+            var hw = _shown.HalfWidth;
+            var hl = _shown.HalfLength;
+            Outline(hw, hl, SquareWidth, Dashed, _squarePoints);
             if (_shown.Band > 0f)
             {
-                Outline(field, c, half + _shown.Band, BandWidth, Dashed, _bandPoints);
+                Outline(hw + _shown.Band, hl + _shown.Band, BandWidth, Dashed, _bandPoints);
             }
 
             if (Hatched)
             {
-                Hatch(field, c, half);
+                Hatch(hw, hl);
             }
 
             _mesh.Clear();
@@ -156,13 +178,18 @@ namespace Mogul.Presentation.Terrain
             _mesh.RecalculateBounds();
         }
 
-        /// <summary>A square outline of half-size <paramref name="half"/>, sampled every 0.5 m along its edges.</summary>
-        private void Outline(HeightField field, float2 c, float half, float width, bool dashed, List<Vector3> points)
+        /// <summary>The map point at local (x across, z along) from the shape's centre.</summary>
+        private float2 ToMap(float x, float z)
         {
-            var corners = new[]
-            {
-                c + new float2(-half, -half), c + new float2(half, -half), c + new float2(half, half), c + new float2(-half, half),
-            };
+            var axisZ = _shown.AxisZ;
+            var axisX = new float2(axisZ.y, -axisZ.x);
+            return _shown.Centre + axisX * x + axisZ * z;
+        }
+
+        /// <summary>A rectangle outline of half-sizes (<paramref name="hw"/>, <paramref name="hl"/>), sampled every 0.5 m along its edges.</summary>
+        private void Outline(float hw, float hl, float width, bool dashed, List<Vector3> points)
+        {
+            var corners = new[] { ToMap(-hw, -hl), ToMap(hw, -hl), ToMap(hw, hl), ToMap(-hw, hl) };
             var along = 0f;
             for (var e = 0; e < 4; e++)
             {
@@ -174,12 +201,12 @@ namespace Mogul.Presentation.Terrain
                 {
                     var p0 = math.lerp(a, b, (float)i / steps);
                     var p1 = math.lerp(a, b, (float)(i + 1) / steps);
-                    var w0 = Draped(field, p0);
+                    var w0 = Draped(p0);
                     points.Add(w0);
                     var on = !dashed || (int)math.floor((along + length * (i + 0.5f) / steps) / DashLength) % 2 == 0;
                     if (on)
                     {
-                        Ribbon(w0, Draped(field, p1), width);
+                        Ribbon(w0, Draped(p1), width);
                     }
                 }
 
@@ -187,18 +214,18 @@ namespace Mogul.Presentation.Terrain
             }
         }
 
-        /// <summary>Diagonal lines (x + z = constant) across the square, clipped to it.</summary>
-        private void Hatch(HeightField field, float2 c, float half)
+        /// <summary>Diagonal lines (u + w = constant, measured from the lower-left corner) across the rectangle, clipped to it.</summary>
+        private void Hatch(float hw, float hl)
         {
-            var min = c - half;
-            var max = c + half;
-            for (var k = -2f * half + HatchSpacing * 0.5f; k < 2f * half; k += HatchSpacing)
+            var w = 2f * hw;
+            var l = 2f * hl;
+            for (var s = HatchSpacing * 0.5f; s < w + l; s += HatchSpacing)
             {
-                // The line u + w = s, with u and w measured from the lower-left corner (each 0 .. 2 half).
-                var s = k + 2f * half;
-                var start = s <= 2f * half ? new float2(min.x + s, min.y) : new float2(max.x, min.y + (s - 2f * half));
-                var end = s <= 2f * half ? new float2(min.x, min.y + s) : new float2(min.x + (s - 2f * half), max.y);
-                var length = math.distance(start, end);
+                var start = new float2(math.min(s, w), s - math.min(s, w));
+                var end = new float2(s - math.min(s, l), math.min(s, l));
+                var a = ToMap(start.x - hw, start.y - hl);
+                var b = ToMap(end.x - hw, end.y - hl);
+                var length = math.distance(a, b);
                 if (length < 0.5f)
                 {
                     continue;
@@ -207,16 +234,16 @@ namespace Mogul.Presentation.Terrain
                 var steps = math.max(1, (int)math.ceil(length / HatchStep));
                 for (var i = 0; i < steps; i++)
                 {
-                    Ribbon(Draped(field, math.lerp(start, end, (float)i / steps)), Draped(field, math.lerp(start, end, (float)(i + 1) / steps)), HatchWidth);
+                    Ribbon(Draped(math.lerp(a, b, (float)i / steps)), Draped(math.lerp(a, b, (float)(i + 1) / steps)), HatchWidth);
                 }
             }
         }
 
-        private static Vector3 Draped(HeightField field, float2 p)
+        private Vector3 Draped(float2 p)
         {
-            var x = math.clamp(p.x, 0f, field.WidthMetres);
-            var z = math.clamp(p.y, 0f, field.DepthMetres);
-            return new Vector3(p.x, MapAltitude.ToWorldY(field.AltitudeAt(x, z)) + Lift, p.y);
+            var x = math.clamp(p.x, 0f, _mapSize.x);
+            var z = math.clamp(p.y, 0f, _mapSize.y);
+            return new Vector3(p.x, MapAltitude.ToWorldY(_altitude(x, z)) + Lift, p.y);
         }
 
         /// <summary>A flat strip from <paramref name="a"/> to <paramref name="b"/>, <paramref name="width"/> m wide.</summary>

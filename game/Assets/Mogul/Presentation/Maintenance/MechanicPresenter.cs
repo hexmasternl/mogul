@@ -43,6 +43,14 @@ namespace Mogul.Presentation.Maintenance
         /// <summary>The view of mechanic <paramref name="mechanicId"/>, or null.</summary>
         public MechanicView ViewOf(int mechanicId) => _views.TryGetValue(mechanicId, out var view) ? view : null;
 
+        private void Awake()
+        {
+            if (!TryGetComponent<Mogul.Presentation.Grooming.GroomerPresenter>(out _))
+            {
+                gameObject.AddComponent<Mogul.Presentation.Grooming.GroomerPresenter>(); // the groomers' night runs (game-play-piste-grooming)
+            }
+        }
+
         private void LateUpdate()
         {
             if (_runner == null)
@@ -77,6 +85,16 @@ namespace Mogul.Presentation.Maintenance
             {
                 _gone.Remove(mechanic.Id);
                 var view = ViewOf(mechanic.Id) ?? Spawn(mechanic.Id);
+                if (mechanic.Activity == MechanicActivity.DrivingGroomer)
+                {
+                    var place = session.Grooming.DriverPlaceAt(mechanic.Id, session.Calendar.Interpolate(session.Clock.StepSeconds, alpha))
+                        ?? new Mogul.Simulation.Grooming.DriverPlace(mechanic.Position.xz, mechanic.Heading, false, true);
+                    var altitude = place.AtHome ? mechanic.Home.y : session.Field.AltitudeAt(place.Position.x, place.Position.y);
+                    view.ApplyDriver(place, altitude);
+                    ShowParked(session, mechanic, place.AtHome);
+                    continue;
+                }
+
                 var position = maintenance.PositionAhead(mechanic, ahead);
                 var heading = mechanic.Heading;
                 var pitch = 0f;

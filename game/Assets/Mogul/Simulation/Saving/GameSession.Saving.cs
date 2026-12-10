@@ -215,6 +215,8 @@ namespace Mogul.Simulation.Session
             CaptureVisitors(s);
             s.Research = Research.Capture();
             s.Progression = CaptureProgression();
+            s.Milestones = CaptureMilestones(); // format 31 (game-play-milestones)
+            s.Grooming = Grooming.Capture(); // format 32 (game-play-piste-grooming)
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
             Inspections.CaptureInto(s);
@@ -264,6 +266,7 @@ namespace Mogul.Simulation.Session
             // The play area first, so the camera view applied after the load is not clamped back (game-play-area-unlocks
             // design §9); no unlock notice or level change while the rest is restored.
             Unlocks.Suspended = true;
+            Milestones.Suspended = true; // lifts and slopes come back through the build path: no evaluation until the end
             RestoreProgression(snapshot.Progression);
             RestoreTerrain(snapshot.Terrain);
             RestoreLiftUpgrades(snapshot); // before the lifts, so each is built with its upgrades (design §7)
@@ -405,6 +408,14 @@ namespace Mogul.Simulation.Session
             if (!string.IsNullOrEmpty(snapshot.Resort.Name))
             {
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
+            }
+
+            Grooming.Restore(snapshot.Grooming); // after the slopes, garages and calendar (format 32; older saves migrate here)
+            RestoreMilestones(snapshot.Milestones); // after the visitors, which reset the daily visitor count
+            Milestones.Suspended = false;
+            if (snapshot.Milestones?.States == null || snapshot.Milestones.States.Count == 0)
+            {
+                Milestones.Evaluate(); // a save from before format 31 completes what it already meets (game-play-milestones design §7)
             }
 
             Unlocks.Suspended = false;
@@ -609,7 +620,8 @@ namespace Mogul.Simulation.Session
         private void RestoreChairLift(ChairLiftSnapshot s)
         {
             var line = new ChairLiftLine(s.TypeId, F(s.BaseGround), F(s.TopGround), s.Towers.Select(LoadTower).ToList());
-            var lift = Lifts.AddChairLift(ChairCablePath.Build(line, RequireField()));
+            var lift = Lifts.AddChairLift(ChairCablePath.Build(line, RequireField()),
+                ChairLineChecker.Occupied(ChairLineSpec.From(line.Type), line.BaseGround, line.TopGround)); // corridor back in the occupancy
             ApplyDrive(ref lift.State, s.Drive);
             lift.PreviousOffset = s.Drive.PreviousOffset;
             lift.RestoreRiders(s.Riders);
@@ -618,7 +630,8 @@ namespace Mogul.Simulation.Session
         private void RestoreDetachableLift(DetachableLiftSnapshot s)
         {
             var line = new DetachableLiftLine(s.TypeId, F(s.BaseGround), F(s.TopGround), s.Towers.Select(LoadTower).ToList());
-            var lift = Lifts.AddDetachableLift(DetachableCablePath.Build(line, RequireField()));
+            var lift = Lifts.AddDetachableLift(DetachableCablePath.Build(line, RequireField()),
+                ChairLineChecker.Occupied(ChairLineSpec.From(line.Type), line.BaseGround, line.TopGround));
             ApplyDrive(ref lift.State, s.Drive);
             lift.PreviousOffset = s.Drive.PreviousOffset;
             lift.CableTravel = s.CableTravel;

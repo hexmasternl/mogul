@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Terrain.Editing;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Lifts.Tow
@@ -52,9 +53,13 @@ namespace Mogul.Simulation.Lifts.Tow
         private const float BendWeight = 0.1f; // metres of violation per degree of excess bend
 
         /// <summary>Solves a line: poles, heights, figures, issues and cleared trees.</summary>
-        public static TowLinePlan Solve(in TowLineRequest request, ITowTerrain terrain, ILiftOccupancy lifts = null)
+        /// <param name="levelling">
+        /// What a station levelling must keep clear of (lift-station-levelling); null: only <paramref name="lifts"/>.
+        /// </param>
+        public static TowLinePlan Solve(in TowLineRequest request, ITowTerrain terrain, ILiftOccupancy lifts = null, LevellingSite levelling = null)
         {
             lifts ??= NoLifts.Instance;
+            levelling ??= new LevellingSite { Lifts = lifts };
             var plan = new TowLinePlan(request);
             var type = request.Type;
             var frame = plan.Frame;
@@ -70,6 +75,19 @@ namespace Mogul.Simulation.Lifts.Tow
                 var outside = Inside(plan.BaseFootprint, terrain) ? request.Top : request.Base;
                 plan.Issues.Add(new TowLineIssue(TowLineIssueKind.OutsideMap, outside, Inside(plan.BaseFootprint, terrain) ? lh : 0f));
                 return plan;
+            }
+
+            // 2. Station ground: a station that fails is levelled (base first, then top on the result), and the rest of
+            //    the line is solved on the levelled ground (lift-station-levelling).
+            if (lh >= 1f)
+            {
+                var view = new LevelledTowTerrain(terrain);
+                LevelStation(plan, view, plan.BaseFootprint, ApronSides.Behind, TowLineIssueKind.BaseTooSteepToLevel, 0, request.Base, 0f, levelling);
+                LevelStation(plan, view, plan.TopFootprint, ApronSides.Ahead, TowLineIssueKind.TopTooSteepToLevel, 1, request.Top, lh, levelling);
+                if (view.Plans.Count > 0)
+                {
+                    terrain = view;
+                }
             }
 
             plan.BaseAltitude = terrain.AltitudeAt(request.Base.x, request.Base.y);
@@ -100,22 +118,34 @@ namespace Mogul.Simulation.Lifts.Tow
             }
 
             CheckTrack(plan, track, frame, type);
-            CheckStationGround(plan, plan.BaseFootprint, TowLineIssueKind.BaseGround, request.Base, 0f, terrain);
-            CheckStationGround(plan, plan.TopFootprint, TowLineIssueKind.TopGround, request.Top, lh, terrain);
-
             LayPoles(plan, track, terrain, type);
 
             CheckObstacles(plan, terrain, lifts);
             return Finish(plan);
         }
 
+        /// <summary>The base station's levelling area used when it stands on its own: a square covering every heading.</summary>
+        public static OrientedRect BaseCheckSquare(float2 basePosition) => new OrientedRect(basePosition, new float2(0f, 1f), BaseCheckRadius, BaseCheckRadius);
+
         /// <summary>
         /// The base station on its own (spec "Base station on its own"): on the map, station ground, obstacles and
         /// other lifts within a 6 m circle that covers every direction it could face.
         /// </summary>
-        public static List<TowLineIssue> CheckBase(float2 basePosition, ITowTerrain terrain, ILiftOccupancy lifts = null)
+        public static List<TowLineIssue> CheckBase(float2 basePosition, ITowTerrain terrain, ILiftOccupancy lifts = null) =>
+            CheckBase(basePosition, terrain, lifts, null, out _);
+
+        /// <summary>
+        /// The base station on its own, levelling its ground when it is too steep: the levelling covers the square around
+        /// the 6 m circle (every heading), so its limits and conflicts hold whichever way the line goes.
+        /// <paramref name="levellingPlan"/> is the planned levelling (null when the ground passes); when it is refused
+        /// the issues say why.
+        /// </summary>
+        public static List<TowLineIssue> CheckBase(float2 basePosition, ITowTerrain terrain, ILiftOccupancy lifts, LevellingSite levelling,
+            out StationLevellingPlan levellingPlan)
         {
             lifts ??= NoLifts.Instance;
+            levelling ??= new LevellingSite { Lifts = lifts };
+            levellingPlan = null;
             var issues = new List<TowLineIssue>();
             var r = BaseCheckRadius;
             var size = terrain.Size;
@@ -144,7 +174,14 @@ namespace Mogul.Simulation.Lifts.Tow
 
             if (steepest > StationMaxSteepnessDeg || Unevenness(samples) > StationMaxHeightRange)
             {
-                issues.Add(new TowLineIssue(TowLineIssueKind.BaseGround, basePosition, 0f, steepest, StationMaxSteepnessDeg));
+                var view = new LevelledTowTerrain(terrain);
+                var level = view.Plan(BaseCheckSquare(basePosition), ApronSides.None, levelling.Limits);
+                levellingPlan = level;
+                var refused = StationLevellingCheck.Issues(level, terrain, levelling);
+                if (refused.Count > 0)
+                {
+                    AddLevellingIssue(issues, refused[0], TowLineIssueKind.BaseTooSteepToLevel, 0, basePosition, 0f, level.DeepestChange, levelling.Limits.MaxDepth);
+                }
             }
 
             var found = new List<TowObstacle>();
@@ -166,6 +203,39 @@ namespace Mogul.Simulation.Lifts.Tow
 
             issues.Sort(Compare);
             return issues;
+        }
+
+        private static void AddLevellingIssue(List<TowLineIssue> issues, LevellingIssue reason, TowLineIssueKind tooSteep, int station, float2 at, float along,
+            float deepest, float maxDepth)
+        {
+            issues.Add(reason == LevellingIssue.TooSteepToLevel
+                ? new TowLineIssue(tooSteep, at, along, deepest, maxDepth)
+                : new TowLineIssue(TowLineIssueKind.Levelling, at, along, (float)reason, station));
+        }
+
+        /// <summary>
+        /// Checks a station's ground on <paramref name="view"/>; when it fails, plans a levelling of the footprint plus
+        /// its apron on the view and adds it, or reports why it is refused.
+        /// </summary>
+        private static void LevelStation(TowLinePlan plan, LevelledTowTerrain view, in OrientedRect footprint, ApronSides sides,
+            TowLineIssueKind tooSteep, int station, float2 at, float along, LevellingSite site)
+        {
+            if (StationGroundOk(footprint, view, out _))
+            {
+                return;
+            }
+
+            var level = view.Plan(footprint, sides, site.Limits);
+            var refused = StationLevellingCheck.Issues(level, view.Base, site);
+            if (refused.Count > 0)
+            {
+                AddLevellingIssue(plan.Issues, refused[0], tooSteep, station, at, along, level.DeepestChange, site.Limits.MaxDepth);
+                plan.RefusedLevellings.Add(level);
+                return;
+            }
+
+            view.Add(level);
+            plan.Levellings.Add(level);
         }
 
         // --- steps ---------------------------------------------------------------------------------------------
@@ -245,10 +315,11 @@ namespace Mogul.Simulation.Lifts.Tow
             }
         }
 
-        private static void CheckStationGround(TowLinePlan plan, in OrientedRect footprint, TowLineIssueKind kind, float2 at, float along, ITowTerrain terrain)
+        /// <summary>Whether a station footprint's ground passes: steepness and bumps around the best-fit plane.</summary>
+        public static bool StationGroundOk(in OrientedRect footprint, ITowTerrain terrain, out float steepest)
         {
             var samples = new List<float3>();
-            var steepest = 0f;
+            steepest = 0f;
             for (var z = -footprint.HalfLength; z <= footprint.HalfLength + 1e-3f; z += SampleStep)
             {
                 for (var x = -footprint.HalfWidth; x <= footprint.HalfWidth + 1e-3f; x += SampleStep)
@@ -259,10 +330,7 @@ namespace Mogul.Simulation.Lifts.Tow
                 }
             }
 
-            if (steepest > StationMaxSteepnessDeg || Unevenness(samples) > StationMaxHeightRange)
-            {
-                plan.Issues.Add(new TowLineIssue(kind, at, along, steepest, StationMaxSteepnessDeg));
-            }
+            return steepest <= StationMaxSteepnessDeg && Unevenness(samples) <= StationMaxHeightRange;
         }
 
         /// <summary>Spread (max − min) of the samples around their least-squares plane a + b·x + c·z (y is the altitude).</summary>

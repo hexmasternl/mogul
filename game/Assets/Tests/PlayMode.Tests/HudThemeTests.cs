@@ -15,7 +15,7 @@ namespace Mogul.Tests
         private static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
         [UnityTest]
-        public IEnumerator NightTheme_SwitchesPill_Line_AndBuildButton_InTheSameFrame()
+        public IEnumerator NightTheme_SwitchesPills_AndBuildButton_InTheSameFrame()
         {
             yield return NewGame();
             var feed = new PlaceholderNotificationFeed();
@@ -24,17 +24,20 @@ namespace Mogul.Tests
             yield return new WaitForSecondsRealtime(0.35f);
 
             var pill = Hud.MoneyPill.Q(className: "hud-pill__body");
-            var line = Hud.Drawer.LineButton;
+            var line = Hud.Pill.Body; // in the takeover state: snow fill, brand text
+            var title = Hud.Pill.Label;
             var build = GameUi.BuildMenu.BuildButton;
             Assert.AreEqual(Hex("#eaf3fc"), pill.resolvedStyle.backgroundColor, "Day surface-200");
-            Assert.AreEqual(Hex("#e07a1f"), line.resolvedStyle.backgroundColor, "Day ember");
+            Assert.AreEqual(Hex("#ffffff"), line.resolvedStyle.backgroundColor, "Day snow on the takeover pill");
+            Assert.AreEqual(Hex("#1f5fa8"), title.resolvedStyle.color, "Day brand text");
             Assert.AreEqual(Hex("#1f5fa8"), build.resolvedStyle.backgroundColor, "Day brand");
 
             App.Settings.Set(App.Settings.Current.WithTheme(Theme.Night));
             yield return null; // one frame: style resolution runs once for the whole panel
 
             Assert.AreEqual(Hex("#12263f"), pill.resolvedStyle.backgroundColor, "Night surface-200 on the pill");
-            Assert.AreEqual(Hex("#f08c32"), line.resolvedStyle.backgroundColor, "Night ember on the line");
+            Assert.AreEqual(Hex("#ffffff"), line.resolvedStyle.backgroundColor, "Night snow on the takeover pill");
+            Assert.AreEqual(Hex("#5aa2e6"), title.resolvedStyle.color, "Night brand text");
             Assert.AreEqual(Hex("#5aa2e6"), build.resolvedStyle.backgroundColor, "Night brand on Build");
             Assert.AreEqual(Hex("#e4eefa"), Hud.Money.Value.Label.resolvedStyle.color, "Night ink on the figure");
         }

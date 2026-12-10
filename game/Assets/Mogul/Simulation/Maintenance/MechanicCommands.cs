@@ -3,22 +3,33 @@ using Mogul.Simulation.Session;
 namespace Mogul.Simulation.Maintenance
 {
     /// <summary>
-    /// Hires a mechanic at a maintenance garage (maintenance-mechanics spec "Hiring a mechanic"): one mechanic and one
-    /// snowmobile on the forecourt, and the first day's wage (Tl 230) booked at once. Refused (null, nothing changes)
-    /// for an unknown building, a building that is not a maintenance garage, or a garage with 4 mechanics.
+    /// Hires a mechanic into the resort-wide pool (maintenance-mechanics spec "Hiring a mechanic"): one mechanic and one
+    /// snowmobile on the forecourt of the garage with the fewest mechanics, and the first day's wage (Tl 230) booked at
+    /// once. Refused (null, nothing changes) without a garage or at 4 mechanics per garage.
+    /// <para>
+    /// The garage form (<c>new HireMechanicCommand(garageId)</c>) bases the mechanic at that garage; scenarios and tests
+    /// use it to set up a resort. It is refused for an unknown building, a building that is not a maintenance garage,
+    /// or a garage with 4 mechanics.
+    /// </para>
     /// </summary>
     public sealed class HireMechanicCommand
     {
+        /// <summary>A hire into the pool (the player's command).</summary>
+        public HireMechanicCommand() => GarageId = 0;
+
+        /// <summary>A hire at garage <paramref name="garageId"/> (scenarios and tests).</summary>
         public HireMechanicCommand(int garageId) => GarageId = garageId;
 
+        /// <summary>The garage to hire at; 0 for the pool's choice.</summary>
         public int GarageId { get; }
 
-        public Mechanic Execute(GameSession session) => session.Maintenance.Hire(GarageId);
+        public Mechanic Execute(GameSession session) => GarageId == 0 ? session.Mechanics.Hire() : session.Maintenance.Hire(GarageId);
     }
 
     /// <summary>
     /// Dismisses a mechanic (maintenance-mechanics spec "Dismissing a mechanic"): the mechanic and their snowmobile go
-    /// at once, the claimed job is freed, and the lift keeps its condition and status. False for an unknown id.
+    /// at once, the claimed job is freed, and the lift keeps its condition and status. False for an unknown id and for a
+    /// mechanic driving a groomer tonight.
     /// </summary>
     public sealed class DismissMechanicCommand
     {
@@ -26,7 +37,7 @@ namespace Mogul.Simulation.Maintenance
 
         public int MechanicId { get; }
 
-        public bool Execute(GameSession session) => session.Maintenance.Dismiss(MechanicId);
+        public bool Execute(GameSession session) => session.Mechanics.Dismiss(MechanicId);
     }
 
     /// <summary>When a new game day starts, for wages (design §4). The calendar's local date by default; tests drive their own.</summary>

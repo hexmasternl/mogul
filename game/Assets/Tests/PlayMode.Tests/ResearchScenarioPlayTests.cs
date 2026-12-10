@@ -53,7 +53,7 @@ namespace Mogul.Tests
             Click(Tool.Picker.CancelButton);
             yield return Frames(2);
 
-            // Research from the Resort menu: Medium, start Triple chairlift.
+            // Research from the Resort menu: Medium, switch Triple chairlift on.
             Click(GameUi.ResortMenu.Pill, touch: true);
             yield return Settle();
             Click(GameUi.ResortMenu.EntryButton(ResearchPanel.EntryId), touch: true);
@@ -62,10 +62,10 @@ namespace Mogul.Tests
             Assert.IsTrue(panel.IsOpen);
             Click(panel.BudgetButton(ResearchBudget.Medium), touch: true);
             yield return Frames(2);
-            yield return ResearchPanelTests.ScrollInto(panel.ActionOf(ResearchCatalogue.TripleChairLiftId, "start")); // below the research tree (game-research-tree)
-            Click(panel.ActionOf(ResearchCatalogue.TripleChairLiftId, "start"), touch: true);
+            yield return ResearchPanelTests.ScrollInto(panel.SwitchOf(ResearchCatalogue.TripleChairLiftId));
+            Click(panel.SwitchOf(ResearchCatalogue.TripleChairLiftId), touch: true);
             yield return Frames(2);
-            Assert.AreEqual(ResearchCatalogue.TripleChairLiftId, Game.Research.ActiveId);
+            Assert.IsTrue(Game.Research.IsOn(ResearchCatalogue.TripleChairLiftId), "switched on by a tap");
             Click(panel.CloseButton, touch: true);
             yield return Frames(2);
 
@@ -82,9 +82,14 @@ namespace Mogul.Tests
 
             yield return Frames(3);
             var drawer = Hud.Drawer;
-            Assert.AreEqual("Triple chairlift invented", drawer.Queue.Shown.Title);
-            Click(drawer.LineButton, touch: true);
+            var invented = System.Linq.Enumerable.FirstOrDefault(Hud.Notifications.Entries, e => e.Notification.Title == "Triple chairlift invented");
+            Assert.IsNotNull(invented, "the invention is in the notification history");
+            yield return new WaitForSecondsRealtime(0.5f); // the pill's entry animation, if this is the first notification
+            Click(drawer.Pill.Handle, touch: true);
             yield return Frames(3);
+            Click(UnityEngine.UIElements.UQueryExtensions.Q(drawer.List, "notification-row-" + invented.Notification.Id), touch: true);
+            yield return Frames(3);
+            Assert.AreEqual("Triple chairlift invented", drawer.Shown?.Title);
             Click(drawer.ActionButton, touch: true);
             yield return Frames(3);
             Assert.IsTrue(GameUi.BuildMenu.IsOpen, "Show in build menu opens the build row");

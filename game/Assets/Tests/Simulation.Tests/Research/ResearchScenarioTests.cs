@@ -35,7 +35,7 @@ namespace Mogul.Tests.Research
             var session = GameSession.FromMap(baseField.Clone(), cover);
             Assert.IsFalse(session.IsUnlocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId), "locked in a new game");
             session.SetResearchBudget(ResearchBudget.Medium);
-            session.StartResearch(ResearchCatalogue.TripleChairLiftId);
+            session.SetResearchOn(ResearchCatalogue.TripleChairLiftId, true);
             DateTime? invented = null;
             while (session.Today < new DateTime(2026, 12, 8))
             {

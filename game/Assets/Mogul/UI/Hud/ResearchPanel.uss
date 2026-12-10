@@ -90,7 +90,7 @@
     border-radius: var(--radius-md);
 }
 
-.research__card--active {
+.research__card--on {
     border-width: 3px;
     border-color: var(--color-brand);
 }
@@ -120,21 +120,6 @@
     white-space: normal;
 }
 
-.research__lock-row {
-    flex-direction: row;
-    align-items: center;
-    margin-top: var(--space-1);
-}
-
-.research__lock {
-    width: 20px;
-    height: 20px;
-    min-width: 20px;
-    margin-right: var(--space-1);
-    background-image: url("../../Content/UI/Icons/lock.svg");
-    -unity-background-image-tint-color: var(--color-ink);
-}
-
 .research__bar {
     height: 10px;
     margin: var(--space-1) 0 0 0;
@@ -148,18 +133,6 @@
     background-color: var(--color-brand);
 }
 
-.research__actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-top: var(--space-1);
-}
-
-.research__action {
-    min-width: 48px;
-    min-height: 48px;
-    margin: 0 var(--space-1) var(--space-1) 0;
-}
-
 .research__invented-toggle {
     min-height: 48px;
     margin: var(--space-2) 0 var(--space-1) 0;
@@ -171,213 +144,91 @@
     padding: 0;
 }
 
-/* Research tree view (game-research-tree design §7; research-tree-view spec). Tokens only. State is shown by an icon
-   and a text on every node, never by colour alone. Node boxes are 120 × 88 at zoom 1, so at the smallest zoom (0.5)
-   they are still 60 × 44. */
-
-.research-tree {
-    margin: var(--space-1) 0 var(--space-2) 0;
-}
-
-.research-tree__viewport {
-    height: 320px;
-    overflow: hidden;
-    border-width: 1px;
-    border-color: var(--color-line);
-    border-radius: 6px;
-    background-color: var(--color-surface-200);
-}
-
-.research-tree__content {
-    position: absolute;
-    left: 0;
-    top: 0;
-}
-
-.research-tree__lane {
-    position: absolute;
-    left: 0;
-    border-bottom-width: 1px;
-    border-color: var(--color-line);
-}
-
-.research-tree__lane--odd {
-    background-color: var(--color-surface-100);
-}
-
-.research-tree__lane-label {
-    position: absolute;
-    left: var(--space-1);
-    top: var(--space-1);
-    margin: 0;
-    padding: 0;
-    color: var(--color-ink-muted);
-    white-space: normal;
-}
-
-.research-tree__lines {
-    position: absolute;
-    left: 0;
-    top: 0;
-    color: var(--color-ink-muted);
-}
-
-.research-tree__node {
-    position: absolute;
-    padding: 4px 6px;
-    border-width: 2px;
-    border-radius: 6px;
-    border-color: var(--color-line);
-    background-color: var(--color-surface-100);
-}
-
-.research-tree__node:focus {
-    border-color: var(--color-brand);
-}
-
-.research-tree__node--selected {
-    border-width: 3px;
-    border-color: var(--color-brand);
-}
-
-.research-tree__node--available {
-    border-color: var(--color-brand);
-}
-
-.research-tree__node--queued {
-    border-color: var(--color-brand);
-    background-color: var(--color-surface-200);
-}
-
-.research-tree__node--in-progress {
-    border-color: var(--color-ember);
-}
-
-.research-tree__node--invented {
-    border-color: var(--color-valid);
-}
-
-.research-tree__node--locked,
-.research-tree__node--coming-soon {
-    background-color: var(--color-surface-300);
-}
-
-.research-tree__node-head,
-.research-tree__state-row {
-    flex-direction: row;
-    align-items: center;
-}
-
-.research-tree__kind,
-.research-tree__state-icon {
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
-    margin-right: 4px;
-    -unity-background-image-tint-color: var(--color-ink);
-}
-
-.research-tree__kind--lifts { background-image: url("../../Content/UI/Icons/lifts.svg"); }
-.research-tree__kind--snow { background-image: url("../../Content/UI/Icons/slopes.svg"); }
-.research-tree__kind--hospitality { background-image: url("../../Content/UI/Icons/accommodation.svg"); }
-.research-tree__kind--infrastructure { background-image: url("../../Content/UI/Icons/valley.svg"); }
-.research-tree__kind--operations { background-image: url("../../Content/UI/Icons/settings.svg"); }
-
-.research-tree__state-icon--locked { background-image: url("../../Content/UI/Icons/lock.svg"); }
-.research-tree__state-icon--available { background-image: url("../../Content/UI/Icons/chevron.svg"); }
-.research-tree__state-icon--queued { background-image: url("../../Content/UI/Icons/speed-pause.svg"); }
-.research-tree__state-icon--in-progress { background-image: url("../../Content/UI/Icons/research.svg"); }
-.research-tree__state-icon--coming-soon { background-image: url("../../Content/UI/Icons/info.svg"); }
-
-.research-tree__state-glyph {
-    margin: 0;
-    padding: 0;
-    font-size: 14px;
-    -unity-text-align: middle-center;
-    -unity-font-style: bold;
-    color: var(--color-ink);
-}
-
-.research-tree__node-name {
-    flex-shrink: 1;
-    margin: 0;
-    padding: 0;
-    font-size: 13px;
-    -unity-font-style: bold;
-    white-space: normal;
-    color: var(--color-ink);
-}
-
-.research-tree__state,
-.research-tree__cost {
-    margin: 0;
-    padding: 0;
-    font-size: 12px;
-    color: var(--color-ink);
-}
-
-.research-tree__controls {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-top: var(--space-1);
-}
-
-.research-tree__control {
-    min-width: 48px;
-    min-height: 48px;
-    margin: 0 var(--space-1) var(--space-1) 0;
-    padding: 0 var(--space-1);
-    -unity-text-align: middle-center;
-}
-
-.research-tree__card {
-    margin-top: var(--space-1);
-    padding: var(--space-2);
-    border-width: 1px;
-    border-radius: 6px;
-    border-color: var(--color-line);
-    background-color: var(--color-surface-100);
-}
-
-.research-tree__card-head {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.research-tree__card-name {
+/* Project rows (game-play-research-parallel-projects design §6): the name and unlocks beside the switch, then the
+   description, a progress bar with its percentage and the estimate. */
+.research__card-titles {
     flex-grow: 1;
     flex-shrink: 1;
-    margin: 0;
-    padding: 0;
-    -unity-font-style: bold;
-    white-space: normal;
 }
 
-.research-tree__card-close {
-    width: 48px;
-    min-width: 48px;
-    height: 48px;
-    min-height: 48px;
-    margin: 0;
-    padding: 0;
-    -unity-text-align: middle-center;
-}
-
-.research-tree__card-line {
-    margin: 2px 0 0 0;
-    padding: 0;
-    white-space: normal;
-}
-
-.research-tree__card-actions {
+.research__progress {
     flex-direction: row;
-    flex-wrap: wrap;
+    align-items: center;
     margin-top: var(--space-1);
 }
 
-.research-tree__card-action {
+.research__progress .research__bar {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.research__percent {
     min-width: 48px;
-    min-height: 48px;
-    margin: 0 var(--space-1) 0 0;
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
+    -unity-text-align: middle-right;
+}
+
+.research__hint {
+    margin: var(--space-1) 0 var(--space-2) 0;
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-300);
+    white-space: normal;
+}
+
+/* The on/off switch: a pill track with a knob that sits left (Off) or right (On), and an "On"/"Off" text beside it,
+   so the state never depends on colour alone. The whole control is at least 44 × 44. */
+.research__switch {
+    flex-shrink: 0;
+    margin: 0 0 0 var(--space-2);
+    padding: 0 var(--space-1);
+    min-width: 96px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+}
+
+.research__switch .unity-toggle__input {
+    margin: 0;
+    padding: 0;
+    align-items: center;
+}
+
+.research__switch .unity-toggle__checkmark {
+    width: 52px;
+    height: 30px;
+    margin: 0;
+    padding: 3px;
+    border-width: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-300);
+    background-image: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+}
+
+.research__switch:checked .unity-toggle__checkmark {
+    background-color: var(--color-valid);
+    justify-content: flex-end;
+}
+
+.research__switch:focus .unity-toggle__checkmark {
+    border-width: 2px;
+    border-color: var(--color-ink);
+    padding: 1px;
+}
+
+.research__switch .unity-toggle__text {
+    min-width: 28px;
+    margin: 0 0 0 var(--space-1);
+    -unity-font-style: bold;
+}
+
+.research__switch-knob {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-snow);
 }

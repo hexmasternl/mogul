@@ -123,9 +123,6 @@ namespace Mogul.Simulation.Slopes
         /// <summary>Distance along the line where the strip first covers a building (shack, apartment, hotel, service building), or −1.</summary>
         float BuildingInTheWay(SlopeOutline outline);
 
-        /// <summary>Whether a zone disc covers a building that is not part of a lift (lifts, slopes and other zones never block a zone).</summary>
-        bool BuildingInZone(float2 centre, float radius);
-
         /// <summary>
         /// The ground of every tow lift a slope's middle section must keep <see cref="SlopeLimits.TowClearance"/> from:
         /// station footprints and track corridors.
@@ -257,9 +254,8 @@ namespace Mogul.Simulation.Slopes
 
             if (obstacles != null)
             {
-                Add(issues, SlopeIssueKind.BuildingInTheWay, Earliest(obstacles.BuildingInTheWay(outline),
-                    obstacles.BuildingInZone(request.StartCentre, request.StartDiameter * 0.5f) ? 0f : -1f,
-                    obstacles.BuildingInZone(request.EndCentre, request.EndDiameter * 0.5f) ? profile.Length : -1f));
+                // Only the strip is checked: zones gather skiers at lifts, where pass offices, lockers and toilets belong.
+                Add(issues, SlopeIssueKind.BuildingInTheWay, obstacles.BuildingInTheWay(outline));
                 Add(issues, SlopeIssueKind.LiftTooClose, FirstMiddleBreach(outline, sections, obstacles.AerialLiftParts(), SlopeLimits.AerialClearance));
                 Add(issues, SlopeIssueKind.TowTooClose, FirstMiddleBreach(outline, sections, obstacles.TowLiftParts(), SlopeLimits.TowClearance));
             }

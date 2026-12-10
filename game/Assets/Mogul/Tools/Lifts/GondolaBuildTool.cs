@@ -6,6 +6,7 @@ using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.Chair;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Session;
+using Mogul.Simulation.Terrain.Editing;
 using Mogul.UI.Build;
 using Mogul.UI.Build.Gondola;
 using Unity.Mathematics;
@@ -101,6 +102,12 @@ namespace Mogul.Tools.Lifts
         public Button FillInButton { get; private set; }
 
         public IGondolaPreview Preview { get; }
+
+        /// <summary>The base station's planned levelling in step 1 (lift-station-levelling); empty when its ground passes.</summary>
+        public List<StationLevellingPlan> BaseLevellings { get; } = new List<StationLevellingPlan>();
+
+        /// <summary>The base station's refused levelling in step 1 (its issue says why).</summary>
+        public List<StationLevellingPlan> BaseRefusedLevellings { get; } = new List<StationLevellingPlan>();
 
         public float2 BasePosition { get; private set; }
 
@@ -214,7 +221,9 @@ namespace Mogul.Tools.Lifts
             BasePosition = position;
             math.sincos(math.radians(FacingDegrees), out var s, out var c);
             Direction = new float2(s, c);
-            BaseIssues = GondolaLineChecker.CheckBase(Type, position, FacingDegrees, _session.TowTerrain, _session.GondolaSite());
+            BaseLevellings.Clear();
+            BaseRefusedLevellings.Clear();
+            BaseIssues = GondolaLineChecker.CheckBase(Type, position, FacingDegrees, _session.TowTerrain, _session.GondolaSite(), BaseLevellings, BaseRefusedLevellings);
             var valid = BaseIssues.Count == 0;
             StepBar.SetStep(StepBaseTitle, false);
             StepBar.SetFigures(null);
@@ -496,7 +505,7 @@ namespace Mogul.Tools.Lifts
         {
             StepBar.SetFigures(FiguresText(Plan, State == GondolaToolState.PlaceEnd ? Plan.Length : PartialLength()));
             var stations = HasMidStation ? 3 : 2;
-            Quote = _session.Costs.QuoteLine(Type.Id, State == GondolaToolState.PlaceEnd ? Plan.Length : PartialLength(), Plan.ClearedTrees.Length, stations);
+            Quote = _session.Costs.QuoteLine(Type.Id, State == GondolaToolState.PlaceEnd ? Plan.Length : PartialLength(), Plan.ClearedTrees.Length, stations, Plan.Levellings);
             StepBar.SetPrice(Quote, _session.CanAfford(Quote));
         }
 

@@ -30,6 +30,7 @@ namespace Mogul.Presentation.Slopes
         private GameSession _session;
         private readonly Dictionary<int, MeshFilter> _strips = new Dictionary<int, MeshFilter>();
         private readonly Dictionary<int, MeshFilter> _zones = new Dictionary<int, MeshFilter>();
+        private readonly Dictionary<int, Mogul.Simulation.Grooming.SlopeSurface> _surfaces = new Dictionary<int, Mogul.Simulation.Grooming.SlopeSurface>();
 
         /// <summary>The strips drawn, by slope id (for tests).</summary>
         public IReadOnlyDictionary<int, MeshFilter> Strips => _strips;
@@ -69,6 +70,46 @@ namespace Mogul.Presentation.Slopes
             {
                 Attach();
             }
+
+            RefreshSurfaces();
+        }
+
+        /// <summary>The look each strip shows now, by slope id (for tests).</summary>
+        public IReadOnlyDictionary<int, Mogul.Simulation.Grooming.SlopeSurface> Surfaces => _surfaces;
+
+        /// <summary>
+        /// Gives every strip its surface look (groomer-visuals): corduroy after grooming, mogul bumps by level, packed
+        /// snow otherwise, as a texture on the slope material through the strip's property block.
+        /// </summary>
+        public void RefreshSurfaces()
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            foreach (var slope in _session.SlopeNetwork.Slopes)
+            {
+                if (!_strips.TryGetValue(slope.Id, out var strip) || strip == null)
+                {
+                    continue;
+                }
+
+                var surface = _session.Grooming.SurfaceOf(slope.Id);
+                if (_surfaces.TryGetValue(slope.Id, out var shown) && shown == surface)
+                {
+                    continue;
+                }
+
+                _surfaces[slope.Id] = surface;
+                var renderer = strip.GetComponent<MeshRenderer>();
+                var block = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(block);
+                var texture = SlopeSurfaceTextures.TextureOf(surface);
+                block.SetTexture(SlopeSurfaceTextures.BaseMapId, texture != null ? texture : Texture2D.whiteTexture);
+                block.SetVector(SlopeSurfaceTextures.BaseMapStId, SlopeSurfaceTextures.TilingOf(surface, slope.Width));
+                renderer.SetPropertyBlock(block);
+            }
         }
 
         /// <summary>Hooks onto the runner's session and draws its slopes (safe to call again).</summary>
@@ -102,6 +143,7 @@ namespace Mogul.Presentation.Slopes
 
         private void Detach()
         {
+            _surfaces.Clear();
             if (_session != null)
             {
                 _session.SlopeBuilt -= OnSlopeBuilt;

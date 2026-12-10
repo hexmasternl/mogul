@@ -15,24 +15,28 @@ namespace Mogul.Simulation.Services
         ParkingLot,
     }
 
-    /// <summary>The three service vehicle kinds (service-building-catalogue spec "Vehicle kinds").</summary>
+    /// <summary>The four service vehicle kinds (service-building-catalogue spec "Vehicle kinds"); new kinds go last, the values are stable.</summary>
     public enum ServiceVehicleKind
     {
         PisteGroomer,
         Snowmobile,
         SnowmobileWithRescueSled,
+
+        /// <summary>A piste groomer with a winch for black slopes; only made by converting a piste groomer (game-play-piste-grooming).</summary>
+        WinchGroomer,
     }
 
     /// <summary>Stable ids, player-facing names and parking sizes of the vehicle kinds.</summary>
     public static class ServiceVehicles
     {
         public const string PisteGroomerId = "vehicle.piste-groomer";
+        public const string WinchGroomerId = "vehicle.winch-groomer";
         public const string SnowmobileId = "vehicle.snowmobile";
         public const string SnowmobileWithRescueSledId = "vehicle.snowmobile-rescue-sled";
 
         private static readonly ServiceVehicleKind[] Kinds =
         {
-            ServiceVehicleKind.PisteGroomer, ServiceVehicleKind.Snowmobile, ServiceVehicleKind.SnowmobileWithRescueSled,
+            ServiceVehicleKind.PisteGroomer, ServiceVehicleKind.WinchGroomer, ServiceVehicleKind.Snowmobile, ServiceVehicleKind.SnowmobileWithRescueSled,
         };
 
         /// <summary>Every kind, in catalogue order.</summary>
@@ -42,6 +46,7 @@ namespace Mogul.Simulation.Services
         public static string IdOf(ServiceVehicleKind kind) => kind switch
         {
             ServiceVehicleKind.PisteGroomer => PisteGroomerId,
+            ServiceVehicleKind.WinchGroomer => WinchGroomerId,
             ServiceVehicleKind.Snowmobile => SnowmobileId,
             ServiceVehicleKind.SnowmobileWithRescueSled => SnowmobileWithRescueSledId,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
@@ -51,6 +56,7 @@ namespace Mogul.Simulation.Services
         public static string NameOf(ServiceVehicleKind kind) => kind switch
         {
             ServiceVehicleKind.PisteGroomer => "Piste groomer",
+            ServiceVehicleKind.WinchGroomer => "Winch groomer",
             ServiceVehicleKind.Snowmobile => "Snowmobile",
             ServiceVehicleKind.SnowmobileWithRescueSled => "Snowmobile with rescue sled",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
@@ -63,7 +69,7 @@ namespace Mogul.Simulation.Services
         /// </summary>
         public static float2 SizeOf(ServiceVehicleKind kind) => kind switch
         {
-            ServiceVehicleKind.PisteGroomer => new float2(5.5f, 9.5f),
+            ServiceVehicleKind.PisteGroomer or ServiceVehicleKind.WinchGroomer => new float2(5.5f, 9.5f),
             ServiceVehicleKind.Snowmobile => new float2(1.3f, 3.4f),
             ServiceVehicleKind.SnowmobileWithRescueSled => new float2(1.3f, 7.0f),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),

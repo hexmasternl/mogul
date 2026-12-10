@@ -44,6 +44,28 @@ namespace Mogul.Simulation.Research
                 NotificationTime, null, hasItem ? ShowInBuildMenuLabel : null, hasItem ? NotificationActions.ShowInBuildMenu : null));
         }
 
+        /// <summary>"New research available: A, B" (game-play-research-parallel-projects design §3).</summary>
+        public static string NewResearchTitle(System.Collections.Generic.IReadOnlyList<ResearchProject> projects) =>
+            "New research available: " + JoinNames(projects);
+
+        public static string NewResearchMessage(System.Collections.Generic.IReadOnlyList<ResearchProject> projects) =>
+            $"You can now research {JoinNames(projects)}. Switch {(projects.Count == 1 ? "it" : "them")} on in the Research panel.";
+
+        private static string JoinNames(System.Collections.Generic.IReadOnlyList<ResearchProject> projects)
+        {
+            var names = new string[projects.Count];
+            for (var i = 0; i < names.Length; i++)
+            {
+                names[i] = projects[i].Name;
+            }
+
+            return string.Join(", ", names);
+        }
+
+        private void RaiseNewResearch(System.Collections.Generic.IReadOnlyList<ResearchProject> projects) =>
+            Raise(new Notification(NextNotificationId++, NotificationSeverity.Info, NewResearchTitle(projects), NewResearchMessage(projects),
+                NotificationTime, null, OpenResearchLabel, NotificationActions.OpenResearch));
+
         private void RaiseShortOfMoney(long instalmentTaler) =>
             Raise(new Notification(NextNotificationId++, NotificationSeverity.Warning, ShortOfMoneyTitle, ShortOfMoneyMessage(instalmentTaler),
                 NotificationTime, null, OpenResearchLabel, NotificationActions.OpenResearch));

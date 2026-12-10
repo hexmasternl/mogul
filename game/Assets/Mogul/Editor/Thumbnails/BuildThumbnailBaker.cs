@@ -284,6 +284,22 @@ namespace Mogul.Editor.Thumbnails
                 return kit.BaseStation;
             }
 
+            foreach (var chair in Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.All)
+            {
+                if (chair.Id == id)
+                {
+                    return AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}Lifts/Chair/ChairLift_{ModelName(chair.Id)}_BaseStation.prefab");
+                }
+            }
+
+            foreach (var detachable in Mogul.Simulation.Lifts.Detachable.DetachableLiftCatalogue.All)
+            {
+                if (detachable.Id == id)
+                {
+                    return AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}Lifts/Detachable/Detachable_{ModelName(detachable.Id)}_BaseTerminal.prefab");
+                }
+            }
+
             if (id == GondolaLiftCatalogue.Gondola8Id)
             {
                 return AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Lifts/Gondola/Gondola_Eight_BaseStation.prefab");
@@ -303,6 +319,13 @@ namespace Mogul.Editor.Thumbnails
             }
 
             return null;
+        }
+
+        /// <summary>"Double" for "lift.chair.double": the part of a chairlift's prefab names that names the type.</summary>
+        private static string ModelName(string id)
+        {
+            var last = id.Substring(id.LastIndexOf('.') + 1);
+            return char.ToUpperInvariant(last[0]) + last.Substring(1);
         }
 
         /// <summary>Prefab sets throw or return null for an id they don't know; both mean "not here".</summary>

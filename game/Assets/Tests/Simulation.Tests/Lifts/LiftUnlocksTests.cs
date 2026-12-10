@@ -61,8 +61,39 @@ namespace Mogul.Tests.Lifts
             Assert.AreEqual("1,000–5,000 m long", TowLiftTypePicker.LengthText(GondolaLiftCatalogue.Gondola10));
         }
 
+        private sealed class StartLiftsOnly : ILiftUnlocks
+        {
+            public bool IsUnlocked(string liftTypeId) =>
+                liftTypeId == TowLiftCatalogue.ButtonId || liftTypeId == TowLiftCatalogue.TBarId || liftTypeId == Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.DoubleId;
+        }
+
         [Test]
-        public void LockedGondola10_ShowsNeedsResearch_AndChoosingItDoesNothing()
+        public void ApplyUnlocks_LocksEveryLiftWithOneCaption()
+        {
+            // tow-lift-build-tool "Locked lift types" (game-play-chairlift-build-and-lift-picker 2.2).
+            var picker = new TowLiftTypePicker(AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PickerPath), TowLiftCatalogue.All, GondolaLiftCatalogue.All,
+                Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.All, null, Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.All,
+                Mogul.Simulation.Lifts.Detachable.DetachableLiftCatalogue.All);
+            picker.ApplyUnlocks(new StartLiftsOnly(), id => "Project " + id);
+            var locked = picker.Cards.Where(c => c.IsLocked).ToList();
+            Assert.AreEqual(10, locked.Count);
+            Assert.AreEqual(3, picker.Cards.Count(c => !c.IsLocked));
+            foreach (var card in locked)
+            {
+                Assert.AreEqual("Requires research: Project " + card.Data.ThumbnailId, card.Root.Q<Label>("tow-card-requires").text, card.Data.Key);
+                Assert.AreEqual("Not available", card.PriceLabel.text, card.Data.Key);
+            }
+
+            picker.ApplyUnlocks(new StartLiftsOnly());
+            Assert.AreEqual("Requires research: Project lift.chair.triple", picker.BuildCardOf("chair-triple").Root.Q<Label>("tow-card-requires").text,
+                "an already locked card keeps its caption");
+            picker.ApplyUnlocks(AllLiftsUnlocked.Instance);
+            Assert.IsTrue(picker.Cards.All(c => !c.IsLocked));
+            StringAssert.StartsWith("from Tl ", picker.BuildCardOf("chair-triple").PriceLabel.text);
+        }
+
+        [Test]
+        public void LockedGondola10_ShowsRequiresResearch_AndChoosingItDoesNothing()
         {
             var picker = NewPicker();
             picker.ApplyUnlocks(new LocksGondola10());
@@ -73,8 +104,7 @@ namespace Mogul.Tests.Lifts
             Assert.IsFalse(picker.IsLocked(GondolaLiftCatalogue.Gondola8));
             var card = picker.CardOf(GondolaLiftCatalogue.Gondola10);
             Assert.IsTrue(card.ClassListContains("build-card--disabled"));
-            CollectionAssert.Contains(card.Query<Label>().ToList().Select(l => l.text).ToList(), TowLiftTypePicker.NeedsResearchText);
-            Assert.AreEqual("Needs research", TowLiftTypePicker.NeedsResearchText);
+            CollectionAssert.Contains(card.Query<Label>().ToList().Select(l => l.text).ToList(), "Requires research: Gondola");
 
             picker.ChooseGondola(GondolaLiftCatalogue.Gondola10);
             Assert.AreEqual(0, chosen, "a locked type does nothing");

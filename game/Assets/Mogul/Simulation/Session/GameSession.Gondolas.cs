@@ -23,6 +23,7 @@ namespace Mogul.Simulation.Session
             Buildings = BuildingFootprints(),
             InPlayArea = InPlayArea,
             OnSlope = rect => SlopeInTheWay(rect, Mogul.Simulation.Slopes.SlopeLimits.AerialClearance),
+            Levelling = LevellingSite(),
         };
 
         /// <summary>Checks a gondola line without changing anything (for previews).</summary>
@@ -30,7 +31,7 @@ namespace Mogul.Simulation.Session
             GondolaLineChecker.Check(type, basePosition, top, midAlong, towers, TowTerrain, GondolaSite());
 
         /// <summary>A gondola line's price: two or three stations, the line in whole metres, the corridor trees.</summary>
-        public Quote QuoteGondolaLine(GondolaLinePlan plan) => Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, plan.StationCount);
+        public Quote QuoteGondolaLine(GondolaLinePlan plan) => Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, plan.StationCount, plan.Levellings);
 
         internal GondolaLift AddGondolaLift(GondolaLinePlan plan)
         {
@@ -120,7 +121,7 @@ namespace Mogul.Simulation.Lifts.Gondola
             var price = session.QuoteGondolaLine(plan);
             var paid = session.ChargeBuild(price, Quote, TypeId);
             return paid.IsOk
-                ? new BuildGondolaLiftResult(session.AddGondolaLift(plan), plan, price, paid)
+                ? new BuildGondolaLiftResult(session.AddGondolaLift(session.Levelled(plan, plan.Levellings)), plan, price, paid)
                 : new BuildGondolaLiftResult(null, plan, price, paid);
         }
     }

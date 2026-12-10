@@ -22,6 +22,12 @@ namespace Mogul.Simulation.Maintenance
 
         /// <summary>Riding back to the garage.</summary>
         Returning,
+
+        /// <summary>
+        /// Driving a groomer tonight (game-play-mechanic-pool design §2), including the snowmobile ride to and from
+        /// another garage; takes no lift jobs and is idle at home again by 08:00.
+        /// </summary>
+        DrivingGroomer,
     }
 
     /// <summary>The kind of job a mechanic has claimed.</summary>

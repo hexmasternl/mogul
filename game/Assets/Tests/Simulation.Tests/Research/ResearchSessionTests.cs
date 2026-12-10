@@ -30,7 +30,7 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(11, session.Calendar.Month);
             Assert.AreEqual(ResearchBudget.None, session.Research.Budget);
             Assert.IsTrue(session.SetResearchBudget(ResearchBudget.Medium), "a player command: works while paused");
-            Assert.IsTrue(session.StartResearch(ResearchCatalogue.TripleChairLiftId));
+            Assert.IsTrue(session.SetResearchOn(ResearchCatalogue.TripleChairLiftId, true));
             var research = new List<long>();
             session.Ledger.Booked += b =>
             {
@@ -57,7 +57,7 @@ namespace Mogul.Tests.Research
             foreach (var s in new[] { slow, fast })
             {
                 s.SetResearchBudget(ResearchBudget.High);
-                s.StartResearch(ResearchCatalogue.TripleChairLiftId);
+                s.SetResearchOn(ResearchCatalogue.TripleChairLiftId, true);
             }
 
             // Normal speed: small advances; high speed: big advances (more steps per frame).
@@ -76,6 +76,20 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(slow.Research.PointsOf(ResearchCatalogue.TripleChairLiftId), fast.Research.PointsOf(ResearchCatalogue.TripleChairLiftId), 1e-9);
             Assert.AreEqual(slow.Research.SpentThisSeasonTaler(slow.Today), fast.Research.SpentThisSeasonTaler(fast.Today));
             Assert.Greater(slow.Research.SpentThisSeasonTaler(slow.Today), 0);
+        }
+
+        [Test]
+        public void DebugInvent_LeavesTheSwitchedOnSet()
+        {
+            // game-play-research-parallel-projects task 1.3.
+            var session = NewSession();
+            session.SetResearchOn(ResearchCatalogue.TripleChairLiftId, true);
+            session.SetResearchOn("research.hospitality.hotels", true);
+            Assert.IsTrue(session.DebugInvent(ResearchCatalogue.TripleChairLiftId));
+            CollectionAssert.AreEqual(new[] { "research.hospitality.hotels" }, session.Research.SwitchedOn);
+            Assert.Greater(session.DebugInventAll(), 0);
+            Assert.AreEqual(0, session.Research.SwitchedOn.Count);
+            Assert.IsTrue(session.Research.IsInvented("research.hospitality.hotels"));
         }
     }
 }

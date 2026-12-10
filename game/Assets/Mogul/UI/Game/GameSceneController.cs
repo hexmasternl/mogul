@@ -43,6 +43,9 @@ namespace Mogul.UI.Game
         /// <summary>The Resort value panel (game-resort-value), opened from the Resort menu.</summary>
         public ResortValuePanel ResortValue { get; private set; }
 
+        /// <summary>The Milestones panel the Goals pill opens (game-play-milestones design §6).</summary>
+        public Mogul.UI.Hud.MilestonesPanel Milestones { get; private set; }
+
         /// <summary>The weather panel the weather pill opens (game-play-weather design §7).</summary>
         public WeatherPanel WeatherPanel { get; private set; }
 
@@ -64,6 +67,18 @@ namespace Mogul.UI.Game
 
         /// <summary>The map's lock marker at the play-area edge nearest the offered area.</summary>
         public Mogul.UI.Hud.LandLockMarker LockMarker { get; private set; }
+
+        /// <summary>The Staff panel (game-play-mechanic-pool), opened from Staff in the Resort menu, Open Staff and Manage mechanics.</summary>
+        public Mogul.UI.Hud.StaffPanel Staff { get; private set; }
+
+        /// <summary>Opens the Staff panel; a build tool or popup in the way gives way first.</summary>
+        private void OpenStaff()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Staff?.Open();
+        }
 
         /// <summary>Opens the Research panel; a build tool or popup in the way gives way first.</summary>
         private void OpenResearch()
@@ -106,6 +121,7 @@ namespace Mogul.UI.Game
 
         private System.Action _stopResearchNotifications;
         private System.Action _stopUnlockNotifications;
+        private System.Action _stopMilestoneNotifications;
 
         /// <summary>Opens the build row (a notification's Show in build menu): any open tool or popup gives way first.</summary>
         private void OpenBuildMenu()
@@ -176,6 +192,8 @@ namespace Mogul.UI.Game
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
+            Milestones = new Mogul.UI.Hud.MilestonesPanel(_document.rootVisualElement, () => _game);
+            SetUpMilestones();
             WeatherPanel = new WeatherPanel(_document.rootVisualElement, () => _game, Popups);
             Hud.Weather.Clicked += WeatherPanel.Toggle;
             ResortMenu.AddEntry(new ResortMenuEntry(ResortValuePanel.EntryId, ResortValuePanel.EntryLabel, ResortValuePanel.IconClass, ResortValue.Open));
@@ -200,6 +218,11 @@ namespace Mogul.UI.Game
             Expansion = new Mogul.UI.Hud.ExpansionPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ExpansionPanel.EntryId, Mogul.UI.Hud.ExpansionPanel.EntryLabel,
                 Mogul.UI.Hud.ExpansionPanel.IconClass, Expansion.Open), 1);
+            // Staff: directly below Land (game-play-mechanic-pool design §4).
+            Staff = new Mogul.UI.Hud.StaffPanel(_document.rootVisualElement.Q(Mogul.UI.Hud.StaffPanel.InstanceName), () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.StaffPanel.EntryId, Mogul.UI.Hud.StaffPanel.EntryLabel,
+                Mogul.UI.Hud.StaffPanel.IconClass, Staff.Open), 2);
+            Mogul.UI.Hud.ResearchLinks.OpenStaff = OpenStaff;
             ResortMenu.RefreshLevel();
             var safeArea = _document.rootVisualElement.Q("safe-area") ?? _document.rootVisualElement;
             LockMarker = new Mogul.UI.Hud.LandLockMarker(safeArea, () => _game, Expansion.Open);
@@ -257,6 +280,11 @@ namespace Mogul.UI.Game
                 Mogul.UI.Hud.ResearchLinks.OpenBuildMenu = null;
             }
 
+            if (Mogul.UI.Hud.ResearchLinks.OpenStaff == (System.Action)OpenStaff)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenStaff = null;
+            }
+
             if (Mogul.UI.Hud.ResearchLinks.OpenResearch == (System.Action)OpenResearch)
             {
                 Mogul.UI.Hud.ResearchLinks.OpenResearch = null;
@@ -290,9 +318,11 @@ namespace Mogul.UI.Game
             Hud.UseClock(game.ClockView);
             SpeedControls?.Use(game);
             ResortMenu?.Use(game);
+            Hud.Goals.Use(game.Milestones);
             UseMaintenanceNotifications(game);
             Details?.Close();
             ResortValue?.Close();
+            Milestones?.Close();
             WeatherPanel?.Close();
             Research?.Close();
             Finance?.Close();
@@ -339,6 +369,8 @@ namespace Mogul.UI.Game
                     ? new Mogul.UI.Details.GarageDetailsContent(() => _game, id, Details.Confirm)
                     : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
             });
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Slope, id =>
+                _game?.SlopeNetwork.FindSlope(id) != null ? new Mogul.UI.Details.SlopeDetailsContent(() => _game, id) : null); // slope-details
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Amenity, id =>
                 _game?.Amenities.Find(id) != null ? new Mogul.UI.Details.AmenityDetailsContent(() => _game, id) : null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.SkiSchool, id =>
@@ -404,7 +436,7 @@ namespace Mogul.UI.Game
         private bool AnyPanelOpen() =>
             (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Research != null && Research.IsOpen)
             || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen)
-            || (GuestReviews != null && GuestReviews.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
+            || (GuestReviews != null && GuestReviews.IsOpen) || (Milestones != null && Milestones.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 
         private void OnSelected(Mogul.Simulation.Viewing.SelectionTarget target)
         {
@@ -424,6 +456,8 @@ namespace Mogul.UI.Game
             _stopResearchNotifications = null;
             _stopUnlockNotifications?.Invoke();
             _stopUnlockNotifications = null;
+            _stopMilestoneNotifications?.Invoke();
+            _stopMilestoneNotifications = null;
             MaintenanceNotifications?.Dispose();
             MaintenanceNotifications = null;
             if (game == null || Hud == null)
@@ -436,6 +470,15 @@ namespace Mogul.UI.Game
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
             _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money
             _stopUnlockNotifications = Hud.Notifications.Listen(game.Unlocks); // "<area> is ready to buy"
+            var stopListening = Hud.Notifications.Listen(game.Milestones); // "Milestone reached: …" with Claim
+            var milestones = game.Milestones;
+            System.Action refresh = Hud.Drawer.RefreshAction; // a reward claimed in the Goals panel hides Claim
+            milestones.Changed += refresh;
+            _stopMilestoneNotifications = () =>
+            {
+                stopListening();
+                milestones.Changed -= refresh;
+            };
         }
     }
 }

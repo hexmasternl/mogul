@@ -75,7 +75,7 @@ namespace Mogul.Tests
             yield return WaitSeconds(() => Service.WritesCompleted > 0, "the autosave");
             Assert.AreEqual(SaveReason.Autosave, LastReason);
             Assert.IsTrue(File.Exists(MainFile));
-            Assert.AreNotEqual(SavedTexts.SavedTitle, GameUi.Hud.Notifications.Shown?.Title, "a successful autosave shows nothing");
+            Assert.AreNotEqual(SavedTexts.SavedTitle, GameUi.Hud.Notifications.Latest?.Title, "a successful autosave shows nothing");
         }
 
         [UnityTest]

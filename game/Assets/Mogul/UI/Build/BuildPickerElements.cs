@@ -53,6 +53,16 @@ namespace Mogul.UI.Build
                 yield return new BuildPickerElement(Lifts, type.Id, type.DisplayName, BuildCardCategory.Lift);
             }
 
+            foreach (var type in Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.All)
+            {
+                yield return new BuildPickerElement(Lifts, type.Id, type.DisplayName, BuildCardCategory.Lift);
+            }
+
+            foreach (var type in Mogul.Simulation.Lifts.Detachable.DetachableLiftCatalogue.All)
+            {
+                yield return new BuildPickerElement(Lifts, type.Id, type.DisplayName, BuildCardCategory.Lift);
+            }
+
             foreach (var type in GondolaLiftCatalogue.All)
             {
                 yield return new BuildPickerElement(Lifts, type.Id, type.DisplayName, BuildCardCategory.Lift);

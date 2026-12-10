@@ -369,7 +369,7 @@ namespace Mogul.Simulation.Session
                     foreach (var l in _s.Lifts.GondolaLifts) { Mix(l.Id + 250_000); Mix((long)(l.Capacity * 10f)); Mix(l.State.Running ? 1 : 0); }
                     foreach (var l in _s.Lifts.CableCars) { Mix(l.Id + 260_000); Mix((long)(l.Capacity * 10f)); Mix(l.State.Running ? 1 : 0); }
                     foreach (var z in _s.SlopeNetwork.Zones) { Mix(z.Id + 300_000); Mix((long)z.Centre.x); Mix((long)z.Centre.y); }
-                    foreach (var sl in _s.SlopeNetwork.Slopes) { Mix(sl.Id + 400_000); Mix(sl.StartZoneId); Mix(sl.EndZoneId); Mix((int)sl.Colour); }
+                    foreach (var sl in _s.SlopeNetwork.Slopes) { Mix(sl.Id + 400_000); Mix(sl.StartZoneId); Mix(sl.EndZoneId); Mix((int)_s.Grooming.CurrentColour(sl)); }
                     foreach (var a in _s.Apartments.All) { Mix(a.Id + 500_000); }
                     foreach (var l in _s.Lodging.All) { Mix(l.Id + 900_000); }
                     foreach (var ho in _s.Hotels.All) { Mix(ho.Id + 600_000); Mix(ho.Position.HasValue ? 1 : 0); }
@@ -493,7 +493,7 @@ namespace Mogul.Simulation.Session
                 var regions = _s.Regions;
                 System.Func<float2, bool> inValley = regions == null ? null
                     : p => regions.Classify(p.x, p.y) == Mogul.Simulation.Terrain.Generation.MapRegion.Valley;
-                _network = ResortNetworkBuilder.Build(lifts, new SlopeNetworkSource(_s.SlopeNetwork), places, inValley, _s.VisitorTuning);
+                _network = ResortNetworkBuilder.Build(lifts, new SlopeNetworkSource(_s.SlopeNetwork, _s.Grooming.CurrentColour), places, inValley, _s.VisitorTuning);
             }
         }
     }

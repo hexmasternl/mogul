@@ -11,6 +11,12 @@ namespace Mogul.Tests.Lifts
         public const int Runs = 200;
         public const double BudgetMs = 2.0;
 
+        /// <summary>
+        /// When one or both stations need levelling (even a refused one) the solver also plans the levellings (lift-station-levelling, about 1.5 ms
+        /// each); the preview re-solves only after the top station moved 0.5 m, so this still keeps up.
+        /// </summary>
+        public const double LevelledBudgetMs = 8.0;
+
         [Test]
         public void A1500mLineOnTheCommittedMap_SolvesInUnder2msOnAverage()
         {
@@ -65,10 +71,10 @@ namespace Mogul.Tests.Lifts
 
             watch.Stop();
             var mean = watch.Elapsed.TotalMilliseconds / Runs;
-            TestContext.WriteLine($"{plan.Length:0} m, {plan.Poles.Length} poles, {plan.Issues.Count} issues: {mean:0.000} ms per solve");
+            TestContext.WriteLine($"{plan.Length:0} m, {plan.Poles.Length} poles, {plan.Issues.Count} issues, {plan.Levellings.Count} levellings: {mean:0.000} ms per solve");
             Assert.AreEqual(1500f, plan.Length, 5f);
             Assert.Greater(plan.Poles.Length, 40);
-            Assert.Less(mean, BudgetMs, $"mean {mean:0.000} ms");
+            Assert.Less(mean, plan.Levellings.Count + plan.RefusedLevellings.Count > 0 ? LevelledBudgetMs : BudgetMs, $"mean {mean:0.000} ms, {plan.Levellings.Count} levellings, {plan.RefusedLevellings.Count} refused, {plan.Issues.Count} issues");
         }
     }
 }

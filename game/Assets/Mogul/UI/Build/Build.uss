@@ -388,12 +388,14 @@
     right: 0;
     background-color: var(--color-card-state);
     padding: var(--space-1) var(--space-2);
-    align-items: stretch; /* the caption wraps inside the card instead of running past its edge */
+    align-items: center; /* the lock overlay sits in the middle of the card (build-cards "Locked overlay centred") */
 }
 
 .build-card__state-line {
     flex-direction: row;
     align-items: center;
+    justify-content: center;
+    max-width: 100%; /* the caption wraps inside the card instead of running past its edge */
     flex-shrink: 1;
 }
 
@@ -414,10 +416,11 @@
     flex-shrink: 1;
     margin: 0;
     padding: 0;
+    -unity-text-align: middle-center;
 }
 
 .build-card__open-research {
-    align-self: flex-start;
+    align-self: center;
     min-width: 48px;
     min-height: 48px;
     margin: var(--space-1) 0 0 0;

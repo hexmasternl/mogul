@@ -57,6 +57,8 @@ namespace Mogul.Tests.Saving
             typeof(Mogul.Simulation.Economy.ResortValue.Reputation),
             typeof(Mogul.Simulation.Research.ResearchSystem),
             typeof(Mogul.Simulation.Economy.ResortValue.EarlyLeaveRule),
+            typeof(Mogul.Simulation.Milestones.MilestoneSystem),
+            typeof(Mogul.Simulation.Grooming.GroomingSystem),
         };
 
         /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
@@ -285,8 +287,7 @@ namespace Mogul.Tests.Saving
             ["ResearchSystem.StartSet"] = "the research tree's start set (data, the same in every game)",
             ["ResearchSystem.Effects"] = "rebuilt from Research.Invented (game-research-tree design §6)",
             ["ResearchSystem.Budget"] = "Research.Budget",
-            ["ResearchSystem.ActiveId"] = "Research.Active",
-            ["ResearchSystem._queue"] = "Research.Queue",
+            ["ResearchSystem._on"] = "Research.On (format 30, game-play-research-parallel-projects)",
             ["ResearchSystem._points"] = "Research.Points",
             ["ResearchSystem.UnassignedPoints"] = "Research.Unassigned",
             ["ResearchSystem._invented"] = "Research.Invented",
@@ -304,6 +305,17 @@ namespace Mogul.Tests.Saving
             ["VisitorSystem.LastGeneratedDay"] = "Visitors.LastGeneratedDay (format 12)",
             ["GameSession.Weather"] = "Weather.Seed (format 17, game-play-weather)",
             ["GameSession.SnowDepths"] = "Weather.TopCm and Weather.ValleyCm (format 17)",
+            ["GameSession._milestones"] = "Milestones (format 31, game-play-milestones)",
+            ["GameSession._grooming"] = "Grooming (format 32, game-play-piste-grooming)",
+            ["GroomingSystem._slopes"] = "Grooming.Slopes",
+            ["GroomingSystem._kinds"] = "Grooming.Groomers",
+            ["GroomingSystem.CurrentRun"] = "Grooming.Run",
+            ["GroomingSystem._drivers"] = "Grooming.Run.Drivers (game-play-mechanic-pool)",
+            ["GroomingSystem.GroomersLastNight"] = "Grooming.GroomersLastNight (game-play-mechanic-pool)",
+            ["GroomingSystem.DriversLastNight"] = "Grooming.DriversLastNight (game-play-mechanic-pool)",
+            ["MilestoneSystem._states"] = "Milestones.States",
+            ["MilestoneSystem.NextNotificationId"] = "Milestones.NextNotificationId",
+            ["VisitorSystem.DailyVisitors"] = "Milestones.LastDayVisitors and Milestones.TodayVisitors (format 31)",
         };
 
         [Test]
