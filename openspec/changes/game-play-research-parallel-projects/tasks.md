@@ -11,7 +11,7 @@ Before starting, check `development` for other changes that bumped `SaveFormat.C
 
 ## 2. Estimate
 
-- [ ] 2.1 Rewrite `EstimatedFinish` to simulate the even split day by day for switched-on projects, null for switched-off projects and at budget None; delete `EstimatedFinishIfStarted` (design §4). Verify with edit-mode tests for "Estimate at Medium", "No estimate at None", "Two projects share the points" and "Switched off has no date".
+- [x] 2.1 Rewrite `EstimatedFinish` to simulate the even split day by day for switched-on projects, null for switched-off projects and at budget None; delete `EstimatedFinishIfStarted` (design §4). Verify with edit-mode tests for "Estimate at Medium", "No estimate at None", "Two projects share the points" and "Switched off has no date".
 
 ## 3. Saving
 
