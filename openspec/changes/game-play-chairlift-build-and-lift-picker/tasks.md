@@ -9,7 +9,7 @@
 - [x] 2.2 Make `ApplyUnlocks` cover all five catalogues with one caption, "Requires research: <project name>" from the research tree; remove the gondola-only "Needs research" path and constant, and update the tests that expect it.
 - [x] 2.3 Pass the chair and detachable catalogues from `TowLiftBuildTool`; keep unlocking in place on invention (`research-locks` "Pickers update on invention"). Tests: new-game line-up (3 choosable, 10 locked with "Not available"), order of the 13 cards, Triple unlocked while open, keyboard focus order across the wrapped grid.
 - [x] 2.4 Render build thumbnails for the six chairlift types with the existing editor command (`build-thumbnails`); until then the lift placeholder shows.
-- [ ] 2.5 Until the chairlift tool lands (section 4), choosing an available chairlift card must not break the picker: route `ChairChosen` / `DetachableChosen` to the new tool only once it exists.
+- [x] 2.5 Until the chairlift tool lands (section 4), choosing an available chairlift card must not break the picker: route `ChairChosen` / `DetachableChosen` to the new tool only once it exists.
 
 ## 3. Chairlift line checks and build commands
 
