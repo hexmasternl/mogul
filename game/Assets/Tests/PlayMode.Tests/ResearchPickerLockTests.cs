@@ -202,6 +202,53 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator NewGame_FullLineUp_ThreeChoosable_TenLockedWithNotAvailable()
+        {
+            // tow-lift-build-tool "New game lift line-up" (game-play-chairlift-build-and-lift-picker 2.3).
+            yield return NewGame();
+            yield return OpenPicker(false);
+            var picker = Tool.Picker;
+            CollectionAssert.AreEqual(new[]
+                {
+                    "Button lift", "T-bar", "Double chairlift", "Triple chairlift", "Quad chairlift", "Detachable Quad", "Detachable Six",
+                    "Detachable Eight", "Gondola 8", "Gondola 10", "Cable car 80", "Cable car 100", "Cable car 150",
+                },
+                System.Linq.Enumerable.Select(picker.Cards, c => c.Header.text));
+            var free = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(picker.Cards, c => !c.IsLocked));
+            CollectionAssert.AreEqual(new[] { "button", "tbar", "chair-double" }, System.Linq.Enumerable.Select(free, c => c.Data.Key));
+            foreach (var card in picker.Cards)
+            {
+                if (card.IsLocked)
+                {
+                    Assert.AreEqual(BuildCard.NotAvailableText, card.PriceLabel.text, card.Data.Key);
+                    StringAssert.StartsWith("Requires research: ", card.Root.Q<Label>("tow-card-requires").text, card.Data.Key);
+                }
+            }
+
+            Assert.AreEqual("Requires research: Triple chairlift",
+                picker.CardOf(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.Triple).Q<Label>("tow-card-requires").text);
+        }
+
+        [UnityTest]
+        public IEnumerator TripleInventedWhileOpen_TheCardUnlocksInPlace()
+        {
+            // research-locks "Pickers update on invention".
+            yield return NewGame();
+            yield return OpenPicker(false);
+            var picker = Tool.Picker;
+            var triple = Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.Triple;
+            Assert.IsTrue(picker.IsLocked(triple));
+            Session.DebugInvent("research.lifts.triple-chair");
+            yield return Frames(2);
+            Assert.AreSame(picker, Tool.Picker, "the same picker, not reopened");
+            Assert.IsFalse(picker.IsLocked(triple));
+            Assert.IsNull(picker.CardOf(triple).Q("tow-card-open-research"));
+            StringAssert.StartsWith("from Tl ", picker.BuildCardOf("chair-triple").PriceLabel.text);
+            Assert.IsTrue(picker.IsLocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.Quad), "the Quad keeps its lock");
+            Tool.End();
+        }
+
+        [UnityTest]
         public IEnumerator LockedOverlay_IsCentredOnTheCard()
         {
             // build-cards "Locked overlay centred" (game-play-chairlift-build-and-lift-picker 1.2).

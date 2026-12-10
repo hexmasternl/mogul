@@ -128,6 +128,29 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator LiftChoice_FocusRunsThroughAllThirteenCards_InOrder()
+        {
+            // game-play-chairlift-build-and-lift-picker 2.3: the wrapped grid of 13 lift cards keeps keyboard order.
+            yield return NewGame();
+            yield return Open(BuildCategory.Lifts);
+            var picker = Lifts.Picker;
+            Assert.AreEqual(13, picker.Cards.Count);
+            var tbar = picker.BuildCardOf("tbar").Root;
+            tbar.Focus();
+            yield return null;
+            Send(NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Right), tbar);
+            yield return null;
+            Assert.AreSame(picker.BuildCardOf("chair-double").Root, FocusedIn(picker.Root), "Right from the T-bar reaches the Double chairlift");
+            var last = picker.Cards[picker.Cards.Count - 1].Root;
+            Assert.AreEqual("Cable car 150", picker.Cards[picker.Cards.Count - 1].Header.text);
+            last.Focus();
+            yield return null;
+            Send(NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Down), last);
+            yield return null;
+            Assert.AreSame(picker.CancelButton, FocusedIn(picker.Root), "Down from the last row reaches Cancel");
+        }
+
+        [UnityTest]
         public IEnumerator FocusMovesInGridOrder_DownToCancel_AndBackUp()
         {
             yield return NewGame();
