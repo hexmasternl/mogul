@@ -194,5 +194,91 @@ namespace Mogul.Tests
             Assert.AreEqual("Sold: 30 today \u00b7 30 this season", Panel.SoldLabel(PassPrices.SeasonId).text);
             Assert.AreEqual("Sold: 0 today \u00b7 0 this season", Panel.SoldLabel(PassPrices.SevenDayId).text);
         }
+
+        // --- game-play-lift-pass-types-periods 5.2: the Price periods section --------------------------------------
+
+        [UnityTest]
+        public IEnumerator FourTapsOnPeakPlus_AndApply_Give120Percent()
+        {
+            yield return OpenByTouch();
+            Assert.AreEqual("100", Panel.PercentField(PricePeriod.Peak).value);
+            for (var i = 0; i < 4; i++)
+            {
+                Click(Panel.PercentPlusButton(PricePeriod.Peak), touch: true);
+            }
+
+            Assert.AreEqual(120, Panel.DraftPercent(PricePeriod.Peak));
+            Assert.AreEqual(100, Prices.GetPercent(PricePeriod.Peak), "nothing changes before Apply");
+            Click(Panel.ApplyButton, touch: true);
+            yield return Settle();
+            Assert.AreEqual(120, Prices.GetPercent(PricePeriod.Peak));
+            Prices.SetPercent(PricePeriod.Peak, 100);
+        }
+
+        [UnityTest]
+        public IEnumerator Cancel_RestoresEveryPriceAndPercentage()
+        {
+            yield return OpenByTouch();
+            Click(Panel.PercentMinusButton(PricePeriod.Low), touch: true);
+            Click(Panel.PercentPlusButton(PricePeriod.Standard), touch: true);
+            Panel.PercentField(PricePeriod.Peak).value = "150";
+            Click(Panel.PlusButton(PassPrices.SeasonId), touch: true);
+            Click(Panel.MinusButton(PassPrices.OneDayId), touch: true);
+            Click(Panel.CancelButton, touch: true);
+            yield return Settle();
+            foreach (var period in PricePeriods.PanelOrder)
+            {
+                Assert.AreEqual(100, Prices.GetPercent(period), period.ToString());
+            }
+
+            Assert.AreEqual(450, Prices.Get(PassPrices.SeasonId));
+            Assert.AreEqual(45, Prices.Get(PassPrices.OneDayId));
+            Click(Menu.Pill, touch: true);
+            yield return Settle();
+            Click(Menu.EntryButton(LiftPassesPanel.EntryId), touch: true);
+            yield return Settle();
+            Assert.AreEqual("100", Panel.PercentField(PricePeriod.Peak).value, "reopening shows the applied values");
+            Assert.AreEqual(450, Panel.Draft(PassPrices.SeasonId));
+        }
+
+        [UnityTest]
+        public IEnumerator On12January_TheLowPeriodRunsUntil31January()
+        {
+            yield return OpenByTouch(() => SetDate(2027, 1, 12));
+            Assert.AreEqual("Today: Low period, until 31 January", Panel.TodayLabel.text);
+        }
+
+        [UnityTest]
+        public IEnumerator PeriodRows_ShowRangesAndDemandAsText_And44PxButtons()
+        {
+            yield return OpenByTouch();
+            StringAssert.Contains("20 Dec", Panel.PeriodRangesLabel(PricePeriod.Peak).text);
+            StringAssert.Contains("80–100 %", Panel.PeriodDemandLabel(PricePeriod.Peak).text, "demand without hover");
+            StringAssert.Contains("60 %", Panel.PeriodDemandLabel(PricePeriod.Standard).text);
+            foreach (var button in Panel.Buttons)
+            {
+                Assert.That(button.worldBound.width, Is.GreaterThanOrEqualTo(44f), button.name);
+                Assert.That(button.worldBound.height, Is.GreaterThanOrEqualTo(44f), button.name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TypingAPercentage_LimitsIt_AndSuspendsGameShortcuts()
+        {
+            yield return OpenByTouch();
+            var field = Panel.PercentField(PricePeriod.Peak);
+            field.Focus();
+            yield return Frames(2);
+            Assert.IsTrue(App.Ui.IsTextInputFocused, "typing a percentage suspends game keyboard shortcuts (the camera keys)");
+            Assert.IsTrue(Mogul.Simulation.Viewing.TextInputFocus.Active);
+            field.value = "250";
+            Assert.AreEqual(200, Panel.DraftPercent(PricePeriod.Peak));
+            Assert.AreEqual("200", field.value);
+            field.value = "117";
+            Assert.AreEqual(115, Panel.DraftPercent(PricePeriod.Peak));
+            Click(Panel.CancelButton);
+            yield return Settle();
+            Assert.IsFalse(App.Ui.IsTextInputFocused);
+        }
     }
 }
