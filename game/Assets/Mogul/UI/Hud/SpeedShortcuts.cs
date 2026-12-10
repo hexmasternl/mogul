@@ -6,7 +6,7 @@ namespace Mogul.UI.Hud
 {
     /// <summary>
     /// Keyboard shortcuts for the game speed, optional extras next to the HUD buttons (game-hud-time-controls design §4):
-    /// Space toggles Pause and the last running speed, 1/2/3 (and the numpad's) pick Play, Fast forward and Hyper speed.
+    /// Space toggles Pause and the last running speed, 1/2/3/4 (and the numpad's) pick Play, Fast, Faster and Fastest.
     /// They do nothing while a text field has focus. Read each frame from <see cref="Keyboard.current"/> like the other
     /// shortcuts in the game.
     /// </summary>
@@ -39,6 +39,12 @@ namespace Mogul.UI.Hud
             }
 
             if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
+            {
+                speed.Select(GameSpeed.Faster);
+                return true;
+            }
+
+            if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame)
             {
                 speed.Select(GameSpeed.Fastest);
                 return true;

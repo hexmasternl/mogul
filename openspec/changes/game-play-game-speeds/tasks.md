@@ -14,7 +14,7 @@
 
 - [x] 3.1 Add the fifth button to the speed control group (UXML/USS and `SpeedControlsController.Order`, labels, icons), keeping ≥ 44×44 reference pixels and `space-2` spacing and theme tokens.
 - [x] 3.2 Show each running speed's factor (`factor × DayRate` + `×`) as visible text on its button; set accessible labels to name plus factor; Pause shows only its icon.
-- [ ] 3.3 Map keys 1–4 (and the numpad) to Play, Fast, Faster and Fastest in `SpeedShortcuts`, still ignored while a text field has focus; Space keeps toggling Pause and the last running speed.
+- [x] 3.3 Map keys 1–4 (and the numpad) to Play, Fast, Faster and Fastest in `SpeedShortcuts`, still ignored while a text field has focus; Space keeps toggling Pause and the last running speed.
 - [ ] 3.4 Check the HUD fit at 1280×720, 1440×1080 (largest UI scale), 2560×1080 and 3840×2160 in Day and Night; move the factor text under the icon if the group doesn't fit.
 
 ## 4. Verification
