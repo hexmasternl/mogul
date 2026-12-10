@@ -1,0 +1,146 @@
+using System;
+using Mogul.Simulation.Economy.ResortValue;
+using Mogul.Simulation.Grooming;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Slopes;
+using Mogul.Simulation.Time;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Mogul.UI.Details
+{
+    /// <summary>
+    /// A built slope's details (slope-details "Slope details panel"): colour and current colour, mogul level and days
+    /// ungroomed, snow level, build date and age, last groomed date and the Grooming switch, all read live.
+    /// </summary>
+    public sealed class SlopeDetailsContent : IDetailsContent
+    {
+        public const string SwitchOnClass = "slope-details__switch--on";
+        public const string Unknown = "Unknown";
+        public const string Never = "Never";
+
+        private readonly Func<GameSession> _session;
+
+        public SlopeDetailsContent(Func<GameSession> session, int slopeId)
+        {
+            _session = session;
+            SlopeId = slopeId;
+            Root = new VisualElement { name = "slope-details" };
+            var colourRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            colourRow.AddToClassList(DetailsRows.RowClass);
+            ColourIcon = new Label { name = "slope-colour-icon", pickingMode = PickingMode.Ignore };
+            ColourIcon.AddToClassList("body");
+            ColourIcon.style.marginRight = 6;
+            ColourLabel = new Label { name = "slope-colour", pickingMode = PickingMode.Ignore };
+            ColourLabel.AddToClassList("body");
+            ColourLabel.AddToClassList("details-panel__value");
+            colourRow.style.justifyContent = Justify.FlexStart;
+            colourRow.Add(ColourIcon);
+            colourRow.Add(ColourLabel);
+            Root.Add(colourRow);
+            MogulLabel = DetailsRows.Row(Root, "Surface", "slope-moguls");
+            DaysLabel = DetailsRows.Row(Root, "Days ungroomed", "slope-days-ungroomed");
+            SnowLabel = DetailsRows.Row(Root, "Snow level", "slope-snow");
+            BuiltLabel = DetailsRows.Row(Root, "Built", "slope-built");
+            AgeLabel = DetailsRows.Row(Root, "Age", "slope-age");
+            LastGroomedLabel = DetailsRows.Row(Root, "Last groomed", "slope-last-groomed");
+            GroomingSwitch = DetailsRows.WideButton(Root, "Grooming on", "slope-grooming-switch", ToggleGrooming);
+        }
+
+        public int SlopeId { get; }
+
+        public VisualElement Root { get; }
+
+        public Label ColourIcon { get; }
+
+        /// <summary>"Blue" or "Blue, currently skis as red".</summary>
+        public Label ColourLabel { get; }
+
+        public Label MogulLabel { get; }
+
+        public Label DaysLabel { get; }
+
+        public Label SnowLabel { get; }
+
+        public Label BuiltLabel { get; }
+
+        public Label AgeLabel { get; }
+
+        public Label LastGroomedLabel { get; }
+
+        /// <summary>The Grooming switch: reads "Grooming on" or "Grooming off" and carries <see cref="SwitchOnClass"/> when on.</summary>
+        public Button GroomingSwitch { get; }
+
+        public string Title => "Slope " + SlopeId;
+
+        public bool IsValid => Slope != null;
+
+        private Slope Slope => _session()?.SlopeNetwork.FindSlope(SlopeId);
+
+        public void Refresh()
+        {
+            var session = _session();
+            var slope = Slope;
+            var g = session?.Grooming.Of(SlopeId);
+            if (slope == null || g == null)
+            {
+                return;
+            }
+
+            var level = session.Grooming.MogulLevel(SlopeId);
+            ColourLabel.text = ColourText(slope.Colour, level);
+            ColourIcon.text = IconOf(slope.Colour);
+            ColourIcon.style.color = ColourOf(slope.Colour);
+            MogulLabel.text = GroomingRules.MogulLevelName(level);
+            DaysLabel.text = Days(session.Grooming.DaysUngroomed(SlopeId));
+            SnowLabel.text = Mogul.Simulation.Snow.SnowDepthAtHeight.WholeCm(Mogul.UI.Game.SnowDepthLabels.SnowBaseOf(session, slope)) + " cm";
+            var today = GameCalendar.DayIndexAt(session.Calendar.GameSeconds);
+            BuiltLabel.text = g.BuiltOnDay.HasValue ? DateText(g.BuiltOnDay.Value) : Unknown;
+            AgeLabel.text = g.BuiltOnDay.HasValue ? Days((int)Math.Max(0, today - g.BuiltOnDay.Value)) : Unknown;
+            LastGroomedLabel.text = g.EverGroomed ? DateText(g.LastGroomedDay) : Never;
+            GroomingSwitch.text = g.GroomingOn ? "Grooming on" : "Grooming off";
+            GroomingSwitch.EnableInClassList(SwitchOnClass, g.GroomingOn);
+        }
+
+        /// <summary>"Blue" while smooth, "Blue, currently skis as red" with moguls, "Black, currently skis as black (moguls)".</summary>
+        public static string ColourText(PisteColour colour, int mogulLevel) =>
+            mogulLevel <= 0
+                ? GroomingRules.ColourName(colour)
+                : GroomingRules.ColourName(colour) + ", currently skis as " + GroomingRules.CurrentColourName(colour, mogulLevel).ToLowerInvariant();
+
+        /// <summary>"1 day" or "6 days".</summary>
+        public static string Days(int days) => days == 1 ? "1 day" : days + " days";
+
+        /// <summary>"1 December 2026" for a day index.</summary>
+        public static string DateText(long day) =>
+            StructureFactsBlock.BuildDateText(day * GameCalendar.SecondsPerDay + 12 * 3600L);
+
+        /// <summary>The piste sign shape of a colour: green circle, blue and red square, black diamond.</summary>
+        public static string IconOf(PisteColour colour) => colour switch
+        {
+            PisteColour.Green => "●",
+            PisteColour.Black => "◆",
+            _ => "■",
+        };
+
+        private static Color ColourOf(PisteColour colour) => colour switch
+        {
+            PisteColour.Green => new Color(0.18f, 0.62f, 0.27f),
+            PisteColour.Blue => new Color(0.16f, 0.4f, 0.85f),
+            PisteColour.Red => new Color(0.85f, 0.16f, 0.16f),
+            _ => new Color(0.1f, 0.1f, 0.1f),
+        };
+
+        /// <summary>What a tap or click on the Grooming switch does: switches the slope's grooming at once (also while paused).</summary>
+        public void ToggleGrooming()
+        {
+            var session = _session();
+            var g = session?.Grooming.Of(SlopeId);
+            if (g != null)
+            {
+                session.SetSlopeGrooming(SlopeId, !g.GroomingOn);
+                Refresh();
+            }
+        }
+    }
+}

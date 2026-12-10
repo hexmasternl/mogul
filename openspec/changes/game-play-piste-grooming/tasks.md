@@ -22,7 +22,7 @@
 ## 4. Slope selection and details panel
 
 - [x] 4.1 Make built slopes selectable by tap or click on their surface (not during a camera drag or with a build tool open) with a highlighted outline; reuse the avalanche-control slope panel if it already exists (design §6). Verify with edit-mode UI tests for tap, drag and build-tool cases.
-- [ ] 4.2 Build the slope details panel: name, colour and current colour, mogul level and days ungroomed, snow level, build date and age, last groomed date ("Never"), and the Grooming switch (≥ 44×44, text state), updating live. Verify with edit-mode UI tests for the *Panel values* and *Freshly groomed* scenarios and a touch-only run.
+- [x] 4.2 Build the slope details panel: name, colour and current colour, mogul level and days ungroomed, snow level, build date and age, last groomed date ("Never"), and the Grooming switch (≥ 44×44, text state), updating live. Verify with edit-mode UI tests for the *Panel values* and *Freshly groomed* scenarios and a touch-only run.
 - [ ] 4.3 Extend the Maintenance garage panel with groomer rows (kind and activity) and the "Make winch groomer" button with price and Confirm / Cancel after the invention. Verify with edit-mode UI tests for the *Groomers in the garage panel* and *Make winch groomer* scenarios.
 
 ## 5. Visuals

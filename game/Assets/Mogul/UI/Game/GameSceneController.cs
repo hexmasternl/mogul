@@ -347,6 +347,8 @@ namespace Mogul.UI.Game
                     ? new Mogul.UI.Details.GarageDetailsContent(() => _game, id, Details.Confirm)
                     : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
             });
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Slope, id =>
+                _game?.SlopeNetwork.FindSlope(id) != null ? new Mogul.UI.Details.SlopeDetailsContent(() => _game, id) : null); // slope-details
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Amenity, id =>
                 _game?.Amenities.Find(id) != null ? new Mogul.UI.Details.AmenityDetailsContent(() => _game, id) : null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.SkiSchool, id =>
