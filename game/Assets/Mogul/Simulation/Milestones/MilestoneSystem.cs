@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Mogul.Simulation.Economy.ResortValue;
+using Mogul.Simulation.Views;
 
 namespace Mogul.Simulation.Milestones
 {
@@ -35,7 +36,7 @@ namespace Mogul.Simulation.Milestones
     /// The milestones of a game (game-play-milestones design §3, §4): a state per catalogue id, evaluated each night
     /// (after the reputation update) and straight after a build, with completion latched and rewards claimed once.
     /// </summary>
-    public sealed class MilestoneSystem : INightTick
+    public sealed class MilestoneSystem : INightTick, INotificationFeed
     {
         private readonly Dictionary<string, MilestoneState> _states = new Dictionary<string, MilestoneState>();
 
@@ -132,11 +133,47 @@ namespace Mogul.Simulation.Milestones
 
             if (completed.Count > 0)
             {
+                Notify(completed, now);
                 Completed?.Invoke(completed);
                 Changed?.Invoke();
             }
 
             return completed;
+        }
+
+        /// <summary>The first id of milestone notifications (other feeds use 2, 3 and 4 million).</summary>
+        public const long FirstNotificationId = 5_000_000;
+
+        /// <summary>More completions than this in one evaluation raise one combined notification.</summary>
+        public const int MaxSingleNotifications = 3;
+
+        public const string ClaimLabel = "Claim";
+
+        /// <summary>The id of the next notification (saved with the milestones).</summary>
+        public long NextNotificationId { get; internal set; } = FirstNotificationId;
+
+        /// <summary>"Milestone reached: …" (with Claim) and "<N> milestones reached" (resort-milestones "Completion notification").</summary>
+        public event Action<Notification> Raised;
+
+        public static string ReachedTitle(MilestoneDefinition m) => "Milestone reached: " + m.Title;
+
+        private void Notify(IReadOnlyList<MilestoneDefinition> completed, long now)
+        {
+            if (completed.Count <= MaxSingleNotifications)
+            {
+                foreach (var m in completed)
+                {
+                    Raised?.Invoke(new Notification(NextNotificationId++, NotificationSeverity.Info, ReachedTitle(m),
+                        $"Reward: {m.Reward.Text}. Claim it here or in the Goals panel.", now, null, ClaimLabel,
+                        NotificationActions.ClaimMilestone(m.Id)));
+                }
+
+                return;
+            }
+
+            var titles = string.Join("\n", completed.Select(m => "• " + m.Title));
+            Raised?.Invoke(new Notification(NextNotificationId++, NotificationSeverity.Info, $"{completed.Count} milestones reached",
+                titles + "\nClaim the rewards in the Goals panel.", now));
         }
 
         /// <summary>Marks <paramref name="id"/> completed now, whatever its metric (development and test hook); raises <see cref="Changed"/>.</summary>

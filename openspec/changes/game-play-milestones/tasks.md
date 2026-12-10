@@ -16,7 +16,7 @@
 ## 3. Notifications
 
 - [x] 3.1 Add an optional `NotificationAction` (label, availability check, run) to `Notification`, and show it in `NotificationDrawerController` next to Close and Show me only while available (design §5); verify with play-mode tests: tapping Claim runs the action and marks the notification read, an unavailable action shows no button, and a notification without an action shows none
-- [ ] 3.2 Raise "Milestone reached: <title>" Info notifications with a Claim action for up to 3 completions per evaluation, and one combined "<N> milestones reached" notification for more; verify with edit-mode tests for 1 and 5 completions
+- [x] 3.2 Raise "Milestone reached: <title>" Info notifications with a Claim action for up to 3 completions per evaluation, and one combined "<N> milestones reached" notification for more; verify with edit-mode tests for 1 and 5 completions
 
 ## 4. Goals pill and Milestones panel
 

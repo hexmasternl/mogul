@@ -106,6 +106,7 @@ namespace Mogul.UI.Game
 
         private System.Action _stopResearchNotifications;
         private System.Action _stopUnlockNotifications;
+        private System.Action _stopMilestoneNotifications;
 
         /// <summary>Opens the build row (a notification's Show in build menu): any open tool or popup gives way first.</summary>
         private void OpenBuildMenu()
@@ -424,6 +425,8 @@ namespace Mogul.UI.Game
             _stopResearchNotifications = null;
             _stopUnlockNotifications?.Invoke();
             _stopUnlockNotifications = null;
+            _stopMilestoneNotifications?.Invoke();
+            _stopMilestoneNotifications = null;
             MaintenanceNotifications?.Dispose();
             MaintenanceNotifications = null;
             if (game == null || Hud == null)
@@ -436,6 +439,15 @@ namespace Mogul.UI.Game
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
             _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money
             _stopUnlockNotifications = Hud.Notifications.Listen(game.Unlocks); // "<area> is ready to buy"
+            var stopListening = Hud.Notifications.Listen(game.Milestones); // "Milestone reached: …" with Claim
+            var milestones = game.Milestones;
+            System.Action refresh = Hud.Drawer.RefreshAction; // a reward claimed in the Goals panel hides Claim
+            milestones.Changed += refresh;
+            _stopMilestoneNotifications = () =>
+            {
+                stopListening();
+                milestones.Changed -= refresh;
+            };
         }
     }
 }
