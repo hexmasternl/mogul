@@ -19,10 +19,11 @@ namespace Mogul.Tests
 
         private static IEnumerator Settle() { yield return new WaitForSecondsRealtime(0.3f); }
 
-        private IEnumerator OpenByTouch()
+        private IEnumerator OpenByTouch(System.Action setUp = null, int width = 1920, int height = 1080)
         {
             yield return NewGame();
-            UseClearedScreenSize(1920, 1080);
+            setUp?.Invoke();
+            UseClearedScreenSize(width, height);
             yield return Frames(3);
             Click(Menu.Pill, touch: true);
             yield return Settle();
@@ -51,7 +52,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator Open_ListsTheFourPasses_With44PxControls_AndPricePerDay()
+        public IEnumerator Open_ListsTheFivePasses_With44PxControls_AndPricePerDay()
         {
             yield return OpenByTouch();
             Assert.AreEqual("Lift passes", HudRoot.Q<Label>("lift-passes-title").text);
@@ -135,6 +136,63 @@ namespace Mogul.Tests
             Click(Panel.CancelButton);
             yield return Settle();
             Assert.IsFalse(App.Ui.IsTextInputFocused, "closing the panel ends it");
+        }
+
+        // --- game-play-lift-pass-types-periods 5.1: five passes, the season row, today's price and the sales ---------
+
+        /// <summary>Moves the game to noon of a date (winter: local time is standard time).</summary>
+        private static void SetDate(int year, int month, int day) =>
+            GameUi.Game.Calendar.Set((long)(new System.DateTime(year, month, day, 12, 0, 0) - Mogul.Simulation.Time.GameClockSettings.Epoch).TotalSeconds);
+
+        [UnityTest]
+        public IEnumerator SeasonRow_ShowsItsWorthInDayPasses()
+        {
+            yield return OpenByTouch();
+            Assert.AreEqual(5, PassPrices.Types.Count);
+            Assert.AreEqual(450, Panel.Draft(PassPrices.SeasonId));
+            Assert.AreEqual("= 10.0 day passes", Panel.PerDayLabel(PassPrices.SeasonId).text);
+            Assert.AreEqual("Tl 45 / day", Panel.PerDayLabel(PassPrices.OneDayId).text);
+            Click(Panel.PlusButton(PassPrices.OneDayId), touch: true);
+            Assert.AreEqual("= 9.8 day passes", Panel.PerDayLabel(PassPrices.SeasonId).text, "follows the 1-day draft");
+        }
+
+        [UnityTest]
+        public IEnumerator OnAPeakDay_TheOneDayRowShowsTodaysPrice()
+        {
+            yield return OpenByTouch(() =>
+            {
+                SetDate(2026, 12, 28);
+                Prices.SetPercent(PricePeriod.Peak, 120);
+            });
+            Assert.AreEqual("Today Tl 54", Panel.TodayPriceLabel(PassPrices.OneDayId).text);
+            Assert.AreEqual(DisplayStyle.Flex, Panel.TodayPriceLabel(PassPrices.OneDayId).resolvedStyle.display);
+            Assert.AreEqual(string.Empty, Panel.TodayPriceLabel(PassPrices.SeasonId).text, "the season pass ignores periods");
+            Prices.SetPercent(PricePeriod.Peak, 100);
+        }
+
+        [UnityTest]
+        public IEnumerator AtTheBasePrice_NoTodaysPriceIsShown()
+        {
+            yield return OpenByTouch(() => SetDate(2026, 12, 28));
+            Assert.AreEqual(string.Empty, Panel.TodayPriceLabel(PassPrices.OneDayId).text);
+            Assert.AreEqual(DisplayStyle.None, Panel.TodayPriceLabel(PassPrices.OneDayId).resolvedStyle.display);
+        }
+
+        [UnityTest]
+        public IEnumerator SalesCounts_ShowTodayAndThisSeason()
+        {
+            yield return OpenByTouch(() =>
+            {
+                var session = GameUi.Game;
+                var counts = session.Visitors.PassCounts;
+                counts.StartDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(session.Calendar.GameSeconds),
+                    Mogul.Simulation.Visitors.SeasonDemand.SeasonYearOf(session.Calendar.LocalDateTime));
+                counts.Add(PassPrices.OneDayId, 120);
+                counts.Add(PassPrices.SeasonId, 30);
+            });
+            Assert.AreEqual("Sold: 120 today \u00b7 120 this season", Panel.SoldLabel(PassPrices.OneDayId).text);
+            Assert.AreEqual("Sold: 30 today \u00b7 30 this season", Panel.SoldLabel(PassPrices.SeasonId).text);
+            Assert.AreEqual("Sold: 0 today \u00b7 0 this season", Panel.SoldLabel(PassPrices.SevenDayId).text);
         }
     }
 }

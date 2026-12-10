@@ -1,15 +1,60 @@
-/* Lift passes panel (game-play-economy design §6). Tokens only; every button is a 44 × 44 hit target. */
+/*
+ * Lift passes panel (game-play-economy design §6, game-play-lift-pass-types-periods design §6). Tokens only; every
+ * button is a 44 × 44 hit target. Header and footer stay fixed; the body scrolls when the panel does not fit.
+ */
+
+/* Keep clear of the HUD bars at the top and bottom of the screen. */
+.lift-passes-scrim {
+    padding: 96px var(--space-4) 120px var(--space-4);
+}
 
 .lift-passes {
-    width: 560px;
+    width: 640px;
     max-width: 100%;
     max-height: 100%;
+    flex-shrink: 1;
+}
+
+.lift-passes__panel {
+    flex-direction: column;
+    flex-shrink: 1;
+    min-height: 0;
+    max-height: 100%;
+}
+
+.lift-passes__scroll {
+    flex-shrink: 1;
+    flex-grow: 0;
+    min-height: 0;
+}
+
+.lift-passes__body {
+    padding-bottom: var(--space-2);
+}
+
+.lift-passes__footer {
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-4) var(--space-4) var(--space-4);
+    border-top-width: 1px;
+    border-color: var(--color-line);
+}
+
+.lift-passes__section {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
 }
 
 .lift-passes__hint {
     margin: 0 0 var(--space-2) 0;
     padding: 0;
     color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+.lift-passes__today {
+    margin: 0 0 var(--space-2) 0;
+    padding: 0;
+    -unity-font-style: bold;
 }
 
 .lift-passes__rows {
@@ -30,6 +75,15 @@
     -unity-font-style: bold;
 }
 
+.lift-passes__period-text {
+    width: 200px;
+    flex-shrink: 1;
+}
+
+.lift-passes__period-text > .lift-passes__name {
+    width: auto;
+}
+
 .lift-passes__step {
     width: var(--size-hit-target);
     min-width: var(--size-hit-target);
@@ -46,8 +100,26 @@
     margin: 0 var(--space-2);
 }
 
-.lift-passes__per-day {
+.lift-passes__percent {
+    width: 72px;
+    margin: 0 var(--space-2);
+}
+
+.lift-passes__info {
+    flex-shrink: 1;
     margin: 0 0 0 var(--space-4);
+}
+
+.lift-passes__per-day,
+.lift-passes__detail {
+    margin: 0;
     padding: 0;
     color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+.lift-passes__today-price {
+    margin: 0;
+    padding: 0;
+    -unity-font-style: bold;
 }

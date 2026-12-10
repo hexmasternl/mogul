@@ -1,19 +1,24 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using Mogul.Simulation.Economy;
 using Mogul.Simulation.Session;
+using Mogul.Simulation.Visitors;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Mogul.UI.Hud
 {
     /// <summary>
-    /// The Lift passes panel (lift-pass-pricing spec, game-play-economy design §6), opened from the Resort menu and
-    /// built like the Resort settings panel: a modal over a scrim with one row per pass (name, − button, price field,
-    /// + button, price per day) and Apply / Cancel. Edits stay in the panel until Apply; Cancel and closing discard
-    /// them. Every control works by tap alone; typing is optional. The price fields are text fields, so the UI
-    /// service's text-input guard suspends game shortcuts while one has focus. Enter applies, Escape cancels.
+    /// The Lift passes panel (lift-pass-pricing spec, game-play-economy design §6, game-play-lift-pass-types-periods design
+    /// §6), opened from the Resort menu: a modal over a scrim with a header, a scrollable body and a fixed Apply / Cancel
+    /// footer. The body has the five passes (name, − button, price field, + button, then the price per day or the season
+    /// pass's worth in day passes, today's price when the period changes it, and the passes sold today and this season)
+    /// and the price periods (name, date ranges, demand preview, − button, percentage field, + button) with today's
+    /// period. Edits of prices and percentages stay in the panel until Apply; Cancel and closing discard them. Every
+    /// control works by tap alone; typing is optional. The fields are text fields, so the UI service's text-input guard
+    /// suspends game shortcuts while one has focus. Enter applies, Escape cancels.
     /// </summary>
     public sealed class LiftPassesPanel
     {
@@ -23,6 +28,7 @@ namespace Mogul.UI.Hud
 
         private readonly Func<GameSession> _session;
         private readonly Dictionary<string, Row> _rows = new Dictionary<string, Row>();
+        private readonly Dictionary<PricePeriod, PeriodRow> _periods = new Dictionary<PricePeriod, PeriodRow>();
 
         /// <param name="root">The HUD document root.</param>
         /// <param name="session">The running game.</param>
@@ -32,14 +38,26 @@ namespace Mogul.UI.Hud
             Container = root.Q("lift-passes-instance");
             Scrim = root.Q("lift-passes-scrim");
             Panel = root.Q("lift-passes-panel");
+            Scroll = root.Q<ScrollView>("lift-passes-scroll");
+            Footer = root.Q("lift-passes-footer");
+            TodayLabel = root.Q<Label>("lift-passes-today");
             ApplyButton = root.Q<Button>("lift-passes-apply");
             CancelButton = root.Q<Button>("lift-passes-cancel");
+            Scroll.touchScrollBehavior = ScrollView.TouchScrollBehavior.Clamped;
             var rows = root.Q("lift-passes-rows");
             foreach (var type in PassPrices.Types)
             {
                 var row = new Row(type, this);
                 _rows[type.Id] = row;
                 rows.Add(row.Element);
+            }
+
+            var periods = root.Q("lift-passes-periods");
+            foreach (var period in PricePeriods.PanelOrder)
+            {
+                var row = new PeriodRow(period, this);
+                _periods[period] = row;
+                periods.Add(row.Element);
             }
 
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
@@ -54,6 +72,14 @@ namespace Mogul.UI.Hud
         public VisualElement Scrim { get; }
 
         public VisualElement Panel { get; }
+
+        /// <summary>The scrollable body between the header and the Apply / Cancel footer.</summary>
+        public ScrollView Scroll { get; }
+
+        public VisualElement Footer { get; }
+
+        /// <summary>"Today: Low period, until 31 January".</summary>
+        public Label TodayLabel { get; }
 
         public Button ApplyButton { get; }
 
@@ -72,10 +98,68 @@ namespace Mogul.UI.Hud
 
         public Button PlusButton(string id) => _rows[id].Plus;
 
+        /// <summary>The price per day, or for the season pass its worth in 1-day passes.</summary>
         public Label PerDayLabel(string id) => _rows[id].PerDay;
+
+        /// <summary>"Today Tl 54" when today's period changes the price; empty and hidden otherwise.</summary>
+        public Label TodayPriceLabel(string id) => _rows[id].TodayPrice;
+
+        /// <summary>"Sold: 120 today · 30 this season".</summary>
+        public Label SoldLabel(string id) => _rows[id].Sold;
+
+        /// <summary>The percentage shown for <paramref name="period"/> (not applied until Apply).</summary>
+        public int DraftPercent(PricePeriod period) => _periods[period].Percent;
+
+        public TextField PercentField(PricePeriod period) => _periods[period].Field;
+
+        public Button PercentMinusButton(PricePeriod period) => _periods[period].Minus;
+
+        public Button PercentPlusButton(PricePeriod period) => _periods[period].Plus;
+
+        public Label PeriodRangesLabel(PricePeriod period) => _periods[period].Ranges;
+
+        public Label PeriodDemandLabel(PricePeriod period) => _periods[period].Demand;
+
+        /// <summary>Every button of the panel: the − and + of each row, Apply and Cancel.</summary>
+        public IEnumerable<Button> Buttons
+        {
+            get
+            {
+                foreach (var row in _rows.Values)
+                {
+                    yield return row.Minus;
+                    yield return row.Plus;
+                }
+
+                foreach (var row in _periods.Values)
+                {
+                    yield return row.Minus;
+                    yield return row.Plus;
+                }
+
+                yield return CancelButton;
+                yield return ApplyButton;
+            }
+        }
 
         /// <summary><c>Tl 38 / day</c>.</summary>
         public static string PerDayText(int price, int days) => HudFormat.Taler(PassPrices.PerDay(price, days)) + " / day";
+
+        /// <summary><c>= 10.0 day passes</c>: the season price in 1-day passes at the base price, to one decimal.</summary>
+        public static string DayPassesText(int seasonPrice, int oneDayPrice) =>
+            oneDayPrice <= 0
+                ? "1-day pass is free"
+                : "= " + Math.Round(seasonPrice / (double)oneDayPrice, 1, MidpointRounding.AwayFromZero).ToString("0.0", CultureInfo.InvariantCulture)
+                  + " day passes";
+
+        /// <summary><c>Today: Low period, until 31 January</c>.</summary>
+        public static string TodayText(DateTime date) =>
+            "Today: " + PricePeriods.NameOf(PricePeriods.Of(date)) + " period, until "
+            + PricePeriods.Until(date).ToString("d MMMM", CultureInfo.InvariantCulture);
+
+        /// <summary>"Sold: 120 today · 30 this season".</summary>
+        public static string SoldText(int today, int season) =>
+            "Sold: " + today.ToString(CultureInfo.InvariantCulture) + " today · " + season.ToString(CultureInfo.InvariantCulture) + " this season";
 
         public void Open()
         {
@@ -86,16 +170,24 @@ namespace Mogul.UI.Hud
             }
 
             IsOpen = true;
-            foreach (var row in _rows.Values)
+            foreach (var row in _periods.Values)
             {
-                row.Set(session.PassPrices.Get(row.Type.Id));
+                row.Set(session.PassPrices.GetPercent(row.Period), refresh: false);
             }
 
+            foreach (var row in _rows.Values)
+            {
+                row.Set(session.PassPrices.Get(row.Type.Id), refresh: false);
+            }
+
+            TodayLabel.text = TodayText(session.Calendar.LocalDateTime);
+            RefreshAll();
+            Scroll.scrollOffset = Vector2.zero;
             Container.RemoveFromClassList("hud--hidden");
             Container.style.display = DisplayStyle.Flex;
         }
 
-        /// <summary>Sets every pass to the price shown, then closes.</summary>
+        /// <summary>Sets every pass to the price shown and every period to the percentage shown, then closes.</summary>
         public void Apply()
         {
             var session = _session();
@@ -107,6 +199,11 @@ namespace Mogul.UI.Hud
             foreach (var row in _rows.Values)
             {
                 session.PassPrices.Set(row.Type.Id, row.Price);
+            }
+
+            foreach (var row in _periods.Values)
+            {
+                session.PassPrices.SetPercent(row.Period, row.Percent);
             }
 
             Close();
@@ -128,8 +225,42 @@ namespace Mogul.UI.Hud
                 row.Field.Blur();
             }
 
+            foreach (var row in _periods.Values)
+            {
+                row.Field.Blur();
+            }
+
             Container.style.display = DisplayStyle.None;
             Closed?.Invoke();
+        }
+
+        /// <summary>Refreshes every row's derived text (per day, day passes, today's price, sales) from the drafts.</summary>
+        private void RefreshAll()
+        {
+            if (!IsOpen)
+            {
+                return;
+            }
+
+            var session = _session();
+            var date = session?.Calendar.LocalDateTime ?? DateTime.MinValue;
+            var period = PricePeriods.Of(date);
+            var percent = _periods.TryGetValue(period, out var p) ? p.Percent : 100;
+            var day = session != null ? VisitorSystem.DayOf(session.Calendar.GameSeconds) : -1;
+            var season = SeasonDemand.SeasonYearOf(date);
+            var counts = session?.Visitors.PassCounts;
+            var oneDay = _rows.TryGetValue(PassPrices.OneDayId, out var one) ? one.Price : 0;
+            foreach (var row in _rows.Values)
+            {
+                var today = counts != null && counts.Day == day ? counts.Today(row.Type.Id) : 0;
+                var thisSeason = counts != null && counts.SeasonYear == season ? counts.Season(row.Type.Id) : 0;
+                if (row.Type.Kind == PassKind.Season && session != null && session.Visitors.SeasonPassState.SoldIn(season))
+                {
+                    thisSeason = Math.Max(thisSeason, session.Visitors.SeasonPassState.Sold); // the holders
+                }
+
+                row.Show(oneDay, percent, today, thisSeason);
+            }
         }
 
         private void OnSubmit(NavigationSubmitEvent evt)
@@ -163,35 +294,74 @@ namespace Mogul.UI.Hud
             }
         }
 
-        /// <summary>One pass row: name, −, price field, +, price per day.</summary>
+        /// <summary>Digits of <paramref name="text"/> as a number (null when there are none; int.MaxValue when too long).</summary>
+        private static int? DigitsOf(string text, int maxDigits)
+        {
+            var digits = new StringBuilder();
+            foreach (var c in text ?? string.Empty)
+            {
+                if (c >= '0' && c <= '9')
+                {
+                    digits.Append(c);
+                }
+            }
+
+            if (digits.Length == 0)
+            {
+                return null;
+            }
+
+            return digits.Length > maxDigits ? int.MaxValue : int.Parse(digits.ToString(), CultureInfo.InvariantCulture);
+        }
+
+        private static Button StepButton(string name, string text, Action clicked)
+        {
+            var button = new Button(clicked) { name = name, text = text };
+            button.AddToClassList("mogul-button");
+            button.AddToClassList("lift-passes__step");
+            return button;
+        }
+
+        private static Label TextLabel(string name, string className, string text = "")
+        {
+            var label = new Label(text) { name = name, pickingMode = PickingMode.Ignore };
+            label.AddToClassList(className == "lift-passes__detail" || className == "lift-passes__per-day" ? "caption" : "body");
+            label.AddToClassList(className);
+            return label;
+        }
+
+        /// <summary>One pass row: name, −, price field, +, then per day (or day passes), today's price and the sales.</summary>
         private sealed class Row
         {
+            private readonly LiftPassesPanel _panel;
+
             public Row(PassType type, LiftPassesPanel panel)
             {
+                _panel = panel;
                 Type = type;
-                Element = new VisualElement { name = "lift-pass-" + type.Id };
+                var id = "lift-pass-" + type.Id;
+                Element = new VisualElement { name = id };
                 Element.AddToClassList("lift-passes__row");
-                var name = new Label(type.Name) { name = "lift-pass-" + type.Id + "-name", pickingMode = PickingMode.Ignore };
-                name.AddToClassList("body");
-                name.AddToClassList("lift-passes__name");
-                Minus = new Button(() => Set(Price - 1)) { name = "lift-pass-" + type.Id + "-minus", text = HudFormat.Minus };
-                Minus.AddToClassList("mogul-button");
-                Minus.AddToClassList("lift-passes__step");
-                Field = new TextField { name = "lift-pass-" + type.Id + "-price", maxLength = 4 };
+                var name = TextLabel(id + "-name", "lift-passes__name", type.Name);
+                Minus = StepButton(id + "-minus", HudFormat.Minus, () => Set(Price - 1));
+                Field = new TextField { name = id + "-price", maxLength = 4 };
                 Field.AddToClassList("lift-passes__price");
                 Field.RegisterValueChangedCallback(evt => Typed(evt.newValue));
                 Field.RegisterCallback<KeyDownEvent>(panel.OnFieldKey, TrickleDown.TrickleDown);
-                Plus = new Button(() => Set(Price + 1)) { name = "lift-pass-" + type.Id + "-plus", text = "+" };
-                Plus.AddToClassList("mogul-button");
-                Plus.AddToClassList("lift-passes__step");
-                PerDay = new Label { name = "lift-pass-" + type.Id + "-per-day", pickingMode = PickingMode.Ignore };
-                PerDay.AddToClassList("body");
-                PerDay.AddToClassList("lift-passes__per-day");
+                Plus = StepButton(id + "-plus", "+", () => Set(Price + 1));
+                var info = new VisualElement { name = id + "-info", pickingMode = PickingMode.Ignore };
+                info.AddToClassList("lift-passes__info");
+                PerDay = TextLabel(id + "-per-day", "lift-passes__per-day");
+                TodayPrice = TextLabel(id + "-today", "lift-passes__today-price");
+                Sold = TextLabel(id + "-sold", "lift-passes__detail");
+                info.Add(PerDay);
+                info.Add(TodayPrice);
+                info.Add(Sold);
                 Element.Add(name);
                 Element.Add(Minus);
                 Element.Add(Field);
                 Element.Add(Plus);
-                Element.Add(PerDay);
+                Element.Add(info);
             }
 
             public PassType Type { get; }
@@ -206,28 +376,34 @@ namespace Mogul.UI.Hud
 
             public Label PerDay { get; }
 
+            public Label TodayPrice { get; }
+
+            public Label Sold { get; }
+
             public int Price { get; private set; }
 
-            public void Set(int price)
+            public void Set(int price, bool refresh = true)
             {
                 Price = PassPrices.Clamp(price);
-                Field.SetValueWithoutNotify(Price.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                Refresh();
+                Field.SetValueWithoutNotify(Price.ToString(CultureInfo.InvariantCulture));
+                Changed(refresh);
+            }
+
+            /// <summary>The derived text, from the drafts: the 1-day price, today's period percentage and the sales.</summary>
+            public void Show(int oneDayPrice, int todayPercent, int soldToday, int soldSeason)
+            {
+                PerDay.text = Type.Kind == PassKind.Season ? DayPassesText(Price, oneDayPrice) : PerDayText(Price, Type.Days);
+                var effective = Type.Kind == PassKind.Season ? Price : PassPrices.Apply(Price, todayPercent);
+                TodayPrice.text = effective != Price ? "Today " + HudFormat.Taler(effective) : string.Empty;
+                TodayPrice.style.display = effective != Price ? DisplayStyle.Flex : DisplayStyle.None;
+                Sold.text = SoldText(soldToday, soldSeason);
             }
 
             /// <summary>Typed text: digits only, limited to 0–999 (1500 shows as 999); an empty field is Tl 0 until more is typed.</summary>
             private void Typed(string text)
             {
-                var digits = new StringBuilder();
-                foreach (var c in text ?? string.Empty)
-                {
-                    if (c >= '0' && c <= '9')
-                    {
-                        digits.Append(c);
-                    }
-                }
-
-                if (digits.Length == 0)
+                var value = DigitsOf(text, 4);
+                if (value == null)
                 {
                     Price = 0;
                     if (!string.IsNullOrEmpty(text))
@@ -235,26 +411,122 @@ namespace Mogul.UI.Hud
                         Field.SetValueWithoutNotify(string.Empty);
                     }
 
-                    Refresh();
+                    Changed(true);
                     return;
                 }
 
-                var value = digits.Length > 4 ? int.MaxValue : int.Parse(digits.ToString(), System.Globalization.CultureInfo.InvariantCulture);
-                Price = PassPrices.Clamp(value);
-                var shown = Price.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Price = PassPrices.Clamp(value.Value);
+                var shown = Price.ToString(CultureInfo.InvariantCulture);
                 if (shown != text)
                 {
                     Field.SetValueWithoutNotify(shown);
                 }
 
-                Refresh();
+                Changed(true);
             }
 
-            private void Refresh()
+            private void Changed(bool refresh)
             {
-                PerDay.text = PerDayText(Price, Type.Days);
                 Minus.SetEnabled(Price > PassPrices.MinPrice);
                 Plus.SetEnabled(Price < PassPrices.MaxPrice);
+                if (refresh)
+                {
+                    _panel.RefreshAll();
+                }
+            }
+        }
+
+        /// <summary>One price period row: name, date ranges and demand preview, −, percentage field, +.</summary>
+        private sealed class PeriodRow
+        {
+            private readonly LiftPassesPanel _panel;
+
+            public PeriodRow(PricePeriod period, LiftPassesPanel panel)
+            {
+                _panel = panel;
+                Period = period;
+                var id = "lift-pass-period-" + PassPrices.KeyOf(period);
+                Element = new VisualElement { name = id };
+                Element.AddToClassList("lift-passes__row");
+                var text = new VisualElement { name = id + "-text", pickingMode = PickingMode.Ignore };
+                text.AddToClassList("lift-passes__period-text");
+                text.Add(TextLabel(id + "-name", "lift-passes__name", PricePeriods.NameOf(period)));
+                Ranges = TextLabel(id + "-ranges", "lift-passes__detail", PricePeriods.RangesOf(period));
+                Demand = TextLabel(id + "-demand", "lift-passes__detail", "Expected demand: " + PricePeriods.DemandText(period));
+                text.Add(Ranges);
+                text.Add(Demand);
+                Minus = StepButton(id + "-minus", HudFormat.Minus, () => Set(Percent - PassPrices.PercentStep));
+                Field = new TextField { name = id + "-percent", maxLength = 3 };
+                Field.AddToClassList("lift-passes__percent");
+                Field.RegisterValueChangedCallback(evt => Typed(evt.newValue));
+                Field.RegisterCallback<FocusOutEvent>(_ => Set(Percent));
+                Field.RegisterCallback<KeyDownEvent>(panel.OnFieldKey, TrickleDown.TrickleDown);
+                Plus = StepButton(id + "-plus", "+", () => Set(Percent + PassPrices.PercentStep));
+                var unit = TextLabel(id + "-unit", "lift-passes__detail", "%");
+                Element.Add(text);
+                Element.Add(Minus);
+                Element.Add(Field);
+                Element.Add(unit);
+                Element.Add(Plus);
+            }
+
+            public PricePeriod Period { get; }
+
+            public VisualElement Element { get; }
+
+            public Label Ranges { get; }
+
+            public Label Demand { get; }
+
+            public Button Minus { get; }
+
+            public Button Plus { get; }
+
+            public TextField Field { get; }
+
+            public int Percent { get; private set; }
+
+            public void Set(int percent, bool refresh = true)
+            {
+                Percent = PassPrices.ClampPercent(percent);
+                Field.SetValueWithoutNotify(Percent.ToString(CultureInfo.InvariantCulture));
+                Changed(refresh);
+            }
+
+            /// <summary>
+            /// Typed text: digits only. While typing the value is kept as typed when in range (so "1" can become "120");
+            /// the draft is limited to 50–200 in steps of 5, and the field shows that on leaving it.
+            /// </summary>
+            private void Typed(string text)
+            {
+                var value = DigitsOf(text, 3);
+                if (value == null)
+                {
+                    if (!string.IsNullOrEmpty(text))
+                    {
+                        Field.SetValueWithoutNotify(string.Empty);
+                    }
+
+                    return;
+                }
+
+                Percent = PassPrices.ClampPercent(value.Value);
+                if (value.Value > PassPrices.PercentMax)
+                {
+                    Field.SetValueWithoutNotify(Percent.ToString(CultureInfo.InvariantCulture));
+                }
+
+                Changed(true);
+            }
+
+            private void Changed(bool refresh)
+            {
+                Minus.SetEnabled(Percent > PassPrices.PercentMin);
+                Plus.SetEnabled(Percent < PassPrices.PercentMax);
+                if (refresh)
+                {
+                    _panel.RefreshAll();
+                }
             }
         }
     }
