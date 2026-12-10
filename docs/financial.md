@@ -56,7 +56,7 @@ Everything the player places costs money once, when they confirm the build:
 | **Snowmaking** | Number of snow cannons, pipes along the piste, water reservoir, pumping station | Tl 30,000 per cannon plus pipes; a reservoir costs Tl 1–3 M |
 | **Accommodation** | Type, stars, number of rooms or apartments, facilities | A 20-room 3-star hotel: about Tl 4 M |
 | **Other buildings** | Type and size | Ticket office Tl 80,000, mountain restaurant Tl 1.5–3 M, rental shop Tl 250,000 |
-| **Infrastructure** | Roads, parking (per space), bus stops, paths | Parking space Tl 3,000 |
+| **Infrastructure** | Roads (per metre), parking (per space), bus stops, buses | Road Tl 150 per m, parking space Tl 670, bus stop Tl 15,000, bus Tl 120,000 |
 | **Land and permits** | Area unlocks (game plan §11) | Grows with each unlock |
 
 **Round prices.** A one-off price is rounded once, on its total: to Tl 1,000 from Tl 100,000, to Tl 100 from Tl 1,000, and to Tl 10 below that (half away from zero; a price above zero never rounds to Tl 0). The shown parts are rounded to the total's step and add up to it; the difference goes to the largest part, and a part that rounds to Tl 0 shows as "included". Build cards, accommodation options and land prices are round too. Running costs, wages and player-set prices are not rounded.
@@ -423,6 +423,11 @@ The first playable version (game plan §15) needs:
 - **Sales counts** per pass type, today and this season.
 - **Lift passes panel:** five rows with the price per day (or `= N.N day passes`), `Today Tl X` when the period changes the price and the sales; a Price periods section with date ranges, a demand preview (the period's base demand as a share of peak, not a forecast) and − / + by 5 %; "Today: Low period, until 31 January". The body scrolls; Apply and Cancel stay at the bottom.
 - **Saving:** format 33 keeps the percentages, the sale, the counts and the holder flag; older saves load at 100 % with no holders and this season's sale still to come.
+
+### Implemented so far (game-play-parking-roads-shuttle)
+
+- **Infrastructure prices** (the `infrastructure` section of `balance.json`, `InfrastructurePrices.Default`): roads Tl 150 per metre to build and Tl 0.02 per metre per game hour to run (snow clearing); parking Tl 670 per space and Tl 0.135 per space per hour; a bus stop Tl 15,000 and Tl 2 per hour; a bus Tl 120,000 and Tl 30 per hour. The valley road is free. Building books Construction; running costs are booked hourly with the other Running costs (resort-wide part).
+- **Examples:** a default 40 × 25 m lot (60 spaces) costs Tl 40,200 plus any trees it clears and Tl 8.10 per hour; a 200 m road Tl 30,000 and Tl 4 per hour; a two-stop line with two buses Tl 270,000 and Tl 64 per hour.
 
 ### Implemented so far (game-play-bank-loans)
 

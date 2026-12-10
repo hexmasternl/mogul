@@ -202,11 +202,17 @@ Services are what make an accommodation more than a bed. The player turns each s
 
 | Service | Available for | Build cost | Running cost / day | Quality | Appeals most to |
 | --- | --- | --- | --- | --- | --- |
-| **Outdoor parking** | Any | Tl 3,000 per space | Snow clearing | Low | Car arrivals |
+| **Outdoor parking** | Any | Tl 670 per space | Snow clearing, Tl 0.135 per space per hour | Low | Car arrivals |
 | **Underground garage** | Hotel, aparthotel, apartments (20+ units) | Tl 25,000 per space | Tl 80 | Medium | Premium, luxury |
 | **EV charging** | Any with parking | Tl 8,000 per charger | Energy, earns per charge | Low | Some visitors |
 
 The costs are starting values for balancing, in Taler ([financial.md](financial.md) §1).
+
+**Roads and parking lots (game-play-parking-roads-shuttle).** Day visitors come by car. A car enters at the map edge on the valley road, which every new map has and which is free to run. It drives to a parking lot and parks in a bay, and it drives out again when its whole group has left. A lot only gets cars when a road reaches its entrance (within 5 m). A lot without one shows "Not connected to a road" and gets no day visitors. The player draws more roads from the Services menu. A road must start on an existing road, stay in the valley, be at most 7° steep and keep clear of buildings, lots, stops, lifts and slopes. Roads cost Tl 150 per metre to build and Tl 0.02 per metre per hour for snow clearing. Lots are 20 to 100 m per side in 5 m steps, with about 0.06 spaces per m². The default lot is 40 × 25 m with 60 spaces. Each space holds 2.5 visitors.
+
+### Ski shuttle
+
+After the **Shuttle bus** research the player can place **bus stops** (12 × 4 m, beside a road; Tl 15,000 to build, Tl 2 per hour to run) and join two or more of them into a **shuttle line**. A line is a loop along the roads, in the order the stops were picked. Creating a line buys its first bus (Tl 120,000, Tl 30 per hour). A line runs up to four buses, spaced evenly, from 07:30 to 18:30. Buses drive at 30 km/h, stop for 30 s at each stop and have 40 seats. A visitor takes the bus when walk, bus and walk gets them from home to the lifts faster than walking all the way. Stops count when they are within 150 m of a home, lot or lift base. Bus riders walk to a stop, wait, ride hidden inside the bus and walk on. The **Lift access** item of the Services checklist ([resort-value.md](resort-value.md)) rewards homes within 300 m of a lift base, or of a stop on a line that serves one.
 
 ### Options in the game today
 

@@ -56,5 +56,6 @@
 
 ## 8. Docs and integration
 
-- [ ] 8.1 Update `docs/accomodations.md` (Getting there, Ski shuttle) and `docs/financial.md` (infrastructure prices per space, per metre, per stop and per bus). Verify that the values match `DefaultPrices`.
+- [x] 8.1 Update `docs/accomodations.md` (Getting there, Ski shuttle) and `docs/financial.md` (infrastructure prices per space, per metre, per stop and per bus). Verify that the values match `DefaultPrices`.
+  - Note: values checked against `InfrastructurePrices.Default` and the `infrastructure` section of `balance.json` (150, 0.02, 670, 0.135, 15,000, 2, 120,000, 30).
 - [ ] 8.2 Play a season day in a test resort with a far-away hotel, two lots and a shuttle line, by mouse and by touch alone. Verify that cars arrive and leave, buses carry guests to the lift, Lift access rises after the line is created, and saving and loading mid-day keeps everything in place.
