@@ -85,6 +85,43 @@ namespace Mogul.Simulation.Grooming
         /// <summary>08:00, after the night run: the mogul warning (design §5).</summary>
         private void OnMorning(long nowSeconds)
         {
+            if (MogulWarningRaised == null)
+            {
+                return;
+            }
+
+            var reached = new System.Collections.Generic.List<GroomingCandidate>();
+            foreach (var c in Candidates())
+            {
+                if (GroomingRules.DaysUngroomed(c.LastGroomedDay, nowSeconds) == GroomingRules.Level1Days)
+                {
+                    reached.Add(c);
+                }
+            }
+
+            if (reached.Count == 0)
+            {
+                return;
+            }
+
+            var first = reached[0];
+            var fleet = Fleet();
+            var reason = MogulReason.Missed;
+            if (fleet.Count == 0)
+            {
+                reason = MogulReason.NoGarage;
+            }
+            else if (first.Colour == Mogul.Simulation.Economy.ResortValue.PisteColour.Black && !fleet.Exists(g => g.Kind == GroomerKind.Winch))
+            {
+                reason = MogulReason.WinchNeeded;
+            }
+
+            var slope = _session.SlopeNetwork.FindSlope(first.SlopeId);
+            var location = slope != null ? slope.Profile.PointAt(slope.Length * 0.5f) : first.Start;
+            MogulWarningRaised.Invoke(new MogulWarning(first.SlopeId, reached.Count - 1, reason, location, WinchInvented));
         }
+
+        /// <summary>Raised at 08:00 when slopes with grooming on reached mogul level 1 that morning (one per morning).</summary>
+        public event Action<MogulWarning> MogulWarningRaised;
     }
 }

@@ -17,7 +17,7 @@
 ## 3. Visitors and notifications
 
 - [x] 3.1 Make `ResortNetwork` use the current colour for slope and lift choice. Verify with edit-mode tests on the fake world: a blue-skill visitor avoids a lift whose only way down is blue at mogul level 1 and uses it again after grooming.
-- [ ] 3.2 Raise the morning mogul warning: one Warning per morning for slopes with grooming on that just reached level 1, with the reason (missed, no garage, winch needed), the count of other slopes and Show me (design §5). Verify with edit-mode tests: one missed slope gives one notification; a switched-off slope gives none; 3 slopes give one notification naming "2 other slopes"; a slope does not warn twice before being groomed.
+- [x] 3.2 Raise the morning mogul warning: one Warning per morning for slopes with grooming on that just reached level 1, with the reason (missed, no garage, winch needed), the count of other slopes and Show me (design §5). Verify with edit-mode tests: one missed slope gives one notification; a switched-off slope gives none; 3 slopes give one notification naming "2 other slopes"; a slope does not warn twice before being groomed.
 
 ## 4. Slope selection and details panel
 

@@ -38,6 +38,7 @@ namespace Mogul.UI.Hud
                 _session.Inspections.CertificateExpired += OnCertificateExpired;
                 _session.Inspections.MajorIncident += OnMajorIncident;
                 _session.Inspections.ReminderDue += OnReminder;
+                _session.Grooming.MogulWarningRaised += OnMoguls;
             }
         }
 
@@ -63,6 +64,7 @@ namespace Mogul.UI.Hud
                 _session.Inspections.CertificateExpired -= OnCertificateExpired;
                 _session.Inspections.MajorIncident -= OnMajorIncident;
                 _session.Inspections.ReminderDue -= OnReminder;
+                _session.Grooming.MogulWarningRaised -= OnMoguls;
             }
         }
 
@@ -105,6 +107,10 @@ namespace Mogul.UI.Hud
 
         private void OnMajorIncident(int liftId) =>
             Raise(NotificationSeverity.Urgent, IncidentTitle(Label(liftId)), "The resort's reputation drops, and the lift needs an inspection before it runs again.", LocationOf(liftId));
+
+        /// <summary>The morning mogul warning (slope-grooming "Mogul warning"); Show me goes to the first slope.</summary>
+        private void OnMoguls(Mogul.Simulation.Grooming.MogulWarning w) =>
+            Raise(NotificationSeverity.Warning, w.Title, w.Message, w.Location);
 
         private void OnReminder() =>
             Raise(NotificationSeverity.Info, ReminderTitle, "A lift that fails its inspection is closed until it passes.");
