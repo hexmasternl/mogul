@@ -204,3 +204,19 @@
     padding: 0;
     white-space: normal;
 }
+
+/* The Bank button next to the tabs (game-play-bank-loans): icon and label, at least 48 x 48. */
+.finance__bank {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 var(--space-2);
+}
+
+.finance__bank-label {
+    margin: 0;
+    padding: 0;
+}
