@@ -30,7 +30,7 @@ Each visitor is a record with these fields. Some are fixed for the visit and som
 | Field | Values | Notes |
 | --- | --- | --- |
 | `id` | Unique number | Stable for the save game |
-| `name` | First name and surname initial, e.g. "Lena K." | Shown in the details panel. Names make visitors feel like real people. |
+| `name` | First name and surname initial, e.g. "Lena K." | **Now in the game:** 40 first names per sex and a surname initial, taken from the visitor's seed (not stored), shown in the details panel. Names make visitors feel like real people. |
 | `age` | 2–85 | Drawn per group (§3) |
 | `sex` | Female, male | Picks the body model and name list. Neither changes behaviour. |
 | `origin` | Local (< 30 min), regional (< 2 h), national, international | Decides day visitor or stay guest, and how far they plan ahead |
@@ -75,11 +75,13 @@ A visitor who ends up on a piste above their level (for example after a lift too
 | `energy` | 0–100 | Falls with skiing (faster for beginners and on hard snow), recovers with breaks and a night's sleep |
 | `hunger` | 0–100 | Rises through the day; a meal resets it |
 | `warmth` | 0–100 | Falls in cold, wind and wet; recovers indoors |
-| `mood` | 0–100 | Reacts to everything that happens: good runs, queues, falls, weather, prices |
+| `mood` | 0–100 | Reacts to everything that happens: good runs, queues, falls, weather, prices. **Now in the game** for the events in §8 (starts at 65 for stay guests, 60 for day visitors). |
 | `activity` | Current action | In accommodation, walking, queueing, riding, skiing, eating, in ski school, après-ski, leaving |
 | `location` | Position in the world | Updated by the agent simulation |
-| `spent today` | € | Pass, rental, food, lessons, shops |
-| `thoughts` | Last few events | Short lines for the details panel, e.g. "Waited 20 minutes at Dorfbahn." |
+| `spent today` | € | Pass, rental, food, lessons, shops. **Now in the game:** nights and passes split equally over a group's members, rental and shop purchases to the visitor who paid; today's counter starts over at the 21:00 night step, the stay total is kept. |
+| `thoughts` | Last few events | Short lines for the details panel, e.g. "Waited 20 minutes at Dorfbahn." **Now in the game:** the five latest, saved. |
+| `patience` | 0–100 | **Now in the game:** 20–90 from the visitor's seed (+10 when travelling alone, at most 100). The wait a visitor accepts in a lift queue is 5 + 0.15 × patience minutes, so 5–20 minutes. |
+| `budget` | Economy, standard, premium, luxury | **Now in the game**, per group: a stay group draws it from its accommodation's budget mix (§5), day visitors are standard. |
 
 ### What they look like (fixed)
 
@@ -356,6 +358,23 @@ Each visitor keeps a **mood** during the day. At the end of the day, their mood 
 |  | Lifts closing while they are up the mountain |
 |  | No parking (day visitors) |
 
+### What the game does now
+
+Mood is shown and explained, but it **does not change reputation, arrivals or behaviour yet**: queues and services already count in the resort value, and counting them twice would hide the cause. It is the base for the day rating above and for later reactions (leaving a queue, going home early). Mood changes only on these simulation events (all amounts are tunable in `VisitorTuning`):
+
+| Event | Change | Thought |
+| --- | --- | --- |
+| Boards a lift after a wait longer than the accepted wait | −(2 + minutes over ÷ 2), at most −12 | "Waited 18 minutes at Dorfbahn." |
+| Boards after a wait of 2 minutes or less (once per lift per day) | +1 | "Walked straight onto Dorfbahn." |
+| Finishes a run on a slope colour they enjoy | +3 | "Great run on Slope 2." |
+| Finishes a run they can ski but do not enjoy | −1 | "Slope 2 is too easy for me." |
+| Becomes stuck | −15 | "I can't find a way on from …" |
+| The lift they queue for or ride stops (breakdown or switched off; works closing the queue count for queuers only) | −6 | "Dorfbahn broke down while I was on it." |
+| Leaves a bar, restaurant or dancing | +5 | "Lovely evening at …" |
+| Arrives at the accommodation | +3 when the nightly price is at most its value, −3 when above | "Nice place, …" / "… is pricey." |
+
+A stay guest's mood moves halfway back towards 65 each night. A thought of the same kind about the same place within 60 game minutes replaces the earlier one, so a visitor lapping one lift does not fill the list. Text is made when it is shown, from the place's current name. Slopes have no names yet and read "Slope <id>". Hunger, warmth, energy, preferences and the price of single purchases are not modelled.
+
 The visitor's `thoughts` record the moments that mattered most, so the player can tap a skier and read why they are happy or not ("Perfect corduroy on the Wiese this morning.", "No free table at the hut.").
 
 Satisfied visitors:
@@ -388,6 +407,10 @@ Like the weather ([weather.md](weather.md) §11), the generator is **seeded** fr
 ## 11. Player information
 
 - **Tap a visitor** in the 3D world to open their details panel: name, age, group, sport and level, mood, current activity, today's spending and their latest thoughts. There is no hover-only information.
+  - **Now in the game:** with no build tool open, a tap within a 44 × 44 px target (scaled with the UI) around a drawn visitor selects them; the nearest to the tap wins and a visitor wins over a structure under the same tap. A drag selects nothing. Visitors are GPU-instanced without colliders, so the picker projects the drawn visitors to the screen on a tap. Visitors indoors are not drawn and cannot be tapped.
+  - The right-edge panel shows the name, sport and level, stay guest or day visitor, the mood band with a bar and an icon, the group's budget, the activity ("Queueing at Dorfbahn"), the day plan (where they sleep or park, "Day 3 of 7, leaves 14 Jan", today's remaining steps), spending this stay and today, the five latest thoughts, and the other group members as buttons. It updates while open and closes when the visitor leaves the resort.
+  - **Follow:** the panel's Follow button makes the camera's focus track the visitor (smooth and frame-rate independent; zoom, rotate and tilt keep working). A chip "Following Lena K." with a Stop button shows at the top centre, also when the panel is closed. Indoors the camera holds at the building and the chip reads "Lena K. is in Hotel Alpenrose". Following ends on Stop, a pan, Escape with no panel open, opening a build tool, selecting something else, the visitor leaving the resort or a new game.
+- **What visitors say:** the Resort menu entry opens a left-anchored panel that groups the thoughts written in the last 24 game hours by visitors still in the resort by kind and place, split into negative and positive (at most 8 each, most visitors first), with the number of visitors, the average wait for waits and a Show me button that moves the camera to the lift's base station, the slope's start or the building. It refreshes at most twice a second.
 - **Visitors panel:** today's numbers (stay guests out, staying in, day visitors), arrivals and departures, occupancy, missed bookings, parking.
 - **Charts:** visitors per day through the season, split into stay guests and day visitors, with the weather each day. This shows the player how strongly day visitors follow the conditions.
 - **Distributions:** skill levels, ages, sports, budgets. These help the player build the right pistes and facilities.
@@ -404,7 +427,7 @@ The first playable version (game plan §15) needs a small part of this:
   - Arrive, ride, ski down, leave (game plan §15).
   - Go home early in bad weather.
   - A simple day rating.
-  - The tap-a-visitor details panel.
+  - The tap-a-visitor details panel with mood, thoughts, budget and day plan, the Follow camera and the What visitors say panel (§11); mood does not feed reputation yet (§8).
 - **Later:**
   - Advance bookings and the stay-type table (§5), the conditions factor.
   - Full preferences, hunger, warmth, thoughts.
@@ -417,6 +440,7 @@ The first playable version (game plan §15) needs a small part of this:
 ## 13. Open questions
 
 - Should visitors have more of an identity, such as nationality or language, or would that add little?
-- Should the player be able to follow one visitor or family through their whole stay, as a feature?
+- ~~Should the player be able to follow one visitor?~~ Decided: a Follow camera on the selected visitor (§11). Open: should following continue overnight and into the next day with a journal, or stop when the visitor goes home?
+- Should end-of-day mood become a day rating that feeds reputation (§8), and should tapping the Visitors pill open What visitors say?
 - How visible should individual dissatisfaction be? Thoughts per visitor are fun, but large resorts will need summaries.
 - Should children grow up and return as adult visitors over many seasons?

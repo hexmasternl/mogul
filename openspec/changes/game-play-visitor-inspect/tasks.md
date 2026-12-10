@@ -32,5 +32,5 @@ Before starting, check `development` for `game-play-lift-queues` (#40, `QueuedAt
 ## 6. Performance, docs and check
 
 - [ ] 6.1 Measure with 500 visitors on the Medium tier: frame time with the panel open, while following, and the cost of a tap pick and the feed refresh. Record the numbers in the task notes; the frame-rate target must hold.
-- [ ] 6.2 Update `docs/visitors.md` §2 (name, patience, budget, mood, thoughts now exist), §8 (mood events and their limits), §11 (panel, Follow, What visitors say), §12 (MVP list) and §13 (following answered).
+- [x] 6.2 Update `docs/visitors.md` §2 (name, patience, budget, mood, thoughts now exist), §8 (mood events and their limits), §11 (panel, Follow, What visitors say), §12 (MVP list) and §13 (following answered).
 - [ ] 6.3 Play a day in the editor with touch simulation only: select a skier, follow them, switch to a group member, stop following and open What visitors say; confirm nothing needs hover, right-click or a keyboard.
