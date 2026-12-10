@@ -281,6 +281,15 @@ The winter surcharge rewards planning: heavy shaping is cheaper in the off-seaso
 - Grooming still shows on the strip as corduroy, and moguls as bumps, on top of that snow look.
 - The draw and edit preview keeps its translucent planning look; only built slopes take the snow look.
 
+### Marker poles
+
+- Every built slope has **marker poles** in pairs, one just outside each edge of the strip (**1 m** out), about every **50 m** along the run from the official start point to the official end point. Every slope has at least one pair; a short run gets one pair in its middle.
+- Each pole is thin, about **2 m** tall and stands upright on the ground. It is topped with a **round marker** (about 0.6 m across) that shows the slope's **number** on both faces, the same number the game uses elsewhere ("Slope 3").
+- Pole and marker are in the slope's **difficulty colour** (green, blue, red or black) and are lit like the rest of the scene, so they darken at night.
+- **No poles stand in zones**: start and end zones, shared or not, have the snow look but no poles.
+- The poles stay current: they change colour when reshaped ground changes the slope's difficulty, stand on the new ground after a terrain edit, are drawn again when a game is loaded and go when the slope is removed (slope demolition calls the same remove path).
+- Poles are scenery: they never catch a click or tap (a tap on a pole acts on whatever is behind it) and they do not block building or visitors. The sizes are life-size and may be tuned after play-testing.
+
 ### Snow base
 
 - A slope needs a minimum **snow base** to open. Smooth ground needs less snow than rough ground:

@@ -42,5 +42,17 @@ namespace Mogul.Tests.Slopes
             StringAssert.Contains("**full snow cover**", doc);
             StringAssert.DoesNotContain("white", doc.ToLowerInvariant(), "slopes are no longer drawn white");
         }
+
+        /// <summary>game-play-slope-snow-markers task 3.4.</summary>
+        [Test]
+        public void MarkerPolesAreDescribed()
+        {
+            var doc = Doc();
+            StringAssert.Contains("### Marker poles", doc);
+            StringAssert.Contains("**50 m**", doc);
+            StringAssert.Contains("**number**", doc);
+            StringAssert.Contains("**difficulty colour**", doc);
+            StringAssert.Contains("**No poles stand in zones**", doc);
+        }
     }
 }
