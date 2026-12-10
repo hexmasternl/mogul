@@ -49,7 +49,8 @@
 
 ## 7. Saving and migration
 
-- [ ] 7.1 Bump the save format version and save player roads, lot sizes, cars (bay and state, or distance along the route), bus stops, lines, buses with positions and riders, and the passengers carried today. Verify with round-trip tests for each `Round trip` scenario in the specs.
+- [x] 7.1 Bump the save format version and save player roads, lot sizes, cars (bay and state, or distance along the route), bus stops, lines, buses with positions and riders, and the passengers carried today. Verify with round-trip tests for each `Round trip` scenario in the specs.
+  - Note: format 35. `InfrastructureSnapshot` holds the player roads, stops (with their road point), lines (stops, passengers today, waiting riders) and buses (place, dwell, stop index, phase, riders), plus the cars (group, lot, bay, state, distance along). `ParkingLotSnapshot.Size` holds the lot size. The V34ToV35 step is empty, as in format 34: older saves migrate on restore. Added the v35 fixture (the Refused fixtures were rewritten by WriteFixtures), the engine.md note and the completeness mapping. The save test world's lot helper now joins its lot by a road. Fixed on the way: a car that started during a step moved twice in that step.
 - [ ] 7.2 On loading an older save: give lots the 40 × 25 m size, lay a free road from each unconnected lot to the nearest road point when the placement rules allow it, raise one Warning notification with Show me for each lot that stays unconnected, and give visitors already parked a car in a bay. Verify with tests for the free road, the cannot-connect notification, and an older save with day visitors on the mountain.
 
 ## 8. Docs and integration

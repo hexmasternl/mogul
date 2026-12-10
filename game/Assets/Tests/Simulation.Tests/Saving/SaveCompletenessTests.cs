@@ -251,6 +251,8 @@ namespace Mogul.Tests.Saving
             ["Reputation._next"] = "rebuilt from ResortValue.ReputationHistory",
             ["EarlyLeaveRule._lowNights"] = "ResortValue.LowAppealNights",
             ["GameSession.ParkingLots"] = "ParkingLots (format 10)",
+            ["GameSession.Cars"] = "Infrastructure.Cars (format 35, game-play-parking-roads-shuttle)",
+            ["ParkingLotRegistry._connected"] = "rebuilt from the roads on load (UpdateLotConnections)",
             ["GameSession.Visitors"] = "Visitors and Random.Streams[visitor-generator, visitor-agents] (format 10)",
             ["ParkingLotRegistry._all"] = "ParkingLots",
             ["ParkingLotRegistry._footprints"] = "rebuilt from each lot's centre and yaw",

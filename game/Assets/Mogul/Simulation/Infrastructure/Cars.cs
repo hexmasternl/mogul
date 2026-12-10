@@ -146,6 +146,7 @@ namespace Mogul.Simulation.Infrastructure
             }
 
             var dt = (float)(now - before);
+            var fresh = new HashSet<Car>(); // cars that start this step move only from their start time
             foreach (var group in registry.Groups)
             {
                 if (group == null || group.Kind != VisitorKind.DayVisitor || group.HomeKind != VisitorHomeKind.ParkingLot || OfGroup(group.Id) != null)
@@ -183,12 +184,18 @@ namespace Mogul.Simulation.Infrastructure
 
                 var car = new Car { GroupId = group.Id, LotId = lot.Id, Bay = bay, State = CarState.DrivingIn, Route = route, RoadLength = roadLength };
                 _cars.Add(car);
+                fresh.Add(car);
                 Advance(car, (float)(now - spawn));
             }
 
             for (var i = _cars.Count - 1; i >= 0; i--)
             {
                 var car = _cars[i];
+                if (fresh.Contains(car))
+                {
+                    continue;
+                }
+
                 var group = registry.FindGroup(car.GroupId);
                 if (car.State == CarState.DrivingIn)
                 {

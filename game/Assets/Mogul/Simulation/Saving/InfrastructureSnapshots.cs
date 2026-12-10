@@ -29,6 +29,9 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public Vec2 Centre = new Vec2();
         public float YawDegrees;
+
+        /// <summary>The road point the stop stands by (where buses stop).</summary>
+        public Vec2 RoadPoint = new Vec2();
     }
 
     public sealed class ShuttleLineSnapshot

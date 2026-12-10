@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(34, SaveFormat.Current);
+            Assert.AreEqual(35, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -234,6 +234,23 @@ namespace Mogul.Tests.Saving
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };
             snapshot.Grooming.Groomers.Add(new GroomerKindSnapshot { GarageId = 1, Index = 1, Kind = "winch" });
+            // format 35: a player road, a 45 × 30 m lot, two stops by the valley road and a two-bus line (game-play-parking-roads-shuttle)
+            snapshot.Infrastructure ??= new InfrastructureSnapshot();
+            snapshot.Infrastructure.Roads.Add(new RoadSnapshot { Id = 2, Points = { new Vec2 { X = 2048f, Y = 100f }, new Vec2 { X = 2100f, Y = 100f } } });
+            snapshot.Infrastructure.NextRoadId = 3;
+            if (snapshot.ParkingLots.Count > 0)
+            {
+                snapshot.ParkingLots[0].Size = new Vec2 { X = 45f, Y = 30f };
+            }
+
+            snapshot.Infrastructure.Stops.Add(new BusStopSnapshot { Id = 1, Centre = new Vec2 { X = 2054.5f, Y = 40f }, YawDegrees = -90f, RoadPoint = new Vec2 { X = 2048f, Y = 40f } });
+            snapshot.Infrastructure.Stops.Add(new BusStopSnapshot { Id = 2, Centre = new Vec2 { X = 2054.5f, Y = 220f }, YawDegrees = -90f, RoadPoint = new Vec2 { X = 2048f, Y = 220f } });
+            snapshot.Infrastructure.NextStopId = 3;
+            var shuttleLine = new ShuttleLineSnapshot { Id = 1, Stops = { 1, 2 }, PassengersToday = 12 };
+            shuttleLine.Buses.Add(new BusSnapshot { Along = 0f });
+            shuttleLine.Buses.Add(new BusSnapshot { Along = 180f, StopIndex = 1 });
+            snapshot.Infrastructure.Lines.Add(shuttleLine);
+            snapshot.Infrastructure.NextLineId = 2;
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

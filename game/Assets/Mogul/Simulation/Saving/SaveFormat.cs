@@ -90,9 +90,12 @@ namespace Mogul.Simulation.Saving
         /// percentages, the season pass sale, the pass counts per type and the season-holder flag (game-play-lift-pass-types-periods; an
         /// older save loads with 100 % everywhere, no holders, no counts and this season's sale still to come). 34: adds the bank: loans,
         /// days below zero, the bankruptcy warning, the raised debt notifications and the collateral register (game-play-bank-loans; an
-        /// older save loads with no loans, a count of 0, a normal status and collateral from the current price list).
+        /// older save loads with no loans, a count of 0, a normal status and collateral from the current price list). 35: adds roads, bus stops, shuttle lines with
+        /// buses, riders and the passengers today, the cars and the parking lot sizes (game-play-parking-roads-shuttle; an older save
+        /// loads with 40 × 25 m lots, a free road to each lot the rules allow, a warning for each lot that stays unconnected and a
+        /// parked car for every day visitor group already there).
         /// </summary>
-        public const int Current = 34;
+        public const int Current = 35;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -475,7 +478,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35 };
 
         public static int Count => Steps.Length;
 
@@ -972,5 +975,12 @@ namespace Mogul.Simulation.Saving
         /// at their current price-list quote (no clearing) and the land price of the bought areas, so the step changes nothing.
         /// </summary>
         private static JObject V33ToV34(JObject body) => body;
+
+        /// <summary>
+        /// Version 35 saves the infrastructure (roads, stops, lines, buses, cars) and each lot's size (game-play-parking-roads-shuttle
+        /// task 7.1). An older save has none: the restore lays the valley road, gives lots 40 × 25 m, connects them by free roads
+        /// where it can and parks a car for each day visitor group (task 7.2), so the step changes nothing.
+        /// </summary>
+        private static JObject V34ToV35(JObject body) => body;
     }
 }

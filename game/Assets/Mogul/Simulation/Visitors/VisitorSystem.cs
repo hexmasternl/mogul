@@ -236,6 +236,10 @@ namespace Mogul.Simulation.Visitors
 
         private long NextNotificationId() => _nextNotificationId++;
 
+        /// <summary>Raises a notification for another part of the simulation through this feed (game-play-parking-roads-shuttle 7.2).</summary>
+        internal void RaiseFor(NotificationSeverity severity, string title, string message, double time, Unity.Mathematics.float2? at) =>
+            Raise(new Notification(NextNotificationId(), severity, title, message, time, at));
+
         internal long NotificationCounter
         {
             get => _nextNotificationId;

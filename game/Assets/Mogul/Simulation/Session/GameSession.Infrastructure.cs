@@ -83,6 +83,11 @@ namespace Mogul.Simulation.Session
         /// <summary>Moves cars (and buses) from <paramref name="before"/> to <paramref name="now"/> game seconds.</summary>
         public void StepInfrastructure(long before, long now)
         {
+            if (_unconnectedOnLoad.Count > 0)
+            {
+                RaiseUnconnectedLotWarnings(); // an older save's lots without a road (task 7.2)
+            }
+
             Cars.Step(Roads, ParkingLots, Visitors.Registry, before, now);
             Shuttle.Step(before, now, ShuttleRiders);
         }
