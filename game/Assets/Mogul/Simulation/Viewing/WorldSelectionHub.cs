@@ -25,6 +25,9 @@ namespace Mogul.Simulation.Viewing
 
         /// <summary>A lift pass office, locker room or toilet block (game-play-guest-amenities).</summary>
         Amenity,
+
+        /// <summary>A built slope (slope-details): picked on the ground under the tap, since slopes have no colliders.</summary>
+        Slope,
     }
 
     /// <summary>One selected object: its kind and its id in that kind's registry.</summary>
