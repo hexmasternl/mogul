@@ -94,6 +94,7 @@ namespace Mogul.Tests.Visitors
             var (system, world, ours) = DayVisitors(4);
             VisitorSim.Run(system, world, At(9.0), At(11.0));
             Assert.AreEqual(4, system.LockersInUse(1));
+            Assert.IsTrue(ours.All(v => v.Thoughts.Items.Any(x => x.Kind == ThoughtKind.LockerHandy)), "Handy to leave my bag in a locker.");
             VisitorSim.Run(system, world, At(11.0), At(20.9));
             Assert.AreEqual(0, system.LockersInUse(1));
         }

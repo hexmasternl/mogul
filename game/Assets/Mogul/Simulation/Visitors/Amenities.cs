@@ -58,6 +58,13 @@ namespace Mogul.Simulation.Visitors
         public const int LockerDefaultPrice = 5;
 
         public const int LockerMaxPrice = 99;
+
+        /// <summary>Mood changes (game-play-visitor-inspect): giving up on a pass, comfort running out, a rented locker.</summary>
+        public const float GaveUpPassMood = 12f;
+
+        public const float NoToiletMood = 10f;
+
+        public const float LockerMood = 2f;
     }
 
     /// <summary>A built amenity as the visitors see it: id, kind, entrance, the direction out of its front and capacity.</summary>

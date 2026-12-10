@@ -46,7 +46,7 @@
 ## 9. Resort value and integrations
 
 - [x] 9.1 Add the toilets and lockers items to the Services checklist with their leave-out rules and reason texts (design §8). Verify with edit-mode tests: 2 of 4 points covered scores 50; adding a toilet block raises Services for every skill; 80 lockers for a peak of 200 scores 100; the toilets reason text appears when it is the lowest item.
-- [ ] 9.2 If `game-visitor-park-evaluation` has landed, register the three amenities as start features in `feature-availability`. If `game-play-visitor-inspect` has landed, add the mood effects and thoughts ("No toilet anywhere near.", "Handy to leave my bag in a locker.", "Gave up queueing for a lift pass."). Otherwise note both as pending in the PR. Verify with the related tests.
+- [x] 9.2 If `game-visitor-park-evaluation` has landed, register the three amenities as start features in `feature-availability`. If `game-play-visitor-inspect` has landed, add the mood effects and thoughts ("No toilet anywhere near.", "Handy to leave my bag in a locker.", "Gave up queueing for a lift pass."). Otherwise note both as pending in the PR. Verify with the related tests.
 
 ## 10. Docs
 

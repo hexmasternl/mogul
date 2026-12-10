@@ -193,6 +193,7 @@ namespace Mogul.Tests.Visitors
             Assert.Greater(ranOut, 0);
             Assert.AreEqual(9.0 + 100.0 / 12.0, VisitorSystem.HourOf(ranOut), 0.05);
             Assert.AreEqual(Day, v.DayEndedDay);
+            Assert.IsTrue(v.Thoughts.Items.Any(x => x.Kind == ThoughtKind.NoToilet), "No toilet anywhere near.");
             Assert.IsTrue(home, "they go home before the homeward hour");
         }
 

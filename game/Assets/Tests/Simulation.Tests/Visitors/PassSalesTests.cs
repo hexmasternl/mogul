@@ -139,6 +139,8 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(Day, v.WentWithoutPassDay);
             Assert.AreEqual(Day, v.WentWithoutPassDay);
             Assert.IsFalse(rode, "no skiing without a pass");
+            Assert.IsTrue(v.Thoughts.Items.Any(x => x.Kind == ThoughtKind.PassQueueGaveUp), "Gave up queueing for a lift pass.");
+            Assert.AreEqual("Gave up queueing for a lift pass.", ThoughtKinds.Sentence(ThoughtKind.PassQueueGaveUp, 0, ""));
             Assert.AreEqual(0, system.Income.LiftPassToday);
 
             var triedAgain = false;

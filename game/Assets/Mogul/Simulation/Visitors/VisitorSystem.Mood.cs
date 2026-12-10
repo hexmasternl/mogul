@@ -257,19 +257,16 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>A visitor gave up queueing for a lift pass (game-play-guest-amenities).</summary>
-        private void OnGaveUpPass(Visitor v, long now)
-        {
-        }
+        private void OnGaveUpPass(Visitor v, long now) =>
+            Think(v, now, ThoughtKind.PassQueueGaveUp, ThoughtSubjectKind.None, 0, 0, false, -AmenityTuning.GaveUpPassMood);
 
         /// <summary>A visitor's comfort ran out with no toilet reached: they end their ski day.</summary>
-        private void OnComfortRanOut(Visitor v, long now)
-        {
-        }
+        private void OnComfortRanOut(Visitor v, long now) =>
+            Think(v, now, ThoughtKind.NoToilet, ThoughtSubjectKind.None, 0, 0, false, -AmenityTuning.NoToiletMood);
 
         /// <summary>A visitor rented a locker.</summary>
-        private void OnLockerRented(Visitor v, long now)
-        {
-        }
+        private void OnLockerRented(Visitor v, long now) =>
+            Think(v, now, ThoughtKind.LockerHandy, ThoughtSubjectKind.None, 0, 0, true, AmenityTuning.LockerMood);
 
         /// <summary>The night (21:00): a stay guest's mood moves halfway back to its start and today's spending starts over.</summary>
         private void NightMood()

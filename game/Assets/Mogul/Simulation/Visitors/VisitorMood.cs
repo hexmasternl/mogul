@@ -70,6 +70,11 @@ namespace Mogul.Simulation.Visitors
         /// <summary>A lesson booking was refused for its price or because the school was full.</summary>
         LessonTooExpensive,
         LessonFull,
+
+        /// <summary>Guest amenities (game-play-guest-amenities): comfort ran out, a locker was rented, a pass line was given up.</summary>
+        NoToilet,
+        LockerHandy,
+        PassQueueGaveUp,
     }
 
     /// <summary>The kind of place a thought concerns; <see cref="Thought.SubjectId"/> is that place's id (or key for a stuck place).</summary>
@@ -137,6 +142,9 @@ namespace Mogul.Simulation.Visitors
             ThoughtKind.LessonFinished => "Learned a lot at ski school.",
             ThoughtKind.LessonTooExpensive => "Ski lessons cost too much here.",
             ThoughtKind.LessonFull => "The ski school was fully booked.",
+            ThoughtKind.NoToilet => "No toilet anywhere near.",
+            ThoughtKind.LockerHandy => "Handy to leave my bag in a locker.",
+            ThoughtKind.PassQueueGaveUp => "Gave up queueing for a lift pass.",
             _ => place,
         };
 
@@ -157,6 +165,9 @@ namespace Mogul.Simulation.Visitors
             ThoughtKind.LessonFinished => "Learned a lot at ski school",
             ThoughtKind.LessonTooExpensive => "Ski lessons cost too much",
             ThoughtKind.LessonFull => "The ski school was fully booked",
+            ThoughtKind.NoToilet => "No toilet anywhere near",
+            ThoughtKind.LockerHandy => "Handy to leave a bag in a locker",
+            ThoughtKind.PassQueueGaveUp => "Gave up queueing for a lift pass",
             _ => place,
         };
     }
