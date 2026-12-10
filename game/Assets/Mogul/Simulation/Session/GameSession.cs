@@ -25,9 +25,13 @@ namespace Mogul.Simulation.Session
         /// <param name="trees">The map's trees for buildings; none when null.</param>
         /// <param name="cover">The map's cover (shacks and rocks for terrain edits); none when null.</param>
         /// <param name="removedRocks">The removed-rock set <paramref name="towTerrain"/> reads; a new set when null.</param>
+        /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
         public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null,
-            MapCover cover = null, ISet<int> removedRocks = null)
+            MapCover cover = null, ISet<int> removedRocks = null, Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
+            Balance = balance ?? Mogul.Simulation.Economy.BalanceCatalogue.Shipped;
+            Prices = Balance.Prices;
+            Ledger = new Mogul.Simulation.Economy.Ledger(Balance.Start.BalanceTaler);
             TowTerrain = towTerrain ?? throw new ArgumentNullException(nameof(towTerrain));
             _removedTrees = removedTrees ?? throw new ArgumentNullException(nameof(removedTrees));
             _removedRocks = removedRocks ?? new HashSet<int>();
@@ -45,12 +49,13 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
-        public static GameSession FromMap(HeightField field, MapCover cover)
+        /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
+        public static GameSession FromMap(HeightField field, MapCover cover, Mogul.Simulation.Economy.BalanceParameters balance = null)
         {
             var removed = new HashSet<int>();
             var removedRocks = new HashSet<int>();
             return new GameSession(new MapTowTerrain(field, cover, removed, removedRocks), removed, field, TreeGridIndex.FromCover(cover),
-                cover, removedRocks);
+                cover, removedRocks, balance);
         }
 
         private readonly ISet<int> _removedRocks;

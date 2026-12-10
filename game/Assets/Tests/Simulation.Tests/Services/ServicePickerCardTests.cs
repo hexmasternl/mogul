@@ -99,7 +99,7 @@ namespace Mogul.Tests.Services
         public void ParkingLotCard_ShowsItsPrice()
         {
             var card = NewPicker(ServiceBuildTool.ParkingLotCard).BuildCardOf(ServiceBuildTool.ParkingLotCard.Key);
-            Assert.AreEqual(Mogul.UI.Hud.HudFormat.Taler(DefaultPrices.ParkingLotTaler), card.PriceLabel.text);
+            Assert.AreEqual(Mogul.UI.Hud.HudFormat.Taler(DefaultPrices.List.Building(Mogul.Simulation.Visitors.ParkingLotDesign.Id).BuildTaler), card.PriceLabel.text);
         }
 
         [Test]

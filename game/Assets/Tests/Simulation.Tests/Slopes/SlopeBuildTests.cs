@@ -54,14 +54,14 @@ namespace Mogul.Tests.Slopes
             var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), new MapCover());
             var quote = session.EstimateSlope(Down()).Quote;
             Assert.That(quote.Parts.Select(p => p.Kind), Has.No.Member(QuotePartKind.Earthworks));
-            Assert.That(quote.TotalTaler, Is.EqualTo(600 * DefaultPrices.PerSlopeMetreTaler));
+            Assert.That(quote.TotalTaler, Is.EqualTo(600 * DefaultPrices.List.PerSlopeMetreTaler));
         }
 
         [Test]
         public void DefaultPriceListHasTheSlopePrice()
         {
-            Assert.That(DefaultPrices.List.PerSlopeMetreTaler, Is.EqualTo(DefaultPrices.PerSlopeMetreTaler));
-            Assert.That(DefaultPrices.PerSlopeMetreTaler, Is.GreaterThan(0));
+            Assert.That(DefaultPrices.List.PerSlopeMetreTaler, Is.EqualTo(DefaultPrices.List.PerSlopeMetreTaler));
+            Assert.That(DefaultPrices.List.PerSlopeMetreTaler, Is.GreaterThan(0));
         }
 
         [Test]

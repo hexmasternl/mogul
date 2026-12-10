@@ -49,7 +49,7 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, BuildingPrice> _buildings;
 
         public PriceList(IDictionary<string, LiftPrice> lifts, IDictionary<string, BuildingPrice> buildings,
-            long perTreeTaler, long perRockTaler, long perCubicMetreTaler, long perSquareMetreTaler, long perSlopeMetreTaler = DefaultPrices.PerSlopeMetreTaler)
+            long perTreeTaler, long perRockTaler, long perCubicMetreTaler, long perSquareMetreTaler, long? perSlopeMetreTaler = null)
         {
             _lifts = new Dictionary<string, LiftPrice>(lifts ?? throw new ArgumentNullException(nameof(lifts)), StringComparer.Ordinal);
             _buildings = new Dictionary<string, BuildingPrice>(buildings ?? throw new ArgumentNullException(nameof(buildings)), StringComparer.Ordinal);
@@ -57,7 +57,7 @@ namespace Mogul.Simulation.Economy
             PerRockTaler = perRockTaler;
             PerCubicMetreTaler = perCubicMetreTaler;
             PerSquareMetreTaler = perSquareMetreTaler;
-            PerSlopeMetreTaler = perSlopeMetreTaler;
+            PerSlopeMetreTaler = perSlopeMetreTaler ?? BalanceCatalogue.Shipped.Terrain.PerSlopeMetreTaler;
         }
 
         /// <summary>Price per whole metre of slope for preparation and markers (game-play-slope-creator design §6).</summary>

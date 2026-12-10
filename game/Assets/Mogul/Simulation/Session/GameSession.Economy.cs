@@ -14,14 +14,19 @@ namespace Mogul.Simulation.Session
     /// </summary>
     public sealed partial class GameSession
     {
-        public const long StartingBalanceTaler = 2_000_000;
+        /// <summary>
+        /// Every economic value of this game (balance-parameters spec): the shipped balance file unless the session was
+        /// created with other values. Read when the session is created and used for its whole life.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), the same in every game; not player state. A loaded game uses the current file.")]
+        public BalanceParameters Balance { get; }
 
-        /// <summary>The price list builds and running costs are priced from.</summary>
-        [Mogul.Simulation.Saving.NotSaved("A rule of the game (DefaultPrices), the same in every game; not player state.")]
-        public PriceList Prices { get; set; } = DefaultPrices.List;
+        /// <summary>The price list builds and running costs are priced from: the balance's, unless replaced.</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), the same in every game; not player state.")]
+        public PriceList Prices { get; set; }
 
-        /// <summary>The resort's money; the only code that changes the balance.</summary>
-        public Ledger Ledger { get; } = new Ledger(StartingBalanceTaler);
+        /// <summary>The resort's money; the only code that changes the balance. Starts at the balance file's starting balance.</summary>
+        public Ledger Ledger { get; }
 
         /// <summary>Totals per category and structure, daily closing balances and monthly results (game-play-finance-panel).</summary>
         public FinanceRecords Finance { get; }

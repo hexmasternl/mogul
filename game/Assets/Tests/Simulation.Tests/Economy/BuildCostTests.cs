@@ -53,8 +53,8 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual(2, plan.ClearedTrees.Length);
             var quote = session.QuoteTowLine(plan);
             Assert.AreEqual(2, quote.Trees);
-            Assert.AreEqual(2 * DefaultPrices.PerTreeTaler, quote.PartTaler(QuotePartKind.Clearing));
-            Assert.AreEqual(2 * TBar.StationTaler + 400 * TBar.PerMetreTaler + 2 * DefaultPrices.PerTreeTaler, quote.TotalTaler);
+            Assert.AreEqual(2 * DefaultPrices.List.PerTreeTaler, quote.PartTaler(QuotePartKind.Clearing));
+            Assert.AreEqual(2 * TBar.StationTaler + 400 * TBar.PerMetreTaler + 2 * DefaultPrices.List.PerTreeTaler, quote.TotalTaler);
         }
 
         [Test]
@@ -71,7 +71,7 @@ namespace Mogul.Tests.Economy
             var placement = session.CheckApartment(design, centre, 0f);
             Assert.IsTrue(placement.IsValid, placement.Issue.ToString());
             var quote = session.QuoteApartment(design, placement);
-            Assert.AreEqual(DefaultPrices.List.Building(id).BuildTaler + 2 * DefaultPrices.PerTreeTaler, quote.TotalTaler);
+            Assert.AreEqual(DefaultPrices.List.Building(id).BuildTaler + 2 * DefaultPrices.List.PerTreeTaler, quote.TotalTaler);
 
             var before = session.BalanceTaler;
             var result = new BuildApartmentCommand(id, centre, 0f, quote).Execute(session);
@@ -96,7 +96,7 @@ namespace Mogul.Tests.Economy
             var quote = forest.QuoteFlatten(forest.PlanFlatten(spot, 20f));
             Assert.AreEqual(1, quote.Trees);
             Assert.AreEqual(1, quote.Rocks);
-            Assert.AreEqual(DefaultPrices.PerTreeTaler + DefaultPrices.PerRockTaler, quote.PartTaler(QuotePartKind.Clearing));
+            Assert.AreEqual(DefaultPrices.List.PerTreeTaler + DefaultPrices.List.PerRockTaler, quote.PartTaler(QuotePartKind.Clearing));
             Assert.Greater(quote.PartTaler(QuotePartKind.Earthworks), 0);
         }
 
@@ -122,8 +122,8 @@ namespace Mogul.Tests.Economy
             var quote = session.QuoteTowLine(plan);
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base, TopFor(640f, 15f), quote).Execute(session);
             Assert.IsTrue(result.Built, result.Affordability.ToString());
-            Assert.AreEqual(GameSession.StartingBalanceTaler - quote.TotalTaler, session.BalanceTaler);
-            Assert.AreEqual(684_000 + DefaultPrices.PerTreeTaler, quote.TotalTaler);
+            Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - quote.TotalTaler, session.BalanceTaler);
+            Assert.AreEqual(684_000 + DefaultPrices.List.PerTreeTaler, quote.TotalTaler);
         }
 
         [Test]
@@ -174,7 +174,7 @@ namespace Mogul.Tests.Economy
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base, TopFor(640f, 15f), stale).Execute(session);
             Assert.IsFalse(result.Built);
             Assert.AreEqual(AffordabilityKind.PriceChanged, result.Affordability.Kind);
-            Assert.AreEqual(GameSession.StartingBalanceTaler, session.BalanceTaler);
+            Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler, session.BalanceTaler);
         }
     }
 }

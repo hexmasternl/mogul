@@ -61,7 +61,7 @@ namespace Mogul.Tests.Economy
         public void ShippedFile_HasTheOtherMoneyValues()
         {
             var b = Shipped();
-            Assert.AreEqual(GameSession.StartingBalanceTaler, b.Start.BalanceTaler);
+            Assert.AreEqual(2_000_000L, b.Start.BalanceTaler);
             foreach (var option in AccommodationOptionTable.All)
             {
                 var key = string.Concat(option.Option.ToString().Select((c, i) => i > 0 && char.IsUpper(c) ? "-" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));

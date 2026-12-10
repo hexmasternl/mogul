@@ -112,7 +112,7 @@ namespace Mogul.Tests.Economy
 
             Assert.AreEqual(normal.Calendar.GameSeconds, fast.Calendar.GameSeconds);
             Assert.AreEqual(normal.BalanceTaler, fast.BalanceTaler);
-            Assert.AreEqual(GameSession.StartingBalanceTaler - normal.QuoteTowLine(normal.Lifts.TowLifts[0].Plan).TotalTaler
+            Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - normal.QuoteTowLine(normal.Lifts.TowLifts[0].Plan).TotalTaler
                 - normal.QuoteTowLine(normal.Lifts.TowLifts[1].Plan).TotalTaler - 10 * (ButtonRun + TBarRun), normal.BalanceTaler);
         }
 
