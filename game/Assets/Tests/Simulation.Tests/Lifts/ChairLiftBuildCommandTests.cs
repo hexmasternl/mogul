@@ -100,6 +100,30 @@ namespace Mogul.Tests.Lifts
             Assert.IsTrue(session.Milestones.IsCompleted(Mogul.Simulation.Milestones.MilestoneCatalogue.FirstLiftId));
         }
 
+        [Test]
+        public void BuiltChairlifts_JoinTheVisitorNetwork_AndRunInTheSession()
+        {
+            // game-play-chairlift-build-and-lift-picker 6.1: visitors route to a built chairlift through its lift ends,
+            // and the session steps it like the sandbox chairlifts the riding tests use.
+            var session = Session();
+            session.DebugInvent("research.lifts.detachable-quad");
+            var chair = new BuildChairLiftCommand(ChairLiftCatalogue.DoubleId, GondolaTestWorld.Base, At(900f), DoubleTowers).Execute(session);
+            var detachable = new BuildDetachableLiftCommand(DetachableLiftCatalogue.QuadId, GondolaTestWorld.Base + new float2(400f, 0f),
+                GondolaTestWorld.Base + new float2(400f, 1100f), DetachableTowers).Execute(session);
+            Assert.IsTrue(chair.Built && detachable.Built, string.Join(", ", detachable.Plan.Issues));
+            var ends = session.LiftEnds();
+            Assert.IsTrue(ends.Any(e => e.LiftId == chair.LiftId), "the Double has lift ends");
+            Assert.IsTrue(ends.Any(e => e.LiftId == detachable.LiftId), "the Detachable Quad has lift ends");
+            var lift = session.Lifts.FindChairLift(chair.LiftId);
+            var before = lift.State.CableOffset;
+            for (var i = 0; i < 50; i++)
+            {
+                session.Step();
+            }
+
+            Assert.AreNotEqual(before, lift.State.CableOffset, "the cable runs");
+        }
+
         private static void AssertUnchanged(GameSession session, long balance)
         {
             Assert.AreEqual(balance, session.BalanceTaler);

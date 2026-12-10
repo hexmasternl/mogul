@@ -32,7 +32,7 @@
 
 ## 6. Riding
 
-- [ ] 6.1 Check that visitors route to, queue for, board and ride a built fixed-grip and detachable chairlift like the other lifts, and that lift-pass income and lift wear follow. Fix small gaps here; if boarding chairs needs a larger visitor change, record it as a follow-up issue and note it in this change.
+- [x] 6.1 Check that visitors route to, queue for, board and ride a built fixed-grip and detachable chairlift like the other lifts, and that lift-pass income and lift wear follow. Fix small gaps here; if boarding chairs needs a larger visitor change, record it as a follow-up issue and note it in this change.
 
 ## 7. Verification
 
