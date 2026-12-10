@@ -20,6 +20,7 @@ namespace Mogul.Simulation.Session
             TowLiftBuilt += _ => _milestones.Evaluate();
             GondolaLiftBuilt += _ => _milestones.Evaluate();
             CableCarBuilt += _ => _milestones.Evaluate();
+            ChairLiftBuilt += _ => _milestones.Evaluate();
             SlopeBuilt += _ => _milestones.Evaluate();
             LiftRemoved += _ => _milestones.Evaluate();
             _milestones.ApplyReward = ApplyMilestoneReward;

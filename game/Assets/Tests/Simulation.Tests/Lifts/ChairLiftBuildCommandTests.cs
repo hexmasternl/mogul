@@ -89,6 +89,17 @@ namespace Mogul.Tests.Lifts
             AssertUnchanged(session, 1_000);
         }
 
+        [Test]
+        public void ABuiltChairlift_CountsAsALiftBuilt_ForTheFirstLiftMilestone()
+        {
+            // game-play-chairlift-build-and-lift-picker 5.1: chairlift builds count like tow, gondola and cable car builds.
+            var session = Session();
+            Assert.IsFalse(session.Milestones.IsCompleted(Mogul.Simulation.Milestones.MilestoneCatalogue.FirstLiftId));
+            var result = new BuildChairLiftCommand(ChairLiftCatalogue.DoubleId, GondolaTestWorld.Base, At(900f), DoubleTowers).Execute(session);
+            Assert.IsTrue(result.Built);
+            Assert.IsTrue(session.Milestones.IsCompleted(Mogul.Simulation.Milestones.MilestoneCatalogue.FirstLiftId));
+        }
+
         private static void AssertUnchanged(GameSession session, long balance)
         {
             Assert.AreEqual(balance, session.BalanceTaler);

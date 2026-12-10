@@ -28,7 +28,7 @@
 
 ## 5. Tutorial and HUD hooks
 
-- [ ] 5.1 Make the chairlift build event count as a lift built wherever tow, gondola and cable car builds count (notifications, area-unlock requirements, the first-lift tutorial adapter if present).
+- [x] 5.1 Make the chairlift build event count as a lift built wherever tow, gondola and cable car builds count (notifications, area-unlock requirements, the first-lift tutorial adapter if present).
 
 ## 6. Riding
 
