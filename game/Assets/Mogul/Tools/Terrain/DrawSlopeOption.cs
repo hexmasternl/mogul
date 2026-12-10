@@ -39,6 +39,7 @@ namespace Mogul.Tools.Terrain
 
         private int _grab = -1;
         private int _insertAt = -1;
+        private bool _grabZone;
         private bool _dragMoved;
         private float _handleRadius = 4f;
         private SlopePlan _dragPlan;
@@ -91,6 +92,7 @@ namespace Mogul.Tools.Terrain
                 Bends = o._bends.ToArray();
                 Width = o.Width;
                 Selected = o.Selected;
+                SelectedZone = o.SelectedZone;
             }
 
             public int Step { get; }
@@ -100,6 +102,7 @@ namespace Mogul.Tools.Terrain
             public float2[] Bends { get; }
             public float Width { get; }
             public int Selected { get; }
+            public int SelectedZone { get; }
         }
 
         public string Id => OptionId;
@@ -118,7 +121,7 @@ namespace Mogul.Tools.Terrain
         public float Width { get; private set; }
 
         /// <summary>The zone size in steps 1–2, the width in step 3.</summary>
-        public float Side => Step == 3 ? Width : Preview.Diameter;
+        public float Side => Step == 3 ? (SelectedZone != 0 ? SelectedZoneChoice.Diameter : Width) : Preview.Diameter;
 
         /// <summary>The zone under the pointer in steps 1–2 (snapped to an existing zone when its centre is inside one).</summary>
         public ZoneChoice Preview { get; private set; }
@@ -131,6 +134,18 @@ namespace Mogul.Tools.Terrain
 
         /// <summary>The selected bend point, or −1.</summary>
         public int Selected { get; private set; } = -1;
+
+        /// <summary>The placed zone selected in step 3: 0 none, 1 the start zone, 2 the end zone (slope-creator "Select and move a placed zone").</summary>
+        public int SelectedZone { get; private set; }
+
+        /// <summary>The selected placed zone, or default.</summary>
+        public ZoneChoice SelectedZoneChoice => SelectedZone == 1 ? StartZone : SelectedZone == 2 ? EndZone : default;
+
+        /// <summary>Whether the selected zone can be moved and resized (a zone joined from an existing slope cannot).</summary>
+        public bool SelectedZoneEditable => SelectedZone != 0 && !SelectedZoneChoice.Joins;
+
+        /// <summary>Whether the last zone drag stopped because the end would have come above the start.</summary>
+        public bool ZoneMoveBlocked { get; private set; }
 
         public bool CanUndo => _undo.Count > 0;
 
@@ -164,7 +179,25 @@ namespace Mogul.Tools.Terrain
                 if (Step == 3)
                 {
                     var shape = Estimate != null ? SlopeEditText.ShapeFigures(Estimate) : Plan != null ? SlopeEditText.LengthText(Plan.Length) : string.Empty;
-                    return Plan != null ? shape + " · " + SlopeEditText.SectionLegend : shape;
+                    shape = Plan != null ? shape + " · " + SlopeEditText.SectionLegend : shape;
+                    if (SelectedZone == 0)
+                    {
+                        return shape;
+                    }
+
+                    var zone = SelectedZoneChoice;
+                    var head = SlopeEditText.ZoneText(zone.Diameter);
+                    foreach (var name in ConnectionsOf(zone, SelectedZone == 1))
+                    {
+                        head += " · " + SlopeEditText.ConnectedText(name);
+                    }
+
+                    if (zone.Joins)
+                    {
+                        head += " · " + SlopeEditText.SharedZone;
+                    }
+
+                    return head + " · " + shape;
                 }
 
                 var text = SlopeEditText.ZoneText(Preview.Diameter);
@@ -186,16 +219,16 @@ namespace Mogul.Tools.Terrain
         {
             1 => SlopeEditText.PlaceStart,
             2 => PreviewValid ? SlopeEditText.PlaceEnd : SlopeTexts.Issue(SlopeIssueKind.EndNotLower),
-            _ => Plan != null ? SlopeEditText.ShapeReason(Plan) : string.Empty,
+            _ => ZoneMoveBlocked ? SlopeTexts.Issue(SlopeIssueKind.EndNotLower) : Plan != null ? SlopeEditText.ShapeReason(Plan) : string.Empty,
         };
 
-        public string SizeText => Step == 3 ? SlopeEditText.WidthText(Width) : SlopeEditText.ZoneText(Preview.Diameter);
+        public string SizeText => Step == 3 && SelectedZone == 0 ? SlopeEditText.WidthText(Width) : SlopeEditText.ZoneText(Side);
 
-        public string SmallerLabel => Step == 3 ? SlopeEditText.Narrower : SlopeEditText.Smaller;
+        public string SmallerLabel => Step == 3 && SelectedZone == 0 ? SlopeEditText.Narrower : SlopeEditText.Smaller;
 
-        public string LargerLabel => Step == 3 ? SlopeEditText.Wider : SlopeEditText.Larger;
+        public string LargerLabel => Step == 3 && SelectedZone == 0 ? SlopeEditText.Wider : SlopeEditText.Larger;
 
-        public bool CapturesWheel => Step < 3;
+        public bool CapturesWheel => Step < 3 || SelectedZone != 0;
 
         public IReadOnlyList<StepAction> Actions => _actions;
 
@@ -259,6 +292,9 @@ namespace Mogul.Tools.Terrain
             EndZone = default;
             _bends.Clear();
             Selected = -1;
+            SelectedZone = 0;
+            ZoneMoveBlocked = false;
+            _grabZone = false;
             Estimate = null;
             _dragPlan = null;
             _undo.Clear();
@@ -309,10 +345,58 @@ namespace Mogul.Tools.Terrain
                     Replan();
                     break;
                 default:
+                    ZoneMoveBlocked = false;
                     Selected = NearestBend(map, math.max(radius, _handleRadius));
+                    if (Selected >= 0)
+                    {
+                        SelectedZone = 0;
+                    }
+                    else if (SelectedZoneEditable && math.distance(map, SelectedZoneChoice.Centre) <= math.max(radius, _handleRadius))
+                    {
+                        // A tap on the selected zone's handle keeps it selected.
+                    }
+                    else if (Plan != null && Plan.Outline.Nearest(map).Distance <= radius)
+                    {
+                        SelectedZone = 0; // on the centre line: that is for bending, not for zones
+                    }
+                    else
+                    {
+                        SelectedZone = ZoneAt(map);
+                    }
+
                     Draw();
                     break;
             }
+        }
+
+        /// <summary>The placed zone holding <paramref name="map"/> in step 3 (1 start, 2 end, the nearer centre when both do), or 0.</summary>
+        private int ZoneAt(float2 map)
+        {
+            var inStart = math.distance(map, StartZone.Centre) <= StartZone.Diameter * 0.5f;
+            var inEnd = math.distance(map, EndZone.Centre) <= EndZone.Diameter * 0.5f;
+            if (inStart && inEnd)
+            {
+                return math.distance(map, StartZone.Centre) <= math.distance(map, EndZone.Centre) ? 1 : 2;
+            }
+
+            return inStart ? 1 : inEnd ? 2 : 0;
+        }
+
+        /// <summary>Selects a placed zone in step 3 (1 start, 2 end, 0 none), as a tap inside it does.</summary>
+        public void SelectZone(int zone)
+        {
+            if (Step != 3)
+            {
+                return;
+            }
+
+            SelectedZone = zone == 1 || zone == 2 ? zone : 0;
+            if (SelectedZone != 0)
+            {
+                Selected = -1;
+            }
+
+            Draw();
         }
 
         /// <summary>Cancel: the slope being drawn is discarded and drawing starts again at step 1.</summary>
@@ -334,6 +418,7 @@ namespace Mogul.Tools.Terrain
                 EndZone = default;
                 _bends.Clear();
                 Selected = -1;
+                SelectedZone = 0;
                 Estimate = null;
                 _dragPlan = null;
                 ClearHighlight();
@@ -360,7 +445,15 @@ namespace Mogul.Tools.Terrain
 
             if (Step == 3)
             {
-                ChangeWidth(steps);
+                if (SelectedZone != 0)
+                {
+                    ResizeSelectedZone(steps);
+                }
+                else
+                {
+                    ChangeWidth(steps);
+                }
+
                 return;
             }
 
@@ -398,6 +491,76 @@ namespace Mogul.Tools.Terrain
             }
         }
 
+        /// <summary>Smaller/Larger (wheel, [ and ]) on the zone selected in step 3; a joined zone keeps its size.</summary>
+        private void ResizeSelectedZone(int steps)
+        {
+            if (!SelectedZoneEditable)
+            {
+                return;
+            }
+
+            var zone = SelectedZoneChoice;
+            var next = SlopeLimits.StepZone(zone.Diameter, steps);
+            if (next == zone.Diameter)
+            {
+                return;
+            }
+
+            Push();
+            ZoneMoveBlocked = false;
+            SetSelectedZone(new ZoneChoice(zone.Centre, next, 0));
+            Replan();
+        }
+
+        private void SetSelectedZone(ZoneChoice zone)
+        {
+            if (SelectedZone == 1)
+            {
+                StartZone = zone;
+            }
+            else if (SelectedZone == 2)
+            {
+                EndZone = zone;
+            }
+        }
+
+        /// <summary>Whether a new place for the selected zone keeps the end lower than the start.</summary>
+        private bool ZonePlaceValid(float2 centre)
+        {
+            var field = Session?.Field;
+            if (field == null)
+            {
+                return true;
+            }
+
+            return SelectedZone == 2
+                ? field.AltitudeAt(centre.x, centre.y) < field.AltitudeAt(StartZone.Centre.x, StartZone.Centre.y)
+                : field.AltitudeAt(centre.x, centre.y) > field.AltitudeAt(EndZone.Centre.x, EndZone.Centre.y);
+        }
+
+        /// <summary>The lifts a zone connects to: top exits for a start zone, base entrances for an end zone.</summary>
+        private IReadOnlyList<string> ConnectionsOf(ZoneChoice zone, bool start)
+        {
+            var names = new List<string>();
+            var session = Session;
+            if (session == null)
+            {
+                return names;
+            }
+
+            var r = zone.Diameter * 0.5f;
+            foreach (var ends in session.LiftEnds())
+            {
+                var point = start ? ends.Exit : ends.Entrance;
+                if (math.distancesq(point, zone.Centre) <= r * r && !names.Contains(ends.Name))
+                {
+                    names.Add(ends.Name);
+                }
+            }
+
+            return names;
+        }
+
         public bool IsOnPinned(float2 map) => false;
 
         private void UpdatePreview(float2 map)
@@ -430,6 +593,7 @@ namespace Mogul.Tools.Terrain
         {
             _grab = -1;
             _insertAt = -1;
+            _grabZone = false;
             _dragMoved = false;
             if (Step != 3 || Plan == null)
             {
@@ -440,6 +604,14 @@ namespace Mogul.Tools.Terrain
             if (bend >= 0)
             {
                 _grab = bend;
+                return true;
+            }
+
+            // The selected zone's centre handle comes before the centre line, which starts or ends under it.
+            if (SelectedZoneEditable && math.distance(map, SelectedZoneChoice.Centre) <= math.max(radius, _handleRadius))
+            {
+                _grabZone = true;
+                ZoneMoveBlocked = false;
                 return true;
             }
 
@@ -463,6 +635,12 @@ namespace Mogul.Tools.Terrain
 
         public void Drag(float2 map)
         {
+            if (_grabZone)
+            {
+                DragZone(map);
+                return;
+            }
+
             if (_grab < 0 && _insertAt < 0)
             {
                 return;
@@ -490,16 +668,49 @@ namespace Mogul.Tools.Terrain
             }
         }
 
+        /// <summary>
+        /// Moves the selected zone with its handle; the centre line's end follows. The end zone stops at its last place
+        /// lower than the start (and the start at its last place higher than the end), with the reason in the step bar.
+        /// </summary>
+        private void DragZone(float2 map)
+        {
+            if (!ZonePlaceValid(map))
+            {
+                ZoneMoveBlocked = true;
+                Draw();
+                return;
+            }
+
+            if (!_dragMoved)
+            {
+                Push();
+                _dragMoved = true;
+            }
+
+            ZoneMoveBlocked = false;
+            SetSelectedZone(new ZoneChoice(map, SelectedZoneChoice.Diameter, 0));
+            var session = Session;
+            if (session?.Field != null)
+            {
+                _dragPlan = session.PlanSlope(Request(), DragSampleStep);
+                Estimate = null;
+                Draw();
+            }
+        }
+
         public void Release(float2 map)
         {
             var moved = _dragMoved;
             var grabbedBend = _grab;
+            var blocked = ZoneMoveBlocked;
             _grab = -1;
             _insertAt = -1;
+            _grabZone = false;
             _dragMoved = false;
             if (moved)
             {
                 Replan();
+                ZoneMoveBlocked = blocked;
             }
             else if (grabbedBend >= 0)
             {
@@ -537,6 +748,8 @@ namespace Mogul.Tools.Terrain
             _bends.AddRange(m.Bends);
             Width = m.Width;
             Selected = m.Selected;
+            SelectedZone = m.SelectedZone;
+            ZoneMoveBlocked = false;
             _dragPlan = null;
             if (Step == 3)
             {
@@ -689,6 +902,8 @@ namespace Mogul.Tools.Terrain
             if (Step == 3 && Plan != null)
             {
                 View.ShowSlope(Plan, _bends, Selected, _handleRadius, field);
+                var zone = SelectedZoneChoice;
+                View.ShowSelectedZone(SelectedZone != 0 ? zone.Centre : (float2?)null, zone.Diameter, SelectedZoneEditable, _handleRadius, field);
                 Highlight();
             }
         }
