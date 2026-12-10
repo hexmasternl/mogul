@@ -36,7 +36,7 @@
 - [x] 6.1 Add the Bank button and the Financing group to `FinancePanel`. Verify with edit-mode UI tests for "Open the bank", "Marked while overdrawn", "A month with a loan" and "No financing".
 - [x] 6.2 Add `BankPanel` (uxml/uss/cs) with the credit summary, debt status and loan list, opened from the Finance panel and the notification action (design §9). Verify with edit-mode UI tests for "From the Finance panel", "From a notification", "Summary with one loan", "Overdrawn", "Bankruptcy warning" and "Two loans".
 - [x] 6.3 Add the New loan form with steppers, term buttons, the live preview and the confirm row. Verify with edit-mode UI tests for "Preview", "Limits of the stepper", "Confirm", "Cancel", "Disabled with a reason" and "No new loans".
-- [ ] 6.4 Add Repay per row with its confirm row. Verify with edit-mode UI tests for "Repay a loan" and the row's "Not enough money".
+- [x] 6.4 Add Repay per row with its confirm row. Verify with edit-mode UI tests for "Repay a loan" and the row's "Not enough money".
 - [ ] 6.5 Layout, input and live updates. Verify with edit-mode UI tests for "Small window", "Keyboard" and "Payment while open".
 
 ## 7. Docs
