@@ -103,6 +103,7 @@ namespace Mogul.Simulation.Lifts
         }
 
         /// <summary>The ground each chairlift (either family) keeps clear: its stations and corridor (chair-lift-build-tool).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from each chairlift's saved line on load (ChairLineChecker.Occupied).")]
         private readonly Dictionary<int, List<OrientedRect>> _chairOccupied = new Dictionary<int, List<OrientedRect>>();
 
         private void AddChairOccupied(int id, IEnumerable<OrientedRect> occupied)

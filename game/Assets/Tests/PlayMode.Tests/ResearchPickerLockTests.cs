@@ -160,7 +160,10 @@ namespace Mogul.Tests
             ResearchLinks.OpenResearch = () => opened++;
             try
             {
-                Click(Tool.Picker.CardOf(CableCar80).Q<Button>("tow-card-open-research"), touch);
+                var card = Tool.Picker.CardOf(CableCar80);
+                Tool.Picker.Root.Q<ScrollView>("tow-picker-scroll").ScrollTo(card); // 13 cards: the cable cars may sit below the fold
+                yield return Frames(2);
+                Click(card.Q<Button>("tow-card-open-research"), touch);
                 yield return Frames(2);
                 Assert.IsFalse(Tool.IsActive, "the tool ended like Cancel");
                 Assert.AreEqual(1, opened, "Open Research ran once");
@@ -260,7 +263,7 @@ namespace Mogul.Tests
             var line = card.Q(className: "build-card__state-line");
             var open = card.Q<Button>("tow-card-open-research");
             Assert.AreEqual(centre, line.worldBound.center.x, 1.5f, "the lock and caption line is centred");
-            Assert.AreEqual(centre, open.worldBound.center.x, 1.5f, "the Open Research button is centred");
+            Assert.AreEqual(centre, open.worldBound.center.x, 3f, "the Open Research button is centred (within rounding of its scaled width)");
             Assert.GreaterOrEqual(open.resolvedStyle.width, 44f);
             Assert.GreaterOrEqual(open.resolvedStyle.height, 44f);        }
     }

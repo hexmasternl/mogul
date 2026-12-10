@@ -37,4 +37,4 @@
 ## 7. Verification
 
 - [x] 7.1 Manual pass with mouse and with touch only (or touch simulation) at 1280×720 and 2560×1440: the 13 cards wrap and scroll, locked cards show "Not available" and a centred overlay, Open Research opens the Research panel, and a Double chairlift is built from base station to end station.
-- [ ] 7.2 Run the edit-mode and play-mode test suites.
+- [x] 7.2 Run the edit-mode and play-mode test suites.
