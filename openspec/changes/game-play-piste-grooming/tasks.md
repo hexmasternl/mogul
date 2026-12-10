@@ -12,7 +12,7 @@
 - [x] 2.2 Implement `NightGroomingPlanner` at 19:00: candidate order, earliest-finish groomer, straight-line travel at 15 km/h, home by 08:00, skipping slopes that don't fit (design §4). Verify with edit-mode tests for each scenario of *Night grooming run*: oldest first, small slope fills the gap, too big for one garage over several nights, no garage; the same plan for the same state.
 - [x] 2.3 Step the run through the fast-forwarded night: set `LastGroomed` to the night's date when a slope's grooming ends. Verify with edit-mode tests: a slope finished at 01:30 has last groomed equal to the evening's date; results are the same at every game speed and step size.
 - [x] 2.4 Add the groomer speed effect (`research.snow.grooming-basics`, × 1.25), un-plan `research.snow.grooming-basics` and `research.snow.winch-groomer`, and move the planned-node test to `research.snow.snowmaking` (keep grooming-basics costlier than the Triple chairlift). Verify with edit-mode tests: the effect gives 3.75 ha/h; winch-groomer is Available after grooming-basics; the shipped-tree tests pass.
-- [ ] 2.5 Add `GameSession.ConvertToWinchGroomer(garageId, index)`: needs the invention, Tl 40,000 and a groomer at home; one-way. Verify with edit-mode tests: conversion succeeds and charges; it is refused before the invention, without money or during a run.
+- [x] 2.5 Add `GameSession.ConvertToWinchGroomer(garageId, index)`: needs the invention, Tl 40,000 and a groomer at home; one-way. Verify with edit-mode tests: conversion succeeds and charges; it is refused before the invention, without money or during a run.
 
 ## 3. Visitors and notifications
 
