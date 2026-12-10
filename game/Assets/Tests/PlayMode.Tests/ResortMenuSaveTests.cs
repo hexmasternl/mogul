@@ -20,11 +20,13 @@ namespace Mogul.Tests
             yield return NewGame();
             var entries = GameUi.ResortMenu.Entries;
             Assert.AreEqual(ResortMenuController.SettingsId, entries[0].Id);
-            // Land sits right below Settings (game-play-area-unlocks design §8); Save follows it.
+            // Land sits right below Settings (game-play-area-unlocks design §8), Staff directly below Land
+            // (game-play-mechanic-pool staff-panel); Save follows them.
             Assert.AreEqual(Mogul.UI.Hud.ExpansionPanel.EntryId, entries[1].Id, "Land comes right after Settings");
-            Assert.AreEqual(GameSceneController.SaveEntryId, entries[2].Id, "Save comes after Settings and Land");
-            Assert.AreEqual(SavedTexts.SaveEntry, entries[2].Label);
-            Assert.AreEqual("hud-icon--save", entries[2].IconClass);
+            Assert.AreEqual(Mogul.UI.Hud.StaffPanel.EntryId, entries[2].Id, "Staff comes directly below Land");
+            Assert.AreEqual(GameSceneController.SaveEntryId, entries[3].Id, "Save comes after Settings, Land and Staff");
+            Assert.AreEqual(SavedTexts.SaveEntry, entries[3].Label);
+            Assert.AreEqual("hud-icon--save", entries[3].IconClass);
         }
 
         [UnityTest]
