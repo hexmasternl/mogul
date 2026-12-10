@@ -114,6 +114,31 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.That(detachable, Is.LessThan(dragOnly));
         }
 
+        // ---- 2.3 budget match ----
+
+        [Test]
+        public void No_luxurious_accommodation_available_lets_every_bed_fit_every_budget()
+        {
+            var provider = new AccommodationProvider(new FixedBeds(300, 0), Factors.Only(Features.RegularApartment, Features.RegularHotel, Features.Hostel));
+            var standard = Factors.Score(provider, 500f, Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Standard));
+
+            Assert.That(provider.LuxuriousAvailable, Is.False);
+            Assert.That(provider.Score(Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Premium)), Is.EqualTo(standard));
+            Assert.That(provider.Score(Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Luxury)), Is.EqualTo(standard));
+            Assert.That(standard, Is.EqualTo(100f).Within(1e-3f), "300 beds for a stay demand of 250");
+        }
+
+        [Test]
+        public void Luxurious_accommodation_available_but_not_built_scores_premium_guests_lower()
+        {
+            var provider = new AccommodationProvider(new FixedBeds(300, 0), Factors.Only(Features.RegularApartment, Features.LuxuriousApartment));
+            var standard = Factors.Score(provider, 500f, Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Standard));
+
+            Assert.That(provider.LuxuriousAvailable, Is.True);
+            Assert.That(provider.Score(Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Premium)), Is.LessThan(standard));
+            Assert.That(provider.Score(Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Luxury)), Is.LessThan(standard));
+        }
+
         [Test]
         public void Best_comfort_is_the_most_comfortable_available_lift_type()
         {

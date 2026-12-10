@@ -10,7 +10,7 @@
 
 - [x] 2.1 Pass `IFeatureAvailability` to every provider and make `IsAvailable` follow the feeding features of design §3; give `FactorTestDoubles` an all-available default; verify the existing resort-value edit-mode tests still pass and new tests cover "Every feeding feature is locked" and "One feeding feature is available"
 - [x] 2.2 Add `LiftComfort.Best` and use relative comfort in `LiftServiceProvider` and `ValueForMoneyProvider` (design §4); verify with tests "Only drag lifts available" and "Detachable chairs available", for both factors
-- [ ] 2.3 Drop the class split of the Accommodation budget match when no luxurious accommodation feature is available (design §5); verify with tests "No luxurious accommodation available" and "Luxurious accommodation available but not built"
+- [x] 2.3 Drop the class split of the Accommodation budget match when no luxurious accommodation feature is available (design §5); verify with tests "No luxurious accommodation available" and "Luxurious accommodation available but not built"
 - [ ] 2.4 Fill `ServiceChecklist` item flags from availability, make Services unavailable with zero items, and grant the Food & drink mountain bonus when no mountain-class venue kind is available (design §7); verify with tests "First aid locked", "First aid available but not built" and "Only valley venues available"
 - [ ] 2.5 Make reason texts and every provider's `Describe()` list only available items (design §8); verify with the "Locked first aid" test and a test that the Lift service explanation does not suggest faster lifts when only drag lifts are available
 

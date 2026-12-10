@@ -87,7 +87,9 @@ namespace Mogul.Simulation.Economy.ResortValue
     /// <summary>
     /// Accommodation (resort-value.md §3), per budget: 0.6 × ratio curve(beds ÷ stay demand) + 0.4 × budget match,
     /// with stay demand = D × stay share and budget match = 100 × min(1, fitting beds ÷ the class's share of the stay
-    /// demand). Economy and standard form the regular class, premium and luxury the luxurious class.
+    /// demand). Economy and standard form the regular class, premium and luxury the luxurious class. When no
+    /// luxurious accommodation feature is available (luxurious apartments and hotels, chalets), the class split is
+    /// dropped: every bed fits every budget, budget match = 100 × min(1, beds ÷ stay demand) (design §5).
     /// </summary>
     public sealed class AccommodationProvider : IResortFactorProvider
     {
@@ -113,6 +115,9 @@ namespace Mogul.Simulation.Economy.ResortValue
         /// <summary>The beds exist and at least one accommodation feature is available.</summary>
         public bool IsAvailable => _source != null && FeatureGate.Any(_features, FeatureGroup.Accommodation);
 
+        /// <summary>Whether a luxurious accommodation feature is available, so premium and luxury guests expect luxurious beds.</summary>
+        public bool LuxuriousAvailable => FeatureGate.Any(_features, Features.LuxuriousAccommodation);
+
         /// <summary>Beds ÷ stay demand, after <see cref="Prepare"/>.</summary>
         public float BedRatio { get; private set; }
 
@@ -124,6 +129,13 @@ namespace Mogul.Simulation.Economy.ResortValue
             _stayDemand = context.PeakDemand * t.StayShare;
             BedRatio = _stayDemand > 0f ? _beds.Total / _stayDemand : _beds.Total > 0 ? float.MaxValue : 0f;
             _ratioScore = PiecewiseLinear.Score(t.RatioCurve, BedRatio);
+            if (!LuxuriousAvailable)
+            {
+                _regularMatch = Match(_beds.Total, _stayDemand);
+                _luxuriousMatch = _regularMatch;
+                return;
+            }
+
             var regularShare = t.BudgetShares[(int)VisitorBudget.Economy] + t.BudgetShares[(int)VisitorBudget.Standard];
             var luxuriousShare = t.BudgetShares[(int)VisitorBudget.Premium] + t.BudgetShares[(int)VisitorBudget.Luxury];
             _regularMatch = Match(_beds.Regular, _stayDemand * regularShare);
