@@ -1,6 +1,7 @@
 using System.Collections;
 using Mogul.Simulation.Research;
 using Mogul.Simulation.Session;
+using Mogul.Simulation.Views;
 using Mogul.UI.Hud;
 using Mogul.UI.Settings;
 using NUnit.Framework;
@@ -266,6 +267,40 @@ namespace Mogul.Tests
             finally
             {
                 App.Settings.Set(App.Settings.Current.WithUiScale(100));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SwitchAndHint_AreReadable_InDayAndNight([Values(Theme.Day, Theme.Night)] Theme theme)
+        {
+            // game-play-research-parallel-projects task 5.4: the knob stands out from the track, and the On/Off text and
+            // the hint from their backgrounds, in both themes.
+            yield return NewGame();
+            App.Settings.Set(App.Settings.Current.WithTheme(theme));
+            try
+            {
+                yield return OpenFromTheMenu(false);
+                Game.SetResearchOn(Maintenance, true);
+                yield return Frames(3);
+                foreach (var id in new[] { Triple, Maintenance })
+                {
+                    var toggle = Panel.SwitchOf(id);
+                    var track = toggle.Q(className: Toggle.checkmarkUssClassName);
+                    var knob = toggle.Q(className: "research__switch-knob");
+                    var text = toggle.Q<Label>(className: Toggle.textUssClassName);
+                    Assert.AreNotEqual(track.resolvedStyle.backgroundColor, knob.resolvedStyle.backgroundColor, id + " knob on the track");
+                    Assert.AreNotEqual(Panel.RowOf(id).resolvedStyle.backgroundColor, text.resolvedStyle.color, id + " On/Off text");
+                }
+
+                Assert.AreEqual("On", Panel.SwitchOf(Maintenance).text);
+                Assert.AreEqual("Off", Panel.SwitchOf(Triple).text);
+                Game.SetResearchOn(Maintenance, false);
+                yield return Frames(2);
+                Assert.AreNotEqual(Panel.Hint.resolvedStyle.backgroundColor, Panel.Hint.resolvedStyle.color, "the hint text");
+            }
+            finally
+            {
+                App.Settings.Set(App.Settings.Current.WithTheme(Theme.Day));
             }
         }
 
