@@ -2,11 +2,15 @@ using System;
 using System.Globalization;
 using Mogul.Presentation.Lifts.Tow;
 using Mogul.Presentation.Session;
+using Mogul.Presentation.Terrain;
 using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.CableCar;
+using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Session;
+using Mogul.Simulation.Terrain.Editing;
 using Mogul.Simulation.Terrain.Generation;
 using Mogul.UI.Build;
 using Mogul.UI.Build.TowLift;
@@ -29,6 +33,9 @@ namespace Mogul.Tools.Lifts
 
         /// <summary>A cable car type was chosen: the <see cref="CableCarBuildTool"/> runs (cable car tow-lift-build-tool spec).</summary>
         CableCar,
+
+        /// <summary>A fixed-grip or detachable chairlift was chosen: the <see cref="ChairLiftBuildTool"/> runs.</summary>
+        Chair,
     }
 
     /// <summary>
@@ -89,6 +96,12 @@ namespace Mogul.Tools.Lifts
 
         /// <summary>The issues of the base spot in step 1.</summary>
         public System.Collections.Generic.IReadOnlyList<TowLineIssue> BaseIssues { get; private set; } = Array.Empty<TowLineIssue>();
+
+        /// <summary>The base station's planned levelling in step 1 (null when its ground passes; lift-station-levelling).</summary>
+        public StationLevellingPlan BaseLevelling { get; private set; }
+
+        /// <summary>The planned levellings drawn on the ground (null while no type is chosen).</summary>
+        public LevellingPreview Levelling { get; private set; }
 
         /// <summary>The line solved for the current top position (step 2).</summary>
         public TowLinePlan Plan { get; private set; }
@@ -204,10 +217,13 @@ namespace Mogul.Tools.Lifts
             _layer = layer;
             State = TowLiftToolState.ChooseType;
             Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All, GondolaLiftCatalogue.All, CableCarCatalogue.All,
-                Session != null ? new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices) : null);
+                Session != null ? new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices) : null,
+                Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.All, Mogul.Simulation.Lifts.Detachable.DetachableLiftCatalogue.All);
             Picker.Chosen += ChooseType;
             Picker.GondolaChosen += ChooseGondola;
             Picker.CableCarChosen += ChooseCableCar;
+            Picker.ChairChosen += ChooseChair;
+            Picker.DetachableChosen += ChooseDetachable;
             Picker.Cancelled += End;
             Picker.OpenResearchRequested += OpenResearch;
             ShowLocks();
@@ -225,15 +241,6 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
-            foreach (var type in TowLiftCatalogue.All)
-            {
-                var project = session.Research.LockingProject(type.Id);
-                if (project != null)
-                {
-                    Picker.SetLocked(type, project.Name);
-                }
-            }
-
             Picker.ApplyUnlocks(new SessionLiftUnlocks(session), ResearchName);
 
             _research = session.Research;
@@ -247,14 +254,6 @@ namespace Mogul.Tools.Lifts
             if (Picker == null || _research == null)
             {
                 return;
-            }
-
-            foreach (var type in TowLiftCatalogue.All)
-            {
-                if (_research.IsUnlocked(type.Id))
-                {
-                    Picker.SetUnlocked(type);
-                }
             }
 
             if (Session != null)
@@ -284,7 +283,7 @@ namespace Mogul.Tools.Lifts
                 start = hit;
             }
 
-            Gondola = new GondolaBuildTool(Session, _layer, _stepBarAsset, type, start, GondolaPreviewFactory);
+            Gondola = new GondolaBuildTool(Session, _layer, _stepBarAsset, type, start, GondolaPreviewFactory ?? DefaultGondolaPreview());
             Gondola.Ended += End;
             GondolaChosen?.Invoke(type);
         }
@@ -294,6 +293,10 @@ namespace Mogul.Tools.Lifts
 
         /// <summary>Makes the 3D preview of a gondola line (set by the presentation; null: no 3D preview).</summary>
         public static Func<GondolaBuildTool, IGondolaPreview> GondolaPreviewFactory { get; set; }
+
+        /// <summary>Without a test factory: the station levellings drawn on the ground (lift-station-levelling).</summary>
+        private Func<GondolaBuildTool, IGondolaPreview> DefaultGondolaPreview() =>
+            _ => new GondolaLevellingPreview(transform, _prefabs != null ? _prefabs.Marker : null, () => _runner != null ? _runner.Loader : null, () => Session?.TowTerrain);
 
         /// <summary>Raised when an unlocked cable car type is chosen; the cable car build tool takes over from here.</summary>
         public event Action<CableCarType> CableCarChosen;
@@ -342,8 +345,59 @@ namespace Mogul.Tools.Lifts
             return _ => new CableCarBuildPreview(transform, info, _prefabs, terrain);
         }
 
-        /// <summary>The research tree's name for a research id (the "Requires research: …" text).</summary>
-        private string ResearchName(string researchId) => Session?.Research.Find(researchId)?.Name;
+        /// <summary>Raised when an unlocked chairlift type of either family is chosen; the chairlift build tool takes over.</summary>
+        public event Action<IChairLineSpec> ChairChosen;
+
+        /// <summary>A fixed-grip chairlift card: does nothing while the type is locked, else hands over to the chairlift tool.</summary>
+        public void ChooseChair(ChairLiftType type) => StartChair(ChairLineSpec.From(type));
+
+        /// <summary>A detachable chairlift card: does nothing while the type is locked, else hands over to the chairlift tool.</summary>
+        public void ChooseDetachable(DetachableLiftType type) => StartChair(ChairLineSpec.From(type));
+
+        private void StartChair(IChairLineSpec spec)
+        {
+            if (State != TowLiftToolState.ChooseType || (Session != null && !Session.IsLiftUnlocked(spec.TypeId)))
+            {
+                return;
+            }
+
+            StopListeningForInventions();
+            Picker.Root.RemoveFromHierarchy();
+            Picker = null;
+            State = TowLiftToolState.Chair;
+            var start = Terrain.Size * 0.5f;
+            if (Camera != null && ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit))
+            {
+                start = hit;
+            }
+
+            ChairTool = new ChairLiftBuildTool(Session, _layer, _stepBarAsset, spec, start, ChairPreviewFactory ?? DefaultChairPreview());
+            ChairTool.Ended += End;
+            ChairChosen?.Invoke(spec);
+        }
+
+        /// <summary>The chairlift build tool while a chairlift is being built; null otherwise.</summary>
+        public ChairLiftBuildTool ChairTool { get; private set; }
+
+        /// <summary>Makes the 3D preview of a chairlift line (tests; null: the scene's chairlift presenter and the tow ghosts).</summary>
+        public static Func<ChairLiftBuildTool, IChairLiftPreview> ChairPreviewFactory { get; set; }
+
+        /// <summary>The 3D preview from the scene's chairlift presenter (its station prefabs) and the tow ghosts; null outside play mode.</summary>
+        private Func<ChairLiftBuildTool, IChairLiftPreview> DefaultChairPreview()
+        {
+            if (!Application.isPlaying)
+            {
+                return null;
+            }
+
+            var presenter = FindFirstObjectByType<Mogul.Presentation.Lifts.Chair.ChairLiftPresenter>();
+            var terrain = Terrain;
+            Func<string, (GameObject, GameObject)> stations = presenter != null ? presenter.StationsOf : (Func<string, (GameObject, GameObject)>)null;
+            return _ => new ChairLiftBuildPreview(transform, stations, _prefabs, terrain);
+        }
+
+        /// <summary>The name of the project that still locks a lift type (the "Requires research: …" text), or null.</summary>
+        private string ResearchName(string liftTypeId) => Session?.Research.LockingProject(liftTypeId)?.Name;
 
         private void StopListeningForInventions()
         {
@@ -374,6 +428,14 @@ namespace Mogul.Tools.Lifts
                 CableCarTool = null;
                 car.Ended -= End;
                 car.End();
+            }
+
+            if (ChairTool != null)
+            {
+                var chair = ChairTool;
+                ChairTool = null;
+                chair.Ended -= End;
+                chair.End();
             }
 
             if (Gondola != null)
@@ -417,6 +479,7 @@ namespace Mogul.Tools.Lifts
             _cover ??= _runner.Loader != null && _runner.Loader.Map != null ? _runner.Loader.Map.BuildCover() : null;
 
             BasePreview = TowStationPreview.Create(transform, _prefabs, type.Id, false);
+            Levelling = new LevellingPreview(transform, _prefabs != null ? _prefabs.Marker : null, () => _runner != null ? _runner.Loader : null);
             State = TowLiftToolState.PlaceBase;
             var start = ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit) ? hit : Terrain.Size * 0.5f;
             PlaceBase(start);
@@ -433,10 +496,14 @@ namespace Mogul.Tools.Lifts
             }
 
             BasePosition = position;
-            var issues = TowLineSolver.CheckBase(position, Terrain, Session.Lifts);
+            var issues = TowLineSolver.CheckBase(position, Terrain, Session.Lifts, Session.LevellingSite(), out var level);
             BaseIssues = issues;
             var valid = issues.Count == 0;
-            BasePreview.Place(position, Terrain.AltitudeAt(position.x, position.y), UphillYaw(position), valid);
+            BaseLevelling = level;
+            var levelValid = level != null && !issues.Exists(i => i.Kind is TowLineIssueKind.BaseTooSteepToLevel or TowLineIssueKind.Levelling);
+            Levelling?.Show(levelValid ? new[] { level } : null, level != null && !levelValid ? new[] { level } : null, Terrain);
+            var ground = levelValid ? level.FlatHeight : Terrain.AltitudeAt(position.x, position.y);
+            BasePreview.Place(position, ground, UphillYaw(position), valid);
             StepBar.SetStep(StepBaseTitle, false);
             StepBar.SetFigures(null);
             Quote = null;
@@ -464,6 +531,7 @@ namespace Mogul.Tools.Lifts
             LinePreview?.Dispose();
             var cover = _cover;
             LinePreview = TowLiftView.CreatePreview(transform, _prefabs, Plan, Terrain, cover != null ? i => cover.Trees[i].Position : null);
+            Levelling?.Show(Plan.Levellings, Plan.RefusedLevellings, Terrain);
             StepBar.SetStep(StepTopTitle, true);
             StepBar.SetFigures(FiguresText(Plan));
             Quote = Plan.IsValid ? Session.QuoteTowLine(Plan) : null;
@@ -477,6 +545,12 @@ namespace Mogul.Tools.Lifts
             if (State == TowLiftToolState.Gondola)
             {
                 Gondola?.MoveActive(position);
+                return;
+            }
+
+            if (State == TowLiftToolState.Chair)
+            {
+                ChairTool?.MoveActive(position);
                 return;
             }
 
@@ -559,6 +633,12 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
+            if (State == TowLiftToolState.Chair)
+            {
+                ChairTool?.Submit();
+                return;
+            }
+
             if (State == TowLiftToolState.CableCar)
             {
                 CableCarTool?.Submit();
@@ -577,6 +657,12 @@ namespace Mogul.Tools.Lifts
             if (State == TowLiftToolState.Gondola)
             {
                 Gondola?.CancelAction();
+                return;
+            }
+
+            if (State == TowLiftToolState.Chair)
+            {
+                ChairTool?.CancelAction();
                 return;
             }
 
@@ -611,7 +697,7 @@ namespace Mogul.Tools.Lifts
         public bool IsOnActiveStation(Vector2 screen)
         {
             var camera = Camera;
-            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar))
+            if (camera == null || !(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar || State == TowLiftToolState.Chair))
             {
                 return false;
             }
@@ -621,7 +707,9 @@ namespace Mogul.Tools.Lifts
                 return CableCarTool != null && ScreenToMap(screen, out var pressed) && CableCarTool.Grab(pressed);
             }
 
-            var at = State == TowLiftToolState.Gondola && Gondola != null ? Gondola.ActivePosition : State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
+            var at = State == TowLiftToolState.Gondola && Gondola != null ? Gondola.ActivePosition
+                : State == TowLiftToolState.Chair && ChairTool != null ? ChairTool.ActivePosition
+                : State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
             var world = new Vector3(at.x, Terrain.AltitudeAt(at.x, at.y) - Mogul.Simulation.Terrain.MapAltitude.ValleyFloor + 2f, at.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
@@ -714,7 +802,7 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
-            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar))
+            if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar || State == TowLiftToolState.Chair))
             {
                 return;
             }
@@ -845,6 +933,8 @@ namespace Mogul.Tools.Lifts
 
             BasePreview = null;
             LinePreview = null;
+            Levelling?.Dispose();
+            Levelling = null;
         }
     }
 }

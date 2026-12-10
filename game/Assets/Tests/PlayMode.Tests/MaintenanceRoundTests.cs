@@ -39,9 +39,9 @@ namespace Mogul.Tests
             Assert.IsTrue(WorldSelectionHub.Select(new SelectionTarget(SelectionKind.ServiceBuilding, garage.Id)));
             var panel = (GarageDetailsContent)GameUi.Details.Content;
             yield return null;
-            Click(panel.HireButton, touch: true);
+            Assert.IsNotNull(new HireMechanicCommand().Execute(session)); // hiring moved to the Staff panel (game-play-mechanic-pool)
             yield return null;
-            Assert.AreEqual(1, m.MechanicsAt(garage.Id), "hired with a tap");
+            Assert.AreEqual(1, m.MechanicsAt(garage.Id), "hired");
             var mechanic = m.State.Mechanics[0];
 
             m.SetCondition(lift, 85.0);

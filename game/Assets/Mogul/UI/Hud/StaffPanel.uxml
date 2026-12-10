@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- The Staff panel (game-play-mechanic-pool, staff-panel): its frame, rows and Confirm / Cancel are built in code by
+         StaffPanel inside this instance; the template only carries the style sheets. -->
+    <Style src="../Details/DetailsPanel.uss" />
+    <Style src="StaffPanel.uss" />
+</ui:UXML>

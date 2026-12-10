@@ -185,7 +185,9 @@ namespace Mogul.Tests
             Assert.IsFalse(Menu.StatusLine.focusable, "not focusable");
             Assert.IsFalse(Menu.StatusLine.ClassListContains(ResortMenuController.EntryClass), "not an entry");
             Assert.AreEqual(ResortMenuController.SettingsId, Menu.Entries[0].Id, "Settings is still the first entry");
-            Assert.AreSame(Menu.EntryButton(ResortMenuController.SettingsId), Menu.Menu[1], "right under the status line");
+            // The level line (game-play-area-unlocks resort-level) sits between the status line and the entries.
+            Assert.AreSame(Menu.LevelLine, Menu.Menu[1], "the level line under the status line");
+            Assert.AreSame(Menu.EntryButton(ResortMenuController.SettingsId), Menu.Menu[2], "right under the status and level lines");
 
             Session.Speed.Select(GameSpeed.Play);
             Session.SetOpenToPublic(false);

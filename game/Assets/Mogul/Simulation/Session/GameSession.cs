@@ -48,6 +48,7 @@ namespace Mogul.Simulation.Session
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
             InitProgression();
+            InitMilestones();
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
@@ -81,6 +82,19 @@ namespace Mogul.Simulation.Session
 
         /// <summary>Raised with the rock indices (ascending) a terrain edit removed.</summary>
         public event Action<int[]> RocksCleared;
+
+        /// <summary>
+        /// What a lift station levelling must keep clear of (lift-station-levelling): built lifts, buildings and parking
+        /// lots, built slopes and the revealed play area, with this session's flatten limits.
+        /// </summary>
+        public LevellingSite LevellingSite() => new LevellingSite
+        {
+            Lifts = Lifts,
+            Buildings = BuildingFootprints(),
+            InPlayArea = InPlayArea,
+            OnSlope = rect => SlopeInTheWay(rect, 0f),
+            Limits = FlattenLimits,
+        };
 
         /// <summary>Plans a flatten on the current ground; changes nothing.</summary>
         public FlattenPlan PlanFlatten(Unity.Mathematics.float2 centre, float side) => TerrainFlatten.Plan(RequireField(), centre, side, FlattenLimits);
@@ -304,7 +318,7 @@ namespace Mogul.Simulation.Session
         /// <summary>Solves a line against this session's terrain and built lifts without changing anything (for previews).</summary>
         public TowLinePlan PlanTowLine(in TowLiftType type, Unity.Mathematics.float2 basePosition, Unity.Mathematics.float2 topPosition)
         {
-            var plan = TowLineSolver.Solve(new TowLineRequest(type, basePosition, topPosition), TowTerrain, Lifts);
+            var plan = TowLineSolver.Solve(new TowLineRequest(type, basePosition, topPosition), TowTerrain, Lifts, LevellingSite());
             if (!InPlayArea4(plan.BaseFootprint))
             {
                 plan.Issues.Add(new TowLineIssue(TowLineIssueKind.OutsidePlayArea, basePosition, 0f));
@@ -364,10 +378,12 @@ namespace Mogul.Simulation.Session
             Mogul.Simulation.Lifts.CableCar.CableCarSystem.Step(Lifts.CableCars, Clock.StepSeconds);
             Maintenance.Step(before, Calendar.GameSeconds);
             Inspections.Step(before, Calendar.GameSeconds);
+            Grooming.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
             StepVisitors(before, Calendar.GameSeconds);
             StepLiftWorks(before, Calendar.GameSeconds);
             StepProgression(before, Calendar.GameSeconds);
+            StepMilestones(before, Calendar.GameSeconds); // after the night's reputation update and the visitor day count
             CheckSummitIfLiftsChanged();
         }
 

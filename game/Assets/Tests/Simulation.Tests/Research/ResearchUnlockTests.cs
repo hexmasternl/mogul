@@ -78,7 +78,7 @@ namespace Mogul.Tests.Research
             }
 
             Assert.IsTrue(session.Research.IsInvented("research.lifts.gondola"), "a real node since game-play-tbar-start-lift");
-            Assert.IsFalse(session.Research.IsInvented("research.snow.grooming-basics"), "planned nodes are never invented");
+            Assert.IsFalse(session.Research.IsInvented("research.snow.snowmaking"), "planned nodes are never invented");
         }
     }
 }

@@ -1,78 +1,93 @@
 using System;
+using System.Collections.Generic;
 
 namespace Mogul.Simulation.Research
 {
-    /// <summary>The estimated finish date (game-play-research-panel design §6, research-projects "Estimated finish date").</summary>
+    /// <summary>The estimated finish date (game-play-research-parallel-projects design §4, research-projects "Estimated finish date").</summary>
     public sealed partial class ResearchSystem
     {
         /// <summary>How far ahead the estimate looks before it gives up ("No estimate").</summary>
         public const int EstimateHorizonDays = 3 * 366;
 
         /// <summary>
-        /// The day at whose end <paramref name="projectId"/> is expected to be invented, stepping day by day from
-        /// <paramref name="today"/> with the current budget's instalments (real month lengths) through the remaining
-        /// points of the active project and the queued projects ahead of it. Null at budget None, for a project
-        /// that is neither active nor queued, or beyond <see cref="EstimateHorizonDays"/>. Assumes the money is there.
+        /// The day at whose end <paramref name="projectId"/> is expected to be invented: stepping day by day from
+        /// <paramref name="today"/> with the current budget's instalments (real month lengths), splitting each day's points
+        /// evenly over the switched-on projects not yet finished and passing a finished project's extra to the others;
+        /// the unassigned points count on the first day. Null at budget None, for a project that is not switched on, or
+        /// beyond <see cref="EstimateHorizonDays"/>. Assumes the money is there.
         /// </summary>
         public DateTime? EstimatedFinish(string projectId, DateTime today)
         {
-            if (Budget == ResearchBudget.None || projectId == null)
+            if (Budget == ResearchBudget.None || !IsOn(projectId))
             {
                 return null;
             }
 
-            double target;
-            if (projectId == ActiveId)
+            var on = SwitchedOn;
+            var remaining = new double[on.Count];
+            var target = -1;
+            for (var i = 0; i < on.Count; i++)
             {
-                target = Remaining(ActiveId);
-            }
-            else
-            {
-                var index = _queue.IndexOf(projectId);
-                if (index < 0)
+                remaining[i] = Remaining(on[i]);
+                if (on[i] == projectId)
                 {
-                    return null;
-                }
-
-                target = ActiveId != null ? Remaining(ActiveId) : 0;
-                for (var i = 0; i <= index; i++)
-                {
-                    target += Remaining(_queue[i]);
+                    target = i;
                 }
             }
 
-            return DayReaching(target - UnassignedPoints, today);
+            var start = today.Date;
+            var days = FinishDays(remaining, UnassignedPoints, d => ResearchBudgetPresets.PointsFor(InstalmentTaler(start.AddDays(d))), EstimateHorizonDays);
+            return days[target] < 0 ? (DateTime?)null : start.AddDays(days[target]);
         }
 
         /// <summary>
-        /// The finish day of <paramref name="projectId"/> if it were started now as the active project (the research
-        /// tree's details card): its remaining points at the current budget. Null at budget None, for an unknown or
-        /// invented project, or beyond <see cref="EstimateHorizonDays"/>.
+        /// The even-split simulation behind the estimate (design §4): for each project, given the points it still needs
+        /// (in catalogue order), the 0-based day at whose end it finishes, or −1 when it doesn't within
+        /// <paramref name="horizonDays"/>. <paramref name="pointsOnDay"/> gives each day's points; <paramref name="unassigned"/>
+        /// is added to the first day's.
         /// </summary>
-        public DateTime? EstimatedFinishIfStarted(string projectId, DateTime today)
+        public static int[] FinishDays(IReadOnlyList<double> remaining, double unassigned, Func<int, double> pointsOnDay, int horizonDays)
         {
-            if (Budget == ResearchBudget.None || Find(projectId) == null || IsInvented(projectId))
+            var count = remaining.Count;
+            var left = new double[count];
+            var days = new int[count];
+            var open = 0;
+            for (var i = 0; i < count; i++)
             {
-                return null;
+                left[i] = remaining[i];
+                days[i] = -1;
+                open++;
             }
 
-            return DayReaching(Remaining(projectId) - (ActiveId == null ? UnassignedPoints : 0), today);
-        }
-
-        private DateTime? DayReaching(double target, DateTime today)
-        {
-            var day = today.Date;
-            double sum = 0;
-            for (var i = 0; i < EstimateHorizonDays; i++, day = day.AddDays(1))
+            var pool = unassigned;
+            for (var day = 0; day < horizonDays && open > 0; day++)
             {
-                sum += ResearchBudgetPresets.PointsFor(InstalmentTaler(day));
-                if (sum >= target - Epsilon)
+                pool += pointsOnDay(day);
+                while (pool > Epsilon && open > 0)
                 {
-                    return day;
+                    var share = pool / open;
+                    pool = 0;
+                    for (var i = 0; i < count; i++)
+                    {
+                        if (days[i] < 0)
+                        {
+                            left[i] -= share;
+                        }
+                    }
+
+                    for (var i = 0; i < count; i++)
+                    {
+                        if (days[i] < 0 && left[i] <= Epsilon)
+                        {
+                            days[i] = day;
+                            open--;
+                            pool += Math.Max(0, -left[i]);
+                        }
+                    }
                 }
             }
 
-            return null;
+            return days;
         }
 
         private double Remaining(string projectId)

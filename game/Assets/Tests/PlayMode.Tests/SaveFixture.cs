@@ -105,6 +105,11 @@ namespace Mogul.Tests
                     foreach (var type in new[] { Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.ButtonId, Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.TBarId })
                     {
                         var top = p + Unity.Mathematics.math.normalize(uphill) * 250f;
+                        if (top.x < 200f || top.y < 200f || top.x > field.WidthMetres - 200f || top.y > field.DepthMetres - 200f)
+                        {
+                            continue; // keep the whole lift off the map's edge, so a slope fits beside it (BuildSlopeBesideALift)
+                        }
+
                         if (new Mogul.Simulation.Lifts.Tow.BuildTowLiftCommand(type, p, top).Execute(session).Built)
                         {
                             built++;

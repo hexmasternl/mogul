@@ -71,6 +71,7 @@ namespace Mogul.Presentation.Buildings.Services
         public static int TriangleBudget(ServiceVehicleKind kind) => kind switch
         {
             ServiceVehicleKind.PisteGroomer => 3000,
+            ServiceVehicleKind.WinchGroomer => 3500,
             ServiceVehicleKind.Snowmobile => 1000,
             _ => 1500,
         };

@@ -1,0 +1,67 @@
+/* The Staff panel (game-play-mechanic-pool design §4). Tokens only; every button is at least a 44 x 44 hit target (48 here:
+   layout snaps to physical pixels at the panel scale and can shave a fraction off). The rows and the Confirm / Cancel
+   question reuse the details panel's classes (DetailsPanel.uss is loaded with this sheet). */
+
+.staff {
+    position: absolute;
+    left: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 440px;
+    max-width: 100%;
+}
+
+.staff__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.staff__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.staff__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.staff__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.staff__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.staff__line {
+    margin: var(--space-1) 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.staff__row {
+    min-height: 56px;
+    align-items: center;
+}
+
+.staff__button {
+    min-width: 48px;
+    min-height: 48px;
+}
+
+.staff__note {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+    color: var(--color-ink-muted);
+}

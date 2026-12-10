@@ -72,8 +72,8 @@ namespace Mogul.Tests
             CollectionAssert.AreEqual(oldBytes, File.ReadAllBytes(oldFile));
             Assert.IsTrue(File.Exists(MainFile), "the new slug is written as a fresh file");
             Assert.AreEqual("Alpenrose", SaveFormat.ReadHeader(File.ReadAllBytes(MainFile)).Name);
-            Assert.AreEqual(SavedTexts.FailedTitle, GameUi.Hud.Notifications.Shown?.Title, "a Warning says the rename failed");
-            Assert.AreEqual(NotificationSeverity.Warning, GameUi.Hud.Notifications.Shown.Severity);
+            Assert.AreEqual(SavedTexts.FailedTitle, GameUi.Hud.Notifications.Latest?.Title, "a Warning says the rename failed");
+            Assert.AreEqual(NotificationSeverity.Warning, GameUi.Hud.Notifications.Latest.Severity);
         }
     }
 }

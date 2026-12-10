@@ -1,6 +1,8 @@
 using System.Linq;
 using Mogul.Simulation.Economy;
 using Mogul.Simulation.Lifts.CableCar;
+using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.UI.Build;
@@ -43,6 +45,60 @@ namespace Mogul.Tests.Lifts
             StringAssert.EndsWith("at 2 km", picker.BuildCardOf("cablecar-100").FactLabel("capacity").text, "cable cars keep their 2 km capacity");
             Assert.AreEqual(BuildCardText.Price(prices.Lift(GondolaLiftCatalogue.Gondola8Id, GondolaLiftCatalogue.MinLength)),
                 picker.BuildCardOf("gondola-8").PriceLabel.text);
+        }
+
+        private static TowLiftTypePicker FullPicker() =>
+            new TowLiftTypePicker(AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PickerPath), TowLiftCatalogue.All, GondolaLiftCatalogue.All,
+                CableCarCatalogue.All, null, ChairLiftCatalogue.All, DetachableLiftCatalogue.All);
+
+        [Test]
+        public void FullLineUp_ThirteenCards_SmallToLarge()
+        {
+            // tow-lift-build-tool "Start from the build menu" (game-play-chairlift-build-and-lift-picker 2.1).
+            var picker = FullPicker();
+            CollectionAssert.AreEqual(new[]
+                {
+                    "Button lift", "T-bar", "Double chairlift", "Triple chairlift", "Quad chairlift", "Detachable Quad", "Detachable Six",
+                    "Detachable Eight", "Gondola 8", "Gondola 10", "Cable car 80", "Cable car 100", "Cable car 150",
+                },
+                picker.Cards.Select(c => c.Header.text));
+            var prices = new BuildCardPrices(DefaultPrices.List);
+            var triple = picker.BuildCardOf("chair-triple");
+            Assert.AreEqual("3 riders per chair", triple.FactLabel("riders").text);
+            Assert.AreEqual(TowLiftTypePicker.CapacityText(ChairLiftCatalogue.Triple), triple.FactLabel("capacity").text);
+            Assert.AreEqual("300–2,000 m long", triple.FactLabel("length").text);
+            Assert.AreEqual(BuildCardText.Price(prices.Lift(ChairLiftCatalogue.TripleId, 300f)), triple.PriceLabel.text);
+            var six = picker.BuildCardOf("detachable-six");
+            Assert.AreEqual("6 riders per chair", six.FactLabel("riders").text);
+            Assert.AreEqual("800–3,000 m long", six.FactLabel("length").text);
+            StringAssert.StartsWith("from Tl ", six.PriceLabel.text);
+            Assert.IsNotNull(picker.BuildCardOf("chair-double"));
+            Assert.IsNotNull(picker.BuildCardOf("chair-quad"));
+            Assert.IsNotNull(picker.BuildCardOf("detachable-quad"));
+            Assert.IsNotNull(picker.BuildCardOf("detachable-eight"));
+        }
+
+        [Test]
+        public void ChairCards_RaiseTheirEvents_UnlessLocked()
+        {
+            var picker = FullPicker();
+            ChairLiftType? chair = null;
+            DetachableLiftType? detachable = null;
+            picker.ChairChosen += t => chair = t;
+            picker.DetachableChosen += t => detachable = t;
+            picker.BuildCardOf("chair-double").Choose();
+            picker.BuildCardOf("detachable-quad").Choose();
+            Assert.AreEqual(ChairLiftCatalogue.DoubleId, chair?.Id);
+            Assert.AreEqual(DetachableLiftCatalogue.QuadId, detachable?.Id);
+
+            chair = null;
+            detachable = null;
+            picker.SetLocked(ChairLiftCatalogue.Triple, "Triple chairlift");
+            picker.SetLocked(DetachableLiftCatalogue.Six, "Detachable Six");
+            picker.ChooseChair(ChairLiftCatalogue.Triple);
+            picker.ChooseDetachable(DetachableLiftCatalogue.Six);
+            Assert.IsNull(chair, "a locked chairlift does nothing");
+            Assert.IsNull(detachable, "a locked detachable does nothing");
         }
 
         [Test]

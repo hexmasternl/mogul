@@ -32,6 +32,21 @@ namespace Mogul.Simulation.Slopes
 
         public Slope FindSlope(int id) => _slopes.Find(s => s.Id == id);
 
+        /// <summary>The slope whose strip contains map point <paramref name="point"/> (the lowest id when strips overlap); null when none.</summary>
+        public Slope SlopeAt(float2 point)
+        {
+            Slope best = null;
+            foreach (var s in _slopes)
+            {
+                if ((best == null || s.Id < best.Id) && s.Outline.Contains(point))
+                {
+                    best = s;
+                }
+            }
+
+            return best;
+        }
+
         /// <summary>
         /// A built slope's official points and sections (game-play-piste-lift-connections design §1): computed from
         /// its centre line and its zones, never saved. Cached per slope until the slope's profile changes.

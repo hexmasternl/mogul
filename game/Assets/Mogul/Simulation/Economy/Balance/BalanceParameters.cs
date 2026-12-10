@@ -91,16 +91,20 @@ namespace Mogul.Simulation.Economy
     /// <summary>Staff wages per game day.</summary>
     public sealed class StaffMoney
     {
-        public StaffMoney(long mechanicWagePerDayTaler, long instructorWagePerDayTaler)
+        public StaffMoney(long mechanicWagePerDayTaler, long instructorWagePerDayTaler, long winchGroomerConversionTaler)
         {
             MechanicWagePerDayTaler = mechanicWagePerDayTaler;
             InstructorWagePerDayTaler = instructorWagePerDayTaler;
+            WinchGroomerConversionTaler = winchGroomerConversionTaler;
         }
 
         public long MechanicWagePerDayTaler { get; }
 
         /// <summary>Ski instructor wage per instructor per season day.</summary>
         public long InstructorWagePerDayTaler { get; }
+
+        /// <summary>One-off price of converting a standard groomer to a winch groomer (slope-grooming).</summary>
+        public long WinchGroomerConversionTaler { get; }
     }
 
     /// <summary>The money numbers of visitors: price tolerance, the rental price they expect and shop sales.</summary>

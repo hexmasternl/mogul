@@ -100,6 +100,7 @@ namespace Mogul.Tests
         public IEnumerator LiftPicker_CableCarFollowsTheBalance()
         {
             yield return NewGame();
+            Session.DebugInvent(CableCarCatalogue.ResearchId); // a locked card shows Not available instead of its price
             Session.Ledger.Set(100_000);
             yield return Open(BuildCategory.Lifts);
             var tool = Object.FindAnyObjectByType<TowLiftBuildTool>();

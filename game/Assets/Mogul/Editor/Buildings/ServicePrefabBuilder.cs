@@ -65,6 +65,26 @@ namespace Mogul.Editor.Buildings
         public static RectInt Cell(int designIndex, BuildingSnowLevel level) =>
             new RectInt(designIndex * CellSize, (int)level * CellSize, CellSize, CellSize);
 
+        /// <summary>Builds the vehicle prefabs only (batch mode: <c>-executeMethod</c>); the building set keeps pointing at the same set.</summary>
+        [MenuItem("Mogul/Services/Build vehicle prefabs")]
+        public static void BuildVehiclePrefabs() => BuildVehicles();
+
+        /// <summary>Asset path of a winch groomer level's mesh.</summary>
+        public static string WinchMeshPath(string objectName) => $"{VehicleModelFolder}{objectName}.asset";
+
+        /// <summary>Gives a piste groomer level renderer the winch groomer mesh (saved as an asset) and the winch groomer's name.</summary>
+        private static void AddWinch(MeshRenderer renderer, string objectName, bool detailed)
+        {
+            var filter = renderer.GetComponent<MeshFilter>();
+            var mesh = WinchGroomerMesh.Build(filter.sharedMesh, detailed);
+            mesh.name = objectName;
+            var path = WinchMeshPath(objectName);
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            filter.sharedMesh = mesh;
+            renderer.name = objectName;
+        }
+
         [MenuItem("Mogul/Services/Build prefabs")]
         public static void BuildAll()
         {
@@ -81,13 +101,21 @@ namespace Mogul.Editor.Buildings
             foreach (var kind in ServiceVehicles.All)
             {
                 var name = ModelName(kind);
-                var instance = Instantiate(ModelPath(kind));
+                var winch = kind == ServiceVehicleKind.WinchGroomer; // the piste groomer model plus a winch built in code
+                var source = winch ? ModelName(ServiceVehicleKind.PisteGroomer) : name;
+                var instance = Instantiate(ModelPath(winch ? ServiceVehicleKind.PisteGroomer : kind));
                 var root = new GameObject(name);
                 try
                 {
                     var body = Child(root.transform, "Body");
-                    var lod0 = Take(instance, name + "_LOD0", body).GetComponent<MeshRenderer>();
-                    var lod1 = Take(instance, name + "_LOD1", body).GetComponent<MeshRenderer>();
+                    var lod0 = Take(instance, source + "_LOD0", body).GetComponent<MeshRenderer>();
+                    var lod1 = Take(instance, source + "_LOD1", body).GetComponent<MeshRenderer>();
+                    if (winch)
+                    {
+                        AddWinch(lod0, name + "_LOD0", true);
+                        AddWinch(lod1, name + "_LOD1", false);
+                    }
+
                     // LOD1 is a few dozen pixels tall at most: its shadow is not worth a shadow pass.
                     lod1.shadowCastingMode = ShadowCastingMode.Off;
                     root.AddComponent<ServiceVehicleView>().Configure(kind);

@@ -10,15 +10,19 @@ namespace Mogul.UI.Details
 {
     /// <summary>
     /// A maintenance garage's details (object-details-panel spec "Maintenance garage details"): each mechanic based
-    /// there with their activity and a Dismiss button (confirmed through the panel's <see cref="ConfirmDialog"/>), the
-    /// wage per mechanic per day, the number of lifts needing a repair or service, and Hire mechanic (disabled at 4).
+    /// there with their activity (lift jobs and groomer driving), the
+    /// wage per mechanic per day, the number of lifts needing a repair or service and Manage mechanics, which opens the
+    /// Staff panel where mechanics are hired and dismissed (game-play-mechanic-pool design §4). At night a groomer
+    /// without a driver shows "No driver".
     /// </summary>
     public sealed class GarageDetailsContent : IDetailsContent
     {
         private readonly Func<GameSession> _session;
         private readonly ConfirmDialog _confirm;
         private readonly VisualElement _list;
-        private readonly List<(int Id, Label Activity, Button Dismiss)> _rows = new List<(int, Label, Button)>();
+        private readonly List<(int Id, Label Activity)> _rows = new List<(int, Label)>();
+        private readonly VisualElement _groomerList;
+        private readonly List<(Label Name, Label Activity, Button Winch)> _groomerRows = new List<(Label, Label, Button)>();
 
         public GarageDetailsContent(Func<GameSession> session, int garageId, ConfirmDialog confirm)
         {
@@ -37,7 +41,11 @@ namespace Mogul.UI.Details
             EmptyLabel.AddToClassList("body");
             EmptyLabel.AddToClassList("details-panel__key");
             _list.Add(EmptyLabel);
-            HireButton = DetailsRows.WideButton(Root, "Hire mechanic", "garage-hire", Hire);
+            ManageButton = DetailsRows.WideButton(Root, ManageText, "garage-manage-mechanics", ManageMechanics);
+            ManageButton.style.minHeight = 48;
+            DetailsRows.Section(Root, "Groomers");
+            _groomerList = new VisualElement { name = "garage-groomers" };
+            Root.Add(_groomerList);
             DetailsRows.Section(Root, "Vehicles");
             Vehicles = new VehicleListBlock(Root, "garage-vehicles");
         }
@@ -52,7 +60,16 @@ namespace Mogul.UI.Details
 
         public Label EmptyLabel { get; }
 
-        public Button HireButton { get; }
+        public const string ManageText = "Manage mechanics";
+
+        /// <summary>The groomer activity at night for a groomer without a driver.</summary>
+        public const string NoDriverText = "No driver";
+
+        /// <summary>Opens the Staff panel.</summary>
+        public Button ManageButton { get; }
+
+        /// <summary>What Manage mechanics does: the HUD's Staff link by default; tests may replace it.</summary>
+        public Action OpenStaff { get; set; } = () => ResearchLinks.OpenStaff?.Invoke();
 
         /// <summary>Type, build date, running cost (wages included) and revenue.</summary>
         public StructureFactsBlock Facts { get; }
@@ -62,9 +79,6 @@ namespace Mogul.UI.Details
 
         /// <summary>The activity label of each listed mechanic, by mechanic id.</summary>
         public Label ActivityOf(int mechanicId) => _rows.Find(r => r.Id == mechanicId).Activity;
-
-        /// <summary>The Dismiss button of mechanic <paramref name="mechanicId"/>.</summary>
-        public Button DismissOf(int mechanicId) => _rows.Find(r => r.Id == mechanicId).Dismiss;
 
         public string Title => Garage?.Design.Name ?? "Maintenance garage";
 
@@ -89,19 +103,42 @@ namespace Mogul.UI.Details
 
             NeedingWorkLabel.text = needing.ToString();
             SyncRows(m);
-            foreach (var (id, activity, _) in _rows)
+            foreach (var (id, activity) in _rows)
             {
                 var mechanic = m.State.FindMechanic(id);
                 if (mechanic != null)
                 {
-                    activity.text = ActivityText(m, mechanic);
+                    activity.text = ActivityText(session, mechanic);
                 }
             }
 
-            HireButton.SetEnabled(m.CanHire(GarageId));
             Facts.Refresh(session);
             Vehicles.Refresh(Garage);
+            RefreshGroomers(session);
         }
+
+        /// <summary>
+        /// The lift activities of <see cref="ActivityText(MaintenanceSystem, Mechanic)"/>, and for a groomer driver
+        /// "Driving groomer on Slope 3" while grooming or "Driving groomer" otherwise (game-play-mechanic-pool design §2).
+        /// </summary>
+        public static string ActivityText(GameSession session, Mechanic mechanic)
+        {
+            if (mechanic.Activity != MechanicActivity.DrivingGroomer)
+            {
+                return ActivityText(session.Maintenance, mechanic);
+            }
+
+            var driver = session.Grooming.DriverFor(mechanic.Id);
+            var route = driver != null ? session.Grooming.CurrentRun?.RouteOf(driver.GarageId, driver.Index) : null;
+            if (route != null && route.ActivityAt(session.Calendar.GameSeconds, out var slopeId) == Mogul.Simulation.Grooming.GroomerActivity.Grooming)
+            {
+                return DrivingGroomerText + " on Slope " + slopeId;
+            }
+
+            return DrivingGroomerText;
+        }
+
+        public const string DrivingGroomerText = "Driving groomer";
 
         /// <summary>"At the garage", "Riding to &lt;lift&gt;", "Servicing &lt;lift&gt;", "Repairing &lt;lift&gt;" or "Returning".</summary>
         public static string ActivityText(MaintenanceSystem maintenance, Mechanic mechanic)
@@ -166,37 +203,99 @@ namespace Mogul.UI.Details
                 activity.AddToClassList("details-panel__key");
                 text.Add(name);
                 text.Add(activity);
-                var mechanicId = id;
-                var dismiss = new Button(() => AskDismiss(mechanicId)) { text = "Dismiss", name = "mechanic-dismiss-" + id };
-                dismiss.AddToClassList("mogul-button");
-                dismiss.AddToClassList("details-panel__button");
                 row.Add(text);
-                row.Add(dismiss);
                 _list.Add(row);
-                _rows.Add((id, activity, dismiss));
+                _rows.Add((id, activity));
             }
         }
 
-        private void Hire()
+        /// <summary>"Standard groomer: Grooming Slope 3" for groomer row <paramref name="index"/>.</summary>
+        public string GroomerText(int index) => _groomerRows[index].Name.text + ": " + _groomerRows[index].Activity.text;
+
+        /// <summary>The "Make winch groomer" button of groomer row <paramref name="index"/> (hidden unless offered).</summary>
+        public Button WinchButtonOf(int index) => _groomerRows[index].Winch;
+
+        /// <summary>The number of groomer rows.</summary>
+        public int GroomerCount => _groomerRows.Count;
+
+        /// <summary>"At the garage", "Driving to Slope 3", "Grooming Slope 3" or "Returning".</summary>
+        public static string GroomerActivityText(Mogul.Simulation.Grooming.GroomerActivity activity, int slopeId) => activity switch
         {
-            var session = _session();
-            if (session != null)
+            Mogul.Simulation.Grooming.GroomerActivity.Driving => "Driving to Slope " + slopeId,
+            Mogul.Simulation.Grooming.GroomerActivity.Grooming => "Grooming Slope " + slopeId,
+            Mogul.Simulation.Grooming.GroomerActivity.Returning => "Returning",
+            _ => "At the garage",
+        };
+
+        /// <summary>The groomer rows (object-details-panel "Groomers in the garage panel", "Make winch groomer").</summary>
+        private void RefreshGroomers(GameSession session)
+        {
+            var grooming = session.Grooming;
+            var groomers = grooming.GroomersAt(GarageId);
+            while (_groomerRows.Count < groomers.Count)
             {
-                new HireMechanicCommand(GarageId).Execute(session);
-                Refresh();
+                var index = _groomerRows.Count;
+                var row = new VisualElement { name = "groomer-" + index, pickingMode = PickingMode.Ignore };
+                row.AddToClassList(DetailsRows.RowClass);
+                var text = new VisualElement { pickingMode = PickingMode.Ignore };
+                text.style.flexShrink = 1;
+                var name = new Label { name = "groomer-kind-" + index, pickingMode = PickingMode.Ignore };
+                name.AddToClassList("body");
+                name.AddToClassList("details-panel__value");
+                var activity = new Label { name = "groomer-activity-" + index, pickingMode = PickingMode.Ignore };
+                activity.AddToClassList("caption");
+                activity.AddToClassList("details-panel__key");
+                text.Add(name);
+                text.Add(activity);
+                var winch = new Button(() => AskWinch(index))
+                {
+                    text = "Make winch groomer · " + HudFormat.Taler(Mogul.Simulation.Grooming.GroomingRules.WinchConversionTaler),
+                    name = "groomer-winch-" + index,
+                };
+                winch.AddToClassList("mogul-button");
+                winch.AddToClassList("details-panel__button");
+                row.Add(text);
+                row.Add(winch);
+                _groomerList.Add(row);
+                _groomerRows.Add((name, activity, winch));
+            }
+
+            for (var i = 0; i < _groomerRows.Count; i++)
+            {
+                var (name, activity, winch) = _groomerRows[i];
+                if (i >= groomers.Count)
+                {
+                    winch.style.display = DisplayStyle.None;
+                    continue;
+                }
+
+                var g = groomers[i];
+                name.text = Mogul.Simulation.Grooming.GroomerKinds.NameOf(g.Kind);
+                var undriven = grooming.CurrentRun != null && grooming.CurrentRun.RouteOf(GarageId, g.Index) == null;
+                activity.text = undriven ? NoDriverText : GroomerActivityText(grooming.ActivityOf(GarageId, i, out var slopeId), slopeId);
+                var offered = grooming.WinchInvented && g.Kind == Mogul.Simulation.Grooming.GroomerKind.Standard;
+                winch.style.display = offered ? DisplayStyle.Flex : DisplayStyle.None;
+                winch.SetEnabled(offered && grooming.CanConvert(GarageId, i) == Mogul.Simulation.Grooming.WinchConversionResult.Converted);
             }
         }
 
-        private void AskDismiss(int mechanicId) =>
-            _confirm.Ask("Dismiss mechanic " + mechanicId + "? They leave at once with their snowmobile.", "Dismiss", () =>
+        /// <summary>What the "Make winch groomer" button of row <paramref name="index"/> does: asks for Confirm or Cancel.</summary>
+        public void AskWinchFor(int index) => AskWinch(index);
+
+        private void AskWinch(int index) =>
+            _confirm.Ask("Make this groomer a winch groomer for " + HudFormat.Taler(Mogul.Simulation.Grooming.GroomingRules.WinchConversionTaler)
+                         + "? It can groom black slopes but grooms half as fast. This can't be undone.", "Make winch groomer", () =>
             {
                 var session = _session();
                 if (session != null)
                 {
-                    new DismissMechanicCommand(mechanicId).Execute(session);
+                    session.ConvertToWinchGroomer(GarageId, index);
                     Refresh();
                 }
             });
+
+        /// <summary>What Manage mechanics does: opens the Staff panel.</summary>
+        public void ManageMechanics() => OpenStaff?.Invoke();
     }
 
     /// <summary>

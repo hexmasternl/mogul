@@ -88,5 +88,53 @@ namespace Mogul.Tests.Hud
             card.Choose();
             Assert.AreEqual(1, chosen);
         }
+
+        [Test]
+        public void LockedCard_ShowsNotAvailable_InsteadOfItsPrice()
+        {
+            // build-cards "Disabled and locked cards": no price, no "Not enough money".
+            var card = Card(new CardPrice(250_000, true), null);
+            card.ApplyBalance(10_000);
+            card.SetLocked("Requires research: Triple chairlift", () => { });
+            Assert.AreEqual("Not available", card.PriceLabel.text);
+            Assert.IsTrue(card.PriceLabel.ClassListContains("build-card__price--invalid"));
+            Assert.AreEqual(DisplayStyle.None, card.PriceCaption.style.display.value, "no Not enough money");
+        }
+
+        [Test]
+        public void BalanceChangesWhileLocked_KeepNotAvailable_AndUnlockReappliesTheLastBalance()
+        {
+            var card = Card(new CardPrice(250_000, false), null);
+            card.SetLocked("Requires research: Triple chairlift", () => { });
+            card.ApplyBalance(10_000);
+            Assert.AreEqual("Not available", card.PriceLabel.text);
+            Assert.AreEqual(DisplayStyle.None, card.PriceCaption.style.display.value);
+            card.ApplyBalance(1_000_000);
+            card.ApplyBalance(10_000);
+            Assert.AreEqual("Not available", card.PriceLabel.text);
+
+            card.SetUnlocked();
+            Assert.AreEqual("Tl 250,000", card.PriceLabel.text, "the price comes back");
+            Assert.IsFalse(card.IsAffordable, "the last balance doesn't pay for it");
+            Assert.IsTrue(card.PriceLabel.ClassListContains("build-card__price--invalid"));
+            Assert.AreEqual(DisplayStyle.Flex, card.PriceCaption.style.display.value);
+
+            card.SetLocked("Requires research: Triple chairlift", () => { });
+            card.ApplyBalance(300_000);
+            card.SetUnlocked();
+            Assert.IsTrue(card.IsAffordable);
+            Assert.IsFalse(card.PriceLabel.ClassListContains("build-card__price--invalid"));
+            Assert.AreEqual(DisplayStyle.None, card.PriceCaption.style.display.value);
+        }
+
+        [Test]
+        public void UnlockWithoutABalance_RestoresThePlainPrice()
+        {
+            var card = Card(new CardPrice(1, false), null);
+            card.SetLocked("Requires research: X", () => { });
+            card.SetUnlocked();
+            Assert.AreEqual("Tl 1", card.PriceLabel.text);
+            Assert.IsFalse(card.PriceLabel.ClassListContains("build-card__price--invalid"));
+        }
     }
 }

@@ -1,0 +1,390 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Mogul.Simulation.Milestones;
+using Mogul.Simulation.Session;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Mogul.UI.Hud
+{
+    /// <summary>
+    /// The Milestones panel (milestones-panel spec; game-play-milestones design §6), opened from the Goals pill: the
+    /// Active (progress bar and "412 / 1,000"), Completed (Claim, or "Claimed" with the date) and Upcoming ("After:
+    /// prerequisite") groups. Anchored to the left screen edge between the top HUD row and the bottom bar, scrollable,
+    /// closed by its Close button, a tap outside it or Escape. While open it follows <see cref="MilestoneSystem.Changed"/>.
+    /// </summary>
+    public sealed class MilestonesPanel
+    {
+        public const string InstanceName = "milestones-instance";
+        public const string HiddenClass = "hud--hidden";
+        public const string ActiveEmptyText = "Nothing to work on right now.";
+        public const string CompletedEmptyText = "No milestones reached yet.";
+        public const string UpcomingEmptyText = "No more milestones ahead.";
+        public const string ClaimText = "Claim";
+
+        /// <summary>Gap kept to the HUD elements around the panel (px).</summary>
+        public const float Gap = 8f;
+
+        public const float MaxWidth = 380f;
+
+        private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+        private readonly Func<GameSession> _session;
+        private readonly VisualElement _hud;
+        private readonly Dictionary<string, Row> _rows = new Dictionary<string, Row>();
+        private MilestoneSystem _milestones;
+
+        /// <param name="root">The HUD document root.</param>
+        /// <param name="session">The running game.</param>
+        public MilestonesPanel(VisualElement root, Func<GameSession> session)
+        {
+            _hud = root;
+            _session = session;
+            Container = root.Q(InstanceName);
+            Frame = Container.Q("milestones-frame");
+            Panel = Container.Q("milestones-panel");
+            CloseButton = Container.Q<Button>("milestones-close");
+            Body = Container.Q<ScrollView>("milestones-body");
+            ActiveGroup = Container.Q("milestones-active");
+            CompletedGroup = Container.Q("milestones-completed");
+            UpcomingGroup = Container.Q("milestones-upcoming");
+            ActiveHeading = Container.Q<Label>("milestones-active-heading");
+            CompletedHeading = Container.Q<Label>("milestones-completed-heading");
+            UpcomingHeading = Container.Q<Label>("milestones-upcoming-heading");
+
+            CloseButton.clicked += Close;
+            Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
+            Panel.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
+            Container.RegisterCallback<PointerDownEvent>(OnPointerDown); // a tap outside the frame closes
+            Container.RegisterCallback<GeometryChangedEvent>(_ => Layout());
+            Container.style.display = DisplayStyle.None;
+        }
+
+        public VisualElement Container { get; }
+
+        public VisualElement Frame { get; }
+
+        public VisualElement Panel { get; }
+
+        public Button CloseButton { get; }
+
+        public ScrollView Body { get; }
+
+        public VisualElement ActiveGroup { get; }
+
+        public VisualElement CompletedGroup { get; }
+
+        public VisualElement UpcomingGroup { get; }
+
+        public Label ActiveHeading { get; }
+
+        public Label CompletedHeading { get; }
+
+        public Label UpcomingHeading { get; }
+
+        public bool IsOpen { get; private set; }
+
+        /// <summary>Times the content was rebuilt (for tests: live updates).</summary>
+        public int Refreshes { get; private set; }
+
+        public event Action Opened;
+
+        public event Action Closed;
+
+        /// <summary>The group a milestone's row is in now.</summary>
+        public VisualElement GroupOf(string id) => _rows.TryGetValue(id, out var row) ? row.Root.parent : null;
+
+        /// <summary>A milestone's row: title, detail text, progress bar and Claim button.</summary>
+        public Row RowOf(string id) => _rows.TryGetValue(id, out var row) ? row : null;
+
+        /// <summary>The empty text of a group, or null when it lists milestones.</summary>
+        public static string EmptyTextOf(VisualElement group) =>
+            group.childCount == 1 && group[0] is Label { name: "milestones-empty" } label ? label.text : null;
+
+        public void Toggle()
+        {
+            if (IsOpen)
+            {
+                Close();
+            }
+            else
+            {
+                Open();
+            }
+        }
+
+        public void Open()
+        {
+            var session = _session();
+            if (IsOpen || session == null)
+            {
+                return;
+            }
+
+            IsOpen = true;
+            _milestones = session.Milestones;
+            _milestones.Changed += Refresh;
+            Refresh();
+            Container.RemoveFromClassList(HiddenClass);
+            Container.style.display = DisplayStyle.Flex;
+            Body.scrollOffset = Vector2.zero;
+            Layout();
+            Panel.Focus();
+            Opened?.Invoke();
+        }
+
+        public void Close()
+        {
+            if (!IsOpen)
+            {
+                return;
+            }
+
+            IsOpen = false;
+            if (_milestones != null)
+            {
+                _milestones.Changed -= Refresh;
+                _milestones = null;
+            }
+
+            Container.style.display = DisplayStyle.None;
+            Closed?.Invoke();
+        }
+
+        /// <summary>Rebuilds the three groups from the milestones' current states.</summary>
+        public void Refresh()
+        {
+            var milestones = _milestones;
+            if (milestones == null)
+            {
+                return;
+            }
+
+            Refreshes++;
+            _rows.Clear();
+            ActiveGroup.Clear();
+            CompletedGroup.Clear();
+            UpcomingGroup.Clear();
+            var active = new List<MilestoneDefinition>();
+            var unclaimed = new List<MilestoneDefinition>();
+            var claimed = new List<MilestoneDefinition>();
+            var upcoming = new List<MilestoneDefinition>();
+            foreach (var m in milestones.Catalogue)
+            {
+                switch (milestones.StatusOf(m.Id))
+                {
+                    case MilestoneStatus.Active:
+                        active.Add(m);
+                        break;
+                    case MilestoneStatus.Completed:
+                        unclaimed.Add(m);
+                        break;
+                    case MilestoneStatus.Claimed:
+                        claimed.Add(m);
+                        break;
+                    default:
+                        upcoming.Add(m);
+                        break;
+                }
+            }
+
+            foreach (var m in active)
+            {
+                var measure = milestones.Measure(m.Id);
+                AddRow(ActiveGroup, m, ProgressText(measure, m.Target) + " · " + m.Reward.Text, MilestoneMetrics.Progress(measure, m.Target), false, null);
+            }
+
+            foreach (var m in unclaimed)
+            {
+                AddRow(CompletedGroup, m, "Reward: " + m.Reward.Text, null, true, null);
+            }
+
+            foreach (var m in claimed.OrderBy(m => milestones.StateOf(m.Id).ClaimedAt))
+            {
+                AddRow(CompletedGroup, m, m.Reward.Text, null, false, "Claimed " + DateText(milestones.StateOf(m.Id).ClaimedAt ?? 0));
+            }
+
+            foreach (var m in upcoming)
+            {
+                var after = milestones.Definition(m.PrerequisiteId).Title;
+                AddRow(UpcomingGroup, m, "After: " + after + " · " + m.Reward.Text, null, false, null);
+            }
+
+            ShowGroup(ActiveGroup, ActiveHeading, "Active", active.Count, ActiveEmptyText);
+            ShowGroup(CompletedGroup, CompletedHeading, "Completed", unclaimed.Count + claimed.Count, CompletedEmptyText);
+            ShowGroup(UpcomingGroup, UpcomingHeading, "Upcoming", upcoming.Count, UpcomingEmptyText);
+        }
+
+        /// <summary>"412 / 1,000".</summary>
+        public static string ProgressText(long measure, long target) =>
+            Math.Min(measure, target).ToString("N0", Invariant) + " / " + target.ToString("N0", Invariant);
+
+        /// <summary>The game date of <paramref name="gameSeconds"/> as "3 Nov".</summary>
+        public static string DateText(long gameSeconds) =>
+            Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(gameSeconds).ToString("d MMM", Invariant);
+
+        private void AddRow(VisualElement group, MilestoneDefinition m, string detail, float? progress, bool claim, string claimed)
+        {
+            var row = new Row(m.Id, m.Title, detail, progress, claim ? ClaimText : null, claimed, () => _milestones?.Claim(m.Id));
+            _rows[m.Id] = row;
+            group.Add(row.Root);
+        }
+
+        private static void ShowGroup(VisualElement group, Label heading, string name, int count, string emptyText)
+        {
+            heading.text = name + " (" + count.ToString(Invariant) + ")";
+            if (count == 0)
+            {
+                var empty = new Label(emptyText) { name = "milestones-empty", pickingMode = PickingMode.Ignore };
+                empty.AddToClassList("body");
+                empty.AddToClassList("milestones__empty");
+                group.Add(empty);
+            }
+        }
+
+        /// <summary>
+        /// Keeps the panel left-anchored below the top HUD row (and the speed controls under the money pill), above the
+        /// bottom bar, the Main menu button and the debug toggles, and left of the camera controls.
+        /// </summary>
+        public void Layout()
+        {
+            var area = Container.worldBound;
+            if (float.IsNaN(area.width) || area.width <= 0f)
+            {
+                return;
+            }
+
+            var top = area.yMin + 24f;
+            var bottom = area.yMax - 24f;
+            var right = area.xMax - 24f;
+            top = Mathf.Max(top, Bottom("hud-top-area"), Bottom("notification-line"), Bottom("speed-controls"));
+            bottom = Mathf.Min(bottom, Top("build"), Top("main-menu"));
+            var strip = _hud.Q("camera-controls-strip");
+            if (strip != null && strip.resolvedStyle.display != DisplayStyle.None && strip.worldBound.width > 0f)
+            {
+                right = Mathf.Min(right, strip.worldBound.xMin - Gap);
+            }
+
+            var debug = _hud.Q("debug-stack");
+            if (debug != null && debug.worldBound.width > 0f && debug.worldBound.yMin < bottom)
+            {
+                right = Mathf.Min(right, debug.worldBound.xMin - Gap);
+            }
+
+            Frame.style.top = top - area.yMin;
+            Frame.style.bottom = area.yMax - bottom;
+            Frame.style.left = 24f;
+            Frame.style.width = Mathf.Max(0f, Mathf.Min(MaxWidth, right - area.xMin - 24f));
+        }
+
+        private float Bottom(string name)
+        {
+            var e = _hud.Q(name);
+            return e != null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.height > 0f ? e.worldBound.yMax + Gap : float.NegativeInfinity;
+        }
+
+        private float Top(string name)
+        {
+            var e = _hud.Q(name);
+            return e != null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.height > 0f ? e.worldBound.yMin - Gap : float.PositiveInfinity;
+        }
+
+        private void OnPointerDown(PointerDownEvent evt)
+        {
+            if (IsOpen && evt.target == Container)
+            {
+                evt.StopPropagation();
+                Close();
+            }
+        }
+
+        private void OnCancel(NavigationCancelEvent evt)
+        {
+            evt.StopPropagation();
+            Close();
+        }
+
+        private void OnKey(KeyDownEvent evt)
+        {
+            if (evt.keyCode == KeyCode.Escape)
+            {
+                evt.StopPropagation();
+                Close();
+            }
+        }
+
+        /// <summary>One milestone row.</summary>
+        public sealed class Row
+        {
+            internal Row(string id, string title, string detail, float? progress, string claimText, string claimedText, Action claim)
+            {
+                Id = id;
+                Root = new VisualElement { name = "milestone-" + id };
+                Root.AddToClassList("milestones__row");
+                var top = new VisualElement { pickingMode = PickingMode.Ignore };
+                top.AddToClassList("milestones__row-top");
+                Root.Add(top);
+                var text = new VisualElement { pickingMode = PickingMode.Ignore };
+                text.AddToClassList("milestones__row-text");
+                top.Add(text);
+                Title = new Label(title) { pickingMode = PickingMode.Ignore };
+                Title.AddToClassList("body");
+                Title.AddToClassList("milestones__row-title");
+                text.Add(Title);
+                Detail = new Label(detail) { pickingMode = PickingMode.Ignore };
+                Detail.AddToClassList("caption");
+                Detail.AddToClassList("milestones__row-detail");
+                text.Add(Detail);
+                if (claimText != null)
+                {
+                    ClaimButton = new Button(claim) { name = "milestone-claim-" + id, text = claimText };
+                    ClaimButton.AddToClassList("mogul-button");
+                    ClaimButton.AddToClassList("milestones__claim");
+                    top.Add(ClaimButton);
+                }
+
+                if (claimedText != null)
+                {
+                    Claimed = new Label(claimedText) { pickingMode = PickingMode.Ignore };
+                    Claimed.AddToClassList("caption");
+                    Claimed.AddToClassList("milestones__claimed");
+                    top.Add(Claimed);
+                }
+
+                if (progress.HasValue)
+                {
+                    Progress = progress.Value;
+                    var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+                    bar.AddToClassList("milestones__bar");
+                    BarFill = new VisualElement { pickingMode = PickingMode.Ignore };
+                    BarFill.AddToClassList("milestones__bar-fill");
+                    BarFill.style.width = Length.Percent(Mathf.Clamp01(progress.Value) * 100f);
+                    bar.Add(BarFill);
+                    Root.Add(bar);
+                }
+            }
+
+            public string Id { get; }
+
+            public VisualElement Root { get; }
+
+            public Label Title { get; }
+
+            /// <summary>"412 / 1,000 · Tl 250,000", "Reward: Tl 25,000" or "After: … · Tl 50,000".</summary>
+            public Label Detail { get; }
+
+            /// <summary>Claim, on an unclaimed completed milestone; null otherwise.</summary>
+            public Button ClaimButton { get; }
+
+            /// <summary>"Claimed 3 Nov", on a claimed milestone; null otherwise.</summary>
+            public Label Claimed { get; }
+
+            /// <summary>The bar's fill share (active rows only; 0 otherwise).</summary>
+            public float Progress { get; }
+
+            public VisualElement BarFill { get; }
+        }
+    }
+}

@@ -73,10 +73,23 @@ namespace Mogul.Presentation.Lifts.Tow
                 switch (issue.Kind)
                 {
                     case TowLineIssueKind.BaseGround:
+                    case TowLineIssueKind.BaseTooSteepToLevel:
                         BaseStationInvalid = true;
                         break;
                     case TowLineIssueKind.TopGround:
+                    case TowLineIssueKind.TopTooSteepToLevel:
                         TopStationInvalid = true;
+                        break;
+                    case TowLineIssueKind.Levelling:
+                        if (issue.Limit >= 1f)
+                        {
+                            TopStationInvalid = true;
+                        }
+                        else
+                        {
+                            BaseStationInvalid = true;
+                        }
+
                         break;
                     case TowLineIssueKind.OutsideMap:
                     case TowLineIssueKind.NotUphill:

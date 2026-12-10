@@ -11,8 +11,9 @@ namespace Mogul.Simulation.Research
         public ResearchSnapshot Capture() => new ResearchSnapshot
         {
             Budget = Budget.ToString(),
-            Active = ActiveId ?? string.Empty,
-            Queue = new List<string>(_queue),
+            On = new List<string>(SwitchedOn),
+            Active = string.Empty, // legacy fields, read from older saves only
+            Queue = new List<string>(),
             Points = _points.Where(p => p.Value > 0).OrderBy(p => p.Key, StringComparer.Ordinal)
                 .Select(p => new ResearchPointsSnapshot { Id = p.Key, Points = p.Value }).ToList(),
             Unassigned = UnassignedPoints,
@@ -52,13 +53,17 @@ namespace Mogul.Simulation.Research
                 }
             }
 
-            ActiveId = string.IsNullOrEmpty(snapshot.Active) || Find(snapshot.Active) == null || IsInvented(snapshot.Active) ? null : snapshot.Active;
-            _queue.Clear();
-            foreach (var id in snapshot.Queue ?? new List<string>())
+            // The switched-on set (design §5): the saved set, plus, from a save before format 30 (which wrote no set but
+            // its active project and queue; newer saves write those empty), the active project and every queued project.
+            // Only projects that are available after loading are kept, so removed ids and still-locked ones stay off.
+            _on.Clear();
+            var on = new List<string>(snapshot.On ?? new List<string>()) { snapshot.Active };
+            on.AddRange(snapshot.Queue ?? new List<string>());
+            foreach (var id in on)
             {
-                if (!string.IsNullOrEmpty(id) && Find(id) != null && id != ActiveId && !_queue.Contains(id) && !IsInvented(id) && _queue.Count < MaxQueue)
+                if (IsAvailable(id))
                 {
-                    _queue.Add(id);
+                    _on.Add(id);
                 }
             }
 
@@ -90,6 +95,7 @@ namespace Mogul.Simulation.Research
                 }
 
                 _invented.Add(project.Id);
+                _on.Remove(project.Id); // research-tree "Switched-on node invented by a built item"
                 added.Add(project.Id);
             }
 

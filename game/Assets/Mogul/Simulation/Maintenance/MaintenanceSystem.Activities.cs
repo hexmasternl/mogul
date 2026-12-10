@@ -39,7 +39,7 @@ namespace Mogul.Simulation.Maintenance
             var guard = 0;
             while (dt > 0 && guard++ < 16)
             {
-                if (m.Activity == MechanicActivity.Idle)
+                if (m.Activity == MechanicActivity.Idle || m.Activity == MechanicActivity.DrivingGroomer)
                 {
                     return;
                 }
@@ -97,6 +97,32 @@ namespace Mogul.Simulation.Maintenance
                     m.RemainingSeconds = 0;
                     break;
             }
+        }
+
+        /// <summary>
+        /// <paramref name="m"/> drives a groomer tonight (game-play-mechanic-pool design §2): busy all night, takes no
+        /// lift jobs. Their place stays where they were at 19:00; the night ride is drawn from the driver record.
+        /// </summary>
+        internal void BeginDriving(Mechanic m)
+        {
+            Release(m);
+            m.Activity = MechanicActivity.DrivingGroomer;
+            m.RemainingSeconds = 0;
+            m.Route = null;
+            m.RouteStart = m.Position;
+            m.Target = m.Position;
+        }
+
+        /// <summary>The night run is over: <paramref name="m"/> is idle at their home garage.</summary>
+        internal void EndDriving(Mechanic m)
+        {
+            m.Activity = MechanicActivity.Idle;
+            m.Position = m.Home;
+            m.Heading = m.HomeHeading;
+            m.RouteStart = m.Home;
+            m.Target = m.Home;
+            m.Route = null;
+            m.RemainingSeconds = 0;
         }
 
         /// <summary>Restores the claimed lift to 100% and, when it was stopped, starts it again.</summary>

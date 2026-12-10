@@ -54,8 +54,8 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             yield return SaveAndWait();
-            Assert.AreEqual(SavedTexts.SavedTitle, GameUi.Hud.Notifications.Shown?.Title);
-            Assert.AreEqual(NotificationSeverity.Info, GameUi.Hud.Notifications.Shown.Severity);
+            Assert.AreEqual(SavedTexts.SavedTitle, GameUi.Hud.Notifications.Latest?.Title);
+            Assert.AreEqual(NotificationSeverity.Info, GameUi.Hud.Notifications.Latest.Severity);
         }
 
         [UnityTest]
@@ -66,8 +66,8 @@ namespace Mogul.Tests
             yield return SaveAndWait(SaveReason.Autosave);
 
             Assert.IsFalse(Service.LastResult.Value.Succeeded);
-            Assert.AreEqual(SavedTexts.FailedTitle, GameUi.Hud.Notifications.Shown?.Title, "even an autosave reports a failure");
-            Assert.AreEqual(NotificationSeverity.Warning, GameUi.Hud.Notifications.Shown.Severity);
+            Assert.AreEqual(SavedTexts.FailedTitle, GameUi.Hud.Notifications.Latest?.Title, "even an autosave reports a failure");
+            Assert.AreEqual(NotificationSeverity.Warning, GameUi.Hud.Notifications.Latest.Severity);
             var steps = Game.Clock.Steps;
             PlayOn();
             yield return null;

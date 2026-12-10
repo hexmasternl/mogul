@@ -11,10 +11,16 @@ namespace Mogul.Simulation.Saving
         /// <summary>The budget preset as its name ("None", "Low", "Medium", "High").</summary>
         public string Budget = "None";
 
-        /// <summary>The active project's id; empty when none.</summary>
+        /// <summary>The switched-on project ids in catalogue order (format 30, game-play-research-parallel-projects design §5).</summary>
+        public List<string> On = new List<string>();
+
+        /// <summary>
+        /// Legacy (formats 15 to 29): the active project's id. Written empty; on load an older save's active project comes
+        /// back switched on when it is available.
+        /// </summary>
         public string Active = "";
 
-        /// <summary>The queued project ids in order.</summary>
+        /// <summary>Legacy (formats 15 to 29): the queued project ids. Written empty; on load the available ones come back switched on.</summary>
         public List<string> Queue = new List<string>();
 
         /// <summary>Each project's collected points (projects with points only, ordered by id).</summary>

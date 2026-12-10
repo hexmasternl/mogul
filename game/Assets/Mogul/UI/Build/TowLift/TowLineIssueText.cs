@@ -45,6 +45,9 @@ namespace Mogul.UI.Build.TowLift
                 case TowLineIssueKind.Downhill: return Downhill;
                 case TowLineIssueKind.BaseGround: return BaseGround;
                 case TowLineIssueKind.TopGround: return TopGround;
+                case TowLineIssueKind.BaseTooSteepToLevel: return LevellingIssueText.TooSteepToLevel("base station");
+                case TowLineIssueKind.TopTooSteepToLevel: return LevellingIssueText.TooSteepToLevel("top station");
+                case TowLineIssueKind.Levelling: return LevellingIssueText.Format(issue.Actual, issue.Limit >= 1f ? "top station" : "base station");
                 case TowLineIssueKind.CableClearance: return CableClearance;
                 case TowLineIssueKind.Shack: return Shack;
                 case TowLineIssueKind.Rocks: return Rocks;

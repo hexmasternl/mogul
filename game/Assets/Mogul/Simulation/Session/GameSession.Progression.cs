@@ -201,6 +201,7 @@ namespace Mogul.Simulation.Session
             if (GameCalendar.DayIndexAt(before) != GameCalendar.DayIndexAt(now))
             {
                 DailySkiers.CloseDay();
+                Visitors.CloseVisitorDay();
             }
 
             _unlocks.Refresh();

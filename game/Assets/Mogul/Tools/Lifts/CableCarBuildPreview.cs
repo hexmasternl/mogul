@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Mogul.Presentation.Lifts.CableCar;
 using Mogul.Presentation.Lifts.Tow;
+using Mogul.Presentation.Terrain;
 using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Terrain;
@@ -43,6 +44,9 @@ namespace Mogul.Tools.Lifts
         /// <summary>The line view while a line is shown; null in step 1.</summary>
         public CableCarView Line { get; private set; }
 
+        /// <summary>The base station levelling drawn now (lives under the preview root; null before the first show).</summary>
+        public LevellingPreview Levelling { get; private set; }
+
         /// <summary>Warning signs and cleared-tree discs shown now.</summary>
         public int Markers => _markers.Count;
 
@@ -66,6 +70,8 @@ namespace Mogul.Tools.Lifts
             _root = new GameObject("Cable car build preview");
             _root.transform.SetParent(_parent, false);
             var plan = tool.State == CableCarToolState.PlaceBase ? null : tool.Plan;
+            Levelling = new LevellingPreview(_root.transform, _ghosts != null ? _ghosts.Marker : null);
+            Levelling.Show(plan?.Levellings, plan?.RefusedLevellings, _terrain); // the levelled base area and band (lift-station-levelling)
             if (plan?.Path == null)
             {
                 BaseAlone(tool.BasePosition, tool.BaseIssues.Count == 0 && (plan == null || plan.IsValid), tool.Type.Id);

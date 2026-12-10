@@ -186,7 +186,7 @@ namespace Mogul.Tests
             Hud.UseNotifications(feed);
             feed.Raise(NotificationSeverity.Info, "Lift opened", "Details.");
             yield return Settle();
-            Click(Hud.Drawer.LineButton);
+            Click(Hud.Drawer.Pill.TitleButton);
             yield return Settle();
             Assert.IsTrue(Hud.Drawer.DrawerVisible, "the drawer is expanded");
             Click(Menu.Pill);
@@ -218,7 +218,7 @@ namespace Mogul.Tests
             Click(Menu.Pill);
             yield return Settle();
             Assert.IsTrue(Menu.IsOpen);
-            Click(Hud.Drawer.LineButton);
+            Click(Hud.Drawer.Pill.TitleButton);
             yield return Settle();
             Assert.IsTrue(Hud.Notifications.IsOpen, "the drawer opened");
             Assert.IsFalse(Menu.IsOpen, "the menu closed");

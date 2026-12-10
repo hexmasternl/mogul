@@ -68,5 +68,21 @@ namespace Mogul.Simulation.Views
 
         /// <summary>Opens the Research panel.</summary>
         public const string OpenResearch = "research";
+
+        /// <summary>Opens the Staff panel (game-play-mechanic-pool design §3).</summary>
+        public const string OpenStaff = "staff";
+
+        /// <summary>
+        /// Claims a milestone's reward (game-play-milestones design §5): the action id is this prefix plus the milestone
+        /// id, a plain value so it survives saving; the action is available only while the reward waits to be claimed.
+        /// </summary>
+        public const string ClaimMilestonePrefix = "claim-milestone:";
+
+        /// <summary>The action id that claims milestone <paramref name="milestoneId"/>.</summary>
+        public static string ClaimMilestone(string milestoneId) => ClaimMilestonePrefix + milestoneId;
+
+        /// <summary>The milestone id of a claim action id, or null when <paramref name="actionId"/> is another action.</summary>
+        public static string ClaimedMilestoneOf(string actionId) =>
+            actionId != null && actionId.StartsWith(ClaimMilestonePrefix, StringComparison.Ordinal) ? actionId.Substring(ClaimMilestonePrefix.Length) : null;
     }
 }

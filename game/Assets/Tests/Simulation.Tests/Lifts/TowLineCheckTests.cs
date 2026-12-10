@@ -71,20 +71,24 @@ namespace Mogul.Tests.Lifts
         }
 
         [Test]
-        public void BaseOnA20DegreeBank_IsInvalidBeforeAnyTop()
+        public void BaseOnA20DegreeBank_IsLevelled_AndACliffIsTooSteepToLevel()
         {
-            var issues = TowLineSolver.CheckBase(Base, SyntheticTowTerrain.Slope(20f));
-            Assert.AreEqual(TowLineIssueKind.BaseGround, issues.Single().Kind);
-            Assert.IsEmpty(TowLineSolver.CheckBase(Base, SyntheticTowTerrain.Slope(15f)), "15 degree ground is fine");
+            var issues = TowLineSolver.CheckBase(Base, SyntheticTowTerrain.Slope(20f), null, null, out var levelling);
+            Assert.IsEmpty(issues, "20 degree ground is levelled (lift-station-levelling)");
+            Assert.IsNotNull(levelling);
+            Assert.IsEmpty(TowLineSolver.CheckBase(Base, SyntheticTowTerrain.Slope(15f), null, null, out var none), "15 degree ground is fine");
+            Assert.IsNull(none, "ground that passes is not levelled");
+            Assert.AreEqual(TowLineIssueKind.BaseTooSteepToLevel, TowLineSolver.CheckBase(Base, SyntheticTowTerrain.Slope(60f)).Single().Kind);
         }
 
         [Test]
-        public void TopStationOn18DegreeGround_IsInvalid()
+        public void TopStationOn18DegreeGround_IsLevelled()
         {
             var top = TopFor(300f, 15f);
             var plan = Solve(SyntheticTowTerrain.SlopeWithStep(15f, top.y - 15f, top.y + 40f, 18f), top);
-            Assert.IsTrue(plan.Issues.Any(i => i.Kind == TowLineIssueKind.TopGround), Describe(plan));
-            Assert.IsFalse(plan.Issues.Any(i => i.Kind == TowLineIssueKind.BaseGround));
+            Assert.IsFalse(plan.Issues.Any(i => i.Kind == TowLineIssueKind.TopGround || i.Kind == TowLineIssueKind.BaseGround), Describe(plan));
+            Assert.AreEqual(1, plan.Levellings.Count, Describe(plan));
+            Assert.Greater(plan.Levellings[0].Area.Centre.y, top.y, "the top apron lies beyond the station");
         }
 
         [Test]

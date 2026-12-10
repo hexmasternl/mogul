@@ -94,7 +94,7 @@
     "monthlyTaler": { "none": 0, "low": 20000, "medium": 50000, "high": 120000 },
     "talerPerPoint": 1000
   },
-  "staff": { "mechanicWagePerDayTaler": 230, "instructorWagePerDayTaler": 190 },
+  "staff": { "mechanicWagePerDayTaler": 230, "instructorWagePerDayTaler": 190, "winchGroomerConversionTaler": 40000 },
   "inspections": {
     "button-lift": 1500,
     "t-bar": 2500,

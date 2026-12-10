@@ -94,9 +94,9 @@ namespace Mogul.Tests.Services
         [Test]
         public void VehicleKinds_HaveNamesAndDistinctStableIds()
         {
-            CollectionAssert.AreEqual(new[] { "Piste groomer", "Snowmobile", "Snowmobile with rescue sled" },
+            CollectionAssert.AreEqual(new[] { "Piste groomer", "Winch groomer", "Snowmobile", "Snowmobile with rescue sled" },
                 ServiceVehicles.All.Select(ServiceVehicles.NameOf).ToArray());
-            CollectionAssert.AreEqual(new[] { "vehicle.piste-groomer", "vehicle.snowmobile", "vehicle.snowmobile-rescue-sled" },
+            CollectionAssert.AreEqual(new[] { "vehicle.piste-groomer", "vehicle.winch-groomer", "vehicle.snowmobile", "vehicle.snowmobile-rescue-sled" },
                 ServiceVehicles.All.Select(ServiceVehicles.IdOf).ToArray());
             foreach (var kind in ServiceVehicles.All)
             {

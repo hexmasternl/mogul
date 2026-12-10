@@ -25,6 +25,7 @@ namespace Mogul.Simulation.Session
             InPlayArea = InPlayArea,
             OnSlope = rect => SlopeInTheWay(rect, Mogul.Simulation.Slopes.SlopeLimits.AerialClearance),
             Cables = LiftCables(),
+            Levelling = LevellingSite(),
         };
 
         /// <summary>
@@ -42,7 +43,8 @@ namespace Mogul.Simulation.Session
         public List<CableCarLineIssue> CheckCableCarBase(float2 basePlatform) => CableCarLineSolver.CheckBase(basePlatform, TowTerrain, CableCarSite());
 
         /// <summary>A cable car's price: two stations (rock clearing included), the line in whole metres, the trees.</summary>
-        public Quote QuoteCableCarLine(CableCarLinePlan plan) => Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, 2);
+        public Quote QuoteCableCarLine(CableCarLinePlan plan) =>
+            Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, 2, plan.Levellings, plan.ClearedRocks);
 
         /// <summary>The built lifts' cables as polylines about 5 m apart (x, altitude, z), for crossing checks.</summary>
         public List<IReadOnlyList<float3>> LiftCables(int exceptLiftId = -1)
@@ -186,7 +188,7 @@ namespace Mogul.Simulation.Lifts.CableCar
             var price = session.QuoteCableCarLine(plan);
             var paid = session.ChargeBuild(price, Quote, TypeId);
             return paid.IsOk
-                ? new BuildCableCarResult(session.AddCableCar(plan), plan, price, paid)
+                ? new BuildCableCarResult(session.AddCableCar(session.Levelled(plan, plan.Levellings)), plan, price, paid)
                 : new BuildCableCarResult(null, plan, price, paid);
         }
     }

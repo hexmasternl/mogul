@@ -41,12 +41,13 @@ namespace Mogul.Tests
             var result = new Dictionary<string, Rect>
             {
                 ["money pill"] = Hud.MoneyPill.worldBound,
+                ["Goals pill"] = Hud.GoalsPill.worldBound, // game-play-milestones 4.2
                 ["speed controls"] = GameUi.SpeedControls.Root.worldBound, // game-hud-time-controls 3.2
                 ["Resort pill"] = HudRoot.Q("resort-pill").worldBound,
                 ["time pill"] = Hud.TimePill.worldBound,
                 ["weather pill"] = Hud.WeatherPill.worldBound,
                 ["visitors pill"] = Hud.VisitorsPill.worldBound,
-                ["notification line"] = Hud.Drawer.Line.worldBound,
+                ["notification pill"] = Hud.NotificationPill.worldBound,
                 ["Build button"] = GameUi.BuildMenu.BuildButton.worldBound,
                 ["Main menu button"] = Hud.MainMenuButton.worldBound,
                 ["camera controls"] = HudRoot.Q("camera-controls-strip").worldBound,
@@ -66,7 +67,7 @@ namespace Mogul.Tests
 
         private static void AssertLaidOutWithoutOverlap(string where)
         {
-            Assert.IsTrue(Hud.Drawer.LineVisible, $"{where}: the notification line shows");
+            Assert.IsTrue(Hud.Drawer.Pill.Visible, $"{where}: the notification pill shows");
             var safe = SafeContent;
             var elements = new List<KeyValuePair<string, Rect>>(Elements());
             foreach (var (name, rect) in elements)
@@ -85,7 +86,7 @@ namespace Mogul.Tests
             }
 
             // The title is cut off on one line, never wrapped: the line is no taller than a hit target plus a little.
-            Assert.LessOrEqual(Hud.Drawer.LineTitle.layout.height, 30f, $"{where}: the title stays on one line");
+            Assert.LessOrEqual(Hud.Pill.Label.layout.height, 30f, $"{where}: the title stays on one line");
         }
 
         private IEnumerator NewGameWithLongNotification()
@@ -193,7 +194,7 @@ namespace Mogul.Tests
         public IEnumerator NothingOverlaps_AtEverySupportedShape_AtTheSmallestAndLargestUiScale()
         {
             yield return NewGameWithLongNotification();
-            foreach (var scale in new[] { SmallestScale, LargestScale })
+            foreach (var scale in GameSettings.AllowedUiScales) // every UI scale, with the Goals pill (game-play-milestones 4.2)
             {
                 SetScale(scale);
                 foreach (var size in Screens)
@@ -446,24 +447,24 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator NarrowWindow_LineStaysClearOfThePills_At1440x1080LargestScale()
+        public IEnumerator NarrowWindow_PillStaysClearOfThePills_At1440x1080LargestScale()
         {
             yield return NewGameWithLongNotification();
             SetScale(LargestScale);
             var texture = UseClearedScreenSize(1440, 1080);
             yield return Frames(4);
-            var line = Hud.Drawer.Line.worldBound;
+            var line = Hud.NotificationPill.worldBound;
             foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "line and " + pill.name);
             }
 
-            Assert.IsTrue(Hud.Drawer.Line.worldBound.width >= 200f, "the line keeps a readable width");
+            Assert.GreaterOrEqual(Hud.NotificationPill.layout.width, 176f - 0.5f, "the pill keeps at least its minimum width (icon, handle, OK)");
             Object.Destroy(texture);
         }
 
         [UnityTest]
-        public IEnumerator TooNarrowForTheCentreSlot_LineMovesUnderThePills_AndBack()
+        public IEnumerator TooNarrowForTheCentreSlot_PillMovesUnderThePills_AndBack()
         {
             yield return NewGameWithLongNotification();
             SetScale(LargestScale);
@@ -472,7 +473,7 @@ namespace Mogul.Tests
 
             Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
             Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
-            var line = Hud.Drawer.Line.worldBound;
+            var line = Hud.NotificationPill.worldBound;
             foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
@@ -484,10 +485,32 @@ namespace Mogul.Tests
 
             App.Ui.Panel.targetTexture = null;
             Object.Destroy(texture);
-            texture = UseClearedScreenSize(1920, 1080);
+            texture = UseClearedScreenSize(2560, 1080); // with the Goals pill, 16:9 at 130 % leaves the centre just under 240 reference px
             yield return Frames(4);
             Assert.IsFalse(Hud.LineWrapped, "back in the top bar when there is room");
-            Assert.AreSame(Hud.TopCentre, Hud.Drawer.Line.parent);
+            Assert.AreSame(Hud.TopCentre, Hud.NotificationPill.parent);
+            Object.Destroy(texture);
+        }
+
+        /// <summary>game-hud "Wide window" (game-ui-notification-pill 4.1): the pill stretches between the money group and Resort.</summary>
+        [UnityTest]
+        public IEnumerator WideWindow_PillStretchesBetweenTheMoneyGroupAndResort_WithSpace4Gaps([Values(100, 130)] int scale)
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(scale);
+            var texture = UseClearedScreenSize(2560, 1080);
+            yield return new WaitForSecondsRealtime(0.5f);
+            var pill = Hud.NotificationPill.worldBound;
+            var left = Hud.GoalsPill.worldBound;
+            var resort = HudRoot.Q("resort-pill").worldBound;
+            var px = HudRoot.worldBound.width / HudRoot.layout.width;
+            Assert.IsFalse(Hud.LineWrapped);
+            Assert.AreEqual(16f, (pill.xMin - left.xMax) / px, 1f, "space-4 after the money and Goals pills");
+            Assert.AreEqual(16f, (resort.xMin - pill.xMax) / px, 1f, "space-4 before the Resort pill");
+            Assert.AreEqual(resort.yMin, pill.yMin, 2f, "on the Resort pill's row");
+            AssertLaidOutWithoutOverlap($"2560x1080 at {scale} %");
+            Capture(texture, "hud-layout-wide-pill-" + scale);
+            App.Ui.Panel.targetTexture = null;
             Object.Destroy(texture);
         }
     }

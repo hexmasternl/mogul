@@ -8,39 +8,13 @@ using UnityEngine.UIElements;
 
 namespace Mogul.UI.Hud
 {
-    /// <summary>How a project card is shown (research-panel "Active project and queue shown first").</summary>
-    public enum ResearchCardKind
-    {
-        Active,
-        Queued,
-        Available,
-        Locked,
-    }
-
-    /// <summary>One card in the order the panel shows it.</summary>
-    public readonly struct ResearchCardEntry
-    {
-        public ResearchCardEntry(ResearchProject project, ResearchCardKind kind, int queuePosition)
-        {
-            Project = project;
-            Kind = kind;
-            QueuePosition = queuePosition;
-        }
-
-        public ResearchProject Project { get; }
-
-        public ResearchCardKind Kind { get; }
-
-        /// <summary>1-based place in the queue (queued cards only; 0 otherwise).</summary>
-        public int QueuePosition { get; }
-    }
-
     /// <summary>
-    /// The Research panel (game-play-research-panel design §8, research-panel spec), opened from the Resort menu: the
-    /// budget presets, the daily instalment, the money paid this month and season, the status, a card per project
-    /// that isn't invented (active, queued and numbered, available, locked) with its actions, and the collapsed
-    /// invented list. Anchored to the right screen edge between the top HUD row and the bottom bar, scrollable, and
-    /// closed by its Close button, a tap outside it or Escape. While open it follows <see cref="ResearchSystem.Changed"/>.
+    /// The Research panel (game-play-research-parallel-projects design §6, research-panel spec), opened from the Resort
+    /// menu: the budget presets, the daily instalment, the money paid this month and season, the status, a row per
+    /// available project in catalogue order (name, description, what it unlocks, progress bar and percentage, the
+    /// estimated finish and an on/off switch), and the collapsed invented list. Locked and planned projects are not
+    /// shown. Anchored to the right screen edge between the top HUD row and the bottom bar, scrollable, and closed by
+    /// its Close button, a tap outside it or Escape. While open it follows <see cref="ResearchSystem.Changed"/>.
     /// </summary>
     public sealed class ResearchPanel
     {
@@ -50,9 +24,11 @@ namespace Mogul.UI.Hud
         public const string InstanceName = "research-instance";
         public const string HiddenClass = "hud--hidden";
         public const string SelectedClass = "research__budget--selected";
-        public const string QueueFullText = "Queue full";
         public const string NoEstimateText = "No estimate";
-        public const string ComingSoonText = "Coming soon";
+        public const string SwitchedOffText = "Switched off";
+        public const string OnText = "On";
+        public const string OffText = "Off";
+        public const string HintText = "No research selected: points are being saved";
 
         /// <summary>Gap kept to the HUD elements around the panel (px).</summary>
         public const float Gap = 8f;
@@ -81,7 +57,9 @@ namespace Mogul.UI.Hud
             Instalment = Container.Q<Label>("research-instalment");
             SpentMonth = Container.Q<Label>("research-spent-month");
             SpentSeason = Container.Q<Label>("research-spent-season");
-            Cards = Container.Q("research-cards");
+            Rows = Container.Q("research-list");
+            Hint = Container.Q<Label>("research-hint");
+            Hint.text = HintText;
             InventedToggle = Container.Q<Button>("research-invented-toggle");
             InventedList = Container.Q("research-invented");
             var budgets = Container.Q("research-budgets");
@@ -95,8 +73,6 @@ namespace Mogul.UI.Hud
                 budgets.Add(button);
             }
 
-            Tree = new ResearchTreeView(session);
-            Container.Q("research-tree-host").Add(Tree.Root);
             InventedToggle.clicked += () => SetInventedExpanded(!InventedExpanded);
             CloseButton.clicked += Close;
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
@@ -124,15 +100,17 @@ namespace Mogul.UI.Hud
 
         public Label SpentSeason { get; }
 
-        /// <summary>The project cards, in display order.</summary>
-        public VisualElement Cards { get; }
+        /// <summary>The project rows, in catalogue order.</summary>
+        public VisualElement Rows { get; }
+
+        /// <summary>"No research selected: points are being saved", above the rows while nothing is switched on.</summary>
+        public Label Hint { get; }
+
+        public bool HintShown => Hint.style.display != DisplayStyle.None;
 
         public Button InventedToggle { get; }
 
         public VisualElement InventedList { get; }
-
-        /// <summary>The research tree graph (game-research-tree design §7).</summary>
-        public ResearchTreeView Tree { get; }
 
         public bool InventedExpanded { get; private set; }
 
@@ -149,13 +127,16 @@ namespace Mogul.UI.Hud
 
         public bool IsSelected(ResearchBudget budget) => _budgets[budget].ClassListContains(SelectedClass);
 
-        /// <summary>The card of a project; null when it has none (invented or unknown).</summary>
-        public VisualElement CardOf(string projectId) => Cards.Q(CardName(projectId));
+        /// <summary>The row of a project; null when it has none (locked, planned, invented or unknown).</summary>
+        public VisualElement RowOf(string projectId) => Rows.Q(RowName(projectId));
 
-        /// <summary>A card's action button ("start", "queue", "stop", "up", "down", "remove"); null when the card has none.</summary>
-        public Button ActionOf(string projectId, string action) => CardOf(projectId)?.Q<Button>(CardName(projectId) + "-" + action);
+        /// <summary>The on/off switch of a project's row; null when it has no row.</summary>
+        public Toggle SwitchOf(string projectId) => RowOf(projectId)?.Q<Toggle>(RowName(projectId) + "-switch");
 
-        public static string CardName(string projectId) => "research-card-" + projectId.Replace('.', '-');
+        /// <summary>A text of a project's row ("name", "description", "unlocks", "percent", "estimate"); null when it has no row.</summary>
+        public Label TextOf(string projectId, string part) => RowOf(projectId)?.Q<Label>(RowName(projectId) + "-" + part);
+
+        public static string RowName(string projectId) => "research-row-" + projectId.Replace('.', '-');
 
         public static string BudgetText(ResearchBudget budget) =>
             $"{ResearchBudgetPresets.NameOf(budget)} · {HudFormat.Taler(ResearchBudgetPresets.MonthlyTaler(budget))} / month";
@@ -168,55 +149,36 @@ namespace Mogul.UI.Hud
             _ => "Idle (no project)",
         };
 
-        public static string PointsText(double have, double need) =>
-            $"{Math.Floor(have * 10 + 1e-9) / 10:0.#} / {need:0.#} RP".Replace(',', '.');
+        /// <summary>The progress as a whole percentage, rounded down: "25 %".</summary>
+        public static string PercentText(double have, double need) =>
+            $"{(need <= 0 ? 100 : (int)Math.Floor(Math.Max(0, Math.Min(1, have / need)) * 100 + 1e-9)).ToString(CultureInfo.InvariantCulture)} %";
 
-        public static string DateText(DateTime date) => date.ToString("d MMMM yyyy", Figures);
+        public static string DateText(DateTime date) => date.ToString("d MMM yyyy", Figures);
 
-        /// <summary>"Requires: A, B" for the prerequisites of <paramref name="projectId"/> that are not invented.</summary>
-        public static string RequiresText(ResearchSystem research, string projectId)
+        public static string UnlocksText(ResearchProject p) =>
+            "Unlocks: " + (p.UnlocksText.Length > 0 ? p.UnlocksText : string.Join(", ", p.Unlocks));
+
+        /// <summary>The estimate line of a row: "Switched off", "No estimate" (budget None, beyond the horizon) or "Done by 7 Dec 2026".</summary>
+        public static string EstimateText(ResearchSystem research, string projectId, DateTime today)
         {
-            var names = new List<string>();
-            foreach (var p in research.MissingPrerequisites(projectId))
+            if (!research.IsOn(projectId))
             {
-                names.Add(p.Name);
+                return SwitchedOffText;
             }
 
-            return "Requires: " + string.Join(", ", names);
+            var finish = research.EstimatedFinish(projectId, today);
+            return finish.HasValue ? "Done by " + DateText(finish.Value) : NoEstimateText;
         }
 
-        /// <summary>The cards in display order: the active project, the queue (numbered), then available, then locked.</summary>
-        public static List<ResearchCardEntry> CardOrder(ResearchSystem research)
+        /// <summary>The listed projects (research-panel "Project cards"): every available project, in catalogue order.</summary>
+        public static List<ResearchProject> ListOrder(ResearchSystem research)
         {
-            var list = new List<ResearchCardEntry>();
-            var active = research.Find(research.ActiveId);
-            if (active != null)
+            var list = new List<ResearchProject>();
+            foreach (var p in research.Catalogue)
             {
-                list.Add(new ResearchCardEntry(active, ResearchCardKind.Active, 0));
-            }
-
-            for (var i = 0; i < research.Queue.Count; i++)
-            {
-                var queued = research.Find(research.Queue[i]);
-                if (queued != null)
+                if (research.IsAvailable(p.Id))
                 {
-                    list.Add(new ResearchCardEntry(queued, ResearchCardKind.Queued, i + 1));
-                }
-            }
-
-            foreach (var kind in new[] { ResearchCardKind.Available, ResearchCardKind.Locked })
-            {
-                foreach (var p in research.Catalogue)
-                {
-                    if (research.IsInvented(p.Id) || p.Id == research.ActiveId || research.IsQueued(p.Id))
-                    {
-                        continue;
-                    }
-
-                    if (research.IsAvailable(p.Id) == (kind == ResearchCardKind.Available))
-                    {
-                        list.Add(new ResearchCardEntry(p, kind, 0));
-                    }
+                    list.Add(p);
                 }
             }
 
@@ -235,7 +197,6 @@ namespace Mogul.UI.Hud
             _research = session.Research;
             _research.Changed += Refresh;
             SetInventedExpanded(false);
-            Tree.Bind(_research);
             Refresh();
             Container.RemoveFromClassList(HiddenClass);
             Container.style.display = DisplayStyle.Flex;
@@ -270,7 +231,7 @@ namespace Mogul.UI.Hud
             RefreshInvented();
         }
 
-        /// <summary>Shows the latest budget, spending, status, cards and inventions; keeps keyboard focus on the same control.</summary>
+        /// <summary>Shows the latest budget, spending, status, rows and inventions; keeps keyboard focus on the same control.</summary>
         public void Refresh()
         {
             var session = _session();
@@ -296,15 +257,16 @@ namespace Mogul.UI.Hud
             SpentMonth.text = "Spent this month: " + HudFormat.Taler(_research.SpentThisMonthTaler(today));
             SpentSeason.text = "Spent this season: " + HudFormat.Taler(_research.SpentThisSeasonTaler(today));
 
-            Cards.Clear();
-            foreach (var entry in CardOrder(_research))
+            // research-panel "Hint when nothing is switched on".
+            Hint.style.display = _research.SwitchedOn.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            Rows.Clear();
+            foreach (var project in ListOrder(_research))
             {
-                Cards.Add(BuildCard(entry, today));
+                Rows.Add(BuildRow(project, today));
             }
 
             RefreshInvented();
-            Tree.Refresh();
-            if (focusedName != null && !string.IsNullOrEmpty(focusedName))
+            if (!string.IsNullOrEmpty(focusedName))
             {
                 var again = Container.Q(focusedName);
                 (again != null && again.canGrabFocus ? again : Panel).Focus();
@@ -330,124 +292,72 @@ namespace Mogul.UI.Hud
             }
         }
 
-        private VisualElement BuildCard(ResearchCardEntry entry, DateTime today)
+        private VisualElement BuildRow(ResearchProject p, DateTime today)
         {
-            var p = entry.Project;
-            var name = CardName(p.Id);
-            var card = new VisualElement { name = name };
-            card.AddToClassList("research__card");
-            card.EnableInClassList("research__card--active", entry.Kind == ResearchCardKind.Active);
+            var name = RowName(p.Id);
+            var on = _research.IsOn(p.Id);
+            var row = new VisualElement { name = name };
+            row.AddToClassList("research__card");
+            row.EnableInClassList("research__card--on", on);
 
-            var head = new VisualElement { pickingMode = PickingMode.Ignore };
+            var head = new VisualElement();
             head.AddToClassList("research__card-head");
-            head.Add(CardLabel(name + "-name", p.Name, "research__card-name"));
-            var tag = entry.Kind switch
+            var titles = new VisualElement { pickingMode = PickingMode.Ignore };
+            titles.AddToClassList("research__card-titles");
+            titles.Add(RowLabel(name + "-name", p.Name, "research__card-name"));
+            titles.Add(RowLabel(name + "-unlocks", UnlocksText(p), "research__card-line"));
+            head.Add(titles);
+            head.Add(BuildSwitch(name + "-switch", p.Id, on));
+            row.Add(head);
+
+            if (p.Description.Length > 0)
             {
-                ResearchCardKind.Active => "Active",
-                ResearchCardKind.Queued => entry.QueuePosition.ToString(CultureInfo.InvariantCulture),
-                ResearchCardKind.Locked => p.Planned ? ComingSoonText : "Locked",
-                _ => string.Empty,
-            };
-            if (tag.Length > 0)
-            {
-                head.Add(CardLabel(name + "-tag", tag, "research__card-tag"));
+                row.Add(RowLabel(name + "-description", p.Description, "research__card-line"));
             }
 
-            card.Add(head);
-            card.Add(CardLabel(name + "-branch", "Branch: " + p.Branch, "research__card-line"));
-            card.Add(CardLabel(name + "-unlocks", "Unlocks: " + (p.UnlocksText.Length > 0 ? p.UnlocksText : string.Join(", ", p.Unlocks)), "research__card-line"));
+            var progress = new VisualElement { pickingMode = PickingMode.Ignore };
+            progress.AddToClassList("research__progress");
             var have = _research.PointsOf(p.Id);
             var bar = new VisualElement { name = name + "-bar", pickingMode = PickingMode.Ignore };
             bar.AddToClassList("research__bar");
-            var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+            var fill = new VisualElement { name = name + "-bar-fill", pickingMode = PickingMode.Ignore };
             fill.AddToClassList("research__bar-fill");
             fill.style.width = Length.Percent((float)Math.Max(0, Math.Min(100, have / p.Points * 100)));
             bar.Add(fill);
-            card.Add(bar);
-            card.Add(CardLabel(name + "-points", PointsText(have, p.Points), "research__card-line"));
-
-            if (entry.Kind == ResearchCardKind.Locked)
-            {
-                var row = new VisualElement { pickingMode = PickingMode.Ignore };
-                row.AddToClassList("research__lock-row");
-                var icon = new VisualElement { name = name + "-lock", pickingMode = PickingMode.Ignore };
-                icon.AddToClassList("research__lock");
-                row.Add(icon);
-                row.Add(CardLabel(name + "-requires", p.Planned ? ComingSoonText + ": not in the game yet" : RequiresText(_research, p.Id), "research__card-line"));
-                card.Add(row);
-            }
-            else
-            {
-                var prerequisites = new List<string>();
-                foreach (var pre in p.Prerequisites)
-                {
-                    prerequisites.Add(_research.Find(pre)?.Name ?? pre);
-                }
-
-                card.Add(CardLabel(name + "-prerequisites",
-                    "Prerequisites: " + (prerequisites.Count == 0 ? "none" : string.Join(", ", prerequisites)), "research__card-line"));
-            }
-
-            if (entry.Kind == ResearchCardKind.Active || entry.Kind == ResearchCardKind.Queued)
-            {
-                var finish = _research.EstimatedFinish(p.Id, today);
-                card.Add(CardLabel(name + "-estimate", finish.HasValue ? "Estimated finish: " + DateText(finish.Value) : NoEstimateText, "research__card-line"));
-            }
-
-            var actions = new VisualElement();
-            actions.AddToClassList("research__actions");
-            var session = _session();
-            switch (entry.Kind)
-            {
-                case ResearchCardKind.Available:
-                    actions.Add(MakeAction(name, "start", "Start", () => session?.StartResearch(p.Id)));
-                    var full = _research.QueueFull;
-                    var queue = MakeAction(name, "queue", full ? QueueFullText : "Queue", () => session?.QueueResearch(p.Id));
-                    queue.SetEnabled(!full);
-                    actions.Add(queue);
-                    break;
-                case ResearchCardKind.Active:
-                    actions.Add(MakeAction(name, "stop", "Stop", () => session?.StopResearch()));
-                    break;
-                case ResearchCardKind.Queued:
-                    var up = MakeAction(name, "up", "Move up", () => session?.MoveQueued(p.Id, -1));
-                    up.SetEnabled(entry.QueuePosition > 1);
-                    var down = MakeAction(name, "down", "Move down", () => session?.MoveQueued(p.Id, +1));
-                    down.SetEnabled(entry.QueuePosition < _research.Queue.Count);
-                    actions.Add(up);
-                    actions.Add(down);
-                    actions.Add(MakeAction(name, "remove", "Remove", () => session?.RemoveQueued(p.Id)));
-                    break;
-                case ResearchCardKind.Locked when _research.ActiveId != null && _research.CanQueue(p.Id):
-                    var behind = _research.QueueFull;
-                    var queueBehind = MakeAction(name, "queue", behind ? QueueFullText : "Queue", () => session?.QueueResearch(p.Id));
-                    queueBehind.SetEnabled(!behind); // queued behind its active or queued prerequisite (research-tree)
-                    actions.Add(queueBehind);
-                    break;
-            }
-
-            if (actions.childCount > 0)
-            {
-                card.Add(actions);
-            }
-
-            return card;
+            progress.Add(bar);
+            progress.Add(RowLabel(name + "-percent", PercentText(have, p.Points), "research__percent"));
+            row.Add(progress);
+            row.Add(RowLabel(name + "-estimate", EstimateText(_research, p.Id, today), "research__card-line"));
+            return row;
         }
 
-        private static Label CardLabel(string name, string text, string style)
+        /// <summary>
+        /// The row's on/off switch (design §6): a pill Toggle with its knob and an "On"/"Off" text, at least 44×44,
+        /// focusable and flipped by tap, click or Submit. The state shows by the knob's side and the text, not colour alone.
+        /// </summary>
+        private Toggle BuildSwitch(string name, string projectId, bool on)
+        {
+            var toggle = new Toggle { name = name, text = on ? OnText : OffText };
+            toggle.SetValueWithoutNotify(on);
+            toggle.AddToClassList("research__switch");
+            var track = toggle.Q(className: Toggle.checkmarkUssClassName);
+            var knob = new VisualElement { pickingMode = PickingMode.Ignore };
+            knob.AddToClassList("research__switch-knob");
+            track?.Add(knob);
+            toggle.RegisterValueChangedCallback(evt =>
+            {
+                toggle.text = evt.newValue ? OnText : OffText;
+                _session()?.SetResearchOn(projectId, evt.newValue); // raises Changed: the rows are rebuilt
+            });
+            return toggle;
+        }
+
+        private static Label RowLabel(string name, string text, string style)
         {
             var label = new Label(text) { name = name, pickingMode = PickingMode.Ignore };
             label.AddToClassList("body");
             label.AddToClassList(style);
             return label;
-        }
-
-        private static Button MakeAction(string card, string action, string text, Action run)
-        {
-            var button = new Button(run) { name = card + "-" + action, text = text };
-            button.AddToClassList("mogul-button");
-            button.AddToClassList("research__action");
-            return button;
         }
 
         private void ChooseBudget(ResearchBudget budget) => _session()?.SetResearchBudget(budget);
@@ -500,34 +410,14 @@ namespace Mogul.UI.Hud
         private void OnCancel(NavigationCancelEvent evt)
         {
             evt.StopPropagation();
-            if (Time.frameCount == _cardClosedFrame)
-            {
-                return; // the same Escape press already closed the tree's card
-            }
-
-            if (Tree.CardOpen)
-            {
-                Tree.CloseCard();
-                return;
-            }
-
             Close();
         }
-
-        private int _cardClosedFrame = -1;
 
         private void OnKey(KeyDownEvent evt)
         {
             if (evt.keyCode == KeyCode.Escape)
             {
                 evt.StopPropagation();
-                if (Tree.CardOpen)
-                {
-                    Tree.CloseCard(); // Escape closes the node card first (research-tree-view "Escape closes the card")
-                    _cardClosedFrame = Time.frameCount;
-                    return;
-                }
-
                 Close();
             }
         }

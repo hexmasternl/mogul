@@ -232,7 +232,11 @@ namespace Mogul.Tests
             Click(menu.TileOf(BuildCategory.Lifts), touch: true);
             yield return null;
             Session.DebugInvent(GondolaLiftCatalogue.ResearchId); // the gondola needs research
-            Click(Tool.Picker.CardOf(GondolaLiftCatalogue.Gondola8), touch: true);
+            var gondolaCard = Tool.Picker.CardOf(GondolaLiftCatalogue.Gondola8);
+            UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.ScrollView>(Tool.Picker.Root, "tow-picker-scroll").ScrollTo(gondolaCard); // 13 cards: the gondola may sit below the fold
+            yield return null;
+            yield return null;
+            Click(gondolaCard, touch: true);
             yield return null;
             Assert.AreEqual(TowLiftToolState.Gondola, Tool.State);
             Assert.AreEqual(GondolaToolState.PlaceBase, Gondola.State);

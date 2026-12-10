@@ -127,6 +127,7 @@ namespace Mogul.Simulation.Economy
             Positive(problems, "terrain.perSquareMetreTaler", t.PerSquareMetreTaler);
             Positive(problems, "terrain.perSlopeMetreTaler", t.PerSlopeMetreTaler);
             Positive(problems, "staff.mechanicWagePerDayTaler", balance.Staff.MechanicWagePerDayTaler);
+            Positive(problems, "staff.winchGroomerConversionTaler", balance.Staff.WinchGroomerConversionTaler);
             Positive(problems, "staff.instructorWagePerDayTaler", balance.Staff.InstructorWagePerDayTaler);
             Coverage(problems, "inspections", "lift kind", catalogues.InspectionKeys, balance.InspectionFeeTaler.Keys);
             foreach (var pair in balance.InspectionFeeTaler)
