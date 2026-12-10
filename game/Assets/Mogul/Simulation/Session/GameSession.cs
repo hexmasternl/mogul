@@ -241,7 +241,7 @@ namespace Mogul.Simulation.Session
 
         /// <summary>
         /// The game date and time of day (game-hud-time-of-day design §1–§3), advanced once per fixed step. Calendar
-        /// time runs at 60 game seconds per simulation second by day (faster at night); physical motion (lifts,
+        /// time runs at GameClockSettings.DayRate (15) game seconds per simulation second by day (faster at night); physical motion (lifts,
         /// cabins, tows) keeps using the step's simulation seconds (<see cref="FixedStepClock.StepSeconds"/>).
         /// </summary>
         public Mogul.Simulation.Time.GameCalendar Calendar { get; } = new Mogul.Simulation.Time.GameCalendar();

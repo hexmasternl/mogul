@@ -22,16 +22,46 @@ namespace Mogul.Tests.Time
             Assert.IsFalse(calendar.IsSummerTime);
         }
 
+
         [Test]
-        public void SixHundredSteps_From0800_Reach0900()
+        public void TwoThousandFourHundredSteps_From0800_Reach0900()
         {
             var calendar = new GameCalendar();
-            for (var i = 0; i < 600; i++)
+            for (var i = 0; i < 2400; i++)
             {
                 calendar.Advance(Step);
             }
 
-            Assert.AreEqual(new DateTime(2026, 11, 1, 9, 0, 0), calendar.LocalDateTime);
+            Assert.AreEqual(new DateTime(2026, 11, 1, 9, 0, 0), calendar.LocalDateTime, "one game hour in 4 real minutes");
+            Assert.AreEqual(0, calendar.RemainderTenths);
+        }
+
+        [Test]
+        public void OneDayStep_Is1Point5GameSeconds()
+        {
+            var calendar = new GameCalendar();
+
+            calendar.Advance(Step);
+            Assert.AreEqual(GameClockSettings.NewGameSeconds + 1, calendar.GameSeconds);
+            Assert.AreEqual(5, calendar.RemainderTenths);
+
+            calendar.Advance(Step);
+            Assert.AreEqual(GameClockSettings.NewGameSeconds + 3, calendar.GameSeconds);
+            Assert.AreEqual(0, calendar.RemainderTenths);
+        }
+
+        [Test]
+        public void TenThousandSteps_From0800_Reach121000_WithoutDrift()
+        {
+            var calendar = new GameCalendar();
+            for (var i = 0; i < 10_000; i++)
+            {
+                calendar.Advance(Step);
+            }
+
+            Assert.AreEqual(GameClockSettings.NewGameSeconds + 15_000, calendar.GameSeconds);
+            Assert.AreEqual(0, calendar.RemainderTenths);
+            Assert.AreEqual(new DateTime(2026, 11, 1, 12, 10, 0), calendar.LocalDateTime);
         }
 
         [Test]
@@ -44,33 +74,37 @@ namespace Mogul.Tests.Time
 
             Assert.That(steps, Is.InRange(90, 110), "100 ± 10 steps (10 ± 1 real seconds)");
             Assert.AreEqual(new DateTime(2026, 11, 2, 8, 0, 0), calendar.LocalDateTime, "lands on 08:00:00 exactly");
+            Assert.AreEqual(0, calendar.RemainderTenths);
             Assert.AreEqual(DayOfWeek.Monday, calendar.Weekday);
             Assert.IsFalse(calendar.IsNight);
 
             calendar.Advance(Step);
-            Assert.AreEqual(new DateTime(2026, 11, 2, 8, 0, 6), calendar.LocalDateTime, "the day rate applies again");
+            Assert.AreEqual(new DateTime(2026, 11, 2, 8, 0, 1), calendar.LocalDateTime, "the day rate applies again");
+            Assert.AreEqual(5, calendar.RemainderTenths);
         }
 
         [Test]
         public void AStepCrossing0800_StopsTheNightThere_AndRunsTheRestAtTheDayRate()
         {
-            // 100 s before 08:00: a night step (396 s) would overshoot; 100 s at night is 100/396 of the step.
+            // 100 s before 08:00: a night step (396 s) would overshoot; 100 s at night is 1000/3960 of the step, the
+            // other 2960/3960 runs at 1.5 game seconds per step: 1.12 s, so 1.1 s in whole tenths.
             var calendar = AtLocal(2026, 11, 2, 7, 58);
             calendar.Set(calendar.GameSeconds + 20);
             calendar.Advance(Step);
 
-            var expectedRest = (long)Math.Round((396 - 100) * 6 / 396.0);
-            Assert.AreEqual(new DateTime(2026, 11, 2, 8, 0, 0).AddSeconds(expectedRest), calendar.LocalDateTime);
+            Assert.AreEqual(new DateTime(2026, 11, 2, 8, 0, 1), calendar.LocalDateTime);
+            Assert.AreEqual(1, calendar.RemainderTenths);
         }
 
         [Test]
         public void AStepCrossing2100_RunsTheRestAtTheNightRate()
         {
             var calendar = AtLocal(2026, 11, 1, 20, 59);
-            calendar.Set(calendar.GameSeconds + 56); // 4 s before 21:00
+            calendar.Set(calendar.GameSeconds + 59); // 1 s before 21:00: 2/3 of the step runs by day, the last 1/3 at night (396 s / 3 = 132 s)
             calendar.Advance(Step);
 
-            Assert.AreEqual(new DateTime(2026, 11, 1, 21, 0, 0).AddSeconds(2 * 396 / 6), calendar.LocalDateTime);
+            Assert.AreEqual(new DateTime(2026, 11, 1, 21, 0, 0).AddSeconds(132), calendar.LocalDateTime);
+            Assert.AreEqual(0, calendar.RemainderTenths);
             Assert.IsTrue(calendar.IsNight);
         }
 
@@ -128,7 +162,7 @@ namespace Mogul.Tests.Time
         }
 
         [Test]
-        public void ADayAtTheDayRate_Takes13RealMinutes()
+        public void ADayAtTheDayRate_Takes52RealMinutes()
         {
             var calendar = new GameCalendar();
             var steps = 0;
@@ -138,7 +172,7 @@ namespace Mogul.Tests.Time
                 steps++;
             }
 
-            Assert.AreEqual(13 * 60 * 10, steps);
+            Assert.AreEqual(52 * 60 * 10, steps);
             Assert.AreEqual(new DateTime(2026, 11, 1, 21, 0, 0), calendar.LocalDateTime);
         }
 

@@ -142,7 +142,7 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>
-        /// Steps over a calendar interval with the motion seconds the day rate gives it (60 game seconds per simulation
+        /// Steps over a calendar interval with the motion seconds the day rate gives it (GameClockSettings.DayRate game seconds per simulation
         /// second): for tests and tools that step the visitors without a session.
         /// </summary>
         public void Step(IVisitorWorld world, long before, long now) =>
