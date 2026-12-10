@@ -106,8 +106,12 @@
     background-image: url("../../Content/UI/Icons/speed-fast.svg");
 }
 
-.hud-icon--speed-hyper {
-    background-image: url("../../Content/UI/Icons/speed-hyper.svg");
+.hud-icon--speed-faster {
+    background-image: url("../../Content/UI/Icons/speed-faster.svg");
+}
+
+.hud-icon--speed-fastest {
+    background-image: url("../../Content/UI/Icons/speed-fastest.svg");
 }
 
 .hud-icon--research {

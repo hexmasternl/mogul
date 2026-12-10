@@ -1,18 +1,26 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="SpeedControls.uss" />
-    <!-- Speed control group (game-hud-time-controls design §3): Pause, Play, Fast forward, Hyper speed. -->
+    <!-- Speed control group (game-hud-time-controls design §3, game-play-game-speeds): Pause, Play, Fast, Faster, Fastest.
+         Each running speed shows its game-time factor (15×, 60×, 120×, 300×), set by SpeedControlsController. -->
     <ui:VisualElement name="speed-controls" class="speed-controls" picking-mode="Ignore">
         <ui:Button name="speed-pause" tooltip="Pause" class="speed-button" focusable="false">
             <ui:VisualElement class="hud-icon hud-icon--speed-pause speed-button__icon" picking-mode="Ignore" />
         </ui:Button>
-        <ui:Button name="speed-play" tooltip="Play" class="speed-button" focusable="false">
+        <ui:Button name="speed-play" tooltip="Play" class="speed-button speed-button--factor" focusable="false">
             <ui:VisualElement class="hud-icon hud-icon--speed-play speed-button__icon" picking-mode="Ignore" />
+            <ui:Label name="speed-play-factor" class="label speed-button__factor" picking-mode="Ignore" />
         </ui:Button>
-        <ui:Button name="speed-fast-forward" tooltip="Fast forward" class="speed-button" focusable="false">
+        <ui:Button name="speed-fast" tooltip="Fast" class="speed-button speed-button--factor" focusable="false">
             <ui:VisualElement class="hud-icon hud-icon--speed-fast speed-button__icon" picking-mode="Ignore" />
+            <ui:Label name="speed-fast-factor" class="label speed-button__factor" picking-mode="Ignore" />
         </ui:Button>
-        <ui:Button name="speed-hyper" tooltip="Hyper speed" class="speed-button speed-button--last" focusable="false">
-            <ui:VisualElement class="hud-icon hud-icon--speed-hyper speed-button__icon" picking-mode="Ignore" />
+        <ui:Button name="speed-faster" tooltip="Faster" class="speed-button speed-button--factor" focusable="false">
+            <ui:VisualElement class="hud-icon hud-icon--speed-faster speed-button__icon" picking-mode="Ignore" />
+            <ui:Label name="speed-faster-factor" class="label speed-button__factor" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="speed-fastest" tooltip="Fastest" class="speed-button speed-button--factor speed-button--last" focusable="false">
+            <ui:VisualElement class="hud-icon hud-icon--speed-fastest speed-button__icon" picking-mode="Ignore" />
+            <ui:Label name="speed-fastest-factor" class="label speed-button__factor" picking-mode="Ignore" />
         </ui:Button>
     </ui:VisualElement>
 </ui:UXML>

@@ -145,10 +145,34 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator RunningSpeeds_ShowTheirFactor_AndPauseOnlyItsIcon()
+        {
+            yield return NewGame();
+            yield return Frames(2);
+            Assert.IsNull(Group.FactorLabelOf(GameSpeed.Paused), "Pause shows only its icon");
+            var expected = new System.Collections.Generic.Dictionary<GameSpeed, string>
+            {
+                [GameSpeed.Play] = "15×", [GameSpeed.Fast] = "60×", [GameSpeed.Faster] = "120×", [GameSpeed.Fastest] = "300×",
+            };
+            foreach (var pair in expected)
+            {
+                var label = Group.FactorLabelOf(pair.Key);
+                Assert.IsNotNull(label, pair.Key + " has a factor label");
+                Assert.AreEqual(pair.Value, label.text, pair.Key + " factor");
+                Assert.AreEqual(DisplayStyle.Flex, label.resolvedStyle.display, pair.Key + " factor is visible");
+                Assert.Greater(label.worldBound.width, 0f, pair.Key + " factor has width");
+                Assert.That(Group.ButtonOf(pair.Key).worldBound.Contains(label.worldBound.center), pair.Key + " factor sits on its button");
+            }
+
+            StringAssert.StartsWith("Fast, 60 times", Group.ButtonOf(GameSpeed.Fast).tooltip, "the accessible label names the factor");
+            StringAssert.StartsWith("Pause", Group.ButtonOf(GameSpeed.Paused).tooltip);
+        }
+
+        [UnityTest]
         public IEnumerator TapAndClick_SelectTheSpeed_AndOnlyItIsMarked([Values(false, true)] bool touch)
         {
             yield return NewGame();
-            foreach (var speed in new[] { GameSpeed.Play, GameSpeed.Hyper, GameSpeed.FastForward, GameSpeed.Paused })
+            foreach (var speed in new[] { GameSpeed.Play, GameSpeed.Fastest, GameSpeed.Faster, GameSpeed.Fast, GameSpeed.Paused })
             {
                 Click(Group.ButtonOf(speed), touch);
                 yield return null;
@@ -189,7 +213,7 @@ namespace Mogul.Tests
             yield return LoadMainMenu();
             Click(Q("new-game"));
             yield return WaitForGameScene();
-            Click(Group.ButtonOf(GameSpeed.FastForward));
+            Click(Group.ButtonOf(GameSpeed.Fast));
             yield return Frames(2);
             yield return SaveAndWait();
             var first = SimulationRunner.Current.Session;
@@ -205,29 +229,35 @@ namespace Mogul.Tests
             Assert.AreNotSame(first, session, "a new session from the save");
             Assert.IsTrue(session.Speed.IsPaused, "a continued game starts paused");
             Assert.IsTrue(Group.IsSelected(GameSpeed.Paused), "the group shows Pause");
-            Click(Group.ButtonOf(GameSpeed.Hyper));
+            Click(Group.ButtonOf(GameSpeed.Fastest));
             yield return Frames(2);
-            Assert.AreEqual(GameSpeed.Hyper, session.Speed.Current, "the group controls the new session");
-            Assert.IsTrue(Group.IsSelected(GameSpeed.Hyper));
+            Assert.AreEqual(GameSpeed.Fastest, session.Speed.Current, "the group controls the new session");
+            Assert.IsTrue(Group.IsSelected(GameSpeed.Fastest));
         }
 
         // ---------- 4.1 shortcuts ----------
 
         [UnityTest]
-        public IEnumerator Space_TogglesPauseAndTheLastSpeed_And123_PickSpeeds()
+        public IEnumerator Space_TogglesPauseAndTheLastSpeed_And1234_PickSpeeds()
         {
             yield return NewGame();
             AddKeyboard();
             yield return Press(_keyboard.spaceKey);
             Assert.AreEqual(GameSpeed.Play, Speed.Current, "Space on a new game picks Play");
             yield return Press(_keyboard.digit2Key);
-            Assert.AreEqual(GameSpeed.FastForward, Speed.Current, "2");
+            Assert.AreEqual(GameSpeed.Fast, Speed.Current, "2");
             yield return Press(_keyboard.spaceKey);
             Assert.AreEqual(GameSpeed.Paused, Speed.Current, "Space pauses");
             yield return Press(_keyboard.spaceKey);
-            Assert.AreEqual(GameSpeed.FastForward, Speed.Current, "Space resumes Fast forward");
+            Assert.AreEqual(GameSpeed.Fast, Speed.Current, "Space resumes Fast");
             yield return Press(_keyboard.digit3Key);
-            Assert.AreEqual(GameSpeed.Hyper, Speed.Current, "3");
+            Assert.AreEqual(GameSpeed.Faster, Speed.Current, "3");
+            yield return Press(_keyboard.spaceKey);
+            yield return Press(_keyboard.spaceKey);
+            Assert.AreEqual(GameSpeed.Faster, Speed.Current, "Space twice returns to Faster");
+            yield return Press(_keyboard.digit4Key);
+            Assert.AreEqual(GameSpeed.Fastest, Speed.Current, "4");
+            Assert.IsTrue(Group.IsSelected(GameSpeed.Fastest), "the group follows key 4");
             yield return Press(_keyboard.numpad1Key);
             Assert.AreEqual(GameSpeed.Play, Speed.Current, "numpad 1");
             Assert.IsTrue(Group.IsSelected(GameSpeed.Play), "the group follows the shortcut");
