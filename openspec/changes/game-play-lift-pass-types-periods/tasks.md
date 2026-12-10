@@ -11,7 +11,7 @@ Before starting, check that `game-economy-balance-parameters` is on `development
 ## 2. Sales
 
 - [x] 2.1 Sell 1/3/5/7-day passes at the effective prices of the moment of service (design §3). Verify with edit-mode tests: 10 day visitors on 28 Dec 2026 with peak 120 % book Tl 540; a 7-day guest served on 26 Dec 2026 pays Tl 300; a guest who paid Tl 250 on 17 Dec is not charged again after 20 Dec.
-- [ ] 2.2 Add `PassSalesCounts` per pass type (today, season; reset at day change and new season) fed by `SellPasses` (design §5). Verify with edit-mode tests: a ten-day guest adds one 7-day and one 3-day sale; the day change zeroes today's counts and keeps the season's; a new season zeroes both.
+- [x] 2.2 Add `PassSalesCounts` per pass type (today, season; reset at day change and new season) fed by `SellPasses` (design §5). Verify with edit-mode tests: a ten-day guest adds one 7-day and one 3-day sale; the day change zeroes today's counts and keeps the season's; a new season zeroes both.
 
 ## 3. Season passes
 

@@ -362,6 +362,7 @@ namespace Mogul.Simulation.Visitors
                 var (passes, total) = group.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(group.StayDays, prices) : (new[] { 1 }, (long)prices[0]);
                 v.Passes = passes;
                 v.PassesPaidTaler = total;
+                CountPasses(passes, now);
                 Spend(v, total);
                 if (total > 0)
                 {

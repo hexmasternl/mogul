@@ -82,6 +82,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Today's and this season's figures per sales point.</summary>
         public IReadOnlyDictionary<StructureRef, PassSalesFigures> PassFigures => _passFigures;
 
+        /// <summary>Passes sold per pass type, today and this season (game-play-lift-pass-types-periods design §5).</summary>
+        public PassSalesCounts PassCounts { get; } = new PassSalesCounts();
+
         /// <summary>Raised when a visitor buys passes (sales point, visitor id, taler).</summary>
         public event Action<StructureRef, int, long> PassSold;
 
@@ -238,6 +241,7 @@ namespace Mogul.Simulation.Visitors
         private void StepPasses(IVisitorWorld world, long before, long now)
         {
             var day = DayOf(now);
+            PassCounts.StartDay(day, SeasonDemand.SeasonYearOf(Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(now).Date));
             if (_passDay != day)
             {
                 _passDay = day;
@@ -364,6 +368,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             Income.LiftPass(point.Id, total);
+            CountPasses(passes, now);
             var f = FiguresOf(point.Id);
             f.ServedToday++;
             f.ServedSeason++;
@@ -435,8 +440,16 @@ namespace Mogul.Simulation.Visitors
             return new Views.Notification(NextNotificationId(), Views.NotificationSeverity.Warning, PassQueueTitle, text, now, point.Entrance);
         }
 
+        /// <summary>Counts a bought combination under its pass types, today and this season (design §5).</summary>
+        private void CountPasses(int[] passes, long now)
+        {
+            PassCounts.StartDay(DayOf(now), SeasonDemand.SeasonYearOf(Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(now).Date));
+            PassCounts.AddCombination(passes);
+        }
+
         private void ResetPasses()
         {
+            PassCounts.Clear();
             _passLines.Clear();
             _passFigures.Clear();
             _passWarnedDay.Clear();
