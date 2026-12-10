@@ -167,6 +167,7 @@ namespace Mogul.Simulation.Session
         {
             Visitors.Tuning = VisitorTuning;
             Visitors.Step(VisitorWorld, before, now, Clock.StepSeconds);
+            StepInfrastructure(before, now); // cars and buses on game time (game-play-parking-roads-shuttle)
         }
 
         /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>

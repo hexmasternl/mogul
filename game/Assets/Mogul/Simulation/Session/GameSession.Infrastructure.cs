@@ -48,6 +48,15 @@ namespace Mogul.Simulation.Session
             return IsLotConnected(lot);
         }
 
+        /// <summary>The cars of day visitor groups (task 3.1).</summary>
+        public CarSystem Cars { get; } = new CarSystem();
+
+        /// <summary>Moves cars (and buses) from <paramref name="before"/> to <paramref name="now"/> game seconds.</summary>
+        public void StepInfrastructure(long before, long now)
+        {
+            Cars.Step(Roads, ParkingLots, Visitors.Registry, before, now);
+        }
+
         /// <summary>Called whenever a road was added or the roads were reset.</summary>
         private void OnInfrastructureChanged() => UpdateLotConnections();
     }
