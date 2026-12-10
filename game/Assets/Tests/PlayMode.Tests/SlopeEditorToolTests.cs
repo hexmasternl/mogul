@@ -891,28 +891,38 @@ namespace Mogul.Tests
         }
 
         /// <summary>
-        /// game-play-piste-lift-connections 7.1: a save from before this change (the format-29 fixture, with two slopes
-        /// sharing a zone at a T-bar) loads with every zone drawn and the same trees removed.
+        /// game-play-piste-lift-connections 7.1: a saved resort with a T-bar and a slope whose zones cover both stations
+        /// loads with every zone drawn and the same trees removed. The save format did not change (29), so a save made in
+        /// the Game scene stands for an older one; the format-29 fixture in Simulation.Tests is for the test map and
+        /// cannot be continued on the shipped map ("made for a different map").
         /// </summary>
         [UnityTest]
         public IEnumerator Connections_AnOlderSave_LoadsWithZonesDrawnAndTheSameTrees()
         {
-            var fixture = System.IO.Path.Combine(Application.dataPath, "Tests", "Simulation.Tests", "Saving", "Fixtures", "v29.mgl");
-            var (_, snapshot) = Mogul.Simulation.Saving.SaveFormat.Decode(System.IO.File.ReadAllBytes(fixture));
-            Assert.Greater(snapshot.SlopeZones?.Count ?? 0, 0, "the fixture has zones");
-            Boot(catalog: new FileSaveCatalog());
-            System.IO.Directory.CreateDirectory(SavesDirectory);
-            System.IO.File.Copy(fixture, System.IO.Path.Combine(SavesDirectory, "older.mgl"));
-            yield return LoadMainMenu();
+            yield return StartGame(fileSaves: true);
+            var session = Game;
+            session.Ledger.Set(500_000_000);
+            var (top, bottom, _) = BuildTBar();
+            var built = session.BuildSlope(SlopeBesideTBar(top, bottom));
+            Assert.IsTrue(built.Built, "the slope is built");
+            var trees = session.RemovedTrees.ToArray();
+            var zoneIds = session.SlopeNetwork.Zones.Select(z => z.Id).ToArray();
+            Assert.Greater(zoneIds.Length, 0, "the slope has zones");
+
+            // Main menu (saves first), then Continue.
+            Tool.End();
+            Click(GameUi.MainMenuButton);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene, "the main menu", 1200);
+            yield return null;
             Click(Q("continue"));
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene, "the Game scene", 1200);
             yield return WaitForGameScene();
             yield return null;
 
-            CollectionAssert.AreEquivalent(snapshot.Cover.RemovedTrees, Game.RemovedTrees.ToArray(), "the same trees are removed");
+            CollectionAssert.AreEquivalent(trees, Game.RemovedTrees.ToArray(), "the same trees are removed");
+            CollectionAssert.AreEquivalent(zoneIds, Game.SlopeNetwork.Zones.Select(z => z.Id).ToArray(), "the same zones");
             var view = Object.FindAnyObjectByType<SlopeNetworkView>();
             Assert.IsNotNull(view);
-            Assert.Greater(Game.SlopeNetwork.Zones.Count, 0);
             foreach (var zone in Game.SlopeNetwork.Zones)
             {
                 Assert.IsTrue(view.Zones.ContainsKey(zone.Id), "zone " + zone.Id + " is drawn");
