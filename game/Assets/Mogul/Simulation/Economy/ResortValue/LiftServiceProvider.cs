@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Mogul.Simulation.Lifts;
+using Mogul.Simulation.Progression;
 
 namespace Mogul.Simulation.Economy.ResortValue
 {
@@ -84,20 +85,24 @@ namespace Mogul.Simulation.Economy.ResortValue
     {
         private readonly ILiftSupplySource _source;
         private readonly Func<double?> _averageWait;
+        private readonly IFeatureAvailability _features;
         private LiftSupply _supply;
         private float _needed;
         private float _score;
 
         /// <param name="averageWait">The previous complete day's average wait in minutes; null (or no source) before the first complete day.</param>
-        public LiftServiceProvider(ILiftSupplySource source, Func<double?> averageWait = null)
+        /// <param name="features">The game's available features; null treats every feature as available.</param>
+        public LiftServiceProvider(ILiftSupplySource source, Func<double?> averageWait = null, IFeatureAvailability features = null)
         {
             _source = source;
             _averageWait = averageWait;
+            _features = features;
         }
 
         public ResortFactor Factor => ResortFactor.LiftService;
 
-        public bool IsAvailable => _source != null;
+        /// <summary>The lift system exists and at least one lift type is available.</summary>
+        public bool IsAvailable => _source != null && FeatureGate.Any(_features, FeatureGroup.Lifts);
 
         /// <summary>Capacity ÷ what the expected peak needs, after <see cref="Prepare"/>.</summary>
         public float CapacityRatio { get; private set; }

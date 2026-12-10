@@ -1,3 +1,5 @@
+using Mogul.Simulation.Progression;
+
 namespace Mogul.Simulation.Economy.ResortValue
 {
     /// <summary>What every factor provider reads besides its own inputs: the numbers and the expected peak visitors D.</summary>
@@ -17,8 +19,9 @@ namespace Mogul.Simulation.Economy.ResortValue
 
     /// <summary>
     /// Scores one factor from its game system's inputs (resort-value.md §3). A factor is available when a provider
-    /// for it is registered; providers whose system does not exist yet are simply not registered (or report
-    /// <see cref="IsAvailable"/> false), so the factor is left out instead of scoring 0.
+    /// for it is registered and at least one feature that feeds it is available; providers whose system does not
+    /// exist yet are simply not registered (or report <see cref="IsAvailable"/> false), so the factor is left out
+    /// instead of scoring 0.
     /// </summary>
     public interface IResortFactorProvider
     {
@@ -35,6 +38,19 @@ namespace Mogul.Simulation.Economy.ResortValue
 
         /// <summary>What drives the score right now, for the panel's explanation (allocates; call on demand only).</summary>
         string Describe();
+    }
+
+    /// <summary>
+    /// The feeding-feature checks of the providers (game-visitor-park-evaluation design §3): a provider without an
+    /// <see cref="IFeatureAvailability"/> (null) treats every feature as available.
+    /// </summary>
+    public static class FeatureGate
+    {
+        public static bool Any(IFeatureAvailability features, FeatureGroup group) => features == null || features.AnyAvailable(group);
+
+        public static bool Any(IFeatureAvailability features, params string[] ids) => features == null || features.AnyAvailable(ids);
+
+        public static bool Is(IFeatureAvailability features, string id) => features == null || features.IsAvailable(id);
     }
 
     /// <summary>The piecewise-linear curves every factor ends in (resort-value.md §3).</summary>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Accommodation.Lodging;
+using Mogul.Simulation.Progression;
 
 namespace Mogul.Simulation.Economy.ResortValue
 {
@@ -98,11 +99,19 @@ namespace Mogul.Simulation.Economy.ResortValue
         private float _luxuriousMatch;
         private float _bedShare;
 
-        public AccommodationProvider(IBedSource source) => _source = source;
+        private readonly IFeatureAvailability _features;
+
+        /// <param name="features">The game's available features; null treats every feature as available.</param>
+        public AccommodationProvider(IBedSource source, IFeatureAvailability features = null)
+        {
+            _source = source;
+            _features = features;
+        }
 
         public ResortFactor Factor => ResortFactor.Accommodation;
 
-        public bool IsAvailable => _source != null;
+        /// <summary>The beds exist and at least one accommodation feature is available.</summary>
+        public bool IsAvailable => _source != null && FeatureGate.Any(_features, FeatureGroup.Accommodation);
 
         /// <summary>Beds ÷ stay demand, after <see cref="Prepare"/>.</summary>
         public float BedRatio { get; private set; }

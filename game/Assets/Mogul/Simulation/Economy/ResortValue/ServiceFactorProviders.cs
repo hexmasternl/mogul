@@ -1,4 +1,5 @@
 using System.Globalization;
+using Mogul.Simulation.Progression;
 using Mogul.Simulation.Services;
 using Mogul.Simulation.Services.SkiSchool;
 
@@ -35,11 +36,19 @@ namespace Mogul.Simulation.Economy.ResortValue
         private float _needed;
         private float _score;
 
-        public FoodAndDrinkProvider(ISeatSource source) => _source = source;
+        private readonly IFeatureAvailability _features;
+
+        /// <param name="features">The game's available features; null treats every feature as available.</param>
+        public FoodAndDrinkProvider(ISeatSource source, IFeatureAvailability features = null)
+        {
+            _source = source;
+            _features = features;
+        }
 
         public ResortFactor Factor => ResortFactor.FoodAndDrink;
 
-        public bool IsAvailable => _source != null;
+        /// <summary>The venues exist and at least one food and drink feature is available.</summary>
+        public bool IsAvailable => _source != null && FeatureGate.Any(_features, FeatureGroup.FoodAndDrink);
 
         public void Prepare(in FactorContext context)
         {
@@ -201,11 +210,19 @@ namespace Mogul.Simulation.Economy.ResortValue
         private float _beginnerScore;
         private float _lowestOther;
 
-        public ServicesProvider(IServiceSource source) => _source = source;
+        private readonly IFeatureAvailability _features;
+
+        /// <param name="features">The game's available features; null treats every feature as available.</param>
+        public ServicesProvider(IServiceSource source, IFeatureAvailability features = null)
+        {
+            _source = source;
+            _features = features;
+        }
 
         public ResortFactor Factor => ResortFactor.Services;
 
-        public bool IsAvailable => _source != null;
+        /// <summary>The services exist and at least one checklist feature (ski school, first aid, parking, rental) is available.</summary>
+        public bool IsAvailable => _source != null && FeatureGate.Any(_features, Features.ServiceChecklist);
 
         public void Prepare(in FactorContext context)
         {
