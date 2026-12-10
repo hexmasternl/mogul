@@ -15,6 +15,8 @@ MonoBehaviour:
   _entries:
   - KindId: vehicle.piste-groomer
     Prefab: {fileID: 8325094293282469739, guid: fde61a9d76dcfcb41aea029aaf961c2a, type: 3}
+  - KindId: vehicle.winch-groomer
+    Prefab: {fileID: 7776197501140757753, guid: 0c97ebc39313dff42be6b6944f8da5ef, type: 3}
   - KindId: vehicle.snowmobile
     Prefab: {fileID: 3780752612964198898, guid: d02e23cf3b7480d43b1a774aa32161a0, type: 3}
   - KindId: vehicle.snowmobile-rescue-sled
