@@ -23,7 +23,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 Update `docs/resort-value.md`: §3 feeding features per factor, relative comfort, budget match without a luxurious class, the services checklist, the mountain bonus rule and "Available today"; §8 the availability signal; §9 recompute worked examples A (now without slopes → capped at 15) and B (with hotels counted); verify the numbers in §9 match an edit-mode test that computes both examples
+- [x] 4.1 Update `docs/resort-value.md`: §3 feeding features per factor, relative comfort, budget match without a luxurious class, the services checklist, the mountain bonus rule and "Available today"; §8 the availability signal; §9 recompute worked examples A (now without slopes → capped at 15) and B (with hotels counted); verify the numbers in §9 match an edit-mode test that computes both examples
 
 ## 5. Integration
 

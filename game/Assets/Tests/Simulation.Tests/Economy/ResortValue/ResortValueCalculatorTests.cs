@@ -1,4 +1,6 @@
 using Mogul.Simulation.Economy.ResortValue;
+using Mogul.Simulation.Progression;
+using Mogul.Simulation.Research;
 using NUnit.Framework;
 
 namespace Mogul.Tests.Economy.ResortValue
@@ -34,39 +36,82 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.AreEqual(label, ResortValueCalculator.LabelOf(b));
         }
 
-        [Test]
-        public void WorkedExampleA_OneTowLiftStarter()
+        /// <summary>
+        /// Worked example A (resort-value.md §9): one Button lift at its nominal capacity in a new game (the research
+        /// start set: drag lifts and fixed chairs, so relative comfort 0.6 ÷ 0.8), no slopes, beds, seats, services or
+        /// parking; reputation 20, so D = 270.
+        /// </summary>
+        internal static ResortValueResult ExampleA()
         {
-            var result = Calculator(new LiftServiceProvider(new FixedLifts(3600f * 2.5f / 14f, 0.6f)),
-                new AccommodationProvider(new FixedBeds(0, 0)), new ServicesProvider(new FixedServices(new ServiceChecklist(0, 0, false)))).Compute(270f);
-            Assert.AreEqual(44.33f, result.Value, 0.05f);
-            Assert.AreEqual(ValueBand.Good, result.Band);
-            Assert.AreEqual(3, result.Stars);
-            Assert.AreEqual(46.08f, result.Appeal(Factors.Segment(SkillProfile.Intermediate).Index), 0.05f);
-            Assert.AreEqual(38.8f, result.Appeal(Factors.Segment(SkillProfile.Beginner).Index), 0.05f);
-            Assert.AreEqual(2, result.Reasons.Count);
-            Assert.AreEqual("No beds: standard guests cannot stay overnight", result.Reasons[0].Text);
-            Assert.AreEqual(16.67f, result.Reasons[0].Cost, 0.05f);
-            Assert.AreEqual("Missing services for intermediates (ski school, first aid)", result.Reasons[1].Text);
-            Assert.IsFalse(result.IsAvailable(ResortFactor.FoodAndDrink));
-            Assert.AreEqual(0f, result.Score(ResortFactor.FoodAndDrink));
+            var features = FeatureResearch.StartingSet(new ResearchSystem());
+            var availability = new FeatureAvailability(features);
+            var pistes = new FixedPistes();
+            var lifts = new FixedLifts(3600f * 2.5f / 14f, 0.6f);
+            return Calculator(new TerrainProvider(pistes, availability), new LiftServiceProvider(lifts, null, availability),
+                new AccommodationProvider(new FixedBeds(0, 0), availability), new FoodAndDrinkProvider(new FixedSeats(0, 0), availability, id => new ResearchSystem().IsUnlocked(id)),
+                new ServicesProvider(new FixedServices(new ServiceChecklist(0, 0, false, rentalExists: true, parkingExists: true)), availability),
+                new ValueForMoneyProvider(pistes, lifts, new FixedPrice(30), availability)).Compute(270f);
         }
 
-        [Test]
-        public void WorkedExampleB_MidSizeResortWithoutGreenPistes()
+        /// <summary>
+        /// Worked example B (resort-value.md §9): every feature available; 3 blue, 4 red and 1 black piste; lifts 4,800 pph
+        /// at comfort 0.9; 400 regular apartment beds, a 50-room regular hotel (100 beds) and 100 luxurious beds; 300
+        /// seats, a third on the mountain; ski school with instructors, first aid, a rental near the school and 8 parking
+        /// lots (1,200 spaces); day pass Tl 30; reputation 50, so D = 500 × 0.9 + 600 = 1,050.
+        /// </summary>
+        internal static ResortValueResult ExampleB()
         {
             var pistes = PisteAndServiceFactorTests.ExampleB();
             var lifts = new FixedLifts(4800f, 0.9f);
-            var result = Calculator(new TerrainProvider(pistes), new PisteQualityProvider(pistes), new SnowConditionsProvider(pistes),
-                new LiftServiceProvider(lifts), new AccommodationProvider(new FixedBeds(400, 100)), new FoodAndDrinkProvider(new FixedSeats(300, 100)),
-                new ServicesProvider(new FixedServices(new ServiceChecklist(1, 1, true))), new ValueForMoneyProvider(pistes, lifts, new FixedPrice(30))).Compute(950f);
+            return Calculator(new TerrainProvider(pistes), new PisteQualityProvider(pistes), new SnowConditionsProvider(pistes),
+                new LiftServiceProvider(lifts), new AccommodationProvider(new FixedBeds(500, 100)), new FoodAndDrinkProvider(new FixedSeats(300, 100)),
+                new ServicesProvider(new FixedServices(new ServiceChecklist(1, 1, true, rentalExists: true, rental: true, parkingExists: true, parkingSpaces: 1200))),
+                new ValueForMoneyProvider(pistes, lifts, new FixedPrice(30))).Compute(1050f);
+        }
+
+        [Test]
+        public void WorkedExampleA_OneTowLiftStarterWithoutSlopes()
+        {
+            var result = ExampleA();
+            Assert.AreEqual(75.25f, result.Score(ResortFactor.LiftService), 0.01f, "79.2 × (0.8 + 0.2 × 0.75)");
+            Assert.IsTrue(result.IsAvailable(ResortFactor.Terrain));
+            Assert.AreEqual(0f, result.Score(ResortFactor.Terrain));
+            Assert.IsTrue(result.IsAvailable(ResortFactor.FoodAndDrink));
+            Assert.IsTrue(result.IsAvailable(ResortFactor.ValueForMoney));
+            Assert.IsFalse(result.IsAvailable(ResortFactor.PisteQuality));
+            Assert.IsFalse(result.IsAvailable(ResortFactor.SnowConditions));
+            Assert.AreEqual(15f, result.Value, 0.01f, "the Terrain essential caps every segment at 0 + 15");
+            Assert.AreEqual(ValueBand.Poor, result.Band);
+            Assert.AreEqual(1, result.Stars);
+            Assert.AreEqual(3, result.Reasons.Count);
+            Assert.AreEqual("No suitable pistes for beginners, novices, intermediates, advanced skiers, experts and freeriders", result.Reasons[0].Text);
+            Assert.AreEqual(23.77f, result.Reasons[0].Cost, 0.05f);
+            Assert.AreEqual("No pistes for intermediates, so lift passes are not worth their price", result.Reasons[1].Text);
+            Assert.AreEqual(9.56f, result.Reasons[1].Cost, 0.05f);
+            Assert.AreEqual("Not enough places to eat and drink for standard guests", result.Reasons[2].Text);
+            Assert.AreEqual(9.19f, result.Reasons[2].Cost, 0.05f);
+        }
+
+        [Test]
+        public void WorkedExampleB_MidSizeResortWithHotelBeds()
+        {
+            var result = ExampleB();
+            var standard = Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Standard).Index;
+            var premium = Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Premium).Index;
+            Assert.AreEqual(98f, result.Score(ResortFactor.LiftService), 0.01f);
+            Assert.AreEqual(71.63f, result.Score(ResortFactor.FoodAndDrink), 0.01f);
+            Assert.AreEqual(96.57f, result.Score(ResortFactor.Accommodation, standard), 0.01f);
+            Assert.AreEqual(81.97f, result.Score(ResortFactor.Accommodation, premium), 0.01f);
+            Assert.AreEqual(98.10f, result.Score(ResortFactor.Services, standard), 0.01f);
+            Assert.AreEqual(98.57f, result.Score(ResortFactor.Services, Factors.Segment(SkillProfile.Beginner).Index), 0.01f);
             Assert.AreEqual(66.19f, result.Value, 0.05f);
             Assert.AreEqual(4, result.Stars);
             Assert.AreEqual(15f, result.Appeal(0), 0.01f);
             Assert.AreEqual(56f, result.Appeal(Factors.Segment(SkillProfile.Novice).Index), 0.05f);
+            Assert.AreEqual(74.33f, result.Appeal(standard), 0.05f);
             Assert.AreEqual(82.73f, result.Appeal(20), 0.05f);
             Assert.AreEqual("No suitable pistes for beginners", result.Reasons[0].Text);
-            Assert.AreEqual(19.51f, result.Reasons[0].Cost, 0.05f);
+            Assert.AreEqual(19.12f, result.Reasons[0].Cost, 0.05f);
             Assert.AreEqual(SkillProfile.Novice, result.Reasons[0].Segment.Skill);
             Assert.AreEqual(ResortFactor.SnowConditions, result.Reasons[1].Factor);
             Assert.AreEqual(ResortFactor.PisteQuality, result.Reasons[2].Factor);

@@ -244,7 +244,9 @@ namespace Mogul.Simulation.Economy.ResortValue
                     return services?.RentalReason(segment.Skill)
                            ?? "Missing services for " + skill + " (" + (services?.MissingItemsText(segment.Skill) ?? "ski school, first aid") + ")";
                 default:
-                    return "Lift passes feel too expensive for " + skill;
+                    return result.Score(ResortFactor.Terrain, segment.Index) <= 0f && result.IsAvailable(ResortFactor.Terrain)
+                        ? "No pistes for " + skill + ", so lift passes are not worth their price"
+                        : "Lift passes feel too expensive for " + skill;
             }
         }
 
