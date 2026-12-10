@@ -225,15 +225,6 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
-            foreach (var type in TowLiftCatalogue.All)
-            {
-                var project = session.Research.LockingProject(type.Id);
-                if (project != null)
-                {
-                    Picker.SetLocked(type, project.Name);
-                }
-            }
-
             Picker.ApplyUnlocks(new SessionLiftUnlocks(session), ResearchName);
 
             _research = session.Research;
@@ -247,14 +238,6 @@ namespace Mogul.Tools.Lifts
             if (Picker == null || _research == null)
             {
                 return;
-            }
-
-            foreach (var type in TowLiftCatalogue.All)
-            {
-                if (_research.IsUnlocked(type.Id))
-                {
-                    Picker.SetUnlocked(type);
-                }
             }
 
             if (Session != null)
@@ -342,8 +325,8 @@ namespace Mogul.Tools.Lifts
             return _ => new CableCarBuildPreview(transform, info, _prefabs, terrain);
         }
 
-        /// <summary>The research tree's name for a research id (the "Requires research: …" text).</summary>
-        private string ResearchName(string researchId) => Session?.Research.Find(researchId)?.Name;
+        /// <summary>The name of the project that still locks a lift type (the "Requires research: …" text), or null.</summary>
+        private string ResearchName(string liftTypeId) => Session?.Research.LockingProject(liftTypeId)?.Name;
 
         private void StopListeningForInventions()
         {

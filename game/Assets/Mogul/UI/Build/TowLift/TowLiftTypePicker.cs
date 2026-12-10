@@ -176,9 +176,6 @@ namespace Mogul.UI.Build.TowLift
 
         // --- gondolas (gondola tow-lift-build-tool spec) -----------------------------------------------------------
 
-        /// <summary>The caption of a gondola card that research has not unlocked yet.</summary>
-        public const string NeedsResearchText = "Needs research";
-
         /// <summary>Raised when an unlocked gondola card is chosen.</summary>
         public event Action<GondolaLiftType> GondolaChosen;
 
@@ -193,54 +190,61 @@ namespace Mogul.UI.Build.TowLift
             }
         }
 
-        /// <summary>Shows a gondola card locked with the "Needs research" caption, a lock icon and Open Research.</summary>
-        public void SetLocked(in GondolaLiftType type)
-        {
-            if (!IsLocked(type))
-            {
-                Lock(KeyOf(type), NeedsResearchText);
-            }
-        }
+        /// <summary>Shows a gondola card locked: a lock icon, "Requires research: <name>" and Open Research.</summary>
+        public void SetLocked(in GondolaLiftType type, string projectName) => Lock(KeyOf(type), RequiresText(projectName));
 
         public void SetUnlocked(in GondolaLiftType type) => Unlock(KeyOf(type));
 
-        /// <summary>
-        /// Locks or unlocks every gondola and cable car card by <paramref name="unlocks"/> (gondola task 1.2, cable car
-        /// task 7.1); <paramref name="researchName"/> names the research a cable car needs (default "Cable car").
-        /// </summary>
-        public void ApplyUnlocks(Mogul.Simulation.Lifts.ILiftUnlocks unlocks, Func<string, string> researchName = null)
-        {
-            foreach (var car in CableCarCatalogue.All)
-            {
-                if (CardOf(car) == null)
-                {
-                    continue;
-                }
+        /// <summary>The research a locked gondola names when the research tree has no name for it.</summary>
+        public const string GondolaResearchName = "Gondola";
 
-                if (unlocks.IsUnlocked(car.Id))
-                {
-                    SetUnlocked(car);
-                }
-                else
-                {
-                    SetLocked(car, researchName?.Invoke(car.ResearchId) ?? CableCarResearchName);
-                }
+        /// <summary>
+        /// Locks or unlocks every lift card by <paramref name="unlocks"/> with one caption, "Requires research: <project
+        /// name>" (tow-lift-build-tool "Locked lift types", research-locks). <paramref name="projectName"/> maps a lift
+        /// type id to the name of the project that still locks it; without one (or without an answer) the card names the
+        /// gondola or cable car project, or the lift type itself.
+        /// </summary>
+        public void ApplyUnlocks(Mogul.Simulation.Lifts.ILiftUnlocks unlocks, Func<string, string> projectName = null)
+        {
+            foreach (var type in TowLiftCatalogue.All)
+            {
+                Apply(KeyOf(type), type.Id, type.DisplayName);
+            }
+
+            foreach (var chair in ChairLiftCatalogue.All)
+            {
+                Apply(KeyOf(chair), chair.Id, chair.DisplayName);
+            }
+
+            foreach (var detachable in DetachableLiftCatalogue.All)
+            {
+                Apply(KeyOf(detachable), detachable.Id, detachable.DisplayName);
             }
 
             foreach (var gondola in GondolaLiftCatalogue.All)
             {
-                if (CardOf(gondola) == null)
+                Apply(KeyOf(gondola), gondola.Id, GondolaResearchName);
+            }
+
+            foreach (var car in CableCarCatalogue.All)
+            {
+                Apply(KeyOf(car), car.Id, CableCarResearchName);
+            }
+
+            void Apply(string key, string id, string fallbackName)
+            {
+                if (!_cards.ContainsKey(key))
                 {
-                    continue;
+                    return;
                 }
 
-                if (unlocks.IsUnlocked(gondola.Id))
+                if (unlocks.IsUnlocked(id))
                 {
-                    SetUnlocked(gondola);
+                    Unlock(key);
                 }
-                else
+                else if (!_locked.Contains(key))
                 {
-                    SetLocked(gondola);
+                    Lock(key, RequiresText(projectName?.Invoke(id) ?? fallbackName));
                 }
             }
         }

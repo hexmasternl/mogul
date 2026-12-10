@@ -253,8 +253,8 @@ namespace Mogul.UI.Build
         }
 
         /// <summary>
-        /// Shows the card research-locked: dimmed, a lock icon, <paramref name="caption"/> ("Requires research: Cable car"
-        /// or "Needs research") and an Open Research button of at least 44 × 44 that runs <paramref name="openResearch"/>
+        /// Shows the card research-locked: dimmed, a lock icon, <paramref name="caption"/> ("Requires research: Cable car")
+        /// and an Open Research button of at least 44 × 44 that runs <paramref name="openResearch"/>
         /// and doesn't choose the card.
         /// </summary>
         public void SetLocked(string caption, Action openResearch)
