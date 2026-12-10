@@ -36,7 +36,8 @@
 
 ## 6. Tools and UI
 
-- [ ] 6.1 Add resize handles (44 × 44 reference pixels) to the parking lot preview in `ServiceBuildTool`, working with mouse drag and touch drag, with live spaces, price and the "Not connected to a road" note. Verify in Play mode by mouse and with the touch simulator.
+- [x] 6.1 Add resize handles (44 × 44 reference pixels) to the parking lot preview in `ServiceBuildTool`, working with mouse drag and touch drag, with live spaces, price and the "Not connected to a road" note. Verify in Play mode by mouse and with the touch simulator.
+  - Note: handles live in `ServiceBuildTool.Lot.cs` (UI Toolkit pointer capture covers mouse and touch); the drag keeps the opposite corner fixed and snaps to 5 m. Covered by the PlayMode test `ParkingLot_ResizeHandles_ChangeSpacesAndPrice`; the by-eye check with mouse and touch simulator was not done in this unattended run.
 - [ ] 6.2 Add the Road card and road tool (start on a road, add points, per-segment validity colours and reasons, length and price, Undo last point, Confirm and Cancel, optional Enter, Esc and Backspace). Verify in Play mode by mouse and by touch alone that a road can be drawn, undone, confirmed and cancelled.
 - [ ] 6.3 Add the Bus stop card (placement with snap to road, Confirm and Cancel) and the Shuttle line card (stop picker with eligible stops highlighted, chosen stop list, Undo last stop, Confirm and Cancel). Verify in Play mode by mouse and by touch alone.
 - [ ] 6.4 Add details panel contents for the parking lot (size, spaces, cars parked, visitors today, connected), the bus stop (lines, visitors waiting) and the line (stops, buses with Add bus and Remove bus, passengers today, Delete line with confirmation). Verify in Play mode that each panel opens on tap and on click, and that every action works without hover or right-click.

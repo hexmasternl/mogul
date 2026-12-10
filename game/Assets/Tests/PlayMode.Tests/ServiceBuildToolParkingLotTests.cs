@@ -128,5 +128,38 @@ namespace Mogul.Tests
                 Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height {button.layout}");
             }
         }
+
+        [UnityTest]
+        public IEnumerator ParkingLot_ResizeHandles_ChangeSpacesAndPrice()
+        {
+            yield return NewGame();
+            yield return StartPlacingLot(false);
+            Tool.MoveTo(LotSpot(r => r.IsValid), true);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(4, Tool.LotHandles.Count(h => h != null), "four corner handles");
+            foreach (var handle in Tool.LotHandles)
+            {
+                Assert.GreaterOrEqual(handle.layout.width + 0.5f, 44f);
+                Assert.GreaterOrEqual(handle.layout.height + 0.5f, 44f);
+            }
+
+            var price = Tool.StepBar.Quote.TotalTaler;
+            var fixedCorner = Tool.LotCorner(0);
+            var far = Tool.LotCorner(2);
+            Tool.ResizeLot(2, far + (far - fixedCorner) * 0.3f);
+            Assert.Greater(Tool.LotSize.x * Tool.LotSize.y, ParkingLotDesign.FootprintM.x * ParkingLotDesign.FootprintM.y, "dragging out grows the lot");
+            Assert.Less(math.distance(fixedCorner, Tool.LotCorner(0)), 0.01f, "the opposite corner stays put");
+            if (Tool.Check.IsValid)
+            {
+                Assert.Greater(Tool.StepBar.Quote.TotalTaler, price, "a bigger lot costs more");
+            }
+
+            StringAssert.Contains("spaces", Tool.StepBar.Figures);
+            if (!Tool.LotConnected)
+            {
+                StringAssert.Contains(ServiceBuildTool.NotConnectedText, Tool.StepBar.Figures);
+            }
+        }
     }
 }
