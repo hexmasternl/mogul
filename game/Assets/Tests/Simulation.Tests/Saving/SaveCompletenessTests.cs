@@ -57,6 +57,7 @@ namespace Mogul.Tests.Saving
             typeof(Mogul.Simulation.Economy.ResortValue.Reputation),
             typeof(Mogul.Simulation.Research.ResearchSystem),
             typeof(Mogul.Simulation.Economy.ResortValue.EarlyLeaveRule),
+            typeof(Mogul.Simulation.Milestones.MilestoneSystem),
         };
 
         /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
@@ -303,6 +304,10 @@ namespace Mogul.Tests.Saving
             ["VisitorSystem.LastGeneratedDay"] = "Visitors.LastGeneratedDay (format 12)",
             ["GameSession.Weather"] = "Weather.Seed (format 17, game-play-weather)",
             ["GameSession.SnowDepths"] = "Weather.TopCm and Weather.ValleyCm (format 17)",
+            ["GameSession._milestones"] = "Milestones (format 31, game-play-milestones)",
+            ["MilestoneSystem._states"] = "Milestones.States",
+            ["MilestoneSystem.NextNotificationId"] = "Milestones.NextNotificationId",
+            ["VisitorSystem.DailyVisitors"] = "Milestones.LastDayVisitors and Milestones.TodayVisitors (format 31)",
         };
 
         [Test]

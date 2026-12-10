@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(30, SaveFormat.Current);
+            Assert.AreEqual(31, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -204,6 +204,11 @@ namespace Mogul.Tests.Saving
             Assert.IsTrue(session.Research.SetOn("research.hospitality.mountain-huts", true));
             Assert.IsTrue(session.Research.SetOn("research.operations.lift-maintenance", true));
             session.Research.Distribute(0);
+            // format 31: a claimed and an unclaimed milestone and a day of visitors so far (game-play-milestones)
+            session.Milestones.DebugComplete(Mogul.Simulation.Milestones.MilestoneCatalogue.FirstLiftId);
+            session.Milestones.DebugComplete(Mogul.Simulation.Milestones.MilestoneCatalogue.FirstSlopeId);
+            Assert.IsTrue(session.Milestones.Claim(Mogul.Simulation.Milestones.MilestoneCatalogue.FirstSlopeId));
+            session.Visitors.DailyVisitors.Record(1);
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

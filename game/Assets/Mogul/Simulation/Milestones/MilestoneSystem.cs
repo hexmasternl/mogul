@@ -114,6 +114,11 @@ namespace Mogul.Simulation.Milestones
         /// </summary>
         public IReadOnlyList<MilestoneDefinition> Evaluate()
         {
+            if (Suspended)
+            {
+                return Array.Empty<MilestoneDefinition>();
+            }
+
             var completedBefore = new HashSet<string>(_states.Where(s => s.Value.IsCompleted).Select(s => s.Key));
             var now = _now();
             var completed = new List<MilestoneDefinition>();
@@ -153,7 +158,77 @@ namespace Mogul.Simulation.Milestones
         public long NextNotificationId { get; internal set; } = FirstNotificationId;
 
         /// <summary>"Milestone reached: …" (with Claim) and "<N> milestones reached" (resort-milestones "Completion notification").</summary>
-        public event Action<Notification> Raised;
+        /// <remarks>Notifications raised while nobody listens (the evaluation right after loading, before the HUD connects) wait and
+        /// go to the first listener.</remarks>
+        public event Action<Notification> Raised
+        {
+            add
+            {
+                _raised += value;
+                if (_raised != null && _waiting.Count > 0)
+                {
+                    var waiting = _waiting.ToArray();
+                    _waiting.Clear();
+                    foreach (var n in waiting)
+                    {
+                        _raised.Invoke(n);
+                    }
+                }
+            }
+            remove => _raised -= value;
+        }
+
+        private Action<Notification> _raised;
+
+        [Mogul.Simulation.Saving.NotSaved("Notifications raised before the HUD listens; delivered when it connects, like the rest of the session's notifications not saved.")]
+        private readonly List<Notification> _waiting = new List<Notification>();
+
+        /// <summary>While true, <see cref="Evaluate"/> does nothing (a save being restored rebuilds its lifts through the build path).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Only set while a save is restored.")]
+        public bool Suspended { get; set; }
+
+        private void Raise(Notification notification)
+        {
+            if (_raised != null)
+            {
+                _raised.Invoke(notification);
+            }
+            else
+            {
+                _waiting.Add(notification);
+            }
+        }
+
+        /// <summary>The saved states: per catalogue id, the completed and claimed game seconds (null when not).</summary>
+        public IEnumerable<(string Id, long? CompletedAt, long? ClaimedAt)> CaptureStates() =>
+            _catalogue.Select(m => (m.Id, _states[m.Id].CompletedAt, _states[m.Id].ClaimedAt));
+
+        /// <summary>
+        /// Puts back saved states (design §7): ids no longer in the catalogue are ignored, missing ids start not completed,
+        /// a claim without a completion is dropped. Raises <see cref="Changed"/>; run <see cref="Evaluate"/> afterwards.
+        /// </summary>
+        public void Restore(IEnumerable<(string Id, long? CompletedAt, long? ClaimedAt)> states, long nextNotificationId)
+        {
+            foreach (var state in _states.Values)
+            {
+                state.CompletedAt = null;
+                state.ClaimedAt = null;
+            }
+
+            foreach (var (id, completedAt, claimedAt) in states ?? Enumerable.Empty<(string, long?, long?)>())
+            {
+                if (id == null || !_states.TryGetValue(id, out var state))
+                {
+                    continue; // unknown saved id
+                }
+
+                state.CompletedAt = completedAt;
+                state.ClaimedAt = completedAt.HasValue ? claimedAt : null;
+            }
+
+            NextNotificationId = Math.Max(FirstNotificationId, nextNotificationId);
+            Changed?.Invoke();
+        }
 
         public static string ReachedTitle(MilestoneDefinition m) => "Milestone reached: " + m.Title;
 
@@ -163,7 +238,7 @@ namespace Mogul.Simulation.Milestones
             {
                 foreach (var m in completed)
                 {
-                    Raised?.Invoke(new Notification(NextNotificationId++, NotificationSeverity.Info, ReachedTitle(m),
+                    Raise(new Notification(NextNotificationId++, NotificationSeverity.Info, ReachedTitle(m),
                         $"Reward: {m.Reward.Text}. Claim it here or in the Goals panel.", now, null, ClaimLabel,
                         NotificationActions.ClaimMilestone(m.Id)));
                 }
@@ -172,7 +247,7 @@ namespace Mogul.Simulation.Milestones
             }
 
             var titles = string.Join("\n", completed.Select(m => "• " + m.Title));
-            Raised?.Invoke(new Notification(NextNotificationId++, NotificationSeverity.Info, $"{completed.Count} milestones reached",
+            Raise(new Notification(NextNotificationId++, NotificationSeverity.Info, $"{completed.Count} milestones reached",
                 titles + "\nClaim the rewards in the Goals panel.", now));
         }
 

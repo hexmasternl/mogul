@@ -27,7 +27,7 @@
 
 ## 5. Saving
 
-- [ ] 5.1 Add `MilestoneSnapshot` to `SaveSnapshot`, raise `SaveFormat.Current` to the next free version with a migration step adding an empty list, ship the new `vN.mgl` fixture, and run one evaluation after restore (design §7); verify with edit-mode tests: round trip keeps states and dates, an older fixture with two lifts loads and completes `first-lift`, unknown saved ids are ignored, and the save-coverage reflection test passes
+- [x] 5.1 Add `MilestoneSnapshot` to `SaveSnapshot`, raise `SaveFormat.Current` to the next free version with a migration step adding an empty list, ship the new `vN.mgl` fixture, and run one evaluation after restore (design §7); verify with edit-mode tests: round trip keeps states and dates, an older fixture with two lifts loads and completes `first-lift`, unknown saved ids are ignored, and the save-coverage reflection test passes
 
 ## 6. Docs and play check
 

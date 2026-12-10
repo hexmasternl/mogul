@@ -114,6 +114,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Revealed areas, the daily skier record and the sent unlock notifications (format 16, game-play-area-unlocks; older saves: the start area only).</summary>
         public ProgressionSnapshot Progression = new ProgressionSnapshot();
 
+        /// <summary>Milestone states and the daily visitor count (format 31, game-play-milestones; older saves: nothing completed).</summary>
+        public MilestonesSnapshot Milestones = new MilestonesSnapshot();
+
         /// <summary>The weather seed and the Top and Valley snow depths (format 17, game-play-weather; older saves: fixed seed, 114/64 cm).</summary>
         public WeatherSnapshot Weather = new WeatherSnapshot();
 

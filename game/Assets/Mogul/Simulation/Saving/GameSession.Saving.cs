@@ -215,6 +215,7 @@ namespace Mogul.Simulation.Session
             CaptureVisitors(s);
             s.Research = Research.Capture();
             s.Progression = CaptureProgression();
+            s.Milestones = CaptureMilestones(); // format 31 (game-play-milestones)
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
             Inspections.CaptureInto(s);
@@ -264,6 +265,7 @@ namespace Mogul.Simulation.Session
             // The play area first, so the camera view applied after the load is not clamped back (game-play-area-unlocks
             // design §9); no unlock notice or level change while the rest is restored.
             Unlocks.Suspended = true;
+            Milestones.Suspended = true; // lifts and slopes come back through the build path: no evaluation until the end
             RestoreProgression(snapshot.Progression);
             RestoreTerrain(snapshot.Terrain);
             RestoreLiftUpgrades(snapshot); // before the lifts, so each is built with its upgrades (design §7)
@@ -407,6 +409,9 @@ namespace Mogul.Simulation.Session
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
             }
 
+            RestoreMilestones(snapshot.Milestones); // after the visitors, which reset the daily visitor count
+            Milestones.Suspended = false;
+            Milestones.Evaluate(); // an older save completes what it already meets (game-play-milestones design §7)
             Unlocks.Suspended = false;
             Unlocks.Refresh();
         }

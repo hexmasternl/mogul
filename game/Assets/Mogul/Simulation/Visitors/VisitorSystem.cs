@@ -45,7 +45,6 @@ namespace Mogul.Simulation.Visitors
         public VisitorRegistry Registry { get; } = new VisitorRegistry();
 
         /// <summary>The distinct visitors in the resort per game day (game-play-milestones task 1.3).</summary>
-        [Mogul.Simulation.Saving.NotSaved("Saved with the milestones from format 31.")]
         public DailyVisitorCount DailyVisitors { get; } = new DailyVisitorCount();
 
         /// <summary>Closes the visitor day at the nightly tick: the next day starts with the visitors still in the resort.</summary>
