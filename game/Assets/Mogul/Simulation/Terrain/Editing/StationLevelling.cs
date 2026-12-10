@@ -34,6 +34,14 @@ namespace Mogul.Simulation.Terrain.Editing
         public float Distance(float2 p) => StationLevelling.DistanceTo(_rect, p);
 
         public void Bounds(out float2 min, out float2 max) => (min, max) = _rect.Bounds();
+
+        public bool EasesChange => true;
+
+        public float2 Nearest(float2 p)
+        {
+            var l = math.clamp(_rect.ToLocal(p), -new float2(_rect.HalfWidth, _rect.HalfLength), new float2(_rect.HalfWidth, _rect.HalfLength));
+            return _rect.Centre + _rect.AxisX * l.x + _rect.AxisZ * l.y;
+        }
     }
 
     /// <summary>

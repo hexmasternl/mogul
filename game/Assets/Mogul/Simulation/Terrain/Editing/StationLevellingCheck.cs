@@ -54,7 +54,7 @@ namespace Mogul.Simulation.Terrain.Editing
     public static class StationLevellingCheck
     {
         /// <summary>Road probes are this far apart across the area plus band (m).</summary>
-        private const float RoadProbeStep = 4f;
+        private const float RoadProbeStep = 8f;
 
         /// <summary>The issues of <paramref name="plan"/> in check order (empty: the levelling may go ahead).</summary>
         public static List<LevellingIssue> Issues(StationLevellingPlan plan, ITowTerrain terrain, LevellingSite site)

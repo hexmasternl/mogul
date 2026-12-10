@@ -95,7 +95,14 @@ namespace Mogul.Presentation.Terrain
             {
                 if (mask != null)
                 {
-                    UnityEngine.Object.Destroy(mask.gameObject);
+                    if (Application.isPlaying)
+                    {
+                        UnityEngine.Object.Destroy(mask.gameObject);
+                    }
+                    else
+                    {
+                        UnityEngine.Object.DestroyImmediate(mask.gameObject);
+                    }
                 }
             }
 

@@ -233,6 +233,16 @@ namespace Mogul.Simulation.Terrain.Editing
 
         /// <summary>Half the area's shorter side: the blend band's starting width.</summary>
         float HalfShortSide { get; }
+
+        /// <summary>
+        /// True: the band eases the change made at the nearest area edge out to nothing (a station levelling), so the band
+        /// is never deeper or much steeper than that edge. False: it blends from the flat height to the ground (the manual
+        /// flatten, unchanged).
+        /// </summary>
+        bool EasesChange { get; }
+
+        /// <summary>The point of the area nearest to <paramref name="p"/> (map metres).</summary>
+        float2 Nearest(float2 p);
     }
 
     /// <summary>What levelling an area produced: the region it writes, its new heights, the band and the earth moved.</summary>
@@ -284,6 +294,10 @@ namespace Mogul.Simulation.Terrain.Editing
 
         public float HalfShortSide => _half;
 
+        public bool EasesChange => false;
+
+        public float2 Nearest(float2 p) => math.clamp(p, _centre - _half, _centre + _half);
+
         public float Distance(float2 p) => math.length(math.max(math.abs(p - _centre) - _half, 0f));
 
         public void Bounds(out float2 min, out float2 max)
@@ -326,6 +340,7 @@ namespace Mogul.Simulation.Terrain.Editing
         /// </summary>
         internal static LevelOutcome Level(int sizeX, int sizeZ, float spacing, HeightSampler sample, ILevelArea area, FlattenLimits limits)
         {
+            sample = Cached(sizeX, sizeZ, spacing, sample, area, limits.BandMax);
             area.Bounds(out var amin, out var amax);
             var ax0 = (int)math.floor(amin.x / spacing + 1e-4f);
             var az0 = (int)math.floor(amin.y / spacing + 1e-4f);
@@ -370,6 +385,46 @@ namespace Mogul.Simulation.Terrain.Editing
             var band = math.clamp(math.max(math.max(area.HalfShortSide, limits.BandMin), limits.BandPerDepth * deepestInArea), limits.BandMin, limits.BandMax);
             var cap = math.tan(math.radians(limits.MaxBandSteepnessDegrees));
             LevelOutcome outcome;
+            if (area.EasesChange)
+            {
+                // A station levelling: the narrowest band (in whole samples) that keeps the cap, found by halving, so a
+                // lift preview that re-plans as the station moves stays cheap.
+                bool Fits(in LevelOutcome o) =>
+                    MaxGradient(o, spacing, sample, area, true) <= math.max(cap, MaxGradient(o, spacing, sample, area, false)) + 1e-4f;
+
+                outcome = Build(sizeX, sizeZ, spacing, sample, area, band, flat);
+                if (Fits(outcome) || band >= limits.BandMax)
+                {
+                    return outcome;
+                }
+
+                var widest = Build(sizeX, sizeZ, spacing, sample, area, limits.BandMax, flat);
+                if (!Fits(widest))
+                {
+                    return widest;
+                }
+
+                var lo = band; // does not fit
+                var hi = limits.BandMax; // fits
+                outcome = widest;
+                while (hi - lo > spacing)
+                {
+                    var mid = lo + math.round((hi - lo) * 0.5f / spacing) * spacing;
+                    var o = Build(sizeX, sizeZ, spacing, sample, area, mid, flat);
+                    if (Fits(o))
+                    {
+                        hi = mid;
+                        outcome = o;
+                    }
+                    else
+                    {
+                        lo = mid;
+                    }
+                }
+
+                return outcome;
+            }
+
             while (true)
             {
                 outcome = Build(sizeX, sizeZ, spacing, sample, area, band, flat);
@@ -386,6 +441,46 @@ namespace Mogul.Simulation.Terrain.Editing
         }
 
         private static bool Inside(ILevelArea area, int x, int z, float spacing) => area.Distance(new float2(x, z) * spacing) <= 1e-4f;
+
+        /// <summary>The ground between samples at grid position <paramref name="g"/>.</summary>
+        private static float Bilinear(HeightSampler sample, float2 g)
+        {
+            var x0 = (int)math.floor(g.x);
+            var z0 = (int)math.floor(g.y);
+            var f = g - new float2(x0, z0);
+            var a = math.lerp(sample(x0, z0), sample(x0 + 1, z0), f.x);
+            var b = math.lerp(sample(x0, z0 + 1), sample(x0 + 1, z0 + 1), f.x);
+            return math.lerp(a, b, f.y);
+        }
+
+        /// <summary>
+        /// <paramref name="sample"/> with the samples a levelling of <paramref name="area"/> can read (its box plus the widest
+        /// band) read once into an array, so growing the band reads no ground twice.
+        /// </summary>
+        private static HeightSampler Cached(int sizeX, int sizeZ, float spacing, HeightSampler sample, ILevelArea area, float bandMax)
+        {
+            area.Bounds(out var amin, out var amax);
+            var x0 = math.max((int)math.floor((amin.x - bandMax) / spacing) - 1, 0);
+            var z0 = math.max((int)math.floor((amin.y - bandMax) / spacing) - 1, 0);
+            var x1 = math.min((int)math.ceil((amax.x + bandMax) / spacing) + 1, sizeX - 1);
+            var z1 = math.min((int)math.ceil((amax.y + bandMax) / spacing) + 1, sizeZ - 1);
+            if (x1 < x0 || z1 < z0)
+            {
+                return sample;
+            }
+
+            var w = x1 - x0 + 1;
+            var cache = new float[w * (z1 - z0 + 1)];
+            for (var z = z0; z <= z1; z++)
+            {
+                for (var x = x0; x <= x1; x++)
+                {
+                    cache[(z - z0) * w + (x - x0)] = sample(x, z);
+                }
+            }
+
+            return (x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1 ? cache[(z - z0) * w + (x - x0)] : sample(x, z);
+        }
 
         private static LevelOutcome Build(int sizeX, int sizeZ, float spacing, HeightSampler sample, ILevelArea area, float band, float flat)
         {
@@ -411,7 +506,24 @@ namespace Mogul.Simulation.Terrain.Editing
                 {
                     var original = sample(x, z);
                     var d = area.Distance(new float2(x, z) * spacing);
-                    var h = d <= 1e-4f ? flat : d >= band ? original : math.lerp(flat, original, math.smoothstep(0f, band, d));
+                    float h;
+                    if (d <= 1e-4f)
+                    {
+                        h = flat;
+                    }
+                    else if (d >= band)
+                    {
+                        h = original;
+                    }
+                    else if (area.EasesChange)
+                    {
+                        var edge = Bilinear(sample, area.Nearest(new float2(x, z) * spacing) / spacing);
+                        h = original + (flat - edge) * (1f - math.smoothstep(0f, band, d));
+                    }
+                    else
+                    {
+                        h = math.lerp(flat, original, math.smoothstep(0f, band, d));
+                    }
                     heights[(z - z0) * region.Width + (x - x0)] = h;
                     var change = h - original;
                     if (change > 0f)

@@ -118,7 +118,8 @@ namespace Mogul.Tests.Lifts
             tool.PlaceBase(new float2(3500f, 1000f));
             Assert.IsFalse(tool.StepBar.IsValid);
             Assert.IsFalse(tool.StepBar.ConfirmButton.enabledSelf);
-            Assert.AreEqual("Ground too steep for the base station.", tool.StepBar.Reason);
+            StringAssert.StartsWith("Ground too steep", tool.StepBar.Reason); // levelled ground that is still too steep: "... to level for ..."
+            StringAssert.EndsWith("for the base station.", tool.StepBar.Reason);
             Assert.AreEqual("!", tool.StepBar.Icon, "an icon as well as the colour");
             tool.Confirm();
             Assert.AreEqual(GondolaToolState.PlaceBase, tool.State);
