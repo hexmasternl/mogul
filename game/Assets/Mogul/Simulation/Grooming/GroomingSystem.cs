@@ -37,6 +37,20 @@ namespace Mogul.Simulation.Grooming
             return _slopes.TryGetValue(slopeId, out var g) ? g : null;
         }
 
+        /// <summary>Mornings passed since slope <paramref name="slopeId"/> was last groomed (0 for an unknown slope).</summary>
+        public int DaysUngroomed(int slopeId)
+        {
+            var g = Of(slopeId);
+            return g == null ? 0 : GroomingRules.DaysUngroomed(g.LastGroomedDay, _session.Calendar.GameSeconds);
+        }
+
+        /// <summary>The slope's mogul level 0–3, derived from its days ungroomed.</summary>
+        public int MogulLevel(int slopeId) => GroomingRules.MogulLevel(DaysUngroomed(slopeId));
+
+        /// <summary>The colour <paramref name="slope"/> skis as now (one harder with moguls).</summary>
+        public Mogul.Simulation.Economy.ResortValue.PisteColour CurrentColour(Slope slope) =>
+            GroomingRules.CurrentColour(slope.Colour, MogulLevel(slope.Id));
+
         /// <summary>Starts the record of a newly built slope: grooming on, last groomed on its build day.</summary>
         public SlopeGrooming Track(Slope slope)
         {
