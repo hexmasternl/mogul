@@ -39,8 +39,9 @@ The player's job is to keep income above running and maintenance costs over a wh
 ## 3. Starting money, loans and debt
 
 - **Starting capital:** **Tl 2,000,000** in the normal difficulty, read from the balance file (`start.balanceTaler` in `balance.json`, see §12). That is enough for the first drag lift, its pistes, a ticket office and a solid reserve for running costs or a second build. Easier and harder starts change this amount.
-- **Bank loans:** the player can borrow to build faster. A loan has a size, an interest rate and a term in seasons. The bank lends more as the resort's value and profit grow. Repayments are taken each month.
-- **Negative balance:** the balance can briefly go below zero (an overdraft) at a high interest rate. While it is negative, the player cannot start new construction. After 30 days below zero, the bank forces a loan on worse terms. Running out of credit completely ends the game in the normal difficulty; sandbox mode has no bankruptcy.
+- **Bank loans:** the player can borrow to build faster, in the Bank panel. A voluntary loan is a multiple of Tl 50,000 over 1, 2, 3 or 5 seasons (12 monthly payments a season) at 5 %, 5.5 %, 6 % or 7 % a year. At most 3 voluntary loans run at a time. The **credit limit** is the starter credit (Tl 500,000) plus half the **collateral value** plus 6 × the average monthly result of the last 3 complete months when that is above zero, minus the principal owed, rounded down to Tl 10,000. The collateral value is everything paid to build the standing structures (upgrades and options included) plus everything paid for land; demolishing or replacing a structure removes its cost, a refund lowers it, and there is no depreciation.
+- **Payments:** each loan has a fixed monthly annuity payment `P × r / (1 − (1 + r)^−n)` (r = yearly rate / 12), taken at the day change into the 1st of every month, in the off-season too, even when it takes the balance below zero. The interest part is a **Loans** expense; the principal part is **Loan repaid** (financing, never an expense). Example: Tl 1,200,000 over 1 season at 5 % costs Tl 102,729 a month and Tl 32,747 interest in total. A loan can be repaid early in full at any time when the balance covers the remaining principal plus the early-repayment fee (0 % by default); no further interest is charged.
+- **Negative balance:** the balance can go below zero (an overdraft). Each day that closes below zero costs overdraft interest of 18 % a year (|balance| × 0.18 / 365, a Loans expense), and while it is negative nothing can be built and research pauses. The game counts the **days below zero** in a row (a day closing at zero or above resets the count): a Warning on day 1, a Warning on day 20 ("the bank will force a loan in 10 days"), and on day 30 the bank forces a **rescue loan** (the shortfall plus Tl 100,000, rounded up to Tl 10,000, over 2 seasons at the 2-season rate plus 6 points, 11.5 %) when the principal owed afterwards stays within the bank ceiling (starter credit plus collateral). When it does not, a 30-day **bankruptcy warning** starts (no new loans; a Critical notification again with 10 days left; ended by a day closing at zero or above). When it runs out below zero, the resort goes into **administration**: all remaining principal plus the shortfall becomes one administration loan at 15 % over 5 seasons, the balance becomes Tl 0 and the game goes on; no voluntary loans until it is repaid. There is no game over yet; difficulty levels may add one.
 
 ## 4. Costs
 
@@ -336,7 +337,8 @@ Rules:
 | --- | --- |
 | **HUD** | The balance in Taler (`Tl 2,000,000`, tabular figures; a negative balance gets a minus sign and a warning icon), with an `ember` flash when it rises, at most once a second ([game-hud spec](../openspec/specs/game-hud/spec.md)). Today’s income on the HUD is a later addition. |
 | **Daily report** (each night) | Income and costs by category, visitors, refusals, weather, notes such as "34 visitors refused the day pass (price far above value)" |
-| **Finance panel** | Income and costs per day, week and season, as charts and tables; balance and loans |
+| **Finance panel** | Income and costs per day, week and season, as charts and tables; a Financing group (Loan received, Loan repaid) outside the result, and the **Bank** button |
+| **Bank panel** | Collateral value, principal owed, available credit, next payment date and total; the debt status (Healthy, Overdrawn with days below zero, Bankruptcy warning with days left, In administration); the loans with Repay; the New loan form with amount stepper, term buttons and a live preview of rate, monthly payment and total interest |
 | **Per-asset profit** | Income and costs for each lift, building and piste. Pass income is shared over the lifts by rides and vertical metres, so the player can see which lifts earn their keep. |
 | **Season summary** | Profit, best and worst assets, comparison with last season ([seasons.md](seasons.md) §7) |
 | **Resort value** | Value of all assets (by condition), minus loans. The bank uses it to decide how much to lend. |
@@ -394,7 +396,6 @@ The first playable version (game plan §15) needs:
   - Accommodation and its value model.
   - Food, rental, ski school, shops and other buildings.
   - Discounts (child, youth, senior, family, group), afternoon, beginner and pedestrian passes, and season-pass sales in the off-season (multi-day passes, the season pass and price periods exist: see below).
-  - Loans and overdraft.
   - Staff roles beyond operators and technicians.
   - The pricing panel with market band.
   - Dynamic pricing.
@@ -409,7 +410,7 @@ The first playable version (game plan §15) needs:
 
 ### Implemented so far (game-play-finance-panel)
 
-- **Categories:** every booking in the `Ledger` carries a `FinanceCategory` and, when it belongs to one, a structure. Income: Lift passes, Accommodation, Food & drink, Ski school, Rentals, Other income. Expenses: Construction, Land & permits, Running costs, Wages, Research, Snowmaking, Loans (reserved, nothing books into it yet), Other expenses. A refund is income in an expense category and lowers that expense. Inspection fees count as Running costs of the lift.
+- **Categories:** every booking in the `Ledger` carries a `FinanceCategory` and, when it belongs to one, a structure. Income: Lift passes, Accommodation, Food & drink, Ski school, Rentals, Other income. Expenses: Construction, Land & permits, Running costs, Wages, Research, Snowmaking, Loans (loan interest, overdraft interest and repayment fees since game-play-bank-loans), Other expenses. Financing (game-play-bank-loans): Loan received and Loan repaid, never income or expense. A refund is income in an expense category and lowers that expense. Inspection fees count as Running costs of the lift.
 - **Running costs per structure:** the hourly booking is one balance change made of one part per structure (and a resort-wide part for parking and registered sources); each part carries its own rounding remainder.
 - **Records:** `FinanceRecords` keeps totals per category and per structure for today, this month and the season year (1 November to 31 October), the closing balance of every day of the season year, and monthly results (earlier season years keep their 12 months). Saved with the game (format 24).
 - **Lift-pass share:** at the day change the day's Lift passes income is shared over the lifts by rides times vertical rise in whole metres (remainder to the largest weight, ties to the lowest id). This only changes the per-structure figures.
@@ -422,6 +423,14 @@ The first playable version (game plan §15) needs:
 - **Sales counts** per pass type, today and this season.
 - **Lift passes panel:** five rows with the price per day (or `= N.N day passes`), `Today Tl X` when the period changes the price and the sales; a Price periods section with date ranges, a demand preview (the period's base demand as a share of peak, not a forecast) and − / + by 5 %; "Today: Low period, until 31 January". The body scrolls; Apply and Cancel stay at the bottom.
 - **Saving:** format 33 keeps the percentages, the sale, the counts and the holder flag; older saves load at 100 % with no holders and this season's sale still to come.
+
+### Implemented so far (game-play-bank-loans)
+
+- **Bank** (`Mogul.Simulation.Economy.Banking`): voluntary, rescue and administration loans, the credit limit and the bank ceiling, the collateral register, overdraft interest, the days below zero with their warnings, the rescue loan, the bankruptcy warning and administration, all driven by the game day change after the finance records (§3). The numbers are the `bank` section of `balance.json` (starter credit, collateral share, profit multiple, amount step, maximum loans, the rate per term, the early-repayment fee, the overdraft rate, the rescue extra points, term and top-up, the administration rate and term and the day counts 30, 20, 30 and 10).
+- **Debt notifications** carry an **Open Bank** action; the spec's Critical ones use the HUD's Urgent severity.
+- **Finance panel:** a Bank button next to the period tabs (with the warning icon while overdrawn, under a bankruptcy warning or in administration) and the Financing group with a caption that borrowing and repaying principal is not profit or loss.
+- **Bank panel:** see §9; confirmations are an inline Confirm / Cancel row.
+- **Saving:** format 34 keeps the loans, the debt state, the raised notifications and the collateral register; an older save loads with no loans, a count of 0 and its standing structures at their current list price plus the land of its bought areas.
 
 ## 13. Open questions
 

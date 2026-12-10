@@ -41,4 +41,4 @@
 
 ## 7. Docs
 
-- [ ] 7.1 Update `docs/financial.md` §3, §9 and §12 with the implemented loan and debt rules, the default numbers and the Bank panel.
+- [x] 7.1 Update `docs/financial.md` §3, §9 and §12 with the implemented loan and debt rules, the default numbers and the Bank panel.
