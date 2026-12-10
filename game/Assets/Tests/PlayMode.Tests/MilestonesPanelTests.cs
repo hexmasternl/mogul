@@ -67,5 +67,139 @@ namespace Mogul.Tests
             Assert.AreEqual("Active (3)", Panel.ActiveHeading.text, "100 daily visitors, Build 3 lifts and Earn 3 stars are now active");
             Assert.GreaterOrEqual(unclaimed.Root.worldBound.height, 44f);
         }
+
+        // ---- 4.4 live updates, Claim, closing and the shared left slot ----
+
+        [UnityTest]
+        public IEnumerator BuildingAThirdLift_WithThePanelOpen_MovesBuild3LiftsToCompleted()
+        {
+            yield return NewGame();
+            Assert.AreEqual(2, SaveFixture.BuildTowLifts(2), "two lifts built");
+            Click(Hud.GoalsPill);
+            yield return Frames(2);
+            Assert.IsTrue(Panel.IsOpen, "the Goals pill opens the panel");
+            Assert.AreSame(Panel.ActiveGroup, Panel.GroupOf(MilestoneCatalogue.Lifts3Id));
+            StringAssert.StartsWith("2 / 3", Panel.RowOf(MilestoneCatalogue.Lifts3Id).Detail.text);
+
+            Assert.AreEqual(1, SaveFixture.BuildTowLifts(1), "a third lift built");
+            yield return Frames(2);
+            Assert.AreSame(Panel.CompletedGroup, Panel.GroupOf(MilestoneCatalogue.Lifts3Id), "moved without reopening");
+            Assert.IsNotNull(Panel.RowOf(MilestoneCatalogue.Lifts3Id).ClaimButton);
+        }
+
+        [UnityTest]
+        public IEnumerator Claim_UpdatesTheRow_TheBadge_AndTheMoneyPill([Values(false, true)] bool touch)
+        {
+            yield return NewGame();
+            var game = GameUi.Game;
+            game.Milestones.DebugComplete(MilestoneCatalogue.FirstLiftId);
+            game.Milestones.DebugComplete(MilestoneCatalogue.FirstSlopeId);
+            var balance = game.Ledger.BalanceTaler;
+            Panel.Open();
+            yield return Frames(2);
+            Assert.AreEqual("2", Hud.Goals.Badge.text);
+
+            Click(Panel.RowOf(MilestoneCatalogue.FirstLiftId).ClaimButton, touch);
+            yield return new UnityEngine.WaitForSecondsRealtime(0.4f);
+            var row = Panel.RowOf(MilestoneCatalogue.FirstLiftId);
+            Assert.IsNull(row.ClaimButton);
+            StringAssert.StartsWith("Claimed ", row.Claimed.text);
+            Assert.AreEqual("1", Hud.Goals.Badge.text, "the badge drops by one");
+            Assert.AreEqual(balance + 25_000, game.Ledger.BalanceTaler);
+            Assert.AreEqual(HudFormat.Taler(game.Ledger.BalanceTaler), Hud.Money.Value.Label.text, "the money pill shows the new balance");
+        }
+
+        [UnityTest]
+        public IEnumerator Close_TapOutside_Escape_AndThePill_CloseThePanel()
+        {
+            yield return NewGame();
+            Panel.Open();
+            yield return Frames(2);
+            Click(Panel.CloseButton);
+            yield return Frames(1);
+            Assert.IsFalse(Panel.IsOpen, "Close");
+
+            Panel.Open();
+            yield return Frames(2);
+            var outside = new UnityEngine.Event { type = UnityEngine.EventType.MouseDown, mousePosition = new UnityEngine.Vector2(Panel.Container.worldBound.xMax - 40f, Panel.Container.worldBound.center.y), button = 0, clickCount = 1 };
+            using (var down = PointerDownEvent.GetPooled(outside))
+            {
+                down.target = Panel.Container;
+                Panel.Container.SendEvent(down);
+            }
+
+            yield return Frames(1);
+            Assert.IsFalse(Panel.IsOpen, "a tap outside");
+
+            Panel.Open();
+            yield return Frames(2);
+            using (var key = KeyDownEvent.GetPooled('\0', UnityEngine.KeyCode.Escape, UnityEngine.EventModifiers.None))
+            {
+                Panel.Panel.SendEvent(key);
+            }
+
+            yield return Frames(1);
+            Assert.IsFalse(Panel.IsOpen, "Escape");
+
+            Click(Hud.GoalsPill, true);
+            yield return Frames(1);
+            Assert.IsTrue(Panel.IsOpen);
+            Assert.IsTrue(Hud.Goals.Pill.ClassListContains(GoalsPillController.OpenClass));
+            Panel.Toggle(); // what the pill does while the panel is open
+            yield return Frames(1);
+            Assert.IsFalse(Panel.IsOpen, "the pill toggles");
+            Assert.IsFalse(Hud.Goals.Pill.ClassListContains(GoalsPillController.OpenClass));
+        }
+
+        [UnityTest]
+        public IEnumerator OpeningTheGoalsPanel_ClosesTheResortValuePanel_AndBack()
+        {
+            yield return NewGame();
+            GameUi.ResortValue.Open();
+            yield return Frames(2);
+            // The Resort value panel's tap-outside layer lies over the Goals pill: the tap lands on it.
+            var at = Hud.GoalsPill.worldBound.center;
+            var tap = new UnityEngine.Event { type = UnityEngine.EventType.MouseDown, mousePosition = at, button = 0, clickCount = 1 };
+            using (var down = PointerDownEvent.GetPooled(tap))
+            {
+                down.target = GameUi.ResortValue.Container;
+                GameUi.ResortValue.Container.SendEvent(down);
+            }
+
+            yield return Frames(2);
+            Assert.IsFalse(GameUi.ResortValue.IsOpen, "the Resort value panel closed");
+            Assert.IsTrue(Panel.IsOpen, "the Milestones panel opened");
+
+            GameUi.ResortValue.Open();
+            yield return Frames(1);
+            Assert.IsFalse(Panel.IsOpen, "never both open");
+        }
+
+        [UnityTest]
+        public IEnumerator At1280x720_LargestScale_EverythingScrollsIntoReach_ClearOfTheHud()
+        {
+            yield return NewGame();
+            var scales = Mogul.UI.Settings.GameSettings.AllowedUiScales;
+            App.Settings.Set(App.Settings.Current.WithUiScale(scales[scales.Count - 1]));
+            var texture = UseClearedScreenSize(1280, 720);
+            yield return Frames(3);
+            Panel.Open();
+            yield return Frames(4);
+            var frame = Panel.Frame.worldBound;
+            AssertNoOverlap(frame, Hud.MoneyPill.worldBound, "money pill");
+            AssertNoOverlap(frame, Hud.GoalsPill.worldBound, "Goals pill");
+            AssertNoOverlap(frame, GameUi.SpeedControls.Root.worldBound, "speed controls");
+            AssertNoOverlap(frame, GameUi.BuildMenu.BuildButton.worldBound, "Build button");
+            AssertNoOverlap(frame, Hud.MainMenuButton.worldBound, "Main menu button");
+
+            var last = Panel.UpcomingGroup[Panel.UpcomingGroup.childCount - 1];
+            Panel.Body.ScrollTo(last);
+            yield return Frames(3);
+            var viewport = Panel.Body.contentViewport.worldBound;
+            Assert.LessOrEqual(last.worldBound.yMax, viewport.yMax + 1f, "the last row scrolls into view");
+            Assert.GreaterOrEqual(last.worldBound.yMin, viewport.yMin - 1f);
+            App.Ui.Panel.targetTexture = null;
+            UnityEngine.Object.Destroy(texture);
+        }
     }
 }

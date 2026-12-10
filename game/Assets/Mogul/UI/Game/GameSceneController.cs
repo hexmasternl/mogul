@@ -181,6 +181,7 @@ namespace Mogul.UI.Game
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
             Milestones = new Mogul.UI.Hud.MilestonesPanel(_document.rootVisualElement, () => _game);
+            SetUpMilestones();
             WeatherPanel = new WeatherPanel(_document.rootVisualElement, () => _game, Popups);
             Hud.Weather.Clicked += WeatherPanel.Toggle;
             ResortMenu.AddEntry(new ResortMenuEntry(ResortValuePanel.EntryId, ResortValuePanel.EntryLabel, ResortValuePanel.IconClass, ResortValue.Open));
@@ -411,7 +412,7 @@ namespace Mogul.UI.Game
         private bool AnyPanelOpen() =>
             (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Research != null && Research.IsOpen)
             || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen)
-            || (GuestReviews != null && GuestReviews.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
+            || (GuestReviews != null && GuestReviews.IsOpen) || (Milestones != null && Milestones.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 
         private void OnSelected(Mogul.Simulation.Viewing.SelectionTarget target)
         {
