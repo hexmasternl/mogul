@@ -184,6 +184,8 @@ namespace Mogul.UI.Build
 
         public bool IsLocked { get; private set; }
 
+        private long? _lastBalance;
+
         public bool IsDisabled { get; private set; }
 
         /// <summary>The Open Research button of a locked card, or null.</summary>
@@ -211,13 +213,29 @@ namespace Mogul.UI.Build
         public void SetAffordable(bool affordable)
         {
             IsAffordable = affordable;
+            if (IsLocked)
+            {
+                return;
+            }
+
             PriceLabel.EnableInClassList("build-card__price--invalid", !affordable);
             PriceCaption.style.display = affordable ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         /// <summary>Refreshes affordability against <paramref name="balanceTaler"/>; a card without a price is always affordable.</summary>
-        public void ApplyBalance(long balanceTaler) =>
+        public void ApplyBalance(long balanceTaler)
+        {
+            _lastBalance = balanceTaler;
+            if (IsLocked)
+            {
+                return;
+            }
+
             SetAffordable(!Data.Price.HasValue || Data.Price.Value.AffordableWith(balanceTaler));
+        }
+
+        /// <summary>The text that replaces a research-locked card's price (build-cards "Disabled and locked cards").</summary>
+        public const string NotAvailableText = "Not available";
 
         /// <summary>
         /// Dims the card and shows <paramref name="caption"/> (null clears it): choosing the card does nothing
@@ -246,6 +264,9 @@ namespace Mogul.UI.Build
             Root.AddToClassList("build-card--disabled");
             Root.AddToClassList("build-card--locked");
             AddStateRow(caption, true, Data.ElementPrefix + "requires");
+            PriceLabel.text = NotAvailableText;
+            PriceLabel.AddToClassList("build-card__price--invalid");
+            PriceCaption.style.display = DisplayStyle.None;
             _openResearch = new Button(() => openResearch?.Invoke()) { name = Data.ElementPrefix + "open-research", text = OpenResearchText };
             _openResearch.AddToClassList("mogul-button");
             _openResearch.AddToClassList("build-card__open-research");
@@ -261,6 +282,21 @@ namespace Mogul.UI.Build
 
         private void ClearState()
         {
+            if (IsLocked)
+            {
+                // Bring the price back and re-apply the last known balance.
+                IsLocked = false;
+                PriceLabel.text = Data.Price.HasValue ? PriceText(Data.Price.Value) : string.Empty;
+                if (_lastBalance.HasValue)
+                {
+                    ApplyBalance(_lastBalance.Value);
+                }
+                else
+                {
+                    SetAffordable(IsAffordable);
+                }
+            }
+
             IsLocked = false;
             IsDisabled = false;
             Root.RemoveFromClassList("build-card--locked");
