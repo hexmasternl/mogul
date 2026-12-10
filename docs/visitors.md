@@ -42,10 +42,10 @@ Each visitor is a record with these fields. Some are fixed for the visit and som
 | Field | Values | Notes |
 | --- | --- | --- |
 | `sport` | Ski, snowboard, none | "None" means a non-skiing companion: walking, sledging, spa, restaurants |
-| `skill` | 0–100, shown as a level | See the skill table below. Beginners in ski school improve a few points per day. |
+| `skill` | 0–100 points, shown as a level | Drawn in the level's band on arrival (game-play-ski-school-lessons). A lesson session adds 4 points (7 for a private lesson), so a visitor can move up a level during the stay. |
 | `equipment` | Own or rental | Rental visitors pay the rental shop every day |
 | `pass` | Day, multi-day, season, none | Season-pass holders are mostly locals |
-| `ski school` | None, group lessons, private lessons | Most beginners and many children |
+| `ski school` | None, kids group, adult group, private | Drawn on arrival: every Beginner below 40 points and 40 % of Novices want lessons (children the kids group); the private share is 5 % (economy), 15 % (standard) or 40 % (premium, luxury) |
 
 | Level | Skill | Pistes they choose | Pistes they can handle | Typical share |
 | --- | --- | --- | --- | --- |
@@ -54,6 +54,8 @@ Each visitor is a record with these fields. Some are fixed for the visit and som
 | Intermediate | 40–64 | Blue, easy red | Red | 40% |
 | Advanced | 65–84 | Red, black | Black | 22% |
 | Expert | 85–100 | Black, ungroomed, off-piste | Everything | 8% |
+
+**Lessons as built.** A visitor who wants a lesson walks to the nearest ski school before skiing and books the next session with a free instructor: morning 10:00–12:30 or afternoon 13:30–15:30. They refuse when the price is above the lesson's value (kids group Tl 50, adult group Tl 60, private Tl 180) times their tolerance, or are turned away when every instructor is busy; either way they ski on without a lesson that day and lose a little mood ("Lessons are too expensive." or "The ski school was full."). A group of up to 8 pupils of one type (private: one) waits at the school, walks to the nearest ski garden and does laps there while its slowest pupil has fewer than 10 points; otherwise it rides the nearest lift with a way down no harder than the pupils can handle and skis it together, at the slowest pupil's pace, following the instructor. At the session's end each pupil gains 4 points (7 private), thinks "Learned a lot at ski school." and goes on with their day. From 40 points a visitor takes no more lessons. Lessons are saved (format 26); an older save gives each visitor the middle of their level's band.
 
 A visitor who ends up on a piste above their level (for example after a lift took them to the wrong place) skis slowly, falls more and loses satisfaction.
 

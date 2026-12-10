@@ -30,4 +30,4 @@
 ## 6. Saving and docs
 
 - [x] 6.1 Add `LessonsSnapshot` and the visitor fields to `SaveSnapshot`, take the next free `SaveFormat.Current` and add a migration for older saves (design §9). Verify with edit-mode tests for "Save mid-lesson" and "Older save", and that the not-saved reflection test passes.
-- [ ] 6.2 Update `docs/game-plan.md` §8, `docs/visitors.md` §2 and `docs/financial.md` §5–§6 to describe lessons, prices, wages and skill progression as built.
+- [x] 6.2 Update `docs/game-plan.md` §8, `docs/visitors.md` §2 and `docs/financial.md` §5–§6 to describe lessons, prices, wages and skill progression as built.

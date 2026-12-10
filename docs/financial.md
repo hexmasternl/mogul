@@ -115,7 +115,7 @@ Staff are hired by role. Each role has a daily wage and a contract type.
 | Groomer driver | Night grooming | Tl 210 |
 | Snowmaker | Snowmaking at night | Tl 200 |
 | Ticket seller | Ticket offices | Tl 140 |
-| Ski instructor | Ski school, per group of up to 8 | Tl 190 |
+| Ski instructor | Ski school, per group of up to 8 (built: 3–10 per school, hired in the school's panel, paid every season day 1 November–30 April and booked as wages of the school) | Tl 190 |
 | Hotel staff | 1 per 4 rooms (more for higher stars) | Tl 130 |
 | Restaurant staff | Per seats | Tl 130 |
 | Manager | One per 25 staff; without enough managers, staff work less efficiently | Tl 300 |
@@ -162,7 +162,7 @@ Stars are not bought: they are earned from a quality score based on room standar
 | --- | --- | --- |
 | **Food and drink** | Restaurants, mountain huts, cafés, bars | Lunch, coffee, après-ski. More on cold and bad-weather days. |
 | **Rental** | Visitors without their own gear | Per day, skis or board, boots, helmet |
-| **Ski school** | Beginners and children | Per lesson day; group or private |
+| **Ski school** | Beginners and some Novices | Per lesson session: kids group, adult group or private (see below) |
 | **Shops** | Clothing, souvenirs | Small but steady |
 | **Parking** | Day visitors by car | Per car per day; optional |
 | **Spa and pool** | Stay guests | Later buildings; earns most on bad-weather days |
@@ -170,6 +170,10 @@ Stars are not bought: they are earned from a quality score based on room standar
 ### Retail (game-play-ski-rental-and-shop)
 
 Four retail designs, priced in `DefaultPrices` (build / running per game hour): Ski rental Tl 250,000 / Tl 20 (valley, 16 × 12 m, serves 90 visitors per game hour), Slope-side rental Tl 150,000 / Tl 14 (anywhere, 10 × 8 m, 45 per hour), Sports shop Tl 180,000 / Tl 15 (valley, 14 × 10 m, 20 shoppers at once) and Slope-side shop Tl 90,000 / Tl 10 (anywhere, 8 × 6 m, 8 shoppers). Building charges the design plus the trees under it; running costs are booked with the other hourly costs. Income keeps two more categories next to accommodation and lift passes, **Rental** and **Shops**, today and this season and per building (the `IncomeCategories` view). Beginners who need gear (about half of them) rent at the nearest rental before their first lift: one rental price for every rental (default Tl 25 per ski day, 0–999, set in the rental details) paid for the remaining ski days of the stay when it is at most Tl 30 × the group tolerance; otherwise they ski without gear for the stay. A wait over 30 minutes, or 16:00, means no gear today. Many price refusals (25 and at least 35 % in 5 days) raise a warning. After skiing 30 % of stay guests and 15 % of day visitors visit the nearest open shop (until 19:00) for 15–30 minutes; 60 % buy for Tl 10–80 and the resort books a 25 % margin.
+
+### Ski school (game-play-ski-school-lessons)
+
+One price per lesson type for every ski school, set in the ski school panel with − / field / + in steps of Tl 5 (0–999): kids group Tl 45, adult group Tl 55 and private Tl 160 by default. A visitor books when the price is at most the lesson's value (Tl 50, Tl 60, Tl 180) times their group's tolerance; the school earns the price per pupil per session as **Ski school** income (today, this season and per school, the fifth `IncomeCategories` entry). Instructors cost Tl 190 each per season day, booked as wages of their school once a day; the school's running cost in its details includes them. Many refusals for price, or for lack of free instructors (25 and at least 35 % in 5 days), raise a warning.
 
 ## 7. Will visitors pay? Value for money
 
