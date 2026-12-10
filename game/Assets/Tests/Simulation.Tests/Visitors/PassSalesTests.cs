@@ -88,13 +88,16 @@ namespace Mogul.Tests.Visitors
         public void ABusyOffice_IsAvoided_ForAnEmptyWindow()
         {
             var (system, world) = World();
-            world.AmenityList.Add(Office(1, VisitorSim.LotAt + new float2(10f, 0f), 2));
+            // 8 sales an hour: 7.5 game minutes of wait per buyer ahead, against the longer walk to the window (walking costs
+            // DayRate game seconds per real second, so the office's rate scales with the 15x clock to keep the same choice).
+            world.AmenityList.Add(Office(1, VisitorSim.LotAt + new float2(10f, 0f), 8));
             var first = DayVisitors(system, world, 4, At(9.0));
-            VisitorSim.Run(system, world, At(9.0), At(9.0) + 60);
+            // 15 game seconds: one motion second, before the office (30 game seconds a sale) has served anyone.
+            VisitorSim.Run(system, world, At(9.0), At(9.0) + 15);
             Assert.IsTrue(Members(system, first).All(v => v.SalesPoint.Kind == StructureKind.Amenity), "the first four take the near office");
-            var late = DayVisitors(system, world, 1, At(9.0) + 60);
-            VisitorSim.Run(system, world, At(9.0) + 60, At(9.0) + 120);
-            Assert.AreEqual(Window, Members(system, late)[0].SalesPoint, "two hours of wait at the office lose to the window");
+            var late = DayVisitors(system, world, 1, At(9.0) + 15);
+            VisitorSim.Run(system, world, At(9.0) + 15, At(9.0) + 30);
+            Assert.AreEqual(Window, Members(system, late)[0].SalesPoint, "four buyers ahead at the office lose to the walk to the window");
         }
 
         [Test]

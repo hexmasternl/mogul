@@ -11,12 +11,12 @@ namespace Mogul.Tests.Time
 {
     /// <summary>
     /// The same resort and actions give the same game whatever the speed and frame rate (game-hud-time-controls task 1.4,
-    /// time-controls spec "Same result at every speed").
+    /// time-controls spec "Same outcome at every speed").
     /// </summary>
     public sealed class SpeedDeterminismTests
     {
-        /// <summary>Ten game hours by day: 600 simulation seconds at 60 game seconds each, 6000 steps.</summary>
-        private const long TenGameHourSteps = 6000;
+        /// <summary>Ten game hours by day: 2 400 simulation seconds at 15 game seconds each, 24 000 steps.</summary>
+        private const long TenGameHourSteps = 24_000;
 
         /// <summary>Runs frames of the given real lengths in turn, at <paramref name="speed"/>, until the step target is reached.</summary>
         private static void Run(GameSession session, GameSpeed speed, double[] frames, long target, System.Action each = null)
@@ -35,27 +35,27 @@ namespace Mogul.Tests.Time
         }
 
         [Test]
-        public void TenGameHours_AtPlayAndAtHyperSpeed_EndInTheSameGame()
+        public void TenGameHours_AtPlayAndAtFastest_EndInTheSameGame()
         {
             var play = SaveTestWorld.Rich(out _, out _);
-            var hyper = SaveTestWorld.Rich(out _, out _);
+            var fastest = SaveTestWorld.Rich(out _, out _);
             var playFrames = new[] { 1.0 / 60.0, 1.0 / 30.0, 1.0 / 144.0 };
-            var hyperFrames = new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 };
+            var fastestFrames = new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 };
 
             Run(play, GameSpeed.Play, playFrames, TenGameHourSteps);
-            Run(hyper, GameSpeed.Hyper, hyperFrames, TenGameHourSteps);
+            Run(fastest, GameSpeed.Fastest, fastestFrames, TenGameHourSteps);
 
-            Assert.AreEqual(play.Clock.Steps, hyper.Clock.Steps, "the same steps ran");
-            Assert.AreEqual(play.Calendar.GameSeconds, hyper.Calendar.GameSeconds, "game time");
-            Assert.AreEqual(play.BalanceTaler, hyper.BalanceTaler, "balance");
-            Assert.AreEqual(play.Visitors.Registry.Count, hyper.Visitors.Registry.Count, "visitor count");
+            Assert.AreEqual(play.Clock.Steps, fastest.Clock.Steps, "the same steps ran");
+            Assert.AreEqual(play.Calendar.GameSeconds, fastest.Calendar.GameSeconds, "game time");
+            Assert.AreEqual(play.BalanceTaler, fastest.BalanceTaler, "balance");
+            Assert.AreEqual(play.Visitors.Registry.Count, fastest.Visitors.Registry.Count, "visitor count");
             for (var i = 0; i < play.Lifts.TowLifts.Count; i++)
             {
-                Assert.AreEqual(play.Lifts.TowLifts[i].State.CableOffset, hyper.Lifts.TowLifts[i].State.CableOffset, "tow lift " + i);
+                Assert.AreEqual(play.Lifts.TowLifts[i].State.CableOffset, fastest.Lifts.TowLifts[i].State.CableOffset, "tow lift " + i);
             }
 
             var a = play.Capture();
-            var b = hyper.Capture();
+            var b = fastest.Capture();
             b.Clock = a.Clock; // only the leftover partial step may differ with the frame split
             CollectionAssert.AreEqual(
                 SaveFormat.Encode(SaveTestWorld.Header(play), a, SaveFormat.Deflate),
@@ -92,10 +92,10 @@ namespace Mogul.Tests.Time
         }
 
         [Test]
-        public void TenGameHoursWithVisitors_AtPlayAndAtHyperSpeed_EndInTheSameGame()
+        public void TenGameHoursWithVisitors_AtPlayAndAtFastest_EndInTheSameGame()
         {
             var play = VisitorResort();
-            var hyper = VisitorResort();
+            var fastest = VisitorResort();
             var walked = false;
             var skied = false;
             var rode = false;
@@ -108,12 +108,12 @@ namespace Mogul.Tests.Time
                     rode |= v.State == VisitorState.Riding;
                 }
             });
-            Run(hyper, GameSpeed.Hyper, new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 }, TenGameHourSteps);
+            Run(fastest, GameSpeed.Fastest, new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 }, TenGameHourSteps);
 
             Assert.IsTrue(walked && skied && rode, $"visitors walked ({walked}), skied ({skied}) and rode ({rode})");
-            Assert.AreEqual(play.Calendar.GameSeconds, hyper.Calendar.GameSeconds, "game time");
-            Assert.AreEqual(play.BalanceTaler, hyper.BalanceTaler, "balance");
-            var hv = hyper.Visitors.Registry.All.ToList();
+            Assert.AreEqual(play.Calendar.GameSeconds, fastest.Calendar.GameSeconds, "game time");
+            Assert.AreEqual(play.BalanceTaler, fastest.BalanceTaler, "balance");
+            var hv = fastest.Visitors.Registry.All.ToList();
             var k = 0;
             foreach (var v in play.Visitors.Registry.All)
             {
@@ -125,11 +125,11 @@ namespace Mogul.Tests.Time
             Assert.AreEqual(k, hv.Count, "visitor count");
             for (var i = 0; i < play.Lifts.TowLifts.Count; i++)
             {
-                Assert.AreEqual(play.Lifts.TowLifts[i].State.CableOffset, hyper.Lifts.TowLifts[i].State.CableOffset, "tow lift " + i);
+                Assert.AreEqual(play.Lifts.TowLifts[i].State.CableOffset, fastest.Lifts.TowLifts[i].State.CableOffset, "tow lift " + i);
             }
 
             var a = play.Capture();
-            var b = hyper.Capture();
+            var b = fastest.Capture();
             b.Clock = a.Clock;
             CollectionAssert.AreEqual(
                 SaveFormat.Encode(SaveTestWorld.Header(play), a, SaveFormat.Deflate),
@@ -141,7 +141,7 @@ namespace Mogul.Tests.Time
         public void Paused30RealSeconds_MovesNoVisitorCarrierOrClock()
         {
             var session = VisitorResort();
-            Run(session, GameSpeed.Play, new[] { 1.0 / 60.0 }, 3000); // to 12:00: visitors are out on the lift and slopes
+            Run(session, GameSpeed.Play, new[] { 1.0 / 60.0 }, 18_000); // to 12:00: visitors are out on the lift and slopes
             var before = SaveFormat.Encode(SaveTestWorld.Header(session), session.Capture(), SaveFormat.Deflate);
             session.Speed.Select(GameSpeed.Paused);
             for (var i = 0; i < 30 * 60; i++)

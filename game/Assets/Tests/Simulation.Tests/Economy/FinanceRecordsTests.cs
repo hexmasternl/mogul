@@ -224,7 +224,7 @@ namespace Mogul.Tests.Economy
             var parts = new List<FinanceBooking>();
             session.Ledger.Booked += parts.Add;
             var before = session.BalanceTaler;
-            for (var i = 0; i < 600; i++)
+            for (var i = 0; i < 2_400; i++) // one game hour
             {
                 session.Step();
             }

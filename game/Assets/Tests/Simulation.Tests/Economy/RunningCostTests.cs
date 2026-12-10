@@ -10,11 +10,11 @@ namespace Mogul.Tests.Economy
 {
     /// <summary>
     /// Hourly running costs (running-costs spec; game-play-economy task 3.2). A game hour is booked on calendar time:
-    /// by day one fixed step (0.1 s) is 6 game seconds, so one game hour is 600 steps.
+    /// by day one fixed step (0.1 s) is 1.5 game seconds, so one game hour is 2 400 steps.
     /// </summary>
     public sealed class RunningCostTests
     {
-        private const int StepsPerDayHour = 600;
+        private const int StepsPerDayHour = 2_400;
         private static readonly long ButtonRun = DefaultPrices.List.Lift(TowLiftCatalogue.ButtonId).RunningPerHourTaler;
         private static readonly long TBarRun = DefaultPrices.List.Lift(TowLiftCatalogue.TBarId).RunningPerHourTaler;
 
@@ -147,7 +147,7 @@ namespace Mogul.Tests.Economy
             var ledger = new Ledger(0);
             for (var i = 0; i < 1_000 * StepsPerDayHour; i++)
             {
-                running.Accrue(6, rate, ledger);
+                running.Accrue(i % 2 == 0 ? 1 : 2, rate, ledger); // 1.5 game seconds a step on average
             }
 
             var exact = rate * 1_000;

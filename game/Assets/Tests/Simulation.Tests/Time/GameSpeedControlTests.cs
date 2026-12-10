@@ -9,8 +9,9 @@ namespace Mogul.Tests.Time
     {
         [TestCase(GameSpeed.Paused, 0f)]
         [TestCase(GameSpeed.Play, 1f)]
-        [TestCase(GameSpeed.FastForward, 3f)]
-        [TestCase(GameSpeed.Hyper, 10f)]
+        [TestCase(GameSpeed.Fast, 4f)]
+        [TestCase(GameSpeed.Faster, 8f)]
+        [TestCase(GameSpeed.Fastest, 20f)]
         public void EachSpeed_GivesItsFactor(GameSpeed speed, float factor)
         {
             var control = new GameSpeedControl();
@@ -34,15 +35,15 @@ namespace Mogul.Tests.Time
         public void Toggle_ReturnsToTheLastRunningSpeed()
         {
             var control = new GameSpeedControl();
-            control.Select(GameSpeed.FastForward);
+            control.Select(GameSpeed.Fast);
             control.TogglePause();
             Assert.AreEqual(GameSpeed.Paused, control.Current);
             control.TogglePause();
-            Assert.AreEqual(GameSpeed.FastForward, control.Current);
-            control.Select(GameSpeed.Hyper);
+            Assert.AreEqual(GameSpeed.Fast, control.Current);
+            control.Select(GameSpeed.Fastest);
             control.Select(GameSpeed.Paused);
             control.TogglePause();
-            Assert.AreEqual(GameSpeed.Hyper, control.Current);
+            Assert.AreEqual(GameSpeed.Fastest, control.Current);
         }
 
         [Test]
@@ -56,21 +57,36 @@ namespace Mogul.Tests.Time
             control.Select(GameSpeed.Play);
             control.TogglePause();
             control.TogglePause();
-            control.Select(GameSpeed.Hyper);
-            control.Select(GameSpeed.Hyper);
-            CollectionAssert.AreEqual(new[] { GameSpeed.Play, GameSpeed.Paused, GameSpeed.Play, GameSpeed.Hyper }, seen);
+            control.Select(GameSpeed.Fastest);
+            control.Select(GameSpeed.Fastest);
+            CollectionAssert.AreEqual(new[] { GameSpeed.Play, GameSpeed.Paused, GameSpeed.Play, GameSpeed.Fastest }, seen);
         }
 
         [Test]
         public void Factors_AreTunable_ButPauseStaysZero()
         {
-            var control = new GameSpeedControl(GameSpeed.Paused, new[] { 0f, 1f, 2f, 8f });
-            control.Select(GameSpeed.Hyper);
+            var control = new GameSpeedControl(GameSpeed.Paused, new[] { 0f, 1f, 2f, 5f, 8f });
+            control.Select(GameSpeed.Fastest);
             Assert.AreEqual(8f, control.Factor);
-            control.SetFactor(GameSpeed.Hyper, 6f);
+            control.SetFactor(GameSpeed.Fastest, 6f);
             Assert.AreEqual(6f, control.Factor);
             control.SetFactor(GameSpeed.Paused, 5f);
             Assert.AreEqual(0f, control.FactorOf(GameSpeed.Paused));
+        }
+
+        [Test]
+        public void FourFactors_AreRefused_OnePerSpeedIsNeeded()
+        {
+            Assert.Throws<System.ArgumentException>(() => new GameSpeedControl(GameSpeed.Paused, new[] { 0f, 1f, 3f, 10f }));
+        }
+
+        [TestCase(GameSpeed.Play, 15f)]
+        [TestCase(GameSpeed.Fast, 60f)]
+        [TestCase(GameSpeed.Faster, 120f)]
+        [TestCase(GameSpeed.Fastest, 300f)]
+        public void TheGameTimeFactor_IsTheSpeedFactorTimesTheDayRate(GameSpeed speed, float gameSecondsPerRealSecond)
+        {
+            Assert.AreEqual(gameSecondsPerRealSecond, new GameSpeedControl().GameTimeFactorOf(speed));
         }
     }
 }

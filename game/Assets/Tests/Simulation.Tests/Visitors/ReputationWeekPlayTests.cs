@@ -83,7 +83,7 @@ namespace Mogul.Tests.Visitors
             var seen = new HashSet<(int, long)>();
             startReputation = session.ResortValue.Reputation.Value;
             var date = GameCalendar.LocalDateTimeAt(session.Calendar.GameSeconds).Date;
-            session.Speed.Select(GameSpeed.Hyper);
+            session.Speed.Select(GameSpeed.Fastest);
             var guard = 0;
             while (rows.Count < Nights && guard++ < 2_000_000)
             {
@@ -182,7 +182,9 @@ namespace Mogul.Tests.Visitors
             }
 
             Assert.Greater(crowdedRows.Max(r => r.NoonQueueing), 40, "the crowded resort has long lift queues at noon");
-            Assert.AreEqual(0, quietRows.Max(r => r.NoonQueueing), "the quiet resort has none");
+            // At 15 game seconds per simulation second visitors make about four times as many runs a game day, so even the
+            // full-speed T-bar has a few people waiting for the next bar at noon; what it must not have is a long wait.
+            Assert.AreEqual(0, quietRows.Sum(r => r.LongWaits), "the quiet resort has no long waits");
             Assert.Greater(crowdedRows.Sum(r => r.Rated), 0, "visitors rated their days");
         }
     }

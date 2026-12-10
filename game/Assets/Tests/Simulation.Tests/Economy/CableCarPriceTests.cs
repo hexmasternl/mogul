@@ -15,7 +15,7 @@ namespace Mogul.Tests.Economy
     public sealed class CableCarPriceTests
     {
         /// <summary>Game steps in one calendar hour (as RunningCostTests).</summary>
-        private const int StepsPerDayHour = 600;
+        private const int StepsPerDayHour = 2_400;
 
         [Test]
         public void Prices_AreTheDesignsStartingValues_AboveTheGondolas()

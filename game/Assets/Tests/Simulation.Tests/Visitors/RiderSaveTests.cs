@@ -28,6 +28,7 @@ namespace Mogul.Tests.Visitors
             foreach (var id in group.Members.Concat(more.Members))
             {
                 session.Visitors.Registry.Find(id).Skill = VisitorSkill.Intermediate;
+                session.Visitors.Registry.Find(id).PassUntilDay = day; // no detour to the pass office (slow in motion time at 15x)
                 session.Visitors.DropAt(world, id, world.Network.LiftBase(tow.Id), session.Calendar.GameSeconds);
             }
 

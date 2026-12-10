@@ -126,7 +126,7 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void NormalAndFastestSpeed_WriteTheSameReviews()
         {
-            // Game speeds only change how many fixed steps run per frame (FixedStepClock), so the same commands at Play and at Hyper
+            // Game speeds only change how many fixed steps run per frame (FixedStepClock), so the same commands at Play and at Fastest
             // speed must write the same reviews, at the same game time.
             GameSession Resort()
             {
@@ -152,7 +152,7 @@ namespace Mogul.Tests.Visitors
             {
                 var session = Resort();
                 session.Speed.Select(speed);
-                const long target = 2 * 6000 + 3000; // 25 game hours: through the evening and the night into the next morning
+                const long target = 34_000; // 07:00 to about 09:00 the next day at 1.5 game seconds a step: through the evening and the night into the next morning
                 while (session.Clock.Steps < target)
                 {
                     var due = (target - session.Clock.Steps) * (double)session.Clock.StepSeconds;
@@ -164,7 +164,7 @@ namespace Mogul.Tests.Visitors
             }
 
             var normal = Run(GameSpeed.Play, new[] { 1.0 / 60.0, 1.0 / 30.0, 1.0 / 144.0 });
-            var fastest = Run(GameSpeed.Hyper, new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 });
+            var fastest = Run(GameSpeed.Fastest, new[] { 1.0 / 144.0, 1.0 / 20.0, 1.0 / 75.0, 0.2 });
             Assert.IsNotEmpty(normal, "the departing groups wrote reviews");
             Assert.AreEqual(normal, fastest);
         }

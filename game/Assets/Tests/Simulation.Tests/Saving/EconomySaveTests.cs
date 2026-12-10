@@ -39,7 +39,7 @@ namespace Mogul.Tests.Saving
             while (session.RunningCosts.SecondsIntoHour != 40 * 60)
             {
                 session.Step();
-                Assert.Less(++steps, 1_000, "40 game minutes into an hour");
+                Assert.Less(++steps, 4_000, "40 game minutes into an hour");
             }
 
             Assert.Greater(session.RunningCosts.AccruedTaler, 0.0);
@@ -47,7 +47,7 @@ namespace Mogul.Tests.Saving
             Assert.AreEqual(session.RunningCosts.AccruedTaler, restored.RunningCosts.AccruedTaler);
             Assert.AreEqual(40 * 60, restored.RunningCosts.SecondsIntoHour);
 
-            for (var i = 0; i < 200; i++) // 20 game minutes
+            for (var i = 0; i < 800; i++) // 20 game minutes
             {
                 session.Step();
                 restored.Step();

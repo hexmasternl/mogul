@@ -129,7 +129,7 @@ namespace Mogul.Tests.Visitors
             world.AmenityList.Add(Toilets(1, Top + new float2(120f, 0f)));
             var r = Low(system, world, ours);
             Assert.GreaterOrEqual(r.Visits, 1);
-            Assert.Greater(ours[0].Comfort, 95f);
+            Assert.Greater(ours[0].Comfort, 90f, "refilled to 100, then at most 9 game hours at 1 point an hour");
         }
 
         [Test]
@@ -139,7 +139,7 @@ namespace Mogul.Tests.Visitors
             world.VenueList.Add(new VisitorVenue(5, Top + new float2(100f, 0f), "Restaurant"));
             var r = Low(system, world, ours);
             Assert.IsTrue(r.UsedVenue);
-            Assert.Greater(ours[0].Comfort, 95f);
+            Assert.Greater(ours[0].Comfort, 90f, "refilled to 100, then at most 9 game hours at 1 point an hour");
         }
 
         [Test]

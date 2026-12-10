@@ -47,7 +47,7 @@ namespace Mogul.Tests.Time
             Assert.AreEqual(600, at30.Clock.Steps);
             Assert.AreEqual(at30.Clock.Steps, at144.Clock.Steps);
             Assert.AreEqual(at30.Calendar.GameSeconds, at144.Calendar.GameSeconds);
-            Assert.AreEqual(new DateTime(2026, 11, 1, 9, 0, 0), at30.Calendar.LocalDateTime);
+            Assert.AreEqual(new DateTime(2026, 11, 1, 8, 15, 0), at30.Calendar.LocalDateTime, "600 steps of 1.5 game seconds");
         }
 
         [Test]
@@ -65,14 +65,14 @@ namespace Mogul.Tests.Time
         }
 
         [Test]
-        public void SpeedTwo_DoublesTheCalendarRate()
+        public void SpeedFour_RunsAGameHourIn60RealSeconds()
         {
             var session = NewSession();
             session.Calendar.Set(10 * 3600);
 
-            for (var i = 0; i < 30 * 60; i++)
+            for (var i = 0; i < 60 * 60; i++)
             {
-                session.Advance(1.0 / 60.0 * 2.0); // 30 real seconds at speed 2
+                session.Advance(1.0 / 60.0 * 4.0); // 60 real seconds at speed 4
             }
 
             Assert.AreEqual(new DateTime(2026, 11, 1, 11, 0, 0), session.Calendar.LocalDateTime);
@@ -85,7 +85,7 @@ namespace Mogul.Tests.Time
             session.Advance(1.0);
 
             Assert.AreEqual(1.0, session.Clock.SimulatedSeconds, 1e-9, "one simulation second of physical motion");
-            Assert.AreEqual(GameClockSettings.NewGameSeconds + 60, session.Calendar.GameSeconds, "one game minute");
+            Assert.AreEqual(GameClockSettings.NewGameSeconds + 15, session.Calendar.GameSeconds, "15 game seconds");
         }
     }
 }
