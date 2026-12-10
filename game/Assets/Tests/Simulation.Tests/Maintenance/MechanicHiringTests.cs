@@ -102,6 +102,25 @@ namespace Mogul.Tests.Maintenance
         }
 
         [Test]
+        public void WageFromTheFile_IsWhatADayBooks()
+        {
+            // balance-parameters "Wage from the file" (game-economy-balance-parameters task 3.2).
+            Assert.AreEqual(230L, Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Staff.MechanicWagePerDayTaler);
+            var balance = Mogul.Tests.Economy.StartingBalanceTests.ShippedWith(@"{ ""staff"": { ""mechanicWagePerDayTaler"": 300 } }");
+            var session = MaintenanceTestWorld.Session(balance: balance);
+            var garage = MaintenanceTestWorld.Garage(session, GarageSpot);
+            var day = new FakeDay { DayIndex = 3 };
+            var log = new WageLog();
+            session.Maintenance.DayClock = day;
+            session.Maintenance.Wages = log;
+            new HireMechanicCommand(garage.Id).Execute(session);
+            session.Step();
+            day.DayIndex = 4;
+            session.Step();
+            CollectionAssert.AreEqual(new long[] { 300, 300 }, log.Paid, "the hiring wage and one day's wage");
+        }
+
+        [Test]
         public void CalendarMidnight_PaysTheWages_ThroughTheLedger()
         {
             var session = MaintenanceTestWorld.Session();

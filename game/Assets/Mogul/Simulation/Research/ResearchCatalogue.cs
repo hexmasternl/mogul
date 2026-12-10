@@ -141,14 +141,14 @@ namespace Mogul.Simulation.Research
 
     /// <summary>
     /// The research money table (design §4): what each preset costs per month and how many Taler buy one research
-    /// point. Balancing research is a change to this table only.
+    /// point, read from the balance file (balance-parameters spec). Balancing research is an edit of that file.
     /// </summary>
     public static class ResearchBudgetPresets
     {
         /// <summary>Taler paid per research point (linear; research-budget spec "Taler become research points").</summary>
-        public const double TalerPerPoint = 1000;
+        public static double TalerPerPoint => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Research.TalerPerPoint;
 
-        private static readonly long[] Monthly = { 0, 20_000, 50_000, 120_000 };
+        private static Mogul.Simulation.Economy.ResearchMoney Money => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Research;
 
         private static readonly string[] Names = { "None", "Low", "Medium", "High" };
 
@@ -156,7 +156,13 @@ namespace Mogul.Simulation.Research
         public static readonly ResearchBudget[] All = { ResearchBudget.None, ResearchBudget.Low, ResearchBudget.Medium, ResearchBudget.High };
 
         /// <summary>The monthly amount of <paramref name="budget"/> in Taler.</summary>
-        public static long MonthlyTaler(ResearchBudget budget) => Monthly[Index(budget)];
+        public static long MonthlyTaler(ResearchBudget budget) => Index(budget) switch
+        {
+            0 => Money.NoneTaler,
+            1 => Money.LowTaler,
+            2 => Money.MediumTaler,
+            _ => Money.HighTaler,
+        };
 
         /// <summary>The preset's name ("Medium").</summary>
         public static string NameOf(ResearchBudget budget) => Names[Index(budget)];
@@ -179,7 +185,7 @@ namespace Mogul.Simulation.Research
         private static int Index(ResearchBudget budget)
         {
             var i = (int)budget;
-            return i >= 0 && i < Monthly.Length ? i : throw new ArgumentOutOfRangeException(nameof(budget));
+            return i >= 0 && i < Names.Length ? i : throw new ArgumentOutOfRangeException(nameof(budget));
         }
     }
 }

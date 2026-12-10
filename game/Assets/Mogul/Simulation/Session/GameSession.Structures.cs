@@ -182,7 +182,7 @@ namespace Mogul.Simulation.Session
                 }
             }
 
-            return count * Mogul.Simulation.Maintenance.MaintenanceSystem.WageTalerPerDay / 24.0;
+            return count * Balance.Staff.MechanicWagePerDayTaler / 24.0;
         }
     }
 }

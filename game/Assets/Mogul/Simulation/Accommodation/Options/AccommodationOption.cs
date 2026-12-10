@@ -69,35 +69,53 @@ namespace Mogul.Simulation.Accommodation.Options
     }
 
     /// <summary>
-    /// The option table (tunable data like the price list; design §4, values from docs/accomodations.md §4 where the
-    /// doc has them, the rest provisional), and which options a hotel or apartment can have.
+    /// The option table: names in code, prices and running costs from the balance file (balance-parameters spec; values
+    /// from docs/accomodations.md §4 where the doc has them, the rest provisional), and which options a hotel or apartment can have.
     /// </summary>
     public static class AccommodationOptionTable
     {
         public const int HotelOptionCount = 8;
         public const int ApartmentOptionCount = 5;
 
-        private static readonly AccommodationOptionPrice[] Prices =
+        private static readonly (AccommodationOption Option, string Name)[] Names =
         {
-            new AccommodationOptionPrice(AccommodationOption.SwimmingPool, "Swimming pool", 900_000, 700),
-            new AccommodationOptionPrice(AccommodationOption.Sauna, "Sauna", 60_000, 120),
-            new AccommodationOptionPrice(AccommodationOption.Bar, "Bar", 80_000, 250),
-            new AccommodationOptionPrice(AccommodationOption.Restaurant, "Restaurant", 250_000, 600),
-            new AccommodationOptionPrice(AccommodationOption.Spa, "Spa", 350_000, 500),
-            new AccommodationOptionPrice(AccommodationOption.MassageSalon, "Massage salon", 150_000, 300),
-            new AccommodationOptionPrice(AccommodationOption.Nightclub, "Nightclub", 300_000, 450),
-            new AccommodationOptionPrice(AccommodationOption.SushiRestaurant, "Sushi restaurant", 280_000, 650),
-            new AccommodationOptionPrice(AccommodationOption.SkiRoom, "Ski room", 40_000, 30),
-            new AccommodationOptionPrice(AccommodationOption.Playroom, "Playroom", 25_000, 20),
-            new AccommodationOptionPrice(AccommodationOption.Laundry, "Laundry", 20_000, 30),
-            new AccommodationOptionPrice(AccommodationOption.GroceryDelivery, "Grocery delivery", 10_000, 60),
-            new AccommodationOptionPrice(AccommodationOption.SkiPassDesk, "Ski pass desk", 10_000, 140),
-            new AccommodationOptionPrice(AccommodationOption.HotTub, "Hot tub", 40_000, 90),
-            new AccommodationOptionPrice(AccommodationOption.PrivateChef, "Private chef", 30_000, 450),
-            new AccommodationOptionPrice(AccommodationOption.HalfBoard, "Half board", 50_000, 200),
-            new AccommodationOptionPrice(AccommodationOption.PetFriendly, "Pet-friendly", 5_000, 20),
-            new AccommodationOptionPrice(AccommodationOption.ApreSkiBar, "Après-ski bar", 120_000, 350),
+            (AccommodationOption.SwimmingPool, "Swimming pool"),
+            (AccommodationOption.Sauna, "Sauna"),
+            (AccommodationOption.Bar, "Bar"),
+            (AccommodationOption.Restaurant, "Restaurant"),
+            (AccommodationOption.Spa, "Spa"),
+            (AccommodationOption.MassageSalon, "Massage salon"),
+            (AccommodationOption.Nightclub, "Nightclub"),
+            (AccommodationOption.SushiRestaurant, "Sushi restaurant"),
+            (AccommodationOption.SkiRoom, "Ski room"),
+            (AccommodationOption.Playroom, "Playroom"),
+            (AccommodationOption.Laundry, "Laundry"),
+            (AccommodationOption.GroceryDelivery, "Grocery delivery"),
+            (AccommodationOption.SkiPassDesk, "Ski pass desk"),
+            (AccommodationOption.HotTub, "Hot tub"),
+            (AccommodationOption.PrivateChef, "Private chef"),
+            (AccommodationOption.HalfBoard, "Half board"),
+            (AccommodationOption.PetFriendly, "Pet-friendly"),
+            (AccommodationOption.ApreSkiBar, "Après-ski bar"),
         };
+
+        private static AccommodationOptionPrice[] _prices;
+
+        /// <summary>The option prices from the shipped balance file, built on first use.</summary>
+        private static AccommodationOptionPrice[] Prices => _prices ??= PricesFrom(Mogul.Simulation.Economy.BalanceCatalogue.Shipped);
+
+        /// <summary>Every option's price and running cost from <paramref name="balance"/>, in ordinal order.</summary>
+        public static AccommodationOptionPrice[] PricesFrom(Mogul.Simulation.Economy.BalanceParameters balance)
+        {
+            var prices = new AccommodationOptionPrice[Names.Length];
+            for (var i = 0; i < Names.Length; i++)
+            {
+                var entry = balance.Option(KeyOf(Names[i].Option));
+                prices[i] = new AccommodationOptionPrice(Names[i].Option, Names[i].Name, entry.BuildTaler, entry.RunningPerDayTaler);
+            }
+
+            return prices;
+        }
 
         // accommodation-options spec "Lodging options": four per type, in the spec's table order.
         private static readonly AccommodationOption[] ChaletOptions =
