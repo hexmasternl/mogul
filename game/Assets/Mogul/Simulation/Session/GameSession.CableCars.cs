@@ -23,7 +23,7 @@ namespace Mogul.Simulation.Session
             Lifts = Lifts,
             Buildings = BuildingFootprints(),
             InPlayArea = InPlayArea,
-            OnSlope = rect => OnSlope(rect),
+            OnSlope = rect => SlopeInTheWay(rect, 0f),
             Cables = LiftCables(),
         };
 

@@ -318,11 +318,11 @@ namespace Mogul.Simulation.Session
                 }
             }
 
-            if (OnSlope(plan.BaseFootprint))
+            if (SlopeInTheWay(plan.BaseFootprint, 0f))
             {
                 plan.Issues.Add(new TowLineIssue(TowLineIssueKind.Slope, basePosition, 0f));
             }
-            else if (OnSlope(plan.TopFootprint))
+            else if (SlopeInTheWay(plan.TopFootprint, 0f))
             {
                 plan.Issues.Add(new TowLineIssue(TowLineIssueKind.Slope, topPosition, plan.HorizontalLength));
             }

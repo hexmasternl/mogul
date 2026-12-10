@@ -206,7 +206,10 @@ namespace Mogul.Simulation.Session
             return SlopeProfile.FromPoints(profile.Points, heights).Colour;
         }
 
-        /// <summary>Whether a rectangle overlaps any built slope (slope-network "Slopes block other buildings").</summary>
+        /// <summary>
+        /// Whether a rectangle overlaps any built slope's outline, strip or zone (slope-network "Slopes block other
+        /// buildings"). Lift tools use <see cref="SlopeInTheWay"/> instead.
+        /// </summary>
         public bool OnSlope(in OrientedRect rect)
         {
             foreach (var slope in SlopeNetwork.Slopes)
@@ -217,15 +220,9 @@ namespace Mogul.Simulation.Session
                 }
             }
 
-            return false;
-        }
-
-        /// <summary>Whether a building footprint overlaps any built slope.</summary>
-        public bool OnSlope(in BuildingFootprint footprint)
-        {
-            foreach (var slope in SlopeNetwork.Slopes)
+            foreach (var zone in SlopeNetwork.Zones)
             {
-                if (slope.Outline.FirstOverlap(footprint) >= 0f)
+                if (rect.Overlaps(zone.Centre, zone.Radius))
                 {
                     return true;
                 }
@@ -233,6 +230,15 @@ namespace Mogul.Simulation.Session
 
             return false;
         }
+
+        /// <summary>Whether a building footprint overlaps any built slope's strip or zones.</summary>
+        public bool OnSlope(in BuildingFootprint footprint) => OnSlope(Mogul.Simulation.Lifts.Gondola.GondolaLineChecker.AsRect(footprint));
+
+        /// <summary>
+        /// Whether a lift part comes within <paramref name="clearance"/> of a built slope's middle section (slope-network
+        /// "Lifts built later respect slopes"). Lift parts in zones and end sections are fine.
+        /// </summary>
+        public bool SlopeInTheWay(in OrientedRect rect, float clearance) => SlopeNetwork.BreachesMiddle(rect, clearance);
 
         /// <summary>Whether a rectangle given by its four corners in order overlaps any built slope.</summary>
         public bool OnSlope(float2[] corners)

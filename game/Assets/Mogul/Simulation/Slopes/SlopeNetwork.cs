@@ -75,6 +75,36 @@ namespace Mogul.Simulation.Slopes
             return best;
         }
 
+        /// <summary>
+        /// The first built slope whose middle section comes within <paramref name="clearance"/> of <paramref name="rect"/>
+        /// (lifts built later respect slopes; game-play-piste-lift-connections design §6), or null. Zones and end
+        /// sections never count. <paramref name="along"/> is where on that slope's centre line the breach is.
+        /// </summary>
+        public Slope MiddleBreach(in Mogul.Simulation.Lifts.OrientedRect rect, float clearance, out float along)
+        {
+            foreach (var slope in _slopes)
+            {
+                var sections = SectionsOf(slope);
+                if (sections.MiddleLength <= 0f)
+                {
+                    continue;
+                }
+
+                var at = slope.Outline.FirstOverlap(rect, clearance, sections.MiddleStart, sections.MiddleEnd);
+                if (at >= 0f)
+                {
+                    along = at;
+                    return slope;
+                }
+            }
+
+            along = -1f;
+            return null;
+        }
+
+        /// <summary>Whether <paramref name="rect"/> comes within <paramref name="clearance"/> of any built slope's middle section.</summary>
+        public bool BreachesMiddle(in Mogul.Simulation.Lifts.OrientedRect rect, float clearance) => MiddleBreach(rect, clearance, out _) != null;
+
         /// <summary>Adds a new zone and returns it.</summary>
         public SlopeZone AddZone(float2 centre, float diameter)
         {
