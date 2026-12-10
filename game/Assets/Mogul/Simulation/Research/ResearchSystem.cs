@@ -257,15 +257,22 @@ namespace Mogul.Simulation.Research
             }
 
             UnassignedPoints = 0;
+            var before = _on.Count > 0 ? AvailableIds() : null; // inventions need a switched-on project
             Split(pool);
+            if (before != null)
+            {
+                RaiseNewlyAvailable(before);
+            }
+
             Changed?.Invoke();
         }
 
         /// <summary>
         /// Marks a project invented at once (tests, development tools and scenarios: design risks "DebugInvent"). It
-        /// leaves the switched-on set.
+        /// leaves the switched-on set and raises the same notifications as a finished project, including "New research
+        /// available" unless <paramref name="announceNewResearch"/> is false (used when inventing everything at once).
         /// </summary>
-        public bool Invent(string projectId)
+        public bool Invent(string projectId, bool announceNewResearch = true)
         {
             var project = Find(projectId);
             if (project == null || project.Planned || IsInvented(projectId))
@@ -273,10 +280,49 @@ namespace Mogul.Simulation.Research
                 return false;
             }
 
+            var before = announceNewResearch ? AvailableIds() : null;
             _on.Remove(projectId);
             MarkInvented(project);
+            if (before != null)
+            {
+                RaiseNewlyAvailable(before);
+            }
+
             Changed?.Invoke();
             return true;
+        }
+
+        /// <summary>The ids of the projects available now (not planned, not invented, every prerequisite invented).</summary>
+        private HashSet<string> AvailableIds()
+        {
+            var set = new HashSet<string>();
+            foreach (var project in Catalogue)
+            {
+                if (IsAvailable(project.Id))
+                {
+                    set.Add(project.Id);
+                }
+            }
+
+            return set;
+        }
+
+        /// <summary>Raises one "New research available" notification for the projects available now but not in <paramref name="before"/> (design §3).</summary>
+        private void RaiseNewlyAvailable(HashSet<string> before)
+        {
+            var names = new List<ResearchProject>();
+            foreach (var project in Catalogue)
+            {
+                if (!before.Contains(project.Id) && IsAvailable(project.Id))
+                {
+                    names.Add(project);
+                }
+            }
+
+            if (names.Count > 0)
+            {
+                RaiseNewResearch(names);
+            }
         }
 
         /// <summary>

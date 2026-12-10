@@ -58,7 +58,7 @@ namespace Mogul.Simulation.Session
             var count = 0;
             foreach (var project in Research.Catalogue)
             {
-                if (!project.Planned && Stamp().Invent(project.Id))
+                if (!project.Planned && Stamp().Invent(project.Id, announceNewResearch: false)) // nothing is left to announce
                 {
                     count++;
                 }
