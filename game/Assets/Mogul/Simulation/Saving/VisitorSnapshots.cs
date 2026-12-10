@@ -8,6 +8,9 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public Vec2 Centre = new Vec2();
         public float YawDegrees;
+
+        /// <summary>Side lengths (format 35); null in older saves, which load as 40 × 25 m.</summary>
+        public Vec2 Size;
     }
 
     /// <summary>
