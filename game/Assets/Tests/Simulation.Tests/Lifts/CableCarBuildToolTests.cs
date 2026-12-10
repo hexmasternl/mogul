@@ -64,7 +64,7 @@ namespace Mogul.Tests.Lifts
                 CollectionAssert.Contains(texts, TowLiftTypePicker.RidersText(car));
                 CollectionAssert.Contains(texts, TowLiftTypePicker.CapacityText(car));
                 CollectionAssert.Contains(texts, TowLiftTypePicker.LengthText(car));
-                Assert.IsNotNull(picker.CardOf(car).Q(className: "tow-picker__icon--cablecar"), "an icon");
+                Assert.IsNotNull(picker.CardOf(car).Q("tow-card-picture"), "a picture");
             }
 
             var expected = CableCarProfile.Capacity(100, 2000.0, 12.0).ToString("N0", CultureInfo.GetCultureInfo("en-GB"));

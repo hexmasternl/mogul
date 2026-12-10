@@ -65,7 +65,7 @@ namespace Mogul.Tests.Research
             var texts = ResearchTreeView.States.Select(ResearchTreeView.StateText).ToArray();
             CollectionAssert.AreEquivalent(new[] { "Locked", "Available", "Queued", "In progress", "Invented", "Coming soon" }, texts);
             CollectionAssert.AllItemsAreUnique(ResearchTreeView.States.Select(ResearchTreeView.StateKey).ToArray());
-            Assert.AreEqual("Coming soon", ResearchTreeView.StateText(new ResearchSystem().StateOf("research.lifts.gondola")));
+            Assert.AreEqual("Coming soon", ResearchTreeView.StateText(new ResearchSystem().StateOf("research.snow.grooming-basics")));
 
             var uss = File.ReadAllText("Assets/Mogul/UI/Hud/ResearchPanel.uss");
             foreach (var state in ResearchTreeView.States.Where(s => s != ResearchNodeState.Invented))

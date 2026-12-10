@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Accommodation.Hotels;
+using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Chair;
 using Mogul.Simulation.Lifts.Detachable;
+using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Services;
 using Mogul.Simulation.Services.FoodAndDrink;
@@ -30,6 +32,16 @@ namespace Mogul.Simulation.Research
             }
 
             foreach (var t in DetachableLiftCatalogue.All)
+            {
+                ids.Add(t.Id);
+            }
+
+            foreach (var t in GondolaLiftCatalogue.All)
+            {
+                ids.Add(t.Id);
+            }
+
+            foreach (var t in CableCarCatalogue.All)
             {
                 ids.Add(t.Id);
             }

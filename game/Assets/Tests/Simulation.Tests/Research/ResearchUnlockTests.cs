@@ -20,10 +20,14 @@ namespace Mogul.Tests.Research
             var r = new ResearchSystem();
             Assert.IsTrue(r.IsUnlocked(TowLiftCatalogue.ButtonId));
             Assert.IsTrue(r.IsUnlocked(ChairLiftCatalogue.DoubleId));
+            Assert.IsTrue(r.IsUnlocked(TowLiftCatalogue.TBarId), "the T-bar is a start lift (game-play-tbar-start-lift)");
             foreach (var id in new[]
                      {
-                         TowLiftCatalogue.TBarId, ChairLiftCatalogue.TripleId, ChairLiftCatalogue.QuadId,
+                         ChairLiftCatalogue.TripleId, ChairLiftCatalogue.QuadId,
                          DetachableLiftCatalogue.QuadId, DetachableLiftCatalogue.SixId, DetachableLiftCatalogue.EightId,
+                         Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola8Id, Mogul.Simulation.Lifts.Gondola.GondolaLiftCatalogue.Gondola10Id,
+                         Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar80Id, Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar100Id,
+                         Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar150Id,
                      })
             {
                 Assert.IsFalse(r.IsUnlocked(id), id);
@@ -73,7 +77,8 @@ namespace Mogul.Tests.Research
                 Assert.IsTrue(session.IsUnlocked(item), item);
             }
 
-            Assert.IsFalse(session.Research.IsInvented("research.lifts.gondola"));
+            Assert.IsTrue(session.Research.IsInvented("research.lifts.gondola"), "a real node since game-play-tbar-start-lift");
+            Assert.IsFalse(session.Research.IsInvented("research.snow.grooming-basics"), "planned nodes are never invented");
         }
     }
 }

@@ -111,7 +111,9 @@ namespace Mogul.Tools.Services
             new ServiceCardLine("footprint", ServicePicker.FootprintText(Mogul.Simulation.Visitors.ParkingLotDesign.Design)),
             new ServiceCardLine("capacity", Mogul.Simulation.Visitors.ParkingLotDesign.Cars + " cars · "
                                              + Mogul.Simulation.Visitors.ParkingLotDesign.VisitorCapacity + " day visitors a day"),
-            new ServiceCardLine("region", ServicePicker.RegionText(Mogul.Simulation.Visitors.ParkingLotDesign.Design)));
+            new ServiceCardLine("region", ServicePicker.RegionText(Mogul.Simulation.Visitors.ParkingLotDesign.Design)))
+            .WithPicture(Mogul.Simulation.Visitors.ParkingLotDesign.Id)
+            .WithPrice(ServicePicker.DefaultCardPrices.TryBuilding(Mogul.Simulation.Visitors.ParkingLotDesign.Id));
 
         /// <summary>True while a parking lot is being placed.</summary>
         public bool IsPlacingLot => State == ServiceToolState.PlaceBuilding && Design.Id == Mogul.Simulation.Visitors.ParkingLotDesign.Id;
@@ -219,7 +221,7 @@ namespace Mogul.Tools.Services
         /// <summary>Every card the picker shows, in order: the service buildings, then each mode's cards.</summary>
         public List<ServiceCard> AllCards()
         {
-            var cards = new List<ServiceCard>(ServicePicker.CardsFor(ServiceBuildingCatalogue.All)) { ParkingLotCard };
+            var cards = new List<ServiceCard>(ServicePicker.CardsFor(ServiceBuildingCatalogue.All, Session != null ? new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices) : null)) { ParkingLotCard };
             foreach (var mode in _modes)
             {
                 cards.AddRange(mode.Cards);
@@ -269,6 +271,7 @@ namespace Mogul.Tools.Services
             Picker = new ServicePicker(_pickerAsset, AllCards());
             Picker.Chosen += key => Choose(key);
             Picker.Cancelled += End;
+            Mogul.UI.Build.BuildCardBalance.Watch(Picker.Root, Session?.Ledger, Picker.ApplyBalance);
             _layer?.Add(Picker.Root);
             Picker.Focus();
         }

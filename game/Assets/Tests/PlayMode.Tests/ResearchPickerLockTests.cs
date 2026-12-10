@@ -1,6 +1,7 @@
 using System.Collections;
+using Mogul.Simulation.Lifts.CableCar;
+using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
-using Mogul.Simulation.Research;
 using Mogul.Tools.Lifts;
 using Mogul.UI.Build;
 using Mogul.UI.Build.TowLift;
@@ -13,14 +14,17 @@ using UnityEngine.UIElements;
 namespace Mogul.Tests
 {
     /// <summary>
-    /// The locked T-bar card in the tow lift type choice (game-play-research-panel task 2.2; specs research-locks and
-    /// tow-lift-build-tool "T-bar not invented").
+    /// Locked cards in the tow lift type choice (game-play-research-panel task 2.2, game-play-tbar-start-lift task 3.2;
+    /// specs research-locks and tow-lift-build-tool "New game lift line-up"): the Button lift and the T-bar are start
+    /// lifts, every gondola and cable car needs research.
     /// </summary>
     public sealed class ResearchPickerLockTests : HudFixture
     {
         private static TowLiftBuildTool Tool => Object.FindAnyObjectByType<TowLiftBuildTool>();
 
         private static Mogul.Simulation.Session.GameSession Session => GameUi.Game;
+
+        private static CableCarType CableCar80 => CableCarCatalogue.Get(CableCarCatalogue.CableCar80Id);
 
         private static IEnumerator OpenPicker(bool touch)
         {
@@ -33,43 +37,117 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator NewGame_TBarCardIsLocked_ButtonLiftIsNot([Values(false, true)] bool touch)
+        public IEnumerator NewGame_LineUp_TowLiftsFree_GondolasAndCableCarsLocked()
         {
+            // tow-lift-build-tool "New game line-up".
+            yield return NewGame();
+            yield return OpenPicker(false);
+            var picker = Tool.Picker;
+            foreach (var tow in TowLiftCatalogue.All)
+            {
+                Assert.IsFalse(picker.IsLocked(tow), tow.Id + " is a start lift");
+                Assert.IsNull(picker.CardOf(tow).Q("tow-card-lock"), tow.Id);
+            }
+
+            foreach (var gondola in GondolaLiftCatalogue.All)
+            {
+                Assert.IsTrue(picker.IsLocked(gondola), gondola.Id);
+                Assert.IsNotNull(picker.CardOf(gondola).Q("tow-card-lock"), gondola.Id + " lock icon");
+                Assert.IsNotNull(picker.CardOf(gondola).Q<Label>("tow-card-requires"), gondola.Id + " caption");
+            }
+
+            foreach (var car in CableCarCatalogue.All)
+            {
+                Assert.IsTrue(picker.IsLocked(car), car.Id);
+                Assert.IsNotNull(picker.CardOf(car).Q("tow-card-lock"), car.Id + " lock icon");
+                Assert.AreEqual("Requires research: Cable car", picker.CardOf(car).Q<Label>("tow-card-requires").text, car.Id);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NewGame_TBarCard_StartsStepOne([Values(false, true)] bool touch)
+        {
+            // research-locks "T-bar in a new game", tow-lift-build-tool "T-bar not invented".
+            yield return NewGame();
+            yield return OpenPicker(touch);
+            Click(Tool.Picker.CardOf(TowLiftCatalogue.TBar), touch);
+            yield return Frames(2);
+            Assert.AreEqual(TowLiftToolState.PlaceBase, Tool.State);
+            Assert.AreEqual(TowLiftCatalogue.TBarId, Tool.Type.Id);
+            Tool.End();
+        }
+
+        [UnityTest]
+        public IEnumerator NewGame_CableCarCardIsLocked([Values(false, true)] bool touch)
+        {
+            // research-locks "Locked card" and "Choosing a locked card" (tow-lift-build-tool "Locked cable car").
             yield return NewGame();
             yield return OpenPicker(touch);
             var picker = Tool.Picker;
-            var tbar = picker.CardOf(TowLiftCatalogue.TBar);
-            Assert.IsTrue(picker.IsLocked(TowLiftCatalogue.TBar));
-            Assert.IsFalse(picker.IsLocked(TowLiftCatalogue.Button), "the Button lift needs no research");
-            Assert.IsNull(picker.CardOf(TowLiftCatalogue.Button).Q("tow-card-lock"));
-            Assert.IsNotNull(tbar.Q("tow-card-lock"), "a lock icon");
-            Assert.AreEqual("Requires research: T-bar lift", tbar.Q<Label>("tow-card-requires").text);
-            var open = tbar.Q<Button>("tow-card-open-research");
+            var card = picker.CardOf(CableCar80);
+            Assert.IsNotNull(card.Q("tow-card-lock"), "a lock icon");
+            Assert.AreEqual("Requires research: Cable car", card.Q<Label>("tow-card-requires").text);
+            var open = card.Q<Button>("tow-card-open-research");
             Assert.AreEqual("Open Research", open.text);
             Assert.GreaterOrEqual(open.worldBound.width, 44f);
             Assert.GreaterOrEqual(open.worldBound.height, 44f);
 
-            Click(tbar.Q<Label>("tow-card-name"), touch); // the card body
+            Click(card.Q<Label>("tow-card-name"), touch); // the card body
             yield return Frames(2);
-            Assert.AreEqual(TowLiftToolState.ChooseType, Tool.State, "choosing the locked card does not start step 1");
+            Assert.AreEqual(TowLiftToolState.ChooseType, Tool.State, "choosing the locked card starts no tool");
             Assert.IsNotNull(Tool.Picker, "the picker stays open");
         }
 
         [UnityTest]
-        public IEnumerator InventedWhileOpen_TheCardUnlocksInPlace_AndCanBeChosen()
+        public IEnumerator NewGame_GondolaCardIsLocked()
         {
+            // tow-lift-build-tool "Locked gondola".
+            yield return NewGame();
+            yield return OpenPicker(false);
+            var gondola = GondolaLiftCatalogue.Get(GondolaLiftCatalogue.Gondola8Id);
+            var card = Tool.Picker.CardOf(gondola);
+            Assert.IsNotNull(card.Q("tow-card-lock"));
+            Assert.IsNotNull(card.Q<Button>("tow-card-open-research"));
+            Click(card.Q<Label>("tow-card-name"));
+            yield return Frames(2);
+            Assert.AreEqual(TowLiftToolState.ChooseType, Tool.State);
+            Assert.IsNotNull(Tool.Picker);
+        }
+
+        [UnityTest]
+        public IEnumerator GondolaInventedWhileOpen_TheCardsUnlockInPlace()
+        {
+            // tow-lift-build-tool "Gondola unlocked while the choice is open".
             yield return NewGame();
             yield return OpenPicker(false);
             var picker = Tool.Picker;
-            Session.DebugInvent(ResearchCatalogue.TBarLiftId);
+            Session.DebugInvent(GondolaLiftCatalogue.ResearchId);
             yield return Frames(2);
             Assert.AreSame(picker, Tool.Picker, "the same picker, not reopened");
-            Assert.IsFalse(picker.IsLocked(TowLiftCatalogue.TBar));
-            Assert.IsNull(picker.CardOf(TowLiftCatalogue.TBar).Q("tow-card-open-research"));
-            Click(picker.CardOf(TowLiftCatalogue.TBar));
+            foreach (var gondola in GondolaLiftCatalogue.All)
+            {
+                Assert.IsFalse(picker.IsLocked(gondola), gondola.Id);
+                Assert.IsNull(picker.CardOf(gondola).Q("tow-card-open-research"), gondola.Id);
+            }
+
+            Assert.IsTrue(picker.IsLocked(CableCar80), "the cable car keeps its own lock");
+        }
+
+        [UnityTest]
+        public IEnumerator CableCarInventedWhileOpen_TheCardsUnlockInPlace()
+        {
+            // research-locks "Invented while open".
+            yield return NewGame();
+            yield return OpenPicker(false);
+            var picker = Tool.Picker;
+            Session.DebugInvent(CableCarCatalogue.ResearchId);
             yield return Frames(2);
-            Assert.AreEqual(TowLiftToolState.PlaceBase, Tool.State);
-            Assert.AreEqual(TowLiftCatalogue.TBarId, Tool.Type.Id);
+            Assert.AreSame(picker, Tool.Picker);
+            foreach (var car in CableCarCatalogue.All)
+            {
+                Assert.IsFalse(picker.IsLocked(car), car.Id);
+                Assert.IsNull(picker.CardOf(car).Q("tow-card-open-research"), car.Id);
+            }
         }
 
         [UnityTest]
@@ -82,7 +160,7 @@ namespace Mogul.Tests
             ResearchLinks.OpenResearch = () => opened++;
             try
             {
-                Click(Tool.Picker.CardOf(TowLiftCatalogue.TBar).Q<Button>("tow-card-open-research"), touch);
+                Click(Tool.Picker.CardOf(CableCar80).Q<Button>("tow-card-open-research"), touch);
                 yield return Frames(2);
                 Assert.IsFalse(Tool.IsActive, "the tool ended like Cancel");
                 Assert.AreEqual(1, opened, "Open Research ran once");
@@ -98,7 +176,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             yield return OpenPicker(false);
-            var open = Tool.Picker.CardOf(TowLiftCatalogue.TBar).Q<Button>("tow-card-open-research");
+            var open = Tool.Picker.CardOf(CableCar80).Q<Button>("tow-card-open-research");
             Assert.IsTrue(open.focusable && open.canGrabFocus, "Open Research takes focus");
             var opened = 0;
             var previous = ResearchLinks.OpenResearch;

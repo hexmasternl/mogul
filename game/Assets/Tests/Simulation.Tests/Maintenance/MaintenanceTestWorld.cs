@@ -29,7 +29,6 @@ namespace Mogul.Tests.Maintenance
 
         public static TowLift Tow(GameSession session, string typeId, float2 basePoint, float length)
         {
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(typeId, basePoint, basePoint + new float2(0f, length)).Execute(session);
             Assert.IsTrue(result.Built, "the tow lift is built: " + string.Join(", ", result.Plan.Issues));
             return result.Lift;

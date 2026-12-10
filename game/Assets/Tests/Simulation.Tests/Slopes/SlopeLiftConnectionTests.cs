@@ -17,7 +17,6 @@ namespace Mogul.Tests.Slopes
         internal static GameSession SessionWithTBar(out int liftId)
         {
             var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), new MapCover());
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, TBarBase, TBarTop).Execute(session);
             Assert.That(result.Built, Is.True, string.Join(", ", result.Plan.Issues));
             liftId = result.Lift.Id;
@@ -63,7 +62,6 @@ namespace Mogul.Tests.Slopes
             session.ConnectSlopeZones();
             Assert.That(bottom.EntranceLifts, Is.Empty);
 
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, TBarBase, TBarTop).Execute(session);
             Assert.That(result.Built, Is.True);
             Assert.That(bottom.EntranceLifts, Is.EqualTo(new[] { result.Lift.Id }), "Building a lift reconnects the zones.");

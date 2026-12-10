@@ -154,7 +154,7 @@ namespace Mogul.Tests
                 var key = Key(design.Id);
                 yield return SkiSchoolBuildModeTests.ShowCard(key);
                 var card = Tool.Picker.CardOf(key);
-                Assert.IsTrue(card.enabledSelf, key);
+                Assert.IsFalse(Tool.Picker.IsLocked(key), key);
                 Assert.GreaterOrEqual(card.layout.width + 0.5f, 44f, key);
                 Assert.GreaterOrEqual(card.layout.height + 0.5f, 44f, key);
             }

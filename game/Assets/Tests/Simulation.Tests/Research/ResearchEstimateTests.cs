@@ -8,12 +8,12 @@ namespace Mogul.Tests.Research
     public sealed class ResearchEstimateTests
     {
         [Test]
-        public void TBarLift_AtMediumFromFirstNovember_FinishesAtTheEndOfSevenDecember()
+        public void TripleChairLift_AtMediumFromFirstNovember_FinishesAtTheEndOfSevenDecember()
         {
             var r = new ResearchSystem();
             r.SetBudget(ResearchBudget.Medium);
-            r.Start(ResearchCatalogue.TBarLiftId);
-            Assert.AreEqual(new DateTime(2026, 12, 7), r.EstimatedFinish(ResearchCatalogue.TBarLiftId, new DateTime(2026, 11, 1)));
+            r.Start(ResearchCatalogue.TripleChairLiftId);
+            Assert.AreEqual(new DateTime(2026, 12, 7), r.EstimatedFinish(ResearchCatalogue.TripleChairLiftId, new DateTime(2026, 11, 1)));
         }
 
         [Test]
@@ -35,8 +35,8 @@ namespace Mogul.Tests.Research
         public void BudgetNone_GivesNoEstimate()
         {
             var r = new ResearchSystem();
-            r.Start(ResearchCatalogue.TBarLiftId);
-            Assert.IsNull(r.EstimatedFinish(ResearchCatalogue.TBarLiftId, new DateTime(2026, 11, 1)));
+            r.Start(ResearchCatalogue.TripleChairLiftId);
+            Assert.IsNull(r.EstimatedFinish(ResearchCatalogue.TripleChairLiftId, new DateTime(2026, 11, 1)));
         }
     }
 }

@@ -59,6 +59,7 @@ namespace Mogul.Tests
             yield return null;
             yield return null;
             Session.InPlayArea = _ => true;
+            Session.DebugInvent(CableCarCatalogue.ResearchId); // cable cars need research (game-play-tbar-start-lift)
             foreach (var behaviour in Object.FindObjectsByType<CameraRig>(FindObjectsSortMode.None))
             {
                 behaviour.enabled = false; // the test aims the camera itself

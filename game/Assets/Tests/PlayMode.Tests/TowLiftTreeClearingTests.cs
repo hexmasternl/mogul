@@ -113,7 +113,6 @@ namespace Mogul.Tests
             var before = StandingTrees(loader);
             var drawnBefore = loader.Trees.InstanceCount;
 
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var result = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, plan.Request.Base, plan.Request.Top).Execute(session);
             Assert.IsTrue(result.Built);
             yield return null;

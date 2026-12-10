@@ -24,6 +24,7 @@ namespace Mogul.Tests.Saving
         /// <summary>A 1,300 m cable car of <paramref name="typeId"/> at x 2000 with one 40 m tower, added as built.</summary>
         public static CableCar AddCableCar(GameSession session, string typeId)
         {
+            session.DebugInvent(CableCarCatalogue.ResearchId); // a built cable car was unlocked (a load grants the node anyway)
             var line = new CableCarLine(typeId, new float2(2000f, 300f), new float2(2000f, 1600f), new[] { new CableCarTower(650f, 40) });
             var frame = line.Frame;
             return session.Lifts.AddCableCar(CableCarPath.Build(line, session.TowTerrain),

@@ -89,6 +89,11 @@ namespace Mogul.Editor.Tokens
                 night[name] = Required(property, "night");
 
                 // UI Toolkit has no box-shadow, so panels draw a soft sprite tinted with the shadow's colour.
+                if (group != "shadow")
+                {
+                    continue;
+                }
+
                 var dayColour = ShadowColour(day[name]);
                 var nightColour = ShadowColour(night[name]);
                 if (dayColour != null && nightColour != null)

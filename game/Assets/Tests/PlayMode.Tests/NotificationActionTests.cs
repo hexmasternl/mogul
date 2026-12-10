@@ -25,10 +25,10 @@ namespace Mogul.Tests
         public IEnumerator Invention_ShowInBuildMenu_ClosesTheDrawer_MarksRead_AndOpensTheBuildRow([Values(false, true)] bool touch)
         {
             yield return NewGame();
-            GameUi.Game.DebugInvent(ResearchCatalogue.TBarLiftId); // raises "T-bar lift invented" with Show in build menu
+            GameUi.Game.DebugInvent(ResearchCatalogue.TripleChairLiftId); // raises "Triple chairlift invented" with Show in build menu
             yield return OpenDrawer(touch);
             var shown = Drawer.Queue.Shown;
-            Assert.AreEqual("T-bar lift invented", shown.Title);
+            Assert.AreEqual("Triple chairlift invented", shown.Title);
             Assert.AreEqual(NotificationSeverity.Info, shown.Severity);
             Assert.IsTrue(IsShown(Drawer.ActionButton));
             Assert.AreEqual("Show in build menu", Drawer.ActionButton.text);

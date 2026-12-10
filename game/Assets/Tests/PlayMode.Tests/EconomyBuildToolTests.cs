@@ -55,7 +55,6 @@ namespace Mogul.Tests
             yield return null;
             Click(menu.TileOf(BuildCategory.Lifts));
             yield return null;
-            Session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             Click(Tool.Picker.CardOf(TowLiftCatalogue.TBar));
             yield return null;
             Tool.PlaceBase(ForestBase);
