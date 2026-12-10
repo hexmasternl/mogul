@@ -5,7 +5,7 @@ Before starting, check that `game-economy-balance-parameters` is on `development
 ## 1. Pass types and periods
 
 - [x] 1.1 Add `PassType.Kind` and the season pass (`pass-season`, default Tl 450 in `balance.json`); size `PassPrices` from `Types.Count`; add `DayPassTypes` and make `PassPlanner` and `world.PassPrices` use the day passes only (design §1). Verify with edit-mode tests: a new game has five passes with Tl 45/120/190/250/450; a ten-day guest still buys 7 + 3 days for Tl 370; restoring a dictionary without `pass-season` gives Tl 450.
-- [ ] 1.2 Extract `SeasonPhases.Of(date)` from `SeasonDemand`, add `PricePeriod` and `PricePeriods.Of(date)` (design §2). Verify with edit-mode tests: 28 Dec 2026 peak, 12 Jan 2027 low, 15 Mar 2027 standard, 20 Apr 2028 peak (Easter), 25 Apr 2027 low; the existing `SeasonDemand` tests pass unchanged.
+- [x] 1.2 Extract `SeasonPhases.Of(date)` from `SeasonDemand`, add `PricePeriod` and `PricePeriods.Of(date)` (design §2). Verify with edit-mode tests: 28 Dec 2026 peak, 12 Jan 2027 low, 15 Mar 2027 standard, 20 Apr 2028 peak (Easter), 25 Apr 2027 low; the existing `SeasonDemand` tests pass unchanged.
 - [ ] 1.3 Add the period percentages to `PassPrices` (50–200, steps of 5, default 100 and range in `balance.json`) and `EffectivePrice(id, date)` (design §2). Verify with edit-mode tests: Tl 45 at 120 % gives Tl 54; Tl 125 at 85 % gives Tl 106; Tl 900 at 150 % gives Tl 999; the season pass ignores the period; 250 % is stored as 200 % and 117 % as 115 %.
 
 ## 2. Sales

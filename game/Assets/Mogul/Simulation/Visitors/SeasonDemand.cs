@@ -24,49 +24,28 @@ namespace Mogul.Simulation.Visitors
         public static float On(DateTime date, DateTime openingDay, VisitorTuning tuning = null)
         {
             var d = date.Date;
-            var opening = openingDay.Date;
-            if (d.Month >= 5 && d.Month <= 10)
+            if (d < openingDay.Date)
             {
                 return 0f;
             }
 
-            if (d < opening)
-            {
-                return 0f;
-            }
+            return Of(SeasonPhases.Of(d));
+        }
 
-            if (d.Month == 11 || (d.Month == 12 && d.Day < 20))
+        /// <summary>The base demand of a season phase (the table above; 0 for the off-season).</summary>
+        public static float Of(SeasonPhase phase)
+        {
+            switch (phase)
             {
-                return 0.3f; // early season, from 1 November (or from a later opening day)
+                case SeasonPhase.Early: return 0.3f; // early season, from 1 November (or from a later opening day)
+                case SeasonPhase.Christmas: return 1f;
+                case SeasonPhase.January: return 0.5f;
+                case SeasonPhase.FebruaryHolidays: return 0.9f;
+                case SeasonPhase.Easter: return 0.8f; // Good Friday to Easter Monday, plus the week around it
+                case SeasonPhase.Closing: return 0.25f; // closing: the last two weeks of April
+                case SeasonPhase.Spring: return 0.6f;
+                default: return 0f;
             }
-
-            if ((d.Month == 12 && d.Day >= 20) || (d.Month == 1 && d.Day <= 6))
-            {
-                return 1f;
-            }
-
-            if (d.Month == 1)
-            {
-                return 0.5f;
-            }
-
-            if (d.Month == 2 || (d.Month == 3 && d.Day <= 10))
-            {
-                return 0.9f;
-            }
-
-            var easter = EasterSunday(d.Year);
-            if (d >= easter.AddDays(-9) && d <= easter.AddDays(8))
-            {
-                return 0.8f; // Good Friday to Easter Monday, plus the week around it
-            }
-
-            if (d.Month == 4 && d.Day >= 17)
-            {
-                return 0.25f; // closing: the last two weeks of April
-            }
-
-            return 0.6f;
         }
 
         /// <summary>The season a date belongs to, by the year its November falls in (May–October count with the season before).</summary>
