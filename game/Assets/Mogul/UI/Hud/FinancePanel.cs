@@ -401,6 +401,7 @@ namespace Mogul.UI.Hud
                 case StructureKind.ServiceBuilding: selection = SelectionKind.ServiceBuilding; return true;
                 case StructureKind.Retail: selection = SelectionKind.Retail; return true;
                 case StructureKind.Lodging: selection = SelectionKind.Lodging; return true;
+                case StructureKind.SkiSchool: selection = SelectionKind.SkiSchool; return true;
                 default: selection = default; return false;
             }
         }

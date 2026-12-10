@@ -19,6 +19,9 @@ namespace Mogul.Simulation.Viewing
 
         /// <summary>A visitor (game-play-visitor-inspect); the id is the visitor id. Picked on screen, since visitors have no colliders.</summary>
         Visitor,
+
+        /// <summary>A ski school (game-play-ski-school-lessons): instructors, lesson prices and today's lessons.</summary>
+        SkiSchool,
     }
 
     /// <summary>One selected object: its kind and its id in that kind's registry.</summary>

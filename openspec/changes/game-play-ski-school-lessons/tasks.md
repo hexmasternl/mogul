@@ -25,7 +25,7 @@
 
 ## 5. Ski school details
 
-- [ ] 5.1 Add `SkiSchoolDetailsContent` with instructors, Hire instructor / Dismiss with confirm, the wage, the three prices with − / field / +, today's sessions, pupils, refusals and income (design §8), registered for ski schools in the details panel. Verify with edit-mode UI tests for "Hiring raises capacity and cost", "Price by touch" and "Dismiss at minimum", and check targets of at least 44 × 44 reference pixels at the largest UI scale.
+- [x] 5.1 Add `SkiSchoolDetailsContent` with instructors, Hire instructor / Dismiss with confirm, the wage, the three prices with − / field / +, today's sessions, pupils, refusals and income (design §8), registered for ski schools in the details panel. Verify with edit-mode UI tests for "Hiring raises capacity and cost", "Price by touch" and "Dismiss at minimum", and check targets of at least 44 × 44 reference pixels at the largest UI scale.
 
 ## 6. Saving and docs
 

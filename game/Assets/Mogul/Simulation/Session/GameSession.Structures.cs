@@ -139,6 +139,9 @@ namespace Mogul.Simulation.Session
                 case StructureKind.Retail:
                     var retail = Retail.Find(structure.Id);
                     return retail == null ? 0 : BuildingRunningCost(retail.DesignId, prices);
+                case StructureKind.SkiSchool:
+                    var school = SkiSchools.Find(structure.Id);
+                    return school == null ? 0 : BuildingRunningCost(Mogul.Simulation.Services.SkiSchool.SkiSchoolCatalogue.SkiSchoolId, prices) + InstructorWagesPerHour(school);
                 default:
                     return 0;
             }
@@ -154,6 +157,15 @@ namespace Mogul.Simulation.Session
 
         /// <summary>The running cost of an accommodation's enabled options per game hour.</summary>
         private double OptionsRunningCost(StructureRef structure) => AccommodationOptions.RunningCostPerHourTaler(structure);
+
+        /// <summary>
+        /// The instructors' wages of <paramref name="school"/> per game hour: their day wage spread over the day on a season
+        /// day (game-play-ski-school-lessons design §6), nothing outside the season.
+        /// </summary>
+        private double InstructorWagesPerHour(Mogul.Simulation.Services.SkiSchool.BuiltSkiSchool school) =>
+            Mogul.Simulation.Visitors.VisitorSystem.IsSeasonDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(Calendar.GameSeconds))
+                ? school.Instructors * (double)Visitors.Tuning.InstructorWagePerDay / 24.0
+                : 0;
 
         /// <summary>The wages per game hour of the mechanics based at garage <paramref name="garageId"/>.</summary>
         private double WagesPerHourAt(int garageId)
