@@ -26,21 +26,27 @@ namespace Mogul.Simulation.Session
         /// Checks a parking lot placement: the service-building check with the lot's 5° limit and no relief limit,
         /// then lift stations and slopes.
         /// </summary>
-        public ServiceBuildingPlacementResult CheckParkingLot(float2 centre, float yawDegrees)
+        public ServiceBuildingPlacementResult CheckParkingLot(float2 centre, float yawDegrees, float2? sizeM = null)
         {
             if (Field == null)
             {
                 throw new InvalidOperationException("This session has no height field to place buildings on.");
             }
 
-            var result = ServiceBuildingPlacement.Evaluate(Field, Regions, ParkingLotDesign.Design, centre, yawDegrees, BuildingFootprints(), Trees,
+            var size = ParkingLotDesign.ClampSize(sizeM ?? ParkingLotDesign.FootprintM);
+            var result = ServiceBuildingPlacement.Evaluate(Field, Regions, ParkingLotDesign.DesignOf(size), centre, yawDegrees, BuildingFootprints(), Trees,
                 _removedTrees, ParkingLotDesign.MaxSteepnessDegrees, float.MaxValue);
             if (!result.IsValid)
             {
                 return result;
             }
 
-            var footprint = new BuildingFootprint(centre, yawDegrees, ParkingLotDesign.FootprintM);
+            var footprint = new BuildingFootprint(centre, yawDegrees, size);
+            if (footprint.OverlapsAny(RoadFootprints()) || footprint.OverlapsAny(StopFootprints()))
+            {
+                return result.WithIssue(ServicePlacementIssue.SpaceTaken); // roads and stops keep lots off (task 2.4)
+            }
+
             foreach (var rect in Lifts.Occupied)
             {
                 var yaw = math.degrees(math.atan2(rect.AxisZ.x, rect.AxisZ.y));
@@ -58,14 +64,24 @@ namespace Mogul.Simulation.Session
             return OnSlope(result.Outline) ? result.WithIssue(ServicePlacementIssue.OnSlope) : result;
         }
 
-        public Quote QuoteParkingLot(in ServiceBuildingPlacementResult placement) =>
-            Costs.QuoteBuilding(ParkingLotDesign.Id, placement.Trees?.Length ?? 0);
+        /// <summary>A lot's price: its spaces at the price per space, plus the trees it clears (design D3).</summary>
+        public Quote QuoteParkingLot(in ServiceBuildingPlacementResult placement, float2? sizeM = null)
+        {
+            var spaces = ParkingLotDesign.SpacesOf(ParkingLotDesign.ClampSize(sizeM ?? ParkingLotDesign.FootprintM));
+            var trees = placement.Trees?.Length ?? 0;
+            return Prices.Rounding.RoundQuote(new[]
+            {
+                new QuotePart(QuotePartKind.Building, spaces * Prices.Infrastructure.ParkingPerSpaceTaler),
+                new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),
+            }, trees, 0);
+        }
 
         internal Affordability ChargeParkingLot(Quote fresh, Quote shown) => ChargeBuild(fresh, shown);
 
-        internal BuiltParkingLot AddParkingLot(float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement)
+        internal BuiltParkingLot AddParkingLot(float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement, float2? sizeM = null)
         {
-            var lot = ParkingLots.Add(centre, yawDegrees);
+            var lot = ParkingLots.Add(centre, yawDegrees, sizeM);
+            UpdateLotConnections();
             ClearTrees(placement.Trees ?? Array.Empty<int>());
             ParkingLotBuilt?.Invoke(lot);
             return lot;
@@ -381,7 +397,7 @@ namespace Mogul.Simulation.Session
                     foreach (var l in _s.Lodging.All) { Mix(l.Id + 900_000); }
                     foreach (var ho in _s.Hotels.All) { Mix(ho.Id + 600_000); Mix(ho.Position.HasValue ? 1 : 0); }
                     foreach (var v in _s.Venues.All) { Mix(v.Id + 700_000); Mix(v.Position.HasValue ? 1 : 0); }
-                    foreach (var p in _s.ParkingLots.All) { Mix(p.Id + 800_000); }
+                    foreach (var p in _s.ParkingLots.All) { Mix(p.Id + 800_000); Mix(_s.ParkingLots.IsConnected(p.Id) ? 1 : 0); }
                     return h;
                 }
             }
@@ -449,7 +465,11 @@ namespace Mogul.Simulation.Session
                 foreach (var p in _s.ParkingLots.All)
                 {
                     var name = ParkingLotDesign.Name + " " + p.Id;
-                    _lots.Add(new VisitorHome(VisitorHomeKind.ParkingLot, p.Id, p.Entrance, p.Capacity, 0.0, name));
+                    if (_s.ParkingLots.IsConnected(p.Id)) // only lots by a road take day visitors (design D4)
+                    {
+                        _lots.Add(new VisitorHome(VisitorHomeKind.ParkingLot, p.Id, p.Entrance, p.Capacity, 0.0, name));
+                    }
+
                     places.Add(new NetworkPlace(NetworkPlaceKind.ParkingLot, p.Id, p.Entrance, name));
                 }
 
