@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Mogul.Simulation.Economy.ResortValue;
+using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Session;
+using Mogul.Simulation.Viewing;
 using Mogul.Simulation.Visitors;
 using Mogul.Simulation.Visitors.Reviews;
 using Mogul.UI.Details;
@@ -38,6 +40,7 @@ namespace Mogul.UI.Hud
         public const string NoMatchText = "No reviews match these filters.";
         public const string ClearFiltersText = "Clear filters";
         public const string AllText = "All";
+        public const string ShowMeText = "Show me";
         public const string FilterOpenClass = "guest-reviews__filter--open";
         public const string FilterSetClass = "guest-reviews__filter--set";
         public const string OptionSelectedClass = "guest-reviews__option--selected";
@@ -408,6 +411,71 @@ namespace Mogul.UI.Hud
         /// <summary>"1 review", "57 reviews".</summary>
         public static string CountText(int count) => count == 1 ? "1 review" : count.ToString(CultureInfo.InvariantCulture) + " reviews";
 
+        /// <summary>The Show me button of the listed card at <paramref name="index"/>, or null when its place is gone or it has none.</summary>
+        public Button ShowMeButton(int index) => List[index].Q<Button>(className: "guest-reviews__show");
+
+        /// <summary>Whether <paramref name="review"/> names a place that still exists (it gets a Show me button).</summary>
+        public bool CanShow(Review review) =>
+            review != null && review.HasPlace && _session()?.Visitors.SubjectPosition(review.PlaceKind, review.PlaceId).HasValue == true;
+
+        /// <summary>
+        /// Show me (guest-reviews "Show me from a review"): closes the panel, selects the place so its details panel opens
+        /// (lifts and buildings; slopes and parking lots have no details panel) and moves the camera to it — a lift's base
+        /// station, a slope's start, a building. False when the place is gone.
+        /// </summary>
+        public bool ShowMe(Review review)
+        {
+            var point = review != null && review.HasPlace ? _session()?.Visitors.SubjectPosition(review.PlaceKind, review.PlaceId) : null;
+            if (!point.HasValue)
+            {
+                return false;
+            }
+
+            Close();
+            if (TrySelection(review.PlaceKind, review.PlaceId, out var target))
+            {
+                WorldSelectionHub.Select(target);
+            }
+
+            CameraControls.Current?.FocusOn(point.Value);
+            return true;
+        }
+
+        /// <summary>The selection of a review's place: a lift (a gondola leg selects its gondola) or a building; false for the rest.</summary>
+        public static bool TrySelection(ThoughtSubjectKind kind, long id, out SelectionTarget target)
+        {
+            target = default;
+            switch (kind)
+            {
+                case ThoughtSubjectKind.Lift:
+                {
+                    var lift = (int)id;
+                    if (GondolaLegs.TryDecode(lift, out var gondola, out _, out _))
+                    {
+                        lift = gondola;
+                    }
+
+                    target = new SelectionTarget(SelectionKind.Lift, lift);
+                    return true;
+                }
+
+                case ThoughtSubjectKind.Hotel:
+                    target = new SelectionTarget(SelectionKind.Hotel, (int)id);
+                    return true;
+                case ThoughtSubjectKind.Apartment:
+                    target = new SelectionTarget(SelectionKind.Apartment, (int)id);
+                    return true;
+                case ThoughtSubjectKind.Lodging:
+                    target = new SelectionTarget(SelectionKind.Lodging, (int)id);
+                    return true;
+                case ThoughtSubjectKind.Venue:
+                    target = new SelectionTarget(SelectionKind.Venue, (int)id);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>"Lena K. · Intermediate · Standard · Stay guest · 4 days".</summary>
         public static string WriterLine(Review r) => r.WriterName + " · " + r.Skill + " · " + r.Budget + " · " + r.KindText + " · " + r.DaysText;
 
@@ -445,6 +513,13 @@ namespace Mogul.UI.Hud
             writer.AddToClassList("caption");
             writer.AddToClassList("guest-reviews__writer");
             bottom.Add(writer);
+            if (CanShow(review))
+            {
+                var show = new Button(() => ShowMe(review)) { name = "guest-reviews-show-" + index, text = ShowMeText };
+                show.AddToClassList("mogul-button");
+                show.AddToClassList("guest-reviews__show");
+                bottom.Add(show);
+            }
             card.Add(top);
             card.Add(text);
             card.Add(bottom);

@@ -1,6 +1,7 @@
 using System.Collections;
 using Mogul.Simulation.Economy.ResortValue;
 using Mogul.Simulation.Session;
+using Mogul.Simulation.Viewing;
 using Mogul.Simulation.Visitors;
 using Mogul.Simulation.Visitors.Reviews;
 using Mogul.UI.Hud;
@@ -226,6 +227,115 @@ namespace Mogul.Tests
             Assert.AreEqual("Budget: All", Panel.FilterButton(GuestReviewFilter.Budget).text);
             Assert.IsFalse(IsShown(Panel.NoMatchLabel));
             Assert.IsFalse(IsShown(Panel.ClearFiltersButton));
+        }
+
+        // --- 4.3 ---------------------------------------------------------------------------------------------------
+
+        private sealed class RecordingCamera : ICameraControls
+        {
+            public Unity.Mathematics.float2? Focused;
+            public CameraView View => default;
+            public CameraView TargetView => default;
+            public Unity.Mathematics.float3 FocusPosition => default;
+            public Unity.Mathematics.float3 CameraPosition => default;
+            public float ZoomLevel => 0f;
+            public bool IgnoreLimits { get; set; }
+            public void Zoom(float steps) { }
+            public void Rotate(float degrees) { }
+            public void Tilt(float degrees) { }
+            public void ResetHeading() { }
+            public void SetView(CameraView view) { }
+            public void FocusOn(Unity.Mathematics.float2 point) => Focused = point;
+        }
+
+        [UnityTest]
+        public IEnumerator ShowMe_OnALiftReview_MovesTheCameraToItsBaseStation_AndOpensItsDetails_AndAGoneLiftHasNone()
+        {
+            yield return NewGame();
+            Assert.AreEqual(1, SaveFixture.BuildTowLifts(1));
+            yield return Frames(3);
+            var now = Session.Calendar.GameSeconds;
+            Session.Visitors.Step(Session.VisitorWorld, now, now + 6); // reads the network the places resolve in
+            var lift = System.Linq.Enumerable.First(Session.VisitorWorld.Network.Lifts.Values);
+            Session.Visitors.Reviews.Clear();
+            Session.Visitors.Reviews.Add(NewReview(1, "Waited ages at the Gipfelbahn, twice. Not coming back.", topic: ReviewTopic.LiftsAndQueues,
+                placeKind: ThoughtSubjectKind.Lift, placeId: 4242, placeName: "Gipfelbahn"));
+            Session.Visitors.Reviews.Add(NewReview(2, "Waited ages at the " + lift.Name + ", 3 times.", topic: ReviewTopic.LiftsAndQueues,
+                placeKind: ThoughtSubjectKind.Lift, placeId: lift.Id, placeName: lift.Name));
+            var recorder = new RecordingCamera();
+            var real = CameraControls.Current;
+            CameraControls.Current = recorder;
+            try
+            {
+                yield return OpenFromTheMenu(true);
+                Assert.AreEqual(2, Panel.CardCount);
+                Assert.AreEqual("Waited ages at the Gipfelbahn, twice. Not coming back.", Panel.CardText(1), "a gone lift keeps its name in the text");
+                Assert.IsNull(Panel.ShowMeButton(1), "no Show me for a lift that is gone");
+                var show = Panel.ShowMeButton(0);
+                Assert.IsNotNull(show);
+                Assert.GreaterOrEqual(show.worldBound.width + 0.5f, 44f);
+                Assert.GreaterOrEqual(show.worldBound.height + 0.5f, 44f);
+                Click(show, true);
+                yield return Frames(4);
+                Assert.IsFalse(Panel.IsOpen, "the panel makes way for the details panel");
+                Assert.AreEqual(lift.Entrance, recorder.Focused.Value, "the lift's base station");
+                Assert.AreEqual(new SelectionTarget(SelectionKind.Lift, lift.Id), WorldSelectionHub.Current.Value);
+                Assert.IsTrue(GameUi.Details.IsOpen, "the lift's details panel opens");
+            }
+            finally
+            {
+                CameraControls.Current = real;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator At1280x720And1440x1080_AtTheLargestScale_ThePanelStaysClearOfTheHud()
+        {
+            yield return NewGame();
+            Session.Visitors.Reviews.Clear();
+            for (var i = 0; i < 30; i++)
+            {
+                Session.Visitors.Reviews.Add(NewReview(1 + i % 5, "A decent few days, nothing special. Would maybe come back next winter " + i + "."));
+            }
+
+            var scales = Mogul.UI.Settings.GameSettings.AllowedUiScales;
+            App.Settings.Set(App.Settings.Current.WithUiScale(scales[scales.Count - 1]));
+            try
+            {
+                foreach (var size in new[] { new Vector2Int(1280, 720), new Vector2Int(1440, 1080) })
+                {
+                    UseClearedScreenSize(size.x, size.y);
+                    yield return Frames(4);
+                    yield return OpenFromTheMenu(false);
+                    yield return Frames(3);
+                    var frame = Panel.Frame.worldBound;
+                    Assert.Greater(frame.height, 0f);
+                    AssertInside(HudRoot.worldBound, frame, "the panel stays on screen at " + size);
+                    foreach (var name in new[] { "hud-top-area", "main-menu", "build", "camera-controls-strip", "debug-stack" })
+                    {
+                        var e = HudRoot.Q(name);
+                        if (e != null && IsShown(e) && e.worldBound.width > 0f)
+                        {
+                            AssertNoOverlap(frame, e.worldBound, name + " at " + size);
+                        }
+                    }
+
+                    var viewport = Panel.Body.contentViewport.worldBound;
+                    Assert.Greater(viewport.height, 44f, "room for at least one card at " + size);
+                    foreach (var f in new[] { GuestReviewFilter.Stars, GuestReviewFilter.Skill, GuestReviewFilter.Budget, GuestReviewFilter.Topic })
+                    {
+                        AssertInside(frame, Panel.FilterButton(f).worldBound, f + " inside the panel at " + size, 1f);
+                    }
+
+                    Debug.Log($"Guest reviews panel at {size} scale {scales[scales.Count - 1]}: frame {frame}, list viewport {viewport}");
+                    Panel.Close();
+                    yield return Frames(2);
+                }
+            }
+            finally
+            {
+                App.Settings.Set(App.Settings.Current.WithUiScale(100));
+            }
         }
     }
 }
