@@ -33,7 +33,7 @@ namespace Mogul.Tests.Economy.Banking
             var d = BankTuning.Default;
             return new BankTuning(d.StarterCreditTaler, d.CollateralShare, d.ProfitMultiple, d.AmountStepTaler, d.MaxVoluntaryLoans, d.TermRatesBp,
                 d.EarlyRepaymentFeeBp, 0, d.RescueExtraBp, d.RescueTermSeasons, d.RescueTopUpTaler, d.AdministrationRateBp, d.AdministrationTermSeasons,
-                d.ForcedLoanDay, d.SecondWarningDay, d.BankruptcyWarningDays, d.FinalWarningDaysLeft);
+                d.ForcedLoanDay, d.SecondWarningDay, d.BankruptcyWarningDays, d.FinalWarningDaysLeft, d.CreditRoundingTaler);
         }
 
         /// <summary>Books <paramref name="taler"/> of construction on a structure, which raises the collateral by as much.</summary>

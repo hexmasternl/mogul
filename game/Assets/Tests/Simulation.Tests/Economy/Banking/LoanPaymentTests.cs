@@ -129,7 +129,7 @@ namespace Mogul.Tests.Economy.Banking
             var d = BankTuning.Default;
             var tuning = new BankTuning(d.StarterCreditTaler, d.CollateralShare, d.ProfitMultiple, d.AmountStepTaler, d.MaxVoluntaryLoans, d.TermRatesBp,
                 100, d.OverdraftRateBp, d.RescueExtraBp, d.RescueTermSeasons, d.RescueTopUpTaler, d.AdministrationRateBp, d.AdministrationTermSeasons,
-                d.ForcedLoanDay, d.SecondWarningDay, d.BankruptcyWarningDays, d.FinalWarningDaysLeft);
+                d.ForcedLoanDay, d.SecondWarningDay, d.BankruptcyWarningDays, d.FinalWarningDaysLeft, d.CreditRoundingTaler);
             var f = new BankFixture(2_000_000, new DateTime(2027, 1, 10), tuning);
             f.Bank.TakeLoan(100_000, 1);
             Assert.AreEqual(101_000, f.Bank.RepaymentCostTaler(f.Bank.Loans[0]));

@@ -148,7 +148,8 @@
     "forcedLoanDay": 30,
     "secondWarningDay": 20,
     "bankruptcyWarningDays": 30,
-    "finalWarningDaysLeft": 10
+    "finalWarningDaysLeft": 10,
+    "creditRoundingTaler": 10000
   },
   "infrastructure": {
     "roadPerMetreTaler": 150,

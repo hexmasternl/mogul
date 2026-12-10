@@ -36,11 +36,12 @@ namespace Mogul.Simulation.Economy.Banking
         public long OverdraftInterestTaler(long closingBalance) =>
             closingBalance >= 0 ? 0 : (long)Math.Round(-closingBalance * (decimal)Tuning.OverdraftRateBp / 10_000m / 365m, MidpointRounding.AwayFromZero);
 
-        /// <summary>The rescue loan for the current balance: shortfall plus top-up, rounded up to Tl 10,000.</summary>
+        /// <summary>The rescue loan for the current balance: shortfall plus top-up, rounded up to <see cref="BankTuning.CreditRoundingTaler"/>.</summary>
         public long RescueAmountTaler()
         {
             var need = Math.Max(0, -_ledger.BalanceTaler) + Tuning.RescueTopUpTaler;
-            return (need + CreditLimit.RoundingTaler - 1) / CreditLimit.RoundingTaler * CreditLimit.RoundingTaler;
+            var step = Tuning.CreditRoundingTaler;
+            return (need + step - 1) / step * step;
         }
 
         private bool ApplyDebtRules(long closingBalance, DateTime newDate)

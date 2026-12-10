@@ -36,7 +36,7 @@ namespace Mogul.Tests.Economy
   ""bank"": { ""starterCreditTaler"": 500000, ""collateralShare"": 0.5, ""profitMultiple"": 6, ""amountStepTaler"": 50000, ""maxVoluntaryLoans"": 3,
     ""termRatesBp"": { ""1"": 500, ""2"": 550, ""3"": 600, ""5"": 700 }, ""earlyRepaymentFeeBp"": 0, ""overdraftRateBp"": 1800, ""rescueExtraBp"": 600,
     ""rescueTermSeasons"": 2, ""rescueTopUpTaler"": 100000, ""administrationRateBp"": 1500, ""administrationTermSeasons"": 5, ""forcedLoanDay"": 30,
-    ""secondWarningDay"": 20, ""bankruptcyWarningDays"": 30, ""finalWarningDaysLeft"": 10 }
+    ""secondWarningDay"": 20, ""bankruptcyWarningDays"": 30, ""finalWarningDaysLeft"": 10, ""creditRoundingTaler"": 10000 }
 }";
 
         [Test]

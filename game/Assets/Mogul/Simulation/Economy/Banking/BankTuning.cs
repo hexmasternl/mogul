@@ -12,7 +12,7 @@ namespace Mogul.Simulation.Economy.Banking
         public BankTuning(long starterCreditTaler, double collateralShare, double profitMultiple, long amountStepTaler, int maxVoluntaryLoans,
             IDictionary<int, int> termRatesBp, int earlyRepaymentFeeBp, int overdraftRateBp, int rescueExtraBp, int rescueTermSeasons,
             long rescueTopUpTaler, int administrationRateBp, int administrationTermSeasons, int forcedLoanDay, int secondWarningDay,
-            int bankruptcyWarningDays, int finalWarningDaysLeft)
+            int bankruptcyWarningDays, int finalWarningDaysLeft, long creditRoundingTaler)
         {
             StarterCreditTaler = starterCreditTaler;
             CollateralShare = collateralShare;
@@ -31,11 +31,12 @@ namespace Mogul.Simulation.Economy.Banking
             SecondWarningDay = secondWarningDay;
             BankruptcyWarningDays = bankruptcyWarningDays;
             FinalWarningDaysLeft = finalWarningDaysLeft;
+            CreditRoundingTaler = creditRoundingTaler;
         }
 
         /// <summary>The design defaults (tests, and a session made without a balance file).</summary>
         public static BankTuning Default { get; } = new BankTuning(500_000, 0.5, 6, 50_000, 3,
-            new Dictionary<int, int> { [1] = 500, [2] = 550, [3] = 600, [5] = 700 }, 0, 1800, 600, 2, 100_000, 1500, 5, 30, 20, 30, 10);
+            new Dictionary<int, int> { [1] = 500, [2] = 550, [3] = 600, [5] = 700 }, 0, 1800, 600, 2, 100_000, 1500, 5, 30, 20, 30, 10, 10_000);
 
         public long StarterCreditTaler { get; }
 
@@ -76,6 +77,9 @@ namespace Mogul.Simulation.Economy.Banking
         /// <summary>The days left of a bankruptcy warning at which the final warning comes.</summary>
         public int FinalWarningDaysLeft { get; }
 
+        /// <summary>The credit limit is rounded down, and a rescue loan up, to a multiple of this.</summary>
+        public long CreditRoundingTaler { get; }
+
         /// <summary>The yearly rate of a term; false when the term is not offered.</summary>
         public bool TryGetRate(int termSeasons, out int rateBp) => TermRatesBp.TryGetValue(termSeasons, out rateBp);
 
@@ -99,6 +103,7 @@ namespace Mogul.Simulation.Economy.Banking
             if (EarlyRepaymentFeeBp < 0 || OverdraftRateBp < 0 || RescueExtraBp < 0 || AdministrationRateBp < 0)
                 yield return "bank: rates and fees must not be negative.";
             if (!TermRatesBp.ContainsKey(RescueTermSeasons)) yield return "bank.rescueTermSeasons must be one of the terms in bank.termRatesBp.";
+            if (CreditRoundingTaler <= 0) yield return "bank.creditRoundingTaler must be above 0.";
             if (RescueTopUpTaler < 0) yield return "bank.rescueTopUpTaler must not be negative.";
             if (AdministrationTermSeasons < 1) yield return "bank.administrationTermSeasons must be at least 1.";
             if (ForcedLoanDay < 2 || SecondWarningDay < 2 || SecondWarningDay >= ForcedLoanDay)

@@ -72,6 +72,7 @@ A `bank` section in `balance.json`, read into `BankTuning`:
 | `rescueExtraBp`, `rescueTermSeasons`, `rescueTopUpTaler` | 600, 2, 100,000 |
 | `administrationRateBp`, `administrationTermSeasons` | 1500, 5 |
 | `forcedLoanDay`, `secondWarningDay`, `bankruptcyWarningDays`, `finalWarningDaysLeft` | 30, 20, 30, 10 |
+| `creditRoundingTaler` (credit limit rounds down, rescue loan rounds up) | 10,000 |
 
 The balance-file check validates the section. `game-economy-balance-parameters` also edits `balance.json`; whichever change lands second merges the section.
 

@@ -6,13 +6,10 @@ namespace Mogul.Simulation.Economy.Banking
     /// <summary>The credit limit and the bank ceiling (bank-loans "Credit limit", design §6). Pure functions.</summary>
     public static class CreditLimit
     {
-        /// <summary>The credit limit is rounded down to this.</summary>
-        public const long RoundingTaler = 10_000;
-
         /// <summary>
         /// Starter credit + collateral share × collateral + profit multiple × the average of
         /// <paramref name="monthlyResults"/> when above zero, minus <paramref name="owedTaler"/>; rounded down to
-        /// Tl 10,000 and never below zero.
+        /// <see cref="BankTuning.CreditRoundingTaler"/> and never below zero.
         /// </summary>
         /// <param name="monthlyResults">The results of up to the last 3 complete months; empty when there is none.</param>
         public static long Compute(long collateralTaler, IReadOnlyList<long> monthlyResults, long owedTaler, BankTuning tuning)
@@ -39,7 +36,7 @@ namespace Mogul.Simulation.Economy.Banking
             }
 
             var raw = tuning.StarterCreditTaler + (decimal)tuning.CollateralShare * collateralTaler + profit - owedTaler;
-            return raw <= 0 ? 0 : (long)Math.Floor(raw / RoundingTaler) * RoundingTaler;
+            return raw <= 0 ? 0 : (long)Math.Floor(raw / tuning.CreditRoundingTaler) * tuning.CreditRoundingTaler;
         }
 
         /// <summary>The bank ceiling for rescue loans: starter credit plus collateral (no profit term, no owed term).</summary>
