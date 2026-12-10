@@ -39,7 +39,7 @@ namespace Mogul.Simulation.Maintenance
             var guard = 0;
             while (dt > 0 && guard++ < 16)
             {
-                if (m.Activity == MechanicActivity.Idle)
+                if (m.Activity == MechanicActivity.Idle || m.Activity == MechanicActivity.DrivingGroomer)
                 {
                     return;
                 }

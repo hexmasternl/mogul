@@ -4,7 +4,7 @@
 
 ## 1. Mechanic pool
 
-- [ ] 1.1 Add `MechanicPool` on the game session: `Hire()` without a garage argument, refused with no garage or at 4 × built garages, home garage = fewest mechanics (lowest id on a tie); move `Dismiss` to the pool and refuse it for a mechanic driving tonight (design §1). Verify with edit-mode tests for each scenario of *Hiring a mechanic* and *Dismissing a mechanic*; the wage rules are unchanged.
+- [x] 1.1 Add `MechanicPool` on the game session: `Hire()` without a garage argument, refused with no garage or at 4 × built garages, home garage = fewest mechanics (lowest id on a tie); move `Dismiss` to the pool and refuse it for a mechanic driving tonight (design §1). Verify with edit-mode tests for each scenario of *Hiring a mechanic* and *Dismissing a mechanic*; the wage rules are unchanged.
 - [ ] 1.2 Load older saves into the pool with every mechanic keeping their garage as home. Verify with an edit-mode test loading a save with mechanics at two garages.
 
 ## 2. Groomer drivers
