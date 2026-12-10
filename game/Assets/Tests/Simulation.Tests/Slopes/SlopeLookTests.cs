@@ -24,7 +24,7 @@ namespace Mogul.Tests.Slopes
             Assert.IsFalse(material.HasProperty("_EmissionColor"), "nothing is self-lit");
             Assert.IsTrue(material.HasProperty("_BaseMap"), "the groomer-visuals surface look still multiplies the snow");
             Assert.Greater(material.renderQueue, (int)RenderQueue.AlphaTest, "drawn after the alpha-tested terrain");
-            Assert.AreEqual(0.5f, material.GetFloat("_Smoothness"), 1e-4f, "the terrain's smoothness");
+            Assert.AreEqual(0.35f, material.GetFloat("_Smoothness"), 1e-4f, "the snow terrain layer's smoothness");
             Assert.AreEqual(-1, material.FindPass("ShadowCaster"), "slopes receive shadows but cast none");
         }
 

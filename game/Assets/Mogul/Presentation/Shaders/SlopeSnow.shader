@@ -1,6 +1,6 @@
 // Built slope snow (game-play-slope-snow-markers design §1–§3): the strip and the zone discs are always full snow,
 // coloured by MogulSnowAlbedo (token `snow` in sun towards `sky` in shade and on north faces) and lit by the same
-// sun, ambient and received shadows as the terrain (Mogul/Terrain at full coverage, smoothness 0.5, metallic 0),
+// sun, ambient and received shadows as the terrain (Mogul/Terrain at full coverage, with the snow terrain layer's smoothness 0.35 and metallic 0),
 // so they darken at night like the snow beside them. Nothing is self-lit and there is no fixed colour.
 // _BaseMap carries the groomer-visuals surface look (corduroy, moguls; white for packed snow) as a multiplier,
 // which Mogul/SnowLit's fixed coverage would discard. A small depth offset keeps the 0.12 m raised strip from
@@ -10,7 +10,7 @@ Shader "Mogul/SlopeSnow"
     Properties
     {
         [MainTexture] _BaseMap ("Surface look", 2D) = "white" {}
-        _Smoothness ("Smoothness", Range(0, 1)) = 0.5
+        _Smoothness ("Smoothness", Range(0, 1)) = 0.35
     }
 
     SubShader
