@@ -28,8 +28,34 @@ namespace Mogul.Simulation.Session
         public SlopePlan PlanSlope(SlopeRequest request, float sampleStep = SlopeLimits.SampleStep) =>
             SlopePlanner.Plan(RequireField(), request, new SessionSlopeObstacles(this), InPlayArea, sampleStep);
 
-        /// <summary>The standing trees and rocks (cover indices, ascending) whose base lies inside <paramref name="outline"/>.</summary>
-        public (int[] Trees, int[] Rocks) CoverToClear(SlopeOutline outline)
+        /// <summary>
+        /// The piste area a planned slope prepares (game-play-piste-lift-connections design §4): its strip, the zones it
+        /// builds itself (a joined zone was built by an earlier slope) and the lift ground in it that keeps its height.
+        /// </summary>
+        public SlopeArea SlopeAreaOf(SlopePlan plan)
+        {
+            var zones = new List<(float2, float)>();
+            if (plan.Request.StartZoneId <= 0 || SlopeNetwork.FindZone(plan.Request.StartZoneId) == null)
+            {
+                zones.Add((plan.Request.StartCentre, plan.Request.StartDiameter * 0.5f));
+            }
+
+            if (plan.Request.EndZoneId <= 0 || SlopeNetwork.FindZone(plan.Request.EndZoneId) == null)
+            {
+                zones.Add((plan.Request.EndCentre, plan.Request.EndDiameter * 0.5f));
+            }
+
+            var obstacles = new SessionSlopeObstacles(this);
+            var fixedGround = new List<OrientedRect>(obstacles.TowLiftParts());
+            fixedGround.AddRange(obstacles.AerialLiftParts());
+            return new SlopeArea(plan.Outline, zones, fixedGround);
+        }
+
+        /// <summary>The standing trees and rocks (cover indices, ascending) whose base lies on a strip.</summary>
+        public (int[] Trees, int[] Rocks) CoverToClear(SlopeOutline outline) => CoverToClear(new SlopeArea(outline));
+
+        /// <summary>The standing trees and rocks (cover indices, ascending) whose base lies inside <paramref name="outline"/> (strip and zones).</summary>
+        public (int[] Trees, int[] Rocks) CoverToClear(SlopeArea outline)
         {
             var trees = new List<int>();
             if (Trees != null)
@@ -67,12 +93,15 @@ namespace Mogul.Simulation.Session
         /// The light smoothing a slope gets (design §5), checked on the smoothed ground: when it would change the
         /// slope's colour it is halved, then halved again, then dropped, so the colour shown stays the colour built.
         /// </summary>
-        public SlopeSmoothingPlan PlanSlopeSmoothing(SlopePlan plan)
+        public SlopeSmoothingPlan PlanSlopeSmoothing(SlopePlan plan) => PlanSlopeSmoothing(plan, SlopeAreaOf(plan));
+
+        /// <summary>The light smoothing of <paramref name="area"/>, halved until it keeps the colour (see above).</summary>
+        public SlopeSmoothingPlan PlanSlopeSmoothing(SlopePlan plan, SlopeArea area)
         {
             var field = RequireField();
             foreach (var scale in new[] { 1f, 0.5f, 0.25f })
             {
-                var smoothing = SlopeSmoothing.Plan(field, plan.Outline, scale);
+                var smoothing = SlopeSmoothing.Plan(field, area, scale);
                 if (smoothing.IsEmpty || ColourAfter(plan.Profile, smoothing, field) == plan.Profile.Colour)
                 {
                     return smoothing;
@@ -86,8 +115,9 @@ namespace Mogul.Simulation.Session
         public SlopeEstimate EstimateSlope(SlopeRequest request)
         {
             var plan = PlanSlope(request);
-            var (trees, rocks) = CoverToClear(plan.Outline);
-            var smoothing = PlanSlopeSmoothing(plan);
+            var area = SlopeAreaOf(plan);
+            var (trees, rocks) = CoverToClear(area);
+            var smoothing = PlanSlopeSmoothing(plan, area);
             var quote = Costs.QuoteSlope(plan.Length, trees.Length, rocks.Length, smoothing.ReshapedArea, smoothing.EarthMoved);
             return new SlopeEstimate(plan, trees, rocks, smoothing, quote);
         }

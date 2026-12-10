@@ -123,5 +123,37 @@ namespace Mogul.Tests.Slopes
             Assert.That(session.SlopeNetwork.Zones.Count, Is.EqualTo(3));
             Assert.That(session.SlopeNetwork.SlopesFrom(zone.Id).Count, Is.EqualTo(2));
         }
+
+        [Test]
+        public void TreesInANewZoneArePricedAndRemoved()
+        {
+            var cover = new MapCover();
+            cover.Trees.Add(new TreePlacement { Position = new float2(620f, 1010f), Scale = 1f }); // start zone, beside the strip
+            cover.Trees.Add(new TreePlacement { Position = new float2(575f, 395f), Scale = 1f }); // end zone, beside the strip
+            cover.Trees.Add(new TreePlacement { Position = new float2(640f, 1000f), Scale = 1f }); // outside the 60 m zone
+            var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), cover);
+
+            var estimate = session.EstimateSlope(Down());
+            Assert.That(estimate.Trees, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(estimate.Quote.Trees, Is.EqualTo(2));
+
+            Assert.That(session.BuildSlope(Down(), estimate.Quote).Built, Is.True);
+            Assert.That(session.RemovedTrees.OrderBy(t => t), Is.EqualTo(new[] { 0, 1 }));
+        }
+
+        [Test]
+        public void AJoinedZoneIsNotPricedAgain()
+        {
+            var cover = new MapCover();
+            cover.Trees.Add(new TreePlacement { Position = new float2(620f, 1010f), Scale = 1f });
+            var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), cover);
+            var zone = session.SlopeNetwork.AddZone(Top, 60f); // built by an earlier slope
+
+            var joined = session.EstimateSlope(new SlopeRequest(zone.Centre, zone.Diameter, Bottom, 60f, null, 30f, zone.Id));
+            Assert.That(joined.Trees, Is.Empty, "The joined zone's clearing is not priced again.");
+
+            var fresh = session.EstimateSlope(Down());
+            Assert.That(fresh.Trees, Is.EqualTo(new[] { 0 }), "A new zone in the same place would be.");
+        }
     }
 }
