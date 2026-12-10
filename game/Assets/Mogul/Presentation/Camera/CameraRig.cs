@@ -16,7 +16,7 @@ namespace Mogul.Presentation.Viewing
     /// the <see cref="CinemachineCamera"/>'s transform for the Brain to render.
     /// </summary>
     [DefaultExecutionOrder(-100)] // LateUpdate before the CinemachineBrain reads the camera
-    public sealed class CameraRig : MonoBehaviour, ICameraControls
+    public sealed class CameraRig : MonoBehaviour, ICameraControls, ICameraFollow
     {
         [SerializeField] private CameraSettingsAsset _settings;
         [SerializeField] private BaseMapLoader _loader;
@@ -140,6 +140,7 @@ namespace Mogul.Presentation.Viewing
         private void OnEnable()
         {
             Current = this;
+            CameraFollow.Current = this;
             CameraControls.Current = this;
         }
 
@@ -148,6 +149,12 @@ namespace Mogul.Presentation.Viewing
             if (Current == this)
             {
                 Current = null;
+            }
+
+            StopFollowing();
+            if (CameraFollow.Current == (ICameraFollow)this)
+            {
+                CameraFollow.Current = null;
             }
 
             if (CameraControls.Current == (ICameraControls)this)
@@ -165,6 +172,57 @@ namespace Mogul.Presentation.Viewing
         }
 
         private void LateUpdate() => Step(Time.unscaledDeltaTime);
+
+        // --- ICameraFollow ------------------------------------------------------------------------------------
+
+        private Func<float2?> _follow;
+        private float2 _gestureOrigin;
+
+        /// <summary>A two-finger gesture that moves its centroid further than this (px) pans, which ends following; a pinch or twist alone does not.</summary>
+        public const float GesturePanPx = 12f;
+
+        public bool IsFollowing => _follow != null;
+
+        public event Action FollowEnded;
+
+        public void Follow(Func<float2?> target)
+        {
+            _follow = target;
+            if (target == null)
+            {
+                FollowEnded?.Invoke();
+            }
+        }
+
+        public void StopFollowing()
+        {
+            if (_follow == null)
+            {
+                return;
+            }
+
+            _follow = null;
+            FollowEnded?.Invoke();
+        }
+
+        /// <summary>One frame of following: the target focus goes to the target's point (so the easing is the usual frame-rate independent one).</summary>
+        private void FollowStep()
+        {
+            if (_follow == null || _grabbing)
+            {
+                return;
+            }
+
+            var point = _follow();
+            if (!point.HasValue)
+            {
+                StopFollowing();
+                return;
+            }
+
+            _targetFocus = point.Value;
+            ConfineTarget();
+        }
 
         // --- ICameraControls ----------------------------------------------------------------------------------
 
@@ -188,6 +246,7 @@ namespace Mogul.Presentation.Viewing
 
         public void FocusOn(float2 point)
         {
+            StopFollowing(); // Show me and other moves of attention end following
             _targetFocus = point;
             _grabbing = false;
             ApplyLimitsToTarget();
@@ -224,6 +283,7 @@ namespace Mogul.Presentation.Viewing
         /// <summary>Keyboard pan: <paramref name="move"/> is right / forward, −1..1, relative to the heading.</summary>
         public void KeyPan(float2 move, float dt)
         {
+            StopFollowing();
             var speed = (_settings != null ? _settings.KeyPanSpeed : 0.9f) * _targetDistance * dt;
             var h = math.radians(_targetHeading);
             var forward = new float2(math.sin(h), math.cos(h));
@@ -241,6 +301,7 @@ namespace Mogul.Presentation.Viewing
             }
 
             _grabbing = true;
+            _gestureOrigin = screen;
             return true;
         }
 
@@ -252,6 +313,7 @@ namespace Mogul.Presentation.Viewing
                 return;
             }
 
+            StopFollowing(); // a drag pans
             var panned = CameraRigMath.Pan(View, _focusY, _anchor, screen, Frame);
             MoveFocusDirectly(panned.Focus);
         }
@@ -295,6 +357,11 @@ namespace Mogul.Presentation.Viewing
                 return;
             }
 
+            if (math.distance(centroid, _gestureOrigin) > GesturePanPx)
+            {
+                StopFollowing(); // the centroid moved: a pan, not only a pinch or twist
+            }
+
             var a = _anchor.xz;
             if (math.abs(k - 1f) > 1e-5f)
             {
@@ -330,6 +397,7 @@ namespace Mogul.Presentation.Viewing
         /// <summary>Eases the current view towards the target and writes the camera; public so tests can pick dt.</summary>
         public void Step(float dt)
         {
+            FollowStep();
             ApplyLimitsToTarget();
             var t = 1f - math.exp(-math.max(dt, 0f) / math.max(EasingTime, 1e-4f));
             if (!_grabbing)

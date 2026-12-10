@@ -22,7 +22,7 @@ Before starting, check `development` for `game-play-lift-queues` (#40, `QueuedAt
 
 ## 4. Follow camera
 
-- [ ] 4.1 Add a follow target to `CameraRig` (smooth, frame-rate independent focus tracking; pan clears it; indoors holds at the building) (design §7). Verify with edit-mode tests: the focus converges on a moving target at 30 and 144 fps alike; zoom and rotate keep following; a pan clears it.
+- [x] 4.1 Add a follow target to `CameraRig` (smooth, frame-rate independent focus tracking; pan clears it; indoors holds at the building) (design §7). Verify with edit-mode tests: the focus converges on a moving target at 30 and 144 fps alike; zoom and rotate keep following; a pan clears it.
 - [ ] 4.2 Add the Follow / Stop following button, the `FollowChip` with Stop at the top centre, and the end conditions (Stop, pan, Escape, build tool, new selection, visitor leaves; closing the panel keeps following) (design §7). Verify with play-mode tests: Follow shows "Following Lena K."; Stop ends it; closing the panel keeps the chip; entering a hotel shows "Lena K. is in Hotel Alpenrose"; the chip does not overlap the HUD at 1280×720 and 1440×1080 at the largest UI scale.
 
 ## 5. What visitors say
