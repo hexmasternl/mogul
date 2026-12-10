@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mogul="Mogul.UI.Shell">
     <Style src="GameHud.uss" />
     <Style src="../Hud/HudIcons.uss" />
+    <Style src="../Hud/MapOverlays.uss" />
     <Style src="../Build/Build.uss" />
     <ui:Template src="CameraControls.uxml" name="CameraControls" />
     <ui:Template src="../Hud/SpeedControls.uxml" name="SpeedControls" />

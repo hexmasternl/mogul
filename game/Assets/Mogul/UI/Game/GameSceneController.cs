@@ -115,6 +115,17 @@ namespace Mogul.UI.Game
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
 
+        /// <summary>The map overlays of this scene (game-ui-map-overlays): the service, its HUD control and its world labels.</summary>
+        public Mogul.Simulation.Viewing.MapOverlayService Overlays { get; private set; }
+
+        public MapOverlayControl OverlayControl { get; private set; }
+
+        public OverlayLabelLayer OverlayLabels { get; private set; }
+
+        public QueueTimesOverlay QueueTimes { get; private set; }
+
+        public LockedAreaLabels LockedAreaLabels { get; private set; }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>The development snow controls (absent from release builds).</summary>
         public SnowDebugPanel SnowDebug { get; private set; }
@@ -187,6 +198,7 @@ namespace Mogul.UI.Game
             var safeArea = _document.rootVisualElement.Q("safe-area") ?? _document.rootVisualElement;
             LockMarker = new Mogul.UI.Hud.LandLockMarker(safeArea, () => _game, Expansion.Open);
             LockMarker.Button.SendToBack(); // under the HUD controls
+            SetUpOverlays();
             Mogul.Simulation.Progression.ExpansionLinks.OpenPanel = Expansion.Open;
             Mogul.Simulation.Progression.ExpansionLinks.IsPanelOpen = () => Expansion.IsOpen;
             Expansion.OpenChanged += open => Mogul.Simulation.Progression.ExpansionLinks.RaisePanelOpenChanged(open);
@@ -222,11 +234,14 @@ namespace Mogul.UI.Game
             Details?.Tick();
             Follow?.Tick();
             WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
+            OverlayControl?.Tick(Time.unscaledDeltaTime);
+            OverlayLabels?.Tick(Time.unscaledDeltaTime, Camera.main);
         }
 
         private void OnDestroy()
         {
             CurrentGame.Changed -= UseGame;
+            TearDownOverlays();
             Follow?.Dispose();
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
@@ -277,6 +292,7 @@ namespace Mogul.UI.Game
             Finance?.Close();
             VisitorFeed?.Close();
             Follow?.Stop();
+            Overlays?.Clear(); // a new or continued game starts with no overlay (map-overlays spec "The active overlay is not saved")
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
@@ -322,6 +338,57 @@ namespace Mogul.UI.Game
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Visitor, id =>
                 _game?.Visitors.Registry.Find(id) != null ? new Mogul.UI.Details.VisitorDetailsContent(() => _game, id, Follow) : null);
             Mogul.Simulation.Viewing.WorldSelectionHub.Selected += OnSelected;
+        }
+
+        /// <summary>
+        /// The map overlays (game-ui-map-overlays design §1, §3, §5): the scene's <see cref="Mogul.Simulation.Viewing.MapOverlayService"/>
+        /// (the presentation side registers the terrain tints), the label-only Queue times overlay, the world labels of
+        /// snow depth, queue times and locked areas, and the Overlays button with its column and legend. The palettes follow
+        /// the theme.
+        /// </summary>
+        private void SetUpOverlays()
+        {
+            Overlays = Mogul.Simulation.Viewing.MapOverlayService.Current;
+            QueueTimes = new QueueTimesOverlay(() => _game, () => WaitBadges);
+            Overlays.Register(QueueTimes);
+            OverlayLabels = new OverlayLabelLayer(_document.rootVisualElement, () => _game, Overlays);
+            OverlayLabels.AddSource(new SnowDepthLabels());
+            OverlayLabels.AddSource(QueueTimes);
+            LockedAreaLabels = new LockedAreaLabels(() => Expansion?.Open());
+            OverlayLabels.AddSource(LockedAreaLabels);
+            OverlayControl = new MapOverlayControl(_document.rootVisualElement, Overlays);
+            if (_app?.Theme != null)
+            {
+                Overlays.Night = _app.Theme.Current == Mogul.UI.Settings.Theme.Night;
+                _app.Theme.Changed += OnThemeChanged;
+            }
+        }
+
+        private void OnThemeChanged(Mogul.UI.Settings.Theme theme)
+        {
+            if (Overlays != null)
+            {
+                Overlays.Night = theme == Mogul.UI.Settings.Theme.Night;
+            }
+        }
+
+        private void TearDownOverlays()
+        {
+            if (_app?.Theme != null)
+            {
+                _app.Theme.Changed -= OnThemeChanged;
+            }
+
+            OverlayControl?.Dispose();
+            OverlayLabels?.Dispose();
+            if (Overlays != null)
+            {
+                Overlays.Unregister(QueueTimes?.Id);
+                if (Mogul.Simulation.Viewing.MapOverlayService.HasCurrent && Mogul.Simulation.Viewing.MapOverlayService.Current == Overlays)
+                {
+                    Mogul.Simulation.Viewing.MapOverlayService.Reset();
+                }
+            }
         }
 
         /// <summary>Whether a panel or popup is open that Escape closes before it ends following a visitor.</summary>
