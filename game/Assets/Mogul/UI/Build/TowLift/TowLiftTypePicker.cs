@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using Mogul.Simulation.Economy;
 using Mogul.Simulation.Lifts.CableCar;
+using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using UnityEngine.UIElements;
@@ -31,9 +33,13 @@ namespace Mogul.UI.Build.TowLift
         {
         }
 
-        /// <summary>The lift type choice: the tow lifts, then the gondolas, then the cable cars (gondola and cable car tow-lift-build-tool specs).</summary>
+        /// <summary>
+        /// The lift type choice from small to large (tow-lift-build-tool "Start from the build menu"): the tow lifts, the
+        /// fixed-grip chairlifts, the detachables, the gondolas, then the cable cars.
+        /// </summary>
         public TowLiftTypePicker(VisualTreeAsset asset, IReadOnlyList<TowLiftType> types, IReadOnlyList<GondolaLiftType> gondolas,
-            IReadOnlyList<CableCarType> cableCars = null, BuildCardPrices prices = null)
+            IReadOnlyList<CableCarType> cableCars = null, BuildCardPrices prices = null,
+            IReadOnlyList<ChairLiftType> chairs = null, IReadOnlyList<DetachableLiftType> detachables = null)
         {
             _prices = prices ?? new BuildCardPrices(DefaultPrices.List);
             Root = asset.Instantiate();
@@ -46,6 +52,20 @@ namespace Mogul.UI.Build.TowLift
                 var chosen = type;
                 AddCard(KeyOf(type), type.DisplayName, type.Id,
                     RidersText(type), CapacityText(type), LengthText(type), type.MinLength, () => Choose(chosen));
+            }
+
+            foreach (var chair in chairs ?? Array.Empty<ChairLiftType>())
+            {
+                var chosen = chair;
+                AddCard(KeyOf(chair), chair.DisplayName, chair.Id,
+                    RidersText(chair), CapacityText(chair), LengthText(chair), chair.MinLength, () => ChooseChair(chosen));
+            }
+
+            foreach (var detachable in detachables ?? Array.Empty<DetachableLiftType>())
+            {
+                var chosen = detachable;
+                AddCard(KeyOf(detachable), detachable.DisplayName, detachable.Id,
+                    RidersText(detachable), CapacityText(detachable), LengthText(detachable), detachable.MinLength, () => ChooseDetachable(chosen));
             }
 
             foreach (var gondola in gondolas)
@@ -276,6 +296,73 @@ namespace Mogul.UI.Build.TowLift
 
         public static string LengthText(in CableCarType type) =>
             $"{type.MinLength.ToString("N0", Figures)}–{type.MaxLength.ToString("N0", Figures)} m long";
+
+
+        // --- chairlifts (game-play-chairlift-build-and-lift-picker) -------------------------------------------------
+
+        /// <summary>Raised when an unlocked fixed-grip chairlift card is chosen.</summary>
+        public event Action<ChairLiftType> ChairChosen;
+
+        /// <summary>Raised when an unlocked detachable chairlift card is chosen.</summary>
+        public event Action<DetachableLiftType> DetachableChosen;
+
+        public bool IsLocked(in ChairLiftType type) => _locked.Contains(KeyOf(type));
+
+        public bool IsLocked(in DetachableLiftType type) => _locked.Contains(KeyOf(type));
+
+        /// <summary>Chooses a fixed-grip chairlift type, as its card does; does nothing while it is locked.</summary>
+        public void ChooseChair(ChairLiftType type)
+        {
+            if (!IsLocked(type))
+            {
+                ChairChosen?.Invoke(type);
+            }
+        }
+
+        /// <summary>Chooses a detachable chairlift type, as its card does; does nothing while it is locked.</summary>
+        public void ChooseDetachable(DetachableLiftType type)
+        {
+            if (!IsLocked(type))
+            {
+                DetachableChosen?.Invoke(type);
+            }
+        }
+
+        public void SetLocked(in ChairLiftType type, string projectName) => Lock(KeyOf(type), RequiresText(projectName));
+
+        public void SetLocked(in DetachableLiftType type, string projectName) => Lock(KeyOf(type), RequiresText(projectName));
+
+        public void SetUnlocked(in ChairLiftType type) => Unlock(KeyOf(type));
+
+        public void SetUnlocked(in DetachableLiftType type) => Unlock(KeyOf(type));
+
+        public Button CardOf(in ChairLiftType type) => BuildCardOf(KeyOf(type))?.Root;
+
+        public Button CardOf(in DetachableLiftType type) => BuildCardOf(KeyOf(type))?.Root;
+
+        /// <summary>"chair-double", "chair-triple", "chair-quad".</summary>
+        public static string KeyOf(in ChairLiftType type) => "chair-" + LastPart(type.Id);
+
+        /// <summary>"detachable-quad", "detachable-six", "detachable-eight".</summary>
+        public static string KeyOf(in DetachableLiftType type) => "detachable-" + LastPart(type.Id);
+
+        public static string RidersText(in ChairLiftType type) => $"{type.Seats} riders per chair";
+
+        public static string RidersText(in DetachableLiftType type) => $"{type.Seats} riders per chair";
+
+        public static string CapacityText(in ChairLiftType type) =>
+            $"{ChairLiftFigures.NominalCapacity(type).ToString("N0", Figures)} skiers per hour";
+
+        public static string CapacityText(in DetachableLiftType type) =>
+            $"{DetachableLiftFigures.NominalCapacity(type).ToString("N0", Figures)} skiers per hour";
+
+        public static string LengthText(in ChairLiftType type) =>
+            $"{type.MinLength.ToString("N0", Figures)}–{type.MaxLength.ToString("N0", Figures)} m long";
+
+        public static string LengthText(in DetachableLiftType type) =>
+            $"{type.MinLength.ToString("N0", Figures)}–{type.MaxLength.ToString("N0", Figures)} m long";
+
+        private static string LastPart(string id) => id.Substring(id.LastIndexOf('.') + 1);
 
         // --- tow lift texts -------------------------------------------------------------------------------------
 

@@ -5,7 +5,7 @@
 
 ## 2. Full lift line-up in the type choice
 
-- [ ] 2.1 Extend `TowLiftTypePicker` with the chair and detachable catalogues: cards in the order tow lifts, fixed-grip, detachables, gondolas, cable cars; keys `chair-*` / `detachable-*`; facts "N riders per chair", nominal capacity at full speed and length range; "from" price from `DefaultPrices`. Add `ChairChosen` and `DetachableChosen` events that do nothing while the card is locked.
+- [x] 2.1 Extend `TowLiftTypePicker` with the chair and detachable catalogues: cards in the order tow lifts, fixed-grip, detachables, gondolas, cable cars; keys `chair-*` / `detachable-*`; facts "N riders per chair", nominal capacity at full speed and length range; "from" price from `DefaultPrices`. Add `ChairChosen` and `DetachableChosen` events that do nothing while the card is locked.
 - [ ] 2.2 Make `ApplyUnlocks` cover all five catalogues with one caption, "Requires research: <project name>" from the research tree; remove the gondola-only "Needs research" path and constant, and update the tests that expect it.
 - [ ] 2.3 Pass the chair and detachable catalogues from `TowLiftBuildTool`; keep unlocking in place on invention (`research-locks` "Pickers update on invention"). Tests: new-game line-up (3 choosable, 10 locked with "Not available"), order of the 13 cards, Triple unlocked while open, keyboard focus order across the wrapped grid.
 - [ ] 2.4 Render build thumbnails for the six chairlift types with the existing editor command (`build-thumbnails`); until then the lift placeholder shows.
