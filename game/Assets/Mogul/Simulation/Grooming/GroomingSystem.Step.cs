@@ -31,7 +31,9 @@ namespace Mogul.Simulation.Grooming
             var start = GroomingRules.AtLocal(day, GroomingRules.RunStartHour);
             if (CurrentRun == null && fromGameSeconds < start && start <= toGameSeconds)
             {
-                CurrentRun = PlanRun(day);
+                var drivers = AssignDrivers(); // before planning (game-play-mechanic-pool design §2)
+                StartDriving(drivers, Fleet().Count);
+                CurrentRun = PlanRun(day, drivers);
                 RunStarted?.Invoke(CurrentRun);
             }
 
@@ -41,6 +43,7 @@ namespace Mogul.Simulation.Grooming
                 if (toGameSeconds >= CurrentRun.EndSeconds)
                 {
                     CurrentRun = null;
+                    StopDriving();
                 }
             }
 
