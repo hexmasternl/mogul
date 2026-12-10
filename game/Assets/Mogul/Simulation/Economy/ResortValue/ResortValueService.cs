@@ -20,11 +20,13 @@ namespace Mogul.Simulation.Economy.ResortValue
     }
 
     /// <summary>
-    /// Owns the resort value of one game (resort-value.md §8). It registers the providers whose systems exist (lifts,
-    /// apartments, services) and recomputes after a resort change, debounced to once per simulation step. A change
-    /// is <see cref="MarkResortChanged"/> or a different resort signature (lifts and whether they run, beds, ski schools
-    /// and instructors, service buildings, the day-pass price), checked every step, so every build path counts
-    /// without each raising its own event.
+    /// Owns the resort value of one game (resort-value.md §8). It registers the providers of everything the player can
+    /// build (Terrain and Value for money over the slopes, Lift service, Food &amp; drink over the venues, Accommodation
+    /// over apartments, lodging and hotels, Services), each following the game's available features, and recomputes
+    /// after a resort change, debounced to once per simulation step. A change is <see cref="MarkResortChanged"/> (also
+    /// raised when a feature becomes available) or a different resort signature (lifts and whether they run, beds, ski
+    /// schools and instructors, service buildings, the day-pass price, slopes, hotel rooms and venue seats), checked
+    /// every step, so every build path counts without each raising its own event.
     /// </summary>
     public sealed class ResortValueService : IResortValueView, INightTick
     {
@@ -86,8 +88,13 @@ namespace Mogul.Simulation.Economy.ResortValue
                 {
                     _calculator = new ResortValueCalculator(Tuning);
                     var features = _session.Features;
-                    _calculator.Register(new LiftServiceProvider(new LiftRegistrySupply(_session.Lifts), () => _session.Visitors?.QueueStats.AverageWaitYesterday, features));
+                    var pistes = new SessionPisteSource(_session.SlopeNetwork);
+                    var lifts = new LiftRegistrySupply(_session.Lifts);
+                    _calculator.Register(new LiftServiceProvider(lifts, () => _session.Visitors?.QueueStats.AverageWaitYesterday, features));
                     _calculator.Register(new AccommodationProvider(Beds(), features));
+                    _calculator.Register(new TerrainProvider(pistes, features));
+                    _calculator.Register(new ValueForMoneyProvider(pistes, lifts, new PassPriceSource(_session.PassPrices), features));
+                    _calculator.Register(new FoodAndDrinkProvider(new SessionSeatSource(_session.Venues), features, _session.Research.IsUnlocked));
                     _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings, _session.SkiGardens, _session.Retail), features));
                     _dirty = true;
                 }
@@ -251,6 +258,25 @@ namespace Mogul.Simulation.Economy.ResortValue
                 }
 
                 h = h * 31 + _session.PassPrices.Get(PassPrices.OneDayId);
+                h = h * 31 + _session.SlopeNetwork.Slopes.Count;
+                foreach (var slope in _session.SlopeNetwork.Slopes)
+                {
+                    h = h * 31 + (long)(slope.Length * 10f);
+                    h = h * 31 + (int)slope.Colour;
+                }
+
+                h = h * 31 + _session.Hotels.Count;
+                foreach (var hotel in _session.Hotels.All)
+                {
+                    h = h * 31 + hotel.Rooms;
+                }
+
+                h = h * 31 + _session.Venues.Count;
+                foreach (var venue in _session.Venues.All)
+                {
+                    h = h * 31 + venue.Seats;
+                }
+
                 return h;
             }
         }
