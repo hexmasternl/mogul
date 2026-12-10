@@ -41,6 +41,7 @@ namespace Mogul.Tests
             var result = new Dictionary<string, Rect>
             {
                 ["money pill"] = Hud.MoneyPill.worldBound,
+                ["Goals pill"] = Hud.GoalsPill.worldBound, // game-play-milestones 4.2
                 ["speed controls"] = GameUi.SpeedControls.Root.worldBound, // game-hud-time-controls 3.2
                 ["Resort pill"] = HudRoot.Q("resort-pill").worldBound,
                 ["time pill"] = Hud.TimePill.worldBound,
@@ -193,7 +194,7 @@ namespace Mogul.Tests
         public IEnumerator NothingOverlaps_AtEverySupportedShape_AtTheSmallestAndLargestUiScale()
         {
             yield return NewGameWithLongNotification();
-            foreach (var scale in new[] { SmallestScale, LargestScale })
+            foreach (var scale in GameSettings.AllowedUiScales) // every UI scale, with the Goals pill (game-play-milestones 4.2)
             {
                 SetScale(scale);
                 foreach (var size in Screens)
