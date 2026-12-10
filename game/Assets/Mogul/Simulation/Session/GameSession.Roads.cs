@@ -240,7 +240,7 @@ namespace Mogul.Simulation.Session
         public Quote QuoteRoad(float lengthM) =>
             Prices.Rounding.RoundQuote(new[] { new QuotePart(QuotePartKind.Building, PriceList.WholeMetres(lengthM) * Prices.Infrastructure.RoadPerMetreTaler) }, 0, 0);
 
-        internal Affordability ChargeRoad(Quote fresh, Quote shown) => ChargeBuild(fresh, shown);
+        internal Affordability ChargeRoad(Quote fresh, Quote shown) => ChargeBuild(fresh, shown, InfrastructureItems.Road);
 
         internal Road AddRoad(IReadOnlyList<float2> points)
         {

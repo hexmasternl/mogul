@@ -47,3 +47,17 @@ namespace Mogul.Simulation.Infrastructure
         public const float SpacesPerSquareMetre = 0.06f;
     }
 }
+
+namespace Mogul.Simulation.Infrastructure
+{
+    /// <summary>The catalogue ids of roads, bus stops and shuttle lines (design D9).</summary>
+    public static class InfrastructureItems
+    {
+        public const string Road = "infrastructure.road";
+        public const string BusStop = "infrastructure.bus-stop";
+        public const string ShuttleLine = "infrastructure.shuttle-line";
+
+        /// <summary>The research node that unlocks the bus stop and the shuttle line.</summary>
+        public const string ShuttleResearchId = "research.infrastructure.shuttle-bus";
+    }
+}
