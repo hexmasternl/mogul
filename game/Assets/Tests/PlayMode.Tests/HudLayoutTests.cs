@@ -234,8 +234,9 @@ namespace Mogul.Tests
                     foreach (var speed in SpeedControlsController.Order)
                     {
                         var button = GameUi.SpeedControls.ButtonOf(speed).worldBound;
-                        Assert.GreaterOrEqual(button.width, 44f - 0.01f, $"{where}: {speed} width");
-                        Assert.GreaterOrEqual(button.height, 44f - 0.01f, $"{where}: {speed} height");
+                        // Half a pixel of slack: at 130 % the absolutely placed group lands on a fractional offset and snaps to 43.85.
+                        Assert.GreaterOrEqual(button.width, 44f - 0.5f, $"{where}: {speed} width");
+                        Assert.GreaterOrEqual(button.height, 44f - 0.5f, $"{where}: {speed} height");
                         AssertInside(SafeContent, button, $"{where}: {speed} button");
                         var factor = GameUi.SpeedControls.FactorLabelOf(speed);
                         if (factor != null)

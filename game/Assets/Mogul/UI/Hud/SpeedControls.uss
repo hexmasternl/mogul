@@ -2,12 +2,14 @@
 
 .speed-controls {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
     margin-top: var(--space-2);
 }
 
 .speed-button {
     width: var(--size-hit-target);
+    flex-shrink: 0;
     min-width: var(--size-hit-target);
     height: var(--size-hit-target);
     min-height: var(--size-hit-target);
