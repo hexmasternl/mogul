@@ -52,8 +52,9 @@ namespace Mogul.Tests.Infrastructure
             Assert.IsTrue(session.IsLotConnected(lot), "connected once a road reaches its entrance");
             Assert.AreEqual(1, session.VisitorWorld.ParkingLots.Count);
 
-            var second = new BuildParkingLotCommand(new float2(200f, 450f), 0f, null, new float2(50f, 40f)).Execute(session).Lot;
-            Assert.IsTrue(session.TryConnectLotForFree(second));
+            var second = new BuildParkingLotCommand(new float2(250f, 280f), 90f, null, new float2(50f, 40f)).Execute(session).Lot;
+            Assert.IsNotNull(second);
+            Assert.IsTrue(session.TryConnectLotForFree(second), "a free straight road from the valley road");
             Assert.AreEqual(450, session.ParkingLots.ConnectedCapacity, "150 + 300");
             var sum = 0;
             foreach (var home in session.VisitorWorld.ParkingLots)

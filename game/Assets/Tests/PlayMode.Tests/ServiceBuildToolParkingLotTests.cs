@@ -140,8 +140,9 @@ namespace Mogul.Tests
             Assert.AreEqual(4, Tool.LotHandles.Count(h => h != null), "four corner handles");
             foreach (var handle in Tool.LotHandles)
             {
-                Assert.GreaterOrEqual(handle.layout.width + 0.5f, 44f);
-                Assert.GreaterOrEqual(handle.layout.height + 0.5f, 44f);
+                Assert.AreEqual(44f, handle.style.width.value.value, "44 reference pixels");
+                Assert.AreEqual(44f, handle.style.height.value.value);
+                Assert.IsTrue(handle.ClassListContains("panel"), "a press on a handle is a UI press, not a map tap");
             }
 
             var price = Tool.StepBar.Quote.TotalTaler;

@@ -155,7 +155,7 @@ namespace Mogul.Tools.Services
             for (var i = 0; i < 4; i++)
             {
                 var c = LotCorner(i);
-                var world = new Vector3(c.x, session.Field.AltitudeAt(c.x, c.y), c.y);
+                var world = new Vector3(c.x, Mogul.Simulation.Terrain.MapAltitude.ToWorldY(session.Field.AltitudeAt(c.x, c.y)), c.y);
                 var screen = camera.WorldToScreenPoint(world);
                 var handle = _handles[i];
                 handle.style.display = screen.z > 0f ? DisplayStyle.Flex : DisplayStyle.None;

@@ -34,7 +34,7 @@ namespace Mogul.Tests.Research
             ("hospitality.spa", new string[0], new[] { "hospitality.luxury-hotels" }, true),
             ("hospitality.apres-ski", new[] { "venue.bar.apres-ski", "venue.dancing.disco" }, new[] { "hospitality.village-dining" }, false),
             ("hospitality.apres-ski-dancing", new[] { "venue.dancing.apres-ski", "venue.dancing.nightclub" }, new[] { "hospitality.apres-ski" }, false),
-            ("infrastructure.shuttle-bus", new string[0], new string[0], true),
+            ("infrastructure.shuttle-bus", new[] { "infrastructure.bus-stop", "infrastructure.shuttle-line" }, new string[0], false), // game-play-parking-roads-shuttle 4.6
             ("infrastructure.roads", new string[0], new[] { "infrastructure.shuttle-bus" }, true),
             ("infrastructure.village-connection", new string[0], new[] { "infrastructure.roads", "lifts.gondola" }, true),
             ("operations.lift-maintenance", new[] { ResearchEffectKeys.LiftWearRate }, new string[0], false),
@@ -126,7 +126,7 @@ namespace Mogul.Tests.Research
             {
                 "lift.tow.button", "lift.tow.tbar", "lift.chair.double", "apartment.small.regular", "apartment.medium.regular", "apartment.double.regular",
                 "apartment.large.regular", "venue.restaurant.regular", "service.maintenance-garage", "service.rescue-station",
-                "service.medical-centre", "service.ski-garden", "service.ski-school", "parking-lot",
+                "service.medical-centre", "service.ski-garden", "service.ski-school", "parking-lot", "infrastructure.road",
             }, FromDisk().StartSet);
         }
 

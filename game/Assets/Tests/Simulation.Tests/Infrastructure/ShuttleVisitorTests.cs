@@ -65,10 +65,10 @@ namespace Mogul.Tests.Infrastructure
         public void WhenTheBusIsQuicker_TheGuestRidesIt()
         {
             var (system, world, waits) = Guests(new float2(100f, 300f), true);
-            VisitorSim.Run(system, world, At(8.0), At(11.5), 10);
+            VisitorSim.Run(system, world, At(19.0, Day - 1), At(11.5), 10);
             var v = VisitorSim.All(system)[0];
-            Assert.AreEqual(1, waits.Count, "walked to the stop and queued for the line");
-            Assert.AreEqual((v.Id, 7, 1, 2), waits[0]);
+            Assert.GreaterOrEqual(waits.Count, 1, "walked to the stop and queued for the line (again after a break at home, as no bus runs here): " + v.State);
+            CollectionAssert.Contains(waits, (v.Id, 7, 1, 2), "from the hotel's stop to the lift's");
             Assert.AreEqual(VisitorState.AtBusStop, v.State);
             Assert.That(math.distance(v.Position, new float2(140f, 300f)), Is.LessThan(0.5f), "drawn at the stop");
 
@@ -85,9 +85,9 @@ namespace Mogul.Tests.Infrastructure
         public void WhenWalkingIsQuicker_TheGuestWalks()
         {
             var (system, world, waits) = Guests(new float2(1000f, 200f), true);
-            VisitorSim.Run(system, world, At(8.0), At(11.5), 10);
+            VisitorSim.Run(system, world, At(19.0, Day - 1), At(11.5), 10);
             Assert.IsEmpty(waits);
-            Assert.IsTrue(AtTheLift(VisitorSim.All(system)[0]) || VisitorSim.All(system)[0].State == VisitorState.Walking);
+            Assert.IsTrue(AtTheLift(VisitorSim.All(system)[0]) || VisitorSim.All(system)[0].State == VisitorState.Walking, VisitorSim.All(system)[0].State.ToString());
         }
 
         [Test]
@@ -95,13 +95,13 @@ namespace Mogul.Tests.Infrastructure
         {
             var far = new float2(300f, 800f); // outside the valley, no lift within walking reach
             var (alone, aloneWorld, none) = Guests(far, false);
-            VisitorSim.Run(alone, aloneWorld, At(8.0), At(11.5), 10);
+            VisitorSim.Run(alone, aloneWorld, At(19.0, Day - 1), At(11.5), 10);
             Assert.AreEqual(VisitorState.InAccommodation, VisitorSim.All(alone)[0].State, "no way to a lift without the shuttle");
             Assert.IsEmpty(none);
 
             var (system, world, waits) = Guests(far, true);
-            VisitorSim.Run(system, world, At(8.0), At(11.5), 10);
-            Assert.AreEqual(1, waits.Count, "the line connects the apartment to the lift");
+            VisitorSim.Run(system, world, At(19.0, Day - 1), At(11.5), 10);
+            Assert.GreaterOrEqual(waits.Count, 1, "the line connects the hotel to the lift");
         }
 
         [Test]
