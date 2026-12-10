@@ -115,24 +115,129 @@ namespace Mogul.Tests
             // Bare ground beside it: a snow mask with no cover anywhere; the slope still shows full snow.
             var mask = Shader.GetGlobalTexture(SnowGlobals.Mask);
             var bounds = Shader.GetGlobalVector(SnowGlobals.MaskBounds);
+            var newSnow = Shader.GetGlobalFloat(SnowGlobals.NewSnowCm);
             daylight.PinnedGameSeconds = At(12, 30);
             yield return null;
             try
             {
                 Shader.SetGlobalTexture(SnowGlobals.Mask, Texture2D.blackTexture);
+                Shader.SetGlobalFloat(SnowGlobals.NewSnowCm, 0f); // no new snow either, so the ground is really bare
                 Shader.SetGlobalVector(SnowGlobals.MaskBounds, new Vector4(0f, 0f, MapAltitude.MapSize, MapAltitude.MapSize));
                 var bare = Render(cam, "slope-snow-bare-ground.png");
                 var stripChange = snowPairs.Select(p => Difference(Pixel(bare, p.Strip), Pixel(day, p.Strip))).ToList();
-                var groundChange = snowPairs.Select(p => Difference(Pixel(bare, p.Ground), Pixel(day, p.Ground))).ToList();
-                Assert.That(Median(groundChange), Is.GreaterThan(0.1f), "the terrain beside the slope shows bare ground");
+                var changed = day.Where((c, i) => Difference(c, bare[i]) > 0.1f).Count();
+                Assert.That(changed, Is.GreaterThan(day.Length / 200), "the terrain in view shows bare ground (high ground may still look white from its snow layer)");
                 Assert.That(Median(stripChange), Is.LessThan(0.03f), "the slope still shows full snow over bare ground");
             }
             finally
             {
                 Shader.SetGlobalTexture(SnowGlobals.Mask, mask);
                 Shader.SetGlobalVector(SnowGlobals.MaskBounds, bounds);
+                Shader.SetGlobalFloat(SnowGlobals.NewSnowCm, newSnow);
             }
         }
+
+        /// <summary>The CPU cost the marker poles may add to a frame (ms): two instanced draws for every slope together.</summary>
+        public const double MarkerBudgetMs = 0.5;
+
+        /// <summary>
+        /// game-play-slope-snow-markers task 4.1: a T-bar with two slopes sharing an end zone, the clock at Fastest while
+        /// the light goes from noon to night. The markers stay within their frame budget (two draw calls for all
+        /// slopes), and at no time of day is a slope brighter than the snow beside it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TBarWithTwoSlopesSharingAnEndZone_NoonToNightAtFastest_WithinBudget_NeverBrighterThanSnow()
+        {
+            yield return NewGame();
+            Game.InPlayArea = _ => true;
+            Game.BalanceTaler = 5_000_000;
+            yield return WaitFor(() => Object.FindAnyObjectByType<SlopeNetworkView>() != null, "the slope view");
+            Assert.AreEqual(1, BuildTowLifts(1), "a T-bar or button lift is built");
+            var first = BuildSlopeBesideALift();
+            if (first == null)
+            {
+                Assert.Inconclusive("no slope fits beside the lift");
+            }
+
+            var shared = Game.SlopeNetwork.FindZone(first.EndZoneId);
+            Slope second = null;
+            foreach (var ends in Game.LiftEnds())
+            {
+                var up = math.normalize(ends.Exit - ends.Entrance);
+                var side = new float2(up.y, -up.x);
+                foreach (var offset in new[] { -60f, 60f, -100f, 100f, -140f, 140f })
+                {
+                    var result = Game.BuildSlope(new SlopeRequest(ends.Exit + side * offset + up * 30f, SlopeLimits.ZoneDefault, shared.Centre, shared.Diameter,
+                        null, SlopeLimits.WidthDefault, 0, shared.Id));
+                    if (result.Built)
+                    {
+                        second = result.Slope;
+                        break;
+                    }
+                }
+
+                if (second != null)
+                {
+                    break;
+                }
+            }
+
+            if (second == null)
+            {
+                Assert.Inconclusive("no second slope into the shared end zone fits");
+            }
+
+            yield return null;
+            var view = Object.FindAnyObjectByType<SlopeNetworkView>();
+            Assert.AreEqual(second.EndZoneId, first.EndZoneId, "the slopes share their end zone");
+            Assert.AreEqual(2, view.Markers.Sets.Count, "both slopes have markers");
+
+            var daylight = Object.FindAnyObjectByType<DaylightPresenter>();
+            var cam = TopCamera(first, second);
+            var samples = SamplePairs(first);
+            samples.AddRange(SamplePairs(second));
+
+            SimulationRunner.Current.GameSpeed = 300f; // Fastest
+            var markerMs = new List<double>();
+            var watch = new System.Diagnostics.Stopwatch();
+            var excess = new List<float>();
+            var hours = new[] { (12, 0), (14, 0), (16, 0), (17, 0), (18, 0), (20, 0), (22, 0) };
+            foreach (var (hour, minute) in hours)
+            {
+                daylight.PinnedGameSeconds = At(hour, minute);
+                for (var frame = 0; frame < 10; frame++)
+                {
+                    yield return null;
+                    watch.Restart();
+                    view.Markers.Draw(); // the same submission LateUpdate makes, timed on its own
+                    watch.Stop();
+                    markerMs.Add(watch.Elapsed.TotalMilliseconds);
+                    Assert.AreEqual(2, view.Markers.LastDrawCalls, "one instanced draw per mesh for all slopes");
+                }
+
+                var pixels = Render(cam, $"slope-markers-{hour:00}{minute:00}.png");
+                var snowy = samples.Where(p => IsSnowShade(Pixel(pixels, p.Ground))).ToList();
+                if (snowy.Count >= 6)
+                {
+                    excess.Add(Median(snowy.Select(p => Luminance(Pixel(pixels, p.Strip)) - Luminance(Pixel(pixels, p.Ground))).ToList()));
+                }
+            }
+
+            SimulationRunner.Current.GameSpeed = 0f;
+            markerMs.Sort();
+            var median = markerMs[markerMs.Count / 2];
+            Debug.Log($"[SlopeMarkers] marker draw median {median:0.000} ms over {markerMs.Count} frames, {view.Markers.PoleCount} poles; excess per hour {string.Join(", ", excess.Select(e => e.ToString("0.000")))}");
+            Assert.LessOrEqual(median, MarkerBudgetMs, "the markers stay within their frame budget");
+            if (excess.Count == 0)
+            {
+                Assert.Inconclusive("no snowy ground beside the slopes to compare with");
+            }
+
+            Assert.That(excess.Max(), Is.LessThan(0.03f), "at no time of day is a slope brighter than the snow beside it");
+        }
+
+        /// <summary>Snow at any time of day: not green or brown, and not black (the magenta background is excluded too).</summary>
+        private static bool IsSnowShade(Color c) => Luminance(c) > 0.02f && c.b >= c.r - 0.03f && c.b >= c.g - 0.05f && c.g >= c.r * 0.6f;
 
         /// <summary>A slope of 150–350 m running downhill somewhere on the map, clear of the slopes already built.</summary>
         internal static Slope BuildALongSlope()
@@ -176,17 +281,33 @@ namespace Mogul.Tests
             return null;
         }
 
-        private Camera TopCamera(Slope slope)
+        private Camera TopCamera(params Slope[] slopes)
         {
-            var o = slope.Outline;
-            var centre = (o.Min + o.Max) * 0.5f;
-            var size = math.cmax(o.Max - o.Min) * 0.5f + 40f;
+            var min = slopes[0].Outline.Min;
+            var max = slopes[0].Outline.Max;
+            foreach (var s in slopes)
+            {
+                min = math.min(min, s.Outline.Min);
+                max = math.max(max, s.Outline.Max);
+            }
+
+            var centre = (min + max) * 0.5f;
+            var top = 0f;
+            foreach (var s in slopes)
+            {
+                foreach (var h in s.Profile.Heights)
+                {
+                    top = math.max(top, MapAltitude.ToWorldY(h));
+                }
+            }
+
+            var size = math.cmax(max - min) * 0.5f + 40f;
             var cam = Track(new GameObject("Slope look camera")).AddComponent<Camera>();
             cam.orthographic = true;
             cam.orthographicSize = size;
-            cam.transform.SetPositionAndRotation(new Vector3(centre.x, 2500f, centre.y), Quaternion.Euler(90f, 0f, 0f));
+            cam.transform.SetPositionAndRotation(new Vector3(centre.x, top + 150f, centre.y), Quaternion.Euler(90f, 0f, 0f));
             cam.nearClipPlane = 1f;
-            cam.farClipPlane = 4000f;
+            cam.farClipPlane = 1500f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.magenta;
             cam.enabled = false;
@@ -226,7 +347,10 @@ namespace Mogul.Tests
 
         private Color[] Render(Camera cam, string file)
         {
+            var fog = RenderSettings.fog;
+            RenderSettings.fog = false; // the camera hangs high above the slope; fog would wash out what is compared
             cam.Render();
+            RenderSettings.fog = fog;
             var previous = RenderTexture.active;
             RenderTexture.active = cam.targetTexture;
             var texture = Track(new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, false));

@@ -21,7 +21,7 @@ namespace Mogul.Tests
     /// </summary>
     public sealed class SlopeMarkerViewTests
     {
-        private const int Pixels = 128;
+        private const int Pixels = 256;
         private readonly List<Object> _created = new List<Object>();
 
         [TearDown]
@@ -93,7 +93,6 @@ namespace Mogul.Tests
             // A light and a camera looking at the first disc from up the slope.
             var sun = Track(new GameObject("Test sun")).AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f);
             var marker = markers[0];
             var foot = new Vector3(marker.Position.x, MapAltitude.ToWorldY(marker.Altitude), marker.Position.y);
             var disc = foot + Vector3.up * SlopeMarkers.PoleHeight;
@@ -107,6 +106,7 @@ namespace Mogul.Tests
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 20f;
             cam.enabled = false;
+            sun.transform.rotation = Quaternion.LookRotation(-facing + Vector3.down * 0.7f); // lit from the camera's side
 
             // A lift station stand-in just behind the pole, on the default layer with a collider.
             var station = Track(GameObject.CreatePrimitive(PrimitiveType.Cube));

@@ -21,6 +21,12 @@ namespace Mogul.Presentation.Slopes
         /// <summary>How far a pole's foot sinks into the ground, so it never floats on uneven ground (m).</summary>
         public const float Sink = 0.2f;
 
+        /// <summary>
+        /// Where the pole ends above the ground (m): just inside the disc's lower rim, since the pole is thicker than the
+        /// disc and would otherwise show through the number.
+        /// </summary>
+        public const float PoleTop = SlopeMarkers.PoleHeight - SlopeMarkers.DiscDiameter * 0.5f + 0.04f;
+
         private const int IgnoreRaycastLayer = 2;
 
         /// <summary>One slope's markers.</summary>
@@ -100,7 +106,7 @@ namespace Mogul.Presentation.Slopes
                     var foot = new Vector3(m.Position.x, MapAltitude.ToWorldY(m.Altitude), m.Position.y);
                     var facing = Quaternion.LookRotation(new Vector3(m.Facing.x, 0f, m.Facing.y), Vector3.up);
                     set.Poles.Add(Matrix4x4.TRS(foot - Vector3.up * Sink, facing,
-                        new Vector3(SlopeMarkers.PoleDiameter, SlopeMarkers.PoleHeight + Sink, SlopeMarkers.PoleDiameter)));
+                        new Vector3(SlopeMarkers.PoleDiameter, PoleTop + Sink, SlopeMarkers.PoleDiameter)));
                     set.Discs.Add(Matrix4x4.TRS(foot + Vector3.up * SlopeMarkers.PoleHeight, facing,
                         new Vector3(SlopeMarkers.DiscDiameter, SlopeMarkers.DiscDiameter, SlopeMarkers.DiscThickness)));
                 }
