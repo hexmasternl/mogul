@@ -21,7 +21,7 @@
 
 ## 4. Preview
 
-- [ ] 4.1 Reuse `FlattenMaskView` / `FlattenPreview` styling to draw each planned levelling (area outline and band) in the tow lift, cable car and gondola previews, following the station as it moves or turns; invalid levellings use the invalid outline style plus the reason text.
+- [x] 4.1 Reuse `FlattenMaskView` / `FlattenPreview` styling to draw each planned levelling (area outline and band) in the tow lift, cable car and gondola previews, following the station as it moves or turns; invalid levellings use the invalid outline style plus the reason text.
 - [ ] 4.2 Mark the trees and rocks the levelling will clear, like the corridor's marked trees. Previews stay out of the world (no terrain or tree changes before Confirm).
 
 ## 5. Build, save and load

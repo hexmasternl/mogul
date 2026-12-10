@@ -180,6 +180,9 @@ namespace Mogul.Simulation.Lifts.Tow
         /// </summary>
         public List<Mogul.Simulation.Terrain.Editing.StationLevellingPlan> Levellings { get; } = new List<Mogul.Simulation.Terrain.Editing.StationLevellingPlan>();
 
+        /// <summary>Levellings planned for a station but refused (their issue says why); the preview draws them in the invalid style.</summary>
+        public List<Mogul.Simulation.Terrain.Editing.StationLevellingPlan> RefusedLevellings { get; } = new List<Mogul.Simulation.Terrain.Editing.StationLevellingPlan>();
+
         /// <summary>Indices into <c>MapCover.Trees</c> that building this line removes, ascending.</summary>
         public int[] ClearedTrees { get; internal set; } = new int[0];
 

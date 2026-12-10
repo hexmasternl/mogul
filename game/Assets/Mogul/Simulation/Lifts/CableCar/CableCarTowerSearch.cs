@@ -627,7 +627,7 @@ namespace Mogul.Simulation.Lifts.CableCar
             }
 
             // Towers are chosen on the ground as it will be with the base station levelled (lift-station-levelling).
-            var levelled = LevelBase(new List<CableCarLineIssue>(), null, CableCarLine.BaseFootprint(frame), basePlatform, terrain, site ?? CableCarSite.None);
+            var levelled = LevelBase(new List<CableCarLineIssue>(), null, null, CableCarLine.BaseFootprint(frame), basePlatform, terrain, site ?? CableCarSite.None);
             var towers = along == null ? SuggestTowers(type, basePlatform, topPlatform, levelled, site) : ChooseHeights(type, basePlatform, topPlatform, along, levelled);
             return Check(type, basePlatform, topPlatform, towers, terrain, site);
         }

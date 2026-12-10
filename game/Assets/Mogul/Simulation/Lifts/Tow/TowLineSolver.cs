@@ -137,6 +137,8 @@ namespace Mogul.Simulation.Lifts.Tow
         /// <summary>
         /// The base station on its own, levelling its ground when it is too steep: the levelling covers the square around
         /// the 6 m circle (every heading), so its limits and conflicts hold whichever way the line goes.
+        /// <paramref name="levellingPlan"/> is the planned levelling (null when the ground passes); when it is refused
+        /// the issues say why.
         /// </summary>
         public static List<TowLineIssue> CheckBase(float2 basePosition, ITowTerrain terrain, ILiftOccupancy lifts, LevellingSite levelling,
             out StationLevellingPlan levellingPlan)
@@ -174,12 +176,9 @@ namespace Mogul.Simulation.Lifts.Tow
             {
                 var view = new LevelledTowTerrain(terrain);
                 var level = view.Plan(BaseCheckSquare(basePosition), ApronSides.None, levelling.Limits);
+                levellingPlan = level;
                 var refused = StationLevellingCheck.Issues(level, terrain, levelling);
-                if (refused.Count == 0)
-                {
-                    levellingPlan = level;
-                }
-                else
+                if (refused.Count > 0)
                 {
                     AddLevellingIssue(issues, refused[0], TowLineIssueKind.BaseTooSteepToLevel, 0, basePosition, 0f, level.DeepestChange, levelling.Limits.MaxDepth);
                 }
@@ -231,6 +230,7 @@ namespace Mogul.Simulation.Lifts.Tow
             if (refused.Count > 0)
             {
                 AddLevellingIssue(plan.Issues, refused[0], tooSteep, station, at, along, level.DeepestChange, site.Limits.MaxDepth);
+                plan.RefusedLevellings.Add(level);
                 return;
             }
 

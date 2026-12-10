@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using Mogul.Presentation.Lifts.Tow;
 using Mogul.Presentation.Session;
+using Mogul.Presentation.Terrain;
 using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Chair;
@@ -9,6 +10,7 @@ using Mogul.Simulation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Session;
+using Mogul.Simulation.Terrain.Editing;
 using Mogul.Simulation.Terrain.Generation;
 using Mogul.UI.Build;
 using Mogul.UI.Build.TowLift;
@@ -94,6 +96,12 @@ namespace Mogul.Tools.Lifts
 
         /// <summary>The issues of the base spot in step 1.</summary>
         public System.Collections.Generic.IReadOnlyList<TowLineIssue> BaseIssues { get; private set; } = Array.Empty<TowLineIssue>();
+
+        /// <summary>The base station's planned levelling in step 1 (null when its ground passes; lift-station-levelling).</summary>
+        public StationLevellingPlan BaseLevelling { get; private set; }
+
+        /// <summary>The planned levellings drawn on the ground (null while no type is chosen).</summary>
+        public LevellingPreview Levelling { get; private set; }
 
         /// <summary>The line solved for the current top position (step 2).</summary>
         public TowLinePlan Plan { get; private set; }
@@ -275,7 +283,7 @@ namespace Mogul.Tools.Lifts
                 start = hit;
             }
 
-            Gondola = new GondolaBuildTool(Session, _layer, _stepBarAsset, type, start, GondolaPreviewFactory);
+            Gondola = new GondolaBuildTool(Session, _layer, _stepBarAsset, type, start, GondolaPreviewFactory ?? DefaultGondolaPreview());
             Gondola.Ended += End;
             GondolaChosen?.Invoke(type);
         }
@@ -285,6 +293,10 @@ namespace Mogul.Tools.Lifts
 
         /// <summary>Makes the 3D preview of a gondola line (set by the presentation; null: no 3D preview).</summary>
         public static Func<GondolaBuildTool, IGondolaPreview> GondolaPreviewFactory { get; set; }
+
+        /// <summary>Without a test factory: the station levellings drawn on the ground (lift-station-levelling).</summary>
+        private Func<GondolaBuildTool, IGondolaPreview> DefaultGondolaPreview() =>
+            _ => new GondolaLevellingPreview(transform, _prefabs != null ? _prefabs.Marker : null, () => _runner != null ? _runner.Loader : null, () => Session?.TowTerrain);
 
         /// <summary>Raised when an unlocked cable car type is chosen; the cable car build tool takes over from here.</summary>
         public event Action<CableCarType> CableCarChosen;
@@ -467,6 +479,7 @@ namespace Mogul.Tools.Lifts
             _cover ??= _runner.Loader != null && _runner.Loader.Map != null ? _runner.Loader.Map.BuildCover() : null;
 
             BasePreview = TowStationPreview.Create(transform, _prefabs, type.Id, false);
+            Levelling = new LevellingPreview(transform, _prefabs != null ? _prefabs.Marker : null, () => _runner != null ? _runner.Loader : null);
             State = TowLiftToolState.PlaceBase;
             var start = ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit) ? hit : Terrain.Size * 0.5f;
             PlaceBase(start);
@@ -483,10 +496,14 @@ namespace Mogul.Tools.Lifts
             }
 
             BasePosition = position;
-            var issues = TowLineSolver.CheckBase(position, Terrain, Session.Lifts);
+            var issues = TowLineSolver.CheckBase(position, Terrain, Session.Lifts, Session.LevellingSite(), out var level);
             BaseIssues = issues;
             var valid = issues.Count == 0;
-            BasePreview.Place(position, Terrain.AltitudeAt(position.x, position.y), UphillYaw(position), valid);
+            BaseLevelling = level;
+            var levelValid = level != null && !issues.Exists(i => i.Kind is TowLineIssueKind.BaseTooSteepToLevel or TowLineIssueKind.Levelling);
+            Levelling?.Show(levelValid ? new[] { level } : null, level != null && !levelValid ? new[] { level } : null, Terrain);
+            var ground = levelValid ? level.FlatHeight : Terrain.AltitudeAt(position.x, position.y);
+            BasePreview.Place(position, ground, UphillYaw(position), valid);
             StepBar.SetStep(StepBaseTitle, false);
             StepBar.SetFigures(null);
             Quote = null;
@@ -514,6 +531,7 @@ namespace Mogul.Tools.Lifts
             LinePreview?.Dispose();
             var cover = _cover;
             LinePreview = TowLiftView.CreatePreview(transform, _prefabs, Plan, Terrain, cover != null ? i => cover.Trees[i].Position : null);
+            Levelling?.Show(Plan.Levellings, Plan.RefusedLevellings, Terrain);
             StepBar.SetStep(StepTopTitle, true);
             StepBar.SetFigures(FiguresText(Plan));
             Quote = Plan.IsValid ? Session.QuoteTowLine(Plan) : null;
@@ -915,6 +933,8 @@ namespace Mogul.Tools.Lifts
 
             BasePreview = null;
             LinePreview = null;
+            Levelling?.Dispose();
+            Levelling = null;
         }
     }
 }

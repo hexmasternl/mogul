@@ -170,6 +170,9 @@ namespace Mogul.Simulation.Lifts.Gondola
         /// <summary>The station levellings the line needs, in station order (lift-station-levelling); empty when every station's ground passes.</summary>
         public List<StationLevellingPlan> Levellings { get; } = new List<StationLevellingPlan>();
 
+        /// <summary>Levellings planned for a station but refused (their issue says why); the preview draws them in the invalid style.</summary>
+        public List<StationLevellingPlan> RefusedLevellings { get; } = new List<StationLevellingPlan>();
+
         public bool IsValid => Issues.Count == 0;
 
         /// <summary>The footprints and corridor other lifts must keep clear of once it is built.</summary>
@@ -235,21 +238,23 @@ namespace Mogul.Simulation.Lifts.Gondola
         /// Checks a station spot on its own (base station in step 1, mid-station in step 2): on the map, ground flat
         /// enough, no shack, rock, road, building or other lift, in the play area and off the slopes.
         /// </summary>
-        public static List<GondolaLineIssue> CheckStation(in OrientedRect footprint, int station, float along, ITowTerrain terrain, GondolaSite site = null)
+        public static List<GondolaLineIssue> CheckStation(in OrientedRect footprint, int station, float along, ITowTerrain terrain, GondolaSite site = null,
+            List<StationLevellingPlan> levellings = null, List<StationLevellingPlan> refusedLevellings = null)
         {
             site ??= GondolaSite.None;
             var issues = new List<GondolaLineIssue>();
-            CheckFootprint(issues, footprint, station, along, terrain, site, new LevelledTowTerrain(terrain), null);
+            CheckFootprint(issues, footprint, station, along, terrain, site, new LevelledTowTerrain(terrain), levellings, refusedLevellings);
             issues.Sort(Compare);
             return issues;
         }
 
         /// <summary>The base station facing <paramref name="facingDegrees"/> (yaw, 0 = north) at <paramref name="position"/>.</summary>
-        public static List<GondolaLineIssue> CheckBase(in GondolaLiftType type, float2 position, float facingDegrees, ITowTerrain terrain, GondolaSite site = null)
+        public static List<GondolaLineIssue> CheckBase(in GondolaLiftType type, float2 position, float facingDegrees, ITowTerrain terrain, GondolaSite site = null,
+            List<StationLevellingPlan> levellings = null, List<StationLevellingPlan> refusedLevellings = null)
         {
             math.sincos(math.radians(facingDegrees), out var s, out var c);
             var frame = new LineFrame(position, position + new float2(s, c));
-            return CheckStation(TerminalFootprint(frame, 0f, 1f, type.Gauge), 0, 0f, terrain, site);
+            return CheckStation(TerminalFootprint(frame, 0f, 1f, type.Gauge), 0, 0f, terrain, site, levellings, refusedLevellings);
         }
 
         /// <summary>
@@ -276,7 +281,7 @@ namespace Mogul.Simulation.Lifts.Gondola
         }
 
         private static void CheckFootprint(List<GondolaLineIssue> issues, in OrientedRect rect, int station, float along, ITowTerrain terrain, GondolaSite site,
-            LevelledTowTerrain view, List<StationLevellingPlan> levellings)
+            LevelledTowTerrain view, List<StationLevellingPlan> levellings, List<StationLevellingPlan> refusedLevellings = null)
         {
             for (var i = 0; i < 4; i++)
             {
@@ -313,6 +318,7 @@ namespace Mogul.Simulation.Lifts.Gondola
                     issues.Add(refused[0] == LevellingIssue.TooSteepToLevel
                         ? new GondolaLineIssue(GondolaIssueKind.StationTooSteepToLevel, rect.Centre, along, level.DeepestChange, levelling.Limits.MaxDepth, station)
                         : new GondolaLineIssue(GondolaIssueKind.Levelling, rect.Centre, along, (float)refused[0], 0f, station));
+                    refusedLevellings?.Add(level);
                 }
                 else
                 {
@@ -482,7 +488,7 @@ namespace Mogul.Simulation.Lifts.Gondola
             {
                 var station = plan.HasMidStation ? i : i == 0 ? 0 : 2;
                 var along = station == 0 ? 0f : station == 1 ? midAlong : lh;
-                CheckFootprint(plan.Issues, footprints[i], station, along, terrain, site, view, plan.Levellings);
+                CheckFootprint(plan.Issues, footprints[i], station, along, terrain, site, view, plan.Levellings, plan.RefusedLevellings);
             }
 
             if (plan.Issues.Exists(i => i.Kind == GondolaIssueKind.OutsideMap))
@@ -613,6 +619,7 @@ namespace Mogul.Simulation.Lifts.Gondola
                                        || i.Kind == GondolaIssueKind.SectionTooLong || i.Kind == GondolaIssueKind.SectionTooShort);
             var provisional = plan.Footprints.Length > 0 ? plan.Footprints[plan.Footprints.Length - 1].Centre : float2.zero;
             plan.Levellings.RemoveAll(l => math.distance(l.Footprint.Centre, provisional) < 0.01f);
+            plan.RefusedLevellings.RemoveAll(l => math.distance(l.Footprint.Centre, provisional) < 0.01f);
             return plan;
         }
 
