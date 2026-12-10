@@ -1290,14 +1290,26 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Comfort = 100f;
-            if (_world != null && (TryWalkToRental(_world, v, (long)t) || TryWalkToPassOrAfter(_world, v, (long)t)))
+            if (_world != null && TryWalkToRental(_world, v, (long)t))
             {
                 return;
             }
 
-            v.State = VisitorState.Walking;
+            // The shuttle first (game-play-parking-roads-shuttle 8.2): a visitor who goes by bus buys the pass at the lift's
+            // sales point when they get there, instead of walking all the way to one first.
             v.Route.Clear();
-            var choice = WithBus(v, _network.Nodes[home], NearestStart(v, _network.Nodes[home]));
+            var walk = NearestStart(v, _network.Nodes[home]);
+            var choice = WithBus(v, _network.Nodes[home], walk);
+            if (choice == walk)
+            {
+                v.Route.Clear();
+                if (_world != null && TryWalkToPassOrAfter(_world, v, (long)t))
+                {
+                    return;
+                }
+            }
+
+            v.State = VisitorState.Walking;
             if (choice < 0)
             {
                 v.State = VisitorState.InAccommodation;
