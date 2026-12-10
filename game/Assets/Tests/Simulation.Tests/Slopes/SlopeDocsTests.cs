@@ -30,5 +30,17 @@ namespace Mogul.Tests.Slopes
             StringAssert.Contains("**Editing placed zones.**", doc);
             StringAssert.Contains("Lift crossing allowed", doc);
         }
+
+        /// <summary>game-play-slope-snow-markers task 1.4.</summary>
+        [Test]
+        public void BuiltSlopesAreDescribedAsTerrainSnow_NotWhite()
+        {
+            var doc = Doc();
+            StringAssert.Contains("### How a built slope looks", doc);
+            StringAssert.Contains("**terrain's snow**", doc);
+            StringAssert.Contains("**darken with the time of day**", doc);
+            StringAssert.Contains("**full snow cover**", doc);
+            StringAssert.DoesNotContain("white", doc.ToLowerInvariant(), "slopes are no longer drawn white");
+        }
     }
 }

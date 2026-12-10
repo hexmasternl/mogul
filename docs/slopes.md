@@ -140,7 +140,7 @@ The slope creator always shows **where the steepest section is** and what it wou
 
 ### Zones are piste
 
-- A built slope's start and end zones are **part of the piste**: they are drawn as prepared snow, their trees and rocks are cleared and their bumps smoothed, just like the strip, and that work is in the slope's price. Lift stations, towers and tow tracks inside a zone stay where they are, and the ground under them keeps its height.
+- A built slope's start and end zones are **part of the piste**: they are drawn as prepared snow in the terrain's own snow look (see "How a built slope looks" in §6), their trees and rocks are cleared and their bumps smoothed, just like the strip, and that work is in the slope's price. Lift stations, towers and tow tracks inside a zone stay where they are, and the ground under them keeps its height.
 - A **shared zone** is built and paid for once, by the first slope that uses it. A later slope joining it does not clear or smooth it again.
 - The ground in a zone never changes a slope's colour: the colour comes from the centre line between the zones.
 - Zones may overlap lift stations, towers, tow tracks, other zones and other slopes. They may not cover a building that is not part of a lift, or leave the play area.
@@ -272,6 +272,16 @@ Example costs:
 The winter surcharge rewards planning: heavy shaping is cheaper in the off-season ([seasons.md](seasons.md) §7).
 
 ## 6. Snow and slopes
+
+### How a built slope looks
+
+- A built slope's strip and its zones look like the **terrain's snow**: the same snow colour and shading (token `snow` in sunlight, turning towards token `sky` in shade and on north faces) and the same sun and ambient light. There is no fixed colour and nothing on the slope lights itself.
+- Slopes **darken with the time of day** exactly like the snow beside them. At night (sun more than 6° below the horizon) a slope is as dark as the terrain snow around it; lighting slopes for night skiing is a later research item.
+- A slope always shows **full snow cover**, also on valley ground where the terrain beside it shows snow in patches or bare ground.
+- Grooming still shows on the strip as corduroy, and moguls as bumps, on top of that snow look.
+- The draw and edit preview keeps its translucent planning look; only built slopes take the snow look.
+
+### Snow base
 
 - A slope needs a minimum **snow base** to open. Smooth ground needs less snow than rough ground:
 

@@ -8,7 +8,7 @@
   - Note: normals use central differences over one height-field cell (`SlopeMeshes.GroundNormal`), as Unity terrain does. The depth offset is `Offset -1, -1` in all `Mogul/SlopeSnow` passes (added with 1.1). Tests: `SlopeLookTests`.
 - [x] 1.3 Add a play-mode test that renders a slope across a sunlit south face and a shaded north face at noon and at night (sun below −6°), and checks that slope pixels and fully snow-covered terrain pixels beside them are within a small colour tolerance, and that the slope over patchy valley ground shows snow over the bare patches. Attach screenshots (day, dusk, night) to the task notes for a human look.
   - Note: `SlopeSnowLookTests` builds a slope in the real Game scene, renders it from above with the daylight presenter pinned to 15 January 12:30, 17:00 and 22:00, and compares strip pixels with snowy terrain 6 m beside the strip (median colour difference by day, no brighter at night); a bare snow mask checks full cover over bare ground. Pictures go to `Builds/TestResults/slope-snow-{day,dusk,night,bare-ground}.png` (not committed; regenerate by running the test). The slope smoothness is the snow terrain layer's 0.35, since `Mogul/Terrain` takes smoothness from its layers.
-- [ ] 1.4 Update `docs/slopes.md` (zones-are-piste section, plus a short "How a built slope looks" note) to say slopes share the terrain snow look and darken at night. Verify that the doc no longer says "white".
+- [x] 1.4 Update `docs/slopes.md` (zones-are-piste section, plus a short "How a built slope looks" note) to say slopes share the terrain snow look and darken at night. Verify that the doc no longer says "white".
 
 ## 2. Marker placement
 
