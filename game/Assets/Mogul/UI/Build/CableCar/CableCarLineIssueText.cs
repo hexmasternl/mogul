@@ -17,6 +17,7 @@ namespace Mogul.UI.Build.CableCar
         public const string NotUphill = "The top station must be higher than the base station.";
         public const string BaseGround = "Ground too steep for the base station.";
         public const string TopGround = "Ground too steep for the top station.";
+        public const string BaseTooSteepToLevel = "Ground too steep to level for the base station.";
         public const string Clearance = "The cabin passes too close to the ground here. Add a tower or move one.";
         public const string Shack = "A shack is in the way.";
         public const string Building = "A building is in the way.";
@@ -37,6 +38,8 @@ namespace Mogul.UI.Build.CableCar
                 case CableCarIssueKind.TooLong:
                     return $"Too long: {Number(issue.Actual)} m, max {Number(issue.Limit)} m for a cable car.";
                 case CableCarIssueKind.BaseGround: return BaseGround;
+                case CableCarIssueKind.BaseTooSteepToLevel: return BaseTooSteepToLevel;
+                case CableCarIssueKind.Levelling: return LevellingIssueText.Format(issue.Actual, "base station");
                 case CableCarIssueKind.TopGround: return TopGround;
                 case CableCarIssueKind.TowerGround: return $"Ground too steep for tower {issue.Tower}.";
                 case CableCarIssueKind.SpanTooLong:

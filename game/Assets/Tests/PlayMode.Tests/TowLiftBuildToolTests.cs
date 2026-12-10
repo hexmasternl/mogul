@@ -198,13 +198,13 @@ namespace Mogul.Tests
             Assert.IsTrue(Tool.StepBar.ConfirmButton.enabledSelf);
             Assert.AreEqual(BuildStepBar.ValidIcon, Tool.StepBar.Icon);
 
-            var bank = FindSpot(p => terrain.SteepnessAt(p.x, p.y, 12f) is > 19f and < 22f
-                                     && TowLineSolver.CheckBase(p, terrain).Select(i => i.Kind).FirstOrDefault() == TowLineIssueKind.BaseGround);
+            var bank = FindSpot(p => terrain.SteepnessAt(p.x, p.y, 12f) > 40f
+                                     && TowLineSolver.CheckBase(p, terrain).Select(i => i.Kind).FirstOrDefault() == TowLineIssueKind.BaseTooSteepToLevel);
             Tool.TapScreen(Look(bank));
             Assert.Less(math.distance(Tool.BasePosition, bank), 1f);
             Assert.IsFalse(Tool.BasePreview.IsValid);
             Assert.IsTrue(Tool.BasePreview.Warning.activeSelf, "warning sign");
-            Assert.AreEqual("Ground too steep for the base station.", Tool.StepBar.Reason);
+            Assert.AreEqual("Ground too steep to level for the base station.", Tool.StepBar.Reason);
             Assert.IsFalse(Tool.StepBar.ConfirmButton.enabledSelf);
 
             // A press on the preview drags it; a press elsewhere is left to the camera.
