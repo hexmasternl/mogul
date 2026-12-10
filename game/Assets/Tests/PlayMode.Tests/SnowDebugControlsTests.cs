@@ -99,7 +99,8 @@ namespace Mogul.Tests
             Assert.That(ProbeShowsSnow(probe), Is.False, $"after the reset, steep ground ({probe.steepness:F1}°) reads as rock again");
 
             Click(GameUi.Root.Q<Button>("main-menu"), touch: true);
-            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu");
+            // Leaving saves first on a worker thread; batch-mode frames are short, so allow more than the default 300.
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu", 3000);
             yield return null;
             Click(Q("new-game"), touch: true);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && SnowPresenter.Current != null &&

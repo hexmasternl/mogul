@@ -44,7 +44,8 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             Click(Hud.MainMenuButton);
-            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu");
+            // Leaving saves first on a worker thread; batch-mode frames are short, so allow more than the default 300.
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu", 3000);
             yield return Frames(2);
             Assert.IsNull(GameUi, "the Game scene's UI is gone");
             Assert.IsNull(Menu.Root.Q("money-pill"));
