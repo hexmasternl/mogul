@@ -3,7 +3,7 @@
 ## 1. Official points and sections
 
 - [x] 1.1 Add `SlopeSections` (official start/end distances, end-section length `min(50, run/4)`, `SectionAt(along)`) and the clearance constants (tow 10 m, aerial 5 m) to `SlopeLimits`; verify with new `SlopeSectionsTests` covering the 600 m, 120 m and line-leaves-zone-twice cases from the slope-network spec.
-- [ ] 1.2 Expose sections for built slopes on `SlopeNetwork` (computed, not saved) and verify `SlopeNetworkTests` reads the same sections after a save/load round trip.
+- [x] 1.2 Expose sections for built slopes on `SlopeNetwork` (computed, not saved) and verify `SlopeNetworkTests` reads the same sections after a save/load round trip.
 
 ## 2. Slope validity
 

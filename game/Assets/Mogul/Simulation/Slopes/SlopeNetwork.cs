@@ -13,6 +13,7 @@ namespace Mogul.Simulation.Slopes
     {
         private readonly List<SlopeZone> _zones = new List<SlopeZone>();
         private readonly List<Slope> _slopes = new List<Slope>();
+        private readonly Dictionary<int, (SlopeProfile Profile, SlopeSections Sections)> _sections = new Dictionary<int, (SlopeProfile, SlopeSections)>();
 
         /// <summary>The id the next zone gets; a restored game sets it so ids continue.</summary>
         public int NextZoneId { get; internal set; } = 1;
@@ -30,6 +31,31 @@ namespace Mogul.Simulation.Slopes
         public SlopeZone FindZone(int id) => _zones.Find(z => z.Id == id);
 
         public Slope FindSlope(int id) => _slopes.Find(s => s.Id == id);
+
+        /// <summary>
+        /// A built slope's official points and sections (game-play-piste-lift-connections design §1): computed from
+        /// its centre line and its zones, never saved. Cached per slope until the slope's profile changes.
+        /// </summary>
+        public SlopeSections SectionsOf(Slope slope)
+        {
+            if (slope == null)
+            {
+                throw new ArgumentNullException(nameof(slope));
+            }
+
+            if (_sections.TryGetValue(slope.Id, out var cached) && ReferenceEquals(cached.Profile, slope.Profile))
+            {
+                return cached.Sections;
+            }
+
+            var start = FindZone(slope.StartZoneId);
+            var end = FindZone(slope.EndZoneId);
+            var points = slope.Profile.Points;
+            var sections = SlopeSections.Of(points, start?.Centre ?? points[0], start?.Radius ?? 0f, end?.Centre ?? points[points.Length - 1],
+                end?.Radius ?? 0f);
+            _sections[slope.Id] = (slope.Profile, sections);
+            return sections;
+        }
 
         /// <summary>The zone whose circle holds <paramref name="point"/> (the one with the nearest centre), or null.</summary>
         public SlopeZone ZoneAt(float2 point)
@@ -88,6 +114,7 @@ namespace Mogul.Simulation.Slopes
         {
             _zones.Clear();
             _slopes.Clear();
+            _sections.Clear();
             NextZoneId = 1;
             NextSlopeId = 1;
         }
