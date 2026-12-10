@@ -102,6 +102,76 @@ namespace Mogul.Simulation.Economy
                     (int)Long(nightly, "min", "playerPrices.nightly"), (int)Long(nightly, "max", "playerPrices.nightly")));
         }
 
+        /// <summary>
+        /// Merges a partial override over a base document (design §3) and returns the merged copy; neither input
+        /// changes. Objects merge key by key, a number, text or list replaces the base value, and every value the
+        /// override does not name keeps its base value. An override key the base does not have throws a
+        /// <see cref="FormatException"/> naming it, so typos are caught.
+        /// </summary>
+        public static JObject Merge(JObject baseDoc, JObject overrideDoc)
+        {
+            if (baseDoc == null)
+            {
+                throw new ArgumentNullException(nameof(baseDoc));
+            }
+
+            var merged = (JObject)baseDoc.DeepClone();
+            if (overrideDoc != null)
+            {
+                MergeInto(merged, overrideDoc, string.Empty);
+            }
+
+            return merged;
+        }
+
+        /// <summary>
+        /// The base file with every override merged over it in order, parsed and checked. Throws a
+        /// <see cref="FormatException"/> for a typo in an override or a merged result that fails
+        /// <see cref="BalanceValidator"/>, listing every problem.
+        /// </summary>
+        public static BalanceParameters Load(string baseJson, params string[] overrides)
+        {
+            var doc = ParseObject(baseJson, "The balance file");
+            if (overrides != null)
+            {
+                for (var i = 0; i < overrides.Length; i++)
+                {
+                    doc = Merge(doc, ParseObject(overrides[i], $"Balance override {i + 1}"));
+                }
+            }
+
+            var balance = Parse(doc);
+            var problems = BalanceValidator.Check(balance);
+            if (problems.Count > 0)
+            {
+                throw new FormatException("The merged balance has problems:\n" + string.Join("\n", problems));
+            }
+
+            return balance;
+        }
+
+        private static void MergeInto(JObject target, JObject source, string path)
+        {
+            foreach (var p in source.Properties())
+            {
+                var at = PathOf(path, p.Name);
+                var existing = target[p.Name];
+                if (existing == null)
+                {
+                    throw new FormatException($"The balance override has an unknown key '{p.Name}' at '{at}'.");
+                }
+
+                if (existing is JObject targetObject && p.Value is JObject sourceObject)
+                {
+                    MergeInto(targetObject, sourceObject, at);
+                }
+                else
+                {
+                    target[p.Name] = p.Value.DeepClone();
+                }
+            }
+        }
+
         /// <summary>Parses <paramref name="json"/> as one JSON object; <paramref name="what"/> names it in the error.</summary>
         internal static JObject ParseObject(string json, string what)
         {
