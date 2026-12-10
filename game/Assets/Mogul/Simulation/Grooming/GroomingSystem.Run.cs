@@ -1,0 +1,34 @@
+using System.Collections.Generic;
+
+namespace Mogul.Simulation.Grooming
+{
+    /// <summary>The night grooming run (design §4): planned once at 19:00 from the state at that moment.</summary>
+    public sealed partial class GroomingSystem
+    {
+        /// <summary>The groomer speed multiplier from research (1 without it).</summary>
+        public double SpeedMultiplier => 1.0;
+
+        /// <summary>The run planned for the night starting at 19:00 on <paramref name="nightDay"/>, from the current state; changes nothing.</summary>
+        public NightGroomingRun PlanRun(long nightDay)
+        {
+            var start = GroomingRules.AtLocal(nightDay, GroomingRules.RunStartHour);
+            var end = GroomingRules.AtLocal(nightDay + 1, GroomingRules.RunEndHour);
+            return NightGroomingPlanner.Plan(nightDay, start, end, Candidates(), Slots(start, end), SpeedMultiplier);
+        }
+
+        /// <summary>
+        /// The groomers taking part in a run from <paramref name="start"/> to <paramref name="end"/>: every groomer of
+        /// the fleet, ready at its garage at the start. The place where a later change filters groomers (drivers).
+        /// </summary>
+        private List<GroomerSlot> Slots(long start, long end)
+        {
+            var slots = new List<GroomerSlot>();
+            foreach (var g in Fleet())
+            {
+                slots.Add(GroomerSlot.From(g, start, end));
+            }
+
+            return slots;
+        }
+    }
+}
