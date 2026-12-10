@@ -8,7 +8,7 @@
 ## 2. Bank state and tuning
 
 - [x] 2.1 Add the `bank` section to `balance.json`, read it into `BankTuning`, and extend the balance-file check (design §8). Verify with an edit-mode test for "Tuned starter credit" and a failing check for a missing key.
-- [ ] 2.2 Add `Mogul.Simulation.Economy.Banking` with `Bank`, `Loan`, `LoanKind` and `DebtStatus`, created in a new `GameSession.Banking.cs` partial (design §1).
+- [x] 2.2 Add `Mogul.Simulation.Economy.Banking` with `Bank`, `Loan`, `LoanKind` and `DebtStatus`, created in a new `GameSession.Banking.cs` partial (design §1).
 - [ ] 2.3 Add `CollateralRegister` fed by Construction and Land & permits bookings, `AssignBuildCost`, and demolition and replacement (design §3). Verify with edit-mode tests for "Building raises collateral", "Demolishing lowers collateral" and "Land counts".
 - [ ] 2.4 Add `CreditLimit.Compute` and the bank ceiling (design §6). Verify with edit-mode tests for "New game", "Grown resort" and "Losses do not count against the limit".
 
