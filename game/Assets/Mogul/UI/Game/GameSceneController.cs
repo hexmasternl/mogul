@@ -49,6 +49,14 @@ namespace Mogul.UI.Game
         /// <summary>The Research panel (game-play-research-panel), opened from the Resort menu, a locked build card or a notification.</summary>
         public Mogul.UI.Hud.ResearchPanel Research { get; private set; }
 
+        public Mogul.UI.Hud.FinancePanel Finance { get; private set; }
+
+        /// <summary>Following a visitor with the camera and its chip (game-play-visitor-inspect).</summary>
+        public Mogul.UI.Hud.VisitorFollow Follow { get; private set; }
+
+        /// <summary>The What visitors say panel, opened from the Resort menu (game-play-visitor-inspect).</summary>
+        public Mogul.UI.Hud.VisitorFeedPanel VisitorFeed { get; private set; }
+
         /// <summary>The Expansion panel (game-play-area-unlocks), opened from Land in the Resort menu and the map's lock marker.</summary>
         public Mogul.UI.Hud.ExpansionPanel Expansion { get; private set; }
 
@@ -107,6 +115,17 @@ namespace Mogul.UI.Game
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
 
+        /// <summary>The map overlays of this scene (game-ui-map-overlays): the service, its HUD control and its world labels.</summary>
+        public Mogul.Simulation.Viewing.MapOverlayService Overlays { get; private set; }
+
+        public MapOverlayControl OverlayControl { get; private set; }
+
+        public OverlayLabelLayer OverlayLabels { get; private set; }
+
+        public QueueTimesOverlay QueueTimes { get; private set; }
+
+        public LockedAreaLabels LockedAreaLabels { get; private set; }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>The development snow controls (absent from release builds).</summary>
         public SnowDebugPanel SnowDebug { get; private set; }
@@ -163,6 +182,14 @@ namespace Mogul.UI.Game
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ResearchPanel.EntryId, Mogul.UI.Hud.ResearchPanel.EntryLabel,
                 Mogul.UI.Hud.ResearchPanel.IconClass, Research.Open));
             Mogul.UI.Hud.ResearchLinks.OpenResearch = OpenResearch;
+            // After Research (game-play-finance-panel design §5).
+            Finance = new Mogul.UI.Hud.FinancePanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.FinancePanel.EntryId, Mogul.UI.Hud.FinancePanel.EntryLabel,
+                Mogul.UI.Hud.FinancePanel.IconClass, Finance.Open));
+            // After Finances (game-play-visitor-inspect): what the visitors in the resort say.
+            VisitorFeed = new Mogul.UI.Hud.VisitorFeedPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.VisitorFeedPanel.EntryId, Mogul.UI.Hud.VisitorFeedPanel.EntryLabel,
+                Mogul.UI.Hud.VisitorFeedPanel.IconClass, VisitorFeed.Open));
             // Land: below Settings (game-play-area-unlocks design §8).
             Expansion = new Mogul.UI.Hud.ExpansionPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ExpansionPanel.EntryId, Mogul.UI.Hud.ExpansionPanel.EntryLabel,
@@ -171,6 +198,7 @@ namespace Mogul.UI.Game
             var safeArea = _document.rootVisualElement.Q("safe-area") ?? _document.rootVisualElement;
             LockMarker = new Mogul.UI.Hud.LandLockMarker(safeArea, () => _game, Expansion.Open);
             LockMarker.Button.SendToBack(); // under the HUD controls
+            SetUpOverlays();
             Mogul.Simulation.Progression.ExpansionLinks.OpenPanel = Expansion.Open;
             Mogul.Simulation.Progression.ExpansionLinks.IsPanelOpen = () => Expansion.IsOpen;
             Expansion.OpenChanged += open => Mogul.Simulation.Progression.ExpansionLinks.RaisePanelOpenChanged(open);
@@ -204,12 +232,17 @@ namespace Mogul.UI.Game
             Hud?.Tick(Time.unscaledTimeAsDouble);
             SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current);
             Details?.Tick();
+            Follow?.Tick();
             WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
+            OverlayControl?.Tick(Time.unscaledDeltaTime);
+            OverlayLabels?.Tick(Time.unscaledDeltaTime, Camera.main);
         }
 
         private void OnDestroy()
         {
             CurrentGame.Changed -= UseGame;
+            TearDownOverlays();
+            Follow?.Dispose();
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
             UseMaintenanceNotifications(null);
@@ -256,6 +289,10 @@ namespace Mogul.UI.Game
             ResortValue?.Close();
             WeatherPanel?.Close();
             Research?.Close();
+            Finance?.Close();
+            VisitorFeed?.Close();
+            Follow?.Stop();
+            Overlays?.Clear(); // a new or continued game starts with no overlay (map-overlays spec "The active overlay is not saved")
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
@@ -270,6 +307,9 @@ namespace Mogul.UI.Game
         private void SetUpDetails()
         {
             Details = new Mogul.UI.Details.DetailsPanel(_document.rootVisualElement);
+            // A replacement preview belongs to the lift panel that showed it (lift-replacement): gone with the panel.
+            Details.Opened += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
+            Details.Closed += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lift, id => new Mogul.UI.Details.LiftDetailsContent(() => _game, id));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Apartment, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, id), Details.Confirm));
@@ -292,8 +332,71 @@ namespace Mogul.UI.Game
                     ? new Mogul.UI.Details.GarageDetailsContent(() => _game, id, Details.Confirm)
                     : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
             });
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Amenity, id =>
+                _game?.Amenities.Find(id) != null ? new Mogul.UI.Details.AmenityDetailsContent(() => _game, id) : null);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.SkiSchool, id =>
+                _game?.SkiSchools.Find(id) != null ? new Mogul.UI.Details.SkiSchoolDetailsContent(() => _game, id, Details.Confirm) : null);
+            Follow = new Mogul.UI.Hud.VisitorFollow(_document.rootVisualElement, () => _game, AnyPanelOpen);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Visitor, id =>
+                _game?.Visitors.Registry.Find(id) != null ? new Mogul.UI.Details.VisitorDetailsContent(() => _game, id, Follow) : null);
             Mogul.Simulation.Viewing.WorldSelectionHub.Selected += OnSelected;
         }
+
+        /// <summary>
+        /// The map overlays (game-ui-map-overlays design §1, §3, §5): the scene's <see cref="Mogul.Simulation.Viewing.MapOverlayService"/>
+        /// (the presentation side registers the terrain tints), the label-only Queue times overlay, the world labels of
+        /// snow depth, queue times and locked areas, and the Overlays button with its column and legend. The palettes follow
+        /// the theme.
+        /// </summary>
+        private void SetUpOverlays()
+        {
+            Overlays = Mogul.Simulation.Viewing.MapOverlayService.Current;
+            QueueTimes = new QueueTimesOverlay(() => _game, () => WaitBadges);
+            Overlays.Register(QueueTimes);
+            OverlayLabels = new OverlayLabelLayer(_document.rootVisualElement, () => _game, Overlays);
+            OverlayLabels.AddSource(new SnowDepthLabels());
+            OverlayLabels.AddSource(QueueTimes);
+            LockedAreaLabels = new LockedAreaLabels(() => Expansion?.Open());
+            OverlayLabels.AddSource(LockedAreaLabels);
+            OverlayControl = new MapOverlayControl(_document.rootVisualElement, Overlays);
+            if (_app?.Theme != null)
+            {
+                Overlays.Night = _app.Theme.Current == Mogul.UI.Settings.Theme.Night;
+                _app.Theme.Changed += OnThemeChanged;
+            }
+        }
+
+        private void OnThemeChanged(Mogul.UI.Settings.Theme theme)
+        {
+            if (Overlays != null)
+            {
+                Overlays.Night = theme == Mogul.UI.Settings.Theme.Night;
+            }
+        }
+
+        private void TearDownOverlays()
+        {
+            if (_app?.Theme != null)
+            {
+                _app.Theme.Changed -= OnThemeChanged;
+            }
+
+            OverlayControl?.Dispose();
+            OverlayLabels?.Dispose();
+            if (Overlays != null)
+            {
+                Overlays.Unregister(QueueTimes?.Id);
+                if (Mogul.Simulation.Viewing.MapOverlayService.HasCurrent && Mogul.Simulation.Viewing.MapOverlayService.Current == Overlays)
+                {
+                    Mogul.Simulation.Viewing.MapOverlayService.Reset();
+                }
+            }
+        }
+
+        /// <summary>Whether a panel or popup is open that Escape closes before it ends following a visitor.</summary>
+        private bool AnyPanelOpen() =>
+            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Research != null && Research.IsOpen)
+            || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 
         private void OnSelected(Mogul.Simulation.Viewing.SelectionTarget target)
         {
@@ -320,7 +423,7 @@ namespace Mogul.UI.Game
                 return;
             }
 
-            MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds);
+            MaintenanceNotifications = new MaintenanceNotificationFeed(game.Maintenance, () => game.Calendar.GameSeconds, game);
             _stopMaintenanceNotifications = Hud.Notifications.Listen(MaintenanceNotifications);
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
             _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money

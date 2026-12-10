@@ -1,0 +1,206 @@
+/* Finance panel (game-play-finance-panel). Tokens only; every tab, row, chart column and button is at least a 44 x 44
+   hit target (48 here: layout snaps to physical pixels at the panel scale and can shave a fraction off). */
+
+.finance {
+    position: absolute;
+    left: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 560px;
+    max-width: 100%;
+}
+
+.finance__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.finance__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.finance__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.finance__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.finance__tabs {
+    flex-direction: row;
+    margin: 0 var(--space-4) var(--space-2) var(--space-4);
+}
+
+.finance__tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 var(--space-1) 0 0;
+    padding: 0 var(--space-2);
+    padding-bottom: 4px; /* room for the selected tab's underline, so the label does not move */
+    -unity-text-align: middle-center;
+}
+
+.finance__tab--selected {
+    -unity-font-style: bold;
+    padding-bottom: 0;
+    border-bottom-width: 4px;
+    border-bottom-color: var(--color-gold);
+}
+
+.finance__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.finance__summary {
+    margin-bottom: var(--space-2);
+}
+
+.finance__summary-line {
+    margin: 0;
+    padding: 0;
+}
+
+.finance__result {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    color: var(--color-heading);
+}
+
+.finance__rows {
+    margin-bottom: var(--space-2);
+}
+
+.finance__row {
+    flex-direction: row;
+    justify-content: space-between;
+    min-height: 28px;
+    align-items: center;
+}
+
+.finance__row-name {
+    margin: 0;
+    padding: 0;
+    flex-grow: 1;
+}
+
+.finance__row-amount {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-right;
+}
+
+.finance__row-heading {
+    margin: var(--space-2) 0 0 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.finance__caption {
+    margin: var(--space-2) 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.finance__note {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.finance__value-caption {
+    margin: var(--space-1) 0;
+    padding: 0;
+    min-height: 20px;
+}
+
+.finance__chart-host {
+    height: 160px;
+    min-height: 160px;
+}
+
+.finance__chart-host--wide {
+    min-width: 528px;
+}
+
+.finance__chart-scroll {
+    flex-shrink: 0;
+}
+
+.finance-chart {
+    flex-grow: 1;
+    height: 160px;
+    min-height: 160px;
+    color: var(--color-ink);
+}
+
+.finance-chart:focus {
+    border-width: 2px;
+    border-color: var(--color-gold);
+}
+
+.finance-chart__y-label {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-right;
+    height: 18px;
+}
+
+.finance-chart__x-label {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: upper-center;
+}
+
+.finance__structures-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.finance__structures-title {
+    flex-grow: 1;
+}
+
+.finance__sort {
+    min-height: 48px;
+    margin: 0;
+}
+
+.finance__structure {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 48px;
+    margin: 0 0 var(--space-1) 0;
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface-100);
+    border-color: var(--color-line);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    -unity-text-align: middle-left;
+}
+
+.finance__structure-name {
+    margin: 0;
+    padding: 0;
+    -unity-font-style: bold;
+}
+
+.finance__structure-figures {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}

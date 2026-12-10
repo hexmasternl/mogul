@@ -34,6 +34,24 @@ namespace Mogul.Simulation.Saving
         /// <summary>Whether a summit lift was ever built in this game, so the first-summit-lift event is not raised again (format 20).</summary>
         public bool SummitReached;
 
+        /// <summary>
+        /// Each lift's fitted upgrades and the name a replaced lift keeps (format 22, game-play-lift-upgrades; older
+        /// saves: none, except Weather covers on detachables that had covers).
+        /// </summary>
+        public List<LiftUpgradeSnapshot> LiftUpgrades = new List<LiftUpgradeSnapshot>();
+
+        /// <summary>Lift works in progress, with a replacement's plan (format 22; older saves: none).</summary>
+        public List<LiftWorksSnapshot> LiftWorks = new List<LiftWorksSnapshot>();
+
+        /// <summary>
+        /// The lift certificates, inspection bookings and history and the inspection stream's reminder year (format 23,
+        /// game-play-lift-inspections; older saves: empty, and every lift is certified until the next 31 October on load).
+        /// </summary>
+        public InspectionSnapshot Inspections = new InspectionSnapshot();
+
+        /// <summary>The finance records (format 24, game-play-finance-panel); null in older saves: empty records.</summary>
+        public FinanceSnapshot Finance;
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
@@ -47,6 +65,9 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Built ski rentals and sports shops (format version 18; empty in older saves).</summary>
         public List<RetailSnapshot> Retail = new List<RetailSnapshot>();
+
+        /// <summary>Built pass offices, locker rooms and toilet blocks (format version 27; empty in older saves).</summary>
+        public List<AmenitySnapshot> Amenities = new List<AmenitySnapshot>();
 
         /// <summary>Built chalets, guesthouses and hostels (format version 21; empty in older saves).</summary>
         public List<LodgingSnapshot> Lodging = new List<LodgingSnapshot>();
@@ -399,6 +420,16 @@ namespace Mogul.Simulation.Saving
         public float FloorAltitude;
     }
 
+    /// <summary>A built amenity as it was placed (format 27, game-play-guest-amenities); its build date is in the build dates.</summary>
+    public sealed class AmenitySnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+    }
+
     /// <summary>A built ski garden as it was placed; its netting and conveyor are laid on the terrain again on load.</summary>
     public sealed class SkiGardenSnapshot
     {
@@ -582,5 +613,85 @@ namespace Mogul.Simulation.Saving
         public string Kind = "";
         public int Id;
         public SortedDictionary<string, long> PaidTaler = new SortedDictionary<string, long>();
+    }
+
+    /// <summary>One lift's fitted upgrades by id, in the order they were fitted, and its kept name (format 22).</summary>
+    public sealed class LiftUpgradeSnapshot
+    {
+        public int LiftId;
+        public List<string> UpgradeIds = new List<string>();
+
+        /// <summary>The name a replaced lift keeps; null when its name comes from its type and id.</summary>
+        public string Name;
+    }
+
+    /// <summary>
+    /// One lift's works (format 22): the kind ("Upgrade" or "Replacement"), the upgrade or the replacement plan, the
+    /// phase ("Emptying", "Working" or "Reopening") and the work time in game seconds.
+    /// </summary>
+    public sealed class LiftWorksSnapshot
+    {
+        public int LiftId;
+        public string Kind;
+        public string UpgradeId;
+        public LiftReplacePlanSnapshot Replace;
+        public string Phase;
+        public long TotalSeconds;
+        public long SecondsLeft;
+    }
+
+    /// <summary>A confirmed replacement's plan, so loading does not solve the line again (format 22).</summary>
+    public sealed class LiftReplacePlanSnapshot
+    {
+        public string TargetTypeId;
+        public Vec2 Base = new Vec2();
+        public Vec2 Top = new Vec2();
+        public List<float> Towers = new List<float>();
+
+        /// <summary>A gondola's mid-station distance along the line (m); null for none.</summary>
+        public float? MidAlong;
+        public long Price;
+    }
+
+    /// <summary>The inspections of a game (format 23): every lift's certificate and the season year of the last reminder.</summary>
+    public sealed class InspectionSnapshot
+    {
+        public List<LiftCertificateSnapshot> Certificates = new List<LiftCertificateSnapshot>();
+
+        /// <summary>The calendar year the 24 September reminder was last raised in; 0 before the first.</summary>
+        public int ReminderYear;
+    }
+
+    /// <summary>
+    /// One lift's certificate (format 23): state ("Valid", "Withdrawn", "Expired"), expiry, booking, findings and required work
+    /// ("None", "FullService", "Repair") with its done flag, the last 5 inspections, the breakdown times of the last 90 game
+    /// days and the incident state of the open breakdown. Times are calendar game seconds.
+    /// </summary>
+    public sealed class LiftCertificateSnapshot
+    {
+        public int LiftId;
+        public string State;
+        public long ExpiresAt;
+        public long BuiltAt;
+        public bool HasBooking;
+        public string BookedKind;
+        public long BookedAt;
+        public List<string> Findings = new List<string>();
+        public string Work;
+        public bool WorkDone;
+        public List<InspectionRecordSnapshot> History = new List<InspectionRecordSnapshot>();
+        public List<long> BreakdownTimes = new List<long>();
+        public long BreakdownStartedAt = -1;
+        public bool IncidentChecked;
+        public bool IncidentRaised;
+    }
+
+    /// <summary>One inspection in a lift's history (format 23): kind ("Acceptance", "Yearly", "Reinspection", "Incident").</summary>
+    public sealed class InspectionRecordSnapshot
+    {
+        public long At;
+        public string Kind;
+        public bool Passed;
+        public long FeeTaler;
     }
 }

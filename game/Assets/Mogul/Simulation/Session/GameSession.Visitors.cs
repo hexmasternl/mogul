@@ -154,8 +154,34 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>
-        private sealed class SessionVisitorWorld : IVisitorWorld
+        private sealed class SessionVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld
         {
+            private readonly List<VisitorAmenity> _amenities = new List<VisitorAmenity>();
+            private int _amenityCount = -1;
+
+            /// <summary>The built amenities (game-play-guest-amenities), rebuilt when one is added.</summary>
+            public IReadOnlyList<VisitorAmenity> Amenities
+            {
+                get
+                {
+                    var all = _s.Amenities.All;
+                    if (_amenityCount != all.Count)
+                    {
+                        _amenityCount = all.Count;
+                        _amenities.Clear();
+                        foreach (var a in all)
+                        {
+                            _amenities.Add(VisitorAmenity.Of(a));
+                        }
+                    }
+
+                    return _amenities;
+                }
+            }
+
+            /// <summary>The game sells passes at sales points (game-play-guest-amenities design §3).</summary>
+            public bool SellsPassesAtSalesPoints => true;
+
             private readonly GameSession _s;
             private readonly List<VisitorHome> _accommodations = new List<VisitorHome>();
             private readonly List<VisitorHome> _lots = new List<VisitorHome>();
@@ -221,6 +247,42 @@ namespace Mogul.Simulation.Session
                 }
             }
 
+            private readonly List<LessonSchool> _schools = new List<LessonSchool>();
+
+            /// <summary>The ski schools with their instructors and nearest garden (game-play-ski-school-lessons); rebuilt each read (a handful).</summary>
+            public IReadOnlyList<LessonSchool> SkiSchools
+            {
+                get
+                {
+                    _schools.Clear();
+                    foreach (var school in _s.SkiSchools.All)
+                    {
+                        var garden = school.Centre;
+                        var yaw = school.YawDegrees;
+                        var best = float.MaxValue;
+                        foreach (var g in _s.SkiGardens.All)
+                        {
+                            var d = math.distancesq(g.Centre, school.Centre);
+                            if (d < best)
+                            {
+                                best = d;
+                                garden = g.Centre;
+                                yaw = g.YawDegrees;
+                            }
+                        }
+
+                        const string name = "Ski school";
+                        _schools.Add(new LessonSchool(school.Id, school.Centre, school.Instructors, name, garden, yaw));
+                    }
+
+                    return _schools;
+                }
+            }
+
+            public void PayInstructorWages(int schoolId, long taler) =>
+                _s.Ledger.Book(taler, Mogul.Simulation.Economy.Finance.FinanceCategory.Wages,
+                    new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.SkiSchool, schoolId));
+
             public float Reputation => _s.ResortValue.ReputationForDemand;
 
             public float ReputationFactor(float reputation) =>
@@ -228,7 +290,8 @@ namespace Mogul.Simulation.Session
 
             public int[] PassPrices => PassPlanner.PricesOf(_s.PassPrices);
 
-            public void Receive(long taler) => _s.Ledger.Receive(taler);
+            public void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, Mogul.Simulation.Structures.StructureRef? structure = null) =>
+                _s.Ledger.Receive(taler, category, structure);
 
             public string ResortName => _s.Resort.Name;
 
@@ -276,6 +339,22 @@ namespace Mogul.Simulation.Session
                 }
 
                 return carriers;
+            }
+
+            /// <summary>Drops the carriers cached for lift <paramref name="liftId"/> (it was replaced by a new lift under its id).</summary>
+            public void ForgetLift(int liftId)
+            {
+                _carriers.Remove(liftId);
+                _loads.Remove(liftId);
+                foreach (var leg in new List<int>(_carriers.Keys))
+                {
+                    if (Mogul.Simulation.Lifts.Gondola.GondolaLegs.TryDecode(leg, out var gondolaId, out _, out _) && gondolaId == liftId)
+                    {
+                        _carriers.Remove(leg);
+                    }
+                }
+
+                _signature = long.MinValue; // the network is built again
             }
 
             private long Signature()

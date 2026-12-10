@@ -12,22 +12,55 @@ namespace Mogul.Simulation.Lifts.Detachable
     /// </summary>
     public sealed partial class DetachableLift : ISpeedControlledLift
     {
-        public float MaxSpeed => Type.MaxSpeed;
+        /// <summary>The maximum line speed: the type's, raised by a Stronger drive.</summary>
+        public float MaxSpeed => Modifiers.MaxSpeed(Type.MaxSpeed);
 
         public float TargetSpeed => State.TargetSpeed;
 
-        private readonly byte[] _riders;
-        private readonly bool[] _wantsCover;
+        private byte[] _riders;
+        private bool[] _wantsCover;
 
-        public DetachableLift(int id, DetachableCablePath path)
+        public DetachableLift(int id, DetachableCablePath path, LiftModifiers? modifiers = null)
         {
             Id = id;
             Path = path;
+            Modifiers = modifiers ?? LiftModifiers.None;
             Track = new DetachableTrack(path.Loop, path.Type.StationSpeedFactor);
-            Ring = new CarrierRing(Track.VirtualLength, path.Type.NominalSpacing);
+            Ring = new CarrierRing(Track.VirtualLength, Modifiers.Spacing(path.Type.NominalSpacing));
             _riders = new byte[Ring.Count];
             _wantsCover = new bool[Ring.Count];
-            State = CableDrive.StartedAt(path.Type.MaxSpeed);
+            State = CableDrive.StartedAt(MaxSpeed);
+            if (Modifiers.Covers)
+            {
+                HasCovers = true;
+            }
+        }
+
+        /// <summary>The fitted upgrades' figures (game-play-lift-upgrades design §1).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from the saved fitted upgrades (LiftUpgrades) when the lift is restored.")]
+        public LiftModifiers Modifiers { get; private set; }
+
+        /// <summary>
+        /// Applies new upgrade figures while the lift is stopped and empty (see <c>TowLift.ApplyModifiers</c>); Weather
+        /// covers are fitted through <see cref="SetCovers"/>.
+        /// </summary>
+        public void ApplyModifiers(LiftModifiers modifiers)
+        {
+            var oldMax = MaxSpeed;
+            Modifiers = modifiers;
+            var ring = new CarrierRing(Track.VirtualLength, modifiers.Spacing(Type.NominalSpacing));
+            if (ring.Count != Ring.Count)
+            {
+                _riders = new byte[ring.Count];
+                _wantsCover = new bool[ring.Count];
+            }
+
+            Ring = ring;
+            State.TargetSpeed = LiftModifiers.KeepShare(State.TargetSpeed, Type.MinSpeed, oldMax, MaxSpeed);
+            if (modifiers.Covers && !HasCovers)
+            {
+                SetCovers(true);
+            }
         }
 
         public int Id { get; }
@@ -42,7 +75,7 @@ namespace Mogul.Simulation.Lifts.Detachable
 
         public DetachableTrack Track { get; }
 
-        public CarrierRing Ring { get; }
+        public CarrierRing Ring { get; private set; }
 
         public int ChairCount => Ring.Count;
 
@@ -61,7 +94,7 @@ namespace Mogul.Simulation.Lifts.Detachable
         public double PreviousCableTravel { get; internal set; }
 
         /// <summary>Sets the line speed, clamped to [1.0 m/s, the type's maximum]; the cable eases towards it.</summary>
-        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(math.max(speed, Type.MinSpeed), Type.MaxSpeed);
+        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(math.max(speed, Type.MinSpeed), MaxSpeed);
 
         public void Start() => State.Running = true;
 

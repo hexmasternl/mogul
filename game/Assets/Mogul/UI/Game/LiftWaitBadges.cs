@@ -60,6 +60,23 @@ namespace Mogul.UI.Game
 
         public VisualElement Layer { get; }
 
+        /// <summary>
+        /// True while the queue times overlay is on (map-overlays spec "One wait label per lift"): the badges are hidden so
+        /// each lift has one wait label, and come back when it is turned off.
+        /// </summary>
+        public bool Suppressed
+        {
+            get => _suppressed;
+            set
+            {
+                _suppressed = value;
+                Layer.style.display = value ? DisplayStyle.None : DisplayStyle.Flex;
+                _sinceRefresh = float.MaxValue; // refresh as soon as they are back
+            }
+        }
+
+        private bool _suppressed;
+
         /// <summary>Badges shown now, by lift id.</summary>
         public IReadOnlyDictionary<int, Badge> Shown => _shown;
 
@@ -87,6 +104,11 @@ namespace Mogul.UI.Game
         /// <summary>Every frame: refreshes the set of badges now and then, and moves each over its base station.</summary>
         public void Tick(float deltaSeconds, Camera camera)
         {
+            if (_suppressed)
+            {
+                return;
+            }
+
             _sinceRefresh += deltaSeconds;
             if (_sinceRefresh >= RefreshSeconds)
             {
@@ -156,7 +178,7 @@ namespace Mogul.UI.Game
         }
 
         /// <summary>Above the base station: the network entrance moved up the line to the station, on the ground.</summary>
-        private static Vector3 WorldOf(GameSession session, in NetworkLift lift)
+        public static Vector3 WorldOf(GameSession session, in NetworkLift lift)
         {
             var axis = lift.Exit - lift.Entrance;
             var length = math.length(axis);

@@ -96,12 +96,73 @@ float4 MogulSnowMaskAt(float3 positionWS)
     return SAMPLE_TEXTURE2D(_MogulSnowMask, sampler_MogulSnowMask, uv);
 }
 
-// Shader Graph entry point for the terrain.
+// --- Map overlay tint (game-ui-map-overlays design §2) ------------------------------------------------------------
+// Globals, set by TerrainOverlayRenderer. With _MogulOverlayOn at 0 (no tint overlay on) the terrain pays one uniform compare.
+float _MogulOverlayOn;
+float4 _MogulOverlayBounds;       // xy = world X/Z of the grid's corner, zw = its size in metres
+float4 _MogulOverlayCells;        // xy = cells along X and Z, zw = 1 / cells
+float4 _MogulOverlayPalette[8];   // per class: rgb and opacity; class 0 is never tinted
+float4 _MogulOverlayStyle[8];     // per class: x = 1 for hatched
+float4 _MogulOverlayOutline;      // the line where two classes meet (token `ink`)
+TEXTURE2D(_MogulOverlayClasses);  // R8: class index / 255 per cell
+
+#define MOGUL_OVERLAY_HATCH_PERIOD 6.0
+#define MOGUL_OVERLAY_EDGE 0.1
+
+int MogulOverlayClassAt(int2 cell)
+{
+    cell = clamp(cell, int2(0, 0), (int2)_MogulOverlayCells.xy - 1);
+    return (int)round(LOAD_TEXTURE2D(_MogulOverlayClasses, cell).r * 255.0);
+}
+
+// Mirrors TerrainOverlayRenderer.TintAt (plus the class-edge line).
+float3 MogulOverlayTint(float3 color, float3 positionWS)
+{
+    if (_MogulOverlayOn < 0.5)
+    {
+        return color;
+    }
+
+    float2 cellF = (positionWS.xz - _MogulOverlayBounds.xy) / max(_MogulOverlayBounds.zw, 1e-3) * _MogulOverlayCells.xy;
+    int2 cell = (int2)floor(cellF);
+    if (cell.x < 0 || cell.y < 0 || cell.x >= (int)_MogulOverlayCells.x || cell.y >= (int)_MogulOverlayCells.y)
+    {
+        return color;
+    }
+
+    int k = clamp(MogulOverlayClassAt(cell), 0, 7);
+    float2 f = frac(cellF);
+    bool edge = (f.x < MOGUL_OVERLAY_EDGE && MogulOverlayClassAt(cell + int2(-1, 0)) != k)
+        || (f.x > 1.0 - MOGUL_OVERLAY_EDGE && MogulOverlayClassAt(cell + int2(1, 0)) != k)
+        || (f.y < MOGUL_OVERLAY_EDGE && MogulOverlayClassAt(cell + int2(0, -1)) != k)
+        || (f.y > 1.0 - MOGUL_OVERLAY_EDGE && MogulOverlayClassAt(cell + int2(0, 1)) != k);
+    if (k > 0)
+    {
+        float4 tint = _MogulOverlayPalette[k];
+        float a = tint.a;
+        if (_MogulOverlayStyle[k].x > 0.5)
+        {
+            float s = frac((positionWS.x + positionWS.z) / MOGUL_OVERLAY_HATCH_PERIOD);
+            a = s < 0.35 ? min(1.0, a * 2.2) : a * 0.6;
+        }
+
+        color = lerp(color, tint.rgb, a);
+    }
+
+    if (edge)
+    {
+        color = lerp(color, _MogulOverlayOutline.rgb, 0.6);
+    }
+
+    return color;
+}
+
+// Shader Graph entry point for the terrain: snow cover, then the map overlay tint on top.
 void MogulTerrainSnow_float(float3 BaseColor, float3 PositionWS, float3 NormalWS, out float3 Color, out float Coverage)
 {
     float4 mask = MogulSnowMaskAt(PositionWS);
     Coverage = MogulGroundCoverage(mask.g, mask.r, mask.b, _MogulNewSnowCm);
-    Color = lerp(BaseColor, MogulSnowAlbedo(NormalWS), Coverage);
+    Color = MogulOverlayTint(lerp(BaseColor, MogulSnowAlbedo(NormalWS), Coverage), PositionWS);
 }
 
 void MogulTerrainSnow_half(half3 BaseColor, half3 PositionWS, half3 NormalWS, out half3 Color, out half Coverage)

@@ -66,10 +66,12 @@ namespace Mogul.Simulation.Lifts.CableCar
 
         private readonly int[] _riders = new int[2];
 
-        public CableCar(int id, CableCarPath path)
+        public CableCar(int id, CableCarPath path, LiftModifiers? modifiers = null)
         {
             Id = id;
             Path = path ?? throw new ArgumentNullException(nameof(path));
+            Modifiers = modifiers ?? LiftModifiers.None;
+            State.LineSpeed = State.TripSpeed = MaxSpeed;
         }
 
         public int Id { get; }
@@ -90,15 +92,28 @@ namespace Mogul.Simulation.Lifts.CableCar
 
         // --- speed setting (lift-speed-control) --------------------------------------------------------------------
 
-        public float MaxSpeed => Type.MaxSpeed;
+        /// <summary>The maximum line speed: the type's, raised by a Stronger drive.</summary>
+        public float MaxSpeed => Modifiers.MaxSpeed(Type.MaxSpeed);
+
+        /// <summary>The fitted upgrades' figures (game-play-lift-upgrades design §1).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from the saved fitted upgrades (LiftUpgrades) when the lift is restored.")]
+        public LiftModifiers Modifiers { get; private set; }
+
+        /// <summary>Applies new upgrade figures; the line speed setting keeps its share of the range.</summary>
+        public void ApplyModifiers(LiftModifiers modifiers)
+        {
+            var oldMax = MaxSpeed;
+            Modifiers = modifiers;
+            State.LineSpeed = LiftModifiers.KeepShare(State.LineSpeed, Type.MinSpeed, oldMax, MaxSpeed);
+        }
 
         public float TargetSpeed => State.LineSpeed;
 
         /// <summary>People per hour at the set line speed.</summary>
         public float Capacity => (float)CableCarProfile.Capacity(Type.CabinSize, Length, State.LineSpeed);
 
-        /// <summary>Sets the line speed (clamped to 2.0–12.0 m/s); it takes effect from the next trip.</summary>
-        public void SetTargetSpeed(float speed) => State.LineSpeed = math.clamp(speed, Type.MinSpeed, Type.MaxSpeed);
+        /// <summary>Sets the line speed (clamped to 2.0 m/s – the maximum); it takes effect from the next trip.</summary>
+        public void SetTargetSpeed(float speed) => State.LineSpeed = math.clamp(speed, Type.MinSpeed, MaxSpeed);
 
         /// <summary>The figures at the set line speed.</summary>
         public CableCarFigures Figures => Path.Figures(State.LineSpeed);

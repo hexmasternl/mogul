@@ -38,9 +38,9 @@ namespace Mogul.Tests.Maintenance
             session.Lifts.AddChairLift(ChairCablePath.Build(
                 new ChairLiftLine(ChairLiftCatalogue.DoubleId, basePoint, basePoint + new float2(0f, length), Towers(length, 10)), session.Field));
 
-        public static DetachableLift Detachable(GameSession session, float2 basePoint, float length = 800f) =>
+        public static DetachableLift Detachable(GameSession session, float2 basePoint, float length = 800f, string typeId = DetachableLiftCatalogue.QuadId) =>
             session.Lifts.AddDetachableLift(DetachableCablePath.Build(
-                new DetachableLiftLine(DetachableLiftCatalogue.QuadId, basePoint, basePoint + new float2(0f, length), Towers(length, 12)), session.Field));
+                new DetachableLiftLine(typeId, basePoint, basePoint + new float2(0f, length), Towers(length, 12)), session.Field));
 
         public static BuiltServiceBuilding Garage(GameSession session, float2 centre)
         {

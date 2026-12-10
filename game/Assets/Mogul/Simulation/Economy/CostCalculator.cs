@@ -38,7 +38,7 @@ namespace Mogul.Simulation.Economy
         public Quote QuoteLine(string liftTypeId, float lengthM, int trees, int stations)
         {
             var price = Prices.Lift(liftTypeId);
-            var metres = (long)Math.Round(lengthM, MidpointRounding.AwayFromZero);
+            var metres = PriceList.WholeMetres(lengthM); // Stations + Line is Prices.LinePrice(...)
             return new Quote(new[]
             {
                 new QuotePart(QuotePartKind.Stations, stations * price.StationTaler),

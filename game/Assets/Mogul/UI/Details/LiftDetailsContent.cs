@@ -44,16 +44,42 @@ namespace Mogul.UI.Details
                 row.Add(stepper);
             }
 
+            MaxSpeedLabel = DetailsRows.Row(Root, "Max speed", "lift-max-speed");
+            if (session()?.Lifts.FindDetachableLift(liftId) != null)
+            {
+                ComfortLabel = DetailsRows.Row(Root, "Comfort", "lift-comfort");
+            }
+
             ConditionLabel = DetailsRows.Row(Root, "Condition", "lift-condition");
             StatusLabel = DetailsRows.Row(Root, "Status", "lift-status");
             LastMaintenanceLabel = DetailsRows.Row(Root, "Last maintenance", "lift-last-maintenance");
             QueueLabel = DetailsRows.Row(Root, "Queue", "lift-queue");
             WaitLabel = DetailsRows.Row(Root, "Wait now", "lift-wait");
             PeakWaitLabel = DetailsRows.Row(Root, "Peak wait today", "lift-peak-wait");
+            WindowSoldLabel = DetailsRows.Row(Root, "Passes sold at the window today", "lift-window-sold");
+            WindowWaitLabel = DetailsRows.Row(Root, "Average pass wait", "lift-window-wait");
             Gondola = GondolaDetailsBlock.For(Root, session, liftId);
             CableCar = CableCarDetailsBlock.For(Root, session, liftId);
             SummitMark = DetailsRows.Mark(Root, SummitStationText, "lift-summit");
+            Certificate = new LiftCertificateBlock(Root, session, liftId);
+            Upgrades = LiftUpgradesBlock.For(Root, session, liftId);
+            Replace = new LiftReplaceBlock(Root, session, liftId);
         }
+
+        /// <summary>The Certificate section (lift-inspections): state, next inspection, findings, required work and History.</summary>
+        public LiftCertificateBlock Certificate { get; }
+
+        /// <summary>The Upgrades section (lift-upgrades); null when no upgrade fits the lift.</summary>
+        public LiftUpgradesBlock Upgrades { get; }
+
+        /// <summary>Replace, the type choice and the preview (lift-replacement).</summary>
+        public LiftReplaceBlock Replace { get; }
+
+        /// <summary>The lift's maximum line speed with its upgrades (lift-upgrades "Upgrade effects on the lift").</summary>
+        public Label MaxSpeedLabel { get; }
+
+        /// <summary>The rider comfort with covers and heated seats; null for lifts other than detachables.</summary>
+        public Label ComfortLabel { get; }
 
         public int LiftId { get; }
 
@@ -100,6 +126,12 @@ namespace Mogul.UI.Details
 
         public Label PeakWaitLabel { get; }
 
+        /// <summary>Lift passes the base station's ticket window sold today (game-play-guest-amenities task 8.1).</summary>
+        public Label WindowSoldLabel { get; }
+
+        /// <summary>The average wait at the ticket window today.</summary>
+        public Label WindowWaitLabel { get; }
+
         private LiftCondition Condition => _session()?.Maintenance.ConditionOf(LiftId);
 
         public string Title => Facts.Name ?? Condition?.Lift.Label ?? "Lift";
@@ -120,19 +152,55 @@ namespace Mogul.UI.Details
             LengthLabel.text = Math.Round(length) + " m";
             CapacityLabel.text = Math.Round(capacity) + " riders / h";
             SpeedLabel.text = speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s";
+            MaxSpeedLabel.text = MaxSpeed(session).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s";
+            if (ComfortLabel != null)
+            {
+                ComfortLabel.text = Math.Round(session.Lifts.FindDetachableLift(LiftId)?.Comfort ?? 0f).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
             SlowerButton?.SetEnabled(speed > SetLiftSpeedCommand.Lowest + 1e-3f);
             FasterButton?.SetEnabled(speed < max - 1e-3f);
             ConditionLabel.text = ConditionText(c);
-            StatusLabel.text = StatusText(session.Maintenance, c);
+            StatusLabel.text = WorksText(session.LiftWorks.Find(LiftId)) ?? StatusText(session.Maintenance, c, session.Inspections);
             LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
             var stats = session.Visitors.QueueStats;
             QueueFigures(session, stats, out var queue, out var wait, out var peak);
             QueueLabel.text = queue.ToString(System.Globalization.CultureInfo.InvariantCulture);
             WaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(wait);
             PeakWaitLabel.text = Mogul.Simulation.Visitors.LiftQueueStats.Format(peak);
+            session.Visitors.PassFigures.TryGetValue(new StructureRef(StructureKind.Lift, LiftId), out var window);
+            WindowSoldLabel.text = (window?.ServedToday ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            WindowWaitLabel.text = Math.Round(window?.AverageWaitMinutes ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture) + " min";
             Gondola?.Refresh();
             CableCar?.Refresh();
             DetailsRows.ShowMark(SummitMark, session.IsSummitLift(LiftId));
+            Certificate.Refresh();
+            Upgrades?.Refresh();
+            Replace.Refresh();
+        }
+
+        /// <summary>
+        /// The works status (lift-works "Works status"), which goes before the condition status: "Upgrade works – 2 days
+        /// left" or "Being replaced – 14 days left", the days rounded up; null without works.
+        /// </summary>
+        public static string WorksText(Mogul.Simulation.Lifts.LiftWorksJob job)
+        {
+            if (job == null)
+            {
+                return null;
+            }
+
+            var days = job.DaysLeft;
+            return (job.Kind == Mogul.Simulation.Lifts.LiftWorksKind.Upgrade ? "Upgrade works" : "Being replaced") + " – "
+                + (days == 1 ? "1 day" : days + " days") + " left";
+        }
+
+        /// <summary>The lift's maximum line speed with its upgrades.</summary>
+        private float MaxSpeed(GameSession session)
+        {
+            var lifts = session.Lifts;
+            return lifts.Find(LiftId)?.MaxSpeed ?? lifts.FindChairLift(LiftId)?.MaxSpeed ?? lifts.FindDetachableLift(LiftId)?.MaxSpeed
+                ?? lifts.FindGondolaLift(LiftId)?.MaxSpeed ?? lifts.FindCableCar(LiftId)?.MaxSpeed ?? 0f;
         }
 
         private void Figures(GameSession session, out float length, out float capacity, out float speed, out float max)
@@ -249,7 +317,35 @@ namespace Mogul.UI.Details
         /// Running, Broken down or Closed for safety; while a mechanic has claimed the lift, "Mechanic on the way" until
         /// they arrive and "Being serviced" while they are at the station.
         /// </summary>
-        public static string StatusText(MaintenanceSystem maintenance, LiftCondition c)
+        public static string StatusText(MaintenanceSystem maintenance, LiftCondition c) => StatusText(maintenance, c, null);
+
+        /// <summary>
+        /// The status with the certificate (lift-inspections, design §1), in this order: Broken down, Closed for safety,
+        /// Mechanic on the way or Being serviced; then "Awaiting inspection" when an inspection is booked and the lift may
+        /// not run; then "No certificate" when the certificate is not Valid; else Running.
+        /// </summary>
+        public static string StatusText(MaintenanceSystem maintenance, LiftCondition c, InspectionSystem inspections)
+        {
+            var text = StatusTextWithoutCertificate(maintenance, c);
+            var cert = inspections?.CertificateOf(c.LiftId);
+            if (cert == null || c.Status != LiftStatus.Running || text != LiftWearTable.NameOf(LiftStatus.Running))
+            {
+                return text;
+            }
+
+            if (cert.HasBooking && !inspections.MayRun(c.LiftId))
+            {
+                return AwaitingInspectionText;
+            }
+
+            return cert.State != CertificateState.Valid ? NoCertificateText : text;
+        }
+
+        public const string AwaitingInspectionText = "Awaiting inspection";
+
+        public const string NoCertificateText = "No certificate";
+
+        private static string StatusTextWithoutCertificate(MaintenanceSystem maintenance, LiftCondition c)
         {
             var mechanic = c.ClaimedBy != 0 ? maintenance.State.FindMechanic(c.ClaimedBy) : null;
             if (mechanic != null && mechanic.ClaimedLiftId == c.LiftId)

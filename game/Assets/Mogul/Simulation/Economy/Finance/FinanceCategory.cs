@@ -1,0 +1,95 @@
+using Mogul.Simulation.Structures;
+
+namespace Mogul.Simulation.Economy.Finance
+{
+    /// <summary>
+    /// What a booking was for (game-play-finance-panel design §1): one list for all money. Later changes add their
+    /// bookings here (Food &amp; drink and Rentals by game-play-guest-amenities, Ski school by game-play-ski-school-lessons).
+    /// The numeric values are saved: never reorder, only append.
+    /// </summary>
+    public enum FinanceCategory
+    {
+        // Income
+        LiftPasses = 0,
+        Accommodation = 1,
+        FoodAndDrink = 2,
+        SkiSchool = 3,
+        Rentals = 4,
+        OtherIncome = 5,
+
+        // Expenses
+        Construction = 6,
+        LandAndPermits = 7,
+        RunningCosts = 8,
+        Wages = 9,
+        Research = 10,
+        Snowmaking = 11,
+        Loans = 12,
+        OtherExpenses = 13,
+    }
+
+    /// <summary>Classification and display names of the finance categories.</summary>
+    public static class FinanceCategories
+    {
+        /// <summary>The number of categories.</summary>
+        public const int Count = 14;
+
+        private static readonly string[] Names =
+        {
+            "Lift passes", "Accommodation", "Food & drink", "Ski school", "Rentals", "Other income",
+            "Construction", "Land & permits", "Running costs", "Wages", "Research", "Snowmaking", "Loans", "Other expenses",
+        };
+
+        /// <summary>Whether <paramref name="category"/> is an income category (otherwise an expense).</summary>
+        public static bool IsIncome(FinanceCategory category) => category <= FinanceCategory.OtherIncome;
+
+        /// <summary>The name shown to the player.</summary>
+        public static string DisplayName(FinanceCategory category) => Names[(int)category];
+
+        /// <summary>Every category in display order: income first, then expenses.</summary>
+        public static FinanceCategory[] All { get; } = BuildAll();
+
+        private static FinanceCategory[] BuildAll()
+        {
+            var all = new FinanceCategory[Count];
+            for (var i = 0; i < Count; i++)
+            {
+                all[i] = (FinanceCategory)i;
+            }
+
+            return all;
+        }
+    }
+
+    /// <summary>
+    /// One change of the balance with its category and structure. <see cref="Amount"/> is signed by its effect on the
+    /// balance (income positive, expense negative); a refund is a positive amount in an expense category and so lowers
+    /// that expense.
+    /// </summary>
+    public readonly struct FinanceBooking
+    {
+        public FinanceBooking(long amount, FinanceCategory category, StructureRef? structure = null)
+        {
+            Amount = amount;
+            Category = category;
+            Structure = structure;
+        }
+
+        /// <summary>The change of the balance in Taler (+ income, - expense).</summary>
+        public long Amount { get; }
+
+        public FinanceCategory Category { get; }
+
+        /// <summary>The structure the booking belongs to; null for resort-wide bookings.</summary>
+        public StructureRef? Structure { get; }
+
+        /// <summary>The booking's contribution to its category total: income positive for income categories, spent amount for expense categories.</summary>
+        public long CategoryAmount => FinanceCategories.IsIncome(Category) ? Amount : -Amount;
+
+        /// <summary>An expense of <paramref name="expenseTaler"/> (the balance drops).</summary>
+        public static FinanceBooking Expense(long expenseTaler, FinanceCategory category, StructureRef? structure = null) =>
+            new FinanceBooking(-expenseTaler, category, structure);
+
+        public override string ToString() => $"{Category} {Amount}" + (Structure.HasValue ? " " + Structure.Value : "");
+    }
+}

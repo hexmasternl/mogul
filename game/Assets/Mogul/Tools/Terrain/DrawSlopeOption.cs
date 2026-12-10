@@ -200,7 +200,14 @@ namespace Mogul.Tools.Terrain
 
         public SlopePreviewView View { get; private set; }
 
-        public SteepnessOverlayView Overlay { get; private set; }
+        /// <summary>
+        /// Whether the map's steepness overlay is on (slope-creator "Steepness overlay while drawing"): Draw slope forces it
+        /// through <see cref="Mogul.Simulation.Viewing.MapOverlayService.PushOverride"/> and restores the player's overlay when it ends.
+        /// </summary>
+        public bool ShowsSteepness => Mogul.Simulation.Viewing.MapOverlayService.HasCurrent
+                                      && Mogul.Simulation.Viewing.MapOverlayService.Current.IsActive(Mogul.Simulation.Viewing.MapOverlayIds.Steepness);
+
+        private bool _overriding;
 
         /// <summary>The floating spent amounts still on screen.</summary>
         public IReadOnlyList<FloatingSpentAmount> Floating => _floating;
@@ -216,7 +223,7 @@ namespace Mogul.Tools.Terrain
         {
             Reset();
             View = SlopePreviewView.Create(_parent, _marker, _translucent);
-            Overlay = SteepnessOverlayView.Create(_parent, _translucent);
+            _overriding = Mogul.Simulation.Viewing.MapOverlayService.Current.PushOverride(Mogul.Simulation.Viewing.MapOverlayIds.Steepness);
             BuildPointer.ScrollClaimed = true;
         }
 
@@ -225,9 +232,13 @@ namespace Mogul.Tools.Terrain
             BuildPointer.ScrollClaimed = false;
             ClearHighlight();
             View?.Dispose();
-            Overlay?.Dispose();
+            if (_overriding && Mogul.Simulation.Viewing.MapOverlayService.HasCurrent)
+            {
+                Mogul.Simulation.Viewing.MapOverlayService.Current.PopOverride();
+            }
+
+            _overriding = false;
             View = null;
-            Overlay = null;
             foreach (var f in _floating)
             {
                 f.Label.RemoveFromHierarchy();
@@ -582,8 +593,7 @@ namespace Mogul.Tools.Terrain
             var at = EndZone.Centre;
             ClearHighlight();
             Reset();
-            View?.HideAll();
-            Overlay?.Invalidate();
+            View?.HideAll(); // the steepness overlay follows the edit itself (GameSession.TerrainEdited)
             UpdatePreview(at);
             Draw();
             return true;
@@ -680,8 +690,6 @@ namespace Mogul.Tools.Terrain
                 View.ShowSlope(Plan, _bends, Selected, _handleRadius, field);
                 Highlight();
             }
-
-            Overlay?.Show(Step == 3 && Plan != null ? Plan.Profile.PointAt(Plan.Length * 0.5f) : Preview.Centre, field);
         }
 
         private static bool HasLift(GameSession session, ZoneChoice zone, bool exit)

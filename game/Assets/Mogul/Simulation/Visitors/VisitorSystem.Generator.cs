@@ -168,6 +168,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             group.Budget = BudgetFor(home.Budgets, group.Id);
+            InitIdentity(group);
             return group;
         }
 
@@ -185,6 +186,23 @@ namespace Mogul.Simulation.Visitors
         }
 
         private const uint BudgetSalt = 0x62756467; // "budg"
+
+        /// <summary>Finishes a new group's members: a visitor travelling alone is a little more patient (visitor-mood design §1).</summary>
+        private void InitIdentity(VisitorGroup group)
+        {
+            // The lesson each member wants (game-play-ski-school-lessons design §2), from their level and the group's budget.
+            foreach (var id in group.Members)
+            {
+                var m = Registry.Find(id);
+                m.Lesson = LessonTypes.Draw(m.Skill, group.Budget ?? Economy.ResortValue.VisitorBudget.Standard, m.AppearanceSeed, Tuning);
+            }
+
+            if (group.Members.Count == 1)
+            {
+                var v = Registry.Find(group.Members[0]);
+                v.Patience = VisitorNames.WithSoloBonus(v.Patience);
+            }
+        }
 
         /// <summary>The day's day visitors, arriving from <paramref name="arriveFrom"/> to 10:00; returns the first group or null.</summary>
         private VisitorGroup DayVisitors(IVisitorWorld world, long day, System.DateTime date, float phase, float repFactor, float arriveFrom)
@@ -234,11 +252,14 @@ namespace Mogul.Simulation.Visitors
                     StayDays = 1,
                     ArriveAt = At(day, arriveHour),
                     LeaveAt = At(day, leaveHour),
+                    Budget = Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard,
                 });
                 for (var m = 0; m < size; m++)
                 {
                     Registry.AddMember(group, NewMember(ref _generatorRandom));
                 }
+
+                InitIdentity(group);
 
                 first ??= group;
                 remaining -= size;
@@ -286,11 +307,12 @@ namespace Mogul.Simulation.Visitors
                 Registry.AddMember(group, NewMember(ref _generatorRandom));
             }
 
-            if (kind == VisitorKind.StayGuest)
-            {
-                group.Budget = BudgetFor(home.Budgets, group.Id);
-            }
+            group.Budget = kind == VisitorKind.StayGuest
+                ? BudgetFor(home.Budgets, group.Id)
+                : Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard;
+            InitIdentity(group);
 
+            _world = world; // going out on arrival sees the world's rentals, sales points and amenities
             SyncNetwork(world, now);
             UpdateGroups(world, now);
             return group;

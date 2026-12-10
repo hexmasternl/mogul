@@ -290,7 +290,8 @@ namespace Mogul.Simulation.Visitors
                 var taler = RentalPricing.Price * daysLeft;
                 if (taler > 0)
                 {
-                    world.Receive(taler);
+                    world.Receive(taler, Economy.Finance.FinanceCategory.Rentals, new StructureRef(StructureKind.Retail, rentalId));
+                    Spend(v, taler);
                 }
 
                 Income.StartDay(day);
@@ -419,6 +420,11 @@ namespace Mogul.Simulation.Visitors
             v.Edge = -1;
             v.Route.Clear();
             v.Node = NearestNode(v.Position);
+            if (TryWalkToPassOrAfter(world, v, now)) // a pass, a locker and a lesson after the rental (guest amenities, ski school)
+            {
+                return;
+            }
+
             Decide(world, v, now);
         }
     }
@@ -638,10 +644,11 @@ namespace Mogul.Simulation.Visitors
         {
             var shopId = v.RetailId;
             var sale = v.ShopSale;
+            Spend(v, sale);
             var margin = (long)Math.Round(sale * (double)Tuning.ShopMargin, MidpointRounding.AwayFromZero);
             if (margin > 0)
             {
-                world.Receive(margin);
+                world.Receive(margin, Economy.Finance.FinanceCategory.OtherIncome, new StructureRef(StructureKind.Retail, shopId));
                 Income.StartDay(DayOf(now));
                 Income.Shop(new StructureRef(StructureKind.Retail, shopId), margin);
             }

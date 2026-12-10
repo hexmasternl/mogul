@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Economy;
+using Mogul.Simulation.Economy.Finance;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Terrain.Editing;
 
@@ -21,6 +22,12 @@ namespace Mogul.Simulation.Session
 
         /// <summary>The resort's money; the only code that changes the balance.</summary>
         public Ledger Ledger { get; } = new Ledger(StartingBalanceTaler);
+
+        /// <summary>Totals per category and structure, daily closing balances and monthly results (game-play-finance-panel).</summary>
+        public FinanceRecords Finance { get; }
+
+        [Mogul.Simulation.Saving.NotSaved("Carries the price of the build just charged to RecordBuilt within the same build call.")]
+        private long _pendingBuildCostTaler;
 
         /// <summary>The resort's money (Taler), read from and written to <see cref="Ledger"/>.</summary>
         public long BalanceTaler
@@ -64,93 +71,168 @@ namespace Mogul.Simulation.Session
         public bool RemoveRunningCostSource(IRunningCostSource source) => _runningCostSources.Remove(source);
 
         /// <summary>
-        /// What the resort costs per game hour right now: every running lift (drive on) and every standing apartment
-        /// at its price-list running cost, plus the registered sources. Types without a price list entry cost nothing.
-        /// Allocates nothing.
+        /// What the resort costs per game hour right now: every running lift (drive on) and every standing building at
+        /// its price-list running cost, plus the registered sources. Types without a price list entry cost nothing.
+        /// Allocates nothing (after the first call).
         /// </summary>
         public double RunningCostPerHourTaler()
         {
-            var prices = Prices;
+            var rates = _rateScratch;
+            CollectRunningCostRates(rates);
             double sum = 0;
+            for (var i = 0; i < rates.Count; i++)
+            {
+                sum += rates[i].PerHourTaler;
+            }
+
+            return sum;
+        }
+
+        [Mogul.Simulation.Saving.NotSaved("Scratch list reused every step; refilled from the structures.")]
+        private readonly List<RunningCostRate> _rateScratch = new List<RunningCostRate>();
+
+        /// <summary>
+        /// Fills <paramref name="into"/> (cleared first) with the running cost per game hour of every running lift,
+        /// every standing building with its options, and the parking lots and registered sources (resort-wide entries
+        /// with no structure), one entry per structure (game-play-finance-panel design §3). Allocates nothing once
+        /// the list has grown.
+        /// </summary>
+        public void CollectRunningCostRates(List<RunningCostRate> into)
+        {
+            into.Clear();
+            var prices = Prices;
             var tows = Lifts.TowLifts;
             for (var i = 0; i < tows.Count; i++)
             {
-                if (tows[i].State.Running && prices.TryGetLift(tows[i].Type.Id, out var p))
+                if (tows[i].State.Running && !LiftWorks.HasWorks(tows[i].Id) && prices.TryGetLift(tows[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler;
+                    AddLiftRate(into, tows[i].Id, p.RunningPerHourTaler * tows[i].Modifiers.RunningCostFactor);
                 }
             }
 
             var chairs = Lifts.ChairLifts;
             for (var i = 0; i < chairs.Count; i++)
             {
-                if (chairs[i].State.Running && prices.TryGetLift(chairs[i].Type.Id, out var p))
+                if (chairs[i].State.Running && !LiftWorks.HasWorks(chairs[i].Id) && prices.TryGetLift(chairs[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler;
+                    AddLiftRate(into, chairs[i].Id, p.RunningPerHourTaler * chairs[i].Modifiers.RunningCostFactor);
                 }
             }
 
             var detachables = Lifts.DetachableLifts;
             for (var i = 0; i < detachables.Count; i++)
             {
-                if (detachables[i].State.Running && prices.TryGetLift(detachables[i].Type.Id, out var p))
+                if (detachables[i].State.Running && !LiftWorks.HasWorks(detachables[i].Id) && prices.TryGetLift(detachables[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(detachables[i]);
+                    AddLiftRate(into, detachables[i].Id, p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(detachables[i]) * detachables[i].Modifiers.RunningCostFactor);
                 }
             }
 
             var gondolas = Lifts.GondolaLifts;
             for (var i = 0; i < gondolas.Count; i++)
             {
-                if (gondolas[i].State.Running && prices.TryGetLift(gondolas[i].Type.Id, out var p))
+                if (gondolas[i].State.Running && !LiftWorks.HasWorks(gondolas[i].Id) && prices.TryGetLift(gondolas[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondolas[i]);
+                    AddLiftRate(into, gondolas[i].Id, p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondolas[i]) * gondolas[i].Modifiers.RunningCostFactor);
                 }
             }
 
             var cableCars = Lifts.CableCars;
             for (var i = 0; i < cableCars.Count; i++)
             {
-                if (cableCars[i].State.Running && prices.TryGetLift(cableCars[i].Type.Id, out var p))
+                if (cableCars[i].State.Running && !LiftWorks.HasWorks(cableCars[i].Id) && prices.TryGetLift(cableCars[i].Type.Id, out var p))
                 {
-                    sum += p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCars[i]);
+                    AddLiftRate(into, cableCars[i].Id, p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCars[i]) * cableCars[i].Modifiers.RunningCostFactor);
                 }
             }
 
             var apartments = Apartments.All;
             for (var i = 0; i < apartments.Count; i++)
             {
-                if (prices.TryGetBuilding(apartments[i].DesignId, out var p))
-                {
-                    sum += p.RunningPerHourTaler;
-                }
-
-                sum += AccommodationOptions.RunningCostPerHourTaler(
-                    new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, apartments[i].Id));
+                AddBuildingRate(into, Mogul.Simulation.Structures.StructureKind.Apartment, apartments[i].Id, apartments[i].DesignId, prices);
             }
 
             var hotels = Hotels.All;
             for (var i = 0; i < hotels.Count; i++)
             {
-                if (prices.TryGetBuilding(hotels[i].DesignId, out var p))
-                {
-                    sum += p.RunningPerHourTaler;
-                }
-
-                sum += AccommodationOptions.RunningCostPerHourTaler(
-                    new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Hotel, hotels[i].Id));
+                AddBuildingRate(into, Mogul.Simulation.Structures.StructureKind.Hotel, hotels[i].Id, hotels[i].DesignId, prices);
             }
 
-            sum += ParkingLots.RunningCostPerHourTaler(prices);
-            sum += RetailRunningCostPerHourTaler(prices);
-            sum += LodgingRunningCostPerHourTaler(prices);
+            var retail = Retail.All;
+            for (var i = 0; i < retail.Count; i++)
+            {
+                if (prices.TryGetBuilding(retail[i].DesignId, out var p))
+                {
+                    AddRate(into, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Retail, retail[i].Id), p.RunningPerHourTaler);
+                }
+            }
 
+            var lodging = Lodging.All;
+            for (var i = 0; i < lodging.Count; i++)
+            {
+                AddBuildingRate(into, Mogul.Simulation.Structures.StructureKind.Lodging, lodging[i].Id, lodging[i].DesignId, prices);
+            }
+
+            var amenities = Amenities.All;
+            for (var i = 0; i < amenities.Count; i++)
+            {
+                AddBuildingRate(into, Mogul.Simulation.Structures.StructureKind.Amenity, amenities[i].Id, amenities[i].DesignId, prices);
+            }
+
+            AddRate(into, null, ParkingLots.RunningCostPerHourTaler(prices));
             for (var i = 0; i < _runningCostSources.Count; i++)
             {
-                sum += _runningCostSources[i].RunningCostPerHourTaler(prices);
+                AddRate(into, null, _runningCostSources[i].RunningCostPerHourTaler(prices));
+            }
+        }
+
+        private static void AddRate(List<RunningCostRate> into, Mogul.Simulation.Structures.StructureRef? structure, double perHour)
+        {
+            if (perHour != 0)
+            {
+                into.Add(new RunningCostRate(structure, FinanceCategory.RunningCosts, perHour));
+            }
+        }
+
+        private static void AddLiftRate(List<RunningCostRate> into, int liftId, double perHour) =>
+            AddRate(into, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, liftId), perHour);
+
+        /// <summary>A building's price-list running cost plus its enabled accommodation options, as one entry.</summary>
+        private void AddBuildingRate(List<RunningCostRate> into, Mogul.Simulation.Structures.StructureKind kind, int id, string designId, PriceList prices)
+        {
+            var structure = new Mogul.Simulation.Structures.StructureRef(kind, id);
+            double perHour = prices.TryGetBuilding(designId, out var p) ? p.RunningPerHourTaler : 0;
+            perHour += AccommodationOptions.RunningCostPerHourTaler(structure);
+            AddRate(into, structure, perHour);
+        }
+
+        /// <summary>The vertical rise of lift <paramref name="liftId"/> (any kind) in whole metres, 0 when unknown.</summary>
+        public int LiftRiseMetres(int liftId)
+        {
+            float rise = 0f;
+            var tow = Lifts.Find(liftId);
+            if (tow != null)
+            {
+                rise = tow.Plan.Rise;
+            }
+            else if (Lifts.FindChairLift(liftId) is { } chair)
+            {
+                rise = chair.Path.TopGroundAltitude - chair.Path.BaseGroundAltitude;
+            }
+            else if (Lifts.FindDetachableLift(liftId) is { } detachable)
+            {
+                rise = detachable.Path.TopGroundAltitude - detachable.Path.BaseGroundAltitude;
+            }
+            else if (Lifts.FindGondolaLift(liftId) is { } gondola)
+            {
+                rise = gondola.Path.TopGroundAltitude - gondola.Path.BaseGroundAltitude;
+            }
+            else if (Lifts.FindCableCar(liftId) is { } cableCar)
+            {
+                rise = cableCar.Path.TopGroundAltitude - cableCar.Path.BaseGroundAltitude;
             }
 
-            return sum;
+            return (int)System.Math.Round(rise);
         }
 
         /// <summary>Accrues one step's running costs over the <paramref name="gameSeconds"/> of calendar time it covered.</summary>
@@ -158,7 +240,8 @@ namespace Mogul.Simulation.Session
         {
             if (gameSeconds > 0)
             {
-                RunningCosts.Accrue(gameSeconds, RunningCostPerHourTaler(), Ledger);
+                CollectRunningCostRates(_rateScratch);
+                RunningCosts.Accrue(gameSeconds, _rateScratch, Ledger);
             }
         }
 
@@ -183,7 +266,9 @@ namespace Mogul.Simulation.Session
                 return new Affordability(AffordabilityKind.PriceChanged, fresh.TotalTaler, BalanceTaler);
             }
 
-            return Ledger.Charge(fresh);
+            var charged = Ledger.Charge(fresh, FinanceCategory.Construction);
+            _pendingBuildCostTaler = charged.IsOk ? fresh.TotalTaler : 0;
+            return charged;
         }
     }
 }

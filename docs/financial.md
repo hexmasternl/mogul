@@ -115,7 +115,7 @@ Staff are hired by role. Each role has a daily wage and a contract type.
 | Groomer driver | Night grooming | Tl 210 |
 | Snowmaker | Snowmaking at night | Tl 200 |
 | Ticket seller | Ticket offices | Tl 140 |
-| Ski instructor | Ski school, per group of up to 8 | Tl 190 |
+| Ski instructor | Ski school, per group of up to 8 (built: 3–10 per school, hired in the school's panel, paid every season day 1 November–30 April and booked as wages of the school) | Tl 190 |
 | Hotel staff | 1 per 4 rooms (more for higher stars) | Tl 130 |
 | Restaurant staff | Per seats | Tl 130 |
 | Manager | One per 25 staff; without enough managers, staff work less efficiently | Tl 300 |
@@ -162,7 +162,7 @@ Stars are not bought: they are earned from a quality score based on room standar
 | --- | --- | --- |
 | **Food and drink** | Restaurants, mountain huts, cafés, bars | Lunch, coffee, après-ski. More on cold and bad-weather days. |
 | **Rental** | Visitors without their own gear | Per day, skis or board, boots, helmet |
-| **Ski school** | Beginners and children | Per lesson day; group or private |
+| **Ski school** | Beginners and some Novices | Per lesson session: kids group, adult group or private (see below) |
 | **Shops** | Clothing, souvenirs | Small but steady |
 | **Parking** | Day visitors by car | Per car per day; optional |
 | **Spa and pool** | Stay guests | Later buildings; earns most on bad-weather days |
@@ -170,6 +170,18 @@ Stars are not bought: they are earned from a quality score based on room standar
 ### Retail (game-play-ski-rental-and-shop)
 
 Four retail designs, priced in `DefaultPrices` (build / running per game hour): Ski rental Tl 250,000 / Tl 20 (valley, 16 × 12 m, serves 90 visitors per game hour), Slope-side rental Tl 150,000 / Tl 14 (anywhere, 10 × 8 m, 45 per hour), Sports shop Tl 180,000 / Tl 15 (valley, 14 × 10 m, 20 shoppers at once) and Slope-side shop Tl 90,000 / Tl 10 (anywhere, 8 × 6 m, 8 shoppers). Building charges the design plus the trees under it; running costs are booked with the other hourly costs. Income keeps two more categories next to accommodation and lift passes, **Rental** and **Shops**, today and this season and per building (the `IncomeCategories` view). Beginners who need gear (about half of them) rent at the nearest rental before their first lift: one rental price for every rental (default Tl 25 per ski day, 0–999, set in the rental details) paid for the remaining ski days of the stay when it is at most Tl 30 × the group tolerance; otherwise they ski without gear for the stay. A wait over 30 minutes, or 16:00, means no gear today. Many price refusals (25 and at least 35 % in 5 days) raise a warning. After skiing 30 % of stay guests and 15 % of day visitors visit the nearest open shop (until 19:00) for 15–30 minutes; 60 % buy for Tl 10–80 and the resort books a 25 % margin.
+
+### Guest amenities (game-play-guest-amenities)
+
+Three amenities, buildable anywhere on the map and priced in `DefaultPrices` (build / running per game hour): Lift pass office Tl 80,000 / Tl 8 (10 × 8 m, sells 120 passes per game hour), Locker room Tl 60,000 / Tl 4 (8 × 6 m, 80 lockers) and Toilet block Tl 40,000 / Tl 5 (6 × 4 m, 6 at once). The ticket window every lift has at its base station costs nothing.
+
+- **Lift passes at sales points.** Pass income is no longer booked when a visitor arrives but when a pass office or lift window sells the pass (§7, [visitors.md](visitors.md) §7). It is still Lift passes income, and is also kept per sales point (today and this season), with passes sold, average wait and give-ups today shown in the office's and the lift's details. Visitors who give up in line pay nothing.
+- **Locker income.** One locker price per day for every locker room (default Tl 5, 0–99, set in a locker room's details with − / field / +). Each rental books the price as **Lockers** income (the sixth `IncomeCategories` entry, today, this season and per locker room), shown under Other income in the finance panel.
+- Toilets are free to use; they earn through resort value (Services) and visitor mood.
+
+### Ski school (game-play-ski-school-lessons)
+
+One price per lesson type for every ski school, set in the ski school panel with − / field / + in steps of Tl 5 (0–999): kids group Tl 45, adult group Tl 55 and private Tl 160 by default. A visitor books when the price is at most the lesson's value (Tl 50, Tl 60, Tl 180) times their group's tolerance; the school earns the price per pupil per session as **Ski school** income (today, this season and per school, the fifth `IncomeCategories` entry). Instructors cost Tl 190 each per season day, booked as wages of their school once a day; the school's running cost in its details includes them. Many refusals for price, or for lack of free instructors (25 and at least 35 % in 5 days), raise a warning.
 
 ## 7. Will visitors pay? Value for money
 
@@ -232,6 +244,10 @@ pass value = reference value of the terrain this visitor can ski
 ### Changing value during a stay
 
 Multi-day passes are bought for the whole stay. If the conditions turn bad (rain, many closures), guests who bought an expensive pass feel cheated and lose mood. The player can set a **conditions policy**: an automatic discount or a refund voucher when more than a set share of the terrain is closed. It costs money, but protects reputation.
+
+### Where passes are sold (game-play-guest-amenities)
+
+The pass price is accepted or refused as above, but the purchase now happens at a **sales point**: a lift pass office (120 sales per game hour) or the ticket window at every lift's base station (30 per hour). Visitors pick the one with the shortest walk plus wait, so a single busy window builds a line that a nearby office relieves. A visitor in line for more than 45 minutes gives up and pays nothing that day (a day visitor goes home; a stay guest tries again tomorrow), so slow sales points cost both income and mood.
 
 ### Accommodation value
 
@@ -353,6 +369,14 @@ The first playable version (game plan §15) needs:
 - **Build costs:** a lift costs two stations plus its length in whole metres times the price per metre plus the corridor trees (a 640 m T-bar is Tl 684,000 plus trees); an apartment its design plus the trees under it; a flatten its earthworks plus the trees and rocks it clears. Every build tool shows the price and its parts in the step bar and charges exactly that on Confirm or Place. A build that costs more than the balance, or any build while the balance is negative, cannot be confirmed (no overdraft for building).
 - **Running costs:** running lifts and standing apartments accrue their hourly cost every simulation step over game (calendar) time and are booked once per game hour in whole Taler, carrying the rounding remainder. Bookings may take the balance below zero. Lifts cost money only while their drive runs; there are no opening hours yet, so a running lift also costs at night.
 - **Lift pass prices:** 1-, 3-, 5- and 7-day passes (defaults Tl 45, 120, 190, 250; 0 to 999) set in the Lift passes panel of the Resort menu and saved with the game. Nothing sells them yet.
+
+### Implemented so far (game-play-finance-panel)
+
+- **Categories:** every booking in the `Ledger` carries a `FinanceCategory` and, when it belongs to one, a structure. Income: Lift passes, Accommodation, Food & drink, Ski school, Rentals, Other income. Expenses: Construction, Land & permits, Running costs, Wages, Research, Snowmaking, Loans (reserved, nothing books into it yet), Other expenses. A refund is income in an expense category and lowers that expense. Inspection fees count as Running costs of the lift.
+- **Running costs per structure:** the hourly booking is one balance change made of one part per structure (and a resort-wide part for parking and registered sources); each part carries its own rounding remainder.
+- **Records:** `FinanceRecords` keeps totals per category and per structure for today, this month and the season year (1 November to 31 October), the closing balance of every day of the season year, and monthly results (earlier season years keep their 12 months). Saved with the game (format 24).
+- **Lift-pass share:** at the day change the day's Lift passes income is shared over the lifts by rides times vertical rise in whole metres (remainder to the largest weight, ties to the lowest id). This only changes the per-structure figures.
+- **Finance panel:** Resort menu, Finances: tabs Today, This month and Season, summary with Profit or Loss, one row per category with money, a balance line chart, a result-per-month bar chart (losses hatched below zero), and the structures sorted by operating profit (income minus running costs; build cost shown separately) with a flip button. Tapping a chart shows its value in a caption; tapping a structure row selects it and moves the camera there. Not yet: daily report, season summary, pricing panel, CSV export.
 
 ## 13. Open questions
 

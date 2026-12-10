@@ -3,6 +3,10 @@ using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Session;
 using Mogul.Tests.Lifts;
 using NUnit.Framework;
+using System.Linq;
+using Mogul.Simulation.Slopes;
+using Mogul.Tests.Maintenance;
+using Unity.Mathematics;
 using static Mogul.Tests.Lifts.TowLineSolverTests;
 
 namespace Mogul.Tests.Economy.ResortValue
@@ -23,9 +27,12 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.IsTrue(result.IsAvailable(ResortFactor.LiftService));
             Assert.IsTrue(result.IsAvailable(ResortFactor.Accommodation));
             Assert.IsTrue(result.IsAvailable(ResortFactor.Services));
-            Assert.IsFalse(result.IsAvailable(ResortFactor.Terrain));
-            Assert.IsFalse(result.IsAvailable(ResortFactor.FoodAndDrink));
-            Assert.IsFalse(result.IsAvailable(ResortFactor.ValueForMoney));
+            Assert.IsTrue(result.IsAvailable(ResortFactor.Terrain));
+            Assert.IsTrue(result.IsAvailable(ResortFactor.FoodAndDrink));
+            Assert.IsTrue(result.IsAvailable(ResortFactor.ValueForMoney));
+            Assert.IsFalse(result.IsAvailable(ResortFactor.PisteQuality), "no grooming or surfaces yet");
+            Assert.IsFalse(result.IsAvailable(ResortFactor.SnowConditions), "no conditions score yet");
+            Assert.AreEqual(0f, result.Score(ResortFactor.Terrain));
             Assert.AreEqual(0f, result.Score(ResortFactor.LiftService));
             Assert.LessOrEqual(result.Value, 15f);
         }
@@ -45,6 +52,80 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.Greater(session.ResortValueView.Result.Score(ResortFactor.LiftService), 60f);
             session.Step();
             Assert.AreEqual(1, changes, "nothing changed, so no new calculation");
+        }
+
+        // ---- game-visitor-park-evaluation 3.3: every buildable system is valued ----
+
+        private static GameSession WorldWithLift()
+        {
+            var session = MaintenanceTestWorld.Session();
+            MaintenanceTestWorld.Tow(session, TowLiftCatalogue.ButtonId, new float2(400f, 400f), 400f);
+            session.Step();
+            return session;
+        }
+
+        private static float BeginnerTerrain(ResortValueResult result) =>
+            result.Score(ResortFactor.Terrain, Factors.Segment(SkillProfile.Beginner).Index);
+
+        [Test]
+        public void BuildingASlope_RaisesBeginnerTerrain_AndTheValue()
+        {
+            var session = WorldWithLift();
+            var before = session.ResortValueView.Result;
+            Assert.AreEqual(0f, BeginnerTerrain(before));
+
+            var slope = session.BuildSlope(new SlopeRequest(new float2(440f, 840f), 120f, new float2(700f, 500f), 100f));
+            Assert.IsTrue(slope.Built, string.Join(", ", slope.Estimate.Plan.Issues.Select(i => i.Text)) + " " + slope.Paid.Kind);
+            Assert.AreEqual(PisteColour.Green, slope.Slope.Colour);
+            session.Step();
+
+            var after = session.ResortValueView.Result;
+            Assert.Greater(BeginnerTerrain(after), 0f);
+            Assert.Greater(after.Value, before.Value);
+        }
+
+        [Test]
+        public void BuildingAHotel_CountsItsGuestsAsBeds_ForAccommodationAndThePeakDemand()
+        {
+            var session = WorldWithLift();
+            var before = session.ResortValueView.Result;
+
+            session.AddHotel("hotel.small.regular", 20);
+            session.Step();
+
+            var after = session.ResortValueView.Result;
+            Assert.AreEqual(before.PeakDemand + 40f, after.PeakDemand, 1e-3f);
+            Assert.Greater(after.Score(ResortFactor.Accommodation), before.Score(ResortFactor.Accommodation));
+            StringAssert.StartsWith("40 beds (40 regular, 0 luxurious)", session.ResortValueView.Describe(ResortFactor.Accommodation));
+        }
+
+        [Test]
+        public void BuildingARestaurant_CountsItsPlacesAsSeats()
+        {
+            var session = WorldWithLift();
+            Assert.AreEqual(0f, session.ResortValueView.Result.Score(ResortFactor.FoodAndDrink));
+
+            session.AddVenue("venue.restaurant.regular");
+            session.Step();
+
+            Assert.Greater(session.ResortValueView.Result.Score(ResortFactor.FoodAndDrink), 0f);
+            StringAssert.StartsWith("80 seats", session.ResortValueView.Describe(ResortFactor.FoodAndDrink));
+        }
+
+        [Test]
+        public void LiftsWithoutSlopes_ScoreTerrainZero_AndCapTheValueAtFifteen()
+        {
+            var session = WorldWithLift();
+            session.AddHotel("hotel.medium.regular", 60);
+            session.AddVenue("venue.restaurant.regular");
+            session.Step();
+
+            var result = session.ResortValueView.Result;
+            Assert.Greater(result.Score(ResortFactor.LiftService), 0f);
+            Assert.IsTrue(result.IsAvailable(ResortFactor.Terrain));
+            Assert.AreEqual(0f, result.Score(ResortFactor.Terrain));
+            Assert.LessOrEqual(result.Value, 15f);
+            Assert.AreEqual(ValueBand.Poor, result.Band);
         }
 
         [Test]

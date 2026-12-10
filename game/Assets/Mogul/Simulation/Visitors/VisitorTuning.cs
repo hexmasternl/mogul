@@ -147,6 +147,90 @@ namespace Mogul.Simulation.Visitors
 
         public float QueueLaneSpacing = 1.5f;
 
+        // --- mood (game-play-visitor-inspect): starting values, all tunable --------------------------------------------
+
+        /// <summary>The accepted wait in a lift queue: base + per-patience × patience (minutes).</summary>
+        public float AcceptedWaitBaseMinutes = 5f;
+
+        public float AcceptedWaitPerPatience = 0.15f;
+
+        /// <summary>A wait of this many minutes or less is pleasantly short.</summary>
+        public float ShortWaitMinutes = 2f;
+
+        /// <summary>The long-wait loss is base + minutes over the accepted wait ÷ this, at most the maximum.</summary>
+        public float LongWaitMoodBase = 2f;
+
+        public float LongWaitMinutesPerPoint = 2f;
+
+        public float LongWaitMoodMax = 12f;
+
+        public float ShortWaitMood = 1f;
+        public float GoodRunMood = 3f;
+        public float DullRunMood = 1f;
+        public float StuckMood = 15f;
+        public float LiftStoppedMood = 6f;
+        public float VenueMood = 5f;
+        public float ArrivalMood = 3f;
+
+        // --- lessons (game-play-ski-school-lessons design §2–§6) ---------------------------------------------------
+
+        /// <summary>The share of Novices who want a lesson (every Beginner does).</summary>
+        public float NoviceLessonShare = 0.4f;
+
+        /// <summary>The share of Private among lesson visitors per budget (premium and luxury share one value).</summary>
+        public float PrivateLessonShareEconomy = 0.05f;
+
+        public float PrivateLessonShareStandard = 0.15f;
+
+        public float PrivateLessonSharePremium = 0.4f;
+
+        /// <summary>What a lesson is worth before tolerance (Tl per lesson day) per type.</summary>
+        public int KidsGroupLessonValue = 50;
+
+        public int AdultGroupLessonValue = 60;
+
+        public int PrivateLessonValue = 180;
+
+        /// <summary>The sessions: morning 10:00–12:30, afternoon 13:30–15:30; no booking from the afternoon start.</summary>
+        public float MorningLessonStartHour = 10f;
+
+        public float MorningLessonEndHour = 12.5f;
+
+        public float AfternoonLessonStartHour = 13.5f;
+
+        public float AfternoonLessonEndHour = 15.5f;
+
+        /// <summary>Pupils per group lesson.</summary>
+        public int LessonGroupSize = 8;
+
+        /// <summary>Skill points a pupil gains per group or private session; no lessons from this many points.</summary>
+        public int GroupLessonPoints = 4;
+
+        public int PrivateLessonPoints = 7;
+
+        public int LessonSkillLimit = 40;
+
+        /// <summary>Below this many points a group stays in the garden.</summary>
+        public int GardenOnlyBelowPoints = 10;
+
+        /// <summary>Instructor wage per instructor per season day (Tl).</summary>
+        public int InstructorWagePerDay = 190;
+
+        public float LessonFinishedMood = 6f;
+        public float LessonRefusedMood = 4f;
+
+        /// <summary>The lesson value of <paramref name="type"/> before tolerance.</summary>
+        public int LessonValue(LessonType type) => type switch
+        {
+            LessonType.KidsGroup => KidsGroupLessonValue,
+            LessonType.AdultGroup => AdultGroupLessonValue,
+            LessonType.Private => PrivateLessonValue,
+            _ => 0,
+        };
+
+        /// <summary>The wait a visitor with <paramref name="patience"/> accepts without losing mood (minutes).</summary>
+        public float AcceptedWaitMinutes(int patience) => AcceptedWaitBaseMinutes + AcceptedWaitPerPatience * patience;
+
         /// <summary>The queue area's places of a lift of <paramref name="kind"/>.</summary>
         public int QueueAreaPlaces(NetworkLiftKind kind) => kind switch
         {

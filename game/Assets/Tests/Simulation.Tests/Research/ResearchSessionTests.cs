@@ -32,11 +32,11 @@ namespace Mogul.Tests.Research
             Assert.IsTrue(session.SetResearchBudget(ResearchBudget.Medium), "a player command: works while paused");
             Assert.IsTrue(session.StartResearch(ResearchCatalogue.TripleChairLiftId));
             var research = new List<long>();
-            session.Ledger.Booked += (c, t) =>
+            session.Ledger.Booked += b =>
             {
-                if (c == ExpenseCategory.Research)
+                if (b.Category == Mogul.Simulation.Economy.Finance.FinanceCategory.Research)
                 {
-                    research.Add(t);
+                    research.Add(-b.Amount);
                 }
             };
 

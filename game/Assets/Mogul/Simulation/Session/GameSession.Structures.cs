@@ -63,6 +63,12 @@ namespace Mogul.Simulation.Session
         internal void RecordBuilt(StructureKind kind, int id)
         {
             BuildDates.Record(new StructureRef(kind, id), Calendar.GameSeconds);
+            if (_pendingBuildCostTaler != 0)
+            {
+                Finance.AssignBuildCost(new StructureRef(kind, id), _pendingBuildCostTaler);
+                _pendingBuildCostTaler = 0;
+            }
+
             if (kind == StructureKind.Lift)
             {
                 CheckSummit();
@@ -80,16 +86,21 @@ namespace Mogul.Simulation.Session
             switch (structure.Kind)
             {
                 case StructureKind.Lift:
+                    if (LiftWorks.HasWorks(structure.Id))
+                    {
+                        return 0; // nothing runs during works (lift-works "Nothing runs during works")
+                    }
+
                     var tow = Lifts.Find(structure.Id);
                     if (tow != null)
                     {
-                        return tow.State.Running && prices.TryGetLift(tow.Type.Id, out var tp) ? tp.RunningPerHourTaler : 0;
+                        return tow.State.Running && prices.TryGetLift(tow.Type.Id, out var tp) ? tp.RunningPerHourTaler * tow.Modifiers.RunningCostFactor : 0;
                     }
 
                     var chair = Lifts.FindChairLift(structure.Id);
                     if (chair != null)
                     {
-                        return chair.State.Running && prices.TryGetLift(chair.Type.Id, out var cp) ? cp.RunningPerHourTaler : 0;
+                        return chair.State.Running && prices.TryGetLift(chair.Type.Id, out var cp) ? cp.RunningPerHourTaler * chair.Modifiers.RunningCostFactor : 0;
                     }
 
                     var detachable = Lifts.FindDetachableLift(structure.Id);
@@ -102,13 +113,13 @@ namespace Mogul.Simulation.Session
                     if (gondola != null)
                     {
                         return gondola.State.Running && prices.TryGetLift(gondola.Type.Id, out var gp)
-                            ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola)
+                            ? gp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(gondola) * gondola.Modifiers.RunningCostFactor
                             : 0;
                     }
 
                     var cableCar = Lifts.FindCableCar(structure.Id);
                     return cableCar != null && cableCar.State.Running && prices.TryGetLift(cableCar.Type.Id, out var ccp)
-                        ? ccp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCar)
+                        ? ccp.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(cableCar) * cableCar.Modifiers.RunningCostFactor
                         : 0;
                 case StructureKind.Apartment:
                     var apartment = Apartments.Find(structure.Id);
@@ -128,6 +139,12 @@ namespace Mogul.Simulation.Session
                 case StructureKind.Retail:
                     var retail = Retail.Find(structure.Id);
                     return retail == null ? 0 : BuildingRunningCost(retail.DesignId, prices);
+                case StructureKind.Amenity:
+                    var amenity = Amenities.Find(structure.Id);
+                    return amenity == null ? 0 : BuildingRunningCost(amenity.DesignId, prices);
+                case StructureKind.SkiSchool:
+                    var school = SkiSchools.Find(structure.Id);
+                    return school == null ? 0 : BuildingRunningCost(Mogul.Simulation.Services.SkiSchool.SkiSchoolCatalogue.SkiSchoolId, prices) + InstructorWagesPerHour(school);
                 default:
                     return 0;
             }
@@ -138,11 +155,20 @@ namespace Mogul.Simulation.Session
 
         private static double DetachableRunningCost(Mogul.Simulation.Lifts.Detachable.DetachableLift lift, Mogul.Simulation.Economy.PriceList prices) =>
             lift.State.Running && prices.TryGetLift(lift.Type.Id, out var p)
-                ? p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(lift)
+                ? p.RunningPerHourTaler * Mogul.Simulation.Lifts.Detachable.LiftSpeedFactors.RunningCost(lift) * lift.Modifiers.RunningCostFactor
                 : 0;
 
         /// <summary>The running cost of an accommodation's enabled options per game hour.</summary>
         private double OptionsRunningCost(StructureRef structure) => AccommodationOptions.RunningCostPerHourTaler(structure);
+
+        /// <summary>
+        /// The instructors' wages of <paramref name="school"/> per game hour: their day wage spread over the day on a season
+        /// day (game-play-ski-school-lessons design §6), nothing outside the season.
+        /// </summary>
+        private double InstructorWagesPerHour(Mogul.Simulation.Services.SkiSchool.BuiltSkiSchool school) =>
+            Mogul.Simulation.Visitors.VisitorSystem.IsSeasonDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(Calendar.GameSeconds))
+                ? school.Instructors * (double)Visitors.Tuning.InstructorWagePerDay / 24.0
+                : 0;
 
         /// <summary>The wages per game hour of the mechanics based at garage <paramref name="garageId"/>.</summary>
         private double WagesPerHourAt(int garageId)

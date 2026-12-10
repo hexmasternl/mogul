@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Economy;
+using Mogul.Simulation.Economy.Finance;
 using Mogul.Simulation.Research;
 using NUnit.Framework;
 
@@ -30,13 +31,13 @@ namespace Mogul.Tests.Research
             var r = new ResearchSystem();
             r.SetBudget(budget);
             var ledger = new Ledger(1_000_000);
-            var booked = new List<(ExpenseCategory, long)>();
-            ledger.Booked += (c, t) => booked.Add((c, t));
+            var booked = new List<(FinanceCategory, long)>();
+            ledger.Booked += b => booked.Add((b.Category, -b.Amount));
             var paid = PayMonth(r, ledger, year, month);
             Assert.AreEqual(ResearchBudgetPresets.MonthlyTaler(budget), paid);
             Assert.AreEqual(1_000_000 - paid, ledger.BalanceTaler);
             Assert.AreEqual(DateTime.DaysInMonth(year, month), booked.Count, "one booking per day");
-            Assert.IsTrue(booked.TrueForAll(b => b.Item1 == ExpenseCategory.Research));
+            Assert.IsTrue(booked.TrueForAll(b => b.Item1 == FinanceCategory.Research));
             Assert.AreEqual(paid / ResearchBudgetPresets.TalerPerPoint, r.UnassignedPoints, 1e-9, "no money lost to rounding");
         }
 

@@ -83,6 +83,8 @@ Lift building always follows the same steps: **base station → support poles �
 
 Lift properties include length, vertical rise, capacity (people per hour), speed, build cost, upkeep, reliability and noise/visual impact. Lifts can be upgraded, repaired and replaced. See [lifts.md](lifts.md) for lift types, capacity, building, queues and operations.
 
+**Upgrades and replacement.** From the lift's details panel the player buys researched upgrades for one lift: Extra carriers (a quarter more carriers and capacity), Stronger drive (top speed +15 %), Heavy-duty sheaves (wear −25 %), and for detachables Weather covers and Heated seats (comfort +10, needs covers). Each costs a share of the lift's line price. **Replace** swaps the lift for a larger variant or a higher tier on the same stations, priced as the new line minus 20 % salvage for the old one; it keeps the lift's id, name and slope connections and drops its upgrades. Both close the lift for **works** of a few game days: the queue closes, the lift empties and stops, and it reopens inside opening hours when the work is done. See [lifts.md](lifts.md) §8.
+
 ## 7. Pistes & Terrain
 
 - **Pistes** are drawn by the player between lift exits and lift entrances or the village. See [slopes.md](slopes.md) for terrain, difficulty, zones and the slope creator.
@@ -117,7 +119,11 @@ Buildings can go in the villages and, for some types, on the mountain (huts and 
 | Ski garden | 40 × 20 m, netted, entrance at the bottom | On slopes up to 30 % (about 16.7°); it follows the terrain, no flattening | 30 m conveyor (magic carpet) along one long side, ski-through boards |
 | Ski school | 16 × 10 m, 2 storeys | Up to 10° and 2 m relief, like apartments | Locked until the resort has a ski garden; 3 to 10 instructors, hired one at a time |
 
-Instructors wear an orange suit with a white waist stripe and stand in the ski garden nearest to their school. Lessons, prices and wages come later. Specs: [ski-school-catalogue](../openspec/changes/assets-ski-school/specs/ski-school-catalogue/spec.md), [ski-school-placement](../openspec/changes/assets-ski-school/specs/ski-school-placement/spec.md), [ski-school-models](../openspec/changes/assets-ski-school/specs/ski-school-models/spec.md), [ski-school-instructors](../openspec/changes/assets-ski-school/specs/ski-school-instructors/spec.md), [ski-school-build-tool](../openspec/changes/assets-ski-school/specs/ski-school-build-tool/spec.md).
+Instructors wear an orange suit with a white waist stripe and stand in the ski garden nearest to their school. 
+
+**Lessons (game-play-ski-school-lessons).** Every visitor has 0–100 skill points that set their level. Beginners and some Novices want a lesson: a kids or adult group (up to 8 pupils per instructor) or a private lesson, more often private with a bigger budget. On a morning they walk to the nearest ski school and book the next session (10:00–12:30 or 13:30–15:30) if the price is within the lesson's value (Tl 50 / 60 / 180) times their tolerance and an instructor is free; otherwise they are turned away for the day and remember why. Groups below 10 points stay in the ski garden; others ride the nearest lift with an easy enough way down and ski it together at the slowest pupil's pace, the instructor in front. A session gives 4 points (7 private) and a good thought; from 40 points there are no more lessons. One price per lesson type for every school (default Tl 45 / 55 / 160, step Tl 5); instructors cost Tl 190 per season day each. The ski school panel hires and dismisses instructors, sets the prices and shows today's sessions, pupils, refusals and income; many refusals for price or for lack of instructors raise a warning.
+
+Specs: [ski-school-catalogue](../openspec/changes/assets-ski-school/specs/ski-school-catalogue/spec.md), [ski-school-placement](../openspec/changes/assets-ski-school/specs/ski-school-placement/spec.md), [ski-school-models](../openspec/changes/assets-ski-school/specs/ski-school-models/spec.md), [ski-school-instructors](../openspec/changes/assets-ski-school/specs/ski-school-instructors/spec.md), [ski-school-build-tool](../openspec/changes/assets-ski-school/specs/ski-school-build-tool/spec.md).
 
 ## 9. Guests (Skiers)
 
@@ -153,7 +159,8 @@ The player can see income, expenses and trends in a simple finance panel. See [f
   - **Pistes & Snow:** grooming basics → winch groomer, snowmaking → terrain park → night lighting.
   - **Hospitality:** Luxury apartments; Village dining → Après-ski → Après-ski dancing; Mountain huts → Mountain restaurants; Hotels; Luxury hotels (needs Hotels and Luxury apartments) → Spa & wellness.
   - **Infrastructure:** ski shuttle bus → road extension → village connection lift (also needs the Gondola).
-  - **Operations:** Lift maintenance (lift wear −10 %) → Staff training (mechanic work time −20 %); faster ticket gates. Upgrade effects multiply and follow only from what is invented.
+  - **Lift upgrades** (Lifts branch): Extra carriers (no prerequisite), Weather covers (after the Detachable Quad) → Heated seats.
+  - **Operations:** Lift maintenance (lift wear −10 %) → Staff training (mechanic work time −20 %), Stronger drive and Heavy-duty sheaves (both after Lift maintenance); faster ticket gates. Upgrade effects multiply and follow only from what is invented.
   - Nodes for features that are not in the game yet are shown as **Coming soon** and can't be researched; the change that adds each feature fills in its node. A node can be started when all its prerequisites are invented, and queued behind a prerequisite that is active or earlier in the queue.
   - Costs are stored in months at the Medium budget (50 RP a month); the Triple chairlift (the Lifts root) costs 60 RP and is the cheapest node.
   - The Research panel shows the tree as a graph with a lane per branch and lines from each prerequisite: drag or one finger pans, the wheel or a pinch zooms, and on-screen arrows, +, − and Fit do the same; tapping a node opens its details card with Research and Queue.
@@ -188,7 +195,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 - Free 3D camera: orbit, pan, zoom and tilt, with touch-friendly equivalents (see §2).
 - **Build menu** in a bottom or side bar with large, tappable icons.
 - **Selection model**: tap/click an object to open its details panel (stats, upgrades, demolish).
-- **Overlays** you can toggle with buttons (not hover): slope steepness, snow depth, guest density, queue times, locked areas.
+- **Overlays** you can toggle with buttons (not hover): slope steepness, snow depth, guest density, queue times, locked areas. One is on at a time, each with a legend; see the [map-overlays spec](../openspec/specs/map-overlays/spec.md).
 - Notifications for important events (lift breakdown, weather warning, milestone reached).
 - **Resort pill and menu**: a Resort pill in the top-right group of the HUD (left of the weather pill) opens a drop-down Resort menu by tap or click, never on hover. Its first entry, **Settings**, opens the Resort settings panel where the player names the resort; the save file name (`<slug>.mgl`) is previewed live. Later entries (Save, Finances, …) plug into the same menu. Only one top popup (Resort menu, notification drawer, build row) is open at a time.
 

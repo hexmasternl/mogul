@@ -169,7 +169,7 @@ namespace Mogul.Simulation.Session
                 return AreaPurchaseResult.RequirementsNotMet;
             }
 
-            var paid = Ledger.Charge(LandQuote(offer));
+            var paid = Ledger.Charge(LandQuote(offer), Mogul.Simulation.Economy.Finance.FinanceCategory.LandAndPermits);
             if (!paid.IsOk)
             {
                 return AreaPurchaseResult.TooExpensive;

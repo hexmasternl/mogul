@@ -68,7 +68,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator ANewOneLiftResort_ShowsUnknown_LiftService_NotAvailableFactors_AndAReason()
+        public IEnumerator ANewOneLiftResort_ShowsUnknown_LiftService_NotAvailableFactors_AndATerrainReason()
         {
             yield return NewOneLiftGame();
             yield return OpenFromTheMenu(true);
@@ -76,13 +76,18 @@ namespace Mogul.Tests
             StringAssert.Contains("Unknown", Panel.ReputationLabel.text);
             var lift = Panel.FactorText(ResortFactor.LiftService);
             Assert.IsTrue(int.TryParse(lift, out var score) && score > 0, "Lift service shows a score: " + lift);
-            foreach (var f in new[] { ResortFactor.Terrain, ResortFactor.PisteQuality, ResortFactor.SnowConditions, ResortFactor.FoodAndDrink, ResortFactor.ValueForMoney })
+            foreach (var f in new[] { ResortFactor.PisteQuality, ResortFactor.SnowConditions })
             {
-                Assert.AreEqual(ResortValuePanel.NotAvailableText, Panel.FactorText(f), f.ToString());
+                Assert.AreEqual(ResortValuePanel.NotAvailableText, Panel.FactorText(f), f + ": no grooming or conditions yet");
+            }
+
+            foreach (var f in new[] { ResortFactor.Terrain, ResortFactor.FoodAndDrink, ResortFactor.ValueForMoney })
+            {
+                Assert.AreEqual("0", Panel.FactorText(f), f + ": buildable, so valued, and nothing built yet");
             }
 
             Assert.GreaterOrEqual(Panel.ReasonTexts.Count, 1);
-            StringAssert.Contains("beds", Panel.ReasonTexts[0]);
+            StringAssert.Contains("No suitable pistes", Panel.ReasonTexts[0]);
             var result = GameUi.Game.ResortValueView.Result;
             Assert.AreEqual(Mathf.RoundToInt(result.Value).ToString(), Panel.Score.text);
             Assert.AreEqual(result.Stars, Panel.StarsShown);
@@ -187,7 +192,8 @@ namespace Mogul.Tests
             Assert.Greater(Panel.Refreshes, refreshes);
             Assert.AreNotEqual(before, Panel.ReputationLabel.text);
             StringAssert.Contains(ResortValuePanel.TrendText(GameUi.Game.ResortValue.Reputation.Trend), Panel.ReputationLabel.text);
-            StringAssert.Contains("rising", Panel.ReputationLabel.text, "a one-lift resort is worth more than 20, so eight nights raise it by more than a point");
+            StringAssert.Contains("falling", Panel.ReputationLabel.text,
+                "a one-lift resort without slopes is capped at 15 by the Terrain essential, so eight nights lower the reputation of 20 by more than a point");
         }
     }
 }

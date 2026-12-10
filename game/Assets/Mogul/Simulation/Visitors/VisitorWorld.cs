@@ -82,8 +82,8 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The current 1-, 3-, 5- and 7-day pass prices.</summary>
         int[] PassPrices { get; }
 
-        /// <summary>Books income on the balance.</summary>
-        void Receive(long taler);
+        /// <summary>Books income on the balance in <paramref name="category"/>, for <paramref name="structure"/> when it belongs to one.</summary>
+        void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, StructureRef? structure = null);
 
         /// <summary>The resort's name, for the opening notification.</summary>
         string ResortName { get; }
@@ -96,8 +96,30 @@ namespace Mogul.Simulation.Visitors
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
-    public sealed class FixedVisitorWorld : IVisitorWorld
+    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld
     {
+        /// <summary>The built amenities (game-play-guest-amenities).</summary>
+        public List<VisitorAmenity> AmenityList { get; } = new List<VisitorAmenity>();
+
+        public IReadOnlyList<VisitorAmenity> Amenities => AmenityList;
+
+        /// <summary>Off by default so the older visitor tests keep paying on arrival; the pass sale tests turn it on.</summary>
+        public bool SellsPassesAtSalesPoints { get; set; }
+
+        /// <summary>The ski schools (game-play-ski-school-lessons).</summary>
+        public List<LessonSchool> SchoolList { get; } = new List<LessonSchool>();
+
+        public IReadOnlyList<LessonSchool> SkiSchools => SchoolList;
+
+        /// <summary>Instructor wages booked, per school.</summary>
+        public Dictionary<int, long> WagesPaid { get; } = new Dictionary<int, long>();
+
+        public void PayInstructorWages(int schoolId, long taler)
+        {
+            WagesPaid.TryGetValue(schoolId, out var paid);
+            WagesPaid[schoolId] = paid + taler;
+        }
+
         public ResortNetwork Network { get; set; } = ResortNetwork.Empty;
 
         public List<VisitorHome> AccommodationList { get; } = new List<VisitorHome>();
@@ -124,7 +146,7 @@ namespace Mogul.Simulation.Visitors
 
         public long Received { get; private set; }
 
-        public void Receive(long taler) => Received += taler;
+        public void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, StructureRef? structure = null) => Received += taler;
 
         public string ResortName { get; set; } = "Alpenrose";
 

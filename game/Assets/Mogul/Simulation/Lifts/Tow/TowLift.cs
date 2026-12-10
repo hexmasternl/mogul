@@ -11,19 +11,47 @@ namespace Mogul.Simulation.Lifts.Tow
     /// </summary>
     public sealed class TowLift
     {
-        private readonly BitArray _ridden;
+        private BitArray _ridden;
         [Mogul.Simulation.Saving.NotSaved("Rebuilt from the riders' saved carriers on load (game-play-real-time-motion design §4); the pose is saved as Ridden.")]
-        private readonly byte[] _riders;
+        private byte[] _riders;
 
-        public TowLift(int id, TowLinePlan plan)
+        public TowLift(int id, TowLinePlan plan, LiftModifiers? modifiers = null)
         {
             Id = id;
             Plan = plan;
             Path = new TowCablePath(plan);
-            Ring = new CarrierRing(Path.Length, plan.Type.NominalSpacing);
+            Modifiers = modifiers ?? LiftModifiers.None;
+            Ring = new CarrierRing(Path.Length, Modifiers.Spacing(plan.Type.NominalSpacing));
             _ridden = new BitArray(CarrierCount);
             _riders = new byte[CarrierCount];
-            State = CableDrive.StartedAt(plan.Type.MaxSpeed);
+            State = CableDrive.StartedAt(MaxSpeed);
+        }
+
+        /// <summary>The fitted upgrades' figures (game-play-lift-upgrades design §1).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from the saved fitted upgrades (LiftUpgrades) when the lift is restored.")]
+        public LiftModifiers Modifiers { get; private set; }
+
+        /// <summary>The maximum line speed: the type's, raised by a Stronger drive.</summary>
+        public float MaxSpeed => Modifiers.MaxSpeed(Type.MaxSpeed);
+
+        /// <summary>
+        /// Applies new upgrade figures (lift-upgrades "Upgrade effects on the lift"): the carriers are spread again at the
+        /// new spacing (only while the lift is stopped and empty, as at the end of works) and the speed setting keeps its
+        /// share of the range.
+        /// </summary>
+        public void ApplyModifiers(LiftModifiers modifiers)
+        {
+            var oldMax = MaxSpeed;
+            Modifiers = modifiers;
+            var ring = new CarrierRing(Path.Length, modifiers.Spacing(Type.NominalSpacing));
+            if (ring.Count != Ring.Count)
+            {
+                _ridden = new BitArray(ring.Count);
+                _riders = new byte[ring.Count];
+            }
+
+            Ring = ring;
+            State.TargetSpeed = LiftModifiers.KeepShare(State.TargetSpeed, Type.MinSpeed, oldMax, MaxSpeed);
         }
 
         public int Id { get; }
@@ -35,7 +63,7 @@ namespace Mogul.Simulation.Lifts.Tow
         public TowCablePath Path { get; }
 
         /// <summary>The carriers spread over the loop (chair design §2).</summary>
-        public CarrierRing Ring { get; }
+        public CarrierRing Ring { get; private set; }
 
         public int CarrierCount => Ring.Count;
 
@@ -53,7 +81,7 @@ namespace Mogul.Simulation.Lifts.Tow
         public float RideTimeSeconds => TowLiftFigures.RideTimeSeconds(Plan.Length, State.TargetSpeed);
 
         /// <summary>Sets the line speed, clamped to [0.5 m/s, the type's maximum]; the cable eases towards it.</summary>
-        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(speed, Type.MaxSpeed);
+        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(speed, MaxSpeed);
 
         public void Start() => State.Running = true;
 

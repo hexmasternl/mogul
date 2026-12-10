@@ -35,6 +35,11 @@ namespace Mogul.Simulation.Session
             Trees = trees ?? new TreeGridIndex(null);
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
+            Finance = new Mogul.Simulation.Economy.Finance.FinanceRecords(Ledger, () => Calendar.LocalDateTime);
+            Visitors.LiftRide += id => Finance.RecordRide(id);
+            Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
+            Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
+            Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
             InitProgression();
         }
 
@@ -344,6 +349,11 @@ namespace Mogul.Simulation.Session
         {
             var before = Calendar.GameSeconds;
             Calendar.Advance(Clock.StepSeconds);
+            if (Mogul.Simulation.Time.GameCalendar.DayIndexAt(before) != Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds))
+            {
+                Finance.OnDayChanged(Calendar.LocalDateTime, Ledger.BalanceTaler, LiftRiseMetres);
+            }
+
             AccrueRunningCosts(Calendar.GameSeconds - before);
             StepWeather(before, Calendar.GameSeconds);
             StepResearch(before, Calendar.GameSeconds);
@@ -353,8 +363,10 @@ namespace Mogul.Simulation.Session
             Mogul.Simulation.Lifts.Gondola.GondolaLiftSystem.Step(Lifts.GondolaLifts, Clock.StepSeconds);
             Mogul.Simulation.Lifts.CableCar.CableCarSystem.Step(Lifts.CableCars, Clock.StepSeconds);
             Maintenance.Step(before, Calendar.GameSeconds);
+            Inspections.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
             StepVisitors(before, Calendar.GameSeconds);
+            StepLiftWorks(before, Calendar.GameSeconds);
             StepProgression(before, Calendar.GameSeconds);
             CheckSummitIfLiftsChanged();
         }

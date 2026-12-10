@@ -60,6 +60,6 @@ namespace Mogul.Simulation.Maintenance
 
         public LedgerWageSink(Economy.Ledger ledger) => _ledger = ledger;
 
-        public void PayWages(long taler) => _ledger.Book(taler);
+        public void PayWages(long taler) => _ledger.Book(taler, Economy.Finance.FinanceCategory.Wages);
     }
 }

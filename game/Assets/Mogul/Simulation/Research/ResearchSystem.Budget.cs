@@ -68,7 +68,7 @@ namespace Mogul.Simulation.Research
             }
 
             PausedForMoney = false;
-            ledger.Book(instalment, ExpenseCategory.Research);
+            ledger.Book(instalment, Mogul.Simulation.Economy.Finance.FinanceCategory.Research);
             AddSpending(date, instalment);
             AddPoints(ResearchBudgetPresets.PointsFor(instalment)); // raises Changed
             return instalment;

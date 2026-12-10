@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Economy.Finance;
+using Mogul.Simulation.Structures;
 
 namespace Mogul.Simulation.Economy
 {
@@ -46,19 +49,10 @@ namespace Mogul.Simulation.Economy
         public override string ToString() => $"{Kind} (price {PriceTaler}, balance {BalanceTaler})";
     }
 
-    /// <summary>What an expense was for (game-play-research-panel design §3); bookings without one are <see cref="Other"/>.</summary>
-    public enum ExpenseCategory
-    {
-        Other = 0,
-
-        /// <summary>A research budget instalment.</summary>
-        Research = 1,
-    }
-
     /// <summary>
     /// The resort's money (game-play-economy design §3): the only code that changes the balance. Builds go through
     /// <see cref="CanAfford"/> and <see cref="Charge"/>; running costs through <see cref="Book"/>, which may overdraw.
-    /// Later expenses (wages, maintenance) and income book through <see cref="Book"/> and <see cref="Receive"/>.
+    /// Every booking carries a finance category and optionally a structure (game-play-finance-panel).
     /// </summary>
     public sealed class Ledger
     {
@@ -88,38 +82,79 @@ namespace Mogul.Simulation.Economy
                 : new Affordability(AffordabilityKind.Ok, quote.TotalTaler, BalanceTaler);
         }
 
-        /// <summary>Takes exactly the quote's total when it is affordable; changes nothing otherwise.</summary>
-        public Affordability Charge(Quote quote)
+        /// <summary>
+        /// Takes exactly the quote's total when it is affordable, booked in <paramref name="category"/> (a build:
+        /// Construction); changes nothing otherwise.
+        /// </summary>
+        public Affordability Charge(Quote quote, FinanceCategory category = FinanceCategory.Construction, StructureRef? structure = null)
         {
             var check = CanAfford(quote);
             if (check.IsOk && quote.TotalTaler != 0)
             {
-                Set(BalanceTaler - quote.TotalTaler);
+                Apply(FinanceBooking.Expense(quote.TotalTaler, category, structure));
             }
 
             return check;
         }
 
-        /// <summary>Raised after an expense was booked through <see cref="Book"/>, with its category and amount (reports, research totals).</summary>
-        public event Action<ExpenseCategory, long> Booked;
+        /// <summary>Raised after every booking, with its signed amount, category and structure (finance records, reports).</summary>
+        public event Action<FinanceBooking> Booked;
 
-        /// <summary>Books an expense (running costs, later wages) in <paramref name="category"/>; may take the balance below zero.</summary>
-        public void Book(long expenseTaler, ExpenseCategory category = ExpenseCategory.Other)
+        /// <summary>Books an expense in <paramref name="category"/>; may take the balance below zero.</summary>
+        public void Book(long expenseTaler, FinanceCategory category, StructureRef? structure = null)
         {
             if (expenseTaler != 0)
             {
-                Set(BalanceTaler - expenseTaler);
-                Booked?.Invoke(category, expenseTaler);
+                Apply(FinanceBooking.Expense(expenseTaler, category, structure));
             }
         }
 
-        /// <summary>Books income (later ticket sales); a negative amount is an expense.</summary>
-        public void Receive(long incomeTaler)
+        /// <summary>
+        /// Books income in <paramref name="category"/>; with an expense category it is a refund and lowers that expense.
+        /// </summary>
+        public void Receive(long incomeTaler, FinanceCategory category, StructureRef? structure = null)
         {
             if (incomeTaler != 0)
             {
-                Set(BalanceTaler + incomeTaler);
+                Apply(new FinanceBooking(incomeTaler, category, structure));
             }
+        }
+
+        /// <summary>
+        /// Books several parts as one change of the balance: <see cref="BalanceChanged"/> is raised once and
+        /// <see cref="Booked"/> once per part (running costs: one part per structure).
+        /// </summary>
+        public void BookMany(IReadOnlyList<FinanceBooking> parts)
+        {
+            long sum = 0;
+            for (var i = 0; i < parts.Count; i++)
+            {
+                sum += parts[i].Amount;
+            }
+
+            if (sum != 0)
+            {
+                BalanceTaler += sum;
+            }
+
+            for (var i = 0; i < parts.Count; i++)
+            {
+                if (parts[i].Amount != 0)
+                {
+                    Booked?.Invoke(parts[i]);
+                }
+            }
+
+            if (sum != 0)
+            {
+                BalanceChanged?.Invoke(BalanceTaler);
+            }
+        }
+
+        private void Apply(FinanceBooking booking)
+        {
+            Set(BalanceTaler + booking.Amount);
+            Booked?.Invoke(booking);
         }
 
         /// <summary>Sets the balance outright: a restored save, or a test.</summary>

@@ -18,8 +18,10 @@ namespace Mogul.UI.Hud
 
         private readonly MaintenanceSystem _maintenance;
         private readonly Func<double> _gameTime;
+        private readonly Mogul.Simulation.Session.GameSession _session;
 
-        public MaintenanceNotificationFeed(MaintenanceSystem maintenance, Func<double> gameTime = null)
+        /// <param name="session">The game whose lift works raise "&lt;lift&gt; has reopened" (game-play-lift-upgrades); none when null.</param>
+        public MaintenanceNotificationFeed(MaintenanceSystem maintenance, Func<double> gameTime = null, Mogul.Simulation.Session.GameSession session = null)
         {
             _maintenance = maintenance ?? throw new ArgumentNullException(nameof(maintenance));
             _gameTime = gameTime;
@@ -27,6 +29,16 @@ namespace Mogul.UI.Hud
             _maintenance.LiftClosedForSafety += OnClosed;
             _maintenance.LiftBackInService += OnBack;
             _maintenance.LiftsNeedMechanics += OnNeedMechanics;
+            _session = session;
+            if (_session != null)
+            {
+                _session.LiftReopened += OnReopened;
+                _session.Inspections.InspectionPassed += OnInspectionPassed;
+                _session.Inspections.InspectionFailed += OnInspectionFailed;
+                _session.Inspections.CertificateExpired += OnCertificateExpired;
+                _session.Inspections.MajorIncident += OnMajorIncident;
+                _session.Inspections.ReminderDue += OnReminder;
+            }
         }
 
         public event Action<Notification> Raised;
@@ -43,6 +55,15 @@ namespace Mogul.UI.Hud
             _maintenance.LiftClosedForSafety -= OnClosed;
             _maintenance.LiftBackInService -= OnBack;
             _maintenance.LiftsNeedMechanics -= OnNeedMechanics;
+            if (_session != null)
+            {
+                _session.LiftReopened -= OnReopened;
+                _session.Inspections.InspectionPassed -= OnInspectionPassed;
+                _session.Inspections.InspectionFailed -= OnInspectionFailed;
+                _session.Inspections.CertificateExpired -= OnCertificateExpired;
+                _session.Inspections.MajorIncident -= OnMajorIncident;
+                _session.Inspections.ReminderDue -= OnReminder;
+            }
         }
 
         private string Label(int liftId) => _maintenance.ConditionOf(liftId)?.Lift.Label ?? "Lift " + liftId;
@@ -55,10 +76,47 @@ namespace Mogul.UI.Hud
 
         private void OnBack(int liftId) => Raise(NotificationSeverity.Info, BackTitle(Label(liftId)), "A mechanic finished the work.");
 
+        public static string ReopenedTitle(string lift) => lift + " has reopened";
+
+        private void OnReopened(int liftId) => Raise(NotificationSeverity.Info, ReopenedTitle(Label(liftId)), "The works are done.");
+
         private void OnNeedMechanics() =>
             Raise(NotificationSeverity.Warning, NeedMechanicsTitle, "Worn lifts break down more often. Mechanics service and repair them.");
 
-        private void Raise(NotificationSeverity severity, string title, string message) =>
-            Raised?.Invoke(new Notification(_nextId++, severity, title, message, _gameTime?.Invoke() ?? 0d));
+        public const string ReminderTitle = "Yearly lift inspections start on 1 October: service worn lifts now";
+
+        public static string PassedTitle(string lift) => lift + " passed its inspection";
+
+        public static string FailedTitle(string lift, string work) => lift + " failed its inspection: " + work + " needed";
+
+        public static string ExpiredTitle(string lift) => lift + "'s certificate has expired: it stays closed until it passes an inspection";
+
+        public static string IncidentTitle(string lift) => "Major incident on " + lift + ": riders stranded for 4 hours";
+
+        private void OnInspectionPassed(int liftId, InspectionKind kind) =>
+            Raise(NotificationSeverity.Info, PassedTitle(Label(liftId)), "The certificate is valid again.", LocationOf(liftId));
+
+        private void OnInspectionFailed(int liftId, RequiredWork work) =>
+            Raise(NotificationSeverity.Warning, FailedTitle(Label(liftId), InspectionTable.NameOf(work)),
+                "The lift stays closed until a mechanic has done the work and it passes a re-inspection.", LocationOf(liftId));
+
+        private void OnCertificateExpired(int liftId) =>
+            Raise(NotificationSeverity.Warning, ExpiredTitle(Label(liftId)), "Open the lift to see what it needs.", LocationOf(liftId));
+
+        private void OnMajorIncident(int liftId) =>
+            Raise(NotificationSeverity.Urgent, IncidentTitle(Label(liftId)), "The resort's reputation drops, and the lift needs an inspection before it runs again.", LocationOf(liftId));
+
+        private void OnReminder() =>
+            Raise(NotificationSeverity.Info, ReminderTitle, "A lift that fails its inspection is closed until it passes.");
+
+        /// <summary>The middle of the lift on the map, for the notification's Show me.</summary>
+        private Unity.Mathematics.float2? LocationOf(int liftId)
+        {
+            var lift = _maintenance.ConditionOf(liftId)?.Lift;
+            return lift == null ? (Unity.Mathematics.float2?)null : (lift.Base + lift.Top) * 0.5f;
+        }
+
+        private void Raise(NotificationSeverity severity, string title, string message, Unity.Mathematics.float2? location = null) =>
+            Raised?.Invoke(new Notification(_nextId++, severity, title, message, _gameTime?.Invoke() ?? 0d, location));
     }
 }

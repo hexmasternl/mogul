@@ -28,6 +28,9 @@ namespace Mogul.Simulation.Lifts.Tow
 
         /// <summary>Part of it lies outside the revealed play area (game-play-area-unlocks design §7).</summary>
         OutsidePlayArea,
+
+        /// <summary>A station stands on a building (checked when a lift is replaced on its line; lift-replacement spec).</summary>
+        Building,
     }
 
     /// <summary>One failed check: its kind, where it is, and the actual and allowed values where there are any.</summary>

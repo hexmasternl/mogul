@@ -117,6 +117,32 @@ namespace Mogul.Tests
             return built;
         }
 
+        /// <summary>
+        /// Builds one slope beside a built lift, from just above its exit down to just below its entrance (tried on
+        /// either side, at two distances); returns the slope or null when none fits.
+        /// </summary>
+        internal static Mogul.Simulation.Slopes.Slope BuildSlopeBesideALift()
+        {
+            var session = Game;
+            session.InPlayArea = _ => true;
+            foreach (var ends in session.LiftEnds())
+            {
+                var up = Unity.Mathematics.math.normalize(ends.Exit - ends.Entrance);
+                var side = new Unity.Mathematics.float2(up.y, -up.x);
+                foreach (var offset in new[] { 40f, -40f, 70f, -70f })
+                {
+                    var built = session.BuildSlope(new Mogul.Simulation.Slopes.SlopeRequest(
+                        ends.Exit + side * offset + up * 30f, 120f, ends.Entrance + side * offset - up * 30f, 120f));
+                    if (built.Built)
+                    {
+                        return built.Slope;
+                    }
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>A spot where a flatten of <paramref name="side"/> m is allowed (searched from the map's middle outwards).</summary>
         protected static Unity.Mathematics.float2 FindFlattenSpot(float side)
         {

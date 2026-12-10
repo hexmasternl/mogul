@@ -65,14 +65,22 @@ namespace Mogul.Tests
             Assert.AreEqual(20.0, Value.Reputation.Value, "a new game starts at 20");
             Assert.AreEqual("Unknown", Value.Reputation.Label);
             Game.InPlayArea = _ => true;
-            Assert.AreEqual(1, BuildTowLifts(1));
+            Assert.AreEqual(2, BuildTowLifts(2));
             Assert.IsTrue(BuildApartment(), "an apartment on the base map");
+            PlayOn(1.0);
+            Assert.AreEqual(0f, Value.Result.Score(ResortFactor.Terrain), "no slopes yet: Terrain is available and scores 0");
+            Assert.LessOrEqual(Value.Result.Value, 15f, "the Terrain essential caps a resort without slopes");
+            Assert.IsNotNull(BuildSlopeBesideALift(), "a slope beside the lift");
+            BuildSlopeBesideALift(); // a second slope where one fits: more terrain for every skill it suits
+            Game.AddVenue("venue.restaurant.regular");
+            Game.AddVenue("venue.restaurant.regular");
+            Game.AddHotel("hotel.small.regular", 30);
             PlayOn(1.0);
             var result = Value.Result;
             Assert.Greater(result.Score(ResortFactor.LiftService), 0f, "the lift counts within a step");
             Assert.Greater(result.Score(ResortFactor.Accommodation), 0f, "and so do the beds");
-            Assert.IsFalse(result.IsAvailable(ResortFactor.Terrain), "no pistes yet: not available, not 0");
-            Assert.Greater(result.Value, 20f, "a lift and beds are worth more than an unknown resort's reputation");
+            Assert.Greater(result.Score(ResortFactor.Terrain), 0f, "and the slope");
+            Assert.Greater(result.Value, 20f, "a lift, a slope, beds and a restaurant are worth more than an unknown resort's reputation");
 
             yield return OpenPanel(touch);
             GameUi.HudDebug.IsOpen = true;
@@ -90,7 +98,7 @@ namespace Mogul.Tests
             }
 
             yield return Frames(2);
-            Assert.AreEqual(ReputationTrend.Rising, Value.Reputation.Trend, "more than 1 point above 7 nights ago");
+            Assert.AreEqual(ReputationTrend.Rising, Value.Reputation.Trend, "more than 1 point above 7 nights ago (value " + Value.Result.Value + ")");
             Assert.AreEqual(7, Value.Reputation.Nights);
             StringAssert.Contains("rising", Panel.ReputationLabel.text, "the open panel follows the nights");
             var reputation = Value.Reputation.Value;

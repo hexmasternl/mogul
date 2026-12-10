@@ -1,0 +1,80 @@
+/* What visitors say (game-play-visitor-inspect). Tokens only; every button is at least a 44 x 44 hit target (48 here: layout
+   snaps to physical pixels at the panel scale and can shave a fraction off). */
+
+.visitor-feed {
+    position: absolute;
+    left: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 420px;
+    max-width: 100%;
+}
+
+.visitor-feed__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.visitor-feed__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.visitor-feed__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.visitor-feed__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.visitor-feed__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.visitor-feed__empty {
+    white-space: normal;
+}
+
+.visitor-feed__heading {
+    margin: var(--space-2) 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.visitor-feed__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 48px;
+    margin-bottom: var(--space-1);
+}
+
+.visitor-feed__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.visitor-feed__count {
+    margin: 0 var(--space-2);
+    padding: 0;
+    -unity-text-align: middle-right;
+}
+
+.visitor-feed__show {
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0;
+}

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -73,9 +74,14 @@ namespace Mogul.Simulation.Saving
         /// unlock notifications (game-play-area-unlocks). 17: adds the weather seed and the Top and Valley snow depths (game-play-weather).
         /// 18: adds the built retail buildings (game-play-ski-rental-and-shop). 19: adds the gondolas (game-play-gondola-lift). 20: adds the
         /// cable cars and the first-summit-lift flag (game-play-cable-car). 21: adds the chalets, guesthouses and hostels and each stay
-        /// group's budget (game-play-chalets-guesthouses-hostels).
+        /// group's budget (game-play-chalets-guesthouses-hostels). 22: adds each lift's fitted upgrades and kept name and the lift
+        /// works with a replacement's plan (game-play-lift-upgrades). 23: adds the lift certificates, inspection history and bookings and
+        /// the inspection random stream (game-play-lift-inspections). 24: adds the finance records and the running-cost remainders per structure
+        /// (game-play-finance-panel). 25: adds each visitor's patience, mood, latest thoughts and spending (game-play-visitor-inspect).
+        /// 26: adds each visitor's skill points and lesson state, the lesson prices, today's sessions, figures and warning records,
+        /// and the ski school income (game-play-ski-school-lessons).
         /// </summary>
-        public const int Current = 21;
+        public const int Current = 27;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -458,7 +464,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27 };
 
         public static int Count => Steps.Length;
 
@@ -838,5 +844,72 @@ namespace Mogul.Simulation.Saving
             body["Lodging"] = new JArray();
             return body;
         }
+
+        /// <summary>
+        /// Version 22 adds lift upgrades and works (game-play-lift-upgrades design §7): an older save has no upgrades and
+        /// no works, except that a detachable that had covers gets Weather covers fitted.
+        /// </summary>
+        private static JObject V21ToV22(JObject body)
+        {
+            var upgrades = new JArray();
+            if (body["DetachableLifts"] is JArray detachables)
+            {
+                foreach (var lift in detachables.OfType<JObject>())
+                {
+                    if (lift["HasCovers"]?.Type == JTokenType.Boolean && (bool)lift["HasCovers"])
+                    {
+                        upgrades.Add(new JObject
+                        {
+                            ["LiftId"] = lift["Id"],
+                            ["UpgradeIds"] = new JArray(Mogul.Simulation.Lifts.LiftUpgradeCatalogue.WeatherCoversId),
+                        });
+                    }
+                }
+            }
+
+            body["LiftUpgrades"] = upgrades;
+            body["LiftWorks"] = new JArray();
+            return body;
+        }
+
+        /// <summary>
+        /// Version 23 adds the lift certificates (game-play-lift-inspections design §9): an older save has no certificates,
+        /// bookings or history; on load every built lift is certified until the 31 October that ends the season year of the
+        /// save's date, so a save made in October still gets its yearly inspections if their day has not passed.
+        /// </summary>
+        private static JObject V22ToV23(JObject body)
+        {
+            body["Inspections"] = new JObject { ["Certificates"] = new JArray(), ["ReminderYear"] = 0 };
+            return body;
+        }
+
+        /// <summary>
+        /// Version 24 adds the finance records (game-play-finance-panel design §6): an older save has none, so it loads with
+        /// empty records on the save's season year (the chart starts at load) and its single running-cost remainder as a
+        /// resort-wide part. Nothing in the data changes; the missing <c>Finance</c> record is the marker.
+        /// </summary>
+        private static JObject V23ToV24(JObject body) => body;
+
+        /// <summary>
+        /// Version 25 adds each visitor's patience, mood, thoughts and spending (game-play-visitor-inspect design §8). Nothing in the
+        /// data changes: a visitor without them (patience and mood −1) gets a patience drawn from its id, the start mood for its kind,
+        /// no thoughts and no spending on load, deterministically.
+        /// </summary>
+        private static JObject V24ToV25(JObject body) => body;
+
+        /// <summary>
+        /// Version 26 adds lessons (game-play-ski-school-lessons design §9). Nothing in the data changes: a save without them loads
+        /// with the default prices, no sessions and no ski school income; each visitor gets the middle of their level's band as
+        /// skill points (10, 30, 52, 75 or 92) and a lesson type drawn from their seed and group budget, deterministically.
+        /// </summary>
+        private static JObject V25ToV26(JObject body) => body;
+
+        /// <summary>
+        /// Version 27 adds the guest amenities (game-play-guest-amenities design §9). Nothing in the data changes: a save without them
+        /// loads with no amenities, no pass or toilet lines, the default locker price and full comfort; every visitor already in the
+        /// resort paid on arrival, so their passes cover their stay (the day for a day visitor) and nobody goes to a sales point for
+        /// days already paid.
+        /// </summary>
+        private static JObject V26ToV27(JObject body) => body;
     }
 }

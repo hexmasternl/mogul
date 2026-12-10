@@ -69,6 +69,11 @@ namespace Mogul.Simulation.Research
             ids.Add(SkiSchoolCatalogue.SkiGardenId);
             ids.Add(SkiSchoolCatalogue.SkiSchoolId);
             ids.Add(ParkingLotDesign.Id);
+            foreach (var u in Mogul.Simulation.Lifts.LiftUpgradeCatalogue.All)
+            {
+                ids.Add(u.Id); // lift upgrades are unlocked like catalogue items (game-play-lift-upgrades design §6)
+            }
+
             return ids;
         }
     }

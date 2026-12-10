@@ -70,7 +70,8 @@ namespace Mogul.Tests
             var day = groups.Single(g => g.Kind == VisitorKind.DayVisitor);
             Assert.AreEqual(VisitorHomeKind.ParkingLot, day.HomeKind);
             Assert.AreEqual(lot.Id, day.HomeId);
-            Assert.Greater(session.Visitors.Income.LiftPassToday, 0, "they bought passes");
+            // game-play-guest-amenities (breaking): passes are bought at a pass office or lift window, not on arrival.
+            Assert.AreEqual(0, session.Visitors.Income.LiftPassToday, "no passes paid on arrival");
         }
     }
 }

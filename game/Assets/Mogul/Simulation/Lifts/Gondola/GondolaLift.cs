@@ -39,7 +39,28 @@ namespace Mogul.Simulation.Lifts.Gondola
     /// </summary>
     public sealed partial class GondolaLift : ISpeedControlledLift
     {
-        public float MaxSpeed => Type.MaxSpeed;
+        /// <summary>The maximum line speed: the type's, raised by a Stronger drive.</summary>
+        public float MaxSpeed => Modifiers.MaxSpeed(Type.MaxSpeed);
+
+        /// <summary>The fitted upgrades' figures (game-play-lift-upgrades design §1).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Rebuilt from the saved fitted upgrades (LiftUpgrades) when the lift is restored.")]
+        public LiftModifiers Modifiers { get; private set; }
+
+        /// <summary>Applies new upgrade figures while the gondola is stopped and empty (see <c>TowLift.ApplyModifiers</c>).</summary>
+        public void ApplyModifiers(LiftModifiers modifiers)
+        {
+            var oldMax = MaxSpeed;
+            Modifiers = modifiers;
+            var ring = new CarrierRing(Track.VirtualLength, modifiers.Spacing(Type.NominalSpacing));
+            var recount = ring.Count != Ring.Count;
+            Ring = ring;
+            if (recount)
+            {
+                InitRiders();
+            }
+
+            State.TargetSpeed = LiftModifiers.KeepShare(State.TargetSpeed, Type.MinSpeed, oldMax, MaxSpeed);
+        }
 
         public float TargetSpeed => State.TargetSpeed;
 
@@ -52,13 +73,14 @@ namespace Mogul.Simulation.Lifts.Gondola
         /// <summary>Swing damping (1/s): settles well within 10 s.</summary>
         public const float SwingDamping = 1.2f;
 
-        public GondolaLift(int id, GondolaCablePath path)
+        public GondolaLift(int id, GondolaCablePath path, LiftModifiers? modifiers = null)
         {
             Id = id;
             Path = path;
+            Modifiers = modifiers ?? LiftModifiers.None;
             Track = new DetachableTrack(path.Loop, path.TrackStations, path.Type.StationSpeedFactor, GondolaTrackLayout.RampLength);
-            Ring = new CarrierRing(Track.VirtualLength, path.Type.NominalSpacing);
-            State = CableDrive.StartedAt(path.Type.MaxSpeed);
+            Ring = new CarrierRing(Track.VirtualLength, Modifiers.Spacing(path.Type.NominalSpacing));
+            State = CableDrive.StartedAt(MaxSpeed);
             InitRiders();
         }
 
@@ -74,7 +96,7 @@ namespace Mogul.Simulation.Lifts.Gondola
 
         public DetachableTrack Track { get; }
 
-        public CarrierRing Ring { get; }
+        public CarrierRing Ring { get; private set; }
 
         public int CabinCount => Ring.Count;
 
@@ -119,7 +141,7 @@ namespace Mogul.Simulation.Lifts.Gondola
         public float SwingOmega { get; internal set; }
 
         /// <summary>Sets the line speed, clamped to [1.0 m/s, 6.0 m/s]; the cable eases towards it at 0.5 m/s².</summary>
-        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(math.max(speed, Type.MinSpeed), Type.MaxSpeed);
+        public void SetTargetSpeed(float speed) => State.SetTargetSpeed(math.max(speed, Type.MinSpeed), MaxSpeed);
 
         public void Start() => State.Running = true;
 

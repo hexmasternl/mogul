@@ -18,6 +18,9 @@ namespace Mogul.Simulation.Structures
 
         /// <summary>A chalet, guesthouse or hostel (game-play-chalets-guesthouses-hostels design §1).</summary>
         Lodging,
+
+        /// <summary>A lift pass office, locker room or toilet block (game-play-guest-amenities design §1).</summary>
+        Amenity,
     }
 
     /// <summary>One built structure: its kind and its id in that kind's registry (lift ids are shared by every lift kind).</summary>
