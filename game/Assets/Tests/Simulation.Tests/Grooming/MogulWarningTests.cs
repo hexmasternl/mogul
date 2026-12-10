@@ -31,7 +31,7 @@ namespace Mogul.Tests.Grooming
             Assert.That(raised[0].Severity, Is.EqualTo(NotificationSeverity.Warning));
             Assert.That(raised[0].Title, Is.EqualTo("Slope " + slopes[0].Id + " has turned into moguls"));
             StringAssert.Contains("Build another maintenance garage", raised[0].Message);
-            Assert.That(raised[0].Location, Is.Not.Null, "Show me goes to the slope");
+            Assert.That(raised[0].WorldFocus, Is.Not.Null, "Show me goes to the slope");
         }
 
         [Test]

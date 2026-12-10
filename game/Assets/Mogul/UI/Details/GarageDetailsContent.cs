@@ -19,6 +19,8 @@ namespace Mogul.UI.Details
         private readonly ConfirmDialog _confirm;
         private readonly VisualElement _list;
         private readonly List<(int Id, Label Activity, Button Dismiss)> _rows = new List<(int, Label, Button)>();
+        private readonly VisualElement _groomerList;
+        private readonly List<(Label Name, Label Activity, Button Winch)> _groomerRows = new List<(Label, Label, Button)>();
 
         public GarageDetailsContent(Func<GameSession> session, int garageId, ConfirmDialog confirm)
         {
@@ -38,6 +40,9 @@ namespace Mogul.UI.Details
             EmptyLabel.AddToClassList("details-panel__key");
             _list.Add(EmptyLabel);
             HireButton = DetailsRows.WideButton(Root, "Hire mechanic", "garage-hire", Hire);
+            DetailsRows.Section(Root, "Groomers");
+            _groomerList = new VisualElement { name = "garage-groomers" };
+            Root.Add(_groomerList);
             DetailsRows.Section(Root, "Vehicles");
             Vehicles = new VehicleListBlock(Root, "garage-vehicles");
         }
@@ -101,6 +106,7 @@ namespace Mogul.UI.Details
             HireButton.SetEnabled(m.CanHire(GarageId));
             Facts.Refresh(session);
             Vehicles.Refresh(Garage);
+            RefreshGroomers(session);
         }
 
         /// <summary>"At the garage", "Riding to &lt;lift&gt;", "Servicing &lt;lift&gt;", "Repairing &lt;lift&gt;" or "Returning".</summary>
@@ -176,6 +182,90 @@ namespace Mogul.UI.Details
                 _rows.Add((id, activity, dismiss));
             }
         }
+
+        /// <summary>"Standard groomer: Grooming Slope 3" for groomer row <paramref name="index"/>.</summary>
+        public string GroomerText(int index) => _groomerRows[index].Name.text + ": " + _groomerRows[index].Activity.text;
+
+        /// <summary>The "Make winch groomer" button of groomer row <paramref name="index"/> (hidden unless offered).</summary>
+        public Button WinchButtonOf(int index) => _groomerRows[index].Winch;
+
+        /// <summary>The number of groomer rows.</summary>
+        public int GroomerCount => _groomerRows.Count;
+
+        /// <summary>"At the garage", "Driving to Slope 3", "Grooming Slope 3" or "Returning".</summary>
+        public static string GroomerActivityText(Mogul.Simulation.Grooming.GroomerActivity activity, int slopeId) => activity switch
+        {
+            Mogul.Simulation.Grooming.GroomerActivity.Driving => "Driving to Slope " + slopeId,
+            Mogul.Simulation.Grooming.GroomerActivity.Grooming => "Grooming Slope " + slopeId,
+            Mogul.Simulation.Grooming.GroomerActivity.Returning => "Returning",
+            _ => "At the garage",
+        };
+
+        /// <summary>The groomer rows (object-details-panel "Groomers in the garage panel", "Make winch groomer").</summary>
+        private void RefreshGroomers(GameSession session)
+        {
+            var grooming = session.Grooming;
+            var groomers = grooming.GroomersAt(GarageId);
+            while (_groomerRows.Count < groomers.Count)
+            {
+                var index = _groomerRows.Count;
+                var row = new VisualElement { name = "groomer-" + index, pickingMode = PickingMode.Ignore };
+                row.AddToClassList(DetailsRows.RowClass);
+                var text = new VisualElement { pickingMode = PickingMode.Ignore };
+                text.style.flexShrink = 1;
+                var name = new Label { name = "groomer-kind-" + index, pickingMode = PickingMode.Ignore };
+                name.AddToClassList("body");
+                name.AddToClassList("details-panel__value");
+                var activity = new Label { name = "groomer-activity-" + index, pickingMode = PickingMode.Ignore };
+                activity.AddToClassList("caption");
+                activity.AddToClassList("details-panel__key");
+                text.Add(name);
+                text.Add(activity);
+                var winch = new Button(() => AskWinch(index))
+                {
+                    text = "Make winch groomer · " + HudFormat.Taler(Mogul.Simulation.Grooming.GroomingRules.WinchConversionTaler),
+                    name = "groomer-winch-" + index,
+                };
+                winch.AddToClassList("mogul-button");
+                winch.AddToClassList("details-panel__button");
+                row.Add(text);
+                row.Add(winch);
+                _groomerList.Add(row);
+                _groomerRows.Add((name, activity, winch));
+            }
+
+            for (var i = 0; i < _groomerRows.Count; i++)
+            {
+                var (name, activity, winch) = _groomerRows[i];
+                if (i >= groomers.Count)
+                {
+                    winch.style.display = DisplayStyle.None;
+                    continue;
+                }
+
+                var g = groomers[i];
+                name.text = Mogul.Simulation.Grooming.GroomerKinds.NameOf(g.Kind);
+                activity.text = GroomerActivityText(grooming.ActivityOf(GarageId, i, out var slopeId), slopeId);
+                var offered = grooming.WinchInvented && g.Kind == Mogul.Simulation.Grooming.GroomerKind.Standard;
+                winch.style.display = offered ? DisplayStyle.Flex : DisplayStyle.None;
+                winch.SetEnabled(offered && grooming.CanConvert(GarageId, i) == Mogul.Simulation.Grooming.WinchConversionResult.Converted);
+            }
+        }
+
+        /// <summary>What the "Make winch groomer" button of row <paramref name="index"/> does: asks for Confirm or Cancel.</summary>
+        public void AskWinchFor(int index) => AskWinch(index);
+
+        private void AskWinch(int index) =>
+            _confirm.Ask("Make this groomer a winch groomer for " + HudFormat.Taler(Mogul.Simulation.Grooming.GroomingRules.WinchConversionTaler)
+                         + "? It can groom black slopes but grooms half as fast. This can't be undone.", "Make winch groomer", () =>
+            {
+                var session = _session();
+                if (session != null)
+                {
+                    session.ConvertToWinchGroomer(GarageId, index);
+                    Refresh();
+                }
+            });
 
         private void Hire()
         {
