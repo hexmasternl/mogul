@@ -190,6 +190,13 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Finishes a new group's members: a visitor travelling alone is a little more patient (visitor-mood design §1).</summary>
         private void InitIdentity(VisitorGroup group)
         {
+            // The lesson each member wants (game-play-ski-school-lessons design §2), from their level and the group's budget.
+            foreach (var id in group.Members)
+            {
+                var m = Registry.Find(id);
+                m.Lesson = LessonTypes.Draw(m.Skill, group.Budget ?? Economy.ResortValue.VisitorBudget.Standard, m.AppearanceSeed, Tuning);
+            }
+
             if (group.Members.Count == 1)
             {
                 var v = Registry.Find(group.Members[0]);

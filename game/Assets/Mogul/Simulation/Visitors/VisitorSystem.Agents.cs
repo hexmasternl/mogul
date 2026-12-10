@@ -105,7 +105,7 @@ namespace Mogul.Simulation.Visitors
                     {
                         WalkToVenue(world, v);
                     }
-                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.WaitUntil <= now)
+                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.LessonPhase == LessonPhase.None && v.WaitUntil <= now)
                     {
                         OnVenueLeft(v, now);
                         v.VenuesLeft--;
@@ -561,6 +561,14 @@ namespace Mogul.Simulation.Visitors
                             ArriveAtRetail(v, t);
                         }
                     }
+                    else if (v.WalkPurpose == ToSchool)
+                    {
+                        ArriveAtSchool(world, v, t);
+                    }
+                    else if (v.WalkPurpose == ToGarden)
+                    {
+                        ArriveAtGarden(world, v, t);
+                    }
                     else if (v.WalkPurpose == ToVenue)
                     {
                         v.State = VisitorState.InVenue;
@@ -588,6 +596,10 @@ namespace Mogul.Simulation.Visitors
                     Ride(world, v, t);
                     break;
 
+                case VisitorState.InLesson:
+                    StepGardenPupil(world, v, t);
+                    break;
+
                 case VisitorState.Skiing:
                 {
                     var e = _network.Edge(v.Edge);
@@ -598,7 +610,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
-                    v.Along += Tuning.SkiSpeed(v.Skill) * dt;
+                    v.Along += Tuning.SkiSpeed(PaceOf(v)) * dt;
                     if (v.Along >= slope.Length)
                     {
                         OnRunFinished(v, e.RefId, e.Colour, t);
@@ -629,6 +641,11 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Position = node.Position;
+            if (DecideInLesson(world, v, node, t))
+            {
+                return;
+            }
+
             var homeward = HourOf((long)t) >= Tuning.HomewardHour;
             if (!homeward && v.Kind == VisitorKind.DayVisitor)
             {
@@ -1139,7 +1156,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Node = home;
-            if (_world != null && TryWalkToRental(_world, v, (long)t))
+            if (_world != null && (TryWalkToRental(_world, v, (long)t) || TryWalkToSchool(_world, v, (long)t)))
             {
                 return;
             }

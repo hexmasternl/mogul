@@ -43,7 +43,11 @@ namespace Mogul.Simulation.Visitors
             new IncomeCategory(LiftPasses, _income.LiftPassToday, _income.LiftPassSeason),
             new IncomeCategory(Rental, _income.RentalToday, _income.RentalSeason),
             new IncomeCategory(Shops, _income.ShopToday, _income.ShopSeason),
+            new IncomeCategory(SkiSchool, _income.SkiSchoolToday, _income.SkiSchoolSeason),
         };
+
+        /// <summary>Lesson payments (game-play-ski-school-lessons design §7).</summary>
+        public const string SkiSchool = "Ski school";
 
         /// <summary>The category named <paramref name="name"/>.</summary>
         public IncomeCategory Get(string name)

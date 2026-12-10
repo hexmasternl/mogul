@@ -96,8 +96,22 @@ namespace Mogul.Simulation.Visitors
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
-    public sealed class FixedVisitorWorld : IVisitorWorld
+    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld
     {
+        /// <summary>The ski schools (game-play-ski-school-lessons).</summary>
+        public List<LessonSchool> SchoolList { get; } = new List<LessonSchool>();
+
+        public IReadOnlyList<LessonSchool> SkiSchools => SchoolList;
+
+        /// <summary>Instructor wages booked, per school.</summary>
+        public Dictionary<int, long> WagesPaid { get; } = new Dictionary<int, long>();
+
+        public void PayInstructorWages(int schoolId, long taler)
+        {
+            WagesPaid.TryGetValue(schoolId, out var paid);
+            WagesPaid[schoolId] = paid + taler;
+        }
+
         public ResortNetwork Network { get; set; } = ResortNetwork.Empty;
 
         public List<VisitorHome> AccommodationList { get; } = new List<VisitorHome>();

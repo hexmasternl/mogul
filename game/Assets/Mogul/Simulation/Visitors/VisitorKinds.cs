@@ -72,6 +72,9 @@ namespace Mogul.Simulation.Visitors
         InVenue,
         Stuck,
         Leaving,
+
+        /// <summary>In a ski school session in the garden (game-play-ski-school-lessons design §4): drawn skiing, no own decisions.</summary>
+        InLesson,
     }
 
     public static class VisitorSkills
@@ -96,5 +99,49 @@ namespace Mogul.Simulation.Visitors
         };
 
         public static bool CanSki(VisitorSkill skill, PisteColour colour) => colour <= Hardest(skill);
+
+        /// <summary>The highest skill points (game-play-ski-school-lessons design §1).</summary>
+        public const int MaxPoints = 100;
+
+        /// <summary>The level of <paramref name="points"/>: Beginner 0–19, Novice 20–39, Intermediate 40–64, Advanced 65–84, Expert 85–100.</summary>
+        public static VisitorSkill LevelOf(int points) => points < 20 ? VisitorSkill.Beginner
+            : points < 40 ? VisitorSkill.Novice
+            : points < 65 ? VisitorSkill.Intermediate
+            : points < 85 ? VisitorSkill.Advanced
+            : VisitorSkill.Expert;
+
+        /// <summary>The lowest and highest points of <paramref name="skill"/>'s band.</summary>
+        public static (int Min, int Max) BandOf(VisitorSkill skill) => skill switch
+        {
+            VisitorSkill.Beginner => (0, 19),
+            VisitorSkill.Novice => (20, 39),
+            VisitorSkill.Intermediate => (40, 64),
+            VisitorSkill.Advanced => (65, 84),
+            _ => (85, 100),
+        };
+
+        /// <summary>The middle of <paramref name="skill"/>'s band (10, 30, 52, 75 or 92): an older save's points.</summary>
+        public static byte MiddleOf(VisitorSkill skill) => skill switch
+        {
+            VisitorSkill.Beginner => 10,
+            VisitorSkill.Novice => 30,
+            VisitorSkill.Intermediate => 52,
+            VisitorSkill.Advanced => 75,
+            _ => 92,
+        };
+
+        /// <summary>
+        /// Points drawn uniformly in <paramref name="skill"/>'s band from <paramref name="seed"/> (the visitor's
+        /// appearance seed): a hash rather than a draw from the generator stream, so the visitors a seed generates stay
+        /// exactly as before and the level mix is unchanged.
+        /// </summary>
+        public static byte PointsFor(VisitorSkill skill, ulong seed)
+        {
+            var (min, max) = BandOf(skill);
+            var h = Unity.Mathematics.math.hash(new Unity.Mathematics.uint3((uint)seed, (uint)(seed >> 32), PointsSalt));
+            return (byte)(min + h % (uint)(max - min + 1));
+        }
+
+        private const uint PointsSalt = 0x736b696cu; // "skil"
     }
 }

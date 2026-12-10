@@ -420,6 +420,11 @@ namespace Mogul.Simulation.Visitors
             v.Edge = -1;
             v.Route.Clear();
             v.Node = NearestNode(v.Position);
+            if (TryWalkToSchool(world, v, now)) // a lesson after the rental (game-play-ski-school-lessons design §3)
+            {
+                return;
+            }
+
             Decide(world, v, now);
         }
     }

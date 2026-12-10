@@ -235,6 +235,44 @@ namespace Mogul.Simulation.Visitors
             _byRetailSeason[structure] = s + taler;
         }
 
+        // --- ski school (game-play-ski-school-lessons design §7) --------------------------------------------------
+
+        private readonly SortedDictionary<StructureRef, long> _bySchoolToday = new SortedDictionary<StructureRef, long>();
+        private readonly SortedDictionary<StructureRef, long> _bySchoolSeason = new SortedDictionary<StructureRef, long>();
+
+        /// <summary>Lesson payments today and this season.</summary>
+        public long SkiSchoolToday;
+        public long SkiSchoolSeason;
+
+        /// <summary>Lesson income per ski school today and this season.</summary>
+        public IReadOnlyDictionary<StructureRef, long> BySchoolToday => _bySchoolToday;
+
+        public IReadOnlyDictionary<StructureRef, long> BySchoolSeason => _bySchoolSeason;
+
+        /// <summary>Books a lesson payment for <paramref name="school"/>.</summary>
+        public void SkiSchool(StructureRef school, long taler)
+        {
+            SkiSchoolToday += taler;
+            SkiSchoolSeason += taler;
+            _bySchoolToday.TryGetValue(school, out var t);
+            _bySchoolToday[school] = t + taler;
+            _bySchoolSeason.TryGetValue(school, out var s);
+            _bySchoolSeason[school] = s + taler;
+        }
+
+        internal void RestoreSchool(StructureRef school, long today, long season)
+        {
+            if (today != 0)
+            {
+                _bySchoolToday[school] = today;
+            }
+
+            if (season != 0)
+            {
+                _bySchoolSeason[school] = season;
+            }
+        }
+
         internal void RestoreRetail(StructureRef structure, long today, long season)
         {
             if (today != 0)
@@ -272,6 +310,8 @@ namespace Mogul.Simulation.Visitors
             LiftPassToday = 0;
             RentalToday = 0;
             ShopToday = 0;
+            SkiSchoolToday = 0;
+            _bySchoolToday.Clear();
             _byRetailToday.Clear();
             _byAccommodationToday.Clear();
         }
@@ -300,6 +340,9 @@ namespace Mogul.Simulation.Visitors
         {
             AccommodationToday = AccommodationSeason = LiftPassToday = LiftPassSeason = 0;
             RentalToday = RentalSeason = ShopToday = ShopSeason = 0;
+            SkiSchoolToday = SkiSchoolSeason = 0;
+            _bySchoolToday.Clear();
+            _bySchoolSeason.Clear();
             _byRetailToday.Clear();
             _byRetailSeason.Clear();
             Day = -1;

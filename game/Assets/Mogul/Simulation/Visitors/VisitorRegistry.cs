@@ -20,6 +20,40 @@ namespace Mogul.Simulation.Visitors
         public VisitorSport Sport;
         public VisitorSkill Skill;
 
+        /// <summary>
+        /// Skill points 0–100 behind <see cref="Skill"/> (game-play-ski-school-lessons design §1). Change them with
+        /// <see cref="SetSkillPoints"/>, which keeps the level in step; the level stays a field for the hot routing code.
+        /// </summary>
+        public byte SkillPoints;
+
+        /// <summary>Sets the skill points (clamped to 0–100) and the level that follows from them.</summary>
+        public void SetSkillPoints(int points)
+        {
+            SkillPoints = (byte)Math.Max(0, Math.Min(VisitorSkills.MaxPoints, points));
+            Skill = VisitorSkills.LevelOf(SkillPoints);
+        }
+
+        // --- lessons (game-play-ski-school-lessons) --------------------------------------------------------------
+
+        /// <summary>The lesson the visitor wants; drawn at arrival.</summary>
+        public LessonType Lesson;
+
+        /// <summary>The visitor refused a lesson price: no more lessons this stay.</summary>
+        public bool LessonsRefused;
+
+        /// <summary>The day index of the visitor's booked lesson (one a day); −1: none.</summary>
+        public long LessonDay = -1;
+
+        /// <summary>The day the visitor found the school full (they may book again the next day); −1: none.</summary>
+        public long LessonFullDay = -1;
+
+        /// <summary>The school of the booked lesson, its slot (0 morning, 1 afternoon) and the visitor's lesson phase.</summary>
+        public int LessonSchool = -1;
+
+        public byte LessonSlot;
+
+        public LessonPhase LessonPhase;
+
         /// <summary>The seed the appearance is made from (with sex, sport and rental), so only the seed is saved.</summary>
         public ulong AppearanceSeed;
 
@@ -135,7 +169,7 @@ namespace Mogul.Simulation.Visitors
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
         public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding
-                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving;
+                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving || State == VisitorState.InLesson;
     }
 
     /// <summary>A group that arrives, stays and leaves together, sharing home, stay and plan (design §1).</summary>
@@ -258,6 +292,7 @@ namespace Mogul.Simulation.Visitors
             visitor.StayDays = group.StayDays;
             visitor.Mood = VisitorMood.Start(group.Kind);
             visitor.Patience = VisitorNames.PatienceOf(visitor.AppearanceSeed);
+            visitor.SkillPoints = VisitorSkills.PointsFor(visitor.Skill, visitor.AppearanceSeed);
             group.Members.Add(visitor.Id);
             Count++;
             Changed?.Invoke();

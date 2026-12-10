@@ -25,7 +25,11 @@ namespace Mogul.Simulation.Visitors
         private ResortNetwork _network = ResortNetwork.Empty;
         private long _nextNotificationId = 2_000_000;
 
-        public VisitorSystem(VisitorTuning tuning = null) => Tuning = tuning ?? VisitorTuning.CreateDefault();
+        public VisitorSystem(VisitorTuning tuning = null)
+        {
+            Tuning = tuning ?? VisitorTuning.CreateDefault();
+            LessonPrices.Changed += _ => LessonSettingsChanged();
+        }
 
         [Mogul.Simulation.Saving.NotSaved("The session's tuning, mapped from the settings asset each step.")]
         public VisitorTuning Tuning { get; set; }
@@ -130,6 +134,7 @@ namespace Mogul.Simulation.Visitors
             Move(world, now, motionSeconds);
             StepRentals(world, before, now);
             StepShops(world, now);
+            StepLessons(world, now);
             UpdateQueueStats(world, now);
         }
 
@@ -220,6 +225,7 @@ namespace Mogul.Simulation.Visitors
             _boardingLifts.Clear();
             _boardingSeen = false;
             ResetRetail();
+            ResetLessons();
             _headingFresh = false;
             MotionSeconds = 0.0;
             _virtualCarriers.Clear();

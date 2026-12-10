@@ -82,6 +82,7 @@ namespace Mogul.Simulation.Session
             }
 
             school.Instructors = count;
+            Visitors.LessonSettingsChanged(); // the lesson warnings may be raised again (game-play-ski-school-lessons design §7)
             InstructorsChanged?.Invoke(school);
             return true;
         }

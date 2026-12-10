@@ -187,6 +187,7 @@ namespace Mogul.Presentation.Visitors
             switch (v.State)
             {
                 case VisitorState.Skiing:
+                case VisitorState.InLesson:
                     return "Run_Straight";
                 case VisitorState.Queueing:
                 case VisitorState.Stuck:

@@ -154,7 +154,7 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>
-        private sealed class SessionVisitorWorld : IVisitorWorld
+        private sealed class SessionVisitorWorld : IVisitorWorld, ILessonWorld
         {
             private readonly GameSession _s;
             private readonly List<VisitorHome> _accommodations = new List<VisitorHome>();
@@ -220,6 +220,42 @@ namespace Mogul.Simulation.Session
                     return _retail;
                 }
             }
+
+            private readonly List<LessonSchool> _schools = new List<LessonSchool>();
+
+            /// <summary>The ski schools with their instructors and nearest garden (game-play-ski-school-lessons); rebuilt each read (a handful).</summary>
+            public IReadOnlyList<LessonSchool> SkiSchools
+            {
+                get
+                {
+                    _schools.Clear();
+                    foreach (var school in _s.SkiSchools.All)
+                    {
+                        var garden = school.Centre;
+                        var yaw = school.YawDegrees;
+                        var best = float.MaxValue;
+                        foreach (var g in _s.SkiGardens.All)
+                        {
+                            var d = math.distancesq(g.Centre, school.Centre);
+                            if (d < best)
+                            {
+                                best = d;
+                                garden = g.Centre;
+                                yaw = g.YawDegrees;
+                            }
+                        }
+
+                        const string name = "Ski school";
+                        _schools.Add(new LessonSchool(school.Id, school.Centre, school.Instructors, name, garden, yaw));
+                    }
+
+                    return _schools;
+                }
+            }
+
+            public void PayInstructorWages(int schoolId, long taler) =>
+                _s.Ledger.Book(taler, Mogul.Simulation.Economy.Finance.FinanceCategory.Wages,
+                    new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.SkiSchool, schoolId));
 
             public float Reputation => _s.ResortValue.ReputationForDemand;
 

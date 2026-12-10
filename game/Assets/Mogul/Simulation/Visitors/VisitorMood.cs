@@ -63,6 +63,13 @@ namespace Mogul.Simulation.Visitors
         Venue,
         ArrivalNice,
         ArrivalPricey,
+
+        /// <summary>A pupil finished a ski school session (game-play-ski-school-lessons).</summary>
+        LessonFinished,
+
+        /// <summary>A lesson booking was refused for its price or because the school was full.</summary>
+        LessonTooExpensive,
+        LessonFull,
     }
 
     /// <summary>The kind of place a thought concerns; <see cref="Thought.SubjectId"/> is that place's id (or key for a stuck place).</summary>
@@ -127,6 +134,9 @@ namespace Mogul.Simulation.Visitors
             ThoughtKind.Venue => "Lovely evening at " + place + ".",
             ThoughtKind.ArrivalNice => "Nice place, " + place + ".",
             ThoughtKind.ArrivalPricey => place + " is pricey.",
+            ThoughtKind.LessonFinished => "Learned a lot at ski school.",
+            ThoughtKind.LessonTooExpensive => "Ski lessons cost too much here.",
+            ThoughtKind.LessonFull => "The ski school was fully booked.",
             _ => place,
         };
 
@@ -144,6 +154,9 @@ namespace Mogul.Simulation.Visitors
             ThoughtKind.Venue => "Lovely evening at " + place,
             ThoughtKind.ArrivalNice => "Nice place, " + place,
             ThoughtKind.ArrivalPricey => place + " is pricey",
+            ThoughtKind.LessonFinished => "Learned a lot at ski school",
+            ThoughtKind.LessonTooExpensive => "Ski lessons cost too much",
+            ThoughtKind.LessonFull => "The ski school was fully booked",
             _ => place,
         };
     }
