@@ -1,5 +1,6 @@
 using System.Linq;
 using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Saving;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Terrain.Editing;
@@ -17,17 +18,20 @@ namespace Mogul.Tests.Terrain
         internal static float2 Top => Base + new float2(0f, 300f * math.cos(math.radians(15f)));
 
         /// <summary>800 m square: 20° up to 25 m past the base, 15° beyond; tree 0 in the base footprint, tree 1 far away.</summary>
-        internal static GameSession Session(out HeightField original)
+        internal static GameSession Session(out HeightField original) => Session(out original, out _);
+
+        internal static GameSession Session(out HeightField original, out MapCover cover)
         {
             var t20 = math.tan(math.radians(20f));
             var t15 = math.tan(math.radians(15f));
             var bend = Base.y + 25f;
             var field = TerrainFlattenTests.Field((x, z) => 1500f + math.min(z, bend) * t20 + math.max(z - bend, 0f) * t15, 401, 2f);
             original = field.Clone();
-            var cover = new MapCover();
+            cover = new MapCover();
             cover.Trees.Add(new TreePlacement { Position = Base + new float2(1f, -3f), Scale = 1f });
             cover.Trees.Add(new TreePlacement { Position = new float2(700f, 700f), Scale = 1f });
             var session = GameSession.FromMap(field, cover);
+            session.InPlayArea = _ => true;
             session.Ledger.Set(100_000_000);
             return session;
         }
@@ -84,6 +88,22 @@ namespace Mogul.Tests.Terrain
             Assert.IsFalse(result.Built);
             CollectionAssert.AreEqual(original.Heights, session.Field.Heights);
             Assert.IsFalse(session.RemovedTrees.Contains(0));
+        }
+
+        [Test]
+        public void ALevelledLift_IsSavedAsTerrainEdits_AndRestoredExactly()
+        {
+            var session = Session(out var original, out var cover);
+            Assert.IsTrue(new BuildTowLiftCommand(TowLiftCatalogue.ButtonId, Base, Top).Execute(session).Built);
+            var snapshot = session.Capture();
+            Assert.IsNotEmpty(snapshot.Terrain.Blocks, "the levelled ground is stored as height differences");
+            Assert.IsEmpty(snapshot.Terrain.Flattens, "not as a manual flatten");
+            var json = SaveFormat.ToJson(snapshot);
+            var restored = GameSession.Restore(SaveFormat.FromJson(json), original.Clone(), cover);
+            CollectionAssert.AreEqual(session.Field.Heights, restored.Field.Heights, "the levelled ground is restored exactly");
+            Assert.IsTrue(restored.RemovedTrees.Contains(0), "and its cleared tree stays gone");
+            Assert.AreEqual(json, SaveFormat.ToJson(restored.Capture()), "and saves the same again");
+            Assert.Less(System.Text.Encoding.UTF8.GetByteCount(json), 100 * 1024, "within the save-size budget");
         }
     }
 }
