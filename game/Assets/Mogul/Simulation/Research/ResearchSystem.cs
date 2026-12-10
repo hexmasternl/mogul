@@ -242,18 +242,22 @@ namespace Mogul.Simulation.Research
         }
 
         /// <summary>
-        /// Adds research points split evenly over the switched-on projects, or unassigned when none is on. A project that
-        /// reaches its need is invented and its extra points are split over the others.
+        /// The day change's distribution (design §2, research-projects "Points are split evenly over switched-on
+        /// projects"): <paramref name="points"/> plus every unassigned point are split evenly over the switched-on projects
+        /// in catalogue order; a project that reaches its need is invented and its extra points are split over the
+        /// others; what is left with nothing switched on is held as unassigned points. Called once per day change, also
+        /// with 0 points, so held points reach projects switched on since. Raises <see cref="Changed"/> when anything moved.
         /// </summary>
-        [Obsolete("Replaced by the day-change distribution (game-play-research-parallel-projects 1.2).")]
-        public void AddPoints(double points)
+        public void Distribute(double points)
         {
-            if (points <= 0)
+            var pool = Math.Max(0, points) + UnassignedPoints;
+            if (pool <= 0 || (_on.Count == 0 && points <= 0))
             {
                 return;
             }
 
-            Split(points);
+            UnassignedPoints = 0;
+            Split(pool);
             Changed?.Invoke();
         }
 

@@ -143,5 +143,132 @@ namespace Mogul.Tests.Research
             Assert.IsFalse(r.SetBudget(ResearchBudget.Low));
             Assert.AreEqual(4, count);
         }
+
+        [Test]
+        public void EvenSplit()
+        {
+            // research-projects "Even split".
+            var r = Abcde();
+            r.SetOn("A", true);
+            r.SetOn("B", true);
+            r.SetOn("C", true);
+            r.Distribute(1.666);
+            foreach (var id in new[] { "A", "B", "C" })
+            {
+                Assert.AreEqual(1.666 / 3, r.PointsOf(id), Tol, id);
+            }
+
+            Assert.AreEqual(0, r.UnassignedPoints, Tol);
+        }
+
+        [Test]
+        public void NothingSwitchedOn_PointsAreHeld()
+        {
+            // research-projects "Nothing switched on".
+            var r = Abcde();
+            r.Distribute(1.666);
+            Assert.AreEqual(1.666, r.UnassignedPoints, Tol);
+            Assert.AreEqual(0, r.PointsOf("A"), Tol);
+        }
+
+        [Test]
+        public void UnassignedPoints_SpreadAtTheNextDayChange()
+        {
+            // research-projects "Unassigned points spread at the next day change": 5 held points, budget None.
+            var r = new ResearchSystem();
+            var ledger = new Mogul.Simulation.Economy.Ledger(0);
+            r.Distribute(5);
+            Assert.AreEqual(ResearchBudget.None, r.Budget);
+            Assert.AreEqual(5, r.UnassignedPoints, Tol);
+            r.SetOn(ResearchCatalogue.TripleChairLiftId, true);
+            r.SetOn(Maintenance, true);
+            Assert.AreEqual(0, r.PointsOf(ResearchCatalogue.TripleChairLiftId), Tol, "not handed over at once");
+            Assert.AreEqual(5, r.UnassignedPoints, Tol);
+            r.OnDayEnded(new System.DateTime(2026, 11, 2), ledger);
+            Assert.AreEqual(2.5, r.PointsOf(ResearchCatalogue.TripleChairLiftId), Tol);
+            Assert.AreEqual(2.5, r.PointsOf(Maintenance), Tol);
+            Assert.AreEqual(0, r.UnassignedPoints, Tol);
+        }
+
+        [Test]
+        public void InventTheTriple_RestIsHeld()
+        {
+            // research-projects "Invent the Triple chairlift".
+            var r = new ResearchSystem();
+            var invented = new List<string>();
+            r.InventedProject += p => invented.Add(p.Id);
+            r.SetOn(ResearchCatalogue.TripleChairLiftId, true);
+            r.Distribute(59.5);
+            Assert.IsFalse(r.IsUnlocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId));
+            r.Distribute(1.666);
+            Assert.IsTrue(r.IsInvented(ResearchCatalogue.TripleChairLiftId));
+            Assert.IsTrue(r.IsUnlocked(Mogul.Simulation.Lifts.Chair.ChairLiftCatalogue.TripleId));
+            Assert.IsFalse(r.IsOn(ResearchCatalogue.TripleChairLiftId));
+            Assert.AreEqual(1.166, r.UnassignedPoints, 1e-9);
+            Assert.AreEqual(60, r.PointsOf(ResearchCatalogue.TripleChairLiftId), Tol);
+            CollectionAssert.AreEqual(new[] { ResearchCatalogue.TripleChairLiftId }, invented);
+        }
+
+        [Test]
+        public void ExtraPointsGoToTheOthers()
+        {
+            // research-projects "Extra points go to the others".
+            var r = Abcde();
+            r.SetOn("A", true);
+            r.SetOn("B", true);
+            r.Distribute(59.5 * 2 - 10 * 2); // A 49.5, B 49.5
+            r.SetOn("B", false);
+            r.Distribute(10); // A 59.5
+            r.SetOn("B", true);
+            Assert.AreEqual(59.5, r.PointsOf("A"), Tol);
+            Assert.AreEqual(49.5, r.PointsOf("B"), Tol);
+            r.Distribute(2);
+            Assert.IsTrue(r.IsInvented("A"));
+            Assert.AreEqual(49.5 + 1.5, r.PointsOf("B"), Tol, "its 1 point share plus A's 0.5 extra");
+            CollectionAssert.AreEqual(new[] { "B" }, r.SwitchedOn);
+        }
+
+        [Test]
+        public void ExtraPoints_CascadeInCatalogueOrder()
+        {
+            var r = Abcde();
+            r.SetOn("A", true);
+            r.SetOn("B", true);
+            r.SetOn("C", true);
+            r.Distribute(150); // 50 each
+            r.Distribute(60); // 20 each: all three reach 70, are invented in catalogue order, and 30 extra is held
+            CollectionAssert.AreEqual(new[] { "A", "B", "C" }, r.Invented);
+            Assert.AreEqual(0, r.SwitchedOn.Count);
+            Assert.AreEqual(30, r.UnassignedPoints, Tol);
+        }
+
+        [Test]
+        public void ReturnToAProject_ContinuesFromItsPoints()
+        {
+            // research-projects "Return to a project".
+            var r = Abcde();
+            r.SetOn("A", true);
+            r.Distribute(20);
+            r.SetOn("A", false);
+            r.SetOn("B", true);
+            r.Distribute(5);
+            r.SetOn("B", false);
+            r.SetOn("A", true);
+            Assert.AreEqual(20, r.PointsOf("A"), Tol);
+            r.Distribute(1);
+            Assert.AreEqual(21, r.PointsOf("A"), Tol);
+            Assert.AreEqual(5, r.PointsOf("B"), Tol);
+        }
+
+        [Test]
+        public void ZeroPoints_WithNothingHeld_ChangesNothing()
+        {
+            var r = Abcde();
+            r.SetOn("A", true);
+            var count = 0;
+            r.Changed += () => count++;
+            r.Distribute(0);
+            Assert.AreEqual(0, count);
+        }
     }
 }

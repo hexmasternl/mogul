@@ -51,6 +51,7 @@ namespace Mogul.Simulation.Research
                     Changed?.Invoke();
                 }
 
+                Distribute(0); // held points reach projects switched on since (game-play-research-parallel-projects design §2)
                 return 0;
             }
 
@@ -64,13 +65,14 @@ namespace Mogul.Simulation.Research
                     Changed?.Invoke();
                 }
 
+                Distribute(0);
                 return 0;
             }
 
             PausedForMoney = false;
             ledger.Book(instalment, Mogul.Simulation.Economy.Finance.FinanceCategory.Research);
             AddSpending(date, instalment);
-            AddPoints(ResearchBudgetPresets.PointsFor(instalment)); // raises Changed
+            Distribute(ResearchBudgetPresets.PointsFor(instalment)); // raises Changed
             return instalment;
         }
 

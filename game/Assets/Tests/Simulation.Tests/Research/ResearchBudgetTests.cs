@@ -75,7 +75,7 @@ namespace Mogul.Tests.Research
         {
             var r = new ResearchSystem();
             r.SetBudget(ResearchBudget.Medium);
-            r.Start(ResearchCatalogue.TripleChairLiftId);
+            r.SetOn(ResearchCatalogue.TripleChairLiftId, true);
             var ledger = new Ledger(900);
             var warnings = 0;
             r.ShortOfMoney += () => warnings++;
@@ -114,8 +114,8 @@ namespace Mogul.Tests.Research
         public void BudgetNone_KeepsProgress_AndRaisesNoWarning()
         {
             var r = new ResearchSystem();
-            r.Start(ResearchCatalogue.TripleChairLiftId);
-            r.AddPoints(30);
+            r.SetOn(ResearchCatalogue.TripleChairLiftId, true);
+            r.Distribute(30);
             var warnings = 0;
             r.ShortOfMoney += () => warnings++;
             var ledger = new Ledger(0);

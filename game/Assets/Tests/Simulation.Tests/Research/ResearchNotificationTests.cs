@@ -16,8 +16,8 @@ namespace Mogul.Tests.Research
             var r = new ResearchSystem();
             var raised = new List<Notification>();
             r.Raised += raised.Add;
-            r.Start(ResearchCatalogue.TripleChairLiftId);
-            r.AddPoints(60);
+            r.SetOn(ResearchCatalogue.TripleChairLiftId, true);
+            r.Distribute(60);
             Assert.AreEqual(1, raised.Count);
             Assert.AreEqual(NotificationSeverity.Info, raised[0].Severity);
             Assert.AreEqual("Triple chairlift invented", raised[0].Title);

@@ -24,7 +24,7 @@ namespace Mogul.Tests.Research
             var session = GameSession.FromMap(baseField.Clone(), cover);
             session.SetResearchBudget(ResearchBudget.Low);
             session.StartResearch(ResearchCatalogue.TripleChairLiftId);
-            session.Research.AddPoints(33.3);
+            session.Research.Distribute(33.3);
             session.Research.OnDayEnded(new System.DateTime(2026, 11, 1), new Ledger(0)); // short of money
             Assert.IsTrue(session.Research.PausedForMoney);
 
