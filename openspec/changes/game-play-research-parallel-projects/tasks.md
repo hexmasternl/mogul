@@ -6,7 +6,7 @@ Before starting, check `development` for other changes that bumped `SaveFormat.C
 
 - [x] 1.1 Replace `ActiveId`, the queue and its commands in `ResearchSystem` with the switched-on set (`IsOn`, `SwitchedOn` in catalogue order, `SetOn`), change `ResearchNodeState` to `Locked, Off, On, Invented, ComingSoon` and `Status` to Idle when nothing is on (design §1). Verify with edit-mode tests for `research-projects` "Switched-on projects" (three on, new project starts off, locked refused), `research-tree` "Prerequisites gate switching on", "Node states" and "Planned nodes".
 - [x] 1.2 Replace `AddPoints` with the day-change distribution (pool with unassigned points, even split in catalogue order, inventions per round, extra points re-split, rest unassigned) and call it from `OnDayEnded` on every day change, also when nothing was paid (design §2). Verify with edit-mode tests for "Even split", "Nothing switched on", "Unassigned points spread at the next day change", "Invent the Triple chairlift", "Extra points go to the others", "Return to a project", and `research-budget` "Pause by choice".
-- [ ] 1.3 Make `Invent` (debug) leave the switched-on set and keep `DebugInvent`/`DebugInventAll` working. Verify the existing tests that use them still pass.
+- [x] 1.3 Make `Invent` (debug) leave the switched-on set and keep `DebugInvent`/`DebugInventAll` working. Verify the existing tests that use them still pass.
 - [ ] 1.4 Raise one "New research available: <names>" Info notification with Open Research after each round of inventions that makes projects available; none from loading or `GrantBuilt` (design §3). Verify with edit-mode tests for "Quad chairlift becomes available" and "Nothing new".
 
 ## 2. Estimate

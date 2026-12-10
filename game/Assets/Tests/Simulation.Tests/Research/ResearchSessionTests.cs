@@ -77,5 +77,19 @@ namespace Mogul.Tests.Research
             Assert.AreEqual(slow.Research.SpentThisSeasonTaler(slow.Today), fast.Research.SpentThisSeasonTaler(fast.Today));
             Assert.Greater(slow.Research.SpentThisSeasonTaler(slow.Today), 0);
         }
+
+        [Test]
+        public void DebugInvent_LeavesTheSwitchedOnSet()
+        {
+            // game-play-research-parallel-projects task 1.3.
+            var session = NewSession();
+            session.Research.SetOn(ResearchCatalogue.TripleChairLiftId, true);
+            session.Research.SetOn("research.hospitality.hotels", true);
+            Assert.IsTrue(session.DebugInvent(ResearchCatalogue.TripleChairLiftId));
+            CollectionAssert.AreEqual(new[] { "research.hospitality.hotels" }, session.Research.SwitchedOn);
+            Assert.Greater(session.DebugInventAll(), 0);
+            Assert.AreEqual(0, session.Research.SwitchedOn.Count);
+            Assert.IsTrue(session.Research.IsInvented("research.hospitality.hotels"));
+        }
     }
 }
