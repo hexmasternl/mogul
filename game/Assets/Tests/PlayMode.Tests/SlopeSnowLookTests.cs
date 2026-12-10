@@ -134,8 +134,8 @@ namespace Mogul.Tests
             }
         }
 
-        /// <summary>A slope of 150–350 m running downhill somewhere on the map.</summary>
-        private static Slope BuildALongSlope()
+        /// <summary>A slope of 150–350 m running downhill somewhere on the map, clear of the slopes already built.</summary>
+        internal static Slope BuildALongSlope()
         {
             var field = Game.Field;
             var candidates = new List<float2>();
