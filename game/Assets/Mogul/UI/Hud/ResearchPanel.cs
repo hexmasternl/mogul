@@ -95,8 +95,6 @@ namespace Mogul.UI.Hud
                 budgets.Add(button);
             }
 
-            Tree = new ResearchTreeView(session);
-            Container.Q("research-tree-host").Add(Tree.Root);
             InventedToggle.clicked += () => SetInventedExpanded(!InventedExpanded);
             CloseButton.clicked += Close;
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
@@ -130,9 +128,6 @@ namespace Mogul.UI.Hud
         public Button InventedToggle { get; }
 
         public VisualElement InventedList { get; }
-
-        /// <summary>The research tree graph (game-research-tree design §7).</summary>
-        public ResearchTreeView Tree { get; }
 
         public bool InventedExpanded { get; private set; }
 
@@ -235,7 +230,6 @@ namespace Mogul.UI.Hud
             _research = session.Research;
             _research.Changed += Refresh;
             SetInventedExpanded(false);
-            Tree.Bind(_research);
             Refresh();
             Container.RemoveFromClassList(HiddenClass);
             Container.style.display = DisplayStyle.Flex;
@@ -303,7 +297,6 @@ namespace Mogul.UI.Hud
             }
 
             RefreshInvented();
-            Tree.Refresh();
             if (focusedName != null && !string.IsNullOrEmpty(focusedName))
             {
                 var again = Container.Q(focusedName);
@@ -500,34 +493,14 @@ namespace Mogul.UI.Hud
         private void OnCancel(NavigationCancelEvent evt)
         {
             evt.StopPropagation();
-            if (Time.frameCount == _cardClosedFrame)
-            {
-                return; // the same Escape press already closed the tree's card
-            }
-
-            if (Tree.CardOpen)
-            {
-                Tree.CloseCard();
-                return;
-            }
-
             Close();
         }
-
-        private int _cardClosedFrame = -1;
 
         private void OnKey(KeyDownEvent evt)
         {
             if (evt.keyCode == KeyCode.Escape)
             {
                 evt.StopPropagation();
-                if (Tree.CardOpen)
-                {
-                    Tree.CloseCard(); // Escape closes the node card first (research-tree-view "Escape closes the card")
-                    _cardClosedFrame = Time.frameCount;
-                    return;
-                }
-
                 Close();
             }
         }
