@@ -12,7 +12,7 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void ATenDayGuest_AddsOneSevenDayAndOneThreeDaySale()
         {
-            var (system, world) = PassSalesTests.World();
+            var (system, world) = PassSalesTests.World(1); // one bed: the generator adds no stay guests of its own
             var g = system.Spawn(world, VisitorKind.StayGuest, world.AccommodationList[0], 1, 11, VisitorSystem.At(Day - 1, 19.0));
             var v = system.Registry.Find(g.Members[0]);
             VisitorSim.Run(system, world, VisitorSystem.At(Day - 1, 19.0), VisitorSystem.At(Day, 13.0));

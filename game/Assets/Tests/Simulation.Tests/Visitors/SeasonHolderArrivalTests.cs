@@ -37,7 +37,7 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(11, Holders(system, Saturday));
             Assert.AreEqual(0, Paying(system, Saturday));
             var until = Saturday + (new System.DateTime(2027, 4, 30) - new System.DateTime(2026, 11, 7)).Days;
-            foreach (var g in system.Registry.Groups.Where(g => g.StayStartDay == Saturday))
+            foreach (var g in system.Registry.Groups.Where(g => g.StayStartDay == Saturday && g.Kind == VisitorKind.DayVisitor))
             {
                 var arrive = g.ArriveAt;
                 Assert.GreaterOrEqual(arrive, VisitorSystem.At(Saturday, 8.0));

@@ -20,6 +20,7 @@ namespace Mogul.Tests.Visitors
             system.Tuning.ArrivalShare = 0f;
             system.Tuning.Catchment = 0f;
             world.SellsSeasonPasses = true;
+            world.AccommodationList.Clear(); // no stay guests: the first-week guarantee would add some to an empty hotel
             world.Reputation = FactorOneReputation;
             system.SeasonPassTuning = new SeasonPassBalance(40, 8f, 16f, 0.1f, 0.35f);
             return (system, world);
