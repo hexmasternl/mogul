@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Terrain.Editing;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Lifts.CableCar
@@ -16,6 +17,13 @@ namespace Mogul.Simulation.Lifts.CableCar
         TooShort,
         TooLong,
         BaseGround,
+
+        /// <summary>Levelling the base station would raise or lower some ground by more than 8 m (lift-station-levelling).</summary>
+        BaseTooSteepToLevel,
+
+        /// <summary>The base station's levelling touches something it may not: <see cref="CableCarLineIssue.Actual"/> holds the <c>LevellingIssue</c>.</summary>
+        Levelling,
+
         TopGround,
         TowerGround,
         SpanTooLong,
@@ -81,6 +89,13 @@ namespace Mogul.Simulation.Lifts.CableCar
         /// carriers' highest point; a cable car line crossing one must pass its cabin floor at least 15 m above it.
         /// </summary>
         public IReadOnlyList<IReadOnlyList<float3>> Cables { get; set; }
+
+        /// <summary>What a base station levelling must keep clear of; null: built from the lifts, buildings, play area and slopes above.</summary>
+        public LevellingSite Levelling { get; set; }
+
+        /// <summary>The levelling site to use: <see cref="Levelling"/>, or one made from this site.</summary>
+        public LevellingSite LevellingOrDefault() =>
+            Levelling ?? new LevellingSite { Lifts = Lifts, Buildings = Buildings, InPlayArea = InPlayArea, OnSlope = OnSlope };
     }
 
     /// <summary>
@@ -135,6 +150,9 @@ namespace Mogul.Simulation.Lifts.CableCar
         public int[] ClearedRocks { get; internal set; } = Array.Empty<int>();
 
         public List<CableCarLineIssue> Issues { get; } = new List<CableCarLineIssue>();
+
+        /// <summary>The base station's levelling when its ground needs one (lift-station-levelling); the top station is never levelled.</summary>
+        public List<StationLevellingPlan> Levellings { get; } = new List<StationLevellingPlan>();
 
         public bool IsValid => Issues.Count == 0;
 
@@ -208,11 +226,7 @@ namespace Mogul.Simulation.Lifts.CableCar
                     issues.Add(new CableCarLineIssue(CableCarIssueKind.OutsidePlayArea, basePlatform, 0f));
                 }
 
-                if (!GroundOk(rect, terrain, CableCarLayout.BaseMaxSteepnessDeg, CableCarLayout.BaseMaxHeightRange, false, out var steepest))
-                {
-                    issues.Add(new CableCarLineIssue(CableCarIssueKind.BaseGround, basePlatform, 0f, steepest, CableCarLayout.BaseMaxSteepnessDeg));
-                }
-
+                LevelBase(issues, null, rect, basePlatform, terrain, site);
                 Blockers(issues, rect, 0f, terrain, site, null, null);
                 if (site.OnSlope != null && site.OnSlope(rect))
                 {
@@ -224,6 +238,36 @@ namespace Mogul.Simulation.Lifts.CableCar
             issues.RemoveAll(i => !seen.Add(i.Kind));
             issues.Sort(Compare);
             return issues;
+        }
+
+        /// <summary>
+        /// The base station's ground (lift-station-levelling): when <paramref name="footprint"/> fails the base ground
+        /// check, plans a levelling of it plus the apron behind it and returns the terrain with it, or adds why it is
+        /// refused and returns <paramref name="terrain"/>. Ground that passes is left alone.
+        /// </summary>
+        internal static ITowTerrain LevelBase(List<CableCarLineIssue> issues, List<StationLevellingPlan> levellings, in OrientedRect footprint, float2 basePlatform,
+            ITowTerrain terrain, CableCarSite site)
+        {
+            if (GroundOk(footprint, terrain, CableCarLayout.BaseMaxSteepnessDeg, CableCarLayout.BaseMaxHeightRange, false, out _))
+            {
+                return terrain;
+            }
+
+            var levelling = site.LevellingOrDefault();
+            var view = new LevelledTowTerrain(terrain);
+            var level = view.Plan(footprint, ApronSides.Behind, levelling.Limits);
+            var refused = StationLevellingCheck.Issues(level, terrain, levelling);
+            if (refused.Count > 0)
+            {
+                issues.Add(refused[0] == LevellingIssue.TooSteepToLevel
+                    ? new CableCarLineIssue(CableCarIssueKind.BaseTooSteepToLevel, basePlatform, 0f, level.DeepestChange, levelling.Limits.MaxDepth)
+                    : new CableCarLineIssue(CableCarIssueKind.Levelling, basePlatform, 0f, (float)refused[0]));
+                return terrain;
+            }
+
+            view.Add(level);
+            levellings?.Add(level);
+            return view;
         }
 
         // --- the whole line ----------------------------------------------------------------------------------------
@@ -256,6 +300,9 @@ namespace Mogul.Simulation.Lifts.CableCar
                 var topOut = AllIn(plan.BaseFootprint, site.InPlayArea);
                 plan.Issues.Add(new CableCarLineIssue(CableCarIssueKind.OutsidePlayArea, topOut ? topPlatform : basePlatform, topOut ? lh : 0f));
             }
+
+            // The base station is levelled when its ground fails; the line is checked on the levelled ground.
+            terrain = LevelBase(plan.Issues, plan.Levellings, plan.BaseFootprint, basePlatform, terrain, site);
 
             var baseGround = terrain.AltitudeAt(basePlatform.x, basePlatform.y);
             var topGround = terrain.AltitudeAt(topPlatform.x, topPlatform.y);
@@ -306,11 +353,6 @@ namespace Mogul.Simulation.Lifts.CableCar
             }
 
             // Station and tower ground.
-            if (!GroundOk(plan.BaseFootprint, terrain, CableCarLayout.BaseMaxSteepnessDeg, CableCarLayout.BaseMaxHeightRange, false, out var baseSteep))
-            {
-                plan.Issues.Add(new CableCarLineIssue(CableCarIssueKind.BaseGround, basePlatform, 0f, baseSteep, CableCarLayout.BaseMaxSteepnessDeg));
-            }
-
             if (!GroundOk(plan.TopFootprint, terrain, CableCarLayout.TopMaxSteepnessDeg, CableCarLayout.TopMaxHeightRange, true, out var topSteep))
             {
                 plan.Issues.Add(new CableCarLineIssue(CableCarIssueKind.TopGround, topPlatform, lh, topSteep, CableCarLayout.TopMaxSteepnessDeg));

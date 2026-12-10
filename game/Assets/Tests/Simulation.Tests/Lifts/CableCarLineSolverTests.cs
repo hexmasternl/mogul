@@ -73,14 +73,24 @@ namespace Mogul.Tests.Lifts
         }
 
         [Test]
-        public void BaseOnABank_IsInvalid_AlsoOnItsOwn()
+        public void BaseOnABank_IsLevelled_AlsoOnItsOwn()
         {
             var bank = Profile(a => Valley + a * math.tan(math.radians(15f)));
             var plan = Check(bank, 1800f);
-            Assert.Contains(CableCarLineIssueText.BaseGround, Reasons(plan));
+            Assert.IsFalse(plan.Issues.Any(i => i.Kind is CableCarIssueKind.BaseGround or CableCarIssueKind.BaseTooSteepToLevel), string.Join(", ", Reasons(plan)));
+            Assert.AreEqual(1, plan.Levellings.Count, "the base station is levelled (lift-station-levelling)");
+            Assert.Less(plan.Levellings[0].Area.Centre.y, Base.y, "its apron lies behind it, away from the line");
             var alone = CableCarLineSolver.CheckBase(Base, bank);
-            Assert.AreEqual(CableCarLineIssueText.BaseGround, CableCarLineIssueText.Format(alone[0]));
+            Assert.IsFalse(alone.Any(i => i.Kind is CableCarIssueKind.BaseGround or CableCarIssueKind.BaseTooSteepToLevel), string.Join(", ", alone));
             Assert.IsEmpty(CableCarLineSolver.CheckBase(Base, Profile(ValleyProfile(1800f, 800f))), "flat valley ground is usable");
+            Assert.IsEmpty(Check(Profile(ValleyProfile(1800f, 800f)), 1800f).Levellings, "ground that passes is not levelled");
+        }
+
+        [Test]
+        public void BaseOnACliff_IsTooSteepToLevel()
+        {
+            var cliff = Profile(a => Valley + math.max(a, -60f) * math.tan(math.radians(35f)));
+            Assert.Contains(CableCarIssueKind.BaseTooSteepToLevel, CableCarLineSolver.CheckBase(Base, cliff).Select(i => i.Kind).ToList());
         }
 
         [Test]
@@ -95,6 +105,7 @@ namespace Mogul.Tests.Lifts
 
             var ok = Check(Profile(Rock(38f)), 1500f);
             Assert.IsFalse(ok.Issues.Any(i => i.Kind == CableCarIssueKind.TopGround), string.Join(", ", Reasons(ok)));
+            Assert.IsFalse(ok.Levellings.Any(l => l.Footprint.Centre.y > Base.y + 100f), "the top station keeps its plinth and is not levelled");
             var range = Rock(38f)(1518f) - Rock(38f)(1494f);
             Assert.Greater(range, 18f, "about 18 m across the footprint");
             var steep = Check(Profile(Rock(50f)), 1500f);

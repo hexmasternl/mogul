@@ -25,6 +25,7 @@ namespace Mogul.Simulation.Session
             InPlayArea = InPlayArea,
             OnSlope = rect => SlopeInTheWay(rect, Mogul.Simulation.Slopes.SlopeLimits.AerialClearance),
             Cables = LiftCables(),
+            Levelling = LevellingSite(),
         };
 
         /// <summary>
