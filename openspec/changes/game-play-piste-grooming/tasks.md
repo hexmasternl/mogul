@@ -37,4 +37,4 @@
 
 ## 7. Wrap-up
 
-- [ ] 7.1 Run the full edit-mode and play-mode test suites and fix failures; update `docs/emergency-services.md` §4 to match the decided rules (on/off switch, 5 / 8 / 11 days, groomers per garage).
+- [x] 7.1 Run the full edit-mode and play-mode test suites and fix failures; update `docs/emergency-services.md` §4 to match the decided rules (on/off switch, 5 / 8 / 11 days, groomers per garage).

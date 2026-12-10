@@ -181,68 +181,55 @@ The first version ([openspec change game-play-lift-maintenance](../openspec/chan
 
 ### The grooming service
 
-Groomers are machines based at a **groomer garage**, each driven by a groomer driver ([financial.md](financial.md) §5).
+Groomers are not bought on their own: every **Maintenance garage** comes with **2 piste groomers**. The groomers of all garages form one fleet. A small resort is covered by one garage; a large resort needs more garages, because a groomer can only groom so much in one night.
 
 | Groomer | Unlock | Grooms | Speed |
 | --- | --- | --- | --- |
-| **Standard groomer** | Start | Green, blue and red pistes | About 3 hectares per hour |
-| **Winch groomer** | Research | Steep red and black pistes; a cable anchored at the top holds it on the slope | About 1.5 hectares per hour |
+| **Standard groomer** | Start | Green, blue and red pistes | 3 hectares per hour |
+| **Winch groomer** | Research (`research.snow.winch-groomer`), then convert a standard groomer at its garage for Tl 40,000 (one-way, after Confirm) | Pistes of every colour; a cable anchored at the top holds it on the slope | 1.5 hectares per hour |
 
-A piste's area is its length times its width: a 1,200 m piste that is 40 m wide is 4.8 ha.
+Which pistes a groomer can groom follows the piste's groomed colour (from its steepest stretch), not its current colour. The research `research.snow.grooming-basics` makes every groomer 25 % faster. A piste's area is its length times its width: a 1,200 m piste that is 40 m wide is 4.8 ha.
 
-The night shift starts after the closing sweep by ski patrol and ends before the lifts open: about 12 hours in December, less in April. Driving to and from each piste is part of the shift, the same way travel counts for mechanics. Grooming is only done when pistes are closed, for safety. A piste can be groomed during the day only if the player closes it.
+The night run starts at **19:00**, while the day still runs at normal speed (visitors have mostly left by 17:00), so the player sees the groomers set out before the night is fast-forwarded at 21:00. Every groomer must be back at its garage by **08:00**. Driving to and from each piste is part of the shift: groomers drive in a straight line over the map at 15 km/h. Groomers and visitors still on a piste pass each other: no collisions, falls or accidents, and the piste stays open.
 
 ### Choosing which pistes to groom
 
-The player sets a **grooming plan** per piste in the grooming panel or the piste's details panel:
+Every piste has a **Grooming switch**, on when the piste is built. The player switches it off and on in the piste's details panel (also while paused); a change after 19:00 counts from the next night. A piste with grooming off is left to form moguls on purpose.
 
-| Setting | Meaning |
-| --- | --- |
-| **Every night** | The default for new pistes |
-| **Every other night** | Saves machine hours on quiet pistes |
-| **Automatic** | The service grooms the piste when its surface gets worse than "good" |
-| **Never (mogul piste)** | The piste is left to form moguls on purpose: for experts |
-| **Groom tonight** | A one-off, for example after heavy snow |
+At 19:00 the run is planned once for all groomers: the pistes with grooming on are taken **oldest last groomed first**, then higher mogul level, then lower piste number. Each goes to the groomer that can groom it, finishes it earliest and still gets home by 08:00. A piste that fits no groomer is skipped for the night, and smaller pistes after it may still fit. Skipped pistes keep ageing and come first the next night.
 
-When there is not enough groomer time for the whole plan, the service grooms by **priority**: pistes the player marked high priority first, then the busiest pistes, then the rest. The grooming panel shows how many hours the plan needs and how many the fleet has, like the maintenance panel.
-
-Weather affects grooming ([weather.md](weather.md) §6):
-
-- **During heavy snowfall** grooming is less useful: new snow covers it again by morning. The service can wait for the early morning.
-- **Grooming wet snow before a hard frost** makes ice. On automatic, the service waits until the snow has frozen and grooms in the early morning instead.
-- **Storms** stop grooming on exposed upper pistes.
+Later versions may add a fuller grooming plan (every other night, automatic, groom tonight, priorities), a grooming panel with hours needed against hours available, drivers and running costs, and weather effects ([weather.md](weather.md) §6): grooming during heavy snowfall is less useful, grooming wet snow before a hard frost makes ice, and storms stop grooming on exposed upper pistes.
 
 ### Moguls: what happens without grooming
 
-A piste that is not groomed changes with every skier who uses it. Skiers carve turns in the same places, and the snow piles up into bumps and then **moguls**. Each ungroomed piste has a **mogul level**:
+A piste that is not groomed turns into **moguls**. Its **mogul level** follows the number of days since it was last groomed (or built), counted at each 08:00 morning:
 
-| Mogul level | Typically after (busy piste, no new snow) | Surface |
+| Mogul level | Days ungroomed | Surface |
 | --- | --- | --- |
-| 0 — Smooth | Freshly groomed | Corduroy, then packed |
-| 1 — Bumpy | 1 day of traffic | Small bumps, still easy |
-| 2 — Moguls | 2–3 days | A real mogul field; tiring, harder to ski |
-| 3 — Heavy moguls | 4 or more days | Large, steep moguls; hard for everyone except experts |
+| 0 — Smooth | 0–4 | Corduroy after a grooming night (until 19:00 the next day), then packed |
+| 1 — Moguls | 5–7 | Small bumps |
+| 2 — Moguls | 8–10 | A real mogul field |
+| 3 — Heavy moguls | 11 or more | Large moguls |
 
-- Busy and steep pistes build moguls fastest. Quiet pistes stay bumpy for longer before turning into moguls.
-- Green pistes are gentle and build bumps slowly; they stop at level 1 or 2.
-- **New snow** softens moguls and hides them for a while. After a big snowfall, an ungroomed piste is powder first and moguls again a few days later.
-- **Grooming** resets the piste to level 0. Heavy moguls may need two nights, or a winch groomer on steep pistes.
+- **Grooming** resets the piste to level 0 in one night, whatever its level.
+- Moguls building faster with traffic or steepness, and new snow softening or hiding them, wait for later versions.
+- When a piste with grooming on reaches level 1, one **Warning** notification is raised that morning (one per morning, naming the first piste and how many others): the groomers couldn't reach it in 5 nights, there is no maintenance garage, or a black piste needs a winch groomer. It suggests another maintenance garage or a winch groomer; Show me moves the camera to the piste. Pistes with grooming off never raise it.
 
 ### Moguls change the piste's difficulty
 
-Moguls make a piste much harder to ski. From mogul level 2, the piste counts as **one colour harder** for routing ([simulator.md](simulator.md) §4):
+From mogul level 1 the piste skis **one colour harder** for routing ([simulator.md](simulator.md) §4):
 
-| Groomed colour | Mogul level 2 | Mogul level 3 |
-| --- | --- | --- |
-| Green | Blue | Blue |
-| Blue | Red | Red |
-| Red | Black | Black |
-| Black | Black (mogul) | Black (mogul) |
+| Groomed colour | Mogul level 1–3 |
+| --- | --- |
+| Green | Blue |
+| Blue | Red |
+| Red | Black |
+| Black | Black (moguls) |
 
-- The piste map and the piste's details panel show both: "Kälberhang: blue, currently skis as **red** (moguls, 3 days ungroomed)".
-- **Less skilled visitors avoid it.** Visitors only use pistes they can ski ([simulator.md](simulator.md) §7), so novices stop using a blue piste once it skis as red. They also stop taking lifts whose only way down is now that piste.
-- **Experts and advanced visitors who like moguls** go looking for it: a dedicated mogul piste is a good feature for them.
-- A piste that turns into moguls can create a **difficulty trap** for the visitors it was meant for. The simulator reports it and suggests grooming it ([simulator.md](simulator.md) §8, §10).
+- The piste's details panel shows both: "Blue, currently skis as red", with "Moguls level 1" and the days ungroomed.
+- **Less skilled visitors avoid it.** Visitors only use pistes they can ski ([simulator.md](simulator.md) §7), so a visitor who skis up to blue stops using a blue piste once it skis as red. They also stop taking lifts whose only way down is now that piste, and use them again once it has been groomed.
+- Whether a mogul piste kept on purpose counts as a feature for experts is still open.
+
 
 ## 5. Costs
 
