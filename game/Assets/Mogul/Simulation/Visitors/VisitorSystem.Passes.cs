@@ -350,7 +350,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             var day = DayOf(now);
-            var prices = world.PassPrices ?? new[] { 45, 120, 190, 250 };
+            var prices = world.PassPricesOn(Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(now).Date) ?? new[] { 45, 120, 190, 250 };
             var daysLeft = v.Kind == VisitorKind.StayGuest ? Math.Max(1, (int)(v.StayStartDay + v.StayDays - day)) : 1;
             var (passes, total) = v.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(daysLeft, prices) : (new[] { 1 }, (long)prices[0]);
             v.Passes = passes;

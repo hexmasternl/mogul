@@ -334,7 +334,7 @@ namespace Mogul.Simulation.Visitors
         private void Pay(IVisitorWorld world, VisitorGroup group, long now)
         {
             Income.StartDay(DayOf(now));
-            var prices = world.PassPrices ?? new[] { 45, 120, 190, 250 };
+            var prices = world.PassPricesOn(GameCalendar.LocalDateTimeAt(now).Date) ?? new[] { 45, 120, 190, 250 };
             if (group.Kind == VisitorKind.StayGuest)
             {
                 var stay = (long)group.NightlyPriceTaler * group.Members.Count * group.StayDays;

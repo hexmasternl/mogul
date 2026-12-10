@@ -288,7 +288,7 @@ namespace Mogul.Simulation.Session
             public float ReputationFactor(float reputation) =>
                 Mogul.Simulation.Economy.ResortValue.ReputationFactor.Of(reputation, _s.ResortValueTuning);
 
-            public int[] PassPrices => PassPlanner.PricesOf(_s.PassPrices);
+            public int[] PassPricesOn(System.DateTime date) => _s.PassPrices.DayPassPricesOn(date);
 
             public void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, Mogul.Simulation.Structures.StructureRef? structure = null) =>
                 _s.Ledger.Receive(taler, category, structure);

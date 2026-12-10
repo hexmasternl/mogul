@@ -79,8 +79,8 @@ namespace Mogul.Simulation.Visitors
 
         float ReputationFactor(float reputation);
 
-        /// <summary>The current 1-, 3-, 5- and 7-day pass prices.</summary>
-        int[] PassPrices { get; }
+        /// <summary>The effective 1-, 3-, 5- and 7-day pass prices on <paramref name="date"/> (base × that date's period percentage).</summary>
+        int[] PassPricesOn(System.DateTime date);
 
         /// <summary>Books income on the balance in <paramref name="category"/>, for <paramref name="structure"/> when it belongs to one.</summary>
         void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, StructureRef? structure = null);
@@ -143,6 +143,11 @@ namespace Mogul.Simulation.Visitors
         public float ReputationFactor(float reputation) => 0.3f + 1.2f * math.clamp(reputation, 0f, 100f) / 100f;
 
         public int[] PassPrices { get; set; } = { 45, 120, 190, 250 };
+
+        /// <summary>When set, pass prices come from it with its price periods; otherwise <see cref="PassPrices"/> applies every day.</summary>
+        public Mogul.Simulation.Economy.PassPrices PriceBook { get; set; }
+
+        public int[] PassPricesOn(System.DateTime date) => PriceBook != null ? PriceBook.DayPassPricesOn(date) : PassPrices;
 
         public long Received { get; private set; }
 
