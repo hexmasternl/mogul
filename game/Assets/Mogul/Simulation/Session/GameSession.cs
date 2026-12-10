@@ -48,6 +48,7 @@ namespace Mogul.Simulation.Session
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
             InitProgression();
+            InitMilestones();
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
@@ -368,6 +369,7 @@ namespace Mogul.Simulation.Session
             StepVisitors(before, Calendar.GameSeconds);
             StepLiftWorks(before, Calendar.GameSeconds);
             StepProgression(before, Calendar.GameSeconds);
+            StepMilestones(before, Calendar.GameSeconds); // after the night's reputation update and the visitor day count
             CheckSummitIfLiftsChanged();
         }
 
