@@ -2,7 +2,7 @@
 
 ## 1. Catalogue and metrics
 
-- [ ] 1.1 Add `Mogul.Simulation.Milestones` with `MilestoneDefinition`, `MilestoneMetric`, `MilestoneReward` (`TalerGrant`, `ReputationBoost`) and `MilestoneCatalogue` holding the starting set of design §8; verify with edit-mode tests: ids are unique, every prerequisite exists, there are no prerequisite cycles, and a catalogue with a duplicate id or a loop fails the check naming the ids
+- [x] 1.1 Add `Mogul.Simulation.Milestones` with `MilestoneDefinition`, `MilestoneMetric`, `MilestoneReward` (`TalerGrant`, `ReputationBoost`) and `MilestoneCatalogue` holding the starting set of design §8; verify with edit-mode tests: ids are unique, every prerequisite exists, there are no prerequisite cycles, and a catalogue with a duplicate id or a loop fails the check naming the ids
 - [ ] 1.2 Add `IMilestoneMetric` and the five metrics (`DailyVisitors`, `Lifts`, `Slopes`, `HighestTopStation` with optional kind, `ResortValueStars`) over a read-only `MilestoneContext` (design §2); verify with edit-mode tests per metric, including the chairlift at 2,150 m beside a tow lift at 2,300 m giving 2,150 for kind chairlift, and fixed-grip and detachable chairlifts both counting
 - [ ] 1.3 Add a daily distinct-visitor counter to the visitor system if none exists, reset at the nightly tick; verify with an edit-mode test that a visitor present all day counts once and the count restarts each night
 
