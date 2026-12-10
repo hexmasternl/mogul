@@ -17,7 +17,7 @@
 ## 3. Price
 
 - [x] 3.1 Price each levelling with the existing flatten prices in `build-costs` (m³, m², per tree, per rock) and return it as a `TerrainWork` part of the lift price; exclude trees inside levelling regions from the lift's clearing part. Tests: no levelling → no part; steeper ground → higher part; no double-counted trees.
-- [ ] 3.2 Show the Terrain work part in the tow lift, cable car and gondola step bars, only when non-zero, included in the total and the "Not enough money" check.
+- [x] 3.2 Show the Terrain work part in the tow lift, cable car and gondola step bars, only when non-zero, included in the total and the "Not enough money" check.
 
 ## 4. Preview
 
