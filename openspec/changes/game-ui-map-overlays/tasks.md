@@ -3,7 +3,8 @@
 ## 1. Overlay framework
 
 - [x] 1.1 Add `IMapOverlay` (id, title, icon, availability, legend bands, activate, deactivate, refresh) and `MapOverlayService` in `Presentation/Overlays` with `SetActive`, `ActiveChanged` and `PushOverride` / `PopOverride` (design §1). Verify with edit-mode tests: turning B on while A is on deactivates A first; setting the active id again turns it off; an override over A restores A on pop; an override where the player then picks C leaves C on after pop; an unavailable overlay can't be activated.
-- [ ] 1.2 Add `TerrainOverlayRenderer`: a keyword-gated overlay pass on the terrain material that samples an `R8` class texture and an 8-colour palette with optional hatch per class, and supports dirty-rectangle uploads (design §2). Verify with a play-mode test that a class texture with a known pattern tints the expected ground, that turning it off disables the keyword, and record the Profiler cost with the pass on and off in the task notes.
+- [x] 1.2 Add `TerrainOverlayRenderer`: a keyword-gated overlay pass on the terrain material that samples an `R8` class texture and an 8-colour palette with optional hatch per class, and supports dirty-rectangle uploads (design §2). Verify with a play-mode test that a class texture with a known pattern tints the expected ground, that turning it off disables the keyword, and record the Profiler cost with the pass on and off in the task notes.
+  - Notes: The pass lives in MogulSnow.hlsl (the terrain shader graph's custom function), gated by the global `_MogulOverlayOn` flag instead of a keyword (a keyword would need a Terrain.shadergraph keyword and double its variants; off, the terrain pays one uniform compare). Tested in play mode (MapOverlayTests: known pattern, uploads, flag off). Left for a human: Profiler cost of the pass on and off on the reference laptop (no player profiling here).
 - [ ] 1.3 Add the pooled `OverlayLabelLayer` in `UI/Game` (world point to panel position each frame, hidden behind the camera and off-screen, text refresh at most 4 Hz, ≥ 44×44 buttons that call the selection path, no input pass-through) (design §3). Verify with edit-mode UI tests: a label behind the camera is hidden; a click on a label selects its target; the laid-out size is at least 44×44; no allocations after warm-up in the Profiler.
 
 ## 2. HUD control and legend
@@ -14,18 +15,19 @@
 
 ## 3. Steepness overlay
 
-- [ ] 3.1 Implement the steepness overlay: classes on an 8 m grid with the slope creator's steepness window and limits plus a too-steep class over 38°, only inside the play area, recomputed in the edited rectangle after terrain edits (design §2). Verify with edit-mode tests on a synthetic height field: 8° → green, 16° → blue, 24° → red, 33° → black, 42° → too steep; a cell outside the play area has no class; a flatten in one rectangle reclassifies only that rectangle.
+- [x] 3.1 Implement the steepness overlay: classes on an 8 m grid with the slope creator's steepness window and limits plus a too-steep class over 38°, only inside the play area, recomputed in the edited rectangle after terrain edits (design §2). Verify with edit-mode tests on a synthetic height field: 8° → green, 16° → blue, 24° → red, 33° → black, 42° → too steep; a cell outside the play area has no class; a flatten in one rectangle reclassifies only that rectangle.
 - [ ] 3.2 Move `DrawSlopeOption` to `MapOverlayService.PushOverride("steepness")` / `PopOverride()` and remove `SteepnessOverlayView` (design §6). Verify with play-mode tests for the slope-creator scenarios "Overlay on open", "Previous overlay restored", "Nothing on before" and "Player picks another overlay while drawing", and that existing slope-creator tests pass.
 
 ## 4. Snow depth overlay
 
-- [ ] 4.1 Add `SnowDepthAtHeight` in `Simulation/Snow` (reuse #42's helper if it has landed) and the snow depth overlay (height-band classes, refresh when Top or Valley change by 1 cm, at most once a second) (design §4). Verify with edit-mode tests: Valley 64 / Top 114 cm gives 64 at village height, 114 at Top height, 89 halfway and 114 above Top; the "Deeper on top" and "Fresh snow" scenarios.
+- [x] 4.1 Add `SnowDepthAtHeight` in `Simulation/Snow` (reuse #42's helper if it has landed) and the snow depth overlay (height-band classes, refresh when Top or Valley change by 1 cm, at most once a second) (design §4). Verify with edit-mode tests: Valley 64 / Top 114 cm gives 64 at village height, 114 at Top height, 89 halfway and 114 above Top; the "Deeper on top" and "Fresh snow" scenarios.
 - [ ] 4.2 Add slope labels with the snow base (#42) or the natural depth at the slope's lowest point, with the thin-snow icon below 30 cm. Verify with edit-mode tests for "Thin slope".
 
 ## 5. Guest density overlay
 
-- [ ] 5.1 Add the read-only `GuestDensityGrid` (25 m cells, counts visitors skiing, walking or queueing every 0.25 s real time, fixed arrays, no allocation) in `Simulation/Visitors`. Verify with edit-mode tests: 40 queued visitors at one base station land in that cell; riders and visitors in buildings count zero; a recount after visitors move updates the cells.
-- [ ] 5.2 Add the guest density overlay (3×3 smoothing, five bands, changed-cell uploads). Verify with play-mode tests for "Crowd at a lift" and "Riders not counted", and Profiler numbers with 500 visitors in the task notes.
+- [x] 5.1 Add the read-only `GuestDensityGrid` (25 m cells, counts visitors skiing, walking or queueing every 0.25 s real time, fixed arrays, no allocation) in `Simulation/Visitors`. Verify with edit-mode tests: 40 queued visitors at one base station land in that cell; riders and visitors in buildings count zero; a recount after visitors move updates the cells.
+- [x] 5.2 Add the guest density overlay (3×3 smoothing, five bands, changed-cell uploads). Verify with play-mode tests for "Crowd at a lift" and "Riders not counted", and Profiler numbers with 500 visitors in the task notes.
+  - Notes: Left for a human: Profiler numbers with 500 visitors on the reference laptop. By construction the recount is O(visitors) every 0.25 s on fixed arrays and only the 3 × 3 neighbourhoods of changed cells are reclassified.
 
 ## 6. Queue times overlay
 
