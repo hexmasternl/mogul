@@ -51,6 +51,45 @@ namespace Mogul.Simulation.Grooming
         public Mogul.Simulation.Economy.ResortValue.PisteColour CurrentColour(Slope slope) =>
             GroomingRules.CurrentColour(slope.Colour, MogulLevel(slope.Id));
 
+        /// <summary>
+        /// Switches grooming of slope <paramref name="slopeId"/> on or off (slope-grooming "Grooming switch per slope");
+        /// takes effect from the next run. False for an unknown slope.
+        /// </summary>
+        public bool SetGrooming(int slopeId, bool on)
+        {
+            var g = Of(slopeId);
+            if (g == null)
+            {
+                return false;
+            }
+
+            g.GroomingOn = on;
+            return true;
+        }
+
+        /// <summary>The slopes with grooming on, in the run's order (design §4), as they stand now.</summary>
+        public List<GroomingCandidate> Candidates()
+        {
+            var list = new List<GroomingCandidate>();
+            var network = _session.SlopeNetwork;
+            foreach (var g in Slopes)
+            {
+                var slope = network.FindSlope(g.SlopeId);
+                if (!g.GroomingOn || slope == null)
+                {
+                    continue;
+                }
+
+                var start = network.FindZone(slope.StartZoneId)?.Centre ?? slope.ControlPoints[0];
+                var end = network.FindZone(slope.EndZoneId)?.Centre ?? slope.ControlPoints[slope.ControlPoints.Count - 1];
+                list.Add(new GroomingCandidate(slope.Id, slope.Colour, MogulLevel(slope.Id), g.LastGroomedDay,
+                    slope.Length * slope.Width / 10_000.0, start, end));
+            }
+
+            list.Sort(GroomingCandidate.Compare);
+            return list;
+        }
+
         /// <summary>Starts the record of a newly built slope: grooming on, last groomed on its build day.</summary>
         public SlopeGrooming Track(Slope slope)
         {
