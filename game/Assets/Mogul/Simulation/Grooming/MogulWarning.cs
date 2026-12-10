@@ -2,10 +2,10 @@ using Unity.Mathematics;
 
 namespace Mogul.Simulation.Grooming
 {
-    /// <summary>Why a slope turned into moguls (design §5); a later change may add reasons (no drivers).</summary>
+    /// <summary>Why a slope turned into moguls (design §5, game-play-mechanic-pool design §3).</summary>
     public enum MogulReason
     {
-        /// <summary>The groomers had no time for it in 5 nights.</summary>
+        /// <summary>The groomers had no time for it in 5 nights: build another garage for more groomers.</summary>
         Missed,
 
         /// <summary>There is no maintenance garage, so no groomer.</summary>
@@ -13,6 +13,9 @@ namespace Mogul.Simulation.Grooming
 
         /// <summary>A black slope and no winch groomer in the fleet.</summary>
         WinchNeeded,
+
+        /// <summary>A groomer able to groom it stood parked without a driver on a night it was skipped: hire mechanics.</summary>
+        ShortOfMechanics,
     }
 
     /// <summary>
@@ -21,13 +24,19 @@ namespace Mogul.Simulation.Grooming
     /// </summary>
     public readonly struct MogulWarning
     {
-        public MogulWarning(int firstSlopeId, int otherCount, MogulReason reason, float2 location, bool winchInvented)
+        /// <summary>The label of the notification's action when mechanics were short.</summary>
+        public const string OpenStaffLabel = "Open Staff";
+
+        public MogulWarning(int firstSlopeId, int otherCount, MogulReason reason, float2 location, bool winchInvented,
+            int groomersWithoutDriver = 0, int groomers = 0)
         {
             FirstSlopeId = firstSlopeId;
             OtherCount = otherCount;
             Reason = reason;
             Location = location;
             WinchInvented = winchInvented;
+            GroomersWithoutDriver = groomersWithoutDriver;
+            Groomers = groomers;
         }
 
         public int FirstSlopeId { get; }
@@ -41,6 +50,15 @@ namespace Mogul.Simulation.Grooming
 
         /// <summary>Whether the winch groomer research is invented (changes the advice for black slopes).</summary>
         public bool WinchInvented { get; }
+
+        /// <summary>Groomers that had no driver last night.</summary>
+        public int GroomersWithoutDriver { get; }
+
+        /// <summary>The fleet size last night.</summary>
+        public int Groomers { get; }
+
+        /// <summary>Whether the notification carries the Open Staff action (mechanics were short).</summary>
+        public bool OffersOpenStaff => Reason == MogulReason.ShortOfMechanics;
 
         /// <summary>"Slope 3 has turned into moguls" or "Slope 3 and 2 other slopes have turned into moguls".</summary>
         public string Title
@@ -60,6 +78,8 @@ namespace Mogul.Simulation.Grooming
             MogulReason.WinchNeeded => WinchInvented
                 ? "Black slopes need a winch groomer. Convert a groomer to a winch groomer at a maintenance garage."
                 : "Black slopes need a winch groomer. Research the winch groomer, then convert a groomer at a maintenance garage.",
+            MogulReason.ShortOfMechanics => "The groomers couldn't reach it in " + GroomingRules.Level1Days + " nights. Hire more mechanics: "
+                + GroomersWithoutDriver + " of " + Groomers + " groomers had no driver last night.",
             _ => "The groomers couldn't reach it in " + GroomingRules.Level1Days + " nights. Build another maintenance garage for more groomers.",
         };
     }

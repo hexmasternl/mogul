@@ -11,7 +11,7 @@
 
 - [x] 2.1 Assign drivers at 19:00 before planning: free mechanics, own garage first (winch first), then the rest by garage id, ride-in time at 30 km/h for drivers from another garage; drivers skip lift jobs at night and are home by 08:00 (design §2). Verify with edit-mode tests for each scenario of *Mechanics drive groomers at night*.
 - [x] 2.2 Limit `NightGroomingPlanner` to driven groomers and start a groomer after its driver's ride-in. Verify with edit-mode tests for *Not enough drivers* and *No mechanics*, and that results don't depend on game speed.
-- [ ] 2.3 Track `MissedForLackOfDriver` per slope and groomers without a driver per night; choose the warning reason in the order no garage, winch, mechanics, garage; add the Open Staff action (design §3). Verify with edit-mode tests for *Short of mechanics*, *Short of groomers* and the existing warning scenarios.
+- [x] 2.3 Track `MissedForLackOfDriver` per slope and groomers without a driver per night; choose the warning reason in the order no garage, winch, mechanics, garage; add the Open Staff action (design §3). Verify with edit-mode tests for *Short of mechanics*, *Short of groomers* and the existing warning scenarios.
 
 ## 3. UI
 

@@ -31,5 +31,11 @@ namespace Mogul.Simulation.Grooming
 
         /// <summary>Game seconds at which its last grooming ended (for the corduroy look); null when never groomed.</summary>
         public long? GroomedAtSeconds { get; set; }
+
+        /// <summary>
+        /// Set when the slope was skipped on a night while a groomer able to groom it stood parked without a driver;
+        /// cleared when it is groomed (game-play-mechanic-pool design §3).
+        /// </summary>
+        public bool MissedForLackOfDriver { get; set; }
     }
 }

@@ -34,6 +34,7 @@ namespace Mogul.Simulation.Grooming
                 var drivers = AssignDrivers(); // before planning (game-play-mechanic-pool design §2)
                 StartDriving(drivers, Fleet().Count);
                 CurrentRun = PlanRun(day, drivers);
+                MarkMissedForLackOfDriver(CurrentRun);
                 RunStarted?.Invoke(CurrentRun);
             }
 
@@ -77,6 +78,7 @@ namespace Mogul.Simulation.Grooming
                     g.LastGroomedDay = run.NightDay;
                     g.EverGroomed = true;
                     g.GroomedAtSeconds = endedAt;
+                    g.MissedForLackOfDriver = false;
                     SlopeGroomed?.Invoke(leg.SlopeId);
                 }
             }
@@ -118,10 +120,38 @@ namespace Mogul.Simulation.Grooming
             {
                 reason = MogulReason.WinchNeeded;
             }
+            else if (Of(first.SlopeId)?.MissedForLackOfDriver == true)
+            {
+                reason = MogulReason.ShortOfMechanics;
+            }
 
             var slope = _session.SlopeNetwork.FindSlope(first.SlopeId);
             var location = slope != null ? slope.Profile.PointAt(slope.Length * 0.5f) : first.Start;
-            MogulWarningRaised.Invoke(new MogulWarning(first.SlopeId, reached.Count - 1, reason, location, WinchInvented));
+            MogulWarningRaised.Invoke(new MogulWarning(first.SlopeId, reached.Count - 1, reason, location, WinchInvented,
+                GroomersLastNight - DriversLastNight, GroomersLastNight));
+        }
+
+        /// <summary>
+        /// Flags every slope the run skipped while a groomer able to groom it stood parked without a driver
+        /// (game-play-mechanic-pool design §3).
+        /// </summary>
+        private void MarkMissedForLackOfDriver(NightGroomingRun run)
+        {
+            var parked = Fleet().FindAll(g => DriverOf(g.GarageId, g.Index) == null);
+            if (parked.Count == 0 || run.SkippedSlopeIds.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var id in run.SkippedSlopeIds)
+            {
+                var slope = _session.SlopeNetwork.FindSlope(id);
+                var g = Of(id);
+                if (slope != null && g != null && parked.Exists(p => p.CanGroom(slope.Colour)))
+                {
+                    g.MissedForLackOfDriver = true;
+                }
+            }
         }
 
         /// <summary>Raised at 08:00 when slopes with grooming on reached mogul level 1 that morning (one per morning).</summary>

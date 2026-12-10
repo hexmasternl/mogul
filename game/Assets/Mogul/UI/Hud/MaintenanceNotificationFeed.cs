@@ -110,7 +110,8 @@ namespace Mogul.UI.Hud
 
         /// <summary>The morning mogul warning (slope-grooming "Mogul warning"); Show me goes to the first slope.</summary>
         private void OnMoguls(Mogul.Simulation.Grooming.MogulWarning w) =>
-            Raise(NotificationSeverity.Warning, w.Title, w.Message, w.Location);
+            Raised?.Invoke(new Notification(_nextId++, NotificationSeverity.Warning, w.Title, w.Message, _gameTime?.Invoke() ?? 0d, w.Location,
+                w.OffersOpenStaff ? Mogul.Simulation.Grooming.MogulWarning.OpenStaffLabel : null, w.OffersOpenStaff ? NotificationActions.OpenStaff : null));
 
         private void OnReminder() =>
             Raise(NotificationSeverity.Info, ReminderTitle, "A lift that fails its inspection is closed until it passes.");

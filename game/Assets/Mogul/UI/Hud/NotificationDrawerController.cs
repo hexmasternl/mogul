@@ -167,6 +167,7 @@ namespace Mogul.UI.Hud
             {
                 NotificationActions.ShowInBuildMenu => ResearchLinks.OpenBuildMenu,
                 NotificationActions.OpenResearch => ResearchLinks.OpenResearch,
+                NotificationActions.OpenStaff => ResearchLinks.OpenStaff,
                 _ => null,
             };
         }
