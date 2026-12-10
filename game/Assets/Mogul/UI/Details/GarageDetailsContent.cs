@@ -10,15 +10,17 @@ namespace Mogul.UI.Details
 {
     /// <summary>
     /// A maintenance garage's details (object-details-panel spec "Maintenance garage details"): each mechanic based
-    /// there with their activity and a Dismiss button (confirmed through the panel's <see cref="ConfirmDialog"/>), the
-    /// wage per mechanic per day, the number of lifts needing a repair or service, and Hire mechanic (disabled at 4).
+    /// there with their activity (lift jobs and groomer driving), the
+    /// wage per mechanic per day, the number of lifts needing a repair or service and Manage mechanics, which opens the
+    /// Staff panel where mechanics are hired and dismissed (game-play-mechanic-pool design §4). At night a groomer
+    /// without a driver shows "No driver".
     /// </summary>
     public sealed class GarageDetailsContent : IDetailsContent
     {
         private readonly Func<GameSession> _session;
         private readonly ConfirmDialog _confirm;
         private readonly VisualElement _list;
-        private readonly List<(int Id, Label Activity, Button Dismiss)> _rows = new List<(int, Label, Button)>();
+        private readonly List<(int Id, Label Activity)> _rows = new List<(int, Label)>();
         private readonly VisualElement _groomerList;
         private readonly List<(Label Name, Label Activity, Button Winch)> _groomerRows = new List<(Label, Label, Button)>();
 
@@ -39,7 +41,8 @@ namespace Mogul.UI.Details
             EmptyLabel.AddToClassList("body");
             EmptyLabel.AddToClassList("details-panel__key");
             _list.Add(EmptyLabel);
-            HireButton = DetailsRows.WideButton(Root, "Hire mechanic", "garage-hire", Hire);
+            ManageButton = DetailsRows.WideButton(Root, ManageText, "garage-manage-mechanics", ManageMechanics);
+            ManageButton.style.minHeight = 48;
             DetailsRows.Section(Root, "Groomers");
             _groomerList = new VisualElement { name = "garage-groomers" };
             Root.Add(_groomerList);
@@ -57,7 +60,16 @@ namespace Mogul.UI.Details
 
         public Label EmptyLabel { get; }
 
-        public Button HireButton { get; }
+        public const string ManageText = "Manage mechanics";
+
+        /// <summary>The groomer activity at night for a groomer without a driver.</summary>
+        public const string NoDriverText = "No driver";
+
+        /// <summary>Opens the Staff panel.</summary>
+        public Button ManageButton { get; }
+
+        /// <summary>What Manage mechanics does: the HUD's Staff link by default; tests may replace it.</summary>
+        public Action OpenStaff { get; set; } = () => ResearchLinks.OpenStaff?.Invoke();
 
         /// <summary>Type, build date, running cost (wages included) and revenue.</summary>
         public StructureFactsBlock Facts { get; }
@@ -67,9 +79,6 @@ namespace Mogul.UI.Details
 
         /// <summary>The activity label of each listed mechanic, by mechanic id.</summary>
         public Label ActivityOf(int mechanicId) => _rows.Find(r => r.Id == mechanicId).Activity;
-
-        /// <summary>The Dismiss button of mechanic <paramref name="mechanicId"/>.</summary>
-        public Button DismissOf(int mechanicId) => _rows.Find(r => r.Id == mechanicId).Dismiss;
 
         public string Title => Garage?.Design.Name ?? "Maintenance garage";
 
@@ -94,16 +103,15 @@ namespace Mogul.UI.Details
 
             NeedingWorkLabel.text = needing.ToString();
             SyncRows(m);
-            foreach (var (id, activity, _) in _rows)
+            foreach (var (id, activity) in _rows)
             {
                 var mechanic = m.State.FindMechanic(id);
                 if (mechanic != null)
                 {
-                    activity.text = ActivityText(m, mechanic);
+                    activity.text = ActivityText(session, mechanic);
                 }
             }
 
-            HireButton.SetEnabled(m.CanHire(GarageId));
             Facts.Refresh(session);
             Vehicles.Refresh(Garage);
             RefreshGroomers(session);
@@ -195,14 +203,9 @@ namespace Mogul.UI.Details
                 activity.AddToClassList("details-panel__key");
                 text.Add(name);
                 text.Add(activity);
-                var mechanicId = id;
-                var dismiss = new Button(() => AskDismiss(mechanicId)) { text = "Dismiss", name = "mechanic-dismiss-" + id };
-                dismiss.AddToClassList("mogul-button");
-                dismiss.AddToClassList("details-panel__button");
                 row.Add(text);
-                row.Add(dismiss);
                 _list.Add(row);
-                _rows.Add((id, activity, dismiss));
+                _rows.Add((id, activity));
             }
         }
 
@@ -268,7 +271,8 @@ namespace Mogul.UI.Details
 
                 var g = groomers[i];
                 name.text = Mogul.Simulation.Grooming.GroomerKinds.NameOf(g.Kind);
-                activity.text = GroomerActivityText(grooming.ActivityOf(GarageId, i, out var slopeId), slopeId);
+                var undriven = grooming.CurrentRun != null && grooming.CurrentRun.RouteOf(GarageId, g.Index) == null;
+                activity.text = undriven ? NoDriverText : GroomerActivityText(grooming.ActivityOf(GarageId, i, out var slopeId), slopeId);
                 var offered = grooming.WinchInvented && g.Kind == Mogul.Simulation.Grooming.GroomerKind.Standard;
                 winch.style.display = offered ? DisplayStyle.Flex : DisplayStyle.None;
                 winch.SetEnabled(offered && grooming.CanConvert(GarageId, i) == Mogul.Simulation.Grooming.WinchConversionResult.Converted);
@@ -290,26 +294,8 @@ namespace Mogul.UI.Details
                 }
             });
 
-        private void Hire()
-        {
-            var session = _session();
-            if (session != null)
-            {
-                new HireMechanicCommand(GarageId).Execute(session);
-                Refresh();
-            }
-        }
-
-        private void AskDismiss(int mechanicId) =>
-            _confirm.Ask("Dismiss mechanic " + mechanicId + "? They leave at once with their snowmobile.", "Dismiss", () =>
-            {
-                var session = _session();
-                if (session != null)
-                {
-                    new DismissMechanicCommand(mechanicId).Execute(session);
-                    Refresh();
-                }
-            });
+        /// <summary>What Manage mechanics does: opens the Staff panel.</summary>
+        public void ManageMechanics() => OpenStaff?.Invoke();
     }
 
     /// <summary>

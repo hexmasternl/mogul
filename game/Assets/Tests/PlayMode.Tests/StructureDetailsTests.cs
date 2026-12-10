@@ -416,7 +416,7 @@ namespace Mogul.Tests
             Assert.AreEqual(StructureFactsBlock.PerHour(before), content.Facts.RunningCostLabel.text);
             var vehicles = content.Vehicles.Names.Count();
 
-            Click(content.HireButton);
+            Assert.IsNotNull(new HireMechanicCommand().Execute(Session)); // hiring moved to the Staff panel (game-play-mechanic-pool)
             yield return null;
             var wage = MaintenanceSystem.WageTalerPerDay / 24.0;
             Assert.AreEqual(StructureFactsBlock.PerHour(before + wage), content.Facts.RunningCostLabel.text, "the wage per hour is added");
@@ -424,10 +424,7 @@ namespace Mogul.Tests
             var mechanic = Session.Maintenance.State.Mechanics.First(m => m.GarageId == garage.Id);
 
             yield return null;
-            Click(content.DismissOf(mechanic.Id));
-            yield return null;
-            Assert.IsTrue(Details.Confirm.IsOpen, "Dismiss asks first");
-            Click(Details.Confirm.ConfirmButton);
+            Assert.IsTrue(new DismissMechanicCommand(mechanic.Id).Execute(Session));
             yield return null;
             Assert.IsNull(Session.Maintenance.State.FindMechanic(mechanic.Id), "dismissed");
             Assert.AreEqual(StructureFactsBlock.PerHour(before), content.Facts.RunningCostLabel.text);

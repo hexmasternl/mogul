@@ -86,7 +86,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator GaragePanel_ListsTheMechanic_TheWage_AndHireAndDismiss()
+        public IEnumerator GaragePanel_ListsTheMechanic_TheWage_AndManageMechanics_WithoutHireOrDismiss()
         {
             yield return NewGame();
             var garage = Build(ServiceBuildingCatalogue.MaintenanceGarageId);
@@ -99,9 +99,8 @@ namespace Mogul.Tests
             Assert.AreEqual("Maintenance garage", Details.Title.text);
             Assert.AreEqual("Tl 230 per mechanic per day", content.WageLabel.text);
 
-            Click(content.HireButton);
+            Assert.IsNotNull(new HireMechanicCommand().Execute(Session));
             yield return null;
-            Assert.AreEqual(1, m.MechanicsAt(garage.Id), "Hire mechanic hires");
             var mechanic = m.State.Mechanics[0];
             m.SetCondition(lift, 70.0);
             m.FindWorkForIdleMechanics();
@@ -110,32 +109,15 @@ namespace Mogul.Tests
             var label = m.ConditionOf(lift).Lift.Label;
             Assert.AreEqual("Servicing " + label, content.ActivityOf(mechanic.Id).text);
             Assert.AreEqual("1", content.NeedingWorkLabel.text);
-            Assert.IsTrue(content.HireButton.enabledSelf);
-            Assert.IsTrue(IsShown(content.DismissOf(mechanic.Id)));
+            Assert.IsTrue(IsShown(content.ManageButton));
+            Assert.IsNull(Details.Container.Q<Button>("garage-hire"), "no Hire mechanic");
+            Assert.IsNull(Details.Container.Q<Button>("mechanic-dismiss-" + mechanic.Id), "no Dismiss");
 
-            Click(content.DismissOf(mechanic.Id));
+            var opened = 0;
+            content.OpenStaff = () => opened++;
+            Click(content.ManageButton);
             yield return null;
-            Assert.IsTrue(Details.Confirm.IsOpen, "Dismiss asks first");
-            Click(Details.Confirm.CancelButton);
-            yield return null;
-            Assert.IsFalse(Details.Confirm.IsOpen);
-            Assert.IsNotNull(m.State.FindMechanic(mechanic.Id), "Cancel changes nothing");
-
-            for (var i = 0; i < 3; i++)
-            {
-                Click(content.HireButton);
-                yield return null;
-            }
-
-            Assert.AreEqual(4, m.MechanicsAt(garage.Id));
-            Assert.IsFalse(content.HireButton.enabledSelf, "Hire mechanic is disabled at 4");
-
-            Click(content.DismissOf(mechanic.Id));
-            yield return null;
-            Click(Details.Confirm.ConfirmButton);
-            yield return null;
-            Assert.IsNull(m.State.FindMechanic(mechanic.Id), "Confirm dismisses");
-            Assert.IsTrue(content.HireButton.enabledSelf);
+            Assert.AreEqual(1, opened, "Manage mechanics opens the Staff panel");
         }
 
         [UnityTest]
@@ -160,7 +142,7 @@ namespace Mogul.Tests
             Select(SelectionKind.ServiceBuilding, garage.Id);
             yield return Frames(3);
             var buttons = Details.Container.Query<Button>().Where(IsShown).ToList();
-            Assert.GreaterOrEqual(buttons.Count, 3, "close, dismiss, hire");
+            Assert.GreaterOrEqual(buttons.Count, 2, "close, manage mechanics");
             foreach (var button in buttons)
             {
                 Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width {button.layout}");
