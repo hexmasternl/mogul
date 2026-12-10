@@ -22,7 +22,7 @@
 
 - [x] 4.1 Add the Goals pill with its unclaimed badge to the top-left HUD group, right of the money pill (design §6); verify with play-mode tests: placement at 1920×1080, hit target ≥ 44×44, badge text "2" with two unclaimed and hidden with none, no reaction to hover, and Night theme colours
 - [x] 4.2 Extend the HUD fit tests (1280×720 to 3840×2160, 4:3 to 21:9, every UI scale) with the Goals pill; verify no bounds intersect and every element is fully visible
-- [ ] 4.3 Add `MilestonesPanel.uxml`/`.uss` and its controller with the Active, Completed and Upcoming groups, empty texts, progress bar plus text, Claim buttons, "Claimed" with date, and "After: <prerequisite>"; verify with play-mode tests on a new game and on a game with one claimed and one unclaimed milestone
+- [x] 4.3 Add `MilestonesPanel.uxml`/`.uss` and its controller with the Active, Completed and Upcoming groups, empty texts, progress bar plus text, Claim buttons, "Claimed" with date, and "After: <prerequisite>"; verify with play-mode tests on a new game and on a game with one claimed and one unclaimed milestone
 - [ ] 4.4 Wire live updates, Claim from the panel, closing (Close, tap outside, Escape, pill toggle) and the shared left-panel slot with the Resort value panel; verify with play-mode tests: building a third lift with the panel open moves "Build 3 lifts" to Completed, Claim updates the row, badge and money pill, opening the Goals panel closes the Resort value panel, and at 1280×720 at the largest UI scale all content scrolls into reach
 
 ## 5. Saving

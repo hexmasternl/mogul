@@ -8,6 +8,7 @@
     <ui:Template src="../Hud/ResortSettingsPanel.uxml" name="ResortSettingsPanel" />
     <ui:Template src="../Hud/LiftPassesPanel.uxml" name="LiftPassesPanel" />
     <ui:Template src="../Hud/ResortValuePanel.uxml" name="ResortValuePanel" />
+    <ui:Template src="../Hud/MilestonesPanel.uxml" name="MilestonesPanel" />
     <ui:Template src="../Hud/FinancePanel.uxml" name="FinancePanel" />
     <ui:Template src="../Hud/VisitorFeedPanel.uxml" name="VisitorFeedPanel" />
     <ui:Template src="../Hud/GuestReviewsPanel.uxml" name="GuestReviewsPanel" />
@@ -181,6 +182,7 @@
                 <ui:Instance template="ResortSettingsPanel" name="resort-settings-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="LiftPassesPanel" name="lift-passes-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="ResortValuePanel" name="resort-value-instance" class="hud-popup-layer__fill hud--hidden" />
+                <ui:Instance template="MilestonesPanel" name="milestones-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="FinancePanel" name="finance-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="VisitorFeedPanel" name="visitor-feed-instance" class="hud-popup-layer__fill hud--hidden" />
                 <ui:Instance template="GuestReviewsPanel" name="guest-reviews-instance" class="hud-popup-layer__fill hud--hidden" />

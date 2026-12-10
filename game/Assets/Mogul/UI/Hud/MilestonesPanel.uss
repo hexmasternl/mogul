@@ -1,0 +1,118 @@
+/* Milestones panel (game-play-milestones design §6; milestones-panel spec). Tokens only; rows and buttons are at least
+   44 × 44 hit targets: 48, not 44, because layout snaps to physical pixels at the panel scale and can shave a fraction off. */
+
+.milestones {
+    position: absolute;
+    left: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 380px;
+    max-width: 100%;
+}
+
+.milestones__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.milestones__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.milestones__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.milestones__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.milestones__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.milestones__heading {
+    margin: var(--space-3) 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-heading);
+}
+
+.milestones__group {
+    margin-bottom: var(--space-2);
+}
+
+.milestones__empty {
+    margin: 0;
+    padding: var(--space-2) 0;
+    color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+.milestones__row {
+    min-height: 48px;
+    padding: var(--space-2) 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-line);
+    justify-content: center;
+}
+
+.milestones__row-top {
+    flex-direction: row;
+    align-items: center;
+}
+
+.milestones__row-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.milestones__row-title {
+    margin: 0;
+    padding: 0;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.milestones__row-detail {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+.milestones__bar {
+    height: 10px;
+    margin: var(--space-1) 0 0 0;
+    border-radius: 5px;
+    background-color: var(--color-surface-300);
+    overflow: hidden;
+}
+
+.milestones__bar-fill {
+    height: 100%;
+    background-color: var(--color-brand);
+}
+
+.milestones__claim {
+    min-width: 96px;
+    min-height: 48px;
+    margin: 0 0 0 var(--space-2);
+}
+
+.milestones__claimed {
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
+    color: var(--color-ink-muted);
+    -unity-text-align: middle-right;
+}

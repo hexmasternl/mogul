@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MilestonesPanel.uss" />
+    <!-- Milestones panel (game-play-milestones design §6; milestones-panel spec): left-anchored between the top HUD row
+         and the bottom bar, scrollable, closed by its Close button, a tap outside or Escape. Rows are added in code. -->
+    <ui:VisualElement name="milestones-frame" class="panel-frame milestones">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="milestones-panel" class="panel milestones__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar milestones__header">
+                <ui:Label name="milestones-title" text="Goals" class="h2 panel__title milestones__title" picking-mode="Ignore" />
+                <ui:Button name="milestones-close" text="✕" class="mogul-button milestones__close" />
+            </ui:VisualElement>
+            <ui:ScrollView name="milestones-body" class="panel__body milestones__body">
+                <ui:Label name="milestones-active-heading" text="Active" class="h3 milestones__heading" picking-mode="Ignore" />
+                <ui:VisualElement name="milestones-active" class="milestones__group" />
+                <ui:Label name="milestones-completed-heading" text="Completed" class="h3 milestones__heading" picking-mode="Ignore" />
+                <ui:VisualElement name="milestones-completed" class="milestones__group" />
+                <ui:Label name="milestones-upcoming-heading" text="Upcoming" class="h3 milestones__heading" picking-mode="Ignore" />
+                <ui:VisualElement name="milestones-upcoming" class="milestones__group" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
