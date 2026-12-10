@@ -25,5 +25,5 @@ Before starting, check that `game-play-visitor-inspect` (#60) has landed on `dev
 
 ## 5. Docs and balance
 
-- [ ] 5.1 Update `docs/visitors.md` §8 and §11 (day ratings, reviews, Guest reviews panel) and `docs/resort-value.md` §6 (day ratings now come from visitors).
+- [x] 5.1 Update `docs/visitors.md` §8 and §11 (day ratings, reviews, Guest reviews panel) and `docs/resort-value.md` §6 (day ratings now come from visitors).
 - [ ] 5.2 Play-test a week in a small resort with long queues and one without, and record the reputation trajectories in the PR; adjust tuning only if reputation swings more than 10 points in one night.
