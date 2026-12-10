@@ -1,0 +1,121 @@
+## ADDED Requirements
+
+### Requirement: One balance file holds every economic value
+
+The game SHALL keep every economic value in one data file, `Content/Resources/Economy/balance.json`. The file MUST hold:
+
+- the starting balance
+- per lift type: the price per station, the price per metre and the running cost per game hour
+- per building design: the build cost and the running cost per game hour (hotels, apartments, lodging, retail, parking)
+- per accommodation option: the build cost and the running cost per game hour
+- the prices per tree, per rock, per m³ of earth moved, per m² of ground reshaped and per metre of slope
+- per mountain area: its land price
+- the research budget presets and the Taler per research point
+- the mechanic wage per day
+- the money numbers of visitors: the price tolerance range, the rental price they expect, and the shop sale chance, range and margin
+- the default prices and the price limits of lift passes, rental and nightly prices
+- the price rounding steps
+
+The simulation MUST read these values from the file and MUST NOT keep its own copy of them as code constants.
+
+#### Scenario: A price edit needs no code change
+- **GIVEN** the balance file gives the T-bar a price per station of Tl 100,000
+- **WHEN** the file is changed to Tl 120,000 and a new game is started
+- **THEN** a T-bar line is priced with Tl 120,000 per station
+
+#### Scenario: Starting balance from the file
+- **GIVEN** the balance file gives a starting balance of Tl 2,000,000
+- **WHEN** the player starts a new game
+- **THEN** the balance is Tl 2,000,000 before anything is built
+
+#### Scenario: Wage from the file
+- **GIVEN** the balance file gives a mechanic wage of Tl 230 per day
+- **WHEN** a day passes with one hired mechanic
+- **THEN** the wage booked for that mechanic is Tl 230
+
+### Requirement: Loaded when a session starts
+
+The game SHALL read and parse the balance file once, when the first session needs it, and every session MUST use the parsed values for its whole life. The balance values are a rule of the game, not player state: they MUST NOT be written to a save. A loaded game MUST use the current file's values and keep its saved balance.
+
+#### Scenario: Loaded game uses current prices
+- **GIVEN** a game saved with a balance of Tl 640,000
+- **WHEN** the T-bar price per metre in the file has changed and the game is loaded
+- **THEN** the balance is Tl 640,000 and a new T-bar line is priced with the changed price per metre
+
+### Requirement: The balance file is checked
+
+An automated check SHALL report every problem in a balance file, each naming the value it is about. Its findings are:
+
+- a catalogue item with no entry (lift type, building design, accommodation option or area)
+- an entry for an id that is in no catalogue
+- a build price, station price, price per metre, running cost or starting balance that is zero or below
+- a broken price order from the `build-costs` "Bigger and more luxurious costs more" requirement
+- rounding steps that are not positive, not in descending `from` order, or have no step from 0
+- a fixed one-off price that is not already round by the rounding steps (building, option and land prices, the starting balance and default player prices)
+- a default player price outside its limits
+
+In the editor and in development builds, a shipped file with problems MUST log one error that lists them. An automated test MUST run the check on the shipped file and expect no problems.
+
+#### Scenario: Missing lift type
+- **WHEN** the balance file has no entry for the Gondola 10
+- **THEN** the check reports that `lift.gondola.10` has no balance entry
+
+#### Scenario: Broken tier order
+- **WHEN** the balance file gives the T-bar a higher price per metre than the fixed-grip Double
+- **THEN** the check reports the lift tier order for the price per metre
+
+#### Scenario: Price that is not round
+- **WHEN** the balance file gives the Small Regular hotel a build cost of Tl 4,012,345
+- **THEN** the check reports that this price is not round
+
+#### Scenario: Shipped file is clean
+- **WHEN** the check runs on the shipped balance file
+- **THEN** it reports no problems
+
+### Requirement: Partial overrides
+
+The game SHALL be able to merge a partial override document over the base balance file. Merging works on keys:
+
+- objects are merged key by key
+- a number, text or list in the override replaces the base value
+- every value the override does not name keeps its base value
+
+An override key that the base file does not have MUST be reported as an error. The merged result MUST pass the same check as the base file. This change ships no override files.
+
+#### Scenario: One value overridden
+- **GIVEN** an override that sets only the starting balance to Tl 1,000,000
+- **WHEN** it is merged over the base file
+- **THEN** the starting balance is Tl 1,000,000 and every other value equals the base file
+
+#### Scenario: One lift overridden
+- **GIVEN** an override that sets only the T-bar's price per station
+- **WHEN** it is merged over the base file
+- **THEN** the T-bar's price per station is the override's value, and its price per metre and running cost are the base values
+
+#### Scenario: Typo in an override
+- **WHEN** an override names a section `lfits` that the base file does not have
+- **THEN** the merge reports the unknown key `lfits`
+
+### Requirement: First balance targets
+
+The shipped balance file SHALL meet these targets, checked by an automated test from the file and the price rules:
+
+- **Affordable start:** a reference first resort costs at most 60% of the starting balance, with every price rounded as players pay it. The reference resort is:
+  - two Button lifts of 400 m and one T-bar of 640 m, each clearing 20 trees
+  - four slopes of 600 m, each clearing 100 trees and 5 rocks, with 3,000 m² reshaped and 2,000 m³ of earth moved
+- **Pays its way:** the reference resort's lifts, running 24 game hours, plus one mechanic's daily wage, cost at most the income of 100 day visitors buying a 1-day pass at its default price.
+- **Something to save up for:**
+  - a 1,000 m fixed-grip Double costs at least 25% of the starting balance
+  - a 1,500 m Detachable Quad costs more than the starting balance
+
+#### Scenario: Reference first resort is affordable
+- **WHEN** the reference first resort is priced from the shipped file
+- **THEN** its total is at most 60% of the starting balance
+
+#### Scenario: Reference resort covers its running costs
+- **WHEN** the daily running cost of the reference resort's lifts and one mechanic is compared with 100 default 1-day passes
+- **THEN** the running cost is not higher
+
+#### Scenario: Bigger lifts stay a goal
+- **WHEN** a 1,500 m Detachable Quad is priced from the shipped file
+- **THEN** it costs more than the starting balance
