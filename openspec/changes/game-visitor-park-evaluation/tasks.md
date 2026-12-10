@@ -28,7 +28,7 @@
 ## 5. Integration
 
 - [x] 5.1 Play-mode test: in a new game, build a lift, then a slope, a hotel and a restaurant, and check the resort value and the factor rows in the Resort value panel change after each; verify the play-mode suite passes
-- [ ] 5.2 Run all edit-mode and play-mode suites and the Mono player script compile; verify they pass with no new warnings
+- [x] 5.2 Run all edit-mode and play-mode suites and the Mono player script compile; verify they pass with no new warnings
 
 ## Workflow follow-up
 
