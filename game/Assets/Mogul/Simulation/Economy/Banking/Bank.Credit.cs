@@ -14,6 +14,34 @@ namespace Mogul.Simulation.Economy.Banking
         /// <summary>The bank ceiling: the most principal owed a rescue loan may lead to.</summary>
         public long CeilingTaler => CreditLimit.Ceiling(Collateral.TotalTaler, Tuning);
 
+        /// <summary>The date of the next loan payments: the 1st after the current game date.</summary>
+        public System.DateTime NextPaymentDate
+        {
+            get
+            {
+                var d = _records.Date;
+                return new System.DateTime(d.Year, d.Month, 1).AddMonths(1);
+            }
+        }
+
+        /// <summary>What all loans pay on <see cref="NextPaymentDate"/>: each its monthly payment, a last one its remaining principal and interest.</summary>
+        public long NextPaymentTotalTaler
+        {
+            get
+            {
+                long sum = 0;
+                foreach (var loan in _loans)
+                {
+                    if (loan.PaymentsLeft > 0)
+                    {
+                        sum += loan.PaymentsLeft == 1 ? loan.RemainingTaler + Annuity.Interest(loan.RemainingTaler, loan.RateBp) : loan.MonthlyPaymentTaler;
+                    }
+                }
+
+                return sum;
+            }
+        }
+
         /// <summary>
         /// The results (income − expenses) of up to the last <see cref="ProfitMonths"/> complete months, newest first,
         /// from the finance records' monthly results; only months the game has run through (<see cref="CompleteMonths"/>).

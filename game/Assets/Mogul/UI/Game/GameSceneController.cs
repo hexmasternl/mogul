@@ -54,6 +54,19 @@ namespace Mogul.UI.Game
 
         public Mogul.UI.Hud.FinancePanel Finance { get; private set; }
 
+        /// <summary>The Bank panel (game-play-bank-loans), opened from the Finance panel's Bank button and Open Bank.</summary>
+        public Mogul.UI.Hud.BankPanel Bank { get; private set; }
+
+        /// <summary>Opens the Bank panel; a build tool or popup in the way gives way first (one top popup at a time).</summary>
+        private void OpenBank()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Finance?.Close();
+            Bank?.Open();
+        }
+
         /// <summary>Following a visitor with the camera and its chip (game-play-visitor-inspect).</summary>
         public Mogul.UI.Hud.VisitorFollow Follow { get; private set; }
 
@@ -206,6 +219,9 @@ namespace Mogul.UI.Game
             Finance = new Mogul.UI.Hud.FinancePanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.FinancePanel.EntryId, Mogul.UI.Hud.FinancePanel.EntryLabel,
                 Mogul.UI.Hud.FinancePanel.IconClass, Finance.Open));
+            Bank = new Mogul.UI.Hud.BankPanel(_document.rootVisualElement, () => _game);
+            Finance.OpenBank = OpenBank;
+            Mogul.UI.Hud.ResearchLinks.OpenBank = OpenBank;
             // After Finances (game-play-visitor-inspect): what the visitors in the resort say.
             VisitorFeed = new Mogul.UI.Hud.VisitorFeedPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.VisitorFeedPanel.EntryId, Mogul.UI.Hud.VisitorFeedPanel.EntryLabel,
@@ -285,6 +301,11 @@ namespace Mogul.UI.Game
                 Mogul.UI.Hud.ResearchLinks.OpenStaff = null;
             }
 
+            if (Mogul.UI.Hud.ResearchLinks.OpenBank == (System.Action)OpenBank)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenBank = null;
+            }
+
             if (Mogul.UI.Hud.ResearchLinks.OpenResearch == (System.Action)OpenResearch)
             {
                 Mogul.UI.Hud.ResearchLinks.OpenResearch = null;
@@ -326,6 +347,7 @@ namespace Mogul.UI.Game
             WeatherPanel?.Close();
             Research?.Close();
             Finance?.Close();
+            Bank?.Close();
             VisitorFeed?.Close();
             GuestReviews?.Close();
             Follow?.Stop();
@@ -434,7 +456,7 @@ namespace Mogul.UI.Game
 
         /// <summary>Whether a panel or popup is open that Escape closes before it ends following a visitor.</summary>
         private bool AnyPanelOpen() =>
-            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Research != null && Research.IsOpen)
+            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Bank != null && Bank.IsOpen) || (Research != null && Research.IsOpen)
             || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen)
             || (GuestReviews != null && GuestReviews.IsOpen) || (Milestones != null && Milestones.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 
@@ -470,6 +492,7 @@ namespace Mogul.UI.Game
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
             _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money
             _stopUnlockNotifications = Hud.Notifications.Listen(game.Unlocks); // "<area> is ready to buy"
+            var stopBank = Hud.Notifications.Listen(game.Bank); // debt warnings, rescue, bankruptcy warning and administration with Open Bank
             var stopListening = Hud.Notifications.Listen(game.Milestones); // "Milestone reached: …" with Claim
             var milestones = game.Milestones;
             System.Action refresh = Hud.Drawer.RefreshAction; // a reward claimed in the Goals panel hides Claim
@@ -477,6 +500,7 @@ namespace Mogul.UI.Game
             _stopMilestoneNotifications = () =>
             {
                 stopListening();
+                stopBank();
                 milestones.Changed -= refresh;
             };
         }
