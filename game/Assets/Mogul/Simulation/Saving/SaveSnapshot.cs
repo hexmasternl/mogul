@@ -170,6 +170,9 @@ namespace Mogul.Simulation.Saving
     {
         /// <summary>Whole game seconds since 1 November 2026, 00:00 standard time.</summary>
         public long GameSeconds = Mogul.Simulation.Time.GameClockSettings.NewGameSeconds;
+
+        /// <summary>Tenths of a game second carried between steps, 0-9 (format 29; older saves: 0).</summary>
+        public int RemainderTenths;
     }
 
     public sealed class EconomySnapshot

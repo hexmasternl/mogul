@@ -183,6 +183,7 @@ namespace Mogul.Tests.Saving
             ["FixedStepClock.StepSeconds"] = "Clock.StepSeconds",
             ["FixedStepClock._step"] = "rebuilt from StepSeconds",
             ["GameCalendar.GameSeconds"] = "Calendar.GameSeconds",
+            ["GameCalendar.RemainderTenths"] = "Calendar.RemainderTenths (format 29)",
             ["GameSession._inspections"] = "Inspections (format 23: certificates, bookings, findings, history, breakdown times, incident state, reminder year) and Random.Streams[lift-inspections]",
             ["InspectionSystem._certificates"] = "Inspections.Certificates",
             ["InspectionSystem._byId"] = "rebuilt from Inspections.Certificates",

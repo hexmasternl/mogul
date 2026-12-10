@@ -39,6 +39,46 @@ namespace Mogul.Tests.Saving
         }
 
         [Test]
+        public void ASaveMidSecond_ContinuesLikeAGameThatWasNotSaved()
+        {
+            var session = SaveTestWorld.Rich(out var baseField, out var cover);
+            var twin = SaveTestWorld.Rich(out _, out _);
+            var local = (long)(new DateTime(2026, 12, 9, 10, 0, 0) - GameClockSettings.Epoch).TotalSeconds;
+            session.Calendar.Set(local);
+            twin.Calendar.Set(local);
+            for (var i = 0; i < 3; i++) // an odd number of day steps leaves a fraction (1.5 s per step at 15x)
+            {
+                session.Calendar.Advance(session.Clock.StepSeconds);
+                twin.Calendar.Advance(twin.Clock.StepSeconds);
+            }
+
+            var file = SaveFormat.Encode(SaveTestWorld.Header(session), session.Capture(), SaveFormat.Deflate);
+            var (_, decoded) = SaveFormat.Decode(file);
+            var restored = GameSession.Restore(decoded, baseField, cover);
+            Assert.AreEqual(session.Calendar.RemainderTenths, restored.Calendar.RemainderTenths, "the carried fraction is saved");
+
+            restored.Calendar.Advance(restored.Clock.StepSeconds);
+            twin.Calendar.Advance(twin.Clock.StepSeconds);
+            Assert.AreEqual(twin.Calendar.GameSeconds, restored.Calendar.GameSeconds);
+            Assert.AreEqual(twin.Calendar.RemainderTenths, restored.Calendar.RemainderTenths);
+        }
+
+        [Test]
+        public void AVersion28Body_LoadsWithNoCarriedFraction()
+        {
+            var body = JObject.Parse(SaveFormat.ToJson(new SaveSnapshot()));
+            ((JObject)body["Calendar"]).Remove("RemainderTenths");
+
+            var migrated = Migrations.Run(body, 28);
+            var snapshot = SaveFormat.FromJson(migrated.ToString());
+
+            Assert.AreEqual(0, snapshot.Calendar.RemainderTenths);
+            var calendar = new GameCalendar();
+            calendar.Set(snapshot.Calendar.GameSeconds, snapshot.Calendar.RemainderTenths);
+            Assert.AreEqual(0, calendar.RemainderTenths);
+        }
+
+        [Test]
         public void AVersion3Body_MigratesTo1November0800()
         {
             var body = JObject.Parse(SaveFormat.ToJson(new SaveSnapshot()));
