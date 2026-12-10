@@ -17,7 +17,7 @@ Before starting, check `development` for `game-play-lift-queues` (#40, `QueuedAt
 
 ## 3. Picking and the visitor panel
 
-- [ ] 3.1 Add `SelectionKind.Visitor` and `VisitorPicker` (project drawn visitors, 44×44 px target at UI scale, nearest to the tap, ties by camera distance then id), called by `WorldSelection` before the collider raycast (design §5). Verify with edit-mode tests: a tap 15 px beside a skier picks them; a tap on a queueing visitor in front of a station picks the visitor; a drag or an open build tool picks nothing; visitors indoors are never picked.
+- [x] 3.1 Add `SelectionKind.Visitor` and `VisitorPicker` (project drawn visitors, 44×44 px target at UI scale, nearest to the tap, ties by camera distance then id), called by `WorldSelection` before the collider raycast (design §5). Verify with edit-mode tests: a tap 15 px beside a skier picks them; a tap on a queueing visitor in front of a station picks the visitor; a drag or an open build tool picks nothing; visitors indoors are never picked.
 - [ ] 3.2 Add `VisitorDetailsContent` with name, sport and level, kind, mood band (bar and icon), budget, activity text, day plan, spending, thoughts and group-member buttons, refreshing while open and closing when the visitor leaves (design §6). Verify with edit-mode UI tests: the Lena K. scenario shows every listed value; boarding changes the activity to "Riding Dorfbahn"; tapping a member switches the panel; every control is at least 44×44 px.
 
 ## 4. Follow camera
