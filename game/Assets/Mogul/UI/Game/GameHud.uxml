@@ -25,12 +25,23 @@
                     <!-- Top bar (game-player-hud design §2): money left, notification line centre, weather and visitors right. -->
                     <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
                         <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left hud-slot--stack" picking-mode="Ignore">
-                            <ui:VisualElement name="money-pill" class="hud-pill">
-                                <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
-                                <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
-                                    <ui:VisualElement name="money-warning" class="hud-icon hud-icon--warning hud--hidden" picking-mode="Ignore" />
-                                    <ui:Label name="money-value" text="Tl 0" class="figure hud-pill__figure" picking-mode="Ignore" />
+                            <ui:VisualElement name="hud-top-left-row" class="hud-top-left-row" picking-mode="Ignore">
+                                <ui:VisualElement name="money-pill" class="hud-pill">
+                                    <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
+                                    <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
+                                        <ui:VisualElement name="money-warning" class="hud-icon hud-icon--warning hud--hidden" picking-mode="Ignore" />
+                                        <ui:Label name="money-value" text="Tl 0" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
+                                <!-- Goals pill (game-play-milestones design §6): opens the Milestones panel; the badge counts unclaimed rewards. -->
+                                <ui:Button name="goals-pill" class="hud-pill goals-pill">
+                                    <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
+                                    <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
+                                        <ui:VisualElement class="hud-icon hud-icon--top goals-pill__icon" picking-mode="Ignore" />
+                                        <ui:Label text="Goals" class="caption hud-pill__caption goals-pill__caption" picking-mode="Ignore" />
+                                        <ui:Label name="goals-badge" text="0" class="caption goals-pill__badge hud--hidden" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                </ui:Button>
                             </ui:VisualElement>
                             <!-- Speed control group (game-hud-time-controls design §3): directly below the money pill. -->
                             <ui:Instance template="SpeedControls" name="speed-controls-instance" picking-mode="Ignore" />

@@ -46,11 +46,13 @@ namespace Mogul.UI.Hud
             TimePill = root.Q("time-pill");
             WeatherPill = root.Q("weather-pill");
             VisitorsPill = root.Q("visitors-pill");
+            GoalsPill = root.Q("goals-pill");
             MainMenuButton = root.Q<Button>("main-menu");
             Money = new MoneyPillController(MoneyPill);
             Time = new TimePillController(TimePill);
             Weather = new WeatherPillController(WeatherPill);
             Visitors = new VisitorsPillController(VisitorsPill);
+            Goals = new GoalsPillController(GoalsPill);
             Notifications = new NotificationQueue(() => _now);
             Drawer = new NotificationDrawerController(root, Notifications);
             TopCentre.RegisterCallback<GeometryChangedEvent>(_ => UpdateWrap());
@@ -99,6 +101,11 @@ namespace Mogul.UI.Hud
         public WeatherPillController Weather { get; }
 
         public VisitorsPillController Visitors { get; }
+
+        /// <summary>The Goals pill right of the money pill (game-play-milestones design §6).</summary>
+        public VisualElement GoalsPill { get; }
+
+        public GoalsPillController Goals { get; }
 
         /// <summary>The unread notifications and the drawer's rules.</summary>
         public NotificationQueue Notifications { get; }

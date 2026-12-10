@@ -45,6 +45,49 @@
     align-items: flex-start;
 }
 
+/* The money pill with the Goals pill to its right (game-play-milestones design §6). */
+.hud-top-left-row {
+    flex-direction: row;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+/* The Goals pill is a button: no button chrome, at least 44 px tall, no hover state (touch-ready). */
+.goals-pill {
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    border-width: 0;
+    flex-shrink: 0;
+    min-height: 44px;
+    min-width: 44px;
+}
+
+.goals-pill:focus > .hud-pill__body,
+.goals-pill--open > .hud-pill__body {
+    border-color: var(--color-brand);
+}
+
+.goals-pill__icon {
+    margin-right: var(--space-1);
+}
+
+.goals-pill__caption {
+    margin-right: 0;
+}
+
+/* The unclaimed-reward count: a brand disc with on-brand text, hidden while nothing waits. */
+.goals-pill__badge {
+    min-width: 22px;
+    height: 22px;
+    margin: 0 0 0 var(--space-2);
+    padding: 0 var(--space-1);
+    border-radius: 11px;
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+
 /* The five-button speed group (at least 252px) is wider than the money pill. It is placed absolutely, directly below
    the money pill (top: 100% of the slot, plus the group's own space-2 margin), so it neither widens the left slot (which
    pushed the visitors pill off screen at 1440x1080 at the largest UI scale) nor stretches it (game-play-game-speeds 3.4). */

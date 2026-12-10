@@ -291,6 +291,7 @@ namespace Mogul.UI.Game
             Hud.UseClock(game.ClockView);
             SpeedControls?.Use(game);
             ResortMenu?.Use(game);
+            Hud.Goals.Use(game.Milestones);
             UseMaintenanceNotifications(game);
             Details?.Close();
             ResortValue?.Close();
