@@ -1,4 +1,5 @@
 using System.Collections;
+using Mogul.Simulation.Milestones;
 using Mogul.Simulation.Research;
 using Mogul.Simulation.Views;
 using Mogul.UI.Hud;
@@ -41,6 +42,38 @@ namespace Mogul.Tests
             Assert.IsFalse(Drawer.Queue.IsOpen, "the drawer closed");
             Assert.AreEqual(unread - 1, Drawer.Queue.UnreadCount, "the notification is read");
             Assert.IsTrue(GameUi.BuildMenu.IsOpen, "the build row opened");
+        }
+
+        [UnityTest]
+        public IEnumerator Claim_RunsTheAction_AndMarksTheNotificationRead([Values(false, true)] bool touch)
+        {
+            yield return NewGame();
+            var game = GameUi.Game;
+            game.Milestones.DebugComplete(MilestoneCatalogue.FirstLiftId);
+            var balance = game.Ledger.BalanceTaler;
+            Hud.Notifications.Add(new Notification(9_000_001, NotificationSeverity.Info, "Milestone reached: Open your first lift", "Reward: Tl 25,000.", 0,
+                null, "Claim", NotificationActions.ClaimMilestone(MilestoneCatalogue.FirstLiftId)));
+            yield return OpenDrawer(touch);
+            Assert.IsTrue(IsShown(Drawer.ActionButton));
+            Assert.AreEqual("Claim", Drawer.ActionButton.text);
+            var unread = Drawer.Queue.UnreadCount;
+
+            Click(Drawer.ActionButton, touch);
+            yield return Frames(3);
+            Assert.AreEqual(MilestoneStatus.Claimed, game.Milestones.StatusOf(MilestoneCatalogue.FirstLiftId));
+            Assert.AreEqual(balance + 25_000, game.Ledger.BalanceTaler, "the reward is applied");
+            Assert.AreEqual(unread - 1, Drawer.Queue.UnreadCount, "the notification is read");
+        }
+
+        [UnityTest]
+        public IEnumerator UnavailableAction_ShowsNoButton()
+        {
+            yield return NewGame();
+            // "Build your first slope" is not completed, so its Claim is not available.
+            Hud.Notifications.Add(new Notification(9_000_002, NotificationSeverity.Info, "Milestone reached: Build your first slope", "…", 0,
+                null, "Claim", NotificationActions.ClaimMilestone(MilestoneCatalogue.FirstSlopeId)));
+            yield return OpenDrawer(false);
+            Assert.IsFalse(IsShown(Drawer.ActionButton));
         }
 
         [UnityTest]

@@ -113,18 +113,48 @@ namespace Mogul.UI.Hud
         /// </summary>
         public System.Func<string, System.Action> ActionFor { get; set; } = DefaultAction;
 
-        public static System.Action DefaultAction(string actionId) => actionId switch
+        public static System.Action DefaultAction(string actionId)
         {
-            NotificationActions.ShowInBuildMenu => ResearchLinks.OpenBuildMenu,
-            NotificationActions.OpenResearch => ResearchLinks.OpenResearch,
-            _ => null,
-        };
+            var milestone = NotificationActions.ClaimedMilestoneOf(actionId);
+            if (milestone != null)
+            {
+                return () => Mogul.Simulation.Session.CurrentGame.Session?.Milestones.Claim(milestone);
+            }
+
+            return actionId switch
+            {
+                NotificationActions.ShowInBuildMenu => ResearchLinks.OpenBuildMenu,
+                NotificationActions.OpenResearch => ResearchLinks.OpenResearch,
+                _ => null,
+            };
+        }
+
+        /// <summary>
+        /// Whether a notification action can still run (player-notifications "Unavailable action is hidden"); by default
+        /// a milestone claim only while the reward waits, every other action always. Tests may replace it.
+        /// </summary>
+        public System.Func<string, bool> ActionAvailable { get; set; } = DefaultAvailable;
+
+        public static bool DefaultAvailable(string actionId)
+        {
+            var milestone = NotificationActions.ClaimedMilestoneOf(actionId);
+            return milestone == null || (Mogul.Simulation.Session.CurrentGame.Session?.Milestones.CanClaim(milestone) ?? false);
+        }
+
+        /// <summary>Shows the action button only while the shown notification's action is available.</summary>
+        public void RefreshAction()
+        {
+            var shown = Queue.Shown;
+            var available = shown != null && shown.HasAction && (ActionAvailable?.Invoke(shown.ActionId) ?? true);
+            ActionButton.text = shown?.ActionLabel ?? string.Empty;
+            ActionButton.style.display = available ? DisplayStyle.Flex : DisplayStyle.None;
+        }
 
         /// <summary>Runs the shown notification's action: the drawer closes (the notification is read), then the action runs.</summary>
         public void RunAction()
         {
             var shown = Queue.Shown;
-            if (shown == null || !shown.HasAction || !Queue.IsOpen)
+            if (shown == null || !shown.HasAction || !Queue.IsOpen || !(ActionAvailable?.Invoke(shown.ActionId) ?? true))
             {
                 return;
             }
@@ -215,8 +245,6 @@ namespace Mogul.UI.Hud
                 _rendered = shown;
                 shown.Changed += OnRetext;
                 ShowMeButton.style.display = shown.WorldFocus.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
-                ActionButton.text = shown.ActionLabel ?? string.Empty;
-                ActionButton.style.display = shown.HasAction ? DisplayStyle.Flex : DisplayStyle.None;
                 SetIcon(LineIcon, shown.Severity);
                 SetIcon(DrawerIcon, shown.Severity);
                 LineTitle.text = shown.Title;
@@ -228,6 +256,7 @@ namespace Mogul.UI.Hud
                 Scroll.scrollOffset = UnityEngine.Vector2.zero;
             }
 
+            RefreshAction(); // re-checked on every redraw, so a reward claimed elsewhere hides Claim
             var more = Queue.MoreCount;
             More.text = more > 0 ? "+" + more : string.Empty;
             More.style.display = more > 0 ? DisplayStyle.Flex : DisplayStyle.None;

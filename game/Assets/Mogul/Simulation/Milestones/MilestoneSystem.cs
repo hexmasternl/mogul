@@ -139,6 +139,17 @@ namespace Mogul.Simulation.Milestones
             return completed;
         }
 
+        /// <summary>Marks <paramref name="id"/> completed now, whatever its metric (development and test hook); raises <see cref="Changed"/>.</summary>
+        public void DebugComplete(string id)
+        {
+            var state = StateOf(id);
+            if (!state.IsCompleted)
+            {
+                state.CompletedAt = _now();
+                Changed?.Invoke();
+            }
+        }
+
         /// <summary>The nightly evaluation (registered after the reputation update).</summary>
         public void Night() => Evaluate();
 
