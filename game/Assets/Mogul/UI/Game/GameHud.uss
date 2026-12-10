@@ -213,6 +213,14 @@
     transition-timing-function: ease-out;
 }
 
+/* Wrapped onto the second row (narrow windows at large UI scales): half the row, centred, so it stays clear of the
+   speed controls hanging under the money pill. */
+.hud-top-second-row > .notification-pill {
+    flex-grow: 0;
+    width: 50%;
+    max-width: 640px;
+}
+
 /* Entry (design §4): the first notification grows the pill from its centre and slides it down within 0.5 s. */
 .notification-pill--entering {
     scale: 0.2 1;
