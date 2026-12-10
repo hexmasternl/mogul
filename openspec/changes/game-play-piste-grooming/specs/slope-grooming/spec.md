@@ -10,7 +10,7 @@ A slope SHALL record the game date on which it was built. The build date MUST NO
 
 ### Requirement: Grooming switch per slope
 
-Every slope SHALL have a grooming switch that is on when the slope is built. The player MUST be able to switch it off and on at any time, also while the game is paused. Only slopes with grooming on MUST be groomed.
+Every slope SHALL have a grooming switch that is on when the slope is built. The player MUST be able to switch it off and on at any time, also while the game is paused. Only slopes with grooming on MUST be groomed. A change made after 19:00 MUST take effect from the next run.
 
 #### Scenario: New slope is groomed
 - **WHEN** a slope is built
@@ -23,7 +23,7 @@ Every slope SHALL have a grooming switch that is on when the slope is built. The
 
 ### Requirement: Last groomed date
 
-A slope's last groomed date SHALL start as its build date and MUST be set to the night's date (the date at 21:00) when a groomer finishes grooming it.
+A slope's last groomed date SHALL start as its build date and MUST be set to the night's date (the date at 19:00 on the evening the run started) when a groomer finishes grooming it.
 
 #### Scenario: Groomed in the night
 - **WHEN** a groomer finishes a slope at 01:30 in the night of 5 to 6 December 2026
@@ -100,7 +100,7 @@ Once `research.snow.winch-groomer` is invented, the player SHALL be able to conv
 
 ### Requirement: Night grooming run
 
-At 21:00 the game SHALL plan one grooming run for all groomers of all garages, for the night up to 08:00. The candidates are the slopes with grooming on, ordered by oldest last groomed date first, then higher mogul level, then lower slope id. Each candidate in turn MUST go to the groomer that can groom it, finishes it earliest and can still drive back to its own garage by 08:00. A groomer's time for a slope is the drive from where it is to the slope's start zone plus the grooming time; drives are straight over the map at 15 km/h and every groomer starts at its garage at 21:00. A candidate that fits no groomer MUST be skipped for the night, and the next candidates MUST still be tried. The run MUST be the same for the same game state, whatever the game speed or frame rate.
+At 19:00 the game SHALL plan one grooming run for all groomers of all garages, for the night up to 08:00. The candidates are the slopes with grooming on, ordered by oldest last groomed date first, then higher mogul level, then lower slope id. Each candidate in turn MUST go to the groomer that can groom it, finishes it earliest and can still drive back to its own garage by 08:00. A groomer's time for a slope is the drive from where it is to the slope's start zone plus the grooming time; drives are straight over the map at 15 km/h and every groomer starts at its garage at 19:00. A candidate that fits no groomer MUST be skipped for the night, and the next candidates MUST still be tried. The run MUST be the same for the same game state, whatever the game speed or frame rate.
 
 #### Scenario: Oldest first
 - **GIVEN** one standard groomer with time for one slope, slope A last groomed on 1 December and slope B on 3 December
@@ -152,3 +152,16 @@ The build date, grooming switch and last groomed date of every slope, the kind o
 #### Scenario: Older save
 - **GIVEN** a save without grooming data, loaded on 10 December 2026
 - **THEN** every slope has grooming on, mogul level 0 and last groomed date 10 December 2026
+
+### Requirement: Grooming starts at 19:00 and causes no accidents
+
+The grooming run SHALL start at 19:00 on every game day, while the day still runs at its normal rate, and MUST end with every groomer at its garage by 08:00. Visitors MAY still be on slopes while groomers work there. A groomer MUST NOT collide with a visitor, MUST NOT cause a fall, injury or accident, and MUST NOT close a slope or keep visitors off it.
+
+#### Scenario: Start of the run
+- **WHEN** the clock reaches 19:00 with slopes that have grooming on and at least one groomer
+- **THEN** the groomers leave their garages at 19:00
+
+#### Scenario: Late visitor
+- **GIVEN** a visitor still skiing a slope at 19:30 while a groomer grooms it
+- **WHEN** their paths cross
+- **THEN** no collision, fall or injury is recorded and the visitor finishes the run

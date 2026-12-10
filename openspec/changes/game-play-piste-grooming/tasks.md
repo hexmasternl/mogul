@@ -9,7 +9,7 @@
 ## 2. Groomers and the night run
 
 - [ ] 2.1 Give each Maintenance garage 2 groomers with a kind (standard 3 ha/h for green, blue and red; winch 1.5 ha/h for all colours), pooled into one fleet (design §3). Verify with edit-mode tests: 2 garages give 4 standard groomers; a standard groomer can groom a red slope at mogul level 1 but not a black slope.
-- [ ] 2.2 Implement `NightGroomingPlanner` at 21:00: candidate order, earliest-finish groomer, straight-line travel at 15 km/h, home by 08:00, skipping slopes that don't fit (design §4). Verify with edit-mode tests for each scenario of *Night grooming run*: oldest first, small slope fills the gap, too big for one garage over several nights, no garage; the same plan for the same state.
+- [ ] 2.2 Implement `NightGroomingPlanner` at 19:00: candidate order, earliest-finish groomer, straight-line travel at 15 km/h, home by 08:00, skipping slopes that don't fit (design §4). Verify with edit-mode tests for each scenario of *Night grooming run*: oldest first, small slope fills the gap, too big for one garage over several nights, no garage; the same plan for the same state.
 - [ ] 2.3 Step the run through the fast-forwarded night: set `LastGroomed` to the night's date when a slope's grooming ends. Verify with edit-mode tests: a slope finished at 01:30 has last groomed equal to the evening's date; results are the same at every game speed and step size.
 - [ ] 2.4 Add the groomer speed effect (`research.snow.grooming-basics`, × 1.25), un-plan `research.snow.grooming-basics` and `research.snow.winch-groomer`, and move the planned-node test to `research.snow.snowmaking` (keep grooming-basics costlier than the Triple chairlift). Verify with edit-mode tests: the effect gives 3.75 ha/h; winch-groomer is Available after grooming-basics; the shipped-tree tests pass.
 - [ ] 2.5 Add `GameSession.ConvertToWinchGroomer(garageId, index)`: needs the invention, Tl 40,000 and a groomer at home; one-way. Verify with edit-mode tests: conversion succeeds and charges; it is refused before the invention, without money or during a run.
@@ -28,8 +28,8 @@
 ## 5. Visuals
 
 - [ ] 5.1 Add the winch groomer model variant (cable drum and boom arm, ≤ 3,500 triangles, simplified LOD) and the winch groomer vehicle kind. Verify with the gallery and an edit-mode triangle-count test.
-- [ ] 5.2 Replay each groomer's legs at night: draped on the terrain, facing travel, interpolated, back on the forecourt by 08:00; headlights and beacon while away (design §7). Verify in play mode: groomers leave at 21:00, drive their slopes and are parked at 08:00 at normal and fast speed.
-- [ ] 5.3 Add corduroy (groomed last night, 08:00–21:00) and mogul bump looks (levels 1–3) as variants of the slope material. Verify in play mode and with screenshots of levels 0, 1 and 3 side by side.
+- [ ] 5.2 Replay each groomer's legs at night: draped on the terrain, facing travel, interpolated, back on the forecourt by 08:00; headlights and beacon while away (design §7). Verify in play mode: groomers leave at 19:00 and are seen driving at normal speed until 21:00, drive their slopes, pass through visitors still on a slope without stopping, collision or injury, and are parked at 08:00 at normal and fast speed.
+- [ ] 5.3 Add corduroy (from the end of grooming until 19:00 the next day) and mogul bump looks (levels 1–3) as variants of the slope material. Verify in play mode and with screenshots of levels 0, 1 and 3 side by side.
 
 ## 6. Saving
 

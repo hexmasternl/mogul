@@ -7,7 +7,7 @@ What exists on `development` today:
 - `slope-network` (`Mogul.Simulation.Slopes.Slope`): built slopes with an id, zones, a centre line, a width, a length and a colour from the steepest stretch. Slopes have no build date, are not selectable and have no details panel.
 - `service-building-catalogue` / `service-build-tool`: a Maintenance garage comes with 2 piste groomers parked on fixed forecourt spots. The groomers do nothing.
 - `maintenance-mechanics`: mechanics at the same garage, with jobs, travel and a garage details panel (`object-details-panel`).
-- `game-clock`: the game day runs 08:00 to 21:00; the night is fast-forwarded in about 10 real seconds and lands exactly on 08:00.
+- `game-clock`: the game day runs 08:00 to 21:00; the night from 21:00 is fast-forwarded in about 10 real seconds and lands exactly on 08:00.
 - `visitor-movement`: visitors don't ski slopes whose colour is above their skill.
 - `research-tree`: `research.snow.grooming-basics` and `research.snow.winch-groomer` are planned nodes; upgrade effects are multipliers on named values.
 - `player-notifications`: notifications with severity, Show me and an action button.
@@ -39,17 +39,17 @@ A `SlopeGrooming` record per slope id holds `BuiltOn` (game date), `GroomingOn` 
 
 Each Maintenance garage owns 2 groomers with a kind: `Standard` (3 ha/h, green, blue and red by groomed colour) or `Winch` (1.5 ha/h, every colour). Speeds are multiplied by the groomer speed effect (`research.snow.grooming-basics`, × 1.25). Converting a standard groomer to a winch groomer needs `research.snow.winch-groomer`, costs Tl 40,000 and is one-way. The fleet is the union of all garages' groomers.
 
-### 4. The night run is planned once at 21:00
+### 4. The night run is planned once at 19:00
 
-At 21:00 `NightGroomingPlanner` builds every groomer's route from the state at that moment:
+At 19:00 `NightGroomingPlanner` builds every groomer's route from the state at that moment:
 
 1. Candidates: slopes with grooming on. Order: oldest `LastGroomed` first, then higher mogul level, then lower slope id.
 2. For each candidate in order, consider every groomer that can groom its groomed colour. For each, the finish time = groomer's free time + travel from its current spot to the slope's start zone centre + area (ha) / speed. The groomer must still reach its garage from the end zone centre by 08:00. Pick the groomer with the earliest finish time (ties: lower garage id, then groomer index). If none fits, skip the slope tonight and go on with the next one; smaller slopes may still fit.
-3. Travel is the straight map distance at 15 km/h. Each groomer starts at 21:00 at its garage.
+3. Travel is the straight map distance at 15 km/h. Each groomer starts at 19:00 at its garage.
 
-The run is stored as a list of legs per groomer with game-time stamps. When game time passes a leg's grooming end, that slope's `LastGroomed` becomes the night's date (the date at 21:00). The simulation steps through the fast-forwarded night like any other time, so results don't depend on frame rate or game speed. Switching a slope's grooming during the night (time paused) does not change tonight's run.
+The run is stored as a list of legs per groomer with game-time stamps. When game time passes a leg's grooming end, that slope's `LastGroomed` becomes the night's date (the date at 19:00). The simulation steps through the fast-forwarded night like any other time, so results don't depend on frame rate or game speed. The run starts at 19:00, while the game day still runs at normal speed: visitors have mostly left by 17:00, so the player sees the groomers set out for two game hours before the night is fast-forwarded at 21:00. Switching a slope's grooming after 19:00 does not change tonight's run.
 
-*Alternative:* let groomers pick the next slope live, like mechanics. Rejected: the night is skipped in 10 real seconds, and a plan at 21:00 is simpler to test and to draw.
+*Alternative:* let groomers pick the next slope live, like mechanics. Rejected: most of the shift is skipped in 10 real seconds, and a plan at 19:00 is simpler to test and to draw.
 
 ### 5. Mogul warning
 
@@ -63,7 +63,7 @@ Snow level: natural snow depth at the slope's lowest point, interpolated between
 
 ### 7. Visuals
 
-Groomer views replay the stored legs: drive from the forecourt in a straight line draped on the terrain, along the slope's centre line from start to end zone, and back. Positions are interpolated between simulation steps. Headlights (two spot lights or emissive cones) and an amber beacon are on while a groomer is away from its forecourt. Slopes groomed in the last night get a corduroy stripe pattern along the centre line for that game day; from 21:00 they look packed again. Mogul level 1–3 show an increasing bump pattern on the slope strip (shader variant on the existing slope material, no geometry change).
+Groomer views replay the stored legs: drive from the forecourt in a straight line draped on the terrain, along the slope's centre line from start to end zone, and back. Positions are interpolated between simulation steps. Headlights (two spot lights or emissive cones) and an amber beacon are on while a groomer is away from its forecourt. A slope gets a corduroy stripe pattern along its centre line as soon as its grooming ends, and keeps it until 19:00 the next day; then it looks packed again until it is groomed. Visitors still on the slopes after 19:00 and groomers pass each other without colliding: visitors don't steer around groomers, groomers don't stop for visitors, and no accident or injury can come from a groomer. Mogul level 1–3 show an increasing bump pattern on the slope strip (shader variant on the existing slope material, no geometry change).
 
 ### 8. Saving and old saves
 
