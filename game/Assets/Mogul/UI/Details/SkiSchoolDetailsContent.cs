@@ -111,7 +111,7 @@ namespace Mogul.UI.Details
             Facts.Refresh(session);
             var visitors = session.Visitors;
             InstructorsLabel.text = school.Instructors + " of " + SkiSchoolCatalogue.MaxInstructors;
-            WageLabel.text = HudFormat.Taler(visitors.Tuning.InstructorWagePerDay) + " per day in the season";
+            WageLabel.text = HudFormat.Taler(visitors.InstructorWagePerDayTaler) + " per day in the season";
             HireButton.SetEnabled(school.Instructors < SkiSchoolCatalogue.MaxInstructors);
             DismissButton.SetEnabled(school.Instructors > SkiSchoolCatalogue.MinInstructors);
 

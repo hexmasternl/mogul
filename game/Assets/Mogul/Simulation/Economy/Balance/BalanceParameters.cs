@@ -91,17 +91,29 @@ namespace Mogul.Simulation.Economy
     /// <summary>Staff wages per game day.</summary>
     public sealed class StaffMoney
     {
-        public StaffMoney(long mechanicWagePerDayTaler) => MechanicWagePerDayTaler = mechanicWagePerDayTaler;
+        public StaffMoney(long mechanicWagePerDayTaler, long instructorWagePerDayTaler)
+        {
+            MechanicWagePerDayTaler = mechanicWagePerDayTaler;
+            InstructorWagePerDayTaler = instructorWagePerDayTaler;
+        }
 
         public long MechanicWagePerDayTaler { get; }
+
+        /// <summary>Ski instructor wage per instructor per season day.</summary>
+        public long InstructorWagePerDayTaler { get; }
     }
 
     /// <summary>The money numbers of visitors: price tolerance, the rental price they expect and shop sales.</summary>
     public sealed class VisitorMoney
     {
         public VisitorMoney(float toleranceMin, float toleranceMax, int rentalExpectedTaler, float shopSaleChance, int shopSaleMinTaler,
-            int shopSaleMaxTaler, float shopMargin)
+            int shopSaleMaxTaler, float shopMargin, int lockerExpectedTaler, int kidsGroupLessonValueTaler, int adultGroupLessonValueTaler,
+            int privateLessonValueTaler)
         {
+            LockerExpectedTaler = lockerExpectedTaler;
+            KidsGroupLessonValueTaler = kidsGroupLessonValueTaler;
+            AdultGroupLessonValueTaler = adultGroupLessonValueTaler;
+            PrivateLessonValueTaler = privateLessonValueTaler;
             ToleranceMin = toleranceMin;
             ToleranceMax = toleranceMax;
             RentalExpectedTaler = rentalExpectedTaler;
@@ -128,6 +140,25 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>Share of a sale booked as income.</summary>
         public float ShopMargin { get; }
+
+        /// <summary>What a visitor expects to pay for a locker per day, before tolerance.</summary>
+        public int LockerExpectedTaler { get; }
+
+        /// <summary>What a lesson is worth before tolerance (Tl per lesson day), per type.</summary>
+        public int KidsGroupLessonValueTaler { get; }
+
+        public int AdultGroupLessonValueTaler { get; }
+
+        public int PrivateLessonValueTaler { get; }
+
+        /// <summary>The lesson value of <paramref name="type"/> before tolerance.</summary>
+        public int LessonValueTaler(Mogul.Simulation.Visitors.LessonType type) => type switch
+        {
+            Mogul.Simulation.Visitors.LessonType.KidsGroup => KidsGroupLessonValueTaler,
+            Mogul.Simulation.Visitors.LessonType.AdultGroup => AdultGroupLessonValueTaler,
+            Mogul.Simulation.Visitors.LessonType.Private => PrivateLessonValueTaler,
+            _ => 0,
+        };
     }
 
     /// <summary>The limits of a price the player types in, and its default when it has one.</summary>
@@ -155,8 +186,12 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, int> _liftPasses;
 
         public PlayerPrices(IDictionary<string, int> liftPassDefaults, int liftPassMin, int liftPassMax, PlayerPriceRange rental, int nightlyMin,
-            int nightlyMax)
+            int nightlyMax, PlayerPriceRange lockers, PlayerPriceRange kidsGroupLesson, PlayerPriceRange adultGroupLesson, PlayerPriceRange privateLesson)
         {
+            Lockers = lockers;
+            KidsGroupLesson = kidsGroupLesson;
+            AdultGroupLesson = adultGroupLesson;
+            PrivateLesson = privateLesson;
             _liftPasses = new Dictionary<string, int>(liftPassDefaults ?? throw new ArgumentNullException(nameof(liftPassDefaults)), StringComparer.Ordinal);
             LiftPassMin = liftPassMin;
             LiftPassMax = liftPassMax;
@@ -179,6 +214,16 @@ namespace Mogul.Simulation.Economy
 
         public int NightlyMax { get; }
 
+        /// <summary>The locker price per day: default and limits.</summary>
+        public PlayerPriceRange Lockers { get; }
+
+        /// <summary>The lesson prices per type: default and limits.</summary>
+        public PlayerPriceRange KidsGroupLesson { get; }
+
+        public PlayerPriceRange AdultGroupLesson { get; }
+
+        public PlayerPriceRange PrivateLesson { get; }
+
         /// <summary>The default price of lift pass <paramref name="passId"/>.</summary>
         public int LiftPassDefault(string passId) =>
             passId != null && _liftPasses.TryGetValue(passId, out var p) ? p : throw new KeyNotFoundException($"No balance default for lift pass '{passId}'.");
@@ -195,12 +240,14 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, BuildingPrice> _buildings;
         private readonly Dictionary<string, OptionBalance> _options;
         private readonly Dictionary<string, long> _areas;
+        private readonly Dictionary<string, long> _inspections;
         private PriceList _prices;
 
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
-            IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices)
+            IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler)
         {
+            _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
             Start = start ?? throw new ArgumentNullException(nameof(start));
             RoundingSteps = roundingSteps ?? throw new ArgumentNullException(nameof(roundingSteps));
@@ -243,6 +290,9 @@ namespace Mogul.Simulation.Economy
         public VisitorMoney Visitors { get; }
 
         public PlayerPrices PlayerPrices { get; }
+
+        /// <summary>The lift inspection fee per lift kind key (<c>button-lift</c>, <c>t-bar</c> …; the acceptance inspection is free).</summary>
+        public IReadOnlyDictionary<string, long> InspectionFeeTaler => _inspections;
 
         /// <summary>The price list built from the lifts, buildings and terrain sections.</summary>
         public PriceList Prices => _prices ??= new PriceList(_lifts, _buildings, Terrain.PerTreeTaler, Terrain.PerRockTaler, Terrain.PerCubicMetreTaler,

@@ -68,6 +68,14 @@ namespace Mogul.Simulation.Economy
             var passes = Section(player, "liftPasses", "playerPrices");
             var rental = Section(player, "rental", "playerPrices");
             var nightly = Section(player, "nightly", "playerPrices");
+            var lockers = Section(player, "lockers", "playerPrices");
+            var lessons = Section(player, "lessons", "playerPrices");
+            var inspectionSection = Section(root, "inspections", string.Empty);
+            var inspections = new Dictionary<string, long>();
+            foreach (var p in inspectionSection.Properties())
+            {
+                inspections[p.Name] = Long(inspectionSection, p.Name, "inspections");
+            }
             var passDefaults = new Dictionary<string, int>();
             foreach (var p in passes.Properties())
             {
@@ -91,15 +99,20 @@ namespace Mogul.Simulation.Economy
                 new ResearchMoney(Long(monthly, "none", "research.monthlyTaler"), Long(monthly, "low", "research.monthlyTaler"),
                     Long(monthly, "medium", "research.monthlyTaler"), Long(monthly, "high", "research.monthlyTaler"),
                     Double(research, "talerPerPoint", "research")),
-                new StaffMoney(Long(staff, "mechanicWagePerDayTaler", "staff")),
+                new StaffMoney(Long(staff, "mechanicWagePerDayTaler", "staff"), Long(staff, "instructorWagePerDayTaler", "staff")),
                 new VisitorMoney((float)Double(visitors, "toleranceMin", "visitors"), (float)Double(visitors, "toleranceMax", "visitors"),
                     (int)Long(visitors, "rentalExpectedTaler", "visitors"), (float)Double(visitors, "shopSaleChance", "visitors"),
                     (int)Long(visitors, "shopSaleMinTaler", "visitors"), (int)Long(visitors, "shopSaleMaxTaler", "visitors"),
-                    (float)Double(visitors, "shopMargin", "visitors")),
+                    (float)Double(visitors, "shopMargin", "visitors"), (int)Long(visitors, "lockerExpectedTaler", "visitors"),
+                    (int)Long(visitors, "kidsGroupLessonValueTaler", "visitors"), (int)Long(visitors, "adultGroupLessonValueTaler", "visitors"),
+                    (int)Long(visitors, "privateLessonValueTaler", "visitors")),
                 new PlayerPrices(passDefaults, (int)Long(passes, "min", "playerPrices.liftPasses"), (int)Long(passes, "max", "playerPrices.liftPasses"),
                     new PlayerPriceRange((int)Long(rental, "default", "playerPrices.rental"), (int)Long(rental, "min", "playerPrices.rental"),
                         (int)Long(rental, "max", "playerPrices.rental")),
-                    (int)Long(nightly, "min", "playerPrices.nightly"), (int)Long(nightly, "max", "playerPrices.nightly")));
+                    (int)Long(nightly, "min", "playerPrices.nightly"), (int)Long(nightly, "max", "playerPrices.nightly"),
+                    Range(lockers, "default", "playerPrices.lockers"), Range(lessons, "kidsGroup", "playerPrices.lessons"),
+                    Range(lessons, "adultGroup", "playerPrices.lessons"), Range(lessons, "private", "playerPrices.lessons")),
+                inspections);
         }
 
         /// <summary>
@@ -196,6 +209,28 @@ namespace Mogul.Simulation.Economy
 
             return part.StartsWith("[", StringComparison.Ordinal) ? parent + part : parent + "." + part;
         }
+
+        /// <summary>The balance file key of a code name: kebab case (<c>FixedGripChair</c> is <c>fixed-grip-chair</c>).</summary>
+        public static string KeyOf(string name)
+        {
+            name ??= string.Empty;
+            var key = new System.Text.StringBuilder(name.Length + 4);
+            for (var i = 0; i < name.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(name[i]))
+                {
+                    key.Append('-');
+                }
+
+                key.Append(char.ToLowerInvariant(name[i]));
+            }
+
+            return key.ToString();
+        }
+
+        /// <summary>A player price range: <paramref name="defaultKey"/> of <paramref name="o"/> with the section's min and max.</summary>
+        private static PlayerPriceRange Range(JObject o, string defaultKey, string path) =>
+            new PlayerPriceRange((int)Long(o, defaultKey, path), (int)Long(o, "min", path), (int)Long(o, "max", path));
 
         private static FormatException Missing(string path, string what) =>
             new FormatException($"The balance file needs {what} at '{path}'.");

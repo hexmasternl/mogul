@@ -157,7 +157,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             var price = LessonPrices[v.Lesson];
-            if (price > Tuning.LessonValue(v.Lesson) * tolerance + 1e-4f)
+            if (price > Money.LessonValueTaler(v.Lesson) * tolerance + 1e-4f)
             {
                 v.LessonsRefused = true;
                 Refuse(world, v, school.Id, LessonRefusal.Price, t);
@@ -298,7 +298,7 @@ namespace Mogul.Simulation.Visitors
 
                     foreach (var school in lessonWorld.SkiSchools)
                     {
-                        var wage = (long)Tuning.InstructorWagePerDay * school.Instructors;
+                        var wage = InstructorWagePerDayTaler * school.Instructors;
                         if (wage > 0)
                         {
                             lessonWorld.PayInstructorWages(school.Id, wage);

@@ -167,7 +167,7 @@ namespace Mogul.Simulation.Session
         /// </summary>
         private double InstructorWagesPerHour(Mogul.Simulation.Services.SkiSchool.BuiltSkiSchool school) =>
             Mogul.Simulation.Visitors.VisitorSystem.IsSeasonDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(Calendar.GameSeconds))
-                ? school.Instructors * (double)Visitors.Tuning.InstructorWagePerDay / 24.0
+                ? school.Instructors * (double)Balance.Staff.InstructorWagePerDayTaler / 24.0
                 : 0;
 
         /// <summary>The wages per game hour of the mechanics based at garage <paramref name="garageId"/>.</summary>

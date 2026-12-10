@@ -94,7 +94,15 @@
     "monthlyTaler": { "none": 0, "low": 20000, "medium": 50000, "high": 120000 },
     "talerPerPoint": 1000
   },
-  "staff": { "mechanicWagePerDayTaler": 230 },
+  "staff": { "mechanicWagePerDayTaler": 230, "instructorWagePerDayTaler": 190 },
+  "inspections": {
+    "button-lift": 1500,
+    "t-bar": 2500,
+    "fixed-grip-chair": 5000,
+    "detachable": 8000,
+    "gondola": 10000,
+    "cable-car": 12000
+  },
   "visitors": {
     "toleranceMin": 0.85,
     "toleranceMax": 1.25,
@@ -102,11 +110,17 @@
     "shopSaleChance": 0.6,
     "shopSaleMinTaler": 10,
     "shopSaleMaxTaler": 80,
-    "shopMargin": 0.25
+    "shopMargin": 0.25,
+    "lockerExpectedTaler": 8,
+    "kidsGroupLessonValueTaler": 50,
+    "adultGroupLessonValueTaler": 60,
+    "privateLessonValueTaler": 180
   },
   "playerPrices": {
     "liftPasses": { "pass-1d": 45, "pass-3d": 120, "pass-5d": 190, "pass-7d": 250, "min": 0, "max": 999 },
     "rental": { "default": 25, "min": 0, "max": 999 },
-    "nightly": { "min": 0, "max": 9999 }
+    "nightly": { "min": 0, "max": 9999 },
+    "lockers": { "default": 5, "min": 0, "max": 99 },
+    "lessons": { "kidsGroup": 45, "adultGroup": 55, "private": 160, "min": 0, "max": 999 }
   }
 }

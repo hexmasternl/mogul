@@ -38,6 +38,10 @@ namespace Mogul.Simulation.Visitors
         [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), set from the session's balance; not player state.")]
         public Mogul.Simulation.Economy.VisitorMoney Money { get; set; } = Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors;
 
+        /// <summary>Ski instructor wage per instructor per season day (Tl), from the balance file; the session sets its own.</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), set from the session's balance; not player state.")]
+        public long InstructorWagePerDayTaler { get; set; } = Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Staff.InstructorWagePerDayTaler;
+
         public VisitorRegistry Registry { get; } = new VisitorRegistry();
 
         public PriceBook Prices { get; } = new PriceBook();

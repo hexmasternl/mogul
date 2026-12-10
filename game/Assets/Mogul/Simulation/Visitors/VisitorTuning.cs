@@ -181,13 +181,6 @@ namespace Mogul.Simulation.Visitors
 
         public float PrivateLessonSharePremium = 0.4f;
 
-        /// <summary>What a lesson is worth before tolerance (Tl per lesson day) per type.</summary>
-        public int KidsGroupLessonValue = 50;
-
-        public int AdultGroupLessonValue = 60;
-
-        public int PrivateLessonValue = 180;
-
         /// <summary>The sessions: morning 10:00–12:30, afternoon 13:30–15:30; no booking from the afternoon start.</summary>
         public float MorningLessonStartHour = 10f;
 
@@ -210,20 +203,8 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Below this many points a group stays in the garden.</summary>
         public int GardenOnlyBelowPoints = 10;
 
-        /// <summary>Instructor wage per instructor per season day (Tl).</summary>
-        public int InstructorWagePerDay = 190;
-
         public float LessonFinishedMood = 6f;
         public float LessonRefusedMood = 4f;
-
-        /// <summary>The lesson value of <paramref name="type"/> before tolerance.</summary>
-        public int LessonValue(LessonType type) => type switch
-        {
-            LessonType.KidsGroup => KidsGroupLessonValue,
-            LessonType.AdultGroup => AdultGroupLessonValue,
-            LessonType.Private => PrivateLessonValue,
-            _ => 0,
-        };
 
         /// <summary>The wait a visitor with <paramref name="patience"/> accepts without losing mood (minutes).</summary>
         public float AcceptedWaitMinutes(int patience) => AcceptedWaitBaseMinutes + AcceptedWaitPerPatience * patience;

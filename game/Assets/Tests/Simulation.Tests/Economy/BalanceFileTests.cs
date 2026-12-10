@@ -18,13 +18,17 @@ namespace Mogul.Tests.Economy
   ""terrain"": { ""perTreeTaler"": 150, ""perRockTaler"": 600, ""perCubicMetreTaler"": 8, ""perSquareMetreTaler"": 2, ""perSlopeMetreTaler"": 20 },
   ""areas"": { ""lower-slopes"": { ""landTaler"": 750000 } },
   ""research"": { ""monthlyTaler"": { ""none"": 0, ""low"": 20000, ""medium"": 50000, ""high"": 120000 }, ""talerPerPoint"": 1000 },
-  ""staff"": { ""mechanicWagePerDayTaler"": 230 },
+  ""staff"": { ""mechanicWagePerDayTaler"": 230, ""instructorWagePerDayTaler"": 190 },
+  ""inspections"": { ""t-bar"": 2500 },
   ""visitors"": { ""toleranceMin"": 0.85, ""toleranceMax"": 1.25, ""rentalExpectedTaler"": 30, ""shopSaleChance"": 0.6, ""shopSaleMinTaler"": 10,
-    ""shopSaleMaxTaler"": 80, ""shopMargin"": 0.25 },
+    ""shopSaleMaxTaler"": 80, ""shopMargin"": 0.25, ""lockerExpectedTaler"": 8, ""kidsGroupLessonValueTaler"": 50,
+    ""adultGroupLessonValueTaler"": 60, ""privateLessonValueTaler"": 180 },
   ""playerPrices"": {
     ""liftPasses"": { ""pass-1d"": 45, ""pass-3d"": 120, ""min"": 0, ""max"": 999 },
     ""rental"": { ""default"": 25, ""min"": 0, ""max"": 999 },
-    ""nightly"": { ""min"": 0, ""max"": 9999 }
+    ""nightly"": { ""min"": 0, ""max"": 9999 },
+    ""lockers"": { ""default"": 5, ""min"": 0, ""max"": 99 },
+    ""lessons"": { ""kidsGroup"": 45, ""adultGroup"": 55, ""private"": 160, ""min"": 0, ""max"": 999 }
   }
 }";
 
@@ -70,7 +74,7 @@ namespace Mogul.Tests.Economy
         [Test]
         public void Parse_MissingSection_NamesItsPath()
         {
-            var json = Sample.Replace(@"""staff"": { ""mechanicWagePerDayTaler"": 230 },", string.Empty);
+            var json = Sample.Replace(@"""staff"": { ""mechanicWagePerDayTaler"": 230, ""instructorWagePerDayTaler"": 190 },", string.Empty);
             var e = Assert.Throws<FormatException>(() => BalanceFile.Parse(json));
             StringAssert.Contains("'staff'", e.Message);
         }

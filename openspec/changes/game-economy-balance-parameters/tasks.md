@@ -30,7 +30,8 @@
 - [x] 3.4 Move `ToleranceMin/Max`, `SaleChance`, `SaleMinTaler`, `SaleMaxTaler` and `ShopMargin` out of `VisitorTuning` and `VisitorSettings.asset`. The visitor system reads them from the balance. Verify that the visitor, retail and accommodation-pricing tests pass and that no code reads the old fields.
 - [x] 3.5 Read area land prices from the balance and remove them from `AreaUnlockSettings` and its asset. The requirements stay in the asset. Verify with the existing area unlock tests.
 - [x] 3.6 Check that the balance is not written to saves and that a loaded game keeps its balance. Verify with an edit-mode test for "Loaded game uses current prices" and the `build-costs` "Loaded game keeps its money" scenario.
-- [ ] 3.7 Search the simulation for remaining Taler constants (`grep` for `Taler` constants and money literals) and move any that were missed into the file. Verify that the search finds none outside the loader and tests.
+- [x] 3.7 Search the simulation for remaining Taler constants (`grep` for `Taler` constants and money literals) and move any that were missed into the file. Verify that the search finds none outside the loader and tests.
+  - Note (implementation): the sweep moved the lift inspection fees, the ski instructor wage, the lesson values, the locker and lesson price defaults and limits, and the locker price visitors expect into the file. `MoneyConstantSweepTests` guards it. Save snapshot defaults under `Saving/` are left alone: they belong to the save format, as the values an older save loads with. Lift upgrade shares are ratios of a price, not Taler. They stay with the upgrade catalogue.
 
 ## 4. Price rounding
 

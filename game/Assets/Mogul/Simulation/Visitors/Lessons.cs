@@ -97,10 +97,10 @@ namespace Mogul.Simulation.Visitors
     /// <summary>The three lesson prices, one per type, for every ski school (design §2).</summary>
     public sealed class LessonPrices
     {
-        public const int DefaultKidsGroup = 45;
-        public const int DefaultAdultGroup = 55;
-        public const int DefaultPrivate = 160;
-        public const int MaxPrice = 999;
+        public static int DefaultKidsGroup => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.KidsGroupLesson.DefaultTaler;
+        public static int DefaultAdultGroup => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.AdultGroupLesson.DefaultTaler;
+        public static int DefaultPrivate => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.PrivateLesson.DefaultTaler;
+        public static int MaxPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.KidsGroupLesson.MaxTaler;
 
         /// <summary>The step of the − / + buttons.</summary>
         public const int Step = 5;

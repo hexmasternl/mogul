@@ -51,17 +51,12 @@ namespace Mogul.Simulation.Maintenance
             _ => 0,
         };
 
-        /// <summary>The inspection fee in Taler by lift kind; the acceptance inspection is free.</summary>
-        public static long Fee(LiftKind kind) => kind switch
-        {
-            LiftKind.ButtonLift => 1_500,
-            LiftKind.TBar => 2_500,
-            LiftKind.FixedGripChair => 5_000,
-            LiftKind.Detachable => 8_000,
-            LiftKind.Gondola => 10_000,
-            LiftKind.CableCar => 12_000,
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-        };
+        /// <summary>The inspection fee in Taler by lift kind, from the balance file (<c>inspections</c>); the acceptance inspection is free.</summary>
+        public static long Fee(LiftKind kind) =>
+            Enum.IsDefined(typeof(LiftKind), kind)
+            && Mogul.Simulation.Economy.BalanceCatalogue.Shipped.InspectionFeeTaler.TryGetValue(Mogul.Simulation.Economy.BalanceFile.KeyOf(kind.ToString()), out var fee)
+                ? fee
+                : throw new ArgumentOutOfRangeException(nameof(kind), kind, "No inspection fee in the balance file.");
 
         /// <summary>The player-facing name of a certificate state.</summary>
         public static string NameOf(CertificateState state) => state.ToString();

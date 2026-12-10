@@ -16,8 +16,10 @@ namespace Mogul.Simulation.Economy
     /// <summary>The catalogue ids a balance file must price (design §4).</summary>
     public sealed class BalanceCatalogues
     {
-        public BalanceCatalogues(IEnumerable<string> liftIds, IEnumerable<string> buildingIds, IEnumerable<string> optionKeys, IEnumerable<string> areaIds)
+        public BalanceCatalogues(IEnumerable<string> liftIds, IEnumerable<string> buildingIds, IEnumerable<string> optionKeys, IEnumerable<string> areaIds,
+            IEnumerable<string> inspectionKeys = null)
         {
+            InspectionKeys = (inspectionKeys ?? ((Maintenance.LiftKind[])Enum.GetValues(typeof(Maintenance.LiftKind))).Select(k => BalanceFile.KeyOf(k.ToString()))).ToArray();
             LiftIds = (liftIds ?? Enumerable.Empty<string>()).ToArray();
             BuildingIds = (buildingIds ?? Enumerable.Empty<string>()).ToArray();
             OptionKeys = (optionKeys ?? Enumerable.Empty<string>()).ToArray();
@@ -31,6 +33,9 @@ namespace Mogul.Simulation.Economy
         public IReadOnlyList<string> OptionKeys { get; }
 
         public IReadOnlyList<string> AreaIds { get; }
+
+        /// <summary>The lift kind keys that need an inspection fee.</summary>
+        public IReadOnlyList<string> InspectionKeys { get; }
 
         /// <summary>
         /// The game's catalogues: every lift type; the hotel, apartment, lodging, retail, amenity and parking designs;
@@ -122,6 +127,12 @@ namespace Mogul.Simulation.Economy
             Positive(problems, "terrain.perSquareMetreTaler", t.PerSquareMetreTaler);
             Positive(problems, "terrain.perSlopeMetreTaler", t.PerSlopeMetreTaler);
             Positive(problems, "staff.mechanicWagePerDayTaler", balance.Staff.MechanicWagePerDayTaler);
+            Positive(problems, "staff.instructorWagePerDayTaler", balance.Staff.InstructorWagePerDayTaler);
+            Coverage(problems, "inspections", "lift kind", catalogues.InspectionKeys, balance.InspectionFeeTaler.Keys);
+            foreach (var pair in balance.InspectionFeeTaler)
+            {
+                Positive(problems, BalanceFile.PathOf("inspections", pair.Key), pair.Value);
+            }
             if (balance.Research.TalerPerPoint <= 0)
             {
                 problems.Add("research.talerPerPoint must be above zero.");
@@ -146,6 +157,11 @@ namespace Mogul.Simulation.Economy
                 foreach (var pair in balance.AreaLandTaler)
                 {
                     Round(problems, balance.RoundingSteps, BalanceFile.PathOf("areas", pair.Key) + ".landTaler", pair.Value);
+                }
+
+                foreach (var pair in balance.InspectionFeeTaler)
+                {
+                    Round(problems, balance.RoundingSteps, BalanceFile.PathOf("inspections", pair.Key), pair.Value);
                 }
             }
 
@@ -314,6 +330,14 @@ namespace Mogul.Simulation.Economy
             }
         }
 
+        private static void InRange(List<string> problems, string path, PlayerPriceRange range)
+        {
+            if (range.MinTaler > range.MaxTaler || range.DefaultTaler < range.MinTaler || range.DefaultTaler > range.MaxTaler)
+            {
+                problems.Add($"{path} lies outside its limits {range.MinTaler}–{range.MaxTaler}.");
+            }
+        }
+
         private static void PlayerPrices(List<string> problems, PlayerPrices prices)
         {
             foreach (var passId in new[] { PassPrices.OneDayId, PassPrices.ThreeDayId, PassPrices.FiveDayId, PassPrices.SevenDayId })
@@ -342,6 +366,11 @@ namespace Mogul.Simulation.Economy
             {
                 problems.Add($"playerPrices.rental.default lies outside its limits {rental.MinTaler}–{rental.MaxTaler}.");
             }
+
+            InRange(problems, "playerPrices.lockers.default", prices.Lockers);
+            InRange(problems, "playerPrices.lessons.kidsGroup", prices.KidsGroupLesson);
+            InRange(problems, "playerPrices.lessons.adultGroup", prices.AdultGroupLesson);
+            InRange(problems, "playerPrices.lessons.private", prices.PrivateLesson);
 
             if (prices.NightlyMin > prices.NightlyMax)
             {
