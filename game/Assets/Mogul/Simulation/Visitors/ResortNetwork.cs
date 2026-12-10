@@ -232,7 +232,8 @@ namespace Mogul.Simulation.Visitors
     /// <summary>Reads the game's <see cref="SlopeNetwork"/> as an <see cref="ISlopeSource"/>.</summary>
     public sealed class SlopeNetworkSource : ISlopeSource
     {
-        public SlopeNetworkSource(SlopeNetwork network)
+        /// <param name="colourOf">The colour visitors judge a slope by (its current colour with moguls, slope-grooming); the built colour when null.</param>
+        public SlopeNetworkSource(SlopeNetwork network, System.Func<Slope, PisteColour> colourOf = null)
         {
             var zones = new List<SourceZone>();
             var slopes = new List<SourceSlope>();
@@ -245,7 +246,7 @@ namespace Mogul.Simulation.Visitors
 
                 foreach (var s in network.Slopes)
                 {
-                    slopes.Add(new SourceSlope(s.Id, s.Colour, s.StartZoneId, s.EndZoneId, s.Profile.Points, s.HalfWidth));
+                    slopes.Add(new SourceSlope(s.Id, colourOf?.Invoke(s) ?? s.Colour, s.StartZoneId, s.EndZoneId, s.Profile.Points, s.HalfWidth));
                 }
             }
 
