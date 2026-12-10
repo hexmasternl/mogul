@@ -2,7 +2,7 @@
 
 ## 1. History model
 
-- [ ] 1.1 Add `NotificationHistory` in `UI/Hud` (design §1, §2): 25-entry cap newest first, read state, unread count, `HasAppeared`, takeover with latest-wins and a 10 s real-time timer, `Acknowledge`, `MarkRead`, `MarkAllRead`, `EndTakeover`, `Tick`, `Changed`. Delete `NotificationQueue` and `NotificationQueueTests`, and point `HudController`/`HudSession` at the new class. Verify with edit-mode tests in `Tests/Simulation.Tests/Hud/NotificationHistoryTests.cs` covering the spec scenarios "Quiet start", "Everything read", "Two unread", "OK", "Timeout", "Paused game" (fake clock), "Burst of two", "Twenty-sixth notification" and "Mark all read", and that the project compiles with no references to `NotificationQueue` left.
+- [x] 1.1 Add `NotificationHistory` in `UI/Hud` (design §1, §2): 25-entry cap newest first, read state, unread count, `HasAppeared`, takeover with latest-wins and a 10 s real-time timer, `Acknowledge`, `MarkRead`, `MarkAllRead`, `EndTakeover`, `Tick`, `Changed`. Delete `NotificationQueue` and `NotificationQueueTests`, and point `HudController`/`HudSession` at the new class. Verify with edit-mode tests in `Tests/Simulation.Tests/Hud/NotificationHistoryTests.cs` covering the spec scenarios "Quiet start", "Everything read", "Two unread", "OK", "Timeout", "Paused game" (fake clock), "Burst of two", "Twenty-sixth notification" and "Mark all read", and that the project compiles with no references to `NotificationQueue` left.
 
 ## 2. Pill
 

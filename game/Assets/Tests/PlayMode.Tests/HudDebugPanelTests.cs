@@ -78,9 +78,8 @@ namespace Mogul.Tests
             Click(Button(HudDebugPanel.UrgentName));
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.AreEqual(3, Hud.Notifications.UnreadCount);
-            Assert.AreEqual(NotificationSeverity.Urgent, Hud.Notifications.Shown.Severity, "Urgent first");
-            Assert.AreEqual("+2", Hud.Drawer.More.text);
-            Assert.IsTrue(Hud.Drawer.LineVisible);
+            Assert.AreEqual(NotificationSeverity.Urgent, Hud.Notifications.Latest.Severity, "the latest wins");
+            Assert.AreSame(Hud.Notifications.Latest, Hud.Notifications.Takeover, "and takes over the pill");
         }
 
         [UnityTest]

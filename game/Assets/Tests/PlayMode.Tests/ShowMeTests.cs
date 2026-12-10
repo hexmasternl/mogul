@@ -41,7 +41,7 @@ namespace Mogul.Tests
             Click(button);
             yield return Frames(30);
             Assert.Less(math.distance(camera.TargetView.Focus, place), 1f, "the camera is centred on the place");
-            Assert.AreNotSame(notification, Hud.Notifications.Shown, "the notification is read");
+            Assert.IsTrue(Hud.Notifications.IsRead(notification), "the notification is read");
             Assert.IsFalse(Hud.Notifications.IsOpen);
         }
 

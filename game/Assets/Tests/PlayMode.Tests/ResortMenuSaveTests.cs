@@ -45,8 +45,8 @@ namespace Mogul.Tests
 
             Assert.IsTrue(File.Exists(MainFile), "saved straight away");
             Assert.AreEqual(Game.Resort.Name, SaveFormat.ReadHeader(File.ReadAllBytes(MainFile)).Name);
-            Assert.AreEqual(SavedTexts.SavedTitle, GameUi.Hud.Notifications.Shown?.Title);
-            Assert.AreEqual(NotificationSeverity.Info, GameUi.Hud.Notifications.Shown.Severity);
+            Assert.AreEqual(SavedTexts.SavedTitle, GameUi.Hud.Notifications.Latest?.Title);
+            Assert.AreEqual(NotificationSeverity.Info, GameUi.Hud.Notifications.Latest.Severity);
         }
     }
 }

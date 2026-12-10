@@ -28,7 +28,7 @@ namespace Mogul.Tests
             yield return NewGame();
             GameUi.Game.DebugInvent(ResearchCatalogue.TripleChairLiftId); // raises "Triple chairlift invented" with Show in build menu
             yield return OpenDrawer(touch);
-            var shown = Drawer.Queue.Shown;
+            var shown = Drawer.Shown;
             Assert.AreEqual("Triple chairlift invented", shown.Title);
             Assert.AreEqual(NotificationSeverity.Info, shown.Severity);
             Assert.IsTrue(IsShown(Drawer.ActionButton));

@@ -32,7 +32,7 @@ namespace Mogul.Tests
                     "The queue at the valley station keeps growing while the lift runs at half speed. ", 3)), 9 * 3600 + 15 * 60);
                 yield return new WaitForSecondsRealtime(0.3f);
 
-                Assert.AreSame(Hud.Notifications.Shown, Hud.Notifications.Shown);
+                Assert.AreSame(Hud.Notifications.Latest, Hud.Notifications.Latest);
                 Assert.IsTrue(drawer.LineVisible, $"{label}: the line shows");
                 Assert.AreEqual(title, drawer.LineTitle.text);
                 Assert.IsTrue(drawer.LineIcon.ClassListContains(icon), $"{label} icon on the line");

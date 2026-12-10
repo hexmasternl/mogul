@@ -1,13 +1,14 @@
+using System;
 using Mogul.Simulation.Views;
 using UnityEngine.UIElements;
 
 namespace Mogul.UI.Hud
 {
     /// <summary>
-    /// Renders the <see cref="NotificationQueue"/> (design §5, spec player-notifications): the collapsed ember line
+    /// Renders the <see cref="NotificationHistory"/> (design §5, spec player-notifications): the collapsed ember line
     /// with severity icon, ellipsised title, "+N" chip and Dismiss (Info and Warning only), and the open drawer with
     /// severity icon and label, title, scrolling message (at most half the screen high), game time and Close.
-    /// Clicks go to the queue; the queue's <see cref="NotificationQueue.Changed"/> redraws.
+    /// Clicks go to the queue; the queue's <see cref="NotificationHistory.Changed"/> redraws.
     /// </summary>
     public sealed class NotificationDrawerController
     {
@@ -22,7 +23,7 @@ namespace Mogul.UI.Hud
         private readonly VisualElement _screen;
         private Notification _rendered;
 
-        public NotificationDrawerController(VisualElement root, NotificationQueue queue)
+        public NotificationDrawerController(VisualElement root, NotificationHistory queue)
         {
             Queue = queue;
             _screen = root;
@@ -42,7 +43,7 @@ namespace Mogul.UI.Hud
             CloseButton = root.Q<Button>("notification-drawer-close");
 
             LineButton.clicked += Open;
-            DismissButton.clicked += () => Queue.Dismiss();
+            DismissButton.clicked += () => Queue.Acknowledge();
             CloseButton.clicked += Close;
             ShowMeButton = new Button(ShowMe) { name = "notification-drawer-show-me", text = ShowMeText };
             ShowMeButton.AddToClassList("mogul-button");
@@ -68,7 +69,7 @@ namespace Mogul.UI.Hud
             Render();
         }
 
-        public NotificationQueue Queue { get; }
+        public NotificationHistory Queue { get; }
 
         /// <summary>The collapsed line (ember capsule holding the line button and Dismiss).</summary>
         public VisualElement Line { get; }
@@ -144,7 +145,7 @@ namespace Mogul.UI.Hud
         /// <summary>Shows the action button only while the shown notification's action is available.</summary>
         public void RefreshAction()
         {
-            var shown = Queue.Shown;
+            var shown = Shown;
             var available = shown != null && shown.HasAction && (ActionAvailable?.Invoke(shown.ActionId) ?? true);
             ActionButton.text = shown?.ActionLabel ?? string.Empty;
             ActionButton.style.display = available ? DisplayStyle.Flex : DisplayStyle.None;
@@ -153,7 +154,7 @@ namespace Mogul.UI.Hud
         /// <summary>Runs the shown notification's action: the drawer closes (the notification is read), then the action runs.</summary>
         public void RunAction()
         {
-            var shown = Queue.Shown;
+            var shown = Shown;
             if (shown == null || !shown.HasAction || !Queue.IsOpen || !(ActionAvailable?.Invoke(shown.ActionId) ?? true))
             {
                 return;
@@ -195,10 +196,18 @@ namespace Mogul.UI.Hud
 
         private HudPopups _popups;
 
+        private Notification _opened;
+
+        /// <summary>The notification the line or the open drawer shows: the opened one, else the takeover (interim view until the pill, task 2.1).</summary>
+        public Notification Shown => Queue.IsOpen ? _opened : Queue.Takeover;
+
         private void Open()
         {
-            if (Queue.Open())
+            var opening = Queue.Takeover ?? Queue.Latest;
+            if (opening != null && Queue.Open())
             {
+                _opened = opening;
+                Queue.MarkRead(opening.Id);
                 _popups?.Opened(HudPopup.NotificationDrawer);
                 CloseButton.Focus();
             }
@@ -219,7 +228,7 @@ namespace Mogul.UI.Hud
         {
             _popups?.Closed(HudPopup.NotificationDrawer);
             Queue.Close();
-            if (Queue.Shown != null)
+            if (Shown != null)
             {
                 LineButton.Focus();
             }
@@ -227,7 +236,7 @@ namespace Mogul.UI.Hud
 
         private void Render()
         {
-            var shown = Queue.Shown;
+            var shown = Shown;
             if (shown == null)
             {
                 HudFade.Hide(Line);
@@ -257,10 +266,10 @@ namespace Mogul.UI.Hud
             }
 
             RefreshAction(); // re-checked on every redraw, so a reward claimed elsewhere hides Claim
-            var more = Queue.MoreCount;
+            var more = Math.Max(0, Queue.UnreadCount - 1);
             More.text = more > 0 ? "+" + more : string.Empty;
             More.style.display = more > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            DismissButton.style.display = Queue.CanDismiss ? DisplayStyle.Flex : DisplayStyle.None;
+            DismissButton.style.display = Queue.Takeover != null && !Queue.IsOpen ? DisplayStyle.Flex : DisplayStyle.None;
 
             if (Queue.IsOpen)
             {
@@ -287,7 +296,7 @@ namespace Mogul.UI.Hud
         /// <summary>Centres the camera on the shown notification's place, then closes the drawer (the notification is read).</summary>
         public void ShowMe()
         {
-            var shown = Queue.Shown;
+            var shown = Shown;
             if (shown?.WorldFocus == null || !Queue.IsOpen)
             {
                 return;

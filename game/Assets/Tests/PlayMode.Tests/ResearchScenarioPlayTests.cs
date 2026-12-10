@@ -82,7 +82,7 @@ namespace Mogul.Tests
 
             yield return Frames(3);
             var drawer = Hud.Drawer;
-            Assert.AreEqual("Triple chairlift invented", drawer.Queue.Shown.Title);
+            Assert.AreEqual("Triple chairlift invented", drawer.Shown.Title);
             Click(drawer.LineButton, touch: true);
             yield return Frames(3);
             Click(drawer.ActionButton, touch: true);

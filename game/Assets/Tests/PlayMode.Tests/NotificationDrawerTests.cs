@@ -31,7 +31,7 @@ namespace Mogul.Tests
         public IEnumerator QuietStart_NothingAtTheTopCentre_AndClicksReachTheWorld()
         {
             yield return NewGameWithFeed();
-            Assert.IsNull(Hud.Notifications.Shown);
+            Assert.IsNull(Hud.Notifications.Latest);
             Assert.IsFalse(IsShown(Drawer.Line), "no line");
             Assert.IsFalse(IsShown(Drawer.Drawer), "no drawer");
 

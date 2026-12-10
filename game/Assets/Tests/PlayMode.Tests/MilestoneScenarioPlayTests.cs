@@ -37,10 +37,10 @@ namespace Mogul.Tests
             // Claim "Open your first lift" from its notification.
             var balance = Game.BalanceTaler;
             var drawer = hud.Drawer;
-            yield return WaitFor(() => drawer.Queue.Shown != null, "a notification");
+            yield return WaitFor(() => drawer.Shown != null, "a notification");
             Click(drawer.LineButton, touch);
             yield return Frames(2);
-            for (var i = 0; i < 10 && drawer.Queue.Shown?.Title != "Milestone reached: Open your first lift"; i++)
+            for (var i = 0; i < 10 && drawer.Shown?.Title != "Milestone reached: Open your first lift"; i++)
             {
                 Click(drawer.CloseButton, touch); // read the others first
                 yield return Frames(2);
@@ -48,7 +48,7 @@ namespace Mogul.Tests
                 yield return Frames(2);
             }
 
-            Assert.AreEqual("Milestone reached: Open your first lift", drawer.Queue.Shown?.Title);
+            Assert.AreEqual("Milestone reached: Open your first lift", drawer.Shown?.Title);
             Assert.IsTrue(IsShown(drawer.ActionButton));
             Click(drawer.ActionButton, touch);
             yield return Frames(2);

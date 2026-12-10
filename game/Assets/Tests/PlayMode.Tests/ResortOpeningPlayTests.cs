@@ -151,23 +151,17 @@ namespace Mogul.Tests
             Assert.IsTrue(hudHadIt, "the HUD queue received the opening notification");
             yield return Frames(2);
 
-            // An Info line fades after 8 s of real time, and the run above takes longer: clear the queue and show the
-            // same notification again to use its Show me.
-            for (var i = 0; i < 100 && Hud.Notifications.Shown != null; i++)
-            {
-                if (!Hud.Notifications.Dismiss())
-                {
-                    Hud.Notifications.Open();
-                    Hud.Notifications.Close();
-                }
-            }
+            // A takeover ends after 10 s of real time, and the run above takes longer: mark the history read and add the
+            // same notification again so it takes over the pill, to use its Show me.
+            Hud.Notifications.MarkAllRead();
+            Hud.Notifications.EndTakeover();
 
             // The camera's focus rectangle (CameraBounds) may not reach the spot this search found on the test map; lift it
             // so the check is about where Show me points, not about the camera limits.
             Mogul.Presentation.Viewing.CameraRig.Current.IgnoreLimits = true;
             Hud.Notifications.Add(info[0]);
             yield return Frames(2);
-            Assert.AreSame(info[0], Hud.Notifications.Shown, "the opening notification is shown");
+            Assert.AreSame(info[0], Hud.Notifications.Latest, "the opening notification is shown");
             Click(Hud.Drawer.LineButton);
             yield return Frames(2);
             var button = Hud.Drawer.ShowMeButton;

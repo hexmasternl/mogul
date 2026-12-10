@@ -54,7 +54,7 @@ namespace Mogul.UI.Hud
             Weather = new WeatherPillController(WeatherPill);
             Visitors = new VisitorsPillController(VisitorsPill);
             Goals = new GoalsPillController(GoalsPill);
-            Notifications = new NotificationQueue(() => _now);
+            Notifications = new NotificationHistory(() => _now);
             Drawer = new NotificationDrawerController(root, Notifications);
             TopCentre.RegisterCallback<GeometryChangedEvent>(_ => UpdateWrap());
         }
@@ -109,7 +109,7 @@ namespace Mogul.UI.Hud
         public GoalsPillController Goals { get; }
 
         /// <summary>The unread notifications and the drawer's rules.</summary>
-        public NotificationQueue Notifications { get; }
+        public NotificationHistory Notifications { get; }
 
         /// <summary>The collapsed line and the open drawer.</summary>
         public NotificationDrawerController Drawer { get; }
