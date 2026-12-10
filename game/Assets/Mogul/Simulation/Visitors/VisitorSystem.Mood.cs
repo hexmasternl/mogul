@@ -210,6 +210,7 @@ namespace Mogul.Simulation.Visitors
         /// <summary>A visitor finished a run on slope <paramref name="slopeId"/> of <paramref name="colour"/>.</summary>
         private void OnRunFinished(Visitor v, int slopeId, PisteColour colour, long now)
         {
+            RunFinished?.Invoke(v.Id);
             if (VisitorSkills.Enjoys(v.Skill, colour))
             {
                 Think(v, now, ThoughtKind.GoodRun, ThoughtSubjectKind.Slope, slopeId, 0, true, Tuning.GoodRunMood);

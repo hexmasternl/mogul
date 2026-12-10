@@ -86,6 +86,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Raised with the lift id when a visitor boards a lift (finance records: rides per lift).</summary>
         public event Action<int> LiftRide;
 
+        /// <summary>Told the id of every visitor who finishes a run down a slope (game-play-game-speeds 4.1: runs per visitor).</summary>
+        public event Action<int> RunFinished;
+
         /// <summary>A visitor arrived (appeared in their accommodation or at their parking lot).</summary>
         public event Action<VisitorGroup> GroupArrived;
 

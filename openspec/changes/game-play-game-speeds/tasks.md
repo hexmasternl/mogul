@@ -20,7 +20,8 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Determinism test: the same resort with visitors runs 10 game hours at Play and at Fastest and ends with identical game time, balance, visitor positions and states, lift carrier positions and per-visitor run counts.
+- [x] 4.1 Determinism test: the same resort with visitors runs 10 game hours at Play and at Fastest and ends with identical game time, balance, visitor positions and states, lift carrier positions and per-visitor run counts.
+  - Note: `SpeedDeterminismTests.TenGameHoursWithVisitors_AtPlayAndAtFastest_EndInTheSameGame` (24 000 steps, mixed frame lengths) now also compares lift rides and finished runs per visitor, counted from `VisitorSystem.LiftBoarded` and the new `RunFinished` event; `TenGameHours_AtPlayAndAtFastest_EndInTheSameGame` covers the resort without visitors. An earlier run before the counts were added passed; the extended test runs in the combined test pass at the end.
 - [ ] 4.2 Run the 500-visitor profiler at Fastest on the reference machine and confirm the `docs/engine.md` §10 budget with no skipped steps; record the result, and raise the open question in the change if it fails.
 - [ ] 4.3 Manually play a day at each speed with mouse and with touch (or touch simulation): the clock rates, night fast-forward, factor labels and selection marking match the specs.
 

@@ -96,6 +96,8 @@ namespace Mogul.Tests.Time
         {
             var play = VisitorResort();
             var fastest = VisitorResort();
+            var playCounts = CountRidesAndRuns(play);
+            var fastestCounts = CountRidesAndRuns(fastest);
             var walked = false;
             var skied = false;
             var rode = false;
@@ -123,6 +125,14 @@ namespace Mogul.Tests.Time
             }
 
             Assert.AreEqual(k, hv.Count, "visitor count");
+            Assert.Greater(playCounts.Values.Sum(c => c.Runs), 0, "visitors finished runs");
+            CollectionAssert.AreEquivalent(playCounts.Keys, fastestCounts.Keys, "the same visitors rode or skied");
+            foreach (var pair in playCounts)
+            {
+                Assert.AreEqual(pair.Value.Rides, fastestCounts[pair.Key].Rides, "lift rides of visitor " + pair.Key);
+                Assert.AreEqual(pair.Value.Runs, fastestCounts[pair.Key].Runs, "runs of visitor " + pair.Key);
+            }
+
             for (var i = 0; i < play.Lifts.TowLifts.Count; i++)
             {
                 Assert.AreEqual(play.Lifts.TowLifts[i].State.CableOffset, fastest.Lifts.TowLifts[i].State.CableOffset, "tow lift " + i);
@@ -135,6 +145,22 @@ namespace Mogul.Tests.Time
                 SaveFormat.Encode(SaveTestWorld.Header(play), a, SaveFormat.Deflate),
                 SaveFormat.Encode(SaveTestWorld.Header(play), b, SaveFormat.Deflate),
                 "the whole game state, visitors and carriers included");
+        }
+
+        /// <summary>Lift rides and finished runs per visitor id, counted from the visitor events (game-play-game-speeds 4.1).</summary>
+        private sealed class Counts
+        {
+            public int Rides;
+            public int Runs;
+        }
+
+        private static System.Collections.Generic.Dictionary<int, Counts> CountRidesAndRuns(GameSession session)
+        {
+            var counts = new System.Collections.Generic.Dictionary<int, Counts>();
+            Counts Of(int id) => counts.TryGetValue(id, out var c) ? c : counts[id] = new Counts();
+            session.Visitors.LiftBoarded += id => Of(id).Rides++;
+            session.Visitors.RunFinished += id => Of(id).Runs++;
+            return counts;
         }
 
         [Test]
