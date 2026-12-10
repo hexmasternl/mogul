@@ -22,7 +22,7 @@ namespace Mogul.Simulation.Session
             ChairLineChecker.Check(spec, basePosition, top, towers, TowTerrain, GondolaSite());
 
         /// <summary>A chairlift line's price: two stations, the line in whole metres and the corridor trees.</summary>
-        public Quote QuoteChairLine(ChairLinePlan plan) => Costs.QuoteLine(plan.Spec.TypeId, plan.Length, plan.ClearedTrees.Length, 2);
+        public Quote QuoteChairLine(ChairLinePlan plan) => Costs.QuoteLine(plan.Spec.TypeId, plan.Length, plan.ClearedTrees.Length, 2, plan.Levellings);
 
         /// <summary>Adds a checked chairlift line as a running lift and returns its id.</summary>
         internal int AddChairLift(ChairLinePlan plan)
@@ -130,7 +130,7 @@ namespace Mogul.Simulation.Lifts.Chair
 
             var paid = session.ChargeBuild(price, Quote, Spec.TypeId);
             return paid.IsOk
-                ? new BuildChairLiftResult(session.AddChairLift(plan), plan, price, paid)
+                ? new BuildChairLiftResult(session.AddChairLift(session.Levelled(plan, plan.Levellings)), plan, price, paid)
                 : new BuildChairLiftResult(0, plan, price, paid);
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Mogul.Presentation.Lifts.Tow;
+using Mogul.Presentation.Terrain;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Terrain;
 using Unity.Mathematics;
@@ -30,6 +31,9 @@ namespace Mogul.Tools.Lifts
         private readonly Transform _parent;
         private readonly Func<string, (GameObject Base, GameObject Top)> _stations;
         private readonly TowLiftPrefabSet _ghosts;
+
+        /// <summary>The station levellings drawn now (under the preview root; null before the first show).</summary>
+        public LevellingPreview Levelling { get; private set; }
         private readonly ITowTerrain _terrain;
         private readonly List<GameObject> _markers = new List<GameObject>();
         private GameObject _root;
@@ -84,6 +88,11 @@ namespace Mogul.Tools.Lifts
             {
                 _root.transform.SetParent(_parent, false);
             }
+
+            // The planned station levellings, drawn like the flatten mask (lift-station-levelling).
+            var baseStep = tool.State == ChairToolState.PlaceBase || tool.Plan == null;
+            Levelling = new LevellingPreview(_root.transform, _ghosts != null ? _ghosts.Marker : null);
+            Levelling.Show(baseStep ? tool.BaseLevellings : tool.Plan.Levellings, baseStep ? tool.BaseRefusedLevellings : tool.Plan.RefusedLevellings, _terrain);
 
             var prefabs = _stations?.Invoke(tool.Spec.TypeId) ?? default;
             if (tool.State == ChairToolState.PlaceBase || tool.Plan == null)

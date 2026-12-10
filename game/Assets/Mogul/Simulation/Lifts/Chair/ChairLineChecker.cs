@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Mogul.Simulation.Lifts.Cable;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Terrain.Editing;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Lifts.Chair
@@ -69,6 +70,12 @@ namespace Mogul.Simulation.Lifts.Chair
 
         public List<GondolaLineIssue> Issues { get; } = new List<GondolaLineIssue>();
 
+        /// <summary>The station levellings the line needs, base first (lift-station-levelling); empty when both stations' ground passes.</summary>
+        public List<StationLevellingPlan> Levellings { get; } = new List<StationLevellingPlan>();
+
+        /// <summary>Levellings planned for a station but refused (their issue says why).</summary>
+        public List<StationLevellingPlan> RefusedLevellings { get; } = new List<StationLevellingPlan>();
+
         public bool IsValid => Issues.Count == 0;
 
         /// <summary>The station footprints and the corridor other lifts must keep clear of once it is built.</summary>
@@ -132,11 +139,12 @@ namespace Mogul.Simulation.Lifts.Chair
         }
 
         /// <summary>The base station facing <paramref name="facingDegrees"/> (yaw, 0 = north) at <paramref name="position"/> (step 1).</summary>
-        public static List<GondolaLineIssue> CheckBase(IChairLineSpec spec, float2 position, float facingDegrees, ITowTerrain terrain, GondolaSite site = null)
+        public static List<GondolaLineIssue> CheckBase(IChairLineSpec spec, float2 position, float facingDegrees, ITowTerrain terrain, GondolaSite site = null,
+            List<StationLevellingPlan> levellings = null, List<StationLevellingPlan> refusedLevellings = null)
         {
             math.sincos(math.radians(facingDegrees), out var s, out var c);
             var frame = new LineFrame(position, position + new float2(s, c));
-            return GondolaLineChecker.CheckStation(StationFootprint(spec, frame, 0f, 1f), 0, 0f, terrain, site);
+            return GondolaLineChecker.CheckStation(StationFootprint(spec, frame, 0f, 1f), 0, 0f, terrain, site, levellings, refusedLevellings);
         }
 
         /// <summary>Whether a tower at <paramref name="along"/> would stand in a station hall.</summary>
@@ -165,15 +173,25 @@ namespace Mogul.Simulation.Lifts.Chair
                 return plan;
             }
 
+            // Station ground that fails is levelled (lift-station-levelling): base, then end station on the result.
+            var view = new LevelledTowTerrain(terrain);
             for (var i = 0; i < 2; i++)
             {
-                plan.Issues.AddRange(GondolaLineChecker.CheckStation(plan.Footprints[i], i == 0 ? 0 : 2, i == 0 ? 0f : lh, terrain, site));
+                var stationIssues = new List<GondolaLineIssue>();
+                GondolaLineChecker.CheckFootprint(stationIssues, plan.Footprints[i], i == 0 ? 0 : 2, i == 0 ? 0f : lh, terrain, site, view, plan.Levellings, plan.RefusedLevellings);
+                stationIssues.Sort(GondolaLineChecker.Compare);
+                plan.Issues.AddRange(stationIssues);
             }
 
             if (plan.Issues.Exists(i => i.Kind == GondolaIssueKind.OutsideMap))
             {
                 plan.Issues.Sort(GondolaLineChecker.Compare);
                 return plan;
+            }
+
+            if (view.Plans.Count > 0)
+            {
+                terrain = view; // the line is checked on the levelled ground
             }
 
             plan.BaseCable = terrain.AltitudeAt(basePosition.x, basePosition.y) + spec.StationCableHeight;
@@ -268,6 +286,9 @@ namespace Mogul.Simulation.Lifts.Chair
             var plan = Check(spec, basePosition, top, towerAlongs, terrain, site);
             plan.Issues.RemoveAll(i => i.Along > last + 0.5f || i.Station == 2
                                        || i.Kind == GondolaIssueKind.TooShort || i.Kind == GondolaIssueKind.TooLong);
+            var provisional = plan.Footprints.Length > 1 ? plan.Footprints[1].Centre : float2.zero;
+            plan.Levellings.RemoveAll(l => math.distance(l.Footprint.Centre, provisional) < 0.01f);
+            plan.RefusedLevellings.RemoveAll(l => math.distance(l.Footprint.Centre, provisional) < 0.01f);
             return plan;
         }
 

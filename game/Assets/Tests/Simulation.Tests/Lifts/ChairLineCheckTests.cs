@@ -115,16 +115,32 @@ namespace Mogul.Tests.Lifts
         }
 
         [Test]
-        public void SteepGround_UnderAStation_IsInvalid()
+        public void SteepGround_UnderAStation_IsLevelled_OrTooSteepToLevel()
         {
-            var steep = Slope(25f);
-            var issues = ChairLineChecker.CheckBase(Double, Base, 0f, steep);
-            Assert.IsTrue(issues.Any(i => i.Kind == GondolaIssueKind.StationGround));
-            Assert.AreEqual("Ground too steep for the base station.", ChairLineIssueText.Format(issues[0], Double));
+            var levellings = new System.Collections.Generic.List<Mogul.Simulation.Terrain.Editing.StationLevellingPlan>();
+            Assert.IsEmpty(ChairLineChecker.CheckBase(Double, Base, 0f, Slope(20f), null, levellings), "20 degree ground is levelled (lift-station-levelling)");
+            Assert.AreEqual(1, levellings.Count);
+            var steep = ChairLineChecker.CheckBase(Double, Base, 0f, Slope(55f));
+            Assert.IsTrue(steep.Any(i => i.Kind == GondolaIssueKind.StationTooSteepToLevel));
+            Assert.AreEqual("Ground too steep to level for the base station.", ChairLineIssueText.Format(steep[0], Double));
             Assert.IsEmpty(ChairLineChecker.CheckBase(DQuad, Base, 0f, Flat()));
-            var plan = ChairLineChecker.Check(Double, Base, At(500f), new[] { 200f, 400f }, new SyntheticTowTerrain((x, z) => z > 680f ? 1500f + (z - 680f) * 0.6f : 1500f, 6000f, 4f));
-            Assert.AreEqual("Ground too steep for the end station.", Text(plan, GondolaIssueKind.StationGround));
+            var plan = ChairLineChecker.Check(Double, Base, At(500f), new[] { 200f, 400f }, new SyntheticTowTerrain((x, z) => z > 680f ? 1500f + (z - 680f) * 1.5f : 1500f, 6000f, 4f));
+            Assert.AreEqual("Ground too steep to level for the end station.", Text(plan, GondolaIssueKind.StationTooSteepToLevel));
         }
+
+        [Test]
+        public void ALevelledChairlift_IsPricedWithTerrainWork_AndChecksTheLineOnTheLevelledGround()
+        {
+            var c = Base.y + 20f;
+            var bank = new SyntheticTowTerrain((x, z) => 1500f + math.min(z, c) * math.tan(math.radians(20f)) + math.max(z - c, 0f) * math.tan(math.radians(12f)), 6000f, 4f);
+            var plan = ChairLineChecker.Check(Double, Base, At(500f), new[] { 200f, 400f }, bank);
+            Assert.AreEqual(1, plan.Levellings.Count, string.Join(", ", plan.Issues));
+            Assert.AreEqual(plan.Levellings[0].FlatHeight + Double.StationCableHeight, plan.BaseCable, 0.05f, "the station stands on the levelled ground");
+            var quote = new Mogul.Simulation.Economy.CostCalculator(Mogul.Simulation.Economy.DefaultPrices.List)
+                .QuoteLine(Double.TypeId, plan.Length, plan.ClearedTrees.Length, 2, plan.Levellings);
+            Assert.Greater(quote.PartTaler(Mogul.Simulation.Economy.QuotePartKind.TerrainWork), 0);
+        }
+
 
         [Test]
         public void AShackUnderTheCable_IsABuildingInTheWay_AndCorridorTreesAreCleared()

@@ -280,7 +280,7 @@ namespace Mogul.Simulation.Lifts.Gondola
             return issues;
         }
 
-        private static void CheckFootprint(List<GondolaLineIssue> issues, in OrientedRect rect, int station, float along, ITowTerrain terrain, GondolaSite site,
+        internal static void CheckFootprint(List<GondolaLineIssue> issues, in OrientedRect rect, int station, float along, ITowTerrain terrain, GondolaSite site,
             LevelledTowTerrain view, List<StationLevellingPlan> levellings, List<StationLevellingPlan> refusedLevellings = null)
         {
             for (var i = 0; i < 4; i++)

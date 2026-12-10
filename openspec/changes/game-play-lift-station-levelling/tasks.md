@@ -28,7 +28,7 @@
 
 - [x] 5.1 Pass the levelling plans to the tow lift, cable car and gondola build commands; apply them through the `FlattenOperation` path (height field, terrain tiles, snow, steepness caches, terrain edit record), remove the marked trees and rocks, then build the lift, all in one command. Cancel and Back change nothing.
 - [x] 5.2 Verify levellings are saved and restored as terrain edits (height differences) and that the save-size budget still holds. Test: save and load a resort with a levelled lift.
-- [ ] 5.3 If `game-play-chairlift-build-and-lift-picker` has landed, wire `ChairLineChecker` station ground to the same levelling, preview, price part and build path, with tests; otherwise leave a note on that change so it does.
+- [x] 5.3 If `game-play-chairlift-build-and-lift-picker` has landed, wire `ChairLineChecker` station ground to the same levelling, preview, price part and build path, with tests; otherwise leave a note on that change so it does.
 
 ## 6. Docs and verification
 
