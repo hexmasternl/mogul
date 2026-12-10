@@ -112,6 +112,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Walking speed (m/s).</summary>
         public float WalkSpeed;
 
+        /// <summary>
+        /// Gliding speed on skis or board between a lift exit and a slope's official start point, and from the official
+        /// end point to a queue entrance (m/s; game-play-piste-lift-connections design §8).
+        /// </summary>
+        public float GlideSpeed;
+
         /// <summary>Ski speed by skill level, beginner to expert (m/s).</summary>
         public float[] SkiSpeeds;
 
@@ -305,6 +311,7 @@ namespace Mogul.Simulation.Visitors
             VenueMinMinutes = 45f,
             VenueMaxMinutes = 120f,
             WalkSpeed = 1.2f,
+            GlideSpeed = 4f,
             SkiSpeeds = new[] { 4f, 6f, 8f, 10f, 12f },
             RideSpeed = 3f,
             DefaultLiftCapacity = 600f,
