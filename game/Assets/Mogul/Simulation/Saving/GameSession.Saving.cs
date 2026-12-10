@@ -359,10 +359,10 @@ namespace Mogul.Simulation.Session
             RestoreStructures(snapshot);
             RestoreVisitors(snapshot);
             Research.Restore(snapshot.Research);
-            if (snapshot.Research == null)
-            {
-                Research.GrantBuilt(BuiltItemIds(snapshot)); // a save from before research (game-research-tree design §8)
-            }
+            // Every load: a node whose items the save already built counts as invented, so the player can build them again
+            // (game-research-tree design §8; game-play-tbar-start-lift design §4 covers gondolas and cable cars built before
+            // they were gated). Planned nodes are skipped and no notification is raised.
+            Research.GrantBuilt(BuiltItemIds(snapshot));
 
             Maintenance.RestoreFrom(snapshot);
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();

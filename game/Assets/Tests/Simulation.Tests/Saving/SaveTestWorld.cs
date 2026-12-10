@@ -51,7 +51,8 @@ namespace Mogul.Tests.Saving
             session.SetResort(ResortIdentity.NewGame(new string[0]));
             Assert.AreEqual(ResortRenameResult.Renamed, session.Rename("Alpenrose", new string[0]));
 
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
+            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TripleChairLiftId); // the save carries an invented node (game-play-research-panel)
+            session.DebugInvent("research.lifts.detachable-quad"); // the Detachable Quad below is added directly; a load grants its node anyway (game-play-tbar-start-lift design §4)
             var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, new float2(1800f, 300f), new float2(1800f, 600f)).Execute(session);
             Assert.IsTrue(tow.Built, "the T-bar is built: " + string.Join(", ", tow.Plan.Issues));
             Assert.Greater(tow.Plan.ClearedTrees.Length, 0, "it clears trees");

@@ -1,0 +1,56 @@
+using System;
+
+namespace Mogul.Simulation.Economy
+{
+    /// <summary>The price a build card shows (game-ui-build-cards design §4): an amount, and whether it is a "from" price.</summary>
+    public readonly struct CardPrice : IEquatable<CardPrice>
+    {
+        public CardPrice(long taler, bool isMinimum)
+        {
+            Taler = taler;
+            IsMinimum = isMinimum;
+        }
+
+        /// <summary>The build cost of a building, or the price of a lift's shortest valid line.</summary>
+        public long Taler { get; }
+
+        /// <summary>True for a minimum ("from") price: a lift's price grows with its length.</summary>
+        public bool IsMinimum { get; }
+
+        /// <summary>Whether <paramref name="balanceTaler"/> pays for this price (a negative balance pays for nothing).</summary>
+        public bool AffordableWith(long balanceTaler) => balanceTaler >= 0 && balanceTaler >= Taler;
+
+        public bool Equals(CardPrice other) => Taler == other.Taler && IsMinimum == other.IsMinimum;
+
+        public override bool Equals(object obj) => obj is CardPrice other && Equals(other);
+
+        public override int GetHashCode() => (Taler.GetHashCode() * 397) ^ IsMinimum.GetHashCode();
+    }
+
+    /// <summary>
+    /// The prices shown on build cards (game-ui-build-cards design §4, build-cards "Price on the card"), from the same
+    /// <see cref="PriceList"/> and <see cref="CostCalculator"/> placement uses, so a card and its placement never disagree.
+    /// </summary>
+    public sealed class BuildCardPrices
+    {
+        private readonly CostCalculator _costs;
+
+        public BuildCardPrices(PriceList prices) => _costs = new CostCalculator(prices ?? throw new ArgumentNullException(nameof(prices)));
+
+        public PriceList Prices => _costs.Prices;
+
+        /// <summary>A building's build cost, without trees (cleared trees are added during placement).</summary>
+        public CardPrice Building(string designId) => new CardPrice(_costs.Prices.Building(designId).BuildTaler, false);
+
+        /// <summary>A building's build cost, or null when the price list has no entry for <paramref name="designId"/>.</summary>
+        public CardPrice? TryBuilding(string designId) =>
+            _costs.Prices.TryGetBuilding(designId, out var price) ? new CardPrice(price.BuildTaler, false) : (CardPrice?)null;
+
+        /// <summary>
+        /// A lift's minimum price: the shortest valid line, <paramref name="stations"/> stations plus
+        /// <paramref name="minLengthM"/> at the type's price per metre, with no trees.
+        /// </summary>
+        public CardPrice Lift(string typeId, float minLengthM, int stations = 2) =>
+            new CardPrice(_costs.QuoteLine(typeId, minLengthM, 0, stations).TotalTaler, true);
+    }
+}

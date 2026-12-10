@@ -214,7 +214,9 @@ namespace Mogul.Tools.Buildings
         private void ShowPicker()
         {
             State = ApartmentToolState.ChooseDesign;
-            Picker = new ApartmentDesignPicker(_pickerAsset, AccommodationDesign.All);
+            var pricing = Session;
+            Picker = new ApartmentDesignPicker(_pickerAsset, AccommodationDesign.All,
+                pricing != null ? new Mogul.Simulation.Economy.BuildCardPrices(pricing.Prices) : null);
             Picker.Chosen += ChooseDesign;
             Picker.Cancelled += End;
             Picker.OpenResearchRequested += OpenResearch;
@@ -231,6 +233,7 @@ namespace Mogul.Tools.Buildings
                 }
             }
 
+            Mogul.UI.Build.BuildCardBalance.Watch(Picker.Root, session?.Ledger, Picker.ApplyBalance);
             _layer?.Add(Picker.Root);
             Picker.Focus();
         }

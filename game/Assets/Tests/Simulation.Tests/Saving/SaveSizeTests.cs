@@ -17,7 +17,6 @@ namespace Mogul.Tests.Saving
             session.BalanceTaler = 100_000_000; // three T-bars cost more than the starting balance (game-play-economy)
             foreach (var x in new[] { 1500f, 1700f, 1900f })
             {
-                session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
                 var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, new float2(x, 300f), new float2(x, 700f)).Execute(session);
                 Assert.IsTrue(tow.Built, string.Join(", ", tow.Plan.Issues));
             }

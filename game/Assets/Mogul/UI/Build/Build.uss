@@ -114,76 +114,16 @@
 .tow-picker {
     padding: var(--space-4);
     align-items: stretch;
-    max-width: 720px;
+    max-width: 880px; /* four 200 px build cards a row */
 }
 
 .tow-picker__title {
     margin-bottom: var(--space-2);
 }
 
-.tow-picker__cards {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.tow-picker__card {
-    flex-direction: row;
-    align-items: center;
-    min-width: 280px;
-    min-height: var(--size-build-tile);
-    margin: var(--space-1);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-md);
-    white-space: normal;
-}
-
-.tow-picker__icon {
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
-    border-radius: var(--radius-pill);
-    margin-right: var(--space-4);
-    -unity-text-align: middle-center;
-    -unity-font-style: bold;
-    font-size: 24px;
-    color: var(--color-ink);
-}
-
-.tow-picker__icon--button {
-    background-color: var(--color-gold); /* Button lift frames are yellow */
-}
-
-.tow-picker__icon--tbar {
-    background-color: var(--color-ember); /* T-bar frames are orange */
-}
-
-.tow-picker__icon--gondola {
-    background-color: var(--color-brand); /* gondola cabins default to the first cabin colour */
-    color: var(--color-on-brand);
-}
-
 .tow-picker__scroll {
     flex-shrink: 1;
     max-height: 640px;
-}
-
-.tow-picker__icon--cablecar {
-    background-color: var(--color-ink); /* cable car cabins: a dark body with a light band */
-    color: var(--color-on-brand);
-}
-
-.tow-picker__card--disabled {
-    opacity: 0.6;
-}
-
-.tow-picker__text {
-    flex-direction: column;
-    flex-shrink: 1;
-}
-
-.tow-picker__name {
-    -unity-font-style: bold;
 }
 
 .tow-picker__cancel {
@@ -228,27 +168,6 @@
     margin: var(--space-2) var(--space-1) var(--space-1) var(--space-1);
 }
 
-.apartment-picker__cards {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.apartment-picker__card {
-    flex-direction: column;
-    align-items: flex-start;
-    width: 210px;
-    min-height: var(--size-build-tile);
-    margin: var(--space-1);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-md);
-    white-space: normal;
-}
-
-.apartment-picker__name {
-    -unity-font-style: bold;
-}
-
 .apartment-picker__cancel {
     align-self: center;
     flex-shrink: 0;
@@ -273,27 +192,6 @@
 
 .service-picker__scroll {
     flex-shrink: 1;
-}
-
-.service-picker__cards {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.service-picker__card {
-    flex-direction: column;
-    align-items: flex-start;
-    width: 260px;
-    min-height: var(--size-build-tile);
-    margin: var(--space-1);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-md);
-    white-space: normal;
-}
-
-.service-picker__name {
-    -unity-font-style: bold;
 }
 
 .service-picker__cancel {
@@ -380,40 +278,154 @@
     margin-left: var(--space-2);
 }
 
-/* Locked tow lift and apartment cards (research-locks spec): a lock icon, the reason in text and an Open Research button. */
-.tow-picker__card--locked,
-.apartment-picker__card--locked {
-    opacity: 0.9;
+/* Build cards (game-ui-build-cards design §1–§3, §7; spec build-cards): one fixed 200 × 280 card in every build picker,
+   with the name header, a square picture with the facts overlay, and the price row. */
+
+.build-card {
+    flex-direction: column;
+    width: 200px;
+    min-width: 200px;
+    max-width: 200px;
+    height: 280px;
+    min-height: 280px;
+    max-height: 280px;
+    margin: var(--space-1);
+    padding: 0;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
-.tow-picker__lock-row,
-.apartment-picker__lock-row {
+.build-card__name {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 var(--space-2);
+    -unity-text-align: middle-left;
+    -unity-font-style: bold;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-overflow-position: end;
+}
+
+.build-card__picture {
+    width: 200px;
+    height: 200px;
+    min-height: 200px;
+    background-color: var(--color-surface-300);
+    -unity-background-scale-mode: scale-and-crop;
+    justify-content: flex-end;
+    overflow: hidden;
+}
+
+.build-card__placeholder-icon {
+    position: absolute;
+    left: 68px;
+    top: 36px;
+    width: 64px;
+    height: 64px;
+    -unity-background-image-tint-color: var(--color-ink-muted);
+}
+
+.build-card__placeholder-icon--lift { background-image: url("../../Content/UI/Icons/lifts.svg"); }
+.build-card__placeholder-icon--accommodation { background-image: url("../../Content/UI/Icons/accommodation.svg"); }
+.build-card__placeholder-icon--service { background-image: url("../../Content/UI/Icons/services.svg"); }
+
+/* dusk at 85 % with snow text: at least 4.5:1 on any picture (build-cards "Facts overlay"). */
+.build-card__overlay {
+    background-color: var(--color-card-overlay);
+    padding: var(--space-1) var(--space-2);
+}
+
+.build-card__fact {
+    color: var(--color-snow);
+    font-size: 13px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-overflow-position: end;
+}
+
+.build-card__price-row {
+    flex-grow: 1;
+    justify-content: center;
+    padding: 0 var(--space-2);
+}
+
+.build-card__price {
+    -unity-font-style: bold;
+    font-size: 16px;
+    margin: 0;
+    padding: 0;
+}
+
+.build-card__price--invalid {
+    color: var(--color-invalid);
+}
+
+.build-card__price-caption {
+    color: var(--color-invalid);
+    font-size: 12px;
+    margin: 0;
+    padding: 0;
+}
+
+/* Disabled and locked cards: dimmed picture and texts, the reason in text on a band at the top of the picture. */
+.build-card--disabled .build-card__name,
+.build-card--disabled .build-card__overlay,
+.build-card--disabled .build-card__price-row {
+    opacity: 0.6;
+}
+
+.build-card__state {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background-color: var(--color-card-state);
+    padding: var(--space-1) var(--space-2);
+    align-items: stretch; /* the caption wraps inside the card instead of running past its edge */
+}
+
+.build-card__state-line {
     flex-direction: row;
     align-items: center;
-    margin-top: var(--space-1);
+    flex-shrink: 1;
 }
 
-.tow-picker__lock,
-.apartment-picker__lock {
+.build-card__lock {
     width: 20px;
     height: 20px;
     min-width: 20px;
     margin-right: var(--space-1);
     background-image: url("../../Content/UI/Icons/lock.svg");
-    -unity-background-image-tint-color: var(--color-ink);
+    -unity-background-image-tint-color: var(--color-snow);
 }
 
-.tow-picker__requires,
-.apartment-picker__requires {
+.build-card__state-caption {
+    color: var(--color-snow);
+    -unity-font-style: bold;
+    font-size: 14px;
+    white-space: normal;
+    flex-shrink: 1;
     margin: 0;
     padding: 0;
-    -unity-font-style: bold;
-    white-space: normal;
 }
 
-.tow-picker__open-research,
-.apartment-picker__open-research {
+.build-card__open-research {
+    align-self: flex-start;
     min-width: 48px;
     min-height: 48px;
     margin: var(--space-1) 0 0 0;
+}
+
+/* Every picker lays its cards out in a wrapping row inside its scroll view. */
+.build-card-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
 }

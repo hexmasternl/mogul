@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d087571ef30053843803cbfe80690915, type: 3}
+  m_Name: BuildThumbnails
+  m_EditorClassIdentifier: Mogul.UI::Mogul.UI.Build.BuildThumbnailSet
+  _entries:
+  - Id: apartment.double.luxurious
+    Texture: {fileID: 2800000, guid: 09ae7c50a57675e45922d4e8f031b0ce, type: 3}
+  - Id: apartment.double.regular
+    Texture: {fileID: 2800000, guid: 3d2bb959dd37dc6409703e71d709e57d, type: 3}
+  - Id: apartment.large.luxurious
+    Texture: {fileID: 2800000, guid: 3024f8bed3ea92d4a9b148fe5ba8a87a, type: 3}
+  - Id: apartment.large.regular
+    Texture: {fileID: 2800000, guid: 4ca61b3a06e0c42419af8b5830f38417, type: 3}
+  - Id: apartment.medium.luxurious
+    Texture: {fileID: 2800000, guid: 198a86fb572691b419c521ba81d31604, type: 3}
+  - Id: apartment.medium.regular
+    Texture: {fileID: 2800000, guid: c788bf141e4d2584ba1c2bd8446a5e88, type: 3}
+  - Id: apartment.small.luxurious
+    Texture: {fileID: 2800000, guid: f97470d090630024cb10bbec95a90a9e, type: 3}
+  - Id: apartment.small.regular
+    Texture: {fileID: 2800000, guid: 9595ff968bc85944e98319b821fa53a3, type: 3}
+  - Id: chalet.large
+    Texture: {fileID: 2800000, guid: 3fa66067370605a40b51fe4221631d69, type: 3}
+  - Id: chalet.medium
+    Texture: {fileID: 2800000, guid: adc1948a95adcba4c99b96d89b8daaf9, type: 3}
+  - Id: chalet.small
+    Texture: {fileID: 2800000, guid: f478070f577020b40975bda033843d41, type: 3}
+  - Id: guesthouse.large
+    Texture: {fileID: 2800000, guid: bdc8318195ab7f14081d8204405ac305, type: 3}
+  - Id: guesthouse.medium
+    Texture: {fileID: 2800000, guid: 184a525f979be7447a03e79fe58dea94, type: 3}
+  - Id: guesthouse.small
+    Texture: {fileID: 2800000, guid: 657341d77281c3c4b946484190653bdf, type: 3}
+  - Id: hostel.large
+    Texture: {fileID: 2800000, guid: e03c78d5afc4f6645b2a356dcda99783, type: 3}
+  - Id: hostel.medium
+    Texture: {fileID: 2800000, guid: 76efb1c9076ff854e827381c49059204, type: 3}
+  - Id: hostel.small
+    Texture: {fileID: 2800000, guid: bc8d41748ed6d6841a4d167c7d2e897e, type: 3}
+  - Id: lift.cablecar.100
+    Texture: {fileID: 2800000, guid: a15532d35cbcc004c8c1cde96a83151a, type: 3}
+  - Id: lift.cablecar.150
+    Texture: {fileID: 2800000, guid: 4de46255e05867642902481c739b595a, type: 3}
+  - Id: lift.cablecar.80
+    Texture: {fileID: 2800000, guid: 91cdea6a8a9b7864ca0ca7d404a956e3, type: 3}
+  - Id: lift.gondola.10
+    Texture: {fileID: 2800000, guid: 23c8a46d81c5f5d40be89181560c473e, type: 3}
+  - Id: lift.gondola.8
+    Texture: {fileID: 2800000, guid: 9dc3d9976a790f84b9c68182c9ba45ed, type: 3}
+  - Id: lift.tow.button
+    Texture: {fileID: 2800000, guid: 901db154b0dc85b48806a7ffbe96ee48, type: 3}
+  - Id: lift.tow.tbar
+    Texture: {fileID: 2800000, guid: eae9f18c7f3207d4c849a47a20c12d23, type: 3}
+  - Id: parking-lot
+    Texture: {fileID: 2800000, guid: 085294548dd5faa46a36a9ea9ab18931, type: 3}
+  - Id: retail.ski-rental
+    Texture: {fileID: 2800000, guid: a72c76bfe36844d4a88cf69b188c6ac4, type: 3}
+  - Id: retail.slope-side-rental
+    Texture: {fileID: 2800000, guid: af3ee5c5ba2e9ac46a4ecbedd53efc95, type: 3}
+  - Id: retail.slope-side-shop
+    Texture: {fileID: 2800000, guid: 2fb7b07a7fcfa8d49be2090479e40d76, type: 3}
+  - Id: retail.sports-shop
+    Texture: {fileID: 2800000, guid: c619794ec64852d42b9142f188ce8842, type: 3}
+  - Id: service.maintenance-garage
+    Texture: {fileID: 2800000, guid: b951f5b07ba271341b0b521a5db252c3, type: 3}
+  - Id: service.medical-centre
+    Texture: {fileID: 2800000, guid: 5789063e0dc9a414094d26b42d85149f, type: 3}
+  - Id: service.rescue-station
+    Texture: {fileID: 2800000, guid: c260105c14678a8499e8f9ce3a38ed47, type: 3}
+  - Id: service.ski-garden
+    Texture: {fileID: 2800000, guid: 491a09f20b1977442ac9076c9bd8b4d8, type: 3}
+  - Id: service.ski-school
+    Texture: {fileID: 2800000, guid: a598043bf4ea0e54a8c52b2d00767d2e, type: 3}

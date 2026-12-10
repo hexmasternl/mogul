@@ -402,7 +402,6 @@ namespace Mogul.Tests
             }
 
             Assert.IsNotNull(line, "a valid T-bar line on the base map");
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             Assert.IsTrue(new BuildTowLiftCommand(TowLiftCatalogue.TBarId, line.Request.Base, line.Request.Top).Execute(session).Built);
             yield return OpenTerrain();
             Tool.Pin(line.Request.Base);

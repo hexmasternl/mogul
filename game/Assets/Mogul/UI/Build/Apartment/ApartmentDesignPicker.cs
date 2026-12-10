@@ -4,21 +4,25 @@ using System.Globalization;
 using Mogul.Simulation.Accommodation;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Accommodation.Lodging;
+using Mogul.Simulation.Economy;
 using UnityEngine.UIElements;
 
 namespace Mogul.UI.Build.Apartment
 {
     /// <summary>
     /// The accommodation choice (spec apartment-build-tool, "Choose one of all apartment designs";
-    /// game-play-chalets-guesthouses-hostels design §3): a scrolling list with the sections Apartments, Chalets,
-    /// Guesthouses and Hostels, a card per design in catalogue order with its name, guests, levels, footprint and included
-    /// services (lodging cards also where it may stand), and Cancel. Cards are buttons, so a click, a tap and keyboard
-    /// Submit all choose. (The class keeps its apartment name so scenes and tests keep their references.)
+    /// game-play-chalets-guesthouses-hostels design §3; game-ui-build-cards design §1): a scrolling list with the sections
+    /// Apartments, Chalets, Guesthouses and Hostels, a build card per design in catalogue order, and Cancel. Each card shows
+    /// the design's picture, guests, levels · footprint (· where lodging may stand), the included services ending in
+    /// "+N more" when they don't fit, and the build price. Cards are buttons, so a click, a tap and keyboard Submit all
+    /// choose. (The class keeps its apartment name so scenes and tests keep their references.)
     /// </summary>
     public sealed class ApartmentDesignPicker
     {
         public const string ValleyOnlyText = "Valley only";
         public const string ValleyAndMountainText = "Valley and mountain";
+        public const string ElementPrefix = "apartment-card-";
+        public const string NoServicesText = "No extra services";
 
         private static readonly CultureInfo Figures = CultureInfo.GetCultureInfo("en-GB");
 
@@ -42,16 +46,20 @@ namespace Mogul.UI.Build.Apartment
         };
 
         private readonly List<Button> _cards = new List<Button>();
+        private readonly List<BuildCard> _buildCards = new List<BuildCard>();
+        private readonly Dictionary<string, BuildCard> _byKey = new Dictionary<string, BuildCard>();
         private readonly Dictionary<AccommodationType, VisualElement> _sections = new Dictionary<AccommodationType, VisualElement>();
 
         /// <summary>Apartments only (the apartment catalogue), as before lodging existed.</summary>
-        public ApartmentDesignPicker(VisualTreeAsset asset, IReadOnlyList<ApartmentDesign> designs)
-            : this(asset, Wrap(designs))
+        public ApartmentDesignPicker(VisualTreeAsset asset, IReadOnlyList<ApartmentDesign> designs, BuildCardPrices prices = null)
+            : this(asset, Wrap(designs), prices)
         {
         }
 
-        public ApartmentDesignPicker(VisualTreeAsset asset, IReadOnlyList<AccommodationDesign> designs)
+        /// <param name="prices">Build prices for the cards; the default price list when null.</param>
+        public ApartmentDesignPicker(VisualTreeAsset asset, IReadOnlyList<AccommodationDesign> designs, BuildCardPrices prices = null)
         {
+            prices ??= new BuildCardPrices(DefaultPrices.List);
             Root = asset.Instantiate();
             Root.name = "apartment-picker-root";
             Root.pickingMode = PickingMode.Ignore;
@@ -60,34 +68,34 @@ namespace Mogul.UI.Build.Apartment
             foreach (var design in designs)
             {
                 var chosen = design;
-                var card = new Button(() => Choose(chosen)) { name = "apartment-card-" + KeyOf(design) };
-                card.AddToClassList("mogul-button");
-                card.AddToClassList("apartment-picker__card");
-                card.Add(Line("apartment-card-name", NameOf(design), "apartment-picker__name"));
-                card.Add(Line("apartment-card-guests", GuestsText(design), "body"));
-                card.Add(Line("apartment-card-levels", LevelsText(design), "body"));
-                card.Add(Line("apartment-card-footprint", FootprintText(design), "body"));
-                card.Add(Line("apartment-card-services", ServicesText(design), "body"));
-                if (design.IsLodging)
+                var data = new BuildCardData(ElementPrefix, KeyOf(design), NameOf(design), design.Id, BuildCardCategory.Accommodation, new[]
                 {
-                    card.Add(Line("apartment-card-region", RegionText(design.Lodging), "body"));
-                }
-
-                SectionCards(design.Type).Add(card);
-                _cards.Add(card);
+                    new BuildCardFact("guests", GuestsText(design)),
+                    new BuildCardFact("size", SizeText(design)),
+                    new BuildCardFact("services", ServiceItems(design), NoServicesText),
+                }, prices.TryBuilding(design.Id));
+                var card = new BuildCard(data, () => Choose(chosen));
+                SectionCards(design.Type).Add(card.Root);
+                _cards.Add(card.Root);
+                _buildCards.Add(card);
+                _byKey.Add(data.Key, card);
             }
 
             CancelButton = Root.Q<Button>("apartment-picker-cancel");
             CancelButton.clicked += () => Cancelled?.Invoke();
+            BuildCardGrid.Wire(Root, () => _cards.ConvertAll(c => (VisualElement)c), CancelButton, Root.Q<ScrollView>("apartment-picker-scroll"));
         }
 
         public VisualElement Root { get; }
 
-        /// <summary>The scrolling content: one section per type (heading and its cards).</summary>
+        /// <summary>The scrolling content: one section per type (heading and its wrapping row of cards).</summary>
         public VisualElement Cards { get; }
 
         /// <summary>Every card, in the order shown.</summary>
         public IReadOnlyList<Button> AllCards => _cards;
+
+        /// <summary>Every build card, in the order shown.</summary>
+        public IReadOnlyList<BuildCard> BuildCards => _buildCards;
 
         public Button CancelButton { get; }
 
@@ -98,8 +106,6 @@ namespace Mogul.UI.Build.Apartment
         /// <summary>Raised when the player chooses Open Research on a locked card (research-locks "Open Research").</summary>
         public event Action OpenResearchRequested;
 
-        private readonly HashSet<string> _locked = new HashSet<string>();
-
         /// <summary>The section of <paramref name="type"/> (its heading and card row), or null when it has no design.</summary>
         public VisualElement SectionOf(AccommodationType type) => _sections.TryGetValue(type, out var s) ? s : null;
 
@@ -107,7 +113,7 @@ namespace Mogul.UI.Build.Apartment
         public static string HeadingOf(AccommodationType type) => type + "s";
 
         /// <summary>Whether <paramref name="design"/>'s card is locked (choosing it does nothing).</summary>
-        public bool IsLocked(in AccommodationDesign design) => _locked.Contains(KeyOf(design));
+        public bool IsLocked(in AccommodationDesign design) => BuildCardOf(design)?.IsLocked ?? false;
 
         /// <summary>
         /// Shows <paramref name="design"/> locked (research-locks "Locked items are shown, not hidden"; game-research-tree
@@ -115,24 +121,22 @@ namespace Mogul.UI.Build.Apartment
         /// </summary>
         public void SetLocked(in AccommodationDesign design, string projectName)
         {
-            var card = CardOf(design);
-            if (!_locked.Add(KeyOf(design)))
+            var card = BuildCardOf(design);
+            if (card == null || card.IsLocked)
             {
                 return;
             }
 
-            card.AddToClassList("apartment-picker__card--locked");
-            var row = new VisualElement { name = "apartment-card-lock-row" };
-            row.AddToClassList("apartment-picker__lock-row");
-            var icon = new VisualElement { name = "apartment-card-lock" };
-            icon.AddToClassList("apartment-picker__lock");
-            row.Add(icon);
-            row.Add(Line("apartment-card-requires", Mogul.UI.Build.TowLift.TowLiftTypePicker.RequiresText(projectName), "apartment-picker__requires"));
-            card.Add(row);
-            var open = new Button(() => OpenResearchRequested?.Invoke()) { name = "apartment-card-open-research", text = "Open Research" };
-            open.AddToClassList("mogul-button");
-            open.AddToClassList("apartment-picker__open-research");
-            card.Add(open);
+            card.SetLocked(Mogul.UI.Build.TowLift.TowLiftTypePicker.RequiresText(projectName), () => OpenResearchRequested?.Invoke());
+        }
+
+        /// <summary>Marks the cards the player can't afford with <paramref name="balanceTaler"/> (build-cards "Affordability").</summary>
+        public void ApplyBalance(long balanceTaler)
+        {
+            foreach (var card in _buildCards)
+            {
+                card.ApplyBalance(balanceTaler);
+            }
         }
 
         private void Choose(AccommodationDesign design)
@@ -143,7 +147,12 @@ namespace Mogul.UI.Build.Apartment
             }
         }
 
-        public Button CardOf(in AccommodationDesign design) => Root.Q<Button>("apartment-card-" + KeyOf(design));
+        public Button CardOf(in AccommodationDesign design) => BuildCardOf(design)?.Root;
+
+        public BuildCard BuildCardOf(in AccommodationDesign design) => BuildCardOf(KeyOf(design));
+
+        /// <summary>The build card with element key <paramref name="key"/> ("large-luxurious", "hostel-medium"), or null.</summary>
+        public BuildCard BuildCardOf(string key) => _byKey.TryGetValue(key, out var card) ? card : null;
 
         private VisualElement SectionCards(AccommodationType type)
         {
@@ -154,13 +163,13 @@ namespace Mogul.UI.Build.Apartment
                 section.AddToClassList("apartment-picker__section");
                 section.Add(Line("accommodation-heading-" + key, HeadingOf(type), "apartment-picker__heading"));
                 var row = new VisualElement { name = "accommodation-cards-" + key };
-                row.AddToClassList("apartment-picker__cards");
+                row.AddToClassList("build-card-row");
                 section.Add(row);
                 Cards.Add(section);
                 _sections.Add(type, section);
             }
 
-            return section.Q(className: "apartment-picker__cards");
+            return section.Q(className: "build-card-row");
         }
 
         private static AccommodationDesign[] Wrap(IReadOnlyList<ApartmentDesign> designs)
@@ -205,10 +214,26 @@ namespace Mogul.UI.Build.Apartment
 
         public static string FootprintText(in ApartmentDesign design) => Footprint(design.FootprintM.x, design.FootprintM.y);
 
+        /// <summary>The card's second fact: "4 levels · 15 × 11 m", with " · Valley only" or " · Valley and mountain" for lodging.</summary>
+        public static string SizeText(in AccommodationDesign design)
+        {
+            var text = LevelsText(design) + " · " + FootprintText(design);
+            return design.IsLodging ? text + " · " + RegionText(design.Lodging) : text;
+        }
+
         public static string ServicesText(in AccommodationDesign design) => design.IsApartment ? ServicesText(design.Apartment) : ServicesText(design.Lodging);
 
         /// <summary>The included services in a fixed order, e.g. "Sauna, extra bathroom, breakfast".</summary>
-        public static string ServicesText(in ApartmentDesign design)
+        public static string ServicesText(in ApartmentDesign design) => Sentence(ServiceItems(design));
+
+        /// <summary>The included services of a lodging type, e.g. "Shared kitchen, common room".</summary>
+        public static string ServicesText(in LodgingDesign design) => Sentence(ServiceItems(design));
+
+        /// <summary>The included service names in their fixed order, lower case ("sauna", "extra bathroom").</summary>
+        public static IReadOnlyList<string> ServiceItems(in AccommodationDesign design) =>
+            design.IsApartment ? ServiceItems(design.Apartment) : ServiceItems(design.Lodging);
+
+        public static IReadOnlyList<string> ServiceItems(in ApartmentDesign design)
         {
             var names = new List<string>();
             foreach (var (service, name) in ServiceNames)
@@ -219,11 +244,10 @@ namespace Mogul.UI.Build.Apartment
                 }
             }
 
-            return Sentence(names);
+            return names;
         }
 
-        /// <summary>The included services of a lodging type, e.g. "Shared kitchen, common room".</summary>
-        public static string ServicesText(in LodgingDesign design)
+        public static IReadOnlyList<string> ServiceItems(in LodgingDesign design)
         {
             var names = new List<string>();
             foreach (var (service, name) in LodgingServiceNames)
@@ -234,7 +258,7 @@ namespace Mogul.UI.Build.Apartment
                 }
             }
 
-            return Sentence(names);
+            return names;
         }
 
         /// <summary>"Valley only" or "Valley and mountain".</summary>
@@ -255,11 +279,11 @@ namespace Mogul.UI.Build.Apartment
 
         private static string Footprint(float x, float z) => $"{x.ToString("0.#", Figures)} × {z.ToString("0.#", Figures)} m";
 
-        private static string Sentence(List<string> names)
+        private static string Sentence(IReadOnlyList<string> names)
         {
             if (names.Count == 0)
             {
-                return "No extra services";
+                return NoServicesText;
             }
 
             var text = string.Join(", ", names);

@@ -25,7 +25,11 @@ namespace Mogul.Simulation.Research
             NextNotificationId = NextNotificationId,
         };
 
-        /// <summary>Replaces the state with <paramref name="snapshot"/> (null: a new game's); raises <see cref="Changed"/>.</summary>
+        /// <summary>
+        /// Replaces the state with <paramref name="snapshot"/> (null: a new game's); raises <see cref="Changed"/>. Ids that are
+        /// not a node of the tree (such as the removed <c>research.lifts.tbar</c>) are dropped from the invented, active,
+        /// queued and points entries (game-play-tbar-start-lift design §4).
+        /// </summary>
         public void Restore(ResearchSnapshot snapshot)
         {
             snapshot ??= ResearchSnapshot.Empty;
@@ -33,7 +37,7 @@ namespace Mogul.Simulation.Research
             _points.Clear();
             foreach (var p in snapshot.Points ?? new List<ResearchPointsSnapshot>())
             {
-                if (!string.IsNullOrEmpty(p.Id))
+                if (!string.IsNullOrEmpty(p.Id) && Find(p.Id) != null) // a removed node's points are dropped (game-play-tbar-start-lift design §4)
                 {
                     _points[p.Id] = p.Points;
                 }
@@ -42,17 +46,17 @@ namespace Mogul.Simulation.Research
             _invented.Clear();
             foreach (var id in snapshot.Invented ?? new List<string>())
             {
-                if (!string.IsNullOrEmpty(id) && !_invented.Contains(id))
+                if (!string.IsNullOrEmpty(id) && Find(id) != null && !_invented.Contains(id))
                 {
                     _invented.Add(id);
                 }
             }
 
-            ActiveId = string.IsNullOrEmpty(snapshot.Active) || IsInvented(snapshot.Active) ? null : snapshot.Active;
+            ActiveId = string.IsNullOrEmpty(snapshot.Active) || Find(snapshot.Active) == null || IsInvented(snapshot.Active) ? null : snapshot.Active;
             _queue.Clear();
             foreach (var id in snapshot.Queue ?? new List<string>())
             {
-                if (!string.IsNullOrEmpty(id) && id != ActiveId && !_queue.Contains(id) && !IsInvented(id) && _queue.Count < MaxQueue)
+                if (!string.IsNullOrEmpty(id) && Find(id) != null && id != ActiveId && !_queue.Contains(id) && !IsInvented(id) && _queue.Count < MaxQueue)
                 {
                     _queue.Add(id);
                 }
@@ -70,7 +74,7 @@ namespace Mogul.Simulation.Research
         }
 
         /// <summary>
-        /// Gives a save without research data what it already built (game-research-tree design §8): every project
+        /// Gives a loaded save what it already built (game-research-tree design §8, on every load since game-play-tbar-start-lift): every project
         /// that unlocks one of <paramref name="builtItemIds"/> counts as invented, so the player can build it again.
         /// Planned projects are skipped. Raises no notifications. Returns the ids added.
         /// </summary>

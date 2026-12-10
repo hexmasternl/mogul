@@ -39,10 +39,10 @@ namespace Mogul.Tests.Research
         {
             var r = new ResearchSystem(new[]
             {
-                ResearchCatalogue.TBarLift,
-                new ResearchProject("research.test.after", "After T-bar", "Lifts", 10, new[] { ResearchCatalogue.TBarLiftId }, null),
+                ResearchCatalogue.Tree.Find(ResearchCatalogue.TripleChairLiftId),
+                new ResearchProject("research.test.after", "After Triple", "Lifts", 10, new[] { ResearchCatalogue.TripleChairLiftId }, null),
             });
-            Assert.AreEqual("Requires: T-bar lift", ResearchPanel.RequiresText(r, "research.test.after"));
+            Assert.AreEqual("Requires: Triple chairlift", ResearchPanel.RequiresText(r, "research.test.after"));
         }
 
         [Test]

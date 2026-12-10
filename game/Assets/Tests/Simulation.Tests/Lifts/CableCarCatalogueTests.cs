@@ -72,14 +72,23 @@ namespace Mogul.Tests.Lifts
         }
 
         [Test]
-        public void NewGame_HasAllThreeUnlocked()
+        public void NewGame_HasAllThreeLocked_UntilTheCableCarIsInvented()
         {
+            // cable-car-catalogue "Research node unlocks the type" (game-play-tbar-start-lift).
             var session = new GameSession(SyntheticTowTerrain.Slope(10f), new System.Collections.Generic.HashSet<int>());
+            foreach (var type in CableCarCatalogue.All)
+            {
+                Assert.IsFalse(session.IsLiftUnlocked(type.Id), type.Id);
+                Assert.IsFalse(new SessionLiftUnlocks(session).IsUnlocked(type.Id), type.Id);
+                Assert.IsTrue(AllLiftsUnlocked.Instance.IsUnlocked(type.Id), type.Id);
+                Assert.AreEqual(CableCarCatalogue.ResearchId, session.Research.LockingProject(type.Id).Id, type.Id);
+            }
+
+            Assert.IsTrue(session.DebugInvent(CableCarCatalogue.ResearchId));
             foreach (var type in CableCarCatalogue.All)
             {
                 Assert.IsTrue(session.IsLiftUnlocked(type.Id), type.Id);
                 Assert.IsTrue(new SessionLiftUnlocks(session).IsUnlocked(type.Id), type.Id);
-                Assert.IsTrue(AllLiftsUnlocked.Instance.IsUnlocked(type.Id), type.Id);
             }
         }
     }

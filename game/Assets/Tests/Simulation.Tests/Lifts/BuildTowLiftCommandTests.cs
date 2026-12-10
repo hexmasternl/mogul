@@ -61,7 +61,6 @@ namespace Mogul.Tests.Lifts
             Assert.IsTrue(crossing.Plan.Issues.Any(i => i.Kind == TowLineIssueKind.OtherLift));
             Assert.AreEqual(1, session.Lifts.TowLifts.Count);
 
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId); // the T-bar needs research (game-play-research-panel)
             var beside = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, Base + new float2(40f, 0f), TopFor(400f, 15f) + new float2(40f, 0f)).Execute(session);
             Assert.IsTrue(beside.Built, string.Join(", ", beside.Plan.Issues));
             Assert.AreEqual(2, session.Lifts.TowLifts.Count);

@@ -22,6 +22,7 @@ namespace Mogul.Tests.Visitors
         /// </summary>
         public static VisitorGroup AddVisitors(GameSession session, BuiltHotel hotel = null)
         {
+            session.DebugInvent("research.hospitality.hotels"); // the hotel is added directly; a load grants its node anyway
             hotel ??= session.AddHotel(HotelCatalogue.IdOf(HotelSize.Small, HotelVariant.Regular), 18, HotelAt);
             var hotelRef = new StructureRef(StructureKind.Hotel, hotel.Id);
             session.SetNightlyPrice(hotelRef, 80);

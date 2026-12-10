@@ -184,13 +184,15 @@ namespace Mogul.Tools.Lifts
 
             _layer = layer;
             State = TowLiftToolState.ChooseType;
-            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All, GondolaLiftCatalogue.All, CableCarCatalogue.All);
+            Picker = new TowLiftTypePicker(_pickerAsset, TowLiftCatalogue.All, GondolaLiftCatalogue.All, CableCarCatalogue.All,
+                Session != null ? new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices) : null);
             Picker.Chosen += ChooseType;
             Picker.GondolaChosen += ChooseGondola;
             Picker.CableCarChosen += ChooseCableCar;
             Picker.Cancelled += End;
             Picker.OpenResearchRequested += OpenResearch;
             ShowLocks();
+            Mogul.UI.Build.BuildCardBalance.Watch(Picker.Root, Session?.Ledger, Picker.ApplyBalance);
             _layer.Add(Picker.Root);
             Picker.Focus();
         }
@@ -679,6 +681,18 @@ namespace Mogul.Tools.Lifts
             {
                 CableCarTool.Tick();
                 UpdatePickRadius();
+            }
+
+            if (State == TowLiftToolState.ChooseType)
+            {
+                // Escape closes the lift type choice, as in the other build pickers (build-cards "Mouse, touch and keyboard").
+                var keys = Keyboard.current;
+                if (keys != null && !Mogul.Simulation.Viewing.TextInputFocus.Active && keys.escapeKey.wasPressedThisFrame)
+                {
+                    End();
+                }
+
+                return;
             }
 
             if (!(State == TowLiftToolState.PlaceBase || State == TowLiftToolState.PlaceTop || State == TowLiftToolState.Gondola || State == TowLiftToolState.CableCar))

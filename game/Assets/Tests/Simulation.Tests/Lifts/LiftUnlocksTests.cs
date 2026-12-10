@@ -24,10 +24,18 @@ namespace Mogul.Tests.Lifts
             new TowLiftTypePicker(AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PickerPath), TowLiftCatalogue.All, GondolaLiftCatalogue.All);
 
         [Test]
-        public void NewGame_HasBothGondolaTypesUnlocked()
+        public void NewGame_HasBothGondolaTypesLocked_UntilTheGondolaIsInvented()
         {
+            // gondola-catalogue "Research node unlocks the type" (game-play-tbar-start-lift).
             var session = new GameSession(SyntheticTowTerrain.Slope(10f), new System.Collections.Generic.HashSet<int>());
             Assert.IsInstanceOf<AllLiftsUnlocked>(session.LiftUnlocks);
+            foreach (var type in GondolaLiftCatalogue.All)
+            {
+                Assert.IsFalse(session.IsLiftUnlocked(type.Id), type.Id);
+                Assert.IsFalse(new SessionLiftUnlocks(session).IsUnlocked(type.Id), type.Id);
+            }
+
+            Assert.IsTrue(session.DebugInvent(GondolaLiftCatalogue.ResearchId));
             foreach (var type in GondolaLiftCatalogue.All)
             {
                 Assert.IsTrue(session.IsLiftUnlocked(type.Id), type.Id);
@@ -64,7 +72,7 @@ namespace Mogul.Tests.Lifts
             Assert.IsTrue(picker.IsLocked(GondolaLiftCatalogue.Gondola10));
             Assert.IsFalse(picker.IsLocked(GondolaLiftCatalogue.Gondola8));
             var card = picker.CardOf(GondolaLiftCatalogue.Gondola10);
-            Assert.IsTrue(card.ClassListContains("tow-picker__card--disabled"));
+            Assert.IsTrue(card.ClassListContains("build-card--disabled"));
             CollectionAssert.Contains(card.Query<Label>().ToList().Select(l => l.text).ToList(), TowLiftTypePicker.NeedsResearchText);
             Assert.AreEqual("Needs research", TowLiftTypePicker.NeedsResearchText);
 
