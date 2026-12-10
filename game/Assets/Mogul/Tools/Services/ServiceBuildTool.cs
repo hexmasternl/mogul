@@ -172,6 +172,11 @@ namespace Mogul.Tools.Services
                 _runner = FindFirstObjectByType<SimulationRunner>();
             }
 
+            if (FindFirstObjectByType<InfrastructureBuildMode>() == null)
+            {
+                gameObject.AddComponent<InfrastructureBuildMode>(); // roads, bus stops and shuttle lines (game-play-parking-roads-shuttle 6.2, 6.3)
+            }
+
             if (BuildToolRegistry.Current != null)
             {
                 Register(BuildToolRegistry.Current);
