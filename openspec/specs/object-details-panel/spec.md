@@ -32,7 +32,7 @@ The details panel SHALL be anchored to the right screen edge, scale with the UI 
 
 ### Requirement: Lift details
 
-The lift panel SHALL show the lift's name or type and its condition as a whole percentage with its band (Good, Worn, Poor, Critical). It MUST also show the lift's status: Running, Broken down, Closed for safety, Mechanic on the way, or Being serviced. It MUST also show the number of people in the queue, the wait now (in minutes, or Stopped) and the peak wait today. The panel MUST update while open.
+The lift panel SHALL show the lift's name or type and its condition as a whole percentage with its band (Good, Worn, Poor, Critical). It MUST also show the lift's status: Running, Broken down, Closed for safety, Mechanic on the way, Being serviced, No certificate, or Awaiting inspection. It MUST also show the number of people in the queue, the wait now (in minutes, or Stopped) and the peak wait today. It MUST also show the Certificate section of `lift-inspections`. The panel MUST update while open.
 
 #### Scenario: Mechanic arrives
 - **WHEN** the panel of a broken-down lift is open and the claiming mechanic starts working
@@ -46,6 +46,14 @@ The lift panel SHALL show the lift's name or type and its condition as a whole p
 #### Scenario: Stopped lift
 - **WHEN** the panel of a broken-down lift with people in its queue is open
 - **THEN** Wait now reads Stopped
+
+#### Scenario: Waiting for a re-inspection
+- **WHEN** the panel of a serviced lift with a booked re-inspection is open
+- **THEN** the status reads "Awaiting inspection" and Wait now reads Stopped
+
+#### Scenario: Expired certificate
+- **WHEN** the panel of a lift whose certificate expired and whose required work is not done is open
+- **THEN** the status reads "No certificate"
 
 ### Requirement: Maintenance garage details
 
