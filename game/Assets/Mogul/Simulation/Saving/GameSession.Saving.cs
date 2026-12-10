@@ -216,6 +216,7 @@ namespace Mogul.Simulation.Session
             s.Research = Research.Capture();
             s.Progression = CaptureProgression();
             s.Milestones = CaptureMilestones(); // format 31 (game-play-milestones)
+            s.Grooming = Grooming.Capture(); // format 32 (game-play-piste-grooming)
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
             Inspections.CaptureInto(s);
@@ -409,6 +410,7 @@ namespace Mogul.Simulation.Session
                 SetResort(new ResortIdentity(snapshot.Resort.Name, snapshot.Resort.Slug));
             }
 
+            Grooming.Restore(snapshot.Grooming); // after the slopes, garages and calendar (format 32; older saves migrate here)
             RestoreMilestones(snapshot.Milestones); // after the visitors, which reset the daily visitor count
             Milestones.Suspended = false;
             if (snapshot.Milestones?.States == null || snapshot.Milestones.States.Count == 0)

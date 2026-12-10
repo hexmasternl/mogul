@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(31, SaveFormat.Current);
+            Assert.AreEqual(32, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -209,9 +209,13 @@ namespace Mogul.Tests.Saving
             session.Milestones.DebugComplete(Mogul.Simulation.Milestones.MilestoneCatalogue.FirstSlopeId);
             Assert.IsTrue(session.Milestones.Claim(Mogul.Simulation.Milestones.MilestoneCatalogue.FirstSlopeId));
             session.Visitors.DailyVisitors.Record(1);
+            // format 32: the second slope switched off and last groomed a day earlier, and a winch groomer (game-play-piste-grooming)
+            session.SetSlopeGrooming(session.SlopeNetwork.Slopes[1].Id, false);
+            session.Grooming.Of(session.SlopeNetwork.Slopes[1].Id).LastGroomedDay -= 1;
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };
+            snapshot.Grooming.Groomers.Add(new GroomerKindSnapshot { GarageId = 1, Index = 1, Kind = "winch" });
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

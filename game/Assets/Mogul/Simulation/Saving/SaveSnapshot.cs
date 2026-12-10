@@ -117,6 +117,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Milestone states and the daily visitor count (format 31, game-play-milestones; older saves: nothing completed).</summary>
         public MilestonesSnapshot Milestones = new MilestonesSnapshot();
 
+        /// <summary>Slope grooming, groomer kinds and the night run (format 32, game-play-piste-grooming; older saves: null, migrated on restore).</summary>
+        public GroomingSnapshot Grooming;
+
         /// <summary>The weather seed and the Top and Valley snow depths (format 17, game-play-weather; older saves: fixed seed, 114/64 cm).</summary>
         public WeatherSnapshot Weather = new WeatherSnapshot();
 

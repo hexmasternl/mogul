@@ -33,7 +33,7 @@
 
 ## 6. Saving
 
-- [ ] 6.1 Save and restore build date, grooming switch and last groomed date per slope, groomer kinds and the current night run; raise `SaveFormat.Current` by one with a migration (grooming on, unknown build date, last groomed = loaded date, standard groomers) (design §8). Verify with edit-mode tests for the round trip and the older save scenarios.
+- [x] 6.1 Save and restore build date, grooming switch and last groomed date per slope, groomer kinds and the current night run; raise `SaveFormat.Current` by one with a migration (grooming on, unknown build date, last groomed = loaded date, standard groomers) (design §8). Verify with edit-mode tests for the round trip and the older save scenarios.
 
 ## 7. Wrap-up
 
