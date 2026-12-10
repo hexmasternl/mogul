@@ -219,9 +219,84 @@ namespace Mogul.Simulation.Terrain.Editing
         public override string ToString() => $"({XMin}, {YMin}, {Width} × {Height})";
     }
 
+    /// <summary>The ground heights a levelling reads, by sample index (the reader clamps to the map's edge).</summary>
+    public delegate float HeightSampler(int x, int z);
+
+    /// <summary>The area a flatten or a station levelling makes level: its distance function and its extent.</summary>
+    internal interface ILevelArea
+    {
+        /// <summary>Distance (metres) from a map point to the area; 0 inside.</summary>
+        float Distance(float2 p);
+
+        /// <summary>The area's bounding box in map metres.</summary>
+        void Bounds(out float2 min, out float2 max);
+
+        /// <summary>Half the area's shorter side: the blend band's starting width.</summary>
+        float HalfShortSide { get; }
+    }
+
+    /// <summary>What levelling an area produced: the region it writes, its new heights, the band and the earth moved.</summary>
+    internal readonly struct LevelOutcome
+    {
+        public LevelOutcome(SampleRect region, float[] heights, float flat, float band, float cut, float fill, float deepest, bool outside)
+        {
+            Region = region;
+            Heights = heights;
+            Flat = flat;
+            Band = band;
+            Cut = cut;
+            Fill = fill;
+            Deepest = deepest;
+            Outside = outside;
+        }
+
+        public SampleRect Region { get; }
+
+        public float[] Heights { get; }
+
+        public float Flat { get; }
+
+        public float Band { get; }
+
+        public float Cut { get; }
+
+        public float Fill { get; }
+
+        public float Deepest { get; }
+
+        public bool Outside { get; }
+
+        public float HeightAt(int x, int z) =>
+            Region.Contains(x, z) ? Heights[(z - Region.YMin) * Region.Width + (x - Region.XMin)] : float.NaN;
+    }
+
+    /// <summary>A north-aligned square around a sample (the manual Flatten surface mask).</summary>
+    internal readonly struct SquareArea : ILevelArea
+    {
+        private readonly float2 _centre;
+        private readonly float _half;
+
+        public SquareArea(float2 centre, float half)
+        {
+            _centre = centre;
+            _half = half;
+        }
+
+        public float HalfShortSide => _half;
+
+        public float Distance(float2 p) => math.length(math.max(math.abs(p - _centre) - _half, 0f));
+
+        public void Bounds(out float2 min, out float2 max)
+        {
+            min = _centre - _half;
+            max = _centre + _half;
+        }
+    }
+
     /// <summary>
     /// Flatten surface maths (game-play-terrain-editor design §1): pure and deterministic, so a list of applied
-    /// flattens replays to the same ground.
+    /// flattens replays to the same ground. The height and band code works on any <see cref="ILevelArea"/>, so the
+    /// manual square and a lift station's oriented rectangle (lift-station-levelling) share it.
     /// </summary>
     public static class TerrainFlatten
     {
@@ -236,43 +311,70 @@ namespace Mogul.Simulation.Terrain.Editing
             var spacing = field.Spacing;
             var cells = math.max(1, (int)math.round(side / spacing));
             side = cells * spacing;
-            var half = side * 0.5f;
             var cx = math.clamp((int)math.round(centre.x / spacing), 0, field.SizeX - 1);
             var cz = math.clamp((int)math.round(centre.y / spacing), 0, field.SizeZ - 1);
             var snapped = new float2(cx * spacing, cz * spacing);
+            var o = Level(field.SizeX, field.SizeZ, spacing, field.Sample, new SquareArea(snapped, side * 0.5f), limits);
+            return new FlattenPlan(snapped, side, o.Band, o.Region, o.Heights, o.Flat, o.Cut, o.Fill, o.Deepest, o.Outside, spacing);
+        }
 
-            // Flat height: the mean of the original samples inside the square.
-            var inner = (int)math.floor(half / spacing + 1e-4f);
+        /// <summary>
+        /// Levels <paramref name="area"/> to the mean of the samples inside it and eases the ground back across a blend
+        /// band: half the shorter side, at least the minimum, wider for deep changes, then wider still (to the maximum)
+        /// until no point in it is steeper than the cap or the ground it replaces. Reads through
+        /// <paramref name="sample"/>, which must clamp to the map's edge; changes nothing.
+        /// </summary>
+        internal static LevelOutcome Level(int sizeX, int sizeZ, float spacing, HeightSampler sample, ILevelArea area, FlattenLimits limits)
+        {
+            area.Bounds(out var amin, out var amax);
+            var ax0 = (int)math.floor(amin.x / spacing + 1e-4f);
+            var az0 = (int)math.floor(amin.y / spacing + 1e-4f);
+            var ax1 = (int)math.ceil(amax.x / spacing - 1e-4f);
+            var az1 = (int)math.ceil(amax.y / spacing - 1e-4f);
+
+            // Flat height: the mean of the original samples inside the area.
             var sum = 0.0;
             var count = 0;
-            var deepestInSquare = 0f;
-            for (var z = cz - inner; z <= cz + inner; z++)
+            for (var z = az0; z <= az1; z++)
             {
-                for (var x = cx - inner; x <= cx + inner; x++)
+                for (var x = ax0; x <= ax1; x++)
                 {
-                    sum += field.Sample(x, z);
-                    count++;
+                    if (Inside(area, x, z, spacing))
+                    {
+                        sum += sample(x, z);
+                        count++;
+                    }
                 }
+            }
+
+            if (count == 0)
+            {
+                var c = (amin + amax) * 0.5f / spacing;
+                sum = sample((int)math.round(c.x), (int)math.round(c.y));
+                count = 1;
             }
 
             var flat = (float)(sum / count);
-            for (var z = cz - inner; z <= cz + inner; z++)
+            var deepestInArea = 0f;
+            for (var z = az0; z <= az1; z++)
             {
-                for (var x = cx - inner; x <= cx + inner; x++)
+                for (var x = ax0; x <= ax1; x++)
                 {
-                    deepestInSquare = math.max(deepestInSquare, math.abs(field.Sample(x, z) - flat));
+                    if (Inside(area, x, z, spacing))
+                    {
+                        deepestInArea = math.max(deepestInArea, math.abs(sample(x, z) - flat));
+                    }
                 }
             }
 
-            // Band: half the side, at least the minimum, wider for deep changes, then wider still (to the maximum)
-            // until no point in it is steeper than the cap or the ground it replaces.
-            var band = math.clamp(math.max(math.max(half, limits.BandMin), limits.BandPerDepth * deepestInSquare), limits.BandMin, limits.BandMax);
+            var band = math.clamp(math.max(math.max(area.HalfShortSide, limits.BandMin), limits.BandPerDepth * deepestInArea), limits.BandMin, limits.BandMax);
             var cap = math.tan(math.radians(limits.MaxBandSteepnessDegrees));
-            FlattenPlan plan;
+            LevelOutcome outcome;
             while (true)
             {
-                plan = Build(field, snapped, cx, cz, side, band, flat);
-                if (band >= limits.BandMax || MaxGradient(plan, field, true) <= math.max(cap, MaxGradient(plan, field, false)) + 1e-4f)
+                outcome = Build(sizeX, sizeZ, spacing, sample, area, band, flat);
+                if (band >= limits.BandMax
+                    || MaxGradient(outcome, spacing, sample, area, true) <= math.max(cap, MaxGradient(outcome, spacing, sample, area, false)) + 1e-4f)
                 {
                     break;
                 }
@@ -280,23 +382,23 @@ namespace Mogul.Simulation.Terrain.Editing
                 band = math.min(band + spacing, limits.BandMax);
             }
 
-            return plan;
+            return outcome;
         }
 
-        private static FlattenPlan Build(HeightField field, float2 centre, int cx, int cz, float side, float band, float flat)
+        private static bool Inside(ILevelArea area, int x, int z, float spacing) => area.Distance(new float2(x, z) * spacing) <= 1e-4f;
+
+        private static LevelOutcome Build(int sizeX, int sizeZ, float spacing, HeightSampler sample, ILevelArea area, float band, float flat)
         {
-            var spacing = field.Spacing;
-            var half = side * 0.5f;
-            var reach = (int)math.ceil((half + band) / spacing - 1e-4f);
-            var x0 = cx - reach;
-            var z0 = cz - reach;
-            var x1 = cx + reach;
-            var z1 = cz + reach;
-            var outside = x0 < 0 || z0 < 0 || x1 > field.SizeX - 1 || z1 > field.SizeZ - 1;
+            area.Bounds(out var amin, out var amax);
+            var x0 = (int)math.floor((amin.x - band) / spacing + 1e-4f);
+            var z0 = (int)math.floor((amin.y - band) / spacing + 1e-4f);
+            var x1 = (int)math.ceil((amax.x + band) / spacing - 1e-4f);
+            var z1 = (int)math.ceil((amax.y + band) / spacing - 1e-4f);
+            var outside = x0 < 0 || z0 < 0 || x1 > sizeX - 1 || z1 > sizeZ - 1;
             x0 = math.max(x0, 0);
             z0 = math.max(z0, 0);
-            x1 = math.min(x1, field.SizeX - 1);
-            z1 = math.min(z1, field.SizeZ - 1);
+            x1 = math.min(x1, sizeX - 1);
+            z1 = math.min(z1, sizeZ - 1);
             var region = new SampleRect(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
             var heights = new float[region.Width * region.Height];
             var cellArea = spacing * spacing;
@@ -307,9 +409,9 @@ namespace Mogul.Simulation.Terrain.Editing
             {
                 for (var x = x0; x <= x1; x++)
                 {
-                    var original = field[x, z];
-                    var d = math.length(math.max(math.abs(new float2(x - cx, z - cz) * spacing) - half, 0f));
-                    var h = d <= 0f ? flat : d >= band ? original : math.lerp(flat, original, math.smoothstep(0f, band, d));
+                    var original = sample(x, z);
+                    var d = area.Distance(new float2(x, z) * spacing);
+                    var h = d <= 1e-4f ? flat : d >= band ? original : math.lerp(flat, original, math.smoothstep(0f, band, d));
                     heights[(z - z0) * region.Width + (x - x0)] = h;
                     var change = h - original;
                     if (change > 0f)
@@ -325,30 +427,27 @@ namespace Mogul.Simulation.Terrain.Editing
                 }
             }
 
-            return new FlattenPlan(centre, side, band, region, heights, flat, cut, fill, deepest, outside, spacing);
+            return new LevelOutcome(region, heights, flat, band, cut, fill, deepest, outside);
         }
 
         /// <summary>The steepest gradient (rise over run) between neighbouring samples in the band, planned or original.</summary>
-        private static float MaxGradient(FlattenPlan plan, HeightField field, bool planned)
+        private static float MaxGradient(in LevelOutcome plan, float spacing, HeightSampler sample, ILevelArea area, bool planned)
         {
             var r = plan.Region;
-            var spacing = plan.Spacing;
-            var cx = (int)math.round(plan.Centre.x / spacing);
-            var cz = (int)math.round(plan.Centre.y / spacing);
             var max = 0f;
             for (var z = r.YMin; z < r.YMax - 1; z++)
             {
                 for (var x = r.XMin; x < r.XMax - 1; x++)
                 {
-                    var d = math.length(math.max(math.abs(new float2(x - cx, z - cz) * spacing) - plan.HalfSide, 0f));
-                    if (d <= 0f || d > plan.Band)
+                    var d = area.Distance(new float2(x, z) * spacing);
+                    if (d <= 1e-4f || d > plan.Band)
                     {
                         continue;
                     }
 
-                    var h = planned ? plan.HeightAt(x, z) : field[x, z];
-                    var hx = planned ? plan.HeightAt(x + 1, z) : field[x + 1, z];
-                    var hz = planned ? plan.HeightAt(x, z + 1) : field[x, z + 1];
+                    var h = planned ? plan.HeightAt(x, z) : sample(x, z);
+                    var hx = planned ? plan.HeightAt(x + 1, z) : sample(x + 1, z);
+                    var hz = planned ? plan.HeightAt(x, z + 1) : sample(x, z + 1);
                     var gx = (hx - h) / spacing;
                     var gz = (hz - h) / spacing;
                     max = math.max(max, math.sqrt(gx * gx + gz * gz));

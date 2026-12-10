@@ -2,7 +2,7 @@
 
 ## 1. Levelling planner
 
-- [ ] 1.1 Refactor `Simulation/Terrain/Editing/TerrainFlatten.cs` so the flat-height, blend band and limit code works on an area shape (distance-to-area), keeping the manual Flatten surface square behaviour and its tests unchanged.
+- [x] 1.1 Refactor `Simulation/Terrain/Editing/TerrainFlatten.cs` so the flat-height, blend band and limit code works on an area shape (distance-to-area), keeping the manual Flatten surface square behaviour and its tests unchanged.
 - [ ] 1.2 Add a `StationLevelling` planner for an `OrientedRect` (footprint plus 8 m apron on the given sides): flat height = mean of the untouched ground, blend band by `FlattenLimits.Default`, cut, fill, reshaped area, deepest change, and the trees, boulders and outcrops in area plus band. Unit tests: flat inside, no step at either band edge, band ≤ 30°, ground beyond the band untouched, diagonal station.
 - [ ] 1.3 Add the refusal rules: deepest change > 8 m ("too steep to level"), and conflicts with built lift footprints and corridors, buildings and parking lots, the road, built slope outlines and the revealed play area, each with its reason. Unit tests per reason.
 - [ ] 1.4 Add a levelled terrain view that wraps a lift terrain interface and returns planned levelled heights (and steepness) inside planned regions, base terrain elsewhere; levellings planned base, mid, top in order, each on the previous result. Unit tests.
