@@ -271,6 +271,15 @@ Multi-day passes are bought for the whole stay. If the conditions turn bad (rain
 
 The pass price is accepted or refused as above, but the purchase now happens at a **sales point**: a lift pass office (120 sales per game hour) or the ticket window at every lift's base station (30 per hour). Visitors pick the one with the shortest walk plus wait, so a single busy window builds a line that a nearby office relieves. A visitor in line for more than 45 minutes gives up and pays nothing that day (a day visitor goes home; a stay guest tries again tomorrow), so slow sales points cost both income and mood.
 
+### Season pass and price periods (game-play-lift-pass-types-periods)
+
+- **Five pass types:** 1, 3, 5 and 7 days and the **Season** pass (`pass-season`, default Tl 450, 0 to 999). Prices are base prices; the season pass is never part of a stay guest's combination.
+- **Price periods:** every season date is **peak** (20 December–6 January, 1 February–10 March, Easter Sunday −9 to +8 days), **standard** (the other spring days) or **low** (1 November–19 December, 7–31 January, 17–30 April; the Easter weeks win over late April). Each period has a percentage, 50 % to 200 % in steps of 5, default 100 %. A 1/3/5/7-day pass costs its base price × today's percentage, rounded half up and limited to 0–999 (Tl 45 at 120 % is Tl 54). The season pass ignores periods.
+- **The moment of service decides the price:** a visitor pays the period price of the day they are served; a stay guest still buys the cheapest combination, at those prices, and a later period change does not touch what they paid.
+- **Season-pass sale:** once per season, in the arrivals of the first open day on which day visitors can come (a parking lot and a ski loop), at the latest 31 December, local skiers buy `round(40 × reputation factor × acceptance)` passes. Acceptance is 1 up to 8 × the standard-period 1-day price, 0 from 16 ×, linear in between (Tl 450 vs Tl 45: 30 passes, Tl 13,500). The money is Lift passes income without a structure. The numbers are in `balance.json` (`seasonPasses`).
+- **Sales counts:** passes sold per type, today and this season (a 7 + 3-day stay counts one of each; the season pass counts its holders), shown in the Lift passes panel.
+- Still later: the value-for-money refusal at the pass office and the day-visitor price factor (until then prices up to 200 % have no downside), discounts, afternoon, beginner and pedestrian passes, and selling season passes in the off-season.
+
 ### Accommodation value
 
 Room value depends on the room, its building and the season. The full model is in [accomodations.md](accomodations.md) §6:
@@ -384,7 +393,7 @@ The first playable version (game plan §15) needs:
 - **Later:**
   - Accommodation and its value model.
   - Food, rental, ski school, shops and other buildings.
-  - Multi-day and season passes, discounts and price periods.
+  - Discounts (child, youth, senior, family, group), afternoon, beginner and pedestrian passes, and season-pass sales in the off-season (multi-day passes, the season pass and price periods exist: see below).
   - Loans and overdraft.
   - Staff roles beyond operators and technicians.
   - The pricing panel with market band.
@@ -396,7 +405,7 @@ The first playable version (game plan §15) needs:
 - **Price list** (`DefaultPrices.List` in `Mogul.Simulation.Economy`, now read from the balance file `Assets/Mogul/Content/Resources/Economy/balance.json`, game-economy-balance-parameters): one table keyed by catalogue ids. Every lift type has a price per station, a price per metre and a running cost per game hour (Button lift Tl 40,000 / Tl 120 / Tl 25 up to Cable car 150 Tl 6,500,000 / Tl 5,000 / Tl 900; see §4); every hotel and apartment design has a build cost and a running cost per game hour, Luxurious above Regular and bigger above smaller. Clearing costs Tl 150 per tree and Tl 600 per boulder or outcrop; terrain edits Tl 8 per m³ of earth moved and Tl 2 per m² reshaped. The same file holds the starting balance, rounding steps, option, land and research prices, wages, inspection fees, visitor money and the player price ranges; nothing economic is a code constant any more. Service buildings, venues and ski schools are not priced yet and still build for free.
 - **Build costs:** a lift costs two stations plus its length in whole metres times the price per metre plus the corridor trees (a 640 m T-bar is Tl 360,000 with a tree or two, the total rounded as in §4); an apartment its design plus the trees under it; a flatten its earthworks plus the trees and rocks it clears. Every build tool shows the price and its parts in the step bar and charges exactly that on Confirm or Place. A build that costs more than the balance, or any build while the balance is negative, cannot be confirmed (no overdraft for building).
 - **Running costs:** running lifts and standing apartments accrue their hourly cost every simulation step over game (calendar) time and are booked once per game hour in whole Taler, carrying the rounding remainder. Bookings may take the balance below zero. Lifts cost money only while their drive runs; there are no opening hours yet, so a running lift also costs at night.
-- **Lift pass prices:** 1-, 3-, 5- and 7-day passes (defaults Tl 45, 120, 190, 250; 0 to 999) set in the Lift passes panel of the Resort menu and saved with the game. Nothing sells them yet.
+- **Lift pass prices:** 1-, 3-, 5- and 7-day passes (defaults Tl 45, 120, 190, 250; 0 to 999) set in the Lift passes panel of the Resort menu and saved with the game. Since game-play-guest-amenities they are sold at sales points; game-play-lift-pass-types-periods adds the season pass and the price periods (§7).
 
 ### Implemented so far (game-play-finance-panel)
 
@@ -405,6 +414,14 @@ The first playable version (game plan §15) needs:
 - **Records:** `FinanceRecords` keeps totals per category and per structure for today, this month and the season year (1 November to 31 October), the closing balance of every day of the season year, and monthly results (earlier season years keep their 12 months). Saved with the game (format 24).
 - **Lift-pass share:** at the day change the day's Lift passes income is shared over the lifts by rides times vertical rise in whole metres (remainder to the largest weight, ties to the lowest id). This only changes the per-structure figures.
 - **Finance panel:** Resort menu, Finances: tabs Today, This month and Season, summary with Profit or Loss, one row per category with money, a balance line chart, a result-per-month bar chart (losses hatched below zero), and the structures sorted by operating profit (income minus running costs; build cost shown separately) with a flip button. Tapping a chart shows its value in a caption; tapping a structure row selects it and moves the camera there. Not yet: daily report, season summary, pricing panel, CSV export.
+
+### Implemented so far (game-play-lift-pass-types-periods)
+
+- **Season pass** as a fifth pass type (Tl 450 default) and **price periods** with a percentage each (50–200 %, steps of 5, default 100 %), applied to the 1/3/5/7-day passes at the moment of service (§7).
+- **Season-pass sale** to local skiers once per season (base 40 × reputation factor × price acceptance), booked as Lift passes income; **holders** come as day visitors before the paying ones (0.1 of them on weekdays, 0.35 on Saturday and Sunday), take parking spaces and never buy a pass ([visitors.md](visitors.md) §6).
+- **Sales counts** per pass type, today and this season.
+- **Lift passes panel:** five rows with the price per day (or `= N.N day passes`), `Today Tl X` when the period changes the price and the sales; a Price periods section with date ranges, a demand preview (the period's base demand as a share of peak, not a forecast) and − / + by 5 %; "Today: Low period, until 31 January". The body scrolls; Apply and Cancel stay at the bottom.
+- **Saving:** format 33 keeps the percentages, the sale, the counts and the holder flag; older saves load at 100 % with no holders and this season's sale still to come.
 
 ## 13. Open questions
 

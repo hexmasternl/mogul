@@ -169,7 +169,7 @@ The first day of a season (November to April) that the resort is open is the sea
 
 ### Pricing by period
 
-The player can set lift-pass prices for **peak** (Christmas, February holidays, Easter), **standard** and **low** periods. The calendar shows which period each week falls in.
+The player sets a percentage for each lift-pass price period (game-play-lift-pass-types-periods, [financial.md](financial.md) §7): **peak** (Christmas and New Year 20 December–6 January, the February holidays 1 February–10 March, and the Easter weeks), **low** (the early season to 19 December, 7–31 January and the closing weeks 17–30 April, unless the Easter weeks fall there) and **standard** (the other spring days). The periods follow the phase dates above, from the same lookup (`SeasonPhases`), so prices change by themselves with the calendar. Each percentage runs from 50 % to 200 % in steps of 5 (default 100 %) and applies to the 1-, 3-, 5- and 7-day passes; the season pass keeps one price. The Lift passes panel shows today's period and the date it ends, and each period's base demand as a share of peak. **Later:** a calendar that shows the period of each week.
 
 ## 7. End of season and off-season
 
@@ -197,7 +197,7 @@ A later option (game plan §12) is a playable summer season with hiking and biki
 The first playable version (game plan §15) needs only part of this:
 
 - **In:** calendar date and weekday, the 1 November to 30 April season, the day loop, pause and speed controls with night fast-forward, calculated sun position driving lighting and shadows, lift hours from daylight, phase-based demand, and a simple season-end summary.
-- **Later:** weather, snow melt by sun exposure, snowmaking, Easter and holiday waves, per-period pricing, night skiing, the off-season build-time budget, and the summer season.
+- **Later:** weather, snow melt by sun exposure, snowmaking, Easter and holiday waves, night skiing, the off-season build-time budget, and the summer season. Per-period lift-pass pricing exists since game-play-lift-pass-types-periods (§6).
 
 ## 10. Open questions
 

@@ -33,4 +33,4 @@ Before starting, check that `game-economy-balance-parameters` is on `development
 
 - [x] 6.1 Run `EconomyBalanceTests` and `FirstResortPlayThroughTests`; adjust only expected numbers that season-pass holders change and explain them in the PR.
   - Both pass unchanged (6 + 1 tests): with every percentage at 100 % the day-pass targets stay, and the reference numbers are computed from the balance, not from a session run with holders, so no expected number needed adjusting. The change's own edit-mode classes (186 tests incl. saving, balance and speed determinism) and the play-mode `LiftPassesPanelTests` (17) pass.
-- [ ] 6.2 Update `docs/financial.md` §7 and §12 (season pass, periods, sales counts, what is still later), `docs/seasons.md` §6 and §9 (pricing by period exists), and `docs/visitors.md` §6 and §7 (season-pass holders as day visitors, no pass line).
+- [x] 6.2 Update `docs/financial.md` §7 and §12 (season pass, periods, sales counts, what is still later), `docs/seasons.md` §6 and §9 (pricing by period exists), and `docs/visitors.md` §6 and §7 (season-pass holders as day visitors, no pass line).
