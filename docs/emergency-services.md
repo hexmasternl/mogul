@@ -168,6 +168,10 @@ The first version ([openspec change game-play-lift-maintenance](../openspec/chan
 
 **Inspections (game-play-lift-inspections).** A lift that fails its yearly inspection has to be serviced or repaired by a mechanic before its re-inspection: the failed inspection's required work (Full service, or Repair for a broken-down lift) makes the lift count as due for service even at 80 % or more, and a mechanic who finishes it books the re-inspection for the first 07:00 at least one game hour later. A lift without a Valid certificate, or one that waits for an incident inspection, stays stopped after the work ("running again" is raised only when it starts), so neglected lifts cost the player the whole season. A breakdown that is still open after 4 game hours with riders on the line is a major incident, which takes 3 reputation points and needs an incident inspection after the repair. See [lifts.md](lifts.md) §8 and the [lift inspections spec](../openspec/changes/game-play-lift-inspections/specs/lift-inspections/spec.md).
 
+**Mechanic pool (game-play-mechanic-pool).** Mechanics are hired into **one resort-wide pool** from the **Staff** panel (Resort menu, below Land), not at a garage. The pool holds up to 4 mechanics per built maintenance garage; without a garage Hire mechanic is disabled ("Build a maintenance garage first to hire mechanics"), and at the cap it says "Build another maintenance garage to hire more". A new mechanic's home garage is the garage with the fewest mechanics (lowest garage id on a tie); their snowmobile parks there. The Staff panel lists every mechanic with home garage and activity, the wage per mechanic and in total, and how many groomers had a driver last night; Dismiss asks for Confirm or Cancel. The garage panel only lists its mechanics' activities and has a **Manage mechanics** button that opens the Staff panel.
+
+**Mechanics drive the groomers.** At 19:00, before the night run is planned, every mechanic who is idle at their garage or riding back to it (no claimed lift job) is free to drive a groomer. Free mechanics first take the groomers of their own garage (winch groomer first), then the remaining free mechanics take the remaining groomers, winch first, then by garage id. A driver of another garage rides there on their snowmobile at 30 km/h first, so that groomer starts later and must be back in time for the ride home. Drivers take no lift jobs at night, can't be dismissed ("Driving tonight"), and are idle at their home garage by 08:00. Mechanics who don't drive keep looking for lift work as before. Saves keep each groomer's driver and the shortfall flags below; older saves load with no drivers until the next 19:00.
+
 ## 4. Piste grooming
 
 ### What grooming does
@@ -196,9 +200,9 @@ The night run starts at **19:00**, while the day still runs at normal speed (vis
 
 Every piste has a **Grooming switch**, on when the piste is built. The player switches it off and on in the piste's details panel (also while paused); a change after 19:00 counts from the next night. A piste with grooming off is left to form moguls on purpose.
 
-At 19:00 the run is planned once for all groomers: the pistes with grooming on are taken **oldest last groomed first**, then higher mogul level, then lower piste number. Each goes to the groomer that can groom it, finishes it earliest and still gets home by 08:00. A piste that fits no groomer is skipped for the night, and smaller pistes after it may still fit. Skipped pistes keep ageing and come first the next night.
+At 19:00 the run is planned once for the groomers that have a driver (§3, mechanic pool); a groomer without a driver stays parked. The pistes with grooming on are taken **oldest last groomed first**, then higher mogul level, then lower piste number. Each goes to the groomer that can groom it, finishes it earliest and still gets home by 08:00. A piste that fits no groomer is skipped for the night, and smaller pistes after it may still fit. Skipped pistes keep ageing and come first the next night.
 
-Later versions may add a fuller grooming plan (every other night, automatic, groom tonight, priorities), a grooming panel with hours needed against hours available, drivers and running costs, and weather effects ([weather.md](weather.md) §6): grooming during heavy snowfall is less useful, grooming wet snow before a hard frost makes ice, and storms stop grooming on exposed upper pistes.
+Later versions may add a fuller grooming plan (every other night, automatic, groom tonight, priorities), a grooming panel with hours needed against hours available, separate drivers and running costs, and weather effects ([weather.md](weather.md) §6): grooming during heavy snowfall is less useful, grooming wet snow before a hard frost makes ice, and storms stop grooming on exposed upper pistes.
 
 ### Moguls: what happens without grooming
 
@@ -213,7 +217,7 @@ A piste that is not groomed turns into **moguls**. Its **mogul level** follows t
 
 - **Grooming** resets the piste to level 0 in one night, whatever its level.
 - Moguls building faster with traffic or steepness, and new snow softening or hiding them, wait for later versions.
-- When a piste with grooming on reaches level 1, one **Warning** notification is raised that morning (one per morning, naming the first piste and how many others): the groomers couldn't reach it in 5 nights, there is no maintenance garage, or a black piste needs a winch groomer. It suggests another maintenance garage or a winch groomer; Show me moves the camera to the piste. Pistes with grooming off never raise it.
+- When a piste with grooming on reaches level 1, one **Warning** notification is raised that morning (one per morning, naming the first piste and how many others). Its reason is the first that fits the first piste: there is no maintenance garage (build one); a black piste and no winch groomer (convert one); on a night the piste was skipped a groomer able to groom it stood parked without a driver ("Hire more mechanics: 2 of 4 groomers had no driver last night", with an **Open Staff** action); otherwise the groomers couldn't reach it in 5 nights (build another maintenance garage for more groomers). Show me moves the camera to the piste. Pistes with grooming off never raise it.
 
 ### Moguls change the piste's difficulty
 

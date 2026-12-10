@@ -22,4 +22,4 @@
 ## 4. Saving and wrap-up
 
 - [x] 4.1 Save each groomer's driver for a run in progress and each slope's `MissedForLackOfDriver`; older saves load with no drivers and flags false (design §5). Verify with edit-mode round-trip tests saved at 23:00.
-- [ ] 4.2 Run the full edit-mode and play-mode suites and fix failures; update `docs/emergency-services.md` §3–4 for the shared mechanic pool and groomer drivers.
+- [x] 4.2 Run the full edit-mode and play-mode suites and fix failures; update `docs/emergency-services.md` §3–4 for the shared mechanic pool and groomer drivers.
