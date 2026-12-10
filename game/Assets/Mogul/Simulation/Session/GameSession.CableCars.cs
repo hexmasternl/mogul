@@ -188,7 +188,7 @@ namespace Mogul.Simulation.Lifts.CableCar
             var price = session.QuoteCableCarLine(plan);
             var paid = session.ChargeBuild(price, Quote, TypeId);
             return paid.IsOk
-                ? new BuildCableCarResult(session.AddCableCar(plan), plan, price, paid)
+                ? new BuildCableCarResult(session.AddCableCar(session.Levelled(plan, plan.Levellings)), plan, price, paid)
                 : new BuildCableCarResult(null, plan, price, paid);
         }
     }

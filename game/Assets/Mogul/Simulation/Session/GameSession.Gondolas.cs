@@ -121,7 +121,7 @@ namespace Mogul.Simulation.Lifts.Gondola
             var price = session.QuoteGondolaLine(plan);
             var paid = session.ChargeBuild(price, Quote, TypeId);
             return paid.IsOk
-                ? new BuildGondolaLiftResult(session.AddGondolaLift(plan), plan, price, paid)
+                ? new BuildGondolaLiftResult(session.AddGondolaLift(session.Levelled(plan, plan.Levellings)), plan, price, paid)
                 : new BuildGondolaLiftResult(null, plan, price, paid);
         }
     }

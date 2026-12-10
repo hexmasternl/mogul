@@ -2,6 +2,7 @@ using System.Linq;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Terrain.Editing;
 using Mogul.Simulation.Terrain.Generation;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -46,6 +47,43 @@ namespace Mogul.Tests.Terrain
             CollectionAssert.AreEqual(original.Heights, session.Field.Heights, "the ground is unchanged before Confirm");
             Assert.IsFalse(session.RemovedTrees.Contains(0));
             Assert.AreEqual(0, edits);
+        }
+
+        [Test]
+        public void Confirm_AppliesTheLevelling_ClearsItsTrees_AndBuildsARunningLift()
+        {
+            var session = Session(out var original);
+            SampleRect? edited = null;
+            int[] trees = null;
+            session.TerrainEdited += r => edited = r;
+            session.TreesCleared += t => trees = trees == null ? t : trees.Concat(t).ToArray();
+            var plan = session.PlanTowLine(TowLiftCatalogue.Button, Base, Top);
+            var quote = session.QuoteTowLine(plan);
+            var balance = session.BalanceTaler;
+            var result = new BuildTowLiftCommand(TowLiftCatalogue.ButtonId, Base, Top, quote).Execute(session);
+            Assert.IsTrue(result.Built, string.Join(", ", result.Plan.Issues));
+            Assert.AreEqual(balance - quote.TotalTaler, session.BalanceTaler, "charged once, the shown total");
+            Assert.IsNotNull(edited);
+            var level = plan.Levellings[0];
+            Assert.AreEqual(level.FlatHeight, session.Field.AltitudeAt(Base.x, Base.y), 0.02f, "flat under the base station");
+            Assert.AreEqual(level.FlatHeight, session.Field.AltitudeAt(Base.x, Base.y - 10f), 0.02f, "and its apron");
+            Assert.Less(session.Field.SteepnessAt(Base.x, Base.y - 4f, 2f), 1f);
+            Assert.IsTrue(session.RemovedTrees.Contains(0));
+            CollectionAssert.Contains(trees, 0);
+            Assert.IsFalse(session.RemovedTrees.Contains(1));
+            Assert.AreEqual(original.Heights[0], session.Field.Heights[0], "far ground untouched");
+            Assert.AreEqual(1, session.Lifts.TowLifts.Count);
+        }
+
+        [Test]
+        public void AnUnaffordableLevelledLift_ChangesNothing()
+        {
+            var session = Session(out var original);
+            session.Ledger.Set(10);
+            var result = new BuildTowLiftCommand(TowLiftCatalogue.ButtonId, Base, Top).Execute(session);
+            Assert.IsFalse(result.Built);
+            CollectionAssert.AreEqual(original.Heights, session.Field.Heights);
+            Assert.IsFalse(session.RemovedTrees.Contains(0));
         }
     }
 }
