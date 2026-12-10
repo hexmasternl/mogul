@@ -711,6 +711,13 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
+            // On the way to a lift by shuttle: at the stop, queue for the bus (game-play-parking-roads-shuttle 4.5).
+            if (node.Kind == NetworkNodeKind.BusStop && v.Route.Count > 0 && _network.Edge(v.Route[0])?.From == v.Node)
+            {
+                FollowRoute(v);
+                return;
+            }
+
             // A toilet at a lift top or slope end below 35 comfort (game-play-guest-amenities design §5).
             if (TryWalkToToilet(world, v, node))
             {
@@ -814,6 +821,12 @@ namespace Mogul.Simulation.Visitors
             if (next.Kind == NetworkEdgeKind.Ride)
             {
                 Join(v, next.RefId);
+                return;
+            }
+
+            if (next.Kind == NetworkEdgeKind.Bus)
+            {
+                TakeBus(v, next);
                 return;
             }
 
@@ -1060,7 +1073,7 @@ namespace Mogul.Simulation.Visitors
                         continue;
                     }
 
-                    var d = dist[u] + e.Length;
+                    var d = dist[u] + e.Cost; // seconds: walking time, or the bus time (design D6)
                     if (d < dist[e.To])
                     {
                         dist[e.To] = d;
@@ -1284,7 +1297,7 @@ namespace Mogul.Simulation.Visitors
 
             v.State = VisitorState.Walking;
             v.Route.Clear();
-            var choice = NearestStart(v, _network.Nodes[home]);
+            var choice = WithBus(v, _network.Nodes[home], NearestStart(v, _network.Nodes[home]));
             if (choice < 0)
             {
                 v.State = VisitorState.InAccommodation;

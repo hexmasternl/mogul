@@ -185,7 +185,7 @@ namespace Mogul.Presentation.Visitors
         /// <summary>The clip pose of a visitor on the ground; a glide through a zone is drawn skiing (game-play-piste-lift-connections 6.2).</summary>
         public static string GroundPose(Visitor v) =>
             v.State is VisitorState.Skiing or VisitorState.InLesson || VisitorSystem.IsGliding(v) ? "Run_Straight"
-            : v.State is VisitorState.Queueing or VisitorState.Stuck ? "Stand_Hold" : "Walk_Carry";
+            : v.State is VisitorState.Queueing or VisitorState.Stuck or VisitorState.AtBusStop ? "Stand_Hold" : "Walk_Carry";
 
         private string PoseOf(Visitor v, GameSession session)
         {

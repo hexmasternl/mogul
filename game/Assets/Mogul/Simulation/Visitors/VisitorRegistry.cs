@@ -227,7 +227,8 @@ namespace Mogul.Simulation.Visitors
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
         public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding
-                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving || State == VisitorState.InLesson;
+                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving || State == VisitorState.InLesson
+                                 || State == VisitorState.AtBusStop;
     }
 
     /// <summary>A group that arrives, stays and leaves together, sharing home, stay and plan (design §1).</summary>
