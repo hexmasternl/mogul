@@ -139,6 +139,61 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.That(provider.Score(Factors.Segment(SkillProfile.Intermediate, VisitorBudget.Luxury)), Is.LessThan(standard));
         }
 
+        // ---- 2.4 services checklist and mountain bonus ----
+
+        [Test]
+        public void First_aid_locked_leaves_it_off_the_checklist()
+        {
+            var provider = new ServicesProvider(new FixedServices(new ServiceChecklist(1, 2, false)),
+                Factors.AllExcept(Features.RescueStation, Features.MedicalCentre));
+
+            Assert.That(provider.IsAvailable, Is.True);
+            Assert.That(Factors.Score(provider, 500f, Factors.Segment(SkillProfile.Intermediate)), Is.EqualTo(100f));
+            Assert.That(provider.Checklist.FirstAidExists, Is.False);
+        }
+
+        [Test]
+        public void First_aid_available_but_not_built_scores_below_hundred()
+        {
+            var provider = new ServicesProvider(new FixedServices(new ServiceChecklist(1, 2, false)),
+                Factors.Only(Features.SkiSchool, Features.MedicalCentre));
+
+            Assert.That(Factors.Score(provider, 500f, Factors.Segment(SkillProfile.Intermediate)), Is.EqualTo(50f));
+        }
+
+        [Test]
+        public void A_checklist_without_items_makes_services_unavailable()
+        {
+            var list = new ServiceChecklist(1, 2, true, rentalExists: true, rental: true, parkingExists: true, parkingSpaces: 100);
+            Assert.That(new ServicesProvider(new FixedServices(list), Factors.Only(Features.MaintenanceGarage, Features.Slopes)).IsAvailable, Is.False);
+            Assert.That(new ServicesProvider(new FixedServices(list), Factors.Only(Features.ParkingLot)).IsAvailable, Is.True);
+            Assert.That(new ServicesProvider(new FixedServices(new ServiceChecklist(0, 0, false, skiSchoolExists: false, firstAidExists: false)),
+                Factors.AllAvailable).IsAvailable, Is.False, "no item's system exists");
+        }
+
+        [Test]
+        public void Only_valley_venues_available_grant_the_mountain_bonus()
+        {
+            var segment = Factors.Segment(SkillProfile.Intermediate);
+            var valleyOnly = new FoodAndDrinkProvider(new FixedSeats(100, 0), Factors.Only(Features.Bar));
+            var withMountain = new FoodAndDrinkProvider(new FixedSeats(100, 0), Factors.Only(Features.Bar, Features.Restaurant));
+
+            var bonus = Factors.Score(valleyOnly, 500f, segment);
+            var without = Factors.Score(withMountain, 500f, segment);
+
+            Assert.That(valleyOnly.MountainVenueAvailable, Is.False);
+            Assert.That(withMountain.MountainVenueAvailable, Is.True);
+            Assert.That(bonus, Is.EqualTo(without + Factors.Tuning.MountainSeatBonus).Within(1e-3f));
+        }
+
+        [Test]
+        public void A_locked_mountain_design_does_not_require_mountain_seats()
+        {
+            var provider = new FoodAndDrinkProvider(new FixedSeats(100, 0), Factors.AllAvailable,
+                id => id == "venue.restaurant.regular" || id.StartsWith("venue.bar."));
+            Assert.That(provider.MountainVenueAvailable, Is.False);
+        }
+
         [Test]
         public void Best_comfort_is_the_most_comfortable_available_lift_type()
         {

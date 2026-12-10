@@ -1,4 +1,6 @@
+using System;
 using System.Globalization;
+using Mogul.Simulation.Services.FoodAndDrink;
 using Mogul.Simulation.Progression;
 using Mogul.Simulation.Services;
 using Mogul.Simulation.Services.SkiSchool;
@@ -27,7 +29,8 @@ namespace Mogul.Simulation.Economy.ResortValue
 
     /// <summary>
     /// Food &amp; drink (resort-value.md §3): ratio curve of seats ÷ (D × 0.35), +10 (max 100) when at least 30 % of
-    /// the seats are on the mountain.
+    /// the seats are on the mountain. When no venue that can stand on the mountain is available, any resort with
+    /// seats gets the bonus (design §7).
     /// </summary>
     public sealed class FoodAndDrinkProvider : IResortFactorProvider
     {
@@ -37,15 +40,50 @@ namespace Mogul.Simulation.Economy.ResortValue
         private float _score;
 
         private readonly IFeatureAvailability _features;
+        private readonly Func<string, bool> _designUnlocked;
 
         /// <param name="features">The game's available features; null treats every feature as available.</param>
-        public FoodAndDrinkProvider(ISeatSource source, IFeatureAvailability features = null)
+        /// <param name="designUnlocked">
+        /// An extra check per venue design id (the session passes the research locks); null accepts every design of an
+        /// available kind.
+        /// </param>
+        public FoodAndDrinkProvider(ISeatSource source, IFeatureAvailability features = null, Func<string, bool> designUnlocked = null)
         {
             _source = source;
             _features = features;
+            _designUnlocked = designUnlocked;
         }
 
+        /// <summary>Whether a venue design that can stand on the mountain is available, so the mountain bonus needs mountain seats.</summary>
+        public bool MountainVenueAvailable
+        {
+            get
+            {
+                foreach (var design in VenueCatalogue.All)
+                {
+                    if (design.PlacementClass == VenuePlacementClass.Mountain && FeatureGate.Is(_features, FeatureOf(design.Kind))
+                        && (_designUnlocked == null || _designUnlocked(design.Id)))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>The feature of a venue kind.</summary>
+        public static string FeatureOf(VenueKind kind) => kind switch
+        {
+            VenueKind.Restaurant => Features.Restaurant,
+            VenueKind.Bar => Features.Bar,
+            _ => Features.Dancing,
+        };
+
         public ResortFactor Factor => ResortFactor.FoodAndDrink;
+
+        /// <summary>Whether the last calculation required mountain seats for the bonus (a mountain venue is available).</summary>
+        public bool MountainSeatsExpected { get; private set; } = true;
 
         /// <summary>The venues exist and at least one food and drink feature is available.</summary>
         public bool IsAvailable => _source != null && FeatureGate.Any(_features, FeatureGroup.FoodAndDrink);
@@ -57,7 +95,8 @@ namespace Mogul.Simulation.Economy.ResortValue
             _needed = context.PeakDemand * t.SeatsPerVisitor;
             var ratio = _needed > 0f ? _seats.Seats / _needed : _seats.Seats > 0 ? float.MaxValue : 0f;
             var score = PiecewiseLinear.Evaluate(t.RatioCurve, ratio);
-            if (_seats.Seats > 0 && _seats.MountainSeats >= t.MountainSeatShare * _seats.Seats)
+            MountainSeatsExpected = MountainVenueAvailable;
+            if (_seats.Seats > 0 && (_seats.MountainSeats >= t.MountainSeatShare * _seats.Seats || !MountainSeatsExpected))
             {
                 score += t.MountainSeatBonus;
             }
@@ -73,16 +112,18 @@ namespace Mogul.Simulation.Economy.ResortValue
     }
 
     /// <summary>
-    /// The services checklist (resort-value.md §3). An item whose game system does not exist yet is left out of the
-    /// mean (its <c>…Exists</c> flag is false).
+    /// The services checklist (resort-value.md §3). An item whose game system does not exist yet, or whose feature is
+    /// not available (<see cref="Within"/>), is left out of the mean (its <c>…Exists</c> flag is false).
     /// </summary>
     public readonly struct ServiceChecklist
     {
         private readonly float? _rentalScore;
 
         public ServiceChecklist(int skiSchools, int instructors, bool firstAid, bool rentalExists = false, bool rental = false,
-            bool parkingExists = false, int parkingSpaces = 0, float? rentalScore = null)
+            bool parkingExists = false, int parkingSpaces = 0, float? rentalScore = null, bool skiSchoolExists = true, bool firstAidExists = true)
         {
+            SkiSchoolExists = skiSchoolExists;
+            FirstAidExists = firstAidExists;
             SkiSchools = skiSchools;
             Instructors = instructors;
             FirstAid = firstAid;
@@ -92,6 +133,12 @@ namespace Mogul.Simulation.Economy.ResortValue
             ParkingSpaces = parkingSpaces;
             _rentalScore = rentalScore;
         }
+
+        /// <summary>The ski school item is on the checklist.</summary>
+        public bool SkiSchoolExists { get; }
+
+        /// <summary>The first-aid item is on the checklist.</summary>
+        public bool FirstAidExists { get; }
 
         public int SkiSchools { get; }
 
@@ -114,6 +161,21 @@ namespace Mogul.Simulation.Economy.ResortValue
         public bool ParkingExists { get; }
 
         public int ParkingSpaces { get; }
+
+        /// <summary>The items on the checklist for every skill (ski school, first aid, parking); rental is extra for beginners and novices.</summary>
+        public int CommonItems => (SkiSchoolExists ? 1 : 0) + (FirstAidExists ? 1 : 0) + (ParkingExists ? 1 : 0);
+
+        /// <summary>
+        /// This checklist with only the items whose feature is available (design §7): ski school (ski school), first aid
+        /// (rescue station or medical centre), parking (parking lot) and rental (ski rental). Null keeps every item.
+        /// </summary>
+        public ServiceChecklist Within(IFeatureAvailability features) => features == null
+            ? this
+            : new ServiceChecklist(SkiSchools, Instructors, FirstAid,
+                RentalExists && features.IsAvailable(Features.Rental), Rental,
+                ParkingExists && features.IsAvailable(Features.ParkingLot), ParkingSpaces, _rentalScore,
+                SkiSchoolExists && features.IsAvailable(Features.SkiSchool),
+                FirstAidExists && features.AnyAvailable(Features.FirstAid));
     }
 
     /// <summary>Where Services reads its checklist.</summary>
@@ -198,9 +260,10 @@ namespace Mogul.Simulation.Economy.ResortValue
     }
 
     /// <summary>
-    /// Services (resort-value.md §3): the mean of the checklist items whose systems exist. Ski school 100 with
-    /// instructors, 50 without, 0 when none is built; first aid 100 when built; rental (beginners and novices only)
-    /// 100 / 50 / 0; parking as the ratio curve of spaces ÷ D.
+    /// Services (resort-value.md §3): the mean of the checklist items whose systems exist and whose features are
+    /// available (design §7). Ski school 100 with instructors, 50 without, 0 when none is built; first aid 100 when
+    /// built; rental (beginners and novices only) 100 / 50 / 0; parking as the ratio curve of spaces ÷ D. Without any
+    /// item, Services is not available.
     /// </summary>
     public sealed class ServicesProvider : IResortFactorProvider
     {
@@ -221,17 +284,49 @@ namespace Mogul.Simulation.Economy.ResortValue
 
         public ResortFactor Factor => ResortFactor.Services;
 
-        /// <summary>The services exist and at least one checklist feature (ski school, first aid, parking, rental) is available.</summary>
-        public bool IsAvailable => _source != null && FeatureGate.Any(_features, Features.ServiceChecklist);
+        /// <summary>
+        /// The services exist and the checklist has at least one item whose feature is available (ski school, first
+        /// aid, parking, rental); a checklist with zero items leaves Services out.
+        /// </summary>
+        public bool IsAvailable
+        {
+            get
+            {
+                if (_source == null || !FeatureGate.Any(_features, Features.ServiceChecklist))
+                {
+                    return false;
+                }
+
+                var list = _source.Checklist().Within(_features);
+                return list.CommonItems > 0 || list.RentalExists;
+            }
+        }
+
+        /// <summary>The checklist of the last calculation, with only the available items.</summary>
+        public ServiceChecklist Checklist => _list;
 
         public void Prepare(in FactorContext context)
         {
-            _list = _source.Checklist();
-            var school = _list.SkiSchools == 0 ? 0f : _list.Instructors > 0 ? 100f : 50f;
-            var firstAid = _list.FirstAid ? 100f : 0f;
-            var sum = school + firstAid;
-            var items = 2;
-            _lowestOther = System.Math.Min(school, firstAid);
+            _list = _source.Checklist().Within(_features);
+            var sum = 0f;
+            var items = 0;
+            _lowestOther = 100f;
+            if (_list.SkiSchoolExists)
+            {
+                var school = _list.SkiSchools == 0 ? 0f : _list.Instructors > 0 ? 100f : 50f;
+                sum += school;
+                items++;
+                _lowestOther = System.Math.Min(_lowestOther, school);
+            }
+
+            if (_list.FirstAidExists)
+            {
+                var firstAid = _list.FirstAid ? 100f : 0f;
+                sum += firstAid;
+                items++;
+                _lowestOther = System.Math.Min(_lowestOther, firstAid);
+            }
+
             if (_list.ParkingExists)
             {
                 var demand = context.PeakDemand;
@@ -241,8 +336,11 @@ namespace Mogul.Simulation.Economy.ResortValue
                 _lowestOther = System.Math.Min(_lowestOther, parking);
             }
 
-            _score = PiecewiseLinear.ClampScore(sum / items);
-            _beginnerScore = _list.RentalExists ? PiecewiseLinear.ClampScore((sum + _list.RentalScore) / (items + 1)) : _score;
+            _beginnerScore = _list.RentalExists ? PiecewiseLinear.ClampScore((sum + _list.RentalScore) / (items + 1)) : items > 0 ? sum / items : 0f;
+
+            // Only the rental is on the checklist (every other item locked): the other skills have nothing to judge by,
+            // so they take the rental score as well rather than an arbitrary number.
+            _score = items > 0 ? PiecewiseLinear.ClampScore(sum / items) : _beginnerScore;
         }
 
         public float Score(in VisitorSegment segment) => UsesRental(segment.Skill) ? _beginnerScore : _score;
