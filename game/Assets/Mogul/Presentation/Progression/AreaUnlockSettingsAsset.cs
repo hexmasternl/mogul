@@ -7,8 +7,8 @@ using UnityEngine;
 namespace Mogul.Presentation.Progression
 {
     /// <summary>
-    /// The tunable unlock table (game-play-area-unlocks design §2): an offer per lockable area (requirements and a land
-    /// and permit price) and the resort level titles. <c>Content/Settings/AreaUnlockSettings.asset</c>, next to the play
+    /// The tunable unlock table (game-play-area-unlocks design §2): an offer per lockable area (its requirements; the land
+    /// and permit price is in the balance file) and the resort level titles. <c>Content/Settings/AreaUnlockSettings.asset</c>, next to the play
     /// area settings; <see cref="ResetToDefault"/> fills in the spec values.
     /// </summary>
     [CreateAssetMenu(menuName = "Mogul/Area unlock settings", fileName = "AreaUnlockSettings")]
@@ -32,9 +32,6 @@ namespace Mogul.Presentation.Progression
         {
             public string AreaId;
 
-            [Tooltip("The land and permit price in whole Taler.")]
-            public long PriceTaler;
-
             public List<Requirement> Requirements = new List<Requirement>();
         }
 
@@ -44,7 +41,7 @@ namespace Mogul.Presentation.Progression
         public List<string> LevelTitles = new List<string>();
 
         public AreaUnlockSettings ToSettings() => new AreaUnlockSettings(
-            Offers.Select(o => new AreaOffer(o.AreaId, o.PriceTaler, o.Requirements.Select(r => new AreaRequirement(r.Kind, r.Target, r.Filter)))),
+            Offers.Select(o => new AreaOffer(o.AreaId, o.Requirements.Select(r => new AreaRequirement(r.Kind, r.Target, r.Filter)))),
             LevelTitles);
 
         /// <summary>Fills in the default table (area-unlocks "Default offer values", resort-level "Level titles").</summary>
@@ -54,7 +51,6 @@ namespace Mogul.Presentation.Progression
             Offers = defaults.Offers.Select(o => new Offer
             {
                 AreaId = o.AreaId,
-                PriceTaler = o.PriceTaler,
                 Requirements = o.Requirements.Select(r => new Requirement { Kind = r.Kind, Target = r.Target, Filter = r.Filter ?? "" }).ToList(),
             }).ToList();
             LevelTitles = defaults.LevelTitles.ToList();

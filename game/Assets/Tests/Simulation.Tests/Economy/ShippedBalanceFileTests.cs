@@ -93,10 +93,12 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual(10, b.Visitors.ShopSaleMinTaler);
             Assert.AreEqual(80, b.Visitors.ShopSaleMaxTaler);
             Assert.AreEqual(0.25f, b.Visitors.ShopMargin, 1e-6f);
-            foreach (var offer in AreaUnlockSettings.Default.Offers)
+            var land = new[] { ("lower-slopes", 750_000L), ("west-flank", 1_500_000L), ("east-flank", 2_500_000L), ("upper-mountain", 4_000_000L), ("summit", 6_000_000L) };
+            foreach (var (areaId, taler) in land)
             {
-                Assert.IsTrue(b.TryGetLandTaler(offer.AreaId, out var land), offer.AreaId);
-                Assert.AreEqual(offer.PriceTaler, land, offer.AreaId);
+                Assert.IsTrue(b.TryGetLandTaler(areaId, out var price), areaId);
+                Assert.AreEqual(taler, price, areaId);
+                Assert.AreEqual(taler, AreaUnlockSettings.Default.OfferFor(areaId).PriceTaler, areaId);
             }
         }
     }

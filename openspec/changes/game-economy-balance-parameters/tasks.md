@@ -28,7 +28,7 @@
 - [x] 3.2 Read the accommodation option prices, the research presets and `TalerPerPoint`, and the mechanic wage from the balance. Verify with the existing option, research-budget and maintenance tests, plus `balance-parameters` "Wage from the file".
 - [x] 3.3 Read the pass defaults and limits, the rental default, expected price and limits, and the nightly price limits from the balance. Verify with the existing lift-pass-pricing, ski-rental and accommodation-pricing tests.
 - [x] 3.4 Move `ToleranceMin/Max`, `SaleChance`, `SaleMinTaler`, `SaleMaxTaler` and `ShopMargin` out of `VisitorTuning` and `VisitorSettings.asset`. The visitor system reads them from the balance. Verify that the visitor, retail and accommodation-pricing tests pass and that no code reads the old fields.
-- [ ] 3.5 Read area land prices from the balance and remove them from `AreaUnlockSettings` and its asset. The requirements stay in the asset. Verify with the existing area unlock tests.
+- [x] 3.5 Read area land prices from the balance and remove them from `AreaUnlockSettings` and its asset. The requirements stay in the asset. Verify with the existing area unlock tests.
 - [ ] 3.6 Check that the balance is not written to saves and that a loaded game keeps its balance. Verify with an edit-mode test for "Loaded game uses current prices" and the `build-costs` "Loaded game keeps its money" scenario.
 - [ ] 3.7 Search the simulation for remaining Taler constants (`grep` for `Taler` constants and money literals) and move any that were missed into the file. Verify that the search finds none outside the loader and tests.
 

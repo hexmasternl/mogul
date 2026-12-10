@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Progression.AreaUnlockSettingsAsset
   Offers:
   - AreaId: lower-slopes
-    PriceTaler: 750000
     Requirements:
     - Kind: 0
       Target: 2
@@ -29,7 +28,6 @@ MonoBehaviour:
       Target: 40
       Filter: 
   - AreaId: west-flank
-    PriceTaler: 1500000
     Requirements:
     - Kind: 0
       Target: 4
@@ -44,7 +42,6 @@ MonoBehaviour:
       Target: 50
       Filter: 
   - AreaId: east-flank
-    PriceTaler: 2500000
     Requirements:
     - Kind: 0
       Target: 5
@@ -59,7 +56,6 @@ MonoBehaviour:
       Target: 60
       Filter: 
   - AreaId: upper-mountain
-    PriceTaler: 4000000
     Requirements:
     - Kind: 2
       Target: 800
@@ -74,7 +70,6 @@ MonoBehaviour:
       Target: 65
       Filter: 
   - AreaId: summit
-    PriceTaler: 6000000
     Requirements:
     - Kind: 2
       Target: 1000
