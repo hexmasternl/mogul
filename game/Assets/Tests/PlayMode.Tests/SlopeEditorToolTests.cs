@@ -526,6 +526,32 @@ namespace Mogul.Tests
             Assert.IsNull(label.panel, "removed from the UI");
         }
 
+        // --- game-play-piste-lift-connections 4.1 ------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Preview_MarksOfficialPointsAndEndSections_AndTheyMoveWhenTheEndZoneIsResized()
+        {
+            yield return StartGame();
+            yield return ToShapeStep();
+            var view = Slope.View;
+            Assert.IsTrue(view.SectionsShown, "official points and end sections are marked from step 3 on");
+            StringAssert.Contains(SlopeEditText.LiftCrossingAllowed, Slope.Figures, "the legend names the end sections");
+            StringAssert.Contains(SlopeEditText.KeepClearOfLifts, Slope.Figures, "and the middle section");
+            var sections = Slope.Plan.Sections;
+            Assert.AreEqual(SlopeLimits.ZoneDefault * 0.5f, sections.OfficialStart, 0.6f, "the official start lies on the start zone's edge");
+            var endBefore = view.OfficialEndShown;
+            var end = Slope.EndZone.Centre;
+
+            Slope.Back();
+            Slope.Resize(2);
+            Tool.Pin(end);
+            yield return null;
+            Assert.AreEqual(3, Slope.Step);
+            Assert.AreEqual(SlopeLimits.ZoneDefault + 2f * SlopeLimits.ZoneStep, Slope.EndZone.Diameter, 0.01f);
+            Assert.Greater(math.distance(view.OfficialEndShown, endBefore), 5f, "the official end mark moved up the line");
+            Assert.Greater(math.distance(view.OfficialEndShown, end), math.distance(endBefore, end), "further from the end zone's centre");
+        }
+
         // --- game-play-piste-lift-connections 3.3 ------------------------------------------------------------------
 
         [UnityTest]

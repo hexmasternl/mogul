@@ -163,7 +163,8 @@ namespace Mogul.Tools.Terrain
             {
                 if (Step == 3)
                 {
-                    return Estimate != null ? SlopeEditText.ShapeFigures(Estimate) : Plan != null ? SlopeEditText.LengthText(Plan.Length) : string.Empty;
+                    var shape = Estimate != null ? SlopeEditText.ShapeFigures(Estimate) : Plan != null ? SlopeEditText.LengthText(Plan.Length) : string.Empty;
+                    return Plan != null ? shape + " · " + SlopeEditText.SectionLegend : shape;
                 }
 
                 var text = SlopeEditText.ZoneText(Preview.Diameter);
