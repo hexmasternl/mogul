@@ -24,6 +24,9 @@ namespace Mogul.Presentation.Infrastructure
             new Color(0.20f, 0.55f, 0.35f), new Color(0.25f, 0.27f, 0.32f), new Color(0.92f, 0.93f, 0.95f),
         };
 
+        private static readonly Color PackedSnowColour = new Color(0.78f, 0.80f, 0.84f);
+        private static readonly Color TarmacColour = new Color(0.30f, 0.31f, 0.33f);
+
         private static Material _roadMaterial;
         private static Material _busMaterial;
         private static Material _stopMaterial;
@@ -118,7 +121,7 @@ namespace Mogul.Presentation.Infrastructure
                 go.transform.SetParent(transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = _roadMesh;
                 var renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = _roadMaterial ??= Lit("Road packed snow", new Color(0.78f, 0.80f, 0.84f), false);
+                renderer.sharedMaterial = _roadMaterial ??= Lit("Road", PackedSnowColour, false);
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
 
@@ -196,6 +199,11 @@ namespace Mogul.Presentation.Infrastructure
             _stopMatrices.Clear();
             CollectShuttle(_busMatrices, _stopMatrices);
             BusesDrawn = _busMatrices.Count;
+            StopShapesDrawn = _stopMatrices.Count;
+            if (_roadMaterial != null)
+            {
+                _roadMaterial.SetColor("_BaseColor", PackedSnow ? PackedSnowColour : TarmacColour);
+            }
             if (_busMatrices.Count > 0)
             {
                 Graphics.RenderMeshInstanced(new RenderParams(_busMaterial ??= Lit("Shuttle bus", new Color(0.95f, 0.55f, 0.10f), true)), _box, 0, _busMatrices);
@@ -207,10 +215,47 @@ namespace Mogul.Presentation.Infrastructure
             }
         }
 
-        /// <summary>Bus and stop shapes (task 6.5).</summary>
+        /// <summary>
+        /// Bus and stop shapes (task 6.5): a stop is a 12 × 4 m platform with a shelter and a sign post at the road end; a
+        /// bus is a 2.5 × 3 × 12 m orange box along the loop, facing its way.
+        /// </summary>
         private void CollectShuttle(List<Matrix4x4> buses, List<Matrix4x4> stops)
         {
+            var shuttle = _session.Shuttle;
+            foreach (var stop in shuttle.Stops)
+            {
+                var rotation = Quaternion.Euler(0f, stop.YawDegrees, 0f);
+                var size = InfrastructureTuning.StopSizeM;
+                stops.Add(Matrix4x4.TRS(Ground(stop.Centre, 0.15f), rotation, new Vector3(size.x, 0.3f, size.y)));
+                var back = Mogul.Simulation.Services.ServiceBuildingPlacement.ToWorld(stop.Centre, stop.YawDegrees, new float2(0f, size.y * 0.25f));
+                var toRoad = math.normalizesafe(stop.RoadPoint - stop.Centre);
+                if (math.dot(toRoad, back - stop.Centre) > 0f)
+                {
+                    back = stop.Centre * 2f - back; // the shelter stands on the side away from the road
+                }
+
+                stops.Add(Matrix4x4.TRS(Ground(back, 1.4f), rotation, new Vector3(4f, 2.5f, 1.2f)));
+                var post = stop.Centre + toRoad * (size.y * 0.5f - 0.3f) + Mogul.Simulation.Services.ServiceBuildingPlacement.ToWorld(float2.zero, stop.YawDegrees, new float2(size.x * 0.4f, 0f));
+                stops.Add(Matrix4x4.TRS(Ground(post, 1.5f), rotation, new Vector3(0.2f, 3f, 0.2f)));
+            }
+
+            foreach (var line in shuttle.Lines)
+            {
+                foreach (var bus in line.Buses)
+                {
+                    var at = line.PointAt(bus.Along);
+                    var ahead = line.PointAt(bus.Along + 2f) - at;
+                    var rotation = math.lengthsq(ahead) > 1e-6f ? Quaternion.LookRotation(new Vector3(ahead.x, 0f, ahead.y)) : Quaternion.identity;
+                    buses.Add(Matrix4x4.TRS(Ground(at, 1.6f), rotation, new Vector3(2.5f, 3f, 12f)));
+                }
+            }
         }
+
+        /// <summary>True while the valley has snow: the roads are drawn as packed snow, else as grey tarmac.</summary>
+        public bool PackedSnow => _session != null && _session.SnowDepths.ValleyCm > 0f;
+
+        /// <summary>Stop shapes drawn in the last frame (three per stop: platform, shelter, sign post).</summary>
+        public int StopShapesDrawn { get; private set; }
 
         private static Material Lit(string name, Color colour, bool instanced)
         {
