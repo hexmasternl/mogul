@@ -25,6 +25,9 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Lessons (format 26, game-play-ski-school-lessons); null in an older save (default prices, no sessions).</summary>
         public LessonsSnapshot Lessons;
+
+        /// <summary>Pass lines, toilets and lockers (format 27, game-play-guest-amenities); null in an older save.</summary>
+        public AmenityVisitsSnapshot Amenities;
         public int StuckToday;
         public long StatsDay = -1;
 
@@ -164,6 +167,69 @@ namespace Mogul.Simulation.Saving
         public int LessonSchool = -1;
         public int LessonSlot;
         public string LessonPhase = "";
+
+        /// <summary>
+        /// Passes, comfort, toilets and lockers (format 27, game-play-guest-amenities). <see cref="PassUntilDay"/> is
+        /// <see cref="long.MinValue"/> in an older save: the visitor paid on arrival, so their passes cover their stay.
+        /// </summary>
+        public long PassUntilDay = long.MinValue;
+        public long WentWithoutPassDay = -1;
+        public string SalesKind = "";
+        public int SalesId;
+        public int SalesPhase;
+        public double SalesSince;
+        public float Comfort = -1f;
+        public float ComfortDropPerHour;
+        public string ToiletKind = "";
+        public int ToiletId;
+        public int ToiletPhase;
+        public double ToiletSince;
+        public long DayEndedDay = -1;
+        public int LockerRoom = -1;
+        public long LockerDay = -1;
+    }
+
+    /// <summary>The visitors' amenity state (format 27): pass lines and figures, toilet lines and visits, the locker price.</summary>
+    public sealed class AmenityVisitsSnapshot
+    {
+        public long PassDay = -1;
+        public List<AmenityLineSnapshot> PassLines = new List<AmenityLineSnapshot>();
+        public List<PassFiguresSnapshot> PassFigures = new List<PassFiguresSnapshot>();
+        public long ToiletDay = -1;
+        public List<AmenityLineSnapshot> ToiletLines = new List<AmenityLineSnapshot>();
+        public List<RetailCountSnapshot> ToiletVisits = new List<RetailCountSnapshot>();
+        public int LockerPrice = 5;
+    }
+
+    /// <summary>A line at a sales point or toilet: its structure, serving credit and visitors in order.</summary>
+    public sealed class AmenityLineSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public double Credit;
+        public int[] Visitors = new int[0];
+    }
+
+    /// <summary>One sales point's figures and the day its queue warning was last raised (−1: never).</summary>
+    public sealed class PassFiguresSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public int ServedToday;
+        public int GaveUpToday;
+        public double WaitSecondsToday;
+        public int ServedSeason;
+        public long TalerSeason;
+        public long WarnedDay = -1;
+    }
+
+    /// <summary>Income of one structure today and this season (format 27: lift passes per sales point, lockers per room).</summary>
+    public sealed class StructureIncomeSnapshot
+    {
+        public string Kind = "";
+        public int Id;
+        public long Today;
+        public long Season;
     }
 
     /// <summary>Lessons (format 26, game-play-ski-school-lessons design §9): prices, today's sessions, figures and warning records.</summary>
@@ -276,6 +342,12 @@ namespace Mogul.Simulation.Saving
         public long SkiSchoolToday;
         public long SkiSchoolSeason;
         public List<RetailIncomeSnapshot> BySchool = new List<RetailIncomeSnapshot>();
+
+        /// <summary>Lift passes per sales point and locker income (format 27, game-play-guest-amenities); empty / 0 in older saves.</summary>
+        public List<StructureIncomeSnapshot> BySalesPoint = new List<StructureIncomeSnapshot>();
+        public long LockersToday;
+        public long LockersSeason;
+        public List<StructureIncomeSnapshot> ByLockerRoom = new List<StructureIncomeSnapshot>();
     }
 
     public sealed class StructureTalerSnapshot

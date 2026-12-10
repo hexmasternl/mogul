@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(26, SaveFormat.Current);
+            Assert.AreEqual(27, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -183,6 +183,9 @@ namespace Mogul.Tests.Saving
             moody.Lesson = Mogul.Simulation.Visitors.LessonType.AdultGroup;
             moody.LessonsRefused = true;
             session.Visitors.LessonPrices[Mogul.Simulation.Visitors.LessonType.AdultGroup] = 60;
+            // format 27: a visitor at comfort 60 with a pass for today, and a locker price of Tl 7 (game-play-guest-amenities)
+            moody.Comfort = 60f;
+            session.Visitors.LockerPricing.Price = 7;
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

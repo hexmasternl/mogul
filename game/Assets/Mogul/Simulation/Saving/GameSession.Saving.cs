@@ -166,6 +166,14 @@ namespace Mogul.Simulation.Session
                 });
             }
 
+            foreach (var a in Amenities.All)
+            {
+                s.Amenities.Add(new AmenitySnapshot
+                {
+                    Id = a.Id, DesignId = a.DesignId, Centre = V(a.Centre), YawDegrees = a.YawDegrees, FloorAltitude = a.FloorAltitude,
+                });
+            }
+
             foreach (var g in SkiGardens.All)
             {
                 s.SkiGardens.Add(new SkiGardenSnapshot { Id = g.Id, Centre = V(g.Centre), YawDegrees = g.YawDegrees });
@@ -244,7 +252,7 @@ namespace Mogul.Simulation.Session
             }
 
             if (Lifts.Count + Apartments.Count + Lodging.Count + ServiceBuildings.Count
-                + SkiGardens.Count + SkiSchools.Count + Retail.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
+                + SkiGardens.Count + SkiSchools.Count + Retail.Count + Amenities.Count + Hotels.Count + Venues.Count + SlopeNetwork.Slopes.Count > 0
                 || Clock.Steps > 0)
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
@@ -320,6 +328,12 @@ namespace Mogul.Simulation.Session
             {
                 var building = Retail.Restore(r.Id, r.DesignId, F(r.Centre), r.YawDegrees, r.FloorAltitude);
                 RetailBuilt?.Invoke(building);
+            }
+
+            foreach (var a in (snapshot.Amenities ?? new List<AmenitySnapshot>()).OrderBy(a => a.Id))
+            {
+                var amenity = Amenities.Restore(a.Id, a.DesignId, F(a.Centre), a.YawDegrees, a.FloorAltitude);
+                AmenityBuilt?.Invoke(amenity);
             }
 
             foreach (var l in (snapshot.Lodging ?? new List<LodgingSnapshot>()).OrderBy(l => l.Id))
@@ -407,6 +421,7 @@ namespace Mogul.Simulation.Session
                 .Concat((snapshot.Venues ?? new List<VenueSnapshot>()).Select(v => v.DesignId))
                 .Concat((snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).Select(b => b.DesignId))
                 .Concat((snapshot.Retail ?? new List<RetailSnapshot>()).Select(r => r.DesignId))
+                .Concat((snapshot.Amenities ?? new List<AmenitySnapshot>()).Select(a => a.DesignId))
                 .Concat((snapshot.Lodging ?? new List<LodgingSnapshot>()).Select(l => l.DesignId))
                 .Concat(withUpgrades ? UpgradeItemIds(snapshot) : Enumerable.Empty<string>())
                 .Where(id => !string.IsNullOrEmpty(id));

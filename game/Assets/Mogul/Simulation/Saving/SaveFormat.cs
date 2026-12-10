@@ -81,7 +81,7 @@ namespace Mogul.Simulation.Saving
         /// 26: adds each visitor's skill points and lesson state, the lesson prices, today's sessions, figures and warning records,
         /// and the ski school income (game-play-ski-school-lessons).
         /// </summary>
-        public const int Current = 26;
+        public const int Current = 27;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -464,7 +464,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27 };
 
         public static int Count => Steps.Length;
 
@@ -903,5 +903,13 @@ namespace Mogul.Simulation.Saving
         /// skill points (10, 30, 52, 75 or 92) and a lesson type drawn from their seed and group budget, deterministically.
         /// </summary>
         private static JObject V25ToV26(JObject body) => body;
+
+        /// <summary>
+        /// Version 27 adds the guest amenities (game-play-guest-amenities design §9). Nothing in the data changes: a save without them
+        /// loads with no amenities, no pass or toilet lines, the default locker price and full comfort; every visitor already in the
+        /// resort paid on arrival, so their passes cover their stay (the day for a day visitor) and nobody goes to a sales point for
+        /// days already paid.
+        /// </summary>
+        private static JObject V26ToV27(JObject body) => body;
     }
 }

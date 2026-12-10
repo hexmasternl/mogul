@@ -66,6 +66,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Built ski rentals and sports shops (format version 18; empty in older saves).</summary>
         public List<RetailSnapshot> Retail = new List<RetailSnapshot>();
 
+        /// <summary>Built pass offices, locker rooms and toilet blocks (format version 27; empty in older saves).</summary>
+        public List<AmenitySnapshot> Amenities = new List<AmenitySnapshot>();
+
         /// <summary>Built chalets, guesthouses and hostels (format version 21; empty in older saves).</summary>
         public List<LodgingSnapshot> Lodging = new List<LodgingSnapshot>();
 
@@ -409,6 +412,16 @@ namespace Mogul.Simulation.Saving
 
     /// <summary>A built retail building (ski rental or sports shop) as it was placed (format 18, game-play-ski-rental-and-shop).</summary>
     public sealed class RetailSnapshot
+    {
+        public int Id;
+        public string DesignId = "";
+        public Vec2 Centre = new Vec2();
+        public float YawDegrees;
+        public float FloorAltitude;
+    }
+
+    /// <summary>A built amenity as it was placed (format 27, game-play-guest-amenities); its build date is in the build dates.</summary>
+    public sealed class AmenitySnapshot
     {
         public int Id;
         public string DesignId = "";

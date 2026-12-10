@@ -9,7 +9,7 @@
 ## 2. Registry, build command and saving
 
 - [x] 2.1 Add `AmenityRegistry` on `GameSession` and `BuildAmenityCommand` (quote, charge, remove trees, record build date). Verify with edit-mode tests: building a pass office with Tl 100,000 leaves Tl 20,000 and one office; an invalid spot or too little money changes nothing.
-- [ ] 2.2 Add the amenities save section and the new visitor fields, bump `SaveFormat.Current`, add the migration (empty section; visitors already in the resort keep their passes) and ship the new fixture (design §9). Verify with edit-mode tests: save, load and save again gives identical content; the previous fixture loads with no amenities and no visitor goes to a sales point for days already paid.
+- [x] 2.2 Add the amenities save section and the new visitor fields, bump `SaveFormat.Current`, add the migration (empty section; visitors already in the resort keep their passes) and ship the new fixture (design §9). Verify with edit-mode tests: save, load and save again gives identical content; the previous fixture loads with no amenities and no visitor goes to a sales point for days already paid.
 
 ## 3. Build tool and models
 
