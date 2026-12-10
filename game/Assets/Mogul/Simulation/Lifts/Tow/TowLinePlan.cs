@@ -17,6 +17,18 @@ namespace Mogul.Simulation.Lifts.Tow
         Downhill,
         BaseGround,
         TopGround,
+
+        /// <summary>Levelling the base station would raise or lower some ground by more than 8 m (lift-station-levelling).</summary>
+        BaseTooSteepToLevel,
+
+        /// <summary>Levelling the top station would raise or lower some ground by more than 8 m.</summary>
+        TopTooSteepToLevel,
+
+        /// <summary>
+        /// A station's levelling touches something it may not: <see cref="TowLineIssue.Actual"/> holds the
+        /// <c>LevellingIssue</c>, <see cref="TowLineIssue.Limit"/> the station (0 base, 1 top).
+        /// </summary>
+        Levelling,
         CableClearance,
         Shack,
         Rocks,
@@ -161,6 +173,12 @@ namespace Mogul.Simulation.Lifts.Tow
         public List<TowLineIssue> Issues { get; } = new List<TowLineIssue>();
 
         public bool IsValid => Issues.Count == 0;
+
+        /// <summary>
+        /// The station levellings the line needs, base first (lift-station-levelling); empty when both stations stand on
+        /// ground that passes. Refused levellings are not listed (their issue is).
+        /// </summary>
+        public List<Mogul.Simulation.Terrain.Editing.StationLevellingPlan> Levellings { get; } = new List<Mogul.Simulation.Terrain.Editing.StationLevellingPlan>();
 
         /// <summary>Indices into <c>MapCover.Trees</c> that building this line removes, ascending.</summary>
         public int[] ClearedTrees { get; internal set; } = new int[0];

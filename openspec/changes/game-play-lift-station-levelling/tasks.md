@@ -9,7 +9,7 @@
 
 ## 2. Line solvers
 
-- [ ] 2.1 `TowLineSolver`: when `CheckStationGround` fails, plan a levelling (base apron on the side away from the line, top apron beyond the station); add issue kinds for "too steep to level" and levelling conflicts; solve poles, cable heights and track checks on the levelled terrain view. Base-station-on-its-own check includes the levelling in every direction. Tests: 20° base valid with levelling, 6° base no levelling, > 8 m refused, 34° track step still fails with both stations levelled.
+- [x] 2.1 `TowLineSolver`: when `CheckStationGround` fails, plan a levelling (base apron on the side away from the line, top apron beyond the station); add issue kinds for "too steep to level" and levelling conflicts; solve poles, cable heights and track checks on the levelled terrain view. Base-station-on-its-own check includes the levelling in every direction. Tests: 20° base valid with levelling, 6° base no levelling, > 8 m refused, 34° track step still fails with both stations levelled.
 - [ ] 2.2 `CableCarLineSolver`: level the base station only (top plinth rule untouched); towers and clearance on the levelled ground. Tests: 15° base levelled, 38° plinth top not levelled, refusal.
 - [ ] 2.3 `GondolaLineChecker`: level base, mid (aprons on both sides across the line) and end stations; line checks on the levelled ground. Tests for each station.
 - [ ] 2.4 Issue texts: add "Ground too steep to level for the base station." / "... top station." / "... mid-station." and the levelling conflict reasons ("A lift is in the way.", "A building is in the way.", "The road is in the way.", "A slope is in the way.", "Outside the area you can build in.") to `TowLineIssueText`, `CableCarLineIssueText` and `GondolaLineIssueText`.

@@ -83,6 +83,19 @@ namespace Mogul.Simulation.Session
         /// <summary>Raised with the rock indices (ascending) a terrain edit removed.</summary>
         public event Action<int[]> RocksCleared;
 
+        /// <summary>
+        /// What a lift station levelling must keep clear of (lift-station-levelling): built lifts, buildings and parking
+        /// lots, built slopes and the revealed play area, with this session's flatten limits.
+        /// </summary>
+        public LevellingSite LevellingSite() => new LevellingSite
+        {
+            Lifts = Lifts,
+            Buildings = BuildingFootprints(),
+            InPlayArea = InPlayArea,
+            OnSlope = rect => SlopeInTheWay(rect, 0f),
+            Limits = FlattenLimits,
+        };
+
         /// <summary>Plans a flatten on the current ground; changes nothing.</summary>
         public FlattenPlan PlanFlatten(Unity.Mathematics.float2 centre, float side) => TerrainFlatten.Plan(RequireField(), centre, side, FlattenLimits);
 
@@ -305,7 +318,7 @@ namespace Mogul.Simulation.Session
         /// <summary>Solves a line against this session's terrain and built lifts without changing anything (for previews).</summary>
         public TowLinePlan PlanTowLine(in TowLiftType type, Unity.Mathematics.float2 basePosition, Unity.Mathematics.float2 topPosition)
         {
-            var plan = TowLineSolver.Solve(new TowLineRequest(type, basePosition, topPosition), TowTerrain, Lifts);
+            var plan = TowLineSolver.Solve(new TowLineRequest(type, basePosition, topPosition), TowTerrain, Lifts, LevellingSite());
             if (!InPlayArea4(plan.BaseFootprint))
             {
                 plan.Issues.Add(new TowLineIssue(TowLineIssueKind.OutsidePlayArea, basePosition, 0f));
