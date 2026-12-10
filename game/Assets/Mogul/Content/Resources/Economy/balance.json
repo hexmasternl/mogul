@@ -74,7 +74,7 @@
     "private-chef": { "buildTaler": 30000, "runningPerDayTaler": 450 },
     "half-board": { "buildTaler": 50000, "runningPerDayTaler": 200 },
     "pet-friendly": { "buildTaler": 5000, "runningPerDayTaler": 20 },
-    "apres-ski-bar": { "buildTaler": 120000, "runningPerDayTaler": 350 }
+    "apre-ski-bar": { "buildTaler": 120000, "runningPerDayTaler": 350 }
   },
   "terrain": {
     "perTreeTaler": 400,

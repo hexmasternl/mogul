@@ -121,6 +121,26 @@ namespace Mogul.Simulation.Accommodation.Options
             AccommodationOption.SkiPassDesk,
         };
 
+        /// <summary>
+        /// The option's stable balance file key, its name in kebab case (<c>swimming-pool</c>, <c>apre-ski-bar</c>).
+        /// </summary>
+        public static string KeyOf(AccommodationOption option)
+        {
+            var name = option.ToString();
+            var key = new System.Text.StringBuilder(name.Length + 4);
+            for (var i = 0; i < name.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(name[i]))
+                {
+                    key.Append('-');
+                }
+
+                key.Append(char.ToLowerInvariant(name[i]));
+            }
+
+            return key.ToString();
+        }
+
         /// <summary>Every option in ordinal order.</summary>
         public static IReadOnlyList<AccommodationOptionPrice> All => Prices;
 
