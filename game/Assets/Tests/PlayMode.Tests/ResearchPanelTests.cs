@@ -166,6 +166,47 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator NothingSwitchedOn_IdleStatus_AndTheHintComesAndGoes([Values(false, true)] bool touch)
+        {
+            // research-panel "Nothing switched on", "Hint appears", "Hint goes" (game-play-research-parallel-projects task 5.3).
+            yield return NewGame();
+            Game.SetResearchBudget(ResearchBudget.Medium);
+            yield return OpenFromTheMenu(touch);
+            Assert.AreEqual("Status: Idle (no project)", Panel.Status.text);
+            Assert.IsTrue(Panel.HintShown);
+            Assert.AreEqual("No research selected: points are being saved", Panel.Hint.text);
+            Assert.Less(Panel.Hint.worldBound.yMin, Panel.RowOf(Triple).worldBound.yMin, "above the list");
+
+            yield return TapSwitch(Triple, touch);
+            Assert.IsFalse(Panel.HintShown, "the hint goes once a project is switched on");
+            Assert.AreEqual("Status: Researching", Panel.Status.text);
+
+            yield return TapSwitch(Triple, touch);
+            Assert.IsFalse(Game.Research.IsOn(Triple));
+            Assert.IsTrue(Panel.HintShown, "the hint is back when the last project is switched off");
+            Assert.AreEqual("Status: Idle (no project)", Panel.Status.text);
+        }
+
+        [UnityTest]
+        public IEnumerator QuadChairlift_AppearsWhenTheTripleIsInvented()
+        {
+            // research-panel "Quad chairlift appears".
+            yield return NewGame();
+            Game.SetResearchOn(Triple, true);
+            yield return OpenFromTheMenu(false);
+            Assert.IsNull(Panel.RowOf(Quad));
+            Game.Research.Distribute(60);
+            yield return Frames(2);
+            Assert.IsNull(Panel.RowOf(Triple), "the invented project leaves the list");
+            StringAssert.Contains("Invented (1)", Panel.InventedToggle.text);
+            Assert.IsNotNull(Panel.RowOf(Quad), "the Quad chairlift appears");
+            Assert.IsFalse(Panel.SwitchOf(Quad).value);
+            Assert.AreEqual("Off", Panel.SwitchOf(Quad).text);
+            var order = ResearchPanel.ListOrder(Game.Research);
+            Assert.AreEqual(order.FindIndex(p => p.Id == Quad), Panel.Rows.IndexOf(Panel.RowOf(Quad)), "in its catalogue position");
+        }
+
+        [UnityTest]
         public IEnumerator Progress_IsABarAndAPercentage()
         {
             // research-panel "Progress as a percentage".

@@ -17,6 +17,7 @@
                 <ui:Label name="research-spent-month" class="body research__line" picking-mode="Ignore" />
                 <ui:Label name="research-spent-season" class="body research__line" picking-mode="Ignore" />
                 <ui:Label text="Projects" class="caption research__caption" picking-mode="Ignore" />
+                <ui:Label name="research-hint" text="No research selected: points are being saved" class="body research__hint" picking-mode="Ignore" />
                 <ui:VisualElement name="research-list" class="research__cards" />
                 <ui:Button name="research-invented-toggle" class="mogul-button research__invented-toggle" />
                 <ui:VisualElement name="research-invented" class="research__invented" />

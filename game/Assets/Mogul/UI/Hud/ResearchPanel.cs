@@ -28,6 +28,7 @@ namespace Mogul.UI.Hud
         public const string SwitchedOffText = "Switched off";
         public const string OnText = "On";
         public const string OffText = "Off";
+        public const string HintText = "No research selected: points are being saved";
 
         /// <summary>Gap kept to the HUD elements around the panel (px).</summary>
         public const float Gap = 8f;
@@ -57,6 +58,8 @@ namespace Mogul.UI.Hud
             SpentMonth = Container.Q<Label>("research-spent-month");
             SpentSeason = Container.Q<Label>("research-spent-season");
             Rows = Container.Q("research-list");
+            Hint = Container.Q<Label>("research-hint");
+            Hint.text = HintText;
             InventedToggle = Container.Q<Button>("research-invented-toggle");
             InventedList = Container.Q("research-invented");
             var budgets = Container.Q("research-budgets");
@@ -99,6 +102,11 @@ namespace Mogul.UI.Hud
 
         /// <summary>The project rows, in catalogue order.</summary>
         public VisualElement Rows { get; }
+
+        /// <summary>"No research selected: points are being saved", above the rows while nothing is switched on.</summary>
+        public Label Hint { get; }
+
+        public bool HintShown => Hint.style.display != DisplayStyle.None;
 
         public Button InventedToggle { get; }
 
@@ -249,6 +257,8 @@ namespace Mogul.UI.Hud
             SpentMonth.text = "Spent this month: " + HudFormat.Taler(_research.SpentThisMonthTaler(today));
             SpentSeason.text = "Spent this season: " + HudFormat.Taler(_research.SpentThisSeasonTaler(today));
 
+            // research-panel "Hint when nothing is switched on".
+            Hint.style.display = _research.SwitchedOn.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             Rows.Clear();
             foreach (var project in ListOrder(_research))
             {
