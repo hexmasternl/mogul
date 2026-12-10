@@ -12,7 +12,7 @@ namespace Mogul.Tests.Economy.ResortValue
         public void BuildingALargeChalet_AddsTwelveLuxuriousBeds()
         {
             var session = OptionTestWorld.Session();
-            var source = new ApartmentBedSource(session.Apartments, session.Lodging);
+            var source = new SessionBedSource(session.Apartments, session.Lodging);
             var before = source.Beds();
             OptionTestWorld.Lodging(session, LodgingType.Chalet, LodgingSize.Large);
             var after = source.Beds();
@@ -24,7 +24,7 @@ namespace Mogul.Tests.Economy.ResortValue
         public void BuildingAMediumHostel_AddsFortyEightRegularBeds()
         {
             var session = OptionTestWorld.Session();
-            var source = new ApartmentBedSource(session.Apartments, session.Lodging);
+            var source = new SessionBedSource(session.Apartments, session.Lodging);
             var before = source.Beds();
             OptionTestWorld.Lodging(session, LodgingType.Hostel, LodgingSize.Medium);
             var after = source.Beds();
@@ -37,7 +37,7 @@ namespace Mogul.Tests.Economy.ResortValue
         {
             var session = OptionTestWorld.Session();
             OptionTestWorld.Lodging(session, LodgingType.Guesthouse, LodgingSize.Small);
-            var beds = new ApartmentBedSource(session.Apartments, session.Lodging).Beds();
+            var beds = new SessionBedSource(session.Apartments, session.Lodging).Beds();
             Assert.AreEqual(12, beds.Regular);
             Assert.AreEqual(0, beds.Luxurious);
         }

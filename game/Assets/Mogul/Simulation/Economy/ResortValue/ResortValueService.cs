@@ -87,7 +87,7 @@ namespace Mogul.Simulation.Economy.ResortValue
                     _calculator = new ResortValueCalculator(Tuning);
                     var features = _session.Features;
                     _calculator.Register(new LiftServiceProvider(new LiftRegistrySupply(_session.Lifts), () => _session.Visitors?.QueueStats.AverageWaitYesterday, features));
-                    _calculator.Register(new AccommodationProvider(new ApartmentBedSource(_session.Apartments, _session.Lodging), features));
+                    _calculator.Register(new AccommodationProvider(Beds(), features));
                     _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings, _session.SkiGardens, _session.Retail), features));
                     _dirty = true;
                 }
@@ -187,7 +187,7 @@ namespace Mogul.Simulation.Economy.ResortValue
         private ResortValueResult Recompute(bool raise)
         {
             var calculator = Calculator;
-            var beds = new ApartmentBedSource(_session.Apartments, _session.Lodging).Beds().Total;
+            var beds = Beds().Beds().Total;
             _result = calculator.Compute(_peak.Compute(Tuning, ReputationForDemand, beds));
             _dirty = false;
             if (raise)
@@ -197,6 +197,9 @@ namespace Mogul.Simulation.Economy.ResortValue
 
             return _result;
         }
+
+        /// <summary>The beds Accommodation and the peak demand read: apartments, lodging and hotels.</summary>
+        private SessionBedSource Beds() => new SessionBedSource(_session.Apartments, _session.Lodging, _session.Hotels);
 
         public string Describe(ResortFactor factor)
         {

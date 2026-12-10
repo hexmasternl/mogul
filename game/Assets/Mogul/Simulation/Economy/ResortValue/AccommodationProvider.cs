@@ -1,5 +1,6 @@
 using System.Globalization;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Hotels;
 using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Progression;
 
@@ -28,20 +29,22 @@ namespace Mogul.Simulation.Economy.ResortValue
     }
 
     /// <summary>
-    /// The session's apartments and lodging: each apartment counts its maximum guests, as regular or luxurious beds by
-    /// its variant; hostel and guesthouse beds are regular and chalet beds luxurious (game-play-chalets-guesthouses-hostels
-    /// design §6). Hotels count here once they can be built; accommodation stars (accomodations.md §5) will replace the
-    /// variant then.
+    /// The session's apartments, lodging and hotels: each apartment counts its maximum guests, as regular or luxurious
+    /// beds by its variant; hostel and guesthouse beds are regular and chalet beds luxurious (game-play-chalets-guesthouses-hostels
+    /// design §6); each hotel counts rooms × <see cref="BuiltHotel.GuestsPerRoom"/> guests, luxurious when its design's
+    /// variant is luxurious (game-visitor-park-evaluation design §6). Accommodation and the peak demand D both read it.
     /// </summary>
-    public sealed class ApartmentBedSource : IBedSource
+    public sealed class SessionBedSource : IBedSource
     {
         private readonly ApartmentRegistry _apartments;
         private readonly LodgingRegistry _lodging;
+        private readonly HotelRegistry _hotels;
 
-        public ApartmentBedSource(ApartmentRegistry apartments, LodgingRegistry lodging = null)
+        public SessionBedSource(ApartmentRegistry apartments, LodgingRegistry lodging = null, HotelRegistry hotels = null)
         {
             _apartments = apartments;
             _lodging = lodging;
+            _hotels = hotels;
         }
 
         public BedSupply Beds()
@@ -73,6 +76,21 @@ namespace Mogul.Simulation.Economy.ResortValue
                     else
                     {
                         regular += design.Guests;
+                    }
+                }
+            }
+
+            if (_hotels != null)
+            {
+                foreach (var hotel in _hotels.All)
+                {
+                    if (hotel.Design.Variant == HotelVariant.Luxurious)
+                    {
+                        luxurious += hotel.MaxGuests;
+                    }
+                    else
+                    {
+                        regular += hotel.MaxGuests;
                     }
                 }
             }
