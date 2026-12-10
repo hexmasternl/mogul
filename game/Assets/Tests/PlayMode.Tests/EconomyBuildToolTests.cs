@@ -46,6 +46,7 @@ namespace Mogul.Tests
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current != null, "Game scene with the HUD");
             yield return null;
             yield return null; // first layout pass
+            Session.InPlayArea = _ => true; // the forest base at (300, 300) lies outside the starting play area
         }
 
         private static IEnumerator StartTBarAtTheForestBase()
@@ -166,7 +167,7 @@ namespace Mogul.Tests
             var booked = false;
             Session.RunningCosts.Booked += _ => booked = true;
             var guard = 0;
-            while (!booked && guard++ < 1_000)
+            while (!booked && guard++ < 3_000) // 1.5 game seconds a step at 15×: 75 game minutes
             {
                 Session.Step();
             }
