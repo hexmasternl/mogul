@@ -99,6 +99,8 @@ namespace Mogul.Presentation.Session
             {
                 Session.VisitorTuning = _visitorSettings.ToTuning();
             }
+
+            Session.Visitors.ReviewTemplates = ReviewTemplatesAsset.Load(); // the designer's review sentences (game-play-guest-reviews)
             if (_loader.Map.Settings != null)
             {
                 Session.Regions = new Mogul.Simulation.Terrain.Generation.MapRegions(_loader.Map.Settings.Settings);

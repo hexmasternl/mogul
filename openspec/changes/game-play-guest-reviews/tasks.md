@@ -9,8 +9,8 @@ Before starting, check that `game-play-visitor-inspect` (#60) has landed on `dev
 
 ## 2. Reviews
 
-- [ ] 2.1 Add `ReviewTemplates` (per topic and polarity, neutral per star band, placeholders) as a designer asset with code defaults (design §3). Verify with edit-mode tests: every topic and polarity has at least 3 templates; every template's placeholders resolve.
-- [ ] 2.2 Add `ReviewWriter` (writer choice, stars, lead topic, template, place text) and `ReviewFeed` (ring of 200, `Changed`), called at a group's final departure (design §3, §4). Verify with edit-mode tests: a departing group of 3 writes one review; a stay group mid-stay writes none; rating 34 gives 2 stars and 86 gives 5; a queue-heavy writer names the Dorfbahn; an empty tally gives a neutral sentence; the 201st review drops the oldest; the same seed gives the same writer and text.
+- [x] 2.1 Add `ReviewTemplates` (per topic and polarity, neutral per star band, placeholders) as a designer asset with code defaults (design §3). Verify with edit-mode tests: every topic and polarity has at least 3 templates; every template's placeholders resolve.
+- [x] 2.2 Add `ReviewWriter` (writer choice, stars, lead topic, template, place text) and `ReviewFeed` (ring of 200, `Changed`), called at a group's final departure (design §3, §4). Verify with edit-mode tests: a departing group of 3 writes one review; a stay group mid-stay writes none; rating 34 gives 2 stars and 86 gives 5; a queue-heavy writer names the Dorfbahn; an empty tally gives a neutral sentence; the 201st review drops the oldest; the same seed gives the same writer and text.
 
 ## 3. Saving
 

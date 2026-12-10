@@ -64,14 +64,31 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
-            if (group.Kind == VisitorKind.DayVisitor)
+            var members = new System.Collections.Generic.List<Visitor>(group.Members.Count);
+            foreach (var id in group.Members)
             {
-                foreach (var id in group.Members)
+                var v = Registry.Find(id);
+                if (v == null)
                 {
-                    EndDay(Registry.Find(id), now);
+                    continue;
+                }
+
+                members.Add(v);
+                if (group.Kind == VisitorKind.DayVisitor)
+                {
+                    EndDay(v, now);
                 }
             }
+
+            Reviews.Add(Mogul.Simulation.Visitors.Reviews.ReviewWriter.Write(group, members, ReviewTemplates, SubjectName, now));
         }
+
+        /// <summary>The reviews of the groups that left (guest-reviews), newest last; the latest 200.</summary>
+        public Mogul.Simulation.Visitors.Reviews.ReviewFeed Reviews { get; } = new Mogul.Simulation.Visitors.Reviews.ReviewFeed();
+
+        /// <summary>The review sentences (code defaults; the runner maps the designer asset onto it).</summary>
+        [Mogul.Simulation.Saving.NotSaved("Design text from the ReviewTemplates asset, not player state.")]
+        public Mogul.Simulation.Visitors.Reviews.ReviewTemplates ReviewTemplates { get; set; } = Mogul.Simulation.Visitors.Reviews.ReviewTemplates.CreateDefault();
 
         /// <summary>A place was removed (demolished): visit tallies that name it keep their sums but no longer name it.</summary>
         public void RemovePlace(ThoughtSubjectKind kind, long id)

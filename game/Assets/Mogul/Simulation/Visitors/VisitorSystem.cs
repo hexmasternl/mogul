@@ -225,6 +225,7 @@ namespace Mogul.Simulation.Visitors
             QueueStats.Clear();
             _stoppedLifts.Clear();
             Feed.Clear();
+            Reviews.Clear();
             _boardingLifts.Clear();
             _boardingSeen = false;
             ResetRetail();
