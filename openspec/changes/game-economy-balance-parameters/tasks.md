@@ -56,7 +56,7 @@
 
 ## 6. Docs
 
-- [ ] 6.1 Update `docs/financial.md` (design §7):
+- [x] 6.1 Update `docs/financial.md` (design §7):
   - §3: the starting balance comes from the balance file
   - §4: the rounding rule and the new lift and terrain values
   - §11: the reference resort

@@ -38,7 +38,7 @@ The player's job is to keep income above running and maintenance costs over a wh
 
 ## 3. Starting money, loans and debt
 
-- **Starting capital:** **Tl 2,000,000** in the normal difficulty. That is enough for the first drag lift, its pistes, a ticket office and a solid reserve for running costs or a second build. Easier and harder starts change this amount.
+- **Starting capital:** **Tl 2,000,000** in the normal difficulty, read from the balance file (`start.balanceTaler` in `balance.json`, see §12). That is enough for the first drag lift, its pistes, a ticket office and a solid reserve for running costs or a second build. Easier and harder starts change this amount.
 - **Bank loans:** the player can borrow to build faster. A loan has a size, an interest rate and a term in seasons. The bank lends more as the resort's value and profit grow. Repayments are taken each month.
 - **Negative balance:** the balance can briefly go below zero (an overdraft) at a high interest rate. While it is negative, the player cannot start new construction. After 30 days below zero, the bank forces a loan on worse terms. Running out of credit completely ends the game in the normal difficulty; sandbox mode has no bankruptcy.
 
@@ -57,6 +57,28 @@ Everything the player places costs money once, when they confirm the build:
 | **Other buildings** | Type and size | Ticket office Tl 80,000, mountain restaurant Tl 1.5–3 M, rental shop Tl 250,000 |
 | **Infrastructure** | Roads, parking (per space), bus stops, paths | Parking space Tl 3,000 |
 | **Land and permits** | Area unlocks (game plan §11) | Grows with each unlock |
+
+**Round prices.** A one-off price is rounded once, on its total: to Tl 1,000 from Tl 100,000, to Tl 100 from Tl 1,000, and to Tl 10 below that (half away from zero; a price above zero never rounds to Tl 0). The shown parts are rounded to the total's step and add up to it; the difference goes to the largest part, and a part that rounds to Tl 0 shows as "included". Build cards, accommodation options and land prices are round too. Running costs, wages and player-set prices are not rounded.
+
+**First-pass prices** (design §6 of game-economy-balance-parameters; station / per metre / running per game hour):
+
+| Lift | Station | Per metre | Running |
+| --- | --- | --- | --- |
+| Button lift | Tl 40,000 | Tl 120 | Tl 25 |
+| T-bar | Tl 100,000 | Tl 250 | Tl 40 |
+| Double chair | Tl 300,000 | Tl 700 | Tl 90 |
+| Triple chair | Tl 380,000 | Tl 850 | Tl 110 |
+| Quad chair | Tl 450,000 | Tl 1,000 | Tl 130 |
+| Detachable Quad | Tl 1,800,000 | Tl 2,500 | Tl 250 |
+| Detachable Six | Tl 2,200,000 | Tl 3,000 | Tl 320 |
+| Detachable Eight | Tl 2,600,000 | Tl 3,500 | Tl 400 |
+| Gondola 8 | Tl 3,000,000 | Tl 4,000 | Tl 480 |
+| Gondola 10 | Tl 3,400,000 | Tl 4,500 | Tl 550 |
+| Cable car 80 | Tl 4,500,000 | Tl 4,000 | Tl 600 |
+| Cable car 100 | Tl 5,200,000 | Tl 4,400 | Tl 700 |
+| Cable car 150 | Tl 6,500,000 | Tl 5,000 | Tl 900 |
+
+Terrain: Tl 150 per tree, Tl 600 per boulder or outcrop, Tl 8 per m³ of earth moved, Tl 2 per m² reshaped, Tl 20 per metre of slope. A 640 m T-bar costs Tl 360,000; a 1,000 m Double Tl 1,300,000; a 1,500 m Detachable Quad Tl 7,350,000. All of these live in `balance.json`.
 
 Building takes game time ([lifts.md](lifts.md) §4). Money is paid when building starts. Cancelling a build refunds part of it.
 
@@ -323,21 +345,27 @@ The season summary shows the expected off-season costs, so the player knows how 
 
 ## 11. A first season, roughly
 
-An example to check that the numbers make sense. It assumes the MVP resort: one T-bar (1,100 p/h), two pistes, ticket office, day visitors only.
+An example to check that the numbers make sense: the **reference first resort** of the first balance pass (game-economy-balance-parameters). It has two 400 m Button lifts, a 640 m T-bar, four 600 m slopes and day visitors only. The edit-mode tests `EconomyBalanceTests` and `FirstResortPlayThroughTests` work these numbers out from `balance.json` and fail when a change breaks the targets.
 
 | | Amount |
 | --- | --- |
 | Starting capital | Tl 2,000,000 |
-| T-bar, 640 m | −Tl 700,000 |
-| Two pistes, ticket office | −Tl 150,000 |
-| **Left after building** | **Tl 1,150,000** |
-| Season income: about 140 open days × 250 visitors × Tl 22 pass | +Tl 770,000 |
-| Operators, ticket sellers, patrol (seasonal) | −Tl 230,000 |
-| Maintenance crew (year-round, 1 technician) | −Tl 85,000 |
-| Energy, grooming, insurance, parts | −Tl 120,000 |
-| **End of first season** | **about Tl 1,485,000** |
+| Two Button lifts, 400 m, 20 trees each | −Tl 262,000 |
+| T-bar, 640 m, 20 trees | −Tl 363,000 |
+| Four slopes, 600 m | −Tl 208,000 |
+| **Left after building** | **Tl 1,167,000** (the resort costs 42 % of the start; the target is at most 60 %) |
+| A day: 100 day visitors × Tl 45 pass | +Tl 4,500 |
+| A day: the three lifts for 24 game hours, one mechanic | −Tl 2,390 |
+| **A day's result** | **+Tl 2,110**, so the balance grows |
 
-The doubled starting capital (`game-play-larger-start`) leaves room for a second lift or the first research already in the first season, so prices or the first area unlock may need raising to keep the early game tight. This is a starting point for balancing, not a promise.
+The targets:
+
+- The reference resort costs at most 60 % of the start.
+- Its daily running costs stay below 100 day passes at the default price.
+- A 1,000 m Double costs at least a quarter of the start (Tl 1,300,000).
+- A 1,500 m Detachable Quad costs more than the start (Tl 7,350,000), so it stays a goal.
+
+The old prices took about 81 % of the start for the same resort and cost more to run than 100 passes brought in. This is a starting point for balancing, not a promise. Whether the simulated visitors bring about 100 pass buyers a day to a resort this size still needs a playtest.
 
 ## 12. MVP scope
 
@@ -365,8 +393,8 @@ The first playable version (game plan §15) needs:
 
 ### Implemented so far (game-play-economy)
 
-- **Price list** (`DefaultPrices` in `Mogul.Simulation.Economy`): one table keyed by catalogue ids. Every lift type has a price per station, a price per metre and a running cost per game hour (Button lift Tl 50,000 / Tl 250 / Tl 60 up to Detachable Eight Tl 3,600,000 / Tl 5,600 / Tl 800); every hotel and apartment design has a build cost and a running cost per game hour, Luxurious above Regular and bigger above smaller. Clearing costs Tl 400 per tree and Tl 1,500 per boulder or outcrop; terrain edits Tl 25 per m³ of earth moved and Tl 4 per m² reshaped. Service buildings, venues and ski schools are not priced yet and still build for free.
-- **Build costs:** a lift costs two stations plus its length in whole metres times the price per metre plus the corridor trees (a 640 m T-bar is Tl 684,000 plus trees); an apartment its design plus the trees under it; a flatten its earthworks plus the trees and rocks it clears. Every build tool shows the price and its parts in the step bar and charges exactly that on Confirm or Place. A build that costs more than the balance, or any build while the balance is negative, cannot be confirmed (no overdraft for building).
+- **Price list** (`DefaultPrices.List` in `Mogul.Simulation.Economy`, now read from the balance file `Assets/Mogul/Content/Resources/Economy/balance.json`, game-economy-balance-parameters): one table keyed by catalogue ids. Every lift type has a price per station, a price per metre and a running cost per game hour (Button lift Tl 40,000 / Tl 120 / Tl 25 up to Cable car 150 Tl 6,500,000 / Tl 5,000 / Tl 900; see §4); every hotel and apartment design has a build cost and a running cost per game hour, Luxurious above Regular and bigger above smaller. Clearing costs Tl 150 per tree and Tl 600 per boulder or outcrop; terrain edits Tl 8 per m³ of earth moved and Tl 2 per m² reshaped. The same file holds the starting balance, rounding steps, option, land and research prices, wages, inspection fees, visitor money and the player price ranges; nothing economic is a code constant any more. Service buildings, venues and ski schools are not priced yet and still build for free.
+- **Build costs:** a lift costs two stations plus its length in whole metres times the price per metre plus the corridor trees (a 640 m T-bar is Tl 360,000 with a tree or two, the total rounded as in §4); an apartment its design plus the trees under it; a flatten its earthworks plus the trees and rocks it clears. Every build tool shows the price and its parts in the step bar and charges exactly that on Confirm or Place. A build that costs more than the balance, or any build while the balance is negative, cannot be confirmed (no overdraft for building).
 - **Running costs:** running lifts and standing apartments accrue their hourly cost every simulation step over game (calendar) time and are booked once per game hour in whole Taler, carrying the rounding remainder. Bookings may take the balance below zero. Lifts cost money only while their drive runs; there are no opening hours yet, so a running lift also costs at night.
 - **Lift pass prices:** 1-, 3-, 5- and 7-day passes (defaults Tl 45, 120, 190, 250; 0 to 999) set in the Lift passes panel of the Resort menu and saved with the game. Nothing sells them yet.
 
