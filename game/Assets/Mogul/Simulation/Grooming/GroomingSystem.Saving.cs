@@ -5,7 +5,7 @@ using Unity.Mathematics;
 
 namespace Mogul.Simulation.Grooming
 {
-    /// <summary>Saving and loading grooming (format 32, design §8).</summary>
+    /// <summary>Saving and loading grooming (format 32, design §8; drivers and shortfall flags from game-play-mechanic-pool, defaults in older saves).</summary>
     public sealed partial class GroomingSystem
     {
         private const string WinchKindId = "winch";
@@ -13,13 +13,13 @@ namespace Mogul.Simulation.Grooming
 
         public GroomingSnapshot Capture()
         {
-            var s = new GroomingSnapshot();
+            var s = new GroomingSnapshot { GroomersLastNight = GroomersLastNight, DriversLastNight = DriversLastNight };
             foreach (var g in Slopes)
             {
                 s.Slopes.Add(new SlopeGroomingSnapshot
                 {
                     SlopeId = g.SlopeId, BuiltOnDay = g.BuiltOnDay, GroomingOn = g.GroomingOn, LastGroomedDay = g.LastGroomedDay,
-                    EverGroomed = g.EverGroomed, GroomedAtSeconds = g.GroomedAtSeconds,
+                    EverGroomed = g.EverGroomed, GroomedAtSeconds = g.GroomedAtSeconds, MissedForLackOfDriver = g.MissedForLackOfDriver,
                 });
             }
 
@@ -54,6 +54,15 @@ namespace Mogul.Simulation.Grooming
                     run.Routes.Add(rs);
                 }
 
+                foreach (var d in _drivers)
+                {
+                    run.Drivers.Add(new GroomerDriverSnapshot
+                    {
+                        MechanicId = d.MechanicId, HomeGarageId = d.HomeGarageId, GarageId = d.GarageId, Index = d.Index, From = A(d.From),
+                        GroomerHome = A(d.GroomerHome), MechanicHome = A(d.MechanicHome), RideIn = d.RideInSeconds, RideBack = d.RideBackSeconds,
+                    });
+                }
+
                 s.Run = run;
             }
 
@@ -69,6 +78,9 @@ namespace Mogul.Simulation.Grooming
             _slopes.Clear();
             _kinds.Clear();
             CurrentRun = null;
+            _drivers.Clear();
+            GroomersLastNight = s?.GroomersLastNight ?? 0;
+            DriversLastNight = s?.DriversLastNight ?? 0;
             var today = GameCalendar.DayIndexAt(_session.Calendar.GameSeconds);
             var records = new Dictionary<int, SlopeGroomingSnapshot>();
             if (s?.Slopes != null)
@@ -90,7 +102,7 @@ namespace Mogul.Simulation.Grooming
 
                     _slopes[slope.Id] = new SlopeGrooming(slope.Id, r.BuiltOnDay, r.LastGroomedDay, r.GroomingOn)
                     {
-                        EverGroomed = r.EverGroomed, GroomedAtSeconds = r.GroomedAtSeconds,
+                        EverGroomed = r.EverGroomed, GroomedAtSeconds = r.GroomedAtSeconds, MissedForLackOfDriver = r.MissedForLackOfDriver,
                     };
                 }
                 else
@@ -123,6 +135,11 @@ namespace Mogul.Simulation.Grooming
                     }
 
                     run.Routes.Add(route);
+                }
+
+                foreach (var d in s.Run.Drivers ?? new List<GroomerDriverSnapshot>())
+                {
+                    _drivers.Add(new GroomerDriver(d.MechanicId, d.HomeGarageId, d.GarageId, d.Index, F(d.From), F(d.GroomerHome), F(d.MechanicHome), d.RideIn, d.RideBack));
                 }
 
                 CurrentRun = run;

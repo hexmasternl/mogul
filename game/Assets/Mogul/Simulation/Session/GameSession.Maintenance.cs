@@ -6,6 +6,7 @@ namespace Mogul.Simulation.Session
     public sealed partial class GameSession
     {
         private MaintenanceSystem _maintenance;
+        [Mogul.Simulation.Saving.NotSaved("A view over Maintenance.State; the mechanics are saved there.")]
         private MechanicPool _mechanics;
 
         /// <summary>Lift condition, breakdowns and mechanics.</summary>

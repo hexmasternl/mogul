@@ -16,6 +16,12 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>The night run in progress; null by day.</summary>
         public NightRunSnapshot Run;
+
+        /// <summary>The fleet size at the last 19:00 (game-play-mechanic-pool); 0 in older saves.</summary>
+        public int GroomersLastNight;
+
+        /// <summary>Groomers that had a driver at the last 19:00; 0 in older saves.</summary>
+        public int DriversLastNight;
     }
 
     public sealed class SlopeGroomingSnapshot
@@ -26,6 +32,9 @@ namespace Mogul.Simulation.Saving
         public long LastGroomedDay;
         public bool EverGroomed;
         public long? GroomedAtSeconds;
+
+        /// <summary>Skipped while a groomer able to groom it had no driver (game-play-mechanic-pool); false in older saves.</summary>
+        public bool MissedForLackOfDriver;
     }
 
     public sealed class GroomerKindSnapshot
@@ -42,6 +51,9 @@ namespace Mogul.Simulation.Saving
         public long EndSeconds;
         public List<int> Skipped = new List<int>();
         public List<GroomerRouteSnapshot> Routes = new List<GroomerRouteSnapshot>();
+
+        /// <summary>Tonight's groomer drivers (game-play-mechanic-pool); empty in older saves: no drivers until the next 19:00.</summary>
+        public List<GroomerDriverSnapshot> Drivers = new List<GroomerDriverSnapshot>();
     }
 
     public sealed class GroomerRouteSnapshot
@@ -66,5 +78,19 @@ namespace Mogul.Simulation.Saving
         public double End;
         public float[] Start;
         public float[] Finish;
+    }
+
+    /// <summary>A groomer's driver for the night run in progress (game-play-mechanic-pool design §5).</summary>
+    public sealed class GroomerDriverSnapshot
+    {
+        public int MechanicId;
+        public int HomeGarageId;
+        public int GarageId;
+        public int Index;
+        public float[] From;
+        public float[] GroomerHome;
+        public float[] MechanicHome;
+        public double RideIn;
+        public double RideBack;
     }
 }
