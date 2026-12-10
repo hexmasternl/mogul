@@ -40,6 +40,7 @@ namespace Mogul.Simulation.Session
                 {
                     BalanceTaler = BalanceTaler,
                     PassPrices = new SortedDictionary<string, int>(PassPrices.ToDictionary(), StringComparer.Ordinal),
+                    PricePeriodPercents = new SortedDictionary<string, int>(PassPrices.PercentsToDictionary(), StringComparer.Ordinal),
                     AccruedRunningCostTaler = RunningCosts.AccruedTaler,
                     SecondsIntoHour = RunningCosts.SecondsIntoHour,
                 },
@@ -380,6 +381,7 @@ namespace Mogul.Simulation.Session
             SnowDepths.Restore(weather.TopCm, weather.ValleyCm);
             BalanceTaler = snapshot.Economy.BalanceTaler;
             PassPrices.Restore(snapshot.Economy.PassPrices);
+            PassPrices.RestorePercents(snapshot.Economy.PricePeriodPercents);
             var remainders = FinanceSaving.RemaindersOf(snapshot.Finance);
             if (remainders != null)
             {

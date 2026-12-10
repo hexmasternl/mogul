@@ -10,6 +10,7 @@ namespace Mogul.Simulation.Visitors
         public SeasonPasses SeasonPassState { get; private set; } = new SeasonPasses();
 
         /// <summary>The sale's numbers (base buyers, price ratios, holder visit rates); the balance file unless a test sets others.</summary>
+        [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), set from the session's balance; not player state.")]
         public SeasonPassBalance SeasonPassTuning { get; set; } = BalanceCatalogue.Shipped.SeasonPasses;
 
         /// <summary>Raised after the season pass sale (passes sold, Taler).</summary>

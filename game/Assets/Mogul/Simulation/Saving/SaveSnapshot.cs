@@ -188,6 +188,12 @@ namespace Mogul.Simulation.Saving
         /// <summary>Lift pass prices by stable pass id (game-play-economy, version 5).</summary>
         public SortedDictionary<string, int> PassPrices = new SortedDictionary<string, int>();
 
+        /// <summary>
+        /// The lift-pass price period percentages keyed "low", "standard", "peak" (format 33,
+        /// game-play-lift-pass-types-periods; an older save has none and loads with 100 % everywhere).
+        /// </summary>
+        public SortedDictionary<string, int> PricePeriodPercents = new SortedDictionary<string, int>();
+
         /// <summary>Running costs accrued since the last hourly booking, with the rounding remainder (Taler).</summary>
         public double AccruedRunningCostTaler;
 

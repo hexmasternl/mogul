@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(32, SaveFormat.Current);
+            Assert.AreEqual(33, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -212,7 +212,21 @@ namespace Mogul.Tests.Saving
             // format 32: the second slope switched off and last groomed a day earlier, and a winch groomer (game-play-piste-grooming)
             session.SetSlopeGrooming(session.SlopeNetwork.Slopes[1].Id, false);
             session.Grooming.Of(session.SlopeNetwork.Slopes[1].Id).LastGroomedDay -= 1;
+            // format 33: peak at 115 % and a season pass at Tl 480 (game-play-lift-pass-types-periods)
+            session.PassPrices.SetPercent(Mogul.Simulation.Economy.PricePeriod.Peak, 115);
+            session.PassPrices.Set(Mogul.Simulation.Economy.PassPrices.SeasonId, 480);
             var snapshot = session.Capture();
+            // format 33: this season's sale of 30 passes, its count and one holder among the visitors
+            snapshot.Visitors.Amenities ??= new AmenityVisitsSnapshot();
+            snapshot.Visitors.Amenities.SeasonPasses = new SeasonPassesSnapshot { SeasonYear = 2026, SaleDay = 0, Sold = 30, PriceTaler = 480 };
+            snapshot.Visitors.Amenities.PassCounts ??= new PassCountsSnapshot();
+            snapshot.Visitors.Amenities.PassCounts.SeasonYear = 2026;
+            snapshot.Visitors.Amenities.PassCounts.Season[Mogul.Simulation.Economy.PassPrices.SeasonId] = 30;
+            if (snapshot.Visitors.Visitors.Count > 0)
+            {
+                snapshot.Visitors.Visitors[0].IsSeasonHolder = true;
+            }
+
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };
             snapshot.Grooming.Groomers.Add(new GroomerKindSnapshot { GarageId = 1, Index = 1, Kind = "winch" });

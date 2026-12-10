@@ -20,7 +20,7 @@ Before starting, check that `game-economy-balance-parameters` is on `development
 
 ## 4. Saving
 
-- [ ] 4.1 Save the period percentages, season pass price, `SeasonPasses` state, per-type counts and `IsSeasonHolder`; bump `SaveFormat.Current` to the next free version; migrate older saves (design §7). Verify with tests: round trips keep peak 115 %, 30 holders (no second sale) and the counts; a save from before this change loads with 100 % everywhere, Tl 450, no holders, and sells season passes at the next arrivals when the resort is ready; the `[NotSaved]` reflection test passes; same-command runs at normal and fastest speed give the same sales.
+- [x] 4.1 Save the period percentages, season pass price, `SeasonPasses` state, per-type counts and `IsSeasonHolder`; bump `SaveFormat.Current` to the next free version; migrate older saves (design §7). Verify with tests: round trips keep peak 115 %, 30 holders (no second sale) and the counts; a save from before this change loads with 100 % everywhere, Tl 450, no holders, and sells season passes at the next arrivals when the resort is ready; the `[NotSaved]` reflection test passes; same-command runs at normal and fastest speed give the same sales.
 
 ## 5. Lift passes panel
 

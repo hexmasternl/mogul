@@ -115,6 +115,9 @@ namespace Mogul.Tests.Time
             Assert.IsTrue(walked && skied && rode, $"visitors walked ({walked}), skied ({skied}) and rode ({rode})");
             Assert.AreEqual(play.Calendar.GameSeconds, fastest.Calendar.GameSeconds, "game time");
             Assert.AreEqual(play.BalanceTaler, fastest.BalanceTaler, "balance");
+            Assert.AreEqual(play.Visitors.SeasonPassState.Sold, fastest.Visitors.SeasonPassState.Sold, "season passes sold");
+            Assert.AreEqual(play.Visitors.SeasonPassState.SaleDay, fastest.Visitors.SeasonPassState.SaleDay, "season pass sale day");
+            CollectionAssert.AreEqual(play.Visitors.PassCounts.SeasonById, fastest.Visitors.PassCounts.SeasonById, "passes sold per type");
             var hv = fastest.Visitors.Registry.All.ToList();
             var k = 0;
             foreach (var v in play.Visitors.Registry.All)

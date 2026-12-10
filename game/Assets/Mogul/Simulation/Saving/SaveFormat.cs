@@ -86,9 +86,11 @@ namespace Mogul.Simulation.Saving
         /// projects come back switched on when available, done on restore). 31: adds the milestone states and the daily visitor count
         /// (game-play-milestones; an older save loads with nothing completed and one evaluation after the restore). 32: adds the
         /// slope grooming records, groomer kinds and the night run (game-play-piste-grooming; an older save loads with grooming on,
-        /// unknown build dates, every slope last groomed on the loaded date and standard groomers).
+        /// unknown build dates, every slope last groomed on the loaded date and standard groomers). 33: adds the lift-pass price period
+        /// percentages, the season pass sale, the pass counts per type and the season-holder flag (game-play-lift-pass-types-periods; an
+        /// older save loads with 100 % everywhere, no holders, no counts and this season's sale still to come).
         /// </summary>
-        public const int Current = 32;
+        public const int Current = 33;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -471,7 +473,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33 };
 
         public static int Count => Steps.Length;
 
@@ -953,5 +955,13 @@ namespace Mogul.Simulation.Saving
         /// restore then turns grooming on for every slope with an unknown build date, last groomed on the loaded date.
         /// </summary>
         private static JObject V31ToV32(JObject body) => body;
+
+        /// <summary>
+        /// Version 33 saves the lift-pass price period percentages, the season pass sale, the pass counts per type and each
+        /// visitor's season-holder flag (game-play-lift-pass-types-periods design §7). An older save has none of them and
+        /// loads with 100 % in every period, the default season pass price, no holders, no counts and this season's sale
+        /// still to come; every new field defaults to that, so the step changes nothing.
+        /// </summary>
+        private static JObject V32ToV33(JObject body) => body;
     }
 }
