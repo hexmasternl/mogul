@@ -31,7 +31,7 @@
 
 ## 5. Resort value
 
-- [ ] 5.1 Add the Lift access item to the Services checklist (beds and spaces within 300 m of a lift base, or within 150 m of a stop on a line that also stops within 150 m of a lift base; left out with no beds and no spaces) and the reason text "Homes are far from the lifts". Verify with tests for the `resort-value` delta scenarios.
+- [x] 5.1 Add the Lift access item to the Services checklist (beds and spaces within 300 m of a lift base, or within 150 m of a stop on a line that also stops within 150 m of a lift base; left out with no beds and no spaces) and the reason text "Homes are far from the lifts". Verify with tests for the `resort-value` delta scenarios.
 - [ ] 5.2 Update `docs/resort-value.md` (Services checklist, reason texts, worked example) and verify that the documented formula matches the tests.
 
 ## 6. Tools and UI

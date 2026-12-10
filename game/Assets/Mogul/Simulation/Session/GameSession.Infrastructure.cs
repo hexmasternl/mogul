@@ -58,6 +58,62 @@ namespace Mogul.Simulation.Session
             Shuttle.Step(before, now, ShuttleRiders);
         }
 
+        /// <summary>
+        /// The Lift access item of the Services checklist (design D8): 100 × (beds and parking spaces near a lift) ÷ (all
+        /// beds and spaces), where near is within 300 m of a lift base, or within 150 m of a stop on a line that also stops
+        /// within 150 m of a lift base. Null (left out) with no beds and no spaces.
+        /// </summary>
+        public float? LiftAccessPercent()
+        {
+            var bases = new List<float2>();
+            foreach (var end in LiftEnds())
+            {
+                bases.Add(end.Entrance);
+            }
+
+            var lines = new List<IReadOnlyList<float2>>();
+            foreach (var line in Shuttle.Lines)
+            {
+                var stops = new List<float2>();
+                foreach (var id in line.StopIds)
+                {
+                    var stop = Shuttle.FindStop(id);
+                    if (stop != null)
+                    {
+                        stops.Add(stop.Centre);
+                    }
+                }
+
+                lines.Add(stops);
+            }
+
+            var homes = new List<(float2, int)>();
+            foreach (var a in Apartments.All)
+            {
+                homes.Add((a.Centre, a.Design.MaxGuests));
+            }
+
+            foreach (var l in Lodging.All)
+            {
+                homes.Add((l.Centre, l.Design.Guests));
+            }
+
+            foreach (var h in Hotels.All)
+            {
+                if (h.Position.HasValue)
+                {
+                    homes.Add((h.Position.Value, h.MaxGuests));
+                }
+            }
+
+            foreach (var lot in ParkingLots.All)
+            {
+                homes.Add((lot.Centre, lot.Spaces));
+            }
+
+            return LiftAccess.Percent(bases, lines, homes);
+        }
+
         /// <summary>Called whenever a road was added or the roads were reset.</summary>
         private void OnInfrastructureChanged() => UpdateLotConnections();
     }
