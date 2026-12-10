@@ -2,7 +2,7 @@
 
 ## 1. Feature availability
 
-- [ ] 1.1 Add `Mogul.Simulation.Progression` with `FeatureDefinition`, `FeatureGroup`, the `Features` id constants and `FeatureCatalogue` (design §1); verify with edit-mode tests that every feature in the `feature-availability` "Feature catalogue" requirement is present with a unique id and a name
+- [x] 1.1 Add `Mogul.Simulation.Progression` with `FeatureDefinition`, `FeatureGroup`, the `Features` id constants and `FeatureCatalogue` (design §1); verify with edit-mode tests that every feature in the `feature-availability` "Feature catalogue" requirement is present with a unique id and a name
 - [ ] 1.2 Add `IFeatureAvailability` and `FeatureAvailability` with `IsAvailable`, `AnyAvailable`, `MakeAvailable` and `Changed`, built from a `FeatureStartingSet` whose default is every catalogue feature (design §2); verify with edit-mode tests for the new-game default, a restricted starting set, unlock, repeat unlock (no signal), an unknown id and determinism
 - [ ] 1.3 Put `FeatureAvailability` on `GameSession` as `[NotSaved]` with a reason naming the research change, and subscribe `Changed` to `ResortValue.MarkResortChanged()`; verify the save-coverage test passes and an edit-mode test that unlocking a feature recomputes the resort value on the next step
 
