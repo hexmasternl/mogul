@@ -19,7 +19,7 @@
 
 - [x] 2.1 Add `BalanceValidator.Check` with every check from design §4. Verify with edit-mode tests for the `balance-parameters` scenarios "Missing lift type", "Broken tier order", "Price that is not round" and "Shipped file is clean".
   - Note (implementation): default player prices (pass-1d Tl 45, rental Tl 25) are checked against their limits but not for roundness. They are prices the player types in, which the rounding rule leaves out, and rounding them would change visitor behaviour. Cable cars form their own tier chain, since the Cable car 80 per metre price is below the Gondola 10.
-- [ ] 2.2 Log the validator's problems as one error from `BalanceCatalogue` in the editor and development builds. Verify with an edit-mode test that a broken file logs an error that lists its problems.
+- [x] 2.2 Log the validator's problems as one error from `BalanceCatalogue` in the editor and development builds. Verify with an edit-mode test that a broken file logs an error that lists its problems.
 - [ ] 2.3 Add `BalanceFile.Merge` and `BalanceFile.Load(baseJson, params string[] overrides)` (design §3). Verify with edit-mode tests for "One value overridden", "One lift overridden" and "Typo in an override".
 
 ## 3. Read every value from the file
