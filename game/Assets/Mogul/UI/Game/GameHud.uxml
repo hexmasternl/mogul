@@ -122,20 +122,32 @@
                     <ui:VisualElement name="hud-drawer-anchor" class="hud-drawer-anchor" picking-mode="Ignore">
                         <ui:VisualElement name="hud-drawer-overlay" class="hud-drawer-overlay" picking-mode="Ignore">
                             <ui:VisualElement name="notification-drawer" class="panel notification-drawer hud-fade hud-fade--out">
-                                <ui:VisualElement class="panel__title-bar notification-drawer__title-bar" picking-mode="Ignore">
-                                    <ui:VisualElement class="notification-drawer__severity" picking-mode="Ignore">
-                                        <ui:VisualElement name="notification-drawer-icon" class="hud-icon notification-drawer__icon" picking-mode="Ignore" />
-                                        <ui:Label name="notification-drawer-severity" class="label panel__title notification-drawer__severity-label" picking-mode="Ignore" />
+                                <!-- The list view (game-ui-notification-pill design §3): the history newest first, Mark all read and Close. -->
+                                <ui:VisualElement name="notification-drawer-list-view" class="notification-drawer__list-view" picking-mode="Ignore">
+                                    <ui:VisualElement class="panel__title-bar notification-drawer__header" picking-mode="Ignore">
+                                        <ui:Label text="Notifications" class="h3 panel__title notification-drawer__heading" picking-mode="Ignore" />
+                                        <ui:Button name="notification-drawer-mark-all" text="Mark all read" class="mogul-button notification-drawer__header-button" />
+                                        <ui:Button name="notification-drawer-list-close" text="Close" class="mogul-button notification-drawer__header-button" />
                                     </ui:VisualElement>
-                                    <ui:Label name="notification-drawer-title" class="h3 panel__title notification-drawer__title" picking-mode="Ignore" />
+                                    <ui:ListView name="notification-drawer-list" class="notification-drawer__list" fixed-item-height="56" virtualization-method="FixedHeight" selection-type="None" show-border="false" />
                                 </ui:VisualElement>
-                                <ui:VisualElement class="panel__body notification-drawer__body" picking-mode="Ignore">
-                                    <ui:ScrollView name="notification-drawer-scroll" class="notification-drawer__scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
-                                        <ui:Label name="notification-drawer-message" class="body notification-drawer__message" />
-                                    </ui:ScrollView>
-                                    <ui:VisualElement class="notification-drawer__footer" picking-mode="Ignore">
-                                        <ui:Label name="notification-drawer-time" class="caption notification-drawer__time" picking-mode="Ignore" />
-                                        <ui:Button name="notification-drawer-close" text="Close" class="mogul-button notification-drawer__close" />
+                                <!-- The details view of one notification. -->
+                                <ui:VisualElement name="notification-drawer-details" class="notification-drawer__details" picking-mode="Ignore">
+                                    <ui:VisualElement class="panel__title-bar notification-drawer__title-bar" picking-mode="Ignore">
+                                        <ui:VisualElement class="notification-drawer__severity" picking-mode="Ignore">
+                                            <ui:VisualElement name="notification-drawer-icon" class="hud-icon notification-drawer__icon" picking-mode="Ignore" />
+                                            <ui:Label name="notification-drawer-severity" class="label panel__title notification-drawer__severity-label" picking-mode="Ignore" />
+                                        </ui:VisualElement>
+                                        <ui:Label name="notification-drawer-title" class="h3 panel__title notification-drawer__title" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="panel__body notification-drawer__body" picking-mode="Ignore">
+                                        <ui:ScrollView name="notification-drawer-scroll" class="notification-drawer__scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                                            <ui:Label name="notification-drawer-message" class="body notification-drawer__message" />
+                                        </ui:ScrollView>
+                                        <ui:VisualElement class="notification-drawer__footer" picking-mode="Ignore">
+                                            <ui:Label name="notification-drawer-time" class="caption notification-drawer__time" picking-mode="Ignore" />
+                                            <ui:Button name="notification-drawer-close" text="Close" class="mogul-button notification-drawer__close" />
+                                        </ui:VisualElement>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>

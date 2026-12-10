@@ -360,12 +360,96 @@
     left: 0;
     right: 0;
     top: var(--space-2);
-    align-items: center;
+    align-items: flex-start;
 }
 
 .notification-drawer {
-    width: 640px;
-    max-width: 100%;
+    width: 640px; /* the controller sets the pill's width, kept between 360 and 640 */
+    min-width: 360px;
+    max-width: 640px;
+}
+
+.notification-drawer__header {
+    flex-direction: row;
+    align-items: center;
+}
+
+.notification-drawer__heading {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+}
+
+.notification-drawer__header-button {
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 0 0 var(--space-2);
+}
+
+.notification-drawer__list {
+    flex-shrink: 0;
+}
+
+/* A history row: severity icon, title (bold with a dot while unread, so the mark never relies on colour) and the
+   game time it was raised. 56 px high, the full drawer wide. */
+.notification-row {
+    flex-direction: row;
+    align-items: center;
+    height: 56px;
+    min-height: 56px;
+    margin: 0;
+    padding: 0 var(--space-4);
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--color-ink);
+}
+
+.notification-row:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+.notification-row__dot {
+    width: 10px;
+    height: 10px;
+    min-width: 10px;
+    margin-right: var(--space-2);
+    border-radius: 5px;
+    background-color: var(--color-brand);
+    visibility: hidden;
+}
+
+.notification-row--unread .notification-row__dot {
+    visibility: visible;
+}
+
+.notification-row__icon {
+    margin-right: var(--space-2);
+}
+
+.notification-row__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-overflow-position: end;
+    color: var(--color-ink);
+}
+
+.notification-row--unread .notification-row__title {
+    -unity-font-style: bold;
+}
+
+.notification-row__time {
+    flex-shrink: 0;
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
 }
 
 .notification-drawer__severity {
