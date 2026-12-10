@@ -86,7 +86,7 @@ namespace Mogul.Tests.Lifts
                 var ended = 0;
                 tow.Ended += () => ended++;
                 tow.Begin(layer);
-                Assert.AreEqual(7, tow.Picker.Root.Q("tow-picker-cards").childCount, "Button lift, T-bar, Gondola 8, Gondola 10, Cable car 80, 100, 150");
+                Assert.AreEqual(13, tow.Picker.Root.Q("tow-picker-cards").childCount, "tow lifts, six chairlifts, two gondolas, three cable cars");
 
                 tow.ChooseGondola(GondolaLiftCatalogue.Gondola10);
                 Assert.AreEqual(TowLiftToolState.Gondola, tow.State);

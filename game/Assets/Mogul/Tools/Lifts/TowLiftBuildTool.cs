@@ -214,6 +214,8 @@ namespace Mogul.Tools.Lifts
             Picker.Chosen += ChooseType;
             Picker.GondolaChosen += ChooseGondola;
             Picker.CableCarChosen += ChooseCableCar;
+            Picker.ChairChosen += ChooseChair;
+            Picker.DetachableChosen += ChooseDetachable;
             Picker.Cancelled += End;
             Picker.OpenResearchRequested += OpenResearch;
             ShowLocks();
