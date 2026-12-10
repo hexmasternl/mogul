@@ -23,6 +23,7 @@ namespace Mogul.Simulation.Session
             Buildings = BuildingFootprints(),
             InPlayArea = InPlayArea,
             OnSlope = rect => SlopeInTheWay(rect, Mogul.Simulation.Slopes.SlopeLimits.AerialClearance),
+            Levelling = LevellingSite(),
         };
 
         /// <summary>Checks a gondola line without changing anything (for previews).</summary>
