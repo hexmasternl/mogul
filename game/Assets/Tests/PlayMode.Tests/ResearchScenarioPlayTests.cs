@@ -53,7 +53,7 @@ namespace Mogul.Tests
             Click(Tool.Picker.CancelButton);
             yield return Frames(2);
 
-            // Research from the Resort menu: Medium, start Triple chairlift.
+            // Research from the Resort menu: Medium, switch Triple chairlift on.
             Click(GameUi.ResortMenu.Pill, touch: true);
             yield return Settle();
             Click(GameUi.ResortMenu.EntryButton(ResearchPanel.EntryId), touch: true);
@@ -62,10 +62,10 @@ namespace Mogul.Tests
             Assert.IsTrue(panel.IsOpen);
             Click(panel.BudgetButton(ResearchBudget.Medium), touch: true);
             yield return Frames(2);
-            yield return ResearchPanelTests.ScrollInto(panel.ActionOf(ResearchCatalogue.TripleChairLiftId, "start")); // below the research tree (game-research-tree)
-            Click(panel.ActionOf(ResearchCatalogue.TripleChairLiftId, "start"), touch: true);
+            yield return ResearchPanelTests.ScrollInto(panel.SwitchOf(ResearchCatalogue.TripleChairLiftId));
+            Click(panel.SwitchOf(ResearchCatalogue.TripleChairLiftId), touch: true);
             yield return Frames(2);
-            Assert.AreEqual(ResearchCatalogue.TripleChairLiftId, Game.Research.ActiveId);
+            Assert.IsTrue(Game.Research.IsOn(ResearchCatalogue.TripleChairLiftId), "switched on by a tap");
             Click(panel.CloseButton, touch: true);
             yield return Frames(2);
 

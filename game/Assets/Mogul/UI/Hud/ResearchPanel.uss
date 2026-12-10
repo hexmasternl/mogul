@@ -90,7 +90,7 @@
     border-radius: var(--radius-md);
 }
 
-.research__card--active {
+.research__card--on {
     border-width: 3px;
     border-color: var(--color-brand);
 }
@@ -120,21 +120,6 @@
     white-space: normal;
 }
 
-.research__lock-row {
-    flex-direction: row;
-    align-items: center;
-    margin-top: var(--space-1);
-}
-
-.research__lock {
-    width: 20px;
-    height: 20px;
-    min-width: 20px;
-    margin-right: var(--space-1);
-    background-image: url("../../Content/UI/Icons/lock.svg");
-    -unity-background-image-tint-color: var(--color-ink);
-}
-
 .research__bar {
     height: 10px;
     margin: var(--space-1) 0 0 0;
@@ -148,18 +133,6 @@
     background-color: var(--color-brand);
 }
 
-.research__actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-top: var(--space-1);
-}
-
-.research__action {
-    min-width: 48px;
-    min-height: 48px;
-    margin: 0 var(--space-1) var(--space-1) 0;
-}
-
 .research__invented-toggle {
     min-height: 48px;
     margin: var(--space-2) 0 var(--space-1) 0;
@@ -169,4 +142,93 @@
 .research__invented-item {
     margin: 0 0 var(--space-1) 0;
     padding: 0;
+}
+
+/* Project rows (game-play-research-parallel-projects design §6): the name and unlocks beside the switch, then the
+   description, a progress bar with its percentage and the estimate. */
+.research__card-titles {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.research__progress {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-1);
+}
+
+.research__progress .research__bar {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.research__percent {
+    min-width: 48px;
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
+    -unity-text-align: middle-right;
+}
+
+.research__hint {
+    margin: var(--space-1) 0 var(--space-2) 0;
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-300);
+    white-space: normal;
+}
+
+/* The on/off switch: a pill track with a knob that sits left (Off) or right (On), and an "On"/"Off" text beside it,
+   so the state never depends on colour alone. The whole control is at least 44 × 44. */
+.research__switch {
+    flex-shrink: 0;
+    margin: 0 0 0 var(--space-2);
+    padding: 0 var(--space-1);
+    min-width: 96px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+}
+
+.research__switch .unity-toggle__input {
+    margin: 0;
+    padding: 0;
+    align-items: center;
+}
+
+.research__switch .unity-toggle__checkmark {
+    width: 52px;
+    height: 30px;
+    margin: 0;
+    padding: 3px;
+    border-width: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-300);
+    background-image: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+}
+
+.research__switch:checked .unity-toggle__checkmark {
+    background-color: var(--color-valid);
+    justify-content: flex-end;
+}
+
+.research__switch:focus .unity-toggle__checkmark {
+    border-width: 2px;
+    border-color: var(--color-ink);
+    padding: 1px;
+}
+
+.research__switch .unity-toggle__text {
+    min-width: 28px;
+    margin: 0 0 0 var(--space-1);
+    -unity-font-style: bold;
+}
+
+.research__switch-knob {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-snow);
 }

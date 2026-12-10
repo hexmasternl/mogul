@@ -384,45 +384,5 @@ namespace Mogul.Simulation.Research
 
             return false;
         }
-
-        // Kept until the session commands, saving, estimate and panel move to the switched-on set (tasks 2.1 to 5.2).
-        [Obsolete("Use SwitchedOn.")]
-        public string ActiveId => SwitchedOn.Count > 0 ? SwitchedOn[0] : null;
-
-        [Obsolete("There is no queue any more.")]
-        public IReadOnlyList<string> Queue => Array.Empty<string>();
-
-        [Obsolete("There is no queue any more.")]
-        public bool QueueFull => false;
-
-        [Obsolete("There is no queue any more.")]
-        public bool IsQueued(string projectId) => false;
-
-        [Obsolete("Use IsAvailable.")]
-        public bool CanQueue(string projectId) => IsAvailable(projectId) && !IsOn(projectId);
-
-        [Obsolete("Use SetOn.")]
-        public bool Start(string projectId) => SetOn(projectId, true);
-
-        [Obsolete("Use SetOn.")]
-        public bool Enqueue(string projectId) => SetOn(projectId, true);
-
-        [Obsolete("Use SetOn.")]
-        public bool Stop()
-        {
-            var on = SwitchedOn;
-            foreach (var id in on)
-            {
-                SetOn(id, false);
-            }
-
-            return on.Count > 0;
-        }
-
-        [Obsolete("There is no queue any more.")]
-        public bool RemoveQueued(string projectId) => false;
-
-        [Obsolete("There is no queue any more.")]
-        public bool MoveQueued(string projectId, int by) => false;
     }
 }
