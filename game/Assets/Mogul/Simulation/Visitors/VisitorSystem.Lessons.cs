@@ -195,6 +195,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             LessonWarnings.Record(day, school.Id, null);
+            Figures(school.Id).Pupils++;
             v.LessonDay = day;
             v.LessonPhase = LessonPhase.Waiting;
             v.State = VisitorState.InVenue;
@@ -796,5 +797,113 @@ namespace Mogul.Simulation.Visitors
 
         [Mogul.Simulation.Saving.NotSaved("Set during a load: whether the save had the lesson fields, so older visitors get theirs drawn.")]
         private bool _lessonsSaved;
+    }
+}
+
+namespace Mogul.Simulation.Visitors
+{
+    /// <summary>Saving the lessons (game-play-ski-school-lessons design §9).</summary>
+    public sealed partial class VisitorSystem
+    {
+        private Saving.LessonsSnapshot CaptureLessons()
+        {
+            var s = new Saving.LessonsSnapshot
+            {
+                KidsGroupPrice = LessonPrices[LessonType.KidsGroup], AdultGroupPrice = LessonPrices[LessonType.AdultGroup],
+                PrivatePrice = LessonPrices[LessonType.Private], LessonDay = _lessonDay,
+                PriceWarnedDay = LessonWarnings.PriceWarnedDay, FullWarnedDay = LessonWarnings.FullWarnedDay,
+            };
+            foreach (var session in _sessions)
+            {
+                var ss = new Saving.LessonSessionSnapshot
+                {
+                    SchoolId = session.SchoolId, Day = session.Day, Slot = session.Slot, Started = session.Started, Ended = session.Ended,
+                };
+                foreach (var g in session.Groups)
+                {
+                    ss.Groups.Add(new Saving.LessonGroupSnapshot
+                    {
+                        Instructor = g.Instructor, Type = g.Type.ToString(), Pupils = g.Pupils.ToArray(), LoopLift = g.LoopLift,
+                        Hardest = g.Hardest.ToString(), Pace = g.Pace.ToString(), Started = g.Started, LeadNode = g.LeadNode, LeadEdge = g.LeadEdge,
+                    });
+                }
+
+                s.Sessions.Add(ss);
+            }
+
+            foreach (var pair in _lessonFigures)
+            {
+                s.Figures.Add(new Saving.LessonFiguresSnapshot
+                {
+                    SchoolId = pair.Key, Pupils = pair.Value.Pupils, RefusedPrice = pair.Value.RefusedPrice, RefusedFull = pair.Value.RefusedFull,
+                    IncomeTaler = pair.Value.IncomeTaler,
+                });
+            }
+
+            foreach (var r in LessonWarnings.Records)
+            {
+                s.Records.Add(new Saving.LessonRecordSnapshot { Day = r.Day, SchoolId = r.SchoolId, Refusal = r.Refusal?.ToString() ?? "" });
+            }
+
+            return s;
+        }
+
+        /// <summary>Restores the lessons; null (a save before lessons) keeps the defaults: prices 45 / 55 / 160 and no sessions.</summary>
+        private void RestoreLessons(Saving.LessonsSnapshot s)
+        {
+            _lessonsSaved = s != null;
+            if (s == null)
+            {
+                return;
+            }
+
+            LessonPrices[LessonType.KidsGroup] = s.KidsGroupPrice;
+            LessonPrices[LessonType.AdultGroup] = s.AdultGroupPrice;
+            LessonPrices[LessonType.Private] = s.PrivatePrice;
+            _lessonDay = s.LessonDay;
+            foreach (var ss in s.Sessions ?? new List<Saving.LessonSessionSnapshot>())
+            {
+                var session = new LessonSession { SchoolId = ss.SchoolId, Day = ss.Day, Slot = (byte)ss.Slot, Started = ss.Started, Ended = ss.Ended };
+                foreach (var gs in ss.Groups ?? new List<Saving.LessonGroupSnapshot>())
+                {
+                    var g = new LessonGroup
+                    {
+                        Instructor = gs.Instructor, Type = Enum.TryParse<LessonType>(gs.Type, out var type) ? type : LessonType.AdultGroup,
+                        LoopLift = gs.LoopLift, Hardest = Enum.TryParse<PisteColour>(gs.Hardest, out var hardest) ? hardest : PisteColour.Green,
+                        Pace = Enum.TryParse<VisitorSkill>(gs.Pace, out var pace) ? pace : VisitorSkill.Beginner, Started = gs.Started,
+                        LeadNode = gs.LeadNode, LeadEdge = gs.LeadEdge,
+                    };
+                    foreach (var id in gs.Pupils ?? Array.Empty<int>())
+                    {
+                        if (Registry.Find(id) != null)
+                        {
+                            g.Pupils.Add(id);
+                        }
+                    }
+
+                    session.Groups.Add(g);
+                }
+
+                _sessions.Add(session);
+            }
+
+            foreach (var f in s.Figures ?? new List<Saving.LessonFiguresSnapshot>())
+            {
+                _lessonFigures[f.SchoolId] = new LessonDayFigures
+                {
+                    Pupils = f.Pupils, RefusedPrice = f.RefusedPrice, RefusedFull = f.RefusedFull, IncomeTaler = f.IncomeTaler,
+                };
+            }
+
+            foreach (var r in s.Records ?? new List<Saving.LessonRecordSnapshot>())
+            {
+                LessonRefusal? refusal = Enum.TryParse<LessonRefusal>(r.Refusal, out var reason) ? reason : null;
+                LessonWarnings.Records.Add((r.Day, r.SchoolId, refusal));
+            }
+
+            // Warned days last: restoring the prices above re-armed the warnings.
+            LessonWarnings.PriceWarnedDay = s.PriceWarnedDay;
+            LessonWarnings.FullWarnedDay = s.FullWarnedDay;
+        }
     }
 }

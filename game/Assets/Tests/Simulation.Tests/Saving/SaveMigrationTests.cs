@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(25, SaveFormat.Current);
+            Assert.AreEqual(26, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -178,6 +178,11 @@ namespace Mogul.Tests.Saving
             moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(1_000, Mogul.Simulation.Visitors.ThoughtKind.LongWait, Mogul.Simulation.Visitors.ThoughtSubjectKind.Lift, tBar.Id, 18, false));
             moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(2_000, Mogul.Simulation.Visitors.ThoughtKind.GoodRun, Mogul.Simulation.Visitors.ThoughtSubjectKind.Slope, 1, 0, true));
             moody.Thoughts.Add(new Mogul.Simulation.Visitors.Thought(3_000, Mogul.Simulation.Visitors.ThoughtKind.Stuck, Mogul.Simulation.Visitors.ThoughtSubjectKind.StuckPlace, 77, 0, false));
+            // format 26: a visitor with 33 skill points who refused lesson prices, and an Adult group price of Tl 60 (game-play-ski-school-lessons)
+            moody.SetSkillPoints(33);
+            moody.Lesson = Mogul.Simulation.Visitors.LessonType.AdultGroup;
+            moody.LessonsRefused = true;
+            session.Visitors.LessonPrices[Mogul.Simulation.Visitors.LessonType.AdultGroup] = 60;
             var snapshot = session.Capture();
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };

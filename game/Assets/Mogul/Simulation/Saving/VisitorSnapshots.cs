@@ -22,6 +22,9 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Rentals and shops (format 18, game-play-ski-rental-and-shop); defaults in older saves.</summary>
         public RetailVisitsSnapshot Retail = new RetailVisitsSnapshot();
+
+        /// <summary>Lessons (format 26, game-play-ski-school-lessons); null in an older save (default prices, no sessions).</summary>
+        public LessonsSnapshot Lessons;
         public int StuckToday;
         public long StatsDay = -1;
 
@@ -151,6 +154,71 @@ namespace Mogul.Simulation.Saving
         public List<ThoughtSnapshot> Thoughts = new List<ThoughtSnapshot>();
         public long SpentToday;
         public long SpentStay;
+
+        /// <summary>Skill points and lesson state (format 26, game-play-ski-school-lessons); −1 / "" in an older save (the band's middle, a drawn type).</summary>
+        public int SkillPoints = -1;
+        public string Lesson = "";
+        public bool LessonsRefused;
+        public long LessonDay = -1;
+        public long LessonFullDay = -1;
+        public int LessonSchool = -1;
+        public int LessonSlot;
+        public string LessonPhase = "";
+    }
+
+    /// <summary>Lessons (format 26, game-play-ski-school-lessons design §9): prices, today's sessions, figures and warning records.</summary>
+    public sealed class LessonsSnapshot
+    {
+        public int KidsGroupPrice = 45;
+        public int AdultGroupPrice = 55;
+        public int PrivatePrice = 160;
+        public long LessonDay = -1;
+        public List<LessonSessionSnapshot> Sessions = new List<LessonSessionSnapshot>();
+        public List<LessonFiguresSnapshot> Figures = new List<LessonFiguresSnapshot>();
+        public List<LessonRecordSnapshot> Records = new List<LessonRecordSnapshot>();
+        public long PriceWarnedDay = -1;
+        public long FullWarnedDay = -1;
+    }
+
+    public sealed class LessonSessionSnapshot
+    {
+        public int SchoolId;
+        public long Day;
+        public int Slot;
+        public bool Started;
+        public bool Ended;
+        public List<LessonGroupSnapshot> Groups = new List<LessonGroupSnapshot>();
+    }
+
+    public sealed class LessonGroupSnapshot
+    {
+        public int Instructor;
+        public string Type = "";
+        public int[] Pupils = new int[0];
+        public int LoopLift = -1;
+        public string Hardest = "";
+        public string Pace = "";
+        public bool Started;
+        public int LeadNode = -1;
+        public int LeadEdge = -1;
+    }
+
+    public sealed class LessonFiguresSnapshot
+    {
+        public int SchoolId;
+        public int Pupils;
+        public int RefusedPrice;
+        public int RefusedFull;
+        public long IncomeTaler;
+    }
+
+    public sealed class LessonRecordSnapshot
+    {
+        public long Day;
+        public int SchoolId;
+
+        /// <summary>"" booked, otherwise the refusal reason.</summary>
+        public string Refusal = "";
     }
 
     public sealed class ThoughtSnapshot
@@ -203,6 +271,11 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Income per retail building: Taler is today, Season this season.</summary>
         public List<RetailIncomeSnapshot> ByRetail = new List<RetailIncomeSnapshot>();
+
+        /// <summary>Lesson income (format 26, game-play-ski-school-lessons) in total and per ski school; 0 in older saves.</summary>
+        public long SkiSchoolToday;
+        public long SkiSchoolSeason;
+        public List<RetailIncomeSnapshot> BySchool = new List<RetailIncomeSnapshot>();
     }
 
     public sealed class StructureTalerSnapshot

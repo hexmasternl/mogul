@@ -40,6 +40,8 @@ namespace Mogul.Simulation.Visitors
                     Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
                     RetailId = x.RetailId, RetailPhase = x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
                     Patience = x.Patience, Mood = x.Mood, Thoughts = CaptureThoughts(x.Thoughts), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
+                    SkillPoints = x.SkillPoints, Lesson = x.Lesson.ToString(), LessonsRefused = x.LessonsRefused, LessonDay = x.LessonDay,
+                    LessonFullDay = x.LessonFullDay, LessonSchool = x.LessonSchool, LessonSlot = x.LessonSlot, LessonPhase = x.LessonPhase.ToString(),
                 });
             }
 
@@ -84,6 +86,11 @@ namespace Mogul.Simulation.Visitors
                 {
                     Id = p.Key.Id, Today = Income.ByRetailToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
                 }).ToList(),
+                SkiSchoolToday = Income.SkiSchoolToday, SkiSchoolSeason = Income.SkiSchoolSeason,
+                BySchool = Income.BySchoolSeason.Select(p => new RetailIncomeSnapshot
+                {
+                    Id = p.Key.Id, Today = Income.BySchoolToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
+                }).ToList(),
             };
             foreach (var pair in Stuck.Places)
             {
@@ -98,6 +105,7 @@ namespace Mogul.Simulation.Visitors
                 GuaranteeDaysLeft = Opening.GuaranteeDaysLeft, Announced = Opening.Announced,
             };
             v.Retail = CaptureRetail();
+            v.Lessons = CaptureLessons();
             s.Visitors = v;
         }
 
@@ -118,6 +126,8 @@ namespace Mogul.Simulation.Visitors
                         : Mogul.Simulation.Economy.ResortValue.VisitorBudget.Standard;
                 }
             }
+
+            FillMissingLessons(); // a save before lessons: each visitor's lesson type from their seed and budget
         }
 
         public void RestoreFrom(SaveSnapshot s)
@@ -187,7 +197,11 @@ namespace Mogul.Simulation.Visitors
                     RetailId = x.RetailId, RetailPhase = (byte)x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
                     Patience = x.Patience >= 0 ? (byte)System.Math.Min(100, x.Patience) : VisitorNames.PatienceForId(x.Id),
                     Mood = x.Mood >= 0f ? VisitorMood.Clamp(x.Mood) : VisitorMood.Start(group.Kind), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
+                    Lesson = Parse(x.Lesson, LessonType.None), LessonsRefused = x.LessonsRefused, LessonDay = x.LessonDay, LessonFullDay = x.LessonFullDay,
+                    LessonSchool = x.LessonSchool, LessonSlot = (byte)x.LessonSlot, LessonPhase = Parse(x.LessonPhase, LessonPhase.None),
                 };
+                // Skill points (format 26); an older save puts each visitor in the middle of their level's band.
+                visitor.SetSkillPoints(x.SkillPoints >= 0 ? x.SkillPoints : VisitorSkills.MiddleOf(visitor.Skill));
                 visitor.PreviousPosition = visitor.Position;
                 visitor.Thoughts.Restore(RestoreThoughts(x.Thoughts));
                 Registry.Restore(visitor, x.Id);
@@ -250,6 +264,13 @@ namespace Mogul.Simulation.Visitors
                 Income.RestoreRetail(new StructureRef(StructureKind.Retail, r.Id), r.Today, r.Season);
             }
 
+            Income.SkiSchoolToday = income.SkiSchoolToday;
+            Income.SkiSchoolSeason = income.SkiSchoolSeason;
+            foreach (var r in income.BySchool ?? new List<RetailIncomeSnapshot>())
+            {
+                Income.RestoreSchool(new StructureRef(StructureKind.SkiSchool, r.Id), r.Today, r.Season);
+            }
+
             foreach (var t in income.ByAccommodationToday ?? new List<StructureTalerSnapshot>())
             {
                 if (Enum.TryParse<StructureKind>(t.Kind, out var kind))
@@ -267,6 +288,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             RestoreRetail(v.Retail);
+            RestoreLessons(v.Lessons);
 
             foreach (var st in v.Stuck ?? new List<StuckPlaceSnapshot>())
             {
