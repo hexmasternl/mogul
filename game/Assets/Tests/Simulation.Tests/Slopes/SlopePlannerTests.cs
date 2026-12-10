@@ -14,15 +14,15 @@ namespace Mogul.Tests.Slopes
         internal sealed class FakeObstacles : ISlopeObstacles
         {
             public OrientedRect? Building;
-            public OrientedRect? Station;
-            public OrientedRect? Track;
+            public readonly System.Collections.Generic.List<OrientedRect> Aerial = new System.Collections.Generic.List<OrientedRect>();
+            public readonly System.Collections.Generic.List<OrientedRect> Tow = new System.Collections.Generic.List<OrientedRect>();
             public float2? Entrance;
 
             public float BuildingInTheWay(SlopeOutline outline) => Building.HasValue ? outline.FirstOverlap(Building.Value) : -1f;
 
-            public float LiftInTheWay(SlopeOutline outline) => Station.HasValue ? outline.FirstOverlap(Station.Value) : -1f;
+            public System.Collections.Generic.IReadOnlyList<OrientedRect> AerialLiftParts() => Aerial;
 
-            public float TowTrackInTheWay(SlopeOutline outline) => Track.HasValue ? outline.FirstOverlap(Track.Value) : -1f;
+            public System.Collections.Generic.IReadOnlyList<OrientedRect> TowLiftParts() => Tow;
 
             public bool HasLiftEntrance(float2 centre, float diameter) =>
                 Entrance.HasValue && math.distance(Entrance.Value, centre) <= diameter * 0.5f;
@@ -91,24 +91,70 @@ namespace Mogul.Tests.Slopes
             Assert.That(SlopePlanner.Plan(Hill(), Down(), obstacles, null).Issues, Is.Empty);
         }
 
+        // The test slope runs 600 m from z 1000 to z 400 between 60 m zones: official start at z 970, official end at
+        // z 430, end sections down to z 920 and up from z 480, middle section in between.
+
         [Test]
-        public void LiftStationOrTowerIsRefused()
+        public void TowTrackJustAfterTheOfficialStartIsFine()
         {
             var obstacles = WithLift();
-            obstacles.Station = new OrientedRect(new float2(600f, 800f), new float2(0f, 1f), 5f, 4f);
+            obstacles.Tow.Add(new OrientedRect(new float2(600f, 940f), new float2(1f, 0f), 200f, 3.5f));
             var plan = SlopePlanner.Plan(Hill(), Down(), obstacles, null);
-            Assert.That(plan.Has(SlopeIssueKind.LiftInTheWay), Is.True);
-            Assert.That(SlopeTexts.Issue(SlopeIssueKind.LiftInTheWay), Is.EqualTo("The slope crosses a lift station or tower."));
+            Assert.That(plan.Issues, Is.Empty, "A crossing 30 m after the official start lies in the end section.");
         }
 
         [Test]
-        public void TowTrackIsRefused()
+        public void TowTrackCrossingTheMiddleIsRefused()
         {
             var obstacles = WithLift();
-            obstacles.Track = new OrientedRect(new float2(600f, 700f), new float2(1f, 0f), 200f, 3.5f);
+            obstacles.Tow.Add(new OrientedRect(new float2(600f, 700f), new float2(1f, 0f), 200f, 3.5f));
             var plan = SlopePlanner.Plan(Hill(), Down(), obstacles, null);
-            Assert.That(plan.Has(SlopeIssueKind.TowTrackInTheWay), Is.True);
-            Assert.That(SlopeTexts.Issue(SlopeIssueKind.TowTrackInTheWay), Is.EqualTo("The slope crosses a tow lift's track."));
+            Assert.That(plan.Has(SlopeIssueKind.TowTooClose), Is.True);
+            Assert.That(SlopeTexts.Issue(SlopeIssueKind.TowTooClose), Is.EqualTo("The slope comes too close to a tow lift."));
+        }
+
+        [Test]
+        public void TowTrackSixMetresBesideTheMiddleIsRefused()
+        {
+            var obstacles = WithLift();
+            // Strip edge at x 615; the track's near edge at x 621.
+            obstacles.Tow.Add(new OrientedRect(new float2(622.5f, 700f), new float2(0f, 1f), 100f, 1.5f));
+            var plan = SlopePlanner.Plan(Hill(), Down(), obstacles, null);
+            Assert.That(plan.Has(SlopeIssueKind.TowTooClose), Is.True);
+            Assert.That(plan.Issues[0].Along, Is.InRange(195f, 400f), "The spot is marked where the track runs beside the strip.");
+
+            var farther = WithLift();
+            farther.Tow.Add(new OrientedRect(new float2(632.5f, 700f), new float2(0f, 1f), 100f, 1.5f));
+            Assert.That(SlopePlanner.Plan(Hill(), Down(), farther, null).Issues, Is.Empty, "16 m away keeps the 10 m clearance.");
+        }
+
+        [Test]
+        public void UnderAChairliftCableIsFine()
+        {
+            var obstacles = WithLift();
+            // A chairlift crossing the slope at z 700 with towers 23 m beyond each strip edge; its cable spans the strip.
+            obstacles.Aerial.Add(new OrientedRect(new float2(560f, 700f), new float2(1f, 0f), 2f, 2f));
+            obstacles.Aerial.Add(new OrientedRect(new float2(640f, 700f), new float2(1f, 0f), 2f, 2f));
+            Assert.That(SlopePlanner.Plan(Hill(), Down(), obstacles, null).Issues, Is.Empty);
+        }
+
+        [Test]
+        public void ChairliftTowerThreeMetresFromTheMiddleIsRefused()
+        {
+            var obstacles = WithLift();
+            obstacles.Aerial.Add(new OrientedRect(new float2(620f, 700f), new float2(0f, 1f), 2f, 2f));
+            var plan = SlopePlanner.Plan(Hill(), Down(), obstacles, null);
+            Assert.That(plan.Has(SlopeIssueKind.LiftTooClose), Is.True);
+            Assert.That(SlopeTexts.Issue(SlopeIssueKind.LiftTooClose), Is.EqualTo("The slope comes too close to a lift station or tower."));
+        }
+
+        [Test]
+        public void LiftStationInAnEndSectionIsFine()
+        {
+            var obstacles = WithLift();
+            obstacles.Aerial.Add(new OrientedRect(new float2(600f, 950f), new float2(0f, 1f), 10f, 6f));
+            obstacles.Tow.Add(new OrientedRect(new float2(600f, 445f), new float2(0f, 1f), 5f, 4f));
+            Assert.That(SlopePlanner.Plan(Hill(), Down(), obstacles, null).Issues, Is.Empty);
         }
 
         [Test]

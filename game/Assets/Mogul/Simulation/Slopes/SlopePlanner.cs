@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Lifts;
 using Mogul.Simulation.Terrain;
 using Unity.Mathematics;
 
@@ -12,8 +13,8 @@ namespace Mogul.Simulation.Slopes
         Uphill,
         TooSteep,
         BuildingInTheWay,
-        LiftInTheWay,
-        TowTrackInTheWay,
+        LiftTooClose,
+        TowTooClose,
         OutsidePlayArea,
     }
 
@@ -50,8 +51,8 @@ namespace Mogul.Simulation.Slopes
             SlopeIssueKind.Uphill => "The slope cannot go uphill.",
             SlopeIssueKind.TooSteep => "The slope is steeper than 38° somewhere.",
             SlopeIssueKind.BuildingInTheWay => "The slope crosses a building.",
-            SlopeIssueKind.LiftInTheWay => "The slope crosses a lift station or tower.",
-            SlopeIssueKind.TowTrackInTheWay => "The slope crosses a tow lift's track.",
+            SlopeIssueKind.TowTooClose => "The slope comes too close to a tow lift.",
+            SlopeIssueKind.LiftTooClose => "The slope comes too close to a lift station or tower.",
             SlopeIssueKind.OutsidePlayArea => "The slope leaves the play area.",
             _ => kind.ToString(),
         };
@@ -122,11 +123,18 @@ namespace Mogul.Simulation.Slopes
         /// <summary>Distance along the line where the strip first covers a building (shack, apartment, hotel, service building), or −1.</summary>
         float BuildingInTheWay(SlopeOutline outline);
 
-        /// <summary>Distance along the line where the strip first covers a lift station or tower, or −1.</summary>
-        float LiftInTheWay(SlopeOutline outline);
+        /// <summary>
+        /// The ground of every tow lift a slope's middle section must keep <see cref="SlopeLimits.TowClearance"/> from:
+        /// station footprints and track corridors.
+        /// </summary>
+        IReadOnlyList<OrientedRect> TowLiftParts();
 
-        /// <summary>Distance along the line where the strip first covers a tow lift's track, or −1.</summary>
-        float TowTrackInTheWay(SlopeOutline outline);
+        /// <summary>
+        /// The station and tower footprints of every aerial lift (chairlift, detachable, gondola, cable car) a slope's
+        /// middle section must keep <see cref="SlopeLimits.AerialClearance"/> from. Cables are not parts: passing under
+        /// them is allowed.
+        /// </summary>
+        IReadOnlyList<OrientedRect> AerialLiftParts();
 
         /// <summary>Whether a zone at <paramref name="centre"/> of <paramref name="diameter"/> holds a lift's base-station entrance.</summary>
         bool HasLiftEntrance(float2 centre, float diameter);
@@ -135,13 +143,14 @@ namespace Mogul.Simulation.Slopes
     /// <summary>A planned slope: its line, profile, outline, issues and warnings. Planning changes nothing.</summary>
     public sealed class SlopePlan
     {
-        internal SlopePlan(SlopeRequest request, float2[] controlPoints, SlopeProfile profile, SlopeOutline outline, IReadOnlyList<SlopeIssue> issues,
+        internal SlopePlan(SlopeRequest request, float2[] controlPoints, SlopeProfile profile, SlopeOutline outline, SlopeSections sections, IReadOnlyList<SlopeIssue> issues,
             IReadOnlyList<SlopeWarningKind> warnings, float longFlatAt)
         {
             Request = request;
             ControlPoints = controlPoints;
             Profile = profile;
             Outline = outline;
+            Sections = sections;
             Issues = issues;
             Warnings = warnings;
             LongFlatAt = longFlatAt;
@@ -154,6 +163,9 @@ namespace Mogul.Simulation.Slopes
         public SlopeProfile Profile { get; }
 
         public SlopeOutline Outline { get; }
+
+        /// <summary>The official points and the end and middle sections (game-play-piste-lift-connections design §1).</summary>
+        public SlopeSections Sections { get; }
 
         public IReadOnlyList<SlopeIssue> Issues { get; }
 
@@ -220,6 +232,7 @@ namespace Mogul.Simulation.Slopes
             var controls = request.ControlPoints();
             var profile = SlopeProfile.Measure(controls, field, sampleStep);
             var outline = new SlopeOutline(Decimate(profile.Points, EdgeCheckStep), request.Width * 0.5f);
+            var sections = SlopeSections.Of(profile, request.StartCentre, request.StartDiameter, request.EndCentre, request.EndDiameter);
             var issues = new List<SlopeIssue>();
 
             if (field.AltitudeAt(request.EndCentre.x, request.EndCentre.y) >= field.AltitudeAt(request.StartCentre.x, request.StartCentre.y))
@@ -242,8 +255,8 @@ namespace Mogul.Simulation.Slopes
             if (obstacles != null)
             {
                 Add(issues, SlopeIssueKind.BuildingInTheWay, obstacles.BuildingInTheWay(outline));
-                Add(issues, SlopeIssueKind.LiftInTheWay, obstacles.LiftInTheWay(outline));
-                Add(issues, SlopeIssueKind.TowTrackInTheWay, obstacles.TowTrackInTheWay(outline));
+                Add(issues, SlopeIssueKind.LiftTooClose, FirstMiddleBreach(outline, sections, obstacles.AerialLiftParts(), SlopeLimits.AerialClearance));
+                Add(issues, SlopeIssueKind.TowTooClose, FirstMiddleBreach(outline, sections, obstacles.TowLiftParts(), SlopeLimits.TowClearance));
             }
 
             Add(issues, SlopeIssueKind.OutsidePlayArea, FirstOutside(profile, request.Width * 0.5f, field, inPlayArea));
@@ -260,7 +273,31 @@ namespace Mogul.Simulation.Slopes
                 warnings.Add(SlopeWarningKind.LongFlat);
             }
 
-            return new SlopePlan(request, controls, profile, outline, issues, warnings, flat);
+            return new SlopePlan(request, controls, profile, outline, sections, issues, warnings, flat);
+        }
+
+        /// <summary>
+        /// The first distance along the line where the strip's middle section, widened by <paramref name="clearance"/>,
+        /// overlaps one of <paramref name="parts"/>, or −1. Overlaps in zones and end sections do not count.
+        /// </summary>
+        public static float FirstMiddleBreach(SlopeOutline outline, SlopeSections sections, IReadOnlyList<OrientedRect> parts, float clearance)
+        {
+            var first = -1f;
+            if (parts == null || sections.MiddleLength <= 0f)
+            {
+                return first;
+            }
+
+            foreach (var part in parts)
+            {
+                var at = outline.FirstOverlap(part, clearance, sections.MiddleStart, sections.MiddleEnd);
+                if (at >= 0f && (first < 0f || at < first))
+                {
+                    first = at;
+                }
+            }
+
+            return first;
         }
 
         private static void Add(List<SlopeIssue> issues, SlopeIssueKind kind, float along)
