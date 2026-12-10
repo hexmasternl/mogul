@@ -685,6 +685,14 @@ namespace Mogul.Simulation.Visitors
         public IReadOnlyList<TeachingInstructor> TeachingInstructors()
         {
             var list = new List<TeachingInstructor>();
+            TeachingInstructors(list);
+            return list;
+        }
+
+        /// <summary>Fills <paramref name="list"/> (cleared first) with the instructors teaching now, without allocating.</summary>
+        public void TeachingInstructors(List<TeachingInstructor> list)
+        {
+            list.Clear();
             foreach (var session in _sessions)
             {
                 if (!session.Started)
@@ -723,8 +731,6 @@ namespace Mogul.Simulation.Visitors
                     list.Add(new TeachingInstructor(session.SchoolId, g.Instructor, at));
                 }
             }
-
-            return list;
         }
 
         // --- warnings (design §7) --------------------------------------------------------------------------------

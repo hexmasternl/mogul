@@ -18,7 +18,7 @@
 
 ## 4. Instructors and money
 
-- [ ] 4.1 Expose busy instructors and their positions (`LessonsView`) and make `SkiInstructorPresenter` draw teaching instructors at their group's head and free ones at their standing spots (design §6). Verify with an edit-mode test for "Teaching" and a play-mode check that figures return after a session.
+- [x] 4.1 Expose busy instructors and their positions (`LessonsView`) and make `SkiInstructorPresenter` draw teaching instructors at their group's head and free ones at their standing spots (design §6). Verify with an edit-mode test for "Teaching" and a play-mode check that figures return after a session.
 - [x] 4.2 Pay instructor wages of Tl 190 per instructor per season day at the day change through `IWageSink` with the school as structure, and include them in the school's running cost per hour (design §6). Verify with edit-mode tests for "Season day" and "Off-season".
 - [x] 4.3 Add the Ski school income category to `VisitorIncome` and `IncomeCategories`, today, season and per school; tag it Ski school (and wages Wages) when `game-play-finance-panel` has landed (design §7). Verify with an edit-mode test for "Two schools".
 - [x] 4.4 Add the "price" and "full" refusal counters and the two Warnings with Show me (design §7). Verify with edit-mode tests for "Fully booked" in the warnings requirement and for the price warning.
