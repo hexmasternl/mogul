@@ -43,6 +43,14 @@ namespace Mogul.Presentation.Maintenance
         /// <summary>The view of mechanic <paramref name="mechanicId"/>, or null.</summary>
         public MechanicView ViewOf(int mechanicId) => _views.TryGetValue(mechanicId, out var view) ? view : null;
 
+        private void Awake()
+        {
+            if (!TryGetComponent<Mogul.Presentation.Grooming.GroomerPresenter>(out _))
+            {
+                gameObject.AddComponent<Mogul.Presentation.Grooming.GroomerPresenter>(); // the groomers' night runs (game-play-piste-grooming)
+            }
+        }
+
         private void LateUpdate()
         {
             if (_runner == null)

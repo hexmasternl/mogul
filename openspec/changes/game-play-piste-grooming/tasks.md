@@ -28,7 +28,7 @@
 ## 5. Visuals
 
 - [x] 5.1 Add the winch groomer model variant (cable drum and boom arm, ≤ 3,500 triangles, simplified LOD) and the winch groomer vehicle kind. Verify with the gallery and an edit-mode triangle-count test.
-- [ ] 5.2 Replay each groomer's legs at night: draped on the terrain, facing travel, interpolated, back on the forecourt by 08:00; headlights and beacon while away (design §7). Verify in play mode: groomers leave at 19:00 and are seen driving at normal speed until 21:00, drive their slopes, pass through visitors still on a slope without stopping, collision or injury, and are parked at 08:00 at normal and fast speed.
+- [x] 5.2 Replay each groomer's legs at night: draped on the terrain, facing travel, interpolated, back on the forecourt by 08:00; headlights and beacon while away (design §7). Verify in play mode: groomers leave at 19:00 and are seen driving at normal speed until 21:00, drive their slopes, pass through visitors still on a slope without stopping, collision or injury, and are parked at 08:00 at normal and fast speed.
 - [ ] 5.3 Add corduroy (from the end of grooming until 19:00 the next day) and mogul bump looks (levels 1–3) as variants of the slope material. Verify in play mode and with screenshots of levels 0, 1 and 3 side by side.
 
 ## 6. Saving
