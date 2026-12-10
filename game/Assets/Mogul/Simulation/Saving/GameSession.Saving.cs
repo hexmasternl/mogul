@@ -376,7 +376,7 @@ namespace Mogul.Simulation.Session
             // Every load: a node whose items the save already built counts as invented, so the player can build them again
             // (game-research-tree design §8; game-play-tbar-start-lift design §4 covers gondolas and cable cars built before
             // they were gated). Planned nodes are skipped and no notification is raised.
-            Research.GrantBuilt(BuiltItemIds(snapshot));
+            Research.GrantBuilt(BuiltItemIds(snapshot, snapshot.Research == null));
 
             Maintenance.RestoreFrom(snapshot);
             Inspections.RestoreFrom(snapshot);
@@ -392,8 +392,11 @@ namespace Mogul.Simulation.Session
             Unlocks.Refresh();
         }
 
-        /// <summary>The catalogue ids of every lift and building in <paramref name="snapshot"/>.</summary>
-        private static IEnumerable<string> BuiltItemIds(SaveSnapshot snapshot) =>
+        /// <summary>
+        /// The catalogue ids of every lift and building in <paramref name="snapshot"/>; fitted upgrades only for a save from
+        /// before research (<paramref name="withUpgrades"/>), since a covered detachable type does not mean Weather covers was researched.
+        /// </summary>
+        private static IEnumerable<string> BuiltItemIds(SaveSnapshot snapshot, bool withUpgrades) =>
             (snapshot.TowLifts ?? new List<TowLiftSnapshot>()).Select(l => l.Plan?.TypeId)
                 .Concat((snapshot.ChairLifts ?? new List<ChairLiftSnapshot>()).Select(l => l.TypeId))
                 .Concat((snapshot.DetachableLifts ?? new List<DetachableLiftSnapshot>()).Select(l => l.TypeId))
@@ -405,7 +408,7 @@ namespace Mogul.Simulation.Session
                 .Concat((snapshot.ServiceBuildings ?? new List<ServiceBuildingSnapshot>()).Select(b => b.DesignId))
                 .Concat((snapshot.Retail ?? new List<RetailSnapshot>()).Select(r => r.DesignId))
                 .Concat((snapshot.Lodging ?? new List<LodgingSnapshot>()).Select(l => l.DesignId))
-                .Concat(UpgradeItemIds(snapshot))
+                .Concat(withUpgrades ? UpgradeItemIds(snapshot) : Enumerable.Empty<string>())
                 .Where(id => !string.IsNullOrEmpty(id));
 
         /// <summary>

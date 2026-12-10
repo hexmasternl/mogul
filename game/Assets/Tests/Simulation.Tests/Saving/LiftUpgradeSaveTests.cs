@@ -59,6 +59,7 @@ namespace Mogul.Tests.Saving
         public void FittedUpgrades_RoundTrip_WithTheirEffects()
         {
             var session = QuietWorld();
+            session.DebugInvent("research.lifts.gondola"); // a loaded save grants it for the built gondola anyway (game-play-tbar-start-lift design §4)
             var gondola = GondolaMaintenanceTests.Gondola(session, new float2(800f, 400f));
             Assert.IsTrue(session.DebugFitUpgrade(gondola.Id, LiftUpgradeCatalogue.ExtraCarriersId));
             Assert.IsTrue(session.DebugFitUpgrade(gondola.Id, LiftUpgradeCatalogue.StrongerDriveId));

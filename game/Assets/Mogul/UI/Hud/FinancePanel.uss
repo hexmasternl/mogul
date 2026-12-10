@@ -49,13 +49,14 @@
     min-height: 48px;
     margin: 0 var(--space-1) 0 0;
     padding: 0 var(--space-2);
-    border-bottom-width: 4px;
-    border-bottom-color: transparent;
+    padding-bottom: 4px; /* room for the selected tab's underline, so the label does not move */
     -unity-text-align: middle-center;
 }
 
 .finance__tab--selected {
     -unity-font-style: bold;
+    padding-bottom: 0;
+    border-bottom-width: 4px;
     border-bottom-color: var(--color-gold);
 }
 

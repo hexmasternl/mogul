@@ -185,7 +185,6 @@ namespace Mogul.Tests.Economy
         private static TowLift Build(GameSession session, string typeId, float x = 0f)
         {
             var b = Base + new Unity.Mathematics.float2(x, 0f);
-            session.DebugInvent(Mogul.Simulation.Research.ResearchCatalogue.TBarLiftId);
             var result = new BuildTowLiftCommand(typeId, b, b + (TopFor(300f, 15f) - Base)).Execute(session);
             Assert.IsTrue(result.Built, string.Join(", ", result.Plan.Issues));
             return result.Lift;

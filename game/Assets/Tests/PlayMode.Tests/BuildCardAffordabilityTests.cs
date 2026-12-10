@@ -80,7 +80,7 @@ namespace Mogul.Tests
             yield return null;
             AssertAffordable(rental, false, "Tl 100,000 does not pay for the ski rental");
 
-            Session.Ledger.Receive(500_000);
+            Session.Ledger.Receive(500_000, Mogul.Simulation.Economy.Finance.FinanceCategory.OtherIncome);
             yield return null;
             AssertAffordable(rental, true, "money came in while the picker was open");
 
@@ -125,7 +125,7 @@ namespace Mogul.Tests
             var card = tool.Picker.BuildCards[0];
             yield return null;
             AssertAffordable(card, false, "no money");
-            Session.Ledger.Receive(card.Data.Price.Value.Taler);
+            Session.Ledger.Receive(card.Data.Price.Value.Taler, Mogul.Simulation.Economy.Finance.FinanceCategory.OtherIncome);
             yield return null;
             AssertAffordable(card, true, "money came in");
             Click(tool.Picker.CancelButton);
