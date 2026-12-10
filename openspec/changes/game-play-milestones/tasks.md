@@ -32,4 +32,4 @@
 ## 6. Docs and play check
 
 - [x] 6.1 Write `docs/milestones.md` (metrics, states, evaluation, rewards, starting set), link it from `docs/game-plan.md` §13, and add the Milestones folder and save format version to `docs/engine.md`; verify the links resolve and the tables match the catalogue
-- [ ] 6.2 Play a new game in the Game scene: build a tow lift and a slope while paused, claim both rewards (one from the notification, one from the panel), run a few days, then save and continue; verify by touch-only and mouse input that states, badge and balance are as expected after the reload
+- [x] 6.2 Play a new game in the Game scene: build a tow lift and a slope while paused, claim both rewards (one from the notification, one from the panel), run a few days, then save and continue; verify by touch-only and mouse input that states, badge and balance are as expected after the reload

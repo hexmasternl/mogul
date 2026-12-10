@@ -1,3 +1,4 @@
+using System;
 using Mogul.Simulation.Views;
 using Unity.Profiling;
 using UnityEngine.UIElements;
@@ -184,12 +185,27 @@ namespace Mogul.UI.Hud
 
             // The weather pill drops its wind first when the row is short of room (game-play-weather design risks).
             var overflow = !float.IsNaN(TopRight.worldBound.xMax) && TopRight.worldBound.xMax > TopBar.worldBound.xMax + 0.5f;
-            if (!Weather.Compact && (overflow || width < MinCentreWidth) && Weather.Wind != null)
+            // Then the Goals pill drops its caption (game-play-milestones 4.2); room comes back in the opposite order.
+            if (overflow || width < MinCentreWidth)
             {
-                Weather.SetCompact(true); // the row lays out again and calls back
+                if (!Weather.Compact && Weather.Wind != null)
+                {
+                    Weather.SetCompact(true); // the row lays out again and calls back
+                    TopBar.schedule.Execute(UpdateWrap); // the centre may stay at 0 while the right group still overflows
+                }
+                else if (overflow && !Goals.Compact)
+                {
+                    Goals.SetCompact(true);
+                }
             }
-
-            else if (Weather.Compact && !overflow && width - Weather.WindWidth >= MinCentreWidth)
+            else if (Goals.Compact)
+            {
+                if (width - Math.Max(Goals.CaptionWidth, 48f) >= MinCentreWidth + 16f) // a little slack, so it never flips back and forth
+                {
+                    Goals.SetCompact(false);
+                }
+            }
+            else if (Weather.Compact && width - Weather.WindWidth >= MinCentreWidth)
             {
                 Weather.SetCompact(false);
             }

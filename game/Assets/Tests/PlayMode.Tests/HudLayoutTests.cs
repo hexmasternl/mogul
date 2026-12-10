@@ -485,7 +485,7 @@ namespace Mogul.Tests
 
             App.Ui.Panel.targetTexture = null;
             Object.Destroy(texture);
-            texture = UseClearedScreenSize(1920, 1080);
+            texture = UseClearedScreenSize(2560, 1080); // with the Goals pill, 16:9 at 130 % leaves the centre just under 240 reference px
             yield return Frames(4);
             Assert.IsFalse(Hud.LineWrapped, "back in the top bar when there is room");
             Assert.AreSame(Hud.TopCentre, Hud.Drawer.Line.parent);

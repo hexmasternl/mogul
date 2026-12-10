@@ -411,7 +411,11 @@ namespace Mogul.Simulation.Session
 
             RestoreMilestones(snapshot.Milestones); // after the visitors, which reset the daily visitor count
             Milestones.Suspended = false;
-            Milestones.Evaluate(); // an older save completes what it already meets (game-play-milestones design §7)
+            if (snapshot.Milestones?.States == null || snapshot.Milestones.States.Count == 0)
+            {
+                Milestones.Evaluate(); // a save from before format 31 completes what it already meets (game-play-milestones design §7)
+            }
+
             Unlocks.Suspended = false;
             Unlocks.Refresh();
         }
