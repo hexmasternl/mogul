@@ -31,7 +31,7 @@ namespace Mogul.Simulation.Session
             GondolaLineChecker.Check(type, basePosition, top, midAlong, towers, TowTerrain, GondolaSite());
 
         /// <summary>A gondola line's price: two or three stations, the line in whole metres, the corridor trees.</summary>
-        public Quote QuoteGondolaLine(GondolaLinePlan plan) => Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, plan.StationCount);
+        public Quote QuoteGondolaLine(GondolaLinePlan plan) => Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, plan.StationCount, plan.Levellings);
 
         internal GondolaLift AddGondolaLift(GondolaLinePlan plan)
         {

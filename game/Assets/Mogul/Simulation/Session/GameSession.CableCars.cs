@@ -43,7 +43,8 @@ namespace Mogul.Simulation.Session
         public List<CableCarLineIssue> CheckCableCarBase(float2 basePlatform) => CableCarLineSolver.CheckBase(basePlatform, TowTerrain, CableCarSite());
 
         /// <summary>A cable car's price: two stations (rock clearing included), the line in whole metres, the trees.</summary>
-        public Quote QuoteCableCarLine(CableCarLinePlan plan) => Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, 2);
+        public Quote QuoteCableCarLine(CableCarLinePlan plan) =>
+            Costs.QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, 2, plan.Levellings, plan.ClearedRocks);
 
         /// <summary>The built lifts' cables as polylines about 5 m apart (x, altitude, z), for crossing checks.</summary>
         public List<IReadOnlyList<float3>> LiftCables(int exceptLiftId = -1)

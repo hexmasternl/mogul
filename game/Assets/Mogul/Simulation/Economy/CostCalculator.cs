@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Terrain.Editing;
@@ -16,7 +17,8 @@ namespace Mogul.Simulation.Economy
         public PriceList Prices { get; }
 
         /// <summary>
-        /// A tow line: two stations, the line between the station centres in whole metres, and the corridor trees.
+        /// A tow line: two stations, the line between the station centres in whole metres, the corridor trees and, when
+        /// a station is levelled, its terrain work (lift-station-levelling).
         /// </summary>
         public Quote QuoteTowLine(TowLinePlan plan)
         {
@@ -25,7 +27,7 @@ namespace Mogul.Simulation.Economy
                 throw new ArgumentNullException(nameof(plan));
             }
 
-            return QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length);
+            return QuoteLine(plan.Type.Id, plan.Length, plan.ClearedTrees.Length, 2, plan.Levellings);
         }
 
         /// <summary>Any lift line: two stations at the type's station price, whole metres at its per-metre price, and the trees.</summary>
@@ -35,16 +37,67 @@ namespace Mogul.Simulation.Economy
         /// Any lift line with <paramref name="stations"/> stations (two, or three for a gondola with a mid-station) at the
         /// type's station price, whole metres between the end station centres at its per-metre price, and the trees.
         /// </summary>
-        public Quote QuoteLine(string liftTypeId, float lengthM, int trees, int stations)
+        public Quote QuoteLine(string liftTypeId, float lengthM, int trees, int stations) => QuoteLine(liftTypeId, lengthM, trees, stations, null);
+
+        /// <summary>
+        /// Any lift line, plus a <see cref="QuotePartKind.TerrainWork"/> part for its station levellings when it has any
+        /// (lift-station-levelling): priced like a flatten. The trees in <paramref name="trees"/> are the line's own
+        /// (corridor and footprints outside the levellings); rocks in <paramref name="lineRocks"/> are already paid by
+        /// the line and are not charged again.
+        /// </summary>
+        public Quote QuoteLine(string liftTypeId, float lengthM, int trees, int stations, IReadOnlyList<StationLevellingPlan> levellings,
+            ICollection<int> lineRocks = null)
         {
             var price = Prices.Lift(liftTypeId);
             var metres = PriceList.WholeMetres(lengthM); // Stations + Line is Prices.LinePrice(...)
-            return Prices.Rounding.RoundQuote(new[]
+            var parts = new List<QuotePart>
             {
                 new QuotePart(QuotePartKind.Stations, stations * price.StationTaler),
                 new QuotePart(QuotePartKind.Line, metres * price.PerMetreTaler),
                 new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),
-            }, trees, 0);
+            };
+            var work = TerrainWorkTaler(levellings, lineRocks);
+            if (work > 0)
+            {
+                parts.Add(new QuotePart(QuotePartKind.TerrainWork, work));
+            }
+
+            return Prices.Rounding.RoundQuote(parts.ToArray(), trees, 0);
+        }
+
+        /// <summary>
+        /// What levelling lift stations costs with the flatten prices: earth moved (whole m³ rounded up), ground reshaped
+        /// (whole m² rounded up), and every tree and rock they clear (each counted once); 0 without levellings.
+        /// </summary>
+        public long TerrainWorkTaler(IReadOnlyList<StationLevellingPlan> levellings, ICollection<int> lineRocks = null)
+        {
+            if (levellings == null || levellings.Count == 0)
+            {
+                return 0;
+            }
+
+            var volume = 0.0;
+            var area = 0.0;
+            var trees = new HashSet<int>();
+            var rocks = new HashSet<int>();
+            foreach (var l in levellings)
+            {
+                volume += Math.Max(0.0, l.Volume);
+                area += l.ReshapedArea;
+                trees.UnionWith(l.Trees);
+                foreach (var r in l.Rocks)
+                {
+                    if (lineRocks == null || !lineRocks.Contains(r))
+                    {
+                        rocks.Add(r);
+                    }
+                }
+            }
+
+            var cubicMetres = (long)Math.Ceiling(volume - 1e-6);
+            var squareMetres = (long)Math.Ceiling(area - 1e-6);
+            return cubicMetres * Prices.PerCubicMetreTaler + squareMetres * Prices.PerSquareMetreTaler
+                   + trees.Count * Prices.PerTreeTaler + rocks.Count * Prices.PerRockTaler;
         }
 
         /// <summary>An apartment: the design's build cost and the trees under it.</summary>

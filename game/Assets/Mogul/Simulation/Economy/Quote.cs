@@ -29,6 +29,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>A mountain area's land and permit price (game-play-area-unlocks).</summary>
         Land,
+
+        /// <summary>A lift station's levelling: earth moved, ground reshaped and the trees and rocks it clears (lift-station-levelling).</summary>
+        TerrainWork,
     }
 
     /// <summary>One labelled part of a <see cref="Quote"/>.</summary>

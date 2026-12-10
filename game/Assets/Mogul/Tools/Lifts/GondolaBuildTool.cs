@@ -496,7 +496,7 @@ namespace Mogul.Tools.Lifts
         {
             StepBar.SetFigures(FiguresText(Plan, State == GondolaToolState.PlaceEnd ? Plan.Length : PartialLength()));
             var stations = HasMidStation ? 3 : 2;
-            Quote = _session.Costs.QuoteLine(Type.Id, State == GondolaToolState.PlaceEnd ? Plan.Length : PartialLength(), Plan.ClearedTrees.Length, stations);
+            Quote = _session.Costs.QuoteLine(Type.Id, State == GondolaToolState.PlaceEnd ? Plan.Length : PartialLength(), Plan.ClearedTrees.Length, stations, Plan.Levellings);
             StepBar.SetPrice(Quote, _session.CanAfford(Quote));
         }
 
