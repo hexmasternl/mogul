@@ -21,27 +21,12 @@ namespace Mogul.Simulation.Research
                 return null;
             }
 
-            double target;
-            if (projectId == ActiveId)
+            if (!IsOn(projectId))
             {
-                target = Remaining(ActiveId);
-            }
-            else
-            {
-                var index = _queue.IndexOf(projectId);
-                if (index < 0)
-                {
-                    return null;
-                }
-
-                target = ActiveId != null ? Remaining(ActiveId) : 0;
-                for (var i = 0; i <= index; i++)
-                {
-                    target += Remaining(_queue[i]);
-                }
+                return null;
             }
 
-            return DayReaching(target - UnassignedPoints, today);
+            return DayReaching(Remaining(projectId) * _on.Count - UnassignedPoints, today); // rough until task 2.1
         }
 
         /// <summary>
@@ -56,7 +41,7 @@ namespace Mogul.Simulation.Research
                 return null;
             }
 
-            return DayReaching(Remaining(projectId) - (ActiveId == null ? UnassignedPoints : 0), today);
+            return DayReaching(Remaining(projectId) - UnassignedPoints, today);
         }
 
         private DateTime? DayReaching(double target, DateTime today)

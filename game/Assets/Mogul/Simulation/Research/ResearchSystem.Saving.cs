@@ -11,8 +11,8 @@ namespace Mogul.Simulation.Research
         public ResearchSnapshot Capture() => new ResearchSnapshot
         {
             Budget = Budget.ToString(),
-            Active = ActiveId ?? string.Empty,
-            Queue = new List<string>(_queue),
+            Active = SwitchedOn.Count > 0 ? SwitchedOn[0] : string.Empty,
+            Queue = SwitchedOn.Skip(1).ToList(),
             Points = _points.Where(p => p.Value > 0).OrderBy(p => p.Key, StringComparer.Ordinal)
                 .Select(p => new ResearchPointsSnapshot { Id = p.Key, Points = p.Value }).ToList(),
             Unassigned = UnassignedPoints,
@@ -52,13 +52,14 @@ namespace Mogul.Simulation.Research
                 }
             }
 
-            ActiveId = string.IsNullOrEmpty(snapshot.Active) || Find(snapshot.Active) == null || IsInvented(snapshot.Active) ? null : snapshot.Active;
-            _queue.Clear();
-            foreach (var id in snapshot.Queue ?? new List<string>())
+            _on.Clear();
+            var on = new List<string> { snapshot.Active };
+            on.AddRange(snapshot.Queue ?? new List<string>());
+            foreach (var id in on)
             {
-                if (!string.IsNullOrEmpty(id) && Find(id) != null && id != ActiveId && !_queue.Contains(id) && !IsInvented(id) && _queue.Count < MaxQueue)
+                if (IsAvailable(id))
                 {
-                    _queue.Add(id);
+                    _on.Add(id);
                 }
             }
 
