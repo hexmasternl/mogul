@@ -53,6 +53,37 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual(508_140, _ledger.BalanceTaler);
         }
 
+        /// <summary>finance-records "Totals add up with a loan" (game-play-bank-loans 1.2).</summary>
+        [Test]
+        public void Totals_AddUp_WithALoan()
+        {
+            _ledger.ReceiveFinancing(1_200_000);
+            _ledger.Book(3_400, FinanceCategory.RunningCosts);
+            Assert.AreEqual(1_200_000, _records.Today.Of(FinanceCategory.LoanReceived));
+            Assert.AreEqual(0, _records.Today.Income);
+            Assert.AreEqual(-3_400, _records.Today.Result);
+            Assert.AreEqual(1_696_600, _ledger.BalanceTaler);
+            Assert.AreEqual(_ledger.BalanceTaler - 500_000, _records.Today.Result + _records.Today.NetFinancing);
+            _ledger.PayFinancing(97_729);
+            Assert.AreEqual(97_729, _records.Today.Of(FinanceCategory.LoanRepaid));
+            Assert.AreEqual(-3_400, _records.Today.Result);
+            Assert.AreEqual(_ledger.BalanceTaler - 500_000, _records.Today.Result + _records.Today.NetFinancing);
+        }
+
+        /// <summary>finance-records "Loan month": a loan never changes the monthly result (game-play-bank-loans 1.2).</summary>
+        [Test]
+        public void LoanMonth_ResultIgnoresTheLoan()
+        {
+            _ledger.Receive(400_000, FinanceCategory.LiftPasses);
+            _ledger.Book(300_000, FinanceCategory.Wages);
+            _ledger.ReceiveFinancing(1_000_000);
+            _ledger.PayFinancing(50_000);
+            var month = FinanceRecords.MonthIndexOf(_date);
+            Assert.AreEqual(100_000, _records.MonthIncome[month] - _records.MonthExpenses[month]);
+            Assert.AreEqual(100_000, _records.ThisMonth.Result);
+            Assert.AreEqual(100_000, _records.Season.Result);
+        }
+
         [Test]
         public void Hotel_Profit_IsIncomeMinusRunningCosts_AndBuildCostIsSeparate()
         {
