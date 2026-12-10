@@ -2,7 +2,7 @@
 
 ## 1. Simulation: slope grooming state
 
-- [ ] 1.1 Record the build date on `Slope` (and in `structure-details` facts) and add `Mogul.Simulation.Grooming` with a `SlopeGrooming` record per slope (`BuiltOn`, `GroomingOn` = true, `LastGroomed` = `BuiltOn`) owned by a `GroomingSystem` on the game session (design §1). Verify with edit-mode tests: a slope built on 3 December 2026 has that build date, grooming on and last groomed 3 December 2026.
+- [x] 1.1 Record the build date on `Slope` (and in `structure-details` facts) and add `Mogul.Simulation.Grooming` with a `SlopeGrooming` record per slope (`BuiltOn`, `GroomingOn` = true, `LastGroomed` = `BuiltOn`) owned by a `GroomingSystem` on the game session (design §1). Verify with edit-mode tests: a slope built on 3 December 2026 has that build date, grooming on and last groomed 3 December 2026.
 - [ ] 1.2 Derive days ungroomed, mogul level (5 / 8 / 11 days) and current colour (one step harder from level 1, black stays black as "Black (moguls)") (design §2). Verify with edit-mode tests for each scenario of *Mogul level from days ungroomed* and *Current colour*, including a slope built in the day counting 1 day the next morning.
 - [ ] 1.3 Add `GameSession.SetSlopeGrooming(slopeId, on)`, working while paused. Verify with edit-mode tests: the switch toggles at once and a switched-off slope is left out of the next run.
 

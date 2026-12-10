@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using Mogul.Simulation.Session;
+using Mogul.Simulation.Slopes;
+using Mogul.Simulation.Time;
+
+namespace Mogul.Simulation.Grooming
+{
+    /// <summary>
+    /// Piste grooming (game-play-piste-grooming design §1–§5): the grooming record of every built slope, the groomer
+    /// fleet of the maintenance garages and the night run. Owned by the <see cref="GameSession"/> and stepped once per
+    /// fixed step with the calendar time the step covered; pure and deterministic in game time.
+    /// </summary>
+    public sealed partial class GroomingSystem
+    {
+        [Mogul.Simulation.Saving.NotSaved("The owning session, not state.")]
+        private readonly GameSession _session;
+
+        private readonly SortedDictionary<int, SlopeGrooming> _slopes = new SortedDictionary<int, SlopeGrooming>();
+
+        public GroomingSystem(GameSession session) => _session = session ?? throw new ArgumentNullException(nameof(session));
+
+        /// <summary>The grooming records in ascending slope id, brought up to date with the built slopes.</summary>
+        public IEnumerable<SlopeGrooming> Slopes
+        {
+            get
+            {
+                Sync();
+                return _slopes.Values;
+            }
+        }
+
+        /// <summary>The grooming record of slope <paramref name="slopeId"/>; null for an unknown slope.</summary>
+        public SlopeGrooming Of(int slopeId)
+        {
+            Sync();
+            return _slopes.TryGetValue(slopeId, out var g) ? g : null;
+        }
+
+        /// <summary>Starts the record of a newly built slope: grooming on, last groomed on its build day.</summary>
+        public SlopeGrooming Track(Slope slope)
+        {
+            if (_slopes.TryGetValue(slope.Id, out var existing))
+            {
+                return existing;
+            }
+
+            var today = GameCalendar.DayIndexAt(_session.Calendar.GameSeconds);
+            var record = new SlopeGrooming(slope.Id, slope.BuiltOnDay, slope.BuiltOnDay ?? today);
+            _slopes[slope.Id] = record;
+            return record;
+        }
+
+        /// <summary>Drops records of slopes that no longer exist and adds missing ones (last groomed today).</summary>
+        private void Sync()
+        {
+            var network = _session.SlopeNetwork;
+            if (_slopes.Count == network.Slopes.Count)
+            {
+                return;
+            }
+
+            var ids = new HashSet<int>();
+            foreach (var slope in network.Slopes)
+            {
+                ids.Add(slope.Id);
+                Track(slope);
+            }
+
+            var gone = new List<int>();
+            foreach (var id in _slopes.Keys)
+            {
+                if (!ids.Contains(id))
+                {
+                    gone.Add(id);
+                }
+            }
+
+            foreach (var id in gone)
+            {
+                _slopes.Remove(id);
+            }
+        }
+    }
+}

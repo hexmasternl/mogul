@@ -165,7 +165,9 @@ namespace Mogul.Simulation.Session
             var end = (request.EndZoneId > 0 ? SlopeNetwork.FindZone(request.EndZoneId) : null)
                       ?? SlopeNetwork.AddZone(request.EndCentre, request.EndDiameter);
             var slope = new Slope(SlopeNetwork.NextSlopeId, start.Id, end.Id, fresh.Plan.ControlPoints, request.Width, field);
+            slope.RecordBuiltOn(Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds));
             SlopeNetwork.AddSlope(slope);
+            Grooming.Track(slope);
             if (!fresh.Smoothing.IsEmpty)
             {
                 foreach (var other in SlopeNetwork.Slopes)
