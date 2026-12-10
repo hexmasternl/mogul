@@ -44,15 +44,19 @@ The simulation SHALL provide the slope network as zones (nodes) and slopes (edge
 
 ### Requirement: Building clears the slope
 
-Building a slope SHALL remove every tree, boulder and rock outcrop whose base lies inside the slope's outline (the strip and both zones' overlap with it). The counts removed MUST equal the counts priced in the preview.
+Building a slope SHALL remove every tree, boulder and rock outcrop whose base lies inside the slope's outline: the strip and both zones. The counts removed MUST equal the counts priced in the preview. Lift stations, towers and tracks inside the outline MUST stay.
 
 #### Scenario: Forest cleared
 - **WHEN** the player builds a slope through forest priced for 120 trees
 - **THEN** exactly those 120 trees are gone and trees outside the outline remain
 
+#### Scenario: Trees in the start zone
+- **WHEN** the player builds a slope whose 80 m start zone stands in forest
+- **THEN** the trees inside the zone are removed and counted in the price, and a T-bar top station inside the zone is untouched
+
 ### Requirement: Building smooths bumpy ground only
 
-Building a slope SHALL smooth the ground inside the outline only where it is bumpy: where it differs from a smoothed surface by more than 0.5 m. No point MUST change by more than 2 m, the edge of the outline MUST blend into the untouched ground with no step, and the slope's colour MUST be the same after smoothing as in the preview. Where no point is bumpy, the ground MUST NOT change and no smoothing is charged.
+Building a slope SHALL smooth the ground inside the outline only where it is bumpy: where it differs from a smoothed surface by more than 0.5 m. No point MUST change by more than 2 m, the edge of the outline MUST blend into the untouched ground with no step, and the slope's colour MUST be the same after smoothing as in the preview. Where no point is bumpy, the ground MUST NOT change and no smoothing is charged. The ground under lift stations, towers and tow tracks MUST NOT change.
 
 #### Scenario: Smooth meadow
 - **WHEN** a slope is built on a meadow with no bumps over 0.5 m
@@ -62,26 +66,98 @@ Building a slope SHALL smooth the ground inside the outline only where it is bum
 - **WHEN** a slope is built over ground with a 1.5 m hump inside its outline
 - **THEN** the hump is lowered, no point moves more than 2 m and the edges show no step
 
+#### Scenario: Lift station in a zone
+- **WHEN** a slope is built whose end zone contains a tow lift's base station on bumpy ground
+- **THEN** the ground under the station footprint keeps its height
+
 ### Requirement: Built slopes are drawn
 
-A built slope SHALL be drawn on the terrain as prepared white snow along its outline, without the blue planning mask or centre line, and MUST follow the ground. The changed ground MUST show at once in the terrain, the camera, the other build tools and the snow on the ground.
+A built slope SHALL be drawn on the terrain as prepared white snow along its outline, strip and both zones, without the blue planning mask or centre line, and MUST follow the ground. Overlapping zones and strips MUST look like one area of snow with no visible seams or doubled brightness. The changed ground MUST show at once in the terrain, the camera, the other build tools and the snow on the ground.
 
 #### Scenario: Finished look
 - **WHEN** a slope has been built
-- **THEN** it shows as a white prepared strip on the ground with no blue mask
+- **THEN** it shows as a white prepared strip with its start and end zones as white prepared areas, and no blue mask
+
+#### Scenario: Shared zone
+- **WHEN** two slopes share an end zone
+- **THEN** the zone is drawn once as one area of prepared snow
 
 ### Requirement: Slopes block other buildings
 
-A built slope's outline SHALL count as occupied for every build tool that places buildings or lift stations, which MUST refuse a placement overlapping it with a text reason.
+A built slope's outline SHALL count as occupied for every build tool that places buildings, which MUST refuse a placement overlapping it with a text reason. Lift stations MUST be allowed in a slope's zones and end sections, and MUST follow "Lifts built later respect slopes" elsewhere.
 
 #### Scenario: Apartment on a slope
 - **WHEN** the player tries to place an apartment on a built slope
 - **THEN** the placement is invalid and says it is on a slope
 
+#### Scenario: Apartment in a zone
+- **WHEN** the player tries to place an apartment inside a built slope's end zone
+- **THEN** the placement is invalid and says it is on a slope
+
 ### Requirement: Slopes are saved
 
-Saving SHALL store every slope (centre line points, width, zones and colour) and every zone, and loading MUST restore them with their lift connections and their look. Saves from before this change MUST load with no slopes.
+Saving SHALL store every slope (centre line points, width, zones and colour) and every zone, and loading MUST restore them with their lift connections and their look. Saves from before this change MUST load with their slopes and zones; their zones MUST be drawn as prepared snow, while their trees and ground stay as they were saved.
 
 #### Scenario: Round trip
 - **WHEN** the player builds two slopes sharing a zone, saves and loads
 - **THEN** both slopes, the shared zone and their lift connections are back
+
+#### Scenario: Older save
+- **WHEN** a save made before this change is loaded
+- **THEN** its slopes' zones are drawn as prepared snow and no tree or ground height changes
+
+### Requirement: Official start and end points
+
+A slope's official start point SHALL be where its centre line leaves the start zone, and its official end point where the centre line enters the end zone. The slope's run is the part of the centre line between these two points. Where the centre line leaves a zone more than once, the last exit and the first entry MUST count.
+
+#### Scenario: Points at the zone edges
+- **WHEN** a slope's centre line starts at the centre of a 60 m start zone and ends at the centre of an 80 m end zone
+- **THEN** its official start point lies on the line 30 m from the start zone centre and its official end point 40 m before the end zone centre
+
+### Requirement: End sections and middle section
+
+The first 50 m of a slope's run after the official start point and the last 50 m before the official end point SHALL be its end sections; the rest of the run MUST be its middle section. On a slope whose run is shorter than 200 m, each end section MUST be a quarter of the run.
+
+#### Scenario: Long slope
+- **WHEN** a slope's run is 600 m long
+- **THEN** its end sections are the first and last 50 m of the run and its middle section is the 500 m between them
+
+#### Scenario: Short slope
+- **WHEN** a slope's run is 120 m long
+- **THEN** each end section is 30 m and the middle section is 60 m
+
+### Requirement: Lift clearance in the middle section
+
+In its middle section a slope's strip SHALL keep at least 10 m from a tow lift's track corridor and stations, and at least 5 m from the stations and towers of chairlifts, detachable chairlifts, gondolas and cable cars. Passing under an aerial lift's cable between towers MUST be allowed. Zones and end sections MUST have no lift clearance.
+
+#### Scenario: Tow track near the top
+- **WHEN** a slope's strip crosses a T-bar's track 30 m after its official start point
+- **THEN** the crossing lies in an end section and breaks no clearance
+
+#### Scenario: Tow track mid-slope
+- **WHEN** a slope's strip passes 6 m from a Button lift's track in its middle section
+- **THEN** the slope breaks the tow lift clearance
+
+#### Scenario: Under a chairlift
+- **WHEN** a slope's middle section passes under a chairlift's cable 20 m from the nearest tower
+- **THEN** the slope breaks no clearance
+
+### Requirement: Lifts built later respect slopes
+
+Every lift build tool SHALL refuse a lift whose stations, towers or tow track would break a built slope's middle-section clearance, with the reason "A slope is in the way." and the place marked. Lift stations, towers and tow tracks in a slope's zones or end sections MUST NOT make a lift invalid.
+
+#### Scenario: Tow lift across a piste
+- **WHEN** the player plans a T-bar whose track crosses the middle section of a built slope
+- **THEN** the line is invalid with "A slope is in the way."
+
+#### Scenario: Station in a start zone
+- **WHEN** the player plans a T-bar whose top station stands inside a built slope's start zone
+- **THEN** the slope does not make the line invalid and, once built, the zone connects to the T-bar's exit
+
+### Requirement: Zones are part of the piste
+
+A built slope's start and end zones SHALL be skiable piste area, included in the slope's outline together with the strip. A zone shared by several slopes MUST be built and charged only once, by the first slope that uses it. The ground in the zones MUST NOT change a slope's colour.
+
+#### Scenario: Second slope from a built zone
+- **WHEN** the player builds a second slope that joins an existing start zone
+- **THEN** that zone's trees, rocks and smoothing are not priced or done again
