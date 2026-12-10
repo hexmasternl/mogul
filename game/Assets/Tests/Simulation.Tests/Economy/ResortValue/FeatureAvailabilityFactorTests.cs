@@ -68,5 +68,60 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.That(new ValueForMoneyProvider(pistes, lifts, new FixedPrice(30), Factors.Only(Features.Slopes, Features.ButtonLift)).IsAvailable, Is.True);
             Assert.That(new TerrainProvider(pistes, Factors.AllAvailable).IsAvailable, Is.True);
         }
+
+        // ---- 2.2 relative comfort ----
+
+        private static readonly string[] DragOnly = { Features.ButtonLift, Features.TBarLift, Features.Slopes };
+
+        [Test]
+        public void Only_drag_lifts_available_gives_full_comfort_marks_in_lift_service()
+        {
+            var t = Factors.Tuning;
+            var provider = new LiftServiceProvider(new FixedLifts(1000f, t.ComfortDrag), null, Factors.Only(DragOnly));
+            var score = Factors.Score(provider, 500f, Factors.Segment(SkillProfile.Intermediate));
+            var ratio = 1000f / (500f * t.OnSlopesShare * t.RidesPerHour);
+
+            Assert.That(provider.RelativeComfort, Is.EqualTo(1f));
+            Assert.That(score, Is.EqualTo(PiecewiseLinear.Score(t.RatioCurve, ratio)).Within(1e-3f));
+        }
+
+        [Test]
+        public void Detachable_chairs_available_keep_drag_lifts_below_full_comfort_in_lift_service()
+        {
+            var t = Factors.Tuning;
+            var provider = new LiftServiceProvider(new FixedLifts(1000f, t.ComfortDrag), null,
+                Factors.Only(Features.ButtonLift, Features.TBarLift, Features.DetachableChairLift));
+            var score = Factors.Score(provider, 500f, Factors.Segment(SkillProfile.Intermediate));
+            var ratio = 1000f / (500f * t.OnSlopesShare * t.RidesPerHour);
+
+            Assert.That(provider.RelativeComfort, Is.EqualTo(t.ComfortDrag).Within(1e-5f));
+            Assert.That(score, Is.EqualTo(PiecewiseLinear.Score(t.RatioCurve, ratio) * (t.LiftComfortBase + (1f - t.LiftComfortBase) * t.ComfortDrag)).Within(1e-3f));
+            Assert.That(score, Is.LessThan(PiecewiseLinear.Score(t.RatioCurve, ratio)));
+        }
+
+        [Test]
+        public void Relative_comfort_applies_to_value_for_money_too()
+        {
+            var pistes = new FixedPistes(new PisteInfo(5000f, PisteColour.Blue));
+            var lifts = new FixedLifts(1000f, Factors.Tuning.ComfortDrag);
+            var segment = Factors.Segment(SkillProfile.Intermediate);
+            var dragOnly = Factors.Score(new ValueForMoneyProvider(pistes, lifts, new FixedPrice(36), Factors.Only(DragOnly)), 500f, segment);
+            var detachable = Factors.Score(new ValueForMoneyProvider(pistes, lifts, new FixedPrice(36),
+                Factors.Only(Features.ButtonLift, Features.TBarLift, Features.DetachableChairLift, Features.Slopes)), 500f, segment);
+
+            // value 30 (5 km) × 1.0 → price ÷ value 1.2 → 50; × 0.92 → 1.304 → about 41.
+            Assert.That(dragOnly, Is.EqualTo(50f).Within(0.01f));
+            Assert.That(detachable, Is.LessThan(dragOnly));
+        }
+
+        [Test]
+        public void Best_comfort_is_the_most_comfortable_available_lift_type()
+        {
+            var t = Factors.Tuning;
+            Assert.That(LiftComfort.Best(t, Factors.Only(Features.TBarLift)), Is.EqualTo(t.ComfortDrag));
+            Assert.That(LiftComfort.Best(t, Factors.Only(Features.TBarLift, Features.FixedChairLift)), Is.EqualTo(t.ComfortFixedChair));
+            Assert.That(LiftComfort.Best(t, Factors.Only(Features.Gondola)), Is.EqualTo(t.ComfortGondola));
+            Assert.That(LiftComfort.Best(t, null), Is.EqualTo(t.ComfortDetachable));
+        }
     }
 }

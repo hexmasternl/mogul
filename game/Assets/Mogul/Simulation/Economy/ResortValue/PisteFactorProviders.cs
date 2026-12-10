@@ -278,7 +278,7 @@ namespace Mogul.Simulation.Economy.ResortValue
 
     /// <summary>
     /// Value for money (resort-value.md §3; financial.md §7): curve of day-pass price ÷ value, with value =
-    /// reference pass value(open km the level can ski) × (0.8 + 0.2 × lift comfort). A value of 0 scores 0. Needs
+    /// reference pass value(open km the level can ski) × (0.8 + 0.2 × relative lift comfort, see <see cref="LiftComfort"/>). A value of 0 scores 0. Needs
     /// pistes, lifts and prices.
     /// </summary>
     public sealed class ValueForMoneyProvider : PerSkillProvider
@@ -303,8 +303,8 @@ namespace Mogul.Simulation.Economy.ResortValue
         protected override float Compute(in FactorContext context, SkillProfile skill)
         {
             var t = context.Tuning;
-            var comfort = _lifts.Supply(t).Comfort;
-            var value = PiecewiseLinear.Evaluate(t.PassValueCurve, PisteSkill.OpenKm(Source.Pistes, skill)) * (t.LiftComfortBase + (1f - t.LiftComfortBase) * comfort);
+            var relative = LiftComfort.Relative(_lifts.Supply(t).Comfort, LiftComfort.Best(t, Features));
+            var value = PiecewiseLinear.Evaluate(t.PassValueCurve, PisteSkill.OpenKm(Source.Pistes, skill)) * LiftComfort.Multiplier(t, relative);
             return value <= 0f ? 0f : PiecewiseLinear.Evaluate(t.ValueForMoneyCurve, _prices.DayPassPrice / value);
         }
     }
