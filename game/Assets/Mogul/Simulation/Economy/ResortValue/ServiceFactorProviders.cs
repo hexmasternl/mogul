@@ -185,7 +185,10 @@ namespace Mogul.Simulation.Economy.ResortValue
         ServiceChecklist Checklist();
     }
 
-    /// <summary>The session's ski schools (and instructors), first-aid buildings (medical centre, rescue station) and rentals.</summary>
+    /// <summary>
+    /// The session's ski schools (and instructors), first-aid buildings (medical centre, rescue station), rentals and
+    /// parking lots (their visitor capacity as the parking spaces; game-visitor-park-evaluation task 3.4).
+    /// </summary>
     public sealed class SessionServiceSource : IServiceSource
     {
         /// <summary>How near a rental must stand to a ski school or ski garden to score 100 (metres, straight line).</summary>
@@ -195,14 +198,16 @@ namespace Mogul.Simulation.Economy.ResortValue
         private readonly ServiceBuildingRegistry _buildings;
         private readonly SkiGardenRegistry _gardens;
         private readonly Mogul.Simulation.Services.Retail.RetailRegistry _retail;
+        private readonly Mogul.Simulation.Visitors.ParkingLotRegistry _parking;
 
         public SessionServiceSource(SkiSchoolRegistry schools, ServiceBuildingRegistry buildings, SkiGardenRegistry gardens = null,
-            Mogul.Simulation.Services.Retail.RetailRegistry retail = null)
+            Mogul.Simulation.Services.Retail.RetailRegistry retail = null, Mogul.Simulation.Visitors.ParkingLotRegistry parking = null)
         {
             _schools = schools;
             _buildings = buildings;
             _gardens = gardens;
             _retail = retail;
+            _parking = parking;
         }
 
         public ServiceChecklist Checklist()
@@ -220,13 +225,15 @@ namespace Mogul.Simulation.Economy.ResortValue
                 firstAid |= kind == ServiceBuildingKind.MedicalCentre || kind == ServiceBuildingKind.RescueStation;
             }
 
+            var parkingExists = _parking != null;
+            var spaces = _parking?.TotalCapacity ?? 0;
             if (_retail == null)
             {
-                return new ServiceChecklist(_schools.Count, instructors, firstAid);
+                return new ServiceChecklist(_schools.Count, instructors, firstAid, parkingExists: parkingExists, parkingSpaces: spaces);
             }
 
             var rental = RentalScore();
-            return new ServiceChecklist(_schools.Count, instructors, firstAid, true, rental >= 100f, rentalScore: rental);
+            return new ServiceChecklist(_schools.Count, instructors, firstAid, true, rental >= 100f, parkingExists, spaces, rental);
         }
 
         private float RentalScore()

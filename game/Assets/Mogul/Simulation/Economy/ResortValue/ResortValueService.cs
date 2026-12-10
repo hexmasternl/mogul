@@ -95,7 +95,7 @@ namespace Mogul.Simulation.Economy.ResortValue
                     _calculator.Register(new TerrainProvider(pistes, features));
                     _calculator.Register(new ValueForMoneyProvider(pistes, lifts, new PassPriceSource(_session.PassPrices), features));
                     _calculator.Register(new FoodAndDrinkProvider(new SessionSeatSource(_session.Venues), features, _session.Research.IsUnlocked));
-                    _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings, _session.SkiGardens, _session.Retail), features));
+                    _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings, _session.SkiGardens, _session.Retail, _session.ParkingLots), features));
                     _dirty = true;
                 }
 
@@ -251,6 +251,7 @@ namespace Mogul.Simulation.Economy.ResortValue
                 h = h * 31 + _session.Apartments.Count;
                 h = h * 31 + _session.Lodging.Count;
                 h = h * 31 + _session.ServiceBuildings.All.Count;
+                h = h * 31 + _session.ParkingLots.Count;
                 h = h * 31 + _session.SkiSchools.Count;
                 foreach (var school in _session.SkiSchools.All)
                 {

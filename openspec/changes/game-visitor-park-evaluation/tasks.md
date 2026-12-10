@@ -19,7 +19,7 @@
 - [x] 3.1 Replace `ApartmentBedSource` with `SessionBedSource` (apartments and hotels, luxurious by variant) for Accommodation and the peak demand (design §6); verify with an edit-mode test that a built hotel adds `rooms × 2` beds of its class
 - [x] 3.2 Add `SessionSeatSource` over `VenueRegistry` and `SessionPisteSource` over `SlopeNetwork` (design §6); verify with edit-mode tests for seats and mountain seats of built venues and for one open piste per slope with its length and colour
 - [x] 3.3 Register Terrain, Value for money and Food & drink in `ResortValueService.Calculator`, and extend `Signature()` with slopes, hotel rooms and venue seats; verify with `ResortValueServiceTests` for "Building a slope", "Building a hotel", "Building a restaurant" and "Lifts without slopes" (value at most 15)
-- [ ] 3.4 Count parking lot spaces in the Services checklist when `ServiceBuildingKind.ParkingLot` exists (merged with `game-play-visitor-spawning`); if it is not merged yet, leave parking out and note it in the PR; verify with a checklist test
+- [x] 3.4 Count parking lot spaces in the Services checklist when `ServiceBuildingKind.ParkingLot` exists (merged with `game-play-visitor-spawning`); if it is not merged yet, leave parking out and note it in the PR; verify with a checklist test
 
 ## 4. Documentation
 

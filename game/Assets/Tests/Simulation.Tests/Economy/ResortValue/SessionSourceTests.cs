@@ -57,6 +57,36 @@ namespace Mogul.Tests.Economy.ResortValue
         }
 
         [Test]
+        public void Parking_lots_count_as_parking_spaces_on_the_services_checklist()
+        {
+            var session = Mogul.Tests.Services.BuildServiceBuildingCommandTests.Session(0f);
+            var source = new SessionServiceSource(session.SkiSchools, session.ServiceBuildings, session.SkiGardens, session.Retail, session.ParkingLots);
+            Assert.That(source.Checklist().ParkingExists, Is.True);
+            Assert.That(source.Checklist().ParkingSpaces, Is.Zero);
+
+            Assert.That(new Mogul.Simulation.Visitors.BuildParkingLotCommand(new float2(200f, 200f), 0f).Execute(session).Built, Is.True);
+
+            Assert.That(source.Checklist().ParkingSpaces, Is.EqualTo(150));
+            Assert.That(new SessionServiceSource(session.SkiSchools, session.ServiceBuildings).Checklist().ParkingExists, Is.False,
+                "without the parking registry the item stays off the checklist");
+        }
+
+        [Test]
+        public void A_parking_lot_raises_the_live_services_score()
+        {
+            var session = Mogul.Tests.Services.BuildServiceBuildingCommandTests.Session(0f);
+            session.Step();
+            var before = session.ResortValueView.Result.Score(ResortFactor.Services);
+            StringAssert.Contains("Parking: 0 spaces", session.ResortValueView.Describe(ResortFactor.Services));
+
+            Assert.That(new Mogul.Simulation.Visitors.BuildParkingLotCommand(new float2(200f, 200f), 0f).Execute(session).Built, Is.True);
+            session.Step();
+
+            Assert.That(session.ResortValueView.Result.Score(ResortFactor.Services), Is.GreaterThan(before));
+            StringAssert.Contains("Parking: 150 spaces", session.ResortValueView.Describe(ResortFactor.Services));
+        }
+
+        [Test]
         public void Every_built_slope_is_one_open_piste_with_its_length_and_colour()
         {
             var session = GameSession.FromMap(FlattenCheckTests.Slope(15f), new MapCover());
