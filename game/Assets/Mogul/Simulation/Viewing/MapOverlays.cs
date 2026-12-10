@@ -13,6 +13,9 @@ namespace Mogul.Simulation.Viewing
         public const string QueueTimes = "queue-times";
         public const string LockedAreas = "locked-areas";
 
+        /// <summary>Reach of the pass offices, locker rooms and toilets (game-play-guest-amenities); follows the built-in five.</summary>
+        public const string Amenities = "amenities";
+
         /// <summary>The order of the five built-in buttons in the Overlays column.</summary>
         public static readonly IReadOnlyList<string> BuiltIn = new[] { Steepness, SnowDepth, GuestDensity, QueueTimes, LockedAreas };
     }

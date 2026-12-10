@@ -145,6 +145,28 @@ namespace Mogul.Tests.Services.Amenities
         }
 
         [Test]
+        public void TheAmenitiesOverlay_HasThreeTokenBands_AndDrawsEveryKindWhileOn()
+        {
+            var session = BuildServiceBuildingCommandTests.Session();
+            Add(session, AmenityCatalogue.ToiletsId, new float2(150f, 150f));
+            Add(session, AmenityCatalogue.LockersId, new float2(50f, 50f));
+            var overlay = new Mogul.Presentation.Overlays.AmenitiesOverlay(() => session, _parent.transform);
+            Assert.AreEqual(3, overlay.Legend.Count);
+            CollectionAssert.AreEqual(new[] { "brand", "valid", "sky" }, overlay.Legend.Select(b => b.ColourToken));
+            CollectionAssert.AllItemsAreUnique(overlay.Legend.Select(b => b.IconClass));
+            var service = new MapOverlayService();
+            service.Register(overlay);
+            service.SetActive(overlay.Id);
+            Assert.IsTrue(overlay.IsActive);
+            Assert.AreEqual(1, overlay.ViewOf(AmenityKind.Toilets).Rings);
+            Assert.AreEqual(1, overlay.ViewOf(AmenityKind.Lockers).Rings);
+            Assert.AreEqual(0, overlay.ViewOf(AmenityKind.PassOffice).Rings);
+            service.SetActive(overlay.Id);
+            Assert.IsFalse(overlay.IsActive);
+            Assert.IsFalse(overlay.ViewOf(AmenityKind.Toilets).IsShown);
+        }
+
+        [Test]
         public void TheCoverageToggle_GoesThroughTheLink_AndTurnsOff()
         {
             var session = BuildServiceBuildingCommandTests.Session();

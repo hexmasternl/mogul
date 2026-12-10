@@ -37,7 +37,7 @@
 
 - [x] 7.1 Add `AmenityCoverage` (300 m, toilets counting venues; points of interest are lift base stations and slope end zones) (design §7). Verify with edit-mode tests: 250 m covers, 350 m doesn't; a restaurant covers for toilets.
 - [x] 7.2 Add the coverage view (rings and uncovered markers) shown during amenity placement for the previewed kind, preview included. Verify with edit-mode tests: moving a preview within 300 m of an uncovered base station removes its marker; the view is gone after Place or Cancel.
-- [ ] 7.3 If `game-ui-map-overlays` has landed, register an Amenities overlay with three colours, icons and a legend. Otherwise note in the PR that this is pending. Verify with the overlay control tests.
+- [x] 7.3 If `game-ui-map-overlays` has landed, register an Amenities overlay with three colours, icons and a legend. Otherwise note in the PR that this is pending. Verify with the overlay control tests.
 
 ## 8. Details panels
 

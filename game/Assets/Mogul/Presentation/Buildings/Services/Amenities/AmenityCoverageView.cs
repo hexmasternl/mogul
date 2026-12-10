@@ -25,6 +25,12 @@ namespace Mogul.Presentation.Buildings.Services
 
         public bool IsShown => _root != null;
 
+        /// <summary>The ring colour; null uses <see cref="ColourOf"/> of the kind shown.</summary>
+        public Color? Colour { get; set; }
+
+        /// <summary>False draws the rings only (the Amenities overlay marks uncovered points once, for toilets).</summary>
+        public bool ShowsUncovered { get; set; } = true;
+
         public AmenityKind Kind { get; private set; }
 
         /// <summary>The rings drawn (one per amenity, plus the preview's).</summary>
@@ -71,7 +77,7 @@ namespace Mogul.Presentation.Buildings.Services
             }
 
             var sources = AmenityCoverage.Sources(kind, (world as IAmenityWorld)?.Amenities, world.Venues, preview);
-            var colour = ColourOf(kind);
+            var colour = Colour ?? ColourOf(kind);
             foreach (var s in sources)
             {
                 Ring(field, s, colour);
@@ -83,7 +89,10 @@ namespace Mogul.Presentation.Buildings.Services
                 if (!p.Covered)
                 {
                     _uncovered.Add(p);
-                    Marker(field, p.Position);
+                    if (ShowsUncovered)
+                    {
+                        Marker(field, p.Position);
+                    }
                 }
             }
         }
@@ -118,7 +127,7 @@ namespace Mogul.Presentation.Buildings.Services
             line.loop = true;
             line.widthMultiplier = 3f;
             line.positionCount = RingSegments;
-            line.sharedMaterial = AmenityView.MaterialOf("Amenity coverage " + Kind, colour);
+            line.sharedMaterial = AmenityView.MaterialOf("Amenity coverage " + ColorUtility.ToHtmlStringRGB(colour), colour);
             line.startColor = line.endColor = colour;
             for (var i = 0; i < RingSegments; i++)
             {

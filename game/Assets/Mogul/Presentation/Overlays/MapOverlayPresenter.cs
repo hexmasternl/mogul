@@ -28,6 +28,9 @@ namespace Mogul.Presentation.Overlays
 
         public LockedAreasOverlay LockedAreas { get; private set; }
 
+        /// <summary>The Amenities overlay (game-play-guest-amenities task 7.3), after the built-in five.</summary>
+        public AmenitiesOverlay Amenities { get; private set; }
+
         private static GameSession Game => SimulationRunner.Current != null ? SimulationRunner.Current.Session : null;
 
         private void Awake()
@@ -44,6 +47,8 @@ namespace Mogul.Presentation.Overlays
             Service.Register(SnowDepth);
             Service.Register(GuestDensity);
             Service.Register(LockedAreas);
+            Amenities = new AmenitiesOverlay(() => Game, transform);
+            Service.Register(Amenities);
         }
 
         private void Start()
@@ -72,6 +77,7 @@ namespace Mogul.Presentation.Overlays
             SnowDepth?.Dispose();
             GuestDensity?.Dispose();
             LockedAreas?.Dispose();
+            Amenities?.Dispose();
             Renderer?.Dispose();
             if (Current == this)
             {
