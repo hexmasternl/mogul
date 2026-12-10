@@ -43,7 +43,8 @@
 ## 8. Integration and docs
 
 - [ ] 8.1 Play the Game scene by touch alone with a resort of 500 visitors and 10 lifts: open the column, step through every overlay, collapse and close the legend, select a hotel and a lift with overlays on, draw a slope with guest density on, pause, then save and continue. Verify the "Overlays update live", "Overlays never need hover and keep selection working", "Overlay performance" and "The active overlay is not saved" scenarios, and record the frame times in the task notes.
-- [ ] 8.2 Update `docs/slopes.md` §7, `docs/lifts.md` §10 and `docs/game-plan.md` §14 to point to the `map-overlays` spec and say which overlays exist. Verify the links resolve and the text matches the spec.
+- [x] 8.2 Update `docs/slopes.md` §7, `docs/lifts.md` §10 and `docs/game-plan.md` §14 to point to the `map-overlays` spec and say which overlays exist. Verify the links resolve and the text matches the spec.
+  - Notes: The links point to `openspec/specs/map-overlays/spec.md`, as the other docs link accepted specs; that file appears when this change is archived and its specs synced (until then the spec is in this change's `specs/map-overlays/`).
 
 ## Workflow follow-up
 

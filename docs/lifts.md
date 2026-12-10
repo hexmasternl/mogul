@@ -179,7 +179,7 @@ A detailed queue is the most visible part of the lift for the player, so it gets
 - **Wait badge.** Above the base station of each lift with a wait of 5 min or more: the minutes and a band icon (5–9, 10–19, 20 min or more), so the band is never shown by colour alone. Tapping or clicking it selects the lift and opens its panel. Stopped lifts show no badge.
 - **Lift choice.** A visitor who can reach several allowed lifts picks the lowest walking time plus wait; a lift at 20 min or more, or stopped, is only picked when every other one is too ([visitors.md](visitors.md) §7).
 - **Long-queue warning.** When a lift's wait stays at 20 min or more for one game hour, one Warning "Queue at <lift>: <N> min" with Show me is raised; it is raised again only after the wait has fallen below 10 min.
-- **Not built yet.** Visitor mood, patience and leaving a queue, fences and mazes, enlarging the queue area, single-rider lanes, group boarding, the wait board at the entrance, the queue-closing time, spilled queues blocking skiers and the queue-time map overlay.
+- **Not built yet.** Visitor mood, patience and leaving a queue, fences and mazes, enlarging the queue area, single-rider lanes, group boarding, the wait board at the entrance, the queue-closing time, spilled queues blocking skiers. (The queue-time map overlay is built: §10.)
 
 ## 6. Riding
 
@@ -286,7 +286,7 @@ Rough real-world reference points for balancing (game prices will be tuned):
 - **Tap a lift** (station, pole or cable) to open its details panel. It shows: name, type, status (open, slowed, closed and why), length, vertical rise, capacity and today's throughput, queue length and wait, ride time, opening and queue-closing times, reliability, upkeep, and the pistes it serves. The panel in the [design system showcase](../design-system/showcase.html) is this panel.
 - **Controls** in the panel, all on-screen buttons: open or close, speed, opening hours, queue-closing time, upgrade, repair, replace, demolish.
 - **Built now:** the panel shows the maximum speed (and comfort for detachables) with upgrades, the works status with the days left ("Upgrade works – 2 days left", "Being replaced – 14 days left"), an **Upgrades** section with one row per fitting upgrade (Fitted, Requires research with Open Research, Needs, Not enough money or Buy with a Confirm / Cancel step), and **Replace** with a type choice (locked types shown with a lock and Open Research) and a preview with price, work time, reasons, Confirm, Back and Cancel (§8).
-- **Queue overlay** (game plan §14): wait times at every lift on the map, coloured and labelled.
+- **Queue times overlay** (game plan §14, [map-overlays spec](../openspec/specs/map-overlays/spec.md)): a label over every lift's base station with its wait ("12 min") or "Stopped", with an icon and colour per band (under 5, 5–9, 10–19, 20 or more minutes); tapping a label opens the lift's panel. While it is on, the wait badges are hidden so each lift has one wait label.
 - **Notifications:** lift closed by wind, lightning or breakdown; queue longer than 15 minutes; queue area full; return lift closing soon.
 
 ## 11. MVP scope

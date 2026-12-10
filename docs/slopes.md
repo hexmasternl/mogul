@@ -273,8 +273,8 @@ The winter surcharge rewards planning: heavy shaping is cheaper in the off-seaso
 
 - **Tap a slope** to open its details panel: name, groomed and effective colour, length, vertical drop, steepest section, width, snow base, surface, conditions score, grooming plan, skiers today, injuries this week, and the zones it connects. Buttons: edit, open or close, groom tonight, demolish.
 - **Tap a zone** to see every slope and lift that starts or ends there.
-- **Overlays** (game plan §14): steepness (a colour map of the terrain, useful before drawing), snow depth, effective colours, crowding.
-- The **steepness overlay** turns on automatically while the slope creator is open, so the player can see where each colour is possible.
+- **Overlays** (game plan §14, [map-overlays spec](../openspec/specs/map-overlays/spec.md)): the **Overlays** button at the bottom left, next to Main menu, unfolds one button each for Steepness, Snow depth, Guest density, Queue times and Locked areas; one overlay is on at a time and a legend on the left lists its bands. **Steepness** tints the play area by the colour a slope there would get (green up to 12°, blue 12–20°, red 20–28°, black 28–38°, hatched over 38°), measured as the slope creator measures it. **Snow depth** shades the ground by the natural depth at its height and labels every slope with its snow base (thin-snow icon under 30 cm). **Guest density** shows where visitors are on the ground. Effective colours and per-slope crowding are later overlays.
+- The **steepness overlay** turns on automatically while the slope creator is open, so the player can see where each colour is possible; when drawing ends, the overlay that was on before comes back.
 
 ## 8. Scope
 
