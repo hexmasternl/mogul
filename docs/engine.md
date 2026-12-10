@@ -108,6 +108,7 @@ game/
         Accommodation/     accomodations.md
         Services/          emergency-services.md
         Validation/        network checks (simulator.md §8)
+        Milestones/        milestones.md: catalogue, metrics, MilestoneSystem
         Mogul.Simulation.asmdef
       Presentation/        MonoBehaviours that show the simulation in 3D
         Terrain/
@@ -211,6 +212,7 @@ New Unity 6.6 projects use fast play mode, which does not reload scripts when en
 | Lift and slope placement | [lifts.md](lifts.md) §4, [slopes.md](slopes.md) §5 | Raycasts on the terrain for placement; validity checks in the simulation; preview with Confirm and Cancel buttons in UI Toolkit |
 | Visitors | [visitors.md](visitors.md), [Visitor rendering](#visitor-rendering) | Simulation data. 20 catalogue characters share one rig, are animated from a baked bone texture, and are drawn with `Graphics.RenderMeshIndirect` once per character, gear mesh and LOD. Clothing colours come from palette indices in a shared texture ([visitors.md](visitors.md) §2). See "Visitor rendering" below for the bone texture, the clip table and the content paths. |
 | Routing and validation | [simulator.md](simulator.md) §7–8 | Graph algorithms in the simulation, Burst where it pays off |
+| Milestones | [milestones.md](milestones.md) | `Mogul.Simulation.Milestones`: `MilestoneCatalogue` (a code-side table), `MilestoneMetrics`, `MilestoneSystem` on `GameSession` (evaluated each night and after builds, rewards claimed once, saved since format 31); Goals pill and Milestones panel in UI Toolkit |
 | Resort value and reputation | [resort-value.md](resort-value.md) | `Mogul.Simulation.Economy.ResortValue`: plain C# factor scores, segment appeals, value, stars, reasons and reputation; `ResortValueService` on `GameSession`; tuning in `Content/Settings/ResortValueSettings.asset`; Resort ▸ Resort value panel in UI Toolkit |
 | Accommodation, services, economy | [accomodations.md](accomodations.md), [emergency-services.md](emergency-services.md), [financial.md](financial.md) | Simulation only; buildings are prefabs placed by the presentation |
 | UI | [design system](../design-system/mogul-design.md) | UI Toolkit (§8) |
