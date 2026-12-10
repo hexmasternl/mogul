@@ -74,6 +74,7 @@ namespace Mogul.Simulation.Economy
             var periods = Section(player, "pricePeriods", "playerPrices");
             var seasonPasses = Section(root, "seasonPasses", string.Empty);
             var bank = Section(root, "bank", string.Empty);
+            var infra = root["infrastructure"] as JObject;
             var termSection = Section(bank, "termRatesBp", "bank");
             var termRates = new Dictionary<int, int>();
             foreach (var p in termSection.Properties())
@@ -138,7 +139,12 @@ namespace Mogul.Simulation.Economy
                     (int)Long(bank, "earlyRepaymentFeeBp", "bank"), (int)Long(bank, "overdraftRateBp", "bank"), (int)Long(bank, "rescueExtraBp", "bank"),
                     (int)Long(bank, "rescueTermSeasons", "bank"), Long(bank, "rescueTopUpTaler", "bank"), (int)Long(bank, "administrationRateBp", "bank"),
                     (int)Long(bank, "administrationTermSeasons", "bank"), (int)Long(bank, "forcedLoanDay", "bank"), (int)Long(bank, "secondWarningDay", "bank"),
-                    (int)Long(bank, "bankruptcyWarningDays", "bank"), (int)Long(bank, "finalWarningDaysLeft", "bank")));
+                    (int)Long(bank, "bankruptcyWarningDays", "bank"), (int)Long(bank, "finalWarningDaysLeft", "bank")),
+                infra == null ? null : new InfrastructurePrices(Long(infra, "roadPerMetreTaler", "infrastructure"),
+                    Double(infra, "roadRunningPerMetrePerHourTaler", "infrastructure"), Long(infra, "parkingPerSpaceTaler", "infrastructure"),
+                    Double(infra, "parkingRunningPerSpacePerHourTaler", "infrastructure"), Long(infra, "busStopTaler", "infrastructure"),
+                    Double(infra, "busStopRunningPerHourTaler", "infrastructure"), Long(infra, "busTaler", "infrastructure"),
+                    Double(infra, "busRunningPerHourTaler", "infrastructure")));
         }
 
         /// <summary>

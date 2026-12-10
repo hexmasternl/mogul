@@ -260,8 +260,9 @@ namespace Mogul.Simulation.Economy
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
-            SeasonPassBalance seasonPasses, Banking.BankTuning bank = null)
+            SeasonPassBalance seasonPasses, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null)
         {
+            Infrastructure = infrastructure ?? InfrastructurePrices.Default;
             Bank = bank ?? Banking.BankTuning.Default;
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
@@ -280,6 +281,9 @@ namespace Mogul.Simulation.Economy
         }
 
         public int Version { get; }
+
+        /// <summary>Road, parking, bus stop and bus prices (game-play-parking-roads-shuttle).</summary>
+        public InfrastructurePrices Infrastructure { get; }
 
         public BalanceStart Start { get; }
 
@@ -322,7 +326,7 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The price list built from the lifts, buildings and terrain sections.</summary>
         public PriceList Prices => _prices ??= new PriceList(_lifts, _buildings, Terrain.PerTreeTaler, Terrain.PerRockTaler, Terrain.PerCubicMetreTaler,
-            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding);
+            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding) { Infrastructure = Infrastructure };
 
         /// <summary>The option with <paramref name="key"/>.</summary>
         public OptionBalance Option(string key) =>

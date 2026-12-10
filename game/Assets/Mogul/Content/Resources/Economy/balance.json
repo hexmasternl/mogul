@@ -149,5 +149,15 @@
     "secondWarningDay": 20,
     "bankruptcyWarningDays": 30,
     "finalWarningDaysLeft": 10
+  },
+  "infrastructure": {
+    "roadPerMetreTaler": 150,
+    "roadRunningPerMetrePerHourTaler": 0.02,
+    "parkingPerSpaceTaler": 670,
+    "parkingRunningPerSpacePerHourTaler": 0.135,
+    "busStopTaler": 15000,
+    "busStopRunningPerHourTaler": 2,
+    "busTaler": 120000,
+    "busRunningPerHourTaler": 30
   }
 }
