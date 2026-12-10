@@ -486,9 +486,16 @@
     margin-top: var(--space-4);
 }
 
+.notification-drawer__back {
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 var(--space-2) 0 0;
+}
+
 .notification-drawer__time {
     margin: 0;
     padding: 0;
+    flex-grow: 1;
 }
 
 .notification-drawer__close {

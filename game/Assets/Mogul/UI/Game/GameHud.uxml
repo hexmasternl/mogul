@@ -145,6 +145,7 @@
                                             <ui:Label name="notification-drawer-message" class="body notification-drawer__message" />
                                         </ui:ScrollView>
                                         <ui:VisualElement class="notification-drawer__footer" picking-mode="Ignore">
+                                            <ui:Button name="notification-drawer-back" text="Back" class="mogul-button notification-drawer__back" />
                                             <ui:Label name="notification-drawer-time" class="caption notification-drawer__time" picking-mode="Ignore" />
                                             <ui:Button name="notification-drawer-close" text="Close" class="mogul-button notification-drawer__close" />
                                         </ui:VisualElement>

@@ -14,12 +14,21 @@ namespace Mogul.Tests
     {
         private static NotificationDrawerController Drawer => Hud.Drawer;
 
-        private static IEnumerator OpenDrawer(bool touch)
+        /// <summary>Opens the takeover's details from the pill's title, or the row titled <paramref name="title"/> from the drawer list.</summary>
+        private static IEnumerator OpenDrawer(bool touch, string title = null)
         {
-            yield return Frames(2);
-            Click(Drawer.Pill.TitleButton, touch);
+            yield return new UnityEngine.WaitForSecondsRealtime(0.5f); // the pill's entry animation
+            Click(title == null ? Drawer.Pill.TitleButton : Drawer.Pill.Handle, touch);
             yield return Frames(3);
             Assert.IsTrue(Drawer.Queue.IsOpen, "the drawer opened");
+            if (title != null)
+            {
+                var row = Drawer.List.Query(className: NotificationDrawerController.RowClass).ToList()
+                    .Find(r => r.Q<Label>(className: "notification-row__title").text == title);
+                Assert.IsNotNull(row, "a row for " + title);
+                Click(row, touch);
+                yield return Frames(3);
+            }
         }
 
         [UnityTest]
@@ -27,7 +36,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             GameUi.Game.DebugInvent(ResearchCatalogue.TripleChairLiftId); // raises "Triple chairlift invented" with Show in build menu
-            yield return OpenDrawer(touch);
+            yield return OpenDrawer(touch, "Triple chairlift invented"); // "New research available" follows it and takes over the pill
             var shown = Drawer.Shown;
             Assert.AreEqual("Triple chairlift invented", shown.Title);
             Assert.AreEqual(NotificationSeverity.Info, shown.Severity);
@@ -35,12 +44,13 @@ namespace Mogul.Tests
             Assert.AreEqual("Show in build menu", Drawer.ActionButton.text);
             Assert.GreaterOrEqual(Drawer.ActionButton.worldBound.width, 44f);
             Assert.GreaterOrEqual(Drawer.ActionButton.worldBound.height, 44f);
-            var unread = Drawer.Queue.UnreadCount;
+            var opened = Drawer.Shown;
+            Assert.IsTrue(Drawer.Queue.IsRead(opened), "opening the details marks it read");
 
             Click(Drawer.ActionButton, touch);
             yield return Frames(3);
             Assert.IsFalse(Drawer.Queue.IsOpen, "the drawer closed");
-            Assert.AreEqual(unread - 1, Drawer.Queue.UnreadCount, "the notification is read");
+            Assert.IsTrue(Drawer.Queue.IsRead(opened), "the notification stays read");
             Assert.IsTrue(GameUi.BuildMenu.IsOpen, "the build row opened");
         }
 
@@ -56,13 +66,14 @@ namespace Mogul.Tests
             yield return OpenDrawer(touch);
             Assert.IsTrue(IsShown(Drawer.ActionButton));
             Assert.AreEqual("Claim", Drawer.ActionButton.text);
-            var unread = Drawer.Queue.UnreadCount;
+            var opened = Drawer.Shown;
+            Assert.IsTrue(Drawer.Queue.IsRead(opened), "opening the details marks it read");
 
             Click(Drawer.ActionButton, touch);
             yield return Frames(3);
             Assert.AreEqual(MilestoneStatus.Claimed, game.Milestones.StatusOf(MilestoneCatalogue.FirstLiftId));
             Assert.AreEqual(balance + 25_000, game.Ledger.BalanceTaler, "the reward is applied");
-            Assert.AreEqual(unread - 1, Drawer.Queue.UnreadCount, "the notification is read");
+            Assert.IsTrue(Drawer.Queue.IsRead(opened), "the notification stays read");
         }
 
         [UnityTest]

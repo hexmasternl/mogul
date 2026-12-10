@@ -29,7 +29,7 @@ namespace Mogul.Tests
             Assert.IsNotNull(camera);
             var place = camera.TargetView.Focus + new float2(120f, -80f);
             var notification = Raise(place);
-            yield return Frames(2);
+            yield return new UnityEngine.WaitForSecondsRealtime(0.5f); // the pill's entry animation
             Click(Hud.Drawer.Pill.TitleButton);
             yield return Frames(2);
             Assert.IsTrue(Hud.Notifications.IsOpen);
@@ -50,7 +50,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             Raise(null);
-            yield return Frames(2);
+            yield return new UnityEngine.WaitForSecondsRealtime(0.5f); // the pill's entry animation
             Click(Hud.Drawer.Pill.TitleButton);
             yield return Frames(2);
             Assert.IsTrue(Hud.Notifications.IsOpen);
@@ -62,7 +62,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             var notification = Raise(new float2(100f, 100f));
-            yield return Frames(2);
+            yield return new UnityEngine.WaitForSecondsRealtime(0.5f); // the pill's entry animation
             Click(Hud.Drawer.Pill.TitleButton);
             yield return Frames(2);
             notification.Retext("12 visitors are stuck here.");

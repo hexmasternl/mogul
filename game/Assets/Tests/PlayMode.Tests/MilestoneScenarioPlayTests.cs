@@ -2,10 +2,12 @@ using System.Collections;
 using System.Linq;
 using Mogul.Simulation.Milestones;
 using Mogul.Simulation.Session;
+using Mogul.UI.Hud;
 using Mogul.UI.Shell;
 using NUnit.Framework;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace Mogul.Tests
 {
@@ -37,16 +39,15 @@ namespace Mogul.Tests
             // Claim "Open your first lift" from its notification.
             var balance = Game.BalanceTaler;
             var drawer = hud.Drawer;
-            yield return WaitFor(() => drawer.Shown != null, "a notification");
-            Click(drawer.Pill.TitleButton, touch);
+            yield return WaitFor(() => hud.Notifications.Latest != null, "a notification");
+            yield return new UnityEngine.WaitForSecondsRealtime(0.5f); // the pill's entry animation
+            Click(drawer.Pill.Handle, touch);
             yield return Frames(2);
-            for (var i = 0; i < 10 && drawer.Shown?.Title != "Milestone reached: Open your first lift"; i++)
-            {
-                Click(drawer.CloseButton, touch); // read the others first
-                yield return Frames(2);
-                Click(drawer.Pill.TitleButton, touch);
-                yield return Frames(2);
-            }
+            var row = drawer.List.Query(className: NotificationDrawerController.RowClass).ToList()
+                .Find(r => r.Q<Label>(className: "notification-row__title").text == "Milestone reached: Open your first lift");
+            Assert.IsNotNull(row, "its row in the drawer");
+            Click(row, touch);
+            yield return Frames(2);
 
             Assert.AreEqual("Milestone reached: Open your first lift", drawer.Shown?.Title);
             Assert.IsTrue(IsShown(drawer.ActionButton));

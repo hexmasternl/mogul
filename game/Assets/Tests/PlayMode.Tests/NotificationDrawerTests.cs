@@ -251,5 +251,122 @@ namespace Mogul.Tests
                 Assert.GreaterOrEqual(button.layout.height, 44f, button.name + " height");
             }
         }
+
+        // ---------- game-ui-notification-pill 3.2: the details view ----------
+
+        [UnityTest]
+        public IEnumerator ReadANotification_FromARow_ShowsTheDetailsWithBack_AndMarksItRead([Values(false, true)] bool touch)
+        {
+            yield return NewGameWithFeed();
+            var n = _feed.Raise(NotificationSeverity.Warning, "Queue at Dorfbahn: 16 min", "The queue at the valley station is long.", 86400 + 10 * 3600);
+            Hud.Notifications.EndTakeover();
+            yield return Settle();
+            Click(Drawer.Pill.Handle);
+            yield return Settle();
+
+            Click(Rows()[0], touch);
+            yield return Settle();
+            Assert.IsFalse(Drawer.ShowingList);
+            Assert.AreSame(n, Drawer.Shown);
+            Assert.IsTrue(Hud.Notifications.IsRead(n), "opening the details marks it read");
+            Assert.AreEqual("Queue at Dorfbahn: 16 min", Drawer.DrawerTitle.text);
+            Assert.AreEqual("The queue at the valley station is long.", Drawer.Message.text);
+            Assert.AreEqual("Warning", Drawer.DrawerSeverity.text);
+            Assert.AreEqual("Day 2, 10:00", Drawer.Time.text);
+            Assert.IsTrue(IsShown(Drawer.BackButton));
+            Assert.IsFalse(IsShown(Drawer.ListPage), "the list is replaced by the details");
+            Assert.GreaterOrEqual(Drawer.BackButton.layout.width, 44f);
+            Assert.GreaterOrEqual(Drawer.BackButton.layout.height, 44f);
+        }
+
+        [UnityTest]
+        public IEnumerator BackToTheList_KeepsTheScrollPosition()
+        {
+            yield return NewGameWithFeed();
+            for (var i = 1; i <= 25; i++)
+            {
+                _feed.Raise(NotificationSeverity.Info, "Notification " + i, "Info.");
+            }
+
+            yield return Settle();
+            Click(Drawer.Pill.Handle);
+            yield return Settle();
+            var scroll = Drawer.List.Q<ScrollView>();
+            Drawer.List.ScrollToItem(20);
+            yield return Settle();
+            var offset = scroll.scrollOffset.y;
+            Assert.Greater(offset, 0f, "scrolled down");
+
+            var row = Rows().Find(r => r.worldBound.Overlaps(scroll.contentViewport.worldBound) && r.resolvedStyle.display == DisplayStyle.Flex);
+            Click(row);
+            yield return Settle();
+            Assert.IsFalse(Drawer.ShowingList);
+            Click(Drawer.BackButton, touch: true);
+            yield return Settle();
+            Assert.IsTrue(Drawer.ShowingList, "Back shows the list again");
+            Assert.AreEqual(offset, scroll.scrollOffset.y, 1f, "at the same scroll position");
+        }
+
+        [UnityTest]
+        public IEnumerator TapTheTitle_OpensTheTakeoversDetails_AndMarksItRead()
+        {
+            yield return NewGameWithFeed();
+            _feed.Raise(NotificationSeverity.Info, "Dorfbahn reopened", "Info.");
+            var n = _feed.Raise(NotificationSeverity.Warning, "Queue", "Warning.");
+            yield return Settle();
+            Click(Drawer.Pill.TitleButton, touch: true);
+            yield return Settle();
+            Assert.AreSame(n, Drawer.Shown, "the takeover's details");
+            Assert.IsTrue(Hud.Notifications.IsRead(n));
+            Assert.IsFalse(Hud.Pill.IsTakeover, "opening ends the takeover");
+        }
+
+        [UnityTest]
+        public IEnumerator UrgentNotification_IconOnPillRowAndDetails_WithTheLabel()
+        {
+            yield return NewGameWithFeed();
+            _feed.Raise(NotificationSeverity.Urgent, "Skier injured", "Urgent.");
+            yield return Settle();
+            Assert.IsTrue(Hud.Pill.Icon.ClassListContains("hud-icon--urgent"), "Urgent icon on the pill");
+            Click(Drawer.Pill.Handle);
+            yield return Settle();
+            Assert.IsTrue(Rows()[0].Q(className: "notification-row__icon").ClassListContains("hud-icon--urgent"), "and on its row");
+            Click(Rows()[0]);
+            yield return Settle();
+            Assert.IsTrue(Drawer.DrawerIcon.ClassListContains("hud-icon--urgent"));
+            Assert.AreEqual("Urgent", Drawer.DrawerSeverity.text, "the details label it");
+        }
+
+        [UnityTest]
+        public IEnumerator NoLocationAndNoAction_ShowNeitherButton()
+        {
+            yield return NewGameWithFeed();
+            _feed.Raise(NotificationSeverity.Info, "Dorfbahn reopened", "Info.");
+            yield return Settle();
+            Click(Drawer.Pill.TitleButton);
+            yield return Settle();
+            Assert.IsFalse(IsShown(Drawer.ShowMeButton), "no Show me without a place");
+            Assert.IsFalse(IsShown(Drawer.ActionButton), "no action button without an action");
+        }
+
+        [UnityTest]
+        public IEnumerator Keyboard_SubmitOnTheAction_RunsIt()
+        {
+            yield return NewGameWithFeed();
+            var ran = 0;
+            Drawer.ActionFor = _ => () => ran++;
+            Hud.Notifications.Add(new Notification(9_100_001, NotificationSeverity.Info, "Triple chairlift invented", "Info.", 0,
+                null, "Show in build menu", NotificationActions.ShowInBuildMenu));
+            yield return Settle();
+            Click(Drawer.Pill.TitleButton);
+            yield return Settle();
+            Assert.IsTrue(IsShown(Drawer.ActionButton));
+            Drawer.ActionButton.Focus();
+            Send(NavigationSubmitEvent.GetPooled(), Drawer.ActionButton);
+            yield return Settle();
+            Assert.AreEqual(1, ran, "the action ran");
+            Assert.IsFalse(Hud.Notifications.IsOpen, "and the drawer closed");
+            Drawer.ActionFor = NotificationDrawerController.DefaultAction;
+        }
     }
 }

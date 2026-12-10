@@ -59,6 +59,8 @@ namespace Mogul.UI.Hud
             Scroll = root.Q<ScrollView>("notification-drawer-scroll");
             Time = root.Q<Label>("notification-drawer-time");
             CloseButton = root.Q<Button>("notification-drawer-close");
+            BackButton = root.Q<Button>("notification-drawer-back");
+            BackButton.clicked += Back;
 
             Pill.TitleClicked += OpenTakeover;
             Pill.HandleClicked += Toggle;
@@ -135,6 +137,9 @@ namespace Mogul.UI.Hud
         public Label Time { get; }
 
         public Button CloseButton { get; }
+
+        /// <summary>Back from the details to the list, at the scroll position the list had.</summary>
+        public Button BackButton { get; }
 
         public const string ShowMeText = "Show me";
 
@@ -269,6 +274,11 @@ namespace Mogul.UI.Hud
                 return;
             }
 
+            if (_opened == null)
+            {
+                _listScroll = ListScroll.scrollOffset;
+            }
+
             _opened = notification;
             if (!Queue.MarkRead(notification.Id))
             {
@@ -277,6 +287,28 @@ namespace Mogul.UI.Hud
 
             CloseButton.Focus();
         }
+
+        /// <summary>Back in the details: the list again, at the same scroll position.</summary>
+        public void Back()
+        {
+            if (!Queue.IsOpen || _opened == null)
+            {
+                return;
+            }
+
+            var row = _opened.Id;
+            _opened = null;
+            Render();
+            var offset = _listScroll;
+            ListScroll.scrollOffset = offset;
+            List.schedule.Execute(() => ListScroll.scrollOffset = offset); // again once the list is laid out
+            var element = List.Q("notification-row-" + row);
+            (element ?? (VisualElement)ListCloseButton).Focus();
+        }
+
+        private ScrollView ListScroll => List.Q<ScrollView>();
+
+        private Vector2 _listScroll;
 
         /// <summary>Collapses the drawer (another popup opened).</summary>
         public void Collapse()
@@ -307,6 +339,7 @@ namespace Mogul.UI.Hud
             _popups?.Opened(HudPopup.NotificationDrawer); // first: it closes the Resort menu, which hides the shared dismiss layer
             Dismiss?.RemoveFromClassList("hud--hidden");
             _opened = details;
+            _listScroll = Vector2.zero;
             Place();
             Queue.Open();
             if (details != null)
