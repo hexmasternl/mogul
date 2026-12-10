@@ -68,6 +68,18 @@ namespace Mogul.UI.Game
         /// <summary>The map's lock marker at the play-area edge nearest the offered area.</summary>
         public Mogul.UI.Hud.LandLockMarker LockMarker { get; private set; }
 
+        /// <summary>The Staff panel (game-play-mechanic-pool), opened from Staff in the Resort menu, Open Staff and Manage mechanics.</summary>
+        public Mogul.UI.Hud.StaffPanel Staff { get; private set; }
+
+        /// <summary>Opens the Staff panel; a build tool or popup in the way gives way first.</summary>
+        private void OpenStaff()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Staff?.Open();
+        }
+
         /// <summary>Opens the Research panel; a build tool or popup in the way gives way first.</summary>
         private void OpenResearch()
         {
@@ -206,6 +218,11 @@ namespace Mogul.UI.Game
             Expansion = new Mogul.UI.Hud.ExpansionPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ExpansionPanel.EntryId, Mogul.UI.Hud.ExpansionPanel.EntryLabel,
                 Mogul.UI.Hud.ExpansionPanel.IconClass, Expansion.Open), 1);
+            // Staff: directly below Land (game-play-mechanic-pool design §4).
+            Staff = new Mogul.UI.Hud.StaffPanel(_document.rootVisualElement.Q(Mogul.UI.Hud.StaffPanel.InstanceName), () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.StaffPanel.EntryId, Mogul.UI.Hud.StaffPanel.EntryLabel,
+                Mogul.UI.Hud.StaffPanel.IconClass, Staff.Open), 2);
+            Mogul.UI.Hud.ResearchLinks.OpenStaff = OpenStaff;
             ResortMenu.RefreshLevel();
             var safeArea = _document.rootVisualElement.Q("safe-area") ?? _document.rootVisualElement;
             LockMarker = new Mogul.UI.Hud.LandLockMarker(safeArea, () => _game, Expansion.Open);
@@ -261,6 +278,11 @@ namespace Mogul.UI.Game
             if (Mogul.UI.Hud.ResearchLinks.OpenBuildMenu == (System.Action)OpenBuildMenu)
             {
                 Mogul.UI.Hud.ResearchLinks.OpenBuildMenu = null;
+            }
+
+            if (Mogul.UI.Hud.ResearchLinks.OpenStaff == (System.Action)OpenStaff)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenStaff = null;
             }
 
             if (Mogul.UI.Hud.ResearchLinks.OpenResearch == (System.Action)OpenResearch)

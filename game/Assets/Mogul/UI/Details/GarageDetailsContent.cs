@@ -109,6 +109,29 @@ namespace Mogul.UI.Details
             RefreshGroomers(session);
         }
 
+        /// <summary>
+        /// The lift activities of <see cref="ActivityText(MaintenanceSystem, Mechanic)"/>, and for a groomer driver
+        /// "Driving groomer on Slope 3" while grooming or "Driving groomer" otherwise (game-play-mechanic-pool design §2).
+        /// </summary>
+        public static string ActivityText(GameSession session, Mechanic mechanic)
+        {
+            if (mechanic.Activity != MechanicActivity.DrivingGroomer)
+            {
+                return ActivityText(session.Maintenance, mechanic);
+            }
+
+            var driver = session.Grooming.DriverFor(mechanic.Id);
+            var route = driver != null ? session.Grooming.CurrentRun?.RouteOf(driver.GarageId, driver.Index) : null;
+            if (route != null && route.ActivityAt(session.Calendar.GameSeconds, out var slopeId) == Mogul.Simulation.Grooming.GroomerActivity.Grooming)
+            {
+                return DrivingGroomerText + " on Slope " + slopeId;
+            }
+
+            return DrivingGroomerText;
+        }
+
+        public const string DrivingGroomerText = "Driving groomer";
+
         /// <summary>"At the garage", "Riding to &lt;lift&gt;", "Servicing &lt;lift&gt;", "Repairing &lt;lift&gt;" or "Returning".</summary>
         public static string ActivityText(MaintenanceSystem maintenance, Mechanic mechanic)
         {
