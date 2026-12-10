@@ -46,7 +46,7 @@ namespace Mogul.Tests.Economy.Banking
             Assert.AreEqual(1_200_000, loan.RemainingTaler);
             Assert.AreEqual(300_000, f.Bank.CreditLimitTaler);
             Assert.AreEqual(1_200_000, f.Records.Today.Of(FinanceCategory.LoanReceived));
-            Assert.AreEqual(0, f.Records.Today.Result);
+            Assert.AreEqual(-2_000_000, f.Records.Today.Result, "only the build counts; the loan is financing");
         }
 
         [Test]

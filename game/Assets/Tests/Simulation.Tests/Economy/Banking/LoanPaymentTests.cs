@@ -59,7 +59,7 @@ namespace Mogul.Tests.Economy.Banking
         [Test]
         public void LastPayment()
         {
-            var f = WithLoan(new DateTime(2027, 1, 14));
+            var f = WithLoan(new DateTime(2027, 1, 14), 10_000_000); // enough money: no day below zero
             long interest = 0;
             f.Ledger.Booked += b =>
             {

@@ -389,7 +389,7 @@ namespace Mogul.Tests
         {
             yield return NewBankGame();
             OnDate(new DateTime(2027, 1, 31, 10, 0, 0));
-            Session.BalanceTaler = 2_000_000;
+            Collateral(2_000_000, 2_000_000); // credit limit Tl 1,500,000
             Assert.IsTrue(TheBank.TakeLoan(1_200_000, 1).IsOk);
             var id = TheBank.Loans[0].Id;
             yield return OpenBank();
