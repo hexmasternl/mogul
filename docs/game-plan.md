@@ -35,7 +35,7 @@ The game is desktop-only at launch, but it is designed for touch from day one so
 
 - A **mountain range** of several large mountains next to each other.
 - Each mountain has **one or more villages** at its base. These are the entry points for guests.
-- The terrain has varied slopes, ridges, valleys, forests, rocks and cliffs. Steepness decides what can be built where and how hard a piste is.
+- The terrain has varied slopes, ridges, valleys, forests, rocks and cliffs. Steepness decides what can be built where and how hard a piste is. Lift stations level slightly too steep ground themselves (up to 8 m of cut or fill, charged as Terrain work); the cable car top station keeps its rock plinth instead.
 - **Altitude matters**: higher areas have more reliable snow but cost more to build on and are harder to reach.
 - At the start, most of the world is **locked** (fogged or greyed out). The player unlocks areas as they progress.
 
@@ -47,7 +47,7 @@ Build lifts & pistes ─► Skiers arrive ─► Earn money ─► Research & bu
         └──────────── Unlock new areas & lift types ◄─────────────┘
 ```
 
-1. **Build** lifts and the pistes they serve.
+1. **Build** lifts and the pistes they serve. A lift station on ground that is a little too steep or bumpy is levelled automatically as part of the lift: the station and an 8 m approach apron are set flat at the average height and eased back into the slope like a terrain flatten. The preview shows the levelled area and the trees and rocks it clears, and the price shows it as a **Terrain work** part (flatten prices). A levelling that would raise or lower ground by more than 8 m, or touch a lift, building, the road, a built slope or the edge of the land, is refused with its reason; the line's own steepness limits never change.
 2. **Skiers arrive** from the village, buy lift passes, ride lifts and ski down.
 3. **Earn money** from lift passes, lodging, food and other services.
 4. **Spend** it on research, new lifts, accommodation, restaurants and services.
@@ -88,7 +88,7 @@ Lift properties include length, vertical rise, capacity (people per hour), speed
 ## 7. Pistes & Terrain
 
 - **Pistes** are drawn by the player between lift exits and lift entrances or the village. See [slopes.md](slopes.md) for terrain, difficulty, zones and the slope creator.
-- Difficulty comes from slope steepness: **green / blue / red / black** (plus off-piste and freeride zones later).
+- Difficulty comes from slope steepness: **green / blue / red / black** (plus off-piste and freeride zones later). A lift station's levelling never reaches over a built slope, so it never changes a slope's difficulty.
 - Pistes need **grooming** (snow groomers) and **snowmaking** (snow cannons) to stay in good condition.
 - Optional terrain features later: snow parks, cross-country trails, sledging runs, kids' areas.
 - Balance matters: a resort needs a good mix of difficulty levels for its guests.

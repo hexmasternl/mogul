@@ -32,5 +32,5 @@
 
 ## 6. Docs and verification
 
-- [ ] 6.1 Update `docs/game-plan.md` §4 (and §7 where it mentions steepness) with automatic station levelling, its 8 m limit and its Terrain work cost.
+- [x] 6.1 Update `docs/game-plan.md` §4 (and §7 where it mentions steepness) with automatic station levelling, its 8 m limit and its Terrain work cost.
 - [ ] 6.2 Run the EditMode and PlayMode tests and compile the player scripts; check by hand with mouse and with touch only that a levelled station previews, prices, confirms and cancels correctly.
