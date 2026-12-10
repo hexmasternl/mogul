@@ -180,12 +180,8 @@ namespace Mogul.Simulation.Visitors
             return (passes.ToArray(), cost[days]);
         }
 
-        /// <summary>The current prices in pass order (1, 3, 5, 7 days).</summary>
-        public static int[] PricesOf(Economy.PassPrices prices) => new[]
-        {
-            prices.Get(Economy.PassPrices.OneDayId), prices.Get(Economy.PassPrices.ThreeDayId),
-            prices.Get(Economy.PassPrices.FiveDayId), prices.Get(Economy.PassPrices.SevenDayId),
-        };
+        /// <summary>The current base prices of the day passes in pass order (1, 3, 5, 7 days); never the season pass.</summary>
+        public static int[] PricesOf(Economy.PassPrices prices) => prices.DayPassPrices();
     }
 
     /// <summary>What visitors paid (design §6): accommodation and lift-pass income, today, this season and per accommodation.</summary>

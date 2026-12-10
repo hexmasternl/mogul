@@ -341,7 +341,7 @@ namespace Mogul.Simulation.Economy
 
         private static void PlayerPrices(List<string> problems, PlayerPrices prices)
         {
-            foreach (var passId in new[] { PassPrices.OneDayId, PassPrices.ThreeDayId, PassPrices.FiveDayId, PassPrices.SevenDayId })
+            foreach (var passId in new[] { PassPrices.OneDayId, PassPrices.ThreeDayId, PassPrices.FiveDayId, PassPrices.SevenDayId, PassPrices.SeasonId })
             {
                 if (!prices.LiftPassDefaults.ContainsKey(passId))
                 {

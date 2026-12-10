@@ -117,7 +117,7 @@
     "privateLessonValueTaler": 180
   },
   "playerPrices": {
-    "liftPasses": { "pass-1d": 45, "pass-3d": 120, "pass-5d": 190, "pass-7d": 250, "min": 0, "max": 999 },
+    "liftPasses": { "pass-1d": 45, "pass-3d": 120, "pass-5d": 190, "pass-7d": 250, "pass-season": 450, "min": 0, "max": 999 },
     "rental": { "default": 25, "min": 0, "max": 999 },
     "nightly": { "min": 0, "max": 9999 },
     "lockers": { "default": 5, "min": 0, "max": 99 },

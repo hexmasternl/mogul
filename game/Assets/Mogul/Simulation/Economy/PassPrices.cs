@@ -3,15 +3,23 @@ using System.Collections.Generic;
 
 namespace Mogul.Simulation.Economy
 {
-    /// <summary>One lift pass type (lift-pass-pricing spec): a stable id, a display name and its length in days.</summary>
+    /// <summary>What a pass covers (game-play-lift-pass-types-periods design §1): a number of days, or the whole season.</summary>
+    public enum PassKind
+    {
+        Days = 0,
+        Season = 1,
+    }
+
+    /// <summary>One lift pass type (lift-pass-pricing spec): a stable id, a display name, its kind and its length in days.</summary>
     public readonly struct PassType
     {
-        public PassType(string id, string name, int days, int defaultPriceTaler)
+        public PassType(string id, string name, int days, int defaultPriceTaler, PassKind kind = PassKind.Days)
         {
             Id = id;
             Name = name;
             Days = days;
             DefaultPriceTaler = defaultPriceTaler;
+            Kind = kind;
         }
 
         /// <summary>Never changes between versions; saves key prices by it.</summary>
@@ -19,14 +27,19 @@ namespace Mogul.Simulation.Economy
 
         public string Name { get; }
 
+        /// <summary>The days the pass covers; 0 for the season pass.</summary>
         public int Days { get; }
 
         public int DefaultPriceTaler { get; }
+
+        /// <summary>Days for the 1/3/5/7-day passes, Season for the season pass.</summary>
+        public PassKind Kind { get; }
     }
 
     /// <summary>
-    /// The prices of the four lift passes the resort sells (lift-pass-pricing spec, game-play-economy design §6), in
-    /// whole Taler from 0 to 999. Nothing reads them yet except the save; the visitor simulation will sell them.
+    /// The prices of the five lift passes the resort sells (lift-pass-pricing spec, game-play-economy design §6,
+    /// game-play-lift-pass-types-periods design §1), in whole Taler from 0 to 999: the 1/3/5/7-day passes and the season
+    /// pass. Prices are kept in an array sized from <see cref="Types"/>, so a later pass type only adds an entry.
     /// </summary>
     public sealed class PassPrices
     {
@@ -34,28 +47,54 @@ namespace Mogul.Simulation.Economy
         public const string ThreeDayId = "pass-3d";
         public const string FiveDayId = "pass-5d";
         public const string SevenDayId = "pass-7d";
+        public const string SeasonId = "pass-season";
         public static int MinPrice => BalanceCatalogue.Shipped.PlayerPrices.LiftPassMin;
         public static int MaxPrice => BalanceCatalogue.Shipped.PlayerPrices.LiftPassMax;
 
         private static IReadOnlyList<PassType> _types;
+        private static IReadOnlyList<PassType> _dayTypes;
 
-        /// <summary>The four pass types in panel order, with their default prices from the balance file.</summary>
+        /// <summary>The five pass types in panel order, with their default prices from the balance file.</summary>
         public static IReadOnlyList<PassType> Types => _types ??= new[]
         {
             new PassType(OneDayId, "1 day", 1, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(OneDayId)),
             new PassType(ThreeDayId, "3 days", 3, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(ThreeDayId)),
             new PassType(FiveDayId, "5 days", 5, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(FiveDayId)),
             new PassType(SevenDayId, "7 days", 7, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(SevenDayId)),
+            new PassType(SeasonId, "Season", 0, BalanceCatalogue.Shipped.PlayerPrices.LiftPassDefault(SeasonId), PassKind.Season),
         };
 
-        private readonly int[] _prices = new int[4];
+        /// <summary>The 1/3/5/7-day passes in that order (what <c>PassPlanner</c> combines); never the season pass.</summary>
+        public static IReadOnlyList<PassType> DayPassTypes
+        {
+            get
+            {
+                if (_dayTypes == null)
+                {
+                    var days = new List<PassType>();
+                    foreach (var t in Types)
+                    {
+                        if (t.Kind == PassKind.Days)
+                        {
+                            days.Add(t);
+                        }
+                    }
+
+                    _dayTypes = days;
+                }
+
+                return _dayTypes;
+            }
+        }
+
+        private readonly int[] _prices = new int[Types.Count];
 
         public PassPrices() => ResetToDefaults();
 
         /// <summary>Raised after a price changed, with the pass id.</summary>
         public event Action<string> Changed;
 
-        /// <summary>The price of pass <paramref name="id"/>.</summary>
+        /// <summary>The base price of pass <paramref name="id"/>.</summary>
         public int Get(string id) => _prices[IndexOf(id)];
 
         /// <summary>Sets a price, clamped to 0–999; returns the price set.</summary>
@@ -70,6 +109,19 @@ namespace Mogul.Simulation.Economy
             }
 
             return clamped;
+        }
+
+        /// <summary>The base prices of the day passes in <see cref="DayPassTypes"/> order (1, 3, 5, 7 days).</summary>
+        public int[] DayPassPrices()
+        {
+            var days = DayPassTypes;
+            var prices = new int[days.Count];
+            for (var i = 0; i < days.Count; i++)
+            {
+                prices[i] = Get(days[i].Id);
+            }
+
+            return prices;
         }
 
         public void ResetToDefaults()
@@ -92,7 +144,10 @@ namespace Mogul.Simulation.Economy
             return all;
         }
 
-        /// <summary>Restores saved prices; unknown ids are ignored and missing ones get their default.</summary>
+        /// <summary>
+        /// Restores saved prices; unknown ids are ignored and missing ones get their default (a save from before the
+        /// season pass gets the default season price).
+        /// </summary>
         public void Restore(IReadOnlyDictionary<string, int> prices)
         {
             ResetToDefaults();
@@ -113,6 +168,9 @@ namespace Mogul.Simulation.Economy
         public static int Clamp(int priceTaler) => Math.Min(MaxPrice, Math.Max(MinPrice, priceTaler));
 
         public static bool IsKnown(string id) => Find(id) >= 0;
+
+        /// <summary>The pass type with id <paramref name="id"/>.</summary>
+        public static PassType TypeOf(string id) => Types[IndexOf(id)];
 
         /// <summary>The whole-Taler price per day, rounded half up (Tl 190 for 5 days is Tl 38 / day).</summary>
         public static int PerDay(int priceTaler, int days) =>

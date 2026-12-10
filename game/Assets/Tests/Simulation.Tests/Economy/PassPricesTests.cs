@@ -8,18 +8,20 @@ namespace Mogul.Tests.Economy
     public sealed class PassPricesTests
     {
         [Test]
-        public void NewGame_HasTheFourPassesAtTheirDefaults()
+        public void NewGame_HasTheFivePassesAtTheirDefaults()
         {
             var prices = new GameSession(Mogul.Tests.Lifts.SyntheticTowTerrain.Slope(10f), new System.Collections.Generic.HashSet<int>()).PassPrices;
-            Assert.AreEqual(4, PassPrices.Types.Count);
-            CollectionAssert.AreEqual(new[] { "pass-1d", "pass-3d", "pass-5d", "pass-7d" }, new[]
+            Assert.AreEqual(5, PassPrices.Types.Count);
+            CollectionAssert.AreEqual(new[] { "pass-1d", "pass-3d", "pass-5d", "pass-7d", "pass-season" }, new[]
             {
-                PassPrices.Types[0].Id, PassPrices.Types[1].Id, PassPrices.Types[2].Id, PassPrices.Types[3].Id,
+                PassPrices.Types[0].Id, PassPrices.Types[1].Id, PassPrices.Types[2].Id, PassPrices.Types[3].Id, PassPrices.Types[4].Id,
             });
             Assert.AreEqual(45, prices.Get(PassPrices.OneDayId));
             Assert.AreEqual(120, prices.Get(PassPrices.ThreeDayId));
             Assert.AreEqual(190, prices.Get(PassPrices.FiveDayId));
             Assert.AreEqual(250, prices.Get(PassPrices.SevenDayId));
+            Assert.AreEqual(450, prices.Get(PassPrices.SeasonId));
+            Assert.AreEqual(PassKind.Season, PassPrices.Types[4].Kind);
         }
 
         [TestCase(1500, 999)]
@@ -59,6 +61,26 @@ namespace Mogul.Tests.Economy
             prices.Restore(new System.Collections.Generic.Dictionary<string, int> { ["pass-3d"] = 5000, ["pass-unknown"] = 3 });
             Assert.AreEqual(999, prices.Get(PassPrices.ThreeDayId));
             Assert.AreEqual(45, prices.Get(PassPrices.OneDayId));
+        }
+
+        [Test]
+        public void DayPasses_ExcludeTheSeasonPass_AndTenDaysStillBuySevenPlusThree()
+        {
+            CollectionAssert.AreEqual(new[] { 1, 3, 5, 7 }, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(PassPrices.DayPassTypes, t => t.Days)));
+            var prices = new PassPrices();
+            CollectionAssert.AreEqual(new[] { 45, 120, 190, 250 }, Mogul.Simulation.Visitors.PassPlanner.PricesOf(prices));
+            var (passes, total) = Mogul.Simulation.Visitors.PassPlanner.Cheapest(10, Mogul.Simulation.Visitors.PassPlanner.PricesOf(prices));
+            CollectionAssert.AreEqual(new[] { 7, 3 }, passes);
+            Assert.AreEqual(370, total);
+        }
+
+        [Test]
+        public void Restore_WithoutTheSeasonPass_GivesItsDefault()
+        {
+            var prices = new PassPrices();
+            prices.Restore(new System.Collections.Generic.Dictionary<string, int> { ["pass-1d"] = 50, ["pass-3d"] = 120, ["pass-5d"] = 190, ["pass-7d"] = 250 });
+            Assert.AreEqual(50, prices.Get(PassPrices.OneDayId));
+            Assert.AreEqual(450, prices.Get(PassPrices.SeasonId));
         }
     }
 }
