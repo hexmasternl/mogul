@@ -66,6 +66,7 @@ namespace Mogul.Simulation.Session
             if (_pendingBuildCostTaler != 0)
             {
                 Finance.AssignBuildCost(new StructureRef(kind, id), _pendingBuildCostTaler);
+                Bank.Collateral.AssignBuildCost(new StructureRef(kind, id), _pendingBuildCostTaler);
                 _pendingBuildCostTaler = 0;
             }
 

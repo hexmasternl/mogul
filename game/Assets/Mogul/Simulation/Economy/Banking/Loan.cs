@@ -29,16 +29,19 @@ namespace Mogul.Simulation.Economy.Banking
     /// </summary>
     public sealed class Loan
     {
-        public Loan(int id, LoanKind kind, long amountTaler, int rateBp, int paymentsTotal, long monthlyPaymentTaler, DateTime taken)
+        /// <param name="remainingTaler">The principal still owed; the amount when null (a new loan).</param>
+        /// <param name="paymentsLeft">The payments still to take; all when null (a new loan).</param>
+        public Loan(int id, LoanKind kind, long amountTaler, int rateBp, int paymentsTotal, long monthlyPaymentTaler, DateTime taken,
+            long? remainingTaler = null, int? paymentsLeft = null)
         {
             Id = id;
             Kind = kind;
             AmountTaler = amountTaler;
             RateBp = rateBp;
             PaymentsTotal = paymentsTotal;
-            PaymentsLeft = paymentsTotal;
+            PaymentsLeft = paymentsLeft ?? paymentsTotal;
             MonthlyPaymentTaler = monthlyPaymentTaler;
-            RemainingTaler = amountTaler;
+            RemainingTaler = remainingTaler ?? amountTaler;
             Taken = taken.Date;
         }
 

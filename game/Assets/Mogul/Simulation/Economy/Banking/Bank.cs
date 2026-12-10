@@ -24,7 +24,11 @@ namespace Mogul.Simulation.Economy.Banking
             _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
             _records = records ?? throw new ArgumentNullException(nameof(records));
             Tuning = tuning ?? BankTuning.Default;
+            Collateral = new CollateralRegister(ledger);
         }
+
+        /// <summary>The build costs of the standing structures and the land paid: what the bank lends against.</summary>
+        public CollateralRegister Collateral { get; }
 
         /// <summary>The bank's numbers (the balance file's <c>bank</c> section).</summary>
         public BankTuning Tuning { get; set; }
@@ -38,19 +42,19 @@ namespace Mogul.Simulation.Economy.Banking
         public IReadOnlyList<Loan> Loans => _loans;
 
         /// <summary>The id the next loan gets.</summary>
-        public int NextLoanId { get; internal set; } = 1;
+        public int NextLoanId { get; set; } = 1;
 
         /// <summary>The consecutive game days that closed below zero ("Days below zero").</summary>
-        public int NegativeDays { get; internal set; }
+        public int NegativeDays { get; set; }
 
         /// <summary>The days left of a running bankruptcy warning; 0 when none runs.</summary>
-        public int WarningDaysLeft { get; internal set; }
+        public int WarningDaysLeft { get; set; }
 
         /// <summary>The complete game months since the game started (the profit term of the credit limit averages up to 3).</summary>
-        public int CompleteMonths { get; internal set; }
+        public int CompleteMonths { get; set; }
 
         /// <summary>The notifications of the current debt episode already raised (<see cref="BankWarnings"/> flags).</summary>
-        public BankWarnings RaisedWarnings { get; internal set; }
+        public BankWarnings RaisedWarnings { get; set; }
 
         /// <summary>The next notification id (saved, so ids stay unique after loading).</summary>
         public long NextNotificationId { get; set; } = FirstNotificationId;
@@ -123,11 +127,16 @@ namespace Mogul.Simulation.Economy.Banking
             WarningDaysLeft = 0;
             CompleteMonths = 0;
             RaisedWarnings = BankWarnings.None;
+            Collateral.Clear();
             NotifyChanged();
         }
 
-        /// <summary>Puts a saved loan back (a restored save).</summary>
-        internal void RestoreLoan(Loan loan) => _loans.Add(loan ?? throw new ArgumentNullException(nameof(loan)));
+        /// <summary>Puts a saved loan back as it was (a restored save, or a test); its id must be below <see cref="NextLoanId"/>.</summary>
+        public void RestoreLoan(Loan loan)
+        {
+            _loans.Add(loan ?? throw new ArgumentNullException(nameof(loan)));
+            NextLoanId = Math.Max(NextLoanId, loan.Id + 1);
+        }
 
         private void NotifyChanged() => Changed?.Invoke();
 
