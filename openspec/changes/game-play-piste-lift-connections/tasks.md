@@ -23,7 +23,7 @@
   - Note: `SlopeEditorToolTests.Preview_MarksOfficialPointsAndEndSections_AndTheyMoveWhenTheEndZoneIsResized` runs in the combined test pass. A human must still look at the stripes and bars on screen to judge that the end sections read clearly against the blue mask.
 - [x] 4.2 Add zone selection, the 44 px centre handle, drag-to-move (end zone clamped below the start), resize of the selected zone through Smaller/Larger, wheel and `[` `]`, "Shared zone" for joined zones, and undo entries for move and resize; verify play-mode tests for move-onto-lift ("Connected to T-bar 1"), joined zone without handle, end dragged above start, and Undo of a move, all driven by touch-style input only.
   - Note: the four `SlopeEditorToolTests.ZoneEdit_*` tests run in the combined test pass. They drive the option through tap, press-drag-release and the Larger/Undo buttons (what touch offers), not through simulated touch events. A human must still try selecting and dragging a zone with a finger on a touch screen.
-- [ ] 4.3 Update `docs/slopes.md` (§4 zones, §5 checks and Draw slope steps) for zones as piste area, sections, clearance and zone editing; verify the doc no longer says the outline may not cross a lift station, tower or tow track.
+- [x] 4.3 Update `docs/slopes.md` (§4 zones, §5 checks and Draw slope steps) for zones as piste area, sections, clearance and zone editing; verify the doc no longer says the outline may not cross a lift station, tower or tow track.
 
 ## 5. Lifts respect slopes
 
