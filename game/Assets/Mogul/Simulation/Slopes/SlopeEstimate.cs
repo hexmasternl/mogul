@@ -94,28 +94,26 @@ namespace Mogul.Simulation.Slopes
             return first;
         }
 
-        public bool BuildingInZone(float2 centre, float radius)
+        /// <summary>
+        /// The ground of every shack and building, which a slope's zones may cover but whose height the slope keeps.
+        /// </summary>
+        public IReadOnlyList<OrientedRect> BuildingGround()
         {
+            var ground = new List<OrientedRect>();
             if (_session.Cover != null)
             {
                 foreach (var shack in _session.Cover.Shacks)
                 {
-                    if (new OrientedRect(shack.Position, new float2(0f, 1f), ShackHalfSide, ShackHalfSide).Overlaps(centre, radius))
-                    {
-                        return true;
-                    }
+                    ground.Add(new OrientedRect(shack.Position, new float2(0f, 1f), ShackHalfSide, ShackHalfSide));
                 }
             }
 
             foreach (var footprint in _session.BuildingFootprints())
             {
-                if (Mogul.Simulation.Lifts.Gondola.GondolaLineChecker.AsRect(footprint).Overlaps(centre, radius))
-                {
-                    return true;
-                }
+                ground.Add(Mogul.Simulation.Lifts.Gondola.GondolaLineChecker.AsRect(footprint));
             }
 
-            return false;
+            return ground;
         }
 
         public IReadOnlyList<OrientedRect> TowLiftParts()

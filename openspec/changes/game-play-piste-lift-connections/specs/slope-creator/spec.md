@@ -87,7 +87,7 @@ An **Undo** button SHALL undo the last change in the current Draw slope session:
 Confirm SHALL be disabled, with a warning icon and a text reason in the step bar and the offending part of the slope marked, when the slope:
 - goes uphill anywhere along its centre line
 - has a stretch steeper than 38°
-- has its strip or a zone over a building that is not part of a lift
+- has its strip over a building that is not part of a lift (a zone may cover buildings beside the strip, such as a pass office by a lift; their ground keeps its height)
 - breaks its middle section's lift clearance (slope-network)
 - leaves the play area with its strip or a zone
 

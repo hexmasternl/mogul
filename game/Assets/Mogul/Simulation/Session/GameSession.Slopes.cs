@@ -48,6 +48,7 @@ namespace Mogul.Simulation.Session
             var obstacles = new SessionSlopeObstacles(this);
             var fixedGround = new List<OrientedRect>(obstacles.TowLiftParts());
             fixedGround.AddRange(obstacles.AerialLiftParts());
+            fixedGround.AddRange(obstacles.BuildingGround());
             return new SlopeArea(plan.Outline, zones, fixedGround);
         }
 
