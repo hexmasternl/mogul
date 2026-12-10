@@ -636,7 +636,7 @@ namespace Mogul.Simulation.Visitors
             v.State = VisitorState.InVenue;
             v.RetailPhase = ShoppingPhase;
             v.WaitUntil = t + _agentRandom.NextFloat(Tuning.ShopMinMinutes, Tuning.ShopMaxMinutes) * 60f;
-            v.ShopSale = _agentRandom.NextFloat() < Tuning.SaleChance ? _agentRandom.NextInt(Tuning.SaleMinTaler, Tuning.SaleMaxTaler + 1) : 0;
+            v.ShopSale = _agentRandom.NextFloat() < Money.ShopSaleChance ? _agentRandom.NextInt(Money.ShopSaleMinTaler, Money.ShopSaleMaxTaler + 1) : 0;
             _servedToday.TryGetValue(shopId, out var visits);
             _servedToday[shopId] = visits + 1;
             ShopEntered?.Invoke(shopId, v.Id);
@@ -648,7 +648,7 @@ namespace Mogul.Simulation.Visitors
             var shopId = v.RetailId;
             var sale = v.ShopSale;
             Spend(v, sale);
-            var margin = (long)Math.Round(sale * (double)Tuning.ShopMargin, MidpointRounding.AwayFromZero);
+            var margin = (long)Math.Round(sale * (double)Money.ShopMargin, MidpointRounding.AwayFromZero);
             if (margin > 0)
             {
                 world.Receive(margin, Economy.Finance.FinanceCategory.OtherIncome, new StructureRef(StructureKind.Retail, shopId));

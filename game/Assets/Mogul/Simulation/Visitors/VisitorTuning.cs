@@ -27,11 +27,6 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Weights of group sizes 1, 2, 3 and 4 (%).</summary>
         public float[] GroupSizeWeights;
 
-        /// <summary>Range of a group's price tolerance.</summary>
-        public float ToleranceMin;
-
-        public float ToleranceMax;
-
         /// <summary>Stay length: StayMinDays + round(StaySpanDays × Beta(a, b)).</summary>
         public int StayMinDays;
 
@@ -88,16 +83,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Chance per evening that a stay guest visits venues.</summary>
         public float EveningVenueChance;
 
-        /// <summary>Shop visits after skiing (game-play-ski-rental-and-shop design §4): chance per stay guest and day visitor, minutes inside, closing hour, sale chance and range (Tl), margin booked.</summary>
+        /// <summary>Shop visits after skiing (game-play-ski-rental-and-shop design §4): chance per stay guest and day visitor, minutes inside and closing hour; the sale chance, range and margin are in the balance file.</summary>
         public float ShopChanceStay;
         public float ShopChanceDay;
         public float ShopMinMinutes;
         public float ShopMaxMinutes;
         public float ShopCloseHour;
-        public float SaleChance;
-        public int SaleMinTaler;
-        public int SaleMaxTaler;
-        public float ShopMargin;
 
         public int EveningVenuesMin;
 
@@ -276,8 +267,6 @@ namespace Mogul.Simulation.Visitors
             SaturdayStayFactor = 2.5f,
             WeekdayFactors = new[] { 1.8f, 1f, 1f, 1f, 1f, 1f, 2f },
             GroupSizeWeights = new[] { 15f, 35f, 20f, 30f },
-            ToleranceMin = 0.85f,
-            ToleranceMax = 1.25f,
             StayMinDays = 3,
             StaySpanDays = 11,
             StayArrivalFromHour = 10f,
@@ -302,10 +291,6 @@ namespace Mogul.Simulation.Visitors
             ShopMinMinutes = 15f,
             ShopMaxMinutes = 30f,
             ShopCloseHour = 19f,
-            SaleChance = 0.6f,
-            SaleMinTaler = 10,
-            SaleMaxTaler = 80,
-            ShopMargin = 0.25f,
             EveningVenuesMin = 1,
             EveningVenuesMax = 2,
             VenueMinMinutes = 45f,

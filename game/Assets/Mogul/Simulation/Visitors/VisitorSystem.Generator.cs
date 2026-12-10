@@ -130,7 +130,7 @@ namespace Mogul.Simulation.Visitors
         {
             var size = GroupSize(ref _generatorRandom);
             var nights = StayLength(reputation, ref _generatorRandom);
-            var tolerance = _generatorRandom.NextFloat(Tuning.ToleranceMin, Tuning.ToleranceMax);
+            var tolerance = _generatorRandom.NextFloat(Money.ToleranceMin, Money.ToleranceMax);
             var arriveHour = _generatorRandom.NextFloat(arriveFrom, Tuning.StayArrivalToHour);
             size = math.min(size, FreeBeds(home, day, nights));
             if (size <= 0)

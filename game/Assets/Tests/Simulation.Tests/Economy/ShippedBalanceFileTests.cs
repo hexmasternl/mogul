@@ -87,13 +87,12 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual(RentalPricing.ExpectedPrice, b.Visitors.RentalExpectedTaler);
             Assert.AreEqual(PriceBook.MinPrice, b.PlayerPrices.NightlyMin);
             Assert.AreEqual(PriceBook.MaxPrice, b.PlayerPrices.NightlyMax);
-            var tuning = VisitorTuning.CreateDefault();
-            Assert.AreEqual(tuning.ToleranceMin, b.Visitors.ToleranceMin, 1e-6f);
-            Assert.AreEqual(tuning.ToleranceMax, b.Visitors.ToleranceMax, 1e-6f);
-            Assert.AreEqual(tuning.SaleChance, b.Visitors.ShopSaleChance, 1e-6f);
-            Assert.AreEqual(tuning.SaleMinTaler, b.Visitors.ShopSaleMinTaler);
-            Assert.AreEqual(tuning.SaleMaxTaler, b.Visitors.ShopSaleMaxTaler);
-            Assert.AreEqual(tuning.ShopMargin, b.Visitors.ShopMargin, 1e-6f);
+            Assert.AreEqual(0.85f, b.Visitors.ToleranceMin, 1e-6f);
+            Assert.AreEqual(1.25f, b.Visitors.ToleranceMax, 1e-6f);
+            Assert.AreEqual(0.6f, b.Visitors.ShopSaleChance, 1e-6f);
+            Assert.AreEqual(10, b.Visitors.ShopSaleMinTaler);
+            Assert.AreEqual(80, b.Visitors.ShopSaleMaxTaler);
+            Assert.AreEqual(0.25f, b.Visitors.ShopMargin, 1e-6f);
             foreach (var offer in AreaUnlockSettings.Default.Offers)
             {
                 Assert.IsTrue(b.TryGetLandTaler(offer.AreaId, out var land), offer.AreaId);

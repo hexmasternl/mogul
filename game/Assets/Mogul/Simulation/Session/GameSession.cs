@@ -40,6 +40,7 @@ namespace Mogul.Simulation.Session
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
             Finance = new Mogul.Simulation.Economy.Finance.FinanceRecords(Ledger, () => Calendar.LocalDateTime);
+            Visitors.Money = Balance.Visitors; // visitor money numbers from this game's balance (game-economy-balance-parameters 3.4)
             Visitors.LiftRide += id => Finance.RecordRide(id);
             Visitors.DayRated += rating => ResortValue.RecordDayRating(rating); // visitor day ratings feed tonight's reputation update
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)

@@ -29,8 +29,6 @@ MonoBehaviour:
     - 35
     - 20
     - 30
-    ToleranceMin: 0.85
-    ToleranceMax: 1.25
     StayMinDays: 3
     StaySpanDays: 11
     StayArrivalFromHour: 10
