@@ -12,8 +12,8 @@ namespace Mogul.Simulation.Visitors
     /// </summary>
     public sealed class PriceBook
     {
-        public const int MinPrice = 0;
-        public const int MaxPrice = 9_999;
+        public static int MinPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.NightlyMin;
+        public static int MaxPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.NightlyMax;
 
         private readonly SortedDictionary<StructureRef, int> _prices = new SortedDictionary<StructureRef, int>();
 

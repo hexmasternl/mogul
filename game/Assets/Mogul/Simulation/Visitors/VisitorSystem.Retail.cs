@@ -49,11 +49,14 @@ namespace Mogul.Simulation.Visitors
     /// <summary>The one rental price for every rental (game-play-ski-rental-and-shop design §3, §7).</summary>
     public sealed class RentalPricing
     {
-        public const int DefaultPrice = 25;
-        public const int MaxPrice = 999;
+        /// <summary>The default rental price per ski day (balance file).</summary>
+        public static int DefaultPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.Rental.DefaultTaler;
+
+        public static int MinPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.Rental.MinTaler;
+        public static int MaxPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.PlayerPrices.Rental.MaxTaler;
 
         /// <summary>What a visitor expects to pay per ski day before tolerance.</summary>
-        public const int ExpectedPrice = 30;
+        public static int ExpectedPrice => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.RentalExpectedTaler;
 
         private int _price = DefaultPrice;
 
@@ -63,7 +66,7 @@ namespace Mogul.Simulation.Visitors
             get => _price;
             set
             {
-                var clamped = Math.Max(0, Math.Min(MaxPrice, value));
+                var clamped = Math.Max(MinPrice, Math.Min(MaxPrice, value));
                 if (clamped != _price)
                 {
                     _price = clamped;

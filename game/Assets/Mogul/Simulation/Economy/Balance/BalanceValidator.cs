@@ -316,11 +316,11 @@ namespace Mogul.Simulation.Economy
 
         private static void PlayerPrices(List<string> problems, PlayerPrices prices)
         {
-            foreach (var type in PassPrices.Types)
+            foreach (var passId in new[] { PassPrices.OneDayId, PassPrices.ThreeDayId, PassPrices.FiveDayId, PassPrices.SevenDayId })
             {
-                if (!prices.LiftPassDefaults.ContainsKey(type.Id))
+                if (!prices.LiftPassDefaults.ContainsKey(passId))
                 {
-                    problems.Add($"{type.Id} has no balance entry (lift pass, section 'playerPrices.liftPasses').");
+                    problems.Add($"{passId} has no balance entry (lift pass, section 'playerPrices.liftPasses').");
                 }
             }
 
