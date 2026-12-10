@@ -37,6 +37,8 @@ namespace Mogul.Presentation.Slopes
 
             var vertices = new Vector3[n * 2];
             var indices = new int[(n - 1) * 6];
+            var uvs = new Vector2[n * 2]; // u across (0 left, 1 right), v along in metres: slope surface looks (corduroy, moguls)
+            var along = 0f;
             for (var i = 0; i < n; i++)
             {
                 var k = from + i;
@@ -45,6 +47,9 @@ namespace Mogul.Presentation.Slopes
                 var rightDir = new float2(dir.y, -dir.x);
                 vertices[i * 2] = OnGround(field, points[k] + rightDir * left, raise, altitude);
                 vertices[i * 2 + 1] = OnGround(field, points[k] + rightDir * right, raise, altitude);
+                along += i > 0 ? math.distance(points[k - 1], points[k]) : 0f;
+                uvs[i * 2] = new Vector2(0f, along);
+                uvs[i * 2 + 1] = new Vector2(1f, along);
             }
 
             for (var i = 0; i < n - 1; i++)
@@ -61,6 +66,7 @@ namespace Mogul.Presentation.Slopes
 
             mesh.indexFormat = vertices.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.vertices = vertices;
+            mesh.uv = uvs;
             mesh.triangles = DoubleSided(indices);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
