@@ -306,7 +306,7 @@ namespace Mogul.Simulation.Lifts.Gondola
         }
 
         /// <summary>Shacks, rocks, buildings, the road and other lifts in <paramref name="rect"/>; trees go to <paramref name="trees"/> when given.</summary>
-        private static void Blockers(List<GondolaLineIssue> issues, in OrientedRect rect, ITowTerrain terrain, GondolaSite site, SortedSet<int> trees, float2 at, float along, bool road)
+        internal static void Blockers(List<GondolaLineIssue> issues, in OrientedRect rect, ITowTerrain terrain, GondolaSite site, SortedSet<int> trees, float2 at, float along, bool road)
         {
             var found = new List<TowObstacle>();
             var pieces = math.max(1, (int)math.ceil(rect.HalfLength * 2f / TowLineSolver.ObstacleQueryPiece));
