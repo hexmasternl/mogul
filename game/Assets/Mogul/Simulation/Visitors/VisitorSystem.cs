@@ -358,6 +358,11 @@ namespace Mogul.Simulation.Visitors
             foreach (var id in group.Members)
             {
                 var v = Registry.Find(id);
+                if (v.IsSeasonHolder)
+                {
+                    continue; // a season-pass holder buys nothing (game-play-lift-pass-types-periods design §4)
+                }
+
                 v.PassUntilDay = group.Kind == VisitorKind.StayGuest ? group.StayStartDay + group.StayDays - 1 : group.StayStartDay;
                 var (passes, total) = group.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(group.StayDays, prices) : (new[] { 1 }, (long)prices[0]);
                 v.Passes = passes;

@@ -62,6 +62,88 @@ namespace Mogul.Simulation.Visitors
             SeasonPassesSold?.Invoke(sold, total);
         }
 
+        /// <summary>How many holders come on <paramref name="date"/>: holders × the day's visit rate, rounded half up; none on the sale day.</summary>
+        public int SeasonHoldersComingOn(long day, DateTime date)
+        {
+            var holders = SeasonPassHoldersOn(date);
+            if (holders <= 0 || day <= SeasonPassState.SaleDay)
+            {
+                return 0;
+            }
+
+            return (int)Math.Floor(holders * (double)SeasonPassTuning.VisitRate(date.DayOfWeek) + 0.5 + 1e-6);
+        }
+
+        private const uint HolderSalt = 0x686f6c64; // "hold"
+
+        /// <summary>
+        /// Places today's season-pass holders as day-visitor groups at the parking lots before the paying day visitors
+        /// (design §4), arriving from <paramref name="arriveFrom"/> to 10:00. They hold a pass until 30 April of the
+        /// season, so they never join a pass line. They draw on their own seeded stream (day and salt), so the paying
+        /// visitors a seed generates stay as they were and nothing new is saved. Returns the first group, or null.
+        /// </summary>
+        private VisitorGroup SeasonHolders(IVisitorWorld world, long day, DateTime date, float arriveFrom)
+        {
+            var remaining = SeasonHoldersComingOn(day, date);
+            if (remaining <= 0)
+            {
+                return null;
+            }
+
+            var seed = Unity.Mathematics.math.hash(new Unity.Mathematics.uint2((uint)day, HolderSalt));
+            var random = new Unity.Mathematics.Random(seed == 0 ? 1u : seed);
+            var season = SeasonDemand.SeasonYearOf(date);
+            var passUntil = day + (new DateTime(season + 1, 4, 30) - date.Date).Days;
+            VisitorGroup first = null;
+            while (remaining > 0)
+            {
+                var size = Math.Min(GroupSize(ref random), remaining);
+                var arriveHour = random.NextFloat(arriveFrom, Tuning.DayArrivalToHour);
+                var leaveHour = random.NextFloat(Tuning.DayLeaveFromHour, Tuning.DayLeaveToHour);
+                VisitorHome? target = null;
+                foreach (var lot in world.ParkingLots)
+                {
+                    var room = lot.Capacity - DayVisitorsAt(lot.Id, day);
+                    if (room > 0)
+                    {
+                        target = lot;
+                        size = Math.Min(size, room);
+                        break;
+                    }
+                }
+
+                if (target == null)
+                {
+                    break; // the lots are full
+                }
+
+                var group = Registry.AddGroup(new VisitorGroup
+                {
+                    Kind = VisitorKind.DayVisitor,
+                    HomeKind = VisitorHomeKind.ParkingLot,
+                    HomeId = target.Value.Id,
+                    StayStartDay = day,
+                    StayDays = 1,
+                    ArriveAt = At(day, arriveHour),
+                    LeaveAt = At(day, leaveHour),
+                    Budget = Economy.ResortValue.VisitorBudget.Standard,
+                });
+                for (var m = 0; m < size; m++)
+                {
+                    var member = NewMember(ref random);
+                    member.IsSeasonHolder = true;
+                    member.PassUntilDay = passUntil;
+                    Registry.AddMember(group, member);
+                }
+
+                InitIdentity(group);
+                first ??= group;
+                remaining -= size;
+            }
+
+            return first;
+        }
+
         private void ResetSeasonPasses() => SeasonPassState = new SeasonPasses();
     }
 }

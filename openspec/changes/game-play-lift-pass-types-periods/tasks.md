@@ -16,7 +16,7 @@ Before starting, check that `game-economy-balance-parameters` is on `development
 ## 3. Season passes
 
 - [x] 3.1 Add the `SeasonPasses` state and the once-per-season sale in the daily arrivals step, with the price acceptance curve and base number in `balance.json`; book the income as Lift passes without a structure (design §4). Verify with edit-mode tests: base 40, reputation factor 1, Tl 450 vs Tl 45 sells 30 for Tl 13,500; Tl 750 sells none; a resort without parking on opening day sells when the lot is built on 10 Dec; a resort first ready on 2 Jan sells none; no second sale in the same season; a new season sells again.
-- [ ] 3.2 Place season-pass holders as day visitors before the paying ones, with `IsSeasonHolder`, `PassUntilDay` to 30 April and weekday/weekend visit rates in `balance.json` (design §4). Verify with edit-mode tests: 30 holders on a Saturday at 0.35 bring 11; with a lot for 20, 11 holders and 9 paying day visitors arrive; holders never join a pass line and book nothing; no holders on a closed day.
+- [x] 3.2 Place season-pass holders as day visitors before the paying ones, with `IsSeasonHolder`, `PassUntilDay` to 30 April and weekday/weekend visit rates in `balance.json` (design §4). Verify with edit-mode tests: 30 holders on a Saturday at 0.35 bring 11; with a lot for 20, 11 holders and 9 paying day visitors arrive; holders never join a pass line and book nothing; no holders on a closed day.
 
 ## 4. Saving
 
