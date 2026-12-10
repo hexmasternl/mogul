@@ -18,16 +18,16 @@ Before starting, check `development` for `game-play-lift-queues` (#40, `QueuedAt
 ## 3. Picking and the visitor panel
 
 - [x] 3.1 Add `SelectionKind.Visitor` and `VisitorPicker` (project drawn visitors, 44×44 px target at UI scale, nearest to the tap, ties by camera distance then id), called by `WorldSelection` before the collider raycast (design §5). Verify with edit-mode tests: a tap 15 px beside a skier picks them; a tap on a queueing visitor in front of a station picks the visitor; a drag or an open build tool picks nothing; visitors indoors are never picked.
-- [ ] 3.2 Add `VisitorDetailsContent` with name, sport and level, kind, mood band (bar and icon), budget, activity text, day plan, spending, thoughts and group-member buttons, refreshing while open and closing when the visitor leaves (design §6). Verify with edit-mode UI tests: the Lena K. scenario shows every listed value; boarding changes the activity to "Riding Dorfbahn"; tapping a member switches the panel; every control is at least 44×44 px.
+- [x] 3.2 Add `VisitorDetailsContent` with name, sport and level, kind, mood band (bar and icon), budget, activity text, day plan, spending, thoughts and group-member buttons, refreshing while open and closing when the visitor leaves (design §6). Verify with edit-mode UI tests: the Lena K. scenario shows every listed value; boarding changes the activity to "Riding Dorfbahn"; tapping a member switches the panel; every control is at least 44×44 px.
 
 ## 4. Follow camera
 
 - [x] 4.1 Add a follow target to `CameraRig` (smooth, frame-rate independent focus tracking; pan clears it; indoors holds at the building) (design §7). Verify with edit-mode tests: the focus converges on a moving target at 30 and 144 fps alike; zoom and rotate keep following; a pan clears it.
-- [ ] 4.2 Add the Follow / Stop following button, the `FollowChip` with Stop at the top centre, and the end conditions (Stop, pan, Escape, build tool, new selection, visitor leaves; closing the panel keeps following) (design §7). Verify with play-mode tests: Follow shows "Following Lena K."; Stop ends it; closing the panel keeps the chip; entering a hotel shows "Lena K. is in Hotel Alpenrose"; the chip does not overlap the HUD at 1280×720 and 1440×1080 at the largest UI scale.
+- [x] 4.2 Add the Follow / Stop following button, the `FollowChip` with Stop at the top centre, and the end conditions (Stop, pan, Escape, build tool, new selection, visitor leaves; closing the panel keeps following) (design §7). Verify with play-mode tests: Follow shows "Following Lena K."; Stop ends it; closing the panel keeps the chip; entering a hotel shows "Lena K. is in Hotel Alpenrose"; the chip does not overlap the HUD at 1280×720 and 1440×1080 at the largest UI scale.
 
 ## 5. What visitors say
 
-- [ ] 5.1 Add the Resort menu entry **What visitors say** and its left-anchored panel (negative and positive lists, counts, average wait, Show me, empty text, Close / tap outside / Escape, refresh at most twice a second) (design §4). Verify with edit-mode UI tests: the Dorfbahn scenario lists "Waited too long at Dorfbahn", 34 visitors, avg 17 min; Show me moves the focus to its base station; the empty state shows its text; one top popup at a time still holds.
+- [x] 5.1 Add the Resort menu entry **What visitors say** and its left-anchored panel (negative and positive lists, counts, average wait, Show me, empty text, Close / tap outside / Escape, refresh at most twice a second) (design §4). Verify with edit-mode UI tests: the Dorfbahn scenario lists "Waited too long at Dorfbahn", 34 visitors, avg 17 min; Show me moves the focus to its base station; the empty state shows its text; one top popup at a time still holds.
 
 ## 6. Performance, docs and check
 

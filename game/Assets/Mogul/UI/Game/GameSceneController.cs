@@ -51,6 +51,12 @@ namespace Mogul.UI.Game
 
         public Mogul.UI.Hud.FinancePanel Finance { get; private set; }
 
+        /// <summary>Following a visitor with the camera and its chip (game-play-visitor-inspect).</summary>
+        public Mogul.UI.Hud.VisitorFollow Follow { get; private set; }
+
+        /// <summary>The What visitors say panel, opened from the Resort menu (game-play-visitor-inspect).</summary>
+        public Mogul.UI.Hud.VisitorFeedPanel VisitorFeed { get; private set; }
+
         /// <summary>The Expansion panel (game-play-area-unlocks), opened from Land in the Resort menu and the map's lock marker.</summary>
         public Mogul.UI.Hud.ExpansionPanel Expansion { get; private set; }
 
@@ -169,6 +175,10 @@ namespace Mogul.UI.Game
             Finance = new Mogul.UI.Hud.FinancePanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.FinancePanel.EntryId, Mogul.UI.Hud.FinancePanel.EntryLabel,
                 Mogul.UI.Hud.FinancePanel.IconClass, Finance.Open));
+            // After Finances (game-play-visitor-inspect): what the visitors in the resort say.
+            VisitorFeed = new Mogul.UI.Hud.VisitorFeedPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.VisitorFeedPanel.EntryId, Mogul.UI.Hud.VisitorFeedPanel.EntryLabel,
+                Mogul.UI.Hud.VisitorFeedPanel.IconClass, VisitorFeed.Open));
             // Land: below Settings (game-play-area-unlocks design §8).
             Expansion = new Mogul.UI.Hud.ExpansionPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.ExpansionPanel.EntryId, Mogul.UI.Hud.ExpansionPanel.EntryLabel,
@@ -210,12 +220,14 @@ namespace Mogul.UI.Game
             Hud?.Tick(Time.unscaledTimeAsDouble);
             SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current);
             Details?.Tick();
+            Follow?.Tick();
             WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
         }
 
         private void OnDestroy()
         {
             CurrentGame.Changed -= UseGame;
+            Follow?.Dispose();
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
             UseMaintenanceNotifications(null);
@@ -263,6 +275,8 @@ namespace Mogul.UI.Game
             WeatherPanel?.Close();
             Research?.Close();
             Finance?.Close();
+            VisitorFeed?.Close();
+            Follow?.Stop();
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
@@ -302,8 +316,16 @@ namespace Mogul.UI.Game
                     ? new Mogul.UI.Details.GarageDetailsContent(() => _game, id, Details.Confirm)
                     : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
             });
+            Follow = new Mogul.UI.Hud.VisitorFollow(_document.rootVisualElement, () => _game, AnyPanelOpen);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.Visitor, id =>
+                _game?.Visitors.Registry.Find(id) != null ? new Mogul.UI.Details.VisitorDetailsContent(() => _game, id, Follow) : null);
             Mogul.Simulation.Viewing.WorldSelectionHub.Selected += OnSelected;
         }
+
+        /// <summary>Whether a panel or popup is open that Escape closes before it ends following a visitor.</summary>
+        private bool AnyPanelOpen() =>
+            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Research != null && Research.IsOpen)
+            || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 
         private void OnSelected(Mogul.Simulation.Viewing.SelectionTarget target)
         {
