@@ -76,6 +76,12 @@ namespace Mogul.Simulation.Milestones
         public MilestoneState StateOf(string id) =>
             id != null && _states.TryGetValue(id, out var state) ? state : throw new ArgumentException($"Unknown milestone id: {id}", nameof(id));
 
+        /// <summary>
+        /// Whether milestone <paramref name="id"/> is completed, claimed counting as completed (resort-milestones
+        /// "Completed milestone query"; for the area unlocks). Throws <see cref="ArgumentException"/> on an unknown id.
+        /// </summary>
+        public bool IsCompleted(string id) => StateOf(id).IsCompleted;
+
         /// <summary>Upcoming, active, completed or claimed.</summary>
         public MilestoneStatus StatusOf(string id)
         {

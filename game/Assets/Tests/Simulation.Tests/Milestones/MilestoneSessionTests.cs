@@ -46,6 +46,25 @@ namespace Mogul.Tests.Milestones
             Assert.AreEqual(MilestoneStatus.Completed, session.Milestones.StatusOf(MilestoneCatalogue.Visitors100Id));
         }
 
+        // ---- 2.4 the completed-milestone query ----
+
+        [Test]
+        public void IsCompleted_ForCompleted_Claimed_NotCompleted_AndUnknownIds()
+        {
+            var session = MaintenanceTestWorld.Session();
+            MaintenanceTestWorld.Tow(session, TowLiftCatalogue.ButtonId, new float2(400f, 400f), 400f);
+            MaintenanceTestWorld.Tow(session, TowLiftCatalogue.ButtonId, new float2(800f, 400f), 400f);
+            MaintenanceTestWorld.Tow(session, TowLiftCatalogue.ButtonId, new float2(1200f, 400f), 400f);
+            var milestones = session.Milestones;
+            Assert.AreEqual(MilestoneStatus.Completed, milestones.StatusOf(MilestoneCatalogue.Lifts3Id));
+            Assert.IsTrue(milestones.IsCompleted(MilestoneCatalogue.Lifts3Id), "completed but not claimed");
+            Assert.IsTrue(milestones.Claim(MilestoneCatalogue.FirstLiftId));
+            Assert.IsTrue(milestones.IsCompleted(MilestoneCatalogue.FirstLiftId), "claimed counts as completed");
+            Assert.IsFalse(milestones.IsCompleted(MilestoneCatalogue.FirstSlopeId));
+            var error = Assert.Throws<System.ArgumentException>(() => milestones.IsCompleted("no-such-milestone"));
+            StringAssert.Contains("no-such-milestone", error.Message);
+        }
+
         // ---- 2.3 claiming ----
 
         [Test]
