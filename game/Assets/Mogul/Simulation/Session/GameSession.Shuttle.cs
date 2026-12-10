@@ -147,6 +147,26 @@ namespace Mogul.Simulation.Session
 
         /// <summary>The visitor simulation as the riders of the buses.</summary>
         public IShuttleRiders ShuttleRiders => Visitors;
+
+        /// <summary>Removes the last bus of a line (never the only one); its riders get off at its next stop (task 6.4).</summary>
+        public bool RemoveBus(int lineId) => Shuttle.RemoveBus(Shuttle.FindLine(lineId), Calendar.GameSeconds, ShuttleRiders);
+
+        /// <summary>Deletes a line; the stops stay, riders get off and waiting visitors walk on (task 6.4).</summary>
+        public bool DeleteShuttleLine(int lineId) => Shuttle.DeleteLine(Shuttle.FindLine(lineId), ShuttleRiders);
+
+        /// <summary>The id of the bus stop whose footprint holds <paramref name="p"/> (0 when none).</summary>
+        public int BusStopAt(float2 p)
+        {
+            foreach (var stop in Shuttle.Stops)
+            {
+                if (stop.Footprint.Contains(p))
+                {
+                    return stop.Id;
+                }
+            }
+
+            return 0;
+        }
     }
 
     public readonly struct BuildBusStopResult

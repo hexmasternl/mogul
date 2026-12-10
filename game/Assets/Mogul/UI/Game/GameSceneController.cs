@@ -397,6 +397,12 @@ namespace Mogul.UI.Game
                 _game?.Amenities.Find(id) != null ? new Mogul.UI.Details.AmenityDetailsContent(() => _game, id) : null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.SkiSchool, id =>
                 _game?.SkiSchools.Find(id) != null ? new Mogul.UI.Details.SkiSchoolDetailsContent(() => _game, id, Details.Confirm) : null);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.ParkingLot, id =>
+                _game?.ParkingLots.Find(id) != null ? new Mogul.UI.Details.ParkingLotDetailsContent(() => _game, id) : null); // game-play-parking-roads-shuttle 6.4
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.BusStop, id =>
+                _game?.Shuttle.FindStop(id) != null ? new Mogul.UI.Details.BusStopDetailsContent(() => _game, id) : null);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.ShuttleLine, id =>
+                _game?.Shuttle.FindLine(id) != null ? new Mogul.UI.Details.ShuttleLineDetailsContent(() => _game, id, Details.Confirm) : null);
             Follow = new Mogul.UI.Hud.VisitorFollow(_document.rootVisualElement, () => _game, AnyPanelOpen);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Visitor, id =>
                 _game?.Visitors.Registry.Find(id) != null ? new Mogul.UI.Details.VisitorDetailsContent(() => _game, id, Follow) : null);

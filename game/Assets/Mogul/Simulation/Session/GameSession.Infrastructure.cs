@@ -51,6 +51,35 @@ namespace Mogul.Simulation.Session
         /// <summary>The cars of day visitor groups (task 3.1).</summary>
         public CarSystem Cars { get; } = new CarSystem();
 
+        /// <summary>The id of the parking lot whose footprint holds <paramref name="p"/> (0 when none; task 6.4).</summary>
+        public int ParkingLotAt(float2 p)
+        {
+            foreach (var lot in ParkingLots.All)
+            {
+                if (lot.Footprint.Contains(p))
+                {
+                    return lot.Id;
+                }
+            }
+
+            return 0;
+        }
+
+        /// <summary>The day visitors who came by car to lot <paramref name="lotId"/> today (the groups of today that live there).</summary>
+        public int ParkingLotVisitorsToday(int lotId)
+        {
+            var n = 0;
+            foreach (var group in Visitors.Registry.Groups)
+            {
+                if (group != null && group.HomeKind == VisitorHomeKind.ParkingLot && group.HomeId == lotId && group.HasArrived)
+                {
+                    n += group.Members.Count;
+                }
+            }
+
+            return n;
+        }
+
         /// <summary>Moves cars (and buses) from <paramref name="before"/> to <paramref name="now"/> game seconds.</summary>
         public void StepInfrastructure(long before, long now)
         {
