@@ -9,9 +9,9 @@
 ## 2. Cars (simulation)
 
 - [x] 2.1 Add separate day group size weights (1 to 8, default {15, 35, 20, 30, 4, 3, 2, 1}) to `VisitorTuning` and `balance.json`, and stop capping day groups by parking capacity in `DayVisitors` (groups start with no lot). Keep stay groups at 1 to 4. Verify with tests for *A new day visitor group*, *Large groups are rare* and an unchanged stay group size.
-- [ ] 2.2 Add car models (Hatchback, Estate, Van), the car palette (at least six colours, from a new `car` group in `design-system/tokens.json`), and the entry and exit end to `Car`, drawn from the seeded generator stream at spawn. Verify with tests for *Small group*, *Large group*, *Variety*, *Colours vary*, *Both ends used* and determinism after a reload.
-- [ ] 2.3 Move the lot choice to car spawn: pick the nearest connected lot by road with a free bay and visitor room, reserve the bay, and set the group's home. Verify with tests for *Nearest lot by road*, *Reserved bays are not shared*, *Morning wave* and *Two lots*.
-- [ ] 2.4 Add the `DrivingThrough` state: route along the main road to the other end, remove the group, and add its size to the day's turned-away count. Leaving cars use a random end. Verify with tests for *No room*, *No parking*, *Lot not connected*, *Turned-away count* and *Leaving*.
+- [x] 2.2 Add car models (Hatchback, Estate, Van), the car palette (at least six colours, from a new `car` group in `design-system/tokens.json`), and the entry and exit end to `Car`, drawn from the seeded generator stream at spawn. Verify with tests for *Small group*, *Large group*, *Variety*, *Colours vary*, *Both ends used* and determinism after a reload.
+- [x] 2.3 Move the lot choice to car spawn: pick the nearest connected lot by road with a free bay and visitor room, reserve the bay, and set the group's home. Verify with tests for *Nearest lot by road*, *Reserved bays are not shared*, *Morning wave* and *Two lots*.
+- [x] 2.4 Add the `DrivingThrough` state: route along the main road to the other end, remove the group, and add its size to the day's turned-away count. Leaving cars use a random end. Verify with tests for *No room*, *No parking*, *Lot not connected*, *Turned-away count* and *Leaving*.
 - [ ] 2.5 Make sure 8-member day groups work with lessons, lockers, the shuttle and the visitor inspection list. Verify with an EditMode test that plays a day for an 8-member group.
 
 ## 3. Parking warnings

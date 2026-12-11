@@ -47,7 +47,11 @@ namespace Mogul.Simulation.Session
 
             foreach (var car in Cars.Cars)
             {
-                s.Cars.Add(new CarSnapshot { Group = car.GroupId, Lot = car.LotId, Bay = car.Bay, State = (int)car.State, Along = car.Along });
+                s.Cars.Add(new CarSnapshot
+                {
+                    Group = car.GroupId, Lot = car.LotId, Bay = car.Bay, State = (int)car.State, Along = car.Along, Model = (int)car.Model,
+                    Colour = car.Colour, EntryEnd = car.EntryEnd, ExitEnd = car.ExitEnd,
+                });
             }
 
             return s;
@@ -91,7 +95,7 @@ namespace Mogul.Simulation.Session
                 var lot = ParkingLots.Find(group.HomeId);
                 if (lot != null)
                 {
-                    Cars.Park(Roads, lot, group.Id);
+                    Cars.Park(Roads, lot, group.Id, group.Members.Count);
                 }
             }
         }
@@ -235,10 +239,19 @@ namespace Mogul.Simulation.Session
             foreach (var c in s.Cars ?? new List<CarSnapshot>())
             {
                 var lot = ParkingLots.Find(c.Lot);
-                if (lot != null)
+                var state = (CarState)c.State;
+                if (lot == null && state != CarState.DrivingThrough)
                 {
-                    Cars.Restore(Roads, lot, c.Group, c.Bay, (CarState)c.State, c.Along);
+                    continue;
                 }
+
+                // An older save (game-play-main-road-cars D5): a model that fits the group, a palette colour and an exit end
+                // are drawn for the car; it entered at the west end.
+                var draw = new CarDraw(c.Group, Visitors.Registry.FindGroup(c.Group)?.Members.Count ?? 4);
+                var model = c.Model >= 0 ? (CarModel)c.Model : draw.Model;
+                var colour = c.Colour >= 0 ? c.Colour : draw.Colour;
+                var exit = c.ExitEnd >= 0 ? c.ExitEnd : draw.ExitEnd;
+                Cars.Restore(Roads, lot, c.Group, c.Bay, state, c.Along, model, colour, c.EntryEnd, exit);
             }
 
             UpdateLotConnections();

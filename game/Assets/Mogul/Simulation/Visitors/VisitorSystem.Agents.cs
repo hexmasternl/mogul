@@ -256,6 +256,22 @@ namespace Mogul.Simulation.Visitors
             GroupArrived?.Invoke(group);
         }
 
+        /// <summary>
+        /// A group whose car found no lot with room (game-play-main-road-cars design D4): it never arrives, its members are
+        /// counted as turned away today and the group is removed.
+        /// </summary>
+        public void TurnAway(int groupId, long now)
+        {
+            var group = Registry.FindGroup(groupId);
+            if (group == null || group.HasArrived)
+            {
+                return;
+            }
+
+            CountTurnedAway(DayOf(now), group.Members.Count);
+            RemoveGroup(groupId);
+        }
+
         private void RemoveGroup(int groupId)
         {
             var group = Registry.FindGroup(groupId);

@@ -88,6 +88,14 @@ namespace Mogul.Tests
         [Test] public void SpacingMatchesDesignDocument() => AssertPlain("## Spacing", "space");
         [Test] public void RadiiMatchDesignDocument() => AssertPlain("## Radius", "radius");
         [Test] public void SizesMatchDesignDocument() => AssertPlain("## Sizes (touch)", "size");
+        [Test] public void CarPaletteMatchesDesignDocument() => AssertThemed("## Car palette", "car");
+
+        [Test]
+        public void TheCarPalette_HasTheTuningsColourCount()
+        {
+            Assert.AreEqual(Mogul.Simulation.Infrastructure.InfrastructureTuning.CarPaletteSize, ((JObject)Tokens["car"]).Count, "game-play-main-road-cars D5");
+            Assert.GreaterOrEqual(Mogul.Simulation.Infrastructure.InfrastructureTuning.CarPaletteSize, 6);
+        }
 
         [Test]
         public void FontFamiliesMatchDesignDocument()

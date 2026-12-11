@@ -125,6 +125,9 @@ namespace Mogul.Simulation.Infrastructure
         public const float CarRoadSpeed = 50f / 3.6f;
         public const float CarLotSpeed = 10f / 3.6f;
 
+        /// <summary>The colours of the car palette (design-system tokens.json, group "car"; game-play-main-road-cars D5).</summary>
+        public const int CarPaletteSize = 8;
+
         /// <summary>A car leaves the map edge no earlier than this game hour.</summary>
         public const double EarliestCarHour = 6.0;
 

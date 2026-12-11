@@ -82,9 +82,21 @@ namespace Mogul.Simulation.Saving
         public int Lot;
         public int Bay;
 
-        /// <summary>0 driving in, 1 parked, 2 driving out.</summary>
+        /// <summary>0 driving in, 1 parked, 2 driving out, 3 driving through (game-play-main-road-cars).</summary>
         public int State;
         public float Along;
         public double DepartAt;
+
+        /// <summary>The car model (<c>CarModel</c>); -1 in an older save, which draws one that fits the group.</summary>
+        public int Model = -1;
+
+        /// <summary>The car palette index; -1 in an older save, which draws one.</summary>
+        public int Colour = -1;
+
+        /// <summary>The main road end the car entered at (0 west, 1 south); an older save's cars entered at the west end.</summary>
+        public int EntryEnd;
+
+        /// <summary>The main road end it leaves at; -1 in an older save, which draws one.</summary>
+        public int ExitEnd = -1;
     }
 }

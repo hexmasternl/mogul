@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Visitors;
 using Unity.Mathematics;
@@ -9,18 +10,89 @@ namespace Mogul.Simulation.Infrastructure
         DrivingIn = 0,
         Parked = 1,
         DrivingOut = 2,
+
+        /// <summary>No lot had room: the car drives along the main road to its other end (game-play-main-road-cars D4).</summary>
+        DrivingThrough = 3,
+    }
+
+    /// <summary>The car types (game-play-main-road-cars design D5): two small ones for up to 4 visitors, a van for up to 8.</summary>
+    public enum CarModel
+    {
+        Hatchback = 0,
+        Estate = 1,
+        Van = 2,
+    }
+
+    /// <summary>Seats and the choice of a model for a group.</summary>
+    public static class CarModels
+    {
+        public static readonly CarModel[] Small = { CarModel.Hatchback, CarModel.Estate };
+        public static readonly CarModel[] Large = { CarModel.Van };
+
+        public static int SeatsOf(CarModel model) => model == CarModel.Van ? 8 : 4;
+
+        public static bool IsLarge(CarModel model) => SeatsOf(model) > 4;
+
+        /// <summary>A model for a group of <paramref name="groupSize"/>: a random small one up to 4, a random large one above.</summary>
+        public static CarModel For(int groupSize, uint draw)
+        {
+            var list = groupSize > 4 ? Large : Small;
+            return list[draw % (uint)list.Length];
+        }
+    }
+
+    /// <summary>
+    /// A car's random looks and road ends (design D4, D5): drawn from the game's seed by the group's id, so a reloaded game
+    /// gives the same group the same car, colour and ends without saving a random state.
+    /// </summary>
+    public readonly struct CarDraw
+    {
+        private const uint Salt = 0x6361725fu; // "car_"
+
+        public CarDraw(int groupId, int groupSize)
+        {
+            var seed = math.hash(new uint2((uint)groupId, Salt));
+            var random = new Unity.Mathematics.Random(seed == 0 ? 1u : seed);
+            EntryEnd = random.NextInt(2);
+            Model = CarModels.For(groupSize, random.NextUInt());
+            Colour = random.NextInt(InfrastructureTuning.CarPaletteSize);
+            ExitEnd = random.NextInt(2);
+        }
+
+        /// <summary>0: the main road's west end, 1: its south end.</summary>
+        public int EntryEnd { get; }
+
+        public CarModel Model { get; }
+
+        /// <summary>An index into the car palette.</summary>
+        public int Colour { get; }
+
+        public int ExitEnd { get; }
     }
 
     /// <summary>A day visitor group's car (design D5): it follows a polyline and does not meet other vehicles.</summary>
     public sealed class Car
     {
         public int GroupId;
-        public int LotId;
+
+        /// <summary>The lot it parks at (-1 while driving through).</summary>
+        public int LotId = -1;
 
         /// <summary>The bay the car parks in (-1 when the lot was full: it stands at the entrance).</summary>
         public int Bay = -1;
 
         public CarState State;
+
+        public CarModel Model;
+
+        /// <summary>An index into the car palette (<see cref="InfrastructureTuning.CarPaletteSize"/> colours).</summary>
+        public int Colour;
+
+        /// <summary>The main road end it entered at (0 west, 1 south).</summary>
+        public int EntryEnd;
+
+        /// <summary>The main road end it leaves at (0 west, 1 south).</summary>
+        public int ExitEnd;
 
         /// <summary>Metres along <see cref="Route"/>.</summary>
         public float Along;
@@ -46,10 +118,42 @@ namespace Mogul.Simulation.Infrastructure
         }
     }
 
+    /// <summary>Why a car drove through.</summary>
+    public enum DriveThroughReason
+    {
+        /// <summary>No parking lot is connected to the roads (or there is none).</summary>
+        NoLot,
+
+        /// <summary>Every connected lot is full.</summary>
+        Full,
+    }
+
+    /// <summary>A car that found no lot with room, with the group it carried (removed by the handler).</summary>
+    public readonly struct DriveThrough
+    {
+        public DriveThrough(Car car, VisitorGroup group, DriveThroughReason reason, BuiltParkingLot fullLot)
+        {
+            Car = car;
+            Group = group;
+            Reason = reason;
+            FullLot = fullLot;
+        }
+
+        public Car Car { get; }
+
+        public VisitorGroup Group { get; }
+
+        public DriveThroughReason Reason { get; }
+
+        /// <summary>The full connected lot nearest by road to the car's entry end (null with <see cref="DriveThroughReason.NoLot"/>).</summary>
+        public BuiltParkingLot FullLot { get; }
+    }
+
     /// <summary>
-    /// The cars of day visitor groups (game-play-parking-roads-shuttle task 3.1): each group's car leaves the map edge in
-    /// time for the group to step out at its arrival time (never before 06:00), drives the roads to a free bay of its
-    /// lot and parks, and drives back to the map edge once the whole group has left. Stepped on game time.
+    /// The cars of day visitor groups (game-play-parking-roads-shuttle task 3.1, game-play-main-road-cars D4): each group's
+    /// car enters at a random end of the main road in time for the group to step out at its arrival time (never before
+    /// 06:00). When it enters it picks the connected lot with room nearest by road and reserves a bay there; with none it
+    /// drives through to the other end. Once the whole group has left, it drives to a random end. Stepped on game time.
     /// </summary>
     public sealed class CarSystem
     {
@@ -57,9 +161,16 @@ namespace Mogul.Simulation.Infrastructure
 
         public IReadOnlyList<Car> Cars => _cars;
 
-        public void Clear() => _cars.Clear();
+        /// <summary>Raised when a car enters and finds no lot with room; the handler turns its group away.</summary>
+        public event Action<DriveThrough> DroveThrough;
 
-        public Car OfGroup(int groupId) => _cars.Find(c => c.GroupId == groupId && c.State != CarState.DrivingOut);
+        public void Clear()
+        {
+            _cars.Clear();
+            _order = null;
+        }
+
+        public Car OfGroup(int groupId) => _cars.Find(c => c.GroupId == groupId && c.State != CarState.DrivingOut && c.State != CarState.DrivingThrough);
 
         /// <summary>Cars parked (or parking) at a lot now.</summary>
         public int ParkedAt(int lotId)
@@ -73,13 +184,13 @@ namespace Mogul.Simulation.Infrastructure
             return n;
         }
 
-        /// <summary>The lowest bay of the lot no car holds (-1 when all are taken).</summary>
+        /// <summary>The lowest bay of the lot no car holds or has reserved (-1 when all are taken).</summary>
         public int FreeBay(BuiltParkingLot lot)
         {
             var taken = new HashSet<int>();
             foreach (var c in _cars)
             {
-                if (c.LotId == lot.Id && c.State != CarState.DrivingOut)
+                if (c.LotId == lot.Id && (c.State == CarState.DrivingIn || c.State == CarState.Parked))
                 {
                     taken.Add(c.Bay);
                 }
@@ -96,10 +207,10 @@ namespace Mogul.Simulation.Infrastructure
             return -1;
         }
 
-        /// <summary>The way in: map edge along the roads to the lot, then to the entrance and the bay.</summary>
-        public static List<float2> RouteIn(RoadNetwork roads, BuiltParkingLot lot, int bay, out float roadLength)
+        /// <summary>The way in: from <paramref name="from"/> (a map edge) along the roads to the lot, then to the entrance and the bay.</summary>
+        public static List<float2> RouteIn(RoadNetwork roads, float2 from, BuiltParkingLot lot, int bay, out float roadLength)
         {
-            var route = roads.Route(roads.MapEdgePoint, lot.RoadEnd) ?? new List<float2> { roads.MapEdgePoint };
+            var route = roads.Route(from, lot.RoadEnd) ?? new List<float2> { from };
             route.Add(lot.RoadEnd);
             roadLength = RoadNetwork.LengthOf(route);
             route.Add(lot.Entrance);
@@ -107,30 +218,81 @@ namespace Mogul.Simulation.Infrastructure
             return route;
         }
 
+        /// <summary>The way in from the main road's west end.</summary>
+        public static List<float2> RouteIn(RoadNetwork roads, BuiltParkingLot lot, int bay, out float roadLength) =>
+            RouteIn(roads, roads.MapEdgePoint, lot, bay, out roadLength);
+
+        /// <summary>The way out: from the bay to the entrance, the lot's road end and along the roads to <paramref name="to"/>.</summary>
+        public static List<float2> RouteOut(RoadNetwork roads, BuiltParkingLot lot, int bay, float2 to, out float lotLength)
+        {
+            var route = RouteIn(roads, to, lot, bay, out var roadLength);
+            lotLength = RoadNetwork.LengthOf(route) - roadLength;
+            route.Reverse();
+            return route;
+        }
+
+        /// <summary>The main road from end <paramref name="entry"/> to its other end (a car driving through).</summary>
+        public static List<float2> Through(RoadNetwork roads, int entry)
+        {
+            var main = roads.MainRoad;
+            if (main == null)
+            {
+                return new List<float2> { roads.MapEdgePoint };
+            }
+
+            var points = new List<float2>(main.Points);
+            if (entry == 1)
+            {
+                points.Reverse();
+            }
+
+            return points;
+        }
+
         /// <summary>Seconds a car needs for a route with <paramref name="roadLength"/> metres of road.</summary>
         public static double DriveSeconds(float routeLength, float roadLength) =>
             roadLength / InfrastructureTuning.CarRoadSpeed + math.max(0f, routeLength - roadLength) / InfrastructureTuning.CarLotSpeed;
 
         /// <summary>Adds a car for a group that is already in the lot (older saves, development spawns).</summary>
-        public Car Park(RoadNetwork roads, BuiltParkingLot lot, int groupId)
+        public Car Park(RoadNetwork roads, BuiltParkingLot lot, int groupId, int groupSize = 4)
         {
+            var draw = new CarDraw(groupId, groupSize);
             var bay = FreeBay(lot);
-            var car = new Car { GroupId = groupId, LotId = lot.Id, Bay = bay, State = CarState.Parked };
-            car.Route = RouteIn(roads, lot, bay, out car.RoadLength);
+            var car = new Car
+            {
+                GroupId = groupId, LotId = lot.Id, Bay = bay, State = CarState.Parked, Model = draw.Model, Colour = draw.Colour,
+                EntryEnd = draw.EntryEnd, ExitEnd = draw.ExitEnd,
+            };
+            car.Route = RouteIn(roads, roads.MapEdgePointOf(car.EntryEnd), lot, bay, out car.RoadLength);
             car.Along = car.RouteLength;
             _cars.Add(car);
             return car;
         }
 
-        /// <summary>Restores a saved car, its route laid again from the roads and lot.</summary>
-        public Car Restore(RoadNetwork roads, BuiltParkingLot lot, int groupId, int bay, CarState state, float along)
+        /// <summary>Restores a saved car, its route laid again from the roads and lot (null lot: driving through).</summary>
+        public Car Restore(RoadNetwork roads, BuiltParkingLot lot, int groupId, int bay, CarState state, float along,
+            CarModel model, int colour, int entryEnd, int exitEnd)
         {
-            var car = new Car { GroupId = groupId, LotId = lot.Id, Bay = bay, State = state, Along = along };
-            car.Route = RouteIn(roads, lot, bay, out car.RoadLength);
-            if (state == CarState.DrivingOut)
+            var car = new Car
             {
-                car.Route.Reverse();
-                car.RoadLength = car.RouteLength - car.RoadLength;
+                GroupId = groupId, LotId = lot?.Id ?? -1, Bay = bay, State = state, Along = along, Model = model,
+                Colour = math.clamp(colour, 0, InfrastructureTuning.CarPaletteSize - 1), EntryEnd = entryEnd, ExitEnd = exitEnd,
+            };
+            if (state == CarState.DrivingThrough || lot == null)
+            {
+                car.State = CarState.DrivingThrough;
+                car.LotId = -1;
+                car.Route = Through(roads, entryEnd);
+                car.RoadLength = car.RouteLength;
+            }
+            else if (state == CarState.DrivingOut)
+            {
+                car.Route = RouteOut(roads, lot, bay, roads.MapEdgePointOf(exitEnd), out var lotLength);
+                car.RoadLength = lotLength; // driving out starts inside the lot: the first metres are lot metres
+            }
+            else
+            {
+                car.Route = RouteIn(roads, roads.MapEdgePointOf(entryEnd), lot, bay, out car.RoadLength);
             }
 
             _cars.Add(car);
@@ -147,6 +309,8 @@ namespace Mogul.Simulation.Infrastructure
 
             var dt = (float)(now - before);
             var fresh = new HashSet<Car>(); // cars that start this step move only from their start time
+            List<DriveThrough> through = null;
+            LotOrder order = null;
             foreach (var group in registry.Groups)
             {
                 if (group == null || group.Kind != VisitorKind.DayVisitor || group.HomeKind != VisitorHomeKind.ParkingLot || OfGroup(group.Id) != null)
@@ -154,22 +318,40 @@ namespace Mogul.Simulation.Infrastructure
                     continue;
                 }
 
-                var lot = lots.Find(group.HomeId);
-                if (lot == null)
-                {
-                    continue;
-                }
-
                 if (group.HasArrived)
                 {
-                    Park(roads, lot, group.Id);
+                    var home = lots.Find(group.HomeId);
+                    if (home != null)
+                    {
+                        Park(roads, home, group.Id, group.Members.Count);
+                    }
+
                     continue;
                 }
 
-                var bay = FreeBay(lot);
-                var route = RouteIn(roads, lot, bay, out var roadLength);
-                var length = RoadNetwork.LengthOf(route);
-                var drive = DriveSeconds(length, roadLength);
+                var draw = new CarDraw(group.Id, group.Members.Count);
+                var entry = roads.MapEdgePointOf(draw.EntryEnd);
+                order ??= Order(roads, lots);
+
+                // The planned drive: to the group's lot when it already has one (development spawns, tests), else to the
+                // nearest connected lot from this end, else halfway along the main road.
+                var preset = group.HomeId >= 0 ? lots.Find(group.HomeId) : null;
+                if (group.HomeId >= 0 && preset == null)
+                {
+                    continue; // its lot is gone
+                }
+
+                double drive;
+                if (preset != null)
+                {
+                    var plannedRoute = RouteIn(roads, entry, preset, 0, out var plannedRoad);
+                    drive = DriveSeconds(RoadNetwork.LengthOf(plannedRoute), plannedRoad);
+                }
+                else
+                {
+                    drive = order.PlannedDriveSeconds(draw.EntryEnd);
+                }
+
                 var earliest = VisitorSystem.At(VisitorSystem.DayOf((long)group.ArriveAt), InfrastructureTuning.EarliestCarHour);
                 var spawn = math.max(group.ArriveAt - drive, earliest);
                 if (spawn > now)
@@ -177,12 +359,50 @@ namespace Mogul.Simulation.Infrastructure
                     continue;
                 }
 
-                if (spawn + drive > group.ArriveAt)
+                var car = new Car { GroupId = group.Id, Model = draw.Model, Colour = draw.Colour, EntryEnd = draw.EntryEnd, ExitEnd = draw.ExitEnd };
+                var lot = preset;
+                var bay = -1;
+                if (lot != null)
                 {
-                    group.ArriveAt = spawn + drive; // the drive needs longer than the time since 06:00: the group is a little late
+                    bay = FreeBay(lot);
+                }
+                else
+                {
+                    // Design D4: the connected lot with room nearest by road from the entry end; the bay is reserved now.
+                    foreach (var candidate in order.From(draw.EntryEnd))
+                    {
+                        var free = FreeBay(candidate);
+                        if (free >= 0 && DayVisitorsAt(registry, candidate.Id, group.StayStartDay) + group.Members.Count <= candidate.Capacity)
+                        {
+                            lot = candidate;
+                            bay = free;
+                            break;
+                        }
+                    }
                 }
 
-                var car = new Car { GroupId = group.Id, LotId = lot.Id, Bay = bay, State = CarState.DrivingIn, Route = route, RoadLength = roadLength };
+                if (lot == null)
+                {
+                    car.State = CarState.DrivingThrough;
+                    car.Route = Through(roads, draw.EntryEnd);
+                    car.RoadLength = car.RouteLength;
+                    var reason = order.AnyConnected ? DriveThroughReason.Full : DriveThroughReason.NoLot;
+                    (through ??= new List<DriveThrough>()).Add(new DriveThrough(car, group, reason, order.Nearest(draw.EntryEnd)));
+                }
+                else
+                {
+                    group.HomeId = lot.Id;
+                    car.LotId = lot.Id;
+                    car.Bay = bay;
+                    car.State = CarState.DrivingIn;
+                    car.Route = RouteIn(roads, entry, lot, bay, out car.RoadLength);
+                    var actual = DriveSeconds(car.RouteLength, car.RoadLength);
+                    if (spawn + actual > group.ArriveAt)
+                    {
+                        group.ArriveAt = spawn + actual; // the drive needs longer than planned: the group is a little late
+                    }
+                }
+
                 _cars.Add(car);
                 fresh.Add(car);
                 Advance(car, (float)(now - spawn));
@@ -193,23 +413,41 @@ namespace Mogul.Simulation.Infrastructure
                 var car = _cars[i];
                 if (fresh.Contains(car))
                 {
+                    if (car.State == CarState.DrivingThrough && car.Along >= car.RouteLength - 0.05f)
+                    {
+                        _cars.RemoveAt(i);
+                    }
+
                     continue;
                 }
 
-                var group = registry.FindGroup(car.GroupId);
                 if (car.State == CarState.DrivingIn)
                 {
                     Advance(car, dt);
                 }
-                else if (car.State == CarState.Parked && (group == null || group.Kind != VisitorKind.DayVisitor))
+                else if (car.State == CarState.Parked)
                 {
-                    // The whole group has left: the car leaves its bay and drives to the map edge.
-                    car.State = CarState.DrivingOut;
-                    car.Route.Reverse();
-                    car.RoadLength = car.RouteLength - car.RoadLength;
-                    car.Along = 0f;
+                    var group = registry.FindGroup(car.GroupId);
+                    if (group == null || group.Kind != VisitorKind.DayVisitor)
+                    {
+                        // The whole group has left: the car leaves its bay and drives to a random end of the main road.
+                        var lot = lots.Find(car.LotId);
+                        car.State = CarState.DrivingOut;
+                        if (lot != null)
+                        {
+                            car.Route = RouteOut(roads, lot, car.Bay, roads.MapEdgePointOf(car.ExitEnd), out var lotLength);
+                            car.RoadLength = lotLength;
+                        }
+                        else
+                        {
+                            car.Route.Reverse();
+                            car.RoadLength = car.RouteLength - car.RoadLength;
+                        }
+
+                        car.Along = 0f;
+                    }
                 }
-                else if (car.State == CarState.DrivingOut)
+                else if (car.State == CarState.DrivingOut || car.State == CarState.DrivingThrough)
                 {
                     Advance(car, dt);
                     if (car.Along >= car.RouteLength - 0.05f)
@@ -218,6 +456,29 @@ namespace Mogul.Simulation.Infrastructure
                     }
                 }
             }
+
+            if (through != null)
+            {
+                foreach (var t in through)
+                {
+                    DroveThrough?.Invoke(t);
+                }
+            }
+        }
+
+        /// <summary>The day visitors who chose <paramref name="lotId"/> for <paramref name="day"/>.</summary>
+        private static int DayVisitorsAt(VisitorRegistry registry, int lotId, long day)
+        {
+            var n = 0;
+            foreach (var g in registry.Groups)
+            {
+                if (g != null && g.Kind == VisitorKind.DayVisitor && g.HomeId == lotId && g.StayStartDay == day)
+                {
+                    n += g.Members.Count;
+                }
+            }
+
+            return n;
         }
 
         private static void Advance(Car car, float seconds)
@@ -247,6 +508,86 @@ namespace Mogul.Simulation.Infrastructure
                 car.Along = length;
                 car.State = CarState.Parked;
             }
+        }
+
+        private LotOrder _order;
+        private long _orderKey = long.MinValue;
+
+        /// <summary>The lot order, worked out again only when the roads, the lots or their connections changed.</summary>
+        private LotOrder Order(RoadNetwork roads, ParkingLotRegistry lots)
+        {
+            long key = roads.Nodes.Count * 7919L + roads.Edges.Count * 104729L + lots.Count;
+            foreach (var lot in lots.All)
+            {
+                key = key * 31 + lot.Id * 2 + (lots.IsConnected(lot.Id) ? 1 : 0);
+                key = key * 31 + (long)math.round(lot.Centre.x) * 3 + (long)math.round(lot.Centre.y);
+            }
+
+            if (_order == null || key != _orderKey || !ReferenceEquals(_order.Roads, roads))
+            {
+                _order = new LotOrder(roads, lots);
+                _orderKey = key;
+            }
+
+            return _order;
+        }
+
+        /// <summary>The connected lots ordered by road distance from each main road end.</summary>
+        private sealed class LotOrder
+        {
+            private readonly List<BuiltParkingLot>[] _byEnd = { new List<BuiltParkingLot>(), new List<BuiltParkingLot>() };
+            private readonly double[] _plannedDrive = new double[2];
+
+            public RoadNetwork Roads { get; }
+
+            /// <summary>Seconds to the nearest connected lot from <paramref name="end"/>, or halfway along the main road without one.</summary>
+            public double PlannedDriveSeconds(int end) => _plannedDrive[math.clamp(end, 0, 1)];
+
+            public LotOrder(RoadNetwork roads, ParkingLotRegistry lots)
+            {
+                Roads = roads;
+                for (var end = 0; end < 2; end++)
+                {
+                    var from = roads.MapEdgePointOf(end);
+                    var ranked = new List<(float Distance, BuiltParkingLot Lot)>();
+                    foreach (var lot in lots.All)
+                    {
+                        if (!lots.IsConnected(lot.Id))
+                        {
+                            continue;
+                        }
+
+                        var route = roads.Route(from, lot.RoadEnd);
+                        if (route != null)
+                        {
+                            ranked.Add((RoadNetwork.LengthOf(route), lot));
+                        }
+                    }
+
+                    ranked.Sort((a, b) => a.Distance != b.Distance ? a.Distance.CompareTo(b.Distance) : a.Lot.Id.CompareTo(b.Lot.Id));
+                    foreach (var r in ranked)
+                    {
+                        _byEnd[end].Add(r.Lot);
+                    }
+
+                    if (ranked.Count > 0)
+                    {
+                        var lot = ranked[0].Lot;
+                        var inLot = math.distance(lot.RoadEnd, lot.Entrance) + math.distance(lot.Entrance, lot.BayPosition(0));
+                        _plannedDrive[end] = DriveSeconds(ranked[0].Distance + inLot, ranked[0].Distance);
+                    }
+                    else
+                    {
+                        _plannedDrive[end] = RoadNetwork.LengthOf(Through(roads, end)) * 0.5f / InfrastructureTuning.CarRoadSpeed;
+                    }
+                }
+            }
+
+            public bool AnyConnected => _byEnd[0].Count > 0 || _byEnd[1].Count > 0;
+
+            public IReadOnlyList<BuiltParkingLot> From(int end) => _byEnd[math.clamp(end, 0, 1)];
+
+            public BuiltParkingLot Nearest(int end) => From(end).Count > 0 ? From(end)[0] : null;
         }
     }
 }

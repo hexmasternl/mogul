@@ -49,7 +49,28 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>The cars of day visitor groups (task 3.1).</summary>
-        public CarSystem Cars { get; } = new CarSystem();
+        public CarSystem Cars
+        {
+            get
+            {
+                if (_cars == null)
+                {
+                    _cars = new CarSystem();
+                    _cars.DroveThrough += OnDroveThrough;
+                }
+
+                return _cars;
+            }
+        }
+
+        [Mogul.Simulation.Saving.NotSaved("Saved by hand in the infrastructure snapshot (cars).")]
+        private CarSystem _cars;
+
+        /// <summary>A car found no lot with room: its group is turned away (game-play-main-road-cars D4).</summary>
+        private void OnDroveThrough(DriveThrough through)
+        {
+            Visitors.TurnAway(through.Group.Id, Calendar.GameSeconds);
+        }
 
         /// <summary>The id of the parking lot whose footprint holds <paramref name="p"/> (0 when none; task 6.4).</summary>
         public int ParkingLotAt(float2 p)
