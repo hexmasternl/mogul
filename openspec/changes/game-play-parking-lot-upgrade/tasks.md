@@ -49,5 +49,6 @@
 
 ## 7. Docs and integration
 
-- [ ] 7.1 Update `docs/visitors.md` §6 (lot types, entry road, fee drive-on) and `docs/financial.md` (parking fee, willingness, Parking category). Verify that both match the specs.
+- [x] 7.1 Update `docs/visitors.md` §6 (lot types, entry road, fee drive-on) and `docs/financial.md` (parking fee, willingness, Parking category). Verify that both match the specs.
+  - Notes: `docs/visitors.md` §6 now describes the two lot types, the raised surface with ramp, the 8 m entry road and its connection rule, the parking fee check and fee drive-ons, the warning and the details rows; `docs/financial.md` gains the Parking category, the income table row and an *Implemented so far (game-play-parking-lot-upgrade)* section (lot prices, fee, willingness, Parking income, saving). Checked against the parking-lots, parking-fees, finance-records and balance-parameters deltas.
 - [ ] 7.2 Play a season day in a new game by touch alone: place a Large parking lot, rotate it until the preview says "Connects to road", confirm, set the fee to Tl 5 and let a day run with one lift. Verify that cars turn at the entry road, that one "Parking too expensive" warning appears with working Show me and Set parking fee, that lowering the fee to Tl 2 lets cars park over the ramp, that the Parking line appears in the finance panel, and that saving and loading keeps the fee and the lot type.
