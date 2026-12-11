@@ -22,6 +22,37 @@ namespace Mogul.Tests.Terrain
         private static GeneratedMap Defaults => _defaults ??= BaseMapGenerator.Generate(new BaseMapSettings { Spacing = 8f });
 
         [Test]
+        public void ValleyEdge_ShiftsSouthAcrossTheStartAreaOnly()
+        {
+            var off = new MapRegions(new BaseMapSettings());
+            var on = new MapRegions(new BaseMapSettings { FootValleyShift = 80f, FootSideBlend = 200f });
+
+            for (var x = 0f; x <= 4096f; x += 16f)
+            {
+                Assert.AreEqual(off.ValleyEdgeZ(x), on.BaseValleyEdgeZ(x), 1e-3f, $"base edge at x {x}");
+                if (x < 1448f - 200f || x > 2648f + 200f)
+                {
+                    Assert.AreEqual(off.ValleyEdgeZ(x), on.ValleyEdgeZ(x), 1e-3f, $"edge outside the band at x {x}");
+                }
+                else if (x >= 1448f && x <= 2648f)
+                {
+                    Assert.AreEqual(off.ValleyEdgeZ(x) - 80f, on.ValleyEdgeZ(x), 1e-3f, $"edge inside the band at x {x}");
+                }
+                else
+                {
+                    var shift = off.ValleyEdgeZ(x) - on.ValleyEdgeZ(x);
+                    Assert.That(shift, Is.InRange(0f, 80f), $"edge in the side blend at x {x}");
+                }
+            }
+
+            Assert.AreEqual(off.ValleyEdgeZ(2048f) - 80f, on.ValleyEdgeZ(2048f), 1e-3f, "the centre of the start area");
+            var oldEdge = off.ValleyEdgeZ(2048f);
+            Assert.AreEqual(MapRegion.Valley, off.Classify(2048f, oldEdge - 40f));
+            Assert.AreEqual(MapRegion.Apron, on.Classify(2048f, oldEdge - 40f), "40 m below the old edge is now apron");
+            Assert.AreEqual(MapRegion.Valley, on.Classify(2048f, oldEdge - 100f));
+        }
+
+        [Test]
         public void ReshapingOff_DefaultSettingsGiveTheVersionOneHeights()
         {
             var field = Defaults.Heights;

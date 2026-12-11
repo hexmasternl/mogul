@@ -41,7 +41,8 @@ namespace Mogul.Simulation.Terrain.Generation
                     var ridgeNoise = 0.5f + 0.5f * noise.snoise(p / 1100f + ridgeOffset);
                     var ridgeHeight = s.SideRidgeHeight + s.SideRidgeVariation * (ridgeNoise - 0.5f) * 2f;
                     var edge = math.min(math.min(p.x, s.MapSize - p.x), s.MapSize - p.y);
-                    var above = map.Regions.DistanceAboveValleyEdge(p.x, p.y);
+                    // Shaped from the unshifted valley edge, so the foot settings leave the mountain itself alone.
+                    var above = map.Regions.DistanceAboveBaseValleyEdge(p.x, p.y);
                     var ridgeGate = math.smoothstep(s.ApronDepth, s.ApronDepth + 400f, above);
                     var ridge = ridgeHeight * Square(1f - math.smoothstep(0f, s.SideRidgeWidth, edge)) * ridgeGate;
 

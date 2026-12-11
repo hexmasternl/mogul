@@ -25,13 +25,33 @@ namespace Mogul.Simulation.Terrain.Generation
             _edgeNoiseOffset = rng.NextFloat(-5000f, 5000f);
         }
 
-        /// <summary>Z of the line where the valley floor ends and the apron begins.</summary>
-        public float ValleyEdgeZ(float x) =>
+        /// <summary>Z of the line where the valley floor ends and the apron begins, with the foot shift applied.</summary>
+        public float ValleyEdgeZ(float x) => BaseValleyEdgeZ(x) - FootShift(x);
+
+        /// <summary>
+        /// The valley edge before the foot reshaping moved it: the line the mountain is shaped from, so the
+        /// upper mountain does not change with the foot settings.
+        /// </summary>
+        public float BaseValleyEdgeZ(float x) =>
             _settings.ValleyDepth + _settings.ValleyEdgeWobble *
             noise.snoise(new float2(x / _settings.ValleyEdgeWavelength + _edgeNoiseOffset, 0.37f));
 
+        /// <summary>How far south the valley edge moves at <paramref name="x"/>: full across the band, eased out over its side blend.</summary>
+        public float FootShift(float x) => _settings.FootValleyShift * FootWeight(x);
+
+        /// <summary>1 across the foot band's width, easing to 0 over the side blend outside it.</summary>
+        public float FootWeight(float x)
+        {
+            var blend = math.max(1e-3f, _settings.FootSideBlend);
+            return math.smoothstep(_settings.FootMinX - blend, _settings.FootMinX, x) *
+                   (1f - math.smoothstep(_settings.FootMaxX, _settings.FootMaxX + blend, x));
+        }
+
         /// <summary>Metres uphill from the valley edge (negative inside the valley).</summary>
         public float DistanceAboveValleyEdge(float x, float z) => z - ValleyEdgeZ(x);
+
+        /// <summary>Metres uphill from the unshifted valley edge (<see cref="BaseValleyEdgeZ"/>).</summary>
+        public float DistanceAboveBaseValleyEdge(float x, float z) => z - BaseValleyEdgeZ(x);
 
         public bool InsideSideMargins(float x) =>
             x >= _settings.EdgeMargin && x <= _settings.MapSize - _settings.EdgeMargin;
