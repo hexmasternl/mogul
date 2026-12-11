@@ -27,4 +27,5 @@
 
 ## 5. Wrap-up
 
-- [ ] 5.1 Run the edit-mode and play-mode test suites once, fix any failures, and open the PR into `development` with the review renders and thumbnails in its description
+- [x] 5.1 Run the edit-mode and play-mode test suites once, fix any failures, and open the PR into `development` with the review renders and thumbnails in its description
+  - *Full test run:* EditMode 3,316 tests, PlayMode 803 tests. Two EditMode timing tests (`HotelPlacementTests.Performance_WidestLargeUnder03Milliseconds`, `VenuePlacementPerformanceTests`) went just over their limits while a second Unity ran beside them and pass when run alone. The six PlayMode failures (mechanic view timing, resort menu tap, three service-building spot searches, tow lift step 2) fail on `development` as well and are not caused by this change.
