@@ -44,6 +44,9 @@ namespace Mogul.Presentation.Overlays
 
         public IReadOnlyList<OverlayBand> Legend { get; }
 
+        /// <summary>The bands the renderer colours class k + 1 with; the legend unless an overlay tints classes it does not list.</summary>
+        public virtual IReadOnlyList<OverlayBand> Palette => Legend;
+
         public bool IsActive { get; private set; }
 
         /// <summary>The classes shown while on (made on first activation).</summary>
@@ -66,7 +69,7 @@ namespace Mogul.Presentation.Overlays
             Grid ??= MakeGrid();
             UpdateMask();
             OnActivate();
-            Renderer.Show(Grid, Legend, Service.Night);
+            Renderer.Show(Grid, Palette, Service.Night);
             Service.ThemeChanged += OnThemeChanged;
         }
 
@@ -198,6 +201,6 @@ namespace Mogul.Presentation.Overlays
             return true;
         }
 
-        private void OnThemeChanged() => Renderer.SetPalette(Legend, Service.Night);
+        private void OnThemeChanged() => Renderer.SetPalette(Palette, Service.Night);
     }
 }

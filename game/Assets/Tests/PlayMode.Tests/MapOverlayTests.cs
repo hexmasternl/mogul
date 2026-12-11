@@ -655,5 +655,185 @@ namespace Mogul.Tests
             Assert.IsNull(service.Active, "leaving the game turns the overlay off: it is never saved");
             Assert.IsFalse(MapOverlayService.HasCurrent && MapOverlayService.Current == service, "the next game gets a fresh service with none on");
         }
+
+        // --- Roads overlay (game-ui-roads-overlay 3.1) -----------------------------------------------------------------
+
+        private static RoadsOverlay Roads => Presenter.Roads;
+
+        /// <summary>A 120 m road leaving the main road at right angles from the middle of its longest stretch.</summary>
+        private static float2[] ABranchRoad()
+        {
+            var main = Session.Roads.MainRoad ?? Session.Roads.Roads[0];
+            var best = 0;
+            for (var i = 1; i + 1 < main.Points.Count; i++)
+            {
+                if (math.distance(main.Points[i], main.Points[i + 1]) > math.distance(main.Points[best], main.Points[best + 1]))
+                {
+                    best = i;
+                }
+            }
+
+            var a = main.Points[best];
+            var b = main.Points[best + 1];
+            var start = (a + b) * 0.5f;
+            var dir = math.normalize(b - a);
+            var side = new float2(-dir.y, dir.x);
+            var centre = new float2(Mogul.Simulation.Terrain.MapAltitude.MapSize * 0.5f);
+            if (math.dot(centre - start, side) < 0f)
+            {
+                side = -side; // towards the middle of the map, so the road stays on it
+            }
+
+            return new[] { start, start + side * 60f, start + side * 120f };
+        }
+
+        private static bool IsTintedAsRoad(IReadOnlyList<float2> line)
+        {
+            for (var i = 0; i + 1 < line.Count; i++)
+            {
+                for (var t = 0f; t <= 1f; t += 0.05f)
+                {
+                    if (Roads.Grid.ClassAt(math.lerp(line[i], line[i + 1], t)) != RoadsOverlay.Road)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        [UnityTest]
+        public IEnumerator Roads_RegistersLast_TurnsOnAndOff_AndReplacesSteepness()
+        {
+            yield return NewGame();
+            Assert.IsNotNull(Overlays.Find(MapOverlayIds.Roads), "registered with the id roads");
+            Assert.AreSame(Roads, Overlays.Find(MapOverlayIds.Roads));
+            Assert.AreEqual(MapOverlayIds.Roads, Overlays.Overlays.Last().Id, "after Amenities");
+            Assert.IsTrue(Roads.IsAvailable, "always available");
+
+            Click(Control.Button, touch: true);
+            yield return Frames(2);
+            var button = Control.ButtonOf(MapOverlayIds.Roads);
+            Assert.IsNotNull(button);
+            Assert.IsTrue(IsShown(button));
+            Assert.AreEqual("Roads", button.Q<Label>().text);
+            Assert.IsNotNull(button.Q(className: OverlayLegends.IconRoad), "the road icon");
+            var others = Overlays.Overlays.Where(o => o.Id != MapOverlayIds.Roads).Select(o => Control.ButtonOf(o.Id)).Where(b => b != null && IsShown(b));
+            foreach (var other in others)
+            {
+                Assert.AreSame(button.parent, other.parent, "same column");
+                Assert.Greater(button.parent.IndexOf(button), button.parent.IndexOf(other), "Roads is the last button");
+            }
+
+            Click(button, touch: true);
+            yield return null;
+            Assert.AreEqual(MapOverlayIds.Roads, Overlays.ActiveId, "on");
+            Assert.IsTrue(Roads.IsActive);
+            Assert.AreSame(Roads.Grid, Presenter.Renderer.Grid);
+            Assert.AreEqual(RoadsOverlay.CellSize, Roads.Grid.CellSize);
+            Assert.IsTrue(button.ClassListContains("overlay-button--active"));
+            Assert.AreEqual("Roads", Control.LegendTitle.text);
+            CollectionAssert.AreEqual(new[] { "Road Drivable, 6 m", "Service road Groomers only" },
+                Control.LegendRows.Select(r => r.Q<Label>("overlay-legend-label").text));
+            Assert.IsTrue(Presenter.Renderer.IsHatched(RoadsOverlay.ServiceRoad), "the service road is hatched");
+            Assert.IsFalse(Presenter.Renderer.IsHatched(RoadsOverlay.Road));
+
+            Click(button, touch: true);
+            yield return null;
+            Assert.IsNull(Overlays.Active, "tapping it again turns it off");
+            Assert.IsFalse(Presenter.Renderer.IsOn);
+
+            Click(Control.ButtonOf(MapOverlayIds.Steepness), touch: true);
+            yield return null;
+            Click(button, touch: true);
+            yield return null;
+            Assert.IsFalse(Presenter.Steepness.IsActive, "the steepness tint is gone");
+            Assert.AreEqual(MapOverlayIds.Roads, Overlays.ActiveId, "only roads is shown");
+            Assert.AreEqual(1, Overlays.Overlays.Count(o => Control.ButtonOf(o.Id) != null && Control.ButtonOf(o.Id).ClassListContains("overlay-button--active")));
+        }
+
+        [UnityTest]
+        public IEnumerator Roads_OnTheCommittedBaseMap_ClassifiesExactlyTheRasterisedRoadCells()
+        {
+            yield return NewGame();
+            HoldTheClock();
+            Assert.IsNotNull(Session.Cover, "the committed base map has its cover");
+            var service = Session.Cover.Tracks.Where(t => t.Kind == Mogul.Simulation.Terrain.Generation.TrackKind.Road).ToList();
+            Assert.IsNotEmpty(service, "the base map has a service road");
+            Assert.IsNotEmpty(Session.Roads.Roads, "the valley road");
+
+            Overlays.SetActive(MapOverlayIds.Roads);
+            yield return null;
+            var grid = Roads.Grid;
+            var roadMask = new byte[grid.CellsX * grid.CellsZ];
+            var serviceMask = new byte[roadMask.Length];
+            foreach (var road in Session.Roads.Roads)
+            {
+                RoadRaster.Mark(road.Points, Mogul.Simulation.Infrastructure.RoadNetwork.Width, grid.Origin, grid.CellSize, grid.CellsX, grid.CellsZ, roadMask, 1);
+            }
+
+            foreach (var track in service)
+            {
+                RoadRaster.Mark(track.Points, track.Width, grid.Origin, grid.CellSize, grid.CellsX, grid.CellsZ, serviceMask, 1);
+            }
+
+            int roads = 0, services = 0, mismatches = 0;
+            for (var i = 0; i < roadMask.Length; i++)
+            {
+                var expected = roadMask[i] == 1 ? RoadsOverlay.Road : serviceMask[i] == 1 ? RoadsOverlay.ServiceRoad : RoadsOverlay.Dimmed;
+                if (grid.Classes[i] != expected)
+                {
+                    mismatches++;
+                }
+
+                roads += expected == RoadsOverlay.Road ? 1 : 0;
+                services += expected == RoadsOverlay.ServiceRoad ? 1 : 0;
+            }
+
+            Assert.AreEqual(0, mismatches, "every cell is Road, Service road or Dimmed exactly as RoadRaster gives");
+            Assert.Greater(roads, 0);
+            Assert.Greater(services, 0);
+            Assert.IsTrue(IsTintedAsRoad(Session.Roads.Roads[0].Points), "the valley road is tinted without a gap");
+
+            // Walking paths are only dimmed where no road crosses them.
+            foreach (var path in Session.Cover.Tracks.Where(t => t.Kind == Mogul.Simulation.Terrain.Generation.TrackKind.Path))
+            {
+                foreach (var p in path.Points)
+                {
+                    if (grid.CellAt(p, out var x, out var z) && roadMask[z * grid.CellsX + x] == 0 && serviceMask[z * grid.CellsX + x] == 0)
+                    {
+                        Assert.AreEqual(RoadsOverlay.Dimmed, grid[x, z], "a walking path is not a road");
+                    }
+                }
+            }
+
+            var ground = new Color(0.9f, 0.9f, 0.95f);
+            Assert.AreNotEqual(ground, Presenter.Renderer.TintAt(grid.CentreOf(0, 0), ground), "the map corner, outside the play area, is dimmed");
+        }
+
+        [UnityTest]
+        public IEnumerator Roads_ARoadBuiltWhileOn_IsTintedWithinASecond_AndOneBuiltWhileOff_OnActivation()
+        {
+            yield return NewGame();
+            HoldTheClock();
+            Overlays.SetActive(MapOverlayIds.Roads);
+            yield return null;
+            var first = ABranchRoad();
+            Assert.IsFalse(IsTintedAsRoad(new[] { first[1], first[2] }), "not a road yet");
+            var started = Time.realtimeSinceStartup;
+            Session.Roads.Add(first);
+            yield return WaitFor(() => IsTintedAsRoad(first), "the new road is tinted", 120);
+            Assert.Less(Time.realtimeSinceStartup - started, 1f, "within one second");
+
+            Overlays.SetActive(null);
+            yield return null;
+            var second = first.Select(p => p + math.normalize(first[2] - first[0]).yx * new float2(1f, -1f) * 40f).ToArray();
+            second[0] = first[1]; // starts on the first road
+            Session.Roads.Add(second);
+            yield return null;
+            Overlays.SetActive(MapOverlayIds.Roads);
+            Assert.IsTrue(IsTintedAsRoad(second), "from the first frame the overlay is shown");
+        }
     }
 }

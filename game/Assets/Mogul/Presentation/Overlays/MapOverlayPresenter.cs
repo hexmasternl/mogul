@@ -31,6 +31,9 @@ namespace Mogul.Presentation.Overlays
         /// <summary>The Amenities overlay (game-play-guest-amenities task 7.3), after the built-in five.</summary>
         public AmenitiesOverlay Amenities { get; private set; }
 
+        /// <summary>The Roads overlay (game-ui-roads-overlay), after Amenities: the last button in the column.</summary>
+        public RoadsOverlay Roads { get; private set; }
+
         private static GameSession Game => SimulationRunner.Current != null ? SimulationRunner.Current.Session : null;
 
         private void Awake()
@@ -49,6 +52,8 @@ namespace Mogul.Presentation.Overlays
             Service.Register(LockedAreas);
             Amenities = new AmenitiesOverlay(() => Game, transform);
             Service.Register(Amenities);
+            Roads = new RoadsOverlay(Service, Renderer, () => Game);
+            Service.Register(Roads);
         }
 
         private void Start()
@@ -56,6 +61,7 @@ namespace Mogul.Presentation.Overlays
             // Bind now, so terrain edits before the overlay is first turned on already reach the steepness classes.
             Steepness.Bind();
             SnowDepth.Bind();
+            Roads.Bind(); // so a road built before the overlay is first turned on is drawn from its first frame
         }
 
         private void Update()
@@ -78,6 +84,7 @@ namespace Mogul.Presentation.Overlays
             GuestDensity?.Dispose();
             LockedAreas?.Dispose();
             Amenities?.Dispose();
+            Roads?.Dispose();
             Renderer?.Dispose();
             if (Current == this)
             {
