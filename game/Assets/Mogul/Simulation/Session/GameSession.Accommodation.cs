@@ -80,14 +80,17 @@ namespace Mogul.Simulation.Session
             }
         }
 
-        /// <summary>What a guest pays per night at <paramref name="building"/>'s stars.</summary>
+        /// <summary>
+        /// What a guest pays per night at <paramref name="building"/>'s stars, from this game's balance (design D3): hotels
+        /// and apartments by their own table for both variants, chalets by size, guesthouses and hostels by type.
+        /// </summary>
         public double NightlyValueOf(StructureRef building)
         {
             var stars = StarsOf(building);
             switch (building.Kind)
             {
                 case StructureKind.Hotel:
-                    return NightlyValue.PerGuest(NightlyValueTable.HotelDoubleRoom, stars.Stars);
+                    return NightlyValue.PerGuest(Balance, true, stars.Stars);
                 case StructureKind.Lodging:
                     var lodging = Lodging.Find(building.Id);
                     if (lodging != null)
@@ -95,12 +98,12 @@ namespace Mogul.Simulation.Session
                         // Out-of-range stars clamp to the type's range (design §4).
                         var type = lodging.Design.Type;
                         var clamped = Math.Max(StarRating.LowestStar(type), Math.Min(StarRating.TopStar(type), stars.Stars));
-                        return NightlyValue.PerGuest(NightlyValue.TableOf(type), clamped);
+                        return NightlyValue.PerGuest(Balance, type, lodging.Design.Size, clamped);
                     }
 
-                    return NightlyValue.PerGuest(NightlyValueTable.HotelDoubleRoom, stars.Stars);
+                    return NightlyValue.PerGuest(Balance, true, stars.Stars);
                 default:
-                    return NightlyValue.PerGuest(NightlyValueTable.ApartmentForFour, stars.Stars);
+                    return NightlyValue.PerGuest(Balance, false, stars.Stars);
             }
         }
 
