@@ -21,7 +21,8 @@
 
 ## 4. Network warnings
 
-- [ ] 4.1 Add `DemolitionImpact` comparing reachability before and after on a copy of the adjacency (design §4). Verify with edit-mode tests for "Stranded slope", "Lift without a way down", "Last loop" and "Nothing disconnected", and that a pre-existing dead end is not listed.
+- [x] 4.1 Add `DemolitionImpact` comparing reachability before and after on a copy of the adjacency (design §4). Verify with edit-mode tests for "Stranded slope", "Lift without a way down", "Last loop" and "Nothing disconnected", and that a pre-existing dead end is not listed.
+  - Note: the loop test is the direct one from the spec (a lift top, one slope, a lift queue). Slopes already closing for demolition count as gone. Tests written, run in final session pass.
 
 ## 5. Removing safely
 
