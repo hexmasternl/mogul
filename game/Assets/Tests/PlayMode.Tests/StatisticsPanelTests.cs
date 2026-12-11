@@ -45,10 +45,14 @@ namespace Mogul.Tests
             yield return Frames(3);
         }
 
-        /// <summary>Gives the game <paramref name="days"/> closed days before today, each filled by <paramref name="fill"/>.</summary>
+        /// <summary>The day <see cref="Seed"/> moves the game to: mid-season, so the seeded days stay in one season year.</summary>
+        private static readonly DateTime SeedToday = new DateTime(2027, 1, 15);
+
+        /// <summary>Moves the game to 15 January 2027 and gives it <paramref name="days"/> closed days before, each filled by <paramref name="fill"/>.</summary>
         private static void Seed(int days, Action<ResortStatistics, int> fill = null)
         {
             var stats = Session.Statistics;
+            Session.Calendar.Set(Mogul.Simulation.Maintenance.InspectionSystem.ToGameSeconds(SeedToday.AddHours(10)));
             var today = Session.Calendar.LocalDateTime.Date;
             stats.Restore(new DayEntry { Date = today.AddDays(-days) }, null, null);
             for (var i = 0; i < days; i++)
@@ -155,6 +159,98 @@ namespace Mogul.Tests
             yield return Frames(2);
             Assert.IsFalse(Panel.IsOpen, "Escape");
         }
+
+        // --- Visitors and Satisfaction (task 5.2) --------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator SeasonSoFar_OneBarPerDayToToday_AndSkillSharesAddUpTo100()
+        {
+            yield return NewStatisticsGame();
+            Seed(75);
+            yield return OpenFromTheMenu(false);
+            var stats = Session.Statistics;
+            Assert.AreEqual(stats.Days.Count + 1, Panel.ArrivalsChart.PointCount, "one bar per closed day of the season year plus today");
+            for (var i = 1; i < Panel.ArrivalsChart.PointCount; i++)
+            {
+                Assert.AreEqual(Panel.ArrivalsChart.Dates[i - 1].AddDays(1), Panel.ArrivalsChart.Dates[i]);
+            }
+
+            Assert.AreEqual(new DateTime(2026, 11, 1), Panel.ArrivalsChart.Dates[0], "from 1 November");
+            Assert.AreEqual(SeedToday, Panel.ArrivalsChart.Dates[Panel.ArrivalsChart.PointCount - 1], "to today");
+            Assert.IsTrue(Panel.ArrivalsChart.Series[0].Patterned, "stay guests and day visitors differ by pattern");
+            Assert.AreEqual(Panel.ArrivalsChart.PointCount, Panel.PeakChart.PointCount);
+            var shares = 0.0;
+            foreach (var s in Panel.SkillShares)
+            {
+                shares += s;
+            }
+
+            Assert.AreEqual(1.0, shares, 1e-9);
+            var percents = 0;
+            foreach (var text in Panel.SkillTexts)
+            {
+                var at = text.IndexOf(" %", StringComparison.Ordinal);
+                Assert.Greater(at, 0, text);
+                var start = text.LastIndexOf(' ', at - 1) + 1;
+                percents += int.Parse(text.Substring(start, at - start));
+            }
+
+            Assert.AreEqual(100, percents, "the shown shares add up to 100 %");
+        }
+
+        [UnityTest]
+        public IEnumerator ComplaintsListed_HighestCountFirst()
+        {
+            yield return NewStatisticsGame(2);
+            var dorfbahn = Session.Lifts.TowLifts[0].Id;
+            var gipfellift = Session.Lifts.TowLifts[1].Id;
+            Seed(3, (s, i) =>
+            {
+                s.Complain(ComplaintKind.LongWait, StatPlace.Lift(dorfbahn), 14);
+                s.Complain(ComplaintKind.LiftStopped, StatPlace.Lift(gipfellift), 4);
+            });
+            yield return OpenFromTheMenu(true);
+            Click(Panel.RangeButton(StatRange.ThisWeek), touch: true);
+            Click(Panel.Tab(StatisticsTab.Satisfaction), touch: true);
+            yield return Frames(2);
+            var texts = Panel.ComplaintTexts;
+            Assert.AreEqual(2, texts.Count);
+            var query = new Mogul.Simulation.Structures.StructureFactsQuery(Session);
+            var first = query.For(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, dorfbahn)).Name;
+            var second = query.For(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, gipfellift)).Name;
+            Assert.AreEqual("Waited over 15 min at " + first + " — 42", texts[0]);
+            Assert.AreEqual("Stuck when " + second + " stopped — 12", texts[1]);
+        }
+
+        [UnityTest]
+        public IEnumerator NoComplaints_AreSaidInWords()
+        {
+            yield return NewStatisticsGame();
+            yield return OpenFromTheMenu(false);
+            Panel.SelectTab(StatisticsTab.Satisfaction);
+            yield return Frames(1);
+            CollectionAssert.AreEqual(new[] { StatisticsPanel.NoComplaintsText }, Panel.ComplaintTexts);
+        }
+
+        [UnityTest]
+        public IEnumerator NoRatings_NoDayRatingLine_AndNoZeroLine()
+        {
+            yield return NewStatisticsGame();
+            Seed(5);
+            yield return OpenFromTheMenu(false);
+            Panel.SelectTab(StatisticsTab.Satisfaction);
+            yield return Frames(2);
+            Assert.IsFalse(Panel.ShowsRatingLine);
+            Assert.AreEqual(0, Panel.RatingChart.Series.Count, "no zero line pretending to be one");
+            Assert.AreEqual(DisplayStyle.Flex, Panel.RatingNote.style.display.value);
+            Assert.AreEqual(2, Panel.SatisfactionChart.Series.Count, "reputation and resort value");
+            Assert.IsTrue(Panel.SatisfactionChart.Series[1].Dashed, "told apart by line style");
+
+            Session.Statistics.RecordDayRating(80);
+            Panel.Refresh();
+            Assert.IsTrue(Panel.ShowsRatingLine, "with a rating the line shows");
+        }
+
         /// <summary>Records the point the panel asks the camera to move to (Show me uses the same call).</summary>
         private sealed class RecordingCamera : ICameraControls
         {
