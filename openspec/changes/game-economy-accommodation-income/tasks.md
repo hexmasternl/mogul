@@ -18,7 +18,8 @@
 
 ## 3. Accept rule
 
-- [ ] 3.1 Add the price reputation multiplier to `PriceRules.WillingToPay` / `Accepts` (design D2) with the weight from the balance catalogue, and use it at the stay-guest price check in the generator (first-week guarantee included)
+- [x] 3.1 Add the price reputation multiplier to `PriceRules.WillingToPay` / `Accepts` (design D2) with the weight from the balance catalogue, and use it at the stay-guest price check in the generator (first-week guarantee included)
+  - Note: the generator passes `Money.PriceReputationWeight` (the session's visitor money); the 5-argument `PriceRules` overloads use the shipped weight.
 - [ ] 3.2 EditMode tests: "Price far above value", "Fair price", "New resort still finds guests" (100 seeded groups at reputation 20, at least 40 accept), "A famous resort can ask more", and weight 1 reproduces the old rule
 
 ## 4. Details panel

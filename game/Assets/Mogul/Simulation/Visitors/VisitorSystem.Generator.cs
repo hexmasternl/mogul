@@ -140,7 +140,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             var price = Prices.PriceOf(home.Structure, home.NightlyValue);
-            if (!PriceRules.Accepts(price, home.NightlyValue, repFactor, averageFactor, tolerance))
+            if (!PriceRules.Accepts(price, home.NightlyValue, repFactor, averageFactor, tolerance, Money.PriceReputationWeight))
             {
                 var warning = Refusals.Refused(home.Structure, day, price, home.Name, home.Position, time, _nextNotificationId, Tuning);
                 if (warning != null)
