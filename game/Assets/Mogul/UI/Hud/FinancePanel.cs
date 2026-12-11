@@ -452,6 +452,7 @@ namespace Mogul.UI.Hud
                 case StructureKind.Lodging: selection = SelectionKind.Lodging; return true;
                 case StructureKind.SkiSchool: selection = SelectionKind.SkiSchool; return true;
                 case StructureKind.ParkingLot: selection = SelectionKind.ParkingLot; return true;
+                case StructureKind.Slope: selection = SelectionKind.Slope; return true;
                 default: selection = default; return false;
             }
         }

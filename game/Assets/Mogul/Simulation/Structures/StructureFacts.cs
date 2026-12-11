@@ -194,6 +194,14 @@ namespace Mogul.Simulation.Structures
                     }
 
                     break;
+                case StructureKind.Slope:
+                    if (_session.SlopeNetwork.FindSlope(s.Id) != null)
+                    {
+                        name = "Slope " + s.Id;
+                        typeName = "Slope";
+                    }
+
+                    break;
                 case StructureKind.SkiGarden:
                     if (_session.SkiGardens.Find(s.Id) != null)
                     {

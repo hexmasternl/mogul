@@ -131,6 +131,7 @@ namespace Mogul.Simulation.Session
         internal BuiltParkingLot AddParkingLot(float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement, float2? sizeM = null, string typeId = null)
         {
             var lot = ParkingLots.Add(centre, yawDegrees, sizeM, typeId);
+            RecordBuilt(Mogul.Simulation.Structures.StructureKind.ParkingLot, lot.Id);
             UpdateLotConnections();
             ClearTrees(placement.Trees ?? Array.Empty<int>());
             ParkingLotBuilt?.Invoke(lot);
