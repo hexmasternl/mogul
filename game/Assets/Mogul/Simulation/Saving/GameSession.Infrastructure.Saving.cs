@@ -109,7 +109,7 @@ namespace Mogul.Simulation.Session
 
         private void RestoreInfrastructure(InfrastructureSnapshot s)
         {
-            var valley = Roads.Roads.FirstOrDefault(r => r.Fixed)?.Points.ToArray() ?? InfrastructureTuning.ValleyRoad;
+            var valley = Roads.Roads.FirstOrDefault(r => r.Fixed)?.Points.ToArray() ?? InfrastructureTuning.MainRoad;
             Roads.Clear();
             Roads.SetFixed(valley);
             Shuttle.Clear();

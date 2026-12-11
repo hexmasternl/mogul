@@ -24,12 +24,12 @@ namespace Mogul.Tests.Infrastructure
         }
 
         [Test]
-        public void ANewGame_HasTheValleyRoad_AndAnOlderSaveToo()
+        public void ANewGame_HasTheMainRoad_AndAnOlderSaveToo()
         {
             var session = BuildServiceBuildingCommandTests.Session();
-            Assert.AreEqual(session.Balance.Start.BalanceTaler, session.BalanceTaler, "the valley road is free");
+            Assert.AreEqual(session.Balance.Start.BalanceTaler, session.BalanceTaler, "the main road is free");
             Assert.IsTrue(session.Roads.HasFixedRoad);
-            Assert.AreEqual(InfrastructureTuning.ValleyRoad[0], session.Roads.MapEdgePoint);
+            Assert.AreEqual(InfrastructureTuning.MainRoad[0], session.Roads.MapEdgePoint);
             Assert.AreEqual(0.0, session.RoadRunningCostPerHourTaler(session.Prices), "and free to run");
 
             var snapshot = session.Capture();

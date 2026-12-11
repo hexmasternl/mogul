@@ -30,6 +30,8 @@ See proposal.md for the motivation. Current state, after `game-play-parking-road
 
 `InfrastructureTuning.MainRoad` replaces `ValleyRoad`: a polyline from the west map edge to the south map edge. It is picked once at apply time from the committed base map by an editor helper or a one-off audit. It has to meet these constraints: every segment at most 5° along its length, turns smoothed into arcs of at least 60 m radius (sampled every 10 m), at least 1 km inside the start area on valley-floor cells, at least 30 m clear of the service road's start, and no crossing of the start area's 400 m apron band where the first lift goes. An EditMode test checks every constraint against the committed map, so a later map edit that breaks the road fails a test.
 
+*Applied (task 1.1):* the base map has a 37 m side-ridge terrace along the west edge (x 150–300 m, up to about 19°), so a straight entry cannot stay at 5°. The road enters on the terrace heading east, bends left onto a ramp that runs north down the ridge towards the mountain, and then makes the two right turns. The ramp needs about 435 m of northward run at a 5° target; its steepest 3 m stretch is 5.9°, so the tested limit is `MainRoadMaxDegrees` = 6° (below the 7° limit of player roads). The valley floor parts are flat. Turns are generated at a 72 m radius and tested at ≥ 60 m over 20 m stretches. The road runs along z = 465 m, turns south at x = 2,560 m and ends at (2560, 0); about 1.39 km lies in the start area.
+
 *Alternative:* bake the road into the base map's cover passes. Rejected for the same reason as before (`base-terrain` keeps the valley floor empty, and changing the generator changes the committed map).
 
 ### D2. Two map-edge nodes

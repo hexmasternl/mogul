@@ -6,11 +6,98 @@ namespace Mogul.Simulation.Infrastructure
     public static class InfrastructureTuning
     {
         /// <summary>
-        /// The valley road (design D2), chosen once from the committed base map: it enters at the middle of the map's
-        /// south edge, where the valley opens, and runs north over the levelled valley floor (micro relief under 1 m,
-        /// so well under 5°) to the valley floor's centre, clear of the service road that starts at x = 2650 m.
+        /// The main road (game-play-main-road-cars design D1), picked once from the committed base map: it enters at the
+        /// west map edge on the side ridge's terrace, bends left onto a ramp that runs north down the ridge towards the
+        /// mountain (at most 6°, the steepest ground on the route), turns right along the foot of the mountain at
+        /// z = 465 m (valley floor, clear of the apron), turns right again at x = 2,560 m (clear of the service road that
+        /// starts at (2640, 552)) and runs south to the south map edge. Turns have a radius of at least 60 m and are
+        /// sampled about every 6 to 10 m. <c>MainRoadMapTests</c> checks every constraint against the committed map.
         /// </summary>
-        public static readonly float2[] ValleyRoad = { new float2(2048f, 0f), new float2(2048f, 130f), new float2(2048f, 260f) };
+        public static readonly float2[] MainRoad =
+        {
+            new float2(0.0f, 30.2f),
+            new float2(100.0f, 30.2f),
+            new float2(110.0f, 30.2f),
+            new float2(116.0f, 30.5f),
+            new float2(122.0f, 31.3f),
+            new float2(128.0f, 32.7f),
+            new float2(134.0f, 34.6f),
+            new float2(140.0f, 37.2f),
+            new float2(146.0f, 40.4f),
+            new float2(152.0f, 44.4f),
+            new float2(156.0f, 47.7f),
+            new float2(160.0f, 51.4f),
+            new float2(164.0f, 55.9f),
+            new float2(168.0f, 61.2f),
+            new float2(172.0f, 67.7f),
+            new float2(176.0f, 75.8f),
+            new float2(180.0f, 85.1f),
+            new float2(182.0f, 90.2f),
+            new float2(186.0f, 101.3f),
+            new float2(190.0f, 113.5f),
+            new float2(194.0f, 126.8f),
+            new float2(198.0f, 140.8f),
+            new float2(202.0f, 155.4f),
+            new float2(206.0f, 170.7f),
+            new float2(210.0f, 186.3f),
+            new float2(214.0f, 202.1f),
+            new float2(226.0f, 250.5f),
+            new float2(230.0f, 266.5f),
+            new float2(234.0f, 282.3f),
+            new float2(238.0f, 297.9f),
+            new float2(242.0f, 313.1f),
+            new float2(246.0f, 328.0f),
+            new float2(250.0f, 342.6f),
+            new float2(254.0f, 356.5f),
+            new float2(258.0f, 369.7f),
+            new float2(262.0f, 382.2f),
+            new float2(266.0f, 394.0f),
+            new float2(270.0f, 404.9f),
+            new float2(274.0f, 414.7f),
+            new float2(278.0f, 423.3f),
+            new float2(282.0f, 430.9f),
+            new float2(286.0f, 436.8f),
+            new float2(290.0f, 441.6f),
+            new float2(294.0f, 445.7f),
+            new float2(298.0f, 449.2f),
+            new float2(302.0f, 452.2f),
+            new float2(308.0f, 455.9f),
+            new float2(314.0f, 458.9f),
+            new float2(320.0f, 461.2f),
+            new float2(326.0f, 463.0f),
+            new float2(332.0f, 464.2f),
+            new float2(338.0f, 464.8f),
+            new float2(344.0f, 465.0f),
+            new float2(2480.0f, 465.0f),
+            new float2(2487.0f, 464.7f),
+            new float2(2493.9f, 463.8f),
+            new float2(2500.7f, 462.3f),
+            new float2(2507.4f, 460.2f),
+            new float2(2513.8f, 457.5f),
+            new float2(2520.0f, 454.3f),
+            new float2(2525.9f, 450.5f),
+            new float2(2531.4f, 446.3f),
+            new float2(2536.6f, 441.6f),
+            new float2(2541.3f, 436.4f),
+            new float2(2545.5f, 430.9f),
+            new float2(2549.3f, 425.0f),
+            new float2(2552.5f, 418.8f),
+            new float2(2555.2f, 412.4f),
+            new float2(2557.3f, 405.7f),
+            new float2(2558.8f, 398.9f),
+            new float2(2559.7f, 392.0f),
+            new float2(2560.0f, 385.0f),
+            new float2(2560.0f, 0.0f)
+        };
+
+        /// <summary>
+        /// The valley road stub of game-play-parking-roads-shuttle: older saves keep it as a connector when something was
+        /// joined to it (design D3).
+        /// </summary>
+        public static readonly float2[] LegacyValleyRoad = { new float2(2048f, 0f), new float2(2048f, 130f), new float2(2048f, 260f) };
+
+        /// <summary>The steepest the main road gets along its length (the ramp down the west side ridge).</summary>
+        public const float MainRoadMaxDegrees = 6f;
 
         public const float MaxRoadSteepnessDegrees = 7f;
 
