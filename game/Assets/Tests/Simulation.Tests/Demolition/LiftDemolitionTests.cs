@@ -23,6 +23,11 @@ namespace Mogul.Tests.Demolition
             SlopeSaveTests.AddTwoSlopes(session);
             session.Calendar.Set(VisitorSystem.At(VisitorSim.DayOf(2027, 1, 12), 10.0));
             session.Maintenance.BreakdownScale = 0.0;
+            if (liftId.HasValue)
+            {
+                DemolitionTestWorld.BuildSlopeBeside(session, liftId.Value); // only the T-bar has slopes in the rich world; skiers ride a lift with a way down
+            }
+
             VisitorSaveTests.AddVisitors(session);
             var world = session.VisitorWorld;
             var id = liftId ?? session.Lifts.TowLifts[0].Id;
@@ -31,7 +36,7 @@ namespace Mogul.Tests.Demolition
                 var group = session.Visitors.Spawn(world, VisitorKind.DayVisitor, world.ParkingLots[0], 4, 1, session.Calendar.GameSeconds);
                 foreach (var m in group.Members)
                 {
-                    session.Visitors.Registry.Find(m).Skill = VisitorSkill.Intermediate;
+                    session.Visitors.Registry.Find(m).SetSkillPoints(VisitorSkills.BandOf(VisitorSkill.Intermediate).Min); // points and level in step, so a load keeps them
                     session.Visitors.Registry.Find(m).PassUntilDay = VisitorSystem.DayOf(session.Calendar.GameSeconds);
                     session.Visitors.DropAt(world, m, world.Network.LiftBase(id), session.Calendar.GameSeconds);
                 }

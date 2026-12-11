@@ -21,6 +21,33 @@ namespace Mogul.Tests.Demolition
         [TearDown]
         public void TearDown() => WorldSelectionHub.Reset();
 
+        /// <summary>The confirmation's named elements, as the HUD document has them.</summary>
+        private static VisualElement ConfirmRoot()
+        {
+            var root = new VisualElement { name = "details-confirm" };
+            root.Add(new Label { name = "details-confirm-message" });
+            root.Add(new Button { name = "details-confirm-ok" });
+            root.Add(new Button { name = "details-confirm-cancel" });
+            return root;
+        }
+
+        /// <summary>A HUD root with the details panel's named elements, as the HUD document has them.</summary>
+        private static VisualElement DetailsHud()
+        {
+            var hud = new VisualElement();
+            var instance = new VisualElement { name = DetailsPanel.InstanceName };
+            var frame = new VisualElement { name = "details-frame" };
+            var panel = new VisualElement { name = "details-panel" };
+            panel.Add(new Label { name = "details-title" });
+            panel.Add(new Button { name = "details-close" });
+            panel.Add(new ScrollView { name = "details-body" });
+            panel.Add(ConfirmRoot());
+            frame.Add(panel);
+            instance.Add(frame);
+            hud.Add(instance);
+            return hud;
+        }
+
         // 7.1 — structure-demolition "Tap a slope", "Slope panel".
         [Test]
         public void TapASlope_FindsIt_AndItsPanelHasDemolish()
@@ -82,7 +109,7 @@ namespace Mogul.Tests.Demolition
             var session = Create();
             var hotel = AddHotel(session);
             var building = new StructureRef(StructureKind.Hotel, hotel.Id);
-            var panel = new AccommodationDetailsContent(() => session, building, new ConfirmDialog(new VisualElement()));
+            var panel = new AccommodationDetailsContent(() => session, building, new ConfirmDialog(ConfirmRoot()));
             var previous = StructureActions.MoveStarter;
             StructureRef? started = null;
             StructureActions.MoveStarter = s => { started = s; return true; };
@@ -196,7 +223,7 @@ namespace Mogul.Tests.Demolition
         {
             var session = Create();
             var bar = AddBar(session);
-            var details = new DetailsPanel(new VisualElement());
+            var details = new DetailsPanel(DetailsHud());
             var content = new FoodAndDrinkDetailsContent(() => session, bar.Id);
             details.Show(content);
             System.Action<StructureRef> close = _ => details.Close();

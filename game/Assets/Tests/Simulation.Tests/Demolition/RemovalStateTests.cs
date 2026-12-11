@@ -84,7 +84,7 @@ namespace Mogul.Tests.Demolition
         {
             var session = Mogul.Tests.Saving.SaveTestWorld.Rich(out _, out _, steps: 5);
             var first = VisitorSaveTests.BuildALot(session);
-            var second = VisitorSaveTests.BuildALot(session);
+            var second = VisitorSaveTests.BuildALot(session, new float2(1700f, 300f)); // beside the first: its flattened spot is taken
             Assert.AreNotEqual(first.Id, second.Id);
             var world = session.VisitorWorld;
             var home = world.ParkingLots.First(l => l.Id == first.Id);

@@ -41,12 +41,14 @@ namespace Mogul.Tests.Demolition
             Assert.AreEqual(before, session.BalanceTaler, "a slope books nothing");
 
             // 2. Move the hotel: the balance goes down by exactly the shown price; the guests keep their rooms.
-            Assert.IsTrue(session.TryGetSpot(hotelRef, out var from, out _, out _));
+            session.BalanceTaler = 50_000_000; // a hotel move costs a quarter of Tl 4,000,000, more than the rich world holds
+            Assert.IsTrue(session.TryGetSpot(hotelRef, out var from, out _, out _), "the hotel has a spot");
             var to = from + new float2(-80f, 40f);
             var moveQuote = session.QuoteMove(hotelRef, to, 90f);
             Assert.IsNull(moveQuote.Issue, "the new spot is allowed");
             before = session.BalanceTaler;
-            Assert.IsTrue(session.Move(hotelRef, to, 90f, moveQuote.Price).IsOk);
+            var moveResult = session.Move(hotelRef, to, 90f, moveQuote.Price);
+            Assert.IsTrue(moveResult.IsOk, "the move is made: " + moveResult.Kind);
             Assert.AreEqual(before - moveQuote.Price.TotalTaler, session.BalanceTaler, "the move charges the shown price");
             Assert.IsTrue(session.TryGetSpot(hotelRef, out var moved, out _, out _));
             Assert.AreEqual(to.x, moved.x, 0.01f);
@@ -68,7 +70,7 @@ namespace Mogul.Tests.Demolition
             var restored = GameSession.Restore(SaveFormat.FromJson(json), SaveTestWorld.BaseField(), SaveTestWorld.Cover());
             Assert.AreEqual(json, SaveFormat.ToJson(restored.Capture()), "save, load and save again give identical content");
             Assert.AreEqual(session.BalanceTaler, restored.BalanceTaler);
-            Assert.IsTrue(restored.IsLiftDemolishing(liftId));
+            Assert.IsTrue(restored.IsLiftDemolishing(liftId), "the lift is still emptying after the load");
             Assert.IsTrue(restored.TryGetSpot(hotelRef, out var loaded, out _, out _));
             Assert.AreEqual(to.x, loaded.x, 0.01f);
             Assert.AreEqual(to.y, loaded.y, 0.01f);

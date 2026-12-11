@@ -36,9 +36,9 @@ namespace Mogul.Tests.Visitors
         }
 
         /// <summary>Flattens ground for a parking lot (the save world is a 10° slope) and builds one there.</summary>
-        public static BuiltParkingLot BuildALot(GameSession session)
+        public static BuiltParkingLot BuildALot(GameSession session, float2? preferred = null)
         {
-            var spot = new float2(1500f, 300f);
+            var spot = preferred ?? new float2(1500f, 300f);
             foreach (var side in new[] { 60f, 50f, 48f, 40f })
             {
                 var plan = session.PlanFlatten(spot, side);

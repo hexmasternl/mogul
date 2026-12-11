@@ -15,8 +15,8 @@ namespace Mogul.Tests.Demolition
         [Test]
         public void RecordedValue_IsTheChargedPriceWithoutClearing()
         {
-            var session = DemolitionTestWorld.Create();
-            var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, new float2(1700f, 300f), new float2(1700f, 600f)).Execute(session);
+            var session = DemolitionTestWorld.Hill(); // a lift needs a slope on a map big enough
+            var tow = new BuildTowLiftCommand(TowLiftCatalogue.TBarId, new float2(300f, 200f), new float2(300f, 500f)).Execute(session);
             Assert.IsTrue(tow.Built, string.Join(", ", tow.Plan.Issues));
 
             var expected = tow.Quote.TotalTaler - tow.Quote.PartTaler(QuotePartKind.Clearing);

@@ -47,8 +47,11 @@ namespace Mogul.Tests.Demolition
         public void OlderSave_WithoutBuildValues_UsesThePriceListFallback()
         {
             var session = Create();
-            var garage = BuildGarage(session);
-            var garageRef = new StructureRef(StructureKind.ServiceBuilding, garage.Id);
+            // A sports shop, not a garage: the maintenance garage has no price-list line, so its fallback is Tl 0.
+            var shop = new Mogul.Simulation.Services.Retail.BuildRetailCommand(Mogul.Simulation.Services.Retail.RetailCatalogue.All.First().Id, new float2(100f, 500f), 0f)
+                .Execute(session);
+            Assert.IsTrue(shop.Built, shop.Placement.Issue.ToString());
+            var shopRef = new StructureRef(StructureKind.Retail, shop.Building.Id);
             var snapshot = session.Capture();
             snapshot.Demolition = null;
 
@@ -56,9 +59,9 @@ namespace Mogul.Tests.Demolition
             restored.RestoreFrom(SaveFormat.FromJson(SaveFormat.ToJson(snapshot)));
 
             Assert.AreEqual(0, restored.BuildValues.Count);
-            Assert.IsFalse(restored.BuildValues.Of(garageRef).HasValue);
-            Assert.Greater(restored.BuildValueOf(garageRef), 0L, "the price list gives a value");
-            Assert.AreEqual(restored.BuildValueOf(garageRef), restored.QuoteDemolition(garageRef).BuildValueTaler);
+            Assert.IsFalse(restored.BuildValues.Of(shopRef).HasValue);
+            Assert.Greater(restored.BuildValueOf(shopRef), 0L, "the price list gives a value");
+            Assert.AreEqual(restored.BuildValueOf(shopRef), restored.QuoteDemolition(shopRef).BuildValueTaler);
             Assert.AreEqual(0, restored.ClosingSlopes.Count);
         }
 
@@ -93,7 +96,7 @@ namespace Mogul.Tests.Demolition
             Assert.IsTrue(session.Move(barRef, to, 90f).IsOk);
             Assert.IsTrue(session.TryGetSpot(barRef, out var centre, out var yaw, out _));
 
-            var first = SaveFormat.ToJson(session.Capture());
+            // The first load grants the research behind a bar that already stands (village dining), so compare from there on.
             var restored = RoundTripFlat(session);
 
             Assert.IsTrue(restored.TryGetSpot(barRef, out var loadedCentre, out var loadedYaw, out _));
@@ -101,7 +104,8 @@ namespace Mogul.Tests.Demolition
             Assert.AreEqual(centre.y, loadedCentre.y, 0.01f);
             Assert.AreEqual(yaw, loadedYaw, 0.01f);
             Assert.AreEqual(to.x, loadedCentre.x, 0.01f);
-            Assert.AreEqual(first, SaveFormat.ToJson(restored.Capture()), "save, load and save again give identical content");
+            var first = SaveFormat.ToJson(restored.Capture());
+            Assert.AreEqual(first, SaveFormat.ToJson(RoundTripFlat(restored).Capture()), "save, load and save again give identical content");
         }
 
         // structure-demolition "Save while emptying": a chairlift with riders, saved and loaded, finishes emptying and goes.

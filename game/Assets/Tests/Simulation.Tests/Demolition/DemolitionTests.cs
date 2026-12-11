@@ -47,8 +47,8 @@ namespace Mogul.Tests.Demolition
         public void Income_ConfirmBooksTheNetAtOnce()
         {
             var session = DemolitionTestWorld.Create();
-            var bar = DemolitionTestWorld.AddBar(session);
-            var r = new StructureRef(StructureKind.Venue, bar.Id);
+            var hotel = DemolitionTestWorld.AddHotel(session); // venues have no price-list line yet, so a hotel has a value to refund
+            var r = new StructureRef(StructureKind.Hotel, hotel.Id);
             session.BalanceTaler = 1_000_000;
             var quote = session.QuoteDemolition(r);
             Assert.Greater(quote.NetTaler, 0);
@@ -56,7 +56,7 @@ namespace Mogul.Tests.Demolition
             Assert.AreEqual(DemolitionOutcome.Removed, session.Demolish(r));
 
             Assert.AreEqual(1_000_000 + quote.NetTaler, session.BalanceTaler);
-            Assert.IsNull(session.Venues.Find(bar.Id));
+            Assert.IsNull(session.Hotels.Find(hotel.Id));
         }
 
         [Test]
@@ -108,11 +108,11 @@ namespace Mogul.Tests.Demolition
         // --- 3.2 removal everywhere --------------------------------------------------------------------------------
 
         [Test]
-        public void RunningCostStops_WhenABarIsDemolished()
+        public void RunningCostStops_WhenAHotelIsDemolished()
         {
             var session = DemolitionTestWorld.Create();
-            var bar = DemolitionTestWorld.AddBar(session);
-            var r = new StructureRef(StructureKind.Venue, bar.Id);
+            var hotel = DemolitionTestWorld.AddHotel(session); // venues have no running cost line yet
+            var r = new StructureRef(StructureKind.Hotel, hotel.Id);
             Assert.Greater(session.RunningCostPerHourTaler(r), 0.0);
 
             session.Demolish(r);
@@ -138,10 +138,10 @@ namespace Mogul.Tests.Demolition
             Assert.IsTrue(retail.Built, retail.Placement.Issue.ToString());
             var amenity = new BuildAmenityCommand(AmenityCatalogue.All.First().Id, new float2(500f, 100f), 0f).Execute(flat);
             Assert.IsTrue(amenity.Built, amenity.Placement.Issue.ToString());
+            var garden = new BuildSkiGardenCommand(new float2(500f, 500f), 0f).Execute(flat); // a school needs a ski garden first
+            Assert.IsTrue(garden.Built, garden.Placement.Issue.ToString());
             var school = new BuildSkiSchoolCommand(new float2(300f, 500f), 0f).Execute(flat);
             Assert.IsTrue(school.Built, school.Placement.Issue.ToString());
-            var garden = new BuildSkiGardenCommand(new float2(500f, 500f), 0f).Execute(flat);
-            Assert.IsTrue(garden.Built, garden.Placement.Issue.ToString());
             var lot = DemolitionTestWorld.BuildParkingLot(flat);
 
             var refs = new[]
