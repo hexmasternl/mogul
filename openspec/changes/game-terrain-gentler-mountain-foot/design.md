@@ -1,0 +1,65 @@
+# Design
+
+## Context
+
+- The base map is made once by `BaseMapGenerator` from `BaseMapSettings` and committed. Pass order: shape (massif, side ridges, apron ramp, noise), rock bands, thermal erosion (talus 38°), summit normalisation, valley and apron levelling, easy corridor, service road, shacks and paths, steepness grid, splat (rock from 35°, full at 40°), trees, rocks.
+- `ValleyAndApron` pulls ground towards `ValleyFloor + ApronRamp(above)` where `above` is the distance above the noisy valley edge (`MapRegions.ValleyEdgeZ`, about z 560 m ± 50 m). It keeps the original ground fully from `ApronDepth + ApronBlend` (640 m) above the edge. The start area runs up to z 1350 m, so its upper part is untouched massif foot plus erosion, which is where the two steep rock areas are.
+- `MapAudit` checks every `base-terrain` rule on the generated map; EditMode tests run it at a coarse spacing and against the committed map.
+- Saves store the base map's name and the CRC of its heights; a mismatch refuses the load with "it was made for a different map".
+- Lift and slope limits: tow lift 30°, chairlift 45°, slopes up to 38°. Station levelling helps up to 8 m of cut or fill.
+
+## Goals / Non-Goals
+
+**Goals:** clearly more buildable ground in the start area; the two big steep rock areas gone or much smaller; every existing `base-terrain` rule still met; ground above the reshaped band unchanged; deterministic output.
+
+**Non-goals:** a new map, map selection, changing the upper mountain or summit, moving play-area outlines, migrating older saves.
+
+## Decisions
+
+### D1. A separate foot-reshaping step after the summit pass
+
+Add `LandformPasses.MountainFoot`, run straight after `NormaliseSummit` and before `ValleyAndApron`. It works only inside a band: across x of the start area (1448–2648 m) widened by a side blend (about 200 m), and in z from the valley edge up to a top line (`FootTopZ`, chosen at apply time just above the two rock areas, at most the start area's north edge plus its blend). Inside the band, each column's height profile along z is replaced by a smooth curve that:
+
+- starts at the valley floor at the shifted valley edge (`FootValleyShift`, at most 80 m south of the old edge),
+- climbs at no more than `FootTargetGradeDegrees` (first guess 22°) and
+- meets the unchanged ground at the top line with matching height and a smooth join (`FootTopBlend`).
+
+Where the original ground is already lower than the curve (gullies), it is kept with a soft min/max so the foot keeps some relief; a little low-amplitude detail noise from a new seeded stream breaks up the curve.
+
+*Why after erosion and the summit pass:* everything above the top line is then bit-for-bit the same as now, and the summit stays at 2,800 m. *Alternative:* tweak the massif elements or `ApronRampLength`/`ApronBlend` only. Rejected: massif changes move the whole mountain, and a longer apron blend raises or lowers the ground across the full map width, not just the two rock areas.
+
+### D2. Valley edge shift limited to the start area
+
+The shift south is modelled as an extra term in `MapRegions.ValleyEdgeZ` that is non-zero only across the start area's x range, eased in and out over the side blend. `ValleyAndApron`, the valley flatness audit and the "valley is empty" audit then all use the shifted edge. The valley floor (about 3.5 km × 0.56 km today) loses at most about 0.1 km², far above the 1.2 km² minimum. The valley road stub (z ≤ 260 m) stays on valley floor.
+
+### D3. Settings at zero give the old map
+
+All new settings default so that the step is a no-op (`FootValleyShift = 0`, band height 0). The committed settings asset sets the real values. A test runs the generator at coarse spacing with the step off and on and checks: identical heights (within 1 cm) above the band's top line and outside its x range plus blend; different heights inside it. `GeneratorVersion` goes to 2 because the shipped settings now change the output.
+
+### D4. Buildable start area audit
+
+`MapAudit.CheckBuildableStartArea` measures, over the start area outline from the play-area settings (x 1448–2648, z 150–1350):
+
+- the share of ground at 30° or flatter (steepness along the fall line over 30 m, as the other checks do), target at least 85%;
+- the largest 8-connected patch steeper than 35°, target at most 2,500 m².
+
+The audit report prints both numbers. Task 1 records them for the current map first, so the "before" values are known and the targets can be adjusted in the spec delta if needed.
+
+### D5. Regenerate and commit, older saves are refused
+
+The map is regenerated through `BaseMapGeneratorWindow` / `BaseMapWriter` and committed with its definition, heights, splat and object data. Forest, rocks, shacks, paths and the service road come from the existing passes, so they follow the new ground. Older saves fail the CRC check and are refused with the existing message. That is accepted because the game is pre-release (see open question).
+
+## Risks / Trade-offs
+
+- [Steepness mix drops below its minimums] → Only a small band near the valley changes, and the 30–45° and > 45° shares are measured over the whole mountain. The audit catches it; if it fails, shrink the band or raise the target grade.
+- [Rock walls rule fails] → The rule's 80 m drop lies above the treeline, far above the band. The audit checks it.
+- [Easy corridor or service road break] → Both run after the new step and are planned on the new ground. The corridor starts at x 1700 m in the start area, so its lower end will cross the band; the audit's route search checks it.
+- [Main road of `game-play-main-road-cars` no longer fits] → That change picks its route from the committed map at apply time and has a test against the map. Whichever lands second runs that test on the combined result; the band must leave a valley-floor strip across the start area at least as wide as the road plus clearance.
+- [Tests with hard-coded heights or positions in the start area fail] → Find and update them in the same task as the regeneration.
+- [Losing older saves] → Accepted for pre-release; recorded as an open question.
+
+## Open Questions
+
+- Are 85% at 30° or flatter and 2,500 m² for the largest steep patch the right targets? They are set from the before measurement at apply time.
+- Should the old map ship alongside the new one for a while so older saves still load?
+- Should the target grade be lower (for example 18°, so green and blue nursery slopes fit) at the cost of a longer, wider band?
