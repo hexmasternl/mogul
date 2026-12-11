@@ -8,7 +8,8 @@
 
 ## 2. Resale rules
 
-- [ ] 2.1 Add `ResaleValue.Refund` and `ResaleValue.LiftFee` with the share table, condition factor and minimum fee (design §3). Verify with edit-mode tests for "New hotel", "Two years old", "Floor", "Worn lift", "Minimum fee", "No fee for a building" and "Slope".
+- [x] 2.1 Add `ResaleValue.Refund` and `ResaleValue.LiftFee` with the share table, condition factor and minimum fee (design §3). Verify with edit-mode tests for "New hotel", "Two years old", "Floor", "Worn lift", "Minimum fee", "No fee for a building" and "Slope".
+  - Note: a game year is 365 game days. "No fee for a building" and "Slope" are tested on the quote in `DemolitionTests` (3.1). Tests written, run in final session pass.
 
 ## 3. Demolition core
 
