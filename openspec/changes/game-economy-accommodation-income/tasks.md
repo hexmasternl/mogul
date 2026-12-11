@@ -11,7 +11,8 @@
 - [x] 2.1 Replace the `NightlyValue` constants and the ÷ 2 / ÷ 4 / ÷ 8 rule with a lookup by accommodation type, chalet size and stars over the balance catalogue (out-of-range stars clamp to the nearest star in the table)
 - [x] 2.2 Pass the lodging size from `GameSession.NightlyValueOf` so chalets use their size's table; hotels and apartments use their own table for both variants
   - Note: `GameSession.NightlyValueOf` reads the session's own `Balance`, so a balance handed to a new game reaches its values.
-- [ ] 2.3 EditMode tests: bare Small chalet Tl 40, built-out Small chalet Tl 80, 5-star Large chalet Tl 200, 3-star hostel Tl 60, 1 → 2-star hostel Tl 35 → Tl 45, a value edited in the file reaches a new game
+- [x] 2.3 EditMode tests: bare Small chalet Tl 40, built-out Small chalet Tl 80, 5-star Large chalet Tl 200, 3-star hostel Tl 60, 1 → 2-star hostel Tl 35 → Tl 45, a value edited in the file reaches a new game
+  - Note: tests written in `LodgingNightlyValueTests` (rewritten for the new tables), run in final session pass. The 5-star Large chalet is checked on the table lookup; the built-out Small chalet in a session.
 - [ ] 2.4 Update existing tests that hard-code the old values (Tl 50 chalet, Tl 47.50 guesthouse, Tl 68.75, ÷ 8 chalet and similar)
 
 ## 3. Accept rule
