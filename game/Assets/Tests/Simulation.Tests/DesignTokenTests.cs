@@ -164,7 +164,7 @@ namespace Mogul.Tests
         {
             // Guards against the parser silently matching nothing after a layout change in the doc.
             var colours = ReadTable("## Colour tokens");
-            Assert.AreEqual(22, colours.Count); // 20 base colours plus the two build card overlays
+            Assert.AreEqual(25, colours.Count); // 20 base colours, the two build card overlays and the three roads overlay colours
             CollectionAssert.AreEqual(new[] { "#1f5fa8", "#5aa2e6" }, colours["brand"].Take(2));
         }
 
