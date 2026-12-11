@@ -72,7 +72,7 @@ namespace Mogul.Simulation.Session
                 return;
             }
 
-            if (job.Kind == LiftWorksKind.Replacement)
+            if (job.Kind == LiftWorksKind.Replacement || job.Kind == LiftWorksKind.Demolition)
             {
                 Maintenance.CancelJobsFor(job.LiftId);
             }
@@ -134,6 +134,16 @@ namespace Mogul.Simulation.Session
 
             foreach (var job in LiftWorks.All.ToList())
             {
+                if (job.Kind == LiftWorksKind.Demolition)
+                {
+                    if (job.Phase != LiftWorksPhase.Emptying || RidersOn(job.LiftId) == 0)
+                    {
+                        FinishLiftDemolition(job.LiftId); // empty (or stopped): it goes now (structure-demolition "Riders finish")
+                    }
+
+                    continue;
+                }
+
                 switch (job.Phase)
                 {
                     case LiftWorksPhase.Emptying:

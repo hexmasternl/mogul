@@ -40,6 +40,9 @@ namespace Mogul.Simulation.Services.FoodAndDrink
 
         public BuiltVenue Find(int id) => _all.Find(v => v.Id == id);
 
+        /// <summary>Removes the entry with id <paramref name="id"/> (game-play-demolish-move-structures design §6); its id is not given out again.</summary>
+        internal bool Remove(int id) => _all.RemoveAll(x => x.Id == id) > 0;
+
         internal BuiltVenue Add(string designId)
         {
             VenueCatalogue.Get(designId);

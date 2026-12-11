@@ -75,6 +75,9 @@ namespace Mogul.Simulation.Accommodation.Options
         /// <summary>The options of <paramref name="building"/> (an empty set when it has none; never null).</summary>
         public AccommodationOptions Of(StructureRef building) => _all.TryGetValue(building, out var o) ? o : None;
 
+        /// <summary>Forgets a demolished building's options (game-play-demolish-move-structures design §6).</summary>
+        internal bool Remove(StructureRef building) => _all.Remove(building);
+
         /// <summary>The running cost of <paramref name="building"/>'s options per game hour. Allocates nothing.</summary>
         public double RunningCostPerHourTaler(StructureRef building) => _all.TryGetValue(building, out var o) ? o.RunningCostPerHourTaler() : 0;
 

@@ -82,6 +82,33 @@ namespace Mogul.Simulation.Maintenance
             return mechanic;
         }
 
+        /// <summary>
+        /// Moves mechanic <paramref name="mechanicId"/> to garage <paramref name="garageId"/> under the same id, with a
+        /// snowmobile there and no new first-day wage (game-play-demolish-move-structures design §7). False when the
+        /// mechanic is unknown or the garage has no room.
+        /// </summary>
+        internal bool Transfer(int mechanicId, int garageId)
+        {
+            var mechanic = State.FindMechanic(mechanicId);
+            if (mechanic == null || mechanic.GarageId == garageId || !CanHire(garageId))
+            {
+                return false;
+            }
+
+            Release(mechanic);
+            _session.ServiceBuildings.Find(mechanic.GarageId)?.RemoveVehicle(mechanic.SnowmobileVehicleId);
+            State.RemoveMechanic(mechanic);
+            MechanicDismissed?.Invoke(mechanicId);
+
+            var garage = _session.ServiceBuildings.Find(garageId);
+            var spot = FreeMechanicSpot(garage);
+            var vehicle = _session.ServiceBuildings.AddVehicle(garage, ServiceVehicleKind.Snowmobile, spot);
+            var home = HomeOf(garage, spot, out var heading);
+            State.AddMechanic(new Mechanic(mechanicId, garageId, vehicle.Id, home, heading));
+            MechanicHired?.Invoke(mechanicId);
+            return true;
+        }
+
         /// <summary>See <see cref="DismissMechanicCommand"/>.</summary>
         internal bool Dismiss(int mechanicId)
         {

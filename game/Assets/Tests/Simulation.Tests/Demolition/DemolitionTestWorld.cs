@@ -75,6 +75,16 @@ namespace Mogul.Tests.Demolition
         public static BuiltVenue AddBar(GameSession session, float2? at = null) =>
             session.AddVenue(VenueCatalogue.All.First().Id, at ?? BarSpot);
 
+        /// <summary>Steps the session until <paramref name="seconds"/> of game time have passed.</summary>
+        public static void RunGameSeconds(GameSession session, long seconds)
+        {
+            var until = session.Calendar.GameSeconds + seconds;
+            while (session.Calendar.GameSeconds < until)
+            {
+                session.Step();
+            }
+        }
+
         public static BuiltServiceBuilding BuildGarage(GameSession session, float2? at = null)
         {
             var result = new BuildServiceBuildingCommand(ServiceBuildingCatalogue.MaintenanceGarageId, at ?? GarageSpot, 0f).Execute(session);

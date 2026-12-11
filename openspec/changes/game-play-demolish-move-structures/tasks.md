@@ -13,10 +13,11 @@
 
 ## 3. Demolition core
 
-- [ ] 3.1 Add the `IDemolishable` adapters for every kind and the `Demolition` service with `GameSession.QuoteDemolition` and `GameSession.Demolish` (design §1). Verify with edit-mode tests for "Lift amounts", "Income" and "Cannot pay the fee".
-- [ ] 3.2 Add remove paths to every registry and raise `StructureRemoved`; subscribe running costs, build date and value books, maintenance jobs, visitor plans and footprint caches (design §6). Verify with edit-mode tests for "Running cost stops" and a test that demolishes one structure of each kind and runs a game day with no exception or dangling id.
+- [x] 3.1 Add the `IDemolishable` adapters for every kind and the `Demolition` service with `GameSession.QuoteDemolition` and `GameSession.Demolish` (design §1). Verify with edit-mode tests for "Lift amounts", "Income" and "Cannot pay the fee".
+- [x] 3.2 Add remove paths to every registry and raise `StructureRemoved`; subscribe running costs, build date and value books, maintenance jobs, visitor plans and footprint caches (design §6). Verify with edit-mode tests for "Running cost stops" and a test that demolishes one structure of each kind and runs a game day with no exception or dangling id.
   - Note (from game-play-slope-snow-markers 3.4): when a slope is removed, call `SlopeNetworkView.Remove(slopeId)` (on `StructureRemoved`, after the slope is out of the network). It removes the slope's strip, its number marker poles and any zone disc no other slope uses.
-- [ ] 3.3 Keep terrain, trees and rocks unchanged on removal and free the footprint (design §6). Verify with an edit-mode test for "Build on the old spot".
+- [x] 3.3 Keep terrain, trees and rocks unchanged on removal and free the footprint (design §6). Verify with an edit-mode test for "Build on the old spot".
+  - Note: 3.1–3.3 are one commit (the quote, removal paths and ground rule cannot compile apart). The adapters are one `DemolitionAdapter` (implementing `GameSession.IDemolishable`) built per kind. A positive refund books as Other income, the lift fee as Construction. Running costs need no subscription: they are read from the registries each hour. The details panel closes through `IDetailsContent.IsValid`. Views go through the new `StructureRemovalPresenter` (made by `SlopeNetworkView.Ensure`), which calls `SlopeNetworkView.Remove` for slopes; lifts go through `LiftRemoved`. "Build on the old spot" is tested with a second apartment (hotels have no build tool). Tests written, run in final session pass.
 
 ## 4. Network warnings
 

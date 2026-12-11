@@ -154,6 +154,32 @@ namespace Mogul.Simulation.Slopes
             NextSlopeId = math.max(NextSlopeId, slope.Id + 1);
         }
 
+        /// <summary>
+        /// Removes slope <paramref name="id"/> and every zone of it no other slope uses (game-play-demolish-move-structures
+        /// design §6). Its id is not given out again. False when there is no such slope.
+        /// </summary>
+        internal bool RemoveSlope(int id)
+        {
+            var slope = FindSlope(id);
+            if (slope == null)
+            {
+                return false;
+            }
+
+            _slopes.Remove(slope);
+            _sections.Remove(id);
+            foreach (var zoneId in new[] { slope.StartZoneId, slope.EndZoneId })
+            {
+                if (!_slopes.Exists(s => s.StartZoneId == zoneId || s.EndZoneId == zoneId))
+                {
+                    _zones.RemoveAll(z => z.Id == zoneId);
+                }
+            }
+
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <summary>Removes every zone and slope (a game being restored).</summary>
         internal void Clear()
         {

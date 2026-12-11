@@ -154,9 +154,9 @@ namespace Mogul.Simulation.Visitors
 
         public int Id { get; }
 
-        public float2 Centre { get; }
+        public float2 Centre { get; private set; }
 
-        public float YawDegrees { get; }
+        public float YawDegrees { get; private set; }
 
         public float2 SizeM { get; }
 
@@ -170,6 +170,13 @@ namespace Mogul.Simulation.Visitors
         public int Capacity => ParkingLotDesign.CapacityOf(Spaces);
 
         public BuildingFootprint Footprint => new BuildingFootprint(Centre, YawDegrees, SizeM);
+
+        /// <summary>Puts the building at a new spot, keeping its id and state (game-play-demolish-move-structures design §8).</summary>
+        internal void MoveTo(float2 centre, float yawDegrees, float floorAltitude)
+        {
+            Centre = centre;
+            YawDegrees = yawDegrees;
+        }
 
         /// <summary>The lot as a finance structure (its parking fee income; game-play-parking-lot-upgrade D7).</summary>
         public Mogul.Simulation.Structures.StructureRef Structure => new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ParkingLot, Id);
@@ -285,6 +292,34 @@ namespace Mogul.Simulation.Visitors
 
                 return sum;
             }
+        }
+
+        /// <summary>Removes the entry with id <paramref name="id"/> and its footprint (game-play-demolish-move-structures design §6); its id is not given out again.</summary>
+        internal bool Remove(int id)
+        {
+            var i = _all.FindIndex(x => x.Id == id);
+            if (i < 0)
+            {
+                return false;
+            }
+
+            _all.RemoveAt(i);
+            _footprints.RemoveAt(i);
+            return true;
+        }
+
+        /// <summary>Moves entry <paramref name="id"/> to a new spot and updates its footprint, keeping its id and state (design §8).</summary>
+        internal bool Relocate(int id, float2 centre, float yawDegrees, float floorAltitude)
+        {
+            var i = _all.FindIndex(x => x.Id == id);
+            if (i < 0)
+            {
+                return false;
+            }
+
+            _all[i].MoveTo(centre, yawDegrees, floorAltitude);
+            _footprints[i] = _all[i].Footprint;
+            return true;
         }
 
         public BuiltParkingLot Find(int id) => _all.Find(l => l.Id == id);

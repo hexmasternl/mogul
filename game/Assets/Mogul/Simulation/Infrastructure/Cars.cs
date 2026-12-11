@@ -188,6 +188,15 @@ namespace Mogul.Simulation.Infrastructure
             _order = null;
         }
 
+        /// <summary>Takes every car of lot <paramref name="lotId"/> out of the system (its lot is demolished) and returns them.</summary>
+        public List<Car> TakeCarsOf(int lotId)
+        {
+            var taken = _cars.FindAll(c => c.LotId == lotId);
+            _cars.RemoveAll(c => c.LotId == lotId);
+            _order = null;
+            return taken;
+        }
+
         public Car OfGroup(int groupId) => _cars.Find(c => c.GroupId == groupId && c.State != CarState.DrivingOut && c.State != CarState.DrivingThrough
                                                          && c.State != CarState.TurningAway);
 

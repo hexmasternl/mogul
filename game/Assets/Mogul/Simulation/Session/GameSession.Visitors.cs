@@ -451,6 +451,7 @@ namespace Mogul.Simulation.Session
                     foreach (var v in _s.Venues.All) { Mix(v.Id + 700_000); Mix(v.Position.HasValue ? 1 : 0); }
                     foreach (var p in _s.ParkingLots.All) { Mix(p.Id + 800_000); Mix(_s.ParkingLots.IsConnected(p.Id) ? 1 : 0); }
                     foreach (var st in _s.Shuttle.Stops) { Mix(st.Id + 1_000_000); }
+                    Mix(_s.StructureRevision); // a demolished or moved structure (game-play-demolish-move-structures)
                     foreach (var ln in _s.Shuttle.Lines) { Mix(ln.Id + 1_100_000); Mix(ln.Buses.Count); Mix(ln.StopIds.Count); Mix((long)ln.LoopLength); }
                     return h;
                 }
