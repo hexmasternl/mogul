@@ -58,9 +58,9 @@ namespace Mogul.Tests.Accommodation
             Assert.AreEqual("8 guests", content.CapacityLabel.text);
             Assert.AreEqual("0 · " + AccommodationDetailsContent.NoGuestsYet, content.OccupationLabel.text);
             Assert.AreEqual("2 stars", content.StarsLabel.text);
-            Assert.AreEqual("Tl 50 per guest", content.NightlyValueLabel.text);
+            Assert.AreEqual("Tl 55 per guest", content.NightlyValueLabel.text);
             Assert.AreEqual("premium, luxury", content.SuitsLabel.text);
-            Assert.AreEqual(50, content.Price);
+            Assert.AreEqual(55, content.Price);
         }
 
         [Test]

@@ -13,7 +13,8 @@
   - Note: `GameSession.NightlyValueOf` reads the session's own `Balance`, so a balance handed to a new game reaches its values.
 - [x] 2.3 EditMode tests: bare Small chalet Tl 40, built-out Small chalet Tl 80, 5-star Large chalet Tl 200, 3-star hostel Tl 60, 1 → 2-star hostel Tl 35 → Tl 45, a value edited in the file reaches a new game
   - Note: tests written in `LodgingNightlyValueTests` (rewritten for the new tables), run in final session pass. The 5-star Large chalet is checked on the table lookup; the built-out Small chalet in a session.
-- [ ] 2.4 Update existing tests that hard-code the old values (Tl 50 chalet, Tl 47.50 guesthouse, Tl 68.75, ÷ 8 chalet and similar)
+- [x] 2.4 Update existing tests that hard-code the old values (Tl 50 chalet, Tl 47.50 guesthouse, Tl 68.75, ÷ 8 chalet and similar)
+  - Note: updated `StarRatingTests` (apartment/hotel table values) and `LodgingDetailsContentTests` (Medium chalet Tl 55); tests run in final session pass.
 
 ## 3. Accept rule
 
