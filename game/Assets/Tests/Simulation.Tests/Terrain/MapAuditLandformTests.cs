@@ -163,10 +163,42 @@ namespace Mogul.Tests.Terrain
         }
 
         [Test]
+        public void BuildableStartArea()
+        {
+            // Gentle ground with a 45° ridge (x 1900–2100 m, 300–500 m above the valley edge) in the start area.
+            Func<float, float, float> ridge = (x, d) =>
+            {
+                var h = Gentle(x, d);
+                if (x >= 1900f && x <= 2100f)
+                {
+                    h += math.max(0f, 100f - math.abs(d - 400f));
+                }
+
+                return h;
+            };
+
+            var gentle = MapAudit.CheckBuildableStartArea(Build(Gentle));
+            Assert.IsTrue(gentle.Passed, gentle.Detail);
+            Assert.AreEqual(0f, MapAudit.MeasureStartArea(Build(Gentle), MapAudit.StartArea).LargestPatch);
+
+            var samples = Build(ridge);
+            var measure = MapAudit.MeasureStartArea(samples, MapAudit.StartArea);
+            Assert.Greater(measure.LargestPatch, 2500f, "the ridge is one large steep patch");
+            Assert.Less(measure.LargestPatch, 80000f, "the patch stays near the ridge");
+            Assert.Greater(measure.Share, 0.85f, "the rest of the start area is gentle");
+            var check = MapAudit.CheckBuildableStartArea(samples);
+            Assert.IsFalse(check.Passed, check.Detail);
+            StringAssert.Contains("x 1", check.Detail, "the report says where the patch is");
+
+            // A 33° face across the whole start area: no patch steeper than 35°, but too little buildable ground.
+            Assert.IsFalse(MapAudit.CheckBuildableStartArea(Build(Profile((5000f, 33f)))).Passed);
+        }
+
+        [Test]
         public void ReportListsEveryCheck()
         {
             var report = MapAudit.RunLandform(Build(Gentle), Array.Empty<float2>());
-            Assert.AreEqual(10, report.Checks.Count);
+            Assert.AreEqual(11, report.Checks.Count);
             StringAssert.Contains(MapAudit.EasyCorridor, report.ToString());
         }
     }

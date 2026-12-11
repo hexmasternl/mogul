@@ -177,6 +177,84 @@ namespace Mogul.Editor.Maps
             Debug.Log("[SnowMask] Written.");
         }
 
+        /// <summary>Batch mode: runs the full audit on the committed map and logs the report and a start-area steepness sketch.</summary>
+        public static void AuditCommittedFromCommandLine()
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.Folder + "BaseMap.asset");
+            var field = definition.LoadHeightField();
+            var samples = new AuditSamples(field, new MapRegions(definition.Settings.Settings));
+            var report = MapAudit.Run(samples, definition.BuildCover());
+            Debug.Log("[BaseMapAudit] committed map\n" + report + "\n" + StartAreaSketch(field));
+        }
+
+        /// <summary>
+        /// Batch mode, for tuning: generates from BaseMapSettings.asset at <c>-spacing</c> metres (default 8), with
+        /// optional field overrides <c>-set Name=Value,Name=Value</c>, and logs the audit and a start-area sketch.
+        /// Writes nothing.
+        /// </summary>
+        public static void TuneFromCommandLine()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            var asset = BaseMapWriter.LoadOrCreateSettings();
+            var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
+            settings.Spacing = 8f;
+            for (var i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "-spacing")
+                {
+                    settings.Spacing = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                }
+                else if (args[i] == "-set")
+                {
+                    foreach (var pair in args[i + 1].Split(','))
+                    {
+                        var parts = pair.Split('=');
+                        var info = typeof(BaseMapSettings).GetField(parts[0]);
+                        info.SetValue(settings, System.Convert.ChangeType(float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture), info.FieldType));
+                    }
+                }
+            }
+
+            var watch = Stopwatch.StartNew();
+            var map = BaseMapGenerator.Generate(settings);
+            var report = MapAudit.Run(map);
+            Debug.Log($"[BaseMapTune] {JsonUtility.ToJson(settings)}\ngenerated at {settings.Spacing} m in {watch.Elapsed.TotalSeconds:F0} s\n"
+                      + report + "\n" + string.Join("\n", map.Warnings) + "\n" + StartAreaSketch(map.Heights));
+        }
+
+        /// <summary>The start area in 40 m cells, north at the top: '.' ≤ 30°, '+' ≤ 35°, '#' steeper; plus column altitudes.</summary>
+        private static string StartAreaSketch(HeightField field)
+        {
+            var a = MapAudit.StartArea;
+            var sb = new System.Text.StringBuilder("Start area steepness (40 m cells, north up)\n");
+            for (var z = a.w + 400f; z >= a.z - 100f; z -= 40f)
+            {
+                sb.Append($"{z,5:0} ");
+                for (var x = a.x - 200f; x <= a.y + 200f; x += 40f)
+                {
+                    var inside = x >= a.x && x <= a.y && z >= a.z && z <= a.w;
+                    var s = field.SteepnessAt(x, z);
+                    var c = s <= 30f ? '.' : s <= 35f ? '+' : '#';
+                    sb.Append(inside ? c : c == '.' ? ',' : c == '+' ? '-' : '%');
+                }
+
+                sb.AppendLine();
+            }
+
+            for (var x = a.x; x <= a.y; x += 200f)
+            {
+                sb.Append($"x {x:0}:");
+                for (var z = a.z; z <= a.w + 400f; z += 50f)
+                {
+                    sb.Append($" {field.AltitudeAt(x, z):0}");
+                }
+
+                sb.AppendLine();
+            }
+
+            return sb.ToString();
+        }
+
         /// <summary>A quick shaded relief with trees, rocks, roads and shacks, for the window.</summary>
         public static Texture2D Preview(GeneratedMap map, int pixels)
         {

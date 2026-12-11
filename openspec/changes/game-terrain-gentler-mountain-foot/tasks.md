@@ -2,7 +2,8 @@
 
 ## 1. Measure the current map
 
-- [ ] 1.1 Add `MapAudit.CheckBuildableStartArea` (share of the start area at 30° or flatter, largest 8-connected patch steeper than 35°, both printed in the report) and run it on the committed base map. Record the before values in `design.md` D4, and adjust the targets in the spec delta if 85% / 2,500 m² turn out unreachable without touching the upper mountain. Verify with an EditMode test that runs the check on a small synthetic height field with a known steep patch.
+- [x] 1.1 Add `MapAudit.CheckBuildableStartArea` (share of the start area at 30° or flatter, largest 8-connected patch steeper than 35°, both printed in the report) and run it on the committed base map. Record the before values in `design.md` D4, and adjust the targets in the spec delta if 85% / 2,500 m² turn out unreachable without touching the upper mountain. Verify with an EditMode test that runs the check on a small synthetic height field with a known steep patch.
+  - Notes: check in `MapAudit.StartArea.cs`, part of `RunLandform` (11 checks). Before: 84.3% at ≤ 30°, largest steep patch 157,072 m² (one band across the start area at z 1024–1264). Targets kept. Batch helpers `BaseMapGeneratorWindow.AuditCommittedFromCommandLine` and `TuneFromCommandLine` (coarse generate with `-set Field=Value` overrides) log the report and a start-area steepness sketch. Test: `MapAuditLandformTests.BuildableStartArea` (full test run in final session pass).
 
 ## 2. Foot reshaping in the generator
 

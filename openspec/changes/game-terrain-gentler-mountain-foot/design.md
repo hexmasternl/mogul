@@ -45,6 +45,8 @@ All new settings default so that the step is a no-op (`FootValleyShift = 0`, ban
 
 The audit report prints both numbers. Task 1 records them for the current map first, so the "before" values are known and the targets can be adjusted in the spec delta if needed.
 
+**Before (committed map, generator version 1, 4 m audit samples):** 84.3% of the start area at 30° or flatter; largest patch steeper than 35° is 157,072 m², at x 1448–2648, z 1024–1264. The "two rock areas" are one band across the whole start area width, where `ValleyAndApron` blends the 5° apron (keep weight from 320 m above the valley edge) into the massif foot over 320 m (z ≈ 880–1200); the ground climbs about 150 m over 200 m there, joined only by a gentler gap at x ≈ 2150–2350. The targets (85%, 2,500 m²) are kept: the band lies wholly below z ≈ 1300, so a gentler foot can remove it without touching the upper mountain.
+
 ### D5. Regenerate and commit, older saves are refused
 
 The map is regenerated through `BaseMapGeneratorWindow` / `BaseMapWriter` and committed with its definition, heights, splat and object data. Forest, rocks, shacks, paths and the service road come from the existing passes, so they follow the new ground. Older saves fail the CRC check and are refused with the existing message. That is accepted because the game is pre-release (see open question).
