@@ -99,6 +99,24 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator SavingWithTheRoadsOverlayOn_ContinuesWithNoOverlayOn()
+        {
+            // game-ui-roads-overlay 4.3: the active overlay is a view setting and never saved.
+            yield return NewGameWithTheSaveFolder();
+            yield return WaitForSaves();
+            Assert.IsTrue(MapOverlayService.Current.SetActive(MapOverlayIds.Roads), "the roads overlay turns on");
+            Assert.AreEqual(MapOverlayIds.Roads, MapOverlayService.Current.ActiveId);
+            yield return SaveAndWait();
+
+            yield return BackToMainMenu();
+            yield return ClickContinue();
+            yield return WaitForGameScene();
+            yield return null;
+            Assert.IsNull(MapOverlayService.Current.Active, "the continued game starts with no overlay on");
+            Assert.IsNotNull(MapOverlayService.Current.Find(MapOverlayIds.Roads), "the roads overlay is there to turn on");
+        }
+
+        [UnityTest]
         public IEnumerator ADamagedSave_LoadsTheBackup()
         {
             yield return NewGameWithTheSaveFolder();
