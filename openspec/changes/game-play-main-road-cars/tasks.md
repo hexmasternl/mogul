@@ -4,7 +4,7 @@
 
 - [x] 1.1 Pick the main road points from the committed base map (west map edge → right turn along the foot of the mountain → right turn → south map edge, turns of at least 60 m radius sampled every 10 m) and store them as `InfrastructureTuning.MainRoad` in place of `ValleyRoad`. Verify with an EditMode test that checks every design D1 constraint against the committed map: at most 5° per segment, at least 1 km inside the start area on the valley floor, clear of the service road and the apron band, and both ends on the map edge.
 - [x] 1.2 Give `RoadNetwork` two map-edge nodes (the fixed road's first and last points), compute reachability from both, and lay the main road in `GameSession` on new game and on load. Verify with tests for the `roads` scenarios *New game*, *Two ends* and *Joined road*.
-- [ ] 1.3 Keep the old valley road stub as a fixed connector on older saves when a player road or lot entrance is joined to it, extended straight to the nearest main road point, and save the legacy marker. Verify with tests for *Road joined to the old stub* and *Nothing on the stub*.
+- [x] 1.3 Keep the old valley road stub as a fixed connector on older saves when a player road or lot entrance is joined to it, extended straight to the nearest main road point, and save the legacy marker. Verify with tests for *Road joined to the old stub* and *Nothing on the stub*.
 
 ## 2. Cars (simulation)
 

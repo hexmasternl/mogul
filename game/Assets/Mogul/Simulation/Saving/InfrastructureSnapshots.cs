@@ -8,9 +8,15 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public sealed class InfrastructureSnapshot
     {
-        /// <summary>Player roads only; the valley road is laid again on load.</summary>
+        /// <summary>Player roads only; the main road (and a legacy stub) is laid again on load.</summary>
         public List<RoadSnapshot> Roads = new List<RoadSnapshot>();
         public int NextRoadId = 1;
+
+        /// <summary>Written by game-play-main-road-cars and later: false in an older save, whose stub may need keeping.</summary>
+        public bool MainRoad;
+
+        /// <summary>The older save's valley road stub is kept as a fixed connector (design D3).</summary>
+        public bool LegacyStub;
         public List<BusStopSnapshot> Stops = new List<BusStopSnapshot>();
         public int NextStopId = 1;
         public List<ShuttleLineSnapshot> Lines = new List<ShuttleLineSnapshot>();
