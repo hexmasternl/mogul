@@ -501,7 +501,10 @@ namespace Mogul.Simulation.Infrastructure
 
                 if (car.State == CarState.DrivingIn)
                 {
-                    Advance(car, dt);
+                    if (Advance(car, dt))
+                    {
+                        (parked ??= new List<Car>()).Add(car); // it reached its bay this step: it pays the fee
+                    }
                 }
                 else if (car.State == CarState.Parked)
                 {

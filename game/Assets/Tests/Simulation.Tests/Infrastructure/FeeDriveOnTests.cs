@@ -10,6 +10,15 @@ namespace Mogul.Tests.Infrastructure
     /// <summary>Cars that won't pay the fee drive on (parking-fees "Cars that won't pay drive on"; game-play-parking-lot-upgrade 4.2).</summary>
     public sealed class FeeDriveOnTests
     {
+        /// <summary>Steps the cars from 06:00 until a car that is not parked is on the road (or 09:30), so a short drive-through is still seen.</summary>
+        private static void RunUntilACar(Mogul.Simulation.Session.GameSession session)
+        {
+            for (var t = VisitorSystem.At(ParkingFeeTests.Day, 6.0); t < VisitorSystem.At(ParkingFeeTests.Day, 9.5) && session.Cars.Cars.All(c => c.State == CarState.Parked); t += 5)
+            {
+                session.Cars.Step(session.Roads, session.ParkingLots, session.Visitors.Registry, t, t + 5);
+            }
+        }
+
         private static VisitorGroup GroupOfThree(Mogul.Simulation.Session.GameSession session, double hour, float tolerance)
         {
             var group = ParkingFeeTests.ChoosingGroup(session, hour, tolerance);
@@ -73,7 +82,7 @@ namespace Mogul.Tests.Infrastructure
             var session = RoadTests.Session(); // no connected lot: nothing has room
             session.SetParkingFee(50);
             GroupOfThree(session, 9.0, 1f);
-            ParkingFeeTests.Run(session, 6.0, 8.5);
+            RunUntilACar(session);
             Assert.AreEqual(1, session.Cars.Cars.Count);
             Assert.AreEqual(CarState.DrivingThrough, session.Cars.Cars[0].State, "drives through as for a full resort");
             Assert.AreEqual(0, session.ResortFeeDriveOnsToday, "not a fee drive-on");
@@ -90,7 +99,7 @@ namespace Mogul.Tests.Infrastructure
 
             session.SetParkingFee(50);
             GroupOfThree(session, 9.0, 1f);
-            ParkingFeeTests.Run(session, 6.0, 8.5);
+            RunUntilACar(session);
             var through = session.Cars.Cars.Count(c => c.State == CarState.DrivingThrough);
             Assert.AreEqual(1, through, "every lot is full: it drives through");
             Assert.AreEqual(0, session.ResortFeeDriveOnsToday);
