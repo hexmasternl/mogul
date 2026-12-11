@@ -11,6 +11,9 @@ namespace Mogul.Simulation.Visitors
         [Mogul.Simulation.Saving.NotSaved("Scratch list for one step.")]
         private readonly List<int> _liftIds = new List<int>();
 
+        /// <summary>The network's lift ids in ascending order, as of the last queue update (statistics: lift minutes).</summary>
+        public IReadOnlyList<int> LiftIds => _liftIds;
+
         /// <summary>The capacity (people per motion hour) a lift's wait is estimated with: its capacity at its line speed.</summary>
         public float CapacityOf(in NetworkLift lift) => lift.CapacityPerHour > 0f ? lift.CapacityPerHour : Tuning.DefaultLiftCapacity;
 

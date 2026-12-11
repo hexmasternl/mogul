@@ -67,6 +67,34 @@ namespace Mogul.Simulation.Session
             }
 
             Statistics.SamplePresent(Visitors.Registry.CountPresent());
+            if (!LiftsOpenAt(now))
+            {
+                return;
+            }
+
+            var lifts = Visitors.LiftIds;
+            for (var i = 0; i < lifts.Count; i++)
+            {
+                var id = lifts[i];
+                var carrying = !Mogul.Simulation.Visitors.LiftQueueStats.IsStopped(Visitors.QueueStats.WaitOf(id));
+                Statistics.CountLiftMinutes(id, minutes, carrying);
+            }
+        }
+
+        /// <summary>
+        /// Whether the lifts are open (design §4): the resort open to the public, a season day (November to April) and
+        /// within the lift opening hours (lift opening to the homeward hour).
+        /// </summary>
+        private bool LiftsOpenAt(long now)
+        {
+            if (!Visitors.OpenToPublic)
+            {
+                return false;
+            }
+
+            var hour = Mogul.Simulation.Visitors.VisitorSystem.HourOf(now);
+            return hour >= VisitorTuning.LiftOpenHour && hour < VisitorTuning.HomewardHour
+                && Mogul.Simulation.Visitors.VisitorSystem.IsSeasonDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(now));
         }
 
         private static long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
