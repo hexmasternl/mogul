@@ -81,6 +81,8 @@ MonoBehaviour:
     Texture: {fileID: 2800000, guid: eae9f18c7f3207d4c849a47a20c12d23, type: 3}
   - Id: parking-lot
     Texture: {fileID: 2800000, guid: 085294548dd5faa46a36a9ea9ab18931, type: 3}
+  - Id: parking-lot-large
+    Texture: {fileID: 2800000, guid: de1a3013c81345746af433bb11658f77, type: 3}
   - Id: retail.ski-rental
     Texture: {fileID: 2800000, guid: a72c76bfe36844d4a88cf69b188c6ac4, type: 3}
   - Id: retail.slope-side-rental
