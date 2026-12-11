@@ -115,7 +115,19 @@
     "kidsGroupLessonValueTaler": 50,
     "adultGroupLessonValueTaler": 60,
     "privateLessonValueTaler": 180,
-    "dayGroupSizeWeights": [15, 35, 20, 30, 4, 3, 2, 1]
+    "dayGroupSizeWeights": [15, 35, 20, 30, 4, 3, 2, 1],
+    "priceReputationWeight": 0.1
+  },
+  "accommodation": {
+    "nightlyValuePerGuest": {
+      "hotel": { "1": 35, "2": 50, "3": 75, "4": 125, "5": 180 },
+      "apartment": { "1": 30, "2": 40, "3": 55, "4": 90, "5": 150 },
+      "guesthouse": { "1": 35, "2": 45, "3": 70, "4": 110 },
+      "hostel": { "1": 35, "2": 45, "3": 60 },
+      "chalet.small": { "2": 40, "3": 50, "4": 65, "5": 80 },
+      "chalet.medium": { "2": 55, "3": 75, "4": 100, "5": 130 },
+      "chalet.large": { "2": 75, "3": 110, "4": 150, "5": 200 }
+    }
   },
   "playerPrices": {
     "liftPasses": { "pass-1d": 45, "pass-3d": 120, "pass-5d": 190, "pass-7d": 250, "pass-season": 450, "min": 0, "max": 999 },
