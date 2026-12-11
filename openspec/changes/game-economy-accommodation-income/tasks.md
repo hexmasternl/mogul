@@ -31,9 +31,10 @@
 
 ## 5. Balance targets
 
-- [ ] 5.1 EditMode test "Accommodation price targets": chalet anchors within their ranges, type order by top value, values rising with the stars
-- [ ] 5.2 EditMode test "New resorts can let their beds": the accepting share of the tolerance range at the start reputation (≥ 45%) and at reputation 50 (≥ 55%)
-- [ ] 5.3 Log per lodging design the full-house night income at its lowest and highest star next to its daily running cost (no assertion), as input for the running-cost open question
+- [x] 5.1 EditMode test "Accommodation price targets": chalet anchors within their ranges, type order by top value, values rising with the stars
+- [x] 5.2 EditMode test "New resorts can let their beds": the accepting share of the tolerance range at the start reputation (≥ 45%) and at reputation 50 (≥ 55%)
+- [x] 5.3 Log per lodging design the full-house night income at its lowest and highest star next to its daily running cost (no assertion), as input for the running-cost open question
+  - Note: all three live in `AccommodationBalanceTargetTests` (one file, one commit); tests written, run in final session pass. The log covers the lodging designs (chalets, guesthouses, hostels); hotels and apartments have a variable room count.
 
 ## 6. Docs
 
