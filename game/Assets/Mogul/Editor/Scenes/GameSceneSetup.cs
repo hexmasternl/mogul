@@ -559,6 +559,7 @@ namespace Mogul.Editor.Scenes
             }
 
             presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.AmenityPrefabSet>(Buildings.AmenityPrefabBuilder.SetPath);
             EditorUtility.SetDirty(presenter);
 
             if (!root.TryGetComponent<Tools.Services.AmenityBuildMode>(out var mode))

@@ -15,7 +15,7 @@
 ## 3. Use the models in the game
 
 - [x] 3.1 `AmenityView.Create` takes an optional prefab set: it uses the model when there is one (plinth and snow handed to the model view, colliders stripped, preview marked) and keeps the code-built placeholder otherwise
-- [ ] 3.2 `AmenityPresenter.Prefabs`, with `AmenityBuildMode` passing it to `AmenityPreview`. `GameSceneSetup.SetUpAmenities` loads the set; re-run the scene setup and commit the Game scene
+- [x] 3.2 `AmenityPresenter.Prefabs`, with `AmenityBuildMode` passing it to `AmenityPreview`. `GameSceneSetup.SetUpAmenities` loads the set; re-run the scene setup and commit the Game scene
 - [ ] 3.3 Play-mode test: a placed amenity and the placement preview show the model, not the placeholder, and the model follows the building snow level
 
 ## 4. Build-card pictures
