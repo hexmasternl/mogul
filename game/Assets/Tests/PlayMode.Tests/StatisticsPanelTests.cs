@@ -251,6 +251,134 @@ namespace Mogul.Tests
             Assert.IsTrue(Panel.ShowsRatingLine, "with a rating the line shows");
         }
 
+
+        // --- Lifts and Slopes (task 5.3) -----------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator RankedByUse_TheBusiestLiftFirst()
+        {
+            yield return NewStatisticsGame(2);
+            var dorfbahn = Session.Lifts.TowLifts[0].Id;
+            var gipfellift = Session.Lifts.TowLifts[1].Id;
+            Seed(3, (s, i) =>
+            {
+                for (var r = 0; r < 300; r++)
+                {
+                    s.RecordRide(dorfbahn);
+                    s.RecordBoarding(dorfbahn, 90);
+                }
+
+                for (var r = 0; r < 100; r++)
+                {
+                    s.RecordRide(gipfellift);
+                }
+
+                s.CountLiftMinutes(dorfbahn, 480, true);
+            });
+            yield return OpenFromTheMenu(false);
+            Click(Panel.Tab(StatisticsTab.Lifts), touch: false);
+            yield return Frames(2);
+            Assert.AreEqual(LiftColumn.Rides, Panel.LiftSort);
+            Assert.AreEqual(2, Panel.LiftRows.Count);
+            Assert.AreEqual(dorfbahn, Panel.LiftRows[0].Id);
+            Assert.AreEqual(900, Panel.LiftRows[0].Rides);
+            Assert.AreEqual(1.5, Panel.LiftRows[0].AverageWaitMinutes.Value, 1e-9);
+            Assert.AreEqual(1.0, Panel.LiftRows[0].Uptime.Value, 1e-9);
+            Assert.AreEqual(gipfellift, Panel.LiftRows[1].Id);
+            Assert.AreEqual(300, Panel.LiftRows[1].Rides);
+            Assert.IsNull(Panel.LiftRows[1].Uptime, "no operating minutes: no data");
+            StringAssert.EndsWith(StatisticsPanel.DescendingGlyph, Panel.LiftHeader(LiftColumn.Rides).text, "the sort is shown by a glyph");
+            foreach (LiftColumn column in Enum.GetValues(typeof(LiftColumn)))
+            {
+                Assert.GreaterOrEqual(Panel.LiftHeader(column).worldBound.height, 44f);
+                Assert.GreaterOrEqual(Panel.LiftHeader(column).worldBound.width, 44f);
+            }
+
+            Assert.GreaterOrEqual(Panel.LiftRowButtons[0].worldBound.height, 44f);
+        }
+
+        [UnityTest]
+        public IEnumerator RankByComplaints_MostFirst_AndAgainLast()
+        {
+            yield return NewStatisticsGame(2);
+            var a = Session.Lifts.TowLifts[0].Id;
+            var b = Session.Lifts.TowLifts[1].Id;
+            Seed(2, (s, i) =>
+            {
+                s.Complain(ComplaintKind.LongWait, StatPlace.Lift(a), 2);
+                s.Complain(ComplaintKind.LiftStopped, StatPlace.Lift(b), 10);
+                s.RecordRide(a);
+            });
+            yield return OpenFromTheMenu(true);
+            Panel.SelectTab(StatisticsTab.Lifts);
+            yield return Frames(2);
+            Assert.AreEqual(a, Panel.LiftRows[0].Id, "by rides at first");
+            Click(Panel.LiftHeader(LiftColumn.Complaints), touch: true);
+            yield return Frames(2);
+            Assert.AreEqual(b, Panel.LiftRows[0].Id, "most complaints first");
+            Assert.AreEqual(20, Panel.LiftRows[0].Complaints);
+            StringAssert.EndsWith(StatisticsPanel.DescendingGlyph, Panel.LiftHeader(LiftColumn.Complaints).text);
+            Assert.IsFalse(Panel.LiftHeader(LiftColumn.Rides).text.EndsWith(StatisticsPanel.DescendingGlyph));
+            Click(Panel.LiftHeader(LiftColumn.Complaints), touch: true);
+            yield return Frames(2);
+            Assert.AreEqual(b, Panel.LiftRows[Panel.LiftRows.Count - 1].Id, "tapping again puts it last");
+            StringAssert.EndsWith(StatisticsPanel.AscendingGlyph, Panel.LiftHeader(LiftColumn.Complaints).text);
+        }
+
+        [UnityTest]
+        public IEnumerator UnusedSlope_IsListedWith0Runs_AtTheBottom()
+        {
+            yield return NewStatisticsGame(1);
+            var slope = SaveFixture.BuildSlopeBesideALift();
+            Assert.IsNotNull(slope, "a slope beside the lift");
+            Seed(2, (s, i) => s.RecordRun(slope.Id + 1_000)); // runs on a slope that no longer stands
+            yield return OpenFromTheMenu(false);
+            Panel.SelectTab(StatisticsTab.Slopes);
+            yield return Frames(2);
+            Assert.AreEqual(SlopeColumn.Runs, Panel.SlopeSort);
+            Assert.AreEqual(Session.SlopeNetwork.Slopes.Count, Panel.SlopeRows.Count, "one row per existing slope only");
+            var last = Panel.SlopeRows[Panel.SlopeRows.Count - 1];
+            Assert.AreEqual(0, Panel.SlopeRows[Panel.SlopeRows.Count - 1].Runs);
+            Assert.AreEqual(slope.Id, last.Id);
+            StringAssert.Contains(Mogul.UI.Build.Terrain.SlopeEditText.ColourName(slope.Colour), last.Colour, "the colour in words");
+            Assert.AreEqual(Session.Statistics.Range(StatRange.ThisSeason).Count, Panel.RunsChart.PointCount);
+        }
+
+        [UnityTest]
+        public IEnumerator TapALift_ClosesThePanel_SelectsIt_AndMovesTheCamera()
+        {
+            yield return NewStatisticsGame(2);
+            var b = Session.Lifts.TowLifts[1].Id;
+            var camera = new RecordingCamera();
+            var real = CameraControls.Current;
+            CameraControls.Current = camera;
+            try
+            {
+                yield return OpenFromTheMenu(false);
+                Panel.SelectTab(StatisticsTab.Lifts);
+                yield return Frames(2);
+                Button row = null;
+                foreach (var r in Panel.LiftRowButtons)
+                {
+                    row = r.name == "statistics-lift-row-" + b ? r : row;
+                }
+
+                Assert.IsNotNull(row);
+                Click(row, touch: true);
+                yield return Frames(4);
+                Assert.IsFalse(Panel.IsOpen);
+                Assert.IsTrue(WorldSelectionHub.Current.HasValue);
+                Assert.AreEqual(new SelectionTarget(SelectionKind.Lift, b), WorldSelectionHub.Current.Value);
+                Assert.IsTrue(camera.Focused.HasValue, "the camera is asked to move, as Show me does");
+                var position = FinancePanel.PositionOf(Session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, b)).Value;
+                Assert.Less(Unity.Mathematics.math.distance(camera.Focused.Value, position), 0.01f);
+            }
+            finally
+            {
+                CameraControls.Current = real;
+            }
+        }
+
         /// <summary>Records the point the panel asks the camera to move to (Show me uses the same call).</summary>
         private sealed class RecordingCamera : ICameraControls
         {
