@@ -13,7 +13,9 @@ namespace Mogul.Presentation.Buildings.Services
     /// made in code from the shared palette — a stone plinth, timber body, pitched roof with a snow layer that follows the
     /// four building snow levels, a door on the front edge and a sign in the kind's colour (blue pass office, green locker
     /// room, white-on-teal toilets) — with two levels of detail (the details drop out at 10 % of the screen). The model is
-    /// a placeholder until art makes Blender models for the prefab builder; it stays within the footprint and the
+    /// the placeholder drawn when no prefab set is given (edit-mode tests); with a set, the Blender model from
+    /// <see cref="AmenityPrefabSet"/> is shown instead (assets-amenity-models task 3.1), and it draws the plinth and
+    /// follows the snow levels itself. The placeholder stays within the footprint and the
     /// triangle budget.
     /// </summary>
     public sealed class AmenityView : MonoBehaviour, IBuildingSnowView
@@ -39,28 +41,65 @@ namespace Mogul.Presentation.Buildings.Services
 
         public IReadOnlyList<Renderer> Renderers => _renderers;
 
-        public BuildingSnowLevel SnowLevel => _override ?? _depthLevel;
+        public BuildingSnowLevel SnowLevel => Model != null ? Model.SnowLevel : _override ?? _depthLevel;
 
-        public BuildingSnowLevel? SnowLevelOverride => _override;
+        public BuildingSnowLevel? SnowLevelOverride => Model != null ? Model.SnowLevelOverride : _override;
+
+        /// <summary>The Blender model, or null when the placeholder is drawn.</summary>
+        public AmenityModelView Model { get; private set; }
 
         public LODGroup Lods { get; private set; }
 
-        public float PlinthDepthM => _plinth != null ? _plinth.localScale.y : 0f;
+        public float PlinthDepthM => Model != null ? Mathf.Max(0f, Model.PlinthDepth) : _plinth != null ? _plinth.localScale.y : 0f;
 
-        public static AmenityView Create(Transform parent, string designId, bool preview = false)
+        public static AmenityView Create(Transform parent, string designId, AmenityPrefabSet prefabs = null, bool preview = false)
         {
             var design = AmenityCatalogue.Get(designId);
             var go = new GameObject(design.Name);
             go.transform.SetParent(parent, false);
             var view = go.AddComponent<AmenityView>();
             view.DesignId = designId;
-            view.Build(design);
+            var prefab = prefabs != null ? prefabs.Get(designId) : null;
+            if (prefab != null)
+            {
+                view.UseModel(prefab, preview);
+            }
+            else
+            {
+                view.Build(design);
+            }
+
             if (preview)
             {
                 view.SetSnowLevelOverride(BuildingSnowLevel.None);
             }
 
             return view;
+        }
+
+        /// <summary>
+        /// Shows the prefab's model: a preview is marked before the model is first enabled (so it never joins the
+        /// building snow views), colliders are switched off and the model's renderers are gathered for the preview tint.
+        /// </summary>
+        private void UseModel(AmenityModelView prefab, bool preview)
+        {
+            var active = gameObject.activeSelf;
+            gameObject.SetActive(false);
+            Model = Instantiate(prefab, transform);
+            Model.name = prefab.name;
+            if (preview)
+            {
+                Model.MarkAsPreview();
+            }
+
+            foreach (var collider in Model.GetComponentsInChildren<Collider>(true))
+            {
+                collider.enabled = false;
+            }
+
+            Model.GetComponentsInChildren(true, _renderers);
+            Lods = Model.GetComponent<LODGroup>();
+            gameObject.SetActive(active);
         }
 
         /// <summary>The triangles of the detailed level.</summary>
@@ -139,6 +178,12 @@ namespace Mogul.Presentation.Buildings.Services
         {
             transform.SetPositionAndRotation(new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y), Quaternion.Euler(0f, yawDegrees, 0f));
             var depth = math.max(0f, floorAltitude - minGroundAltitude) + ServiceBuildingView.PlinthBelowM;
+            if (Model != null)
+            {
+                Model.BuildPlinth(depth);
+                return;
+            }
+
             var scale = _plinth.localScale;
             _plinth.localScale = new Vector3(scale.x, depth, scale.z);
             _plinth.localPosition = new Vector3(_plinth.localPosition.x, -depth * 0.5f, _plinth.localPosition.z);
@@ -150,12 +195,24 @@ namespace Mogul.Presentation.Buildings.Services
         public void SetSnowLevel(BuildingSnowLevel level)
         {
             _depthLevel = level;
+            if (Model != null)
+            {
+                Model.SetSnowLevel(level);
+                return;
+            }
+
             ApplySnow();
         }
 
         public void SetSnowLevelOverride(BuildingSnowLevel? level)
         {
             _override = level;
+            if (Model != null)
+            {
+                Model.SetSnowLevelOverride(level);
+                return;
+            }
+
             ApplySnow();
         }
 
@@ -172,7 +229,14 @@ namespace Mogul.Presentation.Buildings.Services
             }
         }
 
-        private void OnEnable() => BuildingSnowViews.Register(this);
+        // With a model, the model registers itself; this view then stays out of the building snow views.
+        private void OnEnable()
+        {
+            if (Model == null)
+            {
+                BuildingSnowViews.Register(this);
+            }
+        }
 
         private void OnDisable() => BuildingSnowViews.Unregister(this);
 

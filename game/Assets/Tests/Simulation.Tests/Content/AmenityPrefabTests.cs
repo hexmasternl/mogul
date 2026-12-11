@@ -139,5 +139,37 @@ namespace Mogul.Tests.Content
                 Object.DestroyImmediate(instance.gameObject);
             }
         }
+
+        [Test]
+        public void View_UsesThePrefab_AndBuildsThePlinthWhenPlaced()
+        {
+            var parent = new GameObject("Amenity test");
+            try
+            {
+                var view = AmenityView.Create(parent.transform, AmenityCatalogue.PassOfficeId, Set);
+                Assert.IsNotNull(view.Model, "the model, not the placeholder");
+                Assert.AreEqual(AmenityCatalogue.PassOfficeId, view.Model.DesignId);
+                CollectionAssert.IsNotEmpty(view.Renderers);
+                Assert.IsEmpty(view.GetComponentsInChildren<Collider>(true).Where(c => c.enabled), "no live colliders");
+                view.PlaceAt(new Unity.Mathematics.float2(10f, 20f), 90f, 1500f, 1498f);
+                Assert.AreEqual(2f + ServiceBuildingView.PlinthBelowM, view.PlinthDepthM, 1e-4f);
+                Assert.IsNotNull(view.Model.Plinth.sharedMesh, "plinth mesh");
+                view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
+                Assert.IsTrue(view.Model.HeavyCap.activeSelf, "the model follows the snow level");
+                Assert.AreEqual(BuildingSnowLevel.Heavy, view.SnowLevel);
+
+                var preview = AmenityView.Create(parent.transform, AmenityCatalogue.ToiletsId, Set, preview: true);
+                Assert.IsTrue(preview.Model.IsPreview, "a preview model stays out of the snow views");
+                Assert.AreEqual(BuildingSnowLevel.None, preview.SnowLevel);
+
+                var fallback = AmenityView.Create(parent.transform, AmenityCatalogue.LockersId);
+                Assert.IsNull(fallback.Model, "without a prefab set the placeholder is drawn");
+                CollectionAssert.IsNotEmpty(fallback.Renderers);
+            }
+            finally
+            {
+                Object.DestroyImmediate(parent);
+            }
+        }
     }
 }
