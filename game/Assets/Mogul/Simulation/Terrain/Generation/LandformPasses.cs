@@ -240,6 +240,65 @@ namespace Mogul.Simulation.Terrain.Generation
         }
 
         /// <summary>
+        /// Pass 5b (game-terrain-gentler-mountain-foot): reshape the foot of the mountain across the start area.
+        /// Below the top line <c>FootTopZ</c>, each column of the band becomes the smooth maximum of the apron ramp
+        /// (from the shifted valley edge) and a straight climb at <c>FootTargetGradeDegrees</c> down from the
+        /// unchanged ground at the top line, joined to that ground over <c>FootTopBlend</c> and eased in and out
+        /// over the band's side blend. Runs straight after the valley and apron levelling, so it owns the whole
+        /// profile of the band; ground from the top line north and outside the band keeps its height.
+        /// </summary>
+        public static void MountainFoot(GeneratedMap map)
+        {
+            var s = map.Settings;
+            var field = map.Heights;
+            if (s.FootTopZ <= 0f)
+            {
+                return;
+            }
+
+            var rng = TerrainNoise.Rng(s.Seed, 6);
+            var detailOffset = rng.NextFloat2(-5000f, 5000f);
+            var grade = math.tan(math.radians(s.FootTargetGradeDegrees));
+            var apronSlope = math.tan(math.radians(s.ApronGradeDegrees));
+            var topIndex = math.clamp((int)math.round(s.FootTopZ / field.Spacing), 0, field.SizeZ - 1);
+            var top = topIndex * field.Spacing;
+            var topBlend = math.max(1e-3f, s.FootTopBlend);
+
+            for (var xi = 0; xi < field.SizeX; xi++)
+            {
+                var x = xi * field.Spacing;
+                var weight = map.Regions.FootWeight(x);
+                if (weight <= 0f)
+                {
+                    continue;
+                }
+
+                var topHeight = field[xi, topIndex];
+                for (var zi = 0; zi < topIndex; zi++)
+                {
+                    var z = zi * field.Spacing;
+                    var above = map.Regions.DistanceAboveValleyEdge(x, z);
+                    var apron = MapAltitude.ValleyFloor + ApronRamp(above, apronSlope, s.ApronRampLength);
+                    var climb = topHeight - grade * (top - z);
+                    var curve = TerrainNoise.SmoothMax(apron, climb, s.FootJoinBlend);
+                    var current = field[xi, zi];
+
+                    // Keep the valley's micro relief from the levelling pass (it fades out 50 m above the edge).
+                    if (above < 50f)
+                    {
+                        curve += current - apron;
+                    }
+
+                    var join = math.smoothstep(top - topBlend, top, z);
+                    var detail = s.FootDetailAmplitude * noise.snoise(new float2(x, z) / s.FootDetailWavelength + detailOffset)
+                                 * math.smoothstep(0f, s.ApronDepth, above) * (1f - join);
+                    var reshaped = math.lerp(curve + detail, current, join);
+                    field[xi, zi] = math.lerp(current, reshaped, weight);
+                }
+            }
+        }
+
+        /// <summary>
         /// Pass 6: plan a winding route from the apron to the treeline over gentle ground and carve
         /// it into a level-across corridor whose gradient never exceeds the limit.
         /// </summary>

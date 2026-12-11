@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq;
 using Mogul.Simulation.Terrain.Generation;
 using NUnit.Framework;
+using Unity.Mathematics;
 
 namespace Mogul.Tests.Terrain
 {
@@ -20,6 +21,78 @@ namespace Mogul.Tests.Terrain
         private static GeneratedMap _defaults;
 
         private static GeneratedMap Defaults => _defaults ??= BaseMapGenerator.Generate(new BaseMapSettings { Spacing = 8f });
+
+        private static BaseMapSettings FootOn() => new BaseMapSettings
+        {
+            Spacing = 8f,
+            FootTopZ = 1500f,
+            FootTopBlend = 60f,
+            FootValleyShift = 80f,
+            FootTargetGradeDegrees = 22f,
+            FootDetailAmplitude = 3f,
+        };
+
+        [Test]
+        public void UpperMountainUnchanged_OnlyTheBandDiffers()
+        {
+            var on = FootOn();
+            var with = BaseMapGenerator.GenerateLandform(on).Heights;
+            var without = BaseMapGenerator.GenerateLandform(new BaseMapSettings { Spacing = 8f }).Heights;
+            int outside = 0, inside = 0, changedInside = 0;
+            for (var z = 0; z < with.SizeZ; z++)
+            {
+                for (var x = 0; x < with.SizeX; x++)
+                {
+                    var px = x * with.Spacing;
+                    var pz = z * with.Spacing;
+                    if (pz >= on.FootTopZ + with.Spacing || px < on.FootMinX - on.FootSideBlend || px > on.FootMaxX + on.FootSideBlend)
+                    {
+                        outside++;
+                        Assert.AreEqual(without[x, z], with[x, z], 0.01f, $"unchanged at ({px}, {pz})");
+                    }
+                    else if (px >= on.FootMinX && px <= on.FootMaxX && pz > 900f && pz < on.FootTopZ - on.FootTopBlend)
+                    {
+                        inside++;
+                        if (math.abs(without[x, z] - with[x, z]) > 1f)
+                        {
+                            changedInside++;
+                        }
+                    }
+                }
+            }
+
+            Assert.Greater(outside, with.Heights.Length / 2);
+            Assert.Greater(changedInside, inside / 2, "the foot band is reshaped");
+        }
+
+        [Test]
+        public void SameFootSettingsGiveTheSameMapTwice()
+        {
+            var first = BaseMapGenerator.GenerateLandform(FootOn()).Heights.Heights;
+            var second = BaseMapGenerator.GenerateLandform(FootOn()).Heights.Heights;
+            Assert.AreEqual(first.Length, second.Length);
+            for (var i = 0; i < first.Length; i++)
+            {
+                Assert.AreEqual(first[i], second[i], 0.01f, $"sample {i}");
+            }
+        }
+
+        [Test]
+        public void ReshapedFoot_IsNoSteeperThanItsTargetGrade()
+        {
+            var on = FootOn();
+            var field = BaseMapGenerator.GenerateLandform(on).Heights;
+            var steepest = 0f;
+            for (var z = 160f; z <= 1350f; z += 16f)
+            {
+                for (var x = on.FootMinX + 32f; x <= on.FootMaxX - 32f; x += 16f)
+                {
+                    steepest = math.max(steepest, field.SteepnessAt(x, z));
+                }
+            }
+
+            Assert.Less(steepest, 30f, "the start area below the band's top line is buildable for a tow lift");
+        }
 
         [Test]
         public void ValleyEdge_ShiftsSouthAcrossTheStartAreaOnly()
