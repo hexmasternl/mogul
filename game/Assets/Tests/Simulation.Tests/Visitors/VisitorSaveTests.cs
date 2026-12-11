@@ -51,7 +51,7 @@ namespace Mogul.Tests.Visitors
             var built = new BuildParkingLotCommand(spot, 0f).Execute(session);
             if (built.Built)
             {
-                return built.Lot;
+                return Connect(session, built.Lot);
             }
 
             for (var z = 120f; z <= 400f; z += 40f)
@@ -64,7 +64,7 @@ namespace Mogul.Tests.Visitors
                         var result = new BuildParkingLotCommand(at, 0f).Execute(session);
                         if (result.Built)
                         {
-                            return result.Lot;
+                            return Connect(session, result.Lot);
                         }
                     }
                 }
@@ -72,6 +72,22 @@ namespace Mogul.Tests.Visitors
 
             Assert.Fail("no spot for a parking lot in the save test world");
             return null;
+        }
+
+        /// <summary>
+        /// Joins a test lot to the road network with a straight road from the nearest reachable road point to its road end
+        /// (game-play-parking-roads-shuttle: only connected lots receive day visitors). The road rules are skipped: the save
+        /// test world is a 10° slope, steeper than any road may be.
+        /// </summary>
+        public static BuiltParkingLot Connect(GameSession session, BuiltParkingLot lot)
+        {
+            if (lot != null && !session.IsLotConnected(lot) && session.Roads.Nearest(lot.RoadEnd, out var point, out _, out _, true))
+            {
+                session.Roads.Add(new[] { point, lot.RoadEnd });
+                session.UpdateLotConnections();
+            }
+
+            return lot;
         }
 
         [Test]

@@ -40,13 +40,16 @@ namespace Mogul.Simulation.Session
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
             Finance = new Mogul.Simulation.Economy.Finance.FinanceRecords(Ledger, () => Calendar.LocalDateTime);
+            InitBanking(); // after Finance: the bank reads the records and its collateral listens to the ledger
             Visitors.Money = Balance.Visitors; // visitor money numbers from this game's balance (game-economy-balance-parameters 3.4)
+            Visitors.SeasonPassTuning = Balance.SeasonPasses; // the season pass sale and holder rates (game-play-lift-pass-types-periods)
             Visitors.InstructorWagePerDayTaler = Balance.Staff.InstructorWagePerDayTaler;
             Visitors.LiftRide += id => Finance.RecordRide(id);
             Visitors.DayRated += rating => ResortValue.RecordDayRating(rating); // visitor day ratings feed tonight's reputation update
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
+            Visitors.WaitForBus = (v, line, from, to) => Shuttle.Wait(v, line, from, to); // visitors queue at stops (game-play-parking-roads-shuttle)
             InitProgression();
             InitMilestones();
         }
@@ -365,7 +368,10 @@ namespace Mogul.Simulation.Session
             Calendar.Advance(Clock.StepSeconds);
             if (Mogul.Simulation.Time.GameCalendar.DayIndexAt(before) != Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds))
             {
-                Finance.OnDayChanged(Calendar.LocalDateTime, Ledger.BalanceTaler, LiftRiseMetres);
+                var closing = Ledger.BalanceTaler;
+                Finance.OnDayChanged(Calendar.LocalDateTime, closing, LiftRiseMetres);
+                Bank.NotificationTime = Calendar.GameSeconds;
+                Bank.OnDayChanged(Calendar.LocalDateTime, closing); // after the records: payments and debt rules book into the new day
             }
 
             AccrueRunningCosts(Calendar.GameSeconds - before);

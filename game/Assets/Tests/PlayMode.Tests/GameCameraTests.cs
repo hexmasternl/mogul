@@ -69,7 +69,8 @@ namespace Mogul.Tests
             Assert.That(PlayArea.Current.Revealed.Count, Is.EqualTo(3));
 
             Click(GameUi.Root.Q<Button>("main-menu"));
-            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu");
+            // Leaving saves first on a worker thread; batch-mode frames are short, so allow more than the default 300.
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu", 3000);
             Assert.That(PlayArea.Current, Is.Null, "leaving the game clears the play area");
             Assert.That(CameraControls.Current, Is.Null, "and the camera controls");
             yield return null;

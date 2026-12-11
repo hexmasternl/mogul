@@ -215,8 +215,10 @@ namespace Mogul.UI.Hud
                     Goals.SetCompact(false);
                 }
             }
-            else if (Weather.Compact && width - Weather.WindWidth >= MinCentreWidth)
+            else if (Weather.Compact && width - Weather.WindWidth >= MinCentreWidth + 24f)
             {
+                // Slack for the wind label's gap (about 10 px beyond WindWidth): without it the centre lands just under
+                // MinCentreWidth, the row wraps, and the wind flips back and forth in one layout pass.
                 Weather.SetCompact(false);
             }
 

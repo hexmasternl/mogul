@@ -8,6 +8,9 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public Vec2 Centre = new Vec2();
         public float YawDegrees;
+
+        /// <summary>Side lengths (format 35); null in older saves, which load as 40 × 25 m.</summary>
+        public Vec2 Size;
     }
 
     /// <summary>
@@ -177,6 +180,9 @@ namespace Mogul.Simulation.Saving
         /// </summary>
         public long PassUntilDay = long.MinValue;
         public long WentWithoutPassDay = -1;
+
+        /// <summary>A local season-pass holder (format 33, game-play-lift-pass-types-periods; older saves: false).</summary>
+        public bool IsSeasonHolder;
         public string SalesKind = "";
         public int SalesId;
         public int SalesPhase;
@@ -241,6 +247,12 @@ namespace Mogul.Simulation.Saving
         public List<AmenityLineSnapshot> ToiletLines = new List<AmenityLineSnapshot>();
         public List<RetailCountSnapshot> ToiletVisits = new List<RetailCountSnapshot>();
         public int LockerPrice = 5;
+
+        /// <summary>Passes sold per pass type today and this season (format 33; older saves: null, no counts).</summary>
+        public PassCountsSnapshot PassCounts;
+
+        /// <summary>This season's season pass sale (format 33; older saves: null, the sale still to come).</summary>
+        public SeasonPassesSnapshot SeasonPasses;
     }
 
     /// <summary>A line at a sales point or toilet: its structure, serving credit and visitors in order.</summary>
@@ -449,5 +461,26 @@ namespace Mogul.Simulation.Saving
         public long Day;
         public int RentalId;
         public bool Refused;
+    }
+}
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>Passes sold per pass id today and this season, with the day and season they belong to (format 33).</summary>
+    public sealed class PassCountsSnapshot
+    {
+        public long Day = -1;
+        public int SeasonYear = -1;
+        public System.Collections.Generic.SortedDictionary<string, int> Today = new System.Collections.Generic.SortedDictionary<string, int>(System.StringComparer.Ordinal);
+        public System.Collections.Generic.SortedDictionary<string, int> Season = new System.Collections.Generic.SortedDictionary<string, int>(System.StringComparer.Ordinal);
+    }
+
+    /// <summary>The season pass sale: the season (−1: none yet), its day, the passes sold and their price (format 33).</summary>
+    public sealed class SeasonPassesSnapshot
+    {
+        public int SeasonYear = -1;
+        public long SaleDay = -1;
+        public int Sold;
+        public int PriceTaler;
     }
 }

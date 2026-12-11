@@ -31,6 +31,11 @@ namespace Mogul.UI.Hud
         public const string BalanceHint = "Tap the line to see a day";
         public const string ResultHint = "Tap a bar to see a month";
         public const string NothingYetText = "Nothing booked yet in this period.";
+        public const string BankText = "Bank";
+        public const string BankIconClass = "hud-icon--finances";
+        public const string BankWarningIconClass = "hud-icon--warning";
+        public const string FinancingHeading = "Financing";
+        public const string FinancingCaption = "Borrowing and repaying loan principal is not profit or loss.";
 
         /// <summary>The least real time between two refreshes while open (ms).</summary>
         public const int RefreshIntervalMs = 1000;
@@ -90,6 +95,19 @@ namespace Mogul.UI.Hud
                 tabs.Add(_tabs[i]);
             }
 
+            // The Bank button next to the period tabs (finance-panel "Bank button"): an icon and its label, 44 x 44 at least.
+            BankButton = new Button(ChooseBank) { name = "finance-bank" };
+            BankButton.AddToClassList("mogul-button");
+            BankButton.AddToClassList("finance__bank");
+            BankIcon = new VisualElement { name = "finance-bank-icon", pickingMode = PickingMode.Ignore };
+            BankIcon.AddToClassList("hud-icon");
+            BankIcon.AddToClassList(BankIconClass);
+            var bankLabel = new Label(BankText) { pickingMode = PickingMode.Ignore };
+            bankLabel.AddToClassList("finance__bank-label");
+            BankButton.Add(BankIcon);
+            BankButton.Add(bankLabel);
+            tabs.Add(BankButton);
+
             CloseButton.clicked += Close;
             SortButton.clicked += FlipSort;
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
@@ -134,6 +152,21 @@ namespace Mogul.UI.Hud
         public VisualElement Structures { get; }
 
         public bool IsOpen { get; private set; }
+
+        /// <summary>The Bank button next to the tabs: closes this panel and opens the Bank panel.</summary>
+        public Button BankButton { get; }
+
+        /// <summary>The Bank button's icon: the warning icon while overdrawn, under a bankruptcy warning or in administration.</summary>
+        public VisualElement BankIcon { get; }
+
+        /// <summary>Whether the Bank button carries the warning icon.</summary>
+        public bool BankMarked => BankIcon.ClassListContains(BankWarningIconClass);
+
+        /// <summary>Opens the Bank panel; the Game scene sets it.</summary>
+        public Action OpenBank { get; set; }
+
+        /// <summary>The Financing group of the selected period, or null when it is hidden (no loan money moved).</summary>
+        public VisualElement FinancingGroup { get; private set; }
 
         /// <summary>The period shown.</summary>
         public FinancePeriod SelectedPeriod { get; private set; } = FinancePeriod.Today;
@@ -257,6 +290,13 @@ namespace Mogul.UI.Hud
             Refresh();
         }
 
+        /// <summary>The Bank button: this panel closes, then the Bank panel opens (one top popup at a time).</summary>
+        public void ChooseBank()
+        {
+            Close();
+            OpenBank?.Invoke();
+        }
+
         /// <summary>Flips the structure list between best first and worst first.</summary>
         public void FlipSort()
         {
@@ -283,6 +323,9 @@ namespace Mogul.UI.Hud
             ExpensesLabel.text = "Expenses " + HudFormat.Taler(totals.Expenses);
             ResultLabel.text = FinanceFormat.Result(totals.Result);
             RefreshRows(totals);
+            var inDebt = session.BalanceTaler < 0 || session.Bank.Status != Mogul.Simulation.Economy.Banking.DebtStatus.Normal;
+            BankIcon.EnableInClassList(BankWarningIconClass, inDebt);
+            BankIcon.EnableInClassList(BankIconClass, !inDebt);
 
             Balance.SetData(finance.ClosingBalances, finance.DayOfSeason, session.BalanceTaler, new DateTime(finance.SeasonStartYear, 11, 1));
             var results = new long[12];
@@ -415,6 +458,7 @@ namespace Mogul.UI.Hud
             _amounts.Clear();
             AddRows(totals, true);
             AddRows(totals, false);
+            AddFinancing(totals);
             if (_amounts.Count == 0)
             {
                 var none = new Label(NothingYetText) { pickingMode = PickingMode.Ignore };
@@ -423,13 +467,50 @@ namespace Mogul.UI.Hud
             }
         }
 
+        /// <summary>The Financing group below the expenses (finance-panel "Financing rows"), hidden when both rows are zero.</summary>
+        private void AddFinancing(PeriodTotals totals)
+        {
+            FinancingGroup = null;
+            if (totals.Of(FinanceCategory.LoanReceived) == 0 && totals.Of(FinanceCategory.LoanRepaid) == 0)
+            {
+                return;
+            }
+
+            FinancingGroup = new VisualElement { name = "finance-financing", pickingMode = PickingMode.Ignore };
+            var h = new Label(FinancingHeading) { pickingMode = PickingMode.Ignore };
+            h.AddToClassList("caption");
+            h.AddToClassList("finance__row-heading");
+            FinancingGroup.Add(h);
+            foreach (var category in new[] { FinanceCategory.LoanReceived, FinanceCategory.LoanRepaid })
+            {
+                var row = new VisualElement { name = "finance-row-" + category.ToString().ToLowerInvariant(), pickingMode = PickingMode.Ignore };
+                row.AddToClassList("finance__row");
+                var name = new Label(FinanceCategories.DisplayName(category)) { pickingMode = PickingMode.Ignore };
+                name.AddToClassList("body");
+                name.AddToClassList("finance__row-name");
+                var value = new Label(HudFormat.Taler(totals.Of(category))) { pickingMode = PickingMode.Ignore };
+                value.AddToClassList("body");
+                value.AddToClassList("finance__row-amount");
+                row.Add(name);
+                row.Add(value);
+                FinancingGroup.Add(row);
+                _amounts[category] = value;
+            }
+
+            var note = new Label(FinancingCaption) { name = "finance-financing-caption", pickingMode = PickingMode.Ignore };
+            note.AddToClassList("caption");
+            note.AddToClassList("finance__note");
+            FinancingGroup.Add(note);
+            Rows.Add(FinancingGroup);
+        }
+
         private void AddRows(PeriodTotals totals, bool income)
         {
             var heading = false;
             foreach (var category in FinanceCategories.All)
             {
                 var amount = totals.Of(category);
-                if (FinanceCategories.IsIncome(category) != income || amount == 0)
+                if (FinanceCategories.KindOf(category) != (income ? FinanceCategoryKind.Income : FinanceCategoryKind.Expense) || amount == 0)
                 {
                     continue;
                 }

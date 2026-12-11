@@ -21,6 +21,9 @@ namespace Mogul.Simulation.Visitors
         Building,
 
         ParkingLot,
+
+        /// <summary>A shuttle bus stop (game-play-parking-roads-shuttle).</summary>
+        BusStop,
     }
 
     public enum NetworkEdgeKind
@@ -39,6 +42,9 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Walking between places in the valley or within the walk radius.</summary>
         Walk,
+
+        /// <summary>Riding a shuttle line from one stop to another (RefId: the line; design D6).</summary>
+        Bus,
     }
 
     public enum NetworkPlaceKind
@@ -287,6 +293,9 @@ namespace Mogul.Simulation.Visitors
         public PisteColour Colour;
 
         public float Length;
+
+        /// <summary>The route cost in seconds (design D6): length over the walking speed, or the bus time for a bus edge.</summary>
+        public float Cost;
     }
 
     /// <summary>
@@ -328,6 +337,12 @@ namespace Mogul.Simulation.Visitors
 
         public int Zone(int zoneId) => _byRef.TryGetValue((NetworkNodeKind.Zone, zoneId), out var n) ? n : -1;
 
+        /// <summary>The node of a bus stop (-1 when none).</summary>
+        public int BusStop(int stopId) => _byRef.TryGetValue((NetworkNodeKind.BusStop, stopId), out var n) ? n : -1;
+
+        /// <summary>Walking speed the edge costs are built with (m/s).</summary>
+        public float WalkSpeed { get; internal set; } = 1.2f;
+
         public int Place(NetworkPlaceKind kind, int id) => _places.TryGetValue((kind, id), out var n) ? n : -1;
 
         /// <summary>Whether a visitor of <paramref name="skill"/> can get down from <paramref name="node"/>.</summary>
@@ -353,9 +368,10 @@ namespace Mogul.Simulation.Visitors
             return node.Index;
         }
 
-        internal int AddEdge(NetworkEdgeKind kind, int from, int to, int refId, PisteColour colour, float length)
+        internal int AddEdge(NetworkEdgeKind kind, int from, int to, int refId, PisteColour colour, float length, float cost = -1f)
         {
-            var edge = new NetworkEdge { Index = Edges.Count, Kind = kind, From = from, To = to, RefId = refId, Colour = colour, Length = length };
+            var edge = new NetworkEdge { Index = Edges.Count, Kind = kind, From = from, To = to, RefId = refId, Colour = colour, Length = length,
+                Cost = cost >= 0f ? cost : length / WalkSpeed };
             Edges.Add(edge);
             Nodes[from].Out.Add(edge.Index);
             return edge.Index;
@@ -416,10 +432,11 @@ namespace Mogul.Simulation.Visitors
         }
 
         public static ResortNetwork Build(IReadOnlyList<NetworkLift> lifts, ISlopeSource slopes, IReadOnlyList<NetworkPlace> places,
-            Func<float2, bool> inValley = null, VisitorTuning tuning = null)
+            Func<float2, bool> inValley = null, VisitorTuning tuning = null, IReadOnlyList<NetworkStop> stops = null,
+            IReadOnlyList<NetworkBusEdge> buses = null)
         {
             tuning ??= VisitorTuning.CreateDefault();
-            var net = new ResortNetwork();
+            var net = new ResortNetwork { WalkSpeed = math.max(0.1f, tuning.WalkSpeed) };
             var walkable = new List<int>();
             foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
             {
@@ -540,6 +557,7 @@ namespace Mogul.Simulation.Visitors
                 }
             }
 
+            ShuttleNetwork.Add(net, stops, buses, placeNodes, walkable);
             ComputeEasiestWayDown(net);
             net.HasSkiLoop = ComputeLoop(net);
             return net;
@@ -587,7 +605,8 @@ namespace Mogul.Simulation.Visitors
             {
                 value[i] = ResortNetwork.NoWayDown;
                 var node = net.Nodes[i];
-                if (node.Kind == NetworkNodeKind.LiftBase || node.Kind == NetworkNodeKind.Building || node.Kind == NetworkNodeKind.ParkingLot)
+                if (node.Kind == NetworkNodeKind.LiftBase || node.Kind == NetworkNodeKind.Building || node.Kind == NetworkNodeKind.ParkingLot
+                    || node.Kind == NetworkNodeKind.BusStop)
                 {
                     value[i] = -1;
                 }

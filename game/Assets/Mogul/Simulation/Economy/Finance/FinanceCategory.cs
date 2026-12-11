@@ -26,27 +26,50 @@ namespace Mogul.Simulation.Economy.Finance
         Snowmaking = 11,
         Loans = 12,
         OtherExpenses = 13,
+
+        // Financing (game-play-bank-loans design §5): neither income nor expense.
+        LoanReceived = 14,
+        LoanRepaid = 15,
+    }
+
+    /// <summary>Whether a category is income, an expense or a financing movement (loan principal in or out).</summary>
+    public enum FinanceCategoryKind
+    {
+        Income,
+        Expense,
+        Financing,
     }
 
     /// <summary>Classification and display names of the finance categories.</summary>
     public static class FinanceCategories
     {
         /// <summary>The number of categories.</summary>
-        public const int Count = 14;
+        public const int Count = 16;
 
         private static readonly string[] Names =
         {
             "Lift passes", "Accommodation", "Food & drink", "Ski school", "Rentals", "Other income",
             "Construction", "Land & permits", "Running costs", "Wages", "Research", "Snowmaking", "Loans", "Other expenses",
+            "Loan received", "Loan repaid",
         };
 
-        /// <summary>Whether <paramref name="category"/> is an income category (otherwise an expense).</summary>
+        /// <summary>Whether <paramref name="category"/> is an income category.</summary>
         public static bool IsIncome(FinanceCategory category) => category <= FinanceCategory.OtherIncome;
+
+        /// <summary>Whether <paramref name="category"/> is a financing movement (Loan received, Loan repaid): never income or expense.</summary>
+        public static bool IsFinancing(FinanceCategory category) => category >= FinanceCategory.LoanReceived;
+
+        /// <summary>Whether <paramref name="category"/> is an expense category.</summary>
+        public static bool IsExpense(FinanceCategory category) => !IsIncome(category) && !IsFinancing(category);
+
+        /// <summary>The kind of <paramref name="category"/>: exactly one of income, expense or financing.</summary>
+        public static FinanceCategoryKind KindOf(FinanceCategory category) =>
+            IsIncome(category) ? FinanceCategoryKind.Income : IsFinancing(category) ? FinanceCategoryKind.Financing : FinanceCategoryKind.Expense;
 
         /// <summary>The name shown to the player.</summary>
         public static string DisplayName(FinanceCategory category) => Names[(int)category];
 
-        /// <summary>Every category in display order: income first, then expenses.</summary>
+        /// <summary>Every category in display order: income first, then expenses, then financing.</summary>
         public static FinanceCategory[] All { get; } = BuildAll();
 
         private static FinanceCategory[] BuildAll()
@@ -83,8 +106,11 @@ namespace Mogul.Simulation.Economy.Finance
         /// <summary>The structure the booking belongs to; null for resort-wide bookings.</summary>
         public StructureRef? Structure { get; }
 
-        /// <summary>The booking's contribution to its category total: income positive for income categories, spent amount for expense categories.</summary>
-        public long CategoryAmount => FinanceCategories.IsIncome(Category) ? Amount : -Amount;
+        /// <summary>
+        /// The booking's contribution to its category total: income positive for income categories, spent amount for
+        /// expense categories, the money received for Loan received and the principal paid for Loan repaid.
+        /// </summary>
+        public long CategoryAmount => FinanceCategories.IsIncome(Category) || Category == FinanceCategory.LoanReceived ? Amount : -Amount;
 
         /// <summary>An expense of <paramref name="expenseTaler"/> (the balance drops).</summary>
         public static FinanceBooking Expense(long expenseTaler, FinanceCategory category, StructureRef? structure = null) =>

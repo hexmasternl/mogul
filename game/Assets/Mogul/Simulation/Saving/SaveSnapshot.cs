@@ -120,6 +120,12 @@ namespace Mogul.Simulation.Saving
         /// <summary>Slope grooming, groomer kinds and the night run (format 32, game-play-piste-grooming; older saves: null, migrated on restore).</summary>
         public GroomingSnapshot Grooming;
 
+        /// <summary>Loans, debt state and collateral (format 34, game-play-bank-loans; older saves: null, migrated on restore).</summary>
+        public BankSnapshot Bank;
+
+        /// <summary>Roads, bus stops, shuttle lines and cars (format 35, game-play-parking-roads-shuttle; null in older saves).</summary>
+        public InfrastructureSnapshot Infrastructure;
+
         /// <summary>The weather seed and the Top and Valley snow depths (format 17, game-play-weather; older saves: fixed seed, 114/64 cm).</summary>
         public WeatherSnapshot Weather = new WeatherSnapshot();
 
@@ -187,6 +193,12 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Lift pass prices by stable pass id (game-play-economy, version 5).</summary>
         public SortedDictionary<string, int> PassPrices = new SortedDictionary<string, int>();
+
+        /// <summary>
+        /// The lift-pass price period percentages keyed "low", "standard", "peak" (format 33,
+        /// game-play-lift-pass-types-periods; an older save has none and loads with 100 % everywhere).
+        /// </summary>
+        public SortedDictionary<string, int> PricePeriodPercents = new SortedDictionary<string, int>();
 
         /// <summary>Running costs accrued since the last hourly booking, with the rounding remainder (Taler).</summary>
         public double AccruedRunningCostTaler;

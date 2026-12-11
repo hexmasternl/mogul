@@ -42,7 +42,7 @@ namespace Mogul.Simulation.Visitors
                     Patience = x.Patience, Mood = x.Mood, Thoughts = CaptureThoughts(x.Thoughts), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
                     SkillPoints = x.SkillPoints, Lesson = x.Lesson.ToString(), LessonsRefused = x.LessonsRefused, LessonDay = x.LessonDay,
                     LessonFullDay = x.LessonFullDay, LessonSchool = x.LessonSchool, LessonSlot = x.LessonSlot, LessonPhase = x.LessonPhase.ToString(),
-                    PassUntilDay = x.PassUntilDay, WentWithoutPassDay = x.WentWithoutPassDay, SalesKind = x.SalesPoint.Kind.ToString(), SalesId = x.SalesPoint.Id,
+                    PassUntilDay = x.PassUntilDay, WentWithoutPassDay = x.WentWithoutPassDay, IsSeasonHolder = x.IsSeasonHolder, SalesKind = x.SalesPoint.Kind.ToString(), SalesId = x.SalesPoint.Id,
                     SalesPhase = x.SalesPhase, SalesSince = x.SalesSince, Comfort = x.Comfort, ComfortDropPerHour = x.ComfortDropPerHour,
                     ToiletKind = x.ToiletAt.Kind.ToString(), ToiletId = x.ToiletAt.Id, ToiletPhase = x.ToiletPhase, ToiletSince = x.ToiletSince,
                     DayEndedDay = x.DayEndedDay, LockerRoom = x.LockerRoom, LockerDay = x.LockerDay,
@@ -218,7 +218,7 @@ namespace Mogul.Simulation.Visitors
                     // Format 27: an older save paid on arrival, so the passes cover the stay (the day for a day visitor).
                     PassUntilDay = x.PassUntilDay != long.MinValue ? x.PassUntilDay
                         : group.Kind == VisitorKind.StayGuest ? group.StayStartDay + group.StayDays - 1 : group.StayStartDay,
-                    WentWithoutPassDay = x.WentWithoutPassDay, SalesPoint = Ref(x.SalesKind, x.SalesId), SalesPhase = (byte)x.SalesPhase, SalesSince = x.SalesSince,
+                    WentWithoutPassDay = x.WentWithoutPassDay, IsSeasonHolder = x.IsSeasonHolder, SalesPoint = Ref(x.SalesKind, x.SalesId), SalesPhase = (byte)x.SalesPhase, SalesSince = x.SalesSince,
                     Comfort = x.Comfort >= 0f ? System.Math.Min(100f, x.Comfort) : 100f, ComfortDropPerHour = x.ComfortDropPerHour,
                     ToiletAt = Ref(x.ToiletKind, x.ToiletId), ToiletPhase = (byte)x.ToiletPhase, ToiletSince = x.ToiletSince,
                     DayEndedDay = x.DayEndedDay, LockerRoom = x.LockerRoom, LockerDay = x.LockerDay,
@@ -446,7 +446,23 @@ namespace Mogul.Simulation.Visitors
 
         private Saving.AmenityVisitsSnapshot CaptureAmenities()
         {
-            var s = new Saving.AmenityVisitsSnapshot { PassDay = _passDay, ToiletDay = _toiletDay, LockerPrice = LockerPricing.Price };
+            var s = new Saving.AmenityVisitsSnapshot
+            {
+                PassDay = _passDay, ToiletDay = _toiletDay, LockerPrice = LockerPricing.Price,
+                PassCounts = new Saving.PassCountsSnapshot
+                {
+                    Day = PassCounts.Day, SeasonYear = PassCounts.SeasonYear,
+                    Today = new System.Collections.Generic.SortedDictionary<string, int>(
+                        new System.Collections.Generic.Dictionary<string, int>(PassCounts.TodayById), System.StringComparer.Ordinal),
+                    Season = new System.Collections.Generic.SortedDictionary<string, int>(
+                        new System.Collections.Generic.Dictionary<string, int>(PassCounts.SeasonById), System.StringComparer.Ordinal),
+                },
+                SeasonPasses = new Saving.SeasonPassesSnapshot
+                {
+                    SeasonYear = SeasonPassState.SeasonYear, SaleDay = SeasonPassState.SaleDay, Sold = SeasonPassState.Sold,
+                    PriceTaler = SeasonPassState.PriceTaler,
+                },
+            };
             foreach (var pair in _passLines)
             {
                 s.PassLines.Add(new Saving.AmenityLineSnapshot
@@ -495,6 +511,20 @@ namespace Mogul.Simulation.Visitors
             _passDay = s.PassDay;
             _toiletDay = s.ToiletDay;
             LockerPricing.Price = s.LockerPrice;
+            if (s.PassCounts != null)
+            {
+                PassCounts.Restore(s.PassCounts.Day, s.PassCounts.SeasonYear, s.PassCounts.Today, s.PassCounts.Season);
+            }
+
+            if (s.SeasonPasses != null)
+            {
+                SeasonPassState = new SeasonPasses
+                {
+                    SeasonYear = s.SeasonPasses.SeasonYear, SaleDay = s.SeasonPasses.SaleDay, Sold = s.SeasonPasses.Sold,
+                    PriceTaler = s.SeasonPasses.PriceTaler,
+                };
+            }
+
             foreach (var l in s.PassLines ?? new System.Collections.Generic.List<Saving.AmenityLineSnapshot>())
             {
                 var line = new PassLine { Credit = l.Credit };

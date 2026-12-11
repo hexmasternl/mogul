@@ -69,6 +69,9 @@ namespace Mogul.Simulation.Research
             ids.Add(SkiSchoolCatalogue.SkiGardenId);
             ids.Add(SkiSchoolCatalogue.SkiSchoolId);
             ids.Add(ParkingLotDesign.Id);
+            ids.Add(Mogul.Simulation.Infrastructure.InfrastructureItems.Road); // game-play-parking-roads-shuttle (design D9)
+            ids.Add(Mogul.Simulation.Infrastructure.InfrastructureItems.BusStop);
+            ids.Add(Mogul.Simulation.Infrastructure.InfrastructureItems.ShuttleLine);
             foreach (var u in Mogul.Simulation.Lifts.LiftUpgradeCatalogue.All)
             {
                 ids.Add(u.Id); // lift upgrades are unlocked like catalogue items (game-play-lift-upgrades design §6)

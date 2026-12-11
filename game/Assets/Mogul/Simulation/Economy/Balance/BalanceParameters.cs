@@ -190,9 +190,12 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, int> _liftPasses;
 
         public PlayerPrices(IDictionary<string, int> liftPassDefaults, int liftPassMin, int liftPassMax, PlayerPriceRange rental, int nightlyMin,
-            int nightlyMax, PlayerPriceRange lockers, PlayerPriceRange kidsGroupLesson, PlayerPriceRange adultGroupLesson, PlayerPriceRange privateLesson)
+            int nightlyMax, PlayerPriceRange lockers, PlayerPriceRange kidsGroupLesson, PlayerPriceRange adultGroupLesson, PlayerPriceRange privateLesson,
+            PlayerPriceRange pricePeriodPercent, int pricePeriodStep)
         {
             Lockers = lockers;
+            PricePeriodPercent = pricePeriodPercent;
+            PricePeriodStep = pricePeriodStep;
             KidsGroupLesson = kidsGroupLesson;
             AdultGroupLesson = adultGroupLesson;
             PrivateLesson = privateLesson;
@@ -228,6 +231,12 @@ namespace Mogul.Simulation.Economy
 
         public PlayerPriceRange PrivateLesson { get; }
 
+        /// <summary>The percentage of each lift-pass price period (game-play-lift-pass-types-periods): default and limits.</summary>
+        public PlayerPriceRange PricePeriodPercent { get; }
+
+        /// <summary>The step a price period percentage moves in (5).</summary>
+        public int PricePeriodStep { get; }
+
         /// <summary>The default price of lift pass <paramref name="passId"/>.</summary>
         public int LiftPassDefault(string passId) =>
             passId != null && _liftPasses.TryGetValue(passId, out var p) ? p : throw new KeyNotFoundException($"No balance default for lift pass '{passId}'.");
@@ -250,8 +259,11 @@ namespace Mogul.Simulation.Economy
 
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
-            IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler)
+            IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
+            SeasonPassBalance seasonPasses, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null)
         {
+            Infrastructure = infrastructure ?? InfrastructurePrices.Default;
+            Bank = bank ?? Banking.BankTuning.Default;
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
             Start = start ?? throw new ArgumentNullException(nameof(start));
@@ -265,9 +277,13 @@ namespace Mogul.Simulation.Economy
             Staff = staff ?? throw new ArgumentNullException(nameof(staff));
             Visitors = visitors ?? throw new ArgumentNullException(nameof(visitors));
             PlayerPrices = playerPrices ?? throw new ArgumentNullException(nameof(playerPrices));
+            SeasonPasses = seasonPasses ?? throw new ArgumentNullException(nameof(seasonPasses));
         }
 
         public int Version { get; }
+
+        /// <summary>Road, parking, bus stop and bus prices (game-play-parking-roads-shuttle).</summary>
+        public InfrastructurePrices Infrastructure { get; }
 
         public BalanceStart Start { get; }
 
@@ -296,6 +312,12 @@ namespace Mogul.Simulation.Economy
 
         public PlayerPrices PlayerPrices { get; }
 
+        /// <summary>The season pass sale to local skiers and the holders' visit rates (game-play-lift-pass-types-periods).</summary>
+        public SeasonPassBalance SeasonPasses { get; }
+
+        /// <summary>The bank's numbers: credit limit, loans, overdraft and debt rules (game-play-bank-loans design §8).</summary>
+        public Banking.BankTuning Bank { get; }
+
         /// <summary>The lift inspection fee per lift kind key (<c>button-lift</c>, <c>t-bar</c> …; the acceptance inspection is free).</summary>
         public IReadOnlyDictionary<string, long> InspectionFeeTaler => _inspections;
 
@@ -304,7 +326,7 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The price list built from the lifts, buildings and terrain sections.</summary>
         public PriceList Prices => _prices ??= new PriceList(_lifts, _buildings, Terrain.PerTreeTaler, Terrain.PerRockTaler, Terrain.PerCubicMetreTaler,
-            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding);
+            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding) { Infrastructure = Infrastructure };
 
         /// <summary>The option with <paramref name="key"/>.</summary>
         public OptionBalance Option(string key) =>

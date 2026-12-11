@@ -20,6 +20,19 @@ namespace Mogul.Presentation.Slopes
             new Vector3(p.x, MapAltitude.ToWorldY(altitude != null ? altitude(p) : field.AltitudeAt(p.x, p.y)) + raise, p.y);
 
         /// <summary>
+        /// The ground's normal at a map point (game-play-slope-snow-markers design §2): central differences over one
+        /// height-field cell, as the terrain's own normals, so a slope's snow shading and light match the ground beside it.
+        /// </summary>
+        public static Vector3 GroundNormal(HeightField field, float2 p, Func<float2, float> altitude = null)
+        {
+            var h = field.Spacing;
+            float At(float x, float z) => altitude != null ? altitude(new float2(x, z)) : field.AltitudeAt(x, z);
+            var dx = (At(p.x + h, p.y) - At(p.x - h, p.y)) / (2f * h);
+            var dz = (At(p.x, p.y + h) - At(p.x, p.y - h)) / (2f * h);
+            return new Vector3(-dx, 1f, -dz).normalized;
+        }
+
+        /// <summary>
         /// A ribbon along <paramref name="points"/> from index <paramref name="from"/> to <paramref name="to"/>, between
         /// <paramref name="left"/> and <paramref name="right"/> metres from the line (positive: to the right looking along it).
         /// </summary>
@@ -38,6 +51,7 @@ namespace Mogul.Presentation.Slopes
             var vertices = new Vector3[n * 2];
             var indices = new int[(n - 1) * 6];
             var uvs = new Vector2[n * 2]; // u across (0 left, 1 right), v along in metres: slope surface looks (corduroy, moguls)
+            var normals = new Vector3[n * 2];
             var along = 0f;
             for (var i = 0; i < n; i++)
             {
@@ -47,6 +61,8 @@ namespace Mogul.Presentation.Slopes
                 var rightDir = new float2(dir.y, -dir.x);
                 vertices[i * 2] = OnGround(field, points[k] + rightDir * left, raise, altitude);
                 vertices[i * 2 + 1] = OnGround(field, points[k] + rightDir * right, raise, altitude);
+                normals[i * 2] = GroundNormal(field, points[k] + rightDir * left, altitude);
+                normals[i * 2 + 1] = GroundNormal(field, points[k] + rightDir * right, altitude);
                 along += i > 0 ? math.distance(points[k - 1], points[k]) : 0f;
                 uvs[i * 2] = new Vector2(0f, along);
                 uvs[i * 2 + 1] = new Vector2(1f, along);
@@ -68,7 +84,7 @@ namespace Mogul.Presentation.Slopes
             mesh.vertices = vertices;
             mesh.uv = uvs;
             mesh.triangles = DoubleSided(indices);
-            mesh.RecalculateNormals();
+            mesh.normals = normals;
             mesh.RecalculateBounds();
         }
 
@@ -152,14 +168,18 @@ namespace Mogul.Presentation.Slopes
             var rings = math.max(1, (int)math.ceil(radius / ringStep));
             var vertices = new Vector3[1 + rings * segments];
             var indices = new List<int>(segments * 3 + (rings - 1) * segments * 6);
+            var normals = new Vector3[vertices.Length];
             vertices[0] = OnGround(field, centre, raise);
+            normals[0] = GroundNormal(field, centre);
             for (var r = 0; r < rings; r++)
             {
                 var ringRadius = radius * (r + 1) / rings;
                 for (var i = 0; i < segments; i++)
                 {
                     var a = i / (float)segments * math.PI * 2f;
-                    vertices[1 + r * segments + i] = OnGround(field, centre + new float2(math.cos(a), math.sin(a)) * ringRadius, raise);
+                    var p = centre + new float2(math.cos(a), math.sin(a)) * ringRadius;
+                    vertices[1 + r * segments + i] = OnGround(field, p, raise);
+                    normals[1 + r * segments + i] = GroundNormal(field, p);
                 }
             }
 
@@ -189,12 +209,20 @@ namespace Mogul.Presentation.Slopes
             mesh.indexFormat = vertices.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.vertices = vertices;
             mesh.triangles = DoubleSided(indices.ToArray());
-            mesh.RecalculateNormals();
+            mesh.normals = normals;
             mesh.RecalculateBounds();
         }
 
         /// <summary>A child object drawing a dynamic mesh in <paramref name="material"/> tinted <paramref name="colour"/>.</summary>
         public static MeshFilter Part(Transform parent, string name, Material material, Color colour, int sortingOrder = 0)
+        {
+            var filter = Part(parent, name, material, sortingOrder);
+            SetColour(filter.GetComponent<MeshRenderer>(), colour);
+            return filter;
+        }
+
+        /// <summary>A child object drawing a dynamic mesh in <paramref name="material"/> as it is (no colour block).</summary>
+        public static MeshFilter Part(Transform parent, string name, Material material, int sortingOrder)
         {
             var go = new GameObject(name);
             go.layer = 2; // Ignore Raycast: previews never block camera rays
@@ -208,7 +236,6 @@ namespace Mogul.Presentation.Slopes
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.sortingOrder = sortingOrder;
-            SetColour(renderer, colour);
             return filter;
         }
 

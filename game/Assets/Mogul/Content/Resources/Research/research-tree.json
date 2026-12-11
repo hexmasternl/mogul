@@ -14,7 +14,8 @@
     "service.medical-centre",
     "service.ski-garden",
     "service.ski-school",
-    "parking-lot"
+    "parking-lot",
+    "infrastructure.road"
   ],
   "nodes": [
     { "id": "research.lifts.triple-chair", "branch": "lifts", "name": "Triple chairlift", "unlocksText": "Triple chairlift",
@@ -102,7 +103,7 @@
 
     { "id": "research.infrastructure.shuttle-bus", "branch": "infrastructure", "name": "Ski shuttle bus",
       "description": "A bus that brings guests from far parking and hotels to the lifts.",
-      "costMonths": 2, "prerequisites": [], "unlocks": [], "planned": true },
+      "costMonths": 2, "prerequisites": [], "unlocks": ["infrastructure.bus-stop", "infrastructure.shuttle-line"] },
     { "id": "research.infrastructure.roads", "branch": "infrastructure", "name": "Road extension",
       "description": "New roads open more of the valley for building.",
       "costMonths": 3, "prerequisites": ["research.infrastructure.shuttle-bus"], "unlocks": [], "planned": true },

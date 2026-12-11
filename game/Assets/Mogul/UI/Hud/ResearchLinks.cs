@@ -17,5 +17,8 @@ namespace Mogul.UI.Hud
 
         /// <summary>Opens the Staff panel (game-play-mechanic-pool); null when no game HUD is up.</summary>
         public static Action OpenStaff { get; set; }
+
+        /// <summary>Opens the Bank panel (game-play-bank-loans); null when no game HUD is up.</summary>
+        public static Action OpenBank { get; set; }
     }
 }

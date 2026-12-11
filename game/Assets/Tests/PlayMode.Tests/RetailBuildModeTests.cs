@@ -139,10 +139,13 @@ namespace Mogul.Tests
             yield return StartTool();
             var keys = Tool.AllCards().Select(c => c.Key).ToList();
             var expected = RetailCatalogue.All.Select(d => RetailIssueText.KeyOf(d)).ToList();
-            // game-play-guest-amenities: the three amenity cards now follow the retail cards.
-            CollectionAssert.AreEqual(expected, keys.Skip(keys.Count - 7).Take(4).ToList(), "the four retail cards, in catalogue order, before the amenities");
+            // game-play-guest-amenities: the three amenity cards follow the retail cards;
+            // game-play-parking-roads-shuttle: the road, bus stop and shuttle line cards come last.
+            CollectionAssert.AreEqual(expected, keys.Skip(keys.Count - 10).Take(4).ToList(), "the four retail cards, in catalogue order, before the amenities");
             CollectionAssert.AreEqual(Mogul.Simulation.Services.Amenities.AmenityCatalogue.All.Select(d => Mogul.UI.Build.Services.AmenityIssueText.KeyOf(d)).ToList(),
-                keys.Skip(keys.Count - 3).ToList(), "the three amenity cards come last");
+                keys.Skip(keys.Count - 6).Take(3).ToList(), "the three amenity cards follow the retail cards");
+            CollectionAssert.AreEqual(new[] { InfrastructureBuildMode.RoadKey, InfrastructureBuildMode.BusStopKey, InfrastructureBuildMode.ShuttleLineKey },
+                keys.Skip(keys.Count - 3).ToList(), "the three infrastructure cards come last");
             Assert.Greater(keys.IndexOf(expected[0]), keys.IndexOf(SkiSchoolIssueText.SchoolKey));
 
             var rental = Tool.Picker.CardOf(Key(RetailCatalogue.SkiRentalId));

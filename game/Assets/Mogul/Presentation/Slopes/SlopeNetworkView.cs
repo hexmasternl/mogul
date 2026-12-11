@@ -9,25 +9,30 @@ namespace Mogul.Presentation.Slopes
 {
     /// <summary>
     /// Draws the built slopes (slope-network "Built slopes are drawn", design §7): each slope's strip and each zone (once,
-    /// however many slopes share it) as
-    /// prepared white snow just above the ground, with no planning mask or centre line. A strip is built when the
-    /// slope is built or loaded and rebuilt when the ground under it changes. It follows the runner's session.
+    /// however many slopes share it) as prepared snow just above the ground, with no planning mask or centre line. The
+    /// material is Mogul/SlopeSnow (game-play-slope-snow-markers design §1): the terrain's snow colour and lighting at
+    /// full cover, opaque so overlaps show no doubled brightness. A strip is built when the slope is built or loaded and
+    /// rebuilt when the ground under it changes. It follows the runner's session.
     /// </summary>
     public sealed class SlopeNetworkView : MonoBehaviour
     {
         /// <summary>Height above the ground (m): enough to avoid z-fighting at the default camera distances.</summary>
         public const float Raise = 0.12f;
 
-        /// <summary>
-        /// Prepared snow, fully opaque so where zones and strips overlap they read as one area of snow with no doubled
-        /// brightness (game-play-piste-lift-connections design §5).
-        /// </summary>
-        public static readonly Color PreparedSnow = new Color(0.97f, 0.98f, 1f, 1f);
+        /// <summary>The slope snow material's name under a Resources folder.</summary>
+        public const string SlopeSnowResource = "MogulSlopeSnow";
+
+        /// <summary>The slope snow material (Mogul/SlopeSnow) from Resources.</summary>
+        public static Material LoadSlopeSnow() => Resources.Load<Material>(SlopeSnowResource);
 
         [SerializeField] private SimulationRunner _runner;
         [SerializeField] private Material _material;
 
         private GameSession _session;
+        private SlopeMarkerView _markers;
+
+        /// <summary>The slopes' number marker poles (slope-markers), made on first use.</summary>
+        public SlopeMarkerView Markers => _markers != null ? _markers : _markers = SlopeMarkerView.Create(transform);
         private readonly Dictionary<int, MeshFilter> _strips = new Dictionary<int, MeshFilter>();
         private readonly Dictionary<int, MeshFilter> _zones = new Dictionary<int, MeshFilter>();
         private readonly Dictionary<int, Mogul.Simulation.Grooming.SlopeSurface> _surfaces = new Dictionary<int, Mogul.Simulation.Grooming.SlopeSurface>();
@@ -56,7 +61,7 @@ namespace Mogul.Presentation.Slopes
                 view = go.AddComponent<SlopeNetworkView>();
             }
 
-            view._material = view._material != null ? view._material : material;
+            view._material = view._material != null ? view._material : material != null ? material : LoadSlopeSnow();
             view._runner = view._runner != null ? view._runner : runner;
             view.Attach();
             return view;
@@ -170,14 +175,95 @@ namespace Mogul.Presentation.Slopes
             }
 
             _zones.Clear();
+            if (_markers != null)
+            {
+                _markers.Clear();
+            }
+
             _session = null;
+        }
+
+        /// <summary>
+        /// Removes a slope's strip and its marker poles, and any zone disc no slope of the network uses any more. The hook
+        /// slope demolition (game-play-demolish-move-structures) calls after taking the slope out of the network.
+        /// </summary>
+        public void Remove(int slopeId)
+        {
+            if (_strips.TryGetValue(slopeId, out var strip))
+            {
+                if (strip != null)
+                {
+                    SlopeMeshes.DestroyMesh(strip);
+                    Destroy(strip.gameObject);
+                }
+
+                _strips.Remove(slopeId);
+            }
+
+            _surfaces.Remove(slopeId);
+            if (_markers != null)
+            {
+                _markers.Remove(slopeId);
+            }
+
+            var unused = new List<int>();
+            foreach (var pair in _zones)
+            {
+                var used = false;
+                if (_session != null)
+                {
+                    foreach (var slope in _session.SlopeNetwork.Slopes)
+                    {
+                        if (slope.Id != slopeId && (slope.StartZoneId == pair.Key || slope.EndZoneId == pair.Key))
+                        {
+                            used = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!used)
+                {
+                    unused.Add(pair.Key);
+                }
+            }
+
+            foreach (var id in unused)
+            {
+                var disc = _zones[id];
+                if (disc != null)
+                {
+                    SlopeMeshes.DestroyMesh(disc);
+                    Destroy(disc.gameObject);
+                }
+
+                _zones.Remove(id);
+            }
         }
 
         private void OnDestroy() => Detach();
 
-        private void OnSlopeBuilt(Slope slope) => Draw(slope);
+        private void OnSlopeBuilt(Slope slope)
+        {
+            Draw(slope);
 
-        private void OnTerrainEdited(SampleRect region)
+            // A new zone may lie where another slope's poles stood: keep every slope's poles out of every zone.
+            foreach (var other in _session.SlopeNetwork.Slopes)
+            {
+                if (other.Id != slope.Id)
+                {
+                    Markers.Set(other, SlopeMarkers.Place(_session.SlopeNetwork, other, _session.Field));
+                }
+            }
+        }
+
+        private void OnTerrainEdited(SampleRect region) => Redraw(region);
+
+        /// <summary>
+        /// The ground in <paramref name="region"/> changed: measures the slopes there again (so their colour can change)
+        /// and draws their strips, zones and marker poles on the new ground.
+        /// </summary>
+        public void Redraw(SampleRect region)
         {
             if (_session == null)
             {
@@ -185,10 +271,12 @@ namespace Mogul.Presentation.Slopes
             }
 
             var spacing = _session.Field.Spacing;
+            var m = SlopeMarkers.EdgeOffset + spacing; // the marker poles stand just outside the outline
             foreach (var slope in _session.SlopeNetwork.Slopes)
             {
                 var o = slope.Outline;
-                if (o.Max.x >= region.XMin * spacing && o.Min.x <= region.XMax * spacing && o.Max.y >= region.YMin * spacing && o.Min.y <= region.YMax * spacing)
+                if (o.Max.x + m >= region.XMin * spacing && o.Min.x - m <= region.XMax * spacing && o.Max.y + m >= region.YMin * spacing
+                    && o.Min.y - m <= region.YMax * spacing)
                 {
                     slope.Refresh(_session.Field);
                     Draw(slope);
@@ -215,7 +303,7 @@ namespace Mogul.Presentation.Slopes
 
             if (!_strips.TryGetValue(slope.Id, out var strip) || strip == null)
             {
-                strip = SlopeMeshes.Part(transform, "Slope " + slope.Id, _material, PreparedSnow, 1);
+                strip = SlopeSnowPart("Slope " + slope.Id);
                 _strips[slope.Id] = strip;
             }
 
@@ -223,6 +311,9 @@ namespace Mogul.Presentation.Slopes
             SlopeMeshes.Ribbon(strip.sharedMesh, points, 0, points.Length - 1, -slope.HalfWidth, slope.HalfWidth, _session.Field, Raise);
             DrawZone(_session.SlopeNetwork.FindZone(slope.StartZoneId));
             DrawZone(_session.SlopeNetwork.FindZone(slope.EndZoneId));
+
+            // Marker poles: placed again on the current ground, in the slope's current colour (slope-markers).
+            Markers.Set(slope, SlopeMarkers.Place(_session.SlopeNetwork, slope, _session.Field));
         }
 
         /// <summary>Draws a zone as a ground-following disc of prepared snow, once per zone id (shared zones included).</summary>
@@ -235,11 +326,19 @@ namespace Mogul.Presentation.Slopes
 
             if (!_zones.TryGetValue(zone.Id, out var disc) || disc == null)
             {
-                disc = SlopeMeshes.Part(transform, "Zone " + zone.Id, _material, PreparedSnow, 1);
+                disc = SlopeSnowPart("Zone " + zone.Id);
                 _zones[zone.Id] = disc;
             }
 
             SlopeMeshes.GroundDisc(disc.sharedMesh, zone.Centre, zone.Radius, _session.Field, Raise);
+        }
+
+        /// <summary>A strip or zone in slope snow: no colour block, receives shadows like the terrain, casts none.</summary>
+        private MeshFilter SlopeSnowPart(string name)
+        {
+            var part = SlopeMeshes.Part(transform, name, _material, 1);
+            part.GetComponent<MeshRenderer>().receiveShadows = true;
+            return part;
         }
     }
 }

@@ -48,6 +48,9 @@ namespace Mogul.Presentation.Buildings.Services
         /// <summary>The parking lots shown (game-play-visitor-spawning 3.2).</summary>
         public IReadOnlyList<ParkingLotView> Lots => _lots;
 
+        /// <summary>Roads, cars, stops and buses (game-play-parking-roads-shuttle).</summary>
+        public Mogul.Presentation.Infrastructure.InfrastructurePresenter Infrastructure { get; private set; }
+
         /// <summary>The view of a built building, or null.</summary>
         public ServiceBuildingView ViewOf(int buildingId)
         {
@@ -90,6 +93,15 @@ namespace Mogul.Presentation.Buildings.Services
             }
 
             _session.ParkingLotBuilt += OnLotBuilt;
+            if (Infrastructure == null)
+            {
+                Infrastructure = Mogul.Presentation.Infrastructure.InfrastructurePresenter.Attach(transform, _session);
+            }
+            else
+            {
+                Infrastructure.Bind(_session);
+            }
+
             foreach (var lot in _session.ParkingLots.All)
             {
                 OnLotBuilt(lot);
@@ -100,7 +112,7 @@ namespace Mogul.Presentation.Buildings.Services
         {
             var view = ParkingLotView.Create(transform, Mogul.Simulation.Visitors.ParkingLotDesign.Name + " " + lot.Id);
             view.LotId = lot.Id;
-            view.Build(_session.Field, lot.Centre, lot.YawDegrees);
+            view.Build(_session.Field, lot.Centre, lot.YawDegrees, lot.SizeM);
             _lots.Add(view);
         }
 

@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(32, SaveFormat.Current);
+            Assert.AreEqual(35, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -212,10 +212,45 @@ namespace Mogul.Tests.Saving
             // format 32: the second slope switched off and last groomed a day earlier, and a winch groomer (game-play-piste-grooming)
             session.SetSlopeGrooming(session.SlopeNetwork.Slopes[1].Id, false);
             session.Grooming.Of(session.SlopeNetwork.Slopes[1].Id).LastGroomedDay -= 1;
+            // format 33: peak at 115 % and a season pass at Tl 480 (game-play-lift-pass-types-periods)
+            session.PassPrices.SetPercent(Mogul.Simulation.Economy.PricePeriod.Peak, 115);
+            session.PassPrices.Set(Mogul.Simulation.Economy.PassPrices.SeasonId, 480);
+            // format 34: a voluntary loan and three days below zero with the first warning raised (game-play-bank-loans)
+            Assert.IsTrue(session.Bank.TakeLoan(100_000, 2).IsOk);
+            session.Bank.NegativeDays = 3;
+            session.Bank.RaisedWarnings = Mogul.Simulation.Economy.Banking.BankWarnings.FirstNegativeDay;
             var snapshot = session.Capture();
+            // format 33: this season's sale of 30 passes, its count and one holder among the visitors
+            snapshot.Visitors.Amenities ??= new AmenityVisitsSnapshot();
+            snapshot.Visitors.Amenities.SeasonPasses = new SeasonPassesSnapshot { SeasonYear = 2026, SaleDay = 0, Sold = 30, PriceTaler = 480 };
+            snapshot.Visitors.Amenities.PassCounts ??= new PassCountsSnapshot();
+            snapshot.Visitors.Amenities.PassCounts.SeasonYear = 2026;
+            snapshot.Visitors.Amenities.PassCounts.Season[Mogul.Simulation.Economy.PassPrices.SeasonId] = 30;
+            if (snapshot.Visitors.Visitors.Count > 0)
+            {
+                snapshot.Visitors.Visitors[0].IsSeasonHolder = true;
+            }
+
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };
             snapshot.Grooming.Groomers.Add(new GroomerKindSnapshot { GarageId = 1, Index = 1, Kind = "winch" });
+            // format 35: a player road, a 45 × 30 m lot, two stops by the valley road and a two-bus line (game-play-parking-roads-shuttle)
+            snapshot.Infrastructure ??= new InfrastructureSnapshot();
+            snapshot.Infrastructure.Roads.Add(new RoadSnapshot { Id = 2, Points = { new Vec2 { X = 2048f, Y = 100f }, new Vec2 { X = 2100f, Y = 100f } } });
+            snapshot.Infrastructure.NextRoadId = 3;
+            if (snapshot.ParkingLots.Count > 0)
+            {
+                snapshot.ParkingLots[0].Size = new Vec2 { X = 45f, Y = 30f };
+            }
+
+            snapshot.Infrastructure.Stops.Add(new BusStopSnapshot { Id = 1, Centre = new Vec2 { X = 2054.5f, Y = 40f }, YawDegrees = -90f, RoadPoint = new Vec2 { X = 2048f, Y = 40f } });
+            snapshot.Infrastructure.Stops.Add(new BusStopSnapshot { Id = 2, Centre = new Vec2 { X = 2054.5f, Y = 220f }, YawDegrees = -90f, RoadPoint = new Vec2 { X = 2048f, Y = 220f } });
+            snapshot.Infrastructure.NextStopId = 3;
+            var shuttleLine = new ShuttleLineSnapshot { Id = 1, Stops = { 1, 2 }, PassengersToday = 12 };
+            shuttleLine.Buses.Add(new BusSnapshot { Along = 0f });
+            shuttleLine.Buses.Add(new BusSnapshot { Along = 180f, StopIndex = 1 });
+            snapshot.Infrastructure.Lines.Add(shuttleLine);
+            snapshot.Infrastructure.NextLineId = 2;
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

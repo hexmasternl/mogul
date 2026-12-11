@@ -79,8 +79,8 @@ namespace Mogul.Simulation.Visitors
 
         float ReputationFactor(float reputation);
 
-        /// <summary>The current 1-, 3-, 5- and 7-day pass prices.</summary>
-        int[] PassPrices { get; }
+        /// <summary>The effective 1-, 3-, 5- and 7-day pass prices on <paramref name="date"/> (base × that date's period percentage).</summary>
+        int[] PassPricesOn(System.DateTime date);
 
         /// <summary>Books income on the balance in <paramref name="category"/>, for <paramref name="structure"/> when it belongs to one.</summary>
         void Receive(long taler, Mogul.Simulation.Economy.Finance.FinanceCategory category, StructureRef? structure = null);
@@ -96,7 +96,7 @@ namespace Mogul.Simulation.Visitors
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
-    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld
+    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld, ISeasonPassWorld
     {
         /// <summary>The built amenities (game-play-guest-amenities).</summary>
         public List<VisitorAmenity> AmenityList { get; } = new List<VisitorAmenity>();
@@ -143,6 +143,20 @@ namespace Mogul.Simulation.Visitors
         public float ReputationFactor(float reputation) => 0.3f + 1.2f * math.clamp(reputation, 0f, 100f) / 100f;
 
         public int[] PassPrices { get; set; } = { 45, 120, 190, 250 };
+
+        /// <summary>When set, pass prices come from it with its price periods; otherwise <see cref="PassPrices"/> applies every day.</summary>
+        public Mogul.Simulation.Economy.PassPrices PriceBook { get; set; }
+
+        public int[] PassPricesOn(System.DateTime date) => PriceBook != null ? PriceBook.DayPassPricesOn(date) : PassPrices;
+
+        /// <summary>Off unless a test turns the season pass sale on.</summary>
+        public bool SellsSeasonPasses { get; set; }
+
+        public int SeasonPassTaler { get; set; } = 450;
+
+        public int SeasonPassPrice => PriceBook?.Get(Mogul.Simulation.Economy.PassPrices.SeasonId) ?? SeasonPassTaler;
+
+        public int StandardDayPassPrice => PriceBook?.EffectivePrice(Mogul.Simulation.Economy.PassPrices.OneDayId, Mogul.Simulation.Economy.PricePeriod.Standard) ?? PassPrices[0];
 
         public long Received { get; private set; }
 

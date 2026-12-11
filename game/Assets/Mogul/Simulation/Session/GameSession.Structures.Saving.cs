@@ -99,7 +99,7 @@ namespace Mogul.Simulation.Session
         {
             foreach (var lot in ParkingLots.All)
             {
-                s.ParkingLots.Add(new ParkingLotSnapshot { Id = lot.Id, Centre = new Vec2 { X = lot.Centre.x, Y = lot.Centre.y }, YawDegrees = lot.YawDegrees });
+                s.ParkingLots.Add(new ParkingLotSnapshot { Id = lot.Id, Centre = new Vec2 { X = lot.Centre.x, Y = lot.Centre.y }, YawDegrees = lot.YawDegrees, Size = new Vec2 { X = lot.SizeM.x, Y = lot.SizeM.y } });
             }
 
             Visitors.CaptureInto(s);
@@ -110,7 +110,8 @@ namespace Mogul.Simulation.Session
             ParkingLots.Clear();
             foreach (var lot in s.ParkingLots ?? new System.Collections.Generic.List<ParkingLotSnapshot>())
             {
-                ParkingLots.Restore(lot.Id, new Unity.Mathematics.float2(lot.Centre.X, lot.Centre.Y), lot.YawDegrees);
+                ParkingLots.Restore(lot.Id, new Unity.Mathematics.float2(lot.Centre.X, lot.Centre.Y), lot.YawDegrees,
+                    lot.Size == null ? (Unity.Mathematics.float2?)null : new Unity.Mathematics.float2(lot.Size.X, lot.Size.Y));
             }
 
             Visitors.RestoreFrom(s);

@@ -172,6 +172,11 @@ namespace Mogul.Tools.Services
                 _runner = FindFirstObjectByType<SimulationRunner>();
             }
 
+            if (FindFirstObjectByType<InfrastructureBuildMode>() == null)
+            {
+                gameObject.AddComponent<InfrastructureBuildMode>(); // roads, bus stops and shuttle lines (game-play-parking-roads-shuttle 6.2, 6.3)
+            }
+
             if (BuildToolRegistry.Current != null)
             {
                 Register(BuildToolRegistry.Current);
@@ -261,6 +266,7 @@ namespace Mogul.Tools.Services
             RotateLeftButton = null;
             RotateRightButton = null;
             State = ServiceToolState.Idle;
+            HideLotHandles();
             ResetPointer();
             Ended?.Invoke();
         }
@@ -346,6 +352,7 @@ namespace Mogul.Tools.Services
             buttons.Insert(0, RotateLeftButton);
             _layer?.Add(StepBar.Root);
 
+            LotSize = Mogul.Simulation.Visitors.ParkingLotDesign.FootprintM;
             Preview = design.Id == Mogul.Simulation.Visitors.ParkingLotDesign.Id
                 ? ServiceBuildingPreview.CreateParkingLot(transform, _marker)
                 : ServiceBuildingPreview.Create(transform, _prefabs, design.Id, _marker, Vehicles);
@@ -460,7 +467,7 @@ namespace Mogul.Tools.Services
 
             if (IsPlacingLot)
             {
-                var lot = new Mogul.Simulation.Visitors.BuildParkingLotCommand(Centre, YawDegrees).Execute(Session);
+                var lot = new Mogul.Simulation.Visitors.BuildParkingLotCommand(Centre, YawDegrees, null, LotSize).Execute(Session);
                 if (!lot.Built)
                 {
                     Check = lot.Placement;
@@ -520,7 +527,7 @@ namespace Mogul.Tools.Services
 
         private void Recheck()
         {
-            Check = IsPlacingLot ? Session.CheckParkingLot(Centre, YawDegrees) : Session.CheckServiceBuilding(Design, Centre, YawDegrees);
+            Check = IsPlacingLot ? Session.CheckParkingLot(Centre, YawDegrees, LotSize) : Session.CheckServiceBuilding(Design, Centre, YawDegrees);
             _checkedCentre = Centre;
             _checkedYaw = YawDegrees;
             Checks++;
@@ -530,8 +537,15 @@ namespace Mogul.Tools.Services
         private void Show()
         {
             var session = Session;
+            Preview.LotSize = LotSize;
             Preview.Show(Check, Centre, YawDegrees, session.Field, session.Trees);
             StepBar.SetStep(StepTitle, true);
+            if (IsPlacingLot)
+            {
+                ShowLot(session);
+                return;
+            }
+
             StepBar.SetFigures(ServiceIssueText.Figures(Design, Check.IsValid ? Check.Trees.Length : 0));
             StepBar.SetState(Check.IsValid, ServiceIssueText.Format(Check.Issue));
         }
@@ -587,6 +601,7 @@ namespace Mogul.Tools.Services
 
         private void DisposePreview()
         {
+            HideLotHandles();
             if (Preview != null)
             {
                 Preview.Dispose();
@@ -600,6 +615,7 @@ namespace Mogul.Tools.Services
             if (IsActive)
             {
                 ReadInput();
+                PlaceLotHandles();
             }
         }
 

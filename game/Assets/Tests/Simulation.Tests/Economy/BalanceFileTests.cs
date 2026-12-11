@@ -28,8 +28,15 @@ namespace Mogul.Tests.Economy
     ""rental"": { ""default"": 25, ""min"": 0, ""max"": 999 },
     ""nightly"": { ""min"": 0, ""max"": 9999 },
     ""lockers"": { ""default"": 5, ""min"": 0, ""max"": 99 },
-    ""lessons"": { ""kidsGroup"": 45, ""adultGroup"": 55, ""private"": 160, ""min"": 0, ""max"": 999 }
-  }
+    ""lessons"": { ""kidsGroup"": 45, ""adultGroup"": 55, ""private"": 160, ""min"": 0, ""max"": 999 },
+    ""pricePeriods"": { ""default"": 100, ""min"": 50, ""max"": 200, ""step"": 5 }
+  },
+  ""seasonPasses"": { ""localBuyersBase"": 40, ""fullAcceptanceRatio"": 8, ""zeroAcceptanceRatio"": 16, ""weekdayVisitRate"": 0.1, ""weekendVisitRate"": 0.35
+  },
+  ""bank"": { ""starterCreditTaler"": 500000, ""collateralShare"": 0.5, ""profitMultiple"": 6, ""amountStepTaler"": 50000, ""maxVoluntaryLoans"": 3,
+    ""termRatesBp"": { ""1"": 500, ""2"": 550, ""3"": 600, ""5"": 700 }, ""earlyRepaymentFeeBp"": 0, ""overdraftRateBp"": 1800, ""rescueExtraBp"": 600,
+    ""rescueTermSeasons"": 2, ""rescueTopUpTaler"": 100000, ""administrationRateBp"": 1500, ""administrationTermSeasons"": 5, ""forcedLoanDay"": 30,
+    ""secondWarningDay"": 20, ""bankruptcyWarningDays"": 30, ""finalWarningDaysLeft"": 10, ""creditRoundingTaler"": 10000 }
 }";
 
         [Test]
@@ -85,6 +92,37 @@ namespace Mogul.Tests.Economy
             var json = Sample.Replace(@"""stationTaler"": 100000, ", string.Empty);
             var e = Assert.Throws<FormatException>(() => BalanceFile.Parse(json));
             StringAssert.Contains("lifts['lift.tow.tbar'].stationTaler", e.Message);
+        }
+
+        /// <summary>bank-loans "Bank tuning in the balance file" (game-play-bank-loans 2.1): the section is read with its defaults.</summary>
+        [Test]
+        public void Parse_ReadsTheBankSection()
+        {
+            var bank = BalanceFile.Parse(Sample).Bank;
+            Assert.AreEqual(500_000L, bank.StarterCreditTaler);
+            Assert.AreEqual(0.5, bank.CollateralShare);
+            Assert.AreEqual(4, bank.TermRatesBp.Count);
+            Assert.AreEqual(700, bank.TermRatesBp[5]);
+            Assert.AreEqual(1150, bank.RescueRateBp);
+            Assert.IsEmpty(bank.Problems());
+            var tuned = BalanceFile.Parse(Sample.Replace(@"""starterCreditTaler"": 500000", @"""starterCreditTaler"": 800000")).Bank;
+            Assert.AreEqual(800_000L, tuned.StarterCreditTaler);
+        }
+
+        /// <summary>A missing bank key fails the balance file check (game-play-bank-loans 2.1).</summary>
+        [Test]
+        public void Parse_MissingBankValue_NamesItsPath()
+        {
+            var e = Assert.Throws<FormatException>(() => BalanceFile.Parse(Sample.Replace(@"""overdraftRateBp"": 1800, ", string.Empty)));
+            StringAssert.Contains("bank.overdraftRateBp", e.Message);
+        }
+
+        /// <summary>An invalid bank value is reported by the check (game-play-bank-loans 2.1).</summary>
+        [Test]
+        public void Check_InvalidBankValue_IsReported()
+        {
+            var problems = BalanceValidator.Check(BalanceFile.Parse(Sample.Replace(@"""rescueTermSeasons"": 2", @"""rescueTermSeasons"": 4")));
+            Assert.IsTrue(System.Linq.Enumerable.Any(problems, p => p.Contains("bank.rescueTermSeasons")), string.Join("\n", problems));
         }
 
         [Test]

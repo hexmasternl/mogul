@@ -43,6 +43,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             MarkGenerated(day);
+            TrySellSeasonPasses(world, day, date);
 
             // The new-resort boost raises the candidates only; the price check keeps the real reputation factor.
             var demand = phase * NewResortDemand.Factor(day, Tuning);
@@ -212,14 +213,17 @@ namespace Mogul.Simulation.Visitors
                 return null;
             }
 
+            // Season-pass holders take their parking spaces before the paying day visitors (lift-pass-types-periods design §4).
+            var holders = SeasonHolders(world, day, date, arriveFrom);
+
             var capacity = 0;
             foreach (var lot in world.ParkingLots)
             {
                 capacity += math.max(0, lot.Capacity - DayVisitorsAt(lot.Id, day));
             }
 
-            VisitorGroup first = null;
-            var wanted = (int)math.round(Tuning.Catchment * phase * Tuning.WeekdayFactor(date.DayOfWeek) * repFactor);
+            VisitorGroup first = holders;
+            var wanted =(int)math.round(Tuning.Catchment * phase * Tuning.WeekdayFactor(date.DayOfWeek) * repFactor);
             var remaining = math.min(capacity, wanted);
             while (remaining > 0)
             {

@@ -167,6 +167,8 @@ namespace Mogul.Simulation.Economy
             }
 
             PlayerPrices(problems, balance.PlayerPrices);
+            SeasonPasses(problems, balance.SeasonPasses);
+            problems.AddRange(balance.Bank.Problems());
             return problems;
         }
 
@@ -339,9 +341,27 @@ namespace Mogul.Simulation.Economy
             }
         }
 
+        private static void SeasonPasses(List<string> problems, SeasonPassBalance s)
+        {
+            if (s.LocalBuyersBase < 0)
+            {
+                problems.Add("seasonPasses.localBuyersBase must not be negative.");
+            }
+
+            if (s.FullAcceptanceRatio < 0f || s.ZeroAcceptanceRatio <= s.FullAcceptanceRatio)
+            {
+                problems.Add("seasonPasses: zeroAcceptanceRatio must be above fullAcceptanceRatio, and both at least 0.");
+            }
+
+            if (s.WeekdayVisitRate < 0f || s.WeekdayVisitRate > 1f || s.WeekendVisitRate < 0f || s.WeekendVisitRate > 1f)
+            {
+                problems.Add("seasonPasses: the visit rates must lie from 0 to 1.");
+            }
+        }
+
         private static void PlayerPrices(List<string> problems, PlayerPrices prices)
         {
-            foreach (var passId in new[] { PassPrices.OneDayId, PassPrices.ThreeDayId, PassPrices.FiveDayId, PassPrices.SevenDayId })
+            foreach (var passId in new[] { PassPrices.OneDayId, PassPrices.ThreeDayId, PassPrices.FiveDayId, PassPrices.SevenDayId, PassPrices.SeasonId })
             {
                 if (!prices.LiftPassDefaults.ContainsKey(passId))
                 {
@@ -372,6 +392,13 @@ namespace Mogul.Simulation.Economy
             InRange(problems, "playerPrices.lessons.kidsGroup", prices.KidsGroupLesson);
             InRange(problems, "playerPrices.lessons.adultGroup", prices.AdultGroupLesson);
             InRange(problems, "playerPrices.lessons.private", prices.PrivateLesson);
+            InRange(problems, "playerPrices.pricePeriods.default", prices.PricePeriodPercent);
+            if (prices.PricePeriodStep <= 0 || prices.PricePeriodPercent.MinTaler % Math.Max(1, prices.PricePeriodStep) != 0
+                                              || prices.PricePeriodPercent.MaxTaler % Math.Max(1, prices.PricePeriodStep) != 0
+                                              || prices.PricePeriodPercent.DefaultTaler % Math.Max(1, prices.PricePeriodStep) != 0)
+            {
+                problems.Add("playerPrices.pricePeriods: step must be above 0 and divide min, max and default.");
+            }
 
             if (prices.NightlyMin > prices.NightlyMax)
             {

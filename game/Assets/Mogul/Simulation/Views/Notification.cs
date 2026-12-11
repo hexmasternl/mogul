@@ -72,6 +72,9 @@ namespace Mogul.Simulation.Views
         /// <summary>Opens the Staff panel (game-play-mechanic-pool design §3).</summary>
         public const string OpenStaff = "staff";
 
+        /// <summary>Opens the Bank panel (game-play-bank-loans design §9).</summary>
+        public const string OpenBank = "bank";
+
         /// <summary>
         /// Claims a milestone's reward (game-play-milestones design §5): the action id is this prefix plus the milestone
         /// id, a plain value so it survives saving; the action is available only while the reward waits to be claimed.

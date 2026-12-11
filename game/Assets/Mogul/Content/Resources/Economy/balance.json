@@ -117,10 +117,48 @@
     "privateLessonValueTaler": 180
   },
   "playerPrices": {
-    "liftPasses": { "pass-1d": 45, "pass-3d": 120, "pass-5d": 190, "pass-7d": 250, "min": 0, "max": 999 },
+    "liftPasses": { "pass-1d": 45, "pass-3d": 120, "pass-5d": 190, "pass-7d": 250, "pass-season": 450, "min": 0, "max": 999 },
     "rental": { "default": 25, "min": 0, "max": 999 },
     "nightly": { "min": 0, "max": 9999 },
     "lockers": { "default": 5, "min": 0, "max": 99 },
-    "lessons": { "kidsGroup": 45, "adultGroup": 55, "private": 160, "min": 0, "max": 999 }
+    "lessons": { "kidsGroup": 45, "adultGroup": 55, "private": 160, "min": 0, "max": 999 },
+    "pricePeriods": { "default": 100, "min": 50, "max": 200, "step": 5 }
+  },
+  "seasonPasses": {
+    "localBuyersBase": 40,
+    "fullAcceptanceRatio": 8,
+    "zeroAcceptanceRatio": 16,
+    "weekdayVisitRate": 0.1,
+    "weekendVisitRate": 0.35
+  },
+  "bank": {
+    "starterCreditTaler": 500000,
+    "collateralShare": 0.5,
+    "profitMultiple": 6,
+    "amountStepTaler": 50000,
+    "maxVoluntaryLoans": 3,
+    "termRatesBp": { "1": 500, "2": 550, "3": 600, "5": 700 },
+    "earlyRepaymentFeeBp": 0,
+    "overdraftRateBp": 1800,
+    "rescueExtraBp": 600,
+    "rescueTermSeasons": 2,
+    "rescueTopUpTaler": 100000,
+    "administrationRateBp": 1500,
+    "administrationTermSeasons": 5,
+    "forcedLoanDay": 30,
+    "secondWarningDay": 20,
+    "bankruptcyWarningDays": 30,
+    "finalWarningDaysLeft": 10,
+    "creditRoundingTaler": 10000
+  },
+  "infrastructure": {
+    "roadPerMetreTaler": 150,
+    "roadRunningPerMetrePerHourTaler": 0.02,
+    "parkingPerSpaceTaler": 670,
+    "parkingRunningPerSpacePerHourTaler": 0.135,
+    "busStopTaler": 15000,
+    "busStopRunningPerHourTaler": 2,
+    "busTaler": 120000,
+    "busRunningPerHourTaler": 30
   }
 }

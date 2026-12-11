@@ -1,0 +1,160 @@
+/* Bank panel (game-play-bank-loans). Tokens only; every button, stepper and term choice is at least a 44 x 44 hit target
+   (48 here: layout snaps to physical pixels at the panel scale and can shave a fraction off). */
+
+.bank {
+    position: absolute;
+    left: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 520px;
+    max-width: 100%;
+}
+
+.bank__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.bank__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.bank__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.bank__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.bank__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.bank__section {
+    margin-bottom: var(--space-2);
+}
+
+.bank__line {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.bank__credit {
+    margin: var(--space-1) 0;
+    padding: 0;
+    color: var(--color-heading);
+}
+
+.bank__caption {
+    margin: var(--space-2) 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.bank__status {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: var(--space-2);
+}
+
+.bank__status-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.bank__status-title {
+    margin: 0;
+    padding: 0;
+    -unity-font-style: bold;
+}
+
+.bank__loan {
+    margin-bottom: var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--color-ink-muted);
+}
+
+.bank__stepper {
+    flex-direction: row;
+    align-items: center;
+}
+
+.bank__step {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 22px;
+    -unity-text-align: middle-center;
+}
+
+.bank__amount {
+    flex-grow: 1;
+    margin: 0 var(--space-2);
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.bank__terms {
+    flex-direction: row;
+    margin: var(--space-2) 0;
+}
+
+.bank__term {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 var(--space-1) 0 0;
+    padding: 0 var(--space-1);
+    padding-bottom: 4px;
+    -unity-text-align: middle-center;
+}
+
+.bank__term--selected {
+    -unity-font-style: bold;
+    padding-bottom: 0;
+    border-bottom-width: 4px;
+    border-bottom-color: var(--color-gold);
+}
+
+.bank__reason {
+    margin: var(--space-1) 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.bank__action {
+    min-width: 48px;
+    min-height: 48px;
+    margin: var(--space-1) var(--space-1) 0 0;
+}
+
+.bank__confirm {
+    margin-top: var(--space-1);
+}
+
+.bank__confirm-row {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.bank--hidden {
+    display: none;
+}

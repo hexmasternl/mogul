@@ -185,6 +185,7 @@ namespace Mogul.Simulation.Session
             }
 
             AddRate(into, null, ParkingLots.RunningCostPerHourTaler(prices));
+            AddRate(into, null, InfrastructureRunningCostPerHourTaler(prices)); // roads, stops and buses: snow clearing and drivers
             for (var i = 0; i < _runningCostSources.Count; i++)
             {
                 AddRate(into, null, _runningCostSources[i].RunningCostPerHourTaler(prices));

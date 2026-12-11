@@ -62,6 +62,9 @@ namespace Mogul.Simulation.Economy
             Rounding = rounding ?? BalanceCatalogue.Shipped.Rounding;
         }
 
+        /// <summary>Road, parking, bus stop and bus prices (game-play-parking-roads-shuttle).</summary>
+        public InfrastructurePrices Infrastructure { get; set; } = InfrastructurePrices.Default;
+
         /// <summary>The rounding rule every quote from this list is rounded by (price-rounding).</summary>
         public PriceRounding Rounding { get; }
 

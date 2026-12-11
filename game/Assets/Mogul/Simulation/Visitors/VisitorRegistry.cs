@@ -153,6 +153,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The day the visitor gave up queueing for a pass (no skiing that day); −1: none.</summary>
         public long WentWithoutPassDay = -1;
 
+        /// <summary>A local season-pass holder (game-play-lift-pass-types-periods design §4): never buys a pass.</summary>
+        public bool IsSeasonHolder;
+
         /// <summary>The sales point the visitor walks to or waits at.</summary>
         public Mogul.Simulation.Structures.StructureRef SalesPoint;
 
@@ -224,7 +227,8 @@ namespace Mogul.Simulation.Visitors
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
         public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding
-                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving || State == VisitorState.InLesson;
+                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving || State == VisitorState.InLesson
+                                 || State == VisitorState.AtBusStop;
     }
 
     /// <summary>A group that arrives, stays and leaves together, sharing home, stay and plan (design §1).</summary>

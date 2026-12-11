@@ -236,6 +236,10 @@ namespace Mogul.Simulation.Visitors
 
         private long NextNotificationId() => _nextNotificationId++;
 
+        /// <summary>Raises a notification for another part of the simulation through this feed (game-play-parking-roads-shuttle 7.2).</summary>
+        internal void RaiseFor(NotificationSeverity severity, string title, string message, double time, Unity.Mathematics.float2? at) =>
+            Raise(new Notification(NextNotificationId(), severity, title, message, time, at));
+
         internal long NotificationCounter
         {
             get => _nextNotificationId;
@@ -334,7 +338,7 @@ namespace Mogul.Simulation.Visitors
         private void Pay(IVisitorWorld world, VisitorGroup group, long now)
         {
             Income.StartDay(DayOf(now));
-            var prices = world.PassPrices ?? new[] { 45, 120, 190, 250 };
+            var prices = world.PassPricesOn(GameCalendar.LocalDateTimeAt(now).Date) ?? new[] { 45, 120, 190, 250 };
             if (group.Kind == VisitorKind.StayGuest)
             {
                 var stay = (long)group.NightlyPriceTaler * group.Members.Count * group.StayDays;
@@ -358,10 +362,16 @@ namespace Mogul.Simulation.Visitors
             foreach (var id in group.Members)
             {
                 var v = Registry.Find(id);
+                if (v.IsSeasonHolder)
+                {
+                    continue; // a season-pass holder buys nothing (game-play-lift-pass-types-periods design §4)
+                }
+
                 v.PassUntilDay = group.Kind == VisitorKind.StayGuest ? group.StayStartDay + group.StayDays - 1 : group.StayStartDay;
                 var (passes, total) = group.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(group.StayDays, prices) : (new[] { 1 }, (long)prices[0]);
                 v.Passes = passes;
                 v.PassesPaidTaler = total;
+                CountPasses(passes, now);
                 Spend(v, total);
                 if (total > 0)
                 {

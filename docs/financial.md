@@ -39,8 +39,9 @@ The player's job is to keep income above running and maintenance costs over a wh
 ## 3. Starting money, loans and debt
 
 - **Starting capital:** **Tl 2,000,000** in the normal difficulty, read from the balance file (`start.balanceTaler` in `balance.json`, see §12). That is enough for the first drag lift, its pistes, a ticket office and a solid reserve for running costs or a second build. Easier and harder starts change this amount.
-- **Bank loans:** the player can borrow to build faster. A loan has a size, an interest rate and a term in seasons. The bank lends more as the resort's value and profit grow. Repayments are taken each month.
-- **Negative balance:** the balance can briefly go below zero (an overdraft) at a high interest rate. While it is negative, the player cannot start new construction. After 30 days below zero, the bank forces a loan on worse terms. Running out of credit completely ends the game in the normal difficulty; sandbox mode has no bankruptcy.
+- **Bank loans:** the player can borrow to build faster, in the Bank panel. A voluntary loan is a multiple of Tl 50,000 over 1, 2, 3 or 5 seasons (12 monthly payments a season) at 5 %, 5.5 %, 6 % or 7 % a year. At most 3 voluntary loans run at a time. The **credit limit** is the starter credit (Tl 500,000) plus half the **collateral value** plus 6 × the average monthly result of the last 3 complete months when that is above zero, minus the principal owed, rounded down to Tl 10,000. The collateral value is everything paid to build the standing structures (upgrades and options included) plus everything paid for land; demolishing or replacing a structure removes its cost, a refund lowers it, and there is no depreciation.
+- **Payments:** each loan has a fixed monthly annuity payment `P × r / (1 − (1 + r)^−n)` (r = yearly rate / 12), taken at the day change into the 1st of every month, in the off-season too, even when it takes the balance below zero. The interest part is a **Loans** expense; the principal part is **Loan repaid** (financing, never an expense). Example: Tl 1,200,000 over 1 season at 5 % costs Tl 102,729 a month and Tl 32,747 interest in total. A loan can be repaid early in full at any time when the balance covers the remaining principal plus the early-repayment fee (0 % by default); no further interest is charged.
+- **Negative balance:** the balance can go below zero (an overdraft). Each day that closes below zero costs overdraft interest of 18 % a year (|balance| × 0.18 / 365, a Loans expense), and while it is negative nothing can be built and research pauses. The game counts the **days below zero** in a row (a day closing at zero or above resets the count): a Warning on day 1, a Warning on day 20 ("the bank will force a loan in 10 days"), and on day 30 the bank forces a **rescue loan** (the shortfall plus Tl 100,000, rounded up to Tl 10,000, over 2 seasons at the 2-season rate plus 6 points, 11.5 %) when the principal owed afterwards stays within the bank ceiling (starter credit plus collateral). When it does not, a 30-day **bankruptcy warning** starts (no new loans; a Critical notification again with 10 days left; ended by a day closing at zero or above). When it runs out below zero, the resort goes into **administration**: all remaining principal plus the shortfall becomes one administration loan at 15 % over 5 seasons, the balance becomes Tl 0 and the game goes on; no voluntary loans until it is repaid. There is no game over yet; difficulty levels may add one.
 
 ## 4. Costs
 
@@ -55,7 +56,7 @@ Everything the player places costs money once, when they confirm the build:
 | **Snowmaking** | Number of snow cannons, pipes along the piste, water reservoir, pumping station | Tl 30,000 per cannon plus pipes; a reservoir costs Tl 1–3 M |
 | **Accommodation** | Type, stars, number of rooms or apartments, facilities | A 20-room 3-star hotel: about Tl 4 M |
 | **Other buildings** | Type and size | Ticket office Tl 80,000, mountain restaurant Tl 1.5–3 M, rental shop Tl 250,000 |
-| **Infrastructure** | Roads, parking (per space), bus stops, paths | Parking space Tl 3,000 |
+| **Infrastructure** | Roads (per metre), parking (per space), bus stops, buses | Road Tl 150 per m, parking space Tl 670, bus stop Tl 15,000, bus Tl 120,000 |
 | **Land and permits** | Area unlocks (game plan §11) | Grows with each unlock |
 
 **Round prices.** A one-off price is rounded once, on its total: to Tl 1,000 from Tl 100,000, to Tl 100 from Tl 1,000, and to Tl 10 below that (half away from zero; a price above zero never rounds to Tl 0). The shown parts are rounded to the total's step and add up to it; the difference goes to the largest part, and a part that rounds to Tl 0 shows as "included". Build cards, accommodation options and land prices are round too. Running costs, wages and player-set prices are not rounded.
@@ -271,6 +272,15 @@ Multi-day passes are bought for the whole stay. If the conditions turn bad (rain
 
 The pass price is accepted or refused as above, but the purchase now happens at a **sales point**: a lift pass office (120 sales per game hour) or the ticket window at every lift's base station (30 per hour). Visitors pick the one with the shortest walk plus wait, so a single busy window builds a line that a nearby office relieves. A visitor in line for more than 45 minutes gives up and pays nothing that day (a day visitor goes home; a stay guest tries again tomorrow), so slow sales points cost both income and mood.
 
+### Season pass and price periods (game-play-lift-pass-types-periods)
+
+- **Five pass types:** 1, 3, 5 and 7 days and the **Season** pass (`pass-season`, default Tl 450, 0 to 999). Prices are base prices; the season pass is never part of a stay guest's combination.
+- **Price periods:** every season date is **peak** (20 December–6 January, 1 February–10 March, Easter Sunday −9 to +8 days), **standard** (the other spring days) or **low** (1 November–19 December, 7–31 January, 17–30 April; the Easter weeks win over late April). Each period has a percentage, 50 % to 200 % in steps of 5, default 100 %. A 1/3/5/7-day pass costs its base price × today's percentage, rounded half up and limited to 0–999 (Tl 45 at 120 % is Tl 54). The season pass ignores periods.
+- **The moment of service decides the price:** a visitor pays the period price of the day they are served; a stay guest still buys the cheapest combination, at those prices, and a later period change does not touch what they paid.
+- **Season-pass sale:** once per season, in the arrivals of the first open day on which day visitors can come (a parking lot and a ski loop), at the latest 31 December, local skiers buy `round(40 × reputation factor × acceptance)` passes. Acceptance is 1 up to 8 × the standard-period 1-day price, 0 from 16 ×, linear in between (Tl 450 vs Tl 45: 30 passes, Tl 13,500). The money is Lift passes income without a structure. The numbers are in `balance.json` (`seasonPasses`).
+- **Sales counts:** passes sold per type, today and this season (a 7 + 3-day stay counts one of each; the season pass counts its holders), shown in the Lift passes panel.
+- Still later: the value-for-money refusal at the pass office and the day-visitor price factor (until then prices up to 200 % have no downside), discounts, afternoon, beginner and pedestrian passes, and selling season passes in the off-season.
+
 ### Accommodation value
 
 Room value depends on the room, its building and the season. The full model is in [accomodations.md](accomodations.md) §6:
@@ -327,7 +337,8 @@ Rules:
 | --- | --- |
 | **HUD** | The balance in Taler (`Tl 2,000,000`, tabular figures; a negative balance gets a minus sign and a warning icon), with an `ember` flash when it rises, at most once a second ([game-hud spec](../openspec/specs/game-hud/spec.md)). Today’s income on the HUD is a later addition. |
 | **Daily report** (each night) | Income and costs by category, visitors, refusals, weather, notes such as "34 visitors refused the day pass (price far above value)" |
-| **Finance panel** | Income and costs per day, week and season, as charts and tables; balance and loans |
+| **Finance panel** | Income and costs per day, week and season, as charts and tables; a Financing group (Loan received, Loan repaid) outside the result, and the **Bank** button |
+| **Bank panel** | Collateral value, principal owed, available credit, next payment date and total; the debt status (Healthy, Overdrawn with days below zero, Bankruptcy warning with days left, In administration); the loans with Repay; the New loan form with amount stepper, term buttons and a live preview of rate, monthly payment and total interest |
 | **Per-asset profit** | Income and costs for each lift, building and piste. Pass income is shared over the lifts by rides and vertical metres, so the player can see which lifts earn their keep. |
 | **Season summary** | Profit, best and worst assets, comparison with last season ([seasons.md](seasons.md) §7) |
 | **Resort value** | Value of all assets (by condition), minus loans. The bank uses it to decide how much to lend. |
@@ -384,8 +395,7 @@ The first playable version (game plan §15) needs:
 - **Later:**
   - Accommodation and its value model.
   - Food, rental, ski school, shops and other buildings.
-  - Multi-day and season passes, discounts and price periods.
-  - Loans and overdraft.
+  - Discounts (child, youth, senior, family, group), afternoon, beginner and pedestrian passes, and season-pass sales in the off-season (multi-day passes, the season pass and price periods exist: see below).
   - Staff roles beyond operators and technicians.
   - The pricing panel with market band.
   - Dynamic pricing.
@@ -396,15 +406,36 @@ The first playable version (game plan §15) needs:
 - **Price list** (`DefaultPrices.List` in `Mogul.Simulation.Economy`, now read from the balance file `Assets/Mogul/Content/Resources/Economy/balance.json`, game-economy-balance-parameters): one table keyed by catalogue ids. Every lift type has a price per station, a price per metre and a running cost per game hour (Button lift Tl 40,000 / Tl 120 / Tl 25 up to Cable car 150 Tl 6,500,000 / Tl 5,000 / Tl 900; see §4); every hotel and apartment design has a build cost and a running cost per game hour, Luxurious above Regular and bigger above smaller. Clearing costs Tl 150 per tree and Tl 600 per boulder or outcrop; terrain edits Tl 8 per m³ of earth moved and Tl 2 per m² reshaped. The same file holds the starting balance, rounding steps, option, land and research prices, wages, inspection fees, visitor money and the player price ranges; nothing economic is a code constant any more. Service buildings, venues and ski schools are not priced yet and still build for free.
 - **Build costs:** a lift costs two stations plus its length in whole metres times the price per metre plus the corridor trees (a 640 m T-bar is Tl 360,000 with a tree or two, the total rounded as in §4); an apartment its design plus the trees under it; a flatten its earthworks plus the trees and rocks it clears. Every build tool shows the price and its parts in the step bar and charges exactly that on Confirm or Place. A build that costs more than the balance, or any build while the balance is negative, cannot be confirmed (no overdraft for building).
 - **Running costs:** running lifts and standing apartments accrue their hourly cost every simulation step over game (calendar) time and are booked once per game hour in whole Taler, carrying the rounding remainder. Bookings may take the balance below zero. Lifts cost money only while their drive runs; there are no opening hours yet, so a running lift also costs at night.
-- **Lift pass prices:** 1-, 3-, 5- and 7-day passes (defaults Tl 45, 120, 190, 250; 0 to 999) set in the Lift passes panel of the Resort menu and saved with the game. Nothing sells them yet.
+- **Lift pass prices:** 1-, 3-, 5- and 7-day passes (defaults Tl 45, 120, 190, 250; 0 to 999) set in the Lift passes panel of the Resort menu and saved with the game. Since game-play-guest-amenities they are sold at sales points; game-play-lift-pass-types-periods adds the season pass and the price periods (§7).
 
 ### Implemented so far (game-play-finance-panel)
 
-- **Categories:** every booking in the `Ledger` carries a `FinanceCategory` and, when it belongs to one, a structure. Income: Lift passes, Accommodation, Food & drink, Ski school, Rentals, Other income. Expenses: Construction, Land & permits, Running costs, Wages, Research, Snowmaking, Loans (reserved, nothing books into it yet), Other expenses. A refund is income in an expense category and lowers that expense. Inspection fees count as Running costs of the lift.
+- **Categories:** every booking in the `Ledger` carries a `FinanceCategory` and, when it belongs to one, a structure. Income: Lift passes, Accommodation, Food & drink, Ski school, Rentals, Other income. Expenses: Construction, Land & permits, Running costs, Wages, Research, Snowmaking, Loans (loan interest, overdraft interest and repayment fees since game-play-bank-loans), Other expenses. Financing (game-play-bank-loans): Loan received and Loan repaid, never income or expense. A refund is income in an expense category and lowers that expense. Inspection fees count as Running costs of the lift.
 - **Running costs per structure:** the hourly booking is one balance change made of one part per structure (and a resort-wide part for parking and registered sources); each part carries its own rounding remainder.
 - **Records:** `FinanceRecords` keeps totals per category and per structure for today, this month and the season year (1 November to 31 October), the closing balance of every day of the season year, and monthly results (earlier season years keep their 12 months). Saved with the game (format 24).
 - **Lift-pass share:** at the day change the day's Lift passes income is shared over the lifts by rides times vertical rise in whole metres (remainder to the largest weight, ties to the lowest id). This only changes the per-structure figures.
 - **Finance panel:** Resort menu, Finances: tabs Today, This month and Season, summary with Profit or Loss, one row per category with money, a balance line chart, a result-per-month bar chart (losses hatched below zero), and the structures sorted by operating profit (income minus running costs; build cost shown separately) with a flip button. Tapping a chart shows its value in a caption; tapping a structure row selects it and moves the camera there. Not yet: daily report, season summary, pricing panel, CSV export.
+
+### Implemented so far (game-play-lift-pass-types-periods)
+
+- **Season pass** as a fifth pass type (Tl 450 default) and **price periods** with a percentage each (50–200 %, steps of 5, default 100 %), applied to the 1/3/5/7-day passes at the moment of service (§7).
+- **Season-pass sale** to local skiers once per season (base 40 × reputation factor × price acceptance), booked as Lift passes income; **holders** come as day visitors before the paying ones (0.1 of them on weekdays, 0.35 on Saturday and Sunday), take parking spaces and never buy a pass ([visitors.md](visitors.md) §6).
+- **Sales counts** per pass type, today and this season.
+- **Lift passes panel:** five rows with the price per day (or `= N.N day passes`), `Today Tl X` when the period changes the price and the sales; a Price periods section with date ranges, a demand preview (the period's base demand as a share of peak, not a forecast) and − / + by 5 %; "Today: Low period, until 31 January". The body scrolls; Apply and Cancel stay at the bottom.
+- **Saving:** format 33 keeps the percentages, the sale, the counts and the holder flag; older saves load at 100 % with no holders and this season's sale still to come.
+
+### Implemented so far (game-play-parking-roads-shuttle)
+
+- **Infrastructure prices** (the `infrastructure` section of `balance.json`, `InfrastructurePrices.Default`): roads Tl 150 per metre to build and Tl 0.02 per metre per game hour to run (snow clearing); parking Tl 670 per space and Tl 0.135 per space per hour; a bus stop Tl 15,000 and Tl 2 per hour; a bus Tl 120,000 and Tl 30 per hour. The valley road is free. Building books Construction; running costs are booked hourly with the other Running costs (resort-wide part).
+- **Examples:** a default 40 × 25 m lot (60 spaces) costs Tl 40,200 plus any trees it clears and Tl 8.10 per hour; a 200 m road Tl 30,000 and Tl 4 per hour; a two-stop line with two buses Tl 270,000 and Tl 64 per hour.
+
+### Implemented so far (game-play-bank-loans)
+
+- **Bank** (`Mogul.Simulation.Economy.Banking`): voluntary, rescue and administration loans, the credit limit and the bank ceiling, the collateral register, overdraft interest, the days below zero with their warnings, the rescue loan, the bankruptcy warning and administration, all driven by the game day change after the finance records (§3). The numbers are the `bank` section of `balance.json` (starter credit, collateral share, profit multiple, amount step, maximum loans, the rate per term, the early-repayment fee, the overdraft rate, the rescue extra points, term and top-up, the administration rate and term and the day counts 30, 20, 30 and 10).
+- **Debt notifications** carry an **Open Bank** action; the spec's Critical ones use the HUD's Urgent severity.
+- **Finance panel:** a Bank button next to the period tabs (with the warning icon while overdrawn, under a bankruptcy warning or in administration) and the Financing group with a caption that borrowing and repaying principal is not profit or loss.
+- **Bank panel:** see §9; confirmations are an inline Confirm / Cancel row.
+- **Saving:** format 34 keeps the loans, the debt state, the raised notifications and the collateral register; an older save loads with no loans, a count of 0 and its standing structures at their current list price plus the land of its bought areas.
 
 ## 13. Open questions
 

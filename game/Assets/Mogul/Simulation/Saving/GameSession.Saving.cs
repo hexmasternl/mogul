@@ -40,6 +40,7 @@ namespace Mogul.Simulation.Session
                 {
                     BalanceTaler = BalanceTaler,
                     PassPrices = new SortedDictionary<string, int>(PassPrices.ToDictionary(), StringComparer.Ordinal),
+                    PricePeriodPercents = new SortedDictionary<string, int>(PassPrices.PercentsToDictionary(), StringComparer.Ordinal),
                     AccruedRunningCostTaler = RunningCosts.AccruedTaler,
                     SecondsIntoHour = RunningCosts.SecondsIntoHour,
                 },
@@ -213,6 +214,7 @@ namespace Mogul.Simulation.Session
             };
             CaptureStructures(s);
             CaptureVisitors(s);
+            s.Infrastructure = CaptureInfrastructure(); // format 35 (game-play-parking-roads-shuttle)
             s.Research = Research.Capture();
             s.Progression = CaptureProgression();
             s.Milestones = CaptureMilestones(); // format 31 (game-play-milestones)
@@ -221,6 +223,7 @@ namespace Mogul.Simulation.Session
             Maintenance.CaptureInto(s);
             Inspections.CaptureInto(s);
             s.Finance = FinanceSaving.Capture(Finance, RunningCosts);
+            s.Bank = BankSaving.Capture(Bank); // format 34 (game-play-bank-loans)
             s.ResortValue = new ResortValueSnapshot
             {
                 Reputation = ResortValue.Reputation.Value,
@@ -380,6 +383,7 @@ namespace Mogul.Simulation.Session
             SnowDepths.Restore(weather.TopCm, weather.ValleyCm);
             BalanceTaler = snapshot.Economy.BalanceTaler;
             PassPrices.Restore(snapshot.Economy.PassPrices);
+            PassPrices.RestorePercents(snapshot.Economy.PricePeriodPercents);
             var remainders = FinanceSaving.RemaindersOf(snapshot.Finance);
             if (remainders != null)
             {
@@ -393,6 +397,7 @@ namespace Mogul.Simulation.Session
             FinanceSaving.Restore(Finance, snapshot.Finance, Calendar.LocalDateTime);
             RestoreStructures(snapshot);
             RestoreVisitors(snapshot);
+            RestoreInfrastructure(snapshot.Infrastructure); // format 35; older saves migrate here
             Research.Restore(snapshot.Research);
             // Every load: a node whose items the save already built counts as invented, so the player can build them again
             // (game-research-tree design §8; game-play-tbar-start-lift design §4 covers gondolas and cable cars built before
@@ -411,6 +416,10 @@ namespace Mogul.Simulation.Session
             }
 
             Grooming.Restore(snapshot.Grooming); // after the slopes, garages and calendar (format 32; older saves migrate here)
+            if (!BankSaving.Restore(Bank, snapshot.Bank, Calendar.LocalDateTime))
+            {
+                MigrateBank(snapshot); // format 34: an older save gets no loans and collateral from today's price list
+            }
             RestoreMilestones(snapshot.Milestones); // after the visitors, which reset the daily visitor count
             Milestones.Suspended = false;
             if (snapshot.Milestones?.States == null || snapshot.Milestones.States.Count == 0)
