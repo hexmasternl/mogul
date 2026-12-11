@@ -112,6 +112,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Raised with the lift id when a visitor boards a lift (finance records: rides per lift).</summary>
         public event Action<int> LiftRide;
 
+        /// <summary>Raised with the lift id and the seconds waited in its queue when a visitor boards (statistics: boardings and waits).</summary>
+        public event Action<int, double> LiftBoardedAfter;
+
+        /// <summary>Raised with the slope id when a visitor reaches the end of a slope while skiing it (statistics: runs per slope).</summary>
+        public event Action<int> SlopeRunFinished;
+
         /// <summary>Told the id of every visitor who finishes a run down a slope (game-play-game-speeds 4.1: runs per visitor).</summary>
         public event Action<int> RunFinished;
 

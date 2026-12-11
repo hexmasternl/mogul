@@ -211,6 +211,7 @@ namespace Mogul.Simulation.Visitors
         private void OnRunFinished(Visitor v, int slopeId, PisteColour colour, long now)
         {
             RunFinished?.Invoke(v.Id);
+            SlopeRunFinished?.Invoke(slopeId);
             if (VisitorSkills.Enjoys(v.Skill, colour))
             {
                 Think(v, now, ThoughtKind.GoodRun, ThoughtSubjectKind.Slope, slopeId, 0, true, Tuning.GoodRunMood);

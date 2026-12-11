@@ -187,6 +187,7 @@ namespace Mogul.Simulation.Visitors
                         OnBoarded(v, pair.Key, MotionSeconds - v.QueuedAt, now);
                         LiftBoarded?.Invoke(v.Id);
                         LiftRide?.Invoke(pair.Key);
+                        LiftBoardedAfter?.Invoke(pair.Key, MotionSeconds - v.QueuedAt);
                     }
                 }
             }

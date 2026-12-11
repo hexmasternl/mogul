@@ -48,6 +48,9 @@ namespace Mogul.Simulation.Session
             Visitors.DayRated += rating => ResortValue.RecordDayRating(rating); // visitor day ratings feed tonight's reputation update
             Visitors.GroupArrived += RecordArrivals; // arrivals per kind and skill (game-play-statistics-panel)
             Visitors.DayRated += rating => Statistics.RecordDayRating(rating); // the day rating sum and count of today
+            Visitors.LiftRide += id => Statistics.RecordRide(id); // the same per-lift ride count the finance records use
+            Visitors.LiftBoardedAfter += (id, waited) => Statistics.RecordBoarding(id, waited);
+            Visitors.SlopeRunFinished += id => Statistics.RecordRun(id);
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
