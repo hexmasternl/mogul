@@ -49,4 +49,5 @@
 
 ## 6. Docs
 
-- [ ] 6.1 Add a pointer to the statistics panel and the complaint kinds in `docs/visitors.md` §11 and `docs/simulator.md` §11.
+- [x] 6.1 Add a pointer to the statistics panel and the complaint kinds in `docs/visitors.md` §11 and `docs/simulator.md` §11.
+  - Notes: Pointer and complaint kinds added under "Charts" in docs/visitors.md §11 and a paragraph on the statistics history in docs/simulator.md §11.
