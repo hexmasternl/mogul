@@ -34,5 +34,41 @@ namespace Mogul.Simulation.Session
                 Statistics.OnNight(first.AddDays(i), reputation, value);
             }
         }
+
+        /// <summary>
+        /// Records the arrivals of a group that just arrived (design §1): a stay guest or day visitor per member, by
+        /// skill level. Wired to <c>Visitors.GroupArrived</c>.
+        /// </summary>
+        public void RecordArrivals(Mogul.Simulation.Visitors.VisitorGroup group)
+        {
+            if (group == null)
+            {
+                return;
+            }
+
+            var stay = group.Kind == Mogul.Simulation.Visitors.VisitorKind.StayGuest;
+            foreach (var id in group.Members)
+            {
+                var v = Visitors.Registry.Find(id);
+                Statistics.RecordArrival(stay, v != null ? (int)v.Skill : -1);
+            }
+        }
+
+        /// <summary>
+        /// The per-step sampling after the visitors moved (design §1, §4): on every game minute crossed, the visitors
+        /// present for today's peak. Counters only; allocates nothing.
+        /// </summary>
+        private void SampleStatistics(long before, long now)
+        {
+            var minutes = (int)(FloorDiv(now, 60) - FloorDiv(before, 60));
+            if (minutes <= 0)
+            {
+                return;
+            }
+
+            Statistics.SamplePresent(Visitors.Registry.CountPresent());
+        }
+
+        private static long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
     }
 }

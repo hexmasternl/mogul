@@ -46,6 +46,7 @@ namespace Mogul.Simulation.Session
             Visitors.InstructorWagePerDayTaler = Balance.Staff.InstructorWagePerDayTaler;
             Visitors.LiftRide += id => Finance.RecordRide(id);
             Visitors.DayRated += rating => ResortValue.RecordDayRating(rating); // visitor day ratings feed tonight's reputation update
+            Visitors.GroupArrived += RecordArrivals; // arrivals per kind and skill (game-play-statistics-panel)
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
@@ -388,6 +389,7 @@ namespace Mogul.Simulation.Session
             ResortValue.Step(before, Calendar.GameSeconds);
             StepStatistics(before, Calendar.GameSeconds); // closes the day entry after the night's reputation update
             StepVisitors(before, Calendar.GameSeconds);
+            SampleStatistics(before, Calendar.GameSeconds); // visitors present and lift minutes, after the visitors moved
             StepLiftWorks(before, Calendar.GameSeconds);
             StepProgression(before, Calendar.GameSeconds);
             StepMilestones(before, Calendar.GameSeconds); // after the night's reputation update and the visitor day count
