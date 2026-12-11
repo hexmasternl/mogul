@@ -31,7 +31,8 @@
 
 ## 4. Charts
 
-- [ ] 4.1 If `game-play-finance-panel` has landed, move its line and bar chart elements to `Mogul.UI.Charts` (if not already there) and extend them; otherwise create them there. Add stacked bars with a pattern on one part, multi-line charts with line styles and a legend, a 44 reference px hit column, the value caption, Left/Right keyboard selection and an empty-history message (design §6). Verify with edit-mode UI tests for "Tap a bar", "Hover does nothing" and "First day of a new game".
+- [x] 4.1 If `game-play-finance-panel` has landed, move its line and bar chart elements to `Mogul.UI.Charts` (if not already there) and extend them; otherwise create them there. Add stacked bars with a pattern on one part, multi-line charts with line styles and a legend, a 44 reference px hit column, the value caption, Left/Right keyboard selection and an empty-history message (design §6). Verify with edit-mode UI tests for "Tap a bar", "Hover does nothing" and "First day of a new game".
+  - Notes: `game-play-finance-panel` had landed: its `FinanceChart`/`BalanceChart`/`ResultChart` moved to `Mogul/UI/Charts` (namespace `Mogul.UI.Charts`, same .meta GUID) and the base got hooks for the tick text, the smallest axis step and own labels. New `SeriesChart` (stacked bars with a striped part, solid/dashed lines with a legend, point nearest the pointer inside a >= 44 px column, caption, Left/Right, no-history message). The chart tests are plain [Test]s in PlayMode.Tests like the finance chart tests (`StatisticsChartTests`), written, run in final session pass.
 
 ## 5. Statistics panel
 

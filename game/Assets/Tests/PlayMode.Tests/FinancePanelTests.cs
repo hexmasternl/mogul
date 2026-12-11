@@ -3,6 +3,7 @@ using System.Collections;
 using Mogul.Simulation.Economy.Finance;
 using Mogul.Simulation.Structures;
 using Mogul.Simulation.Viewing;
+using Mogul.UI.Charts;
 using Mogul.UI.Hud;
 using Mogul.UI.Settings;
 using NUnit.Framework;

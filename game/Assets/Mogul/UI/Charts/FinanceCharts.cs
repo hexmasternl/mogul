@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using Mogul.Simulation.Economy.Finance;
+using Mogul.UI.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Mogul.UI.Hud
+namespace Mogul.UI.Charts
 {
     /// <summary>
     /// A chart of the Finance panel (game-play-finance-panel design §5): drawn with Painter2D, labelled with child labels
@@ -85,12 +86,15 @@ namespace Mogul.UI.Hud
         /// The smallest "nice" axis (1, 2 or 5 times a power of ten) with four equal intervals that covers
         /// <paramref name="min"/> to <paramref name="max"/> and includes zero: its lowest tick and the step.
         /// </summary>
-        public static (long Lo, long Step) NiceAxis(long min, long max)
+        public static (long Lo, long Step) NiceAxis(long min, long max) => NiceAxis(min, max, 100);
+
+        /// <summary>As <see cref="NiceAxis(long, long)"/> with the smallest step <paramref name="minStep"/> (a power of ten).</summary>
+        public static (long Lo, long Step) NiceAxis(long min, long max, long minStep)
         {
             min = Math.Min(min, 0);
             max = Math.Max(max, 0);
-            long step = 100;
-            for (long p = 100; p < 1_000_000_000_000_000L; p *= 10)
+            long step = minStep;
+            for (long p = minStep; p < 1_000_000_000_000_000L; p *= 10)
             {
                 foreach (var m in new[] { 1L, 2L, 5L })
                 {
@@ -108,7 +112,7 @@ namespace Mogul.UI.Hud
 
         protected void SetAxis(long min, long max)
         {
-            var (lo, step) = NiceAxis(min, max);
+            var (lo, step) = NiceAxis(min, max, MinAxisStep);
             for (var i = 0; i < 5; i++)
             {
                 Ticks[i] = lo + i * step;
@@ -123,7 +127,7 @@ namespace Mogul.UI.Hud
 
             for (var i = 0; i < 5; i++)
             {
-                _yLabels[i].text = FinanceFormat.ShortTaler(Ticks[i]);
+                _yLabels[i].text = FormatTick(Ticks[i]);
                 _yLabels[i].userData = i;
             }
 
@@ -156,8 +160,20 @@ namespace Mogul.UI.Hud
 
         protected abstract float XOfMonthLabel(int month);
 
+        /// <summary>The text of a y-axis tick: short Taler by default.</summary>
+        protected virtual string FormatTick(long value) => FinanceFormat.ShortTaler(value);
+
+        /// <summary>The smallest y-axis step (a power of ten): 100 for money.</summary>
+        protected virtual long MinAxisStep => 100;
+
+        /// <summary>Places labels a derived chart owns (called with the axis labels before every draw).</summary>
+        protected virtual void PositionOwnLabels()
+        {
+        }
+
         protected void PositionLabels()
         {
+            PositionOwnLabels();
             for (var i = 0; i < _yLabels.Count; i++)
             {
                 var l = _yLabels[i];

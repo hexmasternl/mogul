@@ -4,6 +4,7 @@ using Mogul.Simulation.Economy.Finance;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Structures;
 using Mogul.Simulation.Viewing;
+using Mogul.UI.Charts;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
