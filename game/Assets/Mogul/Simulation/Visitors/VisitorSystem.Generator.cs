@@ -205,53 +205,33 @@ namespace Mogul.Simulation.Visitors
             }
         }
 
-        /// <summary>The day's day visitors, arriving from <paramref name="arriveFrom"/> to 10:00; returns the first group or null.</summary>
+        /// <summary>
+        /// The day's day visitors, arriving from <paramref name="arriveFrom"/> to 10:00; returns the first group or null.
+        /// Demand is not capped by parking (game-play-main-road-cars design D4): every group comes by car with no lot yet,
+        /// and its car picks a connected lot with room when it enters the map, or drives through.
+        /// </summary>
         private VisitorGroup DayVisitors(IVisitorWorld world, long day, System.DateTime date, float phase, float repFactor, float arriveFrom)
         {
-            if (world.ParkingLots.Count == 0 || world.Network == null || !world.Network.HasSkiLoop)
+            if (world.Network == null || !world.Network.HasSkiLoop)
             {
                 return null;
             }
 
-            // Season-pass holders take their parking spaces before the paying day visitors (lift-pass-types-periods design §4).
+            // Season-pass holders come first (lift-pass-types-periods design §4); their cars pick lots the same way.
             var holders = SeasonHolders(world, day, date, arriveFrom);
 
-            var capacity = 0;
-            foreach (var lot in world.ParkingLots)
-            {
-                capacity += math.max(0, lot.Capacity - DayVisitorsAt(lot.Id, day));
-            }
-
             VisitorGroup first = holders;
-            var wanted =(int)math.round(Tuning.Catchment * phase * Tuning.WeekdayFactor(date.DayOfWeek) * repFactor);
-            var remaining = math.min(capacity, wanted);
+            var remaining = (int)math.round(Tuning.Catchment * phase * Tuning.WeekdayFactor(date.DayOfWeek) * repFactor);
             while (remaining > 0)
             {
-                var size = math.min(GroupSize(ref _generatorRandom), remaining);
+                var size = math.min(DayGroupSize(ref _generatorRandom), remaining);
                 var arriveHour = _generatorRandom.NextFloat(arriveFrom, Tuning.DayArrivalToHour);
                 var leaveHour = _generatorRandom.NextFloat(Tuning.DayLeaveFromHour, Tuning.DayLeaveToHour);
-                VisitorHome? target = null;
-                foreach (var lot in world.ParkingLots)
-                {
-                    var room = lot.Capacity - DayVisitorsAt(lot.Id, day);
-                    if (room > 0)
-                    {
-                        target = lot;
-                        size = math.min(size, room);
-                        break;
-                    }
-                }
-
-                if (target == null)
-                {
-                    break;
-                }
-
                 var group = Registry.AddGroup(new VisitorGroup
                 {
                     Kind = VisitorKind.DayVisitor,
                     HomeKind = VisitorHomeKind.ParkingLot,
-                    HomeId = target.Value.Id,
+                    HomeId = -1, // the car picks the lot when it enters
                     StayStartDay = day,
                     StayDays = 1,
                     ArriveAt = At(day, arriveHour),

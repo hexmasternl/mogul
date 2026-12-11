@@ -412,9 +412,15 @@ namespace Mogul.Simulation.Visitors
             };
         }
 
-        private int GroupSize(ref Unity.Mathematics.Random random)
+        private int GroupSize(ref Unity.Mathematics.Random random) =>
+            DrawSize(Tuning.GroupSizeWeights ?? new[] { 15f, 35f, 20f, 30f }, ref random);
+
+        /// <summary>A day visitor group's size, 1 to 8 (game-play-main-road-cars design D5).</summary>
+        private int DayGroupSize(ref Unity.Mathematics.Random random) =>
+            DrawSize(Money?.DayGroupSizeWeights ?? Tuning.DayGroupSizeWeights ?? new[] { 15f, 35f, 20f, 30f, 4f, 3f, 2f, 1f }, ref random);
+
+        private static int DrawSize(float[] w, ref Unity.Mathematics.Random random)
         {
-            var w = Tuning.GroupSizeWeights ?? new[] { 15f, 35f, 20f, 30f };
             var total = 0f;
             foreach (var x in w)
             {

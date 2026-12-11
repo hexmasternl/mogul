@@ -48,12 +48,30 @@ namespace Mogul.Simulation.Visitors
             var hour = HourOf(now);
             var day = DayOf(now);
             List<int> leaving = null;
+            List<int> turnedAway = null;
             foreach (var group in Registry.Groups)
             {
                 if (!group.HasArrived)
                 {
                     if (group.ArriveAt <= now)
                     {
+                        // A day visitor group whose car has not picked a lot yet (game-play-main-road-cars design D4) waits
+                        // for it in a game, where the cars choose; without cars it takes the first lot with room on
+                        // arrival or is turned away.
+                        if (group.Kind == VisitorKind.DayVisitor && group.HomeKind == VisitorHomeKind.ParkingLot && group.HomeId < 0)
+                        {
+                            if (CarsChooseLots)
+                            {
+                                continue;
+                            }
+
+                            if (!TakeLotOnArrival(world, group))
+                            {
+                                (turnedAway ??= new List<int>()).Add(group.Id);
+                                continue;
+                            }
+                        }
+
                         Arrive(world, group, now);
                     }
 
@@ -135,6 +153,15 @@ namespace Mogul.Simulation.Visitors
                 }
             }
 
+            if (turnedAway != null)
+            {
+                foreach (var g in turnedAway)
+                {
+                    CountTurnedAway(DayOf(now), Registry.FindGroup(g)?.Members.Count ?? 0);
+                    RemoveGroup(g);
+                }
+            }
+
             if (leaving != null)
             {
                 foreach (var g in leaving)
@@ -143,6 +170,45 @@ namespace Mogul.Simulation.Visitors
                     RemoveGroup(g);
                 }
             }
+        }
+
+        /// <summary>
+        /// True in a game, where each day visitor car picks its lot when it enters the map (game-play-main-road-cars design
+        /// D4). False without cars (tests of the visitor system alone): a group then takes a lot when it arrives.
+        /// </summary>
+        public bool CarsChooseLots { get; set; }
+
+        /// <summary>Day visitors turned away today because no lot had room (counted by the cars in a game).</summary>
+        public int TurnedAwayToday { get; set; }
+
+        /// <summary>The day <see cref="TurnedAwayToday"/> counts.</summary>
+        public long TurnedAwayDay { get; set; } = -1;
+
+        /// <summary>Adds <paramref name="visitors"/> to the turned-away count of <paramref name="day"/>.</summary>
+        public void CountTurnedAway(long day, int visitors)
+        {
+            if (TurnedAwayDay != day)
+            {
+                TurnedAwayDay = day;
+                TurnedAwayToday = 0;
+            }
+
+            TurnedAwayToday += visitors;
+        }
+
+        /// <summary>Without cars: the first lot with visitor room for the whole group today.</summary>
+        private bool TakeLotOnArrival(IVisitorWorld world, VisitorGroup group)
+        {
+            foreach (var lot in world.ParkingLots)
+            {
+                if (lot.Capacity - DayVisitorsAt(lot.Id, group.StayStartDay) >= group.Members.Count)
+                {
+                    group.HomeId = lot.Id;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private bool AllHome(VisitorGroup group)

@@ -112,12 +112,13 @@ namespace Mogul.Simulation.Economy
     {
         public VisitorMoney(float toleranceMin, float toleranceMax, int rentalExpectedTaler, float shopSaleChance, int shopSaleMinTaler,
             int shopSaleMaxTaler, float shopMargin, int lockerExpectedTaler, int kidsGroupLessonValueTaler, int adultGroupLessonValueTaler,
-            int privateLessonValueTaler)
+            int privateLessonValueTaler, float[] dayGroupSizeWeights = null)
         {
             LockerExpectedTaler = lockerExpectedTaler;
             KidsGroupLessonValueTaler = kidsGroupLessonValueTaler;
             AdultGroupLessonValueTaler = adultGroupLessonValueTaler;
             PrivateLessonValueTaler = privateLessonValueTaler;
+            DayGroupSizeWeights = dayGroupSizeWeights;
             ToleranceMin = toleranceMin;
             ToleranceMax = toleranceMax;
             RentalExpectedTaler = rentalExpectedTaler;
@@ -154,6 +155,9 @@ namespace Mogul.Simulation.Economy
         public int AdultGroupLessonValueTaler { get; }
 
         public int PrivateLessonValueTaler { get; }
+
+        /// <summary>Weights of day visitor group sizes 1 to 8 (game-play-main-road-cars design D5); null keeps the visitor tuning's.</summary>
+        public float[] DayGroupSizeWeights { get; }
 
         /// <summary>The lesson value of <paramref name="type"/> before tolerance.</summary>
         public int LessonValueTaler(Mogul.Simulation.Visitors.LessonType type) => type switch
