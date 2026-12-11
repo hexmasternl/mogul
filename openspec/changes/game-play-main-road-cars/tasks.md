@@ -12,7 +12,7 @@
 - [x] 2.2 Add car models (Hatchback, Estate, Van), the car palette (at least six colours, from a new `car` group in `design-system/tokens.json`), and the entry and exit end to `Car`, drawn from the seeded generator stream at spawn. Verify with tests for *Small group*, *Large group*, *Variety*, *Colours vary*, *Both ends used* and determinism after a reload.
 - [x] 2.3 Move the lot choice to car spawn: pick the nearest connected lot by road with a free bay and visitor room, reserve the bay, and set the group's home. Verify with tests for *Nearest lot by road*, *Reserved bays are not shared*, *Morning wave* and *Two lots*.
 - [x] 2.4 Add the `DrivingThrough` state: route along the main road to the other end, remove the group, and add its size to the day's turned-away count. Leaving cars use a random end. Verify with tests for *No room*, *No parking*, *Lot not connected*, *Turned-away count* and *Leaving*.
-- [ ] 2.5 Make sure 8-member day groups work with lessons, lockers, the shuttle and the visitor inspection list. Verify with an EditMode test that plays a day for an 8-member group.
+- [x] 2.5 Make sure 8-member day groups work with lessons, lockers, the shuttle and the visitor inspection list. Verify with an EditMode test that plays a day for an 8-member group.
 
 ## 3. Parking warnings
 
