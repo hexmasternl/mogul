@@ -379,6 +379,53 @@ namespace Mogul.Tests
             }
         }
 
+
+        // --- live updates (task 5.4) ---------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator NightPassesWhileOpen_TheNewDayIsTheLastPoint_TabRangeAndSortUnchanged()
+        {
+            yield return NewStatisticsGame(2);
+            Seed(10, (s, i) => s.RecordRide(Session.Lifts.TowLifts[0].Id));
+            yield return OpenFromTheMenu(false);
+            Panel.SelectRange(StatRange.ThisWeek);
+            Panel.SelectTab(StatisticsTab.Lifts);
+            Panel.SortLifts(LiftColumn.Complaints);
+            Panel.RidesChart.Select(Panel.RidesChart.PointCount - 2);
+            yield return Frames(2);
+            var before = Panel.Refreshes;
+            var today = Session.Statistics.Today.Date;
+
+            Session.Statistics.OnNight(today, 60.0, 50.0); // the session closes the day the same way at the nightly update
+            yield return Frames(2);
+
+            Assert.Greater(Panel.Refreshes, before, "redrawn when the day closed");
+            Assert.AreEqual(today.AddDays(1), Panel.RidesChart.Dates[Panel.RidesChart.PointCount - 1], "the new day is the last point");
+            Assert.AreEqual(today, Panel.RidesChart.Dates[Panel.RidesChart.PointCount - 2]);
+            Assert.AreEqual(StatisticsTab.Lifts, Panel.SelectedTab);
+            Assert.AreEqual(StatRange.ThisWeek, Panel.SelectedRange);
+            Assert.AreEqual(LiftColumn.Complaints, Panel.LiftSort);
+            Assert.IsTrue(Panel.LiftDescending);
+            Assert.GreaterOrEqual(Panel.RidesChart.SelectedIndex, 0, "the chart selection is kept");
+        }
+
+        [UnityTest]
+        public IEnumerator WhileOpen_ItRedrawsOncePerGameHour_NotEveryFrame()
+        {
+            yield return NewStatisticsGame();
+            Seed(3);
+            yield return OpenFromTheMenu(false);
+            var before = Panel.Refreshes;
+            Panel.Tick();
+            Panel.Tick();
+            Assert.AreEqual(before, Panel.Refreshes, "no new game hour: no redraw");
+            Session.Calendar.Set(Session.Calendar.GameSeconds + 3_600);
+            Panel.Tick();
+            Assert.AreEqual(before + 1, Panel.Refreshes, "a game hour passed: one redraw");
+            Panel.Tick();
+            Assert.AreEqual(before + 1, Panel.Refreshes);
+        }
+
         /// <summary>Records the point the panel asks the camera to move to (Show me uses the same call).</summary>
         private sealed class RecordingCamera : ICameraControls
         {
