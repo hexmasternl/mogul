@@ -123,5 +123,41 @@ namespace Mogul.Tests
             yield return Settle();
             App.Settings.Set(App.Settings.Current.WithUiScale(100));
         }
+
+        [UnityTest]
+        public IEnumerator ParkingFeeButton_InTheLotDetails_OpensTheParkingSection()
+        {
+            yield return NewGame();
+            UseClearedScreenSize(1920, 1080);
+            yield return Frames(3);
+            var details = new Mogul.UI.Details.ParkingLotDetailsContent(() => GameUi.Game, 1);
+            HudRoot.Add(details.Root);
+            yield return Frames(2);
+            Assert.That(details.ParkingFeeButton.worldBound.height, Is.GreaterThanOrEqualTo(44f));
+            Assert.That(details.ParkingFeeButton.worldBound.width, Is.GreaterThanOrEqualTo(44f));
+            Click(details.ParkingFeeButton, touch: true);
+            yield return Settle();
+            yield return Frames(3);
+            details.Root.RemoveFromHierarchy();
+            Assert.IsTrue(Panel.IsOpen, "the Lift passes panel opens");
+            Assert.IsTrue(Panel.ParkingInView, "with the Parking section in view");
+            Click(Panel.CancelButton);
+            yield return Settle();
+        }
+
+        [UnityTest]
+        public IEnumerator FinancePanel_ShowsTheParkingRow_WhenFeesWereBooked()
+        {
+            yield return NewGame();
+            var game = GameUi.Game;
+            game.Ledger.Receive(90, Mogul.Simulation.Economy.Finance.FinanceCategory.Parking,
+                new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ParkingLot, 1));
+            GameUi.Finance.Open();
+            yield return Settle();
+            Assert.IsNotNull(GameUi.Finance.AmountText(Mogul.Simulation.Economy.Finance.FinanceCategory.Parking), "a Parking row");
+            CollectionAssert.Contains(GameUi.Finance.VisibleCategories, Mogul.Simulation.Economy.Finance.FinanceCategory.Parking);
+            GameUi.Finance.Close();
+            yield return Settle();
+        }
     }
 }

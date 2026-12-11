@@ -18,6 +18,7 @@ namespace Mogul.UI.Details
     {
         public const string ConnectedText = "Connected to a road";
         public const string NotConnectedText = "Not connected to a road";
+        public const string ParkingFeeButtonText = "Parking fee";
 
         private readonly Func<GameSession> _session;
 
@@ -26,11 +27,16 @@ namespace Mogul.UI.Details
             _session = session;
             LotId = lotId;
             Root = new VisualElement { name = "parking-lot-details" };
+            TypeLabel = DetailsRows.Row(Root, "Type", "parking-lot-type");
             SizeLabel = DetailsRows.Row(Root, "Size", "parking-lot-size");
             SpacesLabel = DetailsRows.Row(Root, "Spaces", "parking-lot-spaces");
             ParkedLabel = DetailsRows.Row(Root, "Cars parked", "parking-lot-parked");
             VisitorsLabel = DetailsRows.Row(Root, "Visitors today", "parking-lot-visitors");
             ConnectedLabel = DetailsRows.Row(Root, "Road", "parking-lot-connected");
+            FeeIncomeLabel = DetailsRows.Row(Root, "Fee income today", "parking-lot-fee-income");
+            DriveOnsLabel = DetailsRows.Row(Root, "Driven on (fee) today", "parking-lot-fee-drive-ons");
+            // game-play-parking-lot-upgrade D5: opens the Lift passes panel at its Parking section.
+            ParkingFeeButton = DetailsRows.WideButton(Root, ParkingFeeButtonText, "parking-lot-fee", () => Mogul.UI.Hud.ResearchLinks.OpenParkingFee?.Invoke());
         }
 
         public int LotId { get; }
@@ -47,9 +53,20 @@ namespace Mogul.UI.Details
 
         public Label ConnectedLabel { get; }
 
+        /// <summary>"Parking lot" or "Large parking lot".</summary>
+        public Label TypeLabel { get; }
+
+        /// <summary>The parking fees the lot took today.</summary>
+        public Label FeeIncomeLabel { get; }
+
+        /// <summary>Cars that drove on today because of the fee.</summary>
+        public Label DriveOnsLabel { get; }
+
+        public Button ParkingFeeButton { get; }
+
         private BuiltParkingLot Lot => _session()?.ParkingLots.Find(LotId);
 
-        public string Title => "Parking lot";
+        public string Title => Lot?.Type.Name ?? "Parking lot";
 
         public bool IsValid => Lot != null;
 
@@ -68,6 +85,10 @@ namespace Mogul.UI.Details
             ParkedLabel.text = session.Cars.ParkedAt(LotId) + " / " + lot.Spaces;
             VisitorsLabel.text = session.ParkingLotVisitorsToday(LotId).ToString(c);
             ConnectedLabel.text = session.IsLotConnected(lot) ? ConnectedText : NotConnectedText;
+            TypeLabel.text = lot.Type.Name;
+            var income = session.Finance.Today.Structures.TryGetValue(lot.Structure, out var totals) ? totals.Income : 0;
+            FeeIncomeLabel.text = Mogul.UI.Hud.HudFormat.Taler(income);
+            DriveOnsLabel.text = session.FeeDriveOnsToday(LotId).ToString(c);
         }
     }
 
