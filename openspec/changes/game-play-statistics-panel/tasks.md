@@ -17,7 +17,8 @@
 
 ## 2. Roll-over and limits
 
-- [ ] 2.1 Implement the season-year roll-over on the night closing 31 October: sum days into Monday–Sunday weeks, roll the per-structure season totals, drop season years beyond 10 (design §2). Verify with edit-mode tests for "New season year", "Eleven seasons" and "Demolished lift".
+- [x] 2.1 Implement the season-year roll-over on the night closing 31 October: sum days into Monday–Sunday weeks, roll the per-structure season totals, drop season years beyond 10 (design §2). Verify with edit-mode tests for "New season year", "Eleven seasons" and "Demolished lift".
+  - Notes: `OnNight` rolls over when the next date is in another season year: days are summed into Monday–Sunday `WeekEntry`s (no per-structure lists; those go to the season's `SeasonTotals`), places for which `Exists` is false (`GameSession.StatPlaceExists`: lift or slope no longer built) are dropped from the season totals while the resort totals keep them, and at most 10 earlier season years are kept. Tests written (`SeasonRollOverTests`), run in final session pass.
 - [ ] 2.2 Add the range queries the panel uses (This week, This season, All seasons as weekly points; table and top-complaint sums over a range). Verify with edit-mode tests that weekly sums equal daily sums and that This week has fewer points in the first days of a season year.
 - [ ] 2.3 Add a size test: a resort with 50 lifts and 100 slopes run through 11 season years of scripted entries stays under 1 MB uncompressed in the save, and a step allocates nothing (scenario "Same result after reload" for determinism).
 

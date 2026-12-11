@@ -12,7 +12,12 @@ namespace Mogul.Simulation.Session
         private ResortStatistics _statistics;
 
         /// <summary>Daily, weekly and per-season figures of visitors, satisfaction, lifts and slopes.</summary>
-        public ResortStatistics Statistics => _statistics ??= new ResortStatistics(Calendar.LocalDateTime.Date);
+        public ResortStatistics Statistics => _statistics ??= new ResortStatistics(Calendar.LocalDateTime.Date) { Exists = StatPlaceExists };
+
+        /// <summary>Whether a lift or slope still stands (removed ones drop out of the tables and the season totals).</summary>
+        public bool StatPlaceExists(StatPlace place) => place.Kind == StatPlaceKind.Lift
+            ? Lifts.TypeIdOf(place.Id) != null
+            : SlopeNetwork.FindSlope(place.Id) != null;
 
         /// <summary>
         /// The nightly work (design §2): closes one day entry per night crossed, with the reputation and resort value
