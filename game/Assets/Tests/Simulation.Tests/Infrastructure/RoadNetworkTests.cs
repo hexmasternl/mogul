@@ -49,6 +49,42 @@ namespace Mogul.Tests.Infrastructure
         }
 
         [Test]
+        public void TheMainRoad_HasTwoMapEdgeEnds()
+        {
+            var net = new RoadNetwork();
+            net.SetFixed(new[] { new float2(0f, 100f), new float2(300f, 100f), new float2(300f, 0f) });
+            Assert.AreEqual(2, net.MapEdgeNodes.Count);
+            Assert.AreEqual(new float2(0f, 100f), net.MapEdgePointOf(0), "the west end");
+            Assert.AreEqual(new float2(300f, 0f), net.MapEdgePointOf(1), "the south end");
+            Assert.AreEqual(net.MapEdgePointOf(0), net.MapEdgePoint);
+        }
+
+        [Test]
+        public void AJoinedRoad_IsReachableFromBothEnds()
+        {
+            var net = new RoadNetwork();
+            net.SetFixed(new[] { new float2(0f, 100f), new float2(300f, 100f), new float2(300f, 0f) });
+            net.Add(new[] { new float2(150f, 100f), new float2(150f, 250f) });
+            foreach (var end in net.MapEdgeNodes)
+            {
+                Assert.IsNotNull(net.Route(net.Nodes[end].Position, new float2(150f, 250f)), "a route from each end");
+            }
+
+            Assert.IsTrue(net.IsReachable(new float2(150f, 250f), 1f));
+        }
+
+        [Test]
+        public void TheLegacyStub_IsNotTheMainRoad()
+        {
+            var net = new RoadNetwork();
+            net.SetFixed(new[] { new float2(0f, 100f), new float2(300f, 100f) });
+            net.Restore(RoadNetwork.LegacyStubId, new[] { new float2(150f, 0f), new float2(150f, 100f) }, true);
+            Assert.AreEqual(RoadNetwork.MainRoadId, net.MainRoad.Id);
+            Assert.AreEqual(new float2(0f, 100f), net.MapEdgePoint);
+            Assert.IsTrue(net.IsReachable(new float2(150f, 0f), 1f), "the stub joins the main road");
+        }
+
+        [Test]
         public void ARoadNotJoined_IsNotReachable()
         {
             var net = Valley();
