@@ -969,5 +969,44 @@ namespace Mogul.Tests
             App.Ui.Panel.targetTexture = null;
             Object.Destroy(texture);
         }
+
+        [UnityTest]
+        public IEnumerator Roads_TheTintAndLegend_SwitchToNightInTheSameFrame()
+        {
+            yield return NewGame();
+            Overlays.SetActive(MapOverlayIds.Roads);
+            yield return Frames(2);
+            var palette = OverlayLegends.RoadsPalette;
+            for (var k = 1; k <= palette.Count; k++)
+            {
+                Assert.AreEqual(palette[k - 1].Day.x, Presenter.Renderer.PaletteOf(k).x, 1e-4f, $"class {k} Day");
+                Assert.AreEqual(palette[k - 1].Day.w, Presenter.Renderer.PaletteOf(k).w, 1e-4f, $"class {k} Day opacity");
+            }
+
+            var rows = Control.LegendRows.ToList();
+            Assert.AreEqual(2, rows.Count, "Road and Service road; the dimming is not listed");
+            Assert.IsTrue(rows[0].Q("overlay-swatch-fill").ClassListContains(OverlayStyle.SwatchClass("road")));
+            Assert.IsTrue(rows[1].Q("overlay-swatch-fill").ClassListContains(OverlayStyle.SwatchClass("service-road")));
+            var texture = UseClearedScreenSize(1440, 1080);
+            yield return Frames(3);
+            Capture(texture, "roads-overlay-day");
+
+            App.Settings.Set(App.Settings.Current.WithTheme(Theme.Night));
+            Assert.IsTrue(Overlays.Night, "the service follows the theme at once");
+            for (var k = 1; k <= palette.Count; k++)
+            {
+                Assert.AreEqual(palette[k - 1].Night.x, Presenter.Renderer.PaletteOf(k).x, 1e-4f, $"class {k} Night in the same frame");
+                Assert.AreEqual(palette[k - 1].Night.z, Presenter.Renderer.PaletteOf(k).z, 1e-4f, $"class {k} Night in the same frame");
+            }
+
+            Assert.IsTrue(HudRoot.ClassListContains("theme-night") || HudRoot.panel.visualTree.Q(className: "theme-night") != null,
+                "the swatches use token classes, which the theme class restyles in the same frame");
+            yield return Frames(3);
+            Capture(texture, "roads-overlay-night");
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+            App.Settings.Set(App.Settings.Current.WithTheme(Theme.Day));
+            Assert.IsFalse(Overlays.Night);
+        }
     }
 }
