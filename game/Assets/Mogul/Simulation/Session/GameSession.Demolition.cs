@@ -201,6 +201,24 @@ namespace Mogul.Simulation.Session
             Forget(new StructureRef(StructureKind.Slope, slopeId));
         }
 
+        /// <summary>Sets the slopes emptying for demolition from a save (format 39); ids of slopes not in the network are skipped.</summary>
+        internal void RestoreClosingSlopes(IEnumerable<int> slopeIds)
+        {
+            _closingSlopes.Clear();
+            if (slopeIds != null)
+            {
+                foreach (var id in slopeIds)
+                {
+                    if (SlopeNetwork.FindSlope(id) != null)
+                    {
+                        _closingSlopes.Add(id);
+                    }
+                }
+            }
+
+            StructureRevision++;
+        }
+
         /// <summary>One step of the slopes closing for demolition: each goes once nobody skis it.</summary>
         private void StepDemolitions()
         {

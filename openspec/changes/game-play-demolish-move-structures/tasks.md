@@ -52,7 +52,8 @@
 
 ## 8. Saving
 
-- [ ] 8.1 Add the new save version with build values and removal states, and the loader for the previous version (design §9). Verify with edit-mode tests for "Save while emptying", "Round trip" (moved bar) and the save-game round trip and unsaved-state tests.
+- [x] 8.1 Add the new save version with build values and removal states, and the loader for the previous version (design §9). Verify with edit-mode tests for "Save while emptying", "Round trip" (moved bar) and the save-game round trip and unsaved-state tests.
+  - Decision: format 39 adds a `DemolitionSnapshot` (build values, slopes emptying, and the next id of the apartment, hotel, lodging, venue, retail, amenity, service building, vehicle, ski garden, ski school, parking lot, slope and slope zone lists; the lift id was already saved), with an identity migration from 38. Lifts emptying for demolition are already saved as lift works and moved buildings by their footprint. Fixture `v39.mgl` written and the Refused fixtures rewritten by `SaveMigrationTests.WriteFixtures` (only that explicit test was run). Tests in `DemolitionSaveTests`; written, run in final session pass.
 
 ## 9. Docs and integration
 

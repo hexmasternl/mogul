@@ -224,6 +224,7 @@ namespace Mogul.Simulation.Session
             Inspections.CaptureInto(s);
             s.Finance = FinanceSaving.Capture(Finance, RunningCosts);
             s.Statistics = StatisticsSaving.Capture(Statistics); // format 38 (game-play-statistics-panel)
+            s.Demolition = DemolitionSaving.Capture(this); // format 39 (game-play-demolish-move-structures)
             s.Bank = BankSaving.Capture(Bank); // format 34 (game-play-bank-loans)
             s.ResortValue = new ResortValueSnapshot
             {
@@ -428,6 +429,8 @@ namespace Mogul.Simulation.Session
             {
                 Milestones.Evaluate(); // a save from before format 31 completes what it already meets (game-play-milestones design §7)
             }
+
+            DemolitionSaving.Restore(this, snapshot.Demolition); // format 39, after every structure list; older saves: none
 
             Unlocks.Suspended = false;
             Unlocks.Refresh();

@@ -74,6 +74,13 @@ namespace Mogul.Simulation.Services.SkiSchool
         private readonly List<BuildingFootprint> _footprints = new List<BuildingFootprint>();
         private int _nextId = 1;
 
+        /// <summary>The id the next one gets; saved so freed ids are not given out again (format 39, game-play-demolish-move-structures).</summary>
+        internal int NextId
+        {
+            get => _nextId;
+            set => _nextId = value;
+        }
+
         public IReadOnlyList<BuiltSkiGarden> All => _all;
 
         /// <summary>Removes the entry with id <paramref name="id"/> and its footprint (game-play-demolish-move-structures design §6); its id is not given out again.</summary>
@@ -135,6 +142,13 @@ namespace Mogul.Simulation.Services.SkiSchool
         private readonly List<BuiltSkiSchool> _all = new List<BuiltSkiSchool>();
         private readonly List<BuildingFootprint> _footprints = new List<BuildingFootprint>();
         private int _nextId = 1;
+
+        /// <summary>The id the next one gets; saved so freed ids are not given out again (format 39, game-play-demolish-move-structures).</summary>
+        internal int NextId
+        {
+            get => _nextId;
+            set => _nextId = value;
+        }
 
         public IReadOnlyList<BuiltSkiSchool> All => _all;
 

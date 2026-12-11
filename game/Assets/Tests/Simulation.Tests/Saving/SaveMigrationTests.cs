@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(38, SaveFormat.Current);
+            Assert.AreEqual(39, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -284,6 +284,14 @@ namespace Mogul.Tests.Saving
             stats.OnNight(session.Calendar.LocalDateTime.Date.AddDays(-1), 55.5, 48.5);
             stats.RecordArrival(false, 0);
             snapshot.Statistics = StatisticsSaving.Capture(stats);
+            // format 39: the build values, a freed hotel id and a slope emptying for demolition (game-play-demolish-move-structures)
+            Assert.IsNotNull(snapshot.Demolition);
+            snapshot.Demolition.NextHotelId += 1;
+            if (session.SlopeNetwork.Slopes.Count > 0)
+            {
+                snapshot.Demolition.ClosingSlopes.Add(session.SlopeNetwork.Slopes[0].Id);
+            }
+
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 
