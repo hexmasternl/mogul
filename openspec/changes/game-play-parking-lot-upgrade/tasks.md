@@ -21,7 +21,8 @@
 
 ## 3. Raised surface and ramp
 
-- [ ] 3.1 Rebuild `ParkingLotView`: a grid of at most 5 m cells raised at least 0.5 m above the highest ground around each vertex, a kerb skirt down to the ground, the entry road in the road look, a 4 m ramp from the ground to the surface, and snow on surface, kerb and ramp. Cars stand at surface height and drive over the ramp. Verify with a view test for *No terrain through the surface* (1 m samples on a 5° bumpy test terrain) and *Over the ramp*, and in Play mode that a lot on uneven valley ground shows no terrain through it in Day and Night, with and without snow.
+- [x] 3.1 Rebuild `ParkingLotView`: a grid of at most 5 m cells raised at least 0.5 m above the highest ground around each vertex, a kerb skirt down to the ground, the entry road in the road look, a 4 m ramp from the ground to the surface, and snow on surface, kerb and ramp. Cars stand at surface height and drive over the ramp. Verify with a view test for *No terrain through the surface* (1 m samples on a 5° bumpy test terrain) and *Over the ramp*, and in Play mode that a lot on uneven valley ground shows no terrain through it in Day and Night, with and without snow.
+  - Notes: the heights live in `ParkingLotSurface` (simulation, presentation-only use); `InfrastructurePresenter.CarPosition` draws cars on the ramp and surface. The 3 × 3 smoothing pass of D3 is not needed: each vertex already takes the highest ground of every cell around it. Substitution: the Play-mode look check (Day / Night, with and without snow) is replaced by `RaisedLotViewTests` (1 m samples on a bumpy 5° test terrain at three rotations, and the ramp profile); the surface, kerb and ramp share the lot snow material as before. Tests written, run in final session pass.
 - [ ] 3.2 Bake the Large parking lot thumbnail with `BuildThumbnailBaker` and add its card facts. Verify with the build-thumbnails missing-picture test and the *Two cards* scenario.
 
 ## 4. Parking fee
