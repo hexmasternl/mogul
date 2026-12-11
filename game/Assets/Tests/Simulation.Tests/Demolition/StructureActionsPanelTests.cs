@@ -159,7 +159,7 @@ namespace Mogul.Tests.Demolition
 
             panel.Actions.Open();
 
-            var refund = ResaleValue.Refund(buildValue, 0, 80.0);
+            var refund = ResaleValue.Refund(buildValue, 0, session.Maintenance.ConditionOf(lift.Id).Percent / 100.0); // set to 80 %
             var fee = ResaleValue.LiftFee(buildValue);
             Assert.AreEqual(refund, panel.Actions.Quote.RefundTaler);
             Assert.AreEqual(fee, panel.Actions.Quote.FeeTaler);
