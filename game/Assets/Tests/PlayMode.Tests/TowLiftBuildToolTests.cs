@@ -27,9 +27,45 @@ namespace Mogul.Tests
     /// </summary>
     public sealed class TowLiftBuildToolTests : MogulUiFixture
     {
-        /// <summary>A valid 420 m T-bar line through forest on the base map (see TowLiftTreeClearingTests).</summary>
-        private static readonly float2 ForestBase = new float2(300f, 300f);
-        private static readonly float2 ForestTop = new float2(300f, 720f);
+        /// <summary>A valid 420 m T-bar line up the map (+Z) through forest inside the new game's land (see TowLiftTreeClearingTests).</summary>
+        private static float2 ForestBase => ForestLine().Base;
+
+        private static float2 ForestTop => ForestLine().Top;
+
+        private static (float2 Base, float2 Top)? _forestLine;
+
+        /// <summary>The first such line on the base map; found once (the map is fixed); the old fixed line at (300, 300) lies outside the start area.</summary>
+        private static (float2 Base, float2 Top) ForestLine()
+        {
+            if (_forestLine.HasValue)
+            {
+                return _forestLine.Value;
+            }
+
+            var area = Session.PlayArea;
+            for (var z = 200f; z < MapAltitude.MapSize - 600f; z += 40f)
+            {
+                for (var x = 200f; x < MapAltitude.MapSize - 200f; x += 40f)
+                {
+                    var b = new float2(x, z);
+                    var t = b + new float2(0f, 420f);
+                    if (!area.Contains(b) || !area.Contains(t))
+                    {
+                        continue;
+                    }
+
+                    var plan = Session.PlanTowLine(TowLiftCatalogue.TBar, b, t);
+                    if (plan.IsValid && plan.ClearedTrees.Length >= 3)
+                    {
+                        _forestLine = (b, t);
+                        return _forestLine.Value;
+                    }
+                }
+            }
+
+            Assert.Fail("no valid T-bar line through forest in the start area");
+            return default;
+        }
 
         [UnityTearDown]
         public IEnumerator LeaveTheGame() => LeaveToEmptyScene();
@@ -336,12 +372,14 @@ namespace Mogul.Tests
             Assert.AreEqual(TowLiftToolState.PlaceBase, Tool.State, "Escape in step 2 goes back");
 
             // Build.
+            Session.BalanceTaler = 50_000_000; // the forest line found in the start area may cost more than a new game holds
             Tool.Confirm();
             Tool.PlaceTop(ForestTop, force: true);
             var cleared = Tool.Plan.ClearedTrees.Length;
             var treesBefore = Loader.Trees.InstanceCount;
+            yield return null; // lay out the enabled Confirm before tapping it
             Click(Tool.StepBar.ConfirmButton, touch: true);
-            Assert.IsFalse(Tool.IsActive, "the tool ends");
+            Assert.IsFalse(Tool.IsActive, "the tool ends: " + (Tool.IsActive ? Tool.StepBar?.Reason : string.Empty));
             Assert.IsTrue(Hud.BuildMenu.BuildButtonVisible);
             Assert.AreEqual(1, Session.Lifts.TowLifts.Count);
             var lift = Session.Lifts.TowLifts[0];

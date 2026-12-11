@@ -28,6 +28,7 @@ namespace Mogul.Tests
             var removed = Session.RemovedTrees.Count();
 
             var preview = ServiceBuildingPreview.Create(holder.transform, Prefabs, design.Id, marker);
+            Session.InPlayArea = _ => true; // the regenerated map has no forest on a valid spot inside the start area
             var forest = FindSpot(Session, design, 0f, r => r.IsValid && r.Trees.Length >= 2);
             var clear = FindSpot(Session, design, 0f, r => r.IsValid && r.Trees.Length == 0);
             var steep = FindSpot(Session, design, 0f, r => r.Issue == ServicePlacementIssue.TooSteep);
