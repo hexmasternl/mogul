@@ -386,6 +386,7 @@ namespace Mogul.Simulation.Session
             Inspections.Step(before, Calendar.GameSeconds);
             Grooming.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
+            StepStatistics(before, Calendar.GameSeconds); // closes the day entry after the night's reputation update
             StepVisitors(before, Calendar.GameSeconds);
             StepLiftWorks(before, Calendar.GameSeconds);
             StepProgression(before, Calendar.GameSeconds);
