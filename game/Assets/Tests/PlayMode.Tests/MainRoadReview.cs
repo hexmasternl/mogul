@@ -29,8 +29,11 @@ namespace Mogul.Tests
 
         private static void Capture(string file) => Capture(file, Camera.main);
 
-        /// <summary>Renders from a temporary copy of the main camera at <paramref name="position"/>, looking at <paramref name="target"/>.</summary>
-        private static void Capture(string file, Vector3 position, Vector3 target)
+        /// <summary>
+        /// Renders from a temporary copy of the main camera at <paramref name="position"/>, looking at <paramref name="target"/>,
+        /// during normal frames so instanced draws (cars, edge posts) are included.
+        /// </summary>
+        private static IEnumerator Capture(string file, Vector3 position, Vector3 target)
         {
             var go = Object.Instantiate(Camera.main.gameObject);
             foreach (var behaviour in go.GetComponents<MonoBehaviour>())
@@ -38,12 +41,29 @@ namespace Mogul.Tests
                 behaviour.enabled = false;
             }
 
+            go.tag = "Untagged";
             go.transform.position = position;
             go.transform.LookAt(target);
             var camera = go.GetComponent<Camera>();
-            camera.tag = "Untagged";
-            Capture(file, camera);
+            var texture = new RenderTexture(1600, 900, 24) { antiAliasing = 4 };
+            camera.targetTexture = texture;
+            for (var i = 0; i < 3; i++)
+            {
+                Loader.Trees.Submit(camera);
+                yield return null;
+            }
+
+            RenderTexture.active = texture;
+            var pixels = new Texture2D(1600, 900, TextureFormat.RGB24, false);
+            pixels.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+            pixels.Apply();
+            RenderTexture.active = null;
+            camera.targetTexture = null;
+            Directory.CreateDirectory(Folder);
+            File.WriteAllBytes(Path.Combine(Folder, file), pixels.EncodeToPNG());
+            Object.Destroy(pixels);
             Object.Destroy(go);
+            Object.Destroy(texture);
         }
 
         private static void Capture(string file, Camera camera)
@@ -99,14 +119,46 @@ namespace Mogul.Tests
             var focus = new Vector3(road.x, ground, road.y);
             var far = new Vector3(road.x - 60f, ground + 70f, road.y - 160f);
             var near = new Vector3(road.x - 15f, ground + 18f, road.y - 35f);
-            Capture("main-road-start-area-day.png", far, focus);
+            yield return Capture("main-road-start-area-day.png", far, focus);
             yield return Frames(5);
-            Capture("main-road-close-day.png", near, focus);
+            yield return Capture("main-road-close-day.png", near, focus);
+
+            // Task 4.2: a busy morning, a lot by the road with small and large cars in several colours, and cars on the road.
+            var lot = new BuildParkingLotCommand(road + new Unity.Mathematics.float2(0f, -45f), 0f).Execute(session).Lot;
+            Assert.IsNotNull(lot, "a lot south of the main road");
+            for (var i = 0; i < 18; i++)
+            {
+                var model = (Mogul.Simulation.Infrastructure.CarModel)(i % 3);
+                session.Cars.Restore(session.Roads, lot, 9000 + i, i, Mogul.Simulation.Infrastructure.CarState.Parked, 1e6f, model, (i * 3) % 8, 0, 1); // parked: at the end of the route in
+            }
+
+            var main = session.Roads.MainRoad;
+            var along = Mogul.Simulation.Infrastructure.RoadNetwork.LengthOf(main.Points);
+            var roadAlong = 0f;
+            for (var s = 0f; s <= along; s += 2f)
+            {
+                if (Unity.Mathematics.math.distance(Mogul.Simulation.Infrastructure.RoadNetwork.PointAlong(main.Points, s), road) <
+                    Unity.Mathematics.math.distance(Mogul.Simulation.Infrastructure.RoadNetwork.PointAlong(main.Points, roadAlong), road))
+                {
+                    roadAlong = s;
+                }
+            }
+
+            for (var i = 0; i < 4; i++)
+            {
+                session.Cars.Restore(session.Roads, null, 9100 + i, 0, Mogul.Simulation.Infrastructure.CarState.DrivingThrough,
+                    i % 2 == 0 ? roadAlong - 40f + i * 22f : along - (roadAlong - 40f + i * 22f), (Mogul.Simulation.Infrastructure.CarModel)(i % 3), (i * 5 + 1) % 8, i % 2, i % 2);
+            }
+
+            yield return Frames(3);
+            var lotCentre = new Vector3(lot.Centre.x, ground, lot.Centre.y);
+            yield return Capture("main-road-cars-day.png", lotCentre + new Vector3(-25f, 30f, -45f), (lotCentre + focus) * 0.5f);
+            Assert.GreaterOrEqual(session.Cars.Cars.Count, 22);
 
             session.Calendar.Set(VisitorSystem.At(day, 22.0));
             yield return Frames(10);
-            Capture("main-road-start-area-night.png", far, focus);
-            Capture("main-road-close-night.png", near, focus);
+            yield return Capture("main-road-start-area-night.png", far, focus);
+            yield return Capture("main-road-close-night.png", near, focus);
         }
     }
 }

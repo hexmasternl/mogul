@@ -23,32 +23,40 @@ namespace Mogul.Presentation.Infrastructure
         private const float PostHeight = 1.6f;
         private const float PostSpacing = 25f;
 
-        /// <summary>Car body colours from the design system's accent palette.</summary>
-        private static readonly Color[] CarColours =
-        {
-            new Color(0.80f, 0.20f, 0.22f), new Color(0.13f, 0.35f, 0.75f), new Color(0.95f, 0.75f, 0.20f),
-            new Color(0.20f, 0.55f, 0.35f), new Color(0.25f, 0.27f, 0.32f), new Color(0.92f, 0.93f, 0.95f),
-        };
-
-
         private static Material _roadMaterial;
         private static Material _bankMaterial;
         private static Material _postMaterial;
         private static Material _busMaterial;
         private static Material _stopMaterial;
         private static Material[] _carMaterials;
+        private static Material _carTrimMaterial;
 
         private GameSession _session;
         private Mesh _roadMesh;
         private Mesh _box;
         private bool _roadsDirty = true;
-        private readonly List<Matrix4x4>[] _carMatrices = new List<Matrix4x4>[CarColours.Length];
+        /// <summary>Instance lists per (model, colour): index model * palette size + colour.</summary>
+        private readonly List<Matrix4x4>[] _carMatrices = NewLists(3 * InfrastructureTuning.CarPaletteSize);
         private readonly List<Matrix4x4> _busMatrices = new List<Matrix4x4>();
         private readonly List<Matrix4x4> _stopMatrices = new List<Matrix4x4>();
         private readonly List<Matrix4x4> _postMatrices = new List<Matrix4x4>();
 
         /// <summary>Cars drawn in the last frame (for tests).</summary>
         public int CarsDrawn { get; private set; }
+
+        /// <summary>The car models drawn in the last frame (for tests).</summary>
+        public HashSet<CarModel> ModelsDrawn { get; } = new HashSet<CarModel>();
+
+        private static List<Matrix4x4>[] NewLists(int n)
+        {
+            var lists = new List<Matrix4x4>[n];
+            for (var i = 0; i < n; i++)
+            {
+                lists[i] = new List<Matrix4x4>();
+            }
+
+            return lists;
+        }
 
         /// <summary>Buses drawn in the last frame (for tests).</summary>
         public int BusesDrawn { get; private set; }
@@ -267,34 +275,44 @@ namespace Mogul.Presentation.Infrastructure
             _box ??= Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             if (_carMaterials == null)
             {
-                _carMaterials = new Material[CarColours.Length];
-                for (var i = 0; i < CarColours.Length; i++)
+                _carMaterials = new Material[InfrastructureTuning.CarPaletteSize];
+                for (var i = 0; i < _carMaterials.Length; i++)
                 {
-                    _carMaterials[i] = Lit("Car " + i, CarColours[i], true);
+                    _carMaterials[i] = Lit("Car " + i, SceneColours.Car(i), true);
                 }
+
+                _carTrimMaterial = Lit("Car trim", new Color(0.09f, 0.10f, 0.12f), true);
             }
 
-            for (var i = 0; i < _carMatrices.Length; i++)
+            foreach (var list in _carMatrices)
             {
-                (_carMatrices[i] ??= new List<Matrix4x4>()).Clear();
+                list.Clear();
             }
 
             CarsDrawn = 0;
+            ModelsDrawn.Clear();
             foreach (var car in _session.Cars.Cars)
             {
                 var heading = car.Heading;
                 var rotation = Quaternion.LookRotation(new Vector3(heading.x, 0f, heading.y));
-                var m = Matrix4x4.TRS(Ground(car.Position, RoadLift + 0.75f), rotation, new Vector3(1.8f, 1.5f, 4.2f));
-                _carMatrices[(car.GroupId & 0x7fffffff) % CarColours.Length].Add(m);
+                var lift = car.State == CarState.Parked ? Mogul.Presentation.Buildings.Services.ParkingLotView.Lift : RoadLift;
+                var model = (int)car.Model;
+                var colour = math.clamp(car.Colour, 0, InfrastructureTuning.CarPaletteSize - 1);
+                _carMatrices[model * InfrastructureTuning.CarPaletteSize + colour].Add(Matrix4x4.TRS(Ground(car.Position, lift), rotation, Vector3.one));
+                ModelsDrawn.Add(car.Model);
                 CarsDrawn++;
             }
 
             for (var i = 0; i < _carMatrices.Length; i++)
             {
-                if (_carMatrices[i].Count > 0)
+                if (_carMatrices[i].Count == 0)
                 {
-                    Graphics.RenderMeshInstanced(new RenderParams(_carMaterials[i]), _box, 0, _carMatrices[i]);
+                    continue;
                 }
+
+                var mesh = CarMeshes.Of((CarModel)(i / InfrastructureTuning.CarPaletteSize));
+                Graphics.RenderMeshInstanced(new RenderParams(_carMaterials[i % InfrastructureTuning.CarPaletteSize]), mesh, 0, _carMatrices[i]);
+                Graphics.RenderMeshInstanced(new RenderParams(_carTrimMaterial), mesh, 1, _carMatrices[i]);
             }
 
             _busMatrices.Clear();
