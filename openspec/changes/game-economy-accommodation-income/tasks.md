@@ -3,7 +3,8 @@
 - [x] 1.1 Add `visitors.priceReputationWeight` (0.1) and the `accommodation.nightlyValuePerGuest` tables (design D3) to `Content/Resources/Economy/balance.json`
 - [x] 1.2 Parse both into the balance catalogue (`Simulation/Economy/Balance/`), including partial overrides like the other sections
   - Note: `NightlyValueTables` holds the tables; partial overrides merge per star through `BalanceFile.Merge`.
-- [ ] 1.3 Extend the balance checker: every type present, stars within 1–5, positive values that rise with the stars, weight from 0 to 1; EditMode tests for each rejection
+- [x] 1.3 Extend the balance checker: every type present, stars within 1–5, positive values that rise with the stars, weight from 0 to 1; EditMode tests for each rejection
+  - Note: tests written in `BalanceValidatorTests` (incl. a partial override test), run in final session pass.
 
 ## 2. Nightly values from the balance file
 

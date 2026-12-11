@@ -168,6 +168,7 @@ namespace Mogul.Simulation.Economy
 
             PlayerPrices(problems, balance.PlayerPrices);
             SeasonPasses(problems, balance.SeasonPasses);
+            NightlyValues(problems, balance.NightlyValues, balance.Visitors.PriceReputationWeight);
             problems.AddRange(balance.Bank.Problems());
             return problems;
         }
@@ -403,6 +404,42 @@ namespace Mogul.Simulation.Economy
             if (prices.NightlyMin > prices.NightlyMax)
             {
                 problems.Add("playerPrices.nightly: min is above max.");
+            }
+        }
+
+        private static void NightlyValues(List<string> problems, NightlyValueTables tables, float priceReputationWeight)
+        {
+            if (priceReputationWeight < 0f || priceReputationWeight > 1f)
+            {
+                problems.Add($"visitors.priceReputationWeight must lie from 0 to 1 (is {priceReputationWeight}).");
+            }
+
+            const string section = "accommodation.nightlyValuePerGuest";
+            Coverage(problems, section, "accommodation type", NightlyValueTables.Keys, tables.Tables.Keys);
+            foreach (var pair in tables.Tables)
+            {
+                var path = BalanceFile.PathOf(section, pair.Key);
+                if (pair.Value.Count == 0)
+                {
+                    problems.Add($"{path} has no stars.");
+                }
+
+                long? previous = null;
+                foreach (var star in pair.Value)
+                {
+                    if (star.Key < 1 || star.Key > 5)
+                    {
+                        problems.Add($"{path}.{star.Key} is not a star from 1 to 5.");
+                    }
+
+                    Positive(problems, $"{path}.{star.Key}", star.Value);
+                    if (previous.HasValue && star.Value <= previous.Value)
+                    {
+                        problems.Add($"{path}.{star.Key} must be above the star below it ({star.Value} is not above {previous.Value}).");
+                    }
+
+                    previous = star.Value;
+                }
             }
         }
     }
