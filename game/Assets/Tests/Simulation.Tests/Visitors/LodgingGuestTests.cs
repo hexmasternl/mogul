@@ -1,3 +1,4 @@
+using System.Linq;
 using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Structures;
 using Mogul.Simulation.Views;
@@ -79,11 +80,12 @@ namespace Mogul.Tests.Visitors
         public void TheGenerator_BooksGroupsIntoTheHostel()
         {
             var (system, world) = HostelWorld();
-            world.ParkingLotList.Clear();
+            world.ParkingLotList.Clear(); // day visitors still come by car (game-play-main-road-cars); only stays count here
             var day = VisitorSim.DayOf(2027, 1, 12);
             system.Step(world, VisitorSystem.At(day, 5.9), VisitorSystem.At(day, 6.1));
-            Assert.Greater(system.Registry.GroupCount, 0, "groups book the hostel");
-            foreach (var group in system.Registry.Groups)
+            var stays = system.Registry.Groups.Where(g => g.Kind == VisitorKind.StayGuest).ToList();
+            Assert.Greater(stays.Count, 0, "groups book the hostel");
+            foreach (var group in stays)
             {
                 Assert.AreEqual(VisitorHomeKind.Lodging, group.HomeKind);
                 Assert.AreEqual(1, group.HomeId);
@@ -101,7 +103,7 @@ namespace Mogul.Tests.Visitors
             system.Raised += n => warning ??= n;
             var day = VisitorSim.DayOf(2027, 1, 12);
             system.Step(world, VisitorSystem.At(day, 5.9), VisitorSystem.At(day, 6.1));
-            Assert.AreEqual(0, system.Registry.GroupCount);
+            Assert.AreEqual(0, system.Registry.Groups.Count(g => g.Kind == VisitorKind.StayGuest), "no stay guest books");
             Assert.GreaterOrEqual(system.Refusals.CountOn(HostelRef, day, 7), 3);
             Assert.IsNotNull(warning, "the price Warning");
             StringAssert.Contains("Medium hostel 1", warning.Title);
