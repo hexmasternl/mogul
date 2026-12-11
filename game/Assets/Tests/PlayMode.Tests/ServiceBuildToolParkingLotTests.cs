@@ -35,7 +35,7 @@ namespace Mogul.Tests
                 for (var x = 60f; x < field.WidthMetres - 60f; x += 30f)
                 {
                     var at = new float2(x, z);
-                    if (wanted(Session.CheckParkingLot(at, 0f)))
+                    if (wanted(Session.CheckParkingLot(at, Tool != null ? Tool.YawDegrees : 0f))) // at the yaw the tool places with
                     {
                         return at;
                     }

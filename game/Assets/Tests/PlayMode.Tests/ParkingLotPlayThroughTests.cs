@@ -198,7 +198,7 @@ namespace Mogul.Tests
             Tool.MoveTo(centre, true);
             yield return null;
             var guard = 0;
-            while (!Tool.LotConnected && guard++ < 24)
+            while (Mathf.Abs(Mathf.DeltaAngle(Tool.YawDegrees, yaw)) > 0.5f && guard++ < 24) // turn to the searched yaw: another yaw may connect but not fit
             {
                 Click(Tool.RotateRightButton, touch: true);
                 yield return null;
@@ -207,7 +207,7 @@ namespace Mogul.Tests
             }
 
             Assert.IsTrue(Tool.LotConnected, "rotated until the entry road meets the road");
-            Assert.AreEqual(yaw, Tool.YawDegrees, 0.5f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(Tool.YawDegrees, yaw), 0.5f);
             StringAssert.Contains(ServiceBuildTool.ConnectsText, Tool.StepBar.Figures);
             Click(Tool.StepBar.ConfirmButton, touch: true);
             yield return Frames(2);
