@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add `Slope` and `ParkingLot` to `StructureKind` and `SelectionKind`, and record build dates for parking lots (design §1). Verify with edit-mode tests that both kinds round-trip through `StructureRef` ordering and the build date book.
   - Note: `ParkingLot` and both `SelectionKind`s already existed (parking-lot upgrade, slope details); `Slope` is appended to `StructureKind`. A slope records only its build date (no finance or collateral assignment; it refunds nothing). Tests written, run in final session pass.
-- [ ] 1.2 Add `BuildValueBook`, fill it from every build command with the quote total minus clearing, and add the price-list fallback per kind (design §2). Verify with edit-mode tests for the `structure-demolition` scenarios "Recorded value" and "Older save".
+- [x] 1.2 Add `BuildValueBook`, fill it from every build command with the quote total minus clearing, and add the price-list fallback per kind (design §2). Verify with edit-mode tests for the `structure-demolition` scenarios "Recorded value" and "Older save".
 
 ## 2. Resale rules
 
