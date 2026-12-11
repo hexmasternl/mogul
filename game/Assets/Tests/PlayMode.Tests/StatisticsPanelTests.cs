@@ -426,6 +426,110 @@ namespace Mogul.Tests
             Assert.AreEqual(before + 1, Panel.Refreshes);
         }
 
+
+        // --- layout and input (task 5.5) -----------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator SmallWindow_At1280x720_AndTheLargestScale_EverythingIsReachable_ClearOfTheHud()
+        {
+            yield return NewStatisticsGame(2, 1280, 720);
+            var scales = GameSettings.AllowedUiScales;
+            App.Settings.Set(App.Settings.Current.WithUiScale(scales[scales.Count - 1]));
+            yield return Frames(4);
+            Seed(20, (s, i) => s.Complain(ComplaintKind.LongWait, StatPlace.Lift(Session.Lifts.TowLifts[i % 2].Id), 1 + i));
+            yield return OpenFromTheMenu(true);
+            yield return Frames(3);
+            try
+            {
+                foreach (StatisticsTab tab in Enum.GetValues(typeof(StatisticsTab)))
+                {
+                    Click(Panel.Tab(tab), touch: true);
+                    yield return Frames(3);
+                    var frame = Panel.Frame.worldBound;
+                    AssertInside(HudRoot.worldBound, frame, tab + ": the panel stays on screen");
+                    foreach (var name in new[] { "hud-top-area", "main-menu", "build", "camera-controls-strip", "debug-stack" })
+                    {
+                        var e = HudRoot.Q(name);
+                        if (e != null && IsShown(e) && e.worldBound.width > 0f)
+                        {
+                            AssertNoOverlap(frame, e.worldBound, tab + " / " + name);
+                        }
+                    }
+
+                    Assert.GreaterOrEqual(Panel.Tab(tab).worldBound.height, 44f);
+                    foreach (var chart in Panel.ChartsOf(tab))
+                    {
+                        if (IsShown(chart.parent))
+                        {
+                            Assert.GreaterOrEqual(chart.layout.height, FinanceChart.MinHeight - 1f, chart.name);
+                        }
+                    }
+
+                    Panel.Body.scrollOffset = new Vector2(0f, 100000f);
+                    yield return Frames(3);
+                    var viewport = Panel.Body.contentViewport.worldBound;
+                    var section = Panel.Section(tab).worldBound;
+                    Assert.LessOrEqual(section.yMax, viewport.yMax + 1f, tab + ": the end of the tab can be scrolled into view");
+                    Panel.Body.scrollOffset = Vector2.zero;
+                    yield return Frames(1);
+                }
+
+                Assert.GreaterOrEqual(Panel.CloseButton.worldBound.width, 44f);
+                Assert.GreaterOrEqual(Panel.CloseButton.worldBound.height, 44f);
+            }
+            finally
+            {
+                App.Settings.Set(App.Settings.Current.WithUiScale(100));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator KeyboardOnly_ChartsFocus_LeftRightSelect_AndEscapeCloses()
+        {
+            yield return NewStatisticsGame();
+            Seed(5);
+            yield return OpenFromTheMenu(false);
+            var chart = Panel.ArrivalsChart;
+            chart.Focus();
+            Send(KeyDownEvent.GetPooled('\0', KeyCode.LeftArrow, EventModifiers.None), chart);
+            yield return Frames(1);
+            Assert.AreEqual(chart.PointCount - 1, chart.SelectedIndex, "the first Left selects the latest point");
+            Send(KeyDownEvent.GetPooled('\0', KeyCode.LeftArrow, EventModifiers.None), chart);
+            yield return Frames(1);
+            Assert.AreEqual(chart.PointCount - 2, chart.SelectedIndex);
+            StringAssert.Contains("arrivals", StatisticsPanel.CaptionOf(chart).text);
+            Send(KeyDownEvent.GetPooled('\0', KeyCode.Escape, EventModifiers.None), chart);
+            yield return Frames(2);
+            Assert.IsFalse(Panel.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator At3840x2160_InBothThemes_ThePanelFitsOnScreen_AndPicturesAreWritten([Values(Theme.Day, Theme.Night)] Theme theme)
+        {
+            yield return NewGame();
+            var texture = UseClearedScreenSize(3840, 2160);
+            Assert.AreEqual(2, SaveFixture.BuildTowLifts(2));
+            App.Settings.Set(App.Settings.Current.WithTheme(theme));
+            yield return Frames(3);
+            Seed(30, (s, i) =>
+            {
+                s.RecordRide(Session.Lifts.TowLifts[0].Id);
+                s.Complain(ComplaintKind.LiftStopped, StatPlace.Lift(Session.Lifts.TowLifts[1].Id), 3);
+            });
+            yield return OpenFromTheMenu(false);
+            yield return Frames(3);
+            try
+            {
+                AssertInside(HudRoot.worldBound, Panel.Frame.worldBound, "the panel stays on screen");
+                Assert.GreaterOrEqual(Panel.ArrivalsChart.layout.height, FinanceChart.MinHeight - 1f);
+                Capture(texture, "statistics-panel-3840x2160-" + theme);
+            }
+            finally
+            {
+                App.Settings.Set(App.Settings.Current.WithTheme(Theme.Day));
+            }
+        }
+
         /// <summary>Records the point the panel asks the camera to move to (Show me uses the same call).</summary>
         private sealed class RecordingCamera : ICameraControls
         {
