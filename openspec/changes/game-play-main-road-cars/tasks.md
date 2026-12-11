@@ -29,7 +29,7 @@
 
 ## 5. Saving
 
-- [ ] 5.1 Bump the save format version. Save car model, colour, entry and exit end, the `DrivingThrough` state, the turned-away count, the warning days and the legacy stub marker. Give cars from older saves a fitting model and a random colour. Verify with round-trip tests for the *Round trip* and *Older save* scenarios of `visitor-cars`, and add the new format fixture.
+- [x] 5.1 Bump the save format version. Save car model, colour, entry and exit end, the `DrivingThrough` state, the turned-away count, the warning days and the legacy stub marker. Give cars from older saves a fitting model and a random colour. Verify with round-trip tests for the *Round trip* and *Older save* scenarios of `visitor-cars`, and add the new format fixture.
 
 ## 6. Docs and integration
 

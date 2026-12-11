@@ -176,6 +176,7 @@ namespace Mogul.Simulation.Visitors
         /// True in a game, where each day visitor car picks its lot when it enters the map (game-play-main-road-cars design
         /// D4). False without cars (tests of the visitor system alone): a group then takes a lot when it arrives.
         /// </summary>
+        [field: Mogul.Simulation.Saving.NotSaved("Set by the session when it creates the visitor system.")]
         public bool CarsChooseLots { get; set; }
 
         /// <summary>Day visitors turned away today because no lot had room (counted by the cars in a game).</summary>

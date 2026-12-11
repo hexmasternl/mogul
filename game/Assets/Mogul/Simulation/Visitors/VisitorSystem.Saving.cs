@@ -18,7 +18,8 @@ namespace Mogul.Simulation.Visitors
         {
             s.Random.Streams[GeneratorStreamName] = GeneratorState;
             s.Random.Streams[AgentStreamName] = AgentState;
-            var v = new VisitorsSnapshot { NextNotificationId = _nextNotificationId, StuckToday = StuckToday, StatsDay = StatsDay, MotionSeconds = MotionSeconds };
+            var v = new VisitorsSnapshot { NextNotificationId = _nextNotificationId, StuckToday = StuckToday, StatsDay = StatsDay, MotionSeconds = MotionSeconds,
+                TurnedAwayToday = TurnedAwayToday, TurnedAwayDay = TurnedAwayDay };
             foreach (var g in Registry.Groups)
             {
                 v.Groups.Add(new VisitorGroupSnapshot
@@ -176,6 +177,8 @@ namespace Mogul.Simulation.Visitors
             _nextNotificationId = v.NextNotificationId;
             StuckToday = v.StuckToday;
             StatsDay = v.StatsDay;
+            TurnedAwayToday = v.TurnedAwayToday;
+            TurnedAwayDay = v.TurnedAwayDay;
             MotionSeconds = v.MotionSeconds;
             var groups = new Dictionary<int, VisitorGroup>();
             foreach (var g in v.Groups ?? new List<VisitorGroupSnapshot>())

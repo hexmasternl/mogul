@@ -93,9 +93,11 @@ namespace Mogul.Simulation.Saving
         /// older save loads with no loans, a count of 0, a normal status and collateral from the current price list). 35: adds roads, bus stops, shuttle lines with
         /// buses, riders and the passengers today, the cars and the parking lot sizes (game-play-parking-roads-shuttle; an older save
         /// loads with 40 × 25 m lots, a free road to each lot the rules allow, a warning for each lot that stays unconnected and a
-        /// parked car for every day visitor group already there).
+        /// parked car for every day visitor group already there). 36: adds the main road, car models and colours, cars driving
+        /// through, the turned-away count, the parking warning days and the legacy stub marker (game-play-main-road-cars; an older
+        /// save loads with the main road, the stub kept where it is used and each car's model and colour drawn from its group).
         /// </summary>
-        public const int Current = 35;
+        public const int Current = 36;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -478,7 +480,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36 };
 
         public static int Count => Steps.Length;
 
@@ -982,5 +984,14 @@ namespace Mogul.Simulation.Saving
         /// where it can and parks a car for each day visitor group (task 7.2), so the step changes nothing.
         /// </summary>
         private static JObject V34ToV35(JObject body) => body;
+
+        /// <summary>
+        /// Version 36 saves each car's model, colour, entry and exit end and the driving-through state, the day visitors
+        /// turned away today, the days the parking warnings were last raised and whether the old valley stub stays
+        /// (game-play-main-road-cars task 5.1). An older save has none: the restore lays the main road, keeps the stub only
+        /// where a player road or lot uses it, and gives each car the model and colour drawn from its group, so the step
+        /// changes nothing.
+        /// </summary>
+        private static JObject V35ToV36(JObject body) => body;
     }
 }
