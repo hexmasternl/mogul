@@ -56,8 +56,11 @@ namespace Mogul.Presentation.Viewing
         [Tooltip("The view a new game opens at. Paste a line copied from the camera read-out with the button below.")]
         public CameraView StartView = DefaultStartView;
 
-        [Tooltip("Where a new game lets the camera look: the focus rectangle (map metres x, z) and the heading arc, clockwise from From to To.")]
-        public CameraBounds StartBounds = CameraBounds.Start;
+        [Tooltip("How far the camera's focus point stays inside the edge of the map (m). The land and ridges around the map fill the view beyond it.")]
+        [Min(0f)] public float MapEdgeMargin = DefaultMapEdgeMargin;
+
+        /// <summary>The default map-edge margin (m).</summary>
+        public const float DefaultMapEdgeMargin = 100f;
 
         /// <summary>The start view: the top of the foot area, looking north up the lower slopes.</summary>
         public static CameraView DefaultStartView => new CameraView(new float2(1980f, 1000f), 0f, 25f, 450f);

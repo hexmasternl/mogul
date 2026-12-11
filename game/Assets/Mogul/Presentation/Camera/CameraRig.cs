@@ -78,7 +78,7 @@ namespace Mogul.Presentation.Viewing
         /// </summary>
         public CameraBounds Bounds
         {
-            get => _bounds ?? (_settings != null ? _settings.StartBounds : CameraBounds.Start);
+            get => _bounds ?? CameraBounds.Unbounded;
             set => _bounds = value;
         }
 

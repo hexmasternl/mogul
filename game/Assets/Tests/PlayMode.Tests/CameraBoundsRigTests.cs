@@ -16,7 +16,7 @@ namespace Mogul.Tests
         public IEnumerator BuildTheRig()
         {
             _h = CameraRigHarness.Create(withInput: false);
-            _h.Rig.Bounds = _h.Settings.StartBounds;
+            _h.Rig.Bounds = CameraBounds.Start;
             yield return null;
             yield return null;
         }
@@ -29,7 +29,7 @@ namespace Mogul.Tests
             yield return null;
         }
 
-        private CameraBounds Bounds => _h.Settings.StartBounds;
+        private CameraBounds Bounds => CameraBounds.Start;
 
         [UnityTest]
         public IEnumerator AViewOutsideTheBounds_IsBroughtInside()
