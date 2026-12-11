@@ -130,6 +130,15 @@ namespace Mogul.Simulation.Session
         {
             var day = Mogul.Simulation.Visitors.VisitorSystem.DayOf(now);
             ParkingFees.CountDriveOn(lot?.Id ?? -1, day);
+            if (!ParkingWarnings.TryRaiseTooExpensive(ParkingFees.ResortDriveOns(day), ParkingFees.Balance, day))
+            {
+                return;
+            }
+
+            var top = ParkingLots.Find(ParkingFees.TopLot(day)) ?? lot;
+            Visitors.RaiseFor(Mogul.Simulation.Views.NotificationSeverity.Warning, ParkingWarnings.TooExpensiveTitle,
+                ParkingWarnings.TooExpensiveMessage(ParkingFees.FeeTaler), now, top?.Centre, ParkingWarnings.SetParkingFeeLabel,
+                Mogul.Simulation.Views.NotificationActions.OpenParkingFee);
         }
 
         /// <summary>The parking warnings raised today (game-play-main-road-cars D6).</summary>

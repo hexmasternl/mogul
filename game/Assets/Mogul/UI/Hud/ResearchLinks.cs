@@ -20,5 +20,8 @@ namespace Mogul.UI.Hud
 
         /// <summary>Opens the Bank panel (game-play-bank-loans); null when no game HUD is up.</summary>
         public static Action OpenBank { get; set; }
+
+        /// <summary>Opens the Lift passes panel with its Parking section in view (game-play-parking-lot-upgrade D5).</summary>
+        public static Action OpenParkingFee { get; set; }
     }
 }

@@ -169,6 +169,7 @@ namespace Mogul.UI.Hud
                 NotificationActions.OpenResearch => ResearchLinks.OpenResearch,
                 NotificationActions.OpenStaff => ResearchLinks.OpenStaff,
                 NotificationActions.OpenBank => ResearchLinks.OpenBank,
+                NotificationActions.OpenParkingFee => ResearchLinks.OpenParkingFee,
                 _ => null,
             };
         }
