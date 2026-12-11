@@ -642,6 +642,104 @@ namespace Mogul.Simulation.Statistics
             totals.Complaints.RemoveAll(c => !Exists(c.Place));
         }
 
+        // --- ranges (design §5) -------------------------------------------------------------------------------------
+
+        /// <summary>The number of points This week shows at most (the last 7 days, today so far included).</summary>
+        public const int WeekPoints = 7;
+
+        /// <summary>
+        /// The chart points of a range, oldest first: This week, the last days of the current season year with today so
+        /// far as the last point (fewer than 7 at the start of a season year); This season, one per day from 1 November
+        /// to today; All seasons, one per week over every kept season year and the current one. Allocates (UI only).
+        /// </summary>
+        public List<PeriodFigures> Range(StatRange range)
+        {
+            var points = new List<PeriodFigures>();
+            switch (range)
+            {
+                case StatRange.ThisWeek:
+                    for (var i = Math.Max(0, _days.Count - (WeekPoints - 1)); i < _days.Count; i++)
+                    {
+                        points.Add(_days[i]);
+                    }
+
+                    points.Add(Today);
+                    break;
+                case StatRange.ThisSeason:
+                    points.AddRange(_days);
+                    points.Add(Today);
+                    break;
+                default:
+                    foreach (var s in _seasons)
+                    {
+                        points.AddRange(s.Weeks);
+                    }
+
+                    WeekEntry week = null;
+                    for (var i = 0; i <= _days.Count; i++)
+                    {
+                        var day = i < _days.Count ? (PeriodFigures)_days[i] : Today;
+                        if (week == null || WeekStartOf(week.Date) != WeekStartOf(day.Date))
+                        {
+                            week = new WeekEntry { Date = day.Date, DayCount = 0 };
+                            points.Add(week);
+                        }
+
+                        week.Add(day, false);
+                    }
+
+                    break;
+            }
+
+            return points;
+        }
+
+        /// <summary>
+        /// The figures of a whole range, per structure and complaints included: the sum of its days for This week and
+        /// This season; for All seasons the kept season totals plus the current season year's days and today.
+        /// </summary>
+        public PeriodFigures Sum(StatRange range)
+        {
+            var sum = new PeriodFigures { DayCount = 0 };
+            if (range == StatRange.AllSeasons)
+            {
+                foreach (var s in _seasons)
+                {
+                    sum.Add(s.Totals);
+                }
+
+                foreach (var d in _days)
+                {
+                    sum.Add(d);
+                }
+
+                sum.Add(Today);
+            }
+            else
+            {
+                foreach (var p in Range(range))
+                {
+                    sum.Add(p);
+                }
+            }
+
+            return sum;
+        }
+
+        /// <summary>The range's complaints summed by kind and place, highest count first (ties: kind, then place), at most <paramref name="max"/>.</summary>
+        public List<ComplaintCount> TopComplaints(StatRange range, int max = 5)
+        {
+            var all = Sum(range).Complaints;
+            all.Sort((a, b) => a.Count != b.Count ? b.Count.CompareTo(a.Count)
+                : a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Place.CompareTo(b.Place));
+            if (all.Count > max)
+            {
+                all.RemoveRange(max, all.Count - max);
+            }
+
+            return all;
+        }
+
         // --- restore ---------------------------------------------------------------------------------------------
 
         /// <summary>Puts back saved history (format 38); an older save passes none and starts with empty history.</summary>
