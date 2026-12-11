@@ -8,7 +8,7 @@
 
 ## 2. Prefabs and model view
 
-- [ ] 2.1 Add `AmenityModelView` (snow levels by roof material and Heavy cap, impostor per level, stone plinth along the footprint, preview flag) and `AmenityPrefabSet`
+- [x] 2.1 Add `AmenityModelView` (snow levels by roof material and Heavy cap, impostor per level, stone plinth along the footprint, preview flag) and `AmenityPrefabSet`
 - [ ] 2.2 Add `AmenityPrefabBuilder` (Mogul ▸ Services ▸ Build amenity prefabs): prefabs with Body, SnowCap_Heavy, Plinth and Impostor, a 3 × 4 impostor atlas, the LOD group and the prefab set. Run it and commit the generated assets
 - [ ] 2.3 Editor asset tests: each prefab fits its footprint, stays within the LOD0, LOD1 and impostor budgets, uses only the shared palette and roof materials, has three LODs, and its roof material and Heavy cap follow the four snow levels
 
