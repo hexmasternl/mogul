@@ -54,6 +54,9 @@ namespace Mogul.UI.Game
 
         public Mogul.UI.Hud.FinancePanel Finance { get; private set; }
 
+        /// <summary>The Statistics panel (game-play-statistics-panel), opened from the Resort menu after Finances.</summary>
+        public Mogul.UI.Hud.StatisticsPanel Statistics { get; private set; }
+
         /// <summary>The Bank panel (game-play-bank-loans), opened from the Finance panel's Bank button and Open Bank.</summary>
         public Mogul.UI.Hud.BankPanel Bank { get; private set; }
 
@@ -67,6 +70,7 @@ namespace Mogul.UI.Game
             BuildMenu?.Close();
             ResortMenu?.Close();
             Finance?.Close();
+            Statistics?.Close();
             Bank?.Close();
             LiftPasses?.OpenAtParking();
         }
@@ -78,6 +82,7 @@ namespace Mogul.UI.Game
             BuildMenu?.Close();
             ResortMenu?.Close();
             Finance?.Close();
+            Statistics?.Close();
             Bank?.Open();
         }
 
@@ -237,6 +242,10 @@ namespace Mogul.UI.Game
             Bank = new Mogul.UI.Hud.BankPanel(_document.rootVisualElement, () => _game);
             Finance.OpenBank = OpenBank;
             Mogul.UI.Hud.ResearchLinks.OpenBank = OpenBank;
+            // After Finances (game-play-statistics-panel design §6): the resort's history of visitors, satisfaction, lifts and slopes.
+            Statistics = new Mogul.UI.Hud.StatisticsPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.StatisticsPanel.EntryId, Mogul.UI.Hud.StatisticsPanel.EntryLabel,
+                Mogul.UI.Hud.StatisticsPanel.IconClass, Statistics.Open));
             // After Finances (game-play-visitor-inspect): what the visitors in the resort say.
             VisitorFeed = new Mogul.UI.Hud.VisitorFeedPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.VisitorFeedPanel.EntryId, Mogul.UI.Hud.VisitorFeedPanel.EntryLabel,
@@ -367,6 +376,7 @@ namespace Mogul.UI.Game
             WeatherPanel?.Close();
             Research?.Close();
             Finance?.Close();
+            Statistics?.Close();
             Bank?.Close();
             VisitorFeed?.Close();
             GuestReviews?.Close();
@@ -482,7 +492,7 @@ namespace Mogul.UI.Game
 
         /// <summary>Whether a panel or popup is open that Escape closes before it ends following a visitor.</summary>
         private bool AnyPanelOpen() =>
-            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Bank != null && Bank.IsOpen) || (Research != null && Research.IsOpen)
+            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Statistics != null && Statistics.IsOpen) || (Bank != null && Bank.IsOpen) || (Research != null && Research.IsOpen)
             || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen)
             || (GuestReviews != null && GuestReviews.IsOpen) || (Milestones != null && Milestones.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 

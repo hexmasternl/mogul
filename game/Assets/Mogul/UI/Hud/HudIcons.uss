@@ -157,6 +157,10 @@
 }
 
 
+.hud-icon--statistics {
+    background-image: url("../../Content/UI/Icons/statistics.svg");
+}
+
 .hud-icon--finances {
     background-image: url("../../Content/UI/Icons/finances.svg");
 }

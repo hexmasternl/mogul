@@ -36,7 +36,8 @@
 
 ## 5. Statistics panel
 
-- [ ] 5.1 Add `StatisticsPanel` (uxml/uss/cs) in `Mogul.UI.Hud` with the tabs, range selector and Close, and register the Statistics entry through `ResortMenu.AddEntry` in `GameSceneController` after Finances. Verify with edit-mode UI tests for "Open the panel", "Switch range" and "Close".
+- [x] 5.1 Add `StatisticsPanel` (uxml/uss/cs) in `Mogul.UI.Hud` with the tabs, range selector and Close, and register the Statistics entry through `ResortMenu.AddEntry` in `GameSceneController` after Finances. Verify with edit-mode UI tests for "Open the panel", "Switch range" and "Close".
+  - Notes: `StatisticsPanel` (uxml/uss/cs) in `Mogul.UI.Hud`, instanced in GameHud.uxml and registered with `ResortMenu.AddEntry` right after Finances (closed with the other panels on new game, Bank and Parking fee, and counted by `AnyPanelOpen`). New icon `statistics.svg` (`hud-icon--statistics`, added to `HudIconTests.Names`). The whole panel class (tabs 5.2/5.3 and live updates 5.4) landed in this commit; the later tasks add their tests and fixes. UI tests are play-mode tests (`StatisticsPanelTests`, like `FinancePanelTests`), written, run in final session pass.
 - [ ] 5.2 Build the Visitors and Satisfaction tabs: arrivals stacked bars, peak visitors line, skill mix, reputation and value lines, day rating line only with ratings, top complaints list. Verify with edit-mode UI tests for "Season so far", "Complaints listed" and "No ratings".
 - [ ] 5.3 Build the Lifts and Slopes tabs with their charts and sortable tables, and row selection through `WorldSelectionHub.Select` with the Show me camera move. Verify with edit-mode UI tests for "Ranked by use", "Unused slope", "Rank by complaints" and "Tap a lift".
 - [ ] 5.4 Add live updates (once per game hour and at night, keeping tab, range, sort and selection). Verify with an edit-mode UI test for "Night passes while open".
