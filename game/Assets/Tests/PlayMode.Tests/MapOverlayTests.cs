@@ -884,5 +884,90 @@ namespace Mogul.Tests
             Assert.Less(ms, 1.0, "the overlay's per-frame cost is within 1 ms");
             Assert.AreEqual(MapOverlayIds.Roads, service.ActiveId);
         }
+
+        // --- Roads overlay UI checks (game-ui-roads-overlay 4.1–4.3) ---------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Roads_TouchOnly_OpenTurnOnCollapseAndClose_WithHitTargets()
+        {
+            yield return NewGame();
+            Click(Control.Button, touch: true);
+            yield return Frames(2);
+            Assert.IsTrue(Control.IsOpen, "the column opens by touch");
+            var button = Control.ButtonOf(MapOverlayIds.Roads);
+            AssertHitTarget(button, "Roads button");
+            Click(button, touch: true);
+            yield return Frames(2);
+            Assert.AreEqual(MapOverlayIds.Roads, Overlays.ActiveId, "on by touch");
+            Assert.IsTrue(IsShown(Control.Legend));
+            AssertHitTarget(Control.CollapseButton, "legend collapse");
+            AssertHitTarget(Control.CloseButton, "legend close");
+            foreach (var row in Control.LegendRows)
+            {
+                Assert.IsNotNull(row.Q("overlay-swatch"), "a swatch");
+                Assert.IsNotNull(row.Q("overlay-band-icon"), "an icon");
+            }
+
+            Click(Control.CollapseButton, touch: true);
+            yield return Frames(2);
+            Assert.IsTrue(Control.IsLegendCollapsed, "collapsed by touch");
+            Assert.AreEqual(MapOverlayIds.Roads, Overlays.ActiveId, "the overlay stays on");
+            Click(Control.CloseButton, touch: true);
+            yield return Frames(2);
+            Assert.IsNull(Overlays.Active, "closed by touch");
+            Assert.IsFalse(IsShown(Control.Legend));
+        }
+
+        [UnityTest]
+        public IEnumerator Roads_TheColumnWithSevenButtonsAndTheLegend_FitAt1440x1080_AtTheLargestScale()
+        {
+            yield return NewGame();
+            var largest = GameSettings.AllowedUiScales[GameSettings.AllowedUiScales.Count - 1];
+            App.Settings.Set(App.Settings.Current.WithUiScale(largest));
+            Overlays.SetActive(MapOverlayIds.Roads);
+            Control.Open();
+            GameUi.BuildMenu.Open();
+            var texture = UseClearedScreenSize(1440, 1080);
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Frames(3);
+            var shown = Overlays.Overlays.Count(o => o.IsAvailable && Control.ButtonOf(o.Id) != null && IsShown(Control.ButtonOf(o.Id)));
+            Assert.GreaterOrEqual(shown, 6, "the column holds every available overlay, Roads included");
+            Assert.IsTrue(IsShown(Control.ButtonOf(MapOverlayIds.Roads)));
+            var where = $"1440×1080 at {largest}%";
+            var ours = new Dictionary<string, Rect>
+            {
+                ["Overlays button"] = Control.Button.worldBound,
+                ["overlay column"] = Control.Column.worldBound,
+                ["Roads button"] = Control.ButtonOf(MapOverlayIds.Roads).worldBound,
+                ["legend"] = Control.Legend.worldBound,
+            };
+            var theirs = new Dictionary<string, Rect>
+            {
+                ["Build button"] = GameUi.BuildMenu.BuildButton.worldBound,
+                ["camera controls"] = HudRoot.Q("camera-controls-strip").worldBound,
+                ["money pill"] = Hud.MoneyPill.worldBound,
+                ["speed controls"] = GameUi.SpeedControls.Root.worldBound,
+                ["Main menu"] = Hud.MainMenuButton.worldBound,
+            };
+            foreach (Mogul.UI.Build.BuildCategory c in Mogul.UI.Build.BuildMenuController.Order)
+            {
+                theirs[c + " tile"] = GameUi.BuildMenu.TileOf(c).worldBound;
+            }
+
+            foreach (var (name, rect) in ours)
+            {
+                Assert.Greater(rect.width, 0f, $"{where}: {name} is laid out");
+                AssertInside(SafeContent, rect, $"{where}: {name}");
+                foreach (var (other, otherRect) in theirs)
+                {
+                    AssertNoOverlap(rect, otherRect, $"{where}: {name} and {other}");
+                }
+            }
+
+            AssertNoOverlap(Control.Column.worldBound, Control.Legend.worldBound, $"{where}: column and legend");
+            Capture(texture, "roads-overlay-1440x1080-" + largest);
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
     }
 }

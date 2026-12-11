@@ -21,6 +21,7 @@
 
 ## 4. UI checks
 
-- [ ] 4.1 Verify the touch and layout rules for the new button: play-mode tests that the Roads button and the legend controls are at least 44×44 reference pixels, that opening the column, turning on Roads, collapsing the legend and closing it works with touch input only, and that the column with seven buttons and the legend open does not overlap the Build button, build row, camera controls or HUD pills at 1440×1080 at the largest UI scale.
+- [x] 4.1 Verify the touch and layout rules for the new button: play-mode tests that the Roads button and the legend controls are at least 44×44 reference pixels, that opening the column, turning on Roads, collapsing the legend and closing it works with touch input only, and that the column with seven buttons and the legend open does not overlap the Build button, build row, camera controls or HUD pills at 1440×1080 at the largest UI scale.
+  - Notes: tests `MapOverlayTests.Roads_TouchOnly_OpenTurnOnCollapseAndClose_WithHitTargets` and `Roads_TheColumnWithSevenButtonsAndTheLegend_FitAt1440x1080_AtTheLargestScale` (the latter captures `roads-overlay-1440x1080-<scale>` like the existing fit test). The column needed no layout change: buttons come from registration. Tests written, run in final session pass.
 - [ ] 4.2 Verify the theme rule: a play-mode test that switching to Night with the roads overlay on changes the tint palette and the legend swatches in the same frame; take Day and Night screenshots of the overlay over the valley and add them to the task notes.
 - [ ] 4.3 Verify the overlay is not saved: a play-mode test that saving with the roads overlay on and continuing the game starts with no overlay on.
