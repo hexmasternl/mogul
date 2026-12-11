@@ -20,7 +20,8 @@
 
 ## 4. Presentation and tools
 
-- [ ] 4.1 Draw roads as a dark asphalt surface (a new `road-surface` token, Day and Night) with snow banks and edge posts, the same with and without snow. Verify in Play mode at the default camera distance, on a snowy map in Day and Night, that the main road is clearly visible, and with a view test that a built road draws its banks.
+- [x] 4.1 Draw roads as a dark asphalt surface (a new `road-surface` token, Day and Night) with snow banks and edge posts, the same with and without snow. Verify in Play mode at the default camera distance, on a snowy map in Day and Night, that the main road is clearly visible, and with a view test that a built road draws its banks.
+  - *Applied:* `MainRoadReview` (explicit PlayMode test) renders the start-area stretch at noon and 22:00 from about the default camera distance (~170 m) with a temporary camera, because the new-game camera looks north past the road; the road reads clearly in both. The old road ribbon was wound back to front and culled from above, which is why roads were hard to see; the surface now sits 0.4 m over the sampled ground because the terrain LOD draws a little above it. Edge posts are instanced draws and do not appear in an off-loop `Camera.Render()`, so the view test counts them instead.
 - [ ] 4.2 Draw the car models, instanced per model and coloured per car. Verify in Play mode that a busy morning shows small and large cars in several colours, and that a car keeps its colour from arrival to departure.
 - [ ] 4.3 In `InfrastructureBuildMode`, highlight every road inside the play area while the tool waits for its first point, and show the hint "Tap a road to start" with a Show road button of 44 × 44 reference pixels that moves the camera to the nearest main road point inside the play area. Verify with PlayMode tests for *Highlight on start*, *Show road by touch* and *Start on the main road*, by mouse and by touch alone.
 

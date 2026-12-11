@@ -49,6 +49,9 @@ namespace Mogul.Tests.Infrastructure
                 presenter.Refresh();
                 Assert.AreEqual(12, presenter.CarsDrawn);
                 Assert.AreEqual(session.Roads.Edges.Count, presenter.RoadSegments);
+                Assert.Greater(presenter.BankSegments, 0, "a built road draws its snow banks (game-play-main-road-cars 4.1)");
+                Assert.Greater(presenter.PostsDrawn, 0, "and its edge posts");
+                Assert.That(presenter.PostsDrawn % 2, Is.Zero, "posts come in pairs, one each side");
             }
             finally
             {
@@ -57,7 +60,7 @@ namespace Mogul.Tests.Infrastructure
         }
 
         [Test]
-        public void StopsAndBuses_AreDrawn_AndRoadsTurnToPackedSnow()
+        public void StopsAndBuses_AreDrawn()
         {
             var (session, a, b) = ShuttleTests.TwoStops();
             var line = new Mogul.Simulation.Session.CreateShuttleLineCommand(new[] { a.Id, b.Id }).Execute(session).Line;
@@ -71,7 +74,6 @@ namespace Mogul.Tests.Infrastructure
                 presenter.Refresh();
                 Assert.AreEqual(2, presenter.BusesDrawn);
                 Assert.AreEqual(6, presenter.StopShapesDrawn, "platform, shelter and sign post per stop");
-                Assert.AreEqual(session.SnowDepths.ValleyCm > 0f, presenter.PackedSnow, "a new game starts with valley snow");
             }
             finally
             {
