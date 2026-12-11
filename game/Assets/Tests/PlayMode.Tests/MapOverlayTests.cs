@@ -835,5 +835,54 @@ namespace Mogul.Tests
             Overlays.SetActive(MapOverlayIds.Roads);
             Assert.IsTrue(IsTintedAsRoad(second), "from the first frame the overlay is shown");
         }
+
+        // --- Roads overlay budget (game-ui-roads-overlay 3.2) ----------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Roads_PanningFor300Frames_AllocatesNothing_AndStaysWithinOneMillisecond()
+        {
+            yield return NewGame();
+            HoldTheClock();
+
+            // First activation: the 2048 × 2048 grid, the classification and the full upload.
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            Overlays.SetActive(MapOverlayIds.Roads);
+            watch.Stop();
+            var first = watch.Elapsed.TotalMilliseconds;
+            yield return null;
+            Overlays.SetActive(null);
+            yield return null;
+
+            // Turning it on again: nothing changed, so only the full upload of the shown grid.
+            watch.Restart();
+            Overlays.SetActive(MapOverlayIds.Roads);
+            watch.Stop();
+            var again = watch.Elapsed.TotalMilliseconds;
+            Debug.Log($"Roads overlay activation (editor): first {first:0.0} ms (grid, classes, upload), again {again:0.0} ms (upload), "
+                      + $"grid {Roads.Grid.CellsX}×{Roads.Grid.CellsZ}");
+            Assert.Less(again, 50.0, "the activation upload is inside the 50 ms limit (design §1; else fall back to 3 m cells)");
+            Assert.Less(first, 250.0, "the first activation stays short");
+
+            var rig = Mogul.Presentation.Viewing.CameraRig.Current;
+            var service = Overlays;
+            service.Tick(1f / 60f);
+            Assert.That(() => service.Tick(1f / 60f), Is.Not.AllocatingGCMemory(), "no managed allocation per frame");
+
+            var cost = new System.Diagnostics.Stopwatch();
+            const int frames = 300;
+            for (var f = 0; f < frames; f++)
+            {
+                rig.KeyPan(new float2(f < frames / 2 ? 1f : -1f, 0.3f), 1f / 60f);
+                cost.Start();
+                service.Tick(1f / 60f);
+                cost.Stop();
+                yield return null;
+            }
+
+            var ms = cost.Elapsed.TotalMilliseconds / frames;
+            Debug.Log($"Roads overlay steady cost while panning: {ms:0.000} ms/frame");
+            Assert.Less(ms, 1.0, "the overlay's per-frame cost is within 1 ms");
+            Assert.AreEqual(MapOverlayIds.Roads, service.ActiveId);
+        }
     }
 }

@@ -111,15 +111,32 @@ namespace Mogul.Presentation.Overlays
             _scratch ??= new byte[Grid.CellsX * Grid.CellsZ];
             Classify(Grid, Session?.Cover, Session != null ? Session.Roads : null, _scratch);
 
-            // Copied cell by cell, so only changed cells reach the upload.
+            // Only changed cells are copied, and only their bounding rectangle reaches the upload.
             var classes = Grid.Classes;
             var width = Grid.CellsX;
-            for (var i = 0; i < _scratch.Length; i++)
+            int xMin = width, zMin = Grid.CellsZ, xMax = -1, zMax = -1;
+            for (var z = 0; z < Grid.CellsZ; z++)
             {
-                if (classes[i] != _scratch[i])
+                var row = z * width;
+                for (var x = 0; x < width; x++)
                 {
-                    Grid.Set(i % width, i / width, _scratch[i]);
+                    var i = row + x;
+                    if (classes[i] == _scratch[i])
+                    {
+                        continue;
+                    }
+
+                    classes[i] = _scratch[i];
+                    if (x < xMin) xMin = x;
+                    if (x > xMax) xMax = x;
+                    if (z < zMin) zMin = z;
+                    zMax = z;
                 }
+            }
+
+            if (xMax >= 0)
+            {
+                Grid.MarkDirty(new CellRect(xMin, zMin, xMax + 1, zMax + 1));
             }
         }
     }
