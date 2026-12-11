@@ -22,7 +22,7 @@
 
 - [x] 4.1 Add the three amenities to `BuildPickerElements.Services()` after retail, and have `BuildThumbnailBaker.PrefabOf` find the amenity prefab set
 - [x] 4.2 `AmenityIssueText.Card` sets `WithPicture(design.Id)`, and its doc comment drops the "no picture yet" note
-- [ ] 4.3 Run Mogul ▸ Render build thumbnails, review the three new pictures, and commit them with `BuildThumbnails.asset`
+- [x] 4.3 Run Mogul ▸ Render build thumbnails, review the three new pictures, and commit them with `BuildThumbnails.asset`
 - [ ] 4.4 Tests: `BuildThumbnailCoverageTests` passes with the amenities included, and the amenity cards in the Services picker carry their thumbnail id and show a non-placeholder texture
 
 ## 5. Wrap-up

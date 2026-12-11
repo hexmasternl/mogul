@@ -13,6 +13,12 @@ MonoBehaviour:
   m_Name: BuildThumbnails
   m_EditorClassIdentifier: Mogul.UI::Mogul.UI.Build.BuildThumbnailSet
   _entries:
+  - Id: amenity.lockers
+    Texture: {fileID: 2800000, guid: 42a9e85f19caa164e8c3f5c309bc686b, type: 3}
+  - Id: amenity.pass-office
+    Texture: {fileID: 2800000, guid: 3f71292efc91e214fa0091157464fdcd, type: 3}
+  - Id: amenity.toilets
+    Texture: {fileID: 2800000, guid: 483f374b21665b74f8e07ea40d4f98b0, type: 3}
   - Id: apartment.double.luxurious
     Texture: {fileID: 2800000, guid: 09ae7c50a57675e45922d4e8f031b0ce, type: 3}
   - Id: apartment.double.regular
