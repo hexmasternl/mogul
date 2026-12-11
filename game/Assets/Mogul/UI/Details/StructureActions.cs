@@ -15,5 +15,10 @@ namespace Mogul.UI.Details
 
         /// <summary>Starts moving <paramref name="structure"/>; false when no move tool is there or another tool runs.</summary>
         public static bool StartMove(StructureRef structure) => MoveStarter != null && MoveStarter(structure);
+
+        /// <summary>Raised after a demolition was confirmed from a details panel: the panel closes (structure-demolition "Panel closes").</summary>
+        public static event Action<StructureRef> Demolished;
+
+        public static void RaiseDemolished(StructureRef structure) => Demolished?.Invoke(structure);
     }
 }

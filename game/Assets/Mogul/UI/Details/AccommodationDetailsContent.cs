@@ -28,12 +28,16 @@ namespace Mogul.UI.Details
         private readonly ConfirmDialog _confirm;
         private readonly List<(AccommodationOption Option, Button Switch)> _switches = new List<(AccommodationOption, Button)>();
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public AccommodationDetailsContent(Func<GameSession> session, StructureRef building, ConfirmDialog confirm)
         {
             _session = session;
             _confirm = confirm;
             Building = building;
             Root = new VisualElement { name = "accommodation-details" };
+            Actions = new StructureActionsBlock(Root, session, building, true);
             Facts = new StructureFactsBlock(Root, building);
             CapacityLabel = DetailsRows.Row(Root, "Capacity", "accommodation-capacity");
             OccupationLabel = DetailsRows.Row(Root, "Occupation", "accommodation-occupation");

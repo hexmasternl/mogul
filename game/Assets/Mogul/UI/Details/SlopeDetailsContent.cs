@@ -21,11 +21,15 @@ namespace Mogul.UI.Details
 
         private readonly Func<GameSession> _session;
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public SlopeDetailsContent(Func<GameSession> session, int slopeId)
         {
             _session = session;
             SlopeId = slopeId;
             Root = new VisualElement { name = "slope-details" };
+            Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Slope, slopeId), false);
             var colourRow = new VisualElement { pickingMode = PickingMode.Ignore };
             colourRow.AddToClassList(DetailsRows.RowClass);
             ColourIcon = new Label { name = "slope-colour-icon", pickingMode = PickingMode.Ignore };

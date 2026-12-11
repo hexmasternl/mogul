@@ -309,6 +309,7 @@ namespace Mogul.UI.Game
 
         private void OnDestroy()
         {
+            Mogul.UI.Details.StructureActions.Demolished -= CloseDetailsOnDemolish;
             CurrentGame.Changed -= UseGame;
             TearDownOverlays();
             Follow?.Dispose();
@@ -393,12 +394,16 @@ namespace Mogul.UI.Game
         /// The details panel: selecting a lift, apartment, hotel, chalet, guesthouse, hostel, venue or service building in the world opens its content (a garage gets the
         /// mechanics, other service buildings their vehicles).
         /// </summary>
+        private void CloseDetailsOnDemolish(Mogul.Simulation.Structures.StructureRef _) => Details?.Close();
+
         private void SetUpDetails()
         {
             Details = new Mogul.UI.Details.DetailsPanel(_document.rootVisualElement);
             // A replacement preview belongs to the lift panel that showed it (lift-replacement): gone with the panel.
             Details.Opened += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
             Details.Closed += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
+            // A confirmed demolition closes the panel (game-play-demolish-move-structures 7.3, "Panel closes").
+            Mogul.UI.Details.StructureActions.Demolished += CloseDetailsOnDemolish;
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lift, id => new Mogul.UI.Details.LiftDetailsContent(() => _game, id));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Apartment, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, id), Details.Confirm));

@@ -14,11 +14,15 @@ namespace Mogul.UI.Details
     {
         private readonly Func<GameSession> _session;
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public FoodAndDrinkDetailsContent(Func<GameSession> session, int venueId)
         {
             _session = session;
             VenueId = venueId;
             Root = new VisualElement { name = "venue-details" };
+            Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Venue, venueId), true);
             Facts = new StructureFactsBlock(Root, new StructureRef(StructureKind.Venue, venueId));
             SeatsLabel = DetailsRows.Row(Root, "Seats", "venue-seats");
             SummitViewMark = DetailsRows.Mark(Root, SummitViewText, "venue-summit-view");

@@ -43,9 +43,12 @@
 
 ## 7. Details panel
 
-- [ ] 7.1 Make slopes and parking lots selectable and add their details contents (reuse the avalanche-control slope panel if it has landed). Verify with play-mode tests for "Tap a slope", "Tap a parking lot", "Slope panel" and "Parking lot panel".
-- [ ] 7.2 Add the Demolish button to every details content and Move to every building and parking lot content, at least 44 × 44 px, no hover or right-click. Verify with play-mode tests for "Demolish a bar", "No move for lifts" and "Touch only".
-- [ ] 7.3 Add the demolition confirmation dialog (name, refund, fee, net, warnings, affected guests and staff, Confirm / Cancel, money check) and close the panel on Confirm. Verify with play-mode tests for "Cancelled", "Lift amounts", "Cannot pay the fee" and "Panel closes".
+- [x] 7.1 Make slopes and parking lots selectable and add their details contents (reuse the avalanche-control slope panel if it has landed). Verify with play-mode tests for "Tap a slope", "Tap a parking lot", "Slope panel" and "Parking lot panel".
+  - Note: slopes and parking lots were already selectable (`WorldSelection`) with `SlopeDetailsContent` and `ParkingLotDetailsContent` registered in `GameSceneController`; this task only adds the tests. The tap checks are edit-mode tests on `SlopeNetwork.SlopeAt` and `GameSession.ParkingLotAt` (the same lookups `WorldSelection` uses), since the game map has no slope at a known spot. Tests written, run in final session pass.
+- [x] 7.2 Add the Demolish button to every details content and Move to every building and parking lot content, at least 44 × 44 px, no hover or right-click. Verify with play-mode tests for "Demolish a bar", "No move for lifts" and "Touch only".
+  - Decision: one `StructureActionsBlock` (UI/Details) holds Demolish, Move and the confirmation and is added to every details content (lift and slope without Move). The ski garden has no selection or details content yet, so it has no button; it can be demolished through `GameSession.Demolish`. Tested in edit mode (`StructureActionsPanelTests`) by building the contents directly. Tests written, run in final session pass.
+- [x] 7.3 Add the demolition confirmation dialog (name, refund, fee, net, warnings, affected guests and staff, Confirm / Cancel, money check) and close the panel on Confirm. Verify with play-mode tests for "Cancelled", "Lift amounts", "Cannot pay the fee" and "Panel closes".
+  - Decision: the confirmation is inline in the panel (not the shared `ConfirmDialog`, which shows one message line); Confirm re-reads the quote, is disabled with "Not enough money: Tl X needed." when the balance cannot cover a negative net, and raises `StructureActions.Demolished`, on which `GameSceneController` closes the panel. Tests written, run in final session pass.
 
 ## 8. Saving
 

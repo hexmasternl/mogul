@@ -24,12 +24,16 @@ namespace Mogul.UI.Details
         private readonly VisualElement _groomerList;
         private readonly List<(Label Name, Label Activity, Button Winch)> _groomerRows = new List<(Label, Label, Button)>();
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public GarageDetailsContent(Func<GameSession> session, int garageId, ConfirmDialog confirm)
         {
             _session = session;
             _confirm = confirm;
             GarageId = garageId;
             Root = new VisualElement { name = "garage-details" };
+            Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ServiceBuilding, garageId), true);
             Facts = new StructureFactsBlock(Root, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ServiceBuilding, garageId));
             WageLabel = DetailsRows.Row(Root, "Wage", "garage-wage");
             WageLabel.text = HudFormat.Taler(MaintenanceSystem.WageTalerPerDay) + " per mechanic per day";
@@ -307,11 +311,15 @@ namespace Mogul.UI.Details
         private readonly Func<GameSession> _session;
         private readonly VehicleListBlock _vehicles;
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public ServiceBuildingDetailsContent(Func<GameSession> session, int buildingId)
         {
             _session = session;
             BuildingId = buildingId;
             Root = new VisualElement { name = "service-building-details" };
+            Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ServiceBuilding, buildingId), true);
             Facts = new StructureFactsBlock(Root, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ServiceBuilding, buildingId));
             DetailsRows.Section(Root, "Vehicles");
             _vehicles = new VehicleListBlock(Root, "service-building-vehicles");
