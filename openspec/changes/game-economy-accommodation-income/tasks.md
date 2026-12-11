@@ -38,7 +38,7 @@
 
 ## 6. Docs
 
-- [ ] 6.1 Update `docs/accomodations.md` §6 (value table per guest, chalets by size) and `docs/financial.md` §7 (price reputation multiplier)
+- [x] 6.1 Update `docs/accomodations.md` §6 (value table per guest, chalets by size) and `docs/financial.md` §7 (price reputation multiplier)
 
 ## 7. Verification
 

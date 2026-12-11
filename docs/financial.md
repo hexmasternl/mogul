@@ -310,6 +310,15 @@ room value = base value for the stars and unit type
 
 When the resort is nearly full in a busy week, the value rises further: guests compete for the last rooms. When it is empty, they compare with accommodation in neighbouring towns, and a high price sends them away. Booking decisions use the same price-to-value rule as passes. If no room in the resort is acceptable, the booking is lost ("missed bookings", [visitors.md](visitors.md) §5).
 
+**The accept rule in the game today.** Before a stay-guest group arrives it compares the nightly price per guest with what it will pay:
+
+```
+willing    = nightly value × price reputation multiplier × tolerance (0.85–1.25 per group)
+multiplier = 1 + weight × (reputation factor ÷ reputation factor at 50 − 1)
+```
+
+The weight is `visitors.priceReputationWeight` in `balance.json` (0.1). Reputation already decides *how many* candidates come (the generator multiplies them by the reputation factor), so the price check only feels it mildly: at the start reputation (20) the multiplier is 0.96 and about half of the groups accept a default price, at reputation 50 it is 1.0 and about 6 in 10 accept, and at 100 it is about 1.07 so a famous resort can ask a little more. A weight of 1 is the full factor ratio, under which a new resort's default prices were refused by every group.
+
 ### Food, drink and services
 
 - **Mountain restaurants** can charge more than village ones: visitors up the mountain have little choice. Up to about 30% more is accepted without complaint. Beyond that, visitors still eat when they are hungry or cold, but lose mood. Some bring their own lunch.
