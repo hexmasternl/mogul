@@ -301,6 +301,29 @@ namespace Mogul.Presentation.Viewing
             return true;
         }
 
+        /// <summary>
+        /// Moves the grab of a running drag or gesture onto the ground under <paramref name="screen"/> without letting
+        /// go: the focus and its frozen altitude stay, so the view does not move (lifting one of two fingers). Starts a
+        /// drag when none runs; ends it and returns false when <paramref name="screen"/> shows sky.
+        /// </summary>
+        public bool Regrab(float2 screen)
+        {
+            if (!_grabbing)
+            {
+                return BeginDrag(screen);
+            }
+
+            if (!PanEnabled || !GroundUnder(screen, out var anchor))
+            {
+                EndDrag();
+                return false;
+            }
+
+            _anchor = anchor;
+            _gestureOrigin = screen;
+            return true;
+        }
+
         /// <summary>Keeps the grabbed ground point under the pointer (design §4); current and target move together.</summary>
         public void Drag(float2 screen)
         {
