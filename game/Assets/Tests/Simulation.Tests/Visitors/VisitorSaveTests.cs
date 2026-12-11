@@ -81,9 +81,9 @@ namespace Mogul.Tests.Visitors
         /// </summary>
         public static BuiltParkingLot Connect(GameSession session, BuiltParkingLot lot)
         {
-            if (lot != null && !session.IsLotConnected(lot) && session.Roads.Nearest(lot.RoadEnd, out var point, out _, out _, true))
+            if (lot != null && !session.IsLotConnected(lot) && session.Roads.Nearest(lot.EntryRoadEnd, out var point, out _, out _, true))
             {
-                session.Roads.Add(new[] { point, lot.RoadEnd });
+                session.Roads.Add(new[] { point, lot.EntryRoadEnd });
                 session.UpdateLotConnections();
             }
 

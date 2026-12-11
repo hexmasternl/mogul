@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Mogul.Simulation.Accommodation.Hotels;
 using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Buildings;
@@ -41,20 +42,15 @@ namespace Mogul.Simulation.Session
             {
                 return result;
             }
-
             var footprint = new BuildingFootprint(centre, yawDegrees, size);
             if (footprint.OverlapsAny(RoadFootprints()) || footprint.OverlapsAny(StopFootprints()))
             {
                 return result.WithIssue(ServicePlacementIssue.SpaceTaken); // roads and stops keep lots off (task 2.4)
             }
 
-            foreach (var rect in Lifts.Occupied)
+            if (OnLiftStation(footprint))
             {
-                var yaw = math.degrees(math.atan2(rect.AxisZ.x, rect.AxisZ.y));
-                if (footprint.Overlaps(new BuildingFootprint(rect.Centre, yaw, new float2(rect.HalfWidth * 2f, rect.HalfLength * 2f))))
-                {
-                    return result.WithIssue(ServicePlacementIssue.SpaceTaken);
-                }
+                return result.WithIssue(ServicePlacementIssue.SpaceTaken);
             }
 
             if (!InPlayAreaAll(result.Outline))
@@ -62,7 +58,59 @@ namespace Mogul.Simulation.Session
                 return result.WithIssue(ServicePlacementIssue.OutsidePlayArea);
             }
 
-            return OnSlope(result.Outline) ? result.WithIssue(ServicePlacementIssue.OnSlope) : result;
+            if (OnSlope(result.Outline))
+            {
+                return result.WithIssue(ServicePlacementIssue.OnSlope);
+            }
+
+            // The entry road (game-play-parking-lot-upgrade D2): the same ground, region, building, lift station, slope
+            // and bus stop rules as the lot, but it may overlap roads. Its trees are cleared with the lot's.
+            var entry = ParkingLotDesign.EntryRoadFootprintOf(centre, yawDegrees, size);
+            var road = ServiceBuildingPlacement.Evaluate(Field, Regions, entry.SizeM, true, entry.Centre, yawDegrees, BuildingFootprints(), Trees,
+                _removedTrees, ParkingLotDesign.MaxSteepnessDegrees, float.MaxValue);
+            if (!road.IsValid)
+            {
+                return result.WithIssue(road.Issue);
+            }
+
+            if (entry.OverlapsAny(StopFootprints()) || OnLiftStation(entry))
+            {
+                return result.WithIssue(ServicePlacementIssue.SpaceTaken);
+            }
+
+            if (!InPlayAreaAll(road.Outline))
+            {
+                return result.WithIssue(ServicePlacementIssue.OutsidePlayArea);
+            }
+
+            if (OnSlope(road.Outline))
+            {
+                return result.WithIssue(ServicePlacementIssue.OnSlope);
+            }
+
+            if (road.Trees.Length == 0)
+            {
+                return result;
+            }
+
+            var trees = new SortedSet<int>(result.Trees);
+            trees.UnionWith(road.Trees);
+            return new ServiceBuildingPlacementResult(result.Issue, result.FloorAltitude, result.MinGroundAltitude, result.Outline, trees.ToArray());
+        }
+
+        /// <summary>Whether <paramref name="footprint"/> overlaps a lift station.</summary>
+        private bool OnLiftStation(in BuildingFootprint footprint)
+        {
+            foreach (var rect in Lifts.Occupied)
+            {
+                var yaw = math.degrees(math.atan2(rect.AxisZ.x, rect.AxisZ.y));
+                if (footprint.Overlaps(new BuildingFootprint(rect.Centre, yaw, new float2(rect.HalfWidth * 2f, rect.HalfLength * 2f))))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>A lot's price: its type's base plus its spaces at the type's price per space (game-play-parking-lot-upgrade D1), plus the trees it clears (design D3).</summary>

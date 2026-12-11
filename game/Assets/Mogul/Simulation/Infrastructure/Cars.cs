@@ -207,11 +207,14 @@ namespace Mogul.Simulation.Infrastructure
             return -1;
         }
 
-        /// <summary>The way in: from <paramref name="from"/> (a map edge) along the roads to the lot, then to the entrance and the bay.</summary>
+        /// <summary>
+        /// The way in: from <paramref name="from"/> (a map edge) along the roads to the end of the lot's entry road, along
+        /// the entry road and up the ramp to the entrance, then to the bay (game-play-parking-lot-upgrade D2, D3).
+        /// </summary>
         public static List<float2> RouteIn(RoadNetwork roads, float2 from, BuiltParkingLot lot, int bay, out float roadLength)
         {
-            var route = roads.Route(from, lot.RoadEnd) ?? new List<float2> { from };
-            route.Add(lot.RoadEnd);
+            var route = roads.Route(from, lot.EntryRoadEnd) ?? new List<float2> { from };
+            route.Add(lot.EntryRoadEnd);
             roadLength = RoadNetwork.LengthOf(route);
             route.Add(lot.Entrance);
             route.Add(bay >= 0 ? lot.BayPosition(bay) : lot.Entrance);
@@ -557,7 +560,7 @@ namespace Mogul.Simulation.Infrastructure
                             continue;
                         }
 
-                        var route = roads.Route(from, lot.RoadEnd);
+                        var route = roads.Route(from, lot.EntryRoadEnd);
                         if (route != null)
                         {
                             ranked.Add((RoadNetwork.LengthOf(route), lot));
@@ -573,7 +576,7 @@ namespace Mogul.Simulation.Infrastructure
                     if (ranked.Count > 0)
                     {
                         var lot = ranked[0].Lot;
-                        var inLot = math.distance(lot.RoadEnd, lot.Entrance) + math.distance(lot.Entrance, lot.BayPosition(0));
+                        var inLot = math.distance(lot.EntryRoadEnd, lot.Entrance) + math.distance(lot.Entrance, lot.BayPosition(0));
                         _plannedDrive[end] = DriveSeconds(ranked[0].Distance + inLot, ranked[0].Distance);
                     }
                     else

@@ -141,7 +141,7 @@ namespace Mogul.Simulation.Session
 
             keep = keep
                    || Roads.Roads.Any(r => !r.Fixed && r.Points.Any(p => OnStub(p, onStub)))
-                   || ParkingLots.All.Any(l => OnStub(l.Entrance, InfrastructureTuning.LotConnectM) || OnStub(l.RoadEnd, onStub));
+                   || ParkingLots.All.Any(l => OnStub(l.Entrance, InfrastructureTuning.LotConnectM) || OnStub(l.EntryRoadEnd, onStub));
             var main = Roads.MainRoad;
             if (!keep || main == null)
             {

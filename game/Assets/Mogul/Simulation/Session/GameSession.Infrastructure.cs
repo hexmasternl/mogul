@@ -15,15 +15,15 @@ namespace Mogul.Simulation.Session
         /// <summary>The hourly running cost of roads, bus stops and buses.</summary>
         public double InfrastructureRunningCostPerHourTaler(Mogul.Simulation.Economy.PriceList prices) => RoadRunningCostPerHourTaler(prices) + Shuttle.RunningCostPerHourTaler(prices);
 
-        /// <summary>Whether a lot's entrance is within 5 m of a road reachable from the map edge (design D4).</summary>
+        /// <summary>Whether the end of a lot's entry road is within 5 m of a road reachable from the map edge (design D4).</summary>
         public bool IsLotConnected(BuiltParkingLot lot) => lot != null && ParkingLots.IsConnected(lot.Id);
 
         /// <summary>Recomputes which lots are connected to the road network.</summary>
         public void UpdateLotConnections() =>
-            ParkingLots.UpdateConnections(lot => Roads.IsReachable(lot.Entrance, InfrastructureTuning.LotConnectM));
+            ParkingLots.UpdateConnections(lot => Roads.IsReachable(lot.EntryRoadEnd, InfrastructureTuning.LotConnectM));
 
         /// <summary>
-        /// Lays a free straight road from a lot's entrance to the nearest reachable road point when it meets the road
+        /// Lays a free straight road from the end of a lot's entry road to the nearest reachable road point when it meets the road
         /// rules (design, migration plan); true when the lot is connected afterwards.
         /// </summary>
         public bool TryConnectLotForFree(BuiltParkingLot lot)
@@ -33,12 +33,12 @@ namespace Mogul.Simulation.Session
                 return lot != null;
             }
 
-            if (!Roads.Nearest(lot.RoadEnd, out var point, out _, out _, true))
+            if (!Roads.Nearest(lot.EntryRoadEnd, out var point, out _, out _, true))
             {
                 return false;
             }
 
-            var points = new[] { point, lot.RoadEnd };
+            var points = new[] { point, lot.EntryRoadEnd };
             if (!CheckRoad(points).IsValid)
             {
                 return false;

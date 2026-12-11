@@ -126,6 +126,18 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>A lot of <paramref name="typeId"/> (the Parking lot by default) at another size.</summary>
         public static ServiceBuildingDesign DesignOf(float2 sizeM, string typeId = null) => ParkingLotTypes.OrSmall(typeId).DesignOf(sizeM);
+
+        /// <summary>The end of the entry road of a lot at <paramref name="centre"/> (game-play-parking-lot-upgrade D2).</summary>
+        public static float2 EntryRoadEndOf(float2 centre, float yawDegrees, float2 sizeM) =>
+            ServiceBuildingPlacement.ToWorld(centre, yawDegrees, new float2(0f, sizeM.y * 0.5f + Mogul.Simulation.Infrastructure.InfrastructureTuning.LotEntryRoadM));
+
+        /// <summary>The entry road's rectangle of a lot at <paramref name="centre"/>: road wide, 8 m out of the front edge.</summary>
+        public static BuildingFootprint EntryRoadFootprintOf(float2 centre, float yawDegrees, float2 sizeM)
+        {
+            var length = Mogul.Simulation.Infrastructure.InfrastructureTuning.LotEntryRoadM;
+            var mid = ServiceBuildingPlacement.ToWorld(centre, yawDegrees, new float2(0f, sizeM.y * 0.5f + length * 0.5f));
+            return new BuildingFootprint(mid, yawDegrees, new float2(Mogul.Simulation.Infrastructure.RoadNetwork.Width, length));
+        }
     }
 
     /// <summary>A built parking lot.</summary>
@@ -162,8 +174,19 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Where visitors appear and leave: the middle of the front edge (+Z in the lot's frame).</summary>
         public float2 Entrance => ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, new float2(0f, SizeM.y * 0.5f));
 
-        /// <summary>Where a road meets the lot: 3 m out from the entrance.</summary>
-        public float2 RoadEnd => ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, new float2(0f, SizeM.y * 0.5f + 3f));
+        /// <summary>
+        /// The end of the lot's 8 m entry road (game-play-parking-lot-upgrade D2): the point that must lie within
+        /// <see cref="Mogul.Simulation.Infrastructure.InfrastructureTuning.LotConnectM"/> of a reachable road, and where
+        /// cars leave the road network for the lot.
+        /// </summary>
+        public float2 EntryRoadEnd => ParkingLotDesign.EntryRoadEndOf(Centre, YawDegrees, SizeM);
+
+        /// <summary>The foot of the ramp: on the entry road, 4 m out from the front edge; the ramp climbs from here to the surface.</summary>
+        public float2 RampFoot => ServiceBuildingPlacement.ToWorld(Centre, YawDegrees,
+            new float2(0f, SizeM.y * 0.5f + Mogul.Simulation.Infrastructure.InfrastructureTuning.LotRampM));
+
+        /// <summary>The entry road's rectangle (6 m wide, 8 m long).</summary>
+        public BuildingFootprint EntryRoadFootprint => ParkingLotDesign.EntryRoadFootprintOf(Centre, YawDegrees, SizeM);
 
         /// <summary>
         /// The centre of bay <paramref name="index"/>: bays fill in rows of 2.5 m wide spaces from the entrance side

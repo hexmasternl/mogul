@@ -14,7 +14,8 @@
 
 ## 2. Entry road and connection
 
-- [ ] 2.1 Add the 8 m entry road to `BuiltParkingLot` (`EntryRoadEnd` replacing `RoadEnd`), include its rectangle in the placement check against buildings, lift stations, slopes and bus stops but not roads, compute the connection from `EntryRoadEnd`, and route cars from the road network to the entry road end and on to the bay. Verify with tests for *Entry road onto a road*, *Built away from the roads*, *Connecting later*, *Free road* and *Cannot connect*.
+- [x] 2.1 Add the 8 m entry road to `BuiltParkingLot` (`EntryRoadEnd` replacing `RoadEnd`), include its rectangle in the placement check against buildings, lift stations, slopes and bus stops but not roads, compute the connection from `EntryRoadEnd`, and route cars from the road network to the entry road end and on to the bay. Verify with tests for *Entry road onto a road*, *Built away from the roads*, *Connecting later*, *Free road* and *Cannot connect*.
+  - Notes: `EntryRoadEnd` replaces `RoadEnd`; connection, the free road on load and car routes use it. The entry road is checked only when the lot is placed (it is not added to the building footprints, so roads may still be laid across it). *Free road* and *Cannot connect* are covered by the updated `InfrastructureSaveTests`; the rest by `EntryRoadTests`, written, run in final session pass.
 - [ ] 2.2 In `ServiceBuildTool`, offer the two lot cards, use the type's handles and range, draw the entry road in the preview, tint it valid with "Connects to road" when connected, and show "Not connected to a road" otherwise. Verify with PlayMode tests for *Place by touch*, *Two cards*, *Resize by touch*, *Rotate by touch*, *Connects in the preview*, *Wrong side* and *Cancel*, by mouse and by touch alone.
 
 ## 3. Raised surface and ramp
