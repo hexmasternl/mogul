@@ -6,6 +6,7 @@ using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Services;
+using Mogul.Simulation.Services.Amenities;
 using Mogul.Simulation.Services.Retail;
 using Mogul.Tools.Services;
 using Mogul.UI.Build;
@@ -57,7 +58,8 @@ namespace Mogul.Tests.Hud
                 .Append(ServiceBuildTool.ParkingLotCard)
                 .Append(SkiSchoolIssueText.GardenCard())
                 .Append(SkiSchoolIssueText.SchoolCard(true))
-                .Concat(RetailCatalogue.All.Select(d => RetailIssueText.Card(d, DefaultPrices.List.Building(d.Id).BuildTaler)));
+                .Concat(RetailCatalogue.All.Select(d => RetailIssueText.Card(d, DefaultPrices.List.Building(d.Id).BuildTaler)))
+                .Concat(AmenityCatalogue.All.Select(d => AmenityIssueText.Card(d, 0)));
             var services = new ServicePicker(Load(ServicePickerPath), serviceCards);
             cards.AddRange(services.BuildCards.Select(c => (BuildPickerElements.Services, c.Data.Name, c.Data.ThumbnailId)));
             return cards;

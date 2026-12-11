@@ -52,6 +52,7 @@ namespace Mogul.Editor.Thumbnails
         private const string ApartmentSetPath = Prefabs + "Buildings/Apartments/ApartmentPrefabSet.asset";
         private const string LodgingSetPath = Prefabs + "Buildings/Lodging/LodgingPrefabSet.asset";
         private const string RetailSetPath = Prefabs + "Buildings/Retail/RetailPrefabSet.asset";
+        private const string AmenitySetPath = Prefabs + "Buildings/Amenities/AmenityPrefabSet.asset";
         private const string ServiceSetPath = Prefabs + "Buildings/Services/ServiceBuildingPrefabSet.asset";
         private const string SkiSchoolSetPath = Prefabs + "Services/SkiSchool/SkiSchoolPrefabSet.asset";
         private const string TowSetPath = Prefabs + "Lifts/Tow/TowLiftPrefabSet.asset";
@@ -254,6 +255,13 @@ namespace Mogul.Editor.Thumbnails
 
             var retail = AssetDatabase.LoadAssetAtPath<RetailPrefabSet>(RetailSetPath);
             found = retail != null ? Of(Safe(() => retail.Get(id))) : null;
+            if (found != null)
+            {
+                return found;
+            }
+
+            var amenities = AssetDatabase.LoadAssetAtPath<AmenityPrefabSet>(AmenitySetPath);
+            found = amenities != null ? Of(Safe(() => amenities.Get(id))) : null;
             if (found != null)
             {
                 return found;

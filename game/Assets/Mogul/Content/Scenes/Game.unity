@@ -181,6 +181,7 @@ MonoBehaviour:
   _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
   _marker: {fileID: 2100000, guid: af9c4a9a3c13890479b357520e6ea809, type: 2}
   _graded: {fileID: 2100000, guid: 19c94ea8bc235b04b8b5146c8a2815f4, type: 2}
+  _slopeSnow: {fileID: 0}
   _runner: {fileID: 2088036624}
   _camera: {fileID: 0}
 --- !u!1 &172900607
@@ -1257,6 +1258,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.AmenityPresenter
   _runner: {fileID: 2088036624}
+  _prefabs: {fileID: 11400000, guid: 0d99398ab794f484ca1defd9481f5926, type: 2}
 --- !u!1 &2086872758
 GameObject:
   m_ObjectHideFlags: 0

@@ -4,6 +4,7 @@ using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Services;
+using Mogul.Simulation.Services.Amenities;
 using Mogul.Simulation.Services.Retail;
 using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Simulation.Visitors;
@@ -84,7 +85,7 @@ namespace Mogul.UI.Build
             }
         }
 
-        /// <summary>The Services picker: service buildings, parking lot, ski garden and school, retail.</summary>
+        /// <summary>The Services picker: service buildings, parking lot, ski garden and school, retail, amenities.</summary>
         public static IEnumerable<BuildPickerElement> ServiceItems()
         {
             foreach (var design in ServiceBuildingCatalogue.All)
@@ -96,6 +97,11 @@ namespace Mogul.UI.Build
             yield return new BuildPickerElement(Services, SkiSchoolCatalogue.SkiGardenId, SkiSchoolCatalogue.GardenItem.Name, BuildCardCategory.Service);
             yield return new BuildPickerElement(Services, SkiSchoolCatalogue.SkiSchoolId, SkiSchoolCatalogue.SchoolItem.Name, BuildCardCategory.Service);
             foreach (var design in RetailCatalogue.All)
+            {
+                yield return new BuildPickerElement(Services, design.Id, design.Name, BuildCardCategory.Service);
+            }
+
+            foreach (var design in AmenityCatalogue.All)
             {
                 yield return new BuildPickerElement(Services, design.Id, design.Name, BuildCardCategory.Service);
             }
