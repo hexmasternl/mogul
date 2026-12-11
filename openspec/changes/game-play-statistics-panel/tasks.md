@@ -12,7 +12,8 @@
   - Notes: `game-play-finance-panel` has landed: rides reuse its `VisitorSystem.LiftRide` event (the one `FinanceRecords.RecordRide` counts). New events `LiftBoardedAfter(liftId, waitedSeconds)` and `SlopeRunFinished(slopeId)` feed boardings, waits and slope runs. Tests written (`LiftSlopeStatisticsTests`, on the recorder API), run in final session pass.
 - [x] 1.5 Count operating and carrying minutes per lift in the lift step (design §4). Verify with an edit-mode test for "Breakdown" (uptime 75 %).
   - Notes: Counted in `GameSession.SampleStatistics` on every game minute crossed (after the visitors' queue update): operating when the resort is open to the public, on a season day and between the lift opening and homeward hours; carrying when the lift's wait is not Stopped. Tests written (`LiftUptimeStatisticsTests`), run in final session pass.
-- [ ] 1.6 Add the complaint counter and its two sources: boardings after more than 15 game minutes (tuning value), and lift status changes to Broken down or Closed for safety counting queue plus riders. Verify with edit-mode tests for "Long wait" and "Breakdown with a queue".
+- [x] 1.6 Add the complaint counter and its two sources: boardings after more than 15 game minutes (tuning value), and lift status changes to Broken down or Closed for safety counting queue plus riders. Verify with edit-mode tests for "Long wait" and "Breakdown with a queue".
+  - Notes: Long wait: `RecordBoarding` complains when the wait is over `ResortStatistics.LongWaitMinutes` (15, a settable tuning value). Lift stopped: the session subscribes to `MaintenanceSystem.LiftBrokeDown` and `LiftClosedForSafety` (wired where the maintenance system is created) and counts `VisitorSystem.PeopleAtLift` (queue plus riders). Tests written (`ComplaintStatisticsTests`), run in final session pass.
 
 ## 2. Roll-over and limits
 

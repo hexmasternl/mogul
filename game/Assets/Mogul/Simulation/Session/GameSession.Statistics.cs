@@ -97,6 +97,12 @@ namespace Mogul.Simulation.Session
                 && Mogul.Simulation.Visitors.VisitorSystem.IsSeasonDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(now));
         }
 
+        /// <summary>
+        /// A lift broke down or closed for safety (design §3): every visitor queueing at it or riding it complains.
+        /// </summary>
+        public void OnLiftStopped(int liftId) =>
+            Statistics.Complain(ComplaintKind.LiftStopped, StatPlace.Lift(liftId), Visitors.PeopleAtLift(liftId));
+
         private static long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
     }
 }

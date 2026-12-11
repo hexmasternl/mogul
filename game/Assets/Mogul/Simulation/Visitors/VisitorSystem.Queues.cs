@@ -14,6 +14,22 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The network's lift ids in ascending order, as of the last queue update (statistics: lift minutes).</summary>
         public IReadOnlyList<int> LiftIds => _liftIds;
 
+        /// <summary>The visitors queueing at lift <paramref name="liftId"/> plus those riding it now.</summary>
+        public int PeopleAtLift(int liftId)
+        {
+            var n = Queues.TryGetValue(liftId, out var queue) ? queue.Count : 0;
+            for (var i = 1; i < Registry.Capacity; i++)
+            {
+                var v = Registry.Find(i);
+                if (v != null && v.State == VisitorState.Riding && v.LiftId == liftId)
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
         /// <summary>The capacity (people per motion hour) a lift's wait is estimated with: its capacity at its line speed.</summary>
         public float CapacityOf(in NetworkLift lift) => lift.CapacityPerHour > 0f ? lift.CapacityPerHour : Tuning.DefaultLiftCapacity;
 
