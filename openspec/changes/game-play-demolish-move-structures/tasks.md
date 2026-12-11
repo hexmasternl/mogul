@@ -28,10 +28,11 @@
 
 - [x] 5.1 Add the lift `Demolishing` state: close queue, refuse opening, no wear, breakdowns, running cost or mechanic jobs, remove when empty; immediate removal for stopped or broken lifts (design §5). Verify with edit-mode tests for "Riders finish" and "Broken-down lift" on a tow lift, a chairlift and a gondola.
   - Note: the lift reuses the works emptying phase (new `LiftWorksKind.Demolition`), which already skips wear, breakdowns, running cost, mechanic jobs, inspections and reopening; the state code landed with 3.1–3.3. Riders finish is tested on a T-bar and a detachable chairlift, the broken-down case on a T-bar, a chairlift and a gondola (the gondola without riders: no test world fills one). Tests written, run in final session pass.
-- [ ] 5.2 Add the slope removal state: route planning ignores it, skiers on it finish, removed when empty (design §5). Verify with an edit-mode test for "Skiers finish".
-- [ ] 5.3 Put visitors inside or queuing for a demolished building at its entrance, and move or release cars of a demolished parking lot (design §6). Verify with an edit-mode test for "Restaurant guests" and a parking lot test.
-- [ ] 5.4 Re-house stay guests or refund their remaining nights (design §7). Verify with edit-mode tests for "Re-housed" and "Refunded", and that no night is overbooked.
-- [ ] 5.5 Move or dismiss mechanics and instructors of a demolished garage or ski school (design §7). Verify with an edit-mode test for "Last garage" and one where mechanics move to a second garage.
+- [x] 5.2 Add the slope removal state: route planning ignores it, skiers on it finish, removed when empty (design §5). Verify with an edit-mode test for "Skiers finish".
+- [x] 5.3 Put visitors inside or queuing for a demolished building at its entrance, and move or release cars of a demolished parking lot (design §6). Verify with an edit-mode test for "Restaurant guests" and a parking lot test.
+- [x] 5.4 Re-house stay guests or refund their remaining nights (design §7). Verify with edit-mode tests for "Re-housed" and "Refunded", and that no night is overbooked.
+- [x] 5.5 Move or dismiss mechanics and instructors of a demolished garage or ski school (design §7). Verify with an edit-mode test for "Last garage" and one where mechanics move to a second garage.
+  - Note (5.2–5.5): the code landed with 3.1–3.3; the tests are one class, `RemovalStateTests`, so 5.2–5.5 are one commit. Decisions: a closing slope is refused in `SlopeAllowed`; cars without a free bay elsewhere drive off and their group keeps its day (home: the nearest other lot, if any); a group that is re-housed keeps what it paid, an unarrived group without room leaves without a refund (it has paid nothing yet); a moved mechanic keeps their id and gets a snowmobile at the new garage without a new first-day wage; instructors without room go with the school. Tests written, run in final session pass.
 
 ## 6. Move
 
