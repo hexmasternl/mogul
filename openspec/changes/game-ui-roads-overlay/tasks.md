@@ -9,7 +9,8 @@
 
 - [x] 2.1 Add `MapOverlayIds.Roads = "roads"` and the Roads legend in `OverlayLegends` ("Road" — "Drivable, 6 m", `road` token, road icon; "Service road" — "Groomers only", `service-road` token, its own icon, hatched) plus the dim palette entry (design §2). Verify with an edit-mode test that the legend has the two bands with distinct icons and labels.
   - Notes: `OverlayLegends.Roads` (Road 85 %, Service road 60 % hatched, icons `hud-icon--road` / `hud-icon--service-road`) and `OverlayLegends.RoadsPalette` (Dimmed `overlay-dim` at 25 % first, then the two bands). Test `RoadsOverlayLegendTests` (in `Viewing/RoadsOverlayTests.cs`, committed with 2.2 since the file also holds the raster tests); tests written, run in final session pass.
-- [ ] 2.2 Add `RoadRaster` in `Simulation/Viewing` that marks the cells of a polyline of a given width on a cell grid by the centre-distance rule and the centre-line walk (design §3). Verify with edit-mode tests: a straight 6 m road along x marks exactly the cells within 3 m of its centre line; a 45° diagonal leaves no gap along its centre line; a 1 m wide polyline still marks every cell its centre line crosses; nothing outside the grid is written.
+- [x] 2.2 Add `RoadRaster` in `Simulation/Viewing` that marks the cells of a polyline of a given width on a cell grid by the centre-distance rule and the centre-line walk (design §3). Verify with edit-mode tests: a straight 6 m road along x marks exactly the cells within 3 m of its centre line; a 45° diagonal leaves no gap along its centre line; a 1 m wide polyline still marks every cell its centre line crosses; nothing outside the grid is written.
+  - Notes: `RoadRaster.Mark` (bounding box per segment by the centre-distance rule, then a grid walk along the centre line). Tests `RoadRasterTests` (straight 6 m road, 45° diagonal, 1 m polyline, writes outside the grid); tests written, run in final session pass.
 
 ## 3. Overlay
 
