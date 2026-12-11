@@ -101,6 +101,7 @@ namespace Mogul.Tests.Visitors
 
                 n.PeakQueue = System.Math.Max(n.PeakQueue, session.Visitors.Queues.Values.Sum(q => q.Count));
                 var outside = session.Visitors.Registry.All.Count(v => v.IsOutside);
+
                 if (n.OutsideAt16 < 0 && hour >= 16.0)
                 {
                     n.OutsideAt16 = outside;
@@ -148,7 +149,7 @@ namespace Mogul.Tests.Visitors
             TestContext.WriteLine("Fastest: " + fastest);
             Assert.AreEqual(play.ToString(), fastest.ToString(), "the same day at both speeds");
             Assert.Greater(play.Visitors, 0, "visitors came");
-            Assert.Greater(play.Rides, 0, "and rode");
+            Assert.Greater(play.Rides, 0, "and rode: " + play);
             Assert.AreEqual(play.ExpectedAccommodation, play.AccommodationToday, "accommodation income matches the arrivals");
             Assert.AreEqual(play.ExpectedLiftPass, play.LiftPassToday, "lift-pass income matches the arrivals");
             Assert.AreEqual(0, play.OutsideAfter21, "the night sends everyone home");

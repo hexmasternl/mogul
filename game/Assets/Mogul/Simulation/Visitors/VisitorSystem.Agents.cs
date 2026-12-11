@@ -233,6 +233,8 @@ namespace Mogul.Simulation.Visitors
             {
                 var v = Registry.Find(id);
                 v.State = VisitorState.InAccommodation;
+                v.HomeKind = group.HomeKind; // the car may have picked the lot only now (game-play-main-road-cars D4)
+                v.HomeId = group.HomeId;
                 v.Position = v.PreviousPosition = home;
                 v.Node = -1;
                 v.Edge = -1;
