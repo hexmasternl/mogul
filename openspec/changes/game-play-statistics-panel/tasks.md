@@ -25,7 +25,8 @@
 
 ## 3. Saving
 
-- [ ] 3.1 Add `StatisticsSnapshot` (today so far, days, weeks, per-structure season totals, complaint kinds by name) to `SaveSnapshot`, take the next free `SaveFormat.Current`, and add a migration to empty history (design §7). Verify with edit-mode tests for "Round trip", "Older save" and "Same result after reload", and that the not-saved reflection test passes.
+- [x] 3.1 Add `StatisticsSnapshot` (today so far, days, weeks, per-structure season totals, complaint kinds by name) to `SaveSnapshot`, take the next free `SaveFormat.Current`, and add a migration to empty history (design §7). Verify with edit-mode tests for "Round trip", "Older save" and "Same result after reload", and that the not-saved reflection test passes.
+  - Notes: Took format **38** (identity migration `V37ToV38`; a null `Statistics` loads as empty history with today at the load date). Per-structure figures and counts are saved as packed `int[]` (`PackedArrayConverter`), complaint kinds through a name table. Added the v38 fixture with the explicit `WriteFixtures` (Refused fixtures rewritten as at every version; newer-v99 left as it was), `GameSession._statistics` mapped in `SaveCompletenessTests`, docs/engine.md versioning updated. Done before 2.3, whose size test needs the snapshot. Tests written (`StatisticsSaveTests`), run in final session pass.
 
 ## 4. Charts
 

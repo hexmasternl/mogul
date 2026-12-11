@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(37, SaveFormat.Current);
+            Assert.AreEqual(38, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -273,6 +273,17 @@ namespace Mogul.Tests.Saving
             snapshot.Infrastructure.FeeDriveOnsDay = today;
             snapshot.Infrastructure.FeeDriveOns = 3;
             snapshot.Infrastructure.TooExpensiveWarningDay = today;
+            // format 38: statistics history with two closed days, a lift and a slope figure and a complaint (game-play-statistics-panel)
+            var stats = new Mogul.Simulation.Statistics.ResortStatistics(session.Calendar.LocalDateTime.Date.AddDays(-2));
+            stats.RecordArrival(true, 2);
+            stats.RecordRide(1);
+            stats.RecordBoarding(1, 1_200.0);
+            stats.RecordRun(1);
+            stats.OnNight(session.Calendar.LocalDateTime.Date.AddDays(-2), 55.0, 48.5);
+            stats.Complain(Mogul.Simulation.Statistics.ComplaintKind.LiftStopped, Mogul.Simulation.Statistics.StatPlace.Lift(1), 3);
+            stats.OnNight(session.Calendar.LocalDateTime.Date.AddDays(-1), 55.5, 48.5);
+            stats.RecordArrival(false, 0);
+            snapshot.Statistics = StatisticsSaving.Capture(stats);
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

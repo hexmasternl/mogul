@@ -94,6 +94,7 @@ namespace Mogul.Tests.Saving
             ["GameSession.Ledger"] = "Economy.BalanceTaler",
             ["GameSession.RunningCosts"] = "Finance.RunningCostRemainders and Economy.SecondsIntoHour",
             ["GameSession.Finance"] = "Finance (format 24: period totals, structure totals, closing balances, monthly results and history, rides today)",
+            ["GameSession._statistics"] = "Statistics (format 38: today so far, day entries, weeks and season totals of earlier season years)",
             ["Ledger.BalanceTaler"] = "Economy.BalanceTaler",
             ["RunningCosts._parts"] = "Finance.RunningCostRemainders (format 24; older saves: Economy.AccruedRunningCostTaler as one resort-wide part)",
             ["RunningCosts.SecondsIntoHour"] = "Economy.SecondsIntoHour",
