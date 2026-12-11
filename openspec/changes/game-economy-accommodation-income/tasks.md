@@ -25,7 +25,7 @@
 
 ## 4. Details panel
 
-- [ ] 4.1 Label the price row "Nightly price per guest" and add a "Full house per night" row (price × beds) that updates with the price and the options; no hover-only content, 44 × 44 px targets kept
+- [x] 4.1 Label the price row "Nightly price per guest" and add a "Full house per night" row (price × beds) that updates with the price and the options; no hover-only content, 44 × 44 px targets kept
 - [ ] 4.2 Test: a Small chalet (6 beds) at Tl 40 shows Tl 240 for a full night
 
 ## 5. Balance targets
