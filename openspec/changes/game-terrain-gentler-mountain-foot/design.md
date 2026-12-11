@@ -57,6 +57,8 @@ The audit report prints both numbers. Task 1 records them for the current map fi
 
 The map is regenerated through `BaseMapGeneratorWindow` / `BaseMapWriter` and committed with its definition, heights, splat and object data. Forest, rocks, shacks, paths and the service road come from the existing passes, so they follow the new ground. Older saves fail the CRC check and are refused with the existing message. That is accepted because the game is pre-release (see open question).
 
+*As built (task 4.1):* **older saves no longer load.** Saves made on the old map carry heights CRC `0x9FAA12B7`; the regenerated map's heights give `0xD4E37402`, so `SaveService.TryRead` refuses them with "It was made for a different map. The files were not changed." New games save and continue on the new map. Checked by `ContinueGameTests.ASaveMadeOnTheMapBeforeTheGentlerFoot_IsRefused_WhileANewGameSavesAndContinues`. The archive commit must say that older saves no longer load.
+
 ## Risks / Trade-offs
 
 - [Steepness mix drops below its minimums] → Only a small band near the valley changes, and the 30–45° and > 45° shares are measured over the whole mountain. The audit catches it; if it fails, shrink the band or raise the target grade.

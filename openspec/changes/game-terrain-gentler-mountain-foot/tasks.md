@@ -25,4 +25,5 @@
 
 ## 4. Saves and documentation
 
-- [ ] 4.1 Check that a save made on the old map is refused on load with "it was made for a different map", and that new games save and load on the new map. Note in the change's design (D5) and in the archive commit that older saves no longer load. Verify with a PlayMode or EditMode test that loads a save carrying the old heights CRC.
+- [x] 4.1 Check that a save made on the old map is refused on load with "it was made for a different map", and that new games save and load on the new map. Note in the change's design (D5) and in the archive commit that older saves no longer load. Verify with a PlayMode or EditMode test that loads a save carrying the old heights CRC.
+  - Notes: PlayMode test `ContinueGameTests.ASaveMadeOnTheMapBeforeTheGentlerFoot_IsRefused_WhileANewGameSavesAndContinues`: starts a new game, saves, continues it, then rewrites the save with the old map's heights CRC (0x9FAA12B7, computed from `BaseHeights.bytes` before 3.2) and checks Continue is refused with "made for a different map" and the file stays. Passes. No code change; noted in design D5. The archive commit must say that older saves no longer load.

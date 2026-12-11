@@ -171,6 +171,40 @@ namespace Mogul.Tests
             StringAssert.Contains("9.9.0", Menu.Message.Text.text);
         }
 
+        /// <summary>Heights CRC of the base map before game-terrain-gentler-mountain-foot regenerated it (generator version 1).</summary>
+        private const uint BaseMapBeforeTheGentlerFootCrc = 0x9faa12b7u;
+
+        [UnityTest]
+        public IEnumerator ASaveMadeOnTheMapBeforeTheGentlerFoot_IsRefused_WhileANewGameSavesAndContinues()
+        {
+            // game-terrain-gentler-mountain-foot 4.1: a new game saves and continues on the regenerated map ...
+            yield return NewGameWithTheSaveFolder();
+            yield return SaveAndWait();
+            var slug = Game.Resort.Slug;
+            yield return BackToMainMenu();
+            yield return ClickContinue();
+            yield return WaitForGameScene();
+            Assert.AreEqual(slug, Game.Resort.Slug, "the new game continues");
+            yield return BackToMainMenu();
+
+            // ... and the same save, pointing at the old map's heights, is refused.
+            var file = SavePaths.FileFor(SavesDirectory, slug);
+            var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(file));
+            Assert.AreNotEqual(BaseMapBeforeTheGentlerFootCrc, snapshot.Map.HeightsCrc, "the shipped map is the regenerated one");
+            snapshot.Map.HeightsCrc = BaseMapBeforeTheGentlerFootCrc;
+            File.WriteAllBytes(file, SaveFormat.Encode(header, snapshot));
+            var backup = SavePaths.BackupFor(SavesDirectory, slug);
+            if (File.Exists(backup))
+            {
+                File.Delete(backup);
+            }
+
+            yield return ClickContinue();
+            yield return WaitForTheLoadErrorPanel();
+            StringAssert.Contains("made for a different map", Menu.Message.Text.text);
+            Assert.IsTrue(File.Exists(file), "the file stays");
+        }
+
         [UnityTest]
         public IEnumerator ASaveOfAnotherMap_IsRefused()
         {
