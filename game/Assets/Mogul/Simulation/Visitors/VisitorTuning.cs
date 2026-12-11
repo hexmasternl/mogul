@@ -24,8 +24,11 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Day-visitor weekday factors, Sunday first (System.DayOfWeek order): Mon–Fri 1.0, Sat 2.0, Sun 1.8.</summary>
         public float[] WeekdayFactors;
 
-        /// <summary>Weights of group sizes 1, 2, 3 and 4 (%).</summary>
+        /// <summary>Weights of stay guest group sizes 1, 2, 3 and 4 (%).</summary>
         public float[] GroupSizeWeights;
+
+        /// <summary>Weights of day visitor group sizes 1 to 8 (game-play-main-road-cars design D5; the balance file's visitors.dayGroupSizeWeights wins).</summary>
+        public float[] DayGroupSizeWeights;
 
         /// <summary>Stay length: StayMinDays + round(StaySpanDays × Beta(a, b)).</summary>
         public int StayMinDays;
@@ -248,6 +251,7 @@ namespace Mogul.Simulation.Visitors
             SaturdayStayFactor = 2.5f,
             WeekdayFactors = new[] { 1.8f, 1f, 1f, 1f, 1f, 1f, 2f },
             GroupSizeWeights = new[] { 15f, 35f, 20f, 30f },
+            DayGroupSizeWeights = new[] { 15f, 35f, 20f, 30f, 4f, 3f, 2f, 1f },
             StayMinDays = 3,
             StaySpanDays = 11,
             StayArrivalFromHour = 10f,
@@ -295,6 +299,7 @@ namespace Mogul.Simulation.Visitors
             var copy = (VisitorTuning)MemberwiseClone();
             copy.WeekdayFactors = (float[])WeekdayFactors?.Clone();
             copy.GroupSizeWeights = (float[])GroupSizeWeights?.Clone();
+            copy.DayGroupSizeWeights = (float[])DayGroupSizeWeights?.Clone();
             copy.SkiSpeeds = (float[])SkiSpeeds?.Clone();
             return copy;
         }

@@ -105,7 +105,7 @@ namespace Mogul.Simulation.Session
                 if (_roads == null)
                 {
                     _roads = new RoadNetwork();
-                    _roads.SetFixed(InfrastructureTuning.ValleyRoad);
+                    _roads.SetFixed(InfrastructureTuning.MainRoad);
                     _roads.Changed += OnInfrastructureChanged;
                 }
 

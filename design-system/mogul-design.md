@@ -131,6 +131,31 @@ Type rules: display styles for headings only; everything read in sentences or nu
 | `icon` | 24px | Standard icon inside a 44px target. |
 | `build-tile` | 72px | Build-menu tiles in the bottom bar. |
 
+## Scene colours
+
+3D scene colours that are not UI (game-play-main-road-cars). Roads are a cleared, dark surface with snow banks and orange edge posts so they read against snow at the default camera distance. The scene uses the Day values and its lighting does the night; the Night values are for night-skiing views that light the scene brighter.
+
+| Token | Day | Night | Use |
+| --- | --- | --- | --- |
+| `road-surface` | `#3b4048` | `#4a5059` | Road and main road surface (cleared asphalt). |
+| `road-bank` | `#eef3f8` | `#d9e3ee` | Ploughed snow banks along both road edges. |
+| `road-post` | `#e07a1f` | `#f08c32` | Edge posts every 25 m. |
+
+## Car palette
+
+Visitor cars (game-play-main-road-cars) get one of these colours at random when they spawn and keep it until they leave. Muted, everyday paint colours that read against snow and the dark road surface; the same in both themes, since the scene lighting does the night.
+
+| Token | Day | Night | Use |
+| --- | --- | --- | --- |
+| `car-red` | `#b8342b` | `#b8342b` | Car paint. |
+| `car-white` | `#e8ecf0` | `#e8ecf0` | Car paint. |
+| `car-silver` | `#9aa4ae` | `#9aa4ae` | Car paint. |
+| `car-black` | `#22272d` | `#22272d` | Car paint. |
+| `car-navy` | `#26497c` | `#26497c` | Car paint. |
+| `car-green` | `#2f6b45` | `#2f6b45` | Car paint. |
+| `car-yellow` | `#d9a92f` | `#d9a92f` | Car paint. |
+| `car-orange` | `#cf6526` | `#cf6526` | Car paint. |
+
 ## Layout and touch
 
 - Panels are anchored to screen edges with a `space-6` inset, `radius-md` corners, `shadow-panel` and `space-4` padding, and they can collapse.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Mogul.Simulation.Economy.Banking;
 using Newtonsoft.Json.Linq;
 
@@ -122,7 +123,7 @@ namespace Mogul.Simulation.Economy
                     (int)Long(visitors, "shopSaleMinTaler", "visitors"), (int)Long(visitors, "shopSaleMaxTaler", "visitors"),
                     (float)Double(visitors, "shopMargin", "visitors"), (int)Long(visitors, "lockerExpectedTaler", "visitors"),
                     (int)Long(visitors, "kidsGroupLessonValueTaler", "visitors"), (int)Long(visitors, "adultGroupLessonValueTaler", "visitors"),
-                    (int)Long(visitors, "privateLessonValueTaler", "visitors")),
+                    (int)Long(visitors, "privateLessonValueTaler", "visitors"), FloatList(visitors, "dayGroupSizeWeights", "visitors")),
                 new PlayerPrices(passDefaults, (int)Long(passes, "min", "playerPrices.liftPasses"), (int)Long(passes, "max", "playerPrices.liftPasses"),
                     new PlayerPriceRange((int)Long(rental, "default", "playerPrices.rental"), (int)Long(rental, "min", "playerPrices.rental"),
                         (int)Long(rental, "max", "playerPrices.rental")),
@@ -302,6 +303,23 @@ namespace Mogul.Simulation.Economy
             }
 
             return (long)Math.Round(value);
+        }
+
+        /// <summary>An optional list of numbers (null when the key is absent).</summary>
+        private static float[] FloatList(JObject o, string key, string parentPath)
+        {
+            var token = o[key];
+            if (token == null || token.Type == JTokenType.Null)
+            {
+                return null;
+            }
+
+            if (!(token is JArray array) || array.Count == 0 || array.Any(t => t.Type != JTokenType.Integer && t.Type != JTokenType.Float))
+            {
+                throw Missing(PathOf(parentPath, key), "a list of numbers");
+            }
+
+            return array.Select(t => (float)(double)t).ToArray();
         }
 
         private static double Double(JObject o, string key, string parentPath)

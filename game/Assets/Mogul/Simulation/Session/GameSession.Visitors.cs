@@ -91,7 +91,7 @@ namespace Mogul.Simulation.Session
         private SessionVisitorWorld _visitorWorld;
 
         /// <summary>The visitors, their prices, income and agents (game-play-visitor-spawning).</summary>
-        public VisitorSystem Visitors { get; } = new VisitorSystem();
+        public VisitorSystem Visitors { get; } = new VisitorSystem { CarsChooseLots = true };
 
         /// <summary>Raised with the new state when <see cref="SetOpenToPublic"/> opened or closed the resort.</summary>
         public event Action<bool> ResortOpenChanged;

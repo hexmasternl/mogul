@@ -50,15 +50,21 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void HoldersTakeParkingBeforeThePayingDayVisitors()
+        public void HoldersAndPayingVisitors_ShareAFullLot_InArrivalOrder()
         {
             var (system, world) = UntilSaturday();
             var lot = world.ParkingLotList[0];
             world.ParkingLotList[0] = new VisitorHome(lot.Kind, lot.Id, lot.Position, 20, 0.0, lot.Name);
             system.Tuning.Catchment = 1000f;
             VisitorSim.Run(system, world, VisitorSystem.At(Saturday, 5.0), VisitorSystem.At(Saturday, 7.0), 60);
-            Assert.AreEqual(11, Holders(system, Saturday));
-            Assert.AreEqual(9, Paying(system, Saturday));
+            VisitorSim.Run(system, world, VisitorSystem.At(Saturday, 7.0), VisitorSystem.At(Saturday, 11.0), 60);
+            Assert.That(Holders(system, Saturday) + Paying(system, Saturday), Is.InRange(16, 20), "the lot for 20 takes up to 20 visitors in all (a group that does not fit is turned away whole)");
+            Assert.That(Holders(system, Saturday), Is.InRange(0, 11), "holders park in arrival order, without priority: here the paying cars from 08:04 fill the lot before the first holder at 08:25 (game-play-main-road-cars)");
+            Assert.Greater(system.TurnedAwayToday, 0, "the others are turned away");
+            foreach (var g in system.Registry.Groups.Where(g => g.StayStartDay == Saturday && g.HasArrived))
+            {
+                Assert.IsTrue(g.Members.All(id => system.Registry.Find(id).HomeId == g.HomeId && g.HomeId >= 0), "every member knows the lot its group took on arrival");
+            }
         }
 
         [Test]

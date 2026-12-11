@@ -1,3 +1,4 @@
+using System.Linq;
 using Mogul.Simulation.Economy.ResortValue;
 using Mogul.Simulation.Visitors;
 using NUnit.Framework;
@@ -46,16 +47,22 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void NoParkingLot_NoDayVisitors_AndNoLoop_NoDayVisitors()
+        public void NoParkingLot_DayVisitorsAreTurnedAway_AndNoLoop_NoDayVisitors()
         {
+            // game-play-main-road-cars: day visitors come whether or not there is parking; with no lot they never arrive.
             var (system, world) = VisitorSim.HotelWorld();
             world.ParkingLotList.Clear();
             var day = VisitorSim.DayOf(2027, 1, 16);
             Generate(system, world, day);
+            Assert.That(system.Registry.Groups, Has.Some.Matches<VisitorGroup>(g => g.Kind == VisitorKind.DayVisitor && g.HomeId < 0),
+                "day groups come with no lot yet");
+            system.Step(world, VisitorSystem.At(day, 6.5), VisitorSystem.At(day, 11.0));
             foreach (var g in system.Registry.Groups)
             {
-                Assert.AreEqual(VisitorKind.StayGuest, g.Kind);
+                Assert.AreEqual(VisitorKind.StayGuest, g.Kind, "no day visitor arrives");
             }
+
+            Assert.Greater(system.TurnedAwayToday, 0, "they are counted as turned away");
 
             var (noLoop, world2) = VisitorSim.HotelWorld(network: ResortNetworkBuilder.Build(new[] { VisitorTestWorld.Lift(1, 1000f, 300f, 900f) },
                 new FakeSlopes(), new[] { VisitorTestWorld.Lot(1, 1100f, 200f) }, VisitorTestWorld.InValley));
@@ -72,9 +79,46 @@ namespace Mogul.Tests.Visitors
             var (system, world) = VisitorSim.HotelWorld();
             var day = VisitorSim.DayOf(2027, 2, 13); // a Saturday in the high season: 300 × 2 × 0.9 > 150
             Generate(system, world, day);
+            system.Step(world, VisitorSystem.At(day, 6.5), VisitorSystem.At(day, 11.0));
             var dayVisitors = system.DayVisitorsAt(1, day);
             Assert.Greater(dayVisitors, 0);
             Assert.LessOrEqual(dayVisitors, 150, "a lot takes 150 a day");
+            Assert.Greater(system.TurnedAwayToday, 0, "demand above the lot's room is turned away");
+        }
+
+        [Test]
+        public void DayGroups_Have1To8Members_LargeOnesRare_StayGroupsStay1To4()
+        {
+            // game-play-main-road-cars task 2.1: scenarios "A new day visitor group" and "Large groups are rare".
+            var (system, world) = VisitorSim.HotelWorld(capacity: 400);
+            var counts = new int[9];
+            var stays = 0;
+            for (var day = VisitorSim.DayOf(2027, 2, 6); day < VisitorSim.DayOf(2027, 2, 6) + 14 && counts.Sum() < 1000; day++)
+            {
+                Generate(system, world, day);
+                foreach (var g in system.Registry.Groups)
+                {
+                    if (g.Kind == VisitorKind.StayGuest)
+                    {
+                        Assert.That(g.Members.Count, Is.InRange(1, 4), "stay groups keep 1 to 4");
+                        stays++;
+                    }
+                }
+
+                foreach (var g in system.Registry.Groups.Where(g => g.Kind == VisitorKind.DayVisitor && g.StayStartDay == day).ToList())
+                {
+                    Assert.That(g.Members.Count, Is.InRange(1, 8));
+                    counts[g.Members.Count]++;
+                    system.Registry.RemoveGroup(g.Id); // counted; keep the registry small
+                }
+            }
+
+            var total = counts.Sum();
+            Assert.GreaterOrEqual(total, 1000, "enough groups");
+            var large = counts[5] + counts[6] + counts[7] + counts[8];
+            Assert.Greater(large, 0, "some groups have 5 to 8 members");
+            Assert.Less(large, total / 5, "most groups have 1 to 4 members");
+            Assert.Greater(stays, 0);
         }
 
         [Test]

@@ -43,7 +43,7 @@ MonoBehaviour:
   StartBounds:
     FocusMin:
       x: 1800
-      y: 800
+      y: 420
     FocusMax:
       x: 2200
       y: 1350

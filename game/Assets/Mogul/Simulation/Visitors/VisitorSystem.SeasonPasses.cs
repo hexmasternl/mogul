@@ -101,28 +101,11 @@ namespace Mogul.Simulation.Visitors
                 var size = Math.Min(GroupSize(ref random), remaining);
                 var arriveHour = random.NextFloat(arriveFrom, Tuning.DayArrivalToHour);
                 var leaveHour = random.NextFloat(Tuning.DayLeaveFromHour, Tuning.DayLeaveToHour);
-                VisitorHome? target = null;
-                foreach (var lot in world.ParkingLots)
-                {
-                    var room = lot.Capacity - DayVisitorsAt(lot.Id, day);
-                    if (room > 0)
-                    {
-                        target = lot;
-                        size = Math.Min(size, room);
-                        break;
-                    }
-                }
-
-                if (target == null)
-                {
-                    break; // the lots are full
-                }
-
                 var group = Registry.AddGroup(new VisitorGroup
                 {
                     Kind = VisitorKind.DayVisitor,
                     HomeKind = VisitorHomeKind.ParkingLot,
-                    HomeId = target.Value.Id,
+                    HomeId = -1, // the car picks the lot when it enters (game-play-main-road-cars design D4)
                     StayStartDay = day,
                     StayDays = 1,
                     ArriveAt = At(day, arriveHour),

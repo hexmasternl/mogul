@@ -8,14 +8,26 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public sealed class InfrastructureSnapshot
     {
-        /// <summary>Player roads only; the valley road is laid again on load.</summary>
+        /// <summary>Player roads only; the main road (and a legacy stub) is laid again on load.</summary>
         public List<RoadSnapshot> Roads = new List<RoadSnapshot>();
         public int NextRoadId = 1;
+
+        /// <summary>Written by game-play-main-road-cars and later: false in an older save, whose stub may need keeping.</summary>
+        public bool MainRoad;
+
+        /// <summary>The older save's valley road stub is kept as a fixed connector (design D3).</summary>
+        public bool LegacyStub;
         public List<BusStopSnapshot> Stops = new List<BusStopSnapshot>();
         public int NextStopId = 1;
         public List<ShuttleLineSnapshot> Lines = new List<ShuttleLineSnapshot>();
         public int NextLineId = 1;
         public List<CarSnapshot> Cars = new List<CarSnapshot>();
+
+        /// <summary>The day the "No parking lot" warning was last raised (-1: never; game-play-main-road-cars D6).</summary>
+        public long NoLotWarningDay = -1;
+
+        /// <summary>The day the "Parking full" warning was last raised (-1: never).</summary>
+        public long FullWarningDay = -1;
     }
 
     public sealed class RoadSnapshot
@@ -76,9 +88,21 @@ namespace Mogul.Simulation.Saving
         public int Lot;
         public int Bay;
 
-        /// <summary>0 driving in, 1 parked, 2 driving out.</summary>
+        /// <summary>0 driving in, 1 parked, 2 driving out, 3 driving through (game-play-main-road-cars).</summary>
         public int State;
         public float Along;
         public double DepartAt;
+
+        /// <summary>The car model (<c>CarModel</c>); -1 in an older save, which draws one that fits the group.</summary>
+        public int Model = -1;
+
+        /// <summary>The car palette index; -1 in an older save, which draws one.</summary>
+        public int Colour = -1;
+
+        /// <summary>The main road end the car entered at (0 west, 1 south); an older save's cars entered at the west end.</summary>
+        public int EntryEnd;
+
+        /// <summary>The main road end it leaves at; -1 in an older save, which draws one.</summary>
+        public int ExitEnd = -1;
     }
 }

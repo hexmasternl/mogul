@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(35, SaveFormat.Current);
+            Assert.AreEqual(36, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -251,6 +251,14 @@ namespace Mogul.Tests.Saving
             shuttleLine.Buses.Add(new BusSnapshot { Along = 180f, StopIndex = 1 });
             snapshot.Infrastructure.Lines.Add(shuttleLine);
             snapshot.Infrastructure.NextLineId = 2;
+            // format 36: a blue van driving through from the south end, six visitors turned away today and both parking
+            // warnings raised today (game-play-main-road-cars)
+            var today = Mogul.Simulation.Visitors.VisitorSystem.DayOf(session.Calendar.GameSeconds);
+            snapshot.Infrastructure.Cars.Add(new CarSnapshot { Group = 9_999, Lot = -1, State = 3, Along = 120f, Model = 2, Colour = 4, EntryEnd = 1, ExitEnd = 1 });
+            snapshot.Infrastructure.NoLotWarningDay = today;
+            snapshot.Infrastructure.FullWarningDay = today;
+            snapshot.Visitors.TurnedAwayToday = 6;
+            snapshot.Visitors.TurnedAwayDay = today;
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

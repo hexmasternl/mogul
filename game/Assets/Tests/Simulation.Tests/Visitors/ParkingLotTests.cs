@@ -11,7 +11,7 @@ namespace Mogul.Tests.Visitors
     /// <summary>Parking lot placement, cost and capacity (game-play-visitor-spawning 3.1).</summary>
     public sealed class ParkingLotTests
     {
-        private static readonly float2 At = new float2(200f, 200f);
+        private static readonly float2 At = new float2(420f, 200f); // clear of the main road, which climbs past x 200 to 290
 
         private static GameSession Session(float slopeDegrees = 0f) => BuildServiceBuildingCommandTests.Session(slopeDegrees);
 

@@ -37,6 +37,12 @@ namespace Mogul.Simulation.Saving
         public int StuckToday;
         public long StatsDay = -1;
 
+        /// <summary>Day visitors turned away today (cars that found no bay; format 36, game-play-main-road-cars).</summary>
+        public int TurnedAwayToday;
+
+        /// <summary>The day <see cref="TurnedAwayToday"/> counts (-1: none yet).</summary>
+        public long TurnedAwayDay = -1;
+
         /// <summary>Motion seconds moved so far (format 13): the clock of carriers on lifts without a model.</summary>
         public double MotionSeconds;
         public List<VisitorGroupSnapshot> Groups = new List<VisitorGroupSnapshot>();

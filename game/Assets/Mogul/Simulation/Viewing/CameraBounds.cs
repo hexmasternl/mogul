@@ -26,7 +26,7 @@ namespace Mogul.Simulation.Viewing
         /// <summary>The initial level setup: x 1800–2200, z 800–1350, heading 340°–20° (north ± 20°).</summary>
         public static CameraBounds Start => new CameraBounds
         {
-            FocusMin = new float2(1800f, 800f),
+            FocusMin = new float2(1800f, 420f), // z 420: the main road along z 465 is reachable (game-play-main-road-cars)
             FocusMax = new float2(2200f, 1350f),
             HeadingFrom = 340f,
             HeadingTo = 20f,

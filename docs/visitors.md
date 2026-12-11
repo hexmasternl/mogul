@@ -229,10 +229,13 @@ Day visitors come from a **catchment**: the towns and cities within about 2 hour
 
 ### What the game does now
 
-- Day visitors only come when the resort has a **parking lot connected to a road** and a **lift and slope loop** (§7). A lot is sized by the player (20 to 100 m a side in 5 m steps, 40 × 25 m to start) and holds `floor(area × 0.06)` car spaces and `floor(spaces × 2.5)` visitors a day (a 40 × 25 m lot: 60 spaces, 150 visitors). It is **connected** when its entrance lies within 5 m of a road that leads by road to the valley road's map-edge end; a lot that is not connected takes no day visitors.
-- `count = min(capacity of the connected lots, round(300 × season phase demand × weekday factor × reputation factor))`, split into groups of 1–4 and assigned to connected lots with room in id order. There is no conditions or price factor yet.
-- Each group comes **by car**: the car enters at the valley road's map-edge end, drives along the roads (50 km/h, 10 km/h inside the lot) to a free bay of its lot, parks, and the group steps out at the lot entrance at its arrival time between **08:00 and 10:00** (the car leaves the map edge the drive time earlier, never before 06:00). They buy a 1-day pass, ski, and leave between **16:00 and 18:00** by walking back to the lot; once the whole group is back, the car leaves its bay and drives to the map edge, where it is removed.
-- **Local season-pass holders** (game-play-lift-pass-types-periods): once per season, in the arrivals of the first open day on which day visitors can come (until 31 December), local skiers buy season passes: `round(40 × reputation factor × price acceptance)`, where acceptance is 1 up to 8 × the standard 1-day price and 0 from 16 × (30 at Tl 450 vs Tl 45). From the next day, `round(holders × 0.1)` of them come on weekdays and `round(holders × 0.35)` on Saturday and Sunday, only on open days on which day visitors can come. They are placed at the parking lots **before** the paying day visitors, so on a full lot they take the spaces first (11 holders and a lot for 20 leave room for 9 paying visitors), arrive and leave like other day visitors, hold a pass until 30 April and never buy one. They are extra visitors, not a share of the paying ones; the conditions sensitivity described below is later.
+- Day visitors come whenever the resort has a **lift and slope loop** (§7) during the season, whether or not it has parking. `count = round(300 × season phase demand × weekday factor × reputation factor)`; parking no longer caps it in advance. There is no conditions or price factor yet.
+- They come in **day groups of 1 to 8** (weights 15, 35, 20, 30, 4, 3, 2, 1 for sizes 1 to 8, `dayGroupSizeWeights` in `balance.json`; stay groups keep 1 to 4). Each group comes in **one car**: a Hatchback or an Estate for up to 4 people, a Van for 5 to 8. The car gets one of eight colours from the design system's car palette. Model, colour and the end of the road it enters and leaves by are drawn from the group, so a car looks the same from arrival to departure and after loading.
+- Cars come along the **main road**, a two-way road that every map has and that is free to run. It enters at the left map edge, climbs to the valley floor, runs along the foot of the mountain through the start area (along z 465 m) and turns back to the bottom map edge. Each car enters at one of the two ends at random and drives at 50 km/h (10 km/h inside a lot).
+- A car **chooses its lot when it enters**: among the lots connected to a road with a free bay and room for the whole group under the day's visitor capacity, the one nearest by road from its entry end, and it reserves a bay there at once. A lot is sized by the player (20 to 100 m a side in 5 m steps, 40 × 25 m to start) and holds `floor(area × 0.06)` car spaces and `floor(spaces × 2.5)` visitors a day (a 40 × 25 m lot: 60 spaces, 150 visitors). It is **connected** when its entrance lies within 5 m of a road that leads by road to the main road.
+- The car parks, and the group steps out at the lot entrance at its arrival time between **08:00 and 10:00** (the car leaves the map edge the drive time earlier, never before 06:00; a car that needs longer to reach a far lot makes its group a little late). They buy a 1-day pass, ski, and leave between **16:00 and 18:00** by walking back to the lot; once the whole group is back, the car drives out to a map edge and is removed.
+- A car that finds **no lot** drives on to the other end of the main road and leaves the map. Its visitors are **turned away**: they never arrive, pay nothing and are counted in the day's turned-away number. The player gets one Warning per game day for each cause: **"No parking lot"** when no lot is connected (two messages: no lot at all, or none connected; Show me goes to the main road in the start area) and **"Parking full"** when every connected lot is full (Show me goes to the full lot nearest the car's entry end).
+- **Local season-pass holders** (game-play-lift-pass-types-periods): once per season, in the arrivals of the first open day on which day visitors can come (until 31 December), local skiers buy season passes: `round(40 × reputation factor × price acceptance)`, where acceptance is 1 up to 8 × the standard 1-day price and 0 from 16 × (30 at Tl 450 vs Tl 45). From the next day, `round(holders × 0.1)` of them come on weekdays and `round(holders × 0.35)` on Saturday and Sunday, only on open days on which day visitors can come. They come by car like other day visitors and take a lot in the order their cars arrive, without priority over the paying visitors (game-play-main-road-cars), arrive and leave like other day visitors, hold a pass until 30 April and never buy one. They are extra visitors, not a share of the paying ones; the conditions sensitivity described below is later.
 
 ### Daily number (full model)
 
@@ -243,7 +246,7 @@ day visitors = catchment potential
              × conditions factor          (table below)
              × reputation factor          (0.3 for an unknown resort up to 1.5 for a famous one)
              × price factor               (pass price compared to the region)
-             → capped by access capacity  (connected parking lots)
+             → cars that find no free bay drive through (connected parking lots)
 ```
 
 ### Conditions factor
@@ -269,7 +272,7 @@ On top of this:
 ### Arrival and departure
 
 - Day visitors arrive in a wave between about **07:45 and 10:30**, peaking around 09:00. On powder days, the wave starts earlier and comes faster.
-- Parking fills in the order of arrival. When it is full, late visitors are turned away or park further down the valley, and they lose satisfaction.
+- Parking fills in the order of arrival. When it is full, late cars drive through and their visitors are turned away (see above); later, they may park further down the valley and lose satisfaction instead.
 - They leave between about **15:00 and 16:30**, and earlier when the weather turns or they are tired. That gives a traffic peak just after lift closing.
 
 ## 7. A day in the resort

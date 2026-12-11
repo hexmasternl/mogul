@@ -114,7 +114,8 @@
     "lockerExpectedTaler": 8,
     "kidsGroupLessonValueTaler": 50,
     "adultGroupLessonValueTaler": 60,
-    "privateLessonValueTaler": 180
+    "privateLessonValueTaler": 180,
+    "dayGroupSizeWeights": [15, 35, 20, 30, 4, 3, 2, 1]
   },
   "playerPrices": {
     "liftPasses": { "pass-1d": 45, "pass-3d": 120, "pass-5d": 190, "pass-7d": 250, "pass-season": 450, "min": 0, "max": 999 },

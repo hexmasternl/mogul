@@ -13,7 +13,12 @@ namespace Mogul.Simulation.Session
 
         private InfrastructureSnapshot CaptureInfrastructure()
         {
-            var s = new InfrastructureSnapshot { NextRoadId = Roads.NextId, NextStopId = Shuttle.NextStopId, NextLineId = Shuttle.NextLineId };
+            var s = new InfrastructureSnapshot
+            {
+                NextRoadId = Roads.NextId, NextStopId = Shuttle.NextStopId, NextLineId = Shuttle.NextLineId, MainRoad = true,
+                NoLotWarningDay = ParkingWarnings.LastNoLotDay, FullWarningDay = ParkingWarnings.LastFullDay,
+                LegacyStub = Roads.Roads.Any(r => r.Fixed && r.Id == RoadNetwork.LegacyStubId),
+            };
             foreach (var r in Roads.Roads)
             {
                 if (!r.Fixed)
@@ -43,7 +48,11 @@ namespace Mogul.Simulation.Session
 
             foreach (var car in Cars.Cars)
             {
-                s.Cars.Add(new CarSnapshot { Group = car.GroupId, Lot = car.LotId, Bay = car.Bay, State = (int)car.State, Along = car.Along });
+                s.Cars.Add(new CarSnapshot
+                {
+                    Group = car.GroupId, Lot = car.LotId, Bay = car.Bay, State = (int)car.State, Along = car.Along, Model = (int)car.Model,
+                    Colour = car.Colour, EntryEnd = car.EntryEnd, ExitEnd = car.ExitEnd,
+                });
             }
 
             return s;
@@ -87,7 +96,7 @@ namespace Mogul.Simulation.Session
                 var lot = ParkingLots.Find(group.HomeId);
                 if (lot != null)
                 {
-                    Cars.Park(Roads, lot, group.Id);
+                    Cars.Park(Roads, lot, group.Id, group.Members.Count);
                 }
             }
         }
@@ -107,12 +116,75 @@ namespace Mogul.Simulation.Session
             _unconnectedOnLoad.Clear();
         }
 
+        /// <summary>
+        /// An older save's valley road stub (game-play-main-road-cars design D3): kept as a fixed, free connector, extended
+        /// straight from its top point to the nearest main road point, when <paramref name="keep"/> or when a player road
+        /// point or a lot entrance lies on it; otherwise dropped. True when it was laid.
+        /// </summary>
+        private bool LayLegacyStubWhenUsed(bool keep)
+        {
+            var stub = InfrastructureTuning.LegacyValleyRoad;
+            var onStub = RoadNetwork.Width * 0.5f + RoadNetwork.SnapM;
+
+            bool OnStub(float2 p, float within)
+            {
+                for (var i = 1; i < stub.Length; i++)
+                {
+                    if (math.distance(p, RoadNetwork.ClosestOnSegment(stub[i - 1], stub[i], p)) <= within)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            keep = keep
+                   || Roads.Roads.Any(r => !r.Fixed && r.Points.Any(p => OnStub(p, onStub)))
+                   || ParkingLots.All.Any(l => OnStub(l.Entrance, InfrastructureTuning.LotConnectM) || OnStub(l.RoadEnd, onStub));
+            var main = Roads.MainRoad;
+            if (!keep || main == null)
+            {
+                return false;
+            }
+
+            var top = stub[stub.Length - 1];
+            var join = top;
+            var best = float.MaxValue;
+            for (var i = 1; i < main.Points.Count; i++)
+            {
+                var q = RoadNetwork.ClosestOnSegment(main.Points[i - 1], main.Points[i], top);
+                var d = math.distance(q, top);
+                if (d < best)
+                {
+                    best = d;
+                    join = q;
+                }
+            }
+
+            var points = stub.ToList();
+            if (best > 1e-3f)
+            {
+                points.Add(join);
+            }
+
+            Roads.Restore(RoadNetwork.LegacyStubId, points, true);
+            return true;
+        }
+
         private void RestoreInfrastructure(InfrastructureSnapshot s)
         {
-            var valley = Roads.Roads.FirstOrDefault(r => r.Fixed)?.Points.ToArray() ?? InfrastructureTuning.ValleyRoad;
+            var main = Roads.MainRoad?.Points.ToArray() ?? InfrastructureTuning.MainRoad;
             Roads.Clear();
-            Roads.SetFixed(valley);
+            Roads.SetFixed(main);
             Shuttle.Clear();
+            ParkingWarnings.Clear();
+            if (s != null)
+            {
+                ParkingWarnings.LastNoLotDay = s.NoLotWarningDay;
+                ParkingWarnings.LastFullDay = s.FullWarningDay;
+            }
+
             Cars.Clear();
             if (s == null)
             {
@@ -126,6 +198,13 @@ namespace Mogul.Simulation.Session
             }
 
             Roads.NextId = math.max(Roads.NextId, s.NextRoadId);
+
+            // A save from before the main road (no MainRoad marker) keeps the old stub when something was joined to it;
+            // later saves keep it exactly when they saved it (design D3).
+            if (s.LegacyStub || !s.MainRoad)
+            {
+                LayLegacyStubWhenUsed(s.LegacyStub);
+            }
             foreach (var stop in s.Stops ?? new List<BusStopSnapshot>())
             {
                 var roadPoint = stop.RoadPoint != null ? F(stop.RoadPoint) : float2.zero;
@@ -168,10 +247,19 @@ namespace Mogul.Simulation.Session
             foreach (var c in s.Cars ?? new List<CarSnapshot>())
             {
                 var lot = ParkingLots.Find(c.Lot);
-                if (lot != null)
+                var state = (CarState)c.State;
+                if (lot == null && state != CarState.DrivingThrough)
                 {
-                    Cars.Restore(Roads, lot, c.Group, c.Bay, (CarState)c.State, c.Along);
+                    continue;
                 }
+
+                // An older save (game-play-main-road-cars D5): a model that fits the group, a palette colour and an exit end
+                // are drawn for the car; it entered at the west end.
+                var draw = new CarDraw(c.Group, Visitors.Registry.FindGroup(c.Group)?.Members.Count ?? 4);
+                var model = c.Model >= 0 ? (CarModel)c.Model : draw.Model;
+                var colour = c.Colour >= 0 ? c.Colour : draw.Colour;
+                var exit = c.ExitEnd >= 0 ? c.ExitEnd : draw.ExitEnd;
+                Cars.Restore(Roads, lot, c.Group, c.Bay, state, c.Along, model, colour, c.EntryEnd, exit);
             }
 
             UpdateLotConnections();

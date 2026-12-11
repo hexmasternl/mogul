@@ -88,6 +88,26 @@ namespace Mogul.Tests
         [Test] public void SpacingMatchesDesignDocument() => AssertPlain("## Spacing", "space");
         [Test] public void RadiiMatchDesignDocument() => AssertPlain("## Radius", "radius");
         [Test] public void SizesMatchDesignDocument() => AssertPlain("## Sizes (touch)", "size");
+        [Test] public void CarPaletteMatchesDesignDocument() => AssertThemed("## Car palette", "car");
+        [Test] public void SceneColoursMatchDesignDocument() => AssertThemed("## Scene colours", "scene");
+
+        [Test]
+        public void ThePresentationsSceneColours_AreTheTokensDayValues()
+        {
+            var scene = (JObject)Tokens["scene"];
+            Assert.AreEqual((string)scene["road-surface"]["day"], Mogul.Presentation.Infrastructure.SceneColours.RoadSurfaceHex);
+            Assert.AreEqual((string)scene["road-bank"]["day"], Mogul.Presentation.Infrastructure.SceneColours.RoadBankHex);
+            Assert.AreEqual((string)scene["road-post"]["day"], Mogul.Presentation.Infrastructure.SceneColours.RoadPostHex);
+            var cars = ((JObject)Tokens["car"]).Properties().Select(p => (string)p.Value["day"]).ToArray();
+            CollectionAssert.AreEqual(cars, Mogul.Presentation.Infrastructure.SceneColours.CarHex, "the car palette, in token order");
+        }
+
+        [Test]
+        public void TheCarPalette_HasTheTuningsColourCount()
+        {
+            Assert.AreEqual(Mogul.Simulation.Infrastructure.InfrastructureTuning.CarPaletteSize, ((JObject)Tokens["car"]).Count, "game-play-main-road-cars D5");
+            Assert.GreaterOrEqual(Mogul.Simulation.Infrastructure.InfrastructureTuning.CarPaletteSize, 6);
+        }
 
         [Test]
         public void FontFamiliesMatchDesignDocument()

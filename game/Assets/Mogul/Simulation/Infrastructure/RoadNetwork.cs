@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace Mogul.Simulation.Infrastructure
 {
-    /// <summary>A road as built: its points in order (metres on the ground plane). The valley road is <see cref="Fixed"/>.</summary>
+    /// <summary>A road as built: its points in order (metres on the ground plane). The main road is <see cref="Fixed"/>.</summary>
     public sealed class Road
     {
         public Road(int id, IReadOnlyList<float2> points, bool isFixed)
@@ -18,7 +18,7 @@ namespace Mogul.Simulation.Infrastructure
 
         public IReadOnlyList<float2> Points { get; }
 
-        /// <summary>The valley road: free, never removed and not saved (it is laid again on load).</summary>
+        /// <summary>The main road (and an older save's stub connector): free, never removed and laid again on load.</summary>
         public bool Fixed { get; }
 
         public float Length
@@ -81,11 +81,29 @@ namespace Mogul.Simulation.Infrastructure
 
         public IReadOnlyList<RoadEdge> Edges => _edges;
 
-        /// <summary>The node where vehicles enter and leave the map: the fixed road's first point (-1 without one).</summary>
+        /// <summary>The id of the main road (the fixed road laid by <see cref="SetFixed"/>).</summary>
+        public const int MainRoadId = 0;
+
+        /// <summary>The id of an older save's valley road stub, kept as a fixed connector (design D3).</summary>
+        public const int LegacyStubId = -1;
+
+        private readonly List<int> _mapEdgeNodes = new List<int>();
+
+        /// <summary>The main road's first node, its west end (-1 without a main road).</summary>
         public int MapEdgeNode { get; private set; } = -1;
 
-        /// <summary>The map-edge point (the fixed road's first point; zero without one).</summary>
+        /// <summary>The map-edge point of the main road's west end (zero without one).</summary>
         public float2 MapEdgePoint => MapEdgeNode >= 0 ? _nodes[MapEdgeNode].Position : float2.zero;
+
+        /// <summary>The nodes where vehicles enter and leave the map: both ends of the main road (design D2).</summary>
+        public IReadOnlyList<int> MapEdgeNodes => _mapEdgeNodes;
+
+        /// <summary>The map-edge point of end <paramref name="end"/> (0 west, 1 south; the west end when there is no such end).</summary>
+        public float2 MapEdgePointOf(int end) =>
+            end >= 0 && end < _mapEdgeNodes.Count && _mapEdgeNodes[end] >= 0 ? _nodes[_mapEdgeNodes[end]].Position : MapEdgePoint;
+
+        /// <summary>The main road (null without one).</summary>
+        public Road MainRoad => _roads.Find(r => r.Fixed && r.Id != LegacyStubId);
 
         /// <summary>Raised after any road was added or the roads were cleared.</summary>
         public event Action Changed;
@@ -139,10 +157,10 @@ namespace Mogul.Simulation.Infrastructure
             return road;
         }
 
-        /// <summary>Lays the fixed valley road along <paramref name="points"/>, replacing any earlier one (design D2).</summary>
+        /// <summary>Lays the main road along <paramref name="points"/>, replacing any earlier one (game-play-main-road-cars D1, D2).</summary>
         public Road SetFixed(IReadOnlyList<float2> points)
         {
-            _roads.RemoveAll(r => r.Fixed);
+            _roads.RemoveAll(r => r.Fixed && r.Id != LegacyStubId);
             return Restore(0, points, true);
         }
 
@@ -206,18 +224,32 @@ namespace Mogul.Simulation.Infrastructure
             }
 
             MapEdgeNode = -1;
-            var fixedRoad = _roads.Find(r => r.Fixed);
-            if (fixedRoad != null)
+            _mapEdgeNodes.Clear();
+            var main = MainRoad;
+            if (main != null)
             {
-                MapEdgeNode = FindNode(fixedRoad.Points[0]);
+                MapEdgeNode = FindNode(main.Points[0]);
+                _mapEdgeNodes.Add(MapEdgeNode);
+                var other = FindNode(main.Points[main.Points.Count - 1]);
+                if (other >= 0 && other != MapEdgeNode)
+                {
+                    _mapEdgeNodes.Add(other);
+                }
             }
 
+            // Reachable from either end of the main road (game-play-main-road-cars design D2).
             _reachable = new bool[_nodes.Count];
-            if (MapEdgeNode >= 0)
+            var stack = new Stack<int>();
+            foreach (var edgeNode in _mapEdgeNodes)
             {
-                var stack = new Stack<int>();
-                stack.Push(MapEdgeNode);
-                _reachable[MapEdgeNode] = true;
+                if (edgeNode >= 0 && !_reachable[edgeNode])
+                {
+                    _reachable[edgeNode] = true;
+                    stack.Push(edgeNode);
+                }
+            }
+
+            {
                 while (stack.Count > 0)
                 {
                     var n = stack.Pop();
