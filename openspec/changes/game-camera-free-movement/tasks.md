@@ -2,7 +2,8 @@
 
 ## 1. Simulation side
 
-- [ ] 1.1 Add a map-edge clamp to `CameraRigMath` (focus clamped per axis to `[margin, mapSize − margin]`) and delete `CameraBounds` and its uses (design §1, §2). Replace `Simulation.Tests/Viewing/CameraBoundsTests.cs` with edit-mode tests: a point inside is unchanged; a point south of the margin moves to z = margin with x unchanged (slide); a corner point moves to the inset corner; margin 0 clamps to the map rectangle itself.
+- [x] 1.1 Add a map-edge clamp to `CameraRigMath` (focus clamped per axis to `[margin, mapSize − margin]`) and delete `CameraBounds` and its uses (design §1, §2). Replace `Simulation.Tests/Viewing/CameraBoundsTests.cs` with edit-mode tests: a point inside is unchanged; a point south of the margin moves to z = margin with x unchanged (slide); a corner point moves to the inset corner; margin 0 clamps to the map rectangle itself.
+  - Notes: `CameraRigMath.ClampToMap(focus, mapSize, margin)` added; `MapEdgeClampTests` replaces `CameraBoundsTests`. `CameraBounds` itself is deleted in 2.2 together with `CameraRig.Bounds`, so every commit compiles. Tests written, run in final session pass.
 
 ## 2. Camera rig and settings
 
