@@ -23,6 +23,7 @@ namespace Mogul.Tests.Visitors
         private static StructureRef BuildLodging(GameSession session, LodgingType type, LodgingSize size, IEnumerable<float2> spots)
         {
             var design = LodgingCatalogue.Get(type, size);
+            var issues = new System.Collections.Generic.HashSet<string>();
             foreach (var spot in spots)
             {
                 if (!session.CheckLodging(design, spot, 0f).IsValid)
@@ -30,7 +31,9 @@ namespace Mogul.Tests.Visitors
                     session.Flatten(session.PlanFlatten(spot, 24f));
                 }
 
-                if (session.CheckLodging(design, spot, 0f).IsValid)
+                var check = session.CheckLodging(design, spot, 0f);
+                issues.Add(check.Issue.ToString());
+                if (check.IsValid)
                 {
                     var built = new BuildLodgingCommand(design.Id, spot, 0f).Execute(session);
                     if (built.Built)
@@ -40,7 +43,7 @@ namespace Mogul.Tests.Visitors
                 }
             }
 
-            Assert.Fail($"no spot for a {size} {type} in the test world");
+            Assert.Fail($"no spot for a {size} {type} in the test world: " + string.Join(", ", issues));
             return default;
         }
 
@@ -60,6 +63,7 @@ namespace Mogul.Tests.Visitors
         {
             var session = SaveTestWorld.Rich(out _, out _);
             Mogul.Tests.Slopes.SlopeSaveTests.AddTwoSlopes(session);
+            session.BalanceTaler = 50_000_000; // the rich world cannot pay for a chalet and a guesthouse; the week's start balance is set below
             var chalet = BuildLodging(session, LodgingType.Chalet, LodgingSize.Small, Spots(1300f));
             var guesthouse = BuildLodging(session, LodgingType.Guesthouse, LodgingSize.Small, Spots(1900f));
             VisitorSaveTests.BuildALot(session);
