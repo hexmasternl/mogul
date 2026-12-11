@@ -21,6 +21,8 @@
                         <ui:Label text="Day passes cost their price × the period's percentage (50 % to 200 %). The season pass keeps its price." class="caption lift-passes__hint" picking-mode="Ignore" />
                         <ui:Label name="lift-passes-today" class="body lift-passes__today" picking-mode="Ignore" />
                         <ui:VisualElement name="lift-passes-periods" class="lift-passes__rows" />
+                        <ui:Label name="lift-passes-parking-heading" text="Parking" class="h3 lift-passes__section" picking-mode="Ignore" />
+                        <ui:VisualElement name="lift-passes-parking" class="lift-passes__rows" />
                     </ui:VisualElement>
                 </ui:ScrollView>
                 <ui:VisualElement name="lift-passes-footer" class="resort-settings__footer lift-passes__footer" picking-mode="Ignore">

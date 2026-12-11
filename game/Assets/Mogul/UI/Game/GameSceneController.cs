@@ -57,6 +57,20 @@ namespace Mogul.UI.Game
         /// <summary>The Bank panel (game-play-bank-loans), opened from the Finance panel's Bank button and Open Bank.</summary>
         public Mogul.UI.Hud.BankPanel Bank { get; private set; }
 
+        /// <summary>
+        /// Opens the Lift passes panel with its Parking section in view (game-play-parking-lot-upgrade D5): from a lot's
+        /// Parking fee button or the "Parking too expensive" warning. A build tool or popup in the way gives way first.
+        /// </summary>
+        public void OpenParkingFee()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Finance?.Close();
+            Bank?.Close();
+            LiftPasses?.OpenAtParking();
+        }
+
         /// <summary>Opens the Bank panel; a build tool or popup in the way gives way first (one top popup at a time).</summary>
         private void OpenBank()
         {
@@ -203,6 +217,7 @@ namespace Mogul.UI.Game
             SetUpDetails();
             WaitBadges = new LiftWaitBadges(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
+            Mogul.UI.Hud.ResearchLinks.OpenParkingFee = OpenParkingFee;
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
             Milestones = new Mogul.UI.Hud.MilestonesPanel(_document.rootVisualElement, () => _game);
@@ -299,6 +314,11 @@ namespace Mogul.UI.Game
             if (Mogul.UI.Hud.ResearchLinks.OpenStaff == (System.Action)OpenStaff)
             {
                 Mogul.UI.Hud.ResearchLinks.OpenStaff = null;
+            }
+
+            if (Mogul.UI.Hud.ResearchLinks.OpenParkingFee == (System.Action)OpenParkingFee)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenParkingFee = null;
             }
 
             if (Mogul.UI.Hud.ResearchLinks.OpenBank == (System.Action)OpenBank)

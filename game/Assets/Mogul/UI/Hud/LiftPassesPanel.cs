@@ -29,6 +29,7 @@ namespace Mogul.UI.Hud
         private readonly Func<GameSession> _session;
         private readonly Dictionary<string, Row> _rows = new Dictionary<string, Row>();
         private readonly Dictionary<PricePeriod, PeriodRow> _periods = new Dictionary<PricePeriod, PeriodRow>();
+        private readonly ParkingRow _parking;
 
         /// <param name="root">The HUD document root.</param>
         /// <param name="session">The running game.</param>
@@ -60,6 +61,10 @@ namespace Mogul.UI.Hud
                 periods.Add(row.Element);
             }
 
+            ParkingHeading = root.Q("lift-passes-parking-heading");
+            _parking = new ParkingRow(this);
+            root.Q("lift-passes-parking")?.Add(_parking.Element);
+
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
             Panel.RegisterCallback<NavigationSubmitEvent>(OnSubmit);
             ApplyButton.clicked += Apply;
@@ -85,6 +90,63 @@ namespace Mogul.UI.Hud
 
         public Button CancelButton { get; }
 
+
+        /// <summary>The Parking heading (game-play-parking-lot-upgrade D5).</summary>
+        public VisualElement ParkingHeading { get; }
+
+        /// <summary>The parking fee row: label, −, field, + and the willingness hint.</summary>
+        public VisualElement ParkingSection => _parking.Element;
+
+        /// <summary>The parking fee shown (not applied until Apply).</summary>
+        public int ParkingFeeDraft => _parking.Fee;
+
+        public TextField ParkingFeeField => _parking.Field;
+
+        public Button ParkingMinusButton => _parking.Minus;
+
+        public Button ParkingPlusButton => _parking.Plus;
+
+        /// <summary>"Visitors pay up to about Tl 6".</summary>
+        public Label ParkingHintLabel => _parking.Hint;
+
+        /// <summary>"Visitors pay up to about Tl <paramref name="taler"/>".</summary>
+        public static string ParkingHintText(int taler) => "Visitors pay up to about " + HudFormat.Taler(taler);
+
+        public const string ParkingFeeLabel = "Parking fee per car per day";
+
+        /// <summary>Whether the parking fee row lies inside the visible part of the scroll view.</summary>
+        public bool ParkingInView
+        {
+            get
+            {
+                var view = Scroll.contentViewport.worldBound;
+                var row = _parking.Element.worldBound;
+                return row.height > 0f && row.yMin >= view.yMin - 0.5f && row.yMax <= view.yMax + 0.5f;
+            }
+        }
+
+        /// <summary>Opens the panel with its Parking section in view (a lot's Parking fee button, the Set parking fee action).</summary>
+        public void OpenAtParking()
+        {
+            Open();
+            if (!IsOpen)
+            {
+                return;
+            }
+
+            ScrollToParking();
+            // The layout of a panel just shown is ready a frame later: scroll again then.
+            Scroll.schedule.Execute(ScrollToParking);
+            Scroll.schedule.Execute(ScrollToParking).ExecuteLater(50);
+        }
+
+        private void ScrollToParking()
+        {
+            if (IsOpen)
+            {
+                Scroll.ScrollTo(_parking.Element);
+            }
+        }
         public bool IsOpen { get; private set; }
 
         public event Action Closed;
@@ -137,6 +199,8 @@ namespace Mogul.UI.Hud
                     yield return row.Plus;
                 }
 
+                yield return _parking.Minus;
+                yield return _parking.Plus;
                 yield return CancelButton;
                 yield return ApplyButton;
             }
@@ -180,6 +244,8 @@ namespace Mogul.UI.Hud
                 row.Set(session.PassPrices.Get(row.Type.Id), refresh: false);
             }
 
+            _parking.Set(session.ParkingFees.FeeTaler, refresh: false);
+            _parking.ShowHint(session);
             TodayLabel.text = TodayText(session.Calendar.LocalDateTime);
             RefreshAll();
             Scroll.scrollOffset = Vector2.zero;
@@ -206,6 +272,7 @@ namespace Mogul.UI.Hud
                 session.PassPrices.SetPercent(row.Period, row.Percent);
             }
 
+            session.SetParkingFee(_parking.Fee);
             Close();
         }
 
@@ -229,6 +296,8 @@ namespace Mogul.UI.Hud
             {
                 row.Field.Blur();
             }
+
+            _parking.Field.Blur();
 
             Container.style.display = DisplayStyle.None;
             Closed?.Invoke();
@@ -433,6 +502,99 @@ namespace Mogul.UI.Hud
                 {
                     _panel.RefreshAll();
                 }
+            }
+        }
+
+        /// <summary>
+        /// The parking fee row (game-play-parking-lot-upgrade D5): "Parking fee per car per day", −, price field, + and the
+        /// hint "Visitors pay up to about Tl X" at the current number of lifts. Tl 1 a tap; typing is limited to 0–50.
+        /// </summary>
+        private sealed class ParkingRow
+        {
+            private const string Id = "lift-passes-parking-fee";
+            private readonly LiftPassesPanel _panel;
+
+            public ParkingRow(LiftPassesPanel panel)
+            {
+                _panel = panel;
+                Element = new VisualElement { name = Id };
+                Element.AddToClassList("lift-passes__row");
+                var name = TextLabel(Id + "-name", "lift-passes__name", ParkingFeeLabel);
+                Minus = StepButton(Id + "-minus", HudFormat.Minus, () => Set(Fee - 1));
+                Field = new TextField { name = Id + "-price", maxLength = 3 };
+                Field.AddToClassList("lift-passes__price");
+                Field.RegisterValueChangedCallback(evt => Typed(evt.newValue));
+                Field.RegisterCallback<KeyDownEvent>(panel.OnFieldKey, TrickleDown.TrickleDown);
+                Plus = StepButton(Id + "-plus", "+", () => Set(Fee + 1));
+                var info = new VisualElement { name = Id + "-info", pickingMode = PickingMode.Ignore };
+                info.AddToClassList("lift-passes__info");
+                Hint = TextLabel(Id + "-hint", "lift-passes__detail");
+                info.Add(Hint);
+                Element.Add(name);
+                Element.Add(Minus);
+                Element.Add(Field);
+                Element.Add(Plus);
+                Element.Add(info);
+            }
+
+            public VisualElement Element { get; }
+
+            public Button Minus { get; }
+
+            public Button Plus { get; }
+
+            public TextField Field { get; }
+
+            public Label Hint { get; }
+
+            public int Fee { get; private set; }
+
+            private ParkingBalance Balance => _panel._session()?.ParkingFees.Balance ?? BalanceCatalogue.Shipped.Parking;
+
+            public void Set(int fee, bool refresh = true)
+            {
+                Fee = Balance.ClampFee(fee);
+                Field.SetValueWithoutNotify(Fee.ToString(CultureInfo.InvariantCulture));
+                Changed();
+            }
+
+            /// <summary>The hint at the session's current number of built lifts, rounded to whole Taler.</summary>
+            public void ShowHint(GameSession session)
+            {
+                var willing = session.ParkingFees.BaseWillingnessTaler(session.Lifts.Count);
+                Hint.text = ParkingHintText((int)Math.Round(willing, MidpointRounding.AwayFromZero));
+            }
+
+            /// <summary>Typed text: digits only, limited to the fee limits (80 shows as 50); an empty field is Tl 0.</summary>
+            private void Typed(string text)
+            {
+                var value = DigitsOf(text, 3);
+                if (value == null)
+                {
+                    Fee = Balance.ClampFee(0);
+                    if (!string.IsNullOrEmpty(text))
+                    {
+                        Field.SetValueWithoutNotify(string.Empty);
+                    }
+
+                    Changed();
+                    return;
+                }
+
+                Fee = Balance.ClampFee(value.Value);
+                var shown = Fee.ToString(CultureInfo.InvariantCulture);
+                if (shown != text)
+                {
+                    Field.SetValueWithoutNotify(shown);
+                }
+
+                Changed();
+            }
+
+            private void Changed()
+            {
+                Minus.SetEnabled(Fee > Balance.MinFeeTaler);
+                Plus.SetEnabled(Fee < Balance.MaxFeeTaler);
             }
         }
 

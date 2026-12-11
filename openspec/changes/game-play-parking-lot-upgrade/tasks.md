@@ -37,7 +37,8 @@
 
 ## 5. UI
 
-- [ ] 5.1 Add the Parking section to the Lift passes panel (field, − / +, hint, shared Apply / Cancel, shortcut suspension) and a way to open the panel scrolled to it. Verify with PlayMode tests for *Touch only*, *Hint follows the lifts* and *Cancel*, and that the panel still fits at 1280 × 720 at the largest UI scale.
+- [x] 5.1 Add the Parking section to the Lift passes panel (field, − / +, hint, shared Apply / Cancel, shortcut suspension) and a way to open the panel scrolled to it. Verify with PlayMode tests for *Touch only*, *Hint follows the lifts* and *Cancel*, and that the panel still fits at 1280 × 720 at the largest UI scale.
+  - Notes: `LiftPassesPanel.OpenAtParking` scrolls the row into view; `GameSceneController.OpenParkingFee` (also `ResearchLinks.OpenParkingFee`) closes what is in the way and opens it. *Hint follows the lifts* checks the hint at the new game's lift count and the text at 11 lifts (building 11 lifts in Play mode was not feasible). `LiftPassesPanelTests` now scrolls to the Parking row as the last row. PlayMode tests in `ParkingFeePanelTests`, written, run in final session pass.
 - [ ] 5.2 Extend the lot details panel with type, fee income today, fee drive-ons today and the Parking fee button. Verify with tests for *Open by tap*, *Fee figures* and *Parking fee button*, and that the Parking row shows in the finance panel when fees were booked.
 
 ## 6. Saving
