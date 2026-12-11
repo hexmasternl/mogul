@@ -99,6 +99,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             var garage = BuildGarage();
+            Session.BuildValues.Record(new StructureRef(StructureKind.ServiceBuilding, garage.Id), 400_000); // the garage has no price line, so give it a value to move
             Session.BalanceTaler = 10;
             var tool = StartMove(new StructureRef(StructureKind.ServiceBuilding, garage.Id));
             tool.MoveTo(garage.Centre + new float2(5f, 0f));

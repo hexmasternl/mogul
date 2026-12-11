@@ -63,7 +63,7 @@ namespace Mogul.Tests
             Assert.AreEqual(new StructureRef(StructureKind.Lodging, result.Lodging.Id), content.Building);
             Assert.AreEqual(4, content.OptionCount);
             Assert.AreEqual("premium, luxury", content.SuitsLabel.text);
-            foreach (var label in content.Root.Query<Label>().ToList())
+            foreach (var label in content.Root.Query<Label>().ToList().Where(Shown)) // the closed demolition confirmation is filled when it opens
             {
                 Assert.IsFalse(string.IsNullOrEmpty(label.text), "every value is shown without hovering: " + label.name);
             }
@@ -83,6 +83,20 @@ namespace Mogul.Tests
             Click(Details.CloseButton, touch: true);
             yield return null;
             Assert.IsFalse(Details.IsOpen);
+        }
+
+        /// <summary>Whether <paramref name="element"/> and every parent are displayed.</summary>
+        private static bool Shown(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+            {
+                if (e.style.display == DisplayStyle.None)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

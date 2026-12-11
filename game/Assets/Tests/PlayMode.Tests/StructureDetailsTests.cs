@@ -451,7 +451,7 @@ namespace Mogul.Tests
             Assert.IsTrue(Details.IsOpen, "a tap opens the panel");
             var content = (AccommodationDetailsContent)Details.Content;
             Assert.AreEqual(8, content.OptionCount);
-            foreach (var label in content.Root.Query<Label>().ToList())
+            foreach (var label in content.Root.Query<Label>().ToList().Where(Shown)) // the closed demolition confirmation is filled when it opens
             {
                 Assert.IsFalse(string.IsNullOrEmpty(label.text), "every value is shown without hovering: " + label.name);
             }
@@ -467,6 +467,20 @@ namespace Mogul.Tests
             yield return null;
             Assert.IsFalse(Details.IsOpen);
             Object.Destroy(picks.transform.parent.gameObject);
+        }
+
+        /// <summary>Whether <paramref name="element"/> and every parent are displayed.</summary>
+        private static bool Shown(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+            {
+                if (e.style.display == DisplayStyle.None)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }
