@@ -78,6 +78,12 @@ namespace Mogul.Simulation.Session
         /// <summary>Sets the parking fee (limited to the balance file's limits) and returns the fee set.</summary>
         public int SetParkingFee(int taler) => ParkingFees.SetFee(taler);
 
+        /// <summary>Cars that drove on at <paramref name="lotId"/> because of the fee today (game day of the calendar).</summary>
+        public int FeeDriveOnsToday(int lotId) => ParkingFees.DriveOnsAt(lotId, Mogul.Simulation.Visitors.VisitorSystem.DayOf(Calendar.GameSeconds));
+
+        /// <summary>Cars that drove on because of the fee today, resort-wide.</summary>
+        public int ResortFeeDriveOnsToday => ParkingFees.ResortDriveOns(Mogul.Simulation.Visitors.VisitorSystem.DayOf(Calendar.GameSeconds));
+
         /// <summary>A car reached its bay: it pays the parking fee once, booked as Parking income with the lot (D7).</summary>
         private void OnCarParked(Car car)
         {
