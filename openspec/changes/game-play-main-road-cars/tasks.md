@@ -16,7 +16,7 @@
 
 ## 3. Parking warnings
 
-- [ ] 3.1 Add `ParkingWarnings` (once per game day each, saved): "No parking lot" with its two message variants and Show me at the main road in the start area, and "Parking full" with Show me at a full lot. Verify with tests for *No lots at all*, *Lots but none connected*, *Once a day*, *All lots full*, *Room left* and *Load after a warning*.
+- [x] 3.1 Add `ParkingWarnings` (once per game day each, saved): "No parking lot" with its two message variants and Show me at the main road in the start area, and "Parking full" with Show me at a full lot. Verify with tests for *No lots at all*, *Lots but none connected*, *Once a day*, *All lots full*, *Room left* and *Load after a warning*.
 
 ## 4. Presentation and tools
 

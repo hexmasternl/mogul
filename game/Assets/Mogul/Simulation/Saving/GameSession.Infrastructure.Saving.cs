@@ -16,6 +16,7 @@ namespace Mogul.Simulation.Session
             var s = new InfrastructureSnapshot
             {
                 NextRoadId = Roads.NextId, NextStopId = Shuttle.NextStopId, NextLineId = Shuttle.NextLineId, MainRoad = true,
+                NoLotWarningDay = ParkingWarnings.LastNoLotDay, FullWarningDay = ParkingWarnings.LastFullDay,
                 LegacyStub = Roads.Roads.Any(r => r.Fixed && r.Id == RoadNetwork.LegacyStubId),
             };
             foreach (var r in Roads.Roads)
@@ -177,6 +178,13 @@ namespace Mogul.Simulation.Session
             Roads.Clear();
             Roads.SetFixed(main);
             Shuttle.Clear();
+            ParkingWarnings.Clear();
+            if (s != null)
+            {
+                ParkingWarnings.LastNoLotDay = s.NoLotWarningDay;
+                ParkingWarnings.LastFullDay = s.FullWarningDay;
+            }
+
             Cars.Clear();
             if (s == null)
             {

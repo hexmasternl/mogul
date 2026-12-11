@@ -22,6 +22,12 @@ namespace Mogul.Simulation.Saving
         public List<ShuttleLineSnapshot> Lines = new List<ShuttleLineSnapshot>();
         public int NextLineId = 1;
         public List<CarSnapshot> Cars = new List<CarSnapshot>();
+
+        /// <summary>The day the "No parking lot" warning was last raised (-1: never; game-play-main-road-cars D6).</summary>
+        public long NoLotWarningDay = -1;
+
+        /// <summary>The day the "Parking full" warning was last raised (-1: never).</summary>
+        public long FullWarningDay = -1;
     }
 
     public sealed class RoadSnapshot

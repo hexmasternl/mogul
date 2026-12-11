@@ -69,7 +69,85 @@ namespace Mogul.Simulation.Session
         /// <summary>A car found no lot with room: its group is turned away (game-play-main-road-cars D4).</summary>
         private void OnDroveThrough(DriveThrough through)
         {
-            Visitors.TurnAway(through.Group.Id, Calendar.GameSeconds);
+            var now = Calendar.GameSeconds;
+            Visitors.TurnAway(through.Group.Id, now);
+            if (!ParkingWarnings.TryRaise(through.Reason, Mogul.Simulation.Visitors.VisitorSystem.DayOf(now)))
+            {
+                return;
+            }
+
+            if (through.Reason == DriveThroughReason.NoLot)
+            {
+                Visitors.RaiseFor(Mogul.Simulation.Views.NotificationSeverity.Warning, ParkingWarnings.NoLotTitle,
+                    ParkingWarnings.NoLotMessage(ParkingLots.Count), now, MainRoadPointNear(StartAreaCentre()));
+            }
+            else
+            {
+                Visitors.RaiseFor(Mogul.Simulation.Views.NotificationSeverity.Warning, ParkingWarnings.FullTitle,
+                    ParkingWarnings.FullMessage, now, through.FullLot?.Centre);
+            }
+        }
+
+        /// <summary>The parking warnings raised today (game-play-main-road-cars D6).</summary>
+        [field: Mogul.Simulation.Saving.NotSaved("Saved by hand in the infrastructure snapshot.")]
+        public ParkingWarnings ParkingWarnings { get; } = new ParkingWarnings();
+
+        /// <summary>The centre of the start area (the main road's midpoint without a play area).</summary>
+        public float2 StartAreaCentre()
+        {
+            var area = PlayArea ?? Mogul.Simulation.Viewing.PlayArea.Current;
+            var start = area?.Definition.Get(area.Definition.StartAreaId);
+            if (start != null && start.Outline.Length > 0)
+            {
+                var sum = float2.zero;
+                foreach (var p in start.Outline)
+                {
+                    sum += p;
+                }
+
+                return sum / start.Outline.Length;
+            }
+
+            var main = Roads.MainRoad;
+            return main == null ? float2.zero : RoadNetwork.PointAlong(main.Points, RoadNetwork.LengthOf(main.Points) * 0.5f);
+        }
+
+        /// <summary>
+        /// The main road point inside the play area nearest <paramref name="near"/> (sampled every 5 m), or the nearest
+        /// main road point at all when none lies inside (Show me for "No parking lot", Show road; design D6, D7).
+        /// </summary>
+        public float2 MainRoadPointNear(float2 near)
+        {
+            var main = Roads.MainRoad;
+            if (main == null)
+            {
+                return near;
+            }
+
+            var inside = InPlayArea;
+            var best = main.Points[0];
+            var bestDistance = float.MaxValue;
+            var bestInside = false;
+            for (var i = 1; i < main.Points.Count; i++)
+            {
+                var a = main.Points[i - 1];
+                var b = main.Points[i];
+                var steps = math.max(1, (int)math.ceil(math.distance(a, b) / 5f));
+                for (var s = 0; s <= steps; s++)
+                {
+                    var p = math.lerp(a, b, s / (float)steps);
+                    var isInside = inside(p);
+                    var d = math.distance(p, near);
+                    if ((isInside && !bestInside) || (isInside == bestInside && d < bestDistance))
+                    {
+                        best = p;
+                        bestDistance = d;
+                        bestInside = isInside;
+                    }
+                }
+            }
+
+            return best;
         }
 
         /// <summary>The id of the parking lot whose footprint holds <paramref name="p"/> (0 when none; task 6.4).</summary>
