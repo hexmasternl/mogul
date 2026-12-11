@@ -57,6 +57,9 @@ namespace Mogul.Simulation.Session
                 {
                     _cars = new CarSystem();
                     _cars.DroveThrough += OnDroveThrough;
+                    _cars.Parked += OnCarParked;
+                    _cars.Fees = ParkingFees;
+                    _cars.LiftCount = () => Lifts.Count;
                 }
 
                 return _cars;
@@ -66,11 +69,39 @@ namespace Mogul.Simulation.Session
         [Mogul.Simulation.Saving.NotSaved("Saved by hand in the infrastructure snapshot (cars).")]
         private CarSystem _cars;
 
+        /// <summary>The resort's parking fee and today's fee drive-ons (game-play-parking-lot-upgrade D4).</summary>
+        public ParkingFees ParkingFees => _parkingFees ??= new ParkingFees(Balance.Parking);
+
+        [Mogul.Simulation.Saving.NotSaved("Saved by hand in the infrastructure snapshot.")]
+        private ParkingFees _parkingFees;
+
+        /// <summary>Sets the parking fee (limited to the balance file's limits) and returns the fee set.</summary>
+        public int SetParkingFee(int taler) => ParkingFees.SetFee(taler);
+
+        /// <summary>A car reached its bay: it pays the parking fee once, booked as Parking income with the lot (D7).</summary>
+        private void OnCarParked(Car car)
+        {
+            var fee = ParkingFees.FeeTaler;
+            var lot = ParkingLots.Find(car.LotId);
+            if (fee <= 0 || lot == null)
+            {
+                return;
+            }
+
+            Ledger.Receive(fee, Mogul.Simulation.Economy.Finance.FinanceCategory.Parking, lot.Structure);
+        }
+
         /// <summary>A car found no lot with room: its group is turned away (game-play-main-road-cars D4).</summary>
         private void OnDroveThrough(DriveThrough through)
         {
             var now = Calendar.GameSeconds;
             Visitors.TurnAway(through.Group.Id, now);
+            if (through.Reason == DriveThroughReason.Fee)
+            {
+                OnFeeDriveOn(through.FullLot, now);
+                return;
+            }
+
             if (!ParkingWarnings.TryRaise(through.Reason, Mogul.Simulation.Visitors.VisitorSystem.DayOf(now)))
             {
                 return;
@@ -86,6 +117,13 @@ namespace Mogul.Simulation.Session
                 Visitors.RaiseFor(Mogul.Simulation.Views.NotificationSeverity.Warning, ParkingWarnings.FullTitle,
                     ParkingWarnings.FullMessage, now, through.FullLot?.Centre);
             }
+        }
+
+        /// <summary>A car drove on because of the parking fee: it counts for the lot and the resort today (D6).</summary>
+        private void OnFeeDriveOn(BuiltParkingLot lot, long now)
+        {
+            var day = Mogul.Simulation.Visitors.VisitorSystem.DayOf(now);
+            ParkingFees.CountDriveOn(lot?.Id ?? -1, day);
         }
 
         /// <summary>The parking warnings raised today (game-play-main-road-cars D6).</summary>

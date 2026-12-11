@@ -171,6 +171,9 @@ namespace Mogul.Simulation.Visitors
 
         public BuildingFootprint Footprint => new BuildingFootprint(Centre, YawDegrees, SizeM);
 
+        /// <summary>The lot as a finance structure (its parking fee income; game-play-parking-lot-upgrade D7).</summary>
+        public Mogul.Simulation.Structures.StructureRef Structure => new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.ParkingLot, Id);
+
         /// <summary>Where visitors appear and leave: the middle of the front edge (+Z in the lot's frame).</summary>
         public float2 Entrance => ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, new float2(0f, SizeM.y * 0.5f));
 

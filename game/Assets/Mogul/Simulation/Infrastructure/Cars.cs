@@ -13,6 +13,12 @@ namespace Mogul.Simulation.Infrastructure
 
         /// <summary>No lot had room: the car drives along the main road to its other end (game-play-main-road-cars D4).</summary>
         DrivingThrough = 3,
+
+        /// <summary>
+        /// The parking fee was more than its visitors would pay: the car drives to the end of the lot's entry road, turns
+        /// and leaves at a main road end (game-play-parking-lot-upgrade D6). No bay is reserved.
+        /// </summary>
+        TurningAway = 4,
     }
 
     /// <summary>The car types (game-play-main-road-cars design D5): two small ones for up to 4 visitors, a van for up to 8.</summary>
@@ -126,6 +132,9 @@ namespace Mogul.Simulation.Infrastructure
 
         /// <summary>Every connected lot is full.</summary>
         Full,
+
+        /// <summary>A lot had room but the parking fee was more than the visitors would pay (game-play-parking-lot-upgrade D6).</summary>
+        Fee,
     }
 
     /// <summary>A car that found no lot with room, with the group it carried (removed by the handler).</summary>
@@ -164,13 +173,23 @@ namespace Mogul.Simulation.Infrastructure
         /// <summary>Raised when a car enters and finds no lot with room; the handler turns its group away.</summary>
         public event Action<DriveThrough> DroveThrough;
 
+        /// <summary>Raised when a car reaches its bay; the handler books the parking fee (game-play-parking-lot-upgrade D7).</summary>
+        public event Action<Car> Parked;
+
+        /// <summary>The parking fee cars check on entering (null: parking is free and every car accepts).</summary>
+        public ParkingFees Fees { get; set; }
+
+        /// <summary>The number of built lifts of any type, counted when a car enters (for the willingness to pay).</summary>
+        public Func<int> LiftCount { get; set; }
+
         public void Clear()
         {
             _cars.Clear();
             _order = null;
         }
 
-        public Car OfGroup(int groupId) => _cars.Find(c => c.GroupId == groupId && c.State != CarState.DrivingOut && c.State != CarState.DrivingThrough);
+        public Car OfGroup(int groupId) => _cars.Find(c => c.GroupId == groupId && c.State != CarState.DrivingOut && c.State != CarState.DrivingThrough
+                                                         && c.State != CarState.TurningAway);
 
         /// <summary>Cars parked (or parking) at a lot now.</summary>
         public int ParkedAt(int lotId)
@@ -234,6 +253,31 @@ namespace Mogul.Simulation.Infrastructure
             return route;
         }
 
+        /// <summary>
+        /// A fee drive-on's way (game-play-parking-lot-upgrade D6): along the roads from <paramref name="from"/> to the end
+        /// of the lot's entry road, a turn there, and along the roads to <paramref name="to"/> (a main road end).
+        /// </summary>
+        public static List<float2> TurnRoute(RoadNetwork roads, float2 from, BuiltParkingLot lot, float2 to)
+        {
+            var route = roads.Route(from, lot.EntryRoadEnd) ?? new List<float2> { from };
+            route.Add(lot.EntryRoadEnd);
+            var back = roads.Route(lot.EntryRoadEnd, to) ?? new List<float2> { lot.EntryRoadEnd, to };
+            foreach (var p in back)
+            {
+                if (math.distancesq(route[route.Count - 1], p) > 1e-6f)
+                {
+                    route.Add(p);
+                }
+            }
+
+            if (math.distancesq(route[route.Count - 1], to) > 1e-6f)
+            {
+                route.Add(to);
+            }
+
+            return route;
+        }
+
         /// <summary>The main road from end <paramref name="entry"/> to its other end (a car driving through).</summary>
         public static List<float2> Through(RoadNetwork roads, int entry)
         {
@@ -288,6 +332,12 @@ namespace Mogul.Simulation.Infrastructure
                 car.Route = Through(roads, entryEnd);
                 car.RoadLength = car.RouteLength;
             }
+            else if (state == CarState.TurningAway)
+            {
+                car.Bay = -1;
+                car.Route = TurnRoute(roads, roads.MapEdgePointOf(entryEnd), lot, roads.MapEdgePointOf(exitEnd));
+                car.RoadLength = car.RouteLength;
+            }
             else if (state == CarState.DrivingOut)
             {
                 car.Route = RouteOut(roads, lot, bay, roads.MapEdgePointOf(exitEnd), out var lotLength);
@@ -313,6 +363,7 @@ namespace Mogul.Simulation.Infrastructure
             var dt = (float)(now - before);
             var fresh = new HashSet<Car>(); // cars that start this step move only from their start time
             List<DriveThrough> through = null;
+            List<Car> parked = null;
             LotOrder order = null;
             foreach (var group in registry.Groups)
             {
@@ -384,7 +435,19 @@ namespace Mogul.Simulation.Infrastructure
                     }
                 }
 
-                if (lot == null)
+                // game-play-parking-lot-upgrade D6: a lot with room was found (checked first), but the fee is more than
+                // the group will pay. No bay is reserved; the car turns at the end of the lot's entry road.
+                if (lot != null && preset == null && Fees != null
+                    && !Fees.Accepts(LiftCount?.Invoke() ?? 0, group.Tolerance > 0f ? group.Tolerance : 1f))
+                {
+                    car.State = CarState.TurningAway;
+                    car.LotId = lot.Id;
+                    car.Bay = -1;
+                    car.Route = TurnRoute(roads, entry, lot, roads.MapEdgePointOf(draw.ExitEnd));
+                    car.RoadLength = car.RouteLength;
+                    (through ??= new List<DriveThrough>()).Add(new DriveThrough(car, group, DriveThroughReason.Fee, lot));
+                }
+                else if (lot == null)
                 {
                     car.State = CarState.DrivingThrough;
                     car.Route = Through(roads, draw.EntryEnd);
@@ -408,7 +471,10 @@ namespace Mogul.Simulation.Infrastructure
 
                 _cars.Add(car);
                 fresh.Add(car);
-                Advance(car, (float)(now - spawn));
+                if (Advance(car, (float)(now - spawn)))
+                {
+                    (parked ??= new List<Car>()).Add(car);
+                }
             }
 
             for (var i = _cars.Count - 1; i >= 0; i--)
@@ -416,7 +482,7 @@ namespace Mogul.Simulation.Infrastructure
                 var car = _cars[i];
                 if (fresh.Contains(car))
                 {
-                    if (car.State == CarState.DrivingThrough && car.Along >= car.RouteLength - 0.05f)
+                    if ((car.State == CarState.DrivingThrough || car.State == CarState.TurningAway) && car.Along >= car.RouteLength - 0.05f)
                     {
                         _cars.RemoveAt(i);
                     }
@@ -450,13 +516,21 @@ namespace Mogul.Simulation.Infrastructure
                         car.Along = 0f;
                     }
                 }
-                else if (car.State == CarState.DrivingOut || car.State == CarState.DrivingThrough)
+                else if (car.State == CarState.DrivingOut || car.State == CarState.DrivingThrough || car.State == CarState.TurningAway)
                 {
                     Advance(car, dt);
                     if (car.Along >= car.RouteLength - 0.05f)
                     {
                         _cars.RemoveAt(i);
                     }
+                }
+            }
+
+            if (parked != null)
+            {
+                foreach (var car in parked)
+                {
+                    Parked?.Invoke(car);
                 }
             }
 
@@ -484,7 +558,8 @@ namespace Mogul.Simulation.Infrastructure
             return n;
         }
 
-        private static void Advance(Car car, float seconds)
+        /// <summary>Moves a car along its route; true when it reached its bay in this call.</summary>
+        private static bool Advance(Car car, float seconds)
         {
             var length = car.RouteLength;
             var lotFirst = car.State == CarState.DrivingOut; // driving out starts inside the lot
@@ -510,7 +585,10 @@ namespace Mogul.Simulation.Infrastructure
             {
                 car.Along = length;
                 car.State = CarState.Parked;
+                return true;
             }
+
+            return false;
         }
 
         private LotOrder _order;

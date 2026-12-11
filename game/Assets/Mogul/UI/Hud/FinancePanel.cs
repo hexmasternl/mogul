@@ -430,6 +430,8 @@ namespace Mogul.UI.Hud
                     return session.Retail.Find(s.Id)?.Centre;
                 case StructureKind.Amenity:
                     return session.Amenities.Find(s.Id)?.Centre;
+                case StructureKind.ParkingLot:
+                    return session.ParkingLots.Find(s.Id)?.Centre;
                 default:
                     return null;
             }
@@ -448,6 +450,7 @@ namespace Mogul.UI.Hud
                 case StructureKind.Amenity: selection = SelectionKind.Amenity; return true;
                 case StructureKind.Lodging: selection = SelectionKind.Lodging; return true;
                 case StructureKind.SkiSchool: selection = SelectionKind.SkiSchool; return true;
+                case StructureKind.ParkingLot: selection = SelectionKind.ParkingLot; return true;
                 default: selection = default; return false;
             }
         }
