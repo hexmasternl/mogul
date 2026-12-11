@@ -169,6 +169,8 @@ namespace Mogul.Simulation.Economy
             PlayerPrices(problems, balance.PlayerPrices);
             SeasonPasses(problems, balance.SeasonPasses);
             NightlyValues(problems, balance.NightlyValues, balance.Visitors.PriceReputationWeight);
+            problems.AddRange(balance.Parking.Problems(Visitors.ParkingLotTypes.Small.Id, Visitors.ParkingLotTypes.Large.Id,
+                Visitors.ParkingLotTypes.Small.DefaultSpaces, Visitors.ParkingLotTypes.Large.DefaultSpaces));
             problems.AddRange(balance.Bank.Problems());
             return problems;
         }

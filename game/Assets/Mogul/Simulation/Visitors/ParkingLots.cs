@@ -8,9 +8,92 @@ using Unity.Mathematics;
 namespace Mogul.Simulation.Visitors
 {
     /// <summary>
-    /// The parking lot (parking-lots spec, design §7): 40 × 25 m, valley only, at most 5° steep, 60 cars and 150 day
-    /// visitors a day. It is placed through <see cref="ServiceBuildingPlacement"/> with its own steepness limit and no
-    /// relief limit (the lot follows the ground).
+    /// A parking lot type (game-play-parking-lot-upgrade design D1): its id, name, side range and default size. Both types
+    /// share spaces per m², visitors per space, placement, view and simulation; they differ in range and price.
+    /// </summary>
+    public sealed class ParkingLotType
+    {
+        public ParkingLotType(string id, string name, float minSideM, float maxSideM, float2 defaultSizeM)
+        {
+            Id = id;
+            Name = name;
+            MinSideM = minSideM;
+            MaxSideM = maxSideM;
+            DefaultSizeM = defaultSizeM;
+        }
+
+        public string Id { get; }
+
+        public string Name { get; }
+
+        public float MinSideM { get; }
+
+        public float MaxSideM { get; }
+
+        /// <summary>The size a new lot of this type starts at.</summary>
+        public float2 DefaultSizeM { get; }
+
+        /// <summary>Spaces of a lot of this type at its default size.</summary>
+        public int DefaultSpaces => ParkingLotDesign.SpacesOf(DefaultSizeM);
+
+        /// <summary>Day visitors a day of a default lot of this type.</summary>
+        public int DefaultCapacity => ParkingLotDesign.CapacityOf(DefaultSpaces);
+
+        /// <summary>A size snapped to 5 m steps and clamped to this type's side range.</summary>
+        public float2 ClampSize(float2 sizeM)
+        {
+            float Side(float v) => math.clamp(math.round(v / Mogul.Simulation.Infrastructure.InfrastructureTuning.LotSideStepM)
+                                              * Mogul.Simulation.Infrastructure.InfrastructureTuning.LotSideStepM, MinSideM, MaxSideM);
+            return new float2(Side(sizeM.x), Side(sizeM.y));
+        }
+
+        /// <summary>The type at its default size as a service-building design, for the shared placement check and preview.</summary>
+        public ServiceBuildingDesign Design => DesignOf(DefaultSizeM);
+
+        /// <summary>The type at another size.</summary>
+        public ServiceBuildingDesign DesignOf(float2 sizeM) => new ServiceBuildingDesign(Id, ServiceBuildingKind.ParkingLot, Name, sizeM, true, null);
+    }
+
+    /// <summary>The two parking lot types (game-play-parking-lot-upgrade design D1).</summary>
+    public static class ParkingLotTypes
+    {
+        /// <summary>Parking lot: 20–60 m a side, 40 × 25 m (60 spaces) by default.</summary>
+        public static readonly ParkingLotType Small = new ParkingLotType("parking-lot", "Parking lot", 20f, 60f, new float2(40f, 25f));
+
+        /// <summary>Large parking lot: 50–150 m a side, 80 × 50 m (240 spaces) by default.</summary>
+        public static readonly ParkingLotType Large = new ParkingLotType("parking-lot-large", "Large parking lot", 50f, 150f, new float2(80f, 50f));
+
+        public static readonly IReadOnlyList<ParkingLotType> All = new[] { Small, Large };
+
+        /// <summary>The type with <paramref name="id"/>, or null.</summary>
+        public static ParkingLotType Find(string id)
+        {
+            foreach (var t in All)
+            {
+                if (t.Id == id)
+                {
+                    return t;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Whether <paramref name="id"/> is a parking lot type.</summary>
+        public static bool IsLot(string id) => Find(id) != null;
+
+        /// <summary>The type of <paramref name="id"/>, the Parking lot for null or unknown ids.</summary>
+        public static ParkingLotType OrSmall(string id) => Find(id) ?? Small;
+
+        /// <summary>The type a lot from a save before lot types gets (design D9): Large when a side is over 60 m.</summary>
+        public static ParkingLotType ForOlderLot(float2 sizeM) => math.max(sizeM.x, sizeM.y) > Small.MaxSideM + 1e-3f ? Large : Small;
+    }
+
+    /// <summary>
+    /// The parking lot rules both types share (parking-lots spec, design §7): valley only, at most 5° steep, 0.06 spaces
+    /// per m² and 2.5 day visitors a day per space. Lots are placed through <see cref="ServiceBuildingPlacement"/> with
+    /// their own steepness limit and no relief limit. <see cref="Id"/>, <see cref="Name"/> and <see cref="FootprintM"/>
+    /// are those of the (small) Parking lot.
     /// </summary>
     public static class ParkingLotDesign
     {
@@ -19,7 +102,7 @@ namespace Mogul.Simulation.Visitors
         public const float VisitorsPerCar = 2.5f;
         public const float MaxSteepnessDegrees = 5f;
 
-        /// <summary>The size a lot starts at (game-play-parking-roads-shuttle design D3).</summary>
+        /// <summary>The size a Parking lot starts at.</summary>
         public static readonly float2 FootprintM = new float2(40f, 25f);
 
         /// <summary>Spaces of a default lot.</summary>
@@ -35,32 +118,26 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Day visitors a day for <paramref name="spaces"/> spaces: 2.5 each, rounded down.</summary>
         public static int CapacityOf(int spaces) => (int)math.floor(spaces * VisitorsPerCar + 1e-3f);
 
-        /// <summary>A size snapped to 5 m steps and clamped to 20–100 m a side.</summary>
-        public static float2 ClampSize(float2 sizeM)
-        {
-            float Side(float v) => math.clamp(math.round(v / Mogul.Simulation.Infrastructure.InfrastructureTuning.LotSideStepM)
-                                              * Mogul.Simulation.Infrastructure.InfrastructureTuning.LotSideStepM,
-                Mogul.Simulation.Infrastructure.InfrastructureTuning.LotMinSideM, Mogul.Simulation.Infrastructure.InfrastructureTuning.LotMaxSideM);
-            return new float2(Side(sizeM.x), Side(sizeM.y));
-        }
+        /// <summary>A size snapped to 5 m steps and clamped to the range of <paramref name="typeId"/> (the Parking lot by default).</summary>
+        public static float2 ClampSize(float2 sizeM, string typeId = null) => ParkingLotTypes.OrSmall(typeId).ClampSize(sizeM);
 
-        /// <summary>The design as a service-building design, for the shared placement check and preview.</summary>
-        public static readonly ServiceBuildingDesign Design = DesignOf(FootprintM);
+        /// <summary>The Parking lot as a service-building design.</summary>
+        public static ServiceBuildingDesign Design => ParkingLotTypes.Small.Design;
 
-        /// <summary>The design at another size.</summary>
-        public static ServiceBuildingDesign DesignOf(float2 sizeM) =>
-            new ServiceBuildingDesign(Id, ServiceBuildingKind.ParkingLot, Name, sizeM, true, null);
+        /// <summary>A lot of <paramref name="typeId"/> (the Parking lot by default) at another size.</summary>
+        public static ServiceBuildingDesign DesignOf(float2 sizeM, string typeId = null) => ParkingLotTypes.OrSmall(typeId).DesignOf(sizeM);
     }
 
     /// <summary>A built parking lot.</summary>
     public sealed class BuiltParkingLot
     {
-        public BuiltParkingLot(int id, float2 centre, float yawDegrees, float2? sizeM = null)
+        public BuiltParkingLot(int id, float2 centre, float yawDegrees, float2? sizeM = null, string typeId = null)
         {
             Id = id;
             Centre = centre;
             YawDegrees = yawDegrees;
-            SizeM = sizeM ?? ParkingLotDesign.FootprintM;
+            Type = ParkingLotTypes.OrSmall(typeId);
+            SizeM = sizeM ?? Type.DefaultSizeM;
         }
 
         public int Id { get; }
@@ -70,6 +147,11 @@ namespace Mogul.Simulation.Visitors
         public float YawDegrees { get; }
 
         public float2 SizeM { get; }
+
+        /// <summary>The lot type (game-play-parking-lot-upgrade design D1).</summary>
+        public ParkingLotType Type { get; }
+
+        public string TypeId => Type.Id;
 
         public int Spaces => ParkingLotDesign.SpacesOf(SizeM);
 
@@ -181,11 +263,12 @@ namespace Mogul.Simulation.Visitors
 
         public BuiltParkingLot Find(int id) => _all.Find(l => l.Id == id);
 
-        internal BuiltParkingLot Add(float2 centre, float yawDegrees, float2? sizeM = null) => Restore(_nextId++, centre, yawDegrees, sizeM);
+        internal BuiltParkingLot Add(float2 centre, float yawDegrees, float2? sizeM = null, string typeId = null) =>
+            Restore(_nextId++, centre, yawDegrees, sizeM, typeId);
 
-        internal BuiltParkingLot Restore(int id, float2 centre, float yawDegrees, float2? sizeM = null)
+        internal BuiltParkingLot Restore(int id, float2 centre, float yawDegrees, float2? sizeM = null, string typeId = null)
         {
-            var lot = new BuiltParkingLot(id, centre, yawDegrees, sizeM);
+            var lot = new BuiltParkingLot(id, centre, yawDegrees, sizeM, typeId);
             _all.Add(lot);
             _footprints.Add(lot.Footprint);
             _nextId = math.max(_nextId, id + 1);
@@ -200,8 +283,17 @@ namespace Mogul.Simulation.Visitors
             _nextId = 1;
         }
 
-        /// <summary>The snow clearing of every lot: its spaces at the running price per space and hour.</summary>
-        public double RunningCostPerHourTaler(PriceList prices) => TotalSpaces * prices.Infrastructure.ParkingRunningPerSpacePerHourTaler;
+        /// <summary>The snow clearing of every lot: its spaces at its type's running price per space and hour.</summary>
+        public double RunningCostPerHourTaler(PriceList prices)
+        {
+            var sum = 0.0;
+            foreach (var lot in _all)
+            {
+                sum += lot.Spaces * prices.Parking.Type(lot.TypeId).RunningPerSpacePerHourTaler;
+            }
+
+            return sum;
+        }
     }
 
     public readonly struct BuildParkingLotResult
@@ -228,12 +320,13 @@ namespace Mogul.Simulation.Visitors
     /// <summary>Builds a parking lot: checks the spot again, charges the build price (and clearing) and adds it.</summary>
     public sealed class BuildParkingLotCommand
     {
-        public BuildParkingLotCommand(float2 centre, float yawDegrees, Quote shown = null, float2? sizeM = null)
+        public BuildParkingLotCommand(float2 centre, float yawDegrees, Quote shown = null, float2? sizeM = null, string typeId = null)
         {
             Centre = centre;
             YawDegrees = yawDegrees;
             Shown = shown;
-            SizeM = ParkingLotDesign.ClampSize(sizeM ?? ParkingLotDesign.FootprintM);
+            Type = ParkingLotTypes.OrSmall(typeId);
+            SizeM = Type.ClampSize(sizeM ?? Type.DefaultSizeM);
         }
 
         public float2 Centre { get; }
@@ -242,20 +335,25 @@ namespace Mogul.Simulation.Visitors
 
         public float2 SizeM { get; }
 
+        /// <summary>The lot type (game-play-parking-lot-upgrade design D1).</summary>
+        public ParkingLotType Type { get; }
+
+        public string TypeId => Type.Id;
+
         public Quote Shown { get; }
 
         public BuildParkingLotResult Execute(GameSession session)
         {
-            var placement = session.CheckParkingLot(Centre, YawDegrees, SizeM);
+            var placement = session.CheckParkingLot(Centre, YawDegrees, SizeM, Type.Id);
             if (!placement.IsValid)
             {
                 return new BuildParkingLotResult(null, placement, null, default);
             }
 
-            var quote = session.QuoteParkingLot(placement, SizeM);
+            var quote = session.QuoteParkingLot(placement, SizeM, Type.Id);
             var paid = session.ChargeParkingLot(quote, Shown);
             return paid.IsOk
-                ? new BuildParkingLotResult(session.AddParkingLot(Centre, YawDegrees, placement, SizeM), placement, quote, paid)
+                ? new BuildParkingLotResult(session.AddParkingLot(Centre, YawDegrees, placement, SizeM, Type.Id), placement, quote, paid)
                 : new BuildParkingLotResult(null, placement, quote, paid);
         }
     }

@@ -26,15 +26,16 @@ namespace Mogul.Simulation.Session
         /// Checks a parking lot placement: the service-building check with the lot's 5° limit and no relief limit,
         /// then lift stations and slopes.
         /// </summary>
-        public ServiceBuildingPlacementResult CheckParkingLot(float2 centre, float yawDegrees, float2? sizeM = null)
+        public ServiceBuildingPlacementResult CheckParkingLot(float2 centre, float yawDegrees, float2? sizeM = null, string typeId = null)
         {
             if (Field == null)
             {
                 throw new InvalidOperationException("This session has no height field to place buildings on.");
             }
 
-            var size = ParkingLotDesign.ClampSize(sizeM ?? ParkingLotDesign.FootprintM);
-            var result = ServiceBuildingPlacement.Evaluate(Field, Regions, ParkingLotDesign.DesignOf(size), centre, yawDegrees, BuildingFootprints(), Trees,
+            var type = ParkingLotTypes.OrSmall(typeId);
+            var size = type.ClampSize(sizeM ?? type.DefaultSizeM);
+            var result = ServiceBuildingPlacement.Evaluate(Field, Regions, type.DesignOf(size), centre, yawDegrees, BuildingFootprints(), Trees,
                 _removedTrees, ParkingLotDesign.MaxSteepnessDegrees, float.MaxValue);
             if (!result.IsValid)
             {
@@ -64,23 +65,24 @@ namespace Mogul.Simulation.Session
             return OnSlope(result.Outline) ? result.WithIssue(ServicePlacementIssue.OnSlope) : result;
         }
 
-        /// <summary>A lot's price: its spaces at the price per space, plus the trees it clears (design D3).</summary>
-        public Quote QuoteParkingLot(in ServiceBuildingPlacementResult placement, float2? sizeM = null)
+        /// <summary>A lot's price: its type's base plus its spaces at the type's price per space (game-play-parking-lot-upgrade D1), plus the trees it clears (design D3).</summary>
+        public Quote QuoteParkingLot(in ServiceBuildingPlacementResult placement, float2? sizeM = null, string typeId = null)
         {
-            var spaces = ParkingLotDesign.SpacesOf(ParkingLotDesign.ClampSize(sizeM ?? ParkingLotDesign.FootprintM));
+            var type = ParkingLotTypes.OrSmall(typeId);
+            var spaces = ParkingLotDesign.SpacesOf(type.ClampSize(sizeM ?? type.DefaultSizeM));
             var trees = placement.Trees?.Length ?? 0;
             return Prices.Rounding.RoundQuote(new[]
             {
-                new QuotePart(QuotePartKind.Building, spaces * Prices.Infrastructure.ParkingPerSpaceTaler),
+                new QuotePart(QuotePartKind.Building, Prices.Parking.Type(type.Id).BuildTaler(spaces)),
                 new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),
             }, trees, 0);
         }
 
         internal Affordability ChargeParkingLot(Quote fresh, Quote shown) => ChargeBuild(fresh, shown);
 
-        internal BuiltParkingLot AddParkingLot(float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement, float2? sizeM = null)
+        internal BuiltParkingLot AddParkingLot(float2 centre, float yawDegrees, in ServiceBuildingPlacementResult placement, float2? sizeM = null, string typeId = null)
         {
-            var lot = ParkingLots.Add(centre, yawDegrees, sizeM);
+            var lot = ParkingLots.Add(centre, yawDegrees, sizeM, typeId);
             UpdateLotConnections();
             ClearTrees(placement.Trees ?? Array.Empty<int>());
             ParkingLotBuilt?.Invoke(lot);

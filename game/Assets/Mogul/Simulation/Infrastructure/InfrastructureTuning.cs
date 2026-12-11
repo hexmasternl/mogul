@@ -131,8 +131,6 @@ namespace Mogul.Simulation.Infrastructure
         /// <summary>A car leaves the map edge no earlier than this game hour.</summary>
         public const double EarliestCarHour = 6.0;
 
-        public const float LotMinSideM = 20f;
-        public const float LotMaxSideM = 100f;
         public const float LotSideStepM = 5f;
         public const float SpacesPerSquareMetre = 0.06f;
     }

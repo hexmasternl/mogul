@@ -145,10 +145,10 @@ namespace Mogul.Simulation.Economy
                     (int)Long(bank, "bankruptcyWarningDays", "bank"), (int)Long(bank, "finalWarningDaysLeft", "bank"),
                     Long(bank, "creditRoundingTaler", "bank")),
                 infra == null ? null : new InfrastructurePrices(Long(infra, "roadPerMetreTaler", "infrastructure"),
-                    Double(infra, "roadRunningPerMetrePerHourTaler", "infrastructure"), Long(infra, "parkingPerSpaceTaler", "infrastructure"),
-                    Double(infra, "parkingRunningPerSpacePerHourTaler", "infrastructure"), Long(infra, "busStopTaler", "infrastructure"),
+                    Double(infra, "roadRunningPerMetrePerHourTaler", "infrastructure"),
+                    Long(infra, "busStopTaler", "infrastructure"),
                     Double(infra, "busStopRunningPerHourTaler", "infrastructure"), Long(infra, "busTaler", "infrastructure"),
-                    Double(infra, "busRunningPerHourTaler", "infrastructure")));
+                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root));
         }
 
         /// <summary>
@@ -264,6 +264,37 @@ namespace Mogul.Simulation.Economy
             return key.ToString();
         }
 
+        /// <summary>The <c>parking</c> section (game-play-parking-lot-upgrade): lot type prices, the fee, willingness and warning.</summary>
+        private static ParkingBalance Parking(JObject root)
+        {
+            var section = Section(root, "parking", string.Empty);
+            var typeSection = Section(section, "types", "parking");
+            var types = new Dictionary<string, ParkingTypePrice>(StringComparer.Ordinal);
+            foreach (var p in typeSection.Properties())
+            {
+                var path = PathOf("parking.types", p.Name);
+                var o = p.Value as JObject ?? throw Missing(path, "an object");
+                types[p.Name] = new ParkingTypePrice(Long(o, "baseTaler", path), Long(o, "perSpaceTaler", path), Double(o, "runningPerSpacePerHourTaler", path));
+            }
+
+            var fee = Section(section, "fee", "parking");
+            if (!(section["willingness"] is JArray anchorArray))
+            {
+                throw Missing("parking.willingness", "a list of anchors");
+            }
+
+            var anchors = new List<ParkingWillingnessAnchor>();
+            for (var i = 0; i < anchorArray.Count; i++)
+            {
+                var path = $"parking.willingness[{i}]";
+                var o = anchorArray[i] as JObject ?? throw Missing(path, "an object");
+                anchors.Add(new ParkingWillingnessAnchor((int)Long(o, "lifts", path), Double(o, "taler", path)));
+            }
+
+            var warning = Section(section, "tooExpensiveWarning", "parking");
+            return new ParkingBalance(types, (int)Long(fee, "default", "parking.fee"), (int)Long(fee, "min", "parking.fee"), (int)Long(fee, "max", "parking.fee"),
+                anchors, (int)Long(warning, "threshold", "parking.tooExpensiveWarning"), (int)Long(warning, "periodDays", "parking.tooExpensiveWarning"));
+        }
         /// <summary>The <c>accommodation.nightlyValuePerGuest</c> tables: per table key, stars (1–5 as text keys) to Taler.</summary>
         private static NightlyValueTables NightlyValues(JObject root)
         {

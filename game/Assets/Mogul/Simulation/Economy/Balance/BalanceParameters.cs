@@ -267,13 +267,16 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, long> _inspections;
         private PriceList _prices;
         private PriceRounding _rounding;
+        private readonly ParkingBalance _parking;
 
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
-            SeasonPassBalance seasonPasses, NightlyValueTables nightlyValues, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null)
+            SeasonPassBalance seasonPasses, NightlyValueTables nightlyValues, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null,
+            ParkingBalance parking = null)
         {
             Infrastructure = infrastructure ?? InfrastructurePrices.Default;
+            _parking = parking;
             Bank = bank ?? Banking.BankTuning.Default;
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
@@ -296,6 +299,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>Road, parking, bus stop and bus prices (game-play-parking-roads-shuttle).</summary>
         public InfrastructurePrices Infrastructure { get; }
+
+        /// <summary>Parking lot type prices, the parking fee, willingness and warning (section <c>parking</c>; the shipped file when absent).</summary>
+        public ParkingBalance Parking => _parking ?? BalanceCatalogue.Shipped.Parking;
 
         public BalanceStart Start { get; }
 
@@ -341,7 +347,7 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The price list built from the lifts, buildings and terrain sections.</summary>
         public PriceList Prices => _prices ??= new PriceList(_lifts, _buildings, Terrain.PerTreeTaler, Terrain.PerRockTaler, Terrain.PerCubicMetreTaler,
-            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding) { Infrastructure = Infrastructure };
+            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding) { Infrastructure = Infrastructure, Parking = _parking };
 
         /// <summary>The option with <paramref name="key"/>.</summary>
         public OptionBalance Option(string key) =>
