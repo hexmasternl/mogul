@@ -36,7 +36,8 @@
 
 ## 6. Move
 
-- [ ] 6.1 Add `GameSession.QuoteMove` and `GameSession.Move` that keep the id and state, clear the new spot, move vehicles and entrance targets and raise `StructureMoved` (design §8). Verify with edit-mode tests for "Move a hotel", "Guests stay" and "Garage vehicles".
+- [x] 6.1 Add `GameSession.QuoteMove` and `GameSession.Move` that keep the id and state, clear the new spot, move vehicles and entrance targets and raise `StructureMoved` (design §8). Verify with edit-mode tests for "Move a hotel", "Guests stay" and "Garage vehicles".
+  - Note: the own footprint is ignored by standing the entry off the map while the build tool's check runs, so every rule and reason is the build tool's own. The price has a new `QuotePartKind.Move` part ("move" in the step bar). Hotels and venues (no build tool yet) move without placement rules. Mechanics keep their home spot at the old forecourt until re-hired (their vehicles move with the garage). Tests written, run in final session pass.
 - [ ] 6.2 Add the relocate mode to every building placement tool and the parking lot tool: own footprint ignored, same rules and reasons, move price in the step bar, Confirm / Cancel (design §8). Verify with play-mode tests for "Move a hotel" (panel), "Overlapping its old spot", "Cancelled", "On a slope" and "Not enough money".
 
 ## 7. Details panel

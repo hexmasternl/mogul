@@ -121,6 +121,37 @@ namespace Mogul.Simulation.Visitors
             return moved.Count;
         }
 
+        /// <summary>
+        /// A building moved (building-relocation "A moved building keeps its state"): visitors inside stay inside at the
+        /// new spot, visitors walking to it walk to the new spot, stay guests at home are at the new home.
+        /// </summary>
+        public void Retarget(StructureRef building, float2 from, float2 to, float2 entrance)
+        {
+            var isHome = building.Kind == StructureKind.Apartment || building.Kind == StructureKind.Hotel || building.Kind == StructureKind.Lodging
+                         || building.Kind == StructureKind.ParkingLot;
+            var homeKind = building.Kind == StructureKind.Apartment ? VisitorHomeKind.Apartment
+                : building.Kind == StructureKind.Hotel ? VisitorHomeKind.Hotel
+                : building.Kind == StructureKind.Lodging ? VisitorHomeKind.Lodging
+                : VisitorHomeKind.ParkingLot;
+            foreach (var v in Registry.All)
+            {
+                var uses = Uses(v, building) || (isHome && v.HomeKind == homeKind && v.HomeId == building.Id);
+                if (!uses)
+                {
+                    continue;
+                }
+
+                if (v.State == VisitorState.Walking && math.distancesq(v.WalkTarget, from) < 40f * 40f)
+                {
+                    v.WalkTarget = entrance;
+                }
+                else if (v.State == VisitorState.InVenue || v.State == VisitorState.InAccommodation)
+                {
+                    v.Position = v.PreviousPosition = to;
+                }
+            }
+        }
+
         /// <summary>Moves stay group <paramref name="group"/> into another accommodation for the rest of its stay, at no charge.</summary>
         public void Rehouse(IVisitorWorld world, VisitorGroup group, VisitorHomeKind kind, int homeId)
         {
