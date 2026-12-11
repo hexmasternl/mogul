@@ -34,7 +34,7 @@ namespace Mogul.Tests
         [UnityTest]
         public IEnumerator AViewOutsideTheBounds_IsBroughtInside()
         {
-            _h.Rig.SetView(new CameraView(new float2(1500f, 600f), 90f, 30f, 450f));
+            _h.Rig.SetView(new CameraView(new float2(1500f, 300f), 90f, 30f, 450f));
             yield return null;
             var view = _h.Rig.View;
             Assert.That(view.Focus.x, Is.EqualTo(Bounds.FocusMin.x).Within(0.01f), "focus x");
@@ -59,18 +59,18 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator PanningSouthInANewGame_StopsAt800m()
+        public IEnumerator PanningSouthInANewGame_StopsAt420m()
         {
-            Assert.That(Bounds.FocusMin.y, Is.EqualTo(800f), "the committed start bounds reach z = 800 m");
+            Assert.That(Bounds.FocusMin.y, Is.EqualTo(420f), "the committed start bounds reach z = 420 m, past the main road");
             _h.Rig.SetView(new CameraView(new float2(1980f, 1000f), 0f, 25f, 450f));
-            for (var i = 0; i < 240; i++)
+            for (var i = 0; i < 720; i++)
             {
                 _h.Rig.KeyPan(new float2(0f, -1f), 1f / 30f);
                 _h.Rig.Step(1f / 30f);
             }
 
             yield return _h.Settle();
-            Assert.That(_h.Rig.View.Focus.y, Is.EqualTo(800f).Within(0.05f), "south edge");
+            Assert.That(_h.Rig.View.Focus.y, Is.EqualTo(420f).Within(0.05f), "south edge");
         }
 
         [UnityTest]

@@ -44,6 +44,10 @@ namespace Mogul.Tools.Services
         public const string NeedsShuttleResearch = "Research Shuttle bus first";
         public const string NeedsRoadResearch = "Research roads first";
         public const string AddPointText = "Tap a road to start";
+        public const string ShowRoadText = "Show road";
+
+        /// <summary>Length of the highlight pieces roads are cut into (only pieces inside the play area are shown).</summary>
+        public const float HighlightPieceM = 20f;
         public const string AddStopText = "Pick at least two stops";
         public const float PickStopM = 20f;
         public const float StartSnapM = 12f;
@@ -52,6 +56,11 @@ namespace Mogul.Tools.Services
         private static readonly Color Invalid = new Color(0.9f, 0.25f, 0.2f, 0.9f);
         private static readonly Color Chosen = new Color(0.2f, 0.45f, 0.95f, 0.9f);
         private static readonly Color Idle = new Color(0.6f, 0.6f, 0.6f, 0.7f);
+
+        /// <summary>The design system's selection colour (`brand`, #1f5fa8), pulsing over the roads to start from.</summary>
+        private static readonly Color Highlight = new Color(0x1f / 255f, 0x5f / 255f, 0xa8 / 255f, 0.85f);
+
+        private readonly List<GameObject> _highlights = new List<GameObject>();
 
         [SerializeField] private ServiceBuildTool _tool;
         [SerializeField] private VisualTreeAsset _stepBarAsset;
@@ -111,6 +120,15 @@ namespace Mogul.Tools.Services
         public BuildStepBar StepBar { get; private set; }
 
         public Button UndoButton { get; private set; }
+
+        /// <summary>The Show road button (road tool, before the first point; 44 × 44 reference pixels at least).</summary>
+        public Button ShowRoadButton { get; private set; }
+
+        /// <summary>Road pieces highlighted while the road tool waits for its first point (inside the play area only).</summary>
+        public int HighlightedPieces => _highlights.Count;
+
+        /// <summary>Where the last Show road moved the camera to.</summary>
+        public float2? ShowRoadTarget { get; private set; }
 
         public Road BuiltRoad { get; private set; }
 
@@ -203,6 +221,7 @@ namespace Mogul.Tools.Services
             BuiltRoad = null;
             BuiltStop = null;
             BuiltLine = null;
+            ShowRoadTarget = null;
             _points.Clear();
             _stops.Clear();
             Plan = null;
@@ -221,6 +240,15 @@ namespace Mogul.Tools.Services
                 UndoButton.AddToClassList("mogul-button");
                 UndoButton.AddToClassList("step-bar__button");
                 StepBar.Root.Q("step-bar-buttons")?.Insert(0, UndoButton);
+                if (kind == InfrastructureKind.Road)
+                {
+                    ShowRoadButton = new Button(ShowRoad) { name = "step-bar-show-road", text = ShowRoadText };
+                    ShowRoadButton.AddToClassList("mogul-button");
+                    ShowRoadButton.AddToClassList("step-bar__button");
+                    ShowRoadButton.style.minWidth = 44f;
+                    ShowRoadButton.style.minHeight = 44f;
+                    StepBar.Root.Q("step-bar-buttons")?.Insert(0, ShowRoadButton);
+                }
             }
 
             _layer?.Add(StepBar.Root);
@@ -251,6 +279,7 @@ namespace Mogul.Tools.Services
             StepBar?.Root.RemoveFromHierarchy();
             StepBar = null;
             UndoButton = null;
+            ShowRoadButton = null;
             ClearShapes();
             if (_root != null)
             {
@@ -456,6 +485,11 @@ namespace Mogul.Tools.Services
             {
                 UndoButton.SetEnabled(Kind == InfrastructureKind.Road ? _points.Count > 0 : _stops.Count > 0);
             }
+
+            if (ShowRoadButton != null)
+            {
+                ShowRoadButton.style.display = _points.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            }
         }
 
         private void RefreshRoad(GameSession session)
@@ -465,6 +499,7 @@ namespace Mogul.Tools.Services
             {
                 Plan = null;
                 Quote = null;
+                HighlightRoads(session);
                 StepBar?.SetFigures(AddPointText);
                 StepBar?.SetState(false, AddPointText);
                 StepBar?.SetPrice(null, default);
@@ -494,6 +529,74 @@ namespace Mogul.Tools.Services
             StepBar?.SetFigures($"{Plan.LengthM:0} m · {_points.Count} points");
             StepBar?.SetState(Plan.IsValid, Plan.IsValid ? "Ready to build" : RoadIssueText.Format(Plan.FirstIssue));
             StepBar?.SetPrice(Quote, Quote != null ? session.CanAfford(Quote) : default);
+        }
+
+        /// <summary>
+        /// Show road (game-play-main-road-cars D7): moves the camera, with the focus-move Show me uses, to the main road
+        /// point inside the play area nearest the current focus.
+        /// </summary>
+        public void ShowRoad()
+        {
+            var session = Session;
+            if (session == null)
+            {
+                return;
+            }
+
+            var controls = Mogul.Simulation.Viewing.CameraControls.Current;
+            var focus = controls != null ? controls.FocusPosition.xz : session.StartAreaCentre();
+            ShowRoadTarget = session.MainRoadPointNear(focus);
+            controls?.FocusOn(ShowRoadTarget.Value);
+        }
+
+        /// <summary>Highlights every road inside the play area, cut into pieces of about <see cref="HighlightPieceM"/>.</summary>
+        private void HighlightRoads(GameSession session)
+        {
+            var roads = session.Roads;
+            var inside = session.InPlayArea;
+            foreach (var e in roads.Edges)
+            {
+                var a = roads.Nodes[e.A].Position;
+                var b = roads.Nodes[e.B].Position;
+                var pieces = math.max(1, (int)math.ceil(math.distance(a, b) / HighlightPieceM));
+                for (var i = 0; i < pieces; i++)
+                {
+                    var p0 = math.lerp(a, b, i / (float)pieces);
+                    var p1 = math.lerp(a, b, (i + 1) / (float)pieces);
+                    if (!inside((p0 + p1) * 0.5f))
+                    {
+                        continue;
+                    }
+
+                    var shape = Segment(p0, p1, Highlight);
+                    if (shape != null)
+                    {
+                        _highlights.Add(shape);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Pulses the road highlight between faint and strong, about once a second.</summary>
+        private void PulseHighlight()
+        {
+            if (_highlights.Count == 0)
+            {
+                return;
+            }
+
+            var colour = Highlight;
+            colour.a = 0.45f + 0.4f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f));
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", colour);
+            block.SetColor("_Color", colour);
+            foreach (var shape in _highlights)
+            {
+                if (shape != null)
+                {
+                    shape.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+                }
+            }
         }
 
         private void RefreshStop(GameSession session)
@@ -539,6 +642,7 @@ namespace Mogul.Tools.Services
             }
 
             _shapes.Clear();
+            _highlights.Clear();
         }
 
         private static void Discard(GameObject o)
@@ -559,12 +663,12 @@ namespace Mogul.Tools.Services
             return new Vector3(p.x, MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.4f, p.y);
         }
 
-        private void Segment(float2 a, float2 b, Color colour)
+        private GameObject Segment(float2 a, float2 b, Color colour)
         {
             var length = math.distance(a, b);
             if (length < 0.01f)
             {
-                return;
+                return null;
             }
 
             var shape = Shape("segment", colour);
@@ -573,6 +677,7 @@ namespace Mogul.Tools.Services
             shape.transform.position = (wa + wb) * 0.5f;
             shape.transform.rotation = Quaternion.LookRotation(wb - wa);
             shape.transform.localScale = new Vector3(RoadNetwork.Width, 0.3f, Vector3.Distance(wa, wb));
+            return shape;
         }
 
         private void Box(float2 centre, float2 size, float yawDegrees, Color colour)
@@ -618,6 +723,7 @@ namespace Mogul.Tools.Services
                 return;
             }
 
+            PulseHighlight();
             BuildPointer.RotateKeysClaimed = true;
             ReadKeyboard();
             if (IsPlacing)

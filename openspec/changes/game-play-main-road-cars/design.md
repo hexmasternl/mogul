@@ -66,6 +66,8 @@ Roads are drawn as a dark asphalt surface (a new design token `road-surface`, Da
 
 *Alternative:* rely on the Roads overlay of #117. Rejected as the only fix: an overlay the player has to know about doesn't fix the first road. The two can share the road colour token.
 
+*Applied (task 4.3):* the camera's start bounds (focus z 800–1350 m) kept the main road out of reach, so Show road could not show it. The south edge moved to z 420 m, the smallest change that brings the road along z 465 m into view; recorded as a delta to the camera-navigation spec.
+
 ## Risks / Trade-offs
 
 - [Slopes drawn from the mountain to the village may cross the main road] → Nothing forbids it today. `game-play-walkways-bridges-tunnels` adds ski bridges and tunnels for slope–road crossings. The route keeps clear of the apron band (D1) so the first lift and nursery slope never need to cross it.
