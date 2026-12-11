@@ -7,7 +7,8 @@
 
 ## 2. Foot reshaping in the generator
 
-- [ ] 2.1 Add the foot-reshaping settings to `BaseMapSettings` (band x range and side blend, `FootTopZ`, `FootTopBlend`, `FootValleyShift` up to 80 m, `FootTargetGradeDegrees`, detail amplitude) with defaults that make the step a no-op, and bump `GeneratorVersion` to 2. Verify with a test that the default settings give the same heights as before (coarse spacing, within 1 cm).
+- [x] 2.1 Add the foot-reshaping settings to `BaseMapSettings` (band x range and side blend, `FootTopZ`, `FootTopBlend`, `FootValleyShift` up to 80 m, `FootTargetGradeDegrees`, detail amplitude) with defaults that make the step a no-op, and bump `GeneratorVersion` to 2. Verify with a test that the default settings give the same heights as before (coarse spacing, within 1 cm).
+  - Notes: `FootMinX`/`FootMaxX` (1448–2648), `FootSideBlend`, `FootTopZ` (0 = off), `FootTopBlend`, `FootValleyShift` (0), `FootTargetGradeDegrees`, `FootJoinBlend`, `FootDetailAmplitude` (0) and `FootDetailWavelength`. `GeneratorVersion` 2. Test `FootReshapingTests.ReshapingOff_DefaultSettingsGiveTheVersionOneHeights` compares 81 heights (9 × 9 grid, 8 m map) with values captured from generator version 1 before any change. The committed map fails its settings-hash and version checks until it is regenerated in 3.2.
 - [ ] 2.2 Add the valley edge shift across the start area to `MapRegions.ValleyEdgeZ`, eased in and out over the side blend. Verify with tests that the edge is unchanged outside the start area plus blend and shifted by `FootValleyShift` at its centre.
 - [ ] 2.3 Add `LandformPasses.MountainFoot` after `NormaliseSummit` and before `ValleyAndApron` (design D1), with its own seeded noise stream. Verify with tests for the `base-terrain` scenarios *Upper mountain unchanged* and *Reshaping off*, and that the same settings give the same map twice.
 
