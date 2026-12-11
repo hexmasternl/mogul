@@ -57,7 +57,8 @@
 
 ## 9. Docs and integration
 
-- [ ] 9.1 Update `docs/financial.md` §4 (resale share, lift fee, move price) and `docs/slopes.md` §5 (slope refund) to match the specs. Verify by reading both sections against `structure-demolition` and `building-relocation`.
+- [x] 9.1 Update `docs/financial.md` §4 (resale share, lift fee, move price) and `docs/slopes.md` §5 (slope refund) to match the specs. Verify by reading both sections against `structure-demolition` and `building-relocation`.
+  - Note: `docs/financial.md` §4 now describes the build value, the resale share by age, the lift condition and fee, the money check, slopes refunding nothing and the move price; `docs/slopes.md` §5 gets "Demolishing a slope" (no refund or fee, warnings, skiers finish, ground stays). Read against `structure-demolition` and `building-relocation`.
 - [ ] 9.2 Play through: build a T-bar, a slope and a hotel with guests, demolish the slope, move the hotel, demolish the T-bar with riders on it, save and load. Verify the balance changes match the confirmations and nothing is left behind.
 
 ## Workflow follow-up

@@ -271,6 +271,10 @@ Example costs:
 
 The winter surcharge rewards planning: heavy shaping is cheaper in the off-season ([seasons.md](seasons.md) §7).
 
+### Demolishing a slope
+
+Tapping a slope opens its details panel, which has a **Demolish** button (game-play-demolish-move-structures). The confirmation shows the slope's name and **no refund and no fee**: a slope's price went into clearing and earthworks, which stay done. It also warns about what the removal breaks: lifts left without a way down ("T-bar 1 has no way down"), slopes that can no longer be reached and the last loop of a lift and slope. After Confirm, no new skier enters the slope; the skiers already on it finish their run to the end zone, and then the slope and its zones (where no other slope uses them) are gone. The ground stays as it is: the cleared strip stays clear, smoothed ground stays smooth, and the freed ground can be built on straight away. Slopes cannot be moved; draw a new one instead.
+
 ## 6. Snow and slopes
 
 ### How a built slope looks
