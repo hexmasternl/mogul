@@ -16,7 +16,8 @@
 
 ## 3. Progression and debug panel
 
-- [ ] 3.1 In `AreaUnlockPresenter` stop toggling Ignore limits around Show on map and the fly-over and stop moving the focus back into the play area on close; in `CameraDebugPanel` make Reset areas leave the camera alone (design §4). Verify with `AreaUnlockPlayTests`: *Show on map*, *Camera stays on close*, the fly-over *Skip* scenario still ends inside the new area, and `play-area-bounds` *Test expansion* leaves the view unchanged.
+- [x] 3.1 In `AreaUnlockPresenter` stop toggling Ignore limits around Show on map and the fly-over and stop moving the focus back into the play area on close; in `CameraDebugPanel` make Reset areas leave the camera alone (design §4). Verify with `AreaUnlockPlayTests`: *Show on map*, *Camera stays on close*, the fly-over *Skip* scenario still ends inside the new area, and `play-area-bounds` *Test expansion* leaves the view unchanged.
+  - Notes: `CameraDebugPanel` never moved the camera itself (the rig's play-area clamp did), so only its comment changed. `AreaUnlockPlayTests.ShowOnMap_MovesIntoLowerSlopes_AndTheCameraStaysOnClose` and the skip check in `Purchase_FliesOverToTheNewArea_AndATapEndsIt` cover the presenter; *Test expansion* is `CameraDebugPanelTests.RevealNextTwice_ThenReset_LeavesOnlyTheStartArea_AndTheViewUnchanged`. Tests written, run in final session pass.
 - [ ] 3.2 Check the cost of roaming: profile a view at the maximum distance over the densest forest near the north map edge and over the summit, compare frame time with today's maximum-distance view over the start area, and record both in the task notes. If it is more than 10% slower, note it as a follow-up rather than adding limits back.
 
 ## 4. Building limits and regression

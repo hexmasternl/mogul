@@ -131,7 +131,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator RevealNextTwice_ThenReset_LeavesOnlyTheStartArea_WithTheFocusInside()
+        public IEnumerator RevealNextTwice_ThenReset_LeavesOnlyTheStartArea_AndTheViewUnchanged()
         {
             yield return OpenInANewGame();
             var area = PlayArea.Current;
@@ -156,10 +156,12 @@ namespace Mogul.Tests
             yield return Settle();
             Assert.IsFalse(area.Definition.Get(area.Definition.StartAreaId).Contains(Rig.View.Focus), "the focus is outside the start area");
 
+            var before = Rig.View;
             Click(HudButton(CameraDebugPanel.ResetAreasName), touch: true);
             yield return Settle();
             CollectionAssert.AreEqual(new[] { area.Definition.StartAreaId }, area.Revealed, "only the start area");
-            Assert.That(math.distance(area.ClosestPointInside(Rig.View.Focus), Rig.View.Focus), Is.LessThan(0.05f), $"the focus {Rig.View.Focus} is back inside");
+            Assert.That(math.distance(Rig.View.Focus, before.Focus), Is.LessThan(0.05f), $"the camera's view does not change: {Rig.View.Focus}");
+            Assert.That(Rig.View.Distance, Is.EqualTo(before.Distance).Within(0.05f));
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(Text(CameraDebugPanel.AreasName), Is.EqualTo("Areas " + area.Definition.StartAreaId));
         }
