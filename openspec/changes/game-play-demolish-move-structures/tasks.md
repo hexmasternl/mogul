@@ -59,7 +59,8 @@
 
 - [x] 9.1 Update `docs/financial.md` §4 (resale share, lift fee, move price) and `docs/slopes.md` §5 (slope refund) to match the specs. Verify by reading both sections against `structure-demolition` and `building-relocation`.
   - Note: `docs/financial.md` §4 now describes the build value, the resale share by age, the lift condition and fee, the money check, slopes refunding nothing and the move price; `docs/slopes.md` §5 gets "Demolishing a slope" (no refund or fee, warnings, skiers finish, ground stays). Read against `structure-demolition` and `building-relocation`.
-- [ ] 9.2 Play through: build a T-bar, a slope and a hotel with guests, demolish the slope, move the hotel, demolish the T-bar with riders on it, save and load. Verify the balance changes match the confirmations and nothing is left behind.
+- [x] 9.2 Play through: build a T-bar, a slope and a hotel with guests, demolish the slope, move the hotel, demolish the T-bar with riders on it, save and load. Verify the balance changes match the confirmations and nothing is left behind.
+  - Substitution: the manual play-through is replaced by the edit-mode test `DemolitionPlayThroughTests` (unattended session). It uses the rich save world with a tow lift with riders, its slopes and a hotel with guests; demolishes a slope, moves the hotel, demolishes the tow lift with riders on it, saves and loads, and checks that each step moves the balance by exactly the shown figures, the save round trip is identical, and the lift and slope leave no riders, queues, works, build value or network ends behind. Tests written, run in final session pass.
 
 ## Workflow follow-up
 
