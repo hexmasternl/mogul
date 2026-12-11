@@ -93,7 +93,10 @@ namespace Mogul.UI.Build
                 yield return new BuildPickerElement(Services, design.Id, design.Name, BuildCardCategory.Service);
             }
 
-            yield return new BuildPickerElement(Services, ParkingLotDesign.Id, ParkingLotDesign.Name, BuildCardCategory.Service);
+            foreach (var type in ParkingLotTypes.All)
+            {
+                yield return new BuildPickerElement(Services, type.Id, type.Name, BuildCardCategory.Service);
+            }
             yield return new BuildPickerElement(Services, SkiSchoolCatalogue.SkiGardenId, SkiSchoolCatalogue.GardenItem.Name, BuildCardCategory.Service);
             yield return new BuildPickerElement(Services, SkiSchoolCatalogue.SkiSchoolId, SkiSchoolCatalogue.SchoolItem.Name, BuildCardCategory.Service);
             foreach (var design in RetailCatalogue.All)

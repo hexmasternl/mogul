@@ -110,7 +110,7 @@ namespace Mogul.Presentation.Buildings.Services
 
         private void OnLotBuilt(Mogul.Simulation.Visitors.BuiltParkingLot lot)
         {
-            var view = ParkingLotView.Create(transform, Mogul.Simulation.Visitors.ParkingLotDesign.Name + " " + lot.Id);
+            var view = ParkingLotView.Create(transform, lot.Type.Name + " " + lot.Id);
             view.LotId = lot.Id;
             view.Build(_session.Field, lot.Centre, lot.YawDegrees, lot.SizeM);
             _lots.Add(view);

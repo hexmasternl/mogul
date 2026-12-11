@@ -517,7 +517,7 @@ namespace Mogul.Simulation.Session
 
                 foreach (var p in _s.ParkingLots.All)
                 {
-                    var name = ParkingLotDesign.Name + " " + p.Id;
+                    var name = p.Type.Name + " " + p.Id;
                     if (_s.ParkingLots.IsConnected(p.Id)) // only lots by a road take day visitors (design D4)
                     {
                         _lots.Add(new VisitorHome(VisitorHomeKind.ParkingLot, p.Id, p.Entrance, p.Capacity, 0.0, name));

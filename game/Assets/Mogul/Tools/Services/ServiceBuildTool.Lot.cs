@@ -20,6 +20,7 @@ namespace Mogul.Tools.Services
         public const float HandleSizePx = 44f;
         public const string HandleClass = "lot-handle";
         public const string NotConnectedText = "Not connected to a road";
+        public const string ConnectsText = "Connects to road";
 
         /// <summary>The corner signs in the lot's own frame (x right, y forward), in handle order.</summary>
         public static readonly float2[] CornerSigns = { new float2(-1f, -1f), new float2(1f, -1f), new float2(1f, 1f), new float2(-1f, 1f) };
@@ -27,10 +28,10 @@ namespace Mogul.Tools.Services
         private readonly VisualElement[] _handles = new VisualElement[4];
         private int _lotHandle = -1;
 
-        /// <summary>The size of the lot being placed, in metres (sides snapped to 5 m, 20 to 100 m).</summary>
+        /// <summary>The size of the lot being placed, in metres (sides snapped to 5 m, within the lot type's range).</summary>
         public float2 LotSize { get; private set; } = ParkingLotDesign.FootprintM;
 
-        /// <summary>Whether a road reaches the entrance of the lot being placed (or the lot is placed by a reachable road).</summary>
+        /// <summary>Whether the end of the entry road of the lot being placed is by a road reachable from the map edge.</summary>
         public bool LotConnected { get; private set; }
 
         /// <summary>The handles shown while placing a lot (null entries otherwise).</summary>
@@ -43,7 +44,7 @@ namespace Mogul.Tools.Services
         /// <summary>Sets the lot size directly (clamped and snapped) and checks the placement again.</summary>
         public void SetLotSize(float2 sizeM)
         {
-            LotSize = ParkingLotDesign.ClampSize(sizeM);
+            LotSize = LotType.ClampSize(sizeM);
             if (IsPlacingLot)
             {
                 Recheck();
@@ -63,7 +64,7 @@ namespace Mogul.Tools.Services
             var right = ServiceBuildingPlacement.ToWorld(float2.zero, YawDegrees, new float2(1f, 0f));
             var forward = ServiceBuildingPlacement.ToWorld(float2.zero, YawDegrees, new float2(0f, 1f));
             var d = map - opposite;
-            var size = ParkingLotDesign.ClampSize(new float2(math.dot(d, right) * sign.x, math.dot(d, forward) * sign.y));
+            var size = LotType.ClampSize(new float2(math.dot(d, right) * sign.x, math.dot(d, forward) * sign.y));
             LotSize = size;
             Centre = ServiceBuildingPlacement.ToWorld(opposite, YawDegrees, sign * size * 0.5f);
             Recheck();
@@ -72,18 +73,15 @@ namespace Mogul.Tools.Services
         private void ShowLot(GameSession session)
         {
             var roads = session.Roads;
-            var entrance = ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, new float2(0f, LotSize.y * 0.5f));
-            LotConnected = roads.IsReachable(entrance, InfrastructureTuning.LotConnectM);
+            var end = ParkingLotDesign.EntryRoadEndOf(Centre, YawDegrees, LotSize);
+            LotConnected = roads.IsReachable(end, InfrastructureTuning.LotConnectM);
+            Preview.Lot?.SetEntryRoadConnected(LotConnected);
             var spaces = ParkingLotDesign.SpacesOf(LotSize);
-            var figures = $"{LotSize.x:0} × {LotSize.y:0} m · {spaces} spaces · {ParkingLotDesign.CapacityOf(spaces)} visitors";
-            if (!LotConnected)
-            {
-                figures += " · " + NotConnectedText;
-            }
-
+            var connection = LotConnected ? ConnectsText : NotConnectedText;
+            var figures = $"{LotSize.x:0} × {LotSize.y:0} m · {spaces} spaces · {ParkingLotDesign.CapacityOf(spaces)} visitors · {connection}";
             StepBar.SetFigures(figures);
-            StepBar.SetState(Check.IsValid, Check.IsValid ? (LotConnected ? "Ready to place" : NotConnectedText) : UI.Build.Services.ServiceIssueText.Format(Check.Issue));
-            var quote = Check.IsValid ? session.QuoteParkingLot(Check, LotSize) : null;
+            StepBar.SetState(Check.IsValid, Check.IsValid ? connection : UI.Build.Services.ServiceIssueText.Format(Check.Issue));
+            var quote = Check.IsValid ? session.QuoteParkingLot(Check, LotSize, LotType.Id) : null;
             StepBar.SetPrice(quote, quote != null ? session.CanAfford(quote) : default);
             EnsureLotHandles();
         }

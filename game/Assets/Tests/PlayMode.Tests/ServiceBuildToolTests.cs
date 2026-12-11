@@ -133,13 +133,14 @@ namespace Mogul.Tests
             yield return NewGame();
             yield return StartTool();
             var cards = Tool.Picker.Cards.Children().ToList();
-            Assert.AreEqual(16, cards.Count, "three buildings, the parking lot (game-play-visitor-spawning), the ski garden and ski school (assets-ski-school), "
+            Assert.AreEqual(17, cards.Count, "three buildings, the two parking lots (game-play-parking-lot-upgrade), the ski garden and ski school (assets-ski-school), "
                                              + "the four retail buildings (game-play-ski-rental-and-shop), the three amenities (game-play-guest-amenities), "
                                              + "then road, bus stop and shuttle line (game-play-parking-roads-shuttle)");
-            Assert.AreSame(Tool.Picker.CardOf(InfrastructureBuildMode.RoadKey), cards[13]);
+            Assert.AreSame(Tool.Picker.CardOf(InfrastructureBuildMode.RoadKey), cards[14]);
             Assert.AreSame(Tool.Picker.CardOf(ServiceBuildTool.ParkingLotCard.Key), cards[3]);
-            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[4]);
-            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[5]);
+            Assert.AreSame(Tool.Picker.CardOf(ServiceBuildTool.LargeParkingLotCard.Key), cards[4]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[5]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[6]);
             Assert.AreSame(Tool.Picker.CardOf(Garage), cards[0]);
             Assert.AreSame(Tool.Picker.CardOf(Rescue), cards[1]);
             Assert.AreSame(Tool.Picker.CardOf(Medical), cards[2]);
