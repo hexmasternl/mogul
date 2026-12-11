@@ -1,7 +1,7 @@
 ## 1. Blender models
 
 - [x] 1.1 Write `art/blender/buildings/amenities/build_amenities.py` (mirroring `build_retail.py`): Lift pass office, Locker room and Toilet block with LOD0, LOD1 and a Heavy snow cap each, in the design §2 features, from the apartment kit, the shared palette and `MogulBuildingRoof` only
-- [ ] 1.2 Add the report (footprint fit, roof overhang ≤ 1.2 m, LOD0 ≤ 2,500 incl. cap, LOD1 ≤ 750, materials, floor at −0.25 forecourt) and get it to ALL OK
+- [x] 1.2 Add the report (footprint fit, roof overhang ≤ 1.2 m, LOD0 ≤ 2,500 incl. cap, LOD1 ≤ 750, materials, floor at −0.25 forecourt) and get it to ALL OK
 - [ ] 1.3 Render the review pictures (three-quarter Heavy, front, and the default game camera at 150 m beside a slope-side rental and the rescue station), check that each amenity can be named, and iterate on the look
 - [ ] 1.4 Export `Amenity_PassOffice.fbx`, `Amenity_Lockers.fbx` and `Amenity_Toilets.fbx` to `Content/Models/Buildings/Amenities/` and save `amenities.blend`, with the FBX import set to remap materials like retail
 
