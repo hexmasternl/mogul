@@ -107,8 +107,9 @@ namespace Mogul.Tests
             yield return NewStatisticsGame();
             Click(Menu.Pill, false);
             yield return Settle();
-            Send(PointerEnterEvent.GetPooled(), Menu.EntryButton(StatisticsPanel.EntryId));
-            Send(PointerMoveEvent.GetPooled(), Menu.EntryButton(StatisticsPanel.EntryId));
+            var entry = Menu.EntryButton(StatisticsPanel.EntryId);
+            var move = new Event { type = EventType.MouseMove, mousePosition = entry.worldBound.center }; // a pooled event without a source has no pointer
+            Send(PointerMoveEvent.GetPooled(move), entry);
             yield return Frames(2);
             Assert.IsFalse(Panel.IsOpen);
         }
