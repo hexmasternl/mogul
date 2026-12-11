@@ -1,5 +1,6 @@
 using System;
 using Mogul.Presentation.Terrain;
+using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Viewing;
 using Unity.Cinemachine;
 using Unity.Mathematics;
@@ -11,8 +12,7 @@ namespace Mogul.Presentation.Viewing
     /// The game camera (navigation design §1–7, spec camera-navigation). It owns the current and the target view: input
     /// changes the target, and the current view eases towards it, frame-rate independent. A drag or a two-finger
     /// gesture moves both at once, so the ground stays under the pointer. Every frame it applies the zoom and pitch
-    /// limits, keeps the target focus inside the play area and the target focus and heading inside the
-    /// <see cref="Bounds"/>, raises the pitch to keep the terrain clearance, and writes
+    /// limits, keeps the target focus on the map inside the map-edge margin, raises the pitch to keep the terrain clearance, and writes
     /// the <see cref="CinemachineCamera"/>'s transform for the Brain to render.
     /// </summary>
     [DefaultExecutionOrder(-100)] // LateUpdate before the CinemachineBrain reads the camera
@@ -72,17 +72,13 @@ namespace Mogul.Presentation.Viewing
 
         public bool IgnoreLimits { get; set; }
 
-        /// <summary>
-        /// Where the camera may look now: the focus rectangle and the heading arc. A new game starts with the
-        /// settings' start bounds; progression sets wider ones. Ignore limits turns them off too.
-        /// </summary>
-        public CameraBounds Bounds
-        {
-            get => _bounds ?? CameraBounds.Unbounded;
-            set => _bounds = value;
-        }
+        /// <summary>How far the focus stays inside the map's edge (m), from the camera settings.</summary>
+        public float MapEdgeMargin => _settings != null ? _settings.MapEdgeMargin : CameraSettingsAsset.DefaultMapEdgeMargin;
 
-        private CameraBounds? _bounds;
+        /// <summary>The loaded map's size (m, x and z); <see cref="MapAltitude.MapSize"/> before it is loaded.</summary>
+        public float2 MapSize => _loader != null && _loader.IsLoaded && _loader.Heights != null
+            ? new float2(_loader.Heights.WidthMetres, _loader.Heights.DepthMetres)
+            : new float2(MapAltitude.MapSize, MapAltitude.MapSize);
 
         public bool IsGrabbing => _grabbing;
 
@@ -372,13 +368,6 @@ namespace Mogul.Presentation.Viewing
                 _targetDistance = _distance;
             }
 
-            if (!IgnoreLimits)
-            {
-                // Turn only as far as the heading arc allows, so the focus does not swing about the grabbed point.
-                var wrapped = CameraRigMath.WrapHeading(_heading);
-                degrees = CameraRigMath.DeltaHeading(wrapped, Bounds.ClampHeading(wrapped + degrees));
-            }
-
             if (math.abs(degrees) > 1e-5f)
             {
                 var r = math.radians(degrees);
@@ -477,15 +466,8 @@ namespace Mogul.Presentation.Viewing
                 return;
             }
 
-            if (PlayArea.Current != null)
-            {
-                _targetFocus = PlayArea.Current.ClosestPointInside(_targetFocus);
-            }
-
-            var bounds = Bounds;
-            _targetFocus = bounds.ClampFocus(_targetFocus);
-            var heading = CameraRigMath.WrapHeading(_targetHeading);
-            _targetHeading += CameraRigMath.DeltaHeading(heading, bounds.ClampHeading(heading));
+            // The focus stays on the map (camera-navigation "The focus stays on the map"); the heading is free.
+            _targetFocus = CameraRigMath.ClampToMap(_targetFocus, MapSize, MapEdgeMargin);
         }
 
         private bool GroundUnder(float2 screen, out float3 point)

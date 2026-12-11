@@ -35,7 +35,6 @@ namespace Mogul.Tests
             Click(Q("new-game"));
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraDebug != null
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true } && CameraRig.Current != null, "Game scene");
-            Rig.Bounds = CameraBounds.Unbounded; // these tests move the focus into other areas
             yield return null;
             Click(HudButton(CameraDebugPanel.ToggleName), touch: true);
             yield return null;

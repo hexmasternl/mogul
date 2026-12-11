@@ -52,7 +52,6 @@ namespace Mogul.Tests
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraControlsPanel != null
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true } && CameraRig.Current != null, "Game scene");
             yield return Frames(3);
-            Rig.Bounds = CameraBounds.Unbounded; // these tests turn and pan past the start bounds
         }
 
         private IEnumerator MoveMouse(float2 to)

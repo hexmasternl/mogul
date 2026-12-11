@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace Mogul.Tests
 {
-    /// <summary>The play area confines the camera's focus through the rig (navigation task 3.5).</summary>
+    /// <summary>The play area no longer confines the camera: it roams locked land too (game-camera-free-movement 2.2).</summary>
     public sealed class CameraPlayAreaTests
     {
         /// <summary>The north edge of the placeholder start area <c>foot</c>.</summary>
@@ -53,37 +53,36 @@ namespace Mogul.Tests
             }
         }
 
-        /// <summary>
-        /// At the edge or just inside it: the easing ends within a few centimetres, and a released drag slides the focus
-        /// along the view ray onto the ground, about a metre towards the camera.
-        /// </summary>
-        private void AssertAtTheNorthEdge(string what)
-        {
-            var focus = Rig.View.Focus;
-            Assert.That(math.distance(_h.PlayArea.ClosestPointInside(focus), focus), Is.LessThan(0.05f), $"{what}: {focus} is in the play area");
-            Assert.That(focus.y, Is.InRange(FootNorthEdge - 2f, FootNorthEdge + 0.05f), $"{what}: {focus} is at the north edge");
-        }
-
         [UnityTest]
-        public IEnumerator PanningPastTheStartAreasEdge_StopsTheFocusAtTheEdge()
+        public IEnumerator PanIntoLockedLand()
         {
-            // Start below the edge: dragging the ground down moves the view north (uphill).
+            // Start below the start area's north edge: dragging the ground down moves the view north (uphill).
             Rig.SetView(new CameraView(new float2(2048f, FootNorthEdge - 100f), 0f, 40f, 350f));
             yield return null;
             yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 10);
             yield return _h.Settle();
-            AssertAtTheNorthEdge("stopped at the edge");
-
-            // The camera itself may stand outside; the mountain beyond the edge is on screen.
-            var beyond = new float3(2048f, Rig.GroundY(new float2(2048f, 1450f)), 1450f);
-            Assert.IsFalse(_h.PlayArea.Contains(beyond.xz));
-            var screen = _h.ScreenOf(beyond);
-            Assert.That(screen.x, Is.InRange(0f, _h.ScreenSize.x));
-            Assert.That(screen.y, Is.InRange(0f, _h.ScreenSize.y), "the scenery beyond the play area is shown");
+            var focus = Rig.View.Focus;
+            Assert.That(focus.y, Is.GreaterThan(FootNorthEdge + 100f), $"{focus} kept moving uphill past z = 1350 m");
+            Assert.IsFalse(_h.PlayArea.Contains(focus), $"{focus} is in land that is not yet bought");
         }
 
         [UnityTest]
-        public IEnumerator ADiagonalDragAgainstTheEdge_SlidesAlongIt()
+        public IEnumerator PanTowardsTheValley()
+        {
+            Rig.SetView(new CameraView(new float2(1980f, 1000f), 0f, 40f, 350f));
+            yield return null;
+            for (var i = 0; i < 300; i++)
+            {
+                Rig.KeyPan(new float2(0f, -1f), 1f / 30f);
+                Rig.Step(1f / 30f);
+            }
+
+            yield return _h.Settle();
+            Assert.That(Rig.View.Focus.y, Is.EqualTo(Rig.MapEdgeMargin).Within(0.05f), "kept moving south until the map edge");
+        }
+
+        [UnityTest]
+        public IEnumerator ADiagonalDragPastTheStartArea_IsNotHeldAtItsEdge()
         {
             Rig.SetView(new CameraView(new float2(1900f, FootNorthEdge - 1f), 0f, 40f, 350f));
             yield return null;
@@ -91,42 +90,19 @@ namespace Mogul.Tests
             // Down and to the left: the view moves north-east.
             yield return Drag(new float2(-_h.ScreenSize.x * 0.2f, -_h.ScreenSize.y * 0.2f), 2);
             yield return _h.Settle();
-            AssertAtTheNorthEdge("held at the edge");
-            Assert.That(Rig.View.Focus.x, Is.GreaterThan(before.x + 20f), "slid east along it");
+            Assert.That(Rig.View.Focus.y, Is.GreaterThan(FootNorthEdge + 20f), "moved north past the start area");
+            Assert.That(Rig.View.Focus.x, Is.GreaterThan(before.x + 20f), "and east");
         }
 
         [UnityTest]
-        public IEnumerator RevealingTheLowerSlopes_LetsTheFocusMoveUphill_WithoutAReload()
+        public IEnumerator RevealingAnArea_DoesNotChangeWhereTheCameraMayGo()
         {
-            Rig.SetView(new CameraView(new float2(2048f, FootNorthEdge - 100f), 0f, 40f, 350f));
-            yield return null;
-            yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 8);
+            Rig.SetView(new CameraView(new float2(2048f, 1600f), 0f, 40f, 350f));
             yield return _h.Settle();
-            Assert.That(Rig.View.Focus.y, Is.LessThanOrEqualTo(FootNorthEdge + 0.5f));
-
+            Assert.That(Rig.View.Focus.y, Is.EqualTo(1600f).Within(0.05f), "unrevealed land is open to the camera");
             Assert.IsTrue(_h.PlayArea.Reveal("lower-slopes"));
-            yield return Drag(new float2(0f, -_h.ScreenSize.y * 0.4f), 8);
             yield return _h.Settle();
-            Assert.That(Rig.View.Focus.y, Is.GreaterThan(FootNorthEdge + 50f), "past the old edge");
-            Assert.IsTrue(_h.PlayArea.Contains(Rig.View.Focus));
-        }
-
-        [UnityTest]
-        public IEnumerator IgnoreLimits_LetsTheFocusLeave_AndTurningItOffBringsItBack()
-        {
-            Rig.IgnoreLimits = true;
-            for (var i = 0; i < 360; i++)
-            {
-                Rig.KeyPan(new float2(0f, 1f), 1f / 30f);
-                yield return null;
-            }
-
-            yield return _h.Settle();
-            Assert.IsFalse(_h.PlayArea.Contains(Rig.View.Focus), $"the focus {Rig.View.Focus} left the play area");
-
-            Rig.IgnoreLimits = false;
-            yield return _h.Settle();
-AssertAtTheNorthEdge("back inside");
+            Assert.That(Rig.View.Focus.y, Is.EqualTo(1600f).Within(0.05f), "revealing moves nothing");
         }
     }
 }
