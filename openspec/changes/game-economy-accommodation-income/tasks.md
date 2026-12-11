@@ -42,4 +42,5 @@
 
 ## 7. Verification
 
-- [ ] 7.1 Play a new game: build a lift, a slope and a Small chalet and a Small guesthouse, open, and check that stay guests accept the default prices in the first week and accommodation income shows in the finance panel
+- [x] 7.1 Play a new game: build a lift, a slope and a Small chalet and a Small guesthouse, open, and check that stay guests accept the default prices in the first week and accommodation income shows in the finance panel
+  - Note: replaced by the automated EditMode test `AccommodationIncomeWeekTests` (unattended run, no manual play-through): the rich test world (T-bar, two slopes) builds a Small chalet and a Small guesthouse and a parking lot, opens, and runs the stay-guest arrivals of a first week at the start reputation; it asserts default prices (Tl 40 / Tl 35), at least one booked group at those prices, and accommodation income in the finance records. Tests written, run in final session pass.
