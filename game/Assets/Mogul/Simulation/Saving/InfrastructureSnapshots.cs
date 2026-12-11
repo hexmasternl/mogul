@@ -28,6 +28,28 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>The day the "Parking full" warning was last raised (-1: never).</summary>
         public long FullWarningDay = -1;
+
+        /// <summary>The parking fee (format 37, game-play-parking-lot-upgrade); -1 in an older save, which gets the default fee.</summary>
+        public int ParkingFeeTaler = -1;
+
+        /// <summary>The game day the fee drive-on counts are of (-1: none).</summary>
+        public long FeeDriveOnsDay = -1;
+
+        /// <summary>Cars that drove on because of the fee on <see cref="FeeDriveOnsDay"/>, resort-wide.</summary>
+        public int FeeDriveOns;
+
+        /// <summary>The same per lot.</summary>
+        public List<LotFeeDriveOnsSnapshot> LotFeeDriveOns = new List<LotFeeDriveOnsSnapshot>();
+
+        /// <summary>The day the "Parking too expensive" warning was last raised (-1: never).</summary>
+        public long TooExpensiveWarningDay = -1;
+    }
+
+    /// <summary>A lot's fee drive-ons on the saved day (format 37, game-play-parking-lot-upgrade).</summary>
+    public sealed class LotFeeDriveOnsSnapshot
+    {
+        public int Lot;
+        public int Count;
     }
 
     public sealed class RoadSnapshot
@@ -88,7 +110,7 @@ namespace Mogul.Simulation.Saving
         public int Lot;
         public int Bay;
 
-        /// <summary>0 driving in, 1 parked, 2 driving out, 3 driving through (game-play-main-road-cars).</summary>
+        /// <summary>0 driving in, 1 parked, 2 driving out, 3 driving through (game-play-main-road-cars), 4 turning away at a lot (format 37).</summary>
         public int State;
         public float Along;
         public double DepartAt;

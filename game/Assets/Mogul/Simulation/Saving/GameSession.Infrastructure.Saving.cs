@@ -17,6 +17,9 @@ namespace Mogul.Simulation.Session
             {
                 NextRoadId = Roads.NextId, NextStopId = Shuttle.NextStopId, NextLineId = Shuttle.NextLineId, MainRoad = true,
                 NoLotWarningDay = ParkingWarnings.LastNoLotDay, FullWarningDay = ParkingWarnings.LastFullDay,
+                TooExpensiveWarningDay = ParkingWarnings.LastTooExpensiveDay, ParkingFeeTaler = ParkingFees.FeeTaler,
+                FeeDriveOnsDay = ParkingFees.DriveOnsDay, FeeDriveOns = ParkingFees.ResortDriveOnsToday,
+                LotFeeDriveOns = ParkingFees.LotDriveOns.OrderBy(p => p.Key).Select(p => new LotFeeDriveOnsSnapshot { Lot = p.Key, Count = p.Value }).ToList(),
                 LegacyStub = Roads.Roads.Any(r => r.Fixed && r.Id == RoadNetwork.LegacyStubId),
             };
             foreach (var r in Roads.Roads)
@@ -183,6 +186,14 @@ namespace Mogul.Simulation.Session
             {
                 ParkingWarnings.LastNoLotDay = s.NoLotWarningDay;
                 ParkingWarnings.LastFullDay = s.FullWarningDay;
+                ParkingWarnings.LastTooExpensiveDay = s.TooExpensiveWarningDay;
+                // format 37 (game-play-parking-lot-upgrade 6.1): an older save has no fee (-1) and gets the default one
+                ParkingFees.Restore(s.ParkingFeeTaler < 0 ? ParkingFees.Balance.DefaultFeeTaler : s.ParkingFeeTaler, s.FeeDriveOnsDay, s.FeeDriveOns,
+                    (s.LotFeeDriveOns ?? new List<LotFeeDriveOnsSnapshot>()).Select(l => new KeyValuePair<int, int>(l.Lot, l.Count)));
+            }
+            else
+            {
+                ParkingFees.Clear();
             }
 
             Cars.Clear();

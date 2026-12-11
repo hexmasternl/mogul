@@ -44,7 +44,8 @@
 
 ## 6. Saving
 
-- [ ] 6.1 Bump the save format version. Save the lot type, per-lot and resort fee drive-ons today, the fee, the warning day and the `TurningAway` car state. Older lots get their type from their size and the default fee. Verify with round-trip tests for `parking-lots` *Round trip*, *Older save*, *Older big lot*, *Older small lot* and `parking-fees` *Round trip*, *Load after a warning*, *Older save*, and add the new format fixture.
+- [x] 6.1 Bump the save format version. Save the lot type, per-lot and resort fee drive-ons today, the fee, the warning day and the `TurningAway` car state. Older lots get their type from their size and the default fee. Verify with round-trip tests for `parking-lots` *Round trip*, *Older save*, *Older big lot*, *Older small lot* and `parking-fees` *Round trip*, *Load after a warning*, *Older save*, and add the new format fixture.
+  - Notes: took format 37 (identity migration step `V36ToV37`). `ParkingLotSnapshot.Type` (null in older saves: Large parking lot when a side is over 60 m, else Parking lot; the saved size is kept, not clamped to the type), and on `InfrastructureSnapshot` the fee (-1 in older saves: default fee), the fee drive-ons day, resort count and per-lot counts (`LotFeeDriveOns`) and `TooExpensiveWarningDay`; car state 4 is `TurningAway`. A save without an infrastructure snapshot resets the fee to the default. New fixture `v37.mgl` (a Parking lot, Tl 5 fee, three drive-ons, the warning day and a car turning away); the Refused fixtures were rewritten by `WriteFixtures` as at every version. Tests in `ParkingSaveTests` and `SaveMigrationTests`, written, run in final session pass.
 
 ## 7. Docs and integration
 

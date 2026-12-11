@@ -99,7 +99,7 @@ namespace Mogul.Simulation.Session
         {
             foreach (var lot in ParkingLots.All)
             {
-                s.ParkingLots.Add(new ParkingLotSnapshot { Id = lot.Id, Centre = new Vec2 { X = lot.Centre.x, Y = lot.Centre.y }, YawDegrees = lot.YawDegrees, Size = new Vec2 { X = lot.SizeM.x, Y = lot.SizeM.y } });
+                s.ParkingLots.Add(new ParkingLotSnapshot { Id = lot.Id, Centre = new Vec2 { X = lot.Centre.x, Y = lot.Centre.y }, YawDegrees = lot.YawDegrees, Size = new Vec2 { X = lot.SizeM.x, Y = lot.SizeM.y }, Type = lot.TypeId });
             }
 
             Visitors.CaptureInto(s);
@@ -110,8 +110,12 @@ namespace Mogul.Simulation.Session
             ParkingLots.Clear();
             foreach (var lot in s.ParkingLots ?? new System.Collections.Generic.List<ParkingLotSnapshot>())
             {
+                // format 37 (game-play-parking-lot-upgrade 6.1): an older lot gets its type from its size
+                var size = lot.Size == null ? (Unity.Mathematics.float2?)null : new Unity.Mathematics.float2(lot.Size.X, lot.Size.Y);
+                var type = Mogul.Simulation.Visitors.ParkingLotTypes.Find(lot.Type)?.Id
+                           ?? Mogul.Simulation.Visitors.ParkingLotTypes.ForOlderLot(size ?? Mogul.Simulation.Visitors.ParkingLotTypes.Small.DefaultSizeM).Id;
                 ParkingLots.Restore(lot.Id, new Unity.Mathematics.float2(lot.Centre.X, lot.Centre.Y), lot.YawDegrees,
-                    lot.Size == null ? (Unity.Mathematics.float2?)null : new Unity.Mathematics.float2(lot.Size.X, lot.Size.Y));
+                    size, type);
             }
 
             Visitors.RestoreFrom(s);

@@ -95,9 +95,12 @@ namespace Mogul.Simulation.Saving
         /// loads with 40 × 25 m lots, a free road to each lot the rules allow, a warning for each lot that stays unconnected and a
         /// parked car for every day visitor group already there). 36: adds the main road, car models and colours, cars driving
         /// through, the turned-away count, the parking warning days and the legacy stub marker (game-play-main-road-cars; an older
-        /// save loads with the main road, the stub kept where it is used and each car's model and colour drawn from its group).
+        /// save loads with the main road, the stub kept where it is used and each car's model and colour drawn from its group). 37:
+        /// adds each lot's type, the parking fee, the fee drive-ons today per lot and resort-wide, the "Parking too expensive"
+        /// warning day and the turning-away car state (game-play-parking-lot-upgrade; an older lot gets its type from its size and
+        /// an older save the default fee).
         /// </summary>
-        public const int Current = 36;
+        public const int Current = 37;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -480,7 +483,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36, V36ToV37 };
 
         public static int Count => Steps.Length;
 
@@ -993,5 +996,13 @@ namespace Mogul.Simulation.Saving
         /// changes nothing.
         /// </summary>
         private static JObject V35ToV36(JObject body) => body;
+
+        /// <summary>
+        /// Version 37 saves each lot's type, the parking fee, the fee drive-ons today, the "Parking too expensive" warning day
+        /// and the turning-away car state (game-play-parking-lot-upgrade task 6.1). An older save has none: the restore gives
+        /// each lot the type its size fits (Large parking lot when a side is over 60 m) and the default fee, so the step
+        /// changes nothing.
+        /// </summary>
+        private static JObject V36ToV37(JObject body) => body;
     }
 }
