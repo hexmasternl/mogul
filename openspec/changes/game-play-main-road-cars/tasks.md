@@ -33,5 +33,5 @@
 
 ## 6. Docs and integration
 
-- [ ] 6.1 Update `docs/visitors.md` §6 (main road with two ends, choosing a lot on entering, drive-through, turned-away visitors, warnings, day groups of 1 to 8) and `docs/accomodations.md` (Getting there). Verify that both match the specs.
+- [x] 6.1 Update `docs/visitors.md` §6 (main road with two ends, choosing a lot on entering, drive-through, turned-away visitors, warnings, day groups of 1 to 8) and `docs/accomodations.md` (Getting there). Verify that both match the specs.
 - [ ] 6.2 Play a season day in a new game: build a road from the main road to a 40 × 25 m lot by touch alone, and let a busy day fill it. Verify that cars come from both ends in several models and colours, that the lot fills, that later cars drive through, that one "Parking full" warning appears with a working Show me, and that saving and loading mid-morning keeps every car in place.
