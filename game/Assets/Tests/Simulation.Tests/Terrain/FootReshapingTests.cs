@@ -123,6 +123,15 @@ namespace Mogul.Tests.Terrain
             Assert.AreEqual(MapRegion.Valley, off.Classify(2048f, oldEdge - 40f));
             Assert.AreEqual(MapRegion.Apron, on.Classify(2048f, oldEdge - 40f), "40 m below the old edge is now apron");
             Assert.AreEqual(MapRegion.Valley, on.Classify(2048f, oldEdge - 100f));
+
+            // The edge never moves south of FootValleyEdgeMinZ (the main road's valley-floor strip).
+            var floored = new MapRegions(new BaseMapSettings { FootValleyShift = 80f, FootValleyEdgeMinZ = 480f });
+            for (var x = 0f; x <= 4096f; x += 16f)
+            {
+                var expected = math.max(on.ValleyEdgeZ(x), math.min(off.ValleyEdgeZ(x), 480f));
+                Assert.AreEqual(expected, floored.ValleyEdgeZ(x), 1e-3f, $"floored edge at x {x}");
+                Assert.GreaterOrEqual(floored.ValleyEdgeZ(x), math.min(off.ValleyEdgeZ(x), 480f) - 1e-3f);
+            }
         }
 
         [Test]

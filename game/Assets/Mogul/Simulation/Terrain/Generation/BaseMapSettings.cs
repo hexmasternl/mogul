@@ -73,6 +73,12 @@ namespace Mogul.Simulation.Terrain.Generation
         /// <summary>How far south the valley edge moves across the band, in metres (at most 80).</summary>
         public float FootValleyShift = 0f;
 
+        /// <summary>
+        /// The shift never moves the valley edge south of this z (metres), so a valley-floor strip stays free for the
+        /// main road along the foot (game-play-main-road-cars, z 465 m). 0: no limit.
+        /// </summary>
+        public float FootValleyEdgeMinZ = 0f;
+
         /// <summary>Steepest grade of the new climb from the apron up to the top line.</summary>
         public float FootTargetGradeDegrees = 22f;
 

@@ -31,6 +31,7 @@ MonoBehaviour:
     FootTopZ: 1540
     FootTopBlend: 60
     FootValleyShift: 80
+    FootValleyEdgeMinZ: 480
     FootTargetGradeDegrees: 18
     FootJoinBlend: 12
     FootDetailAmplitude: 0

@@ -82,8 +82,19 @@ namespace Mogul.Tests
             var valleyCentre = new Vector3(x, 0f, regions.ValleyEdgeZ(x) * 0.5f);
             Assert.That(loader.AltitudeAt(valleyCentre), Is.EqualTo(MapAltitude.ValleyFloor).Within(15f));
 
-            var apron = new Vector3(x, 0f, regions.ValleyEdgeZ(x) + loader.Map.Settings.Settings.ApronDepth * 0.5f);
-            Assert.That(loader.Heights.SteepnessAt(apron.x, apron.z), Is.LessThanOrEqualTo(10f));
+            // The apron outside the start area: the foot there was reshaped into a longer climb from about 120 m above
+            // the valley edge (game-terrain-gentler-mountain-foot), so the gentle apron is measured along the whole strip.
+            var gentle = 0f;
+            for (var ax = loader.Map.Settings.Settings.EdgeMargin; ax <= MapAltitude.MapSize - loader.Map.Settings.Settings.EdgeMargin; ax += 50f)
+            {
+                var az = regions.ValleyEdgeZ(ax) + loader.Map.Settings.Settings.ApronDepth * 0.5f;
+                if (loader.Heights.SteepnessAt(ax, az) <= 10f)
+                {
+                    gentle += 50f;
+                }
+            }
+
+            Assert.That(gentle, Is.GreaterThanOrEqualTo(400f), "metres of apron at 10° or gentler halfway up");
         }
 
         /// <summary>

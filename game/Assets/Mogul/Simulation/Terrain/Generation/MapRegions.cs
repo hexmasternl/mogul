@@ -25,8 +25,15 @@ namespace Mogul.Simulation.Terrain.Generation
             _edgeNoiseOffset = rng.NextFloat(-5000f, 5000f);
         }
 
-        /// <summary>Z of the line where the valley floor ends and the apron begins, with the foot shift applied.</summary>
-        public float ValleyEdgeZ(float x) => BaseValleyEdgeZ(x) - FootShift(x);
+        /// <summary>
+        /// Z of the line where the valley floor ends and the apron begins, with the foot shift applied; the shift
+        /// never takes the edge south of <c>FootValleyEdgeMinZ</c>, which keeps a valley-floor strip for the main road.
+        /// </summary>
+        public float ValleyEdgeZ(float x)
+        {
+            var unshifted = BaseValleyEdgeZ(x);
+            return math.max(unshifted - FootShift(x), math.min(unshifted, _settings.FootValleyEdgeMinZ));
+        }
 
         /// <summary>
         /// The valley edge before the foot reshaping moved it: the line the mountain is shaped from, so the
