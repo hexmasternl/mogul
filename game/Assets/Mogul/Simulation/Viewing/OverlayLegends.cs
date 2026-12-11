@@ -27,6 +27,9 @@ namespace Mogul.Simulation.Viewing
             ["valid"] = (0x23863a, 0x4cc265),
             ["gold"] = (0xf5b942, 0xf5b942),
             ["ink"] = (0x0d2a4a, 0xe4eefa),
+            ["road"] = (0x2b3644, 0x4f5d70),
+            ["service-road"] = (0xb86e12, 0xe0962a),
+            ["overlay-dim"] = (0x0d2a4a, 0x03080f),
         };
 
         public static float4 Day(string token, float opacity) => WithOpacity(Hex(Values[token].Day), opacity);

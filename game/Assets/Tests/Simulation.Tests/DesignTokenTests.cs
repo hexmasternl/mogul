@@ -121,6 +121,45 @@ namespace Mogul.Tests
         }
 
         [Test]
+        public void TheRoadsOverlayTokens_AreThemed_AndRoadStandsOutAgainstSnow()
+        {
+            var colours = (JObject)Tokens["color"];
+            foreach (var token in new[] { "road", "service-road", "overlay-dim" })
+            {
+                foreach (var theme in new[] { "day", "night" })
+                {
+                    Assert.IsNotNull(colours[token]?[theme], $"{token} {theme} (game-ui-roads-overlay 1.1)");
+                }
+            }
+
+            foreach (var theme in new[] { "day", "night" })
+            {
+                var contrast = Contrast((string)colours["road"]![theme], (string)colours["snow"]![theme]);
+                Assert.GreaterOrEqual(contrast, 3.0, $"road against snow ({theme}): {contrast:0.00}:1");
+            }
+        }
+
+        /// <summary>WCAG contrast ratio of two <c>#rrggbb</c> colours.</summary>
+        private static double Contrast(string a, string b)
+        {
+            var la = Luminance(a);
+            var lb = Luminance(b);
+            return (System.Math.Max(la, lb) + 0.05) / (System.Math.Min(la, lb) + 0.05);
+        }
+
+        private static double Luminance(string hex)
+        {
+            var rgb = System.Convert.ToUInt32(hex.TrimStart('#'), 16);
+            double Channel(int shift)
+            {
+                var c = ((rgb >> shift) & 0xff) / 255.0;
+                return c <= 0.03928 ? c / 12.92 : System.Math.Pow((c + 0.055) / 1.055, 2.4);
+            }
+
+            return 0.2126 * Channel(16) + 0.7152 * Channel(8) + 0.0722 * Channel(0);
+        }
+
+        [Test]
         public void ParserReadsTheColourTable()
         {
             // Guards against the parser silently matching nothing after a layout change in the doc.

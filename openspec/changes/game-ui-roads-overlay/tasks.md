@@ -2,7 +2,8 @@
 
 ## 1. Tokens and icon
 
-- [ ] 1.1 Add the `road`, `service-road` and `overlay-dim` tokens with Day and Night values to `design-system/tokens.json`, document them in `design-system/mogul-design.md`, regenerate the USS tokens, and add the `hud-icon--road` icon and its USS class (design §5). Verify with an edit-mode test that both themes define the three tokens and that `road` has a contrast ratio of at least 3:1 against `snow` in each theme.
+- [x] 1.1 Add the `road`, `service-road` and `overlay-dim` tokens with Day and Night values to `design-system/tokens.json`, document them in `design-system/mogul-design.md`, regenerate the USS tokens, and add the `hud-icon--road` icon and its USS class (design §5). Verify with an edit-mode test that both themes define the three tokens and that `road` has a contrast ratio of at least 3:1 against `snow` in each theme.
+  - Notes: `road` #2b3644 / #4f5d70 (about 12:1 and 6.7:1 against `snow`), `service-road` #b86e12 / #e0962a (amber), `overlay-dim` #0d2a4a / #03080f (a dark tint in both themes, since Night `ink` is light; used at 25 %). USS regenerated with `-executeMethod Mogul.Editor.Tokens.TokenStylesheetGenerator.GenerateMenu`. Icons `road.svg` and `service-road.svg` with `hud-icon--road` and `hud-icon--service-road`; the three tokens also go into `OverlayTokens.Values` (kept in step with the USS by an existing test). Test `DesignTokenTests.TheRoadsOverlayTokens_AreThemed_AndRoadStandsOutAgainstSnow`; tests written, run in final session pass.
 
 ## 2. Simulation side
 
