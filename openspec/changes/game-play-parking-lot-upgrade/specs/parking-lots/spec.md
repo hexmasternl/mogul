@@ -1,0 +1,168 @@
+## MODIFIED Requirements
+
+### Requirement: Parking lot in the Services build row
+
+The Services build row SHALL offer two parking lot types next to the service buildings: **Parking lot** and **Large parking lot**, each with its own build card, thumbnail, facts (spaces at its default size and its size range, and that it stands in the valley) and price. Choosing either MUST start the same placement flow as the service buildings: a preview on the terrain, move and rotate by mouse, touch and keyboard, with on-screen Rotate left and Rotate right buttons, validity feedback, trees to be removed marked, and explicit Confirm and Cancel buttons of at least 44 × 44 reference pixels. The preview MUST also show resize handles at its corners, of at least 44 × 44 reference pixels, that are dragged by mouse or touch.
+
+#### Scenario: Place by touch
+- **WHEN** the player taps Build, Services, Parking lot, drags the preview to a flat valley spot and taps Confirm
+- **THEN** a parking lot is built there
+
+#### Scenario: Two cards
+- **WHEN** the player opens the Services build row
+- **THEN** it shows a Parking lot card and a Large parking lot card, each with its own picture, price and facts
+
+#### Scenario: Resize by touch
+- **GIVEN** a parking lot preview of 40 × 25 m
+- **WHEN** the player drags a corner handle outward by 20 m along the long side
+- **THEN** the preview becomes 60 × 25 m and shows its new number of spaces and price
+
+#### Scenario: Rotate by touch
+- **GIVEN** a parking lot preview
+- **WHEN** the player taps Rotate right twice
+- **THEN** the preview, with its entry road, turns 30° clockwise
+
+#### Scenario: Cancel
+- **WHEN** the player cancels the parking lot preview
+- **THEN** nothing is built and no tree is removed
+
+### Requirement: Footprint, placement and capacity
+
+A parking lot SHALL be sized by the player in 5 m steps within its type's range: a Parking lot 20 to 60 m per side, starting at 40 × 25 m; a Large parking lot 50 to 150 m per side, starting at 80 × 50 m. Both types MUST hold 0.06 car spaces per m² of area (one per 16⅔ m²), rounded down, and take up to 2.5 day visitors a day per space, rounded down. A lot, with its entry road, MUST stand fully inside the valley region on ground no steeper than 5°, and MUST NOT overlap another building, lift station, slope or bus stop. The lot surface MUST NOT overlap a road; its entry road MAY overlap a road.
+
+#### Scenario: Default size
+- **WHEN** the player places a Parking lot without resizing it
+- **THEN** it is 40 × 25 m with 60 spaces and takes up to 150 day visitors a day
+
+#### Scenario: Default large size
+- **WHEN** the player places a Large parking lot without resizing it
+- **THEN** it is 80 × 50 m with 240 spaces and takes up to 600 day visitors a day
+
+#### Scenario: Size limits
+- **WHEN** the player drags a corner handle of a Parking lot beyond 60 m or below 20 m on a side
+- **THEN** that side stops at 60 m or 20 m
+
+#### Scenario: Large size limits
+- **WHEN** the player drags a corner handle of a Large parking lot beyond 150 m or below 50 m on a side
+- **THEN** that side stops at 150 m or 50 m
+
+#### Scenario: Too steep
+- **WHEN** the player moves the preview onto ground steeper than 5°
+- **THEN** the preview shows as invalid with the reason "Too steep" and Confirm is disabled
+
+#### Scenario: Entry road onto a road
+- **WHEN** the player places a lot whose entry road ends on top of a road
+- **THEN** the preview is valid
+
+### Requirement: Looks like a parking lot
+
+A built parking lot SHALL be shown as a paved area of its size with marked parking bays and an entrance sign, in the design system's palette, with a parked car in one bay for every day visitor group parked there. The surface MUST lie at least 0.5 m above the ground everywhere under it, with a kerb along its edge down to the ground, so no terrain shows through it on any ground the lot may stand on. An entry road, drawn like a road, MUST lead 8 m out of the middle of the lot's front edge, with a ramp from the ground at the road up to the surface. Cars MUST drive in and out over the ramp and stand at surface height. The surface, kerb and ramp MUST carry snow like the ground around them.
+
+#### Scenario: Built lot
+- **WHEN** a parking lot is built
+- **THEN** a raised, kerbed area of its size with marked bays, an entrance sign, an entry road and a ramp is shown at the placed spot
+
+#### Scenario: No terrain through the surface
+- **GIVEN** a 100 × 60 m Large parking lot built on uneven ground of up to 5°
+- **WHEN** the surface is checked against the ground at every 1 m
+- **THEN** the surface is at least 0.5 m above the ground at every point
+
+#### Scenario: Over the ramp
+- **WHEN** a car drives from the road to its bay
+- **THEN** it drives along the entry road, up the ramp and stands in its bay at surface height
+
+#### Scenario: Cars in the bays
+- **GIVEN** a lot where 12 day visitor groups have parked
+- **WHEN** the player looks at the lot
+- **THEN** 12 cars stand in its bays
+
+### Requirement: Parking lot costs
+
+Building a parking lot SHALL cost its type's fixed base price plus its type's price per space times its spaces, quoted before Confirm, and a built lot MUST have its type's running cost per space per game hour, booked as snow clearing. A Large parking lot MUST cost more to build than a Parking lot of its default size, and MUST have a higher running cost per space.
+
+#### Scenario: Charged on confirm
+- **WHEN** the player confirms a Parking lot
+- **THEN** its price per space times its spaces is taken from the balance
+
+#### Scenario: Large lot price
+- **GIVEN** the balance file gives the Large parking lot a base of Tl 60,000 and Tl 650 per space
+- **WHEN** the player confirms a default 80 × 50 m Large parking lot
+- **THEN** Tl 216,000 is taken from the balance
+
+#### Scenario: Bigger lot costs more to run
+- **GIVEN** a 60-space Parking lot and a 120-space Parking lot
+- **WHEN** the running costs of a game hour are booked
+- **THEN** the 120-space lot costs twice as much as the 60-space lot
+
+### Requirement: Parking lots are saved
+
+Built parking lots SHALL be saved with the game, with their type, position, rotation and size, and restored on load. A lot from a save made before lots could be sized MUST load as a 40 × 25 m Parking lot with 60 spaces. A lot from a save made before lot types existed MUST keep its size and place, and load as a Large parking lot when a side is over 60 m, otherwise as a Parking lot, even when its size lies outside the range of its type.
+
+#### Scenario: Round trip
+- **WHEN** the player builds a 90 × 60 m Large parking lot, saves and loads
+- **THEN** a Large parking lot stands at the same place with the same rotation and size
+
+#### Scenario: Older save
+- **WHEN** a save with a parking lot from before lots could be sized is loaded
+- **THEN** the lot is a 40 × 25 m Parking lot with 60 spaces
+
+#### Scenario: Older big lot
+- **WHEN** a save from before lot types with a 100 × 40 m lot is loaded
+- **THEN** the lot is a 100 × 40 m Large parking lot with 240 spaces
+
+#### Scenario: Older small lot
+- **WHEN** a save from before lot types with a 60 × 30 m lot is loaded
+- **THEN** the lot is a 60 × 30 m Parking lot
+
+### Requirement: Road connection
+
+A parking lot SHALL be connected when the end of its entry road lies within 5 m of a road that is reachable by road from the map edge. While the lot is being placed, the preview MUST show the entry road in the valid tint with the hint "Connects to road" when it would be connected, and the hint "Not connected to a road" otherwise; the hint text MUST always be shown so colour is not the only signal. A lot that is not connected MUST still be buildable, but its details panel MUST say "Not connected to a road", and it takes no day visitors.
+
+#### Scenario: Connects in the preview
+- **WHEN** the player moves the preview so the end of its entry road is 3 m from a road reachable from the map edge
+- **THEN** the entry road shows in the valid tint and the step bar shows "Connects to road"
+
+#### Scenario: Wrong side
+- **GIVEN** a lot preview whose back edge touches a road and whose entry road points away from it, 30 m from any road
+- **WHEN** the player looks at the preview
+- **THEN** it shows "Not connected to a road", and after tapping Rotate right twelve times (180°) it shows "Connects to road"
+
+#### Scenario: Built away from the roads
+- **WHEN** the player places a lot whose entry road ends 50 m from the nearest road
+- **THEN** the preview shows "Not connected to a road" and Confirm stays enabled
+
+#### Scenario: Connecting later
+- **GIVEN** a lot that is not connected
+- **WHEN** the player builds a road from the main road to the end of its entry road
+- **THEN** the lot is connected and takes day visitors from the next morning
+
+### Requirement: Older lots are connected on load
+
+When a save from before lots could be connected is loaded, every parking lot that is not connected SHALL get a free road from the end of its entry road to the nearest point of the road network, when such a road meets the road placement rules. A lot that still cannot be connected MUST raise one Warning notification naming it, with Show me.
+
+#### Scenario: Free road
+- **GIVEN** an older save with a lot 80 m from the main road over flat open valley floor
+- **WHEN** the save is loaded
+- **THEN** a road joins the end of the lot's entry road to the main road and the balance is unchanged
+
+#### Scenario: Cannot connect
+- **GIVEN** an older save with a lot whose entry road is boxed in by hotels
+- **WHEN** the save is loaded
+- **THEN** one Warning notification says the lot is not connected to a road, with Show me at the lot
+
+### Requirement: Parking lot details
+
+Selecting a parking lot SHALL open a details panel with its type, its size, its spaces, the cars parked now, the day visitors it took today, whether it is connected to a road, its parking fee income today, and the cars that drove on today because of the fee. The panel MUST have a **Parking fee** button of at least 44 × 44 reference pixels that opens the Lift passes panel at its Parking section.
+
+#### Scenario: Open by tap
+- **WHEN** the player taps a connected 60-space Parking lot with 20 cars parked
+- **THEN** the panel shows "Parking lot", 60 spaces, 20 cars parked and "Connected"
+
+#### Scenario: Fee figures
+- **GIVEN** a lot where 30 cars paid a Tl 3 fee today and 4 cars drove on because of the fee
+- **WHEN** the player opens its details
+- **THEN** the panel shows fee income Tl 90 today and 4 cars driven on because of the fee
+
+#### Scenario: Parking fee button
+- **WHEN** the player taps Parking fee in a lot's details panel
+- **THEN** the Lift passes panel opens with the Parking section in view
