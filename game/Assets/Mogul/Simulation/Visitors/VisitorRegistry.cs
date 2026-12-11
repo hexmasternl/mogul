@@ -298,6 +298,22 @@ namespace Mogul.Simulation.Visitors
 
         public event Action Changed;
 
+        /// <summary>The visitors present in the resort now: every visitor that has arrived (not Expected). Allocates nothing.</summary>
+        public int CountPresent()
+        {
+            var n = 0;
+            for (var i = 1; i < _visitors.Count; i++)
+            {
+                var v = _visitors[i];
+                if (v != null && v.Id == i && v.State != VisitorState.Expected)
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
         public Visitor Find(int id) => id > 0 && id < _visitors.Count ? _visitors[id] : null;
 
         public VisitorGroup FindGroup(int id) => id > 0 && id < _groups.Count ? _groups[id] : null;

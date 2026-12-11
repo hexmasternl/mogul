@@ -23,11 +23,15 @@ namespace Mogul.UI.Details
 
         private readonly Func<GameSession> _session;
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public AmenityDetailsContent(Func<GameSession> session, int amenityId)
         {
             _session = session;
             AmenityId = amenityId;
             Root = new VisualElement { name = "amenity-details" };
+            Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Amenity, amenityId), true);
             Facts = new StructureFactsBlock(Root, Structure);
             Kind = Amenity?.Kind ?? AmenityKind.Toilets;
             switch (Kind)

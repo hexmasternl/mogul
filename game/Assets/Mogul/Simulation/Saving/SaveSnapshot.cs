@@ -52,6 +52,12 @@ namespace Mogul.Simulation.Saving
         /// <summary>The finance records (format 24, game-play-finance-panel); null in older saves: empty records.</summary>
         public FinanceSnapshot Finance;
 
+        /// <summary>The statistics history (format 38, game-play-statistics-panel); null in older saves: empty history.</summary>
+        public StatisticsSnapshot Statistics;
+
+        /// <summary>Build values, slopes emptying for demolition and the next ids (format 39, game-play-demolish-move-structures); null in older saves: no build values (price-list fallback), nothing emptying.</summary>
+        public DemolitionSnapshot Demolition;
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>

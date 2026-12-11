@@ -34,6 +34,9 @@ namespace Mogul.Simulation.Session
         [Mogul.Simulation.Saving.NotSaved("Carries the price of the build just charged to RecordBuilt within the same build call.")]
         private long _pendingBuildCostTaler;
 
+        [Mogul.Simulation.Saving.NotSaved("Carries the build value (price without clearing) just charged to RecordBuilt within the same build call.")]
+        private long _pendingBuildValueTaler;
+
         /// <summary>The resort's money (Taler), read from and written to <see cref="Ledger"/>.</summary>
         public long BalanceTaler
         {
@@ -274,6 +277,7 @@ namespace Mogul.Simulation.Session
 
             var charged = Ledger.Charge(fresh, FinanceCategory.Construction);
             _pendingBuildCostTaler = charged.IsOk ? fresh.TotalTaler : 0;
+            _pendingBuildValueTaler = charged.IsOk ? fresh.TotalTaler - fresh.PartTaler(QuotePartKind.Clearing) : 0;
             return charged;
         }
     }

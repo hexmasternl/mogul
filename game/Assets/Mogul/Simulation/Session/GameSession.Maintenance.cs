@@ -10,7 +10,16 @@ namespace Mogul.Simulation.Session
         private MechanicPool _mechanics;
 
         /// <summary>Lift condition, breakdowns and mechanics.</summary>
-        public MaintenanceSystem Maintenance => _maintenance ??= new MaintenanceSystem(this);
+        public MaintenanceSystem Maintenance => _maintenance ??= CreateMaintenance();
+
+        /// <summary>The maintenance system, with its stops counted as lift-stopped complaints (game-play-statistics-panel).</summary>
+        private MaintenanceSystem CreateMaintenance()
+        {
+            var maintenance = new MaintenanceSystem(this);
+            maintenance.LiftBrokeDown += OnLiftStopped;
+            maintenance.LiftClosedForSafety += OnLiftStopped;
+            return maintenance;
+        }
 
         /// <summary>The resort-wide mechanic pool: hiring and dismissing (game-play-mechanic-pool).</summary>
         public MechanicPool Mechanics => _mechanics ??= new MechanicPool(this);

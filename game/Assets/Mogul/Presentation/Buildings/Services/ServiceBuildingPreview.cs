@@ -32,7 +32,10 @@ namespace Mogul.Presentation.Buildings.Services
 
         public ServiceBuildingView View { get; private set; }
 
-        public string DesignId => Lot != null ? Mogul.Simulation.Visitors.ParkingLotDesign.Id : View != null ? View.DesignId : null;
+        public string DesignId => Lot != null ? LotTypeId ?? Mogul.Simulation.Visitors.ParkingLotDesign.Id : View != null ? View.DesignId : null;
+
+        /// <summary>The lot type drawn (game-play-parking-lot-upgrade; null: the Parking lot).</summary>
+        public string LotTypeId { get; set; }
 
         /// <summary>The parking lot drawn instead of a building (null for service buildings).</summary>
         public ParkingLotView Lot { get; private set; }

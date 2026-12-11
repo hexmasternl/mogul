@@ -19,11 +19,15 @@ namespace Mogul.UI.Details
     {
         private readonly Func<GameSession> _session;
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public LiftDetailsContent(Func<GameSession> session, int liftId)
         {
             _session = session;
             LiftId = liftId;
             Root = new VisualElement { name = "lift-details" };
+            Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, liftId), false);
             Facts = new StructureFactsBlock(Root, new StructureRef(StructureKind.Lift, liftId));
             LengthLabel = DetailsRows.Row(Root, "Length", "lift-length");
             CapacityLabel = DetailsRows.Row(Root, "Capacity", "lift-capacity");

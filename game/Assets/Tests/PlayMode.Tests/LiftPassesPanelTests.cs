@@ -334,7 +334,7 @@ namespace Mogul.Tests
                 Assert.Greater(Panel.Scroll.scrollOffset.y, before, "the mouse wheel scrolls the body");
                 Panel.Scroll.scrollOffset = new Vector2(0f, 100000f);
                 yield return Frames(3);
-                var last = Panel.PercentPlusButton(PricePeriod.Low).worldBound;
+                var last = Panel.ParkingPlusButton.worldBound; // the Parking section is last (game-play-parking-lot-upgrade)
                 Assert.LessOrEqual(last.yMax, Panel.Scroll.contentViewport.worldBound.yMax + 1f, "the last row scrolls into view");
                 Capture(texture, $"lift-passes-{width}x{height}-scale{scales[scales.Count - 1]}-scrolled");
             }

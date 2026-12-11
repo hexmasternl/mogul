@@ -15,15 +15,15 @@ namespace Mogul.Simulation.Session
         /// <summary>The hourly running cost of roads, bus stops and buses.</summary>
         public double InfrastructureRunningCostPerHourTaler(Mogul.Simulation.Economy.PriceList prices) => RoadRunningCostPerHourTaler(prices) + Shuttle.RunningCostPerHourTaler(prices);
 
-        /// <summary>Whether a lot's entrance is within 5 m of a road reachable from the map edge (design D4).</summary>
+        /// <summary>Whether the end of a lot's entry road is within 5 m of a road reachable from the map edge (design D4).</summary>
         public bool IsLotConnected(BuiltParkingLot lot) => lot != null && ParkingLots.IsConnected(lot.Id);
 
         /// <summary>Recomputes which lots are connected to the road network.</summary>
         public void UpdateLotConnections() =>
-            ParkingLots.UpdateConnections(lot => Roads.IsReachable(lot.Entrance, InfrastructureTuning.LotConnectM));
+            ParkingLots.UpdateConnections(lot => Roads.IsReachable(lot.EntryRoadEnd, InfrastructureTuning.LotConnectM));
 
         /// <summary>
-        /// Lays a free straight road from a lot's entrance to the nearest reachable road point when it meets the road
+        /// Lays a free straight road from the end of a lot's entry road to the nearest reachable road point when it meets the road
         /// rules (design, migration plan); true when the lot is connected afterwards.
         /// </summary>
         public bool TryConnectLotForFree(BuiltParkingLot lot)
@@ -33,12 +33,12 @@ namespace Mogul.Simulation.Session
                 return lot != null;
             }
 
-            if (!Roads.Nearest(lot.RoadEnd, out var point, out _, out _, true))
+            if (!Roads.Nearest(lot.EntryRoadEnd, out var point, out _, out _, true))
             {
                 return false;
             }
 
-            var points = new[] { point, lot.RoadEnd };
+            var points = new[] { point, lot.EntryRoadEnd };
             if (!CheckRoad(points).IsValid)
             {
                 return false;
@@ -57,6 +57,9 @@ namespace Mogul.Simulation.Session
                 {
                     _cars = new CarSystem();
                     _cars.DroveThrough += OnDroveThrough;
+                    _cars.Parked += OnCarParked;
+                    _cars.Fees = ParkingFees;
+                    _cars.LiftCount = () => Lifts.Count;
                 }
 
                 return _cars;
@@ -66,11 +69,45 @@ namespace Mogul.Simulation.Session
         [Mogul.Simulation.Saving.NotSaved("Saved by hand in the infrastructure snapshot (cars).")]
         private CarSystem _cars;
 
+        /// <summary>The resort's parking fee and today's fee drive-ons (game-play-parking-lot-upgrade D4).</summary>
+        public ParkingFees ParkingFees => _parkingFees ??= new ParkingFees(Balance.Parking);
+
+        [Mogul.Simulation.Saving.NotSaved("Saved by hand in the infrastructure snapshot.")]
+        private ParkingFees _parkingFees;
+
+        /// <summary>Sets the parking fee (limited to the balance file's limits) and returns the fee set.</summary>
+        public int SetParkingFee(int taler) => ParkingFees.SetFee(taler);
+
+        /// <summary>Cars that drove on at <paramref name="lotId"/> because of the fee today (game day of the calendar).</summary>
+        public int FeeDriveOnsToday(int lotId) => ParkingFees.DriveOnsAt(lotId, Mogul.Simulation.Visitors.VisitorSystem.DayOf(Calendar.GameSeconds));
+
+        /// <summary>Cars that drove on because of the fee today, resort-wide.</summary>
+        public int ResortFeeDriveOnsToday => ParkingFees.ResortDriveOns(Mogul.Simulation.Visitors.VisitorSystem.DayOf(Calendar.GameSeconds));
+
+        /// <summary>A car reached its bay: it pays the parking fee once, booked as Parking income with the lot (D7).</summary>
+        private void OnCarParked(Car car)
+        {
+            var fee = ParkingFees.FeeTaler;
+            var lot = ParkingLots.Find(car.LotId);
+            if (fee <= 0 || lot == null)
+            {
+                return;
+            }
+
+            Ledger.Receive(fee, Mogul.Simulation.Economy.Finance.FinanceCategory.Parking, lot.Structure);
+        }
+
         /// <summary>A car found no lot with room: its group is turned away (game-play-main-road-cars D4).</summary>
         private void OnDroveThrough(DriveThrough through)
         {
             var now = Calendar.GameSeconds;
             Visitors.TurnAway(through.Group.Id, now);
+            if (through.Reason == DriveThroughReason.Fee)
+            {
+                OnFeeDriveOn(through.FullLot, now);
+                return;
+            }
+
             if (!ParkingWarnings.TryRaise(through.Reason, Mogul.Simulation.Visitors.VisitorSystem.DayOf(now)))
             {
                 return;
@@ -86,6 +123,22 @@ namespace Mogul.Simulation.Session
                 Visitors.RaiseFor(Mogul.Simulation.Views.NotificationSeverity.Warning, ParkingWarnings.FullTitle,
                     ParkingWarnings.FullMessage, now, through.FullLot?.Centre);
             }
+        }
+
+        /// <summary>A car drove on because of the parking fee: it counts for the lot and the resort today (D6).</summary>
+        private void OnFeeDriveOn(BuiltParkingLot lot, long now)
+        {
+            var day = Mogul.Simulation.Visitors.VisitorSystem.DayOf(now);
+            ParkingFees.CountDriveOn(lot?.Id ?? -1, day);
+            if (!ParkingWarnings.TryRaiseTooExpensive(ParkingFees.ResortDriveOns(day), ParkingFees.Balance, day))
+            {
+                return;
+            }
+
+            var top = ParkingLots.Find(ParkingFees.TopLot(day)) ?? lot;
+            Visitors.RaiseFor(Mogul.Simulation.Views.NotificationSeverity.Warning, ParkingWarnings.TooExpensiveTitle,
+                ParkingWarnings.TooExpensiveMessage(ParkingFees.FeeTaler), now, top?.Centre, ParkingWarnings.SetParkingFeeLabel,
+                Mogul.Simulation.Views.NotificationActions.OpenParkingFee);
         }
 
         /// <summary>The parking warnings raised today (game-play-main-road-cars D6).</summary>

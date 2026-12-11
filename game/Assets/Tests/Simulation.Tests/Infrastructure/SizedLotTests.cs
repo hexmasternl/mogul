@@ -19,7 +19,7 @@ namespace Mogul.Tests.Infrastructure
             Assert.AreEqual(new float2(40f, 25f), lot.SizeM);
             Assert.AreEqual(60, lot.Spaces);
             Assert.AreEqual(150, lot.Capacity);
-            Assert.AreEqual(new float2(100f, 20f), ParkingLotDesign.ClampSize(new float2(130f, 8f)), "sides stop at 100 m and 20 m");
+            Assert.AreEqual(new float2(60f, 20f), ParkingLotDesign.ClampSize(new float2(130f, 8f)), "sides stop at 60 m and 20 m (game-play-parking-lot-upgrade)");
             Assert.AreEqual(new float2(60f, 25f), ParkingLotDesign.ClampSize(new float2(62f, 27f)), "5 m steps");
             var big = new BuildParkingLotCommand(new float2(200f, 450f), 0f, null, new float2(60f, 30f)).Execute(session).Lot;
             Assert.AreEqual(108, big.Spaces, "60 × 30 m × 0.06");

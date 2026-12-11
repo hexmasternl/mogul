@@ -73,60 +73,31 @@ namespace Mogul.Simulation.Accommodation.Options
 
         private static int Step(int steps, int enabled, int count) => steps * enabled / count;
     }
-    /// <summary>The docs/accomodations.md §6 base value table a building's nightly value comes from.</summary>
-    public enum NightlyValueTable
-    {
-        /// <summary>Double room (hotel) ÷ 2: hotels and guesthouses.</summary>
-        HotelDoubleRoom,
-
-        /// <summary>Apartment for 4 ÷ 4: apartments.</summary>
-        ApartmentForFour,
-
-        /// <summary>Chalet for 8 ÷ 8: chalets.</summary>
-        ChaletForEight,
-
-        /// <summary>Hostel bed: hostels.</summary>
-        HostelBed,
-    }
 
     /// <summary>
     /// What a guest is willing to pay per night at a star rating (accommodation-options spec "Stars set the nightly
-    /// value", lodging-guests "Nightly value per type"): the docs/accomodations.md §6 base values, the hotel double room
-    /// ÷ 2 (hotels, guesthouses), the apartment for 4 ÷ 4, the chalet for 8 ÷ 8 and the hostel bed.
+    /// value", lodging-guests "Nightly value per type"): a lookup in the balance file's nightly value tables by
+    /// accommodation type, chalet size and stars (game-economy-accommodation-income design D3). A star the table lacks
+    /// takes the nearest star present.
     /// </summary>
     public static class NightlyValue
     {
-        private static readonly long[] HotelDoubleRoom = { 50, 70, 95, 150, 260, 450 };
-        private static readonly long[] ApartmentForFour = { 70, 90, 120, 170, 260, 400 };
+        /// <summary>Taler per guest per night of a hotel (true) or apartment (false) at <paramref name="stars"/>, from the shipped balance.</summary>
+        public static double PerGuest(bool hotel, int stars) => PerGuest(Economy.BalanceCatalogue.Shipped, hotel, stars);
 
-        // The doc has no unrated chalet nor a 4- or 5-star hostel bed; those cells repeat the nearest value (a building's
-        // stars never reach them, they only guard out-of-range lookups).
-        private static readonly long[] ChaletForEight = { 300, 300, 400, 550, 850, 1600 };
-        private static readonly long[] HostelBed = { 25, 35, 45, 60, 60, 60 };
+        /// <summary>Taler per guest per night of a hotel (true) or apartment (false) at <paramref name="stars"/>.</summary>
+        public static double PerGuest(Economy.BalanceParameters balance, bool hotel, int stars) =>
+            Of(balance).PerGuest(Economy.NightlyValueTables.KeyOf(hotel), stars);
 
-        /// <summary>Taler per guest per night at <paramref name="stars"/> (0 = unrated .. 5): hotel or apartment.</summary>
-        public static double PerGuest(bool hotel, int stars) =>
-            PerGuest(hotel ? NightlyValueTable.HotelDoubleRoom : NightlyValueTable.ApartmentForFour, stars);
+        /// <summary>Taler per guest per night of a lodging building of <paramref name="type"/> and <paramref name="size"/>, from the shipped balance.</summary>
+        public static double PerGuest(Lodging.LodgingType type, Lodging.LodgingSize size, int stars) =>
+            PerGuest(Economy.BalanceCatalogue.Shipped, type, size, stars);
 
-        /// <summary>Taler per guest per night from <paramref name="table"/> at <paramref name="stars"/> (clamped to 0 .. 5).</summary>
-        public static double PerGuest(NightlyValueTable table, int stars)
-        {
-            var i = System.Math.Max(0, System.Math.Min(5, stars));
-            return table switch
-            {
-                NightlyValueTable.HotelDoubleRoom => HotelDoubleRoom[i] / 2.0,
-                NightlyValueTable.ApartmentForFour => ApartmentForFour[i] / 4.0,
-                NightlyValueTable.ChaletForEight => ChaletForEight[i] / 8.0,
-                _ => HostelBed[i],
-            };
-        }
+        /// <summary>Taler per guest per night of a lodging building: chalets by size, guesthouses and hostels by type.</summary>
+        public static double PerGuest(Economy.BalanceParameters balance, Lodging.LodgingType type, Lodging.LodgingSize size, int stars) =>
+            Of(balance).PerGuest(Economy.NightlyValueTables.KeyOf(type, size), stars);
 
-        /// <summary>The table of a lodging type: chalet for 8, guesthouse the hotel double room, hostel bed.</summary>
-        public static NightlyValueTable TableOf(Mogul.Simulation.Accommodation.Lodging.LodgingType type) => type switch
-        {
-            Mogul.Simulation.Accommodation.Lodging.LodgingType.Chalet => NightlyValueTable.ChaletForEight,
-            Mogul.Simulation.Accommodation.Lodging.LodgingType.Guesthouse => NightlyValueTable.HotelDoubleRoom,
-            _ => NightlyValueTable.HostelBed,
-        };
+        private static Economy.NightlyValueTables Of(Economy.BalanceParameters balance) =>
+            (balance ?? Economy.BalanceCatalogue.Shipped).NightlyValues;
     }
 }

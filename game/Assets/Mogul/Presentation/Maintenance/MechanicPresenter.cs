@@ -77,8 +77,12 @@ namespace Mogul.Presentation.Maintenance
             }
 
             var maintenance = session.Maintenance;
-            var stepSeconds = session.Calendar.IsNight ? 0.0 : GameClockSettings.DayRate * (double)session.Clock.StepSeconds;
-            var ahead = alpha * stepSeconds;
+            // The mechanics move by the whole daytime game seconds the next step adds to the calendar (1 or 2 by day
+            // for the 0.1 s step, 0 at night), not by rate × step (1.5): interpolate over exactly that, so alpha 1 is
+            // where the next step puts them.
+            var calendar = session.Calendar;
+            var next = GameCalendar.AdvanceSeconds(calendar.GameSeconds, calendar.RemainderTenths, session.Clock.StepSeconds, out _);
+            var ahead = alpha * (double)GameCalendar.DaytimeSecondsBetween(calendar.GameSeconds, next);
             _gone.Clear();
             _gone.AddRange(_views.Keys);
             foreach (var mechanic in maintenance.State.Mechanics)

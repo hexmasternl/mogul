@@ -105,18 +105,26 @@ namespace Mogul.Tools.Services
         /// <summary>The parking lot the last run built (null until one is; game-play-visitor-spawning 3.2).</summary>
         public Mogul.Simulation.Visitors.BuiltParkingLot BuiltLot { get; private set; }
 
-        /// <summary>The Parking lot card: footprint, cars and day visitors, valley only.</summary>
-        public static ServiceCard ParkingLotCard => new ServiceCard(ServicePicker.KeyOf(Mogul.Simulation.Visitors.ParkingLotDesign.Design),
-            Mogul.Simulation.Visitors.ParkingLotDesign.Name,
-            new ServiceCardLine("footprint", ServicePicker.FootprintText(Mogul.Simulation.Visitors.ParkingLotDesign.Design)),
-            new ServiceCardLine("capacity", Mogul.Simulation.Visitors.ParkingLotDesign.Cars + " cars · "
-                                             + Mogul.Simulation.Visitors.ParkingLotDesign.VisitorCapacity + " day visitors a day"),
-            new ServiceCardLine("region", ServicePicker.RegionText(Mogul.Simulation.Visitors.ParkingLotDesign.Design)))
-            .WithPicture(Mogul.Simulation.Visitors.ParkingLotDesign.Id)
-            .WithPrice(ServicePicker.DefaultCardPrices.TryBuilding(Mogul.Simulation.Visitors.ParkingLotDesign.Id));
+        /// <summary>The Parking lot card: spaces and day visitors at its default size, its size range, valley only.</summary>
+        public static ServiceCard ParkingLotCard => LotCard(Mogul.Simulation.Visitors.ParkingLotTypes.Small);
+
+        /// <summary>The Large parking lot card (game-play-parking-lot-upgrade).</summary>
+        public static ServiceCard LargeParkingLotCard => LotCard(Mogul.Simulation.Visitors.ParkingLotTypes.Large);
+
+        /// <summary>The build card of a parking lot type, priced from <paramref name="prices"/> (the shipped prices when null).</summary>
+        public static ServiceCard LotCard(Mogul.Simulation.Visitors.ParkingLotType type, Mogul.Simulation.Economy.BuildCardPrices prices = null) =>
+            new ServiceCard(ServicePicker.KeyOf(type.Design), type.Name,
+                    new ServiceCardLine("capacity", type.DefaultSpaces + " spaces · " + type.DefaultCapacity + " day visitors a day"),
+                    new ServiceCardLine("footprint", $"{type.MinSideM:0}–{type.MaxSideM:0} m a side"),
+                    new ServiceCardLine("region", ServicePicker.RegionText(type.Design)))
+                .WithPicture(type.Id)
+                .WithPrice((prices ?? ServicePicker.DefaultCardPrices).ParkingLot(type.Id, type.DefaultSpaces));
+
+        /// <summary>The lot type being placed (the Parking lot when none is).</summary>
+        public Mogul.Simulation.Visitors.ParkingLotType LotType => Mogul.Simulation.Visitors.ParkingLotTypes.OrSmall(Design.Id);
 
         /// <summary>True while a parking lot is being placed.</summary>
-        public bool IsPlacingLot => State == ServiceToolState.PlaceBuilding && Design.Id == Mogul.Simulation.Visitors.ParkingLotDesign.Id;
+        public bool IsPlacingLot => State == ServiceToolState.PlaceBuilding && Mogul.Simulation.Visitors.ParkingLotTypes.IsLot(Design.Id);
 
         /// <summary>The added placement modes, in the order their cards follow the service buildings.</summary>
         public IReadOnlyList<IServicePlacementMode> Modes => _modes;
@@ -226,7 +234,11 @@ namespace Mogul.Tools.Services
         /// <summary>Every card the picker shows, in order: the service buildings, then each mode's cards.</summary>
         public List<ServiceCard> AllCards()
         {
-            var cards = new List<ServiceCard>(ServicePicker.CardsFor(ServiceBuildingCatalogue.All, Session != null ? new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices) : null)) { ParkingLotCard };
+            var cardPrices = Session != null ? new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices) : null;
+            var cards = new List<ServiceCard>(ServicePicker.CardsFor(ServiceBuildingCatalogue.All, cardPrices))
+            {
+                LotCard(Mogul.Simulation.Visitors.ParkingLotTypes.Small, cardPrices), LotCard(Mogul.Simulation.Visitors.ParkingLotTypes.Large, cardPrices),
+            };
             foreach (var mode in _modes)
             {
                 cards.AddRange(mode.Cards);
@@ -299,10 +311,13 @@ namespace Mogul.Tools.Services
                 }
             }
 
-            if (cardKey == ParkingLotCard.Key)
+            foreach (var type in Mogul.Simulation.Visitors.ParkingLotTypes.All)
             {
-                ChooseBuilding(Mogul.Simulation.Visitors.ParkingLotDesign.Design);
-                return true;
+                if (cardKey == ServicePicker.KeyOf(type.Design))
+                {
+                    ChooseBuilding(type.Design);
+                    return true;
+                }
             }
 
             foreach (var mode in _modes)
@@ -352,10 +367,15 @@ namespace Mogul.Tools.Services
             buttons.Insert(0, RotateLeftButton);
             _layer?.Add(StepBar.Root);
 
-            LotSize = Mogul.Simulation.Visitors.ParkingLotDesign.FootprintM;
-            Preview = design.Id == Mogul.Simulation.Visitors.ParkingLotDesign.Id
+            LotSize = Mogul.Simulation.Visitors.ParkingLotTypes.OrSmall(design.Id).DefaultSizeM;
+            Preview = Mogul.Simulation.Visitors.ParkingLotTypes.IsLot(design.Id)
                 ? ServiceBuildingPreview.CreateParkingLot(transform, _marker)
                 : ServiceBuildingPreview.Create(transform, _prefabs, design.Id, _marker, Vehicles);
+            if (Preview.Lot != null)
+            {
+                Preview.LotTypeId = design.Id;
+            }
+
             State = ServiceToolState.PlaceBuilding;
             Checks = 0;
             _checkedCentre = new float2(float.NaN, float.NaN);
@@ -467,7 +487,7 @@ namespace Mogul.Tools.Services
 
             if (IsPlacingLot)
             {
-                var lot = new Mogul.Simulation.Visitors.BuildParkingLotCommand(Centre, YawDegrees, null, LotSize).Execute(Session);
+                var lot = new Mogul.Simulation.Visitors.BuildParkingLotCommand(Centre, YawDegrees, null, LotSize, LotType.Id).Execute(Session);
                 if (!lot.Built)
                 {
                     Check = lot.Placement;
@@ -527,7 +547,7 @@ namespace Mogul.Tools.Services
 
         private void Recheck()
         {
-            Check = IsPlacingLot ? Session.CheckParkingLot(Centre, YawDegrees, LotSize) : Session.CheckServiceBuilding(Design, Centre, YawDegrees);
+            Check = IsPlacingLot ? Session.CheckParkingLot(Centre, YawDegrees, LotSize, LotType.Id) : Session.CheckServiceBuilding(Design, Centre, YawDegrees);
             _checkedCentre = Centre;
             _checkedYaw = YawDegrees;
             Checks++;

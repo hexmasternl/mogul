@@ -51,8 +51,8 @@ namespace Mogul.Tests.Accommodation
             new EnableOptionCommand(apartment, AccommodationOption.Laundry).Execute(session);
             Assert.AreEqual(3, session.StarsOf(apartment).Stars);
             Assert.Greater(session.NightlyValueOf(apartment), before);
-            Assert.AreEqual(170 / 4.0, NightlyValue.PerGuest(false, 3), 1e-9);
-            Assert.AreEqual(450 / 2.0, NightlyValue.PerGuest(true, 5), 1e-9);
+            Assert.AreEqual(55.0, NightlyValue.PerGuest(false, 3), 1e-9);
+            Assert.AreEqual(180.0, NightlyValue.PerGuest(true, 5), 1e-9);
         }
     }
 }

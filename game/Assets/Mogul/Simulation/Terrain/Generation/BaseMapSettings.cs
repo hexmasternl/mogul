@@ -35,7 +35,7 @@ namespace Mogul.Simulation.Terrain.Generation
     public sealed class BaseMapSettings
     {
         /// <summary>Bumped whenever generator code changes its output for the same settings.</summary>
-        public const int GeneratorVersion = 1;
+        public const int GeneratorVersion = 2;
 
         public int Seed = 20261202;
 
@@ -53,6 +53,41 @@ namespace Mogul.Simulation.Terrain.Generation
         public float ApronGradeDegrees = 5f;
         public float ApronRampLength = 700f;
         public float ValleyMicroRelief = 0.8f;
+
+        // Foot reshaping (game-terrain-gentler-mountain-foot). With FootTopZ and FootValleyShift at 0 the step
+        // changes nothing; the committed BaseMapSettings.asset sets the real values.
+
+        /// <summary>West and east edge of the reshaped band (the start area's width), in metres.</summary>
+        public float FootMinX = 1448f;
+        public float FootMaxX = 2648f;
+
+        /// <summary>Width over which the band and the valley edge shift ease in and out at its east and west sides.</summary>
+        public float FootSideBlend = 200f;
+
+        /// <summary>Top line of the band (z, metres); ground from here north keeps its height. 0 turns the step off.</summary>
+        public float FootTopZ = 0f;
+
+        /// <summary>Distance below the top line over which the new foot joins the unchanged ground.</summary>
+        public float FootTopBlend = 60f;
+
+        /// <summary>How far south the valley edge moves across the band, in metres (at most 80).</summary>
+        public float FootValleyShift = 0f;
+
+        /// <summary>
+        /// The shift never moves the valley edge south of this z (metres), so a valley-floor strip stays free for the
+        /// main road along the foot (game-play-main-road-cars, z 465 m). 0: no limit.
+        /// </summary>
+        public float FootValleyEdgeMinZ = 0f;
+
+        /// <summary>Steepest grade of the new climb from the apron up to the top line.</summary>
+        public float FootTargetGradeDegrees = 22f;
+
+        /// <summary>Rounding where the apron meets the climb (smooth max width, metres of height).</summary>
+        public float FootJoinBlend = 12f;
+
+        /// <summary>Amplitude and wavelength of the low detail noise that keeps the new foot from looking planed.</summary>
+        public float FootDetailAmplitude = 0f;
+        public float FootDetailWavelength = 160f;
 
         public MassifElement[] Massif =
         {

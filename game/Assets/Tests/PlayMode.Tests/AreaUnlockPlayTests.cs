@@ -75,7 +75,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator ShowOnMap_MovesIntoLowerSlopes_AndClosingBringsTheFocusBack()
+        public IEnumerator ShowOnMap_MovesIntoLowerSlopes_AndTheCameraStaysOnClose()
         {
             yield return NewGame();
             Panel.Open();
@@ -83,9 +83,13 @@ namespace Mogul.Tests
             Click(Panel.ShowButton, touch: true);
             yield return null;
             Assert.IsTrue(InArea("lower-slopes", CameraRig.Current.TargetView.Focus), "the view moves to Lower slopes");
+            Assert.IsFalse(CameraRig.Current.IgnoreLimits, "Show on map needs no Ignore limits");
+            Assert.IsTrue(Presenter.Outline.gameObject.activeSelf, "the dashed outline is drawn");
+            var shown = CameraRig.Current.TargetView.Focus;
             Panel.Close();
-            yield return null;
-            Assert.IsTrue(Game.PlayArea.Contains(CameraRig.Current.TargetView.Focus), "closing brings it back inside the play area");
+            yield return Frames(3);
+            Assert.That(math.distance(CameraRig.Current.TargetView.Focus, shown), Is.LessThan(0.01f), "closing leaves the camera at the offered area");
+            Assert.IsFalse(Presenter.Outline.gameObject.activeSelf, "the outline is no longer drawn");
         }
 
         [UnityTest]
@@ -109,8 +113,11 @@ namespace Mogul.Tests
             Game.ResortValue.Reputation.Restore(70, null); // a second fly-over, skipped
             Presenter.FlyOver("lower-slopes");
             Assert.IsTrue(Presenter.IsFlyingOver);
+            Assert.IsFalse(CameraRig.Current.IgnoreLimits, "the fly-over needs no Ignore limits");
             Presenter.SkipFlyOver();
             Assert.IsFalse(Presenter.IsFlyingOver, "a tap ends it");
+            yield return Frames(2);
+            Assert.IsTrue(InArea("lower-slopes", CameraRig.Current.TargetView.Focus), "the skipped fly-over ends inside the new area");
             Assert.IsFalse(CameraRig.Current.IgnoreLimits);
         }
 
@@ -154,6 +161,8 @@ namespace Mogul.Tests
 
             // a tow lift into Lower slopes: its top station is now on our land
             var built = false;
+            var builtBase = float2.zero;
+            var builtTop = float2.zero;
             var field = Game.Field;
             var lower = Game.PlayArea.Definition.Get("lower-slopes");
             for (var z = 1340f; z > 1100f && !built; z -= 30f)
@@ -171,6 +180,8 @@ namespace Mogul.Tests
                     if (lower.Contains(top))
                     {
                         built = new Mogul.Simulation.Lifts.Tow.BuildTowLiftCommand(Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.ButtonId, p, top).Execute(Game).Built;
+                        builtBase = p;
+                        builtTop = top;
                     }
                 }
             }
@@ -194,6 +205,11 @@ namespace Mogul.Tests
             Assert.AreEqual(3, Game.Lifts.TowLifts.Count);
             Assert.AreEqual(0, again, "no second notification");
             Assert.AreEqual("west-flank", Game.Unlocks.OfferedAreaId);
+
+            // play-area-bounds "Round trip": the same end station in Lower slopes is not refused for leaving the play area.
+            var replan = Game.PlanTowLine(Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.Button, builtBase, builtTop);
+            Assert.IsFalse(replan.Issues.Any(i => i.Kind == Mogul.Simulation.Lifts.Tow.TowLineIssueKind.OutsidePlayArea),
+                "the end station in Lower slopes is on our land after continuing");
         }
     }
 }

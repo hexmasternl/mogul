@@ -14,6 +14,33 @@ namespace Mogul.Simulation.Session
         /// <summary>When each lift and building was built.</summary>
         public BuildDateBook BuildDates { get; } = new BuildDateBook();
 
+        /// <summary>What each lift, building and parking lot was built for, without clearing (game-play-demolish-move-structures design §2).</summary>
+        public BuildValueBook BuildValues { get; } = new BuildValueBook();
+
+        /// <summary>
+        /// The build value of <paramref name="structure"/>: the recorded one, else today's price-list price of the same design,
+        /// line or size without clearing (structure-demolition "Older save"). Slopes have none (they refund nothing).
+        /// </summary>
+        public long BuildValueOf(StructureRef structure) =>
+            structure.Kind == StructureKind.Slope ? 0 : BuildValues.Of(structure) ?? FallbackBuildValue(structure);
+
+        /// <summary>Today's price-list price of a structure without clearing: <see cref="ListPriceOf"/> plus ski gardens and parking lots.</summary>
+        private long FallbackBuildValue(StructureRef structure)
+        {
+            switch (structure.Kind)
+            {
+                case StructureKind.SkiGarden:
+                    return SkiGardens.Find(structure.Id) != null && Prices.TryGetBuilding(Mogul.Simulation.Services.SkiSchool.SkiSchoolCatalogue.SkiGardenId, out var g)
+                        ? g.BuildTaler
+                        : 0;
+                case StructureKind.ParkingLot:
+                    var lot = ParkingLots.Find(structure.Id);
+                    return lot == null ? 0 : Prices.Parking.Type(lot.TypeId).BuildTaler(Mogul.Simulation.Visitors.ParkingLotDesign.SpacesOf(lot.SizeM));
+                default:
+                    return ListPriceOf(structure);
+            }
+        }
+
         /// <summary>The hotels in this game (no hotel build tool yet: <see cref="AddHotel"/>).</summary>
         public HotelRegistry Hotels { get; } = new HotelRegistry();
 
@@ -63,6 +90,12 @@ namespace Mogul.Simulation.Session
         internal void RecordBuilt(StructureKind kind, int id)
         {
             BuildDates.Record(new StructureRef(kind, id), Calendar.GameSeconds);
+            if (_pendingBuildValueTaler != 0)
+            {
+                BuildValues.Record(new StructureRef(kind, id), _pendingBuildValueTaler);
+                _pendingBuildValueTaler = 0;
+            }
+
             if (_pendingBuildCostTaler != 0)
             {
                 Finance.AssignBuildCost(new StructureRef(kind, id), _pendingBuildCostTaler);

@@ -101,8 +101,17 @@ namespace Mogul.Simulation.Infrastructure
 
         public const float MaxRoadSteepnessDegrees = 7f;
 
-        /// <summary>A lot is connected when its entrance is this close to a reachable road (m).</summary>
+        /// <summary>A lot is connected when the end of its entry road is this close to a reachable road (m).</summary>
         public const float LotConnectM = 5f;
+
+        /// <summary>A lot's entry road runs this far out of the middle of its front edge (game-play-parking-lot-upgrade D2).</summary>
+        public const float LotEntryRoadM = 8f;
+
+        /// <summary>The ramp from the ground up to a lot's raised surface: the inner part of the entry road (D3).</summary>
+        public const float LotRampM = 4f;
+
+        /// <summary>A lot's surface lies at least this far above the ground under it (D3).</summary>
+        public const float LotRaiseM = 0.5f;
 
         /// <summary>A bus stop stands this close to a road (m, from the road's centre line to the stop's centre).</summary>
         public const float StopRoadM = 10f;
@@ -131,8 +140,6 @@ namespace Mogul.Simulation.Infrastructure
         /// <summary>A car leaves the map edge no earlier than this game hour.</summary>
         public const double EarliestCarHour = 6.0;
 
-        public const float LotMinSideM = 20f;
-        public const float LotMaxSideM = 100f;
         public const float LotSideStepM = 5f;
         public const float SpacesPerSquareMetre = 0.06f;
     }

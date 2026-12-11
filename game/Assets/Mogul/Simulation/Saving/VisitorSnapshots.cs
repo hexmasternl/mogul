@@ -11,6 +11,12 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Side lengths (format 35); null in older saves, which load as 40 × 25 m.</summary>
         public Vec2 Size;
+
+        /// <summary>
+        /// The lot type id (format 37, game-play-parking-lot-upgrade); null in older saves, which load as a Large parking lot
+        /// when a side is over 60 m, otherwise as a Parking lot.
+        /// </summary>
+        public string Type;
     }
 
     /// <summary>

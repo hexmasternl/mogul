@@ -30,6 +30,9 @@ namespace Mogul.Simulation.Economy.Finance
         // Financing (game-play-bank-loans design §5): neither income nor expense.
         LoanReceived = 14,
         LoanRepaid = 15,
+
+        // Income, appended so saved category indices do not shift (game-play-parking-lot-upgrade D7).
+        Parking = 16,
     }
 
     /// <summary>Whether a category is income, an expense or a financing movement (loan principal in or out).</summary>
@@ -44,20 +47,20 @@ namespace Mogul.Simulation.Economy.Finance
     public static class FinanceCategories
     {
         /// <summary>The number of categories.</summary>
-        public const int Count = 16;
+        public const int Count = 17;
 
         private static readonly string[] Names =
         {
             "Lift passes", "Accommodation", "Food & drink", "Ski school", "Rentals", "Other income",
             "Construction", "Land & permits", "Running costs", "Wages", "Research", "Snowmaking", "Loans", "Other expenses",
-            "Loan received", "Loan repaid",
+            "Loan received", "Loan repaid", "Parking",
         };
 
         /// <summary>Whether <paramref name="category"/> is an income category.</summary>
-        public static bool IsIncome(FinanceCategory category) => category <= FinanceCategory.OtherIncome;
+        public static bool IsIncome(FinanceCategory category) => category <= FinanceCategory.OtherIncome || category == FinanceCategory.Parking;
 
         /// <summary>Whether <paramref name="category"/> is a financing movement (Loan received, Loan repaid): never income or expense.</summary>
-        public static bool IsFinancing(FinanceCategory category) => category >= FinanceCategory.LoanReceived;
+        public static bool IsFinancing(FinanceCategory category) => category == FinanceCategory.LoanReceived || category == FinanceCategory.LoanRepaid;
 
         /// <summary>Whether <paramref name="category"/> is an expense category.</summary>
         public static bool IsExpense(FinanceCategory category) => !IsIncome(category) && !IsFinancing(category);
@@ -74,13 +77,23 @@ namespace Mogul.Simulation.Economy.Finance
 
         private static FinanceCategory[] BuildAll()
         {
-            var all = new FinanceCategory[Count];
-            for (var i = 0; i < Count; i++)
+            var all = new System.Collections.Generic.List<FinanceCategory>(Count);
+            for (var i = 0; i <= (int)FinanceCategory.OtherIncome; i++)
             {
-                all[i] = (FinanceCategory)i;
+                if ((FinanceCategory)i == FinanceCategory.OtherIncome)
+                {
+                    all.Add(FinanceCategory.Parking); // Parking sits before Other income (finance-records "Finance categories")
+                }
+
+                all.Add((FinanceCategory)i);
             }
 
-            return all;
+            for (var i = (int)FinanceCategory.OtherIncome + 1; i <= (int)FinanceCategory.LoanRepaid; i++)
+            {
+                all.Add((FinanceCategory)i);
+            }
+
+            return all.ToArray();
         }
     }
 

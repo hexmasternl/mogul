@@ -40,12 +40,4 @@ MonoBehaviour:
     Heading: 0
     Pitch: 25
     Distance: 450
-  StartBounds:
-    FocusMin:
-      x: 1800
-      y: 420
-    FocusMax:
-      x: 2200
-      y: 1350
-    HeadingFrom: 340
-    HeadingTo: 20
+  MapEdgeMargin: 100

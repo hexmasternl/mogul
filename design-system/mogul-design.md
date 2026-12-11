@@ -56,6 +56,9 @@ Two themes: **Day** (default) and **Night skiing**.
 | `piste-blue` | `#1c6fd6` | `#3d8bf0` | Easy piste. |
 | `piste-red` | `#d0342c` | `#ef4a40` | Intermediate piste. |
 | `piste-black` | `#14181d` | `#05070a` | Expert piste. |
+| `road` | `#2b3644` | `#4f5d70` | Roads map overlay: the drivable road network (valley road and built roads). Dark asphalt grey-blue, at least 3:1 against `snow` in both themes. Always with the road icon. |
+| `service-road` | `#b86e12` | `#e0962a` | Roads map overlay: the groomers-only service road, hatched. Amber, told apart from `road` by hue and hatch. |
+| `overlay-dim` | `#0d2a4a` | `#03080f` | Map overlays: the dark tint (about 25 %) that dims the ground the overlay does not highlight. Never text. |
 
 ### Colour rules
 

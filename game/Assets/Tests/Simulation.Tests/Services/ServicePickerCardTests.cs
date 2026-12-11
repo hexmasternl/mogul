@@ -35,6 +35,7 @@ namespace Mogul.Tests.Services
         {
             var picker = NewPicker(ServicePicker.CardsFor(ServiceBuildingCatalogue.All)
                 .Append(ServiceBuildTool.ParkingLotCard)
+                .Append(ServiceBuildTool.LargeParkingLotCard)
                 .Append(SkiSchoolIssueText.GardenCard())
                 .Append(SkiSchoolIssueText.SchoolCard(false))
                 .Concat(RetailCatalogue.All.Select(d => RetailIssueText.Card(d, DefaultPrices.List.Building(d.Id).BuildTaler)))
@@ -117,7 +118,9 @@ namespace Mogul.Tests.Services
         public void ParkingLotCard_ShowsItsPrice()
         {
             var card = NewPicker(ServiceBuildTool.ParkingLotCard).BuildCardOf(ServiceBuildTool.ParkingLotCard.Key);
-            Assert.AreEqual(Mogul.UI.Hud.HudFormat.Taler(DefaultPrices.List.Building(Mogul.Simulation.Visitors.ParkingLotDesign.Id).BuildTaler), card.PriceLabel.text);
+            Assert.AreEqual(Mogul.UI.Hud.HudFormat.Taler(DefaultPrices.List.Rounding.Round(60 * DefaultPrices.List.Parking.Type("parking-lot").PerSpaceTaler)), card.PriceLabel.text, "60 spaces at the price per space");
+            var large = NewPicker(ServiceBuildTool.LargeParkingLotCard).BuildCardOf(ServiceBuildTool.LargeParkingLotCard.Key);
+            Assert.AreEqual(Mogul.UI.Hud.HudFormat.Taler(216_000), large.PriceLabel.text, "Tl 60,000 + 240 spaces at Tl 650");
         }
 
         [Test]

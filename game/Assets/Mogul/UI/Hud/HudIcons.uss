@@ -122,6 +122,15 @@
     background-image: url("../../Content/UI/Icons/lock.svg");
 }
 
+/* Roads map overlay (game-ui-roads-overlay design §5): the road network and the service road. */
+.hud-icon--road {
+    background-image: url("../../Content/UI/Icons/road.svg");
+}
+
+.hud-icon--service-road {
+    background-image: url("../../Content/UI/Icons/service-road.svg");
+}
+
 /* Weather (game-play-weather design §7): sky conditions and wind. */
 .hud-icon--sky-partly {
     background-image: url("../../Content/UI/Icons/sky-partly.svg");
@@ -147,6 +156,10 @@
     background-image: url("../../Content/UI/Icons/wind.svg");
 }
 
+
+.hud-icon--statistics {
+    background-image: url("../../Content/UI/Icons/statistics.svg");
+}
 
 .hud-icon--finances {
     background-image: url("../../Content/UI/Icons/finances.svg");

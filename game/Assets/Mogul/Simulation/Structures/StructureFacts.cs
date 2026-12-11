@@ -185,6 +185,23 @@ namespace Mogul.Simulation.Structures
                     }
 
                     break;
+                case StructureKind.ParkingLot:
+                    var lot = _session.ParkingLots.Find(s.Id);
+                    if (lot != null)
+                    {
+                        typeName = lot.Type.Name;
+                        name = typeName + " " + s.Id;
+                    }
+
+                    break;
+                case StructureKind.Slope:
+                    if (_session.SlopeNetwork.FindSlope(s.Id) != null)
+                    {
+                        name = "Slope " + s.Id;
+                        typeName = "Slope";
+                    }
+
+                    break;
                 case StructureKind.SkiGarden:
                     if (_session.SkiGardens.Find(s.Id) != null)
                     {

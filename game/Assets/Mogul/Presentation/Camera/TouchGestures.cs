@@ -153,7 +153,11 @@ namespace Mogul.Presentation.Viewing
             if (_mode != Mode.OneFinger || finger.touchId != _firstId)
             {
                 var fromTwo = _mode == Mode.TwoFree || _mode == Mode.TwoTilt || _mode == Mode.TwoUndecided;
-                if (_mode != Mode.None)
+                // A two-finger pan hands over without letting go: ending the drag would slide the focus along the
+                // view ray onto the ground (EndDrag), a jump of the focus whenever the ground under it has another
+                // height than when the fingers grabbed it.
+                var handOver = fromTwo && _panning;
+                if (_mode != Mode.None && !handOver)
                 {
                     _rig.EndDrag();
                 }
@@ -164,7 +168,7 @@ namespace Mogul.Presentation.Viewing
                 _pressStart = position;
 
                 // Re-anchor on the remaining finger at once, so lifting one of two fingers does not jump.
-                _panning = fromTwo && _rig.BeginDrag(position);
+                _panning = fromTwo && (handOver ? _rig.Regrab(position) : _rig.BeginDrag(position));
             }
 
             if (!_panning && math.distance(position, _pressStart) > DragThreshold)

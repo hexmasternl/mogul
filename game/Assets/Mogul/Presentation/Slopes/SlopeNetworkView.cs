@@ -64,6 +64,7 @@ namespace Mogul.Presentation.Slopes
             view._material = view._material != null ? view._material : material != null ? material : LoadSlopeSnow();
             view._runner = view._runner != null ? view._runner : runner;
             view.Attach();
+            Mogul.Presentation.Demolition.StructureRemovalPresenter.Ensure(view.gameObject, view._runner); // demolished structures leave the map
             return view;
         }
 

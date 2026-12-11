@@ -27,9 +27,45 @@ namespace Mogul.Tests
     /// </summary>
     public sealed class TowLiftBuildToolTests : MogulUiFixture
     {
-        /// <summary>A valid 420 m T-bar line through forest on the base map (see TowLiftTreeClearingTests).</summary>
-        private static readonly float2 ForestBase = new float2(300f, 300f);
-        private static readonly float2 ForestTop = new float2(300f, 720f);
+        /// <summary>A valid 420 m T-bar line up the map (+Z) through forest inside the new game's land (see TowLiftTreeClearingTests).</summary>
+        private static float2 ForestBase => ForestLine().Base;
+
+        private static float2 ForestTop => ForestLine().Top;
+
+        private static (float2 Base, float2 Top)? _forestLine;
+
+        /// <summary>The first such line on the base map; found once (the map is fixed); the old fixed line at (300, 300) lies outside the start area.</summary>
+        private static (float2 Base, float2 Top) ForestLine()
+        {
+            if (_forestLine.HasValue)
+            {
+                return _forestLine.Value;
+            }
+
+            var area = Session.PlayArea;
+            for (var z = 200f; z < MapAltitude.MapSize - 600f; z += 40f)
+            {
+                for (var x = 200f; x < MapAltitude.MapSize - 200f; x += 40f)
+                {
+                    var b = new float2(x, z);
+                    var t = b + new float2(0f, 420f);
+                    if (!area.Contains(b) || !area.Contains(t))
+                    {
+                        continue;
+                    }
+
+                    var plan = Session.PlanTowLine(TowLiftCatalogue.TBar, b, t);
+                    if (plan.IsValid && plan.ClearedTrees.Length >= 3)
+                    {
+                        _forestLine = (b, t);
+                        return _forestLine.Value;
+                    }
+                }
+            }
+
+            Assert.Fail("no valid T-bar line through forest in the start area");
+            return default;
+        }
 
         [UnityTearDown]
         public IEnumerator LeaveTheGame() => LeaveToEmptyScene();
@@ -91,6 +127,86 @@ namespace Mogul.Tests
 
             Assert.Fail("no such spot on the base map");
             return default;
+        }
+
+        /// <summary>
+        /// camera-navigation "Looking does not allow building" (game-camera-free-movement 4.1): with the camera looking at
+        /// Lower slopes in a new game, a tow lift's end station there is refused with "Outside your land", whether the
+        /// tool is driven by mouse clicks or by touch alone (map taps go through <see cref="TowLiftBuildTool.TapScreen"/>
+        /// for both).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LookingDoesNotAllowBuilding([Values(false, true)] bool touch)
+        {
+            yield return NewGame();
+            var area = Session.PlayArea;
+            Assert.IsFalse(area.IsRevealed("lower-slopes"), "a new game owns only the start area");
+            var lower = area.Definition.Get("lower-slopes");
+
+            // A Button lift from the start area into Lower slopes whose only problem is leaving the play area.
+            var basePosition = float2.zero;
+            var top = float2.zero;
+            var found = false;
+            for (var z = 1340f; z > 1000f && !found; z -= 20f)
+            {
+                for (var x = 1460f; x < 2640f && !found; x += 30f)
+                {
+                    var p = new float2(x, z);
+                    if (!area.Contains(p))
+                    {
+                        continue;
+                    }
+
+                    var yaw = math.radians(Tool.UphillYaw(p));
+                    var t = p + new float2(math.sin(yaw), math.cos(yaw)) * 250f;
+                    if (!lower.Contains(t))
+                    {
+                        continue;
+                    }
+
+                    var plan = Session.PlanTowLine(TowLiftCatalogue.Button, p, t);
+                    if (plan.Issues.Count == 1 && plan.Issues[0].Kind == TowLineIssueKind.OutsidePlayArea)
+                    {
+                        basePosition = p;
+                        top = t;
+                        found = true;
+                    }
+                }
+            }
+
+            Assert.IsTrue(found, "a line from the start area into Lower slopes");
+
+            // The camera looks at the land that is not yet bought: it may.
+            var rig = Mogul.Presentation.Viewing.CameraRig.Current;
+            rig.FocusOn(top);
+            var until = Time.realtimeSinceStartup + 1.5f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
+            Assert.Less(math.distance(rig.View.Focus, top), 1f, "the camera's focus is in Lower slopes");
+
+            var menu = Hud.BuildMenu;
+            Click(menu.BuildButton, touch: touch);
+            yield return null;
+            Click(menu.TileOf(BuildCategory.Lifts), touch: touch);
+            yield return null;
+            Click(Tool.Picker.CardOf(TowLiftCatalogue.Button), touch: touch);
+            yield return null;
+
+            Tool.TapScreen(Look(basePosition));
+            Assert.IsTrue(Tool.StepBar.IsValid, Tool.StepBar.Reason);
+            Click(Tool.StepBar.ConfirmButton, touch: touch);
+            yield return null;
+            Assert.AreEqual(TowLiftToolState.PlaceTop, Tool.State);
+
+            Tool.TapScreen(Look(top));
+            Tool.PlaceTop(top, force: true);
+            Assert.IsFalse(Tool.Plan.IsValid, "the end station in Lower slopes is invalid");
+            Assert.AreEqual(TowLineIssueText.OutsidePlayArea, Tool.StepBar.Reason);
+            Assert.IsFalse(Tool.StepBar.ConfirmButton.enabledSelf);
+            Tool.End();
         }
 
         [UnityTest]
@@ -256,12 +372,14 @@ namespace Mogul.Tests
             Assert.AreEqual(TowLiftToolState.PlaceBase, Tool.State, "Escape in step 2 goes back");
 
             // Build.
+            Session.BalanceTaler = 50_000_000; // the forest line found in the start area may cost more than a new game holds
             Tool.Confirm();
             Tool.PlaceTop(ForestTop, force: true);
             var cleared = Tool.Plan.ClearedTrees.Length;
             var treesBefore = Loader.Trees.InstanceCount;
+            yield return null; // lay out the enabled Confirm before tapping it
             Click(Tool.StepBar.ConfirmButton, touch: true);
-            Assert.IsFalse(Tool.IsActive, "the tool ends");
+            Assert.IsFalse(Tool.IsActive, "the tool ends: " + (Tool.IsActive ? Tool.StepBar?.Reason : string.Empty));
             Assert.IsTrue(Hud.BuildMenu.BuildButtonVisible);
             Assert.AreEqual(1, Session.Lifts.TowLifts.Count);
             var lift = Session.Lifts.TowLifts[0];

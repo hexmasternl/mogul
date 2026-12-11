@@ -16,7 +16,7 @@ namespace Mogul.Tests
         public static readonly string[] Names =
         {
             "temperature", "top", "valley", "visitors", "skier", "warning", "info", "urgent", "dismiss",
-            "slopes", "lifts", "accommodation", "services", "build", "resort", "chevron", "settings", "save", "flatten", "sun", "moon", "ticket", "resort-value", "speed-pause", "speed-play", "speed-fast", "speed-faster", "speed-fastest", "research", "lock", "sky-partly", "sky-cloudy", "sky-fog", "sky-snow", "sky-rain", "wind", "finances", "reviews",
+            "slopes", "lifts", "accommodation", "services", "build", "resort", "chevron", "settings", "save", "flatten", "sun", "moon", "ticket", "resort-value", "speed-pause", "speed-play", "speed-fast", "speed-faster", "speed-fastest", "research", "lock", "sky-partly", "sky-cloudy", "sky-fog", "sky-snow", "sky-rain", "wind", "finances", "reviews", "statistics", "road", "service-road",
         };
 
         private static string Folder => Path.Combine(ProjectPaths.MogulAssets, "Content", "UI", "Icons");

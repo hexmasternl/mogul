@@ -35,7 +35,6 @@ namespace Mogul.Tests
             Click(Q("new-game"));
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraDebug != null
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true } && CameraRig.Current != null, "Game scene");
-            Rig.Bounds = CameraBounds.Unbounded; // these tests move the focus into other areas
             yield return null;
             Click(HudButton(CameraDebugPanel.ToggleName), touch: true);
             yield return null;
@@ -132,7 +131,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator RevealNextTwice_ThenReset_LeavesOnlyTheStartArea_WithTheFocusInside()
+        public IEnumerator RevealNextTwice_ThenReset_LeavesOnlyTheStartArea_AndTheViewUnchanged()
         {
             yield return OpenInANewGame();
             var area = PlayArea.Current;
@@ -157,10 +156,12 @@ namespace Mogul.Tests
             yield return Settle();
             Assert.IsFalse(area.Definition.Get(area.Definition.StartAreaId).Contains(Rig.View.Focus), "the focus is outside the start area");
 
+            var before = Rig.View;
             Click(HudButton(CameraDebugPanel.ResetAreasName), touch: true);
             yield return Settle();
             CollectionAssert.AreEqual(new[] { area.Definition.StartAreaId }, area.Revealed, "only the start area");
-            Assert.That(math.distance(area.ClosestPointInside(Rig.View.Focus), Rig.View.Focus), Is.LessThan(0.05f), $"the focus {Rig.View.Focus} is back inside");
+            Assert.That(math.distance(Rig.View.Focus, before.Focus), Is.LessThan(0.05f), $"the camera's view does not change: {Rig.View.Focus}");
+            Assert.That(Rig.View.Distance, Is.EqualTo(before.Distance).Within(0.05f));
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(Text(CameraDebugPanel.AreasName), Is.EqualTo("Areas " + area.Definition.StartAreaId));
         }
@@ -176,6 +177,48 @@ namespace Mogul.Tests
             Click(HudButton(CameraDebugPanel.IgnoreLimitsName));
             Assert.IsFalse(Rig.IgnoreLimits);
             yield return null;
+        }
+
+        /// <summary>camera-navigation "Ignore limits for tuning", scenario "Look beyond the map edge".</summary>
+        [UnityTest]
+        public IEnumerator LookBeyondTheMapEdge()
+        {
+            yield return OpenInANewGame();
+            Rig.SetView(new CameraView(new float2(150f, 2000f), 270f, 30f, 450f));
+            yield return Settle();
+            Click(HudButton(CameraDebugPanel.IgnoreLimitsName), touch: true);
+            Assert.IsTrue(Rig.IgnoreLimits);
+            for (var i = 0; i < 60; i++)
+            {
+                Rig.KeyPan(new float2(0f, 1f), 1f / 30f); // forward: west, past the map's edge
+                yield return null;
+            }
+
+            yield return Settle();
+            Assert.That(Rig.View.Focus.x, Is.LessThan(0f), $"the view kept moving past the edge: {Rig.View.Focus}");
+
+            Click(HudButton(CameraDebugPanel.IgnoreLimitsName), touch: true);
+            Assert.IsFalse(Rig.IgnoreLimits);
+            yield return Settle();
+            Assert.That(Rig.View.Focus.x, Is.EqualTo(Rig.MapEdgeMargin).Within(0.1f), $"the focus {Rig.View.Focus} is back on the map, inside the margin");
+        }
+
+        /// <summary>camera-navigation "Ignore limits for tuning", scenario "Zoom past the limits".</summary>
+        [UnityTest]
+        public IEnumerator ZoomPastTheLimits()
+        {
+            yield return OpenInANewGame();
+            Click(HudButton(CameraDebugPanel.IgnoreLimitsName), touch: true);
+            var max = Rig.Limits.MaxDistance;
+            Rig.SetView(new CameraView(Rig.View.Focus, 0f, 40f, max * 0.9f));
+            yield return Settle();
+            Rig.Zoom(-6f); // scroll back: each notch divides by the scroll step
+            yield return Settle();
+            Assert.That(Rig.View.Distance, Is.GreaterThan(max + 10f), "the distance grows beyond the maximum");
+
+            Click(HudButton(CameraDebugPanel.IgnoreLimitsName), touch: true);
+            yield return Settle();
+            Assert.That(Rig.View.Distance, Is.EqualTo(max).Within(0.5f), "it eases back to the maximum");
         }
     }
 }

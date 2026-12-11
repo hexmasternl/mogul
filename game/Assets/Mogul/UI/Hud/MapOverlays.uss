@@ -41,7 +41,7 @@
     justify-content: flex-start;
     min-width: var(--size-hit-target);
     min-height: var(--size-hit-target);
-    margin-top: var(--space-1);
+    margin-top: 0; /* stacked without gaps: seven buttons and the legend stay below the speed controls at 1080 px and 130 % */
     padding: 0 var(--space-2);
 }
 
@@ -207,6 +207,8 @@
 .overlay-swatch--ink-muted { background-color: var(--color-ink-muted); }
 .overlay-swatch--valid { background-color: var(--color-valid); }
 .overlay-swatch--gold { background-color: var(--color-gold); }
+.overlay-swatch--road { background-color: var(--color-road); }
+.overlay-swatch--service-road { background-color: var(--color-service-road); }
 
 .overlay-ring--piste-green { border-color: var(--color-piste-green); }
 .overlay-ring--piste-blue { border-color: var(--color-piste-blue); }

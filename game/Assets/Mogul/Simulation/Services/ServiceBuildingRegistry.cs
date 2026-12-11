@@ -47,17 +47,25 @@ namespace Mogul.Simulation.Services
 
         public ServiceBuildingDesign Design => ServiceBuildingCatalogue.Get(DesignId);
 
-        public float2 Centre { get; }
+        public float2 Centre { get; private set; }
 
-        public float YawDegrees { get; }
+        public float YawDegrees { get; private set; }
 
         /// <summary>Altitude of the floor and forecourt.</summary>
-        public float FloorAltitude { get; }
+        public float FloorAltitude { get; private set; }
 
         /// <summary>The included vehicles in parking-spot order, then the vehicles added later (hired mechanics' snowmobiles).</summary>
         public IReadOnlyList<BuiltVehicle> Vehicles => _vehicles;
 
         public BuildingFootprint Footprint => new BuildingFootprint(Centre, YawDegrees, Design.FootprintM);
+
+        /// <summary>Puts the building at a new spot, keeping its id and state (game-play-demolish-move-structures design §8).</summary>
+        internal void MoveTo(float2 centre, float yawDegrees, float floorAltitude)
+        {
+            Centre = centre;
+            YawDegrees = yawDegrees;
+            FloorAltitude = floorAltitude;
+        }
 
         /// <summary>The vehicle with id <paramref name="vehicleId"/>; null when the building has none.</summary>
         public BuiltVehicle FindVehicle(int vehicleId) => _vehicles.Find(v => v.Id == vehicleId);
@@ -152,6 +160,34 @@ namespace Mogul.Simulation.Services
             var vehicle = new BuiltVehicle(_nextVehicleId++, kind, spot);
             building.AddVehicle(vehicle);
             return vehicle;
+        }
+
+        /// <summary>Removes the entry with id <paramref name="id"/> and its footprint (game-play-demolish-move-structures design §6); its id is not given out again.</summary>
+        internal bool Remove(int id)
+        {
+            var i = _all.FindIndex(x => x.Id == id);
+            if (i < 0)
+            {
+                return false;
+            }
+
+            _all.RemoveAt(i);
+            _footprints.RemoveAt(i);
+            return true;
+        }
+
+        /// <summary>Moves entry <paramref name="id"/> to a new spot and updates its footprint, keeping its id and state (design §8).</summary>
+        internal bool Relocate(int id, float2 centre, float yawDegrees, float floorAltitude)
+        {
+            var i = _all.FindIndex(x => x.Id == id);
+            if (i < 0)
+            {
+                return false;
+            }
+
+            _all[i].MoveTo(centre, yawDegrees, floorAltitude);
+            _footprints[i] = _all[i].Footprint;
+            return true;
         }
 
         /// <summary>The building with id <paramref name="id"/>; null when there is none.</summary>

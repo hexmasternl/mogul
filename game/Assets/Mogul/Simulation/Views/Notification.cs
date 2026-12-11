@@ -75,6 +75,9 @@ namespace Mogul.Simulation.Views
         /// <summary>Opens the Bank panel (game-play-bank-loans design §9).</summary>
         public const string OpenBank = "bank";
 
+        /// <summary>Opens the Lift passes panel at its Parking section (game-play-parking-lot-upgrade D8).</summary>
+        public const string OpenParkingFee = "parking-fee";
+
         /// <summary>
         /// Claims a milestone's reward (game-play-milestones design §5): the action id is this prefix plus the milestone
         /// id, a plain value so it survives saving; the action is available only while the reward waits to be claimed.

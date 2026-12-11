@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(36, SaveFormat.Current);
+            Assert.AreEqual(39, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -259,6 +259,39 @@ namespace Mogul.Tests.Saving
             snapshot.Infrastructure.FullWarningDay = today;
             snapshot.Visitors.TurnedAwayToday = 6;
             snapshot.Visitors.TurnedAwayDay = today;
+            // format 37: the lot is a Parking lot, a Tl 5 fee, three fee drive-ons today at the lot, the "Parking too
+            // expensive" warning raised today and a car turning away at the lot (game-play-parking-lot-upgrade)
+            if (snapshot.ParkingLots.Count > 0)
+            {
+                var lotId = snapshot.ParkingLots[0].Id;
+                snapshot.ParkingLots[0].Type = Mogul.Simulation.Visitors.ParkingLotTypes.Small.Id;
+                snapshot.Infrastructure.LotFeeDriveOns.Add(new LotFeeDriveOnsSnapshot { Lot = lotId, Count = 3 });
+                snapshot.Infrastructure.Cars.Add(new CarSnapshot { Group = 9_998, Lot = lotId, State = 4, Along = 4f, Model = 1, Colour = 2, EntryEnd = 0, ExitEnd = 0 });
+            }
+
+            snapshot.Infrastructure.ParkingFeeTaler = 5;
+            snapshot.Infrastructure.FeeDriveOnsDay = today;
+            snapshot.Infrastructure.FeeDriveOns = 3;
+            snapshot.Infrastructure.TooExpensiveWarningDay = today;
+            // format 38: statistics history with two closed days, a lift and a slope figure and a complaint (game-play-statistics-panel)
+            var stats = new Mogul.Simulation.Statistics.ResortStatistics(session.Calendar.LocalDateTime.Date.AddDays(-2));
+            stats.RecordArrival(true, 2);
+            stats.RecordRide(1);
+            stats.RecordBoarding(1, 1_200.0);
+            stats.RecordRun(1);
+            stats.OnNight(session.Calendar.LocalDateTime.Date.AddDays(-2), 55.0, 48.5);
+            stats.Complain(Mogul.Simulation.Statistics.ComplaintKind.LiftStopped, Mogul.Simulation.Statistics.StatPlace.Lift(1), 3);
+            stats.OnNight(session.Calendar.LocalDateTime.Date.AddDays(-1), 55.5, 48.5);
+            stats.RecordArrival(false, 0);
+            snapshot.Statistics = StatisticsSaving.Capture(stats);
+            // format 39: the build values, a freed hotel id and a slope emptying for demolition (game-play-demolish-move-structures)
+            Assert.IsNotNull(snapshot.Demolition);
+            snapshot.Demolition.NextHotelId += 1;
+            if (session.SlopeNetwork.Slopes.Count > 0)
+            {
+                snapshot.Demolition.ClosingSlopes.Add(session.SlopeNetwork.Slopes[0].Id);
+            }
+
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

@@ -112,13 +112,14 @@ namespace Mogul.Simulation.Economy
     {
         public VisitorMoney(float toleranceMin, float toleranceMax, int rentalExpectedTaler, float shopSaleChance, int shopSaleMinTaler,
             int shopSaleMaxTaler, float shopMargin, int lockerExpectedTaler, int kidsGroupLessonValueTaler, int adultGroupLessonValueTaler,
-            int privateLessonValueTaler, float[] dayGroupSizeWeights = null)
+            int privateLessonValueTaler, float priceReputationWeight, float[] dayGroupSizeWeights = null)
         {
             LockerExpectedTaler = lockerExpectedTaler;
             KidsGroupLessonValueTaler = kidsGroupLessonValueTaler;
             AdultGroupLessonValueTaler = adultGroupLessonValueTaler;
             PrivateLessonValueTaler = privateLessonValueTaler;
             DayGroupSizeWeights = dayGroupSizeWeights;
+            PriceReputationWeight = priceReputationWeight;
             ToleranceMin = toleranceMin;
             ToleranceMax = toleranceMax;
             RentalExpectedTaler = rentalExpectedTaler;
@@ -155,6 +156,12 @@ namespace Mogul.Simulation.Economy
         public int AdultGroupLessonValueTaler { get; }
 
         public int PrivateLessonValueTaler { get; }
+
+        /// <summary>
+        /// How strongly reputation moves what a stay guest will pay (0 = not at all, 1 = the full reputation factor ratio;
+        /// game-economy-accommodation-income design D2).
+        /// </summary>
+        public float PriceReputationWeight { get; }
 
         /// <summary>Weights of day visitor group sizes 1 to 8 (game-play-main-road-cars design D5); null keeps the visitor tuning's.</summary>
         public float[] DayGroupSizeWeights { get; }
@@ -260,13 +267,18 @@ namespace Mogul.Simulation.Economy
         private readonly Dictionary<string, long> _inspections;
         private PriceList _prices;
         private PriceRounding _rounding;
+        private readonly ParkingBalance _parking;
+        private readonly DemolitionBalance _demolition;
 
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
-            SeasonPassBalance seasonPasses, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null)
+            SeasonPassBalance seasonPasses, NightlyValueTables nightlyValues, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null,
+            ParkingBalance parking = null, DemolitionBalance demolition = null)
         {
             Infrastructure = infrastructure ?? InfrastructurePrices.Default;
+            _parking = parking;
+            _demolition = demolition;
             Bank = bank ?? Banking.BankTuning.Default;
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
@@ -282,12 +294,19 @@ namespace Mogul.Simulation.Economy
             Visitors = visitors ?? throw new ArgumentNullException(nameof(visitors));
             PlayerPrices = playerPrices ?? throw new ArgumentNullException(nameof(playerPrices));
             SeasonPasses = seasonPasses ?? throw new ArgumentNullException(nameof(seasonPasses));
+            NightlyValues = nightlyValues ?? throw new ArgumentNullException(nameof(nightlyValues));
         }
 
         public int Version { get; }
 
         /// <summary>Road, parking, bus stop and bus prices (game-play-parking-roads-shuttle).</summary>
         public InfrastructurePrices Infrastructure { get; }
+
+        /// <summary>Parking lot type prices, the parking fee, willingness and warning (section <c>parking</c>; the shipped file when absent).</summary>
+        public ParkingBalance Parking => _parking ?? BalanceCatalogue.Shipped.Parking;
+
+        /// <summary>The lift demolition fee (section <c>demolition</c>; the shipped file when absent).</summary>
+        public DemolitionBalance Demolition => _demolition ?? BalanceCatalogue.Shipped.Demolition;
 
         public BalanceStart Start { get; }
 
@@ -319,6 +338,9 @@ namespace Mogul.Simulation.Economy
         /// <summary>The season pass sale to local skiers and the holders' visit rates (game-play-lift-pass-types-periods).</summary>
         public SeasonPassBalance SeasonPasses { get; }
 
+        /// <summary>The nightly value per guest by accommodation type, chalet size and stars (section <c>accommodation</c>).</summary>
+        public NightlyValueTables NightlyValues { get; }
+
         /// <summary>The bank's numbers: credit limit, loans, overdraft and debt rules (game-play-bank-loans design §8).</summary>
         public Banking.BankTuning Bank { get; }
 
@@ -330,7 +352,7 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The price list built from the lifts, buildings and terrain sections.</summary>
         public PriceList Prices => _prices ??= new PriceList(_lifts, _buildings, Terrain.PerTreeTaler, Terrain.PerRockTaler, Terrain.PerCubicMetreTaler,
-            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding) { Infrastructure = Infrastructure };
+            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding) { Infrastructure = Infrastructure, Parking = _parking };
 
         /// <summary>The option with <paramref name="key"/>.</summary>
         public OptionBalance Option(string key) =>

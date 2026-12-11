@@ -168,6 +168,9 @@ namespace Mogul.Simulation.Session
             var slope = new Slope(SlopeNetwork.NextSlopeId, start.Id, end.Id, fresh.Plan.ControlPoints, request.Width, field);
             slope.RecordBuiltOn(Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds));
             SlopeNetwork.AddSlope(slope);
+            BuildDates.Record(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Slope, slope.Id), Calendar.GameSeconds);
+            _pendingBuildValueTaler = 0;
+            _pendingBuildCostTaler = 0; // a slope refunds nothing, so it carries no build value or collateral (game-play-demolish-move-structures 1.1)
             Grooming.Track(slope);
             if (!fresh.Smoothing.IsEmpty)
             {

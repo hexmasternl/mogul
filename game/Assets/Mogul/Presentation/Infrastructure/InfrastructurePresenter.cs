@@ -125,6 +125,35 @@ namespace Mogul.Presentation.Infrastructure
             DrawVehicles();
         }
 
+
+        private readonly Dictionary<int, Mogul.Simulation.Visitors.ParkingLotSurface> _lotSurfaces = new Dictionary<int, Mogul.Simulation.Visitors.ParkingLotSurface>();
+
+        /// <summary>
+        /// Where a car is drawn (game-play-parking-lot-upgrade D3): on the road on the ground, and on its lot's entry ramp
+        /// and raised surface at their height.
+        /// </summary>
+        public Vector3 CarPosition(Car car)
+        {
+            var p = car.Position;
+            var lot = car.LotId >= 0 ? _session.ParkingLots.Find(car.LotId) : null;
+            if (lot == null)
+            {
+                return Ground(p, RoadLift);
+            }
+
+            if (!_lotSurfaces.TryGetValue(lot.Id, out var surface) || !math.all(surface.Centre == lot.Centre) || surface.YawDegrees != lot.YawDegrees
+                || !math.all(surface.SizeM == lot.SizeM))
+            {
+                surface = Mogul.Simulation.Visitors.ParkingLotSurface.Of(_session.Field, lot);
+                _lotSurfaces[lot.Id] = surface;
+            }
+
+            var ground = surface.GroundAltitudeAt(p);
+            var drive = surface.DriveAltitudeAt(p);
+            return drive > ground + 0.01f
+                ? new Vector3(p.x, MapAltitude.ToWorldY(drive) + Mogul.Presentation.Buildings.Services.ParkingLotView.Lift, p.y)
+                : Ground(p, RoadLift);
+        }
         private Vector3 Ground(float2 p, float extra)
         {
             var field = _session.Field;
@@ -295,10 +324,10 @@ namespace Mogul.Presentation.Infrastructure
             {
                 var heading = car.Heading;
                 var rotation = Quaternion.LookRotation(new Vector3(heading.x, 0f, heading.y));
-                var lift = car.State == CarState.Parked ? Mogul.Presentation.Buildings.Services.ParkingLotView.Lift : RoadLift;
+                var at = CarPosition(car);
                 var model = (int)car.Model;
                 var colour = math.clamp(car.Colour, 0, InfrastructureTuning.CarPaletteSize - 1);
-                _carMatrices[model * InfrastructureTuning.CarPaletteSize + colour].Add(Matrix4x4.TRS(Ground(car.Position, lift), rotation, Vector3.one));
+                _carMatrices[model * InfrastructureTuning.CarPaletteSize + colour].Add(Matrix4x4.TRS(at, rotation, Vector3.one));
                 ModelsDrawn.Add(car.Model);
                 CarsDrawn++;
             }

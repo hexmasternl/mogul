@@ -133,13 +133,14 @@ namespace Mogul.Tests
             yield return NewGame();
             yield return StartTool();
             var cards = Tool.Picker.Cards.Children().ToList();
-            Assert.AreEqual(16, cards.Count, "three buildings, the parking lot (game-play-visitor-spawning), the ski garden and ski school (assets-ski-school), "
+            Assert.AreEqual(17, cards.Count, "three buildings, the two parking lots (game-play-parking-lot-upgrade), the ski garden and ski school (assets-ski-school), "
                                              + "the four retail buildings (game-play-ski-rental-and-shop), the three amenities (game-play-guest-amenities), "
                                              + "then road, bus stop and shuttle line (game-play-parking-roads-shuttle)");
-            Assert.AreSame(Tool.Picker.CardOf(InfrastructureBuildMode.RoadKey), cards[13]);
+            Assert.AreSame(Tool.Picker.CardOf(InfrastructureBuildMode.RoadKey), cards[14]);
             Assert.AreSame(Tool.Picker.CardOf(ServiceBuildTool.ParkingLotCard.Key), cards[3]);
-            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[4]);
-            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[5]);
+            Assert.AreSame(Tool.Picker.CardOf(ServiceBuildTool.LargeParkingLotCard.Key), cards[4]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-garden"), cards[5]);
+            Assert.AreSame(Tool.Picker.CardOf("ski-school"), cards[6]);
             Assert.AreSame(Tool.Picker.CardOf(Garage), cards[0]);
             Assert.AreSame(Tool.Picker.CardOf(Rescue), cards[1]);
             Assert.AreSame(Tool.Picker.CardOf(Medical), cards[2]);
@@ -276,6 +277,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             yield return StartPlacing(Garage);
+            Session.InPlayArea = _ => true; // the regenerated map has no forest on a valid spot inside the start area
             var forest = Spot(Garage, Tool.YawDegrees, r => r.IsValid && r.Trees.Length >= 2);
             Tool.MoveTo(forest);
             yield return null;
@@ -362,6 +364,7 @@ namespace Mogul.Tests
             var views = ServiceBuildingView.All.Count;
             yield return StartPlacing(Garage);
             Tool.Rotate(-Tool.YawDegrees);
+            Session.InPlayArea = _ => true; // the regenerated map has no forest on a valid spot inside the start area
             var forest = Spot(Tool.Design, Tool.YawDegrees, r => r.IsValid && r.Trees.Length >= 2);
             for (var i = 0; i < 10; i++)
             {
@@ -387,6 +390,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             yield return StartPlacing(Rescue);
+            Session.InPlayArea = _ => true; // the regenerated map has no forest or shelf on a valid spot inside the start area
             var shelf = Spot(Rescue, Tool.YawDegrees,
                 r => r.IsValid && r.Outline.All(p => Session.Regions.Classify(p.x, p.y) == Mogul.Simulation.Terrain.Generation.MapRegion.Mountain));
             Tool.MoveTo(shelf);
@@ -484,7 +488,7 @@ namespace Mogul.Tests
                 var names = Tool.Picker.Cards.Children().Select(c => c.Q<Label>("service-card-name").text).ToArray();
                 CollectionAssert.AreEqual(new[]
                 {
-                    "Maintenance garage", "Rescue station", "Medical centre", "Parking lot", "Ski garden", "Ski school",
+                    "Maintenance garage", "Rescue station", "Medical centre", "Parking lot", "Large parking lot", "Ski garden", "Ski school",
                     "Ski rental", "Slope-side rental", "Sports shop", "Slope-side shop", "Lift pass office", "Locker room", "Toilet block",
                     "Road", "Bus stop", "Shuttle line", "Fake garden", "Fake school",
                 }, names);

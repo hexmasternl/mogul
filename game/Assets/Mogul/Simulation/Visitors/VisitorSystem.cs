@@ -112,6 +112,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Raised with the lift id when a visitor boards a lift (finance records: rides per lift).</summary>
         public event Action<int> LiftRide;
 
+        /// <summary>Raised with the lift id and the seconds waited in its queue when a visitor boards (statistics: boardings and waits).</summary>
+        public event Action<int, double> LiftBoardedAfter;
+
+        /// <summary>Raised with the slope id when a visitor reaches the end of a slope while skiing it (statistics: runs per slope).</summary>
+        public event Action<int> SlopeRunFinished;
+
         /// <summary>Told the id of every visitor who finishes a run down a slope (game-play-game-speeds 4.1: runs per visitor).</summary>
         public event Action<int> RunFinished;
 
@@ -237,8 +243,9 @@ namespace Mogul.Simulation.Visitors
         private long NextNotificationId() => _nextNotificationId++;
 
         /// <summary>Raises a notification for another part of the simulation through this feed (game-play-parking-roads-shuttle 7.2).</summary>
-        internal void RaiseFor(NotificationSeverity severity, string title, string message, double time, Unity.Mathematics.float2? at) =>
-            Raise(new Notification(NextNotificationId(), severity, title, message, time, at));
+        internal void RaiseFor(NotificationSeverity severity, string title, string message, double time, Unity.Mathematics.float2? at,
+            string actionLabel = null, string actionId = null) =>
+            Raise(new Notification(NextNotificationId(), severity, title, message, time, at, actionLabel, actionId));
 
         internal long NotificationCounter
         {

@@ -86,7 +86,7 @@ namespace Mogul.UI.Game
             }));
             row.Add(Action(ResetAreasName, "Reset areas", () =>
             {
-                // The rig confines its target to the play area every frame, so the focus eases back inside.
+                // The camera is not confined to the play area, so the view stays where it is (game-camera-free-movement).
                 PlayArea.Current?.ResetToStart();
                 Refresh();
             }));

@@ -49,23 +49,44 @@ namespace Mogul.Simulation.Visitors
         internal void Clear() => _prices.Clear();
     }
 
-    /// <summary>The accept rule (design §5).</summary>
+    /// <summary>The accept rule (design §5; game-economy-accommodation-income design D2).</summary>
     public static class PriceRules
     {
         /// <summary>The reputation every price is compared at: an average resort.</summary>
         public const float AverageReputation = 50f;
 
         /// <summary>
-        /// What a group will pay per guest per night: the nightly value × the reputation factor × its tolerance. The
-        /// factor is taken relative to an average resort (reputation 50), so that at average reputation most groups
-        /// accept a price equal to the nightly value, as the "Fair price" scenario requires; a famous resort can ask
-        /// more, an unknown one less.
+        /// The price reputation multiplier: 1 + <paramref name="weight"/> × (reputation factor ÷ average factor − 1). At
+        /// weight 1 this is the full factor ratio (the old rule); at 0 reputation does not move what a guest will pay.
+        /// Reputation keeps its full effect on how many candidates come; this only softens the price check.
         /// </summary>
-        public static double WillingToPay(double nightlyValue, float reputationFactor, float averageFactor, float tolerance) =>
-            nightlyValue * (averageFactor > 0f ? reputationFactor / averageFactor : reputationFactor) * tolerance;
+        public static double ReputationMultiplier(float reputationFactor, float averageFactor, float weight)
+        {
+            var ratio = averageFactor > 0f ? reputationFactor / (double)averageFactor : reputationFactor;
+            return 1.0 + weight * (ratio - 1.0);
+        }
 
+        /// <summary>
+        /// What a group will pay per guest per night: the nightly value × the price reputation multiplier × its
+        /// tolerance. The factor is taken relative to an average resort (reputation 50), so that at average reputation
+        /// most groups accept a price equal to the nightly value; a famous resort can ask a little more, an unknown one
+        /// a little less.
+        /// </summary>
+        public static double WillingToPay(double nightlyValue, float reputationFactor, float averageFactor, float tolerance, float weight) =>
+            nightlyValue * ReputationMultiplier(reputationFactor, averageFactor, weight) * tolerance;
+
+        /// <summary><see cref="WillingToPay(double,float,float,float,float)"/> with the shipped price reputation weight.</summary>
+        public static double WillingToPay(double nightlyValue, float reputationFactor, float averageFactor, float tolerance) =>
+            WillingToPay(nightlyValue, reputationFactor, averageFactor, tolerance, ShippedWeight);
+
+        public static bool Accepts(int price, double nightlyValue, float reputationFactor, float averageFactor, float tolerance, float weight) =>
+            price <= WillingToPay(nightlyValue, reputationFactor, averageFactor, tolerance, weight) + 1e-9;
+
+        /// <summary><see cref="Accepts(int,double,float,float,float,float)"/> with the shipped price reputation weight.</summary>
         public static bool Accepts(int price, double nightlyValue, float reputationFactor, float averageFactor, float tolerance) =>
-            price <= WillingToPay(nightlyValue, reputationFactor, averageFactor, tolerance) + 1e-9;
+            Accepts(price, nightlyValue, reputationFactor, averageFactor, tolerance, ShippedWeight);
+
+        private static float ShippedWeight => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.PriceReputationWeight;
     }
 
     /// <summary>

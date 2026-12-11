@@ -26,11 +26,15 @@ Add `LandformPasses.MountainFoot`, run straight after `NormaliseSummit` and befo
 
 Where the original ground is already lower than the curve (gullies), it is kept with a soft min/max so the foot keeps some relief; a little low-amplitude detail noise from a new seeded stream breaks up the curve.
 
+*As built (task 2.3):* the step runs straight **after** `ValleyAndApron` (still after erosion and the summit pass, before the corridor). Run before it, the levelling pass would blend its 5° apron into the new climb over 320–640 m above the edge, and that blend is what made the old steep band; run after it, the step owns the band's whole profile: `SmoothMax(apron ramp from the shifted edge, straight climb at the target grade down from the ground at the top line)`, keeping the valley's micro relief, joined to the unchanged ground over `FootTopBlend` and eased in and out over the side blend. Gullies are not kept (the old ground below the top line *is* the steep band); `FootDetailAmplitude` adds a few metres of relief instead. The shape pass uses the unshifted valley edge (`MapRegions.BaseValleyEdgeZ`), so nothing north of the top line changes. "Upper mountain unchanged" is tested on the ground after the landform passes (`BaseMapGenerator.GenerateLandform`); the corridor, roads and cover are planned on the new ground afterwards and may take a different line.
+
 *Why after erosion and the summit pass:* everything above the top line is then bit-for-bit the same as now, and the summit stays at 2,800 m. *Alternative:* tweak the massif elements or `ApronRampLength`/`ApronBlend` only. Rejected: massif changes move the whole mountain, and a longer apron blend raises or lowers the ground across the full map width, not just the two rock areas.
 
 ### D2. Valley edge shift limited to the start area
 
 The shift south is modelled as an extra term in `MapRegions.ValleyEdgeZ` that is non-zero only across the start area's x range, eased in and out over the side blend. `ValleyAndApron`, the valley flatness audit and the "valley is empty" audit then all use the shifted edge. The valley floor (about 3.5 km × 0.56 km today) loses at most about 0.1 km², far above the 1.2 km² minimum. The valley road stub (z ≤ 260 m) stays on valley floor.
+
+*As built (task 3.3):* the main road of `game-play-main-road-cars` runs along the foot on the valley floor at z = 465 m, and with the full 80 m shift its edge fell on the apron at x ≈ 1,400 m. Rather than pick the road again, the shift is capped: `FootValleyEdgeMinZ` (480 m in the shipped settings, 0 = no cap) keeps the edge from moving south of that line, so `ValleyEdgeZ = max(base − shift, min(base, FootValleyEdgeMinZ))`. The road keeps a valley-floor strip with about 11 m to spare and its route is unchanged.
 
 ### D3. Settings at zero give the old map
 
@@ -45,9 +49,15 @@ All new settings default so that the step is a no-op (`FootValleyShift = 0`, ban
 
 The audit report prints both numbers. Task 1 records them for the current map first, so the "before" values are known and the targets can be adjusted in the spec delta if needed.
 
+**Before (committed map, generator version 1, 4 m audit samples):** 84.3% of the start area at 30° or flatter; largest patch steeper than 35° is 157,072 m², at x 1448–2648, z 1024–1264. The "two rock areas" are one band across the whole start area width, where `ValleyAndApron` blends the 5° apron (keep weight from 320 m above the valley edge) into the massif foot over 320 m (z ≈ 880–1200); the ground climbs about 150 m over 200 m there, joined only by a gentler gap at x ≈ 2150–2350. The targets (85%, 2,500 m²) are kept: the band lies wholly below z ≈ 1300, so a gentler foot can remove it without touching the upper mountain.
+
+**After (committed map, generator version 2, 4 m audit samples, regenerated in 3.3 with the valley edge floor):** 99.0% of the start area at 30° or flatter; largest patch steeper than 35° is 1,472 m², at x 1716–1768, z 740–816 (the first 3.2 map gave 99.1% and 992 m²) (a bank of the easy corridor where it leaves the apron). The rest of the audit still passes: valley floor 1.88 km² (was 1.99), all at ≤ 5°; gentle apron run 948 m (was 2,048 m, because the start area foot now climbs from about 120 m above the shifted edge); steepness mix < 15° 15.2% (≥ 15%, was 16.8%), 15–30° 39.6%, 30–45° 34.3%, > 45° 11.0%; rock walls 525 m; easy corridor and service road pass, with a branch road to a shack.
+
 ### D5. Regenerate and commit, older saves are refused
 
 The map is regenerated through `BaseMapGeneratorWindow` / `BaseMapWriter` and committed with its definition, heights, splat and object data. Forest, rocks, shacks, paths and the service road come from the existing passes, so they follow the new ground. Older saves fail the CRC check and are refused with the existing message. That is accepted because the game is pre-release (see open question).
+
+*As built (task 4.1):* **older saves no longer load.** Saves made on the old map carry heights CRC `0x9FAA12B7`; the regenerated map's heights give `0xD4E37402`, so `SaveService.TryRead` refuses them with "It was made for a different map. The files were not changed." New games save and continue on the new map. Checked by `ContinueGameTests.ASaveMadeOnTheMapBeforeTheGentlerFoot_IsRefused_WhileANewGameSavesAndContinues`. The archive commit must say that older saves no longer load.
 
 ## Risks / Trade-offs
 

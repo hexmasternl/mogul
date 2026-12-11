@@ -27,6 +27,9 @@ namespace Mogul.Simulation.Viewing
             ["valid"] = (0x23863a, 0x4cc265),
             ["gold"] = (0xf5b942, 0xf5b942),
             ["ink"] = (0x0d2a4a, 0xe4eefa),
+            ["road"] = (0x2b3644, 0x4f5d70),
+            ["service-road"] = (0xb86e12, 0xe0962a),
+            ["overlay-dim"] = (0x0d2a4a, 0x03080f),
         };
 
         public static float4 Day(string token, float opacity) => WithOpacity(Hex(Values[token].Day), opacity);
@@ -100,6 +103,30 @@ namespace Mogul.Simulation.Viewing
         {
             OverlayTokens.Band("Locked", "not yours yet", "ink-muted", IconLock, 0.45f, hatch: true),
             OverlayTokens.Band("For sale", "tap its name to buy", "ember", IconLock, 0.4f, hatch: true),
+        };
+
+        public const string IconRoad = "hud-icon--road";
+        public const string IconServiceRoad = "hud-icon--service-road";
+
+        /// <summary>How strongly the roads overlay dims every cell that is not a road (game-ui-roads-overlay design §2).</summary>
+        public const float RoadsDimOpacity = 0.25f;
+
+        /// <summary>The Roads legend (game-ui-roads-overlay design §2): the two bands the player reads; the dimming is not listed.</summary>
+        public static readonly IReadOnlyList<OverlayBand> Roads = new[]
+        {
+            OverlayTokens.Band("Road", "Drivable, 6 m", "road", IconRoad, 0.85f),
+            OverlayTokens.Band("Service road", "Groomers only", "service-road", IconServiceRoad, 0.6f, hatch: true),
+        };
+
+        /// <summary>
+        /// The roads overlay's tint palette: class 1 Dimmed (<c>overlay-dim</c>), class 2 Road, class 3 Service road. The
+        /// renderer reads class k from entry k − 1, so the dim entry comes first and the legend's bands follow.
+        /// </summary>
+        public static readonly IReadOnlyList<OverlayBand> RoadsPalette = new[]
+        {
+            OverlayTokens.Band("Dimmed", string.Empty, "overlay-dim", MarkLevel(0), RoadsDimOpacity),
+            Roads[0],
+            Roads[1],
         };
     }
 }

@@ -369,6 +369,8 @@ The simulator books money when things happen, not by estimating:
 
 Visitor day ratings ([visitors.md](visitors.md) §8) are collected each night and update reputation. Stuck visitors, long queues and closures show up there as the reasons. The resort value, the nightly reputation update and the contracts the visitor simulation reads (reputation factor, segment arrival weights, early leave) are in [resort-value.md](resort-value.md).
 
+The statistics history (game-play-statistics-panel) closes one day entry per game day at the nightly update, right after the reputation update: arrivals per kind and skill, the most visitors present, reputation and resort value after that night, the day rating sum and count, rides, boardings, waits, operating and carrying minutes per lift, runs per slope and complaints by kind (**long wait**, **lift stopped**; kinds are only appended and saved by name) and place. On the night closing 31 October the season year is summed into Monday–Sunday weeks and per-lift and per-slope season totals; at most 10 earlier season years are kept. Recording uses counters only and never changes the simulation. The Statistics panel ([visitors.md](visitors.md) §11) shows it.
+
 ## 12. Spending decisions and the price monitor
 
 Visitors do not pay any price the player sets. Each time a visitor could spend money, the simulator lets them decide, using the value-for-money rules in [financial.md](financial.md) §7. When visitors keep refusing a price, the simulator eventually tells the player to lower it. It stays quiet about single refusals, because some refusals are normal.

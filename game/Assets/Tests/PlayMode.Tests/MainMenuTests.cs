@@ -36,7 +36,8 @@ namespace Mogul.Tests
             yield return null;
 
             Click(GameUi.Root.Q<Button>("main-menu"));
-            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu?.SettingsPanel != null, "MainMenu scene");
+            // Leaving saves first on a worker thread; batch-mode frames are short, so allow more than the default 300.
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu?.SettingsPanel != null, "MainMenu scene", 3000);
             yield return null;
             Assert.AreEqual("MOGUL", Menu.Root.Q<Label>("title").text);
             Assert.AreEqual(4, Menu.Root.Q("actions").childCount);

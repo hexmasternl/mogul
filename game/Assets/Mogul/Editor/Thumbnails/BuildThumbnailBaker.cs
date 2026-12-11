@@ -64,7 +64,15 @@ namespace Mogul.Editor.Thumbnails
 
 
         [MenuItem(MenuPath)]
-        public static void RenderAll()
+        public static void RenderAll() => Render(false);
+
+        /// <summary>
+        /// Renders only the build pictures that have no file yet (game-play-parking-lot-upgrade 3.2), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderMissing</c>.
+        /// </summary>
+        public static void RenderMissing() => Render(true);
+
+        private static void Render(bool missingOnly)
         {
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false; // a variant still compiling would render with the wrong material
@@ -83,6 +91,11 @@ namespace Mogul.Editor.Thumbnails
                     var element = elements[i];
                     EditorUtility.DisplayProgressBar("Render build thumbnails", element.Name, i / (float)elements.Count);
                     var path = ThumbnailFolder + FileNameOf(element.Id);
+                    if (missingOnly && File.Exists(path))
+                    {
+                        continue;
+                    }
+
                     if (Render(element.Id, path))
                     {
                         written.Add(path);
@@ -220,14 +233,15 @@ namespace Mogul.Editor.Thumbnails
                 return instance;
             }
 
-            if (id == ParkingLotDesign.Id)
+            var lotType = ParkingLotTypes.Find(id);
+            if (lotType != null)
             {
-                // The lot has no prefab: it is built from code over the ground (ParkingLotView).
-                var field = new HeightField(9, 9, 10f);
-                var view = ParkingLotView.Create(null, ParkingLotDesign.Name);
-                view.Build(field, new float2(40f, 40f), 0f);
+                // The lot has no prefab: it is built from code over the ground (ParkingLotView), at its type's default size.
+                var field = new HeightField(21, 21, 10f);
+                var view = ParkingLotView.Create(null, lotType.Name);
+                view.Build(field, new float2(100f, 100f), 0f, lotType.DefaultSizeM);
                 var root = view.gameObject;
-                root.transform.position -= new Vector3(40f, MapAltitude.ToWorldY(field.AltitudeAt(40f, 40f)), 40f);
+                root.transform.position -= new Vector3(100f, MapAltitude.ToWorldY(field.AltitudeAt(100f, 100f)), 100f);
                 return root;
             }
 

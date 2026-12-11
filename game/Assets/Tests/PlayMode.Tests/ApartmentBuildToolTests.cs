@@ -276,6 +276,7 @@ namespace Mogul.Tests
             var views = ApartmentView.All.Count;
             yield return StartPlacing(Medium);
             Tool.Rotate(-Tool.YawDegrees);
+            Session.InPlayArea = _ => true; // the regenerated map has no forest on a valid apartment spot inside the start area
             var forest = Spot(Tool.Design.Apartment, Tool.YawDegrees, r => r.IsValid && r.Trees.Length >= 2);
             for (var i = 0; i < 10; i++)
             {

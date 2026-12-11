@@ -156,7 +156,7 @@ namespace Mogul.Tests
             Hud.Notifications.MarkAllRead();
             Hud.Notifications.EndTakeover();
 
-            // The camera's focus rectangle (CameraBounds) may not reach the spot this search found on the test map; lift it
+            // The camera keeps its focus inside the map-edge margin, which may not reach the spot this search found; lift it
             // so the check is about where Show me points, not about the camera limits.
             Mogul.Presentation.Viewing.CameraRig.Current.IgnoreLimits = true;
             Hud.Notifications.Add(info[0]);

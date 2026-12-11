@@ -56,6 +56,7 @@ namespace Mogul.Tests.Hud
             // The Services picker's cards in the tool's order: buildings, parking lot, then the ski school and retail modes.
             var serviceCards = ServicePicker.CardsFor(ServiceBuildingCatalogue.All)
                 .Append(ServiceBuildTool.ParkingLotCard)
+                .Append(ServiceBuildTool.LargeParkingLotCard)
                 .Append(SkiSchoolIssueText.GardenCard())
                 .Append(SkiSchoolIssueText.SchoolCard(true))
                 .Concat(RetailCatalogue.All.Select(d => RetailIssueText.Card(d, DefaultPrices.List.Building(d.Id).BuildTaler)))

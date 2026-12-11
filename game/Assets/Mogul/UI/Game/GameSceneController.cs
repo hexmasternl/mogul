@@ -54,8 +54,26 @@ namespace Mogul.UI.Game
 
         public Mogul.UI.Hud.FinancePanel Finance { get; private set; }
 
+        /// <summary>The Statistics panel (game-play-statistics-panel), opened from the Resort menu after Finances.</summary>
+        public Mogul.UI.Hud.StatisticsPanel Statistics { get; private set; }
+
         /// <summary>The Bank panel (game-play-bank-loans), opened from the Finance panel's Bank button and Open Bank.</summary>
         public Mogul.UI.Hud.BankPanel Bank { get; private set; }
+
+        /// <summary>
+        /// Opens the Lift passes panel with its Parking section in view (game-play-parking-lot-upgrade D5): from a lot's
+        /// Parking fee button or the "Parking too expensive" warning. A build tool or popup in the way gives way first.
+        /// </summary>
+        public void OpenParkingFee()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Finance?.Close();
+            Statistics?.Close();
+            Bank?.Close();
+            LiftPasses?.OpenAtParking();
+        }
 
         /// <summary>Opens the Bank panel; a build tool or popup in the way gives way first (one top popup at a time).</summary>
         private void OpenBank()
@@ -64,6 +82,7 @@ namespace Mogul.UI.Game
             BuildMenu?.Close();
             ResortMenu?.Close();
             Finance?.Close();
+            Statistics?.Close();
             Bank?.Open();
         }
 
@@ -203,6 +222,7 @@ namespace Mogul.UI.Game
             SetUpDetails();
             WaitBadges = new LiftWaitBadges(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
+            Mogul.UI.Hud.ResearchLinks.OpenParkingFee = OpenParkingFee;
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
             Milestones = new Mogul.UI.Hud.MilestonesPanel(_document.rootVisualElement, () => _game);
@@ -222,6 +242,10 @@ namespace Mogul.UI.Game
             Bank = new Mogul.UI.Hud.BankPanel(_document.rootVisualElement, () => _game);
             Finance.OpenBank = OpenBank;
             Mogul.UI.Hud.ResearchLinks.OpenBank = OpenBank;
+            // After Finances (game-play-statistics-panel design §6): the resort's history of visitors, satisfaction, lifts and slopes.
+            Statistics = new Mogul.UI.Hud.StatisticsPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.StatisticsPanel.EntryId, Mogul.UI.Hud.StatisticsPanel.EntryLabel,
+                Mogul.UI.Hud.StatisticsPanel.IconClass, Statistics.Open));
             // After Finances (game-play-visitor-inspect): what the visitors in the resort say.
             VisitorFeed = new Mogul.UI.Hud.VisitorFeedPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.VisitorFeedPanel.EntryId, Mogul.UI.Hud.VisitorFeedPanel.EntryLabel,
@@ -285,6 +309,7 @@ namespace Mogul.UI.Game
 
         private void OnDestroy()
         {
+            Mogul.UI.Details.StructureActions.Demolished -= CloseDetailsOnDemolish;
             CurrentGame.Changed -= UseGame;
             TearDownOverlays();
             Follow?.Dispose();
@@ -299,6 +324,11 @@ namespace Mogul.UI.Game
             if (Mogul.UI.Hud.ResearchLinks.OpenStaff == (System.Action)OpenStaff)
             {
                 Mogul.UI.Hud.ResearchLinks.OpenStaff = null;
+            }
+
+            if (Mogul.UI.Hud.ResearchLinks.OpenParkingFee == (System.Action)OpenParkingFee)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenParkingFee = null;
             }
 
             if (Mogul.UI.Hud.ResearchLinks.OpenBank == (System.Action)OpenBank)
@@ -347,6 +377,7 @@ namespace Mogul.UI.Game
             WeatherPanel?.Close();
             Research?.Close();
             Finance?.Close();
+            Statistics?.Close();
             Bank?.Close();
             VisitorFeed?.Close();
             GuestReviews?.Close();
@@ -363,12 +394,16 @@ namespace Mogul.UI.Game
         /// The details panel: selecting a lift, apartment, hotel, chalet, guesthouse, hostel, venue or service building in the world opens its content (a garage gets the
         /// mechanics, other service buildings their vehicles).
         /// </summary>
+        private void CloseDetailsOnDemolish(Mogul.Simulation.Structures.StructureRef _) => Details?.Close();
+
         private void SetUpDetails()
         {
             Details = new Mogul.UI.Details.DetailsPanel(_document.rootVisualElement);
             // A replacement preview belongs to the lift panel that showed it (lift-replacement): gone with the panel.
             Details.Opened += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
             Details.Closed += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
+            // A confirmed demolition closes the panel (game-play-demolish-move-structures 7.3, "Panel closes").
+            Mogul.UI.Details.StructureActions.Demolished += CloseDetailsOnDemolish;
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lift, id => new Mogul.UI.Details.LiftDetailsContent(() => _game, id));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Apartment, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, id), Details.Confirm));
@@ -462,7 +497,7 @@ namespace Mogul.UI.Game
 
         /// <summary>Whether a panel or popup is open that Escape closes before it ends following a visitor.</summary>
         private bool AnyPanelOpen() =>
-            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Bank != null && Bank.IsOpen) || (Research != null && Research.IsOpen)
+            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Statistics != null && Statistics.IsOpen) || (Bank != null && Bank.IsOpen) || (Research != null && Research.IsOpen)
             || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen)
             || (GuestReviews != null && GuestReviews.IsOpen) || (Milestones != null && Milestones.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 

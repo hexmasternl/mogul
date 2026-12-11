@@ -83,7 +83,9 @@ Terrain: Tl 150 per tree, Tl 600 per boulder or outcrop, Tl 8 per m³ of earth m
 
 Building takes game time ([lifts.md](lifts.md) §4). Money is paid when building starts. Cancelling a build refunds part of it.
 
-**Demolishing** an asset returns a small salvage value (about 10% of its current value) and costs a demolition fee for large buildings.
+**Demolishing** (game-play-demolish-move-structures) gives back part of the **build value**: what was paid for the structure without tree and rock clearing, recorded when it is built (a structure from an older save uses today's price-list price). The refund is 50 % of the build value in the first game year, 10 points less for every full game year of age, never below 10 %. A lift's refund is also multiplied by its condition (80 % condition gives 80 % of that), and taking a lift down costs a **demolition fee** of 5 % of its build value, at least Tl 5,000 (both in the balance file's `demolition` section); buildings and parking lots have no fee. The refund is booked as Other income and the fee as Construction; when the fee is larger than the refund, the net must be affordable or Confirm stays disabled ("Not enough money: Tl 5,000 needed."). Slopes refund nothing: their money went into clearing and earthworks. Guests sent away from a demolished hotel get their unused nights back (booked against Accommodation). The refund is at most half of what was paid, so building and demolishing never makes money.
+
+**Moving** a building or parking lot costs 25 % of its build value plus the clearing at the new spot, shown in the step bar before Confirm. Lifts and slopes cannot be moved; they are demolished and built again.
 
 ### Running (every day the asset is open)
 
@@ -187,7 +189,7 @@ Stars are not bought: they are earned from a quality score based on room standar
 | **Rental** | Visitors without their own gear | Per day, skis or board, boots, helmet |
 | **Ski school** | Beginners and some Novices | Per lesson session: kids group, adult group or private (see below) |
 | **Shops** | Clothing, souvenirs | Small but steady |
-| **Parking** | Day visitors by car | Per car per day; optional |
+| **Parking** | Day visitors by car | One fee per car per day for all lots (Tl 2 to start, Tl 0 = free); its own income category |
 | **Spa and pool** | Stay guests | Later buildings; earns most on bad-weather days |
 
 ### Retail (game-play-ski-rental-and-shop)
@@ -310,6 +312,15 @@ room value = base value for the stars and unit type
 
 When the resort is nearly full in a busy week, the value rises further: guests compete for the last rooms. When it is empty, they compare with accommodation in neighbouring towns, and a high price sends them away. Booking decisions use the same price-to-value rule as passes. If no room in the resort is acceptable, the booking is lost ("missed bookings", [visitors.md](visitors.md) §5).
 
+**The accept rule in the game today.** Before a stay-guest group arrives it compares the nightly price per guest with what it will pay:
+
+```
+willing    = nightly value × price reputation multiplier × tolerance (0.85–1.25 per group)
+multiplier = 1 + weight × (reputation factor ÷ reputation factor at 50 − 1)
+```
+
+The weight is `visitors.priceReputationWeight` in `balance.json` (0.1). Reputation already decides *how many* candidates come (the generator multiplies them by the reputation factor), so the price check only feels it mildly: at the start reputation (20) the multiplier is 0.96 and about half of the groups accept a default price, at reputation 50 it is 1.0 and about 6 in 10 accept, and at 100 it is about 1.07 so a famous resort can ask a little more. A weight of 1 is the full factor ratio, under which a new resort's default prices were refused by every group.
+
 ### Food, drink and services
 
 - **Mountain restaurants** can charge more than village ones: visitors up the mountain have little choice. Up to about 30% more is accepted without complaint. Beyond that, visitors still eat when they are hungry or cold, but lose mood. Some bring their own lunch.
@@ -410,7 +421,7 @@ The first playable version (game plan §15) needs:
 
 ### Implemented so far (game-play-finance-panel)
 
-- **Categories:** every booking in the `Ledger` carries a `FinanceCategory` and, when it belongs to one, a structure. Income: Lift passes, Accommodation, Food & drink, Ski school, Rentals, Other income. Expenses: Construction, Land & permits, Running costs, Wages, Research, Snowmaking, Loans (loan interest, overdraft interest and repayment fees since game-play-bank-loans), Other expenses. Financing (game-play-bank-loans): Loan received and Loan repaid, never income or expense. A refund is income in an expense category and lowers that expense. Inspection fees count as Running costs of the lift.
+- **Categories:** every booking in the `Ledger` carries a `FinanceCategory` and, when it belongs to one, a structure. Income: Lift passes, Accommodation, Food & drink, Ski school, Rentals, Parking (game-play-parking-lot-upgrade), Other income. Expenses: Construction, Land & permits, Running costs, Wages, Research, Snowmaking, Loans (loan interest, overdraft interest and repayment fees since game-play-bank-loans), Other expenses. Financing (game-play-bank-loans): Loan received and Loan repaid, never income or expense. A refund is income in an expense category and lowers that expense. Inspection fees count as Running costs of the lift.
 - **Running costs per structure:** the hourly booking is one balance change made of one part per structure (and a resort-wide part for parking and registered sources); each part carries its own rounding remainder.
 - **Records:** `FinanceRecords` keeps totals per category and per structure for today, this month and the season year (1 November to 31 October), the closing balance of every day of the season year, and monthly results (earlier season years keep their 12 months). Saved with the game (format 24).
 - **Lift-pass share:** at the day change the day's Lift passes income is shared over the lifts by rides times vertical rise in whole metres (remainder to the largest weight, ties to the lowest id). This only changes the per-structure figures.
@@ -426,8 +437,16 @@ The first playable version (game plan §15) needs:
 
 ### Implemented so far (game-play-parking-roads-shuttle)
 
-- **Infrastructure prices** (the `infrastructure` section of `balance.json`, `InfrastructurePrices.Default`): roads Tl 150 per metre to build and Tl 0.02 per metre per game hour to run (snow clearing); parking Tl 670 per space and Tl 0.135 per space per hour; a bus stop Tl 15,000 and Tl 2 per hour; a bus Tl 120,000 and Tl 30 per hour. The valley road is free. Building books Construction; running costs are booked hourly with the other Running costs (resort-wide part).
+- **Infrastructure prices** (the `infrastructure` section of `balance.json`, `InfrastructurePrices.Default`): roads Tl 150 per metre to build and Tl 0.02 per metre per game hour to run (snow clearing); parking Tl 670 per space and Tl 0.135 per space per hour (moved to the `parking` section by game-play-parking-lot-upgrade, below); a bus stop Tl 15,000 and Tl 2 per hour; a bus Tl 120,000 and Tl 30 per hour. The valley road is free. Building books Construction; running costs are booked hourly with the other Running costs (resort-wide part).
 - **Examples:** a default 40 × 25 m lot (60 spaces) costs Tl 40,200 plus any trees it clears and Tl 8.10 per hour; a 200 m road Tl 30,000 and Tl 4 per hour; a two-stop line with two buses Tl 270,000 and Tl 64 per hour.
+
+### Implemented so far (game-play-parking-lot-upgrade)
+
+- **Lot prices** (the `parking.types` section of `balance.json`, `PriceList.Parking`): a Parking lot costs Tl 0 base plus Tl 670 per space and runs at Tl 0.135 per space per hour; a Large parking lot costs Tl 60,000 base plus Tl 650 per space and runs at Tl 0.15 per space per hour (snow clearing). A default 80 × 50 m Large lot (240 spaces) costs Tl 216,000; the validator checks that a Large lot at its default size costs more than a Parking lot at its default size and runs dearer per space.
+- **Parking fee:** one fee per car per day for the whole resort, a whole number from Tl 0 to Tl 50 (`parking.fee`, default Tl 2), set in the **Parking** section of the Lift passes panel (− / field / +, Apply and Cancel, hint "Visitors pay up to about Tl X"). A change applies to the next car that enters.
+- **Willingness to pay:** the base willingness for the number of built lifts (any type, closed ones too) is piecewise linear through `parking.willingness` (Tl 3 at 1 lift, Tl 6 at 11, Tl 10 at 26; flat outside) and is multiplied by the group's price tolerance. A car whose visitors will not pay the fee drives on ([visitors.md](visitors.md) §6) and is a fee drive-on; more than 10 in one day (`parking.tooExpensiveWarning`, threshold 10, period 1 day) raise one "Parking too expensive" Warning with Show me and **Set parking fee**.
+- **Parking income:** a car that reaches its bay pays the fee once, booked as **Parking** income (the category listed before Other income) with the lot it parked at, so it counts in the lot's income and profit. Tl 0 books nothing; cars that drive through or on pay nothing. A lot's details show its fee income and fee drive-ons today.
+- **Saving:** format 37 keeps each lot's type, the fee, today's fee drive-ons per lot and for the resort, and the warning day; an older save loads with the default fee, no drive-ons and each lot typed by its size (Large when a side is over 60 m).
 
 ### Implemented so far (game-play-bank-loans)
 

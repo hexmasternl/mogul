@@ -200,6 +200,7 @@ namespace Mogul.Simulation.Maintenance
         {
             var route = new TerrainRoute(_session.Field, m.Position.xz, target);
             m.Route = route;
+            m.Position = route.Start; // on the ground the ride follows (a garage forecourt can sit above or below it)
             m.RouteStart = route.Start;
             m.Target = route.End;
             m.Heading = route.Heading;

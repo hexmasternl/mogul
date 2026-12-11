@@ -1,0 +1,185 @@
+/* Statistics panel (game-play-statistics-panel). Tokens only; every tab, range button, table header, row and chart column is
+   at least a 44 x 44 hit target (48 here: layout snaps to physical pixels at the panel scale and can shave a fraction off). */
+
+.statistics {
+    position: absolute;
+    left: var(--space-6);
+    top: 96px;
+    bottom: 120px;
+    width: 640px;
+    max-width: 100%;
+}
+
+.statistics__panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.statistics__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.statistics__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.statistics__close {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.statistics__tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0 var(--space-4) var(--space-2) var(--space-4);
+}
+
+.statistics__tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 var(--space-1) 0 0;
+    padding: 0 var(--space-2);
+    padding-bottom: 4px; /* room for the selected tab's underline, so the label does not move */
+    -unity-text-align: middle-center;
+}
+
+/* The selection is marked by more than colour: bold text and an underline. */
+.statistics__tab--selected {
+    -unity-font-style: bold;
+    padding-bottom: 0;
+    border-bottom-width: 4px;
+    border-bottom-color: var(--color-gold);
+}
+
+.statistics__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.statistics__caption {
+    margin: var(--space-2) 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.statistics__value-caption {
+    margin: var(--space-1) 0;
+    padding: 0;
+    min-height: 20px;
+    white-space: normal;
+}
+
+.statistics__line {
+    margin: 0;
+    padding: 0;
+    min-height: 24px;
+    white-space: normal;
+}
+
+.stats-chart {
+    flex-grow: 1;
+    height: 160px;
+    min-height: 160px;
+    color: var(--color-ink);
+}
+
+.stats-chart:focus {
+    border-width: 2px;
+    border-color: var(--color-gold);
+}
+
+.stats-chart__empty {
+    position: absolute;
+    left: 64px;
+    right: 8px;
+    top: 40px;
+    margin: 0;
+    padding: var(--space-1);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: var(--color-ink-muted);
+    background-color: var(--color-surface-100);
+}
+
+.stats-chart__legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: var(--space-1) 0 0 64px;
+}
+
+.stats-chart__legend-item {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 var(--space-2) 0 0;
+}
+
+.stats-chart__swatch {
+    width: 24px;
+    height: 12px;
+    margin: 0 var(--space-1) 0 0;
+}
+
+.statistics__table {
+    margin: var(--space-2) 0;
+}
+
+.statistics__table-header {
+    flex-direction: row;
+}
+
+.statistics__header-cell {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 2px 0 0;
+    padding: 0 var(--space-1);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.statistics__header-cell--sorted {
+    -unity-font-style: bold;
+}
+
+.statistics__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 48px;
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    background-color: var(--color-surface-100);
+    border-color: var(--color-line);
+    border-width: 1px;
+    border-radius: var(--radius-md);
+}
+
+.statistics__cell {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 48px;
+    margin: 0 2px 0 0;
+    padding: 0 var(--space-1);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.statistics__cell--name {
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.statistics__first-column {
+    flex-grow: 2;
+}

@@ -45,6 +45,9 @@ namespace Mogul.Simulation.Accommodation.Hotels
 
         public BuiltHotel Find(int id) => _all.Find(h => h.Id == id);
 
+        /// <summary>Removes the entry with id <paramref name="id"/> (game-play-demolish-move-structures design §6); its id is not given out again.</summary>
+        internal bool Remove(int id) => _all.RemoveAll(x => x.Id == id) > 0;
+
         internal BuiltHotel Add(string designId, int rooms)
         {
             HotelCatalogue.Get(designId);

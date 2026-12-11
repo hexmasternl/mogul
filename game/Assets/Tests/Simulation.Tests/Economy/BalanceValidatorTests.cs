@@ -94,5 +94,66 @@ namespace Mogul.Tests.Economy
             var problems = BalanceValidator.Check(BalanceFile.Parse(doc));
             Assert.IsTrue(problems.Any(p => p.Contains("playerPrices.rental.default")), string.Join("\n", problems));
         }
+
+        // game-economy-accommodation-income 1.3: the nightly value tables and the price reputation weight.
+        private static System.Collections.Generic.List<string> NightlyProblems(System.Action<JObject> edit)
+        {
+            var doc = ShippedDocument();
+            edit((JObject)doc["accommodation"]["nightlyValuePerGuest"]);
+            return BalanceValidator.Check(BalanceFile.Parse(doc));
+        }
+
+        [Test]
+        public void MissingNightlyValueTable_IsReported()
+        {
+            var problems = NightlyProblems(t => t.Remove("chalet.medium"));
+            Assert.IsTrue(problems.Any(p => p.Contains("chalet.medium") && p.Contains("no balance entry")), string.Join("\n", problems));
+        }
+
+        [Test]
+        public void StarOutsideOneToFive_IsReported()
+        {
+            var problems = NightlyProblems(t => t["hostel"]["6"] = 90);
+            Assert.IsTrue(problems.Any(p => p.Contains("hostel") && p.Contains("not a star from 1 to 5")), string.Join("\n", problems));
+        }
+
+        [Test]
+        public void NonPositiveNightlyValue_IsReported()
+        {
+            var problems = NightlyProblems(t => t["hotel"]["1"] = 0);
+            Assert.IsTrue(problems.Any(p => p.Contains("hotel") && p.Contains("must be above zero")), string.Join("\n", problems));
+        }
+
+        [Test]
+        public void NightlyValueThatDoesNotRiseWithTheStars_IsReported()
+        {
+            var problems = NightlyProblems(t => t["apartment"]["3"] = 40);
+            Assert.IsTrue(problems.Any(p => p.Contains("apartment") && p.Contains("above the star below it")), string.Join("\n", problems));
+        }
+
+        [Test]
+        public void UnknownNightlyValueTable_IsReported()
+        {
+            var problems = NightlyProblems(t => t["chalet.huge"] = JObject.Parse(@"{ ""2"": 100 }"));
+            Assert.IsTrue(problems.Any(p => p.Contains("chalet.huge") && p.Contains("not a known")), string.Join("\n", problems));
+        }
+
+        [TestCase(-0.1)]
+        [TestCase(1.5)]
+        public void PriceReputationWeightOutsideZeroToOne_IsReported(double weight)
+        {
+            var doc = ShippedDocument();
+            doc["visitors"]["priceReputationWeight"] = weight;
+            var problems = BalanceValidator.Check(BalanceFile.Parse(doc));
+            Assert.IsTrue(problems.Any(p => p.Contains("visitors.priceReputationWeight")), string.Join("\n", problems));
+        }
+
+        [Test]
+        public void NightlyValueOverride_MergesOverTheShippedTable()
+        {
+            var balance = BalanceFile.Load(ShippedJson(), @"{ ""accommodation"": { ""nightlyValuePerGuest"": { ""hotel"": { ""3"": 85 } } } }");
+            Assert.AreEqual(85.0, balance.NightlyValues.PerGuest(NightlyValueTables.Hotel, 3), 1e-9);
+            Assert.AreEqual(125.0, balance.NightlyValues.PerGuest(NightlyValueTables.Hotel, 4), 1e-9);
+        }
     }
 }

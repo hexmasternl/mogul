@@ -12,8 +12,8 @@ namespace Mogul.Tests.Accommodation
     /// <summary>A flat field with helpers that put up a hotel or apartment for the option tests.</summary>
     public static class OptionTestWorld
     {
-        public static GameSession Session() =>
-            GameSession.FromMap(ApartmentPlacementTests.Field((x, z) => 1500f, 121), new MapCover());
+        public static GameSession Session(Mogul.Simulation.Economy.BalanceParameters balance = null) =>
+            GameSession.FromMap(ApartmentPlacementTests.Field((x, z) => 1500f, 121), new MapCover(), balance);
 
         public static StructureRef Hotel(GameSession session, HotelSize size, HotelVariant variant, int rooms = 18) =>
             new StructureRef(StructureKind.Hotel, session.AddHotel(HotelCatalogue.IdOf(size, variant), rooms).Id);
