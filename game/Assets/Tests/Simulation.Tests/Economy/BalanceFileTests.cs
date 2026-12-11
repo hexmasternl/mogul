@@ -22,7 +22,10 @@ namespace Mogul.Tests.Economy
   ""inspections"": { ""t-bar"": 2500 },
   ""visitors"": { ""toleranceMin"": 0.85, ""toleranceMax"": 1.25, ""rentalExpectedTaler"": 30, ""shopSaleChance"": 0.6, ""shopSaleMinTaler"": 10,
     ""shopSaleMaxTaler"": 80, ""shopMargin"": 0.25, ""lockerExpectedTaler"": 8, ""kidsGroupLessonValueTaler"": 50,
-    ""adultGroupLessonValueTaler"": 60, ""privateLessonValueTaler"": 180 },
+    ""adultGroupLessonValueTaler"": 60, ""privateLessonValueTaler"": 180, ""priceReputationWeight"": 0.1 },
+  ""accommodation"": { ""nightlyValuePerGuest"": { ""hotel"": { ""1"": 35, ""2"": 50 } } },
+  ""parking"": { ""types"": { ""parking-lot"": { ""baseTaler"": 0, ""perSpaceTaler"": 670, ""runningPerSpacePerHourTaler"": 0.135 } },
+    ""fee"": { ""default"": 2, ""min"": 0, ""max"": 50 }, ""willingness"": [ { ""lifts"": 1, ""taler"": 3 } ], ""tooExpensiveWarning"": { ""threshold"": 10, ""periodDays"": 1 } },
   ""playerPrices"": {
     ""liftPasses"": { ""pass-1d"": 45, ""pass-3d"": 120, ""min"": 0, ""max"": 999 },
     ""rental"": { ""default"": 25, ""min"": 0, ""max"": 999 },
