@@ -36,14 +36,15 @@ namespace Mogul.UI.Build.Services
         };
 
         /// <summary>
-        /// The card: name, footprint, capacity, "Anywhere" and the build price (without trees). No picture yet: the build
-        /// thumbnails are rendered from the art models, which are still placeholders.
+        /// The card: name, picture (the build thumbnail of the design's model), footprint, capacity, "Anywhere" and the
+        /// build price (without trees).
         /// </summary>
         public static ServiceCard Card(in AmenityDesign design, long priceTaler) =>
             new ServiceCard(KeyOf(design), design.Name,
                     new ServiceCardLine("footprint", FootprintText(design)),
                     new ServiceCardLine("capacity", CapacityText(design)),
                     new ServiceCardLine("region", ServicePicker.AnywhereText))
+                .WithPicture(design.Id)
                 .WithPrice(new Mogul.Simulation.Economy.CardPrice(priceTaler, false));
 
         /// <summary>The step bar's figures line: the design's name, and how many trees placing removes.</summary>
