@@ -268,15 +268,17 @@ namespace Mogul.Simulation.Economy
         private PriceList _prices;
         private PriceRounding _rounding;
         private readonly ParkingBalance _parking;
+        private readonly DemolitionBalance _demolition;
 
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
             SeasonPassBalance seasonPasses, NightlyValueTables nightlyValues, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null,
-            ParkingBalance parking = null)
+            ParkingBalance parking = null, DemolitionBalance demolition = null)
         {
             Infrastructure = infrastructure ?? InfrastructurePrices.Default;
             _parking = parking;
+            _demolition = demolition;
             Bank = bank ?? Banking.BankTuning.Default;
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
@@ -302,6 +304,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>Parking lot type prices, the parking fee, willingness and warning (section <c>parking</c>; the shipped file when absent).</summary>
         public ParkingBalance Parking => _parking ?? BalanceCatalogue.Shipped.Parking;
+
+        /// <summary>The lift demolition fee (section <c>demolition</c>; the shipped file when absent).</summary>
+        public DemolitionBalance Demolition => _demolition ?? BalanceCatalogue.Shipped.Demolition;
 
         public BalanceStart Start { get; }
 

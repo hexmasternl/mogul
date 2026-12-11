@@ -148,7 +148,18 @@ namespace Mogul.Simulation.Economy
                     Double(infra, "roadRunningPerMetrePerHourTaler", "infrastructure"),
                     Long(infra, "busStopTaler", "infrastructure"),
                     Double(infra, "busStopRunningPerHourTaler", "infrastructure"), Long(infra, "busTaler", "infrastructure"),
-                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root));
+                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root), Demolition(root));
+        }
+
+        /// <summary>The optional <c>demolition</c> section (game-play-demolish-move-structures): the lift demolition fee; null when absent.</summary>
+        private static DemolitionBalance Demolition(JObject root)
+        {
+            if (!(root["demolition"] is JObject section))
+            {
+                return null;
+            }
+
+            return new DemolitionBalance(Double(section, "liftFeeShare", "demolition"), Long(section, "minimumLiftFeeTaler", "demolition"));
         }
 
         /// <summary>

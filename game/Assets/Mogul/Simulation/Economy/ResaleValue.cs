@@ -5,7 +5,7 @@ namespace Mogul.Simulation.Economy
     /// <summary>
     /// What a demolished structure gives back and what a demolished lift costs to take down (structure-demolition "Resale
     /// share by age", "Lift refund follows condition", "Lift demolition fee"; game-play-demolish-move-structures design §3).
-    /// The constants are the one place to tune them.
+    /// The share constants are the one place to tune them; the lift fee lives in the balance file (section <c>demolition</c>).
     /// </summary>
     public static class ResaleValue
     {
@@ -17,12 +17,6 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The share never goes below this.</summary>
         public const double FloorShare = 0.10;
-
-        /// <summary>A lift's demolition fee as a share of its build value.</summary>
-        public const double LiftFeeShare = 0.05;
-
-        /// <summary>The smallest lift demolition fee.</summary>
-        public const long MinimumLiftFeeTaler = 5_000;
 
         /// <summary>A move costs this share of the build value, plus the clearing at the new spot (building-relocation "Move price").</summary>
         public const double MoveShare = 0.25;
@@ -47,8 +41,12 @@ namespace Mogul.Simulation.Economy
             return Round(Math.Max(0L, buildValue) * Share(ageGameSeconds) * c);
         }
 
-        /// <summary>A lift's demolition fee: 5 % of its build value, at least Tl 5,000.</summary>
-        public static long LiftFee(long buildValue) => Math.Max(MinimumLiftFeeTaler, Round(Math.Max(0L, buildValue) * LiftFeeShare));
+        /// <summary>A lift's demolition fee: 5 % of its build value, at least Tl 5,000 (balance file section <c>demolition</c>).</summary>
+        public static long LiftFee(long buildValue) => LiftFee(BalanceCatalogue.Shipped.Demolition, buildValue);
+
+        /// <summary>A lift's demolition fee under <paramref name="balance"/>: its share of the build value, at least its minimum.</summary>
+        public static long LiftFee(DemolitionBalance balance, long buildValue) =>
+            Math.Max(balance.MinimumLiftFeeTaler, Round(Math.Max(0L, buildValue) * balance.LiftFeeShare));
 
         /// <summary>The move part of a move price: 25 % of the build value, rounded to whole Taler.</summary>
         public static long MovePrice(long buildValue) => Round(Math.Max(0L, buildValue) * MoveShare);
