@@ -109,6 +109,22 @@ namespace Mogul.Tests.Demolition
             Assert.AreEqual(value, session.BuildValueOf(r));
         }
 
+
+        [Test]
+        public void OnASlope_IsInvalid_WithTheSameReasonAsBuildingThere()
+        {
+            var session = DemolitionTestWorld.Hill();
+            var lift = DemolitionTestWorld.BuildTBar(session);
+            var slope = DemolitionTestWorld.BuildSlopeBeside(session, lift.Id);
+            var garden = new Mogul.Simulation.Services.SkiSchool.BuildSkiGardenCommand(new float2(800f, 400f), 0f).Execute(session);
+            Assert.IsTrue(garden.Built, garden.Placement.Issue.ToString());
+            var onSlope = slope.Profile.Points[slope.Profile.Points.Length / 2];
+
+            var quote = session.QuoteMove(new StructureRef(StructureKind.SkiGarden, garden.Garden.Id), onSlope, 0f);
+
+            Assert.IsFalse(quote.IsValid);
+            Assert.AreEqual(session.CheckSkiGarden(onSlope, 0f).Issue.ToString(), quote.Issue, "the build tool's own reason");
+        }
         [Test]
         public void GarageVehicles_MoveWithTheGarage()
         {

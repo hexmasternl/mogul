@@ -132,6 +132,15 @@ namespace Mogul.Simulation.Session
         private float2? EntranceOf(StructureRef structure) =>
             structure.Kind == StructureKind.ParkingLot ? ParkingLots.Find(structure.Id)?.Entrance : null;
 
+        /// <summary>Where a movable structure stands now: its centre, yaw and floor; false when it does not exist.</summary>
+        public bool TryGetSpot(StructureRef structure, out float2 centre, out float yawDegrees, out float floorAltitude)
+        {
+            var ok = TryFootprint(structure, out var footprint, out floorAltitude);
+            centre = footprint.Centre;
+            yawDegrees = footprint.YawDegrees;
+            return ok;
+        }
+
         /// <summary>The footprint and floor of a movable structure; false when it does not exist.</summary>
         private bool TryFootprint(StructureRef s, out BuildingFootprint footprint, out float floor)
         {

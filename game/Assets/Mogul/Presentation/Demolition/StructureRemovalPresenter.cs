@@ -148,7 +148,29 @@ namespace Mogul.Presentation.Demolition
             view.transform.position += new Vector3(move.To.Centre.x - move.From.Centre.x, move.FloorTo - move.FloorFrom, move.To.Centre.y - move.From.Centre.y);
         }
 
-        private static ParkingLotView LotView(int lotId)
+        /// <summary>The view of a building, parking lot or ski garden; null when it has none (hotels and venues have no view yet).</summary>
+        public static GameObject ViewOf(StructureRef structure)
+        {
+            switch (structure.Kind)
+            {
+                case StructureKind.ParkingLot:
+                    return LotView(structure.Id)?.gameObject;
+                case StructureKind.SkiGarden:
+                    foreach (var garden in FindObjectsByType<SkiGardenView>(FindObjectsSortMode.None))
+                    {
+                        if (garden.GardenId == structure.Id)
+                        {
+                            return garden.gameObject;
+                        }
+                    }
+
+                    return null;
+                default:
+                    return ViewRoot(structure);
+            }
+        }
+
+        public static ParkingLotView LotView(int lotId)
         {
             foreach (var view in FindObjectsByType<ParkingLotView>(FindObjectsSortMode.None))
             {
@@ -162,7 +184,7 @@ namespace Mogul.Presentation.Demolition
         }
 
         /// <summary>The view a building's pick colliders hang under; null when it has none.</summary>
-        private static GameObject ViewRoot(StructureRef structure)
+        public static GameObject ViewRoot(StructureRef structure)
         {
             if (!TrySelectionKind(structure.Kind, out var kind))
             {
