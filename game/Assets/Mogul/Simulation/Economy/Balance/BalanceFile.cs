@@ -123,7 +123,8 @@ namespace Mogul.Simulation.Economy
                     (int)Long(visitors, "shopSaleMinTaler", "visitors"), (int)Long(visitors, "shopSaleMaxTaler", "visitors"),
                     (float)Double(visitors, "shopMargin", "visitors"), (int)Long(visitors, "lockerExpectedTaler", "visitors"),
                     (int)Long(visitors, "kidsGroupLessonValueTaler", "visitors"), (int)Long(visitors, "adultGroupLessonValueTaler", "visitors"),
-                    (int)Long(visitors, "privateLessonValueTaler", "visitors"), FloatList(visitors, "dayGroupSizeWeights", "visitors")),
+                    (int)Long(visitors, "privateLessonValueTaler", "visitors"), (float)Double(visitors, "priceReputationWeight", "visitors"),
+                    FloatList(visitors, "dayGroupSizeWeights", "visitors")),
                 new PlayerPrices(passDefaults, (int)Long(passes, "min", "playerPrices.liftPasses"), (int)Long(passes, "max", "playerPrices.liftPasses"),
                     new PlayerPriceRange((int)Long(rental, "default", "playerPrices.rental"), (int)Long(rental, "min", "playerPrices.rental"),
                         (int)Long(rental, "max", "playerPrices.rental")),
@@ -135,6 +136,7 @@ namespace Mogul.Simulation.Economy
                 new SeasonPassBalance((int)Long(seasonPasses, "localBuyersBase", "seasonPasses"), (float)Double(seasonPasses, "fullAcceptanceRatio", "seasonPasses"),
                     (float)Double(seasonPasses, "zeroAcceptanceRatio", "seasonPasses"), (float)Double(seasonPasses, "weekdayVisitRate", "seasonPasses"),
                     (float)Double(seasonPasses, "weekendVisitRate", "seasonPasses")),
+                NightlyValues(root),
                 new BankTuning(Long(bank, "starterCreditTaler", "bank"), Double(bank, "collateralShare", "bank"), Double(bank, "profitMultiple", "bank"),
                     Long(bank, "amountStepTaler", "bank"), (int)Long(bank, "maxVoluntaryLoans", "bank"), termRates,
                     (int)Long(bank, "earlyRepaymentFeeBp", "bank"), (int)Long(bank, "overdraftRateBp", "bank"), (int)Long(bank, "rescueExtraBp", "bank"),
@@ -260,6 +262,33 @@ namespace Mogul.Simulation.Economy
             }
 
             return key.ToString();
+        }
+
+        /// <summary>The <c>accommodation.nightlyValuePerGuest</c> tables: per table key, stars (1–5 as text keys) to Taler.</summary>
+        private static NightlyValueTables NightlyValues(JObject root)
+        {
+            var section = Section(Section(root, "accommodation", string.Empty), "nightlyValuePerGuest", "accommodation");
+            var tables = new Dictionary<string, IDictionary<int, long>>(StringComparer.Ordinal);
+            foreach (var p in section.Properties())
+            {
+                var path = PathOf("accommodation.nightlyValuePerGuest", p.Name);
+                var table = p.Value as JObject ?? throw Missing(path, "an object of stars to Taler");
+                var values = new Dictionary<int, long>();
+                foreach (var star in table.Properties())
+                {
+                    if (!int.TryParse(star.Name, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture,
+                            out var stars))
+                    {
+                        throw Missing(PathOf(path, star.Name), "a star count as its key");
+                    }
+
+                    values[stars] = Long(table, star.Name, path);
+                }
+
+                tables[p.Name] = values;
+            }
+
+            return new NightlyValueTables(tables);
         }
 
         /// <summary>A player price range: <paramref name="defaultKey"/> of <paramref name="o"/> with the section's min and max.</summary>

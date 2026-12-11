@@ -112,13 +112,14 @@ namespace Mogul.Simulation.Economy
     {
         public VisitorMoney(float toleranceMin, float toleranceMax, int rentalExpectedTaler, float shopSaleChance, int shopSaleMinTaler,
             int shopSaleMaxTaler, float shopMargin, int lockerExpectedTaler, int kidsGroupLessonValueTaler, int adultGroupLessonValueTaler,
-            int privateLessonValueTaler, float[] dayGroupSizeWeights = null)
+            int privateLessonValueTaler, float priceReputationWeight, float[] dayGroupSizeWeights = null)
         {
             LockerExpectedTaler = lockerExpectedTaler;
             KidsGroupLessonValueTaler = kidsGroupLessonValueTaler;
             AdultGroupLessonValueTaler = adultGroupLessonValueTaler;
             PrivateLessonValueTaler = privateLessonValueTaler;
             DayGroupSizeWeights = dayGroupSizeWeights;
+            PriceReputationWeight = priceReputationWeight;
             ToleranceMin = toleranceMin;
             ToleranceMax = toleranceMax;
             RentalExpectedTaler = rentalExpectedTaler;
@@ -155,6 +156,12 @@ namespace Mogul.Simulation.Economy
         public int AdultGroupLessonValueTaler { get; }
 
         public int PrivateLessonValueTaler { get; }
+
+        /// <summary>
+        /// How strongly reputation moves what a stay guest will pay (0 = not at all, 1 = the full reputation factor ratio;
+        /// game-economy-accommodation-income design D2).
+        /// </summary>
+        public float PriceReputationWeight { get; }
 
         /// <summary>Weights of day visitor group sizes 1 to 8 (game-play-main-road-cars design D5); null keeps the visitor tuning's.</summary>
         public float[] DayGroupSizeWeights { get; }
@@ -264,7 +271,7 @@ namespace Mogul.Simulation.Economy
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
-            SeasonPassBalance seasonPasses, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null)
+            SeasonPassBalance seasonPasses, NightlyValueTables nightlyValues, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null)
         {
             Infrastructure = infrastructure ?? InfrastructurePrices.Default;
             Bank = bank ?? Banking.BankTuning.Default;
@@ -282,6 +289,7 @@ namespace Mogul.Simulation.Economy
             Visitors = visitors ?? throw new ArgumentNullException(nameof(visitors));
             PlayerPrices = playerPrices ?? throw new ArgumentNullException(nameof(playerPrices));
             SeasonPasses = seasonPasses ?? throw new ArgumentNullException(nameof(seasonPasses));
+            NightlyValues = nightlyValues ?? throw new ArgumentNullException(nameof(nightlyValues));
         }
 
         public int Version { get; }
@@ -318,6 +326,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The season pass sale to local skiers and the holders' visit rates (game-play-lift-pass-types-periods).</summary>
         public SeasonPassBalance SeasonPasses { get; }
+
+        /// <summary>The nightly value per guest by accommodation type, chalet size and stars (section <c>accommodation</c>).</summary>
+        public NightlyValueTables NightlyValues { get; }
 
         /// <summary>The bank's numbers: credit limit, loans, overdraft and debt rules (game-play-bank-loans design §8).</summary>
         public Banking.BankTuning Bank { get; }
