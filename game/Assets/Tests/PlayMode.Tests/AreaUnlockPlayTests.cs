@@ -161,6 +161,8 @@ namespace Mogul.Tests
 
             // a tow lift into Lower slopes: its top station is now on our land
             var built = false;
+            var builtBase = float2.zero;
+            var builtTop = float2.zero;
             var field = Game.Field;
             var lower = Game.PlayArea.Definition.Get("lower-slopes");
             for (var z = 1340f; z > 1100f && !built; z -= 30f)
@@ -178,6 +180,8 @@ namespace Mogul.Tests
                     if (lower.Contains(top))
                     {
                         built = new Mogul.Simulation.Lifts.Tow.BuildTowLiftCommand(Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.ButtonId, p, top).Execute(Game).Built;
+                        builtBase = p;
+                        builtTop = top;
                     }
                 }
             }
@@ -201,6 +205,11 @@ namespace Mogul.Tests
             Assert.AreEqual(3, Game.Lifts.TowLifts.Count);
             Assert.AreEqual(0, again, "no second notification");
             Assert.AreEqual("west-flank", Game.Unlocks.OfferedAreaId);
+
+            // play-area-bounds "Round trip": the same end station in Lower slopes is not refused for leaving the play area.
+            var replan = Game.PlanTowLine(Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.Button, builtBase, builtTop);
+            Assert.IsFalse(replan.Issues.Any(i => i.Kind == Mogul.Simulation.Lifts.Tow.TowLineIssueKind.OutsidePlayArea),
+                "the end station in Lower slopes is on our land after continuing");
         }
     }
 }

@@ -93,6 +93,86 @@ namespace Mogul.Tests
             return default;
         }
 
+        /// <summary>
+        /// camera-navigation "Looking does not allow building" (game-camera-free-movement 4.1): with the camera looking at
+        /// Lower slopes in a new game, a tow lift's end station there is refused with "Outside your land", whether the
+        /// tool is driven by mouse clicks or by touch alone (map taps go through <see cref="TowLiftBuildTool.TapScreen"/>
+        /// for both).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LookingDoesNotAllowBuilding([Values(false, true)] bool touch)
+        {
+            yield return NewGame();
+            var area = Session.PlayArea;
+            Assert.IsFalse(area.IsRevealed("lower-slopes"), "a new game owns only the start area");
+            var lower = area.Definition.Get("lower-slopes");
+
+            // A Button lift from the start area into Lower slopes whose only problem is leaving the play area.
+            var basePosition = float2.zero;
+            var top = float2.zero;
+            var found = false;
+            for (var z = 1340f; z > 1000f && !found; z -= 20f)
+            {
+                for (var x = 1460f; x < 2640f && !found; x += 30f)
+                {
+                    var p = new float2(x, z);
+                    if (!area.Contains(p))
+                    {
+                        continue;
+                    }
+
+                    var yaw = math.radians(Tool.UphillYaw(p));
+                    var t = p + new float2(math.sin(yaw), math.cos(yaw)) * 250f;
+                    if (!lower.Contains(t))
+                    {
+                        continue;
+                    }
+
+                    var plan = Session.PlanTowLine(TowLiftCatalogue.Button, p, t);
+                    if (plan.Issues.Count == 1 && plan.Issues[0].Kind == TowLineIssueKind.OutsidePlayArea)
+                    {
+                        basePosition = p;
+                        top = t;
+                        found = true;
+                    }
+                }
+            }
+
+            Assert.IsTrue(found, "a line from the start area into Lower slopes");
+
+            // The camera looks at the land that is not yet bought: it may.
+            var rig = Mogul.Presentation.Viewing.CameraRig.Current;
+            rig.FocusOn(top);
+            var until = Time.realtimeSinceStartup + 1.5f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+            }
+
+            Assert.Less(math.distance(rig.View.Focus, top), 1f, "the camera's focus is in Lower slopes");
+
+            var menu = Hud.BuildMenu;
+            Click(menu.BuildButton, touch: touch);
+            yield return null;
+            Click(menu.TileOf(BuildCategory.Lifts), touch: touch);
+            yield return null;
+            Click(Tool.Picker.CardOf(TowLiftCatalogue.Button), touch: touch);
+            yield return null;
+
+            Tool.TapScreen(Look(basePosition));
+            Assert.IsTrue(Tool.StepBar.IsValid, Tool.StepBar.Reason);
+            Click(Tool.StepBar.ConfirmButton, touch: touch);
+            yield return null;
+            Assert.AreEqual(TowLiftToolState.PlaceTop, Tool.State);
+
+            Tool.TapScreen(Look(top));
+            Tool.PlaceTop(top, force: true);
+            Assert.IsFalse(Tool.Plan.IsValid, "the end station in Lower slopes is invalid");
+            Assert.AreEqual(TowLineIssueText.OutsidePlayArea, Tool.StepBar.Reason);
+            Assert.IsFalse(Tool.StepBar.ConfirmButton.enabledSelf);
+            Tool.End();
+        }
+
         [UnityTest]
         public IEnumerator ChoosingLifts_StartsTheTool_AndHidesTheBuildButton_UntilItEnds()
         {
