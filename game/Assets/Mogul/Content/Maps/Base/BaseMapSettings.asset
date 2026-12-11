@@ -25,6 +25,16 @@ MonoBehaviour:
     ApronGradeDegrees: 5
     ApronRampLength: 700
     ValleyMicroRelief: 0.8
+    FootMinX: 1448
+    FootMaxX: 2648
+    FootSideBlend: 250
+    FootTopZ: 1540
+    FootTopBlend: 60
+    FootValleyShift: 80
+    FootTargetGradeDegrees: 18
+    FootJoinBlend: 12
+    FootDetailAmplitude: 0
+    FootDetailWavelength: 160
     Massif:
     - Centre:
         x: 2300

@@ -196,30 +196,43 @@ namespace Mogul.Editor.Maps
         {
             var args = System.Environment.GetCommandLineArgs();
             var asset = BaseMapWriter.LoadOrCreateSettings();
-            var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
-            settings.Spacing = 8f;
+            var spacing = 8f;
+            var variants = new System.Collections.Generic.List<string>();
             for (var i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "-spacing")
                 {
-                    settings.Spacing = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                    spacing = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 }
                 else if (args[i] == "-set")
                 {
-                    foreach (var pair in args[i + 1].Split(','))
-                    {
-                        var parts = pair.Split('=');
-                        var info = typeof(BaseMapSettings).GetField(parts[0]);
-                        info.SetValue(settings, System.Convert.ChangeType(float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture), info.FieldType));
-                    }
+                    variants.Add(args[i + 1]);
                 }
             }
 
-            var watch = Stopwatch.StartNew();
-            var map = BaseMapGenerator.Generate(settings);
-            var report = MapAudit.Run(map);
-            Debug.Log($"[BaseMapTune] {JsonUtility.ToJson(settings)}\ngenerated at {settings.Spacing} m in {watch.Elapsed.TotalSeconds:F0} s\n"
-                      + report + "\n" + string.Join("\n", map.Warnings) + "\n" + StartAreaSketch(map.Heights));
+            if (variants.Count == 0)
+            {
+                variants.Add("");
+            }
+
+            // Each -set is one variant on top of the committed settings; all are generated in turn.
+            foreach (var variant in variants)
+            {
+                var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
+                settings.Spacing = spacing;
+                foreach (var pair in variant.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var parts = pair.Split('=');
+                    var info = typeof(BaseMapSettings).GetField(parts[0]);
+                    info.SetValue(settings, System.Convert.ChangeType(float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture), info.FieldType));
+                }
+
+                var watch = Stopwatch.StartNew();
+                var map = BaseMapGenerator.Generate(settings);
+                var report = MapAudit.Run(map);
+                Debug.Log($"[BaseMapTune] variant '{variant}' generated at {spacing} m in {watch.Elapsed.TotalSeconds:F0} s\n"
+                          + report + "\n" + string.Join("\n", map.Notes) + "\n" + string.Join("\n", map.Warnings) + "\n" + StartAreaSketch(map.Heights));
+            }
         }
 
         /// <summary>The start area in 40 m cells, north at the top: '.' ≤ 30°, '+' ≤ 35°, '#' steeper; plus column altitudes.</summary>
