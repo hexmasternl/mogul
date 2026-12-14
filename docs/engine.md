@@ -456,6 +456,20 @@ The largest flatten in the terrain editor (80 m square, 30 m band, 71 × 71 samp
 
 Writing and syncing all four tiles in one frame cost 10–14 ms, which is over the 8 ms limit in the design. `TerrainEditPresenter` therefore writes every tile on the edit frame and syncs **one tile per frame** in the frames after it. Height sampling (the camera, `SampleHeight`) reads the new heights straight away. Only the drawn LOD lags, and only for up to four frames.
 
+### Night lights
+
+Lit windows after dark (game-play-building-night-lights) are emissive: the shared `Mogul/Palette` shader adds `gold` on glazing tagged with a window seed in UV2, and `Mogul/BuildingImpostor` adds it on the impostor window masks. The building's light class and seed sit in the renderer user value, set once when it is spawned; `NightLightPresenter` sets three shader globals per frame (sun elevation, game hour, on). No real-time lights, no material instances, no per-building work per frame. `NightLightVillageTests` renders 200 lit apartments under the daylight and night-light presenters and writes the numbers to `Builds/TestResults/night-lights.txt` and the pictures to `Builds/Review/night-lights/`. Measured in the editor in batch mode, December 2026:
+
+| Time | Sun | Real-time lights | Draw calls | Lit-window pixels (1280 × 720) |
+| --- | --- | --- | --- | --- |
+| 12:00, 21 December | 20.3° | 1 | 1287 | 0 |
+| 17:30, 21 December | −7.3° | 1 | 535 | 8916 |
+| 20:30, 1 November | −33.7° | 1 | 535 | 8916 |
+| 01:00, 2 November | −56.9° | 1 | 535 | 2508 |
+| 20:30 with the lights forced off | −33.7° | 1 | 535 | — |
+
+Night draws fewer calls than noon only because the sun stops casting shadows after dark; lit and unlit frames at 20:30 draw the same. The presenter update costs well under a microsecond with 0 or 200 lit buildings (`NightLightPresenterTests`). Over a night fast-forward each window only fades out, by at most 0.21 per 30-second step (`NightLightRulesTests`).
+
 ### Saving
 
 A save takes its snapshot on the main thread and does everything else on a worker (game-save-game design §6). `SaveProfilingTests` builds an MVP-size resort on the base map (6 tow lifts, 3 flattens, 2 minutes of play) and writes the numbers to `Builds/TestResults/save-profile.txt`. Measured in the editor in batch mode, December 2026:

@@ -181,6 +181,37 @@ namespace Mogul.Tests.Lighting
         }
 
         [Test]
+        public void NightFastForward_EveryWindowOnlyFadesOut_WithoutFlickerOrJumps()
+        {
+            // 21:00 until the sun is up (09:30 in midwinter) at 30 game-second steps (the fast-forward grid).
+            var start = new DateTime(2026, 12, 21, 21, 0, 0);
+            var steps = (int)(12.5 * 3600 / 30);
+            var worstJump = 0f;
+            foreach (var c in LitClasses)
+            {
+                foreach (var b in Buildings.Take(10))
+                {
+                    foreach (var w in Windows.Take(40))
+                    {
+                        var previous = Level(c, b, w, start);
+                        for (var s = 1; s <= steps; s++)
+                        {
+                            var level = Level(c, b, w, start.AddSeconds(s * 30));
+                            Assert.That(level, Is.LessThanOrEqualTo(previous + 1e-6f), $"{c} window {w} rose again at step {s}");
+                            worstJump = Math.Max(worstJump, previous - level);
+                            previous = level;
+                        }
+
+                        Assert.That(previous, Is.EqualTo(0f), $"{c}: dark once the sun is up");
+                    }
+                }
+            }
+
+            Assert.That(worstJump, Is.LessThanOrEqualTo(0.35f), "fades, never snaps off within one 30 s step");
+            TestContext.WriteLine($"[NightLights] worst drop per 30 s step over the night: {worstJump:0.000}");
+        }
+
+        [Test]
         public void HoursSinceNoon_WrapsAfterMidnight()
         {
             Assert.That(NightLightRules.HoursSinceNoon(12.0), Is.EqualTo(0f));
