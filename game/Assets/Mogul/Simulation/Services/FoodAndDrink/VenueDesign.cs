@@ -66,6 +66,9 @@ namespace Mogul.Simulation.Services.FoodAndDrink
 
         public bool HasTerrace => TerraceDepth > 0f;
 
+        /// <summary>The night-light rule this design follows (mountain venue, valley dancing or valley venue).</summary>
+        public Lighting.NightLightClass LightClass => Lighting.NightLightRules.ClassOf(this);
+
         /// <summary>Building and terrace together: the wider of the two × the sum of their depths.</summary>
         public float2 FullFootprint => new float2(math.max(BuildingSize.x, TerraceWidth), BuildingSize.y + TerraceDepth);
 

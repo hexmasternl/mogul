@@ -74,7 +74,10 @@ namespace Mogul.Simulation.Accommodation
         /// <summary>Wall footprint in metres: width along X × depth along Z.</summary>
         public float2 FootprintM => IsApartment ? _apartment.FootprintM : _lodging.FootprintM;
 
-        public int MaxGuests => IsApartment ? _apartment.MaxGuests : _lodging.Guests;
+        /// <summary>Every accommodation design follows the accommodation night-light rule (building-night-lights spec).</summary>
+        public Lighting.NightLightClass LightClass => Lighting.NightLightClass.Accommodation;
+
+        public int MaxGuests =>IsApartment ? _apartment.MaxGuests : _lodging.Guests;
 
         /// <summary>Every level (an apartment's garage included).</summary>
         public int Levels => IsApartment ? _apartment.TotalLevels : _lodging.Levels;
