@@ -53,6 +53,12 @@ namespace Mogul.UI.Saving
 
         public bool IsOpen { get; private set; }
 
+        /// <summary>True while the message waits for work with its answers disabled (<see cref="ShowBusy"/>).</summary>
+        public bool IsBusy { get; private set; }
+
+        /// <summary>Whether the shown message has a secondary answer (which Escape and a tap on the scrim give).</summary>
+        public bool HasSecondary { get; private set; }
+
         /// <summary>Shows the message; <paramref name="secondary"/> null gives one answer.</summary>
         public void Show(string title, string text, string primary, Action onPrimary, string secondary = null, Action onSecondary = null)
         {
@@ -61,22 +67,44 @@ namespace Mogul.UI.Saving
             PrimaryButton.text = primary;
             _onPrimary = onPrimary;
             _onSecondary = onSecondary;
+            HasSecondary = secondary != null;
             SecondaryButton.text = secondary ?? string.Empty;
             SecondaryButton.style.display = secondary == null ? DisplayStyle.None : DisplayStyle.Flex;
+            SetBusy(false);
             Container.style.display = DisplayStyle.Flex;
             IsOpen = true;
             PrimaryButton.Focus();
+        }
+
+        /// <summary>
+        /// Keeps the last message open with both answers disabled and <paramref name="primaryText"/> (such as
+        /// "Saving…") on the primary button, until the next <see cref="Show"/> or <see cref="Hide"/> (game-ui-hud-updates design §4).
+        /// </summary>
+        public void ShowBusy(string primaryText)
+        {
+            PrimaryButton.text = primaryText;
+            SetBusy(true);
+            Container.style.display = DisplayStyle.Flex;
+            IsOpen = true;
         }
 
         public void Hide()
         {
             Container.style.display = DisplayStyle.None;
             IsOpen = false;
+            SetBusy(false);
+        }
+
+        private void SetBusy(bool busy)
+        {
+            IsBusy = busy;
+            PrimaryButton.SetEnabled(!busy);
+            SecondaryButton.SetEnabled(!busy);
         }
 
         private void Answer(Action action)
         {
-            if (!IsOpen)
+            if (!IsOpen || IsBusy)
             {
                 return;
             }

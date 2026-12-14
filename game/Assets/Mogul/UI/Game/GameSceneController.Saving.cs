@@ -25,12 +25,22 @@ namespace Mogul.UI.Game
 
         public Button MainMenuButton => _document != null ? _document.rootVisualElement.Q<Button>("main-menu") : null;
 
+        /// <summary>The round Home button top left (game-ui-hud-updates design §3): asks before leaving for the main menu.</summary>
+        public Button HomeButton => _document != null ? _document.rootVisualElement.Q<Button>("home") : null;
+
         /// <summary>True while Main menu waits for its save.</summary>
         public bool IsLeaving => _leaving;
+
+        /// <summary>True while the Home button's "Return to the main menu?" dialog (or its save) is open.</summary>
+        public bool IsAskingToLeave => _speedBeforeHome.HasValue;
+
+        /// <summary>The speed the game ran at when the Home button was tapped; restored on Cancel or Stay.</summary>
+        private Mogul.Simulation.Session.GameSpeed? _speedBeforeHome;
 
         private void SetUpSaving()
         {
             Message = new MessagePanel(_document.rootVisualElement.Q("message-panel-instance"));
+            HomeButton.clicked += AskToLeave;
             _mainMenuText = MainMenuButton.text;
             ResortMenu.AddEntry(new ResortMenuEntry(SaveEntryId, SavedTexts.SaveEntry, "hud-icon--save", SaveNow));
             SaveHub.Completed += OnSaved;
@@ -81,6 +91,44 @@ namespace Mogul.UI.Game
         /// <summary>Resort ▸ Save: a manual save; its result shows "Game saved" or a Warning.</summary>
         private void SaveNow() => SaveHub.Handler?.Save(SaveReason.Manual);
 
+        /// <summary>
+        /// Home (game-ui-hud-updates design §4): pause, remembering the speed, and ask "Return to the main menu?".
+        /// Main menu saves and leaves; Cancel, Escape or a tap outside restore the speed. Ignored while the dialog,
+        /// another message or the leave is under way.
+        /// </summary>
+        private void AskToLeave()
+        {
+            if (_leaving || Message.IsOpen || _speedBeforeHome.HasValue)
+            {
+                return;
+            }
+
+            var speed = _game?.Speed;
+            _speedBeforeHome = speed?.Current ?? Mogul.Simulation.Session.GameSpeed.Paused;
+            speed?.Select(Mogul.Simulation.Session.GameSpeed.Paused);
+            Message.Show(SavedTexts.HomeTitle, SavedTexts.HomeText, SavedTexts.MainMenu, ConfirmLeave, SavedTexts.Cancel, RestoreSpeedBeforeHome);
+        }
+
+        /// <summary>Main menu in the Home dialog: the dialog stays with "Saving…" and both answers disabled while the save runs.</summary>
+        private void ConfirmLeave()
+        {
+            Message.ShowBusy(SavedTexts.Saving);
+            ReturnToMainMenu();
+        }
+
+        /// <summary>Back to the speed the game had before Home was tapped (Cancel, Escape, a tap outside, or Stay after a failed save).</summary>
+        private void RestoreSpeedBeforeHome()
+        {
+            if (!_speedBeforeHome.HasValue)
+            {
+                return;
+            }
+
+            var speed = _speedBeforeHome.Value;
+            _speedBeforeHome = null;
+            _game?.Speed.Select(speed);
+        }
+
         /// <summary>Main menu: save, showing "Saving…" with the buttons disabled, then leave (design §7).</summary>
         private void ReturnToMainMenu()
         {
@@ -113,7 +161,11 @@ namespace Mogul.UI.Game
 
                 SetSavingState(false);
                 Message.Show(SavedTexts.LeaveWithoutSavingTitle, SavedTexts.LeaveWithoutSaving(result.Error),
-                    SavedTexts.LeaveAnyway, Leave, SavedTexts.Stay, () => _leaving = false);
+                    SavedTexts.LeaveAnyway, Leave, SavedTexts.Stay, () =>
+                    {
+                        _leaving = false;
+                        RestoreSpeedBeforeHome();
+                    });
             });
         }
 

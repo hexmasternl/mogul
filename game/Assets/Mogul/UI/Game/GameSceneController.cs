@@ -299,7 +299,10 @@ namespace Mogul.UI.Game
         private void Update()
         {
             Hud?.Tick(Time.unscaledTimeAsDouble);
-            SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current);
+            if (!IsAskingToLeave)
+            {
+                SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current); // the game stays paused while Home asks
+            }
             Details?.Tick();
             Follow?.Tick();
             WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
