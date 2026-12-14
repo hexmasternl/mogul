@@ -37,6 +37,28 @@ namespace Mogul.Tests.Services.FoodAndDrink
         private static BuiltVenue PartyAlmBeside(GameSession s, float z) => s.AddVenue(VenueCatalogue.PartyAlmId, new float2(600f + 15f + 10f + 20f, z));
 
         [Test]
+        public void DeletingThePartySlope_ReadsPartyClosed_AndANewValleySlopeRestoresTheParty()
+        {
+            // game-play-food-drink-catalogue-expansion task 6.2.
+            var s = Session();
+            var top = s.SlopeNetwork.AddZone(new float2(600f, 1000f), 60f);
+            var valley = s.SlopeNetwork.AddZone(new float2(600f, 300f), 60f);
+            var slope = AddSlope(s, top, valley);
+            var alm = PartyAlmBeside(s, 650f);
+            Assert.AreEqual(VenueStatus.Party, VenueHours.Status(alm.Design, 17.0, 0, s.PartySlopes.IsConnected(alm)).Status);
+
+            s.Demolish(new StructureRef(StructureKind.Slope, slope.Id));
+            Assert.IsFalse(s.PartySlopes.IsConnected(alm));
+            Assert.AreEqual(VenueStatus.PartyClosed, VenueHours.Status(alm.Design, 17.0, 0, s.PartySlopes.IsConnected(alm)).Status);
+
+            var top2 = s.SlopeNetwork.AddZone(new float2(600f, 1000f), 60f);
+            var valley2 = s.SlopeNetwork.AddZone(new float2(600f, 300f), 60f);
+            AddSlope(s, top2, valley2);
+            Assert.IsTrue(s.PartySlopes.IsConnected(alm), "reconnected");
+            Assert.AreEqual(VenueStatus.Party, VenueHours.Status(alm.Design, 17.0, 0, s.PartySlopes.IsConnected(alm)).Status);
+        }
+
+        [Test]
         public void SingleValleySlope_Connects()
         {
             var s = Session();
