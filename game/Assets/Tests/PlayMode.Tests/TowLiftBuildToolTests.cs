@@ -335,6 +335,9 @@ namespace Mogul.Tests
         public IEnumerator Step2_LiveLine_Back_Escape_AndConfirmBuildsARunningLiftWithTreesRemoved()
         {
             yield return NewGame();
+            // Inside the lift opening hours (game-play-lift-opening-hours): a new game starts at 08:00, before 08:30.
+            Session.Calendar.Set(Mogul.Simulation.Visitors.VisitorSystem.At(
+                Mogul.Simulation.Visitors.VisitorSystem.DayOf(Session.Calendar.GameSeconds), 10.0));
             yield return StartTool(TowLiftCatalogue.TBar);
             Tool.PlaceBase(ForestBase);
             Assert.IsTrue(Tool.StepBar.IsValid, Tool.StepBar.Reason);
