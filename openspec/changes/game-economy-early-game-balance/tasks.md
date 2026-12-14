@@ -7,7 +7,7 @@
 ## 1. Reference starter resort
 
 - [x] 1.1 Add the `StarterResort` fixture (D2): structure list and positions on the shipped map for two 400 m Button lifts, one 640 m T-bar, four 600 m slopes, a default Parking lot with road to the main road, a Lift pass office and a Small Regular apartment, plus one mechanic, default prices and research None. Verify with EditMode tests for *Contents* and *Affordable* (`starter-resort-economy`).
-- [ ] 1.2 Build the fixture into a new headless `GameSession` through the normal build validation and pricing, failing with the structure name and reason on a refused placement. Verify with EditMode tests for *Valid placements* and *Map changed* (move one station to a spot that is too steep).
+- [x] 1.2 Build the fixture into a new headless `GameSession` through the normal build validation and pricing, failing with the structure name and reason on a refused placement. Verify with EditMode tests for *Valid placements* and *Map changed* (move one station to a spot that is too steep).
 
 ## 2. Season run and report
 
