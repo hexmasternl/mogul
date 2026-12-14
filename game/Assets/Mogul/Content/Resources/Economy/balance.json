@@ -188,5 +188,9 @@
   "demolition": {
     "liftFeeShare": 0.05,
     "minimumLiftFeeTaler": 5000
+  },
+  "snow": {
+    "meltCmPerDegreeHour": 0.15,
+    "settleFractionPerHour": 0.0005
   }
 }
