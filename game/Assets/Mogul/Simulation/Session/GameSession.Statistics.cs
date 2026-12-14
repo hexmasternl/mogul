@@ -88,7 +88,7 @@ namespace Mogul.Simulation.Session
 
         /// <summary>
         /// Whether the lifts are open (design §4): the resort open to the public, a season day (November to April) and
-        /// within the lift opening hours (lift opening to the homeward hour).
+        /// within the lift hours (opening to closing, 08:30 to 17:30; emptying after closing is not operating time).
         /// </summary>
         private bool LiftsOpenAt(long now)
         {
