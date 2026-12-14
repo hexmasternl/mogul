@@ -364,7 +364,7 @@ The first playable version (game plan §15) needs a small part of this:
   - One conditions score shared by skiers and snowboarders.
   - Drag-lift closure in strong wind.
   - A 3-day forecast with confidence, and the HUD weather pill with sky icon and wind that opens the weather panel.
-  - Top and Valley snow depths that only grow from fresh snow; settling, melting and rain removing snow come with the snow conditions work.
+  - Top and Valley snow depths, stepped every game hour: fresh snow adds to them, they melt by a fixed amount per degree above 0 °C at that height, and on dry hours below freezing they settle by a small fraction. Both rates are in the `snow` section of `balance.json`. Melt by sun exposure, slope aspect and surface types come with the snow conditions work.
 - **Later:**
   - Season characters, foehn, inversions and fog, thunder.
   - The separate skier and snowboarder scores.
