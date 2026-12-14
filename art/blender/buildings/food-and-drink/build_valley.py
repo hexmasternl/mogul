@@ -95,7 +95,8 @@ def schnitzel_paradise(lod):
 
 
 def regular_restaurant(lod):
-    """Plastered one-storey building with a timber upper gable, large windows and a gabled entrance porch."""
+    """Gasthof zur Post (game-play-food-drink-catalogue-expansion design §7): plastered one-storey inn with a timber
+    upper gable and a gabled entrance porch, yellow shutters and a yellow post horn sign on the porch gable."""
     d = lod == 0
     f = FRAMES[REGULAR]
     bm, tags = bmesh.new(), {}
@@ -123,14 +124,29 @@ def regular_restaurant(lod):
     if d:
         wall_slab(bm, tags, "front", py0 + 0.1, 0.0, 0.85, 3.42, 3.78, 0.06, 0.08, "hay")
     door(bm, tags, "front", y0, 0.0, 0.0, w=1.8, h=2.3, canopy=False, detail=d)
+
+    def shutters(side, pos, a, z, w, h):  # the Post's yellow shutters, on both levels of detail
+        for s in (-1, 1):
+            wall_slab(bm, tags, side, pos, a + s * (w / 2 + 0.08 + w / 4), w / 4, z - h / 2, z + h / 2, 0.02, 0.07, "lemon")
+
     for x in (-6.0, -3.6, 3.6, 6.0):
-        window(bm, tags, "front", y0, x, 2.1, 1.8, 1.8, shutters=False, detail=d)
+        window(bm, tags, "front", y0, x, 2.1, 1.4, 1.6, shutters=False, detail=d)
+        shutters("front", y0, x, 2.1, 1.4, 1.6)
         if d:  # flower boxes
-            wall_slab(bm, tags, "front", y0, x, 0.85, 0.8, 1.0, 0.0, 0.3, "timber-dark", top="signal-red")
+            wall_slab(bm, tags, "front", y0, x, 0.85, 1.0, 1.2, 0.0, 0.3, "timber-dark", top="signal-red")
     for side, pos in (("left", x0), ("right", x1)):
         for y in (-1.6, 2.6):
-            window(bm, tags, side, pos, y, 2.1, 1.8, 1.8, shutters=False, detail=d)
+            window(bm, tags, side, pos, y, 2.1, 1.4, 1.6, shutters=False, detail=d)
+            shutters(side, pos, y, 2.1, 1.4, 1.6)
         window(bm, tags, side, pos, cy, 5.0, 0.9, 1.0, shutters=False, detail=d)
+    # Name band over the windows (yellow with dark letters) and the post horn on a yellow board on the porch gable.
+    for x in (-4.8, 4.8):
+        wall_slab(bm, tags, "front", y0, x, 2.0, 3.15, 3.6, 0.0, 0.06, "lemon")
+        if d:
+            for i in range(5):
+                wall_slab(bm, tags, "front", y0, x - 1.6 + i * 0.8, 0.22, 3.25, 3.5, 0.06, 0.08, "rubber")
+    v.disc(bm, tags, (0.0, py0 + 0.1, 4.2), 0.7, 16 if d else 8, 0.08, "lemon")
+    v.posthorn(bm, tags, (-0.1, py0 - 0.04, 4.2), 0.8, d, swatch="rubber")
     for x in (-4.0, 0.0):
         window(bm, tags, "back", y1, x, 2.1, 1.4, 1.2, shutters=False, detail=d)
     door(bm, tags, "back", y1, 4.0, 0.0, canopy=False, detail=d)

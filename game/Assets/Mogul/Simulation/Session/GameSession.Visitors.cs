@@ -513,7 +513,11 @@ namespace Mogul.Simulation.Session
 
                     var r = new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Venue, v.Id);
                     var name = _s.Facts.For(r)?.Name ?? "Venue";
-                    _venues.Add(new VisitorVenue(v.Id, v.Position.Value, name));
+                    var design = v.Design;
+                    var slopeside = design.PlacementClass == Mogul.Simulation.Services.FoodAndDrink.VenuePlacementClass.Slopeside;
+                    var partySlopes = slopeside ? _s.PartySlopes.Of(v) : null;
+                    _venues.Add(new VisitorVenue(v.Id, v.Position.Value, name, design, _s.Prices.VenueSpendPerVisit(v.DesignId),
+                        !slopeside || partySlopes.Count > 0, partySlopes, v.YawDegrees));
                     places.Add(new NetworkPlace(NetworkPlaceKind.Venue, v.Id, v.Position.Value, name));
                 }
 

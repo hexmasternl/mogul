@@ -12,5 +12,8 @@ namespace Mogul.UI.Build
         /// of assets-ski-school: one category, one tool, one picker.
         /// </summary>
         Services,
+
+        /// <summary>Restaurants, bars and clubs (game-play-food-drink-catalogue-expansion design §8), after Services.</summary>
+        FoodAndDrink,
     }
 }

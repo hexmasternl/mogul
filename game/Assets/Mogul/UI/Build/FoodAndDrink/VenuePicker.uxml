@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Build.uss" />
+    <ui:VisualElement name="venue-picker" class="panel service-picker venue-picker">
+        <ui:Label name="venue-picker-title" text="Choose a place to eat or drink" class="h3 service-picker__title" />
+        <ui:VisualElement name="venue-picker-tabs" class="venue-picker__tabs">
+            <ui:Button name="venue-picker-tab-restaurants" text="Restaurants" class="mogul-button venue-picker__tab" />
+            <ui:Button name="venue-picker-tab-bars" text="Bars &amp; clubs" class="mogul-button venue-picker__tab" />
+            <ui:Button name="venue-picker-tab-mountain" text="Mountain" class="mogul-button venue-picker__tab" />
+        </ui:VisualElement>
+        <ui:ScrollView name="venue-picker-scroll" class="service-picker__scroll">
+            <ui:VisualElement name="venue-picker-cards" class="build-card-row" />
+        </ui:ScrollView>
+        <ui:Button name="venue-picker-cancel" text="Cancel" class="mogul-button service-picker__cancel" />
+    </ui:VisualElement>
+</ui:UXML>

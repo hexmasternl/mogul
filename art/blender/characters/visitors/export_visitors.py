@@ -11,7 +11,7 @@ Writes to game/Assets/Mogul/Content/Models/Characters/Visitors/:
 - VisitorGear.fbx: VisitorRig_Male and the five gear roots with their LODs, skinned to the gear bones (gear is
   modelled at male rest; the baker uses the male gear-bone rest matrices for both proportions);
 - VisitorClips.fbx: both rigs, no meshes, one take per clip and rig: `VisitorRig_Male|M_<Clip>` and
-  `VisitorRig_Female|F_<Clip>` (40 takes, 30 fps, every frame keyed, loops with first frame == last frame).
+  `VisitorRig_Female|F_<Clip>` (44 takes, 30 fps, every frame keyed, loops with first frame == last frame).
 
 Settings follow mogul_blender.export_fbx (1 unit = 1 m, -Z forward, Y up, FBX_SCALE_UNITS), except
 bake_space_transform, which Blender documents as broken with armatures and animation: it is off here and Unity's

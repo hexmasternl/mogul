@@ -135,6 +135,7 @@ namespace Mogul.Editor.Scenes
             SetUpSkiSchool(world.transform, runner);
             SetUpRetail(world.transform, runner);
             SetUpAmenities(world.transform, runner);
+            SetUpFoodAndDrink(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
             SetUpMaintenance(world.transform, runner);
 
@@ -571,6 +572,50 @@ namespace Mogul.Editor.Scenes
             mode.Tool = world.Find(ServiceBuildingsName).GetComponent<Tools.Services.ServiceBuildTool>();
             mode.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
             EditorUtility.SetDirty(mode);
+        }
+
+        public const string FoodAndDrinkName = "Food and drink";
+        public const string VenuePickerPath = "Assets/Mogul/UI/Build/FoodAndDrink/VenuePicker.uxml";
+
+        /// <summary>
+        /// The built venues (VenuePresenter) and the Food &amp; drink build tool (game-play-food-drink-catalogue-expansion
+        /// task 3.2), on a "Food and drink" object under the world.
+        /// </summary>
+        public static void SetUpFoodAndDrink(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, FoodAndDrinkName);
+            if (!root.TryGetComponent<Presentation.Buildings.FoodAndDrink.VenuePresenter>(out var presenter))
+            {
+                presenter = root.AddComponent<Presentation.Buildings.FoodAndDrink.VenuePresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.FoodAndDrink.VenuePrefabSet>(Buildings.VenuePrefabBuilder.PrefabSetPath);
+            EditorUtility.SetDirty(presenter);
+
+            if (!root.TryGetComponent<Tools.FoodAndDrink.VenueBuildTool>(out var tool))
+            {
+                tool = root.AddComponent<Tools.FoodAndDrink.VenueBuildTool>();
+            }
+
+            tool.Runner = runner;
+            tool.Prefabs = presenter.Prefabs;
+            tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
+            tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(VenuePickerPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(tool);
+        }
+
+        /// <summary>Batch mode: adds the venue presenter and the Food &amp; drink tool to the saved Game scene without regenerating the rest.</summary>
+        public static void AddFoodAndDrinkFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpFoodAndDrink(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Food and drink added to " + ScenePath);
         }
 
         /// <summary>Batch mode: adds the amenity presenter and placement mode to the saved Game scene without regenerating the rest.</summary>

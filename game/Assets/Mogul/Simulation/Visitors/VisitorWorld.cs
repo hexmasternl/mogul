@@ -41,19 +41,64 @@ namespace Mogul.Simulation.Visitors
         public NetworkPlaceKind PlaceKind => VisitorHomeKinds.PlaceKindOf(Kind);
     }
 
-    /// <summary>A bar, restaurant or dancing guests visit in the evening.</summary>
+    /// <summary>
+    /// A bar, restaurant or dancing as the visitor simulation sees it (game-play-food-drink-catalogue-expansion design §3–§6):
+    /// its design (class, kind, seats), the spend per visit and, for a slopeside venue, whether it has a slope to the
+    /// valley and which party slopes it uses. A venue made without a design (older tests) is always open, has no seat
+    /// limit and costs nothing.
+    /// </summary>
     public readonly struct VisitorVenue
     {
         public VisitorVenue(int id, float2 position, string name)
+            : this(id, position, name, default, 0)
+        {
+        }
+
+        public VisitorVenue(int id, float2 position, string name, Mogul.Simulation.Services.FoodAndDrink.VenueDesign design, long spendTaler,
+            bool connected = true, IReadOnlyList<int> partySlopes = null, float yawDegrees = 0f)
         {
             Id = id;
             Position = position;
             Name = name;
+            Design = design;
+            SpendTaler = spendTaler;
+            Connected = connected;
+            PartySlopes = partySlopes ?? System.Array.Empty<int>();
+            YawDegrees = yawDegrees;
         }
 
         public int Id { get; }
+
+        /// <summary>The footprint centre (map x, z).</summary>
         public float2 Position { get; }
+
         public string Name { get; }
+
+        /// <summary>The venue's design; <c>default</c> (no id) for a plain venue.</summary>
+        public Mogul.Simulation.Services.FoodAndDrink.VenueDesign Design { get; }
+
+        public bool HasDesign => !string.IsNullOrEmpty(Design.Id);
+
+        /// <summary>What one guest pays on arrival.</summary>
+        public long SpendTaler { get; }
+
+        /// <summary>A slopeside venue has a slope to the valley (always true for other classes).</summary>
+        public bool Connected { get; }
+
+        /// <summary>The ids of the slopes a slopeside venue's partygoers ski down.</summary>
+        public IReadOnlyList<int> PartySlopes { get; }
+
+        public float YawDegrees { get; }
+
+        /// <summary>The seats (indoor plus terrace), unlimited for a plain venue.</summary>
+        public int Seats => HasDesign ? Design.Capacity : int.MaxValue;
+
+        public bool IsValley => !HasDesign || Design.PlacementClass == Mogul.Simulation.Services.FoodAndDrink.VenuePlacementClass.Valley;
+
+        public bool IsSlopeside => HasDesign && Design.PlacementClass == Mogul.Simulation.Services.FoodAndDrink.VenuePlacementClass.Slopeside;
+
+        /// <summary>A restaurant (dinner first in the evening); plain venues count as bars.</summary>
+        public bool IsRestaurant => HasDesign && Design.Kind == Mogul.Simulation.Services.FoodAndDrink.VenueKind.Restaurant;
     }
 
     /// <summary>

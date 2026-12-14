@@ -23,7 +23,7 @@ namespace Mogul.Simulation.Economy.ResortValue
                 var design = venue.Design;
                 var places = design.IndoorPlaces + design.TerracePlaces;
                 seats += places;
-                if (design.PlacementClass == VenuePlacementClass.Mountain)
+                if (design.PlacementClass != VenuePlacementClass.Valley)
                 {
                     mountain += places;
                 }

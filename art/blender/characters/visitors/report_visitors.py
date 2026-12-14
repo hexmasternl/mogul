@@ -164,11 +164,11 @@ def report():
     return "\n".join(lines)
 
 
-CLIP_COUNT = 20
+CLIP_COUNT = 22
 
 
 def clips():
-    """Task 3.1: the 20 clips exist on both rigs, and every loop's first and last frame give the same pose
+    """Task 3.1: the 22 clips exist on both rigs, and every loop's first and last frame give the same pose
     (largest difference of any bone's armature-space matrix entry, metres or rotation)."""
     acts = [a for a in bpy.data.actions if a.name[:2] in ("M_", "F_")]
     if not acts:
@@ -178,7 +178,7 @@ def clips():
     same = names["M_"] == names["F_"] and len(names["M_"]) == CLIP_COUNT
     ok &= same
     lines.append(f"clips: {len(names['M_'])} male, {len(names['F_'])} female, "
-                 f"{'same set of 20' if same else 'MISMATCH'} (30 fps; first frame == last frame check)")
+                 f"{f'same set of {CLIP_COUNT}' if same else 'MISMATCH'} (30 fps; first frame == last frame check)")
     scene = bpy.context.scene
     for name in names["M_"]:
         parts = []

@@ -14,6 +14,18 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         OutsideValley,
         TooSteep,
         TooUneven,
+
+        /// <summary>The full footprint overlaps a built slope's path (game-play-food-drink-catalogue-expansion design §6).</summary>
+        OnSlope,
+
+        /// <summary>A slopeside design without a slope that runs to the valley within 30 m (design §6).</summary>
+        NoValleySlopeNearby,
+
+        /// <summary>The full footprint overlaps another building (the session's check).</summary>
+        SpaceTaken,
+
+        /// <summary>Part of the footprint lies outside the play area (the session's check).</summary>
+        OutsidePlayArea,
     }
 
     /// <summary>
@@ -62,8 +74,9 @@ namespace Mogul.Simulation.Services.FoodAndDrink
     public readonly struct VenuePlacementResult
     {
         public VenuePlacementResult(VenuePlacementIssue issue, VenuePlacementClass placementClass, float floorAltitude, float minGroundAltitude,
-            float2[] outline, VenuePole[] poles)
+            float2[] outline, VenuePole[] poles, int[] trees = null)
         {
+            Trees = trees ?? Array.Empty<int>();
             Issue = issue;
             PlacementClass = placementClass;
             FloorAltitude = floorAltitude;
@@ -73,6 +86,17 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         }
 
         public bool IsValid => Issue == VenuePlacementIssue.None;
+
+        /// <summary>Indices (ascending) of the standing trees inside the full footprint; building removes them (the session's check fills it).</summary>
+        public int[] Trees { get; }
+
+        /// <summary>The same result with another issue.</summary>
+        public VenuePlacementResult WithIssue(VenuePlacementIssue issue) =>
+            new VenuePlacementResult(issue, PlacementClass, FloorAltitude, MinGroundAltitude, Outline, Poles, Trees);
+
+        /// <summary>The same result with the trees inside the footprint.</summary>
+        public VenuePlacementResult WithTrees(int[] trees) =>
+            new VenuePlacementResult(Issue, PlacementClass, FloorAltitude, MinGroundAltitude, Outline, Poles, trees);
 
         public VenuePlacementIssue Issue { get; }
 
@@ -138,7 +162,42 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         /// <summary>Venue-frame point to the map: yaw turns clockwise seen from above (Unity Y rotation).</summary>
         public static float2 ToWorld(float2 centre, float yawDegrees, float2 local) => ApartmentPlacement.ToWorld(centre, yawDegrees, local);
 
-        /// <summary>Checks a placement; changes nothing.</summary>
+        /// <summary>
+        /// Checks a placement against the terrain and the built slopes (game-play-food-drink-catalogue-expansion design
+        /// §6); changes nothing. One reason, in this order: outside the map, on a slope, outside the valley, too steep,
+        /// too uneven, no slope to the valley nearby. <paramref name="slopes"/> may be null (no slopes built): then a
+        /// slopeside design has no party slope.
+        /// </summary>
+        public static VenuePlacementResult Evaluate(HeightField field, IMapRegions regions, in VenueDesign design, float2 centre, float yawDegrees,
+            Slopes.SlopeNetwork slopes)
+        {
+            var result = Evaluate(field, regions, design, centre, yawDegrees);
+            if (result.Issue == VenuePlacementIssue.OutsideMap)
+            {
+                return result;
+            }
+
+            var rect = VenueFootprint.Rect(design, centre, yawDegrees);
+            var issue = result.Issue;
+            if (Slopes.SlopeValleyConnection.Overlapping(slopes, rect) != null)
+            {
+                issue = VenuePlacementIssue.OnSlope;
+            }
+            else if (issue == VenuePlacementIssue.None && design.PlacementClass == VenuePlacementClass.Slopeside
+                     && (regions == null || Slopes.SlopeValleyConnection.SlopesNear(slopes, regions, rect, VenuePartySlopes.MaxDistanceM).Count == 0))
+            {
+                issue = VenuePlacementIssue.NoValleySlopeNearby;
+            }
+
+            return issue == result.Issue
+                ? result
+                : new VenuePlacementResult(issue, result.PlacementClass, result.FloorAltitude, result.MinGroundAltitude, result.Outline, result.Poles);
+        }
+
+        /// <summary>
+        /// Checks a placement against the terrain only (the slope rules are in the overload that takes the slopes);
+        /// changes nothing. Placed venues use it to stand where they are, so old venues on a slope stay put.
+        /// </summary>
         public static VenuePlacementResult Evaluate(HeightField field, IMapRegions regions, in VenueDesign design, float2 centre, float yawDegrees)
         {
             if (field == null)
@@ -227,7 +286,7 @@ namespace Mogul.Simulation.Services.FoodAndDrink
                 issue = VenuePlacementIssue.TooUneven;
             }
 
-            var poles = cls == VenuePlacementClass.Mountain ? Poles(field, design, centre, yawDegrees, max) : null;
+            var poles = cls != VenuePlacementClass.Valley ? Poles(field, design, centre, yawDegrees, max) : null;
             return new VenuePlacementResult(issue, cls, max, min, outline, poles);
 
             float2 World(float2 local) => centre + new float2(local.x * cos + local.y * sin, -local.x * sin + local.y * cos);
@@ -276,6 +335,15 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         /// </summary>
         private static VenuePole[] Poles(HeightField field, in VenueDesign design, float2 centre, float yawDegrees, float floor)
         {
+            if (design.TerraceShape == VenueTerraceShape.WrapAround)
+            {
+                // A wrap-around terrace surrounds the building: one grid under the whole footprint carries both.
+                GridSize(design.FullFootprint, out var fCols, out var fRows);
+                var all = new VenuePole[fCols * fRows];
+                Fill(field, all, 0, float2.zero, design.FullFootprint, fCols, fRows, centre, yawDegrees, floor);
+                return all;
+            }
+
             GridSize(design.BuildingSize, out var bCols, out var bRows);
             var terraceCount = 0;
             int tCols = 0, tRows = 0;

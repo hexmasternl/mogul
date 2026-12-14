@@ -28,8 +28,8 @@ namespace Mogul.Tests.Content
         {
             var bones = Bones;
             Assert.IsNotNull(bones, VisitorBaker.BonesPath);
-            Assert.AreEqual(20, VisitorBaker.Clips.Length);
-            Assert.AreEqual(40, bones.Clips.Length, "20 clips x 2 proportions");
+            Assert.AreEqual(22, VisitorBaker.Clips.Length, "20 + the two terrace party clips (game-play-food-drink-catalogue-expansion 6.3)");
+            Assert.AreEqual(44, bones.Clips.Length, "22 clips x 2 proportions");
             var nextRow = 0;
             foreach (var sex in new[] { VisitorSex.Female, VisitorSex.Male })
             {
@@ -51,14 +51,15 @@ namespace Mogul.Tests.Content
         }
 
         [Test]
-        public void BoneTexture_IsUnderOneMegabyte()
+        public void BoneTexture_IsUnderItsBudget()
         {
             var texture = Bones.Texture;
             Assert.AreEqual(TextureFormat.RGBAHalf, texture.format);
             Assert.AreEqual(RigBones, Bones.BoneCount);
             Assert.AreEqual(RigBones * VisitorBones.TexelsPerBone, texture.width);
             Assert.AreEqual(FilterMode.Point, texture.filterMode);
-            Assert.Less(texture.GetRawTextureData<byte>().Length, 1024 * 1024);
+            // 1 MiB for the 20 snow clips; the two party clips (game-play-food-drink-catalogue-expansion 6.3) take it to 1.08 MiB.
+            Assert.Less(texture.GetRawTextureData<byte>().Length, 1152 * 1024);
             Assert.Less(Bones.MaxEncodingError, 0.005f, "half-precision skin transforms within 5 mm at 2 m from the origin");
         }
 
