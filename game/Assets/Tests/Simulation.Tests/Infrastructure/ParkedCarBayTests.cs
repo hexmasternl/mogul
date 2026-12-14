@@ -43,6 +43,116 @@ namespace Mogul.Tests.Infrastructure
             Assert.AreEqual(1f, math.dot(lot.BayFacing, back), 1e-4f, "away from the entrance, towards the back edge");
         }
 
+        /// <summary>A world point in the lot's own frame (+Z the front edge).</summary>
+        private static float2 ToLocal(BuiltParkingLot lot, float2 world)
+        {
+            math.sincos(math.radians(lot.YawDegrees), out var s, out var c);
+            var d = world - lot.Centre;
+            return new float2(d.x * c - d.y * s, d.x * s + d.y * c);
+        }
+
+        /// <summary>Checks the in-lot legs of one bay: entrance first, every leg along a lot edge, a last leg of 2 m or more into the bay.</summary>
+        private static void AssertStraightLegs(BuiltParkingLot lot, int bay, string what)
+        {
+            var route = lot.InLotRoute(bay);
+            Assert.That(math.distance(route[0], lot.Entrance), Is.LessThan(1e-3f), $"{what}: starts at the entrance");
+            Assert.That(math.distance(route[route.Count - 1], lot.BayPosition(bay)), Is.LessThan(1e-3f), $"{what}: ends at the bay centre");
+            Assert.GreaterOrEqual(route.Count, 2, what);
+            for (var i = 1; i < route.Count; i++)
+            {
+                var a = ToLocal(lot, route[i - 1]);
+                var b = ToLocal(lot, route[i]);
+                Assert.Greater(math.distance(a, b), 0.05f, $"{what}: leg {i} is not empty");
+                Assert.IsTrue(math.abs(a.x - b.x) < 1e-3f || math.abs(a.y - b.y) < 1e-3f, $"{what}: leg {i} {a} -> {b} runs along a lot edge");
+            }
+
+            var last = route[route.Count - 1] - route[route.Count - 2];
+            Assert.GreaterOrEqual(math.length(last), 2f, $"{what}: the last leg is at least 2 m");
+            Assert.AreEqual(1f, math.dot(math.normalize(last), lot.BayFacing), 1e-4f, $"{what}: straight into the bay along its depth");
+        }
+
+        /// <summary>parking-lots "Cars drive to their bay along the row" over the whole size range of both lot types.</summary>
+        [Test]
+        public void InLotLegs_AreStraight_OverEveryAllowedSize([Values("parking-lot", "parking-lot-large")] string typeId)
+        {
+            var type = ParkingLotTypes.Find(typeId);
+            for (var x = type.MinSideM; x <= type.MaxSideM + 1e-3f; x += 5f)
+            {
+                for (var z = type.MinSideM; z <= type.MaxSideM + 1e-3f; z += 5f)
+                {
+                    var lot = new BuiltParkingLot(1, new float2(500f, 500f), 15f, new float2(x, z), typeId);
+                    var layout = lot.Layout;
+                    for (var row = 0; row < layout.Rows; row++)
+                    {
+                        var first = row * layout.PerRow;
+                        var lastInRow = math.min(lot.Spaces, first + layout.PerRow) - 1;
+                        foreach (var bay in new[] { first, (first + lastInRow) / 2, lastInRow })
+                        {
+                            AssertStraightLegs(lot, bay, $"{typeId} {x} x {z} bay {bay}");
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>parking-lots "Car parks in a back row".</summary>
+        [Test]
+        public void ACarToABackRow_DrivesTheCentreLine_ThenTheRowsFrontLine_ThenIntoTheBay()
+        {
+            var lot = new BuiltParkingLot(1, new float2(200f, 200f), 15f, new float2(40f, 25f));
+            var layout = lot.Layout;
+            Assert.AreEqual(4, layout.Rows, "a lot with four rows");
+            var bay = 3 * layout.PerRow + 2; // the back row, third column
+            var route = lot.InLotRoute(bay);
+            Assert.AreEqual(4, route.Count, "entrance, row front line on the centre line, the bay's column, the bay");
+            var p1 = ToLocal(lot, route[1]);
+            var p2 = ToLocal(lot, route[2]);
+            Assert.AreEqual(0f, p1.x, 1e-3f, "along the lot's centre line");
+            Assert.AreEqual(layout.RowFrontZ(3), p1.y, 1e-3f, "to the back row's front line");
+            Assert.AreEqual(layout.BayCentre(bay).x, p2.x, 1e-3f, "along that line to the bay's column");
+            Assert.AreEqual(layout.RowFrontZ(3), p2.y, 1e-3f);
+            AssertStraightLegs(lot, bay, "back row");
+        }
+
+        /// <summary>parking-lots "Car parks in the front row".</summary>
+        [Test]
+        public void ACarToTheFrontRow_DrivesAlongTheFrontLine_ThenIntoTheBay()
+        {
+            var lot = new BuiltParkingLot(1, new float2(200f, 200f), 15f, new float2(40f, 25f));
+            var route = lot.InLotRoute(0);
+            Assert.AreEqual(3, route.Count, "entrance, the bay's column on the front edge, the bay");
+            var p1 = ToLocal(lot, route[1]);
+            Assert.AreEqual(lot.SizeM.y * 0.5f, p1.y, 1e-3f, "along the lot's front line");
+            Assert.AreEqual(lot.Layout.BayCentre(0).x, p1.x, 1e-3f);
+            AssertStraightLegs(lot, 0, "front row");
+        }
+
+        /// <summary>parking-lots "Car leaves": the same legs in reverse, then the entry road.</summary>
+        [Test]
+        public void ACarLeaving_DrivesTheSameLegsInReverse()
+        {
+            var (session, lot) = CarTests.ConnectedLot();
+            var bay = lot.Spaces - 1;
+            var routeIn = Mogul.Simulation.Infrastructure.CarSystem.RouteIn(session.Roads, session.Roads.MapEdgePoint, lot, bay, out var roadLength);
+            var routeOut = Mogul.Simulation.Infrastructure.CarSystem.RouteOut(session.Roads, lot, bay, session.Roads.MapEdgePoint, out var lotLength);
+            routeIn.Reverse();
+            Assert.AreEqual(routeIn.Count, routeOut.Count);
+            for (var i = 0; i < routeIn.Count; i++)
+            {
+                Assert.That(math.distance(routeIn[i], routeOut[i]), Is.LessThan(1e-4f), $"point {i}");
+            }
+
+            var inLot = lot.InLotRoute(bay);
+            inLot.Reverse();
+            for (var i = 0; i < inLot.Count; i++)
+            {
+                Assert.That(math.distance(inLot[i], routeOut[i]), Is.LessThan(1e-4f), $"in-lot point {i}: from the bay back to the entrance");
+            }
+
+            Assert.That(math.distance(routeOut[inLot.Count], lot.EntryRoadEnd), Is.LessThan(1e-4f), "then the entry road");
+            Assert.AreEqual(Mogul.Simulation.Infrastructure.RoadNetwork.LengthOf(routeOut) - roadLength, lotLength, 1e-3f);
+        }
+
         [Test]
         public void EveryBayCentre_LiesInsideTheLot([Values("parking-lot", "parking-lot-large")] string typeId, [Values(0f, 15f, 45f, 90f)] float yaw)
         {

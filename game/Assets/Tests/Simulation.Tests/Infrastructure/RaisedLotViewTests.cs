@@ -148,7 +148,8 @@ namespace Mogul.Tests.Infrastructure
             var bay = lot.BayPosition(5);
             Assert.AreEqual(surface.SurfaceAltitudeAt(bay), surface.DriveAltitudeAt(bay), 1e-3f, "a car stands in its bay at surface height");
 
-            var route = new System.Collections.Generic.List<float2> { roadEnd, lot.Entrance, bay };
+            var route = new System.Collections.Generic.List<float2> { roadEnd };
+            route.AddRange(lot.InLotRoute(5)); // the entrance and the straight legs into bay 5
             var length = Mogul.Simulation.Infrastructure.RoadNetwork.LengthOf(route);
             var previous = surface.DriveAltitudeAt(roadEnd);
             for (var along = 0.25f; along <= length; along += 0.25f)

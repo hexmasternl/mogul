@@ -268,6 +268,35 @@ namespace Mogul.Simulation.Visitors
         public float2 BayPosition(int index) => ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, Layout.BayCentre(index));
 
         /// <summary>
+        /// The way from the entrance to bay <paramref name="bay"/> in straight legs parallel to the lot's edges
+        /// (game-play-parked-car-bays D3): the entrance, along the centre line to the row's front line (not for row 0),
+        /// along that line to the bay's column, then straight into the bay along −Z. For bay −1 (no bay) just the entrance.
+        /// </summary>
+        public List<float2> InLotRoute(int bay)
+        {
+            var route = new List<float2> { Entrance };
+            if (bay < 0)
+            {
+                return route;
+            }
+
+            var layout = Layout;
+            var front = layout.RowFrontZ(layout.RowOf(bay));
+            var centre = layout.BayCentre(bay);
+            var last = new float2(0f, SizeM.y * 0.5f);
+            foreach (var local in new[] { new float2(0f, front), new float2(centre.x, front), centre })
+            {
+                if (math.distance(local, last) > 0.05f)
+                {
+                    route.Add(ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, local));
+                    last = local;
+                }
+            }
+
+            return route;
+        }
+
+        /// <summary>
         /// The way a parked car faces (game-play-parked-car-bays D2): nose-in, along the lot's own −Z (towards its back
         /// edge), turned with the lot. The same for every bay.
         /// </summary>

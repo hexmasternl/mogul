@@ -237,15 +237,15 @@ namespace Mogul.Simulation.Infrastructure
 
         /// <summary>
         /// The way in: from <paramref name="from"/> (a map edge) along the roads to the end of the lot's entry road, along
-        /// the entry road and up the ramp to the entrance, then to the bay (game-play-parking-lot-upgrade D2, D3).
+        /// the entry road and up the ramp to the entrance, then in straight legs along the lot's centre line and the row's
+        /// front line into the bay (game-play-parking-lot-upgrade D2, D3; game-play-parked-car-bays D3).
         /// </summary>
         public static List<float2> RouteIn(RoadNetwork roads, float2 from, BuiltParkingLot lot, int bay, out float roadLength)
         {
             var route = roads.Route(from, lot.EntryRoadEnd) ?? new List<float2> { from };
             route.Add(lot.EntryRoadEnd);
             roadLength = RoadNetwork.LengthOf(route);
-            route.Add(lot.Entrance);
-            route.Add(bay >= 0 ? lot.BayPosition(bay) : lot.Entrance);
+            route.AddRange(lot.InLotRoute(bay));
             return route;
         }
 
