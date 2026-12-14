@@ -110,6 +110,7 @@ namespace Mogul.Tests.Lifts
             LiftHoursOperationTests.RunUntil(session, VisitorSystem.At(Day, 18.0));
             Assert.IsFalse(tow.State.Running);
             Assert.AreEqual(LiftOperatingState.Fault, session.OperatingStateOf(tow.Id));
+            Assert.AreEqual(LiftQueueStats.Stopped, session.Visitors.QueueStats.WaitOf(tow.Id), "a broken lift reads Stopped, not Closed");
             var waiting = session.VisitorsAtLift(tow.Id);
             Assert.Greater(waiting, 0, "visitors still wait for it or sit on its line at 18:00");
 

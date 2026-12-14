@@ -21,6 +21,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The wait reported for a lift that is not carrying visitors.</summary>
         public const int Stopped = -1;
 
+        /// <summary>
+        /// The wait reported for a lift that is able to run but stopped by the lift hours: before opening, or after closing
+        /// once it has emptied (lift-queues "Closed wait", game-play-lift-opening-hours design D5).
+        /// </summary>
+        public const int Closed = -2;
+
         /// <summary>One lift's figures.</summary>
         public sealed class Lift
         {
@@ -75,8 +81,14 @@ namespace Mogul.Simulation.Visitors
 
         public static bool IsStopped(int wait) => wait == Stopped;
 
-        /// <summary>"12 min" or "Stopped".</summary>
-        public static string Format(int wait) => wait == Stopped ? "Stopped" : wait.ToString(CultureInfo.InvariantCulture) + " min";
+        /// <summary>Whether the wait is <see cref="Closed"/>: stopped only by the lift hours.</summary>
+        public static bool IsClosed(int wait) => wait == Closed;
+
+        /// <summary>Whether the wait is a number of minutes (the lift carries visitors), not Stopped or Closed.</summary>
+        public static bool IsNumber(int wait) => wait >= 0;
+
+        /// <summary>"12 min", "Stopped" or "Closed".</summary>
+        public static string Format(int wait) => wait == Stopped ? "Stopped" : wait == Closed ? "Closed" :wait.ToString(CultureInfo.InvariantCulture) + " min";
 
         /// <summary>Wait in whole motion minutes, rounded up: people ÷ people per hour × 60.</summary>
         public static int Estimate(int people, double capacityPerHour)
@@ -102,10 +114,12 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>
         /// Updates one lift after boarding (design §1, §5): the wait from its queue and capacity, the peak, and the
-        /// long-queue spell. Returns a Warning to raise when the spell reached one game hour, else null.
+        /// long-queue spell. Returns a Warning to raise when the spell reached one game hour, else null. A lift that does
+        /// not run reads Closed when <paramref name="closedForHours"/> (only the lift hours stop it), else Stopped; neither
+        /// counts towards the peak or the long-queue spell.
         /// </summary>
         public Notification Update(int liftId, string name, float2 location, int queue, double capacityPerHour, bool running, double gameTime,
-            VisitorTuning tuning, Func<long> nextId)
+            VisitorTuning tuning, Func<long> nextId, bool closedForHours = false)
         {
             if (!_lifts.TryGetValue(liftId, out var l))
             {
@@ -113,13 +127,13 @@ namespace Mogul.Simulation.Visitors
             }
 
             l.Queue = queue;
-            l.Wait = running ? Estimate(queue, capacityPerHour) : Stopped;
-            if (l.Wait == Stopped || l.Wait < tuning.LongQueueMinutes)
+            l.Wait = running ? Estimate(queue, capacityPerHour) : closedForHours ? Closed : Stopped;
+            if (!IsNumber(l.Wait) || l.Wait < tuning.LongQueueMinutes)
             {
                 l.SpellStart = double.NaN;
             }
 
-            if (l.Wait == Stopped)
+            if (!IsNumber(l.Wait))
             {
                 return null;
             }

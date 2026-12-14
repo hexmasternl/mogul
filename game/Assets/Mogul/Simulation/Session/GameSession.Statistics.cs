@@ -81,7 +81,7 @@ namespace Mogul.Simulation.Session
             for (var i = 0; i < lifts.Count; i++)
             {
                 var id = lifts[i];
-                var carrying = !Mogul.Simulation.Visitors.LiftQueueStats.IsStopped(Visitors.QueueStats.WaitOf(id));
+                var carrying = Mogul.Simulation.Visitors.LiftQueueStats.IsNumber(Visitors.QueueStats.WaitOf(id));
                 Statistics.CountLiftMinutes(id, minutes, carrying);
             }
         }

@@ -1008,7 +1008,7 @@ namespace Mogul.Simulation.Visitors
                     continue;
                 }
 
-                var cost = e.Length / speed + (wait == LiftQueueStats.Stopped ? StoppedCostSeconds : wait * 60.0);
+                var cost = e.Length / speed + (!LiftQueueStats.IsNumber(wait) ? StoppedCostSeconds : wait * 60.0);
                 if (cost < bestCost - 1e-6
                     || (math.abs(cost - bestCost) <= 1e-6 && (e.Length < bestLength || (e.Length == bestLength && to.RefId < bestRef))))
                 {

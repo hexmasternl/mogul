@@ -65,11 +65,11 @@ namespace Mogul.UI.Game
 
         public IReadOnlyList<OverlayBand> Legend => OverlayLegends.QueueTimes;
 
-        /// <summary>0 under 5 min, 1 for 5–9, 2 for 10–19, 3 for 20 or more, 4 stopped (the legend's bands).</summary>
+        /// <summary>0 under 5 min, 1 for 5–9, 2 for 10–19, 3 for 20 or more, 4 stopped or closed (the legend's bands).</summary>
         public static int BandOf(int wait) =>
-            LiftQueueStats.IsStopped(wait) ? 4 : wait < 5 ? 0 : wait < 10 ? 1 : wait < 20 ? 2 : 3;
+            !LiftQueueStats.IsNumber(wait) ? 4 : wait < 5 ? 0 : wait < 10 ? 1 : wait < 20 ? 2 : 3;
 
-        public static string Text(int wait) => LiftQueueStats.IsStopped(wait) ? "Stopped" : OverlayTexts.Min(wait);
+        public static string Text(int wait) => LiftQueueStats.IsNumber(wait) ? OverlayTexts.Min(wait) : LiftQueueStats.Format(wait);
 
         public void Activate() => SetBadges(true);
 

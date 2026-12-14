@@ -280,7 +280,9 @@ namespace Mogul.UI.Details
 
             if (!gondola.State.Running)
             {
-                wait = LiftQueueStats.Stopped;
+                wait = session.OperatingStateOf(LiftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
+                    ? LiftQueueStats.Closed
+                    : LiftQueueStats.Stopped;
             }
         }
 

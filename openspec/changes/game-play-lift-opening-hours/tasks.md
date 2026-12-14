@@ -18,7 +18,7 @@
 ## 3. Queues and waits
 
 - [x] 3.1 Allow joining a working lift's queue from the early-queueing time while it is closed, block all joins from closing time, and compare closed lifts by queue length ÷ capacity in the lift choice. Verify with EditMode tests for *Early queueing*, *Queues close at closing time* and `lift-riding` *Before opening*.
-- [ ] 3.2 Add the Closed wait kind to the queue statistics: Closed for a lift stopped only by the hours, a number while emptying, Stopped for faults and works; hide the wait badge for Closed; keep the long-queue timer and peak to numeric waits. Verify with EditMode tests for `lift-queues` *Before opening*, *Emptying after closing*, *Broken lift* and *Closed lift*, and a test that a full closed queue raises no long-queue warning.
+- [x] 3.2 Add the Closed wait kind to the queue statistics: Closed for a lift stopped only by the hours, a number while emptying, Stopped for faults and works; hide the wait badge for Closed; keep the long-queue timer and peak to numeric waits. Verify with EditMode tests for `lift-queues` *Before opening*, *Emptying after closing*, *Broken lift* and *Closed lift*, and a test that a full closed queue raises no long-queue warning.
 - [ ] 3.3 Count boarding waits from the later of joining and opening for the day's average wait and for mood, and skip the lift-stopped mood thought and complaint when a lift stops for the hours. Verify with EditMode tests for *Queued before opening* (`lift-queues`) and *Waiting for the lift to open* (`visitor-mood`), and a test that the closing stop writes no "lift stopped" thought.
 
 ## 4. Visitor day, sales and rentals

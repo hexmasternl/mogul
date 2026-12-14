@@ -16,7 +16,7 @@ namespace Mogul.Tests.Lifts
     {
         private static long Day => LiftHoursOperationTests.Day;
 
-        private static GameSession World(double hour)
+        public static GameSession World(double hour)
         {
             var session = SaveTestWorld.Rich(out _, out _);
             session.SetOpenToPublic(true);
@@ -66,6 +66,7 @@ namespace Mogul.Tests.Lifts
 
             Assert.AreEqual(LiftOperatingState.ClosedForHours, session.OperatingStateOf(tow.Id), "the T-bar is closed at 08:20");
             Assert.IsFalse(tow.State.Running);
+            Assert.AreEqual(LiftQueueStats.Closed, session.Visitors.QueueStats.WaitOf(tow.Id), "the wait of the closed T-bar reads Closed");
             var pa = PlaceInQueue(session, tow.Id, a);
             var pb = PlaceInQueue(session, tow.Id, b);
             var pc = PlaceInQueue(session, tow.Id, c);

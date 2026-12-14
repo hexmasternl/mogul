@@ -61,7 +61,13 @@ namespace Mogul.Simulation.Visitors
                     _boardingNow.Add(id);
                 }
 
-                Raise(QueueStats.Update(id, lift.Name, lift.Entrance, count, CapacityOf(lift), open && boarding, now, Tuning, NextNotificationId));
+                // Closed for a lift stopped only by the hours (before opening; after closing once empty), a number while it
+                // runs or empties, Stopped for faults and works (lift-queues "Closed wait"). Without a session the hours
+                // alone decide: Closed before opening.
+                var state = OperatingStateOf(id);
+                var running = open && boarding;
+                var closedForHours = !running && (state == LiftOperatingState.ClosedForHours || state == LiftOperatingState.Open && !open && !IsLiftClosed(id));
+                Raise(QueueStats.Update(id, lift.Name, lift.Entrance, count, CapacityOf(lift), running, now, Tuning, NextNotificationId, closedForHours));
             }
 
             NoteBoardingLifts(_boardingNow, now);
@@ -141,6 +147,6 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>A wait visitors avoid while they have another choice: the long-queue wait or more, or Stopped.</summary>
-        private bool IsLongWait(int wait) => wait == LiftQueueStats.Stopped || wait >= Tuning.LongQueueMinutes;
+        private bool IsLongWait(int wait) => !LiftQueueStats.IsNumber(wait) || wait >= Tuning.LongQueueMinutes;
     }
 }
