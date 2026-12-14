@@ -32,6 +32,13 @@ namespace Mogul.Simulation.Session
         /// <summary>The lifts emptying after closing or on a late restart (saved; everything else follows the clock).</summary>
         private readonly SortedSet<int> _emptyingLifts = new SortedSet<int>();
 
+        /// <summary>
+        /// The lifts the gate itself stopped for the hours: they start again inside the hours even when the clock jumped
+        /// over the opening (a load or a test setting the calendar). Not saved: after a load the opening time starts them.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("Derived: after a load the next opening time starts every able lift.")]
+        private readonly HashSet<int> _stoppedForHours = new HashSet<int>();
+
         /// <summary>The lifts emptying after closing or on a late restart, by id.</summary>
         public IReadOnlyCollection<int> EmptyingLifts => _emptyingLifts;
 
@@ -105,7 +112,8 @@ namespace Mogul.Simulation.Session
                 if (open)
                 {
                     _emptyingLifts.Remove(id);
-                    if (opens && !c.Lift.IsDriveOn)
+                    var stoppedForHours = _stoppedForHours.Remove(id);
+                    if ((opens || stoppedForHours) && !c.Lift.IsDriveOn)
                     {
                         c.Lift.Start(); // the morning opening: every able lift starts smoothly
                     }
@@ -118,7 +126,7 @@ namespace Mogul.Simulation.Session
                     if (VisitorsAtLift(id) == 0)
                     {
                         _emptyingLifts.Remove(id);
-                        c.Lift.Stop(); // empty: the normal smooth stop
+                        StopForHours(c.Lift, id); // empty: the normal smooth stop
                     }
                     else if (!c.Lift.IsDriveOn)
                     {
@@ -142,7 +150,7 @@ namespace Mogul.Simulation.Session
                 }
                 else
                 {
-                    c.Lift.Stop();
+                    StopForHours(c.Lift, id);
                 }
             }
 
@@ -150,6 +158,12 @@ namespace Mogul.Simulation.Session
             {
                 _emptyingLifts.RemoveWhere(id => Maintenance.ConditionOf(id) == null);
             }
+        }
+
+        private void StopForHours(Mogul.Simulation.Maintenance.MaintainedLift lift, int liftId)
+        {
+            lift.Stop();
+            _stoppedForHours.Add(liftId);
         }
     }
 }
