@@ -2,7 +2,7 @@
 
 ## 1. Car speed
 
-- [ ] 1.1 In `InfrastructureTuning`, add the real-world speeds `CarRoadSpeedReal` (80 km/h) and `CarLotSpeedReal` (10 km/h) and derive `CarRoadSpeed` and `CarLotSpeed` (m per game second) from them by dividing by `GameClockSettings.DayRate` (design D1). Verify that `Cars.Advance`, `Cars.DriveSeconds` and the lot order's drive-through estimate all read the derived values, with EditMode tests for the `motion-time` scenarios *Car on the road at Play*, *Car in a lot at Play*, *Faster speeds* and *Tuned clock rate*, run through the fixed step loop.
+- [x] 1.1 In `InfrastructureTuning`, add the real-world speeds `CarRoadSpeedReal` (80 km/h) and `CarLotSpeedReal` (10 km/h) and derive `CarRoadSpeed` and `CarLotSpeed` (m per game second) from them by dividing by `GameClockSettings.DayRate` (design D1). Verify that `Cars.Advance`, `Cars.DriveSeconds` and the lot order's drive-through estimate all read the derived values, with EditMode tests for the `motion-time` scenarios *Car on the road at Play*, *Car in a lot at Play*, *Faster speeds* and *Tuned clock rate*, run through the fixed step loop.
 
 ## 2. Timing
 
