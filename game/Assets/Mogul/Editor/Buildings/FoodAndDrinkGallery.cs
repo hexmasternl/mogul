@@ -88,7 +88,7 @@ namespace Mogul.Editor.Buildings
                 yield return (valley[i].Name, valley[i], new float2(30f + 40f * i, ValleyRowZ), Yaw, VenuePlacementIssue.None);
             }
 
-            var mountain = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Mountain).ToArray();
+            var mountain = VenueCatalogue.All.Where(d => d.PlacementClass != VenuePlacementClass.Valley).ToArray();
             for (var i = 0; i < mountain.Length; i++)
             {
                 var d = mountain[i];

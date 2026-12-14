@@ -43,7 +43,7 @@ namespace Mogul.Tests.Structures
             Assert.AreEqual(session.Calendar.GameSeconds, facts.BuiltOnGameSeconds);
             Assert.AreEqual(0, facts.RevenueTodayTaler);
             Assert.AreEqual(0, facts.RevenueSeasonTaler);
-            Assert.AreEqual("Regular restaurant", facts.Name);
+            Assert.AreEqual("Gasthof zur Post", facts.Name);
             Assert.AreEqual(0.0, facts.RunningCostPerHourTaler, "venues have no price-list running cost yet");
         }
 

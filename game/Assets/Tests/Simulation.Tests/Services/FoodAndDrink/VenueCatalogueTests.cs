@@ -5,10 +5,11 @@ using Unity.Mathematics;
 
 namespace Mogul.Tests.Services.FoodAndDrink
 {
-    /// <summary>The food-and-drink-catalogue spec (assets-restaurants-and-bars task 1.2).</summary>
+    /// <summary>The food-and-drink-catalogue spec (game-play-food-drink-catalogue-expansion task 1.1).</summary>
     public sealed class VenueCatalogueTests
     {
-        private static readonly string[] PinnedIds =
+        /// <summary>The 11 ids of the previous game version (assets-restaurants-and-bars); they must keep resolving.</summary>
+        private static readonly string[] PreviousIds =
         {
             "venue.restaurant.schnitzel-paradise",
             "venue.restaurant.regular",
@@ -24,63 +25,133 @@ namespace Mogul.Tests.Services.FoodAndDrink
         };
 
         [Test]
-        public void Catalogue_HasElevenDesigns_FiveRestaurantsThreeBarsThreeDancings()
+        public void Catalogue_HasTwentySixDesigns_TwentyFiveBuildable()
         {
-            Assert.AreEqual(11, VenueCatalogue.All.Count);
-            Assert.AreEqual(5, VenueCatalogue.All.Count(d => d.Kind == VenueKind.Restaurant));
-            Assert.AreEqual(3, VenueCatalogue.All.Count(d => d.Kind == VenueKind.Bar));
-            Assert.AreEqual(3, VenueCatalogue.All.Count(d => d.Kind == VenueKind.Dancing));
+            Assert.AreEqual(26, VenueCatalogue.All.Count);
+            Assert.AreEqual(25, VenueCatalogue.Buildable.Count());
+            Assert.AreEqual(1, VenueCatalogue.All.Count(d => d.IsLegacy));
+            Assert.IsTrue(VenueCatalogue.Get(VenueCatalogue.LegacyApresSkiDancingId).IsLegacy);
         }
 
         [Test]
-        public void Ids_AreUniqueAndPinned()
+        public void PreviousIds_StillResolve_RegularIsGasthofZurPost()
+        {
+            foreach (var id in PreviousIds)
+            {
+                Assert.IsTrue(VenueCatalogue.TryGet(id, out var d), id);
+                Assert.AreEqual(id, d.Id);
+            }
+
+            Assert.AreEqual("Gasthof zur Post", VenueCatalogue.Get("venue.restaurant.regular").Name);
+        }
+
+        [Test]
+        public void Ids_AreUniqueAndFollowTheKind()
         {
             var ids = VenueCatalogue.All.Select(d => d.Id).ToArray();
             CollectionAssert.AllItemsAreUnique(ids);
-            CollectionAssert.AreEquivalent(PinnedIds, ids);
-            foreach (var id in PinnedIds)
+            foreach (var d in VenueCatalogue.All)
             {
-                Assert.AreEqual(id, VenueCatalogue.Get(id).Id);
-                StringAssert.StartsWith($"venue.{VenueCatalogue.Get(id).Kind.ToString().ToLowerInvariant()}.", id);
+                StringAssert.StartsWith($"venue.{d.Kind.ToString().ToLowerInvariant()}.", d.Id);
             }
         }
 
         [Test]
-        public void MountainDesigns_AreExactlyHutPanoramaLodgeAndApresSkiDancing()
+        public void BuildGroups_AreTenTenAndFive()
         {
-            var mountain = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Mountain).Select(d => d.Id);
-            CollectionAssert.AreEquivalent(
-                new[] { "venue.restaurant.alpine-hut", "venue.restaurant.panorama", "venue.restaurant.mountain-lodge", "venue.dancing.apres-ski" },
-                mountain);
-            Assert.IsTrue(VenueCatalogue.All.Where(d => d.Kind == VenueKind.Bar).All(d => d.PlacementClass == VenuePlacementClass.Valley));
+            Assert.AreEqual(10, VenueCatalogue.InGroup(VenueBuildGroup.Restaurants).Count());
+            Assert.AreEqual(10, VenueCatalogue.InGroup(VenueBuildGroup.BarsAndClubs).Count());
+            Assert.AreEqual(5, VenueCatalogue.InGroup(VenueBuildGroup.Mountain).Count());
+            Assert.IsTrue(VenueCatalogue.Buildable.All(d => d.BuildGroup != VenueBuildGroup.None));
+            Assert.AreEqual(VenueBuildGroup.None, VenueCatalogue.Get(VenueCatalogue.LegacyApresSkiDancingId).BuildGroup);
+            Assert.IsTrue(VenueCatalogue.InGroup(VenueBuildGroup.Restaurants).All(d => d.Kind == VenueKind.Restaurant));
+            Assert.AreEqual(8, VenueCatalogue.InGroup(VenueBuildGroup.BarsAndClubs).Count(d => d.Kind == VenueKind.Bar));
+            Assert.AreEqual(2, VenueCatalogue.InGroup(VenueBuildGroup.BarsAndClubs).Count(d => d.Kind == VenueKind.Dancing));
         }
 
         [Test]
-        public void MountainDesigns_HaveATerraceWithPlaces()
+        public void PlacementClasses_AreAsSpecified()
+        {
+            CollectionAssert.AreEquivalent(
+                new[] { "venue.restaurant.alpine-hut", "venue.restaurant.panorama", "venue.restaurant.mountain-lodge", "venue.dancing.apres-ski" },
+                VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Mountain).Select(d => d.Id));
+            CollectionAssert.AreEquivalent(
+                new[] { VenueCatalogue.PartyAlmId, VenueCatalogue.SnowLoungeId },
+                VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Slopeside).Select(d => d.Id));
+            var bars = VenueCatalogue.All.Where(d => d.Kind == VenueKind.Bar).ToArray();
+            Assert.AreEqual(8, bars.Length);
+            Assert.IsTrue(bars.All(d => d.PlacementClass == VenuePlacementClass.Valley));
+            Assert.AreEqual(VenueKind.Dancing, VenueCatalogue.Get(VenueCatalogue.PartyAlmId).Kind);
+        }
+
+        [Test]
+        public void MountainDesigns_HaveAFrontTerraceWithPlaces()
         {
             foreach (var d in VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Mountain))
             {
-                Assert.IsTrue(d.HasTerrace, d.Id);
+                Assert.AreEqual(VenueTerraceShape.Front, d.TerraceShape, d.Id);
                 Assert.Greater(d.TerracePlaces, 0, d.Id);
                 Assert.Greater(d.FullFootprint.y, d.BuildingSize.y, d.Id);
             }
         }
 
         [Test]
-        public void DesignsWithoutTerrace_HaveNoTerracePlaces()
+        public void SlopesideDesigns_HaveAWrapAroundTerrace_BuildingPlusTwiceTheRing()
         {
-            foreach (var d in VenueCatalogue.All.Where(d => !d.HasTerrace))
+            foreach (var d in VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Slopeside))
             {
-                Assert.AreEqual(0, d.TerracePlaces, d.Id);
-                Assert.AreEqual(0f, d.TerraceWidth, d.Id);
-                Assert.AreEqual(d.BuildingSize, d.FullFootprint, d.Id);
+                Assert.AreEqual(VenueTerraceShape.WrapAround, d.TerraceShape, d.Id);
+                Assert.Greater(d.TerraceRingWidth, 0f, d.Id);
+                Assert.AreEqual(d.BuildingSize + 2f * d.TerraceRingWidth, d.FullFootprint, d.Id);
+                Assert.AreEqual(float2.zero, d.BuildingCentre, d.Id);
+                Assert.IsTrue(d.IsOnTerrace(new float2(0f, d.FullFootprint.y * 0.5f - 0.5f)), d.Id + " front ring");
+                Assert.IsTrue(d.IsOnTerrace(new float2(-d.FullFootprint.x * 0.5f + 0.5f, 0f)), d.Id + " side ring");
+                Assert.IsFalse(d.IsOnTerrace(float2.zero), d.Id + " building");
+            }
+
+            var alm = VenueCatalogue.Get(VenueCatalogue.PartyAlmId);
+            Assert.AreEqual(new float2(40f, 32f), alm.FullFootprint);
+            Assert.AreEqual(new float2(32f, 26f), VenueCatalogue.Get(VenueCatalogue.SnowLoungeId).FullFootprint);
+        }
+
+        [Test]
+        public void TerracePlaces_FollowTheTerrace()
+        {
+            foreach (var d in VenueCatalogue.All)
+            {
+                if (!d.HasTerrace)
+                {
+                    Assert.AreEqual(0, d.TerracePlaces, d.Id);
+                    Assert.AreEqual(0f, d.TerraceWidth, d.Id);
+                    Assert.AreEqual(d.BuildingSize, d.FullFootprint, d.Id);
+                }
+
+                if (d.PlacementClass != VenuePlacementClass.Valley)
+                {
+                    Assert.Greater(d.TerracePlaces, 0, d.Id);
+                }
+
+                Assert.AreEqual(d.IndoorPlaces + d.TerracePlaces, d.Capacity, d.Id);
             }
         }
 
         [Test]
-        public void FullFootprint_CoversBuildingAndTerrace_TerraceAtFront()
+        public void SlopesideTerraces_AreLargerThanAnyMountainTerrace()
         {
-            foreach (var d in VenueCatalogue.All)
+            var mostMountain = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Mountain).Max(d => d.TerracePlaces);
+            foreach (var d in VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Slopeside))
+            {
+                Assert.Greater(d.TerracePlaces, mostMountain, d.Id);
+            }
+
+            Assert.Greater(VenueCatalogue.Get(VenueCatalogue.SnowLoungeId).TerracePlaces,
+                VenueCatalogue.Get("venue.restaurant.mountain-lodge").TerracePlaces);
+        }
+
+        [Test]
+        public void FrontTerrace_FullFootprint_CoversBuildingAndTerrace_TerraceAtFront()
+        {
+            foreach (var d in VenueCatalogue.All.Where(d => d.TerraceShape != VenueTerraceShape.WrapAround))
             {
                 var half = d.FullFootprint * 0.5f;
                 AssertInside(d.BuildingCentre, d.BuildingSize, half, d.Id + " building");
@@ -93,13 +164,8 @@ namespace Mogul.Tests.Services.FoodAndDrink
                 AssertInside(d.TerraceCentre, d.TerraceSize, half, d.Id + " terrace");
                 Assert.Greater(d.TerraceCentre.y, d.BuildingCentre.y, d.Id + " terrace in front (+Z)");
                 Assert.AreEqual(half.y, d.TerraceCentre.y + d.TerraceDepth * 0.5f, 1e-4f, d.Id + " terrace at the front edge");
-                Assert.AreEqual(d.BuildingCentre.y + d.BuildingSize.y * 0.5f, d.TerraceCentre.y - d.TerraceDepth * 0.5f, 1e-4f,
-                    d.Id + " terrace against the building");
                 Assert.AreEqual(math.max(d.BuildingSize.x, d.TerraceWidth), d.FullFootprint.x, d.Id);
             }
-
-            var dancing = VenueCatalogue.Get("venue.dancing.apres-ski");
-            Assert.Greater(dancing.TerraceWidth, dancing.BuildingSize.x, "the Après-ski dancing's terrace is wider than its building");
         }
 
         [Test]

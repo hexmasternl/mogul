@@ -227,7 +227,7 @@ namespace Mogul.Simulation.Services.FoodAndDrink
                 issue = VenuePlacementIssue.TooUneven;
             }
 
-            var poles = cls == VenuePlacementClass.Mountain ? Poles(field, design, centre, yawDegrees, max) : null;
+            var poles = cls != VenuePlacementClass.Valley ? Poles(field, design, centre, yawDegrees, max) : null;
             return new VenuePlacementResult(issue, cls, max, min, outline, poles);
 
             float2 World(float2 local) => centre + new float2(local.x * cos + local.y * sin, -local.x * sin + local.y * cos);
@@ -276,6 +276,15 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         /// </summary>
         private static VenuePole[] Poles(HeightField field, in VenueDesign design, float2 centre, float yawDegrees, float floor)
         {
+            if (design.TerraceShape == VenueTerraceShape.WrapAround)
+            {
+                // A wrap-around terrace surrounds the building: one grid under the whole footprint carries both.
+                GridSize(design.FullFootprint, out var fCols, out var fRows);
+                var all = new VenuePole[fCols * fRows];
+                Fill(field, all, 0, float2.zero, design.FullFootprint, fCols, fRows, centre, yawDegrees, floor);
+                return all;
+            }
+
             GridSize(design.BuildingSize, out var bCols, out var bRows);
             var terraceCount = 0;
             int tCols = 0, tRows = 0;

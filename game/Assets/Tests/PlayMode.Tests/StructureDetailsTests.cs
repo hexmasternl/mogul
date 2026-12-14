@@ -137,7 +137,7 @@ namespace Mogul.Tests
             Assert.IsTrue(Picker.PointerUp(at));
             yield return null;
             Assert.IsInstanceOf<FoodAndDrinkDetailsContent>(Details.Content, "the bar replaces the hotel");
-            Assert.AreEqual("Village pub", Details.Title.text);
+            Assert.AreEqual("Village Pub", Details.Title.text);
             Object.Destroy(hotelPicks.transform.parent.gameObject);
             Object.Destroy(barPicks.transform.parent.gameObject);
         }
@@ -394,7 +394,7 @@ namespace Mogul.Tests
             Select(SelectionKind.Venue, pub.Id);
             var content = (FoodAndDrinkDetailsContent)Details.Content;
             yield return null;
-            Assert.AreEqual("Village pub", Details.Title.text);
+            Assert.AreEqual("Village Pub", Details.Title.text);
             Assert.AreEqual("Bar", content.Facts.TypeLabel.text);
             Assert.AreEqual(StructureFactsBlock.BuildDateText(Session.Calendar.GameSeconds), content.Facts.BuiltLabel.text);
             Assert.AreEqual("Tl 0 / h", content.Facts.RunningCostLabel.text);

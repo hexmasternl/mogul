@@ -259,7 +259,7 @@ namespace Mogul.Presentation.Diagnostics
             for (var k = 0; k < count; k++)
             {
                 var design = designs[k % designs.Count];
-                var isMountain = design.PlacementClass == Simulation.Services.FoodAndDrink.VenuePlacementClass.Mountain;
+                var isMountain = design.PlacementClass != Simulation.Services.FoodAndDrink.VenuePlacementClass.Valley;
                 for (var c = 0; c < free.Count; c++)
                 {
                     var at = free[c].At;

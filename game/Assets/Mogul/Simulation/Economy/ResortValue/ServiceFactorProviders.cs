@@ -61,7 +61,7 @@ namespace Mogul.Simulation.Economy.ResortValue
             {
                 foreach (var design in VenueCatalogue.All)
                 {
-                    if (design.PlacementClass == VenuePlacementClass.Mountain && FeatureGate.Is(_features, FeatureOf(design.Kind))
+                    if (design.PlacementClass != VenuePlacementClass.Valley && design.IsBuildable && FeatureGate.Is(_features, FeatureOf(design.Kind))
                         && (_designUnlocked == null || _designUnlocked(design.Id)))
                     {
                         return true;
