@@ -1,4 +1,5 @@
 using System;
+using Mogul.Simulation.Economy;
 using Mogul.Simulation.Saving;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain.Generation;
@@ -55,23 +56,103 @@ namespace Mogul.Tests.Weather
             }
         }
 
-        // 2.1
+        // game-ui-hud-updates 2.3: weather-service "Snow depths at Top and Valley" and "Snow depths settle and melt"
+
+        private static double Melt => SnowBalance.Default.MeltCmPerDegreeHour;
+
+        private static double Settle => SnowBalance.Default.SettleFractionPerHour;
 
         [Test]
-        public void FreshSnow_RaisesTheDepths_RainInTheValleyOnlyTheTop()
+        public void SnowfallRaisesBothDepths_OverColdHours()
         {
             var depths = new SnowDepths();
-            depths.StepHour(Sample(PrecipitationType.Snow, 20f), Sample(PrecipitationType.Snow, 8f), 0.0, 0.0);
-            Assert.AreEqual(134f, depths.TopCm, 1e-3f);
-            Assert.AreEqual(72f, depths.ValleyCm, 1e-3f);
-
-            depths.StepHour(Sample(PrecipitationType.Snow, 5f), Sample(PrecipitationType.Rain, 0f), 0.0, 0.0);
-            Assert.AreEqual(139f, depths.TopCm, 1e-3f);
+            depths.StepHour(Sample(PrecipitationType.Snow, 20f), Sample(PrecipitationType.Snow, 8f), Melt, Settle);
+            Assert.AreEqual(134f, depths.TopCm, 1e-3f, "fresh snow at the top, no settling in a snowy hour");
             Assert.AreEqual(72f, depths.ValleyCm, 1e-3f);
         }
 
-        private static WeatherSample Sample(PrecipitationType type, float snow) =>
-            new WeatherSample(WeatherPattern.FrontalSnow, -5f, -9f, 20f, 30f, 250f, 1f, 1500f, 5f, type, snow, 500f);
+        [Test]
+        public void RainInTheValley_AtPlusTwo_OnlyMeltsTheValley_WhileTheTopRises()
+        {
+            var depths = new SnowDepths();
+            depths.StepHour(Sample(PrecipitationType.Snow, 5f), Sample(PrecipitationType.Rain, 0f, 2f), Melt, Settle);
+            Assert.AreEqual(119f, depths.TopCm, 1e-3f, "the top rises by its fresh snow");
+            Assert.AreEqual(64f - 0.15f * 2f, depths.ValleyCm, 1e-3f, "the valley falls only by the melt of a +2 °C hour");
+        }
+
+        [Test]
+        public void WarmAfternoon_MeltsTheValley_From64To63Point4()
+        {
+            var depths = new SnowDepths();
+            depths.StepHour(Sample(PrecipitationType.None, 0f), Sample(PrecipitationType.None, 0f, 4f), Melt, Settle);
+            Assert.AreEqual(63.4f, depths.ValleyCm, 1e-3f);
+        }
+
+        [Test]
+        public void DryColdDay_SettlesTheTop_ToBetween112And114()
+        {
+            var depths = new SnowDepths();
+            for (var h = 0; h < 24; h++)
+            {
+                depths.StepHour(Sample(PrecipitationType.None, 0f), Sample(PrecipitationType.None, 0f), Melt, Settle);
+            }
+
+            Assert.Less(depths.TopCm, 114f);
+            Assert.Greater(depths.TopCm, 112f);
+            Assert.AreEqual(114.0 * Math.Pow(1.0 - Settle, 24), depths.TopCm, 1e-3, "0.05 % of the depth per dry cold hour");
+        }
+
+        [Test]
+        public void ADepth_NeverGoesBelowZero()
+        {
+            var depths = new SnowDepths();
+            depths.Restore(114f, 0.2f);
+            depths.StepHour(Sample(PrecipitationType.None, 0f), Sample(PrecipitationType.None, 0f, 6f), Melt, Settle);
+            Assert.AreEqual(0f, depths.ValleyCm);
+        }
+
+        [Test]
+        public void PausedGame_OnAWarmAfternoon_KeepsTheDepths_AndTheNextHourMelts()
+        {
+            var session = NewSession();
+            var day = WarmValleyAfternoon(session);
+            session.Calendar.Set(At(day, 14) + 600);
+            session.Speed.Select(GameSpeed.Paused);
+            var top = session.SnowDepths.TopCm;
+            var valley = session.SnowDepths.ValleyCm;
+
+            // A paused runner advances by real time × 0: a minute of frames moves nothing.
+            for (var frame = 0; frame < 600; frame++)
+            {
+                session.Advance(0.1 * session.Speed.Factor);
+            }
+
+            Assert.AreEqual(top, session.SnowDepths.TopCm);
+            Assert.AreEqual(valley, session.SnowDepths.ValleyCm);
+
+            // Running on through 15:00 melts the valley.
+            RunUntil(session, At(day, 15) + 60);
+            Assert.Less(session.SnowDepths.ValleyCm, valley, "the warm hour melted the valley");
+        }
+
+        /// <summary>The first day whose valley air at 14:00 is above +2 °C with no snow.</summary>
+        private static int WarmValleyAfternoon(GameSession session)
+        {
+            for (var d = 0; d < 300; d++)
+            {
+                var s = session.Weather.At(GameCalendar.LocalDateTimeAt(At(d, 14)), session.WeatherHeights.Village);
+                if (s.AirC > 2f && s.SnowCm <= 0f)
+                {
+                    return d;
+                }
+            }
+
+            Assert.Inconclusive("no warm valley afternoon in 300 days");
+            return -1;
+        }
+
+        private static WeatherSample Sample(PrecipitationType type, float snow, float airC = -5f) =>
+            new WeatherSample(WeatherPattern.FrontalSnow, airC, airC - 4f, 20f, 30f, 250f, 1f, 1500f, 5f, type, snow, 500f);
 
         [Test]
         public void SnowOvernight_ShowsTheNextMorning_AndPausedKeepsEverything()
@@ -79,15 +160,20 @@ namespace Mogul.Tests.Weather
             var session = NewSession();
             var night = SnowyNight(session.Weather);
             session.Calendar.Set(At(night, 21));
-            var expected = 0f;
+            var top = session.SnowDepths.TopCm;
+            var expected = top;
+            var fresh = 0f;
+            var rates = session.Balance.Snow;
             for (var h = 21; h < 32; h++)
             {
-                expected += session.Weather.At(GameCalendar.LocalDateTimeAt(At(night, h)), session.WeatherHeights.Top).SnowCm;
+                var sample = session.Weather.At(GameCalendar.LocalDateTimeAt(At(night, h)), session.WeatherHeights.Top);
+                fresh += sample.SnowCm;
+                expected = SnowDepths.Step(expected, sample, rates.MeltCmPerDegreeHour, rates.SettleFractionPerHour);
             }
 
-            var top = session.SnowDepths.TopCm;
             RunUntil(session, At(night + 1, 8));
-            Assert.AreEqual(top + expected, session.SnowDepths.TopCm, 0.01f, "the night's snow is in the morning's depth");
+            Assert.AreEqual(expected, session.SnowDepths.TopCm, 0.01f, "the night's snow, settled or melted hour by hour, is in the morning's depth");
+            Assert.Greater(session.SnowDepths.TopCm, top + fresh * 0.5f, "most of the night's fresh snow is still there");
 
             // Paused: nothing steps; reading the weather and the forecast changes nothing.
             var paused = session.SnowDepths.TopCm;
