@@ -12,7 +12,7 @@
 
 ## 3. Shaders and presenter
 
-- [ ] 3.1 Add `MogulNightLights.hlsl` mirroring `NightLightRules`, and use it in the building material (`MogulPalette.mat` shader): read class and seed from the renderer user value (design D2), the window seed from UV2, and add `gold` emission scaled by the light level; untagged surfaces and class None are unchanged. Verify with an EditMode test that evaluates a shared sample table on the C# side and in a compute/blit of the HLSL and compares within 0.01.
+- [x] 3.1 Add `MogulNightLights.hlsl` mirroring `NightLightRules`, and use it in the building material (`MogulPalette.mat` shader): read class and seed from the renderer user value (design D2), the window seed from UV2, and add `gold` emission scaled by the light level; untagged surfaces and class None are unchanged. Verify with an EditMode test that evaluates a shared sample table on the C# side and in a compute/blit of the HLSL and compares within 0.01.
 - [ ] 3.2 Add `NightLightPresenter` after `DaylightPresenter` that sets the global sun elevation, game hour since noon (interpolated) and override each frame, and pushes the settings when changed; add it to the game scene setup. Verify with a PlayMode test that the globals follow a pinned `DaylightPresenter` time and with a profiler check that the update cost does not depend on the building count.
 - [ ] 3.3 Set the light class and seed (hash of the stable building id) once on spawn in `ApartmentView`, `HotelView` (every module renderer), `LodgingModelView` and `VenueView`; set nothing on lift, service, retail, amenity and ski school views. Verify with PlayMode tests for *Evening village* and *Reload at night*.
 
