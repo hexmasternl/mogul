@@ -256,6 +256,63 @@ namespace Mogul.Tests.Infrastructure
             Assert.That(math.distance(driving.Heading, rLot.BayFacing), Is.LessThan(1e-3f));
         }
 
+        /// <summary>
+        /// Task 4.2's automated stand-in for the Play-mode look: on a lot turned 15°, a car driving in or out heads along the
+        /// lot's edges everywhere inside the lot (away from the corners, where it turns), and ends facing into its bay.
+        /// </summary>
+        [Test]
+        public void OnA15DegreeLot_CarsHeadAlongTheLotsEdges_IntoAndOutOfTheirBays()
+        {
+            var (session, _) = CarTests.ConnectedLot();
+            var lot = new BuiltParkingLot(9, new float2(200f, 200f), 15f, new float2(60f, 40f));
+            var across = math.normalize(ServiceBuildingPlacement.ToWorld(lot.Centre, 15f, new float2(1f, 0f)) - lot.Centre);
+            foreach (var bay in new[] { 0, lot.Layout.PerRow + 3, lot.Spaces - 1 })
+            {
+                foreach (var driveOut in new[] { false, true })
+                {
+                    var car = new Mogul.Simulation.Infrastructure.Car { Bay = bay };
+                    float lotStart, lotEnd;
+                    if (driveOut)
+                    {
+                        car.Route = Mogul.Simulation.Infrastructure.CarSystem.RouteOut(session.Roads, lot, bay, session.Roads.MapEdgePoint, out var lotLength);
+                        lotStart = 0f;
+                        lotEnd = Mogul.Simulation.Infrastructure.RoadNetwork.LengthOf(lot.InLotRoute(bay));
+                    }
+                    else
+                    {
+                        car.Route = Mogul.Simulation.Infrastructure.CarSystem.RouteIn(session.Roads, session.Roads.MapEdgePoint, lot, bay, out var road);
+                        lotEnd = car.RouteLength;
+                        lotStart = lotEnd - Mogul.Simulation.Infrastructure.RoadNetwork.LengthOf(lot.InLotRoute(bay));
+                    }
+
+                    var corners = new System.Collections.Generic.List<float>();
+                    var inLot = lot.InLotRoute(bay);
+                    var sum = 0f;
+                    for (var i = 1; i < inLot.Count - 1; i++)
+                    {
+                        sum += math.distance(inLot[i - 1], inLot[i]);
+                        corners.Add(driveOut ? lotEnd - sum : lotStart + sum);
+                    }
+
+                    for (var along = lotStart + 1.05f; along <= lotEnd - 1.05f; along += 0.25f)
+                    {
+                        if (corners.Exists(c => math.abs(c - along) < 1.05f))
+                        {
+                            continue; // turning at a corner
+                        }
+
+                        car.Along = along;
+                        var h = car.Heading;
+                        var square = math.max(math.abs(math.dot(h, across)), math.abs(math.dot(h, lot.BayFacing)));
+                        Assert.AreEqual(1f, square, 1e-3f, $"bay {bay} {(driveOut ? "out" : "in")} at {along:0.00} m: along a lot edge");
+                    }
+
+                    car.Along = driveOut ? 0f : car.RouteLength;
+                    Assert.AreEqual(1f, math.abs(math.dot(car.Heading, lot.BayFacing)), 1e-3f, $"bay {bay}: square in the bay");
+                }
+            }
+        }
+
         [Test]
         public void EveryBayCentre_LiesInsideTheLot([Values("parking-lot", "parking-lot-large")] string typeId, [Values(0f, 15f, 45f, 90f)] float yaw)
         {
