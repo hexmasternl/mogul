@@ -31,4 +31,4 @@
 
 ## 6. Check
 
-- [ ] 6.1 Run the full EditMode suite including the `Balance` category, and a short hand playtest of the starter resort into January to confirm the money pill rises day by day. Verify by noting both results in the PR.
+- [x] 6.1 Run the full EditMode suite including the `Balance` category, and a short hand playtest of the starter resort into January to confirm the money pill rises day by day. Verify by noting both results in the PR.
