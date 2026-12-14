@@ -29,5 +29,5 @@
 
 ## 5. Layout and docs
 
-- [ ] 5.1 Extend `HudLayoutTests` with the Home button and the compass button: inside the safe area, at least 44 × 44, no overlap with any HUD element, at every window size, aspect ratio and UI scale; check the notification pill still fits between the money pill and the Resort pill (spec game-hud "HUD placement", "HUD fits every supported window shape"; spec camera-navigation "Compass button toggles the camera controls").
+- [x] 5.1 Extend `HudLayoutTests` with the Home button and the compass button: inside the safe area, at least 44 × 44, no overlap with any HUD element, at every window size, aspect ratio and UI scale; check the notification pill still fits between the money pill and the Resort pill (spec game-hud "HUD placement", "HUD fits every supported window shape"; spec camera-navigation "Compass button toggles the camera controls").
 - [ ] 5.2 Update docs that describe the bottom-left Main menu button, the camera control strip or "snow depths only grow" (grep `docs/` for them) to the new behaviour.
