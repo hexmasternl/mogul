@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using Mogul.Presentation.Lighting;
 using Mogul.Simulation.Lighting;
 using Mogul.Simulation.Time;
@@ -104,6 +105,45 @@ namespace Mogul.Tests
             var full = Measure();
             UnityEngine.Debug.Log($"[NightLights] presenter update: {empty * 1000.0:0.000} µs with 0 buildings, {full * 1000.0:0.000} µs with 200");
             Assert.That(full, Is.LessThan(empty * 3.0 + 0.005), "per-frame cost independent of the building count");
+        }
+
+        [UnityTest]
+        public IEnumerator ScreenshotAtNoon_OverrideOnLightsUp_AutoTurnsThemOff()
+        {
+            _daylight.PinnedGameSeconds = At(2026, 12, 21, 12, 0);
+            yield return null;
+            Assert.That(NightLightDebug.Current, Is.SameAs(_presenter), "the presenter registers for the debug panel");
+            Assert.That(_presenter.Override, Is.EqualTo(NightLightOverride.Auto));
+            var seed = NightLightRules.BuildingSeed(1, 1);
+            float LitWindows()
+            {
+                var g = Shader.GetGlobalVector(NightLightGlobals.Sun);
+                return Enumerable.Range(1, 100).Count(w => NightLightRules.Level(NightLightClass.Accommodation, seed, w / 100f, g.x, g.y) > 0.5f)
+                       + Enumerable.Range(1, 100).Count(w => NightLightRules.Level(NightLightClass.ValleyVenue, seed, w / 100f, g.x, g.y) > 0.5f);
+            }
+
+            Assert.That(LitWindows(), Is.EqualTo(0), "noon, Auto: dark");
+
+            NightLightDebug.Current.CycleOverride();
+            yield return null;
+            Assert.That(_presenter.Override, Is.EqualTo(NightLightOverride.On));
+            Assert.That(LitWindows(), Is.GreaterThan(100), "On: accommodation (evening share) and food and drink lit at noon");
+
+            NightLightDebug.Current.CycleOverride();
+            yield return null;
+            Assert.That(_presenter.Override, Is.EqualTo(NightLightOverride.Off));
+            Assert.That(LitWindows(), Is.EqualTo(0), "Off: everything unlit");
+
+            NightLightDebug.Current.CycleOverride();
+            yield return null;
+            Assert.That(_presenter.Override, Is.EqualTo(NightLightOverride.Auto));
+            Assert.That(LitWindows(), Is.EqualTo(0), "back to Auto at noon: off again");
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var panel = Mogul.UI.Game.SnowDebugPanel.Attach(new UnityEngine.UIElements.VisualElement());
+            Assert.That(UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(panel.Root, Mogul.UI.Game.SnowDebugPanel.NightLightCycleName), Is.Not.Null,
+                "the debug panel has the cycle button next to the building snow override");
+#endif
         }
 
         /// <summary>Mean milliseconds of one presenter update (Apply with the daylight's values).</summary>

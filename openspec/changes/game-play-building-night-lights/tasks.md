@@ -23,5 +23,5 @@
 
 ## 5. Debug and checks
 
-- [ ] 5.1 Add `NightLightDebug` (Auto / On / Off) and a cycle button in the debug panel next to the building snow override (design D7). Verify with a PlayMode test for *Screenshot at noon*.
+- [x] 5.1 Add `NightLightDebug` (Auto / On / Off) and a cycle button in the debug panel next to the building snow override (design D7). Verify with a PlayMode test for *Screenshot at noon*.
 - [ ] 5.2 Check the look and cost: screenshots at 12:00, 17:30 on 21 December, 20:30 on 1 November and 01:00 from the default camera distance; a fast-forward from 21:00 to 08:00 without flicker (*Night fast-forward*, *Dusk across the village*, *One window fading*, *Hotel windows at noon*, *Lit window at night*); a profiling run with 200 lit buildings showing no added lights or draw calls compared to noon (*Large village*). Record the numbers in `docs/engine.md` under the performance budget.

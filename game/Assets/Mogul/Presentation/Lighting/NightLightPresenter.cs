@@ -11,7 +11,7 @@ namespace Mogul.Presentation.Lighting
     /// change. It never touches a building, so its cost does not grow with the village; nothing is saved.
     /// </summary>
     [DefaultExecutionOrder(-299)]
-    public sealed class NightLightPresenter : MonoBehaviour
+    public sealed class NightLightPresenter : MonoBehaviour, INightLightDebug
     {
         [SerializeField] private DaylightPresenter _daylight;
         [SerializeField] private NightLightSettings _settings;
@@ -57,7 +57,21 @@ namespace Mogul.Presentation.Lighting
             }
         }
 
-        private void OnDisable() => NightLightGlobals.Clear();
+        /// <summary>The debug override (design D7): Auto follows the sun and clock; not saved.</summary>
+        public NightLightOverride Override { get; set; }
+
+        public void CycleOverride() => Override = NightLightDebug.Next(Override);
+
+        private void OnEnable() => NightLightDebug.Current = this;
+
+        private void OnDisable()
+        {
+            NightLightGlobals.Clear();
+            if (ReferenceEquals(NightLightDebug.Current, this))
+            {
+                NightLightDebug.Current = null;
+            }
+        }
 
         private void OnDestroy()
         {
@@ -91,6 +105,16 @@ namespace Mogul.Presentation.Lighting
                 NightLightGlobals.PushTuning(settings.Tuning, settings.LightColour, settings.Intensity, settings.ImpostorIntensity);
                 _pushed = settings;
                 _pushedVersion = settings.Version;
+            }
+
+            if (Override == NightLightOverride.On)
+            {
+                sunElevationDeg = NightLightDebug.OnSunElevationDeg;
+                hoursSinceNoon = NightLightDebug.OnHoursSinceNoon;
+            }
+            else if (Override == NightLightOverride.Off)
+            {
+                sunElevationDeg = NightLightDebug.OffSunElevationDeg;
             }
 
             SunElevationDeg = sunElevationDeg;
