@@ -6,7 +6,7 @@
 
 ## 1. One set of lift hours
 
-- [ ] 1.1 Add `LiftHours` (early queueing 08:00, open 08:30, close 17:30) with `IsOpen`, `IsEarlyQueueing` and `NextOpening`, exposed through `VisitorTuning` and `GameSession`. Replace `GameSession.LiftOpeningHour`, `LiftClosingHour`, `IsLiftOpeningTime`, `VisitorTuning.LiftOpenHour` and `HomewardHour` with it; set `DayLeaveFromHour` to the closing hour, `DayLeaveToHour` and `StuckReturnHour` to 19, and give "late arrivals stay in" its own 16:00 constant. Verify with EditMode tests for *Default hours* and *Shared values* (`lift-opening-hours`) and a compile of the game and test assemblies.
+- [x] 1.1 Add `LiftHours` (early queueing 08:00, open 08:30, close 17:30) with `IsOpen`, `IsEarlyQueueing` and `NextOpening`, exposed through `VisitorTuning` and `GameSession`. Replace `GameSession.LiftOpeningHour`, `LiftClosingHour`, `IsLiftOpeningTime`, `VisitorTuning.LiftOpenHour` and `HomewardHour` with it; set `DayLeaveFromHour` to the closing hour, `DayLeaveToHour` and `StuckReturnHour` to 19, and give "late arrivals stay in" its own 16:00 constant. Verify with EditMode tests for *Default hours* and *Shared values* (`lift-opening-hours`) and a compile of the game and test assemblies.
 
 ## 2. Lifts run only when open or emptying
 

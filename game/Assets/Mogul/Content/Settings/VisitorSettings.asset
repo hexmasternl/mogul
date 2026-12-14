@@ -36,15 +36,16 @@ MonoBehaviour:
     Catchment: 600
     DayArrivalFromHour: 8
     DayArrivalToHour: 10
-    DayLeaveFromHour: 16
-    DayLeaveToHour: 18
+    DayLeaveToHour: 19
     GuaranteeDays: 7
     NewResortBoostStart: 3
-    LiftOpenHour: 8.5
+    LiftHours:
+      EarlyQueueHour: 8
+      OpenHour: 8.5
+      CloseHour: 17.5
     GoOutLatestHour: 11
-    HomewardHour: 16
     LateArrivalHour: 16
-    StuckReturnHour: 18
+    StuckReturnHour: 19
     NightHour: 21
     DepartureHour: 7
     EveningVenueChance: 0.6

@@ -263,7 +263,7 @@ namespace Mogul.Simulation.Visitors
                 }
 
                 group.MorningPlannedDay = day;
-                group.GoOutAt = At(day, _generatorRandom.NextFloat(Tuning.LiftOpenHour, Tuning.GoOutLatestHour));
+                group.GoOutAt = At(day, _generatorRandom.NextFloat(Tuning.LiftHours.OpenHour, Tuning.GoOutLatestHour));
             }
         }
 

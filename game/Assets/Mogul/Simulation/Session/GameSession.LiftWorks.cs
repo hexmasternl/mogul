@@ -14,11 +14,11 @@ namespace Mogul.Simulation.Session
     /// </summary>
     public sealed partial class GameSession
     {
-        /// <summary>When the lifts open (hour of the day): the visitors' lift opening hour, 8:30.</summary>
-        public const double LiftOpeningHour = 8.5;
-
-        /// <summary>When the lifts close (hour of the day): 16:30 (lift-works "Reopens on its own").</summary>
-        public const double LiftClosingHour = 16.5;
+        /// <summary>
+        /// The lifts' shared opening hours (lift-opening-hours spec): early queueing 08:00, opening 08:30, closing 17:30,
+        /// read from the visitor tuning so every system uses one set of values.
+        /// </summary>
+        public LiftHours LiftHours => VisitorTuning.LiftHours ??= LiftHours.CreateDefault();
 
         /// <summary>The works of every lift.</summary>
         public LiftWorks LiftWorks { get; } = new LiftWorks();
@@ -34,13 +34,6 @@ namespace Mogul.Simulation.Session
         /// under the same id): views drop it.
         /// </summary>
         public event Action<int> LiftRemoved;
-
-        /// <summary>Whether <paramref name="gameSeconds"/> is inside the lifts' opening hours, 8:30 to 16:30.</summary>
-        public static bool IsLiftOpeningTime(long gameSeconds)
-        {
-            var hour = (gameSeconds % LiftWorksJob.SecondsPerDay + LiftWorksJob.SecondsPerDay) % LiftWorksJob.SecondsPerDay / 3600.0;
-            return hour >= LiftOpeningHour && hour < LiftClosingHour;
-        }
 
         /// <summary>
         /// Starts upgrade works on lift <paramref name="liftId"/> without charging (scenarios, tests and the purchase
@@ -171,7 +164,7 @@ namespace Mogul.Simulation.Session
                         break;
 
                     case LiftWorksPhase.Reopening:
-                        if (IsLiftOpeningTime(now))
+                        if (LiftHours.IsOpen(now))
                         {
                             Reopen(job);
                         }
@@ -196,7 +189,7 @@ namespace Mogul.Simulation.Session
                 FinishReplacement(job);
             }
 
-            if (IsLiftOpeningTime(now))
+            if (LiftHours.IsOpen(now))
             {
                 Reopen(job);
             }

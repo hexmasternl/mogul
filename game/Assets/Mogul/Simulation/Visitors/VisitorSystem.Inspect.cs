@@ -113,9 +113,9 @@ namespace Mogul.Simulation.Visitors
                 return steps;
             }
 
-            if (hour < Tuning.HomewardHour)
+            if (hour < Tuning.LiftHours.CloseHour)
             {
-                steps.Add("Skiing until " + HourText(Tuning.HomewardHour));
+                steps.Add("Skiing until " + HourText(Tuning.LiftHours.CloseHour));
             }
 
             if (v.VenuesLeft > 0 && hour < Tuning.NightHour)

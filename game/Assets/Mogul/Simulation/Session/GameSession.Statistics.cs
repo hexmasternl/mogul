@@ -98,7 +98,7 @@ namespace Mogul.Simulation.Session
             }
 
             var hour = Mogul.Simulation.Visitors.VisitorSystem.HourOf(now);
-            return hour >= VisitorTuning.LiftOpenHour && hour < VisitorTuning.HomewardHour
+            return hour >= VisitorTuning.LiftHours.OpenHour && hour < VisitorTuning.LiftHours.CloseHour
                 && Mogul.Simulation.Visitors.VisitorSystem.IsSeasonDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(now));
         }
 

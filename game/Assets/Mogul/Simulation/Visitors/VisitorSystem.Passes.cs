@@ -176,7 +176,7 @@ namespace Mogul.Simulation.Visitors
         private bool TryWalkToSalesPoint(IVisitorWorld world, Visitor v, long t)
         {
             var day = DayOf(t);
-            if (!NeedsPass(v, day) || HourOf(t) >= Tuning.HomewardHour)
+            if (!NeedsPass(v, day) || HourOf(t) >= Tuning.LiftHours.CloseHour)
             {
                 return false;
             }
@@ -258,7 +258,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             var hour = HourOf(now);
-            var open = hour >= Tuning.LiftOpenHour && hour < Tuning.HomewardHour;
+            var open = hour >= Tuning.LiftHours.OpenHour && hour < Tuning.LiftHours.CloseHour;
             var points = SalesPoints(world);
             List<StructureRef> gone = null;
             foreach (var pair in _passLines)
@@ -323,7 +323,7 @@ namespace Mogul.Simulation.Visitors
             foreach (var v in Registry.All)
             {
                 if (v.SalesPhase == 2 && v.State == VisitorState.InVenue
-                                      && (now - v.SalesSince >= AmenityTuning.PassWaitLimitSeconds || hour >= Tuning.HomewardHour))
+                                      && (now - v.SalesSince >= AmenityTuning.PassWaitLimitSeconds || hour >= Tuning.LiftHours.CloseHour))
                 {
                     GiveUpPass(world, v, now);
                 }

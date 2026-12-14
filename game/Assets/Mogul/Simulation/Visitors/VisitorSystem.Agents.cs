@@ -81,7 +81,7 @@ namespace Mogul.Simulation.Visitors
                 // Going out (stay guests at their start time, day visitors on arrival), only with a ski loop.
                 if (!double.IsNaN(group.GoOutAt) && group.GoOutAt <= now)
                 {
-                    if (hour >= Tuning.HomewardHour || hour >= Tuning.NightHour)
+                    if (hour >= Tuning.LiftHours.CloseHour || hour >= Tuning.NightHour)
                     {
                         group.GoOutAt = double.NaN;
                     }
@@ -110,7 +110,7 @@ namespace Mogul.Simulation.Visitors
                 }
 
                 // Evening: from 16:00 some stay guests visit one or two venues.
-                if (hour >= Tuning.HomewardHour && hour < Tuning.NightHour && group.EveningPlannedDay != day)
+                if (hour >= Tuning.LiftHours.CloseHour && hour < Tuning.NightHour && group.EveningPlannedDay != day)
                 {
                     group.EveningPlannedDay = day;
                     foreach (var id in group.Members)
@@ -132,7 +132,7 @@ namespace Mogul.Simulation.Visitors
                         continue;
                     }
 
-                    if (v.State == VisitorState.InAccommodation && v.VenuesLeft > 0 && v.WaitUntil <= now && hour >= Tuning.HomewardHour)
+                    if (v.State == VisitorState.InAccommodation && v.VenuesLeft > 0 && v.WaitUntil <= now && hour >= Tuning.LiftHours.CloseHour)
                     {
                         WalkToVenue(world, v);
                     }
@@ -253,7 +253,7 @@ namespace Mogul.Simulation.Visitors
             {
                 group.GoOutAt = HourOf(now) >= Tuning.LateArrivalHour
                     ? double.NaN
-                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftOpenHour, Tuning.GoOutLatestHour)));
+                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftHours.OpenHour, Tuning.GoOutLatestHour)));
             }
 
             GroupArrived?.Invoke(group);
@@ -771,7 +771,7 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
-            var homeward = HourOf((long)t) >= Tuning.HomewardHour || DayEnded(v, DayOf((long)t));
+            var homeward = HourOf((long)t) >= Tuning.LiftHours.CloseHour || DayEnded(v, DayOf((long)t));
             if (!homeward && v.Kind == VisitorKind.DayVisitor)
             {
                 var g = Registry.FindGroup(v.GroupId);

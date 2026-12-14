@@ -44,7 +44,7 @@ namespace Mogul.Simulation.Visitors
             _liftIds.AddRange(_network.Lifts.Keys);
             _liftIds.Sort();
             QueueStats.Keep(_network.Lifts.ContainsKey);
-            var open = HourOf(now) >= Tuning.LiftOpenHour;
+            var open = HourOf(now) >= Tuning.LiftHours.OpenHour;
             _stoppedLifts.Clear();
             _boardingNow.Clear();
             foreach (var id in _liftIds)

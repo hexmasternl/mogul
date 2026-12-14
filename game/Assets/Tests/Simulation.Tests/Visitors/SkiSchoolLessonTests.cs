@@ -39,7 +39,8 @@ namespace Mogul.Tests.Visitors
             var (system, world) = VisitorSim.HotelWorld(groups * 4 + 8, network ?? GreenLoop());
             system.Tuning.ArrivalShare = 0f;
             system.Tuning.Catchment = 0f;
-            system.Tuning.LiftOpenHour = 9f;
+            system.Tuning.LiftHours.OpenHour = 9f;
+            system.Tuning.LiftHours.EarlyQueueHour = 9f;
             system.Tuning.GoOutLatestHour = 9.2f;
             for (var i = 0; i < groups; i++)
             {
@@ -219,7 +220,8 @@ namespace Mogul.Tests.Visitors
         public void LateStart_NoSchoolVisitThatDay()
         {
             var (system, world) = World(1);
-            system.Tuning.LiftOpenHour = 14f;
+            system.Tuning.LiftHours.OpenHour = 14f;
+            system.Tuning.LiftHours.EarlyQueueHour = 14f;
             system.Tuning.GoOutLatestHour = 14.2f;
             var booked = 0;
             system.LessonBooked += (_, _, _) => booked++;

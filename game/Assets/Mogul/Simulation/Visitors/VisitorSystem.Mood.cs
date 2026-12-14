@@ -294,7 +294,7 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Compares the lifts that board now with the last update: a lift that stopped during the day hits its queue and riders.</summary>
         private void NoteBoardingLifts(System.Collections.Generic.List<int> boardingNow, long now)
         {
-            var open = HourOf(now) >= Tuning.LiftOpenHour;
+            var open = HourOf(now) >= Tuning.LiftHours.OpenHour;
             if (_boardingSeen && open)
             {
                 foreach (var id in _liftIds)
