@@ -5,7 +5,9 @@ namespace Mogul.UI.Saving
 {
     /// <summary>
     /// A modal message with a primary and an optional secondary answer (game-save-game): reachable by click, tap and
-    /// keyboard (Enter answers the primary, Escape the secondary, or closes when there is only one answer).
+    /// keyboard (Enter answers the primary, Escape the secondary, or closes when there is only one answer). A tap on the
+    /// dimmed scrim outside the frame answers the secondary when there is one; a one-answer message ignores it
+    /// (game-ui-hud-updates design §4).
     /// </summary>
     public sealed class MessagePanel
     {
@@ -33,7 +35,7 @@ namespace Mogul.UI.Saving
                 Answer(_onSecondary);
                 evt.StopPropagation();
             });
-            Scrim.RegisterCallback<PointerDownEvent>(evt => evt.StopPropagation());
+            Scrim.RegisterCallback<PointerDownEvent>(OnScrimPointerDown);
             Hide();
         }
 
@@ -100,6 +102,19 @@ namespace Mogul.UI.Saving
             IsBusy = busy;
             PrimaryButton.SetEnabled(!busy);
             SecondaryButton.SetEnabled(!busy);
+        }
+
+        /// <summary>
+        /// A press on the dimmed area outside the frame: the secondary answer when there is one; a one-answer message
+        /// stays open (game-ui-hud-updates design §4). Presses never reach the world below.
+        /// </summary>
+        private void OnScrimPointerDown(PointerDownEvent evt)
+        {
+            evt.StopPropagation();
+            if (evt.target == Scrim && HasSecondary)
+            {
+                Answer(_onSecondary);
+            }
         }
 
         private void Answer(Action action)
