@@ -22,6 +22,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
 
         private readonly List<VenueView> _views = new List<VenueView>();
         private GameSession _session;
+        private long _partyMinute = long.MinValue;
 
         public SimulationRunner Runner
         {
@@ -52,6 +53,47 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
         }
 
         private void Start() => Attach();
+
+        /// <summary>
+        /// The party show (task 7.3): sets the one global party time a frame, and switches the slopeside rigs on or off
+        /// once per game minute, not per frame.
+        /// </summary>
+        private void LateUpdate()
+        {
+            VenuePartyRig.SetTime(Time.time);
+            if (_session == null)
+            {
+                return;
+            }
+
+            var hour = _session.HourOfDay;
+            var minute = (long)System.Math.Floor(_session.Calendar.GameSeconds / 60.0);
+            if (minute != _partyMinute)
+            {
+                _partyMinute = minute;
+                RefreshParties(hour);
+            }
+        }
+
+        /// <summary>Turns every slopeside venue's party show on or off for <paramref name="hour"/> (tests call it directly).</summary>
+        public void RefreshParties(double hour)
+        {
+            foreach (var view in _views)
+            {
+                if (view == null || !view.TryGetComponent<VenueId>(out var id))
+                {
+                    continue;
+                }
+
+                var venue = _session.Venues.Find(id.Value);
+                if (venue == null || venue.Design.PlacementClass != VenuePlacementClass.Slopeside)
+                {
+                    continue;
+                }
+
+                view.SetParty(VenuePartyRig.IsOn(venue.Design, hour, _session.PartySlopes.IsConnected(venue)));
+            }
+        }
 
         /// <summary>Hooks onto the runner's session (safe to call again; Start does it).</summary>
         public void Attach()

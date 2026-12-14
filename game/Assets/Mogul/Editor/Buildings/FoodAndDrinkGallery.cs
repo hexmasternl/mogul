@@ -241,6 +241,22 @@ namespace Mogul.Editor.Buildings
                 Capture("gallery_poles_30deg_close_heavy.png", field, new float2(100f, SteepRowZ - 12f), 70f, -35f, 15f);
                 // The invalid placements.
                 Capture("gallery_invalid_heavy.png", field, new float2(250f, 150f), 190f, 30f, 35f);
+
+                // The party show (game-play-food-drink-catalogue-expansion 7.3): close on the two slopeside venues, and far
+                // away so the glow stands in for the impostors.
+                VenuePartyRig.SetTime(1.3f);
+                foreach (var v in views.Where(v => v.Design.PlacementClass == VenuePlacementClass.Slopeside))
+                {
+                    v.SetParty(true);
+                }
+
+                foreach (var v in views.Where(v => v.IsPartyOn))
+                {
+                    var p = v.transform.position;
+                    Capture($"gallery_party_{v.Design.Name.Replace(' ', '_').ToLowerInvariant()}.png", field, new float2(p.x, p.z), 48f, 0f, 30f);
+                }
+
+                Capture("gallery_party_distant.png", field, new float2(205f, GentleRowZ), 900f, 0f, CameraPitch);
             }
             finally
             {
