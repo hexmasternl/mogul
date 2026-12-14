@@ -381,6 +381,7 @@ namespace Mogul.Simulation.Session
             }
 
             AccrueRunningCosts(Calendar.GameSeconds - before);
+            StepLiftHours(before, Calendar.GameSeconds); // before the lifts move: lifts run only when open or emptying (lift-opening-hours)
             StepWeather(before, Calendar.GameSeconds);
             StepResearch(before, Calendar.GameSeconds);
             TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);
