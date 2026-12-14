@@ -102,9 +102,10 @@ namespace Mogul.Simulation.Saving
         /// weeks and per-structure totals of up to 10 earlier season years; game-play-statistics-panel; an older save loads with
         /// empty history). 39: adds the build values, the slopes emptying for demolition and the next id of every structure list
         /// (game-play-demolish-move-structures; an older save loads with no build values, using the price-list fallback, and
-        /// nothing emptying).
+        /// nothing emptying). 40: adds the lifts emptying after closing (game-play-lift-opening-hours; an older save loads with
+        /// none emptying and the lift hours decide whether each lift runs).
         /// </summary>
-        public const int Current = 39;
+        public const int Current = 40;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -487,7 +488,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36, V36ToV37, V37ToV38, V38ToV39 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36, V36ToV37, V37ToV38, V38ToV39, V39ToV40 };
 
         public static int Count => Steps.Length;
 
@@ -1021,5 +1022,11 @@ namespace Mogul.Simulation.Saving
         /// out from the saved ids, so the step changes nothing.
         /// </summary>
         private static JObject V38ToV39(JObject body) => body;
+
+        /// <summary>
+        /// Version 40 saves the lifts emptying after closing (game-play-lift-opening-hours task 2.4). An older save has none: on
+        /// load every lift follows the lift hours, so the step changes nothing.
+        /// </summary>
+        private static JObject V39ToV40(JObject body) => body;
     }
 }

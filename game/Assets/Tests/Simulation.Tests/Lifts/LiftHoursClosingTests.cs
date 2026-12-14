@@ -21,9 +21,12 @@ namespace Mogul.Tests.Lifts
         /// The save test world with two slopes and 32 intermediate visitors with a pass dropped at the T-bar's base at
         /// <paramref name="hour"/>, stepped until at least four ride and four queue.
         /// </summary>
-        public static GameSession BusyTBar(double hour, out TowLift tow)
+        public static GameSession BusyTBar(double hour, out TowLift tow) => BusyTBar(hour, out tow, out _, out _);
+
+        public static GameSession BusyTBar(double hour, out TowLift tow, out Mogul.Simulation.Terrain.HeightField baseField,
+            out Mogul.Simulation.Terrain.Generation.MapCover cover)
         {
-            var session = SaveTestWorld.Rich(out _, out _);
+            var session = SaveTestWorld.Rich(out baseField, out cover);
             session.SetOpenToPublic(true);
             SlopeSaveTests.AddTwoSlopes(session);
             session.Calendar.Set(VisitorSystem.At(Day, hour));

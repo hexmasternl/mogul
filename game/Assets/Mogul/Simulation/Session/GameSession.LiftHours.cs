@@ -160,6 +160,28 @@ namespace Mogul.Simulation.Session
             }
         }
 
+        /// <summary>
+        /// Puts the saved emptying lifts back (format 40); null (an older save): none emptying, the hours decide. Unknown
+        /// lift ids are dropped.
+        /// </summary>
+        private void RestoreEmptyingLifts(IEnumerable<int> liftIds)
+        {
+            _emptyingLifts.Clear();
+            _stoppedForHours.Clear();
+            if (liftIds == null)
+            {
+                return;
+            }
+
+            foreach (var id in liftIds)
+            {
+                if (Lifts.TypeIdOf(id) != null)
+                {
+                    _emptyingLifts.Add(id);
+                }
+            }
+        }
+
         private void StopForHours(Mogul.Simulation.Maintenance.MaintainedLift lift, int liftId)
         {
             lift.Stop();

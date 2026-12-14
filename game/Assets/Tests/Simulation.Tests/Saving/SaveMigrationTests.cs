@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(39, SaveFormat.Current);
+            Assert.AreEqual(40, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -291,6 +291,9 @@ namespace Mogul.Tests.Saving
             {
                 snapshot.Demolition.ClosingSlopes.Add(session.SlopeNetwork.Slopes[0].Id);
             }
+
+            // format 40: a lift emptying after closing (game-play-lift-opening-hours)
+            snapshot.EmptyingLifts = new System.Collections.Generic.List<int> { session.Lifts.TowLifts[0].Id };
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

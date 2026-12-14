@@ -58,6 +58,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Build values, slopes emptying for demolition and the next ids (format 39, game-play-demolish-move-structures); null in older saves: no build values (price-list fallback), nothing emptying.</summary>
         public DemolitionSnapshot Demolition;
 
+        /// <summary>The lifts emptying after closing or on a late restart, by id (format 40, game-play-lift-opening-hours); null in older saves: none emptying, the lift hours decide.</summary>
+        public List<int> EmptyingLifts;
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
