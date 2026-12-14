@@ -13,7 +13,7 @@
 
 - [x] 2.1 Add `StarterResortRun` (D3): seeded new game, build the fixture, hire the mechanic, step simulated time to 30 April 2027 and collect a row per day from finance records, visitor counts and reputation. Verify with EditMode tests for *Whole season* and *Deterministic*, the full run in the `Balance` category and a 14-day January slice in the regular suite; record the run time in the PR.
 - [x] 2.2 Add `StarterResortReport` and `StarterResortTargets` (D4, D5): daily rows, season totals, the target summary and CSV output. Verify with EditMode tests for *One row per day*, *Totals add up* and *Target summary*.
-- [ ] 2.3 Add the editor menu item `Mogul ▸ Balance ▸ Run starter resort season` that runs the season and writes the CSV under `Logs/`, logging the path. Verify with an EditMode test for *Export from the editor* (calls the menu method and checks the file exists and has a row per day), and a compile of the editor assembly.
+- [x] 2.3 Add the editor menu item `Mogul ▸ Balance ▸ Run starter resort season` that runs the season and writes the CSV under `Logs/`, logging the path. Verify with an EditMode test for *Export from the editor* (calls the menu method and checks the file exists and has a row per day), and a compile of the editor assembly.
 
 ## 3. Measure and tune
 
