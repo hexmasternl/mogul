@@ -314,6 +314,29 @@ namespace Mogul.Simulation.Visitors
             return n;
         }
 
+        /// <summary>
+        /// The visitors on the slopes now (game-ui-hud-updates design §1): skiing, queueing for a lift, riding a lift,
+        /// or in a ski school lesson on the snow. Allocates nothing.
+        /// </summary>
+        public int CountOnSlopes()
+        {
+            var n = 0;
+            for (var i = 1; i < _visitors.Count; i++)
+            {
+                var v = _visitors[i];
+                if (v != null && v.Id == i && IsOnSlopes(v.State))
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
+        /// <summary>Whether <paramref name="state"/> counts as being on the slopes for the HUD's Slopes figure.</summary>
+        public static bool IsOnSlopes(VisitorState state) =>
+            state == VisitorState.Skiing || state == VisitorState.Queueing || state == VisitorState.Riding || state == VisitorState.InLesson;
+
         public Visitor Find(int id) => id > 0 && id < _visitors.Count ? _visitors[id] : null;
 
         public VisitorGroup FindGroup(int id) => id > 0 && id < _groups.Count ? _groups[id] : null;
