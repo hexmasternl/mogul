@@ -261,7 +261,8 @@ namespace Mogul.UI.Details
             var right = area.xMax - 24f;
             top = Mathf.Max(top, Bottom("hud-top-area"), Bottom("notification-line"));
             bottom = Mathf.Min(bottom, Top("build"), Top("debug-stack"));
-            var strip = _hud.Q("camera-controls-strip");
+            // The camera controls' row: the compass toggle, plus the panel to its left while it is open (game-ui-hud-updates).
+            var strip = _hud.Q(Mogul.UI.Game.CameraControlsPanel.StripName);
             if (strip != null && strip.resolvedStyle.display != DisplayStyle.None && strip.worldBound.width > 0f)
             {
                 right = Mathf.Min(right, strip.worldBound.xMin - Gap);

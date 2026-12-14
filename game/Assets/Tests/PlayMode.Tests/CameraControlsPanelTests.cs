@@ -69,7 +69,7 @@ namespace Mogul.Tests
 
         private static Button[] AllButtons() => new[]
         {
-            Panel.Compass, Panel.ZoomIn, Panel.ZoomOut, Panel.RotateLeft, Panel.RotateRight, Panel.TiltUp, Panel.TiltDown, Panel.Collapse,
+            Panel.Toggle, Panel.North, Panel.ZoomIn, Panel.ZoomOut, Panel.RotateLeft, Panel.RotateRight, Panel.TiltUp, Panel.TiltDown,
         };
 
         [UnityTest]
@@ -159,7 +159,7 @@ namespace Mogul.Tests
             Assert.That(Mathf.DeltaAngle(Panel.CompassRotation, -135f), Is.EqualTo(0f).Within(1f), "the needle points north");
 
             var focus = Rig.View.Focus;
-            Click(Panel.Compass, touch: true);
+            Click(Panel.North, touch: true);
             var waited = 0f;
             while (math.abs(CameraRigMath.DeltaHeading(Rig.View.Heading, 0f)) > 0.5f && waited < 1f)
             {
@@ -177,13 +177,13 @@ namespace Mogul.Tests
         public IEnumerator Collapsing_LeavesOnlyTheChevronAndTheCompass()
         {
             yield return NewGame();
-            Click(Panel.Collapse, touch: true);
+            Click(Panel.Toggle, touch: true);
             yield return null;
             Assert.IsTrue(Panel.IsCollapsed);
             var shown = Buttons(Panel.Root).Select(b => b.name).OrderBy(n => n).ToArray();
-            CollectionAssert.AreEqual(new[] { CameraControlsPanel.CollapseName, CameraControlsPanel.CompassName }, shown);
+            CollectionAssert.AreEqual(new[] { CameraControlsPanel.ToggleName }, shown);
 
-            Click(Panel.Collapse);
+            Click(Panel.Toggle);
             yield return null;
             Assert.IsFalse(Panel.IsCollapsed);
             Assert.That(Buttons(Panel.Root).Count, Is.EqualTo(8));

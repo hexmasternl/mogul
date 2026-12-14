@@ -24,7 +24,7 @@
 ## 4. Compass button for the navigation panel
 
 - [x] 4.1 Restructure `CameraControls.uxml`/`.uss`: an always-visible round `camera-toggle` compass button at the right edge inside the safe area, and the panel with `camera-north` ("Turn to north"), zoom, rotate and tilt; remove the collapse chevron (design §6).
-- [ ] 4.2 Update `CameraControlsPanel`: the toggle shows/hides the panel (tooltips "Show camera controls" / "Hide camera controls"), the panel starts hidden on every game entry, the toggle's compass icon follows the heading, `camera-north` calls `ResetHeading()`; update the class summary and `DetailsPanel`'s use of `camera-controls-strip` (design §6).
+- [x] 4.2 Update `CameraControlsPanel`: the toggle shows/hides the panel (tooltips "Show camera controls" / "Hide camera controls"), the panel starts hidden on every game entry, the toggle's compass icon follows the heading, `camera-north` calls `ResetHeading()`; update the class summary and `DetailsPanel`'s use of `camera-controls-strip` (design §6).
 - [ ] 4.3 Play-mode tests for the "On-screen camera controls", "Compass button toggles the camera controls" and "Compass shows north and resets the heading" scenarios (collapsed on entry, toggle open/close with the button always visible, buttons work by tap, held repeat, compass follows heading while hidden, Turn to north within one second).
 
 ## 5. Layout and docs
