@@ -834,7 +834,7 @@ namespace Mogul.Simulation.Visitors
             switch (node.Kind)
             {
                 case NetworkNodeKind.LiftBase:
-                    if (LiftUsable(node.RefId, v.Skill))
+                    if (LiftUsable(node.RefId, v.Skill) && QueuesOpenAt(t))
                     {
                         Join(v, node.RefId);
                         Way(v);

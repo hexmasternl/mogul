@@ -17,6 +17,22 @@ namespace Mogul.Simulation.Visitors
         [Mogul.Simulation.Saving.NotSaved("A view of the session's lift works, which are saved there.")]
         public Func<int, bool> LiftClosed { get; set; }
 
+        /// <summary>
+        /// The lift hours state of the lift with this network lift id (game-play-lift-opening-hours design D2); set by the
+        /// session. Null: every lift counts as open.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("A view of the session's lift hours gate: derived from the clock, the faults and the saved emptying lifts.")]
+        public Func<int, LiftOperatingState> LiftOperatingStateOf { get; set; }
+
+        /// <summary>The lift hours state of lift <paramref name="liftId"/> (Open without a session).</summary>
+        public LiftOperatingState OperatingStateOf(int liftId) => LiftOperatingStateOf?.Invoke(liftId) ?? LiftOperatingState.Open;
+
+        /// <summary>Whether lift <paramref name="liftId"/> is able to run but stopped by the lift hours.</summary>
+        public bool IsClosedForHours(int liftId) => LiftOperatingStateOf != null && LiftOperatingStateOf(liftId) == LiftOperatingState.ClosedForHours;
+
+        /// <summary>Whether visitors may join a lift queue at <paramref name="t"/>: from early queueing up to closing.</summary>
+        public bool QueuesOpenAt(double t) => Tuning.LiftHours.IsQueueingTime((long)t);
+
         /// <summary>Whether lift <paramref name="liftId"/>'s queue is closed for works.</summary>
         public bool IsLiftClosed(int liftId) => LiftClosed != null && LiftClosed(liftId);
 

@@ -90,9 +90,9 @@ namespace Mogul.Simulation.Visitors
                 return 0;
             }
 
-            if (_stoppedLifts.Contains(node.RefId))
+            if (_stoppedLifts.Contains(node.RefId) && !IsClosedForHours(node.RefId))
             {
-                return LiftQueueStats.Stopped;
+                return LiftQueueStats.Stopped; // a lift closed only by the hours compares by its queue and capacity (design D3)
             }
 
             var people = (Queues.TryGetValue(node.RefId, out var queue) ? queue.Count : 0) + HeadingTo(node.RefId);

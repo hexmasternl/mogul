@@ -3,6 +3,26 @@ using System;
 namespace Mogul.Simulation.Visitors
 {
     /// <summary>
+    /// What the lift hours make of a lift (game-play-lift-opening-hours design D2), in priority order: a fault or works
+    /// state keeps its own stop; else the lift is open inside the hours, emptying after closing (or on a late restart)
+    /// while visitors are in its queue or on its line, and otherwise closed for the hours.
+    /// </summary>
+    public enum LiftOperatingState
+    {
+        /// <summary>Broken down, closed for safety, without a valid certificate (or awaiting an incident inspection) or under works.</summary>
+        Fault,
+
+        /// <summary>Inside the lift hours: it runs and boards.</summary>
+        Open,
+
+        /// <summary>After closing (or a late restart): it runs and boards only the visitors already in its queue.</summary>
+        Emptying,
+
+        /// <summary>Able to run but stopped by the lift hours.</summary>
+        ClosedForHours,
+    }
+
+    /// <summary>
     /// The lifts' shared opening hours (lift-opening-hours spec "One set of lift hours", game-play-lift-opening-hours
     /// design D1): visitors may queue from <see cref="EarlyQueueHour"/>, the lifts open at <see cref="OpenHour"/> and
     /// close at <see cref="CloseHour"/>. Lift operation, lift works, the visitor day, pass sales, ski rentals and the lift
