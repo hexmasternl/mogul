@@ -26,7 +26,8 @@ namespace Mogul.Simulation.Session
                 throw new InvalidOperationException("This session has no height field to place buildings on.");
             }
 
-            var result = VenuePlacement.Evaluate(Field, Regions, design, centre, yawDegrees, SlopeNetwork);
+            // A session without map regions (tests, tools) counts every place as valley, as before venues were checked on a move.
+            var result = VenuePlacement.Evaluate(Field, Regions ?? AllValley.Instance, design, centre, yawDegrees, SlopeNetwork);
             if (result.Issue == VenuePlacementIssue.OutsideMap)
             {
                 return result;
@@ -62,6 +63,13 @@ namespace Mogul.Simulation.Session
             ClearTrees(placement.Trees);
             VenueBuilt?.Invoke(venue);
             return venue;
+        }
+
+        private sealed class AllValley : Mogul.Simulation.Terrain.Generation.IMapRegions
+        {
+            public static readonly AllValley Instance = new AllValley();
+
+            public Mogul.Simulation.Terrain.Generation.MapRegion Classify(float x, float z) => Mogul.Simulation.Terrain.Generation.MapRegion.Valley;
         }
 
         /// <summary>The hour of day (0–24) on the game clock.</summary>

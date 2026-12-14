@@ -27,6 +27,9 @@ namespace Mogul.Simulation.Visitors
         [Mogul.Simulation.Saving.NotSaved("A lookup over the world's venues, rebuilt every venue step.")]
         private readonly Dictionary<int, VisitorVenue> _venueById = new Dictionary<int, VisitorVenue>();
 
+        [Mogul.Simulation.Saving.NotSaved("Venue ids the world has listed since the start or load; tells a removed venue from one never listed.")]
+        private readonly HashSet<int> _venuesSeen = new HashSet<int>();
+
         /// <summary>The guests inside venue <paramref name="venueId"/> now (counted from the visitors, so it needs no saving).</summary>
         public int VenueGuests(int venueId)
         {
@@ -73,6 +76,7 @@ namespace Mogul.Simulation.Visitors
             foreach (var venue in world.Venues)
             {
                 _venueById[venue.Id] = venue;
+                _venuesSeen.Add(venue.Id);
             }
 
             foreach (var v in Registry.All)
@@ -182,7 +186,11 @@ namespace Mogul.Simulation.Visitors
             var max = Tuning.EveningVenuesMax + math.min(n / 2, Tuning.EveningExtraStopsMax);
             v.VenuesLeft = _agentRandom.NextInt(Tuning.EveningVenuesMin, max + 1);
             var start = math.max((double)now, At(DayOf(now), VenueHours.ValleyOpens));
-            v.WaitUntil = start + _agentRandom.NextFloat(0f, 3600f);
+            var wait = start + _agentRandom.NextFloat(0f, 3600f);
+            if (v.State == VisitorState.InAccommodation)
+            {
+                v.WaitUntil = wait; // a member still out (on the slopes, at a party) keeps their own clock and goes out when home
+            }
         }
 
         /// <summary>Sends a stay guest at home to the next evening venue; ends the evening when none admits.</summary>
@@ -378,7 +386,9 @@ namespace Mogul.Simulation.Visitors
                     continue;
                 }
 
-                var gone = !_venueById.TryGetValue(v.VenueId, out var venue);
+                // A venue the world has listed and no longer lists was removed: its guests leave now. One the world never
+                // listed (a test seating a visitor) keeps the old rule: leave when the visit is over.
+                var gone = !_venueById.TryGetValue(v.VenueId, out var venue) && _venuesSeen.Contains(v.VenueId);
                 // Guests already inside finish their visit even if the venue lost its slope to the valley (design §6).
                 var closed = !gone && venue.HasDesign && !VenueHours.IsOpen(venue.Design, hour, true, season, Tuning.LiftOpenHour);
                 if (gone || closed || v.WaitUntil <= now)

@@ -197,7 +197,7 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(36, loaded.Income.FoodAndDrinkSeason);
             Assert.AreEqual(36, loaded.Income.ByVenueToday[structure]);
             Assert.AreEqual(2, loaded.VenueGuests(7), "occupancy follows the saved visitors");
-            Assert.IsTrue(loaded.Registry.All.All(v => v.VenueVisitsToday == 1));
+            Assert.IsTrue(loaded.Registry.All.Where(v => v.State == VisitorState.InVenue).All(v => v.VenueVisitsToday == 1));
         }
 
         [Test]

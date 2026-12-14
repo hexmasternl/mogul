@@ -162,9 +162,9 @@ namespace Mogul.Tests.Visitors
             {
                 foreach (var v in system.Registry.All)
                 {
-                    if (v.State == VisitorState.InVenue && v.VenueStop == VisitorSystem.StopParty)
+                    if (v.State == VisitorState.InVenue && v.VenueStop == VisitorSystem.StopParty && groups.Any(g => g.Id == v.GroupId))
                     {
-                        partied.Add(v.GroupId);
+                        partied.Add(v.GroupId); // our groups only: a generated group may stay overnight
                     }
                 }
             });
