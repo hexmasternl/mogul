@@ -2,7 +2,7 @@
 
 ## 1. Icon-only speed buttons
 
-- [ ] 1.1 Remove the `speed-<speed>-factor` labels and the `speed-button--factor` class from `game/Assets/Mogul/UI/Hud/SpeedControls.uxml` (keep `speed-button--last` on Fastest) and update its comment; remove `.speed-button--factor`, `.speed-button--factor > .speed-button__icon`, `.speed-button__factor` and `.speed-button--selected > .speed-button__factor` from `SpeedControls.uss` (design §1, §2). Verify the project compiles and that a grep for `-factor` / `__factor` in `UI/Hud/SpeedControls*` finds nothing.
+- [x] 1.1 Remove the `speed-<speed>-factor` labels and the `speed-button--factor` class from `game/Assets/Mogul/UI/Hud/SpeedControls.uxml` (keep `speed-button--last` on Fastest) and update its comment; remove `.speed-button--factor`, `.speed-button--factor > .speed-button__icon`, `.speed-button__factor` and `.speed-button--selected > .speed-button__factor` from `SpeedControls.uss` (design §1, §2). Verify the project compiles and that a grep for `-factor` / `__factor` in `UI/Hud/SpeedControls*` finds nothing.
 - [ ] 1.2 In `SpeedControlsController.cs`, remove `FactorText`, `FactorLabelOf`, the `_factors` dictionary and the code that fills the labels; keep `AccessibleLabelOf` (name plus factor in words, "(selected)" when selected) and update the class summary (design §3). Do not touch `ResortValuePanel.FactorText`. Verify the project compiles.
 
 ## 2. Tests
