@@ -111,7 +111,7 @@ namespace Mogul.Tests
             GameUi.HudDebug.IsOpen = false;
             yield return Frames(2);
             var ui = GameUi;
-            Click(ui.MainMenuButton, touch);
+            yield return ClickMainMenu(touch);
             for (var frame = 0; frame < 1200 && !(SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null); frame++)
             {
                 yield return null;

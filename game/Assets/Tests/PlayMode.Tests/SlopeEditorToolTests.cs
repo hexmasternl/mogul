@@ -811,7 +811,7 @@ namespace Mogul.Tests
 
             // Main menu (saves first), then Continue.
             Tool.End();
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene, "the main menu", 1200);
             yield return null;
             Click(Q("continue"));
@@ -926,7 +926,7 @@ namespace Mogul.Tests
 
             // Main menu (saves first), then Continue.
             Tool.End();
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene, "the main menu", 1200);
             yield return null;
             Click(Q("continue"));

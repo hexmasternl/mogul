@@ -560,10 +560,6 @@
     flex-shrink: 0;
 }
 
-.game-hud__main-menu {
-    min-width: 140px;
-}
-
 /* The camera controls' template fills the safe area; the strip inside it sits at the right edge (CameraControls.uss). */
 .camera-controls-instance {
     position: absolute;

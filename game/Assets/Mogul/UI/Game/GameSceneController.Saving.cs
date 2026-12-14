@@ -8,7 +8,8 @@ using UnityEngine.UIElements;
 namespace Mogul.UI.Game
 {
     /// <summary>
-    /// Saving from the HUD (game-save-game design §6–7): the result notifications, Main menu (save, then leave), quitting
+    /// Saving from the HUD (game-save-game design §6–7): the result notifications, Home → "Return to the main menu?" →
+    /// Main menu (save, then leave; game-ui-hud-updates design §4–§5), quitting
     /// (save first; "Quit without saving?" when that fails) and telling the autosave when a build tool is open.
     /// </summary>
     public sealed partial class GameSceneController
@@ -18,12 +19,9 @@ namespace Mogul.UI.Game
 
         private bool _leaving;
         private bool _quitConfirmed;
-        private string _mainMenuText;
 
         /// <summary>The modal for "Quit without saving?" and "Leave without saving?".</summary>
         public MessagePanel Message { get; private set; }
-
-        public Button MainMenuButton => _document != null ? _document.rootVisualElement.Q<Button>("main-menu") : null;
 
         /// <summary>The round Home button top left (game-ui-hud-updates design §3): asks before leaving for the main menu.</summary>
         public Button HomeButton => _document != null ? _document.rootVisualElement.Q<Button>("home") : null;
@@ -41,7 +39,6 @@ namespace Mogul.UI.Game
         {
             Message = new MessagePanel(_document.rootVisualElement.Q("message-panel-instance"));
             HomeButton.clicked += AskToLeave;
-            _mainMenuText = MainMenuButton.text;
             ResortMenu.AddEntry(new ResortMenuEntry(SaveEntryId, SavedTexts.SaveEntry, "hud-icon--save", SaveNow));
             SaveHub.Completed += OnSaved;
             SaveHub.LoadFailed += OnLoadFailed;
@@ -180,9 +177,8 @@ namespace Mogul.UI.Game
 
         private void SetSavingState(bool saving)
         {
-            var button = MainMenuButton;
-            button.text = saving ? SavedTexts.Saving : _mainMenuText;
-            button.SetEnabled(!saving);
+            // The Home dialog shows "Saving…" with its answers disabled (MessagePanel.ShowBusy); Home and the bottom bar wait too.
+            HomeButton?.SetEnabled(!saving);
             _document.rootVisualElement.Q("hud-bottom")?.SetEnabled(!saving);
         }
 

@@ -209,6 +209,18 @@ namespace Mogul.Tests
             }
         }
 
+        /// <summary>
+        /// Leaves the game the way the player does (game-ui-hud-updates): the Home button, then Main menu in its
+        /// "Return to the main menu?" dialog, which saves and then leaves.
+        /// </summary>
+        protected static IEnumerator ClickMainMenu(bool touch = false)
+        {
+            Click(GameUi.HomeButton, touch);
+            yield return null; // the dialog's first layout pass
+            Assert.IsTrue(GameUi.Message.IsOpen, "Home asks before leaving");
+            Click(GameUi.Message.PrimaryButton, touch);
+        }
+
         protected static void AssertInside(Rect outer, Rect inner, string what, float tolerance = 0.5f)
         {
             Assert.That(inner.xMin >= outer.xMin - tolerance && inner.yMin >= outer.yMin - tolerance &&

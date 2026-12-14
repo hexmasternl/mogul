@@ -219,7 +219,7 @@ namespace Mogul.Tests
             yield return SaveAndWait();
             var first = SimulationRunner.Current.Session;
 
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == Mogul.UI.Shell.SceneNavigator.MainMenuScene
                                        && Menu != null && Menu.Message != null, "the main menu", 1200);
             yield return null;

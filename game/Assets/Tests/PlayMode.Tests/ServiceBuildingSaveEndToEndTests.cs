@@ -40,7 +40,7 @@ namespace Mogul.Tests
                     Vehicles: string.Join(",", b.Vehicles.Select(v => $"{v.Id}:{v.Kind}:{v.ParkingSpot}"))))
                 .ToArray();
 
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "the main menu", 1200);
             yield return null;
             Assert.IsTrue(Q("continue").enabledSelf);

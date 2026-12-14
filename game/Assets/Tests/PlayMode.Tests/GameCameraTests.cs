@@ -68,7 +68,7 @@ namespace Mogul.Tests
             PlayArea.Current.RevealNext();
             Assert.That(PlayArea.Current.Revealed.Count, Is.EqualTo(3));
 
-            Click(GameUi.Root.Q<Button>("main-menu"));
+            yield return ClickMainMenu();
             // Leaving saves first on a worker thread; batch-mode frames are short, so allow more than the default 300.
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu", 3000);
             Assert.That(PlayArea.Current, Is.Null, "leaving the game clears the play area");

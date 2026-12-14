@@ -37,7 +37,7 @@ namespace Mogul.Tests
             yield return SaveAndWait();
             var savedSeconds = Game.Calendar.GameSeconds;
 
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null,
                 "the main menu", 1200);
             yield return null;

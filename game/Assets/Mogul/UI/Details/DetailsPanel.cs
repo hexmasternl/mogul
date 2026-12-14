@@ -260,7 +260,7 @@ namespace Mogul.UI.Details
             var bottom = area.yMax - 24f;
             var right = area.xMax - 24f;
             top = Mathf.Max(top, Bottom("hud-top-area"), Bottom("notification-line"));
-            bottom = Mathf.Min(bottom, Top("build"), Top("debug-stack"), Top("main-menu"));
+            bottom = Mathf.Min(bottom, Top("build"), Top("debug-stack"));
             var strip = _hud.Q("camera-controls-strip");
             if (strip != null && strip.resolvedStyle.display != DisplayStyle.None && strip.worldBound.width > 0f)
             {

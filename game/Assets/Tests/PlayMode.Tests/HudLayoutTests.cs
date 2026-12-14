@@ -49,7 +49,7 @@ namespace Mogul.Tests
                 ["visitors pill"] = Hud.VisitorsPill.worldBound,
                 ["notification pill"] = Hud.NotificationPill.worldBound,
                 ["Build button"] = GameUi.BuildMenu.BuildButton.worldBound,
-                ["Main menu button"] = Hud.MainMenuButton.worldBound,
+                ["Home button"] = Hud.HomeButton.worldBound,
                 ["camera controls"] = HudRoot.Q("camera-controls-strip").worldBound,
             };
             var debug = HudRoot.Q("debug-stack");
@@ -278,7 +278,7 @@ namespace Mogul.Tests
                     for (var i = 0; i < tiles.Count; i++)
                     {
                         AssertInside(safe, tiles[i].Rect, $"{where}: {tiles[i].Name} tile");
-                        AssertNoOverlap(tiles[i].Rect, Hud.MainMenuButton.worldBound, $"{where}: {tiles[i].Name} tile and Main menu");
+                        AssertNoOverlap(tiles[i].Rect, Hud.HomeButton.worldBound, $"{where}: {tiles[i].Name} tile and Home");
                         AssertNoOverlap(tiles[i].Rect, menu.BuildButton.worldBound, $"{where}: {tiles[i].Name} tile and Build");
                         for (var j = i + 1; j < tiles.Count; j++)
                         {

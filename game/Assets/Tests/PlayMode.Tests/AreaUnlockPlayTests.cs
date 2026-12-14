@@ -188,7 +188,7 @@ namespace Mogul.Tests
 
             Assert.IsTrue(built, "a tow lift reaching into Lower slopes");
             yield return SaveAndWait();
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null && Menu.Message != null, "the main menu", 1200);
             yield return null;
             Click(Q("continue"));

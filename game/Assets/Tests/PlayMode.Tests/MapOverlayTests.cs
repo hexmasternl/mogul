@@ -397,7 +397,7 @@ namespace Mogul.Tests
                     ["camera controls"] = HudRoot.Q("camera-controls-strip").worldBound,
                     ["money pill"] = Hud.MoneyPill.worldBound,
                     ["speed controls"] = GameUi.SpeedControls.Root.worldBound,
-                    ["Main menu"] = Hud.MainMenuButton.worldBound,
+                    ["Home"] = Hud.HomeButton.worldBound,
                 };
                 foreach (Mogul.UI.Build.BuildCategory c in Mogul.UI.Build.BuildMenuController.Order)
                 {
@@ -947,7 +947,7 @@ namespace Mogul.Tests
                 ["camera controls"] = HudRoot.Q("camera-controls-strip").worldBound,
                 ["money pill"] = Hud.MoneyPill.worldBound,
                 ["speed controls"] = GameUi.SpeedControls.Root.worldBound,
-                ["Main menu"] = Hud.MainMenuButton.worldBound,
+                ["Home"] = Hud.HomeButton.worldBound,
             };
             foreach (Mogul.UI.Build.BuildCategory c in Mogul.UI.Build.BuildMenuController.Order)
             {

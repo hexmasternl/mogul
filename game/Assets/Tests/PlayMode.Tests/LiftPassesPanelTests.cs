@@ -307,7 +307,7 @@ namespace Mogul.Tests
                 Assert.GreaterOrEqual(button.worldBound.height, 43f, button.name);
             }
 
-            foreach (var name in new[] { "hud-top-area", "main-menu", "build", "camera-controls-strip" })
+            foreach (var name in new[] { "hud-top-area", "build", "camera-controls-strip" })
             {
                 var e = HudRoot.Q(name);
                 if (e != null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.width > 0f)

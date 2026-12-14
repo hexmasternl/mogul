@@ -106,7 +106,7 @@ namespace Mogul.Tests
             var frame = Panel.Frame.worldBound;
             var screen = HudRoot.worldBound;
             AssertInside(screen, frame, "the panel stays on screen");
-            foreach (var name in new[] { "hud-top-area", "main-menu", "build", "camera-controls-strip", "debug-stack" })
+            foreach (var name in new[] { "hud-top-area", "build", "camera-controls-strip", "debug-stack" })
             {
                 var e = HudRoot.Q(name);
                 if (e != null && IsShown(e) && e.worldBound.width > 0f)
