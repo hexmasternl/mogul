@@ -19,7 +19,7 @@
 - [x] 3.2 In `GameSceneController`, wire `home.clicked`: remember the current speed, pause, and open `MessagePanel` with "Return to the main menu?" / "Your resort will be saved.", primary Main menu → the existing save-then-leave flow, secondary Cancel → restore the remembered speed; ignore Home while the dialog is open; restore the speed when the player chooses Stay after a failed save; show "Saving…" with the dialog buttons disabled while saving (design §4).
 - [x] 3.3 Make a tap on `MessagePanel`'s scrim answer the secondary button when there is one (design §4); check that Esc already does. Verify the other uses of `MessagePanel` still behave (one-answer messages keep closing as before).
 - [x] 3.4 Remove the `main-menu` button and `.game-hud__main-menu`; replace `GameSceneController.Saving.MainMenuButton` with the Home button; drop `Top("main-menu")` from `DetailsPanel`, `BankPanel`, `FinancePanel`, `GuestReviewsPanel`, `MilestonesPanel`, `ResearchPanel`, `ResortValuePanel`, `StatisticsPanel`, `VisitorFeedPanel` and `WeatherPanel` (design §5). Verify a grep for `main-menu` under `game/Assets/Mogul/UI` finds no in-game references.
-- [ ] 3.5 Play-mode tests for every scenario of "Home button asks before leaving" and "Answering the leave dialog" (confirm, cancel at Fast, Esc, scrim tap, clock paused, failed save then Stay, hover opens nothing); update the save-on-leave tests to go through the Home dialog.
+- [x] 3.5 Play-mode tests for every scenario of "Home button asks before leaving" and "Answering the leave dialog" (confirm, cancel at Fast, Esc, scrim tap, clock paused, failed save then Stay, hover opens nothing); update the save-on-leave tests to go through the Home dialog.
 
 ## 4. Compass button for the navigation panel
 
