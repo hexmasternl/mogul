@@ -14,6 +14,12 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         OutsideValley,
         TooSteep,
         TooUneven,
+
+        /// <summary>The full footprint overlaps a built slope's path (game-play-food-drink-catalogue-expansion design §6).</summary>
+        OnSlope,
+
+        /// <summary>A slopeside design without a slope that runs to the valley within 30 m (design §6).</summary>
+        NoValleySlopeNearby,
     }
 
     /// <summary>
@@ -138,7 +144,42 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         /// <summary>Venue-frame point to the map: yaw turns clockwise seen from above (Unity Y rotation).</summary>
         public static float2 ToWorld(float2 centre, float yawDegrees, float2 local) => ApartmentPlacement.ToWorld(centre, yawDegrees, local);
 
-        /// <summary>Checks a placement; changes nothing.</summary>
+        /// <summary>
+        /// Checks a placement against the terrain and the built slopes (game-play-food-drink-catalogue-expansion design
+        /// §6); changes nothing. One reason, in this order: outside the map, on a slope, outside the valley, too steep,
+        /// too uneven, no slope to the valley nearby. <paramref name="slopes"/> may be null (no slopes built): then a
+        /// slopeside design has no party slope.
+        /// </summary>
+        public static VenuePlacementResult Evaluate(HeightField field, IMapRegions regions, in VenueDesign design, float2 centre, float yawDegrees,
+            Slopes.SlopeNetwork slopes)
+        {
+            var result = Evaluate(field, regions, design, centre, yawDegrees);
+            if (result.Issue == VenuePlacementIssue.OutsideMap)
+            {
+                return result;
+            }
+
+            var rect = VenueFootprint.Rect(design, centre, yawDegrees);
+            var issue = result.Issue;
+            if (Slopes.SlopeValleyConnection.Overlapping(slopes, rect) != null)
+            {
+                issue = VenuePlacementIssue.OnSlope;
+            }
+            else if (issue == VenuePlacementIssue.None && design.PlacementClass == VenuePlacementClass.Slopeside
+                     && (regions == null || Slopes.SlopeValleyConnection.SlopesNear(slopes, regions, rect, VenuePartySlopes.MaxDistanceM).Count == 0))
+            {
+                issue = VenuePlacementIssue.NoValleySlopeNearby;
+            }
+
+            return issue == result.Issue
+                ? result
+                : new VenuePlacementResult(issue, result.PlacementClass, result.FloorAltitude, result.MinGroundAltitude, result.Outline, result.Poles);
+        }
+
+        /// <summary>
+        /// Checks a placement against the terrain only (the slope rules are in the overload that takes the slopes);
+        /// changes nothing. Placed venues use it to stand where they are, so old venues on a slope stay put.
+        /// </summary>
         public static VenuePlacementResult Evaluate(HeightField field, IMapRegions regions, in VenueDesign design, float2 centre, float yawDegrees)
         {
             if (field == null)
