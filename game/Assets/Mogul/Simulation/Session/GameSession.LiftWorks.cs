@@ -189,7 +189,9 @@ namespace Mogul.Simulation.Session
                 FinishReplacement(job);
             }
 
-            if (LiftHours.IsOpen(now))
+            // Inside the hours it reopens now; after closing it restarts late only for visitors still queued or riding
+            // (lift-opening-hours "Late restart"; the hours gate then empties it), otherwise it opens at the next opening.
+            if (LiftHours.IsOpen(now) || LiftHours.IsAfterClosing(now) && VisitorsAtLift(job.LiftId) > 0)
             {
                 Reopen(job);
             }

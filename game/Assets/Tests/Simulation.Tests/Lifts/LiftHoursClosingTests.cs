@@ -1,4 +1,5 @@
 using Mogul.Simulation.Lifts.Tow;
+using Mogul.Simulation.Maintenance;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Visitors;
 using Mogul.Tests.Saving;
@@ -85,6 +86,67 @@ namespace Mogul.Tests.Lifts
             {
                 Assert.IsFalse(v.State == VisitorState.Riding && v.LiftId == tow.Id, "nobody is left on its line");
             }
+        }
+
+        /// <summary>What a mechanic finishing a repair does (MaintenanceSystem.FinishWork): 100 %, Running, started.</summary>
+        public static void Repair(GameSession session, int liftId)
+        {
+            var c = session.Maintenance.ConditionOf(liftId);
+            session.Maintenance.SetCondition(liftId, 100.0);
+            typeof(LiftCondition).GetProperty(nameof(LiftCondition.Status)).SetValue(c, LiftStatus.Running);
+            c.Lift.Start();
+        }
+
+        [Test]
+        public void LateRestart_RepairedWithRidersWaiting_CarriesThemAndStops()
+        {
+            var session = BusyTBar(15.5, out var tow);
+            LiftHoursOperationTests.RunUntil(session, VisitorSystem.At(Day, 17.0 + 10.0 / 60.0));
+            Assert.Greater(session.VisitorsAtLift(tow.Id), 0, "visitors queued or riding at 17:10");
+            Assert.IsTrue(session.Maintenance.BreakDown(tow.Id));
+            LiftHoursOperationTests.RunUntil(session, VisitorSystem.At(Day, 18.0));
+            Assert.IsFalse(tow.State.Running);
+            Assert.AreEqual(LiftOperatingState.Fault, session.OperatingStateOf(tow.Id));
+            var waiting = session.VisitorsAtLift(tow.Id);
+            Assert.Greater(waiting, 0, "visitors still wait for it or sit on its line at 18:00");
+
+            Repair(session, tow.Id);
+            session.Step();
+
+            Assert.AreEqual(LiftOperatingState.Emptying, session.OperatingStateOf(tow.Id), "it restarts late for them");
+            Assert.IsTrue(tow.State.Running);
+            var steps = 0;
+            while (session.VisitorsAtLift(tow.Id) > 0 && steps++ < 40000)
+            {
+                Assert.IsTrue(tow.State.Running, "it runs until it is empty");
+                session.Step();
+            }
+
+            Assert.AreEqual(0, session.VisitorsAtLift(tow.Id), "it carried them");
+            session.Step();
+            Assert.IsFalse(tow.State.Running, "then it stops");
+            Assert.AreEqual(LiftOperatingState.ClosedForHours, session.OperatingStateOf(tow.Id));
+        }
+
+        [Test]
+        public void LateRestart_RepairedWithNobodyWaiting_StaysStoppedUntil0830()
+        {
+            var session = LiftHoursOperationTests.SessionAt(17.0);
+            var lift = Mogul.Tests.Maintenance.MaintenanceTestWorld.Tow(session, TowLiftCatalogue.TBarId, new Unity.Mathematics.float2(400f, 400f), 600f);
+            session.Step();
+            Assert.IsTrue(session.Maintenance.BreakDown(lift.Id));
+            LiftHoursOperationTests.RunUntil(session, VisitorSystem.At(Day, 18.0));
+
+            Repair(session, lift.Id);
+            for (var i = 0; i < 20; i++)
+            {
+                session.Step();
+                Assert.IsFalse(lift.State.Running, "it does not restart after closing for nobody");
+            }
+
+            Assert.AreEqual(LiftOperatingState.ClosedForHours, session.OperatingStateOf(lift.Id));
+            LiftHoursOperationTests.RunUntil(session, VisitorSystem.At(Day + 1, 8.5) + 30);
+            Assert.IsTrue(lift.State.Running, "it runs from 08:30 the next morning");
         }
 
         [Test]
