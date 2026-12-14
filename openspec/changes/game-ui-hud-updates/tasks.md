@@ -3,7 +3,7 @@
 ## 1. Live visitor counts
 
 - [x] 1.1 Add an allocation-free count of visitors on the slopes (skiing, queueing for or riding a lift, lesson groups on the snow included) to the visitor registry, next to `CountPresent()`, and expose `VisitorsInResort` / `VisitorsOnSlopes` read-outs on `GameSession` (design §1). Add an edit-mode test that puts agents in each state and checks both counts.
-- [ ] 1.2 Add `ResortStatus.WithVisitors(inResort, onSlopes)` and use it in `SessionResortStatusSource.Current` so a running game's visitor figures come from the session, not the placeholder; update the class summaries of `SessionResortStatusSource` and `HudSession` (design §1). Verify the project compiles.
+- [x] 1.2 Add `ResortStatus.WithVisitors(inResort, onSlopes)` and use it in `SessionResortStatusSource.Current` so a running game's visitor figures come from the session, not the placeholder; update the class summaries of `SessionResortStatusSource` and `HudSession` (design §1). Verify the project compiles.
 - [ ] 1.3 Play-mode test: with a running game whose visitors arrive and start skiing, the visitors pill's Resort and Slopes texts match the session counts within 0.5 s of real time at Play and at Fastest, and Slopes reaches `0` during the night fast-forward (spec game-hud "Visitors pill shows resort and slope counts").
 
 ## 2. Snow depths settle and melt
