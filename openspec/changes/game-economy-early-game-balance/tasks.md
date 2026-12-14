@@ -19,7 +19,7 @@
 
 - [x] 3.1 Run the season with the current shipped values and record the baseline in the PR: season totals per category, positive-day share, income-to-cost ratio, reputation curve and the biggest cost drains. Verify by attaching the CSV summary to the PR description.
 - [x] 3.2 Tune `balance.json`, `VisitorTuning.CreateDefault`, `VisitorSettings.asset` and, if needed, the reputation growth rate, in the order of D6, until the targets hold. Verify with EditMode tests for *Season income*, *High-season days* and *Not a cash machine* (`starter-resort-economy`, `Balance` category) and the full existing `EconomyBalanceTests` suite (tier order, rounding, affordable start, accommodation targets, new resorts can let their beds).
-- [ ] 3.3 Keep the code defaults and the settings asset in step for every visitor tuning value changed. Verify with the existing test that compares `VisitorTuning.CreateDefault` with `VisitorSettings.asset` (or add one if none exists).
+- [x] 3.3 Keep the code defaults and the settings asset in step for every visitor tuning value changed. Verify with the existing test that compares `VisitorTuning.CreateDefault` with `VisitorSettings.asset` (or add one if none exists).
 
 ## 4. Paper target
 
