@@ -7,7 +7,7 @@
 
 ## 2. Tests
 
-- [ ] 2.1 Replace `SpeedControlsTests.RunningSpeeds_ShowTheirFactor_AndPauseOnlyItsIcon` with a play-mode test that, for every speed selected in turn, no speed button contains a text element with non-empty text, and that the Play, Fast, Faster and Fastest icons have the same resolved size as the Pause icon; keep the assertions that Fast's accessible label starts with "Fast, 60 times" and Pause's with "Pause" (spec "Speed control group on the HUD").
+- [x] 2.1 Replace `SpeedControlsTests.RunningSpeeds_ShowTheirFactor_AndPauseOnlyItsIcon` with a play-mode test that, for every speed selected in turn, no speed button contains a text element with non-empty text, and that the Play, Fast, Faster and Fastest icons have the same resolved size as the Pause icon; keep the assertions that Fast's accessible label starts with "Fast, 60 times" and Pause's with "Pause" (spec "Speed control group on the HUD").
 - [ ] 2.2 In `HudLayoutTests`, remove the factor-label containment check and keep the 44 × 44 and inside-safe-area checks for every button; run the HUD layout test across the sizes, aspect ratios and UI scales (spec "HUD still fits with the speed control group").
 
 ## 3. Docs

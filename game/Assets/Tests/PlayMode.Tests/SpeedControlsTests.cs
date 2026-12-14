@@ -145,23 +145,24 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator RunningSpeeds_ShowTheirFactor_AndPauseOnlyItsIcon()
+        public IEnumerator EverySpeed_ShowsOnlyItsIcon_AtThePauseIconSize()
         {
             yield return NewGame();
-            yield return Frames(2);
-            Assert.IsNull(Group.FactorLabelOf(GameSpeed.Paused), "Pause shows only its icon");
-            var expected = new System.Collections.Generic.Dictionary<GameSpeed, string>
+            foreach (var selected in SpeedControlsController.Order)
             {
-                [GameSpeed.Play] = "15×", [GameSpeed.Fast] = "60×", [GameSpeed.Faster] = "120×", [GameSpeed.Fastest] = "300×",
-            };
-            foreach (var pair in expected)
-            {
-                var label = Group.FactorLabelOf(pair.Key);
-                Assert.IsNotNull(label, pair.Key + " has a factor label");
-                Assert.AreEqual(pair.Value, label.text, pair.Key + " factor");
-                Assert.AreEqual(DisplayStyle.Flex, label.resolvedStyle.display, pair.Key + " factor is visible");
-                Assert.Greater(label.worldBound.width, 0f, pair.Key + " factor has width");
-                Assert.That(Group.ButtonOf(pair.Key).worldBound.Contains(label.worldBound.center), pair.Key + " factor sits on its button");
+                Speed.Select(selected);
+                yield return Frames(2);
+                var pauseIcon = Group.ButtonOf(GameSpeed.Paused).Q(className: "speed-button__icon").resolvedStyle;
+                foreach (var speed in SpeedControlsController.Order)
+                {
+                    var button = Group.ButtonOf(speed);
+                    Assert.IsTrue(string.IsNullOrEmpty(button.text), $"{speed} has no button text ({selected} selected)");
+                    button.Query<TextElement>().ForEach(text =>
+                        Assert.IsTrue(string.IsNullOrEmpty(text.text), $"{speed} shows no text ({selected} selected): '{text.text}'"));
+                    var icon = button.Q(className: "speed-button__icon").resolvedStyle;
+                    Assert.AreEqual(pauseIcon.width, icon.width, 0.01f, $"{speed} icon width matches Pause");
+                    Assert.AreEqual(pauseIcon.height, icon.height, 0.01f, $"{speed} icon height matches Pause");
+                }
             }
 
             StringAssert.StartsWith("Fast, 60 times", Group.ButtonOf(GameSpeed.Fast).tooltip, "the accessible label names the factor");
