@@ -47,6 +47,14 @@ namespace Mogul.Simulation.Session
         /// <summary>The restaurants, bars and dancings in this game (no venue build tool yet: <see cref="AddVenue"/>).</summary>
         public VenueRegistry Venues { get; } = new VenueRegistry();
 
+        private VenuePartySlopes _partySlopes;
+
+        /// <summary>
+        /// The party slopes of the slopeside venues (game-play-food-drink-catalogue-expansion design §6), cached and
+        /// recomputed when slopes or venues change.
+        /// </summary>
+        public VenuePartySlopes PartySlopes => _partySlopes ??= new VenuePartySlopes(() => SlopeNetwork, () => Regions, Venues);
+
         /// <summary>Where structure revenue comes from; Tl 0 for everything until visitor spending exists.</summary>
         [Mogul.Simulation.Saving.NotSaved("A source the visitor simulation will plug in; it holds no player state of its own.")]
         public IRevenueSource Revenue { get; set; } = NoRevenue.Instance;

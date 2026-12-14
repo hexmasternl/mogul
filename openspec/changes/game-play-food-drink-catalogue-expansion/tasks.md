@@ -10,7 +10,7 @@ The open questions in design.md (night-light hours, slope lighting, the 16:30 op
 
 ## 2. Placement
 
-- [ ] 2.1 Add a valley-connection query to the slope network: slopes reached through shared zones without lifts, "reaches the valley" by an end-zone centre in the valley region, and party slopes within 30 m of a footprint, cached and invalidated on slope or venue changes (design §6). Verify with edit-mode tests: a single valley slope connects; a chain A → B to the valley connects; a slope ending at a mountain lift base with no continuation does not; deleting the slope invalidates the cache.
+- [x] 2.1 Add a valley-connection query to the slope network: slopes reached through shared zones without lifts, "reaches the valley" by an end-zone centre in the valley region, and party slopes within 30 m of a footprint, cached and invalidated on slope or venue changes (design §6). Verify with edit-mode tests: a single valley slope connects; a chain A → B to the valley connects; a slope ending at a mountain lift base with no continuation does not; deleting the slope invalidates the cache.
 - [ ] 2.2 Extend `VenuePlacement` with the "on a slope" overlap check for all classes and the slopeside rule (mountain slope check, poles, plus a party slope), in the reason order outside the map → on a slope → too steep → too uneven → no slope to the valley nearby. Verify with edit-mode tests: the scenarios of the `food-and-drink-placement` delta; existing placement tests still pass; the same inputs give the same result.
 
 ## 3. Build tool, build command and saving
