@@ -261,7 +261,22 @@ namespace Mogul.Simulation.Session
 
         public LiftRegistry Lifts { get; } = new LiftRegistry();
 
-        public FixedStepClock Clock { get; } = new FixedStepClock();
+        public FixedStepClock Clock { get; private set; } = new FixedStepClock();
+
+        /// <summary>
+        /// Gives this session a clock of another fixed step size before its first step (headless balance runs,
+        /// game-economy-early-game-balance design D3): fewer, longer steps run a season faster, and the same step size
+        /// always gives the same results. Play keeps the default step.
+        /// </summary>
+        public void UseStepSeconds(float stepSeconds)
+        {
+            if (Clock.Steps != 0)
+            {
+                throw new InvalidOperationException("The step size can only change before the first step.");
+            }
+
+            Clock = new FixedStepClock(stepSeconds);
+        }
 
         /// <summary>
         /// The player's game speed (game-hud-time-controls design §1). Every session starts paused, so a new game and a
