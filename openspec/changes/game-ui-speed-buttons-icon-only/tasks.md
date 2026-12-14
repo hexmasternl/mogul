@@ -12,4 +12,4 @@
 
 ## 3. Docs
 
-- [ ] 3.1 Update the "Controls" bullet of `docs/seasons.md` §2 so the running speeds no longer show their factor under the icon (icon-only buttons; the factor is in the accessible label).
+- [x] 3.1 Update the "Controls" bullet of `docs/seasons.md` §2 so the running speeds no longer show their factor under the icon (icon-only buttons; the factor is in the accessible label).
