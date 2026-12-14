@@ -13,6 +13,7 @@ float4 _MogulNightTuningB;   // evening share, night share, share drop start, sh
 float4 _MogulNightTuningC;   // mountain, valley, dancing closing (hours since noon), stagger (hours)
 float4 _MogulNightTuningD;   // close fade (hours), share edge, window intensity, impostor intensity
 float4 _MogulNightColour;    // design token `gold`
+float _MogulNightMaskBake;   // 1 while BuildingImpostorBaker renders the window mask: glazing red, the rest black
 
 #define MOGUL_NIGHT_CLASS_NONE 0u
 #define MOGUL_NIGHT_CLASS_ACCOMMODATION 1u

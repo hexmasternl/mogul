@@ -126,6 +126,11 @@ Shader "Mogul/Palette"
             #if defined(LOD_FADE_CROSSFADE)
                 LODFadeCrossFade(input.positionCS);
             #endif
+                if (_MogulNightMaskBake > 0.5)
+                {
+                    return half4(input.nightSeed > 0.0 ? 1.0 : 0.0, 0.0, 0.0, 1.0);
+                }
+
                 float3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
                 float3 emission = MogulNightEmission(unity_RendererUserValue, input.nightSeed);
                 return MogulLitEmissive(albedo, _Smoothness, emission, input.positionWS, input.positionCS, input.normalWS, input.fogFactor);
