@@ -153,6 +153,28 @@ namespace Mogul.Tests.Infrastructure
             Assert.AreEqual(Mogul.Simulation.Infrastructure.RoadNetwork.LengthOf(routeOut) - roadLength, lotLength, 1e-3f);
         }
 
+        /// <summary>parking-lots "Full lot" and "Rotated lot": every parked car on its bay centre, facing the lot's back edge.</summary>
+        [Test]
+        public void AFullLot_HasEveryCarSquareInItsBay([Values(0f, 15f, 45f, 90f)] float yaw)
+        {
+            var roads = RoadTests.Session().Roads;
+            var lot = new BuiltParkingLot(1, new float2(200f, 200f), yaw);
+            var cars = new Mogul.Simulation.Infrastructure.CarSystem();
+            for (var i = 0; i < lot.Spaces; i++)
+            {
+                cars.Park(roads, lot, 100 + i);
+            }
+
+            Assert.AreEqual(-1, cars.FreeBay(lot), "the lot is full");
+            Assert.AreEqual(lot.Spaces, cars.Cars.Count);
+            foreach (var car in cars.Cars)
+            {
+                Assert.AreEqual(Mogul.Simulation.Infrastructure.CarState.Parked, car.State);
+                Assert.That(math.distance(car.Position, lot.BayPosition(car.Bay)), Is.LessThan(0.01f), $"car in bay {car.Bay} on its centre");
+                Assert.That(math.distance(car.Heading, lot.BayFacing), Is.LessThan(1e-3f), $"car in bay {car.Bay} faces the back edge");
+            }
+        }
+
         [Test]
         public void EveryBayCentre_LiesInsideTheLot([Values("parking-lot", "parking-lot-large")] string typeId, [Values(0f, 15f, 45f, 90f)] float yaw)
         {
