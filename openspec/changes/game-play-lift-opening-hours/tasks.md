@@ -2,7 +2,7 @@
 
 ## 0. Dependency
 
-- [ ] 0.1 Check that `game-play-main-road-cars` (#120) is archived, so the `visitor-arrivals` delta applies to its wording (cars leave to one of the two main road ends). If it is not, apply and archive it first. Verify by finding the main-road wording in `openspec/specs/visitor-arrivals/spec.md` on `development`.
+- [x] 0.1 Check that `game-play-main-road-cars` (#120) is archived, so the `visitor-arrivals` delta applies to its wording (cars leave to one of the two main road ends). If it is not, apply and archive it first. Verify by finding the main-road wording in `openspec/specs/visitor-arrivals/spec.md` on `development`.
 
 ## 1. One set of lift hours
 
