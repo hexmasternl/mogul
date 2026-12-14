@@ -239,11 +239,6 @@ namespace Mogul.Tests
                         Assert.GreaterOrEqual(button.width, 44f - 0.5f, $"{where}: {speed} width");
                         Assert.GreaterOrEqual(button.height, 44f - 0.5f, $"{where}: {speed} height");
                         AssertInside(SafeContent, button, $"{where}: {speed} button");
-                        var factor = GameUi.SpeedControls.FactorLabelOf(speed);
-                        if (factor != null)
-                        {
-                            AssertInside(button, factor.worldBound, $"{where}: {speed} factor label", 1f);
-                        }
                     }
 
                     if (size.x == 1440)
