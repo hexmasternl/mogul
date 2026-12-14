@@ -182,7 +182,7 @@ namespace Mogul.Tests.Visitors
                 {
                     days++;
                     Assert.That(arrive, Is.InRange(8.0, 10.0));
-                    Assert.That(VisitorSystem.HourOf((long)g.LeaveAt), Is.InRange(16.0, 18.0));
+                    Assert.That(VisitorSystem.HourOf((long)g.LeaveAt), Is.InRange(17.5, 19.0));
                 }
             }
 

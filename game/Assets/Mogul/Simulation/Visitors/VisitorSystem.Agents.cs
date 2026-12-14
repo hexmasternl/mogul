@@ -253,7 +253,7 @@ namespace Mogul.Simulation.Visitors
             {
                 group.GoOutAt = HourOf(now) >= Tuning.LateArrivalHour
                     ? double.NaN
-                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftHours.OpenHour, Tuning.GoOutLatestHour)));
+                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftHours.EarlyQueueHour, Tuning.GoOutLatestHour)));
             }
 
             GroupArrived?.Invoke(group);

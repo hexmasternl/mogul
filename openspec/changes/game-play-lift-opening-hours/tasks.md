@@ -23,7 +23,7 @@
 
 ## 4. Visitor day, sales and rentals
 
-- [ ] 4.1 Draw stay guests' going-out time between 08:00 and 11:00, move every homeward check, the inspect text ("Skiing until 17:30"), comfort accrual and the day event to the closing hour, and let day visitors leave between 17:30 and 19:00. Verify with EditMode tests for *Morning start*, *Early guest*, *Last run*, *In the queue at closing*, *Still skiing at four*, `visitor-arrivals` *End of a day visit* and *Skiing until closing*, and `motion-time` *Heading home*.
+- [x] 4.1 Draw stay guests' going-out time between 08:00 and 11:00, move every homeward check, the inspect text ("Skiing until 17:30"), comfort accrual and the day event to the closing hour, and let day visitors leave between 17:30 and 19:00. Verify with EditMode tests for *Morning start*, *Early guest*, *Last run*, *In the queue at closing*, *Still skiing at four*, `visitor-arrivals` *End of a day visit* and *Skiing until closing*, and `motion-time` *Heading home*.
 - [ ] 4.2 Open pass sales points and ski rentals from the early-queueing time until closing, and make visitors still in a line at closing give up or go without. Verify with EditMode tests for *Early pass*, *Still in line at closing* (`lift-pass-offices`) and *Early rental* (`ski-rental`), and the existing *Morning rush at a window* and *Busy morning* tests.
 - [ ] 4.3 Make the lift-uptime statistics count operating minutes from opening to closing. Verify with the statistics uptime tests updated to the 08:30–17:30 window (if `game-play-statistics-panel` is applied; otherwise note it for that change).
 

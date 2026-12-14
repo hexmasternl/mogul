@@ -30,7 +30,7 @@ namespace Mogul.Tests.Visitors
 
             var hour = 16.0;
             VisitorSim.Run(a, world, At(19.0, Day - 1), At(hour), 10);
-            while (hour < 18.5 && a.ShoppersIn(1) == 0)
+            while (hour < 19.0 && a.ShoppersIn(1) == 0)
             {
                 VisitorSim.Run(a, world, At(hour), At(hour + 0.05), 10);
                 hour += 0.05;
