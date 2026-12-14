@@ -128,6 +128,10 @@ namespace Mogul.Tests
             yield return null;
             yield return null;
 
+            // Inside the lift opening hours (game-play-lift-opening-hours): the sandbox starts at 08:00, before 08:30.
+            Session.Calendar.Set(Mogul.Simulation.Visitors.VisitorSystem.At(
+                Mogul.Simulation.Visitors.VisitorSystem.DayOf(Session.Calendar.GameSeconds), 10.0));
+
             // The T-bar through the forest above (300, 300).
             var tbarBase = new float2(300f, 300f);
             var tbarTop = new float2(300f, 720f);
