@@ -23,7 +23,7 @@
 
 ## 4. Paper target
 
-- [ ] 4.1 Update the "Pays its way" check in `EconomyBalanceTests` and the money run in `FirstResortPlayThroughTests` to the starter resort's daily running costs with lifts counted for the lift opening hours (D7). Verify with EditMode tests for *Reference resort covers its running costs* and *Lifts count only their opening hours* (`balance-parameters`).
+- [x] 4.1 Update the "Pays its way" check in `EconomyBalanceTests` and the money run in `FirstResortPlayThroughTests` to the starter resort's daily running costs with lifts counted for the lift opening hours (D7). Verify with EditMode tests for *Reference resort covers its running costs* and *Lifts count only their opening hours* (`balance-parameters`).
 
 ## 5. Docs
 
