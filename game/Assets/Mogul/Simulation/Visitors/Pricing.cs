@@ -307,6 +307,10 @@ namespace Mogul.Simulation.Visitors
 
         private readonly SortedDictionary<StructureRef, long> _byVenueToday = new SortedDictionary<StructureRef, long>();
         private readonly SortedDictionary<StructureRef, long> _byVenueSeason = new SortedDictionary<StructureRef, long>();
+        private readonly SortedDictionary<StructureRef, int> _guestsByVenueToday = new SortedDictionary<StructureRef, int>();
+
+        /// <summary>Paid visits per venue today (the details panel's "Guests today").</summary>
+        public IReadOnlyDictionary<StructureRef, int> GuestsByVenueToday => _guestsByVenueToday;
 
         /// <summary>Venue spend today and this season.</summary>
         public long FoodAndDrinkToday;
@@ -326,10 +330,17 @@ namespace Mogul.Simulation.Visitors
             _byVenueToday[venue] = t + taler;
             _byVenueSeason.TryGetValue(venue, out var s);
             _byVenueSeason[venue] = s + taler;
+            _guestsByVenueToday.TryGetValue(venue, out var g);
+            _guestsByVenueToday[venue] = g + 1;
         }
 
-        internal void RestoreVenue(StructureRef venue, long today, long season)
+        internal void RestoreVenue(StructureRef venue, long today, long season, int guestsToday = 0)
         {
+            if (guestsToday != 0)
+            {
+                _guestsByVenueToday[venue] = guestsToday;
+            }
+
             if (today != 0)
             {
                 _byVenueToday[venue] = today;
@@ -369,6 +380,7 @@ namespace Mogul.Simulation.Visitors
             LockersToday = 0;
             FoodAndDrinkToday = 0;
             _byVenueToday.Clear();
+            _guestsByVenueToday.Clear();
             _bySalesPointToday.Clear();
             _byLockerRoomToday.Clear();
             _bySchoolToday.Clear();
@@ -471,6 +483,7 @@ namespace Mogul.Simulation.Visitors
             FoodAndDrinkToday = FoodAndDrinkSeason = 0;
             _byVenueToday.Clear();
             _byVenueSeason.Clear();
+            _guestsByVenueToday.Clear();
             _bySalesPointToday.Clear();
             _bySalesPointSeason.Clear();
             _byLockerRoomToday.Clear();

@@ -305,6 +305,9 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public long Today;
         public long Season;
+
+        /// <summary>Venues only (format 40): paid visits today.</summary>
+        public int Guests;
     }
 
     /// <summary>Lessons (format 26, game-play-ski-school-lessons design §9): prices, today's sessions, figures and warning records.</summary>

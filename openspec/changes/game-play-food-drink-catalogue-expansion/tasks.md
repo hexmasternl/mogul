@@ -50,6 +50,6 @@ The open questions in design.md (night-light hours, slope lighting, the 16:30 op
 
 ## 8. Details panel and wrap-up
 
-- [ ] 8.1 Extend `FoodAndDrinkDetailsContent` with opening hours, status, guests today and seats, plus party hours and the "Party closed: no slope to the valley" reason for slopeside venues, updating live. Verify with edit-mode UI tests: a Village Pub panel shows hours 16:30–21:00, status and guests today; an unconnected Snow Lounge at 17:00 shows the reason.
+- [x] 8.1 Extend `FoodAndDrinkDetailsContent` with opening hours, status, guests today and seats, plus party hours and the "Party closed: no slope to the valley" reason for slopeside venues, updating live. Verify with edit-mode UI tests: a Village Pub panel shows hours 16:30–21:00, status and guests today; an unconnected Snow Lounge at 17:00 shows the reason.
 - [ ] 8.2 Update `docs/food-and-drink.md` (catalogue, hours, prices, parties) and the food and drink line in `docs/game-plan.md` §8. Verify that the docs match the catalogue and the balance file.
 - [ ] 8.3 Run the full edit-mode and play-mode test suites and a seeded season smoke run with a starter resort plus a Pizzeria, a Village Pub and a Party Alm. Verify that the suites pass, that Food & drink income appears in the finance panel, and that partygoers ski down by 19:00.

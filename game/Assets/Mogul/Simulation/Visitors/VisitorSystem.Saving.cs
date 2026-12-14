@@ -112,6 +112,7 @@ namespace Mogul.Simulation.Visitors
                 ByVenue = Income.ByVenueSeason.Select(p => new StructureIncomeSnapshot
                 {
                     Kind = p.Key.Kind.ToString(), Id = p.Key.Id, Today = Income.ByVenueToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
+                    Guests = Income.GuestsByVenueToday.TryGetValue(p.Key, out var guests) ? guests : 0,
                 }).ToList(),
             };
             foreach (var pair in Stuck.Places)
@@ -316,7 +317,7 @@ namespace Mogul.Simulation.Visitors
             Income.FoodAndDrinkSeason = income.FoodAndDrinkSeason;
             foreach (var r in income.ByVenue ?? new List<StructureIncomeSnapshot>())
             {
-                Income.RestoreVenue(Ref(r.Kind, r.Id), r.Today, r.Season);
+                Income.RestoreVenue(Ref(r.Kind, r.Id), r.Today, r.Season, r.Guests);
             }
 
             Income.SkiSchoolToday = income.SkiSchoolToday;
