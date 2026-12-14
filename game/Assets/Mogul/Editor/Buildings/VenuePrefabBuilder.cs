@@ -13,12 +13,14 @@ using UnityEngine.SceneManagement;
 namespace Mogul.Editor.Buildings
 {
     /// <summary>
-    /// Builds the 11 food and drink prefabs from the Blender exports in Models/Buildings/FoodAndDrink
-    /// (assets-restaurants-and-bars design §5–6, tasks 4.3–4.4): root with <see cref="VenueView"/> and a three-level
-    /// LODGroup, children Body (LOD0, LOD1), SnowCap_Heavy (palette, off at the start), Impostor (12-triangle box) and,
-    /// for valley designs, Plinth. Every design is baked at every snow level into one 11 × 4 atlas
-    /// (VenueImpostors.png: column = catalogue index, row = snow level) through the apartment impostor path; poles are
-    /// drawn at run time and so never in the bake. The 44 impostor meshes live in VenueImpostors.asset; the prefabs start
+    /// Builds the 26 food and drink prefabs from the Blender exports in Models/Buildings/FoodAndDrink
+    /// (assets-restaurants-and-bars design §5–6, tasks 4.3–4.4; game-play-food-drink-catalogue-expansion tasks 7.1, 7.2):
+    /// root with <see cref="VenueView"/> and a three-level LODGroup, children Body (LOD0, LOD1), SnowCap_Heavy (palette,
+    /// off at the start), Impostor (12-triangle box) and, for valley designs, Plinth. Every design is baked at every snow
+    /// level into one atlas of <see cref="Columns"/> × <see cref="Rows"/> cells (VenueImpostors.png): design i sits in
+    /// column i % Columns of band i / Columns, a band being four rows, one per snow level (see <see cref="Cell"/>),
+    /// through the apartment impostor path; poles are drawn at run time and so never in the bake. The impostor meshes
+    /// (four per design) live in VenueImpostors.asset; the prefabs start
     /// on Moderate. Writes VenuePrefabSet.asset mapping every catalogue id to its prefab.
     /// Mogul ▸ Food and drink ▸ Build venue prefabs, or -executeMethod Mogul.Editor.Buildings.VenuePrefabBuilder.BuildAll.
     /// </summary>
@@ -32,8 +34,14 @@ namespace Mogul.Editor.Buildings
         public const string PrefabSetPath = PrefabFolder + "VenuePrefabSet.asset";
         public const string PaletteMaterialPath = ApartmentPrefabBuilder.PaletteMaterialPath;
         public const int CellSize = ApartmentPrefabBuilder.CellSize;
-        public const int Columns = 11;
-        public const int Rows = 4;
+        /// <summary>Atlas columns; 8 × 256 px keeps the atlas within 2,048 × 4,096 for up to 32 designs.</summary>
+        public const int Columns = 8;
+
+        /// <summary>Snow levels per band.</summary>
+        public const int LevelsPerBand = 4;
+
+        /// <summary>Atlas rows: one band of four snow levels per <see cref="Columns"/> designs.</summary>
+        public const int Rows = LevelsPerBand * 4;
 
         /// <summary>As apartments and service buildings (25 %, 4 %, impostor until 0.15 %).</summary>
         public static readonly float[] LodHeights = ApartmentPrefabBuilder.LodHeights;
@@ -52,6 +60,21 @@ namespace Mogul.Editor.Buildings
             "venue.dancing.disco" => "Venue_Disco",
             "venue.dancing.nightclub" => "Venue_Nightclub",
             "venue.dancing.apres-ski" => "Venue_ApresSkiDancing",
+            "venue.restaurant.pizzeria" => "Venue_Pizzeria",
+            "venue.restaurant.bierstube" => "Venue_Bierstube",
+            "venue.restaurant.kaesestube" => "Venue_Kaesestube",
+            "venue.restaurant.burger-shack" => "Venue_BurgerShack",
+            "venue.restaurant.steakhouse" => "Venue_SteakhouseGrill",
+            "venue.restaurant.noodle-bar" => "Venue_NoodleBar",
+            "venue.restaurant.gourmet-edelweiss" => "Venue_GourmetEdelweiss",
+            "venue.restaurant.creperie" => "Venue_Creperie",
+            "venue.bar.schnapps-huette" => "Venue_SchnappsHuette",
+            "venue.bar.vinothek" => "Venue_Vinothek",
+            "venue.bar.irish-pub" => "Venue_IrishPub",
+            "venue.bar.igloo" => "Venue_IglooBar",
+            "venue.bar.karaoke" => "Venue_KaraokeBar",
+            "venue.dancing.party-alm" => "Venue_PartyAlm",
+            "venue.dancing.snow-lounge" => "Venue_SnowLounge",
             _ => throw new System.ArgumentException($"No model for '{designId}'.", nameof(designId)),
         };
 
@@ -61,9 +84,9 @@ namespace Mogul.Editor.Buildings
 
         /// <summary>The atlas cell of a design (catalogue index) at a snow level.</summary>
         public static RectInt Cell(int designIndex, BuildingSnowLevel level) =>
-            new RectInt(designIndex * CellSize, (int)level * CellSize, CellSize, CellSize);
+            new RectInt(designIndex % Columns * CellSize, (designIndex / Columns * LevelsPerBand + (int)level) * CellSize, CellSize, CellSize);
 
-        /// <summary>The apartment atlas import settings, with room for the 2,816 px wide atlas (default max is 2,048).</summary>
+        /// <summary>The apartment atlas import settings, with room for the 4,096 px tall atlas (default max is 2,048).</summary>
         public static void ConfigureAtlas()
         {
             BuildingImpostorBaker.ConfigureAtlasImport(AtlasPath);

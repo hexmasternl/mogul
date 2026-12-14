@@ -52,7 +52,16 @@ namespace Mogul.Editor.Buildings
         public const float GentleRowZ = 170f;
         public const float SteepRowZ = 262f;
 
-        private static readonly float[] MountainX = { 40f, 100f, 165f, 240f };
+        /// <summary>The back valley row (bars and clubs); restaurants stand on <see cref="RestaurantRowZ"/>.</summary>
+        public const float BarRowZ = 90f;
+
+        public const float RestaurantRowZ = 32f;
+
+        /// <summary>Valley designs a row, and the spacing between their centres.</summary>
+        private const int ValleyPerRow = 10;
+        private const float ValleySpacing = 30f;
+
+        private static readonly float[] MountainX = { 15f, 47f, 85f, 133f, 184f, 225f };
 
         /// <summary>Valley south of <see cref="ValleyEndZ"/> and in the east strip (a valley bank for the TooSteep example), mountain elsewhere.</summary>
         public sealed class Regions : IMapRegions
@@ -82,10 +91,18 @@ namespace Mogul.Editor.Buildings
         /// <summary>Every placement in the gallery: design, centre, yaw, and the issue it is expected to give.</summary>
         public static IEnumerable<(string Name, VenueDesign Design, float2 Centre, float Yaw, VenuePlacementIssue Expected)> Placements()
         {
-            var valley = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Valley).ToArray();
-            for (var i = 0; i < valley.Length; i++)
+            // Restaurants on the front row, bars and clubs behind (game-play-food-drink-catalogue-expansion: 20 valley designs).
+            var restaurants = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Valley && d.Kind == VenueKind.Restaurant).ToArray();
+            var bars = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Valley && d.Kind != VenueKind.Restaurant).ToArray();
+            for (var i = 0; i < restaurants.Length; i++)
             {
-                yield return (valley[i].Name, valley[i], new float2(30f + 40f * i, ValleyRowZ), Yaw, VenuePlacementIssue.None);
+                var z = RestaurantRowZ - (i / ValleyPerRow) * 25f;
+                yield return (restaurants[i].Name, restaurants[i], new float2(20f + ValleySpacing * (i % ValleyPerRow), z), Yaw, VenuePlacementIssue.None);
+            }
+
+            for (var i = 0; i < bars.Length; i++)
+            {
+                yield return (bars[i].Name, bars[i], new float2(20f + ValleySpacing * (i % ValleyPerRow), BarRowZ), Yaw, VenuePlacementIssue.None);
             }
 
             var mountain = VenueCatalogue.All.Where(d => d.PlacementClass != VenuePlacementClass.Valley).ToArray();
@@ -95,6 +112,11 @@ namespace Mogul.Editor.Buildings
                 yield return ($"{d.Name} on 20°", d, new float2(MountainX[i], GentleRowZ), Yaw, VenuePlacementIssue.None);
                 if (d.Id == "venue.restaurant.mountain-lodge")
                 {
+                    yield return ($"Invalid TooUneven: {d.Name} on 30°", d, new float2(MountainX[i], SteepRowZ), Yaw, VenuePlacementIssue.TooUneven);
+                }
+                else if (d.PlacementClass == VenuePlacementClass.Slopeside)
+                {
+                    // 26–32 m deep with the wrap-around terrace: more than 15 m of drop on 30° in any direction.
                     yield return ($"Invalid TooUneven: {d.Name} on 30°", d, new float2(MountainX[i], SteepRowZ), Yaw, VenuePlacementIssue.TooUneven);
                 }
                 else if (d.Id == "venue.dancing.apres-ski")
