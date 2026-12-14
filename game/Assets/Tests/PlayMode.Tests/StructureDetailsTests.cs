@@ -194,6 +194,9 @@ namespace Mogul.Tests
         public IEnumerator NeverServicedTBar_ShowsItsFacts_AndTheRunningCostUpdatesWhileOpen()
         {
             yield return NewGame();
+            // Inside the lift opening hours (game-play-lift-opening-hours): a new game starts at 08:00, before 08:30.
+            Session.Calendar.Set(Mogul.Simulation.Visitors.VisitorSystem.At(
+                Mogul.Simulation.Visitors.VisitorSystem.DayOf(Session.Calendar.GameSeconds), 10.0));
             var tbar = TBar();
             Select(SelectionKind.Lift, tbar.Id);
             var content = (LiftDetailsContent)Details.Content;
