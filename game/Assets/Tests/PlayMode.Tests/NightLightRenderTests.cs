@@ -86,7 +86,9 @@ namespace Mogul.Tests
         }
 
         /// <summary>Sum of warm light (red above blue) over the front view.</summary>
-        private float Warmth(ApartmentView view)
+        private float Warmth(ApartmentView view) => Warmth(view.Impostor.GetComponent<Renderer>().bounds);
+
+        private float Warmth(Bounds bounds)
         {
             if (_camera == null)
             {
@@ -99,7 +101,6 @@ namespace Mogul.Tests
             }
 
             var camera = _camera.GetComponent<Camera>();
-            var bounds = view.Impostor.GetComponent<Renderer>().bounds;
             camera.transform.SetPositionAndRotation(bounds.center + Vector3.forward * 60f, Quaternion.LookRotation(Vector3.back));
             camera.orthographicSize = bounds.extents.y * 1.1f;
             var rt = RenderTexture.GetTemporary(256, 256, 24, RenderTextureFormat.ARGB32);
@@ -163,6 +164,66 @@ namespace Mogul.Tests
             Debug.Log($"[NightLights] model warmth (same dim light): lit night {night:0.0}, noon rule {noon:0.0}, class None {none:0.0}");
             Assert.That(night, Is.GreaterThan(none * 1.5f + 50f), "Lit window at night: warm glow against the dim facade");
             Assert.That(Mathf.Abs(noon - none), Is.LessThan(1f), "Hotel windows at noon: glazing keeps the glass look");
+        }
+
+        /// <summary>A hotel as the build tool and galleries make it (Configure only): every renderer at class None.</summary>
+        private Presentation.Buildings.Hotels.HotelView HotelPreview()
+        {
+            Spawn(); // lighting and tuning; the apartment is not needed
+            _building.SetActive(false);
+            var go = new GameObject("Hotel preview");
+            Object.Destroy(_building);
+            _building = go;
+            var view = go.AddComponent<Presentation.Buildings.Hotels.HotelView>();
+            var design = Simulation.Accommodation.Hotels.HotelCatalogue.Get(Simulation.Accommodation.Hotels.HotelSize.Small,
+                Simulation.Accommodation.Hotels.HotelVariant.Regular);
+            view.Configure(HotelViewTests.Kit(), new Simulation.Accommodation.Hotels.HotelLayout(design,
+                Simulation.Accommodation.Hotels.HotelShape.Straight, 1, 1));
+            if (go.TryGetComponent<LODGroup>(out var group))
+            {
+                group.ForceLOD(0);
+            }
+
+            return view;
+        }
+
+        private static Bounds BoundsOf(GameObject go)
+        {
+            var renderers = go.GetComponentsInChildren<Renderer>();
+            var b = renderers[0].bounds;
+            foreach (var r in renderers)
+            {
+                b.Encapsulate(r.bounds);
+            }
+
+            return b;
+        }
+
+        [Test]
+        public void PlacingAHotelAtNight_PreviewHasNoLightClass()
+        {
+            var view = HotelPreview();
+            Assert.That(view.NightLights, Is.EqualTo(0u));
+            Assert.That(view.GetComponentsInChildren<MeshRenderer>(true).All(r => r.GetShaderUserValue() == 0u), "the preview is class None");
+            var value = NightLightRenderers.ValueOf(NightLightClass.Accommodation, NightLightRenderers.HotelFamily, 3);
+            view.SetNightLights(value);
+            view.SetLayout(view.Layout); // a rebuild keeps the value
+            Assert.That(view.GetComponentsInChildren<MeshRenderer>(true).All(r => r.GetShaderUserValue() == value), "once built, every module renderer");
+        }
+
+        [UnityTest]
+        public IEnumerator PlacingAHotelAtNight_PreviewDark_BuiltHotelLightsUp()
+        {
+            RequireGraphics();
+            var view = HotelPreview();
+            yield return null;
+            At(-10f, 8f); // 20:00 after dark
+            var bounds = BoundsOf(view.gameObject);
+            var preview = Warmth(bounds);
+            view.SetNightLights(NightLightRenderers.ValueOf(NightLightClass.Accommodation, NightLightRenderers.HotelFamily, 3));
+            var built = Warmth(bounds);
+            Debug.Log($"[NightLights] hotel warmth at 20:00: preview {preview:0.0}, built {built:0.0}");
+            Assert.That(built, Is.GreaterThan(preview * 1.2f + 20f), "once confirmed, the built hotel lights up");
         }
     }
 }

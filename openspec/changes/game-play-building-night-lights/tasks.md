@@ -19,7 +19,7 @@
 ## 4. Impostors and previews
 
 - [x] 4.1 Bake a window mask into the impostor atlases in `BuildingImpostorBaker` and add the expected-share emission to the impostor shader (design D5). Re-bake the atlases. Verify with PlayMode screenshots for *Village from afar at night* and *Village from afar at noon*.
-- [ ] 4.2 Make sure placement and relocation previews, the build thumbnail baker and the model galleries render with class None. Verify with a PlayMode test for *Placing a hotel at night* and by re-baking the thumbnails at a pinned night time.
+- [x] 4.2 Make sure placement and relocation previews, the build thumbnail baker and the model galleries render with class None. Verify with a PlayMode test for *Placing a hotel at night* and by re-baking the thumbnails at a pinned night time.
 
 ## 5. Debug and checks
 

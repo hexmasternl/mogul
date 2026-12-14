@@ -85,6 +85,7 @@ namespace Mogul.Editor.Thumbnails
                 Shader.SetGlobalVector("_MogulSnowColour", Color.white);
                 Shader.SetGlobalVector("_MogulSnowShadeColour", new Color(0.612f, 0.784f, 0.933f, 1f));
                 Shader.SetGlobalFloat("_MogulNewSnowCm", 0f); // no new snow: the pictures show the models bare
+                Mogul.Presentation.Lighting.NightLightGlobals.Clear(); // build cards show buildings unlit (game-play-building-night-lights D6)
                 var elements = BuildPickerElements.All().ToList();
                 for (var i = 0; i < elements.Count; i++)
                 {
