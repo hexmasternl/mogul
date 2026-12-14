@@ -12,4 +12,4 @@
 ## 3. Performance and docs
 
 - [x] 3.1 Play a busy morning (the `MainRoadDayTests` scenario, catchment 1500) in Play mode at Play and Fastest. Verify that cars look like they drive at road speed at Play, that the frame rate stays within the Fastest budget of `time-controls` with the larger number of cars on the road, and record the peak car count.
-- [ ] 3.2 Update `docs/visitors.md` §6 (80 km/h on roads and 10 km/h in lots on screen at Play, drive times in game time). Verify that it matches the `motion-time` spec.
+- [x] 3.2 Update `docs/visitors.md` §6 (80 km/h on roads and 10 km/h in lots on screen at Play, drive times in game time). Verify that it matches the `motion-time` spec.
