@@ -211,6 +211,51 @@ namespace Mogul.Tests.Infrastructure
             Assert.AreEqual(arrive, group.ArriveAt, 0.01, "planned as long as the real drive: the group is not late");
         }
 
+        /// <summary>parking-lots "Loaded from a save" (design D4): parked cars at their bay centre facing the back edge; a car driving in goes on to its bay.</summary>
+        [Test]
+        public void LoadedFromASave_ParkedCarsStandInTheirBays_AndADrivingCarGoesOn()
+        {
+            const long day = 10;
+            var (session, lot) = CarTests.ConnectedLot();
+            var parkedGroup = CarTests.DayGroup(session, lot, 8.0);
+            var arrivingGroup = CarTests.DayGroup(session, lot, 9.0);
+            var cars = session.Cars;
+            cars.Step(session.Roads, session.ParkingLots, session.Visitors.Registry, VisitorSystem.At(day, 6.0), VisitorSystem.At(day, 8.99));
+            cars.Step(session.Roads, session.ParkingLots, session.Visitors.Registry, VisitorSystem.At(day, 8.99), VisitorSystem.At(day, 8.995));
+            Assert.AreEqual(Mogul.Simulation.Infrastructure.CarState.Parked, cars.OfGroup(parkedGroup.Id).State);
+            var moving = cars.OfGroup(arrivingGroup.Id);
+            Assert.AreEqual(Mogul.Simulation.Infrastructure.CarState.DrivingIn, moving.State);
+
+            var snapshot = session.Capture();
+            foreach (var c in snapshot.Infrastructure.Cars)
+            {
+                if (c.Group == parkedGroup.Id)
+                {
+                    c.Along = 20f; // as a save from before the straight legs: short of the end of the new route
+                }
+            }
+
+            var restored = RoadTests.Session();
+            restored.RestoreFrom(Mogul.Simulation.Saving.SaveFormat.FromJson(Mogul.Simulation.Saving.SaveFormat.ToJson(snapshot)));
+            var rLot = restored.ParkingLots.Find(lot.Id);
+            var parked = restored.Cars.OfGroup(parkedGroup.Id);
+            Assert.AreEqual(Mogul.Simulation.Infrastructure.CarState.Parked, parked.State);
+            Assert.That(math.distance(parked.Position, rLot.BayPosition(parked.Bay)), Is.LessThan(0.01f), "at its bay centre");
+            Assert.That(math.distance(parked.Heading, rLot.BayFacing), Is.LessThan(1e-3f), "facing the lot's back edge");
+
+            var driving = restored.Cars.OfGroup(arrivingGroup.Id);
+            Assert.AreEqual(Mogul.Simulation.Infrastructure.CarState.DrivingIn, driving.State);
+            Assert.That(math.distance(driving.Position, moving.Position), Is.LessThan(0.05f), "where it was");
+            for (long t = VisitorSystem.At(day, 8.995); t < VisitorSystem.At(day, 9.5) && driving.State != Mogul.Simulation.Infrastructure.CarState.Parked; t += 5)
+            {
+                restored.Cars.Step(restored.Roads, restored.ParkingLots, restored.Visitors.Registry, t, t + 5);
+            }
+
+            Assert.AreEqual(Mogul.Simulation.Infrastructure.CarState.Parked, driving.State, "it went on to its bay");
+            Assert.That(math.distance(driving.Position, rLot.BayPosition(driving.Bay)), Is.LessThan(0.01f));
+            Assert.That(math.distance(driving.Heading, rLot.BayFacing), Is.LessThan(1e-3f));
+        }
+
         [Test]
         public void EveryBayCentre_LiesInsideTheLot([Values("parking-lot", "parking-lot-large")] string typeId, [Values(0f, 15f, 45f, 90f)] float yaw)
         {

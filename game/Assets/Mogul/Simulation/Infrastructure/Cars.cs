@@ -357,6 +357,9 @@ namespace Mogul.Simulation.Infrastructure
                 car.Route = RouteIn(roads, roads.MapEdgePointOf(entryEnd), lot, bay, out car.RoadLength);
             }
 
+            // game-play-parked-car-bays D4: the route is laid again, so a parked car stands at its end (its bay, facing the
+            // back edge) and a moving car keeps its place, clamped to the new route.
+            car.Along = car.State == CarState.Parked ? car.RouteLength : math.clamp(car.Along, 0f, car.RouteLength);
             _cars.Add(car);
             return car;
         }

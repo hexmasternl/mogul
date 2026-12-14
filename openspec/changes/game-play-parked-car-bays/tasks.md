@@ -13,7 +13,7 @@
 
 ## 3. Saves
 
-- [ ] 3.1 In `CarSystem.Restore`, put `Parked` cars at the end of their rebuilt route and clamp `Along` for cars driving in or out. Verify with a save/load test (scenario *Loaded from a save*) that parked cars stand at their bay centre facing `BayFacing`, and that a car driving in when saved continues to its bay.
+- [x] 3.1 In `CarSystem.Restore`, put `Parked` cars at the end of their rebuilt route and clamp `Along` for cars driving in or out. Verify with a save/load test (scenario *Loaded from a save*) that parked cars stand at their bay centre facing `BayFacing`, and that a car driving in when saved continues to its bay.
 
 ## 4. Check and docs
 
