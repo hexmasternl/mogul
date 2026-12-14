@@ -46,6 +46,7 @@ namespace Mogul.Tests.Economy
         public void TwoLifts_OneHour_BookedOnceBySum()
         {
             var session = Session();
+            LiftHoursOperationTests.InsideLiftHours(session);
             Build(session, TowLiftCatalogue.ButtonId);
             Build(session, TowLiftCatalogue.TBarId, 100f);
             var afterBuild = session.BalanceTaler;
@@ -73,6 +74,7 @@ namespace Mogul.Tests.Economy
         public void StoppedLift_CostsNothing()
         {
             var session = Session();
+            LiftHoursOperationTests.InsideLiftHours(session); // no opening at 08:30 restarts it
             Build(session, TowLiftCatalogue.TBarId).Stop();
             var afterBuild = session.BalanceTaler;
             Steps(session, StepsPerDayHour);
@@ -113,7 +115,7 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual(normal.Calendar.GameSeconds, fast.Calendar.GameSeconds);
             Assert.AreEqual(normal.BalanceTaler, fast.BalanceTaler);
             Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - normal.QuoteTowLine(normal.Lifts.TowLifts[0].Plan).TotalTaler
-                - normal.QuoteTowLine(normal.Lifts.TowLifts[1].Plan).TotalTaler - 10 * (ButtonRun + TBarRun), normal.BalanceTaler);
+                - normal.QuoteTowLine(normal.Lifts.TowLifts[1].Plan).TotalTaler - 9 * (ButtonRun + TBarRun), normal.BalanceTaler, "08:00 to 18:00 runs the lifts from 08:30 to 17:30");
         }
 
         [Test]
@@ -168,7 +170,9 @@ namespace Mogul.Tests.Economy
             }
 
             var hours = (session.Calendar.GameSeconds - start) / 3600.0;
-            Assert.AreEqual(hours * TBarRun, afterBuild - session.BalanceTaler + session.RunningCosts.AccruedTaler, 1e-6);
+            Assert.AreEqual(24.0, hours, 0.01);
+            Assert.AreEqual(9.0 * TBarRun, afterBuild - session.BalanceTaler + session.RunningCosts.AccruedTaler, TBarRun * 3.0 / 3600.0,
+                "the lift runs only from 08:30 to 17:30 (lift-opening-hours)");
         }
     }
 }

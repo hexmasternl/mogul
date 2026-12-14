@@ -33,7 +33,7 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Update existing EditMode and PlayMode tests that assume lifts run all day or that the day ends at 16:00, then run the full EditMode and PlayMode suites. Verify that a simulated busy day from 08:00 to 21:00 ends with no visitor in any queue or on any lift line, at Play and at the fastest speed with the same result.
+- [x] 6.1 Update existing EditMode and PlayMode tests that assume lifts run all day or that the day ends at 16:00, then run the full EditMode and PlayMode suites. Verify that a simulated busy day from 08:00 to 21:00 ends with no visitor in any queue or on any lift line, at Play and at the fastest speed with the same result.
 
 ## Workflow follow-up
 

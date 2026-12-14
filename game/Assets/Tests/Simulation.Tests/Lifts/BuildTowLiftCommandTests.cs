@@ -71,6 +71,7 @@ namespace Mogul.Tests.Lifts
         public void Session_AdvancesBuiltLiftsInFixedSteps()
         {
             var session = Session(out _);
+            LiftHoursOperationTests.InsideLiftHours(session); // a new game starts at 08:00, before the lifts open
             var lift = new BuildTowLiftCommand(TowLiftCatalogue.ButtonId, Base, TopFor(300f, 15f)).Execute(session).Lift;
             Assert.AreEqual(0, session.Advance(0.05));
             Assert.AreEqual(1, session.Advance(0.05));

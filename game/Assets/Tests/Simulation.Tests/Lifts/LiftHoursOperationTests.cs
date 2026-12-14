@@ -29,6 +29,13 @@ namespace Mogul.Tests.Lifts
             }
         }
 
+        /// <summary>
+        /// Moves a new session's clock from 08:00 to 10:00 the same day, inside the lift hours, for tests of lifts running
+        /// in the session (a new game starts at 08:00, before the lifts open).
+        /// </summary>
+        public static void InsideLiftHours(GameSession session) =>
+            session.Calendar.Set(VisitorSystem.At(VisitorSystem.DayOf(session.Calendar.GameSeconds), 10.0));
+
         /// <summary>A quiet maintenance world without breakdowns, the clock at <paramref name="hour"/> on the test day.</summary>
         public static GameSession SessionAt(double hour)
         {

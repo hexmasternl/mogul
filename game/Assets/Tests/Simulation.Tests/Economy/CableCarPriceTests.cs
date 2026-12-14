@@ -42,6 +42,7 @@ namespace Mogul.Tests.Economy
         {
             var session = CableCarBuildTests.Session();
             var car = CableCarBuildTests.Build(session).CableCar;
+            LiftHoursOperationTests.InsideLiftHours(session);
             Assert.AreEqual(700, session.RunningCostPerHourTaler(new StructureRef(StructureKind.Lift, car.Id)), 1e-9);
             var afterBuild = session.Ledger.BalanceTaler;
             for (var i = 0; i < StepsPerDayHour; i++)

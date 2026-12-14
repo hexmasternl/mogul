@@ -106,6 +106,7 @@ namespace Mogul.Tests.Lifts
             // game-play-chairlift-build-and-lift-picker 6.1: visitors route to a built chairlift through its lift ends,
             // and the session steps it like the sandbox chairlifts the riding tests use.
             var session = Session();
+            LiftHoursOperationTests.InsideLiftHours(session); // a new game starts at 08:00, before the lifts open
             session.DebugInvent("research.lifts.detachable-quad");
             var chair = new BuildChairLiftCommand(ChairLiftCatalogue.DoubleId, GondolaTestWorld.Base, At(900f), DoubleTowers).Execute(session);
             var detachable = new BuildDetachableLiftCommand(DetachableLiftCatalogue.QuadId, GondolaTestWorld.Base + new float2(400f, 0f),

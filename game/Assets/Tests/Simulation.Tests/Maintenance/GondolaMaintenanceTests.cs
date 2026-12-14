@@ -40,7 +40,7 @@ namespace Mogul.Tests.Maintenance
         }
 
         [Test]
-        public void NewGondola_Is100PercentGood_AndTenHoursAtFullSpeed_Give86()
+        public void NewGondola_Is100PercentGood_AndFiveHoursAtFullSpeed_Give93()
         {
             var session = MaintenanceTestWorld.Session();
             session.Maintenance.BreakdownScale = 0.0;
@@ -51,9 +51,10 @@ namespace Mogul.Tests.Maintenance
             Assert.AreEqual(LiftKind.Gondola, c.Lift.Kind);
             Assert.AreEqual("Gondola 8 " + lift.Id, c.Lift.Label);
 
-            RunGameHours(session, 10);
+            Mogul.Tests.Lifts.LiftHoursOperationTests.InsideLiftHours(session); // 10:00 to 15:00, inside the lift hours
+            RunGameHours(session, 5);
             Assert.AreEqual(6f, lift.State.TargetSpeed);
-            Assert.AreEqual(86.0, session.Maintenance.ConditionOf(lift.Id).Percent, 1e-6);
+            Assert.AreEqual(93.0, session.Maintenance.ConditionOf(lift.Id).Percent, 1e-6);
         }
 
         [Test]
