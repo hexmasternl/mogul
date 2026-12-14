@@ -2,7 +2,7 @@
 
 ## 1. Shared bay layout
 
-- [ ] 1.1 Add `ParkingLotDesign.BayLayout` (per row, rows, cell size, bay depth, bay centre, row and column of a bay, row front line) and `BuiltParkingLot.BayFacing`, and make `BuiltParkingLot.BayPosition` use the layout. Verify with EditMode tests that bay positions are unchanged for the default Parking lot and Large lot, that `BayFacing` is the lot's −Z for yaws 0°, 15°, 45° and 90°, and that every bay centre lies inside the lot.
+- [x] 1.1 Add `ParkingLotDesign.BayLayout` (per row, rows, cell size, bay depth, bay centre, row and column of a bay, row front line) and `BuiltParkingLot.BayFacing`, and make `BuiltParkingLot.BayPosition` use the layout. Verify with EditMode tests that bay positions are unchanged for the default Parking lot and Large lot, that `BayFacing` is the lot's −Z for yaws 0°, 15°, 45° and 90°, and that every bay centre lies inside the lot.
 - [ ] 1.2 Make `ParkingLotView.BuildLines` draw from `BayLayout` and drop its own copy of the maths and `BayDepth`. Verify with a view test (in `RaisedLotViewTests` or a new one) that `BayCount` equals the lot's spaces and that each `BayPosition` lies midway between the two side lines drawn for that bay (scenario *Car on a drawn bay*).
 
 ## 2. In-lot route and parked heading
