@@ -26,7 +26,7 @@ namespace Mogul.Tests.Visitors
             tuning.SkiSpeeds[0] = 99f;
             tuning.ArrivalShare = 1f;
             Assert.AreEqual(4f, asset.Tuning.SkiSpeeds[0]);
-            Assert.AreEqual(0.12f, asset.Tuning.ArrivalShare);
+            Assert.AreEqual(0.24f, asset.Tuning.ArrivalShare);
             UnityEngine.Object.DestroyImmediate(asset);
         }
 

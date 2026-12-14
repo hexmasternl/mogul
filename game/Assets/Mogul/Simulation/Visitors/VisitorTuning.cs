@@ -247,7 +247,7 @@ namespace Mogul.Simulation.Visitors
         public static VisitorTuning CreateDefault() => new VisitorTuning
         {
             GenerateHour = 6f,
-            ArrivalShare = 0.12f,
+            ArrivalShare = 0.24f, // doubled (#132): early resorts drew too few visitors to cover upkeep
             SaturdayStayFactor = 2.5f,
             WeekdayFactors = new[] { 1.8f, 1f, 1f, 1f, 1f, 1f, 2f },
             GroupSizeWeights = new[] { 15f, 35f, 20f, 30f },
@@ -256,7 +256,7 @@ namespace Mogul.Simulation.Visitors
             StaySpanDays = 11,
             StayArrivalFromHour = 10f,
             StayArrivalToHour = 20f,
-            Catchment = 300f,
+            Catchment = 600f, // doubled (#132)
             DayArrivalFromHour = 8f,
             DayArrivalToHour = 10f,
             DayLeaveFromHour = 16f,
