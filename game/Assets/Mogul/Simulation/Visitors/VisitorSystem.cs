@@ -227,6 +227,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     default:
                         QueueStats.OpenLifts();
+                        CountWaitsFromOpening(); // waiting before opening does not count (lift-queues, visitor-mood)
                         break;
                 }
             }

@@ -73,6 +73,25 @@ namespace Mogul.Simulation.Visitors
             NoteBoardingLifts(_boardingNow, now);
         }
 
+        /// <summary>
+        /// The lifts open (game-play-lift-opening-hours design D4): everyone already queueing has their wait counted from
+        /// now, so the time spent waiting before opening counts neither for mood nor for the day's average wait.
+        /// </summary>
+        private void CountWaitsFromOpening()
+        {
+            foreach (var queue in Queues.Values)
+            {
+                foreach (var id in queue)
+                {
+                    var v = Registry.Find(id);
+                    if (v != null && v.QueuedAt < MotionSeconds)
+                    {
+                        v.QueuedAt = MotionSeconds;
+                    }
+                }
+            }
+        }
+
         [Mogul.Simulation.Saving.NotSaved("Scratch list for one step.")]
         private readonly List<int> _boardingNow = new List<int>();
 

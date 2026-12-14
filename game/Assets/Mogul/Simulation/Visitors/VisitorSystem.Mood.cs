@@ -299,7 +299,7 @@ namespace Mogul.Simulation.Visitors
             {
                 foreach (var id in _liftIds)
                 {
-                    if (_boardingLifts.Contains(id) && !boardingNow.Contains(id) && !IsLiftClosed(id) && _network.Lifts.ContainsKey(id))
+                    if (_boardingLifts.Contains(id) && !boardingNow.Contains(id) && !IsLiftClosed(id) && !IsClosedForHours(id) && _network.Lifts.ContainsKey(id))
                     {
                         OnLiftStopped(id, true, now);
                     }
