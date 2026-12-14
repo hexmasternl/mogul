@@ -11,7 +11,7 @@
 - [x] 2.1 Add `MeltCmPerDegreeHour` (0.15) and `SettleFractionPerHour` (0.0005) to the balance parameters and their catalogue (design §2).
 - [x] 2.2 Replace `SnowDepths.AddHour` with an hourly step that adds fresh snow, then melts above 0 °C or settles on dry cold hours, clamped at 0; call it from `GameSession.StepWeather` with the Top and Village samples and the balance rates; update the summaries of `SnowDepths` and `GameSession.Weather` (design §2, spec weather-service "Snow depths at Top and Valley", "Snow depths settle and melt").
 - [x] 2.3 Edit-mode tests for every scenario of "Snow depths at Top and Valley" and "Snow depths settle and melt" (snowfall, rain at +2 °C, warm valley hour 64 → 63.4 cm, 24 dry cold hours, clamp at 0, paused game); update existing snow-depth, overlay and save round-trip tests whose expected depths change.
-- [ ] 2.4 Play-mode test: a melt or snowfall hour changes the weather pill's Top/Valley text within 0.5 s, and the weather panel shows the same value (spec game-hud "HUD values stay current").
+- [x] 2.4 Play-mode test: a melt or snowfall hour changes the weather pill's Top/Valley text within 0.5 s, and the weather panel shows the same value (spec game-hud "HUD values stay current").
 
 ## 3. Home button and confirmation
 
