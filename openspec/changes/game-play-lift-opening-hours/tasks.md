@@ -29,7 +29,7 @@
 
 ## 5. Lift details panel
 
-- [ ] 5.1 Show "Closing" while a lift empties and "Closed – opens 08:30" (built from the opening hour) when it is stopped for the hours, with Wait now reading Closed; fault statuses take precedence. Verify with PlayMode tests for *Closing time* and *Broken down after closing* (`object-details-panel`), with the panel opened by tap.
+- [x] 5.1 Show "Closing" while a lift empties and "Closed – opens 08:30" (built from the opening hour) when it is stopped for the hours, with Wait now reading Closed; fault statuses take precedence. Verify with PlayMode tests for *Closing time* and *Broken down after closing* (`object-details-panel`), with the panel opened by tap.
 
 ## 6. Integration
 
