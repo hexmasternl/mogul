@@ -61,11 +61,11 @@ namespace Mogul.Tests.Weather
         public void FreshSnow_RaisesTheDepths_RainInTheValleyOnlyTheTop()
         {
             var depths = new SnowDepths();
-            depths.AddHour(Sample(PrecipitationType.Snow, 20f), Sample(PrecipitationType.Snow, 8f));
+            depths.StepHour(Sample(PrecipitationType.Snow, 20f), Sample(PrecipitationType.Snow, 8f), 0.0, 0.0);
             Assert.AreEqual(134f, depths.TopCm, 1e-3f);
             Assert.AreEqual(72f, depths.ValleyCm, 1e-3f);
 
-            depths.AddHour(Sample(PrecipitationType.Snow, 5f), Sample(PrecipitationType.Rain, 0f));
+            depths.StepHour(Sample(PrecipitationType.Snow, 5f), Sample(PrecipitationType.Rain, 0f), 0.0, 0.0);
             Assert.AreEqual(139f, depths.TopCm, 1e-3f);
             Assert.AreEqual(72f, depths.ValleyCm, 1e-3f);
         }

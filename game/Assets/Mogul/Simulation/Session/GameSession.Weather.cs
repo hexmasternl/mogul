@@ -6,8 +6,9 @@ namespace Mogul.Simulation.Session
 {
     /// <summary>
     /// The session's weather (game-play-weather design §1, §4–§6, §10): the seeded service, the Top and Valley snow
-    /// depths stepped once per game hour crossed (every hour of the night fast-forward too; a paused game crosses none)
-    /// and the forecast of the day.
+    /// depths stepped once per game hour crossed — fresh snow, then melt above 0 °C or settling on dry cold hours at
+    /// the balance file's rates (game-ui-hud-updates design §2) — every hour of the night fast-forward too (a paused
+    /// game crosses none), and the forecast of the day.
     /// </summary>
     public sealed partial class GameSession
     {
@@ -57,14 +58,18 @@ namespace Mogul.Simulation.Session
             }
         }
 
-        /// <summary>Adds the fresh snow of every game hour that ended between <paramref name="before"/> and <paramref name="after"/>.</summary>
+        /// <summary>
+        /// Steps the snow depths through every game hour that ended between <paramref name="before"/> and
+        /// <paramref name="after"/>: fresh snow, then melt or settling at the balance file's rates (game-ui-hud-updates design §2).
+        /// </summary>
         private void StepWeather(long before, long after)
         {
             var heights = WeatherHeights;
+            var rates = Balance.Snow;
             for (var hour = before / 3600L; hour < after / 3600L; hour++)
             {
                 var local = GameCalendar.LocalDateTimeAt(hour * 3600L);
-                SnowDepths.AddHour(Weather.At(local, heights.Top), Weather.At(local, heights.Village));
+                SnowDepths.StepHour(Weather.At(local, heights.Top), Weather.At(local, heights.Village), rates.MeltCmPerDegreeHour, rates.SettleFractionPerHour);
             }
 
             if (ForecastIssued != null && WeatherForecast.IssueDateAt(GameCalendar.LocalDateTimeAt(after)) != _forecast?.IssueDate)
