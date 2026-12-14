@@ -94,8 +94,35 @@
 #speed-controls-instance {
     position: absolute;
     top: 100%;
-    left: 0;
+    left: 54px; /* under the money pill: the Home button's 46px plus its space-2 gap (game-ui-hud-updates design §3) */
     align-items: flex-start;
+}
+
+/* A round HUD button (game-ui-hud-updates design §3): as tall as a pill (44 px hit target plus its 1 px borders),
+   surface-200 with the line border like the pills, the icon centred and tinted ink; no hover-only behaviour. */
+.hud-round-button {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    min-height: 46px;
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    flex-shrink: 0;
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: 23px;
+    background-color: var(--color-surface-200);
+    align-items: center;
+    justify-content: center;
+}
+
+.hud-round-button:hover {
+    background-color: var(--color-surface-300);
+}
+
+.hud-round-button__icon {
+    margin: 0;
+    -unity-background-image-tint-color: var(--color-ink);
 }
 
 .hud-top-second-row {

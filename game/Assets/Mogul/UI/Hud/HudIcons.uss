@@ -78,6 +78,10 @@
     background-image: url("../../Content/UI/Icons/resort-value.svg");
 }
 
+.hud-icon--home {
+    background-image: url("../../Content/UI/Icons/home.svg");
+}
+
 .hud-icon--save {
     background-image: url("../../Content/UI/Icons/save.svg");
 }

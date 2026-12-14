@@ -52,6 +52,7 @@ namespace Mogul.UI.Hud
             VisitorsPill = root.Q("visitors-pill");
             GoalsPill = root.Q("goals-pill");
             MainMenuButton = root.Q<Button>("main-menu");
+            HomeButton = root.Q<Button>("home");
             Money = new MoneyPillController(MoneyPill);
             Time = new TimePillController(TimePill);
             Weather = new WeatherPillController(WeatherPill);
@@ -96,6 +97,9 @@ namespace Mogul.UI.Hud
         public VisualElement VisitorsPill { get; }
 
         public Button MainMenuButton { get; }
+
+        /// <summary>The round Home button left of the money pill (game-ui-hud-updates design §3): asks before leaving.</summary>
+        public Button HomeButton { get; }
 
         public MoneyPillController Money { get; }
 

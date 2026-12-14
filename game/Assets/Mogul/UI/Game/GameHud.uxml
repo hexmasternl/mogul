@@ -30,6 +30,10 @@
                     <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
                         <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left hud-slot--stack" picking-mode="Ignore">
                             <ui:VisualElement name="hud-top-left-row" class="hud-top-left-row" picking-mode="Ignore">
+                                <!-- Home button (game-ui-hud-updates design §3): asks before returning to the main menu. -->
+                                <ui:Button name="home" tooltip="Main menu" class="mogul-button hud-round-button home-button">
+                                    <ui:VisualElement class="hud-icon hud-icon--home hud-round-button__icon" picking-mode="Ignore" />
+                                </ui:Button>
                                 <ui:VisualElement name="money-pill" class="hud-pill">
                                     <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
