@@ -397,7 +397,7 @@ namespace Mogul.Tests
             Assert.AreEqual("Village Pub", Details.Title.text);
             Assert.AreEqual("Bar", content.Facts.TypeLabel.text);
             Assert.AreEqual(StructureFactsBlock.BuildDateText(Session.Calendar.GameSeconds), content.Facts.BuiltLabel.text);
-            Assert.AreEqual("Tl 0 / h", content.Facts.RunningCostLabel.text);
+            Assert.AreEqual("Tl 2 / h", content.Facts.RunningCostLabel.text, "the price list's running cost (game-play-food-drink-catalogue-expansion)");
             Assert.AreEqual("Tl 0", content.Facts.RevenueSeasonLabel.text);
             Assert.AreEqual(pub.Seats.ToString(), content.SeatsLabel.text);
         }

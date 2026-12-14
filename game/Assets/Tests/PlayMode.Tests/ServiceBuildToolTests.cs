@@ -112,7 +112,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             var menu = Hud.BuildMenu;
-            CollectionAssert.AreEqual(new[] { BuildCategory.Slopes, BuildCategory.Lifts, BuildCategory.Accommodation, BuildCategory.Services },
+            CollectionAssert.AreEqual(new[] { BuildCategory.Slopes, BuildCategory.Lifts, BuildCategory.Accommodation, BuildCategory.Services, BuildCategory.FoodAndDrink },
                 BuildMenuController.Order);
             Assert.IsTrue(menu.Registry.IsAvailable(BuildCategory.Services), "the services tool registered");
             Assert.AreSame(Tool, menu.Registry.ToolFor(BuildCategory.Services));
