@@ -64,5 +64,33 @@ namespace Mogul.Tests.Economy
 
             Assert.AreEqual(Report.Days.Count, days.Count, "the report has a row per day");
         }
+
+        [Test]
+        [Timeout(SeasonTimeout)]
+        public void SeasonIncome_AtLeast1Point5TimesTheRunningCostsAndWages()
+        {
+            var ratio = StarterResortTargets.IncomeToCostRatio(Season.Days);
+            Assert.GreaterOrEqual(ratio, StarterResortTargets.MinIncomeToCostRatio, Report.Targets[0].ToString());
+            Assert.IsTrue(Report.Targets[0].Met);
+        }
+
+        [Test]
+        [Timeout(SeasonTimeout)]
+        public void HighSeasonDays_AtLeast75PercentPositive()
+        {
+            var window = Season.Days.Count(d => d.Date >= StarterResortTargets.HighSeasonFrom && d.Date <= StarterResortTargets.HighSeasonTo);
+            Assert.AreEqual(91, window, "15 December 2026 to 15 March 2027");
+            Assert.GreaterOrEqual(StarterResortTargets.PositiveDayShare(Season.Days), StarterResortTargets.MinPositiveDayShare, Report.Targets[1].ToString());
+            Assert.IsTrue(Report.Targets[1].Met);
+        }
+
+        [Test]
+        [Timeout(SeasonTimeout)]
+        public void NotACashMachine_TheSeasonResultStaysBelowA1000mDouble()
+        {
+            var cap = StarterResortTargets.DoublePriceTaler(Season.Session.Balance);
+            Assert.Less(StarterResortTargets.SeasonResult(Season.Days), cap, Report.Targets[2].ToString());
+            Assert.IsTrue(Report.Targets[2].Met);
+        }
     }
 }

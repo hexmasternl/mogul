@@ -141,6 +141,11 @@ namespace Mogul.Tests.Visitors
             Assert.Greater(high / n, low / n + 2.0, "reputation 90 stays clearly longer than 10");
         }
 
+        /// <summary>
+        /// One day's arrivals into an empty hotel. Over a whole week the doubled arrival share (0.24, #132) fills the
+        /// hotel at a high reputation, so its later days draw from fewer free beds and the week's ratio says more about
+        /// the hotel's size than about reputation; the first day compares like with like.
+        /// </summary>
         [Test]
         public void HighReputation_BringsMoreArrivals()
         {
@@ -149,12 +154,7 @@ namespace Mogul.Tests.Visitors
                 var (system, world) = VisitorSim.HotelWorld(capacity: 2000);
                 world.Reputation = reputation;
                 world.ParkingLotList.Clear();
-                var day = VisitorSim.DayOf(2027, 1, 11);
-                for (var d = day; d < day + 7; d++)
-                {
-                    Generate(system, world, d);
-                }
-
+                Generate(system, world, VisitorSim.DayOf(2027, 1, 11));
                 return system.Registry.Count;
             }
 
