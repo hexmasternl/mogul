@@ -2,7 +2,7 @@
 
 ## 0. Dependency
 
-- [ ] 0.1 Check that `game-play-lift-opening-hours` (#130) is archived, so lifts stand still outside 08:30 to 17:30 and the `lift-opening-hours` spec exists on `development`. If it is not, apply and archive it first. Verify by finding `openspec/specs/lift-opening-hours/spec.md` on `development`.
+- [x] 0.1 Check that `game-play-lift-opening-hours` (#130) is archived, so lifts stand still outside 08:30 to 17:30 and the `lift-opening-hours` spec exists on `development`. If it is not, apply and archive it first. Verify by finding `openspec/specs/lift-opening-hours/spec.md` on `development`.
 
 ## 1. Reference starter resort
 
