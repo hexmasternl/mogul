@@ -269,13 +269,15 @@ namespace Mogul.Simulation.Economy
         private PriceRounding _rounding;
         private readonly ParkingBalance _parking;
         private readonly DemolitionBalance _demolition;
+        private readonly Dictionary<string, long> _venueSpend;
 
         public BalanceParameters(int version, BalanceStart start, IReadOnlyList<RoundingStep> roundingSteps, IDictionary<string, LiftPrice> lifts,
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
             SeasonPassBalance seasonPasses, NightlyValueTables nightlyValues, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null,
-            ParkingBalance parking = null, DemolitionBalance demolition = null)
+            ParkingBalance parking = null, DemolitionBalance demolition = null, IDictionary<string, long> venueSpendPerVisitTaler = null)
         {
+            _venueSpend = new Dictionary<string, long>(venueSpendPerVisitTaler ?? new Dictionary<string, long>(), StringComparer.Ordinal);
             Infrastructure = infrastructure ?? InfrastructurePrices.Default;
             _parking = parking;
             _demolition = demolition;
@@ -316,6 +318,12 @@ namespace Mogul.Simulation.Economy
         /// <summary>Lift prices by lift type id.</summary>
         public IReadOnlyDictionary<string, LiftPrice> Lifts => _lifts;
 
+        /// <summary>
+        /// What a guest pays per visit to a food and drink venue, by design id (section <c>venues</c>,
+        /// game-play-food-drink-catalogue-expansion design §2).
+        /// </summary>
+        public IReadOnlyDictionary<string, long> VenueSpendPerVisitTaler => _venueSpend;
+
         /// <summary>Building prices by design id.</summary>
         public IReadOnlyDictionary<string, BuildingPrice> Buildings => _buildings;
 
@@ -352,7 +360,7 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The price list built from the lifts, buildings and terrain sections.</summary>
         public PriceList Prices => _prices ??= new PriceList(_lifts, _buildings, Terrain.PerTreeTaler, Terrain.PerRockTaler, Terrain.PerCubicMetreTaler,
-            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding) { Infrastructure = Infrastructure, Parking = _parking };
+            Terrain.PerSquareMetreTaler, Terrain.PerSlopeMetreTaler, Rounding) { Infrastructure = Infrastructure, Parking = _parking, VenueSpend = _venueSpend };
 
         /// <summary>The option with <paramref name="key"/>.</summary>
         public OptionBalance Option(string key) =>
