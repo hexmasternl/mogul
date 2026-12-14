@@ -642,7 +642,7 @@ namespace Mogul.Simulation.Infrastructure
                 for (var end = 0; end < 2; end++)
                 {
                     var from = roads.MapEdgePointOf(end);
-                    var ranked = new List<(float Distance, BuiltParkingLot Lot)>();
+                    var ranked = new List<(float Distance, BuiltParkingLot Lot, float2 RoadEnd)>();
                     foreach (var lot in lots.All)
                     {
                         if (!lots.IsConnected(lot.Id))
@@ -653,7 +653,7 @@ namespace Mogul.Simulation.Infrastructure
                         var route = roads.Route(from, lot.EntryRoadEnd);
                         if (route != null)
                         {
-                            ranked.Add((RoadNetwork.LengthOf(route), lot));
+                            ranked.Add((RoadNetwork.LengthOf(route), lot, route.Count > 0 ? route[route.Count - 1] : from));
                         }
                     }
 
@@ -666,8 +666,11 @@ namespace Mogul.Simulation.Infrastructure
                     if (ranked.Count > 0)
                     {
                         var lot = ranked[0].Lot;
-                        var inLot = math.distance(lot.EntryRoadEnd, lot.Entrance) + math.distance(lot.Entrance, lot.BayPosition(0));
-                        _plannedDrive[end] = DriveSeconds(ranked[0].Distance + inLot, ranked[0].Distance);
+                        // The roads up to the end of the entry road (with the step from the road onto it), the entry road and
+                        // the straight in-lot legs to bay 0 (game-play-parked-car-bays D5), exactly as RouteIn lays them.
+                        var road = ranked[0].Distance + math.distance(ranked[0].RoadEnd, lot.EntryRoadEnd);
+                        var inLot = math.distance(lot.EntryRoadEnd, lot.Entrance) + RoadNetwork.LengthOf(lot.InLotRoute(0));
+                        _plannedDrive[end] = DriveSeconds(road + inLot, road);
                     }
                     else
                     {

@@ -175,6 +175,42 @@ namespace Mogul.Tests.Infrastructure
             }
         }
 
+        /// <summary>
+        /// Design D5: the planned drive to the nearest lot uses the straight in-lot legs to bay 0, so a car heading for bay
+        /// 0 drives exactly as long as planned and its group is not late (the old diagonal estimate was about 15 s short).
+        /// </summary>
+        [Test]
+        public void ThePlannedDrive_IsTheDriveOfTheRouteToBay0()
+        {
+            const long day = 10;
+            var (session, lot) = CarTests.ConnectedLot();
+            var group = session.Visitors.Registry.AddGroup(new VisitorGroup
+            {
+                Kind = VisitorKind.DayVisitor,
+                HomeKind = VisitorHomeKind.ParkingLot,
+                HomeId = -1,
+                StayStartDay = day,
+                StayDays = 1,
+                ArriveAt = VisitorSystem.At(day, 10.0),
+                LeaveAt = VisitorSystem.At(day, 17.0),
+            });
+            session.Visitors.Registry.AddMember(group, new Visitor { Kind = VisitorKind.DayVisitor });
+            var arrive = group.ArriveAt;
+            Mogul.Simulation.Infrastructure.Car car = null;
+            for (long t = VisitorSystem.At(day, 6.0); t < (long)arrive + 600 && car == null; t += 5)
+            {
+                session.Cars.Step(session.Roads, session.ParkingLots, session.Visitors.Registry, t, t + 5);
+                car = session.Cars.OfGroup(group.Id);
+            }
+
+            Assert.IsNotNull(car, "the car set off");
+            Assert.AreEqual(0, car.Bay, "to bay 0");
+            var route = Mogul.Simulation.Infrastructure.CarSystem.RouteIn(session.Roads, session.Roads.MapEdgePointOf(car.EntryEnd), lot, 0, out var road);
+            var drive = Mogul.Simulation.Infrastructure.CarSystem.DriveSeconds(Mogul.Simulation.Infrastructure.RoadNetwork.LengthOf(route), road);
+            Assert.AreEqual(drive, Mogul.Simulation.Infrastructure.CarSystem.DriveSeconds(car.RouteLength, car.RoadLength), 1e-3, "the car drives that route");
+            Assert.AreEqual(arrive, group.ArriveAt, 0.01, "planned as long as the real drive: the group is not late");
+        }
+
         [Test]
         public void EveryBayCentre_LiesInsideTheLot([Values("parking-lot", "parking-lot-large")] string typeId, [Values(0f, 15f, 45f, 90f)] float yaw)
         {
