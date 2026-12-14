@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Mogul.Presentation.Session;
 using Mogul.Presentation.Terrain;
+using Mogul.Simulation.Services.FoodAndDrink;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Visitors;
 using Mogul.Simulation.Visitors.Appearance;
@@ -31,6 +32,7 @@ namespace Mogul.Presentation.Visitors
         private readonly HashSet<int> _buttonLifts = new HashSet<int>();
         private readonly Dictionary<long, int> _places = new Dictionary<long, int>();
         private readonly Dictionary<int, Vector3> _ridingPoints = new Dictionary<int, Vector3>();
+        private readonly Dictionary<int, int> _terraceCounts = new Dictionary<int, int>();
         private VisitorRenderInstance[] _items = new VisitorRenderInstance[64];
         private VisitorRenderer _renderer;
         private VisitorCharacterSet _set;
@@ -100,8 +102,19 @@ namespace Mogul.Presentation.Visitors
             IndexLifts(session);
             _places.Clear();
             _ridingPoints.Clear();
+            _terraceCounts.Clear();
             foreach (var v in session.Visitors.Registry.All)
             {
+                if (v.State == VisitorState.InVenue)
+                {
+                    if (TryTerrace(v, session, out var guest))
+                    {
+                        Add(guest);
+                    }
+
+                    continue;
+                }
+
                 if (!v.IsOutside)
                 {
                     continue;
@@ -146,6 +159,62 @@ namespace Mogul.Presentation.Visitors
             }
 
             _items[Count++] = item;
+        }
+
+        /// <summary>
+        /// A partygoer on a slopeside terrace (game-play-food-drink-catalogue-expansion 6.3): on a seeded spot of the deck,
+        /// facing the building, in a dancing or drinking pose without gear; up to the terrace places are drawn, the
+        /// rest are indoors and hidden. <paramref name="drawnSoFar"/> counts the venue's guests already placed.
+        /// </summary>
+        public static bool TryTerracePlace(Visitor v, BuiltVenue venue, int drawnSoFar, out float2 spot, out float yaw, out string pose)
+        {
+            spot = default;
+            yaw = 0f;
+            pose = null;
+            if (v.State != VisitorState.InVenue || v.VenueStop != VisitorSystem.StopParty || venue == null || !venue.Position.HasValue
+                || !venue.Design.HasTerrace || drawnSoFar >= venue.Design.TerracePlaces)
+            {
+                return false;
+            }
+
+            var centre = venue.Position.Value;
+            spot = VenueTerraceSpots.Spot(venue.Design, centre, venue.YawDegrees, v.Id);
+            yaw = VenueTerraceSpots.FacingYaw(spot, centre);
+            pose = VenueTerraceSpots.PoseOf(v.Id);
+            return true;
+        }
+
+        private bool TryTerrace(Visitor v, GameSession session, out VisitorRenderInstance item)
+        {
+            item = default;
+            if (v.VenueStop != VisitorSystem.StopParty)
+            {
+                return false;
+            }
+
+            var venue = session.Venues.Find(v.VenueId);
+            _terraceCounts.TryGetValue(v.VenueId, out var drawn);
+            if (!TryTerracePlace(v, venue, drawn, out var spot, out var yaw, out var pose))
+            {
+                return false;
+            }
+
+            _terraceCounts[v.VenueId] = drawn + 1;
+            var look = Look(v);
+            var floor = venue.FloorHeight > 0f ? venue.FloorHeight : session.Field != null ? session.Field.AltitudeAt(spot.x, spot.y) : 0f;
+            item = new VisitorRenderInstance
+            {
+                Id = v.Id,
+                Position = new Vector3(spot.x, BaseMapLoader.WorldY(floor), spot.y),
+                Yaw = yaw,
+                HeightScale = look.Look.HeightScale,
+                Character = look.Character,
+                Clip = Clip(pose, v.Sport),
+                Colours = look.Look.PackedColours,
+                Turn = 0f,
+                Mirror = false,
+            };
+            return true;
         }
 
         /// <summary>A rider on a carrier of a drawn lift: placed on the carrier's riding point or seat, in the lift's pose.</summary>

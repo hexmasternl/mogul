@@ -49,7 +49,9 @@ characters (height at scale 1.0; tris per LOD incl. the largest gear set; region
   Visitor_Male_Snowboard_01 1.810 m  LOD0  964/1500 0123456  LOD1  360/500 0123456  LOD2   96/150 0125  ok
   Visitor_Male_Snowboard_02 1.810 m  LOD0  944/1500 0123456  LOD1  360/500 0123456  LOD2   96/150 0125  ok
   Visitor_Male_Snowboard_03 1.800 m  LOD0  860/1500 0123456  LOD1  316/500 0123456  LOD2   96/150 0125  ok
-clips: 20 male, 20 female, same set of 20 (30 fps; first frame == last frame check)
+clips: 22 male, 22 female, same set of 22 (30 fps; first frame == last frame check)
+  Party_Dance          M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear []
+  Party_Drink          M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear []
   Ready_Board          M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Board_OnFeet]
   Ready_Ski            M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear [Skis_OnFeet,Poles_InHands]
   Rest_Sit             M  60-frame loop, first-last 0.0e+00 ok  F  60-frame loop, first-last 0.0e+00 ok  gear []
