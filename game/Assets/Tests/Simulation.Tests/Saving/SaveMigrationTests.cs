@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(39, SaveFormat.Current);
+            Assert.AreEqual(40, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 

@@ -20,6 +20,12 @@ namespace Mogul.Simulation.Services.FoodAndDrink
 
         /// <summary>A slopeside design without a slope that runs to the valley within 30 m (design §6).</summary>
         NoValleySlopeNearby,
+
+        /// <summary>The full footprint overlaps another building (the session's check).</summary>
+        SpaceTaken,
+
+        /// <summary>Part of the footprint lies outside the play area (the session's check).</summary>
+        OutsidePlayArea,
     }
 
     /// <summary>
@@ -68,8 +74,9 @@ namespace Mogul.Simulation.Services.FoodAndDrink
     public readonly struct VenuePlacementResult
     {
         public VenuePlacementResult(VenuePlacementIssue issue, VenuePlacementClass placementClass, float floorAltitude, float minGroundAltitude,
-            float2[] outline, VenuePole[] poles)
+            float2[] outline, VenuePole[] poles, int[] trees = null)
         {
+            Trees = trees ?? Array.Empty<int>();
             Issue = issue;
             PlacementClass = placementClass;
             FloorAltitude = floorAltitude;
@@ -79,6 +86,17 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         }
 
         public bool IsValid => Issue == VenuePlacementIssue.None;
+
+        /// <summary>Indices (ascending) of the standing trees inside the full footprint; building removes them (the session's check fills it).</summary>
+        public int[] Trees { get; }
+
+        /// <summary>The same result with another issue.</summary>
+        public VenuePlacementResult WithIssue(VenuePlacementIssue issue) =>
+            new VenuePlacementResult(issue, PlacementClass, FloorAltitude, MinGroundAltitude, Outline, Poles, Trees);
+
+        /// <summary>The same result with the trees inside the footprint.</summary>
+        public VenuePlacementResult WithTrees(int[] trees) =>
+            new VenuePlacementResult(Issue, PlacementClass, FloorAltitude, MinGroundAltitude, Outline, Poles, trees);
 
         public VenuePlacementIssue Issue { get; }
 

@@ -1,0 +1,67 @@
+using System;
+using Mogul.Simulation.Buildings;
+using Mogul.Simulation.Economy;
+using Mogul.Simulation.Services.FoodAndDrink;
+using Mogul.Simulation.Structures;
+using Unity.Mathematics;
+
+namespace Mogul.Simulation.Session
+{
+    /// <summary>
+    /// Building food and drink venues (game-play-food-drink-catalogue-expansion design §6, §8): the full placement check,
+    /// the price and adding a placed venue with its rotation, floor height and build date.
+    /// </summary>
+    public sealed partial class GameSession
+    {
+        /// <summary>
+        /// Checks a venue placement against the terrain, the regions, the built slopes, the play area, the other buildings
+        /// and the standing trees, without changing anything (for previews). One reason, in order: outside the map, on a
+        /// slope, outside the valley, too steep, too uneven, no slope to the valley nearby, outside the play area, space
+        /// taken. The result lists the trees under the full footprint.
+        /// </summary>
+        public VenuePlacementResult CheckVenue(in VenueDesign design, float2 centre, float yawDegrees)
+        {
+            if (Field == null)
+            {
+                throw new InvalidOperationException("This session has no height field to place buildings on.");
+            }
+
+            var result = VenuePlacement.Evaluate(Field, Regions, design, centre, yawDegrees, SlopeNetwork);
+            if (result.Issue == VenuePlacementIssue.OutsideMap)
+            {
+                return result;
+            }
+
+            var footprint = new BuildingFootprint(centre, yawDegrees, design.FullFootprint);
+            result = result.WithTrees(footprint.TreesInside(Trees, _removedTrees));
+            if (!result.IsValid)
+            {
+                return result;
+            }
+
+            if (!InPlayAreaAll(result.Outline))
+            {
+                return result.WithIssue(VenuePlacementIssue.OutsidePlayArea);
+            }
+
+            return footprint.OverlapsAny(BuildingFootprints()) ? result.WithIssue(VenuePlacementIssue.SpaceTaken) : result;
+        }
+
+        /// <summary>The price of a venue: its design's build cost and the trees under it.</summary>
+        public Quote QuoteVenue(string designId, in VenuePlacementResult placement) =>
+            Costs.QuoteBuilding(designId, placement.Trees?.Length ?? 0);
+
+        /// <summary>Adds a checked and paid venue at its spot, records its build date and removes the trees under it.</summary>
+        internal BuiltVenue AddVenue(string designId, float2 centre, float yawDegrees, in VenuePlacementResult placement)
+        {
+            var venue = Venues.Add(designId);
+            venue.Position = centre;
+            venue.YawDegrees = yawDegrees;
+            venue.FloorHeight = placement.FloorAltitude;
+            RecordBuilt(StructureKind.Venue, venue.Id);
+            ClearTrees(placement.Trees);
+            VenueBuilt?.Invoke(venue);
+            return venue;
+        }
+    }
+}

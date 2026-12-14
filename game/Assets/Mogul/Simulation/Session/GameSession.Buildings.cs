@@ -31,6 +31,7 @@ namespace Mogul.Simulation.Session
             all.AddRange(Retail.Footprints);
             all.AddRange(Lodging.Footprints);
             all.AddRange(Amenities.Footprints);
+            all.AddRange(Venues.Footprints);
             return all;
         }
     }

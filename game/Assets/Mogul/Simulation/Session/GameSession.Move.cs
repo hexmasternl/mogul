@@ -157,7 +157,10 @@ namespace Mogul.Simulation.Session
                 case StructureKind.SkiGarden when SkiGardens.Find(s.Id) is { } g: footprint = g.Footprint; return true;
                 case StructureKind.ParkingLot when ParkingLots.Find(s.Id) is { } p: footprint = p.Footprint; return true;
                 case StructureKind.Hotel when Hotels.Find(s.Id) is { } h: footprint = new BuildingFootprint(h.Position ?? float2.zero, 0f, float2.zero); return true;
-                case StructureKind.Venue when Venues.Find(s.Id) is { } v: footprint = new BuildingFootprint(v.Position ?? float2.zero, 0f, float2.zero); return true;
+                case StructureKind.Venue when Venues.Find(s.Id) is { Position: not null } v:
+                    footprint = new BuildingFootprint(v.Position ?? float2.zero, v.YawDegrees, v.Position.HasValue ? v.Design.FullFootprint : float2.zero);
+                    floor = v.FloorHeight;
+                    return true;
                 default: return false;
             }
         }
@@ -175,7 +178,7 @@ namespace Mogul.Simulation.Session
                 case StructureKind.SkiGarden: SkiGardens.Relocate(s.Id, centre, yaw, floor); break;
                 case StructureKind.ParkingLot: ParkingLots.Relocate(s.Id, centre, yaw, floor); break;
                 case StructureKind.Hotel when Hotels.Find(s.Id) is { } h: h.Position = centre; break;
-                case StructureKind.Venue when Venues.Find(s.Id) is { } v: v.Position = centre; break;
+                case StructureKind.Venue: Venues.Relocate(s.Id, centre, yaw, floor); break;
             }
         }
 
@@ -225,8 +228,12 @@ namespace Mogul.Simulation.Session
                     var pp = CheckParkingLot(c, yaw, lot.SizeM, lot.TypeId);
                     Fill(pp, pp.IsValid, pp.Issue.ToString(), pp.FloorAltitude, pp.Trees);
                     break;
+                case StructureKind.Venue:
+                    var vp = CheckVenue(Venues.Find(s.Id).Design, c, yaw);
+                    Fill(vp, vp.IsValid, vp.Issue.ToString(), vp.FloorAltitude, vp.Trees);
+                    break;
                 default:
-                    Fill(null, true, null, 0f, null); // hotels and venues have no build tool or placement rules yet
+                    Fill(null, true, null, 0f, null); // hotels have no build tool or placement rules yet
                     break;
             }
         }

@@ -632,8 +632,14 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public string DesignId = "";
 
-        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        /// <summary>The centre of the full footprint on the map (format 10; null: no position).</summary>
         public Vec2 Position;
+
+        /// <summary>Rotation in degrees, clockwise from above (format 40; 0 in older saves).</summary>
+        public float YawDegrees;
+
+        /// <summary>Floor (deck) height in metres (format 40; 0 in older saves: the view works it out from the terrain).</summary>
+        public float FloorHeight;
     }
 
     /// <summary>

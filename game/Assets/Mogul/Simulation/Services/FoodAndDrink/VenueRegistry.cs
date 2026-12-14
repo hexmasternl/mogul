@@ -49,6 +49,38 @@ namespace Mogul.Simulation.Services.FoodAndDrink
 
         public IReadOnlyList<BuiltVenue> All => _all;
 
+        /// <summary>The full footprints of the venues that have a position (other buildings may not overlap them).</summary>
+        public IReadOnlyList<Mogul.Simulation.Buildings.BuildingFootprint> Footprints
+        {
+            get
+            {
+                var list = new List<Mogul.Simulation.Buildings.BuildingFootprint>(_all.Count);
+                foreach (var v in _all)
+                {
+                    if (v.Position.HasValue)
+                    {
+                        list.Add(new Mogul.Simulation.Buildings.BuildingFootprint(v.Position.Value, v.YawDegrees, v.Design.FullFootprint));
+                    }
+                }
+
+                return list;
+            }
+        }
+
+        /// <summary>Moves a venue to a new spot (game-play-demolish-move-structures).</summary>
+        internal void Relocate(int id, Unity.Mathematics.float2 centre, float yawDegrees, float floorHeight)
+        {
+            var v = Find(id);
+            if (v == null)
+            {
+                return;
+            }
+
+            v.Position = centre;
+            v.YawDegrees = yawDegrees;
+            v.FloorHeight = floorHeight;
+        }
+
         public int Count => _all.Count;
 
         public BuiltVenue Find(int id) => _all.Find(v => v.Id == id);

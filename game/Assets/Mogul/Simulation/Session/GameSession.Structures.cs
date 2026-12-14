@@ -47,6 +47,7 @@ namespace Mogul.Simulation.Session
         /// <summary>The restaurants, bars and dancings in this game (no venue build tool yet: <see cref="AddVenue"/>).</summary>
         public VenueRegistry Venues { get; } = new VenueRegistry();
 
+        [Mogul.Simulation.Saving.NotSaved("A cache of the party slopes, rebuilt from the slopes and venues.")]
         private VenuePartySlopes _partySlopes;
 
         /// <summary>
