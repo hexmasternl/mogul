@@ -27,7 +27,7 @@
 
 ## 5. Docs
 
-- [ ] 5.1 Update `docs/financial.md` §11 (a first season, roughly) with the starter resort, the tuned numbers and the simulated targets, and `docs/visitors.md` with the current arrival share and catchment. Verify by reading both against `balance.json` and `VisitorTuning.CreateDefault`.
+- [x] 5.1 Update `docs/financial.md` §11 (a first season, roughly) with the starter resort, the tuned numbers and the simulated targets, and `docs/visitors.md` with the current arrival share and catchment. Verify by reading both against `balance.json` and `VisitorTuning.CreateDefault`.
 
 ## 6. Check
 
