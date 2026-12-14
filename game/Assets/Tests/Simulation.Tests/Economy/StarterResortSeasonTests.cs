@@ -28,6 +28,19 @@ namespace Mogul.Tests.Economy
                     _report = StarterResortReport.Of(_season);
                     TestContext.WriteLine($"starter resort season: {_season.Elapsed.TotalSeconds:0} s, {_season.Steps} steps of {StarterResortRun.StepSeconds} s");
                     TestContext.WriteLine(_report.ToMarkdown());
+                    TestContext.WriteLine("Biggest cost drains (season, construction excluded):");
+                    foreach (var cost in _season.CostsByStructure.OrderByDescending(c => c.Value))
+                    {
+                        TestContext.WriteLine($"  {cost.Key}: Tl {cost.Value:N0}");
+                    }
+
+                    TestContext.WriteLine("Month: income / expenses / result, day visitors, stay guests, turned away, reputation at month end:");
+                    foreach (var month in _season.Days.GroupBy(d => new DateTime(d.Date.Year, d.Date.Month, 1)))
+                    {
+                        var days = month.ToList();
+                        TestContext.WriteLine($"  {month.Key:MMM yyyy}: {days.Sum(d => d.Income):N0} / {days.Sum(d => d.OperatingCosts):N0} / {days.Sum(d => d.Result):N0}, "
+                                              + $"{days.Sum(d => d.DayVisitors)}, {days.Sum(d => d.StayGuests)}, {days.Sum(d => d.TurnedAway)}, {days[days.Count - 1].Reputation:0.0}");
+                    }
                 }
 
                 return _season;
