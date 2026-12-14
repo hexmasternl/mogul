@@ -152,16 +152,21 @@ namespace Mogul.Tests
             {
                 Speed.Select(selected);
                 yield return Frames(2);
-                var pauseIcon = Group.ButtonOf(GameSpeed.Paused).Q(className: "speed-button__icon").resolvedStyle;
+                var pauseElement = Group.ButtonOf(GameSpeed.Paused).Q(className: "speed-button__icon");
+                var pauseIcon = pauseElement.resolvedStyle;
                 foreach (var speed in SpeedControlsController.Order)
                 {
                     var button = Group.ButtonOf(speed);
                     Assert.IsTrue(string.IsNullOrEmpty(button.text), $"{speed} has no button text ({selected} selected)");
                     button.Query<TextElement>().ForEach(text =>
                         Assert.IsTrue(string.IsNullOrEmpty(text.text), $"{speed} shows no text ({selected} selected): '{text.text}'"));
-                    var icon = button.Q(className: "speed-button__icon").resolvedStyle;
-                    Assert.AreEqual(pauseIcon.width, icon.width, 0.01f, $"{speed} icon width matches Pause");
-                    Assert.AreEqual(pauseIcon.height, icon.height, 0.01f, $"{speed} icon height matches Pause");
+                    // Same styled size as Pause; the laid-out size may differ by one physical pixel, because UI Toolkit snaps
+                    // layout to the pixels of the small test render target (about 2.6 layout units per pixel here).
+                    var iconElement = button.Q(className: "speed-button__icon");
+                    Assert.AreEqual(pauseElement.resolvedStyle.minWidth.value, iconElement.resolvedStyle.minWidth.value, 0.01f, $"{speed} styled icon size matches Pause");
+                    var icon = iconElement.resolvedStyle;
+                    Assert.AreEqual(pauseIcon.width, icon.width, 3f, $"{speed} icon width matches Pause");
+                    Assert.AreEqual(pauseIcon.height, icon.height, 3f, $"{speed} icon height matches Pause");
                 }
             }
 
