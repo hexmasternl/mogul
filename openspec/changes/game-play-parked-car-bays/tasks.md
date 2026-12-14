@@ -17,5 +17,5 @@
 
 ## 4. Check and docs
 
-- [ ] 4.1 Update `docs/visitors.md` §6: cars drive along the row to their bay and park nose-in, square in their bays. Verify by reading the section.
+- [x] 4.1 Update `docs/visitors.md` §6: cars drive along the row to their bay and park nose-in, square in their bays. Verify by reading the section.
 - [ ] 4.2 Check in Play mode that a busy lot shows rows of aligned cars on a lot rotated at an odd angle (for example 15°) and that cars turn into and out of their bays; save a review capture under `Builds/Review/`. Verify by the capture.
