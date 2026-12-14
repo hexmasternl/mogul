@@ -6,7 +6,7 @@
 
 ## 2. Timing
 
-- [ ] 2.1 Check the arrival and departure timing with the longer drives (design D2). Verify with EditMode tests for *Arrival on time from the far end* and *Car during the night fast-forward*, and that a busy day still has its day visitors arrive between 08:00 and 10:00 and leave in the afternoon, with unchanged drive-through and turned-away counts for the same seed.
+- [x] 2.1 Check the arrival and departure timing with the longer drives (design D2). Verify with EditMode tests for *Arrival on time from the far end* and *Car during the night fast-forward*, and that a busy day still has its day visitors arrive between 08:00 and 10:00 and leave in the afternoon, with unchanged drive-through and turned-away counts for the same seed.
 - [ ] 2.2 Update existing tests that assume the old drive times (`VisitorCarTests`, `MainRoadDayTests`, parking and fee tests). Verify that the full EditMode and PlayMode runs pass, apart from failures that also fail on `development`.
 
 ## 3. Performance and docs
