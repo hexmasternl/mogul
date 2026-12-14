@@ -258,7 +258,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             var hour = HourOf(now);
-            var open = hour >= Tuning.LiftHours.OpenHour && hour < Tuning.LiftHours.CloseHour;
+            var open = hour >= Tuning.LiftHours.EarlyQueueHour && hour < Tuning.LiftHours.CloseHour; // from early queueing to closing (game-play-lift-opening-hours)
             var points = SalesPoints(world);
             List<StructureRef> gone = null;
             foreach (var pair in _passLines)
