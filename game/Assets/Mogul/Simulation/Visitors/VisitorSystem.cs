@@ -166,6 +166,7 @@ namespace Mogul.Simulation.Visitors
             CheckOpening(world, before);
             FireFixedTimes(world, before, now);
             UpdateGroups(world, now);
+            StepVenues(world, now);
             Move(world, now, motionSeconds);
             StepRentals(world, before, now);
             StepPasses(world, before, now);

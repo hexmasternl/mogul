@@ -56,9 +56,18 @@ namespace Mogul.Simulation.Session
         /// </summary>
         public VenuePartySlopes PartySlopes => _partySlopes ??= new VenuePartySlopes(() => SlopeNetwork, () => Regions, Venues);
 
-        /// <summary>Where structure revenue comes from; Tl 0 for everything until visitor spending exists.</summary>
-        [Mogul.Simulation.Saving.NotSaved("A source the visitor simulation will plug in; it holds no player state of its own.")]
-        public IRevenueSource Revenue { get; set; } = NoRevenue.Instance;
+        /// <summary>
+        /// Where structure revenue comes from: a composite that answers venues from the visitors' Food &amp; drink income
+        /// (game-play-food-drink-catalogue-expansion design §4) and Tl 0 for the rest. Set it to plug in another source.
+        /// </summary>
+        public IRevenueSource Revenue
+        {
+            get => _revenue ??= new CompositeRevenue(new VenueRevenue(Visitors.Income));
+            set => _revenue = value;
+        }
+
+        [Mogul.Simulation.Saving.NotSaved("A view over the visitors' saved income; it holds no state of its own.")]
+        private IRevenueSource _revenue;
 
         /// <summary>The common facts of any structure, for the details panel.</summary>
         public StructureFactsQuery Facts => new StructureFactsQuery(this);
