@@ -63,5 +63,27 @@ namespace Mogul.Simulation.Session
             VenueBuilt?.Invoke(venue);
             return venue;
         }
+
+        /// <summary>The hour of day (0–24) on the game clock.</summary>
+        public double HourOfDay => Mogul.Simulation.Visitors.VisitorSystem.HourOf(Calendar.GameSeconds);
+
+        /// <summary>Whether today is a season day (the Igloo Bar's condition, design §3).</summary>
+        public bool IsSeasonToday => Mogul.Simulation.Visitors.VisitorSystem.IsSeasonDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(Calendar.GameSeconds));
+
+        /// <summary>
+        /// The status of <paramref name="venue"/> now (design §3): from the clock, its class, the guests inside and, for a
+        /// slopeside venue, whether it has a slope to the valley.
+        /// </summary>
+        public VenueState VenueStateOf(BuiltVenue venue)
+        {
+            if (venue == null)
+            {
+                throw new ArgumentNullException(nameof(venue));
+            }
+
+            var design = venue.Design;
+            var connected = design.PlacementClass != VenuePlacementClass.Slopeside || PartySlopes.IsConnected(venue);
+            return VenueHours.Status(design, HourOfDay, Visitors.VenueGuests(venue.Id), connected, IsSeasonToday, LiftOpeningHour);
+        }
     }
 }

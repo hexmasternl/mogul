@@ -22,7 +22,7 @@ The open questions in design.md (night-light hours, slope lighting, the 16:30 op
 
 ## 4. Opening hours and status
 
-- [ ] 4.1 Add the `VenueHours` table (design §3), reading lift opening from the shared lift-hours source when present, and a venue status (Open, Full, Closed with the next opening, Party, Party closed: no slope to the valley), including the Igloo Bar's season condition. Verify with edit-mode tests on a fixed clock: Village Pub closed at 15:45 and open at 17:10; Pizzeria refuses at 20:40; Alpine hut refuses at 16:20; Lounge Bar at 11:00 is Closed, opening at 16:30; a full Schnapps Hütte is Full; an unconnected Snow Lounge at 17:00 reads Party closed.
+- [x] 4.1 Add the `VenueHours` table (design §3), reading lift opening from the shared lift-hours source when present, and a venue status (Open, Full, Closed with the next opening, Party, Party closed: no slope to the valley), including the Igloo Bar's season condition. Verify with edit-mode tests on a fixed clock: Village Pub closed at 15:45 and open at 17:10; Pizzeria refuses at 20:40; Alpine hut refuses at 16:20; Lounge Bar at 11:00 is Closed, opening at 16:30; a full Schnapps Hütte is Full; an unconnected Snow Lounge at 17:00 reads Party closed.
 - [ ] 4.2 Send everyone out of a venue at its closing time into their next routine step. Verify with edit-mode tests: three guests in a Disco at 20:59 leave at 21:00 and the Disco is empty; mountain venues are empty after 16:00, and slopeside venues after 19:00.
 
 ## 5. Paid visits, income and visitor behaviour
