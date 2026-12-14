@@ -233,13 +233,16 @@ namespace Mogul.Tests
             // a 0.1 s step is only 1.5 calendar seconds now, so put there at 15:57 they glide to the station before 16:00 and,
             // having no pass, walk down the mountain to buy one.
             Debug.Log(log.ToString());
-            yield return StepUntil(session, VisitorSystem.At(day, 16.0), WatchAll);
+            // Lift opening hours (game-play-lift-opening-hours): queues close at 17:30, so the two are put there at 17:00
+            // with a pass for the day; a beginner on the red-only top rides down to the mid-station before closing.
+            yield return StepUntil(session, VisitorSystem.At(day, 17.0), WatchAll);
             var latecomers = session.Visitors.Spawn(world, VisitorKind.StayGuest, home, 2, 7, session.Calendar.GameSeconds);
             var atTop = latecomers.Members.Select(id => session.Visitors.Registry.Find(id)).ToList();
             foreach (var v in atTop)
             {
                 v.Skill = VisitorSkill.Beginner;
-                session.Visitors.DropAt(world, v.Id, world.Network.Zone(topZone), VisitorSystem.At(day, 16.0));
+                v.PassUntilDay = day;
+                session.Visitors.DropAt(world, v.Id, world.Network.Zone(topZone), VisitorSystem.At(day, 17.0));
             }
 
             var topIds = new HashSet<int>(atTop.Select(v => v.Id));
@@ -262,7 +265,7 @@ namespace Mogul.Tests
                 roundTrips, rodeDownFromTop.Count, atTop.Count, stuckMax, condition);
             Debug.Log(log.ToString());
             Assert.Greater(roundTrips, 0, "beginners ride up and down again");
-            Assert.AreEqual(atTop.Count, rodeDownFromTop.Count, "visitors at the top ride down at 16:00");
+            Assert.AreEqual(atTop.Count, rodeDownFromTop.Count, "visitors at the top ride down before closing");
             Assert.AreEqual(0, stuckMax, "nobody is stuck");
 
             yield return StepUntil(session, VisitorSystem.At(day + 1, 7.0), null);
