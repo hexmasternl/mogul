@@ -8,7 +8,7 @@
 ## 2. Models
 
 - [x] 2.1 In `art/blender/mogul_blender.py` and the glazing helpers of the building and lift kits, write a per-window seed into UV2.x (0 for non-glazing; all panes of one window share it) for both the `glass` and `window` swatches (design D3). Recolour the `window` swatch to the glass tone after checking its non-building uses. Verify by running the kits in Blender and checking that one apartment, hotel module and venue have tagged glazing and untagged walls.
-- [ ] 2.2 Re-export the apartment, hotel kit, lodging, food and drink, service, ski school, retail, amenity and lift station models (all levels) and keep the UV2 channel on import (`ModelImport`). Verify that the triangle budget tests still pass and that the imported meshes carry UV2.
+- [x] 2.2 Re-export the apartment, hotel kit, lodging, food and drink, service, ski school, retail, amenity and lift station models (all levels) and keep the UV2 channel on import (`ModelImport`). Verify that the triangle budget tests still pass and that the imported meshes carry UV2.
 
 ## 3. Shaders and presenter
 
