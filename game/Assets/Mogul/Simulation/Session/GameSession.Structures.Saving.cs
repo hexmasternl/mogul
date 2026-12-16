@@ -22,7 +22,10 @@ namespace Mogul.Simulation.Session
 
             foreach (var v in Venues.All)
             {
-                s.Venues.Add(new VenueSnapshot { Id = v.Id, DesignId = v.DesignId, Position = Pos(v.Position) });
+                s.Venues.Add(new VenueSnapshot
+                {
+                    Id = v.Id, DesignId = v.DesignId, Position = Pos(v.Position), YawDegrees = v.YawDegrees, FloorHeight = v.FloorHeight,
+                });
             }
 
             foreach (var pair in AccommodationOptions.Sorted())
@@ -58,7 +61,10 @@ namespace Mogul.Simulation.Session
             {
                 if (Mogul.Simulation.Services.FoodAndDrink.VenueCatalogue.TryGet(v.DesignId, out _))
                 {
-                    Venues.Restore(v.Id, v.DesignId).Position = Pos(v.Position);
+                    var venue = Venues.Restore(v.Id, v.DesignId);
+                    venue.Position = Pos(v.Position);
+                    venue.YawDegrees = v.YawDegrees;
+                    venue.FloorHeight = v.FloorHeight;
                 }
             }
 

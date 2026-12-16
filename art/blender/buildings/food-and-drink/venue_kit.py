@@ -51,6 +51,19 @@ class Frame:
         self.y0, self.y1 = self.by0 + inset, self.by1 - inset
 
 
+class WrapFrame(Frame):
+    """A slopeside footprint (game-play-food-drink-catalogue-expansion design §1): building bw x bd in the middle of a
+    terrace ring `ring` wide on every side, so the full footprint is (bw + 2 ring) x (bd + 2 ring)."""
+
+    def __init__(self, bw, bd, ring, inset=0.3):
+        super().__init__(bw, bd, bw + 2 * ring, bd + 2 * ring, inset)
+        self.ring, self.wrap = ring, True
+        self.W, self.F = bw + 2 * ring, bd + 2 * ring
+        self.by0, self.by1 = -bd / 2, bd / 2
+        self.ty0, self.ty1 = -self.F / 2, self.F / 2
+        self.y0, self.y1 = self.by0 + inset, self.by1 - inset
+
+
 # --- solids ----------------------------------------------------------------------------------------------------
 
 
@@ -108,6 +121,83 @@ def bar(bm, tags, p0, p1, w, swatch, h=None):
         return [p - a - b, p + a - b, p + a + b, p - a + b]
 
     return hexa(bm, tags, ring(p0) + ring(p1), swatch)
+
+
+def sphere(bm, tags, centre, r, swatch, subdivisions=1):
+    """A low-poly ball (icosphere)."""
+    made = bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=r, matrix=Matrix.Translation(Vector(centre)))
+    faces = {f for vert in made["verts"] for f in vert.link_faces}
+    for f in faces:
+        tags[f] = swatch
+    return list(faces)
+
+
+def dome(bm, tags, cx, cy, z, rx, ry, h, rings, segs, swatch, band=None):
+    """A half ellipsoid on z (base ring open on the ground); `band` tags every other ring (ice-block courses)."""
+    grid = []
+    for i in range(rings):
+        a = (math.pi / 2) * i / rings
+        grid.append([bm.verts.new((cx + rx * math.cos(a) * math.cos(2 * math.pi * j / segs),
+                                   cy + ry * math.cos(a) * math.sin(2 * math.pi * j / segs), z + h * math.sin(a)))
+                     for j in range(segs)])
+    apex = bm.verts.new((cx, cy, z + h))
+    faces = []
+    for i in range(rings - 1):
+        for j in range(segs):
+            q = bm.faces.new((grid[i][j], grid[i][(j + 1) % segs], grid[i + 1][(j + 1) % segs], grid[i + 1][j]))
+            tags[q] = band if (band and i % 2) else swatch
+            faces.append(q)
+    for j in range(segs):
+        q = bm.faces.new((grid[-1][j], grid[-1][(j + 1) % segs], apex))
+        tags[q] = swatch
+        faces.append(q)
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    return faces
+
+
+def disc(bm, tags, centre, r, n, thickness, swatch, facing=(0, -1, 0), ry=None):
+    """A round (or oval) plate facing `facing` (front -Y by default), `thickness` thick out of `centre`."""
+    fv = Vector(facing).normalized()
+    u = Vector((1, 0, 0)) if abs(fv.x) < 0.9 else Vector((0, 1, 0))
+    vv = fv.cross(u).normalized()
+    u = vv.cross(fv).normalized()
+    return plate(bm, tags, centre, ellipse(r, ry or r, n), u, vv, fv * thickness, swatch)
+
+
+def lying_barrel(bm, tags, x0, x1, y, z, r, n, swatch, hoops=None, detail=True):
+    """A barrel lying along X from x0 to x1 (axis at y, z), with brass hoops on the detailed level."""
+    prism(bm, tags, [(x0, y + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)],
+          (x1 - x0, 0, 0), swatch)
+    if detail and hoops:
+        for t in (0.15, 0.85):
+            xa = x0 + (x1 - x0) * t
+            prism(bm, tags, [(xa - 0.04, y + (r + 0.03) * math.cos(2 * math.pi * i / n),
+                              z + (r + 0.03) * math.sin(2 * math.pi * i / n)) for i in range(n)], (0.08, 0, 0), hoops)
+
+
+def ring_bars(bm, tags, centre, r, n, w, swatch, plane="xz", start=0.0, end=2 * math.pi):
+    """An arc of square bars of radius r in the x-z (front-facing) or x-y plane (a hoop, a horn's bell ring)."""
+    c = Vector(centre)
+    pts = []
+    for i in range(n + 1):
+        a = start + (end - start) * i / n
+        off = Vector((r * math.cos(a), 0, r * math.sin(a))) if plane == "xz" else Vector((r * math.cos(a), r * math.sin(a), 0))
+        pts.append(c + off)
+    for a, b in zip(pts, pts[1:]):
+        bar(bm, tags, a, b, w, swatch)
+
+
+def posthorn(bm, tags, centre, size, detail, swatch="brass"):
+    """The post horn: a coiled tube (a ring) ending in a flaring bell, on a front-facing sign."""
+    c = Vector(centre)
+    ring_bars(bm, tags, c, 0.42 * size, 10 if detail else 5, 0.12 * size, swatch)
+    bell = c + Vector((0.42 * size, -0.02, 0.0))
+    bar(bm, tags, bell, bell + Vector((0.45 * size, 0, 0.18 * size)), 0.1 * size, swatch)
+    tip = bell + Vector((0.45 * size, 0, 0.18 * size))
+    prism(bm, tags, [tip + Vector((0, 0.18 * size * math.cos(2 * math.pi * i / 6), 0.18 * size * math.sin(2 * math.pi * i / 6)))
+                     for i in range(6)], (0.12 * size, 0, 0.05 * size), swatch)
+    if detail:
+        bar(bm, tags, c + Vector((-0.42 * size, 0, 0)), c + Vector((-0.7 * size, 0, -0.1 * size)), 0.08 * size, swatch)
 
 
 # --- terrace ---------------------------------------------------------------------------------------------------
@@ -278,7 +368,11 @@ def measure(bm, tags, f):
             continue
         pts = [v.co.copy() for v in face.verts]
         walls += pts
-        if face.calc_center_median().y > f.by0 + 0.05:  # faces on the building/terrace boundary belong to the deck
+        cm = face.calc_center_median()
+        if getattr(f, "wrap", False):
+            if abs(cm.x) < f.bw / 2 - 0.05 and abs(cm.y) < f.bd / 2 - 0.05 and s != "deck-timber":
+                zone += pts
+        elif cm.y > f.by0 + 0.05:  # faces on the building/terrace boundary belong to the deck
             zone += pts
         if s == "deck-timber":
             deck += pts

@@ -42,6 +42,43 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
         [SerializeField, HideInInspector] private Matrix4x4[] _braceMatrices = new Matrix4x4[0];
         [SerializeField, HideInInspector] private Bounds _poleBounds;
         private LODGroup _lodGroup;
+        private GameObject _partyRig;
+        private GameObject _partyGlow;
+
+        /// <summary>True while the party show runs (game-play-food-drink-catalogue-expansion 7.3).</summary>
+        public bool IsPartyOn { get; private set; }
+
+        /// <summary>The party lamps and DJ, built the first time the party starts; null before.</summary>
+        public GameObject PartyRig => _partyRig;
+
+        /// <summary>The distant-level glow disc, built with <see cref="PartyRig"/>.</summary>
+        public GameObject PartyGlow => _partyGlow;
+
+        /// <summary>Starts or stops the party show; builds the rig the first time. Only slopeside designs have one.</summary>
+        public void SetParty(bool on)
+        {
+            if (Design.PlacementClass != VenuePlacementClass.Slopeside || IsPreview)
+            {
+                on = false;
+            }
+
+            if (on == IsPartyOn)
+            {
+                return;
+            }
+
+            IsPartyOn = on;
+            if (on && _partyRig == null)
+            {
+                (_partyRig, _partyGlow) = VenuePartyRig.Build(this);
+            }
+
+            if (_partyRig != null)
+            {
+                _partyRig.SetActive(on);
+                _partyGlow.SetActive(on);
+            }
+        }
 
         /// <summary>Every enabled venue view (not previews).</summary>
         public static IReadOnlyList<VenueView> All => Registered;

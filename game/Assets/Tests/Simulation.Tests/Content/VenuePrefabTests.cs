@@ -118,15 +118,15 @@ namespace Mogul.Tests.Content
         }
 
         [Test]
-        public void Atlas_Has44Cells_ElevenDesignsByFourLevels()
+        public void Atlas_HasACellPerDesignAndSnowLevel()
         {
             var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(VenuePrefabBuilder.AtlasPath);
             Assert.IsNotNull(atlas);
             Assert.AreEqual(VenuePrefabBuilder.Columns * VenuePrefabBuilder.CellSize, atlas.width);
             Assert.AreEqual(VenuePrefabBuilder.Rows * VenuePrefabBuilder.CellSize, atlas.height);
-            Assert.AreEqual(44, VenuePrefabBuilder.Columns * VenuePrefabBuilder.Rows);
+            Assert.GreaterOrEqual(VenuePrefabBuilder.Columns * VenuePrefabBuilder.Rows, Ids.Count() * 4);
             var meshes = AssetDatabase.LoadAllAssetsAtPath(VenuePrefabBuilder.ImpostorMeshesPath).OfType<Mesh>().ToArray();
-            Assert.AreEqual(44, meshes.Length, "one impostor mesh per design and level");
+            Assert.AreEqual(Ids.Count() * 4, meshes.Length, "one impostor mesh per design and level");
             foreach (var id in Ids)
             {
                 var view = Prefab(id);

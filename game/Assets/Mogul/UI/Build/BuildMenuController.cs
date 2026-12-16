@@ -21,7 +21,7 @@ namespace Mogul.UI.Build
 
         public static readonly BuildCategory[] Order =
         {
-            BuildCategory.Slopes, BuildCategory.Lifts, BuildCategory.Accommodation, BuildCategory.Services,
+            BuildCategory.Slopes, BuildCategory.Lifts, BuildCategory.Accommodation, BuildCategory.Services, BuildCategory.FoodAndDrink,
         };
 
         private readonly Dictionary<BuildCategory, Button> _tiles = new Dictionary<BuildCategory, Button>();
@@ -72,7 +72,8 @@ namespace Mogul.UI.Build
 
         public bool BuildButtonVisible => !Group.ClassListContains(HiddenClass);
 
-        public static string TileName(BuildCategory category) => "build-tile-" + category.ToString().ToLowerInvariant();
+        public static string TileName(BuildCategory category) =>
+            category == BuildCategory.FoodAndDrink ? "build-tile-food-drink" : "build-tile-" + category.ToString().ToLowerInvariant();
 
         public Button TileOf(BuildCategory category) => _tiles[category];
 

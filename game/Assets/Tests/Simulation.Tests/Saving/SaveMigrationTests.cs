@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(40, SaveFormat.Current);
+            Assert.AreEqual(41, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -292,7 +292,22 @@ namespace Mogul.Tests.Saving
                 snapshot.Demolition.ClosingSlopes.Add(session.SlopeNetwork.Slopes[0].Id);
             }
 
-            // format 40: a lift emptying after closing (game-play-lift-opening-hours)
+            // format 40: a turned venue with a floor height, its income and guests today, a visitor at a party with the
+            // slope they left, and a day group's venue decision (game-play-food-drink-catalogue-expansion)
+            Assert.IsNotEmpty(snapshot.Venues);
+            snapshot.Venues[0].YawDegrees = 90f;
+            snapshot.Venues[0].FloorHeight = 1_234.5f;
+            snapshot.Visitors.Income.FoodAndDrinkToday = 36;
+            snapshot.Visitors.Income.FoodAndDrinkSeason = 180;
+            snapshot.Visitors.Income.ByVenue.Add(new StructureIncomeSnapshot { Kind = "Venue", Id = snapshot.Venues[0].Id, Today = 36, Season = 180, Guests = 2 });
+            Assert.IsNotEmpty(snapshot.Visitors.Visitors);
+            snapshot.Visitors.Visitors[0].VenueStop = 3;
+            snapshot.Visitors.Visitors[0].VenueVisitsToday = 1;
+            snapshot.Visitors.Visitors[0].StopSlopeId = 1;
+            snapshot.Visitors.Visitors[0].LunchDay = 12;
+            Assert.IsNotEmpty(snapshot.Visitors.Groups);
+            snapshot.Visitors.Groups[0].VenueStopDay = 12;
+            // format 41: a lift emptying after closing (game-play-lift-opening-hours)
             snapshot.EmptyingLifts = new System.Collections.Generic.List<int> { session.Lifts.TowLifts[0].Id };
 
             SaveTestWorld.AddPresentation(snapshot);

@@ -101,3 +101,53 @@ MonoBehaviour:
     Texture: {fileID: 2800000, guid: 491a09f20b1977442ac9076c9bd8b4d8, type: 3}
   - Id: service.ski-school
     Texture: {fileID: 2800000, guid: a598043bf4ea0e54a8c52b2d00767d2e, type: 3}
+  - Id: venue.bar.apres-ski
+    Texture: {fileID: 2800000, guid: ab37bd41ab3cc0442ae489288edc8fc0, type: 3}
+  - Id: venue.bar.igloo
+    Texture: {fileID: 2800000, guid: 82ff57b7508cc184a91d2ecc308c3d5f, type: 3}
+  - Id: venue.bar.irish-pub
+    Texture: {fileID: 2800000, guid: 8f8694bdf43c86e4baa11002dfcf78dd, type: 3}
+  - Id: venue.bar.karaoke
+    Texture: {fileID: 2800000, guid: 12e57531b2113194bafe3854c55b8893, type: 3}
+  - Id: venue.bar.lounge
+    Texture: {fileID: 2800000, guid: 63eeeecbe86397d46958e27fa1965110, type: 3}
+  - Id: venue.bar.schnapps-huette
+    Texture: {fileID: 2800000, guid: d3770afe9ba7ffe47b5fbb27189773c1, type: 3}
+  - Id: venue.bar.village-pub
+    Texture: {fileID: 2800000, guid: 7302b7c7e5d99984e90f4f06378843e7, type: 3}
+  - Id: venue.bar.vinothek
+    Texture: {fileID: 2800000, guid: 455ccbc806f5e074ba989251ede08088, type: 3}
+  - Id: venue.dancing.disco
+    Texture: {fileID: 2800000, guid: c686b1671d0d29642bb4d4dfe4a2e9cc, type: 3}
+  - Id: venue.dancing.nightclub
+    Texture: {fileID: 2800000, guid: bd62e74b5bec6a240bbee64e0f266c9c, type: 3}
+  - Id: venue.dancing.party-alm
+    Texture: {fileID: 2800000, guid: ac2ac8d9bd8800b43bd2442b67b3eb7d, type: 3}
+  - Id: venue.dancing.snow-lounge
+    Texture: {fileID: 2800000, guid: 31ba6d3d65be5ae49b8e35db2b7aa80f, type: 3}
+  - Id: venue.restaurant.alpine-hut
+    Texture: {fileID: 2800000, guid: e354fb90b171ecc49a86fb9fd6f33792, type: 3}
+  - Id: venue.restaurant.bierstube
+    Texture: {fileID: 2800000, guid: 39fcd5630560ab64696be8bf470f2ca4, type: 3}
+  - Id: venue.restaurant.burger-shack
+    Texture: {fileID: 2800000, guid: d265c5acf1360ad4a8a41637ec167a1e, type: 3}
+  - Id: venue.restaurant.creperie
+    Texture: {fileID: 2800000, guid: dd3de636eebd14a4aa60fb3f0db00c5e, type: 3}
+  - Id: venue.restaurant.gourmet-edelweiss
+    Texture: {fileID: 2800000, guid: bdee129cbaa641540bd5c5c50feac5e1, type: 3}
+  - Id: venue.restaurant.kaesestube
+    Texture: {fileID: 2800000, guid: 281c43e9ff14f7945b4cab21c719185a, type: 3}
+  - Id: venue.restaurant.mountain-lodge
+    Texture: {fileID: 2800000, guid: f7ac0816339126545a4e4530103f0fe4, type: 3}
+  - Id: venue.restaurant.noodle-bar
+    Texture: {fileID: 2800000, guid: 8a78e35943877824d84ed9d4d7c5e896, type: 3}
+  - Id: venue.restaurant.panorama
+    Texture: {fileID: 2800000, guid: e401c8a1f2b28ad47b69354ac516668b, type: 3}
+  - Id: venue.restaurant.pizzeria
+    Texture: {fileID: 2800000, guid: c6aed8c35fbc3e5418ea1a9fdbc7e7dd, type: 3}
+  - Id: venue.restaurant.regular
+    Texture: {fileID: 2800000, guid: c12c85ea4a206ba468c2f3428771592e, type: 3}
+  - Id: venue.restaurant.schnitzel-paradise
+    Texture: {fileID: 2800000, guid: 92ae33b2931de384ea964e02308e821c, type: 3}
+  - Id: venue.restaurant.steakhouse
+    Texture: {fileID: 2800000, guid: 5dbe2c78a1c1d7f4eb4626f65e384280, type: 3}

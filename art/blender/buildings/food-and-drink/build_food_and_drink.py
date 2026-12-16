@@ -1,10 +1,14 @@
-"""Builds the 11 food and drink venues (assets-restaurants-and-bars tasks 3.2-3.5) into food-and-drink.blend, writes
+"""Builds the 26 food and drink venues (assets-restaurants-and-bars tasks 3.2-3.5; game-play-food-drink-catalogue-expansion
+tasks 7.1, 7.2: build_expansion.py) into food-and-drink.blend, writes
 report.txt (wall bounds against the footprints, deck within the terrace, triangle counts against the models spec
 budgets), renders the review PNGs and exports Venue_<Name>.fbx.
 
 Headless (the Blender MCP server was not available, so these run in Blender 5.2 in background mode):
     blender -b --factory-startup --python art/blender/buildings/food-and-drink/build_food_and_drink.py
-        [-- --no-export --render valley,mountain,game]
+        [-- --no-export --render valley,mountain,game --export-only Venue_Pizzeria,Venue_PartyAlm]
+
+The catalogue expansion was built and exported in the live Blender through the Blender MCP server, with
+--export-only set to the 15 new designs and Venue_RegularRestaurant (the Gasthof zur Post reskin).
 
 Designs: build_valley.py (task 3.2) and build_mountain.py (task 3.3); shared parts in venue_kit.py.
 """
@@ -26,12 +30,15 @@ try:
 except ImportError:
     MOUNTAIN = []
 
+import build_expansion  # noqa: E402
+
 VALLEY = build_valley.DESIGNS
-DESIGNS = VALLEY + MOUNTAIN
+DESIGNS = VALLEY + MOUNTAIN + build_expansion.DESIGNS
 
 
-def main():
-    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+def main(args=None):
+    if args is None:
+        args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     renders = set()
     if "--render" in args:
         renders = set(args[args.index("--render") + 1].split(","))
@@ -65,10 +72,12 @@ def main():
                 bpy.data.objects.remove(bpy.data.objects[o], do_unlink=True)
         print("RENDERS", out)
     if "--no-export" not in args:
-        print("EXPORTS", v.export_all(DESIGNS))
+        only = set(args[args.index("--export-only") + 1].split(",")) if "--export-only" in args else None
+        print("EXPORTS", v.export_all([d for d in DESIGNS if only is None or d.name in only]))
     v.show(0, heavy=False)
     bpy.ops.wm.save_as_mainfile(filepath=v.BLEND, compress=True)
     print("SAVED", v.BLEND)
 
 
-main()
+if __name__ == "__main__":
+    main()

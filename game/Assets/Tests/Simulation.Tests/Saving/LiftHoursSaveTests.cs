@@ -10,7 +10,7 @@ using Unity.Mathematics;
 
 namespace Mogul.Tests.Saving
 {
-    /// <summary>lift-opening-hours "Emptying lifts are saved" (game-play-lift-opening-hours task 2.4, format 40).</summary>
+    /// <summary>lift-opening-hours "Emptying lifts are saved" (game-play-lift-opening-hours task 2.4, format 41).</summary>
     public sealed class LiftHoursSaveTests
     {
         private static long Day => LiftHoursOperationTests.Day;

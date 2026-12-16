@@ -142,7 +142,7 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>
-        /// Puts the saved emptying lifts back (format 40); null (an older save): none emptying, the hours decide. Unknown
+        /// Puts the saved emptying lifts back (format 41); null (an older save): none emptying, the hours decide. Unknown
         /// lift ids are dropped.
         /// </summary>
         private void RestoreEmptyingLifts(IEnumerable<int> liftIds)

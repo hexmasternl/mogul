@@ -74,6 +74,22 @@ namespace Mogul.Simulation.Economy
             set => _parking = value;
         }
 
+        private IReadOnlyDictionary<string, long> _venueSpend;
+
+        /// <summary>
+        /// The spend per visit of each food and drink design (game-play-food-drink-catalogue-expansion design §2); the
+        /// shipped values when unset.
+        /// </summary>
+        public IReadOnlyDictionary<string, long> VenueSpend
+        {
+            get => _venueSpend ?? BalanceCatalogue.Shipped.VenueSpendPerVisitTaler;
+            set => _venueSpend = value;
+        }
+
+        /// <summary>What a guest pays for one visit to a venue of this design; 0 for an unknown design.</summary>
+        public long VenueSpendPerVisit(string designId) =>
+            designId != null && VenueSpend.TryGetValue(designId, out var taler) ? taler : 0L;
+
         /// <summary>The rounding rule every quote from this list is rounded by (price-rounding).</summary>
         public PriceRounding Rounding { get; }
 

@@ -58,7 +58,7 @@ namespace Mogul.Simulation.Saving
         /// <summary>Build values, slopes emptying for demolition and the next ids (format 39, game-play-demolish-move-structures); null in older saves: no build values (price-list fallback), nothing emptying.</summary>
         public DemolitionSnapshot Demolition;
 
-        /// <summary>The lifts emptying after closing or on a late restart, by id (format 40, game-play-lift-opening-hours); null in older saves: none emptying, the lift hours decide.</summary>
+        /// <summary>The lifts emptying after closing or on a late restart, by id (format 41, game-play-lift-opening-hours); null in older saves: none emptying, the lift hours decide.</summary>
         public List<int> EmptyingLifts;
 
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
@@ -635,8 +635,14 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public string DesignId = "";
 
-        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        /// <summary>The centre of the full footprint on the map (format 10; null: no position).</summary>
         public Vec2 Position;
+
+        /// <summary>Rotation in degrees, clockwise from above (format 40; 0 in older saves).</summary>
+        public float YawDegrees;
+
+        /// <summary>Floor (deck) height in metres (format 40; 0 in older saves: the view works it out from the terrain).</summary>
+        public float FloorHeight;
     }
 
     /// <summary>

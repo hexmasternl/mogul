@@ -148,7 +148,7 @@ namespace Mogul.Simulation.Economy
                     Double(infra, "roadRunningPerMetrePerHourTaler", "infrastructure"),
                     Long(infra, "busStopTaler", "infrastructure"),
                     Double(infra, "busStopRunningPerHourTaler", "infrastructure"), Long(infra, "busTaler", "infrastructure"),
-                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root), Demolition(root), Snow(root));
+                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root), Demolition(root), Snow(root), Venues(root));
         }
 
         /// <summary>The optional <c>snow</c> section (game-ui-hud-updates design §2): the snow depth melt and settling rates; null when absent.</summary>
@@ -160,6 +160,26 @@ namespace Mogul.Simulation.Economy
             }
 
             return new SnowBalance(Double(section, "meltCmPerDegreeHour", "snow"), Double(section, "settleFractionPerHour", "snow"));
+        }
+
+        /// <summary>
+        /// The <c>venues</c> section (game-play-food-drink-catalogue-expansion design §2): spend per visit by venue design id.
+        /// Optional while parsing (an empty table when absent); the balance check asks for every venue design.
+        /// </summary>
+        private static Dictionary<string, long> Venues(JObject root)
+        {
+            var spend = new Dictionary<string, long>();
+            if (!(root["venues"] is JObject))
+            {
+                return spend;
+            }
+
+            foreach (var (id, o, path) in Entries(root, "venues"))
+            {
+                spend[id] = Long(o, "spendPerVisitTaler", path);
+            }
+
+            return spend;
         }
 
         /// <summary>The optional <c>demolition</c> section (game-play-demolish-move-structures): the lift demolition fee; null when absent.</summary>

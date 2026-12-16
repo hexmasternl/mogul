@@ -124,6 +124,21 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The venue the visitor is in or walking to (−1: none).</summary>
         public int VenueId = -1;
 
+        /// <summary>
+        /// Why the visitor is at or heading to <see cref="VenueId"/> (game-play-food-drink-catalogue-expansion): 0 an
+        /// evening out, 1 a day visitor's stop before driving off, 2 a mountain lunch stop, 3 a slopeside party.
+        /// </summary>
+        public byte VenueStop;
+
+        /// <summary>Venues visited today (the first evening stop prefers a restaurant).</summary>
+        public byte VenueVisitsToday;
+
+        /// <summary>The last day the visitor stopped for lunch on the mountain; −1: none.</summary>
+        public long LunchDay = -1;
+
+        /// <summary>The slope the visitor left for a lunch stop or a party (they ski on from it); −1: none.</summary>
+        public int StopSlopeId = -1;
+
         /// <summary>The retail building the visitor is walking to, waiting in or inside; −1 when none (game-play-ski-rental-and-shop).</summary>
         public int RetailId = -1;
 
@@ -268,6 +283,9 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>The last day index the group's evening (venue) plan was drawn for.</summary>
         public long EveningPlannedDay = -1;
+
+        /// <summary>The last day a day group decided about a venue stop before driving off; −1: none.</summary>
+        public long VenueStopDay = -1;
 
         /// <summary>The last day index the group's morning plan was drawn for.</summary>
         public long MorningPlannedDay = -1;

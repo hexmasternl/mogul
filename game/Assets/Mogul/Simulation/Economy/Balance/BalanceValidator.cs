@@ -17,8 +17,9 @@ namespace Mogul.Simulation.Economy
     public sealed class BalanceCatalogues
     {
         public BalanceCatalogues(IEnumerable<string> liftIds, IEnumerable<string> buildingIds, IEnumerable<string> optionKeys, IEnumerable<string> areaIds,
-            IEnumerable<string> inspectionKeys = null)
+            IEnumerable<string> inspectionKeys = null, IEnumerable<string> venueIds = null)
         {
+            VenueIds = (venueIds ?? Enumerable.Empty<string>()).ToArray();
             InspectionKeys = (inspectionKeys ?? ((Maintenance.LiftKind[])Enum.GetValues(typeof(Maintenance.LiftKind))).Select(k => BalanceFile.KeyOf(k.ToString()))).ToArray();
             LiftIds = (liftIds ?? Enumerable.Empty<string>()).ToArray();
             BuildingIds = (buildingIds ?? Enumerable.Empty<string>()).ToArray();
@@ -31,6 +32,9 @@ namespace Mogul.Simulation.Economy
         public IReadOnlyList<string> BuildingIds { get; }
 
         public IReadOnlyList<string> OptionKeys { get; }
+
+        /// <summary>Every food and drink design id, legacy included: each needs a spend per visit.</summary>
+        public IReadOnlyList<string> VenueIds { get; }
 
         public IReadOnlyList<string> AreaIds { get; }
 
@@ -52,9 +56,11 @@ namespace Mogul.Simulation.Economy
                 .Concat(LodgingCatalogue.All.Select(d => d.Id))
                 .Concat(Services.Retail.RetailCatalogue.All.Select(d => d.Id))
                 .Concat(Services.Amenities.AmenityCatalogue.All.Select(d => d.Id))
-                .Concat(new[] { Visitors.ParkingLotDesign.Id }),
+                .Concat(new[] { Visitors.ParkingLotDesign.Id })
+                .Concat(Services.FoodAndDrink.VenueCatalogue.All.Select(d => d.Id)),
             ((AccommodationOption[])Enum.GetValues(typeof(AccommodationOption))).Select(AccommodationOptionTable.KeyOf),
-            Progression.AreaUnlockSettings.Default.Offers.Select(o => o.AreaId));
+            Progression.AreaUnlockSettings.Default.Offers.Select(o => o.AreaId),
+            venueIds: Services.FoodAndDrink.VenueCatalogue.All.Select(d => d.Id));
     }
 
     /// <summary>
@@ -90,6 +96,13 @@ namespace Mogul.Simulation.Economy
             Coverage(problems, "lifts", "lift type", catalogues.LiftIds, balance.Lifts.Keys);
             Coverage(problems, "buildings", "building design", catalogues.BuildingIds, balance.Buildings.Keys);
             Coverage(problems, "options", "accommodation option", catalogues.OptionKeys, balance.Options.Keys);
+            Coverage(problems, "venues", "venue design", catalogues.VenueIds, balance.VenueSpendPerVisitTaler.Keys);
+            foreach (var pair in balance.VenueSpendPerVisitTaler)
+            {
+                Positive(problems, BalanceFile.PathOf("venues", pair.Key) + ".spendPerVisitTaler", pair.Value);
+            }
+
+            VenueRunningCosts(problems, balance, catalogues.VenueIds);
             Coverage(problems, "areas", "area", catalogues.AreaIds, balance.AreaLandTaler.Keys);
 
             Positive(problems, "start.balanceTaler", balance.Start.BalanceTaler);
@@ -174,6 +187,25 @@ namespace Mogul.Simulation.Economy
             problems.AddRange(balance.Bank.Problems());
             problems.AddRange(balance.Snow.Problems());
             return problems;
+        }
+
+        /// <summary>A venue's running cost per hour may be at most this many Tl per Tl 100,000 of its build cost.</summary>
+        public const long VenueMaxRunningPerHundredThousand = 2;
+
+        /// <summary>
+        /// "Fairly low running cost" (game-play-food-drink-catalogue-expansion design §2): every venue's running cost per
+        /// hour is at most Tl 2 per Tl 100,000 of build cost.
+        /// </summary>
+        private static void VenueRunningCosts(List<string> problems, BalanceParameters balance, IReadOnlyList<string> venueIds)
+        {
+            foreach (var id in venueIds)
+            {
+                if (balance.Buildings.TryGetValue(id, out var price)
+                    && price.RunningPerHourTaler * 100_000L > VenueMaxRunningPerHundredThousand * price.BuildTaler)
+                {
+                    problems.Add($"{BalanceFile.PathOf("buildings", id)}.runningPerHourTaler is above Tl {VenueMaxRunningPerHundredThousand} per Tl 100,000 of build cost for a venue.");
+                }
+            }
         }
 
         /// <summary>Whether <paramref name="taler"/> is already a multiple of the step for its size.</summary>

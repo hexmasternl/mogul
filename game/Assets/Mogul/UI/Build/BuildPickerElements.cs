@@ -5,6 +5,7 @@ using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Services;
 using Mogul.Simulation.Services.Amenities;
+using Mogul.Simulation.Services.FoodAndDrink;
 using Mogul.Simulation.Services.Retail;
 using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Simulation.Visitors;
@@ -45,6 +46,7 @@ namespace Mogul.UI.Build
         public const string Lifts = "Lifts";
         public const string Accommodation = "Accommodation";
         public const string Services = "Services";
+        public const string FoodAndDrink = "Food & drink";
 
         /// <summary>The lift type choice: tow lifts, gondolas, cable cars.</summary>
         public static IEnumerable<BuildPickerElement> LiftTypes()
@@ -110,6 +112,15 @@ namespace Mogul.UI.Build
             }
         }
 
+        /// <summary>The buildable food and drink designs (game-play-food-drink-catalogue-expansion 7.4), all three tabs.</summary>
+        public static IEnumerable<BuildPickerElement> VenueDesigns()
+        {
+            foreach (var design in VenueCatalogue.Buildable)
+            {
+                yield return new BuildPickerElement(FoodAndDrink, design.Id, design.Name, BuildCardCategory.Service);
+            }
+        }
+
         /// <summary>Every element of every build picker, picker by picker.</summary>
         public static IEnumerable<BuildPickerElement> All()
         {
@@ -124,6 +135,11 @@ namespace Mogul.UI.Build
             }
 
             foreach (var e in ServiceItems())
+            {
+                yield return e;
+            }
+
+            foreach (var e in VenueDesigns())
             {
                 yield return e;
             }

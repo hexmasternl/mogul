@@ -89,7 +89,7 @@ namespace Mogul.Tests
         {
             yield return NewGameWithOpenRow();
             var previous = (Rect?)null;
-            foreach (var (category, label) in new[] { (BuildCategory.Slopes, "Slopes"), (BuildCategory.Lifts, "Lifts"), (BuildCategory.Accommodation, "Accommodation"), (BuildCategory.Services, "Services") })
+            foreach (var (category, label) in new[] { (BuildCategory.Slopes, "Slopes"), (BuildCategory.Lifts, "Lifts"), (BuildCategory.Accommodation, "Accommodation"), (BuildCategory.Services, "Services"), (BuildCategory.FoodAndDrink, "Food & drink") })
             {
                 var tile = BuildMenu.TileOf(category);
                 var rect = tile.worldBound;
@@ -173,11 +173,12 @@ namespace Mogul.Tests
         public IEnumerator TabAndArrows_ReachEveryEnabledOption_AndSubmitStartsIt()
         {
             yield return NewGame();
-            var tools = new[] { new FakePlayTool(), new FakePlayTool(), new FakePlayTool(), new FakePlayTool() };
+            var tools = new[] { new FakePlayTool(), new FakePlayTool(), new FakePlayTool(), new FakePlayTool(), new FakePlayTool() };
             BuildMenu.Registry.Register(BuildCategory.Slopes, tools[0]);
             BuildMenu.Registry.Register(BuildCategory.Lifts, tools[1]);
             BuildMenu.Registry.Register(BuildCategory.Accommodation, tools[2]);
             BuildMenu.Registry.Register(BuildCategory.Services, tools[3]);
+            BuildMenu.Registry.Register(BuildCategory.FoodAndDrink, tools[4]);
             UseClearedScreenSize(1920, 1080);
             yield return Frames(2);
 
@@ -209,13 +210,13 @@ namespace Mogul.Tests
             yield return null;
             Assert.AreSame(BuildMenu.BuildButton, Focused);
 
-            // Tab order: Slopes, Lifts, Accommodation, Services, Build.
+            // Tab order: Slopes, Lifts, Accommodation, Services, Food & drink, Build.
             BuildMenu.TileOf(BuildCategory.Slopes).Focus();
             yield return null;
             var tabOrder = new VisualElement[]
             {
                 BuildMenu.TileOf(BuildCategory.Lifts), BuildMenu.TileOf(BuildCategory.Accommodation),
-                BuildMenu.TileOf(BuildCategory.Services), BuildMenu.BuildButton,
+                BuildMenu.TileOf(BuildCategory.Services), BuildMenu.TileOf(BuildCategory.FoodAndDrink), BuildMenu.BuildButton,
             };
             foreach (var expected in tabOrder)
             {

@@ -27,6 +27,7 @@ namespace Mogul.Simulation.Visitors
                     Id = g.Id, Kind = g.Kind.ToString(), HomeKind = g.HomeKind.ToString(), HomeId = g.HomeId, StayStartDay = g.StayStartDay,
                     StayDays = g.StayDays, ArriveAt = g.ArriveAt, GoOutAt = g.GoOutAt, LeaveAt = g.LeaveAt, NightlyPriceTaler = g.NightlyPriceTaler,
                     Budget = g.Budget.HasValue ? g.Budget.Value.ToString() : "", Tolerance = g.Tolerance, HasArrived = g.HasArrived, EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay,
+                    VenueStopDay = g.VenueStopDay,
                 });
             }
 
@@ -39,6 +40,7 @@ namespace Mogul.Simulation.Visitors
                     State = x.State.ToString(), Position = new Vec2 { X = x.Position.x, Y = x.Position.y }, Node = x.Node, Edge = x.Edge,
                     Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = new Vec2 { X = x.WalkTarget.x, Y = x.WalkTarget.y }, WalkPurpose = x.WalkPurpose,
                     Route = x.Route.ToArray(), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt, NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
+                    VenueStop = x.VenueStop, VenueVisitsToday = x.VenueVisitsToday, LunchDay = x.LunchDay, StopSlopeId = x.StopSlopeId,
                     RetailId = x.RetailId, RetailPhase = x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
                     Patience = x.Patience, Mood = x.Mood, Thoughts = CaptureThoughts(x.Thoughts), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
                     SkillPoints = x.SkillPoints, Lesson = x.Lesson.ToString(), LessonsRefused = x.LessonsRefused, LessonDay = x.LessonDay,
@@ -105,6 +107,12 @@ namespace Mogul.Simulation.Visitors
                 ByLockerRoom = Income.ByLockerRoomSeason.Select(p => new StructureIncomeSnapshot
                 {
                     Kind = p.Key.Kind.ToString(), Id = p.Key.Id, Today = Income.ByLockerRoomToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
+                }).ToList(),
+                FoodAndDrinkToday = Income.FoodAndDrinkToday, FoodAndDrinkSeason = Income.FoodAndDrinkSeason,
+                ByVenue = Income.ByVenueSeason.Select(p => new StructureIncomeSnapshot
+                {
+                    Kind = p.Key.Kind.ToString(), Id = p.Key.Id, Today = Income.ByVenueToday.TryGetValue(p.Key, out var today) ? today : 0, Season = p.Value,
+                    Guests = Income.GuestsByVenueToday.TryGetValue(p.Key, out var guests) ? guests : 0,
                 }).ToList(),
             };
             foreach (var pair in Stuck.Places)
@@ -191,7 +199,7 @@ namespace Mogul.Simulation.Visitors
                     Budget = System.Enum.TryParse<Mogul.Simulation.Economy.ResortValue.VisitorBudget>(g.Budget, out var budget)
                         ? budget
                         : (Mogul.Simulation.Economy.ResortValue.VisitorBudget?)null,
-                    EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay,
+                    EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay, VenueStopDay = g.VenueStopDay,
                 };
                 Registry.RestoreGroup(group, g.Id);
                 groups[g.Id] = group;
@@ -213,6 +221,7 @@ namespace Mogul.Simulation.Visitors
                     Position = P(x.Position), Node = x.Node, Edge = x.Edge, Along = x.Along, LiftId = x.LiftId, Carrier = x.Carrier, Offset = x.Offset, WalkTarget = P(x.WalkTarget),
                     WalkPurpose = (byte)x.WalkPurpose, Route = new List<int>(x.Route ?? Array.Empty<int>()), WaitUntil = x.WaitUntil, QueuedAt = x.QueuedAt,
                     NoWaySince = x.NoWaySince, VenuesLeft = x.VenuesLeft, VenueId = x.VenueId,
+                    VenueStop = (byte)x.VenueStop, VenueVisitsToday = (byte)x.VenueVisitsToday, LunchDay = x.LunchDay, StopSlopeId = x.StopSlopeId,
                     RetailId = x.RetailId, RetailPhase = (byte)x.RetailPhase, RetailSince = x.RetailSince, RentedUntilDay = x.RentedUntilDay, WentWithoutDay = x.WentWithoutDay, ShopDay = x.ShopDay, ShopSale = x.ShopSale,
                     Patience = x.Patience >= 0 ? (byte)System.Math.Min(100, x.Patience) : VisitorNames.PatienceForId(x.Id),
                     Mood = x.Mood >= 0f ? VisitorMood.Clamp(x.Mood) : VisitorMood.Start(group.Kind), SpentToday = x.SpentToday, SpentStay = x.SpentStay,
@@ -302,6 +311,13 @@ namespace Mogul.Simulation.Visitors
             foreach (var r in income.ByLockerRoom ?? new List<StructureIncomeSnapshot>())
             {
                 Income.RestoreLockerRoom(Ref(r.Kind, r.Id), r.Today, r.Season);
+            }
+
+            Income.FoodAndDrinkToday = income.FoodAndDrinkToday;
+            Income.FoodAndDrinkSeason = income.FoodAndDrinkSeason;
+            foreach (var r in income.ByVenue ?? new List<StructureIncomeSnapshot>())
+            {
+                Income.RestoreVenue(Ref(r.Kind, r.Id), r.Today, r.Season, r.Guests);
             }
 
             Income.SkiSchoolToday = income.SkiSchoolToday;

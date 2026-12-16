@@ -175,6 +175,38 @@ namespace Mogul.Simulation.Visitors
         public float StuckMood = 15f;
         public float LiftStoppedMood = 6f;
         public float VenueMood = 5f;
+
+        // --- food and drink (game-play-food-drink-catalogue-expansion design §4–§6) ----------------------------------
+
+        /// <summary>Walking reach to a venue (straight line, metres) and the reach that counts bars for the evening plan.</summary>
+        public float VenueReachM = 600f;
+
+        /// <summary>Extra evening chance per valley bar or dancing in reach, and the chance's cap.</summary>
+        public float EveningChancePerBar = 0.05f;
+        public float EveningChanceMax = 0.85f;
+
+        /// <summary>The planned stops' upper bound grows by one per two bars in reach, at most by this.</summary>
+        public int EveningExtraStopsMax = 2;
+
+        /// <summary>A day group's venue stop: base chance, extra per valley venue in reach of its lot, cap, and minutes inside.</summary>
+        public float DayStopChance = 0.3f;
+        public float DayStopChancePerVenue = 0.05f;
+        public float DayStopChanceMax = 0.6f;
+        public float DayStopMinMinutes = 45f;
+        public float DayStopMaxMinutes = 90f;
+
+        /// <summary>The mountain lunch stop: chance when passing a venue, reach from the slope, minutes inside.</summary>
+        public float LunchChance = 0.35f;
+        public float LunchReachM = 30f;
+        public float LunchMinMinutes = 30f;
+        public float LunchMaxMinutes = 60f;
+
+        /// <summary>A slopeside party: chance to stop when passing, and the shortest stay.</summary>
+        public float PartyChance = 0.35f;
+        public float PartyMinMinutes = 45f;
+
+        /// <summary>The most a guest spends on one venue visit, by budget (Economy, Standard, Premium, Luxury).</summary>
+        public long[] VenueSpendCap = { 30, 60, 120, 250 };
         public float ArrivalMood = 3f;
 
         // --- lessons (game-play-ski-school-lessons design §2–§6) ---------------------------------------------------

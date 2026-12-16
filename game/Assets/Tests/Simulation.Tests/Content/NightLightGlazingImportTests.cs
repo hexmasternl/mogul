@@ -26,7 +26,9 @@ namespace Mogul.Tests.Content
             Models("Apartments", "Apartment_")
                 .Concat(Models("Hotels", "Hotel_"))
                 .Concat(Models("Lodging", "Lodging_"))
-                .Concat(Models("FoodAndDrink", "Venue_").Where(p => !p.Contains("Disco") && !p.Contains("Nightclub")))
+                .Concat(Models("FoodAndDrink", "Venue_").Where(p => !p.Contains("Disco") && !p.Contains("Nightclub")
+                    // no glass at all (game-play-food-drink-catalogue-expansion): nothing to tag
+                    && !p.Contains("SchnappsHuette") && !p.Contains("IglooBar") && !p.Contains("KaraokeBar")))
                 .ToArray();
 
         [Test]

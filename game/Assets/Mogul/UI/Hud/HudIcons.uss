@@ -53,6 +53,10 @@
     background-image: url("../../Content/UI/Icons/services.svg");
 }
 
+.hud-icon--food-drink {
+    background-image: url("../../Content/UI/Icons/food-drink.svg");
+}
+
 .hud-icon--build {
     background-image: url("../../Content/UI/Icons/build.svg");
 }

@@ -617,6 +617,71 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.RetailPresenter
   _runner: {fileID: 2088036624}
   _prefabs: {fileID: 11400000, guid: 334d65667f241fc4190314377c008250, type: 2}
+--- !u!1 &654223753
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 654223754}
+  - component: {fileID: 654223756}
+  - component: {fileID: 654223755}
+  m_Layer: 0
+  m_Name: Food and drink
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &654223754
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 654223753}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 697769849}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &654223755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 654223753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38db4f23d21dde348b6074c505dff1b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Tools::Mogul.Tools.FoodAndDrink.VenueBuildTool
+  _pickerAsset: {fileID: 9197481963319205126, guid: 3c9e01d336757c248aaed9b8da781047, type: 3}
+  _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
+  _prefabs: {fileID: 11400000, guid: ce19a5a515e67054bb7f09b98acadbbc, type: 2}
+  _marker: {fileID: 2100000, guid: af9c4a9a3c13890479b357520e6ea809, type: 2}
+  _runner: {fileID: 2088036624}
+  _camera: {fileID: 0}
+--- !u!114 &654223756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 654223753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 295f61c76aae2e142b54e3b57183cc6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.FoodAndDrink.VenuePresenter
+  _runner: {fileID: 2088036624}
+  _prefabs: {fileID: 11400000, guid: ce19a5a515e67054bb7f09b98acadbbc, type: 2}
 --- !u!1 &697769848
 GameObject:
   m_ObjectHideFlags: 0
@@ -661,6 +726,7 @@ Transform:
   - {fileID: 1598880676}
   - {fileID: 480895871}
   - {fileID: 1823677296}
+  - {fileID: 654223754}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &798493648

@@ -4,7 +4,7 @@ Run headless on visitors.blend (built by build_visitors.py):
     blender -b art/blender/characters/visitors/visitors.blend --factory-startup \
         --python art/blender/characters/visitors/animate_visitors.py -- [--no-render] [--fit-only]
 
-Authors the 20 clips as Actions on both rigs (`M_<Clip>` on VisitorRig_Male, `F_<Clip>` on VisitorRig_Female), saves
+Authors the 22 clips as Actions on both rigs (`M_<Clip>` on VisitorRig_Male, `F_<Clip>` on VisitorRig_Female), saves
 the blend, rewrites visitors_report.txt (with the loop check) and renders the review sheets.
 
 How a pose is made: every key is a small pose description in the RIDER FRAME (figure faces -Y, left is +X, metres
@@ -372,6 +372,31 @@ def run_board(turn=0, s=0.0):
     return board_side(fL=((0.25, -0.03, lift), (roll, 0, 0)), **body)
 
 
+def dance(s=0.0, up=0.0):
+    """Terrace party (game-play-food-drink-catalogue-expansion 6.3): hips sway to side s, knees dip when up is 0,
+    one arm raised high and the other at the shoulder, swapping with the sway. No gear."""
+    return pose(pelvis=(0.05 * s, 0, 0.88 + 0.05 * up), hips=(0, 0, 8 * s), chest=(2, -4 * s, -6 * s), head=(-4, 4 * s, 0),
+                fL=((0.13, -0.03, 0), (0, 0, -10)), fR=((-0.13, -0.03, 0), (0, 0, 10)),
+                hL=(0.30, -0.10, 1.55 + 0.20 * s), hR=(-0.30, -0.10, 1.55 - 0.20 * s),
+                eL=(0.8, 0.2, -0.4), eR=(-0.8, 0.2, -0.4))
+
+
+def dance_keys():
+    return [(0, dance(-1, 0)), (15, dance(0, 1)), (30, dance(1, 0)), (45, dance(0, 1)), (60, dance(-1, 0))]
+
+
+def drink(up=0.0, s=0.0):
+    """Terrace drink: relaxed stance, the right hand lifts a glass to the mouth and back; the left hangs. No gear."""
+    p = rest_stand(s)
+    p.update(head=(-6 * up, 0, 0), chest=(-2 * up, 0, 0),
+             hR=(-0.22 + 0.15 * up, -0.20 - 0.02 * up, 1.10 + 0.42 * up), gR=(0, 0, 90), eR=(-1, 0.3, -0.6))
+    return p
+
+
+def drink_keys():
+    return [(0, drink(0, -1)), (18, drink(1, -0.3)), (36, drink(1, 0.3)), (48, drink(0.2, 1)), (60, drink(0, -1))]
+
+
 def build_clips():
     c = {
         "Stand_Hold_Ski": (60, ["Skis_Carried"], loop3(stand_hold_ski(-1), stand_hold_ski(1))),
@@ -394,6 +419,8 @@ def build_clips():
         "Run_Straight_Board": (60, ["Board_OnFeet"], loop3(run_board(0, 0), run_board(0, 1))),
         "Run_Left_Board": (60, ["Board_OnFeet"], loop3(run_board(1, 0), run_board(1, 1))),
         "Run_Right_Board": (60, ["Board_OnFeet"], loop3(run_board(-1, 0), run_board(-1, 1))),
+        "Party_Dance": (60, [], dance_keys()),
+        "Party_Drink": (60, [], drink_keys()),
     }
     CLIPS.update(c)
     return c

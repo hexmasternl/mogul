@@ -103,24 +103,24 @@ namespace Mogul.Simulation.Visitors
                 {
                     if (!double.IsNaN(group.LeaveAt) && now >= group.LeaveAt && AllHome(group))
                     {
-                        (leaving ??= new List<int>()).Add(group.Id);
+                        // Back at the lot after 16:30: maybe one venue first (game-play-food-drink-catalogue-expansion design §5).
+                        if (!TryDayVenueStop(world, group, now))
+                        {
+                            (leaving ??= new List<int>()).Add(group.Id);
+                        }
                     }
 
                     continue;
                 }
 
-                // Evening: from 16:00 some stay guests visit one or two venues.
+                // Evening: from the lifts' closing hour stay guests plan their venues; more valley bars near home mean more of
+                // them go out and for more stops (game-play-food-drink-catalogue-expansion design §5).
                 if (hour >= Tuning.LiftHours.CloseHour && hour < Tuning.NightHour && group.EveningPlannedDay != day)
                 {
                     group.EveningPlannedDay = day;
                     foreach (var id in group.Members)
                     {
-                        var v = Registry.Find(id);
-                        if (world.Venues.Count > 0 && _agentRandom.NextFloat() < Tuning.EveningVenueChance)
-                        {
-                            v.VenuesLeft = _agentRandom.NextInt(Tuning.EveningVenuesMin, Tuning.EveningVenuesMax + 1);
-                            v.WaitUntil = now + _agentRandom.NextFloat(0f, 3600f);
-                        }
+                        PlanEvening(world, group, Registry.Find(id), now);
                     }
                 }
 
@@ -132,23 +132,10 @@ namespace Mogul.Simulation.Visitors
                         continue;
                     }
 
+                    // Leaving a venue is the venue step's (VisitorSystem.Venues.cs).
                     if (v.State == VisitorState.InAccommodation && v.VenuesLeft > 0 && v.WaitUntil <= now && hour >= Tuning.LiftHours.CloseHour)
                     {
-                        WalkToVenue(world, v);
-                    }
-                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.LessonPhase == LessonPhase.None
-                             && v.SalesPhase == 0 && v.ToiletPhase == 0 && v.WaitUntil <= now)
-                    {
-                        OnVenueLeft(v, now);
-                        v.VenuesLeft--;
-                        if (v.VenuesLeft > 0)
-                        {
-                            WalkToVenue(world, v);
-                        }
-                        else
-                        {
-                            WalkHome(world, v);
-                        }
+                        GoToEveningVenue(world, v, now);
                     }
                 }
             }
@@ -380,6 +367,9 @@ namespace Mogul.Simulation.Visitors
                 }
 
                 v.VenuesLeft = 0;
+                v.VenueStop = StopEvening;
+                v.VenueVisitsToday = 0;
+                v.StopSlopeId = -1;
                 v.RetailId = -1;
                 v.RetailPhase = 0;
                 v.SalesPhase = 0;
@@ -692,8 +682,7 @@ namespace Mogul.Simulation.Visitors
                     }
                     else if (v.WalkPurpose == ToVenue)
                     {
-                        v.State = VisitorState.InVenue;
-                        v.WaitUntil = t + _agentRandom.NextFloat(Tuning.VenueMinMinutes, Tuning.VenueMaxMinutes) * 60f;
+                        ArriveAtVenue(world, v, t);
                     }
                     else if (v.Node >= 0 && _network.Nodes[v.Node].Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot
                              && v.Node == HomeNode(v))
@@ -731,7 +720,13 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
+                    var alongBefore = v.Along;
                     v.Along += Tuning.SkiSpeed(PaceOf(v)) * dt;
+                    if (TryMountainStop(world, v, slope, alongBefore, t))
+                    {
+                        break; // a lunch stop or a party (game-play-food-drink-catalogue-expansion design §4, §6)
+                    }
+
                     if (v.Along >= slope.OfficialEnd)
                     {
                         // The run ends at the official end point; from there the visitor glides on (design §8).
@@ -1404,16 +1399,6 @@ namespace Mogul.Simulation.Visitors
             }
 
             Travel(v, _network.Edges[choice]);
-        }
-
-        private void WalkToVenue(IVisitorWorld world, Visitor v)
-        {
-            var venue = world.Venues[_agentRandom.NextInt(0, world.Venues.Count)];
-            v.VenueId = venue.Id;
-            v.State = VisitorState.Walking;
-            v.WalkPurpose = ToVenue;
-            v.WalkTarget = venue.Position;
-            v.Node = v.Edge = -1;
         }
 
         private void WalkHome(IVisitorWorld world, Visitor v)

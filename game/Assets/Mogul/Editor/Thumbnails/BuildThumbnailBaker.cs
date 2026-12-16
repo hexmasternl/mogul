@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using Mogul.Presentation.Buildings;
+using Mogul.Presentation.Buildings.FoodAndDrink;
 using Mogul.Presentation.Buildings.Lodging;
 using Mogul.Presentation.Buildings.Services;
 using Mogul.Presentation.Lifts.Tow;
@@ -56,6 +57,7 @@ namespace Mogul.Editor.Thumbnails
         private const string ServiceSetPath = Prefabs + "Buildings/Services/ServiceBuildingPrefabSet.asset";
         private const string SkiSchoolSetPath = Prefabs + "Services/SkiSchool/SkiSchoolPrefabSet.asset";
         private const string TowSetPath = Prefabs + "Lifts/Tow/TowLiftPrefabSet.asset";
+        private const string VenueSetPath = Prefabs + "Buildings/FoodAndDrink/VenuePrefabSet.asset";
 
         /// <summary>The <c>sky</c> token (Day) at the top of the background, <c>surface-300</c> at the bottom.</summary>
         private static readonly Color SkyTop = new Color32(0x9c, 0xc8, 0xee, 0xff);
@@ -277,6 +279,13 @@ namespace Mogul.Editor.Thumbnails
 
             var amenities = AssetDatabase.LoadAssetAtPath<AmenityPrefabSet>(AmenitySetPath);
             found = amenities != null ? Of(Safe(() => amenities.Get(id))) : null;
+            if (found != null)
+            {
+                return found;
+            }
+
+            var venues = AssetDatabase.LoadAssetAtPath<VenuePrefabSet>(VenueSetPath);
+            found = venues != null ? Of(Safe(() => venues.Get(id))) : null;
             if (found != null)
             {
                 return found;
