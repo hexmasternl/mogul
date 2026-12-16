@@ -81,14 +81,14 @@ namespace Mogul.Simulation.Session
             for (var i = 0; i < lifts.Count; i++)
             {
                 var id = lifts[i];
-                var carrying = !Mogul.Simulation.Visitors.LiftQueueStats.IsStopped(Visitors.QueueStats.WaitOf(id));
+                var carrying = Mogul.Simulation.Visitors.LiftQueueStats.IsNumber(Visitors.QueueStats.WaitOf(id));
                 Statistics.CountLiftMinutes(id, minutes, carrying);
             }
         }
 
         /// <summary>
         /// Whether the lifts are open (design §4): the resort open to the public, a season day (November to April) and
-        /// within the lift opening hours (lift opening to the homeward hour).
+        /// within the lift hours (opening to closing, 08:30 to 17:30; emptying after closing is not operating time).
         /// </summary>
         private bool LiftsOpenAt(long now)
         {
@@ -98,7 +98,7 @@ namespace Mogul.Simulation.Session
             }
 
             var hour = Mogul.Simulation.Visitors.VisitorSystem.HourOf(now);
-            return hour >= VisitorTuning.LiftOpenHour && hour < VisitorTuning.HomewardHour
+            return hour >= VisitorTuning.LiftHours.OpenHour && hour < VisitorTuning.LiftHours.CloseHour
                 && Mogul.Simulation.Visitors.VisitorSystem.IsSeasonDay(Mogul.Simulation.Visitors.VisitorSystem.DayOf(now));
         }
 

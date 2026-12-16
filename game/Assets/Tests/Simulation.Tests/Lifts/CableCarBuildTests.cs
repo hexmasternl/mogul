@@ -110,6 +110,7 @@ namespace Mogul.Tests.Lifts
         public void BuiltCableCar_RunsInTheSession()
         {
             var session = Session();
+            LiftHoursOperationTests.InsideLiftHours(session); // a new game starts at 08:00, before the lifts open
             var car = Build(session).CableCar;
             session.Advance(150.0);
             Assert.AreEqual(CableCarPhase.Travel, car.State.Phase, "dwelled, then left");

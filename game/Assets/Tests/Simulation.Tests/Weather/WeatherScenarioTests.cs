@@ -71,7 +71,9 @@ namespace Mogul.Tests.Weather
             }
 
             Assert.That(changes, Is.InRange(2, 10), "the weather changes in multi-day spells");
-            Assert.Greater(session.SnowDepths.TopCm, startTop + 10f, "snow built up at the top");
+            // The depths settle and melt now (game-ui-hud-updates 2.3): compare with what settling alone would leave.
+            var settledOnly = startTop * Math.Pow(1.0 - session.Balance.Snow.SettleFractionPerHour, 14 * 24);
+            Assert.Greater(session.SnowDepths.TopCm, settledOnly + 10.0, "snow built up at the top");
             Assert.Greater(forecastChecks, 10);
             Assert.AreEqual(0, forecastMisses, "tomorrow's forecast is within the ±1 °C day-1 error");
 

@@ -215,7 +215,7 @@ def lounge_bar(lod):
         gable_wall(bm, tags, 0.0, roof["cy"], a, y1 - split, 4.4, ridge, "x", swatch="timber-dark")
     # Glass front: stone floor, warm-lit glazing, slim frames, flat roof with a lit fascia strip.
     box(bm, tags, (x0, y0, 0.0), (x1, split, 0.2), "stone")
-    box(bm, tags, (x0 + 0.1, y0 + 0.1, 0.2), (x1 - 0.1, split, 3.0), "window")
+    box(bm, tags, (x0 + 0.1, y0 + 0.1, 0.2), (x1 - 0.1, split, 3.0), "glass")
     v.flat_roof(bm, tags, cap, cap_tags, x0, y0, x1, split + 0.3, 3.0, swatch="timber-dark")
     box(bm, tags, (x0 - 0.02, y0 - 0.02, 2.88), (x1 + 0.02, y0 + 0.08, 3.0), "lit-warm")
     if d:

@@ -141,7 +141,7 @@ namespace Mogul.Simulation.Visitors
         private bool TryWalkToRental(IVisitorWorld world, Visitor v, long t)
         {
             var day = DayOf(t);
-            if (!NeedsRental(v, day) || HourOf(t) >= Tuning.HomewardHour)
+            if (!NeedsRental(v, day) || HourOf(t) >= Tuning.LiftHours.CloseHour)
             {
                 return false;
             }
@@ -208,7 +208,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             var hour = HourOf(now);
-            var open = hour >= Tuning.LiftOpenHour && hour < Tuning.HomewardHour;
+            var open = hour >= Tuning.LiftHours.EarlyQueueHour && hour < Tuning.LiftHours.CloseHour; // from early queueing to closing (game-play-lift-opening-hours)
             var retail = world.Retail;
             foreach (var pair in _rentalLines)
             {
@@ -256,7 +256,7 @@ namespace Mogul.Simulation.Visitors
                 {
                     LeaveRetail(world, v, now);
                 }
-                else if (v.RetailPhase == 1 && (now - v.RetailSince >= RentalWaitLimitSeconds || !open && hour >= Tuning.HomewardHour))
+                else if (v.RetailPhase == 1 && (now - v.RetailSince >= RentalWaitLimitSeconds || !open && hour >= Tuning.LiftHours.CloseHour))
                 {
                     v.WentWithoutDay = day;
                     RentalRefused?.Invoke(v.RetailId, v.Id, RentalRefusal.Full);

@@ -187,6 +187,21 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
             Apply();
         }
 
+        private uint _nightLights;
+
+        /// <summary>The packed night-light class and seed (renderer user value); 0 = unlit (previews, galleries).</summary>
+        public uint NightLights => _nightLights;
+
+        /// <summary>
+        /// Gives this built building its night lights (game-play-building-night-lights design D2): the class and seed go into
+        /// the user value of every renderer, once, when it is spawned. Previews never call this, so they stay dark.
+        /// </summary>
+        public void SetNightLights(uint userValue)
+        {
+            _nightLights = userValue;
+            Lighting.NightLightRenderers.Apply(gameObject, userValue);
+        }
+
         public void SetSnowLevel(BuildingSnowLevel level)
         {
             _depthLevel = level;

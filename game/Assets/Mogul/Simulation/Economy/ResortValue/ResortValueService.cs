@@ -88,7 +88,7 @@ namespace Mogul.Simulation.Economy.ResortValue
                     _calculator = new ResortValueCalculator(Tuning);
                     var features = _session.Features;
                     var pistes = new SessionPisteSource(_session.SlopeNetwork);
-                    var lifts = new LiftRegistrySupply(_session.Lifts);
+                    var lifts = new LiftRegistrySupply(_session.Lifts, ClosedForHours);
                     _calculator.Register(new LiftServiceProvider(lifts, () => _session.Visitors?.QueueStats.AverageWaitYesterday, features));
                     _calculator.Register(new AccommodationProvider(Beds(), features));
                     _calculator.Register(new TerrainProvider(pistes, features));
@@ -239,6 +239,10 @@ namespace Mogul.Simulation.Economy.ResortValue
             return provider.Describe();
         }
 
+        /// <summary>A lift that only stands still outside the lift hours still counts for Lift service.</summary>
+        private bool ClosedForHours(int liftId) =>
+            _session.OperatingStateOf(liftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours;
+
         private long Signature()
         {
             unchecked
@@ -247,19 +251,19 @@ namespace Mogul.Simulation.Economy.ResortValue
                 var lifts = _session.Lifts;
                 foreach (var l in lifts.TowLifts)
                 {
-                    h = h * 31 + l.Id * 2 + (l.State.Running ? 1 : 0);
+                    h = h * 31 + l.Id * 2 + (l.State.Running || ClosedForHours(l.Id) ? 1 : 0);
                     h = h * 31 + (long)(l.Capacity * 10f);
                 }
 
                 foreach (var l in lifts.ChairLifts)
                 {
-                    h = h * 31 + 1000 + l.Id * 2 + (l.State.Running ? 1 : 0);
+                    h = h * 31 + 1000 + l.Id * 2 + (l.State.Running || ClosedForHours(l.Id) ? 1 : 0);
                     h = h * 31 + (long)(l.Capacity * 10f);
                 }
 
                 foreach (var l in lifts.DetachableLifts)
                 {
-                    h = h * 31 + 2000 + l.Id * 2 + (l.State.Running ? 1 : 0);
+                    h = h * 31 + 2000 + l.Id * 2 + (l.State.Running || ClosedForHours(l.Id) ? 1 : 0);
                     h = h * 31 + (long)(l.Capacity * 10f);
                 }
 

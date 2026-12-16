@@ -367,7 +367,11 @@ The season summary shows the expected off-season costs, so the player knows how 
 
 ## 11. A first season, roughly
 
-An example to check that the numbers make sense: the **reference first resort** of the first balance pass (game-economy-balance-parameters). It has two 400 m Button lifts, a 640 m T-bar, four 600 m slopes and day visitors only. The edit-mode tests `EconomyBalanceTests` and `FirstResortPlayThroughTests` work these numbers out from `balance.json` and fail when a change breaks the targets.
+An example to check that the numbers make sense: the **reference starter resort** (starter-resort-economy, game-economy-early-game-balance). It is defined once, in `StarterResort.Reference` (editor assembly, `Mogul.Editor.Balance`): two Button lifts of about 400 m, a T-bar of about 640 m and four slopes of about 600 m on the lower slopes of the shipped map, a default Parking lot (60 spaces, 150 day visitors a day) on a 45 m road off the main road, a Lift pass office, a Small Regular apartment (6 beds) and one mechanic (hired at a maintenance garage, which is free), at default prices with research None. The mountain road's switchbacks cross the start area, so the three lifts run diagonally, 40° west of north.
+
+### On paper
+
+The edit-mode tests `EconomyBalanceTests` and `FirstResortPlayThroughTests` work these numbers out from `balance.json` and fail when a change breaks the targets.
 
 | | Amount |
 | --- | --- |
@@ -375,19 +379,48 @@ An example to check that the numbers make sense: the **reference first resort** 
 | Two Button lifts, 400 m, 20 trees each | −Tl 262,000 |
 | T-bar, 640 m, 20 trees | −Tl 363,000 |
 | Four slopes, 600 m | −Tl 208,000 |
-| **Left after building** | **Tl 1,167,000** (the resort costs 42 % of the start; the target is at most 60 %) |
+| **Left after the lifts and slopes** | **Tl 1,167,000** (they cost 42 % of the start; the target is at most 60 %) |
 | A day: 100 day visitors × Tl 45 pass | +Tl 4,500 |
-| A day: the three lifts for 24 game hours, one mechanic | −Tl 2,390 |
-| **A day's result** | **+Tl 2,110**, so the balance grows |
+| A day: the three lifts for the 9 opening hours (08:30–17:30, `lift-opening-hours`) | −Tl 810 |
+| A day: apartment, pass office, 60 parking spaces and the 45 m road for 24 game hours | −Tl 768 |
+| A day: one mechanic | −Tl 230 |
+| **A day's result** | **+Tl 2,692**; the running costs (Tl 1,808) are 40 % of the passes' income |
 
-The targets:
+The paper targets (`balance-parameters` "First balance targets"):
 
-- The reference resort costs at most 60 % of the start.
-- Its daily running costs stay below 100 day passes at the default price.
+- The reference resort's lifts and slopes cost at most 60 % of the start.
+- The starter resort's daily running costs (lifts for the opening hours, buildings, lot and road for 24 hours, one mechanic) are at most 60 % of 100 day passes at the default price.
 - A 1,000 m Double costs at least a quarter of the start (Tl 1,300,000).
 - A 1,500 m Detachable Quad costs more than the start (Tl 7,350,000), so it stays a goal.
 
-The old prices took about 81 % of the start for the same resort and cost more to run than 100 passes brought in. This is a starting point for balancing, not a promise. Whether the simulated visitors bring about 100 pass buyers a day to a resort this size still needs a playtest.
+The old prices took about 81 % of the start for the same lifts and slopes and cost more to run than the target allows.
+
+### Simulated
+
+`StarterResortRun` builds the starter resort on the shipped map through the player's build commands (the whole resort costs Tl 1,379,000, 69 % of the start; the target is at most 80 %), opens it on 1 November 2026 and runs the real simulation headless to 30 April 2027 with no player actions, at a fixed 0.5 s step (about 4 minutes). Developers run it with **Mogul ▸ Balance ▸ Run starter resort season**, which writes `Logs/starter-resort-<timestamp>.csv`: a row per day with every finance category, the result, the balance, day visitors, stay guests, turned-away visitors and reputation, the season totals and the targets. The tests are `StarterResortSeasonTests` (category `Balance`) and, in the regular suite, a 14-day January slice.
+
+With the shipped values (arrival share 0.24, catchment 600, see [visitors.md](visitors.md)):
+
+| Season, 1 Nov 2026 – 30 Apr 2027 | Amount |
+| --- | --- |
+| Lift passes | +Tl 1,246,510 |
+| Accommodation | +Tl 24,480 |
+| Parking fees | +Tl 18,542 |
+| Running costs | −Tl 296,081 |
+| Wages | −Tl 41,630 |
+| **Result, construction excluded** | **+Tl 951,821** (about Tl 5,000 a day) |
+
+The resort fills its lot almost every day (150 day visitors, more turned away) and reputation climbs from 20 to about 46 by the end of January. The biggest running costs are the T-bar (Tl 68,000), the apartment (Tl 65,000, more than its Tl 24,000 of nightly income), the two Button lifts (Tl 43,000–46,000 each), the mechanic, the lot and road (Tl 39,000) and the pass office (Tl 35,000).
+
+The simulated targets, in `StarterResortTargets` so a playtest can tighten them in one place:
+
+| Target | Required | Measured |
+| --- | --- | --- |
+| Season income ÷ (running costs + wages) | at least 1.5 | 3.82 |
+| Days 15 Dec – 15 Mar with a positive result | at least 75 % | 100 % |
+| Season result | below a 1,000 m Double (Tl 1,300,000) | Tl 951,821 |
+
+The targets describe a passive player; an active one should do better. The values were measured, not tuned: the shipped values already meet the targets, and the starter resort's income is capped by its one lot, so its first expansion is more parking.
 
 ## 12. MVP scope
 

@@ -30,6 +30,17 @@ namespace Mogul.Tests.Economy
             CollectionAssert.AreEqual(new[] { 1_000L, 100L, 10L }, b.RoundingSteps.Select(s => s.StepTaler).ToArray());
         }
 
+        /// <summary>game-ui-hud-updates 2.1: the snow depth rates sit in the balance file.</summary>
+        [Test]
+        public void ShippedFile_HasTheSnowDepthRates()
+        {
+            var b = Shipped();
+            Assert.AreEqual(0.15, b.Snow.MeltCmPerDegreeHour, 1e-9);
+            Assert.AreEqual(0.0005, b.Snow.SettleFractionPerHour, 1e-9);
+            CollectionAssert.IsEmpty(b.Snow.Problems());
+            CollectionAssert.IsNotEmpty(new SnowBalance(-0.1, 1.0).Problems(), "negative melt and a whole-depth settling are problems");
+        }
+
         [TestCase("lift.tow.button", 40_000, 120, 25)]
         [TestCase("lift.tow.tbar", 100_000, 250, 40)]
         [TestCase("lift.chair.double", 300_000, 700, 90)]

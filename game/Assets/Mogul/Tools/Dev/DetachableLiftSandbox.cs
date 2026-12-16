@@ -101,6 +101,12 @@ namespace Mogul.Tools.Dev
             }
 
             session.Speed.Select(Mogul.Simulation.Session.GameSpeed.Play); // a dev sandbox has no speed controls: the lifts run at once
+            // ... and inside the lift opening hours (game-play-lift-opening-hours): 10:00 on the start day.
+            var ten = Mogul.Simulation.Visitors.VisitorSystem.At(Mogul.Simulation.Visitors.VisitorSystem.DayOf(session.Calendar.GameSeconds), 10.0);
+            if (session.Calendar.GameSeconds < ten)
+            {
+                session.Calendar.Set(ten);
+            }
 
             var obstacles = new List<TowObstacle>();
             var trees = new List<int>();

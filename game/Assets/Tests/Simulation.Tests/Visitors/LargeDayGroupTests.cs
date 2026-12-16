@@ -48,8 +48,8 @@ namespace Mogul.Tests.Visitors
             Assert.That(lockers, Is.InRange(1, 8), "lockers are rented, at most one each");
             Assert.AreEqual(8, system.DayVisitorsAt(world.ParkingLotList[0].Id, Day));
 
-            VisitorSim.Run(system, world, At(15.0), At(19.0));
-            Assert.IsNull(system.Registry.FindGroup(group.Id), "the group has left by 19:00");
+            VisitorSim.Run(system, world, At(15.0), At(20.5));
+            Assert.IsNull(system.Registry.FindGroup(group.Id), "the group has left by 20:30 (it leaves between 17:30 and 19:00)");
         }
     }
 }

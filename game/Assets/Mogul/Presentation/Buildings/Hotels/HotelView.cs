@@ -133,6 +133,21 @@ namespace Mogul.Presentation.Buildings.Hotels
             return result;
         }
 
+        private uint _nightLights;
+
+        /// <summary>The packed night-light class and seed (renderer user value); 0 = unlit (previews, galleries).</summary>
+        public uint NightLights => _nightLights;
+
+        /// <summary>
+        /// Gives this built building its night lights (game-play-building-night-lights design D2): the class and seed go into
+        /// the user value of every renderer, once, when it is spawned. Previews never call this, so they stay dark.
+        /// </summary>
+        public void SetNightLights(uint userValue)
+        {
+            _nightLights = userValue;
+            Lighting.NightLightRenderers.Apply(gameObject, userValue);
+        }
+
         public void SetSnowLevel(BuildingSnowLevel level)
         {
             _depthLevel = level;
@@ -196,6 +211,10 @@ namespace Mogul.Presentation.Buildings.Hotels
             // not its largest extent, or a 156 m wide slab keeps LOD0 far into the distance.
             _group.size = _meshes.Body[0].bounds.size.y;
             Apply();
+            if (_nightLights != 0u)
+            {
+                Lighting.NightLightRenderers.Apply(gameObject, _nightLights);
+            }
         }
 
         private void EnsureRenderers()

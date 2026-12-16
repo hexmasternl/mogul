@@ -37,8 +37,20 @@ namespace Mogul.Simulation.Economy.ResortValue
     public sealed class LiftRegistrySupply : ILiftSupplySource
     {
         private readonly LiftRegistry _lifts;
+        private readonly Func<int, bool> _closedForHours;
 
-        public LiftRegistrySupply(LiftRegistry lifts) => _lifts = lifts;
+        /// <param name="closedForHours">
+        /// Whether a lift only stands still because it is outside the lift hours (game-play-lift-opening-hours):
+        /// such a lift still counts with its capacity, so the value does not drop every evening.
+        /// </param>
+        public LiftRegistrySupply(LiftRegistry lifts, Func<int, bool> closedForHours = null)
+        {
+            _lifts = lifts;
+            _closedForHours = closedForHours;
+        }
+
+        /// <summary>Whether the lift counts: running, or only closed for the lift hours.</summary>
+        public bool Counts(int liftId, bool running) => running || _closedForHours != null && _closedForHours(liftId);
 
         public LiftSupply Supply(ResortValueTuning tuning)
         {
@@ -47,17 +59,17 @@ namespace Mogul.Simulation.Economy.ResortValue
             var count = 0;
             foreach (var lift in _lifts.TowLifts)
             {
-                Add(lift.State.Running ? lift.Capacity : 0f, tuning.ComfortDrag, ref pph, ref weighted, ref count);
+                Add(Counts(lift.Id, lift.State.Running) ? lift.Capacity : 0f, tuning.ComfortDrag, ref pph, ref weighted, ref count);
             }
 
             foreach (var lift in _lifts.ChairLifts)
             {
-                Add(lift.State.Running ? lift.Capacity : 0f, tuning.ComfortFixedChair, ref pph, ref weighted, ref count);
+                Add(Counts(lift.Id, lift.State.Running) ? lift.Capacity : 0f, tuning.ComfortFixedChair, ref pph, ref weighted, ref count);
             }
 
             foreach (var lift in _lifts.DetachableLifts)
             {
-                Add(lift.State.Running ? lift.Capacity : 0f, tuning.ComfortDetachable, ref pph, ref weighted, ref count);
+                Add(Counts(lift.Id, lift.State.Running) ? lift.Capacity : 0f, tuning.ComfortDetachable, ref pph, ref weighted, ref count);
             }
 
             return new LiftSupply(pph, pph > 0f ? weighted / pph : 0f, count);

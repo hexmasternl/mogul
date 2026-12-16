@@ -30,6 +30,10 @@
                     <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
                         <ui:VisualElement name="hud-top-left" class="hud-slot hud-slot--left hud-slot--stack" picking-mode="Ignore">
                             <ui:VisualElement name="hud-top-left-row" class="hud-top-left-row" picking-mode="Ignore">
+                                <!-- Home button (game-ui-hud-updates design §3): asks before returning to the main menu. -->
+                                <ui:Button name="home" tooltip="Main menu" class="mogul-button hud-round-button home-button">
+                                    <ui:VisualElement class="hud-icon hud-icon--home hud-round-button__icon" picking-mode="Ignore" />
+                                </ui:Button>
                                 <ui:VisualElement name="money-pill" class="hud-pill">
                                     <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
@@ -159,11 +163,10 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="build-tool-layer" class="build-tool-layer" picking-mode="Ignore" />
-                <!-- Bottom bar: Main menu left, Build (with its row above) centre, right kept free for the debug stack. -->
+                <!-- Bottom bar: the Overlays button left, Build (with its row above) centre, right kept free for the debug stack.
+                     The Main menu button moved to the round Home button top left (game-ui-hud-updates). -->
                 <ui:VisualElement name="hud-bottom" class="hud-bottom" picking-mode="Ignore">
-                    <ui:VisualElement name="hud-bottom-left" class="hud-slot hud-slot--left hud-bottom__side" picking-mode="Ignore">
-                        <ui:Button name="main-menu" text="Main menu" class="mogul-button game-hud__main-menu" />
-                    </ui:VisualElement>
+                    <ui:VisualElement name="hud-bottom-left" class="hud-slot hud-slot--left hud-bottom__side" picking-mode="Ignore" />
                     <ui:VisualElement name="hud-bottom-centre" class="hud-bottom__centre" picking-mode="Ignore">
                         <!-- Build menu (spec build-menu): the row folds up above the Build button. -->
                         <ui:VisualElement name="build-group" class="build-group" picking-mode="Ignore">

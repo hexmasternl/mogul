@@ -66,7 +66,7 @@ namespace Mogul.Simulation.Visitors
                 return true;
             }
 
-            return VenueHours.Admits(venue.Design, HourOf(now), venue.Connected, IsSeasonDay(DayOf(now)), Tuning.LiftOpenHour);
+            return VenueHours.Admits(venue.Design, HourOf(now), venue.Connected, IsSeasonDay(DayOf(now)), Tuning.LiftHours.OpenHour);
         }
 
         private void RefreshVenues(IVisitorWorld world)
@@ -390,7 +390,7 @@ namespace Mogul.Simulation.Visitors
                 // listed (a test seating a visitor) keeps the old rule: leave when the visit is over.
                 var gone = !_venueById.TryGetValue(v.VenueId, out var venue) && _venuesSeen.Contains(v.VenueId);
                 // Guests already inside finish their visit even if the venue lost its slope to the valley (design §6).
-                var closed = !gone && venue.HasDesign && !VenueHours.IsOpen(venue.Design, hour, true, season, Tuning.LiftOpenHour);
+                var closed = !gone && venue.HasDesign && !VenueHours.IsOpen(venue.Design, hour, true, season, Tuning.LiftHours.OpenHour);
                 if (gone || closed || v.WaitUntil <= now)
                 {
                     (leaving ??= new List<Visitor>()).Add(v);

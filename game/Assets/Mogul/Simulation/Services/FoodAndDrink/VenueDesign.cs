@@ -117,6 +117,9 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         /// <summary>Indoor and terrace places together: the venue's capacity.</summary>
         public int Capacity => IndoorPlaces + TerracePlaces;
 
+        /// <summary>The night-light rule this design follows (mountain venue, valley dancing or valley venue).</summary>
+        public Lighting.NightLightClass LightClass => Lighting.NightLightRules.ClassOf(this);
+
         public bool HasTerrace => TerraceShape != VenueTerraceShape.None && TerraceDepth > 0f;
 
         /// <summary>

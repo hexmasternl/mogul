@@ -190,7 +190,7 @@ namespace Mogul.Tests
             AssertNoOverlap(frame, Hud.GoalsPill.worldBound, "Goals pill");
             AssertNoOverlap(frame, GameUi.SpeedControls.Root.worldBound, "speed controls");
             AssertNoOverlap(frame, GameUi.BuildMenu.BuildButton.worldBound, "Build button");
-            AssertNoOverlap(frame, Hud.MainMenuButton.worldBound, "Main menu button");
+            AssertNoOverlap(frame, Hud.HomeButton.worldBound, "Home button");
 
             var last = Panel.UpcomingGroup[Panel.UpcomingGroup.childCount - 1];
             Panel.Body.ScrollTo(last);

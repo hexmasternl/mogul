@@ -144,6 +144,18 @@ namespace Mogul.Simulation.Session
         /// <summary>The visitors, their prices, income and agents (game-play-visitor-spawning).</summary>
         public VisitorSystem Visitors { get; } = new VisitorSystem { CarsChooseLots = true };
 
+        /// <summary>
+        /// The visitors present in the resort now, guests in their accommodation included (game-ui-hud-updates design §1).
+        /// Counted on every read; allocates nothing.
+        /// </summary>
+        public int VisitorsInResort => Visitors.Registry.CountPresent();
+
+        /// <summary>
+        /// The visitors on the slopes now: skiing, queueing for or riding a lift, or in a lesson on the snow
+        /// (game-ui-hud-updates design §1). Counted on every read; allocates nothing.
+        /// </summary>
+        public int VisitorsOnSlopes => Visitors.Registry.CountOnSlopes();
+
         /// <summary>Raised with the new state when <see cref="SetOpenToPublic"/> opened or closed the resort.</summary>
         public event Action<bool> ResortOpenChanged;
 

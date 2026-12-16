@@ -83,6 +83,13 @@ namespace Mogul.Tests.Infrastructure
             var end = route.IndexOf(lot.EntryRoadEnd);
             Assert.GreaterOrEqual(end, 0, "the route reaches the end of the entry road");
             Assert.AreEqual(lot.Entrance, route[end + 1], "then the entry road and ramp to the entrance");
+            var inLot = lot.InLotRoute(0);
+            Assert.AreEqual(end + 1 + inLot.Count, route.Count, "then the straight in-lot legs (game-play-parked-car-bays D3)");
+            for (var i = 0; i < inLot.Count; i++)
+            {
+                Assert.AreEqual(inLot[i], route[end + 1 + i]);
+            }
+
             Assert.AreEqual(lot.BayPosition(0), route[route.Count - 1]);
         }
     }

@@ -75,7 +75,7 @@ namespace Mogul.Tests
             var money = Game.BalanceTaler;
 
             // Save via the Main menu and continue.
-            Click(GameUi.MainMenuButton, touch);
+            yield return ClickMainMenu(touch);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "the main menu", 1200);
             yield return null;
             Click(Q("continue"), touch);

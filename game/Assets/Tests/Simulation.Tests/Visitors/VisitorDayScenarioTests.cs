@@ -13,7 +13,7 @@ namespace Mogul.Tests.Visitors
     /// <summary>
     /// A game day from 06:00 to 21:00 on the real session (game-play-visitor-spawning 8.1): a hotel, a parking lot, the
     /// save world's T-bar and a slope from its top back to its queue. Guests leave the hotel, ride and ski, stop at
-    /// 16:00 and head home; day visitors are gone after the 21:00 night; the balance takes the accommodation and pass income.
+    /// 17:30 (the lifts' closing time) and head home; day visitors are gone after the 21:00 night; the balance takes the accommodation and pass income.
     /// </summary>
     public sealed class VisitorDayScenarioTests
     {
@@ -51,14 +51,19 @@ namespace Mogul.Tests.Visitors
             var rode = new HashSet<int>();
             var skied = new HashSet<int>();
             var outAt1130 = 0;
-            var queuedAt16 = new HashSet<int>();
-            var joinedAfter16 = new HashSet<int>();
+            var queuedAtClosing = new HashSet<int>();
+            var joinedAfterClosing = new HashSet<int>();
             var dayVisitorsSeen = new HashSet<int>();
             var dayGroupsAt1801 = -1;
             var outsideAt1830 = -1;
             RunUntil(session, VisitorSystem.At(day, 21.05), t =>
             {
                 var hour = VisitorSystem.HourOf(t);
+                if (hour >= 9.0 && hour < 10.0)
+                {
+                    hourly = System.Math.Max(hourly, session.RunningCostPerHourTaler()); // the lifts run from 08:30 (lift-opening-hours)
+                }
+
                 foreach (var v in session.Visitors.Registry.All)
                 {
                     if (v.State == VisitorState.Riding)
@@ -78,14 +83,14 @@ namespace Mogul.Tests.Visitors
                 }
 
                 var queued = session.Visitors.Queues.Values.SelectMany(q => q).ToList();
-                // A step spans several game seconds: whoever queued within the step that reached 16:00 counts as before.
-                if (hour < 16.01)
+                // A step spans several game seconds: whoever queued within the step that reached 17:30 counts as before.
+                if (hour < 17.51)
                 {
-                    queuedAt16.UnionWith(queued);
+                    queuedAtClosing.UnionWith(queued);
                 }
                 else
                 {
-                    joinedAfter16.UnionWith(queued.Where(id => !queuedAt16.Contains(id)));
+                    joinedAfterClosing.UnionWith(queued.Where(id => !queuedAtClosing.Contains(id)));
                 }
 
                 if (outAt1130 == 0 && hour >= 11.5)
@@ -107,7 +112,7 @@ namespace Mogul.Tests.Visitors
             Assert.Greater(outAt1130, 0, "guests left the hotel in the morning");
             Assert.Greater(rode.Count, 0, "they rode the T-bar");
             Assert.Greater(skied.Count, 0, "and skied down");
-            Assert.AreEqual(0, joinedAfter16.Count, "nobody joins a queue after 16:00");
+            Assert.AreEqual(0, joinedAfterClosing.Count, "nobody joins a queue after 17:30");
             Assert.Greater(dayVisitorsSeen.Count, 0, "day visitors came to the lot");
             // Movement runs in real time (game-play-real-time-motion): a ride takes game hours, so visitors still out after
             // 18:00 are normal; the 21:00 night sweep sends everyone home and the day visitors away.

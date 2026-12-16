@@ -81,7 +81,7 @@ namespace Mogul.Simulation.Visitors
                 // Going out (stay guests at their start time, day visitors on arrival), only with a ski loop.
                 if (!double.IsNaN(group.GoOutAt) && group.GoOutAt <= now)
                 {
-                    if (hour >= Tuning.HomewardHour || hour >= Tuning.NightHour)
+                    if (hour >= Tuning.LiftHours.CloseHour || hour >= Tuning.NightHour)
                     {
                         group.GoOutAt = double.NaN;
                     }
@@ -113,9 +113,9 @@ namespace Mogul.Simulation.Visitors
                     continue;
                 }
 
-                // Evening: from 16:00 stay guests plan their venues; more valley bars near home mean more of them go out
-                // and for more stops (game-play-food-drink-catalogue-expansion design §5).
-                if (hour >= Tuning.HomewardHour && hour < Tuning.NightHour && group.EveningPlannedDay != day)
+                // Evening: from the lifts' closing hour stay guests plan their venues; more valley bars near home mean more of
+                // them go out and for more stops (game-play-food-drink-catalogue-expansion design §5).
+                if (hour >= Tuning.LiftHours.CloseHour && hour < Tuning.NightHour && group.EveningPlannedDay != day)
                 {
                     group.EveningPlannedDay = day;
                     foreach (var id in group.Members)
@@ -133,7 +133,7 @@ namespace Mogul.Simulation.Visitors
                     }
 
                     // Leaving a venue is the venue step's (VisitorSystem.Venues.cs).
-                    if (v.State == VisitorState.InAccommodation && v.VenuesLeft > 0 && v.WaitUntil <= now && hour >= Tuning.HomewardHour)
+                    if (v.State == VisitorState.InAccommodation && v.VenuesLeft > 0 && v.WaitUntil <= now && hour >= Tuning.LiftHours.CloseHour)
                     {
                         GoToEveningVenue(world, v, now);
                     }
@@ -240,7 +240,7 @@ namespace Mogul.Simulation.Visitors
             {
                 group.GoOutAt = HourOf(now) >= Tuning.LateArrivalHour
                     ? double.NaN
-                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftOpenHour, Tuning.GoOutLatestHour)));
+                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftHours.EarlyQueueHour, Tuning.GoOutLatestHour)));
             }
 
             GroupArrived?.Invoke(group);
@@ -766,7 +766,7 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
-            var homeward = HourOf((long)t) >= Tuning.HomewardHour || DayEnded(v, DayOf((long)t));
+            var homeward = HourOf((long)t) >= Tuning.LiftHours.CloseHour || DayEnded(v, DayOf((long)t));
             if (!homeward && v.Kind == VisitorKind.DayVisitor)
             {
                 var g = Registry.FindGroup(v.GroupId);
@@ -829,7 +829,7 @@ namespace Mogul.Simulation.Visitors
             switch (node.Kind)
             {
                 case NetworkNodeKind.LiftBase:
-                    if (LiftUsable(node.RefId, v.Skill))
+                    if (LiftUsable(node.RefId, v.Skill) && QueuesOpenAt(t))
                     {
                         Join(v, node.RefId);
                         Way(v);
@@ -1003,7 +1003,7 @@ namespace Mogul.Simulation.Visitors
                     continue;
                 }
 
-                var cost = e.Length / speed + (wait == LiftQueueStats.Stopped ? StoppedCostSeconds : wait * 60.0);
+                var cost = e.Length / speed + (!LiftQueueStats.IsNumber(wait) ? StoppedCostSeconds : wait * 60.0);
                 if (cost < bestCost - 1e-6
                     || (math.abs(cost - bestCost) <= 1e-6 && (e.Length < bestLength || (e.Length == bestLength && to.RefId < bestRef))))
                 {

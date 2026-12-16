@@ -84,6 +84,57 @@ namespace Mogul.Tests.Infrastructure
             }
         }
 
+        /// <summary>parking-lots "Car on a drawn bay" (game-play-parked-car-bays 1.2): one drawn bay per space, each car bay between its two side lines.</summary>
+        [Test]
+        public void EveryCarBay_IsADrawnBay([Values(0f, 15f, 45f, 90f)] float yaw, [Values(20f, 45f, 150f)] float width)
+        {
+            var field = BumpyField();
+            var size = new float2(width, width == 150f ? 60f : 25f);
+            var lot = new BuiltParkingLot(1, new float2(200f, 200f), yaw, size, width > 60f ? "parking-lot-large" : null);
+            var view = ParkingLotView.Create(null, "lot");
+            try
+            {
+                view.Build(field, lot.Centre, yaw, size);
+                Assert.AreEqual(lot.Spaces, view.BayCount, "one drawn bay per space");
+
+                // Each side line is a quad of 4 vertices; its middle in the ground plane is the mean of the 4.
+                var verts = view.LinesMesh.vertices;
+                Assert.AreEqual(0, verts.Length % 4);
+                var mids = new System.Collections.Generic.List<float2>();
+                for (var v = 0; v < verts.Length; v += 4)
+                {
+                    var sum = verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3];
+                    mids.Add(new float2(sum.x, sum.z) * 0.25f);
+                }
+
+                var layout = lot.Layout;
+                var across = math.normalize(Mogul.Simulation.Services.ServiceBuildingPlacement.ToWorld(lot.Centre, yaw, new float2(1f, 0f)) - lot.Centre);
+                bool Drawn(float2 p)
+                {
+                    foreach (var m in mids)
+                    {
+                        if (math.distance(m, p) < 0.01f)
+                        {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+
+                for (var b = 0; b < lot.Spaces; b++)
+                {
+                    var bay = lot.BayPosition(b);
+                    Assert.IsTrue(Drawn(bay - across * layout.CellX * 0.5f), $"bay {b}: a side line on its left");
+                    Assert.IsTrue(Drawn(bay + across * layout.CellX * 0.5f), $"bay {b}: a side line on its right");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(view.gameObject);
+            }
+        }
+
         [Test]
         public void OverTheRamp_CarsClimbFromTheRoadToTheSurface()
         {
@@ -97,7 +148,8 @@ namespace Mogul.Tests.Infrastructure
             var bay = lot.BayPosition(5);
             Assert.AreEqual(surface.SurfaceAltitudeAt(bay), surface.DriveAltitudeAt(bay), 1e-3f, "a car stands in its bay at surface height");
 
-            var route = new System.Collections.Generic.List<float2> { roadEnd, lot.Entrance, bay };
+            var route = new System.Collections.Generic.List<float2> { roadEnd };
+            route.AddRange(lot.InLotRoute(5)); // the entrance and the straight legs into bay 5
             var length = Mogul.Simulation.Infrastructure.RoadNetwork.LengthOf(route);
             var previous = surface.DriveAltitudeAt(roadEnd);
             for (var along = 0.25f; along <= length; along += 0.25f)

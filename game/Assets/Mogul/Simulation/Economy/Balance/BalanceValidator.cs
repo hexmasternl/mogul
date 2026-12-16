@@ -185,6 +185,7 @@ namespace Mogul.Simulation.Economy
             problems.AddRange(balance.Parking.Problems(Visitors.ParkingLotTypes.Small.Id, Visitors.ParkingLotTypes.Large.Id,
                 Visitors.ParkingLotTypes.Small.DefaultSpaces, Visitors.ParkingLotTypes.Large.DefaultSpaces));
             problems.AddRange(balance.Bank.Problems());
+            problems.AddRange(balance.Snow.Problems());
             return problems;
         }
 

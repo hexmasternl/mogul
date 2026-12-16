@@ -200,7 +200,6 @@ namespace Mogul.UI.Game
             Session = new HudSession(() => _game);
             Hud = new HudController(_document.rootVisualElement);
             Hud.Bind(Session);
-            _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
             BuildMenu = new BuildMenuController(_document.rootVisualElement, Session.Tools);
             BuildToolRegistry.Publish(Session.Tools);
             Mogul.Simulation.Viewing.WorldSelectionHub.Blocked = () => Session.Tools.Active != null; // no selecting while building
@@ -299,7 +298,10 @@ namespace Mogul.UI.Game
         private void Update()
         {
             Hud?.Tick(Time.unscaledTimeAsDouble);
-            SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current);
+            if (!IsAskingToLeave)
+            {
+                SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current); // the game stays paused while Home asks
+            }
             Details?.Tick();
             Follow?.Tick();
             WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);

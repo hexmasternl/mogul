@@ -110,7 +110,7 @@ namespace Mogul.UI.Details
             Facts.Refresh(session);
             var design = venue.Design;
             var slopeside = design.PlacementClass == VenuePlacementClass.Slopeside;
-            HoursLabel.text = HoursText(design, GameSession.LiftOpeningHour);
+            HoursLabel.text = HoursText(design, session.LiftHours.OpenHour);
             PartyHoursLabel.text = PartyHoursText;
             PartyHoursLabel.parent.style.display = slopeside ? DisplayStyle.Flex : DisplayStyle.None;
             StatusLabel.text = StatusText(session.VenueStateOf(venue));

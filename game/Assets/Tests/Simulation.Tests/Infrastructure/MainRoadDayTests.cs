@@ -42,6 +42,7 @@ namespace Mogul.Tests.Infrastructure
             var colours = new Dictionary<int, int>();
             var throughSeen = 0;
             var maxParked = 0;
+            var peakCars = 0; // cars on the map at once (game-play-car-road-speed 3.1)
             while (session.Calendar.GameSeconds < VisitorSystem.At(day, 10.5))
             {
                 session.Advance(10.0);
@@ -62,10 +63,11 @@ namespace Mogul.Tests.Infrastructure
                 }
 
                 maxParked = math.max(maxParked, session.Cars.Cars.Count(c => c.LotId == lot.Id && c.State != CarState.DrivingThrough));
+                peakCars = math.max(peakCars, session.Cars.Cars.Count);
             }
 
             TestContext.WriteLine($"ends {string.Join(",", ends)}, models {string.Join(",", models)}, colours {colours.Values.Distinct().Count()}, " +
-                                  $"most at the lot {maxParked} of {lot.Spaces}, turned away {session.Visitors.TurnedAwayToday}, through samples {throughSeen}");
+                                  $"most at the lot {maxParked} of {lot.Spaces}, turned away {session.Visitors.TurnedAwayToday}, through samples {throughSeen}, peak cars on the map {peakCars}");
             CollectionAssert.AreEquivalent(new[] { 0, 1 }, ends, "cars come from both ends");
             Assert.GreaterOrEqual(models.Count, 2, "several models");
             Assert.GreaterOrEqual(colours.Values.Distinct().Count(), 4, "several colours");

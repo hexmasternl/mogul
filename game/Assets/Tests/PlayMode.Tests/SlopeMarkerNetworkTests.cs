@@ -123,7 +123,7 @@ namespace Mogul.Tests
             var poles = View.Markers.Sets.ToDictionary(p => p.Key, p => p.Value.Poles.Count);
 
             // Main menu (saves first), then Continue.
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene, "the main menu", 1200);
             yield return null;
             Click(Q("continue"));

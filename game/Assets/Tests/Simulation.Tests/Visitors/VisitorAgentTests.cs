@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Mogul.Simulation.Economy.ResortValue;
 using Mogul.Simulation.Views;
 using Mogul.Simulation.Visitors;
@@ -82,6 +83,61 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
+        public void MorningStart_GuestsGoOutAtDifferentTimesBetween0800And1100()
+        {
+            var (system, world) = World();
+            Guests(system, world, 8);
+            VisitorSim.Run(system, world, At(19.0, Day - 1), At(7.0), 30);
+            var starts = system.Registry.Groups.Where(g => g.Kind == VisitorKind.StayGuest && !double.IsNaN(g.GoOutAt))
+                .Select(g => VisitorSystem.HourOf((long)g.GoOutAt)).ToList();
+
+            Assert.AreEqual(8, starts.Count, "every guest group plans its start");
+            foreach (var hour in starts)
+            {
+                Assert.That(hour, Is.InRange(8.0, 11.0), "visitor-day-routine \"Morning start\"");
+            }
+
+            Assert.Greater(starts.Distinct().Count(), 1, "not all at once");
+        }
+
+        [Test]
+        public void ThePlanToday_SaysSkiingUntilClosingTime()
+        {
+            var (system, world) = World();
+            var group = Guests(system, world, 1)[0];
+            var v = system.Registry.Find(group.Members[0]);
+            CollectionAssert.Contains(system.PlanToday(v, At(10.0)), "Skiing until 17:30");
+        }
+
+        [Test]
+        public void EarlyGuest_JoinsTheQueueBeforeOpening_AndBoardsFrom0830()
+        {
+            var (system, world) = World();
+            var group = Guests(system, world, 1)[0];
+            SetSkill(system, VisitorSkill.Intermediate);
+            VisitorSim.Run(system, world, At(19.0, Day - 1), At(8.0), 30);
+            group.GoOutAt = double.NaN;
+            var early = group.Members[0];
+            system.DropAt(world, early, world.Network.LiftBase(world.Network.Lifts.Keys.First()), At(8.2)); // reached the lift at 08:12
+            var queuedBeforeOpening = false;
+            VisitorSim.Run(system, world, At(8.2), At(8.5) - 10, 5, _ =>
+            {
+                foreach (var id in group.Members)
+                {
+                    var v = system.Registry.Find(id);
+                    Assert.AreNotEqual(VisitorState.Riding, v.State, "nobody boards before 08:30");
+                    queuedBeforeOpening |= v.State == VisitorState.Queueing;
+                }
+            });
+
+            Assert.IsTrue(queuedBeforeOpening, "the early guest joins the lift's queue before it opens");
+            var rode = false;
+            VisitorSim.Run(system, world, At(8.5) - 10, At(10.0), 5, _ =>
+                rode |= group.Members.Any(id => system.Registry.Find(id).State == VisitorState.Riding));
+            Assert.IsTrue(rode, "and boards once it opens");
+        }
+
+        [Test]
         public void WithoutALoop_GuestsStayIn()
         {
             var net = ResortNetworkBuilder.Build(new[] { VisitorTestWorld.Lift(1, 1000f, 300f, 900f) }, new FakeSlopes(),
@@ -112,7 +168,7 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void At16_NobodyJoinsAQueue_AndEveryoneWalksHome()
+        public void AtClosing_NobodyJoinsAQueue_AndEveryoneWalksHome()
         {
             var (system, world) = World();
             Guests(system, world);
@@ -124,19 +180,36 @@ namespace Mogul.Tests.Visitors
                 queuedAt16.UnionWith(q);
             }
 
-            VisitorSim.Run(system, world, At(16.0), At(18.0), 10, _ =>
+            // visitor-day-routine "Still skiing at four": between 16:00 and closing visitors keep joining queues.
+            var joinedAfter16 = new HashSet<int>();
+            VisitorSim.Run(system, world, At(16.0), At(17.5), 10, _ =>
+            {
+                foreach (var q in system.Queues.Values)
+                {
+                    joinedAfter16.UnionWith(q.Where(id => !queuedAt16.Contains(id)));
+                }
+            });
+            Assert.Greater(joinedAfter16.Count, 0, "visitors still join queues after 16:00, until the lifts close at 17:30");
+
+            var queuedAtClosing = new HashSet<int>();
+            foreach (var q in system.Queues.Values)
+            {
+                queuedAtClosing.UnionWith(q);
+            }
+
+            VisitorSim.Run(system, world, At(17.5), At(19.0), 10, _ =>
             {
                 foreach (var q in system.Queues.Values)
                 {
                     foreach (var id in q)
                     {
-                        Assert.IsTrue(queuedAt16.Contains(id), "only those already queued at 16:00 stay in the queue");
+                        Assert.IsTrue(queuedAtClosing.Contains(id), "only those already queued at 17:30 stay in the queue");
                     }
                 }
             });
 
             // Rides and walks take game hours in real-time motion: visitors still out are sent home by the 21:00 night.
-            VisitorSim.Run(system, world, At(18.0), At(21.1), 10);
+            VisitorSim.Run(system, world, At(19.0), At(21.1), 10);
             foreach (var v in system.Registry.All)
             {
                 Assert.IsFalse(v.IsOutside, $"visitor {v.Id} is home after 21:00 ({v.State})");
@@ -327,12 +400,12 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void AVisitorStillStuckAt18_IsHomeAndCounted()
+        public void AVisitorStillStuckAt19_IsHomeAndCounted()
         {
             var (system, world) = World(DeadEnd(false));
             var group = Guests(system, world, 1)[0];
             system.DropAt(world, group.Members[0], world.Network.Zone(3), At(17.0));
-            VisitorSim.Run(system, world, At(17.0), At(18.1), 10);
+            VisitorSim.Run(system, world, At(17.0), At(19.1), 10);
             Assert.AreEqual(VisitorState.InAccommodation, system.Registry.Find(group.Members[0]).State);
             Assert.AreEqual(1, system.StuckToday);
         }

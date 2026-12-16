@@ -284,7 +284,55 @@ namespace Mogul.Editor.Scenes
             presenter.Runner = runner;
             presenter.Settings = EnsureDaylightSettings();
             EditorUtility.SetDirty(presenter);
+            SetUpNightLights(presenter);
             return presenter;
+        }
+
+        /// <summary>The default night-light tuning (game-play-building-night-lights task 1.2); an existing asset keeps its values.</summary>
+        public static Presentation.Lighting.NightLightSettings EnsureNightLightSettings()
+        {
+            var path = Presentation.Lighting.NightLightSettings.AssetPath;
+            var asset = AssetDatabase.LoadAssetAtPath<Presentation.Lighting.NightLightSettings>(path);
+            if (asset != null)
+            {
+                return asset;
+            }
+
+            asset = ScriptableObject.CreateInstance<Presentation.Lighting.NightLightSettings>();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.CreateAsset(asset, path);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Created " + path);
+            return asset;
+        }
+
+        /// <summary>
+        /// Adds the night-light presenter (game-play-building-night-lights design D4) next to the daylight presenter,
+        /// so it runs right after it (safe to run again).
+        /// </summary>
+        public static Presentation.Lighting.NightLightPresenter SetUpNightLights(Presentation.Lighting.DaylightPresenter daylight)
+        {
+            if (!daylight.TryGetComponent<Presentation.Lighting.NightLightPresenter>(out var presenter))
+            {
+                presenter = daylight.gameObject.AddComponent<Presentation.Lighting.NightLightPresenter>();
+            }
+
+            presenter.Daylight = daylight;
+            presenter.Settings = EnsureNightLightSettings();
+            EditorUtility.SetDirty(presenter);
+            return presenter;
+        }
+
+        /// <summary>Batch mode: adds the night-light presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddNightLightsFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var daylight = Object.FindAnyObjectByType<Presentation.Lighting.DaylightPresenter>();
+            SetUpNightLights(daylight);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Night-light presenter added to " + ScenePath);
         }
 
         /// <summary>Batch mode: adds the daylight presenter to the saved Game scene without regenerating the rest.</summary>

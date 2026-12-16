@@ -89,10 +89,10 @@ namespace Mogul.Tests.Visitors
             system.Tuning.VenueMinMinutes = 60f;
             system.Tuning.VenueMaxMinutes = 60f;
             world.VenueList.Add(new VisitorVenue(1, VisitorSim.HotelAt + new float2(6f, 0f), "Bar 1"));
-            var group = system.Spawn(world, VisitorKind.StayGuest, world.AccommodationList[0], 1, 3, At(15.5));
+            var group = system.Spawn(world, VisitorKind.StayGuest, world.AccommodationList[0], 1, 3, At(16.5)); // a late arrival stays in; the evening starts at the lifts' closing time
             var v = system.Registry.Find(group.Members[0]);
             long entered = -1, left = -1;
-            var t = At(15.5);
+            var t = At(16.5);
             while (t < At(21.0) && left < 0)
             {
                 var was = v.State;

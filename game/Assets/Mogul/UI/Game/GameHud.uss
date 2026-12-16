@@ -35,6 +35,17 @@
     margin-right: var(--space-4);
 }
 
+/* The last step when the top row is short of room (the line has wrapped, so the centre slot is empty): the slot drops
+   its margins and the pills' inner gaps narrow to space-2; every label stays (HudController.TightClass). */
+.hud-top--tight > .hud-slot--centre {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.hud-top--tight .hud-pill__gap {
+    margin-left: var(--space-2);
+}
+
 .hud-slot--right {
     justify-content: flex-end;
 }
@@ -94,14 +105,44 @@
 #speed-controls-instance {
     position: absolute;
     top: 100%;
-    left: 0;
+    left: 54px; /* under the money pill: the Home button's 46px plus its space-2 gap (game-ui-hud-updates design §3) */
     align-items: flex-start;
 }
 
+/* A round HUD button (game-ui-hud-updates design §3): as tall as a pill (44 px hit target plus its 1 px borders),
+   surface-200 with the line border like the pills, the icon centred and tinted ink; no hover-only behaviour. */
+.hud-round-button {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    min-height: 46px;
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    flex-shrink: 0;
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: 23px;
+    background-color: var(--color-surface-200);
+    align-items: center;
+    justify-content: center;
+}
+
+.hud-round-button:hover {
+    background-color: var(--color-surface-300);
+}
+
+.hud-round-button__icon {
+    margin: 0;
+    -unity-background-image-tint-color: var(--color-ink);
+}
+
+/* Padded on both sides by the speed group's reach (54 + 252 px plus a space-2 gap), so the centred line clears it. */
 .hud-top-second-row {
     flex-direction: row;
     justify-content: center;
     margin-top: var(--space-2);
+    padding-left: 314px;
+    padding-right: 314px;
     flex-shrink: 0;
 }
 
@@ -213,11 +254,10 @@
     transition-timing-function: ease-out;
 }
 
-/* Wrapped onto the second row (narrow windows at large UI scales): half the row, centred, so it stays clear of the
-   speed controls hanging under the money pill. */
+/* Wrapped onto the second row (narrow windows at large UI scales): the row between its paddings, centred, so it stays
+   clear of the speed controls hanging under the Home button and the money pill. */
 .hud-top-second-row > .notification-pill {
-    flex-grow: 0;
-    width: 50%;
+    flex-grow: 1;
     max-width: 640px;
 }
 
@@ -531,10 +571,6 @@
     flex-direction: column;
     align-items: center;
     flex-shrink: 0;
-}
-
-.game-hud__main-menu {
-    min-width: 140px;
 }
 
 /* The camera controls' template fills the safe area; the strip inside it sits at the right edge (CameraControls.uss). */

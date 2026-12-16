@@ -7,7 +7,8 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-half4 MogulLit(float3 albedo, half smoothness, float3 positionWS, float4 positionCS, float3 normalWS, half fogFactor)
+// MogulLit plus self-emission (night lights): added before fog like the URP Lit emission.
+half4 MogulLitEmissive(float3 albedo, half smoothness, float3 emission, float3 positionWS, float4 positionCS, float3 normalWS, half fogFactor)
 {
     InputData inputData = (InputData)0;
     inputData.positionWS = positionWS;
@@ -28,11 +29,17 @@ half4 MogulLit(float3 albedo, half smoothness, float3 positionWS, float4 positio
     surface.occlusion = 1;
     surface.alpha = 1;
     surface.normalTS = half3(0, 0, 1);
+    surface.emission = emission;
 
     half4 color = UniversalFragmentPBR(inputData, surface);
     color.rgb = MixFog(color.rgb, inputData.fogCoord);
     color.a = 1;
     return color;
+}
+
+half4 MogulLit(float3 albedo, half smoothness, float3 positionWS, float4 positionCS, float3 normalWS, half fogFactor)
+{
+    return MogulLitEmissive(albedo, smoothness, float3(0, 0, 0), positionWS, positionCS, normalWS, fogFactor);
 }
 
 #endif

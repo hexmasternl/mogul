@@ -165,7 +165,8 @@ namespace Mogul.UI.Details
             SlowerButton?.SetEnabled(speed > SetLiftSpeedCommand.Lowest + 1e-3f);
             FasterButton?.SetEnabled(speed < max - 1e-3f);
             ConditionLabel.text = ConditionText(c);
-            StatusLabel.text = WorksText(session.LiftWorks.Find(LiftId)) ?? StatusText(session.Maintenance, c, session.Inspections);
+            StatusLabel.text = WorksText(session.LiftWorks.Find(LiftId))
+                ?? HoursStatusText(StatusText(session.Maintenance, c, session.Inspections), session.OperatingStateOf(LiftId), session.LiftHours);
             LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
             var stats = session.Visitors.QueueStats;
             QueueFigures(session, stats, out var queue, out var wait, out var peak);
@@ -265,7 +266,9 @@ namespace Mogul.UI.Details
             if (gondola == null)
             {
                 queue = stats.QueueOf(LiftId);
-                wait = stats.WaitOf(LiftId);
+                wait = session.OperatingStateOf(LiftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
+                    ? LiftQueueStats.Closed // stopped by the lift hours (object-details-panel "Lift hours status")
+                    : stats.WaitOf(LiftId);
                 peak = stats.PeakOf(LiftId);
                 return;
             }
@@ -280,7 +283,9 @@ namespace Mogul.UI.Details
 
             if (!gondola.State.Running)
             {
-                wait = LiftQueueStats.Stopped;
+                wait = session.OperatingStateOf(LiftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
+                    ? LiftQueueStats.Closed
+                    : LiftQueueStats.Stopped;
             }
         }
 
@@ -343,6 +348,37 @@ namespace Mogul.UI.Details
             }
 
             return cert.State != CertificateState.Valid ? NoCertificateText : text;
+        }
+
+        /// <summary>"Closing" while a lift empties after closing (object-details-panel "Lift hours status").</summary>
+        public const string ClosingText = "Closing";
+
+        /// <summary>
+        /// The lift hours status (object-details-panel "Lift hours status"): a lift that would read Running reads "Closing"
+        /// while it empties after closing and "Closed – opens 08:30" (the opening time from the lift hours) while the hours
+        /// stop it. Any fault or works status takes precedence and is returned unchanged.
+        /// </summary>
+        public static string HoursStatusText(string status, Mogul.Simulation.Visitors.LiftOperatingState state, Mogul.Simulation.Visitors.LiftHours hours)
+        {
+            if (status != LiftWearTable.NameOf(LiftStatus.Running))
+            {
+                return status;
+            }
+
+            return state switch
+            {
+                Mogul.Simulation.Visitors.LiftOperatingState.Emptying => ClosingText,
+                Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours => ClosedText(hours),
+                _ => status,
+            };
+        }
+
+        /// <summary>"Closed – opens 08:30", the time from <paramref name="hours"/>.</summary>
+        public static string ClosedText(Mogul.Simulation.Visitors.LiftHours hours)
+        {
+            var minutes = (int)Math.Round(hours.OpenHour * 60.0);
+            return "Closed – opens " + (minutes / 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture) + ":"
+                + (minutes % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         public const string AwaitingInspectionText = "Awaiting inspection";

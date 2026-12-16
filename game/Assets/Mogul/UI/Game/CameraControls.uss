@@ -1,5 +1,6 @@
-/* The on-screen camera controls (navigation design §10): a strip at the right edge, centred vertically inside the
-   safe area, clear of the top and bottom HUD rows. */
+/* The on-screen camera controls (navigation design §10, game-ui-hud-updates design §6): a row at the right edge,
+   centred vertically inside the safe area, clear of the top and bottom HUD rows. The round compass toggle sits at the
+   edge and never moves; the panel it opens lies to its left. */
 
 .camera-controls {
     position: absolute;
@@ -11,11 +12,13 @@
 }
 
 .camera-controls__strip {
-    padding: var(--space-1);
+    flex-direction: row;
     align-items: center;
 }
 
-.camera-controls__body {
+.camera-controls__panel {
+    padding: var(--space-1);
+    margin-right: var(--space-2);
     align-items: center;
 }
 
@@ -38,6 +41,25 @@
 
 .camera-controls__row > .camera-button {
     margin: var(--space-1) 2px;
+}
+
+/* The compass toggle: round like the HUD's Home button, on the pill surface with the line border. */
+.camera-toggle {
+    margin: 0;
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: 24px;
+    background-color: var(--color-surface-200);
+}
+
+.camera-toggle:hover {
+    background-color: var(--color-surface-300);
+}
+
+/* Open: the brand ring shows the panel belongs to the toggle. */
+.camera-toggle--open {
+    border-width: 3px;
+    border-color: var(--color-brand);
 }
 
 .camera-icon {

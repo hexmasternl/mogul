@@ -1,0 +1,222 @@
+using System;
+using System.Linq;
+using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Lighting;
+using Mogul.Simulation.Services.FoodAndDrink;
+using Mogul.Simulation.Time;
+using NUnit.Framework;
+
+namespace Mogul.Tests.Lighting
+{
+    /// <summary>The night-light rule (building-night-lights spec, game-play-building-night-lights task 1.1).</summary>
+    public sealed class NightLightRulesTests
+    {
+        private static readonly NightLightClass[] LitClasses =
+        {
+            NightLightClass.Accommodation, NightLightClass.ValleyVenue, NightLightClass.ValleyDancing, NightLightClass.MountainVenue,
+        };
+
+        private static readonly uint[] Buildings = Enumerable.Range(1, 40).Select(i => NightLightRules.BuildingSeed(1, i)).ToArray();
+
+        private static readonly float[] Windows = Enumerable.Range(1, 200).Select(i => (i * 317 % 65536) / 65536f).ToArray();
+
+        private static float Sun(DateTime local, bool summerTime = false) => (float)SunPosition.At(local, summerTime).ElevationDeg;
+
+        private static float Hours(DateTime local) => NightLightRules.HoursSinceNoon(local);
+
+        private static float Level(NightLightClass c, uint building, float window, DateTime local, bool summerTime = false) =>
+            NightLightRules.Level(c, building, window, Sun(local, summerTime), Hours(local));
+
+        private static float LitShare(NightLightClass c, uint building, DateTime local) =>
+            Windows.Count(w => Level(c, building, w, local) > 0.5f) / (float)Windows.Length;
+
+        [Test]
+        public void Midday_NoBuildingShowsALitWindow()
+        {
+            var noon = new DateTime(2026, 11, 1, 12, 0, 0);
+            foreach (var c in LitClasses)
+            {
+                Assert.That(Buildings.All(b => Windows.All(w => Level(c, b, w, noon) == 0f)), c.ToString());
+            }
+        }
+
+        [Test]
+        public void MidwinterEvening_EveryLitBuildingShowsLitWindows()
+        {
+            var evening = new DateTime(2026, 12, 21, 17, 30, 0);
+            Assert.That(Sun(evening), Is.LessThan(-5.5f), "the sun is below the whole switch-on band");
+            foreach (var c in LitClasses)
+            {
+                Assert.That(Buildings.All(b => Windows.Any(w => Level(c, b, w, evening) > 0.99f)), c.ToString());
+            }
+        }
+
+        [Test]
+        public void SpringEvening_NoLitWindowWhileTheSunIsUp()
+        {
+            var evening = new DateTime(2027, 3, 28, 19, 30, 0);
+            Assert.That(Sun(evening, summerTime: true), Is.GreaterThan(0f));
+            foreach (var c in LitClasses)
+            {
+                Assert.That(Buildings.All(b => Windows.All(w => Level(c, b, w, evening, true) == 0f)), c.ToString());
+            }
+        }
+
+        [Test]
+        public void Morning_NoLitWindowOnceTheSunIsAboveTheHorizon()
+        {
+            var t = new DateTime(2026, 12, 1, 6, 0, 0);
+            while (Sun(t) <= 0f)
+            {
+                t = t.AddMinutes(1);
+            }
+
+            foreach (var c in LitClasses)
+            {
+                Assert.That(Buildings.All(b => Windows.All(w => Level(c, b, w, t) == 0f)), c.ToString());
+            }
+        }
+
+        [Test]
+        public void EveningFacade_ApartmentHasLitAndUnlitWindows_About70Percent()
+        {
+            var evening = new DateTime(2026, 11, 1, 20, 0, 0);
+            foreach (var b in Buildings)
+            {
+                var share = LitShare(NightLightClass.Accommodation, b, evening);
+                Assert.That(share, Is.GreaterThan(0.5f).And.LessThan(0.8f), "lit and unlit windows on every facade");
+            }
+
+            Assert.That(Buildings.Average(b => LitShare(NightLightClass.Accommodation, b, evening)), Is.LessThanOrEqualTo(0.7f));
+        }
+
+        [Test]
+        public void AfterMidnight_About20PercentOfAccommodationWindowsAreLit()
+        {
+            var night = new DateTime(2026, 11, 2, 1, 0, 0);
+            var mean = Buildings.Average(b => LitShare(NightLightClass.Accommodation, b, night));
+            Assert.That(mean, Is.EqualTo(0.2f).Within(0.05f));
+            Assert.That(Buildings.All(b => LitShare(NightLightClass.Accommodation, b, night) < 0.3f));
+        }
+
+        [Test]
+        public void MountainHutAfterTheSkiDay_IsDarkAt1930()
+        {
+            var hut = VenueCatalogue.All.Single(d => d.Id == "venue.restaurant.alpine-hut");
+            Assert.That(hut.LightClass, Is.EqualTo(NightLightClass.MountainVenue));
+            var t = new DateTime(2026, 12, 1, 19, 30, 0);
+            Assert.That(Buildings.All(b => Windows.All(w => Level(hut.LightClass, b, w, t) == 0f)));
+        }
+
+        [Test]
+        public void VillagePubLateEvening_LitAt2200_DarkAt2330()
+        {
+            var pub = VenueCatalogue.All.Single(d => d.Id == "venue.bar.village-pub");
+            Assert.That(pub.LightClass, Is.EqualTo(NightLightClass.ValleyVenue));
+            var lit = new DateTime(2026, 12, 1, 22, 0, 0);
+            var dark = new DateTime(2026, 12, 1, 23, 30, 0);
+            Assert.That(Buildings.All(b => Windows.All(w => Level(pub.LightClass, b, w, lit) == 1f)), "all windows lit while open");
+            Assert.That(Buildings.All(b => Windows.All(w => Level(pub.LightClass, b, w, dark) == 0f)));
+        }
+
+        [Test]
+        public void NightclubAfterMidnight_LitAt0100_DarkAt0330()
+        {
+            var club = VenueCatalogue.All.Single(d => d.Id == "venue.dancing.nightclub");
+            Assert.That(club.LightClass, Is.EqualTo(NightLightClass.ValleyDancing));
+            var lit = new DateTime(2026, 12, 2, 1, 0, 0);
+            var dark = new DateTime(2026, 12, 2, 3, 30, 0);
+            Assert.That(Buildings.All(b => Windows.All(w => Level(club.LightClass, b, w, lit) == 1f)));
+            Assert.That(Buildings.All(b => Windows.All(w => Level(club.LightClass, b, w, dark) == 0f)));
+        }
+
+        [Test]
+        public void Catalogues_GiveEveryDesignItsLightClass()
+        {
+            foreach (var d in VenueCatalogue.All)
+            {
+                var expected = d.PlacementClass == VenuePlacementClass.Mountain ? NightLightClass.MountainVenue
+                    : d.Kind == VenueKind.Dancing ? NightLightClass.ValleyDancing : NightLightClass.ValleyVenue;
+                Assert.That(d.LightClass, Is.EqualTo(expected), d.Id);
+            }
+
+            Mogul.Simulation.Accommodation.AccommodationDesign apartment = ApartmentCatalogue.All[0];
+            Assert.That(apartment.LightClass, Is.EqualTo(NightLightClass.Accommodation));
+        }
+
+        [Test]
+        public void DuskAcrossTheVillage_TenBuildingsSwitchOnAtDifferentElevations()
+        {
+            var tuning = NightLightTuning.Default;
+            var elevations = Buildings.Take(10).Select(b => NightLightRules.BuildingSwitchElevation(b, tuning)).ToArray();
+            Assert.That(elevations.All(e => e <= 0f && e >= -5f));
+            Assert.That(elevations.Distinct().Count(), Is.EqualTo(10));
+            Assert.That(elevations.Max() - elevations.Min(), Is.GreaterThan(2f));
+        }
+
+        [Test]
+        public void OneWindowFading_RisesOverHalfADegree()
+        {
+            var b = Buildings[3];
+            var w = Windows[7];
+            var tuning = NightLightTuning.Default;
+            var e = NightLightRules.WindowSwitchElevation(NightLightClass.ValleyVenue, b, w, tuning);
+            const float evening = 8f;
+            Assert.That(NightLightRules.Level(NightLightClass.ValleyVenue, b, w, e + 0.01f, evening), Is.EqualTo(0f));
+            Assert.That(NightLightRules.Level(NightLightClass.ValleyVenue, b, w, e - 0.25f, evening), Is.EqualTo(0.5f).Within(0.01f));
+            Assert.That(NightLightRules.Level(NightLightClass.ValleyVenue, b, w, e - 0.5f, evening), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void SameInputs_GiveTheSameLevel_AndUntaggedOrNoneStayDark()
+        {
+            var t = new DateTime(2026, 11, 1, 20, 0, 0);
+            Assert.That(Level(NightLightClass.Accommodation, 12345u, 0.25f, t), Is.EqualTo(Level(NightLightClass.Accommodation, 12345u, 0.25f, t)));
+            Assert.That(Level(NightLightClass.ValleyVenue, 12345u, 0f, t), Is.EqualTo(0f), "untagged surface");
+            Assert.That(Level(NightLightClass.None, 12345u, 0.25f, t), Is.EqualTo(0f), "class None");
+            Assert.That(NightLightRules.BuildingSeed(1, 42), Is.EqualTo(NightLightRules.BuildingSeed(1, 42)));
+            var packed = NightLightRules.Pack(NightLightClass.ValleyDancing, NightLightRules.BuildingSeed(2, 7));
+            Assert.That(NightLightRules.ClassOf(packed), Is.EqualTo(NightLightClass.ValleyDancing));
+            Assert.That(NightLightRules.SeedOf(packed), Is.EqualTo(NightLightRules.BuildingSeed(2, 7)));
+        }
+
+        [Test]
+        public void NightFastForward_EveryWindowOnlyFadesOut_WithoutFlickerOrJumps()
+        {
+            // 21:00 until the sun is up (09:30 in midwinter) at 30 game-second steps (the fast-forward grid).
+            var start = new DateTime(2026, 12, 21, 21, 0, 0);
+            var steps = (int)(12.5 * 3600 / 30);
+            var worstJump = 0f;
+            foreach (var c in LitClasses)
+            {
+                foreach (var b in Buildings.Take(10))
+                {
+                    foreach (var w in Windows.Take(40))
+                    {
+                        var previous = Level(c, b, w, start);
+                        for (var s = 1; s <= steps; s++)
+                        {
+                            var level = Level(c, b, w, start.AddSeconds(s * 30));
+                            Assert.That(level, Is.LessThanOrEqualTo(previous + 1e-6f), $"{c} window {w} rose again at step {s}");
+                            worstJump = Math.Max(worstJump, previous - level);
+                            previous = level;
+                        }
+
+                        Assert.That(previous, Is.EqualTo(0f), $"{c}: dark once the sun is up");
+                    }
+                }
+            }
+
+            Assert.That(worstJump, Is.LessThanOrEqualTo(0.35f), "fades, never snaps off within one 30 s step");
+            TestContext.WriteLine($"[NightLights] worst drop per 30 s step over the night: {worstJump:0.000}");
+        }
+
+        [Test]
+        public void HoursSinceNoon_WrapsAfterMidnight()
+        {
+            Assert.That(NightLightRules.HoursSinceNoon(12.0), Is.EqualTo(0f));
+            Assert.That(NightLightRules.HoursSinceNoon(23.0), Is.EqualTo(11f));
+            Assert.That(NightLightRules.HoursSinceNoon(3.0), Is.EqualTo(15f));
+        }
+    }
+}

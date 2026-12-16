@@ -215,6 +215,10 @@
     "liftFeeShare": 0.05,
     "minimumLiftFeeTaler": 5000
   },
+  "snow": {
+    "meltCmPerDegreeHour": 0.15,
+    "settleFractionPerHour": 0.0005
+  },
   "venues": {
     "venue.restaurant.pizzeria": { "spendPerVisitTaler": 18 },
     "venue.restaurant.bierstube": { "spendPerVisitTaler": 22 },

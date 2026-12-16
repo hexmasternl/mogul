@@ -73,6 +73,14 @@ namespace Mogul.Tests.Time
         public void SixtyRealSecondsPaused_MoveNothing_WithARunningLift()
         {
             var session = SaveTestWorld.Rich(out _, out _);
+            // The rich world ends before the lifts open at 08:30 (game-play-lift-opening-hours): move into the opening
+            // hours and let the T-bar come up to speed first.
+            session.Calendar.Set(session.Calendar.GameSeconds + 3600);
+            for (var i = 0; i < 200; i++)
+            {
+                session.Step();
+            }
+
             Assert.Greater(session.Lifts.TowLifts[0].State.Speed, 0f, "the T-bar runs");
             var before = SaveFormat.Encode(SaveTestWorld.Header(session), session.Capture(), SaveFormat.Deflate);
             var balance = session.BalanceTaler;

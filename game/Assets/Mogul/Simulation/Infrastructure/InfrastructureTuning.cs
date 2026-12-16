@@ -131,8 +131,26 @@ namespace Mogul.Simulation.Infrastructure
         public const double ServiceStartHour = 7.5;
         public const double ServiceEndHour = 18.5;
 
-        public const float CarRoadSpeed = 50f / 3.6f;
-        public const float CarLotSpeed = 10f / 3.6f;
+        /// <summary>
+        /// The car speed on roads as seen on screen by day at Play (m per real second; 80 km/h). The tunable value
+        /// (game-play-car-road-speed D1, motion-time "Cars drive at real road speed at Play").
+        /// </summary>
+        public const float CarRoadSpeedReal = 80f / 3.6f;
+
+        /// <summary>The car speed inside parking lots as seen on screen by day at Play (m per real second; 10 km/h).</summary>
+        public const float CarLotSpeedReal = 10f / 3.6f;
+
+        /// <summary>
+        /// The car speed on roads in m per game (calendar) second: the real-world speed divided by the daytime clock rate,
+        /// so a car still drives at 80 km/h on screen at Play while cars advance by calendar time.
+        /// </summary>
+        public const float CarRoadSpeed = CarRoadSpeedReal / Mogul.Simulation.Time.GameClockSettings.DayRate;
+
+        /// <summary>The car speed inside parking lots in m per game (calendar) second.</summary>
+        public const float CarLotSpeed = CarLotSpeedReal / Mogul.Simulation.Time.GameClockSettings.DayRate;
+
+        /// <summary>The game-time speed for a real-world speed at a daytime clock rate (m per game second).</summary>
+        public static float GameTimeSpeed(float realSpeed, int dayRate) => realSpeed / dayRate;
 
         /// <summary>The colours of the car palette (design-system tokens.json, group "car"; game-play-main-road-cars D5).</summary>
         public const int CarPaletteSize = 8;

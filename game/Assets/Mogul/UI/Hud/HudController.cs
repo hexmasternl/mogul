@@ -24,6 +24,12 @@ namespace Mogul.UI.Hud
         /// </summary>
         public const float MinCentreWidth = 176f;
 
+        /// <summary>The top-bar class for the last step when the row is still short of room: the empty centre slot drops its space-4 margins and the pills narrow their inner gaps from space-4 to space-2.</summary>
+        public const string TightClass = "hud-top--tight";
+
+        /// <summary>What <see cref="TightClass"/> gives back: the centre slot's two space-4 margins and two pill gaps narrowed by space-2.</summary>
+        const float TightSaving = 48f;
+
         /// <summary>Profiler marker around <see cref="Tick"/>; the HUD's share of the 1 ms UI budget (design: UI budget).</summary>
         public const string TickMarkerName = "Mogul.Hud.Tick";
 
@@ -51,7 +57,7 @@ namespace Mogul.UI.Hud
             WeatherPill = root.Q("weather-pill");
             VisitorsPill = root.Q("visitors-pill");
             GoalsPill = root.Q("goals-pill");
-            MainMenuButton = root.Q<Button>("main-menu");
+            HomeButton = root.Q<Button>("home");
             Money = new MoneyPillController(MoneyPill);
             Time = new TimePillController(TimePill);
             Weather = new WeatherPillController(WeatherPill);
@@ -95,7 +101,8 @@ namespace Mogul.UI.Hud
 
         public VisualElement VisitorsPill { get; }
 
-        public Button MainMenuButton { get; }
+        /// <summary>The round Home button left of the money pill (game-ui-hud-updates design §3): asks before leaving.</summary>
+        public Button HomeButton { get; }
 
         public MoneyPillController Money { get; }
 
@@ -126,6 +133,9 @@ namespace Mogul.UI.Hud
 
         /// <summary>True while the notification pill sits on its own row under the pills.</summary>
         public bool LineWrapped { get; private set; }
+
+        /// <summary>True while the top row uses <see cref="TightClass"/> because it did not fit otherwise.</summary>
+        public bool Tight => TopBar.ClassListContains(TightClass);
 
         /// <summary>Where the pills read their figures from.</summary>
         public IResortStatusSource Status { get; private set; }
@@ -207,6 +217,19 @@ namespace Mogul.UI.Hud
                 {
                     Goals.SetCompact(true);
                 }
+                else if (overflow && !Tight)
+                {
+                    // Last: tighter margins and gaps (the Home button made the row 54 px longer).
+                    TopBar.AddToClassList(TightClass);
+                }
+                else if (!overflow && Tight && width >= TightSaving + 8f)
+                {
+                    TopBar.RemoveFromClassList(TightClass); // room for the margins and gaps again, with a little slack
+                }
+            }
+            else if (Tight)
+            {
+                TopBar.RemoveFromClassList(TightClass);
             }
             else if (Goals.Compact)
             {

@@ -91,7 +91,7 @@ namespace Mogul.Simulation.Session
 
             var design = venue.Design;
             var connected = design.PlacementClass != VenuePlacementClass.Slopeside || PartySlopes.IsConnected(venue);
-            return VenueHours.Status(design, HourOfDay, Visitors.VenueGuests(venue.Id), connected, IsSeasonToday, LiftOpeningHour);
+            return VenueHours.Status(design, HourOfDay, Visitors.VenueGuests(venue.Id), connected, IsSeasonToday, LiftHours.OpenHour);
         }
     }
 }

@@ -48,7 +48,7 @@ namespace Mogul.Simulation.Services.FoodAndDrink
     /// valley venues 16:30–21:00 (last admission 20:30, visits end by 20:45); mountain and slopeside venues from lift
     /// opening to 16:00 (lunch stop 11:30–14:00); slopeside parties 16:00–19:00 (last stop 18:30, only while connected);
     /// the legacy Après-ski dancing from lift opening to 19:00. Lift opening comes from the caller (the shared lift-hours
-    /// source when there is one, otherwise <c>GameSession.LiftOpeningHour</c>). The Igloo Bar is open only while the season
+    /// source when there is one, otherwise <c>GameSession.LiftHours.OpenHour</c>). The Igloo Bar is open only while the season
     /// runs. Hours are decimal (16.5 = 16:30).
     /// </summary>
     public static class VenueHours

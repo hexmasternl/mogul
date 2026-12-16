@@ -290,6 +290,7 @@ namespace Mogul.Presentation.Diagnostics
                     var view = Instantiate(set.Get(design.Id));
                     view.PlaceAt(result, at, yaw);
                     view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
+                    view.SetNightLights(Lighting.NightLightRenderers.ValueOf(design.LightClass, Lighting.NightLightRenderers.VenueFamily, placed.Count));
                     placed.Add(view);
                     free.RemoveAt(c);
                     if (isMountain)
@@ -352,6 +353,7 @@ namespace Mogul.Presentation.Diagnostics
                 var view = Instantiate(prefabs.Get(design.Id));
                 view.Place(field, centre, 180f);
                 view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
+                view.SetNightLights(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation, Lighting.NightLightRenderers.ApartmentFamily, placed.Count));
                 placed.Add(view);
                 if (placed.Count >= count)
                 {
@@ -440,6 +442,7 @@ namespace Mogul.Presentation.Diagnostics
                         view.Configure(kit, layout);
                         view.Place(field, regions, at, yaw);
                         view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
+                        view.SetNightLights(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation, Lighting.NightLightRenderers.HotelFamily, placed.Count));
                         placed.Add(view);
                         taken.Add((centre, radius));
                         inViewCount += inView ? 1 : 0;

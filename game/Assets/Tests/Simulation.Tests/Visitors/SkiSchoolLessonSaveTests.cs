@@ -25,7 +25,8 @@ namespace Mogul.Tests.Visitors
             var (system, world) = VisitorSim.HotelWorld(40, network);
             system.Tuning.ArrivalShare = 0f;
             system.Tuning.Catchment = 0f;
-            system.Tuning.LiftOpenHour = 9f;
+            system.Tuning.LiftHours.OpenHour = 9f;
+            system.Tuning.LiftHours.EarlyQueueHour = 9f;
             system.Tuning.GoOutLatestHour = 9.2f;
             for (var i = 0; i < 3; i++)
             {

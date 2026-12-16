@@ -47,9 +47,14 @@ namespace Mogul.Simulation.Visitors
 
         public float DayArrivalToHour;
 
-        public float DayLeaveFromHour;
-
+        /// <summary>
+        /// Day visitors leave between the lifts' closing hour (<see cref="LiftHours"/>) and this hour (19:00;
+        /// game-play-lift-opening-hours).
+        /// </summary>
         public float DayLeaveToHour;
+
+        /// <summary>The day visitors' earliest leaving hour: the lifts' closing hour.</summary>
+        public float DayLeaveFromHour => LiftHours != null ? LiftHours.CloseHour : 17.5f;
 
         /// <summary>
         /// For this many generation days from the opening day, a run that created no stay-guest group draws one more
@@ -62,16 +67,16 @@ namespace Mogul.Simulation.Visitors
 
         // --- the day ---------------------------------------------------------------------------------------------
 
-        /// <summary>When lifts take riders (seasons.md §5: 08:30).</summary>
-        public float LiftOpenHour;
+        /// <summary>
+        /// The lifts' shared opening hours (game-play-lift-opening-hours design D1): early queueing 08:00, opening
+        /// 08:30, closing 17:30. From closing nobody joins a queue and everyone heads home.
+        /// </summary>
+        public LiftHours LiftHours = LiftHours.CreateDefault();
 
-        /// <summary>Stay guests go out at start times spread from lift opening to this hour.</summary>
+        /// <summary>Stay guests go out at start times spread from early queueing to this hour.</summary>
         public float GoOutLatestHour;
 
-        /// <summary>From this hour nobody joins a queue and everyone heads home (and lifts stop taking new riders).</summary>
-        public float HomewardHour;
-
-        /// <summary>Stay guests arriving at or after this hour stay in on their arrival day.</summary>
+        /// <summary>Stay guests arriving at or after this hour stay in on their arrival day (its own 16:00, not the closing hour).</summary>
         public float LateArrivalHour;
 
         /// <summary>Visitors still stuck at this hour are moved home.</summary>
@@ -291,15 +296,13 @@ namespace Mogul.Simulation.Visitors
             Catchment = 600f, // doubled (#132)
             DayArrivalFromHour = 8f,
             DayArrivalToHour = 10f,
-            DayLeaveFromHour = 16f,
-            DayLeaveToHour = 18f,
+            DayLeaveToHour = 19f,
             GuaranteeDays = 7,
             NewResortBoostStart = 3f,
-            LiftOpenHour = 8.5f,
+            LiftHours = LiftHours.CreateDefault(),
             GoOutLatestHour = 11f,
-            HomewardHour = 16f,
             LateArrivalHour = 16f,
-            StuckReturnHour = 18f,
+            StuckReturnHour = 19f,
             NightHour = 21f,
             DepartureHour = 7f,
             EveningVenueChance = 0.6f,
@@ -333,6 +336,7 @@ namespace Mogul.Simulation.Visitors
             copy.GroupSizeWeights = (float[])GroupSizeWeights?.Clone();
             copy.DayGroupSizeWeights = (float[])DayGroupSizeWeights?.Clone();
             copy.SkiSpeeds = (float[])SkiSpeeds?.Clone();
+            copy.LiftHours = LiftHours?.Clone() ?? LiftHours.CreateDefault();
             return copy;
         }
 

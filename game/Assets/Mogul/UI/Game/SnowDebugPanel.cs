@@ -24,6 +24,7 @@ namespace Mogul.UI.Game
         public const string WeatherName = "snow-weather";
         public const string StatusName = "snow-status";
         public const string ApartmentCycleName = "snow-apartment-cycle";
+        public const string NightLightCycleName = "night-light-cycle";
 
         private readonly VisualElement _panel;
         private readonly Label _status;
@@ -64,6 +65,12 @@ namespace Mogul.UI.Game
             row.Add(Action(ApartmentCycleName, "Apartment snow: cycle", () =>
             {
                 BuildingSnowDebug.Current?.CycleOverride();
+                UpdateStatus();
+            }));
+            // Night lights (game-play-building-night-lights design D7), next to the building snow override.
+            row.Add(Action(NightLightCycleName, "Night lights: cycle", () =>
+            {
+                Mogul.Simulation.Lighting.NightLightDebug.Current?.CycleOverride();
                 UpdateStatus();
             }));
             body.Add(row);
@@ -124,6 +131,11 @@ namespace Mogul.UI.Game
                 _status.text += buildings.Override is { } level
                     ? $"\nApartments: {level} (override)"
                     : $"\nApartments: {buildings.DepthLevel}";
+            }
+
+            if (Mogul.Simulation.Lighting.NightLightDebug.Current is { } lights)
+            {
+                _status.text += $"\nNight lights: {lights.Override}";
             }
         }
     }

@@ -221,6 +221,7 @@ namespace Mogul.Tests.Lifts
         {
             var field = ChairLiftTestLines.Flat();
             var session = GameSession.FromMap(field, new Mogul.Simulation.Terrain.Generation.MapCover());
+            LiftHoursOperationTests.InsideLiftHours(session); // a new game starts at 08:00, before the lifts open
             var lift = session.Lifts.AddChairLift(ChairCablePath.Build(ChairLiftTestLines.Line(ChairLiftCatalogue.DoubleId, 500f), field));
             session.Advance(5.0);
             Assert.Greater(lift.State.CableOffset, 0.0);

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 265e734f8070bd544ae5b218b2824f21, type: 3}
+  m_Name: NightLightSettings
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lighting.NightLightSettings
+  Tuning:
+    BandTopDeg: 0
+    BandBottomDeg: -5
+    WindowSpreadDeg: 1
+    FadeDeg: 0.5
+    EveningShare: 0.7
+    NightShare: 0.2
+    ShareDropStartHour: 23
+    ShareDropEndHour: 24
+    MountainCloseHour: 19
+    ValleyCloseHour: 23
+    DancingCloseHour: 3
+    StaggerMinutes: 25
+    CloseFadeMinutes: 5
+  LightColour: {r: 0.9607843, g: 0.7254902, b: 0.25882354, a: 1}
+  Intensity: 2.5
+  ImpostorIntensity: 2.5

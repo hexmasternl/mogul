@@ -54,6 +54,23 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.AreEqual(1, changes, "nothing changed, so no new calculation");
         }
 
+        [Test]
+        public void ALiftClosedForTheHours_KeepsItsLiftService()
+        {
+            var session = NewSession();
+            var built = new BuildTowLiftCommand(TowLiftCatalogue.ButtonId, Base, TopFor(300f, 15f)).Execute(session);
+            Assert.IsTrue(built.Built, built.ToString());
+            LiftHoursOperationTests.InsideLiftHours(session);
+            session.Step();
+            var open = session.ResortValueView.Result.Score(ResortFactor.LiftService);
+            Assert.Greater(open, 60f);
+
+            session.Calendar.Set(Mogul.Simulation.Visitors.VisitorSystem.At(Mogul.Simulation.Visitors.VisitorSystem.DayOf(session.Calendar.GameSeconds), 19.0));
+            session.Step();
+            Assert.IsFalse(built.Lift.State.Running, "the lift stands still outside the lift hours");
+            Assert.AreEqual(open, session.ResortValueView.Result.Score(ResortFactor.LiftService), "the evening does not lower the value (game-play-lift-opening-hours)");
+        }
+
         // ---- game-visitor-park-evaluation 3.3: every buildable system is valued ----
 
         private static GameSession WorldWithLift()

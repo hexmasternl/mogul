@@ -27,7 +27,6 @@ namespace Mogul.Presentation.Buildings.Services
         /// <summary>The entry road's tint while placing when it would connect (the road tool's valid colour).</summary>
         public static readonly Color ConnectedColour = new Color(0.25f, 0.8f, 0.35f, 1f);
 
-        private const float BayDepth = 5f;
         private const float LineWidth = 0.15f;
         private const float RoadLift = 0.08f;
 
@@ -73,6 +72,9 @@ namespace Mogul.Presentation.Buildings.Services
 
         /// <summary>The world-space surface mesh (read-only use: tests sample its heights).</summary>
         public Mesh SurfaceMesh => _surface;
+
+        /// <summary>The world-space bay line mesh (read-only use: tests check the bays; 4 vertices per line).</summary>
+        public Mesh LinesMesh => _lines;
 
         /// <summary>The world-space ramp mesh.</summary>
         public Mesh RampMesh => _ramp;
@@ -242,21 +244,17 @@ namespace Mogul.Presentation.Buildings.Services
                 tris.AddRange(new[] { start, start + 1, start + 2, start + 2, start + 1, start + 3 });
             }
 
-            var spaces = ParkingLotDesign.SpacesOf(size);
-            var perRow = math.max(1, (int)math.floor(size.x / 2.5f));
-            var rows = math.max(1, (spaces + perRow - 1) / perRow);
-            var cellX = size.x / perRow;
-            var cellZ = size.y / rows;
-            var depth = math.min(BayDepth, cellZ * 0.8f) * 0.5f;
+            var layout = ParkingLotDesign.LayoutOf(size);
+            var cellX = layout.CellX;
+            var depth = layout.BayDepth * 0.5f;
             BayCount = 0;
-            for (var b = 0; b < spaces; b++)
+            for (var b = 0; b < layout.Spaces; b++)
             {
-                var row = b / perRow;
-                var col = b % perRow;
-                var cx = -size.x * 0.5f + (col + 0.5f) * cellX;
-                var cz = size.y * 0.5f - (row + 0.5f) * cellZ;
+                var centre = layout.BayCentre(b);
+                var cx = centre.x;
+                var cz = centre.y;
                 Line(new float2(cx - cellX * 0.5f, cz - depth), new float2(cx - cellX * 0.5f, cz + depth));
-                if (col == perRow - 1 || b == spaces - 1)
+                if (layout.ColumnOf(b) == layout.PerRow - 1 || b == layout.Spaces - 1)
                 {
                     Line(new float2(cx + cellX * 0.5f, cz - depth), new float2(cx + cellX * 0.5f, cz + depth));
                 }

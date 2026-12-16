@@ -7,9 +7,9 @@ namespace Mogul.UI.Hud
 {
     /// <summary>
     /// The Game scene's per-game HUD data (game-player-hud design §7): where the HUD reads the resort's figures and
-    /// notifications from. With a game the balance comes from the game's ledger (game-play-economy design §5); the
-    /// other figures and the notifications are still placeholders. Created per game by <c>GameSceneController</c>,
-    /// never a static.
+    /// notifications from. With a game the balance, weather, snow depths and visitor counts come from the running
+    /// game (game-play-economy design §5, game-ui-hud-updates design §1); the notifications are still placeholders.
+    /// Created per game by <c>GameSceneController</c>, never a static.
     /// </summary>
     public sealed class HudSession
     {

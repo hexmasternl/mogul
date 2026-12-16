@@ -54,6 +54,7 @@ namespace Mogul.Simulation.Session
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
+            Visitors.LiftOperatingStateOf = id => OperatingStateOf(LiftOfNetworkId(id)); // the lift hours (game-play-lift-opening-hours)
             Visitors.SlopeClosed = IsSlopeClosing; // nobody starts a slope closing for demolition (game-play-demolish-move-structures design §5)
             Visitors.WaitForBus = (v, line, from, to) => Shuttle.Wait(v, line, from, to); // visitors queue at stops (game-play-parking-roads-shuttle)
             InitProgression();
@@ -260,7 +261,22 @@ namespace Mogul.Simulation.Session
 
         public LiftRegistry Lifts { get; } = new LiftRegistry();
 
-        public FixedStepClock Clock { get; } = new FixedStepClock();
+        public FixedStepClock Clock { get; private set; } = new FixedStepClock();
+
+        /// <summary>
+        /// Gives this session a clock of another fixed step size before its first step (headless balance runs,
+        /// game-economy-early-game-balance design D3): fewer, longer steps run a season faster, and the same step size
+        /// always gives the same results. Play keeps the default step.
+        /// </summary>
+        public void UseStepSeconds(float stepSeconds)
+        {
+            if (Clock.Steps != 0)
+            {
+                throw new InvalidOperationException("The step size can only change before the first step.");
+            }
+
+            Clock = new FixedStepClock(stepSeconds);
+        }
 
         /// <summary>
         /// The player's game speed (game-hud-time-controls design §1). Every session starts paused, so a new game and a
@@ -381,6 +397,7 @@ namespace Mogul.Simulation.Session
             }
 
             AccrueRunningCosts(Calendar.GameSeconds - before);
+            StepLiftHours(before, Calendar.GameSeconds); // before the lifts move: lifts run only when open or emptying (lift-opening-hours)
             StepWeather(before, Calendar.GameSeconds);
             StepResearch(before, Calendar.GameSeconds);
             TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);

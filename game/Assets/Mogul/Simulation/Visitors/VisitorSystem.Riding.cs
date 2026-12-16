@@ -115,7 +115,7 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         private void Board(IVisitorWorld world, long now)
         {
-            if (HourOf(now) < Tuning.LiftOpenHour)
+            if (HourOf(now) < Tuning.LiftHours.OpenHour)
             {
                 return;
             }

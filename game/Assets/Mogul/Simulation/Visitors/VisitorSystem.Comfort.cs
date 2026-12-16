@@ -78,7 +78,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             StepToilets(world, now);
-            if (HourOf(before) >= Tuning.HomewardHour || HourOf(now) < Tuning.LiftOpenHour - 2)
+            if (HourOf(before) >= Tuning.LiftHours.CloseHour || HourOf(now) < Tuning.LiftHours.OpenHour - 2)
             {
                 return;
             }

@@ -27,13 +27,14 @@ namespace Mogul.Tests.Maintenance
         }
 
         [Test]
-        public void ButtonLift_RunningTenGameHours_EndsAt96Percent()
+        public void ButtonLift_RunningFiveGameHours_EndsAt98Percent()
         {
             var session = QuietSession();
             var lift = MaintenanceTestWorld.Tow(session, TowLiftCatalogue.ButtonId, new float2(400f, 400f), 300f);
             Assert.IsFalse(session.Calendar.IsNight, "a new game starts at 08:00");
-            RunGameHours(session, 10);
-            Assert.AreEqual(96.0, session.Maintenance.ConditionOf(lift.Id).Percent, 1e-6);
+            Mogul.Tests.Lifts.LiftHoursOperationTests.InsideLiftHours(session); // 10:00 to 15:00, inside the lift hours
+            RunGameHours(session, 5);
+            Assert.AreEqual(98.0, session.Maintenance.ConditionOf(lift.Id).Percent, 1e-6);
         }
 
         [Test]
@@ -41,6 +42,7 @@ namespace Mogul.Tests.Maintenance
         {
             var session = QuietSession();
             var lift = MaintenanceTestWorld.Tow(session, TowLiftCatalogue.TBarId, new float2(400f, 400f), 600f);
+            Mogul.Tests.Lifts.LiftHoursOperationTests.InsideLiftHours(session); // no opening at 08:30 restarts it
             lift.Stop();
             RunGameHours(session, 5);
             Assert.AreEqual(100.0, session.Maintenance.ConditionOf(lift.Id).Percent);
@@ -79,7 +81,7 @@ namespace Mogul.Tests.Maintenance
             var lift = MaintenanceTestWorld.Tow(session, TowLiftCatalogue.ButtonId, new float2(400f, 400f), 300f);
             RunGameHours(session, 13); // 08:00 → 21:00
             var evening = session.Maintenance.ConditionOf(lift.Id).Percent;
-            Assert.AreEqual(100.0 - 13 * 0.4, evening, 1e-6);
+            Assert.AreEqual(100.0 - 9 * 0.4, evening, 3 * 0.4 / 60.0, "it runs only from 08:30 to 17:30 (lift-opening-hours)");
             while (session.Calendar.IsNight || session.Calendar.Hour < 8)
             {
                 session.Step();

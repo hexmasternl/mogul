@@ -275,12 +275,14 @@ namespace Mogul.Simulation.Economy
             IDictionary<string, BuildingPrice> buildings, IDictionary<string, OptionBalance> options, TerrainPrices terrain,
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
             SeasonPassBalance seasonPasses, NightlyValueTables nightlyValues, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null,
-            ParkingBalance parking = null, DemolitionBalance demolition = null, IDictionary<string, long> venueSpendPerVisitTaler = null)
+            ParkingBalance parking = null, DemolitionBalance demolition = null, SnowBalance snow = null,
+            IDictionary<string, long> venueSpendPerVisitTaler = null)
         {
             _venueSpend = new Dictionary<string, long>(venueSpendPerVisitTaler ?? new Dictionary<string, long>(), StringComparer.Ordinal);
             Infrastructure = infrastructure ?? InfrastructurePrices.Default;
             _parking = parking;
             _demolition = demolition;
+            Snow = snow ?? SnowBalance.Default;
             Bank = bank ?? Banking.BankTuning.Default;
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
@@ -309,6 +311,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The lift demolition fee (section <c>demolition</c>; the shipped file when absent).</summary>
         public DemolitionBalance Demolition => _demolition ?? BalanceCatalogue.Shipped.Demolition;
+
+        /// <summary>The snow depth melt and settling rates (section <c>snow</c>; <see cref="SnowBalance.Default"/> when absent).</summary>
+        public SnowBalance Snow { get; }
 
         public BalanceStart Start { get; }
 

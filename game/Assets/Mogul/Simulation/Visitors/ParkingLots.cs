@@ -131,6 +131,66 @@ namespace Mogul.Simulation.Visitors
         public static float2 EntryRoadEndOf(float2 centre, float yawDegrees, float2 sizeM) =>
             ServiceBuildingPlacement.ToWorld(centre, yawDegrees, new float2(0f, sizeM.y * 0.5f + Mogul.Simulation.Infrastructure.InfrastructureTuning.LotEntryRoadM));
 
+        /// <summary>The bay layout of a lot of <paramref name="sizeM"/> (game-play-parked-car-bays D1).</summary>
+        public static BayLayout LayoutOf(float2 sizeM) => new BayLayout(sizeM);
+
+        /// <summary>
+        /// The one bay layout the drawn bays and the car bays share (game-play-parked-car-bays D1), in the lot's own frame
+        /// (+Z is the front edge with the entrance): rows of <see cref="PerRow"/> bays across local X, <see cref="Rows"/>
+        /// rows spread evenly over local Z, bay 0 at the front left. Each bay is a cell of <see cref="CellX"/> by
+        /// <see cref="CellZ"/>; its marked part is <see cref="BayDepth"/> deep, centred in the cell.
+        /// </summary>
+        public readonly struct BayLayout
+        {
+            /// <summary>The width of a space a row is divided by (m).</summary>
+            public const float SpaceWidthM = 2.5f;
+
+            /// <summary>The deepest a marked bay gets (m).</summary>
+            public const float MaxBayDepthM = 5f;
+
+            public BayLayout(float2 sizeM)
+            {
+                SizeM = sizeM;
+                Spaces = SpacesOf(sizeM);
+                PerRow = math.max(1, (int)math.floor(sizeM.x / SpaceWidthM));
+                Rows = math.max(1, (Spaces + PerRow - 1) / PerRow);
+                CellX = sizeM.x / PerRow;
+                CellZ = sizeM.y / Rows;
+                BayDepth = math.min(MaxBayDepthM, CellZ * 0.8f);
+            }
+
+            public float2 SizeM { get; }
+
+            /// <summary>The number of bays (the lot's spaces).</summary>
+            public int Spaces { get; }
+
+            public int PerRow { get; }
+
+            public int Rows { get; }
+
+            /// <summary>The width of a bay's cell across the row (m).</summary>
+            public float CellX { get; }
+
+            /// <summary>The depth of a row's cell (m).</summary>
+            public float CellZ { get; }
+
+            /// <summary>The depth of the marked bay (and its side lines), at most 5 m and 80 % of the cell.</summary>
+            public float BayDepth { get; }
+
+            public int RowOf(int index) => index / PerRow;
+
+            public int ColumnOf(int index) => index % PerRow;
+
+            /// <summary>The local Z of the front boundary of <paramref name="row"/>'s cells (row 0: the lot's front edge).</summary>
+            public float RowFrontZ(int row) => SizeM.y * 0.5f - row * CellZ;
+
+            /// <summary>The local X of the centre of column <paramref name="column"/>.</summary>
+            public float ColumnX(int column) => -SizeM.x * 0.5f + (column + 0.5f) * CellX;
+
+            /// <summary>The centre of bay <paramref name="index"/> in the lot's frame.</summary>
+            public float2 BayCentre(int index) => new float2(ColumnX(ColumnOf(index)), RowFrontZ(RowOf(index)) - CellZ * 0.5f);
+        }
+
         /// <summary>The entry road's rectangle of a lot at <paramref name="centre"/>: road wide, 8 m out of the front edge.</summary>
         public static BuildingFootprint EntryRoadFootprintOf(float2 centre, float yawDegrees, float2 sizeM)
         {
@@ -198,20 +258,50 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The entry road's rectangle (6 m wide, 8 m long).</summary>
         public BuildingFootprint EntryRoadFootprint => ParkingLotDesign.EntryRoadFootprintOf(Centre, YawDegrees, SizeM);
 
+        /// <summary>The lot's bay layout (game-play-parked-car-bays D1), shared with the drawn bays.</summary>
+        public ParkingLotDesign.BayLayout Layout => ParkingLotDesign.LayoutOf(SizeM);
+
         /// <summary>
         /// The centre of bay <paramref name="index"/>: bays fill in rows of 2.5 m wide spaces from the entrance side
         /// (design D5), so bay 0 is nearest the entrance.
         /// </summary>
-        public float2 BayPosition(int index)
+        public float2 BayPosition(int index) => ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, Layout.BayCentre(index));
+
+        /// <summary>
+        /// The way from the entrance to bay <paramref name="bay"/> in straight legs parallel to the lot's edges
+        /// (game-play-parked-car-bays D3): the entrance, along the centre line to the row's front line (not for row 0),
+        /// along that line to the bay's column, then straight into the bay along −Z. For bay −1 (no bay) just the entrance.
+        /// </summary>
+        public List<float2> InLotRoute(int bay)
         {
-            var perRow = math.max(1, (int)math.floor(SizeM.x / 2.5f));
-            var rows = math.max(1, (Spaces + perRow - 1) / perRow);
-            var row = index / perRow;
-            var col = index % perRow;
-            var x = -SizeM.x * 0.5f + (col + 0.5f) * SizeM.x / perRow;
-            var y = SizeM.y * 0.5f - (row + 0.5f) * SizeM.y / rows;
-            return ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, new float2(x, y));
+            var route = new List<float2> { Entrance };
+            if (bay < 0)
+            {
+                return route;
+            }
+
+            var layout = Layout;
+            var front = layout.RowFrontZ(layout.RowOf(bay));
+            var centre = layout.BayCentre(bay);
+            var last = new float2(0f, SizeM.y * 0.5f);
+            foreach (var local in new[] { new float2(0f, front), new float2(centre.x, front), centre })
+            {
+                if (math.distance(local, last) > 0.05f)
+                {
+                    route.Add(ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, local));
+                    last = local;
+                }
+            }
+
+            return route;
         }
+
+        /// <summary>
+        /// The way a parked car faces (game-play-parked-car-bays D2): nose-in, along the lot's own −Z (towards its back
+        /// edge), turned with the lot. The same for every bay.
+        /// </summary>
+        public float2 BayFacing =>
+            math.normalize(ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, new float2(0f, -1f)) - ServiceBuildingPlacement.ToWorld(Centre, YawDegrees, float2.zero));
     }
 
     /// <summary>The parking lots of a game, in build order; a running-cost source at the price per space and hour.</summary>

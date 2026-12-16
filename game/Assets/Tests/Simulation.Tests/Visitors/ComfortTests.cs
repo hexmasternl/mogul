@@ -170,7 +170,7 @@ namespace Mogul.Tests.Visitors
             var (system, world) = VisitorSim.HotelWorld(4);
             system.Tuning.ArrivalShare = 0f;
             system.Tuning.Catchment = 0f;
-            system.Tuning.HomewardHour = 23f;
+            system.Tuning.LiftHours.CloseHour = 23f;
             system.Tuning.GoOutLatestHour = 8.6f;
             system.Tuning.NightHour = 23.5f;
             var g = system.Spawn(world, VisitorKind.StayGuest, world.AccommodationList[0], 1, 5, At(19.0, Day - 1));

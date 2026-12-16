@@ -62,7 +62,7 @@ namespace Mogul.Tests
             var gardens = Game.SkiGardens.All.Select(g => (g.Id, g.Centre, g.YawDegrees)).ToArray();
             var schools = Game.SkiSchools.All.Select(s => (s.Id, s.Centre, s.YawDegrees, s.FloorAltitude, s.Instructors)).ToArray();
 
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "the main menu", 1200);
             yield return null;
             Click(Q("continue"));

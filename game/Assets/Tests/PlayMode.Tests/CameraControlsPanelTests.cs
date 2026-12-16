@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Mogul.Tests
 {
-    /// <summary>The on-screen camera controls in the Game HUD (navigation task 5.1).</summary>
+    /// <summary>The on-screen camera controls in the Game HUD (navigation task 5.1; game-ui-hud-updates 4.3: the compass toggle).</summary>
     public sealed class CameraControlsPanelTests : MogulUiFixture
     {
         private RenderTexture _texture;
@@ -69,8 +69,23 @@ namespace Mogul.Tests
 
         private static Button[] AllButtons() => new[]
         {
-            Panel.Compass, Panel.ZoomIn, Panel.ZoomOut, Panel.RotateLeft, Panel.RotateRight, Panel.TiltUp, Panel.TiltDown, Panel.Collapse,
+            Panel.Toggle, Panel.North, Panel.ZoomIn, Panel.ZoomOut, Panel.RotateLeft, Panel.RotateRight, Panel.TiltUp, Panel.TiltDown,
         };
+
+        /// <summary>Opens the panel with the compass toggle and lets it lay out.</summary>
+        private static IEnumerator OpenPanel(bool touch = false)
+        {
+            if (Panel.IsCollapsed)
+            {
+                Click(Panel.Toggle, touch);
+            }
+
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Panel.IsCollapsed, "the compass button opened the panel");
+        }
+
+        private static string[] ShownButtons() => Buttons(Panel.Root).Select(b => b.name).OrderBy(n => n).ToArray();
 
         [UnityTest]
         public IEnumerator EveryButtonIsAtLeast44Square_At1080p() => HitTargets(1920, 1080);
@@ -81,6 +96,7 @@ namespace Mogul.Tests
         private IEnumerator HitTargets(int width, int height)
         {
             yield return NewGame(width, height);
+            yield return OpenPanel();
             foreach (var button in AllButtons())
             {
                 var layout = button.layout;
@@ -89,10 +105,72 @@ namespace Mogul.Tests
             }
         }
 
+        // --- game-ui-hud-updates 4.3: "Compass button toggles the camera controls" ---------------------------------
+
+        [UnityTest]
+        public IEnumerator ANewGame_ShowsOnlyTheCompassButton_ThePanelIsHidden()
+        {
+            yield return NewGame();
+            Assert.IsTrue(Panel.IsCollapsed, "collapsed on entering a game");
+            CollectionAssert.AreEqual(new[] { CameraControlsPanel.ToggleName }, ShownButtons(), "only the compass button");
+            Assert.AreEqual(CameraControlsPanel.ShowTooltip, Panel.Toggle.tooltip);
+            var safe = GameUi.Root.Q("safe-area").worldBound;
+            AssertInside(safe, Panel.Toggle.worldBound, "the compass button inside the safe area");
+            Assert.AreEqual(safe.xMax - 24f, Panel.Toggle.worldBound.xMax, 1f, "at the right edge (space-6)");
+        }
+
+        [UnityTest]
+        public IEnumerator ContinuingASavedGame_StartsWithThePanelHidden_EvenWhenItWasOpen()
+        {
+            Boot(catalog: new FileSaveCatalog());
+            _texture = UseScreenSize(1920, 1080);
+            yield return LoadMainMenu();
+            Click(Q("new-game"));
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraControlsPanel != null
+                                       && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }, "Game scene");
+            yield return Frames(3);
+            yield return OpenPanel();
+
+            yield return ClickMainMenu();
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "the main menu", 3000);
+            yield return null;
+            Assert.IsTrue(Q("continue").enabledSelf, "the resort was saved");
+            Click(Q("continue"));
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraControlsPanel != null
+                                       && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }, "the continued game", 1200);
+            yield return Frames(3);
+            Assert.IsTrue(Panel.IsCollapsed, "collapsed on continuing: the panel state is not saved");
+            CollectionAssert.AreEqual(new[] { CameraControlsPanel.ToggleName }, ShownButtons());
+        }
+
+        [UnityTest]
+        public IEnumerator TheCompassButton_OpensAndClosesThePanel_AndStaysPut([Values(false, true)] bool touch)
+        {
+            yield return NewGame();
+            var toggle = Panel.Toggle.worldBound;
+
+            yield return OpenPanel(touch);
+            Assert.AreEqual(8, ShownButtons().Length, "the panel shows Turn to north, zoom, rotate and tilt with the compass button");
+            Assert.AreEqual(CameraControlsPanel.HideTooltip, Panel.Toggle.tooltip);
+            Assert.IsTrue(IsShown(Panel.Toggle), "the compass button stays");
+            Assert.AreEqual(toggle.center.x, Panel.Toggle.worldBound.center.x, 0.5f, "the compass button does not move");
+            Assert.AreEqual(toggle.center.y, Panel.Toggle.worldBound.center.y, 0.5f);
+            Assert.Less(Panel.Body.worldBound.xMax, Panel.Toggle.worldBound.xMin + 0.5f, "the panel opens to its left");
+
+            Click(Panel.Toggle, touch);
+            yield return null;
+            Assert.IsTrue(Panel.IsCollapsed, "the second tap hides it");
+            CollectionAssert.AreEqual(new[] { CameraControlsPanel.ToggleName }, ShownButtons(), "the compass button stays visible");
+            Assert.AreEqual(CameraControlsPanel.ShowTooltip, Panel.Toggle.tooltip);
+        }
+
+        // --- "On-screen camera controls" -----------------------------------------------------------------------------
+
         [UnityTest]
         public IEnumerator TappingRotateZoomAndTilt_ChangesTheView([Values(false, true)] bool touch)
         {
             yield return NewGame();
+            yield return OpenPanel(touch);
             yield return Settle();
             var before = Rig.TargetView;
 
@@ -122,6 +200,7 @@ namespace Mogul.Tests
         public IEnumerator HoldingZoomIn_RepeatsUntilTheClosestZoom()
         {
             yield return NewGame();
+            yield return OpenPanel();
             var button = Panel.ZoomIn;
             var position = button.worldBound.center;
             var down = new Event { type = EventType.MouseDown, mousePosition = position, button = 0, clickCount = 1 };
@@ -149,17 +228,32 @@ namespace Mogul.Tests
             Assert.That(Rig.TargetView.Distance, Is.EqualTo(released).Within(0.01f), "release stops the repeat");
         }
 
+        // --- "Compass shows north and resets the heading" ------------------------------------------------------------
+
         [UnityTest]
-        public IEnumerator TheCompass_ShowsNorth_AndTurnsTheViewBackToNorth_WithoutMovingTheFocus()
+        public IEnumerator TheCompassButton_FollowsTheHeading_WhileThePanelIsHidden()
+        {
+            yield return NewGame();
+            Assert.IsTrue(Panel.IsCollapsed);
+            var start = Rig.View;
+            Rig.SetView(new CameraView(start.Focus, 90f, start.Pitch, start.Distance));
+            yield return new WaitForSecondsRealtime(0.1f); // the panel refreshes the needle every 16 ms
+            Assert.That(Mathf.DeltaAngle(Panel.CompassRotation, -90f), Is.EqualTo(0f).Within(1f), "the needle points to map north");
+        }
+
+        [UnityTest]
+        public IEnumerator TurnToNorth_TurnsTheViewBackToNorth_WithinOneSecond_WithoutMovingTheFocus()
         {
             yield return NewGame();
             var start = Rig.View;
             Rig.SetView(new CameraView(start.Focus, 135f, start.Pitch, start.Distance));
-            yield return new WaitForSecondsRealtime(0.1f); // the panel refreshes the needle every 16 ms
+            yield return new WaitForSecondsRealtime(0.1f);
             Assert.That(Mathf.DeltaAngle(Panel.CompassRotation, -135f), Is.EqualTo(0f).Within(1f), "the needle points north");
 
+            yield return OpenPanel(touch: true);
+            Assert.AreEqual("Turn to north", Panel.North.tooltip);
             var focus = Rig.View.Focus;
-            Click(Panel.Compass, touch: true);
+            Click(Panel.North, touch: true);
             var waited = 0f;
             while (math.abs(CameraRigMath.DeltaHeading(Rig.View.Heading, 0f)) > 0.5f && waited < 1f)
             {
@@ -174,32 +268,24 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator Collapsing_LeavesOnlyTheChevronAndTheCompass()
-        {
-            yield return NewGame();
-            Click(Panel.Collapse, touch: true);
-            yield return null;
-            Assert.IsTrue(Panel.IsCollapsed);
-            var shown = Buttons(Panel.Root).Select(b => b.name).OrderBy(n => n).ToArray();
-            CollectionAssert.AreEqual(new[] { CameraControlsPanel.CollapseName, CameraControlsPanel.CompassName }, shown);
-
-            Click(Panel.Collapse);
-            yield return null;
-            Assert.IsFalse(Panel.IsCollapsed);
-            Assert.That(Buttons(Panel.Root).Count, Is.EqualTo(8));
-        }
-
-        [UnityTest]
-        public IEnumerator TheStripOverlapsNoOtherHudButton([Values(1440, 2520)] int width)
+        public IEnumerator TheStripOverlapsNoOtherHudButton_OpenOrClosed([Values(1440, 2520)] int width)
         {
             yield return NewGame(width, 1080);
-            var strip = Panel.Strip.worldBound;
-            AssertInside(GameUi.Root.worldBound, strip, $"the strip at {width}x1080");
-            foreach (var name in new[] { "main-menu", "build", SnowDebugPanel.ToggleName, CameraDebugPanel.ToggleName })
+            foreach (var open in new[] { false, true })
             {
-                var other = GameUi.Root.Q<Button>(name);
-                Assert.That(other, Is.Not.Null, name);
-                Assert.IsFalse(strip.Overlaps(other.worldBound), $"the strip {strip} overlaps {name} {other.worldBound} at {width}x1080");
+                if (open)
+                {
+                    yield return OpenPanel();
+                }
+
+                var strip = Panel.Strip.worldBound;
+                AssertInside(GameUi.Root.worldBound, strip, $"the strip at {width}x1080 (open: {open})");
+                foreach (var name in new[] { "build", SnowDebugPanel.ToggleName, CameraDebugPanel.ToggleName })
+                {
+                    var other = GameUi.Root.Q<Button>(name);
+                    Assert.That(other, Is.Not.Null, name);
+                    Assert.IsFalse(strip.Overlaps(other.worldBound), $"the strip {strip} overlaps {name} {other.worldBound} at {width}x1080 (open: {open})");
+                }
             }
         }
 
@@ -209,8 +295,10 @@ namespace Mogul.Tests
             yield return NewGame();
             Assert.That(PointerOverUi.Current, Is.SameAs(GameUi.PointerQuery));
             var query = GameUi.PointerQuery;
+            Assert.IsTrue(query.IsOverUiAt(Panel.Toggle.worldBound.center), "the compass button");
+            yield return OpenPanel();
             Assert.IsTrue(query.IsOverUiAt(Panel.ZoomIn.worldBound.center), "a camera button");
-            Assert.IsTrue(query.IsOverUiAt(Panel.Strip.worldBound.center + new Vector2(0f, 0f)), "the strip panel");
+            Assert.IsTrue(query.IsOverUiAt(Panel.Body.worldBound.center), "the camera panel");
             var root = GameUi.Root.worldBound;
             Assert.IsFalse(query.IsOverUiAt(new Vector2(root.width * 0.4f, root.height * 0.5f)), "the open map");
         }

@@ -37,7 +37,7 @@ namespace Mogul.Tests
 
         private static IEnumerator BackToMainMenu()
         {
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null && Menu.Message != null,
                 "the main menu", 1200);
             yield return null;

@@ -200,10 +200,10 @@ namespace Mogul.Simulation.Visitors
 
                 Add(Tuning.GenerateHour, 0);
                 Add(Tuning.DepartureHour, 1);
-                Add(Tuning.HomewardHour, 2);
+                Add(Tuning.LiftHours.CloseHour, 2);
                 Add(Tuning.StuckReturnHour, 3);
                 Add(Tuning.NightHour, 4);
-                Add(Tuning.LiftOpenHour, 5);
+                Add(Tuning.LiftHours.OpenHour, 5);
             }
 
             events.Sort((a, b) => a.Time != b.Time ? a.Time.CompareTo(b.Time) : a.Kind.CompareTo(b.Kind));
@@ -228,6 +228,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     default:
                         QueueStats.OpenLifts();
+                        CountWaitsFromOpening(); // waiting before opening does not count (lift-queues, visitor-mood)
                         break;
                 }
             }

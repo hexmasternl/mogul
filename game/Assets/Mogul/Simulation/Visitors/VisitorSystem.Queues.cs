@@ -44,7 +44,7 @@ namespace Mogul.Simulation.Visitors
             _liftIds.AddRange(_network.Lifts.Keys);
             _liftIds.Sort();
             QueueStats.Keep(_network.Lifts.ContainsKey);
-            var open = HourOf(now) >= Tuning.LiftOpenHour;
+            var open = HourOf(now) >= Tuning.LiftHours.OpenHour;
             _stoppedLifts.Clear();
             _boardingNow.Clear();
             foreach (var id in _liftIds)
@@ -61,10 +61,35 @@ namespace Mogul.Simulation.Visitors
                     _boardingNow.Add(id);
                 }
 
-                Raise(QueueStats.Update(id, lift.Name, lift.Entrance, count, CapacityOf(lift), open && boarding, now, Tuning, NextNotificationId));
+                // Closed for a lift stopped only by the hours (before opening; after closing once empty), a number while it
+                // runs or empties, Stopped for faults and works (lift-queues "Closed wait"). Without a session the hours
+                // alone decide: Closed before opening.
+                var state = OperatingStateOf(id);
+                var running = open && boarding;
+                var closedForHours = !running && (state == LiftOperatingState.ClosedForHours || state == LiftOperatingState.Open && !open && !IsLiftClosed(id));
+                Raise(QueueStats.Update(id, lift.Name, lift.Entrance, count, CapacityOf(lift), running, now, Tuning, NextNotificationId, closedForHours));
             }
 
             NoteBoardingLifts(_boardingNow, now);
+        }
+
+        /// <summary>
+        /// The lifts open (game-play-lift-opening-hours design D4): everyone already queueing has their wait counted from
+        /// now, so the time spent waiting before opening counts neither for mood nor for the day's average wait.
+        /// </summary>
+        private void CountWaitsFromOpening()
+        {
+            foreach (var queue in Queues.Values)
+            {
+                foreach (var id in queue)
+                {
+                    var v = Registry.Find(id);
+                    if (v != null && v.QueuedAt < MotionSeconds)
+                    {
+                        v.QueuedAt = MotionSeconds;
+                    }
+                }
+            }
         }
 
         [Mogul.Simulation.Saving.NotSaved("Scratch list for one step.")]
@@ -90,9 +115,9 @@ namespace Mogul.Simulation.Visitors
                 return 0;
             }
 
-            if (_stoppedLifts.Contains(node.RefId))
+            if (_stoppedLifts.Contains(node.RefId) && !IsClosedForHours(node.RefId))
             {
-                return LiftQueueStats.Stopped;
+                return LiftQueueStats.Stopped; // a lift closed only by the hours compares by its queue and capacity (design D3)
             }
 
             var people = (Queues.TryGetValue(node.RefId, out var queue) ? queue.Count : 0) + HeadingTo(node.RefId);
@@ -141,6 +166,6 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>A wait visitors avoid while they have another choice: the long-queue wait or more, or Stopped.</summary>
-        private bool IsLongWait(int wait) => wait == LiftQueueStats.Stopped || wait >= Tuning.LongQueueMinutes;
+        private bool IsLongWait(int wait) => !LiftQueueStats.IsNumber(wait) || wait >= Tuning.LongQueueMinutes;
     }
 }

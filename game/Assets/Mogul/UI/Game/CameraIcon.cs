@@ -12,8 +12,7 @@ namespace Mogul.UI.Game
         RotateRight,
         TiltUp,
         TiltDown,
-        Collapse,
-        Expand,
+        North,
     }
 
     /// <summary>
@@ -122,11 +121,11 @@ namespace Mogul.UI.Game
                     Line(P(12f, 3f), P(12f, 12f));
                     Line(P(8f, 8f), P(12f, 12f), P(16f, 8f));
                     break;
-                case CameraIconKind.Collapse:
-                    Line(P(9f, 6f), P(15f, 12f), P(9f, 18f));
-                    break;
-                case CameraIconKind.Expand:
-                    Line(P(15f, 6f), P(9f, 12f), P(15f, 18f));
+                case CameraIconKind.North:
+                    // An arrow up over an N: turn the view to north.
+                    Line(P(8f, 7f), P(12f, 3f), P(16f, 7f));
+                    Line(P(12f, 3f), P(12f, 10f));
+                    Line(P(8f, 21f), P(8f, 13f), P(16f, 21f), P(16f, 13f));
                     break;
             }
         }

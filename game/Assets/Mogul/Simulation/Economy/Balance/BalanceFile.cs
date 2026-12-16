@@ -148,7 +148,18 @@ namespace Mogul.Simulation.Economy
                     Double(infra, "roadRunningPerMetrePerHourTaler", "infrastructure"),
                     Long(infra, "busStopTaler", "infrastructure"),
                     Double(infra, "busStopRunningPerHourTaler", "infrastructure"), Long(infra, "busTaler", "infrastructure"),
-                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root), Demolition(root), Venues(root));
+                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root), Demolition(root), Snow(root), Venues(root));
+        }
+
+        /// <summary>The optional <c>snow</c> section (game-ui-hud-updates design §2): the snow depth melt and settling rates; null when absent.</summary>
+        private static SnowBalance Snow(JObject root)
+        {
+            if (!(root["snow"] is JObject section))
+            {
+                return null;
+            }
+
+            return new SnowBalance(Double(section, "meltCmPerDegreeHour", "snow"), Double(section, "settleFractionPerHour", "snow"));
         }
 
         /// <summary>
