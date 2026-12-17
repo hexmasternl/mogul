@@ -9,19 +9,19 @@
     ]
   },
   "lifts": {
-    "lift.tow.button": { "stationTaler": 40000, "perMetreTaler": 120, "runningPerHourTaler": 25 },
-    "lift.tow.tbar": { "stationTaler": 100000, "perMetreTaler": 250, "runningPerHourTaler": 40 },
-    "lift.chair.double": { "stationTaler": 300000, "perMetreTaler": 700, "runningPerHourTaler": 90 },
-    "lift.chair.triple": { "stationTaler": 380000, "perMetreTaler": 850, "runningPerHourTaler": 110 },
-    "lift.chair.quad": { "stationTaler": 450000, "perMetreTaler": 1000, "runningPerHourTaler": 130 },
-    "lift.detachable.quad": { "stationTaler": 1800000, "perMetreTaler": 2500, "runningPerHourTaler": 250 },
-    "lift.detachable.six": { "stationTaler": 2200000, "perMetreTaler": 3000, "runningPerHourTaler": 320 },
-    "lift.detachable.eight": { "stationTaler": 2600000, "perMetreTaler": 3500, "runningPerHourTaler": 400 },
-    "lift.gondola.8": { "stationTaler": 3000000, "perMetreTaler": 4000, "runningPerHourTaler": 480 },
-    "lift.gondola.10": { "stationTaler": 3400000, "perMetreTaler": 4500, "runningPerHourTaler": 550 },
-    "lift.cablecar.80": { "stationTaler": 4500000, "perMetreTaler": 4000, "runningPerHourTaler": 600 },
-    "lift.cablecar.100": { "stationTaler": 5200000, "perMetreTaler": 4400, "runningPerHourTaler": 700 },
-    "lift.cablecar.150": { "stationTaler": 6500000, "perMetreTaler": 5000, "runningPerHourTaler": 900 }
+    "lift.tow.button": { "stationTaler": 20000, "perMetreTaler": 60, "runningPerHourTaler": 25 },
+    "lift.tow.tbar": { "stationTaler": 50000, "perMetreTaler": 125, "runningPerHourTaler": 40 },
+    "lift.chair.double": { "stationTaler": 150000, "perMetreTaler": 350, "runningPerHourTaler": 90 },
+    "lift.chair.triple": { "stationTaler": 190000, "perMetreTaler": 425, "runningPerHourTaler": 110 },
+    "lift.chair.quad": { "stationTaler": 225000, "perMetreTaler": 500, "runningPerHourTaler": 130 },
+    "lift.detachable.quad": { "stationTaler": 900000, "perMetreTaler": 1250, "runningPerHourTaler": 250 },
+    "lift.detachable.six": { "stationTaler": 1100000, "perMetreTaler": 1500, "runningPerHourTaler": 320 },
+    "lift.detachable.eight": { "stationTaler": 1300000, "perMetreTaler": 1750, "runningPerHourTaler": 400 },
+    "lift.gondola.8": { "stationTaler": 1500000, "perMetreTaler": 2000, "runningPerHourTaler": 480 },
+    "lift.gondola.10": { "stationTaler": 1700000, "perMetreTaler": 2250, "runningPerHourTaler": 550 },
+    "lift.cablecar.80": { "stationTaler": 2250000, "perMetreTaler": 2000, "runningPerHourTaler": 600 },
+    "lift.cablecar.100": { "stationTaler": 2600000, "perMetreTaler": 2200, "runningPerHourTaler": 700 },
+    "lift.cablecar.150": { "stationTaler": 3250000, "perMetreTaler": 2500, "runningPerHourTaler": 900 }
   },
   "buildings": {
     "hotel.small.regular": { "buildTaler": 4000000, "runningPerHourTaler": 120 },
