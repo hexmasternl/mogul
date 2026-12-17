@@ -75,7 +75,7 @@ namespace Mogul.Tests.Grooming
         [Test]
         public void RotationWithShortCapacity_EverySlopeGroomedOnceInThreeNights()
         {
-            // 6 equal slopes of 24 ha (8 hours each); 2 groomers with time for one slope each a night.
+            // 6 equal slopes of 30 ha (10 hours each); 2 groomers with time for one slope each a night, and not enough left to share a third.
             var last = Enumerable.Range(1, 6).ToDictionary(i => i, i => At(11, 30, 10));
             var count = last.Keys.ToDictionary(i => i, _ => 0);
             for (var night = 0; night < 3; night++)
@@ -83,7 +83,7 @@ namespace Mogul.Tests.Grooming
                 var day = Day(12, 1) + night;
                 var start = GroomingRules.AtLocal(day, 19);
                 var end = GroomingRules.AtLocal(day + 1, 8);
-                var run = NightGroomingPlanner.Plan(day, start, end, last.Select(kv => Slope(kv.Key, kv.Value, 24.0)),
+                var run = NightGroomingPlanner.Plan(day, start, end, last.Select(kv => Slope(kv.Key, kv.Value, 30.0)),
                     new[] { new GroomerSlot(1, 0, GroomerKind.Standard, float2.zero, start, end), new GroomerSlot(1, 1, GroomerKind.Standard, float2.zero, start, end) });
                 foreach (var leg in run.Routes.SelectMany(r => r.Legs))
                 {
