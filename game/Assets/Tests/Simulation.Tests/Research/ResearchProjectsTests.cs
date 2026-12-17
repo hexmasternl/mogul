@@ -191,6 +191,33 @@ namespace Mogul.Tests.Research
         }
 
         [Test]
+        public void SmallProject_FinishesInWeeks()
+        {
+            // research-tree "Small project finishes in weeks" (game-research-cost-tiers): Extra carriers (Small, 25 points)
+            // at Medium is invented at the end of 16 November, after 16 instalments of Tl 1,666.
+            var r = new ResearchSystem();
+            r.SetBudget(ResearchBudget.Medium);
+            Assert.IsTrue(r.SetOn("research.lifts.extra-carriers", true));
+            var ledger = new Mogul.Simulation.Economy.Ledger(1_000_000);
+            System.DateTime? inventedOn = null;
+            var day = new System.DateTime(2026, 11, 1);
+            r.InventedProject += p =>
+            {
+                if (p.Id == "research.lifts.extra-carriers")
+                {
+                    inventedOn = day;
+                }
+            };
+            for (; day.Month == 11 && inventedOn == null; day = day.AddDays(1))
+            {
+                r.OnDayEnded(day, ledger);
+            }
+
+            Assert.AreEqual(new System.DateTime(2026, 11, 16), inventedOn);
+            Assert.AreEqual(1_000_000 - 16 * 1666, ledger.BalanceTaler);
+        }
+
+        [Test]
         public void InventTheTriple_RestIsHeld()
         {
             // research-projects "Invent the Triple chairlift".

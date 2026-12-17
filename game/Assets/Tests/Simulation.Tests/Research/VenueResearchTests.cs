@@ -43,8 +43,11 @@ namespace Mogul.Tests.Research
             var fine = tree.Find(FineDining);
             Assert.IsNotNull(regional);
             Assert.IsNotNull(fine);
-            Assert.AreEqual(1.5, regional.CostMonths, 1e-9);
-            Assert.AreEqual(3.0, fine.CostMonths, 1e-9);
+            // game-research-cost-tiers D3: Regional cuisine is Medium (1 month), Fine dining Large (2 months).
+            Assert.AreEqual(1.0, regional.CostMonths, 1e-9);
+            Assert.AreEqual(2.0, fine.CostMonths, 1e-9);
+            Assert.AreEqual(ResearchNodeSize.Medium, regional.Size);
+            Assert.AreEqual(ResearchNodeSize.Large, fine.Size);
             CollectionAssert.AreEqual(new[] { "research.hospitality.village-dining" }, regional.Prerequisites);
             CollectionAssert.AreEqual(new[] { RegionalCuisine }, fine.Prerequisites);
         }
