@@ -128,6 +128,39 @@ namespace Mogul.Tests
         }
 
         [Test]
+        public void HiddenOnCreation_AndShowingStartsTheSampler_HidingStopsIt()
+        {
+            var overlay = PerformanceOverlay.Attach(new VisualElement(), null);
+            Assert.IsFalse(overlay.IsVisible);
+            Assert.That(overlay.Root.style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.IsFalse(overlay.Sampler.IsRunning);
+            Assert.That(overlay.Sampler.RecordersRunning, Is.Zero, "no recorders while hidden");
+            overlay.Tick(0.1f);
+            Assert.That(overlay.Sampler.Frames.Count, Is.Zero, "no frames measured while hidden");
+
+            overlay.IsVisible = true;
+            try
+            {
+                Assert.That(overlay.Root.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.IsTrue(overlay.Sampler.IsRunning);
+                Assert.That(overlay.Sampler.RecordersRunning, Is.GreaterThan(0));
+                Assert.That(overlay.Figure(PerformanceOverlay.MemoryName).text, Is.Not.Empty, "showing refreshes at once");
+                overlay.Tick(1f / 60f);
+                Assert.That(overlay.Sampler.Frames.Count, Is.EqualTo(1));
+            }
+            finally
+            {
+                overlay.IsVisible = false;
+            }
+
+            Assert.That(overlay.Root.style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(overlay.Sampler.RecordersRunning, Is.Zero, "the recorders are disposed on hide");
+            var writes = overlay.LabelWrites;
+            overlay.Refresh();
+            Assert.That(overlay.LabelWrites, Is.EqualTo(writes), "a hidden overlay refreshes nothing");
+        }
+
+        [Test]
         public void TheOverlayRefreshesAtLeastTwiceASecond() => Assert.That(PerformanceOverlay.RefreshMs, Is.LessThanOrEqualTo(500));
 
         [Test]

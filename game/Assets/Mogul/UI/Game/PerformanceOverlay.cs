@@ -84,6 +84,7 @@ namespace Mogul.UI.Game
         private readonly VisualElement _host;
         private readonly VisualElement _topBar;
         private readonly Label[] _labels;
+        private bool _visible;
 
         private PerformanceOverlay(VisualElement host, VisualElement topBar)
         {
@@ -100,6 +101,7 @@ namespace Mogul.UI.Game
             Root.style.paddingRight = 8;
             Root.style.paddingTop = 6;
             Root.style.paddingBottom = 6;
+            Root.style.display = DisplayStyle.None; // hidden until the camera read-out opens
 
             _labels = new Label[FigureNames.Length];
             for (var i = 0; i < FigureNames.Length; i++)
@@ -138,8 +140,48 @@ namespace Mogul.UI.Game
         /// <summary>How many timed refreshes ran (paused while hidden).</summary>
         public int TimedRefreshes { get; private set; }
 
-        /// <summary>Whether the overlay is shown and measuring.</summary>
-        public bool IsVisible { get; private set; }
+        /// <summary>
+        /// Whether the overlay is shown and measuring. Showing it starts the sampler and the timed refresh; hiding it
+        /// stops both, so nothing is measured or written while hidden. Hidden on creation.
+        /// </summary>
+        public bool IsVisible
+        {
+            get => _visible;
+            set
+            {
+                if (_visible == value)
+                {
+                    return;
+                }
+
+                _visible = value;
+                if (value)
+                {
+                    Sampler.Start();
+                    Root.style.display = DisplayStyle.Flex;
+                    _refresh.Resume();
+                    Refresh();
+                }
+                else
+                {
+                    _refresh.Pause();
+                    Sampler.Stop();
+                    Root.style.display = DisplayStyle.None;
+                }
+            }
+        }
+
+        /// <summary>Records one frame's unscaled time while visible (call every frame; allocates nothing).</summary>
+        public void Tick(float unscaledDeltaTime)
+        {
+            if (_visible)
+            {
+                Sampler.RecordFrame(unscaledDeltaTime);
+            }
+        }
+
+        /// <summary>Hides the overlay and disposes the sampler's recorders.</summary>
+        public void Dispose() => IsVisible = false;
 
         /// <summary>Adds the overlay to the safe area, below the HUD's top bar.</summary>
         public static PerformanceOverlay Attach(VisualElement host, VisualElement topBar) => new PerformanceOverlay(host, topBar);
