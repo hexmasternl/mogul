@@ -27,6 +27,7 @@ namespace Mogul.UI.Hud
         public const string MetClass = "expansion__row--met";
         public const string UnmetClass = "expansion__row--unmet";
         public const string RowHeaderClass = "expansion__row-header";
+        public const string ExpandedClass = "expansion__row--expanded";
 
         private const float HeightGridM = 32f;
 
@@ -34,6 +35,7 @@ namespace Mogul.UI.Hud
         private readonly List<Row> _rows = new List<Row>();
         private readonly Dictionary<string, (float Min, float Max)> _heights = new Dictionary<string, (float, float)>();
         private GameSession _watched;
+        private int _expanded = -1;
 
         public ExpansionPanel(VisualElement root, Func<GameSession> session)
         {
@@ -145,6 +147,31 @@ namespace Mogul.UI.Hud
 
         public int RowCount => _rows.Count;
 
+        /// <summary>The index of the expanded row, or -1 when every row is collapsed.</summary>
+        public int ExpandedRow => _expanded;
+
+        /// <summary>Expands row <paramref name="i"/> (collapsing any other), or collapses it when it is the expanded one.</summary>
+        public void ToggleRow(int i)
+        {
+            if (i < 0 || i >= _rows.Count)
+            {
+                return;
+            }
+
+            _expanded = _expanded == i ? -1 : i;
+            ApplyExpansion();
+        }
+
+        private void ApplyExpansion()
+        {
+            for (var i = 0; i < _rows.Count; i++)
+            {
+                var open = i == _expanded;
+                _rows[i].Element.EnableInClassList(ExpandedClass, open);
+                _rows[i].HintBlock.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
         /// <summary>"Tl 50,000 missing".</summary>
         public static string MissingText(long missing) => HudFormat.Taler(missing) + " missing";
 
@@ -174,6 +201,7 @@ namespace Mogul.UI.Hud
             if (!IsOpen)
             {
                 IsOpen = true;
+                _expanded = -1;
                 Watch(session);
                 Container.RemoveFromClassList("hud--hidden");
                 Container.style.display = DisplayStyle.Flex;
@@ -234,9 +262,23 @@ namespace Mogul.UI.Hud
             ConfirmText.text = ConfirmPrompt(area.Name, offer.PriceTaler);
 
             var progress = unlocks.Progress();
+            if (_rows.Count != progress.Count)
+            {
+                _expanded = -1;
+            }
+
             while (_rows.Count < progress.Count)
             {
                 var row = new Row();
+                var index = _rows.Count;
+                // A tap or click toggles the row (ClickEvent fires only without a drag, so the body still scrolls), as
+                // does Submit; nothing reacts to hover.
+                row.Header.RegisterCallback<ClickEvent>(_ => ToggleRow(index));
+                row.Header.RegisterCallback<NavigationSubmitEvent>(evt =>
+                {
+                    evt.StopPropagation();
+                    ToggleRow(index);
+                });
                 _rows.Add(row);
                 Rows.Add(row.Element);
             }
@@ -253,6 +295,8 @@ namespace Mogul.UI.Hud
                 _rows[i].Set(progress[i]);
                 allMet &= progress[i].IsMet;
             }
+
+            ApplyExpansion();
 
             var reason = !allMet ? RequirementsNotMetText
                 : session.BalanceTaler < offer.PriceTaler ? MissingText(offer.PriceTaler - Math.Max(0L, session.BalanceTaler))

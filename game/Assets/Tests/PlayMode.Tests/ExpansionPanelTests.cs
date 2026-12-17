@@ -205,6 +205,81 @@ namespace Mogul.Tests
             Object.Destroy(texture);
         }
 
+        // ---- game-ui-expansion-requirement-help 2.2: expandable requirement help ----
+
+        private const int SlopesRow = 1;
+        private const int ReputationRow = 3;
+
+        private IEnumerator OpenNewGamePanel()
+        {
+            yield return NewGame();
+            UseClearedScreenSize(1920, 1080);
+            Panel.Open();
+            yield return Frames(3);
+        }
+
+        private static bool IsExpanded(int i) => Panel.RowHintBlock(i).style.display.value == DisplayStyle.Flex;
+
+        [UnityTest]
+        public IEnumerator TappingARow_ExpandsIt_AndTappingAgain_CollapsesIt()
+        {
+            yield return OpenNewGamePanel();
+            Click(Panel.RowHeader(ReputationRow), touch: true);
+            yield return null;
+            Assert.IsTrue(IsExpanded(ReputationRow), "the reputation row expands");
+            Assert.AreEqual(new AreaRequirement(RequirementKind.Reputation, 40).Hint, Panel.RowHint(ReputationRow).text);
+            StringAssert.Contains("overnight", Panel.RowHint(ReputationRow).text);
+
+            Click(Panel.RowHeader(ReputationRow), touch: true);
+            yield return null;
+            Assert.IsFalse(IsExpanded(ReputationRow), "a second tap collapses it");
+            Assert.AreEqual(-1, Panel.ExpandedRow);
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyOneRow_IsExpandedAtATime_AndRowsStartCollapsedOnOpen()
+        {
+            yield return OpenNewGamePanel();
+            Click(Panel.RowHeader(ReputationRow));
+            yield return null;
+            Click(Panel.RowHeader(SlopesRow));
+            yield return null;
+            Assert.IsTrue(IsExpanded(SlopesRow), "the slopes row expands");
+            Assert.IsFalse(IsExpanded(ReputationRow), "the reputation row collapses");
+
+            Game.Unlocks.Refresh();
+            Panel.Refresh();
+            yield return null;
+            Assert.AreEqual(SlopesRow, Panel.ExpandedRow, "a refresh keeps the expanded row");
+
+            Panel.Close();
+            Panel.Open();
+            yield return null;
+            for (var i = 0; i < Panel.RowCount; i++)
+            {
+                Assert.IsFalse(IsExpanded(i), "row " + i + " starts collapsed after reopening");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RestingThePointerOnARow_ExpandsNothing()
+        {
+            yield return OpenNewGamePanel();
+            var header = Panel.RowHeader(ReputationRow);
+            var move = new Event { type = EventType.MouseMove, mousePosition = header.worldBound.center };
+            using (var e = PointerMoveEvent.GetPooled(move))
+            {
+                header.SendEvent(e);
+            }
+
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(-1, Panel.ExpandedRow, "no hover expansion");
+            for (var i = 0; i < Panel.RowCount; i++)
+            {
+                Assert.IsFalse(IsExpanded(i), "row " + i);
+            }
+        }
+
         [UnityTest]
         public IEnumerator AfterEveryArea_ThereIsNoBuyButton()
         {
