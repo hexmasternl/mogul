@@ -29,4 +29,4 @@
 
 ## 7. Integration
 
-- [ ] 7.1 Run the full Simulation and PlayMode test suites, and confirm in the sandbox that over 5 nights every slope with grooming on is groomed or shows why it was skipped. Verify: all tests green, and the reproduction tests from 1.1 pass.
+- [x] 7.1 Run the full Simulation and PlayMode test suites, and confirm in the sandbox that over 5 nights every slope with grooming on is groomed or shows why it was skipped. Verify: all tests green, and the reproduction tests from 1.1 pass.
