@@ -13,7 +13,7 @@
 - [x] 2.2 Add the merge edit: cut the line at the merge point, drop lower bend points, create or join the junction zone (host width rounded up to 10 m, 40–160 m), lock it as shared, and record it on the undo stack. Verify with EditMode tests for *Cut at the merge point*, *Second slope merges at the same place* and `slope-creator` *Undo a merge*.
 - [x] 2.3 Exclude ground inside any built slope's outline from the merged slope's tree, rock and smoothing price and work, and suppress the dead-end warning when the way on reaches a lift. Verify with EditMode tests for *Overlap not charged* and *Shortened preview* (price and length drop, no dead-end warning).
 - [x] 2.4 Add the **Merge into Slope N** step-bar button (44×44 px), the merge-point mark on the preview, the "Joins Slope N" text and the raised colour text "Red (joins Slope N)", and the confirmation dialog with Merge and Cancel when the colour would rise. Verify with PlayMode tests for *Button appears*, *No candidate*, *Blue into red, confirmed*, *Blue into red, cancelled* and *Red into blue*, driven by taps only.
-- [ ] 2.5 On Confirm, build the merged slope ending in its junction zone, with markers in the network colour. Verify with a PlayMode test that confirms a merged slope, checks the balance dropped by the shown price, and checks the junction zone is drawn as one area of snow with the host.
+- [x] 2.5 On Confirm, build the merged slope ending in its junction zone, with markers in the network colour. Verify with a PlayMode test that confirms a merged slope, checks the balance dropped by the shown price, and checks the junction zone is drawn as one area of snow with the host.
 
 ## 3. Visitors, details, save and demolition
 

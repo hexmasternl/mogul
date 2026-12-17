@@ -299,5 +299,47 @@ namespace Mogul.Tests
             Assert.AreEqual(DisplayStyle.None, merge.resolvedStyle.display, "no second merge");
             texture.Release();
         }
+
+        // --- 2.5 ---------------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator ConfirmAMergedSlope_ChargesTheShownPrice_DrawsTheJunctionWithTheHost_AndColoursTheMarkers()
+        {
+            yield return StartGame();
+            var (host, start, bend) = BuildHostAndFindMerge();
+            yield return DrawIntoHost(host, start, bend);
+            Click(Tool.ActionButtons[DrawSlopeOption.MergeActionId], touch: true);
+            yield return null;
+            if (Slope.MergeConfirmOpen)
+            {
+                Click(Tool.ActionButtons[DrawSlopeOption.MergeConfirmActionId], touch: true);
+                yield return null;
+            }
+
+            Assert.AreEqual(host.Id, Slope.JoinsSlopeId, "merged");
+            Assert.IsTrue(Slope.CanConfirm, Slope.Reason);
+            var price = Slope.Estimate.Quote.TotalTaler;
+            var balance = Game.BalanceTaler;
+            Click(Tool.StepBar.ConfirmButton, touch: true);
+            yield return null;
+            yield return null;
+
+            var built = Slope.LastResult?.Slope;
+            Assert.IsNotNull(built, "the merged slope is built");
+            Assert.AreEqual(balance - price, Game.BalanceTaler, "the balance dropped by the shown price");
+            var junction = Game.SlopeNetwork.FindZone(built.EndZoneId);
+            Assert.IsTrue(junction.IsJunction, "the slope ends in a junction zone");
+            Assert.AreEqual(host.Id, junction.HostSlopeId);
+
+            var view = Object.FindAnyObjectByType<SlopeNetworkView>();
+            Assert.IsNotNull(view);
+            Assert.IsTrue(view.Zones.ContainsKey(junction.Id), "the junction zone is drawn");
+            var material = view.Zones[junction.Id].GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.AreSame(view.Strips[host.Id].GetComponent<MeshRenderer>().sharedMaterial, material, "one area of slope snow with the host");
+            Assert.AreSame(view.Strips[built.Id].GetComponent<MeshRenderer>().sharedMaterial, material);
+            yield return null;
+            Assert.AreEqual(built.Colour, view.Markers.ColourShown(built.Id), "markers in the network colour");
+            Assert.AreEqual(host.Colour, view.Markers.ColourShown(host.Id));
+        }
     }
 }
