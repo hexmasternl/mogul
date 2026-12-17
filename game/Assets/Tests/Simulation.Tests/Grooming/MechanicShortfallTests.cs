@@ -58,8 +58,8 @@ namespace Mogul.Tests.Grooming
             var skipped = session.Grooming.Slopes.Where(g => g.LastGroomedDay != Day(12, 3)).ToList();
             Assert.That(groomed, Is.Not.Empty);
             Assert.That(skipped, Is.Not.Empty);
-            Assert.IsTrue(skipped.All(g => g.MissedForLackOfDriver));
-            Assert.IsTrue(groomed.All(g => !g.MissedForLackOfDriver));
+            Assert.IsTrue(skipped.All(g => g.LastNightResult == GroomingNightResult.NoDriver));
+            Assert.IsTrue(groomed.All(g => g.LastNightResult != GroomingNightResult.NoDriver));
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace Mogul.Tests.Grooming
             Assert.AreEqual(1, raised.Count);
             StringAssert.Contains("Build another maintenance garage for more groomers", raised[0].Message);
             Assert.IsFalse(raised[0].HasAction);
-            Assert.IsTrue(session.Grooming.Slopes.All(g => !g.MissedForLackOfDriver));
+            Assert.IsTrue(session.Grooming.Slopes.All(g => g.LastNightResult != GroomingNightResult.NoDriver));
         }
 
         [Test]

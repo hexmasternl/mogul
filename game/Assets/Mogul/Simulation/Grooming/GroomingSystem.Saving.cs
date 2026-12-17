@@ -19,7 +19,7 @@ namespace Mogul.Simulation.Grooming
                 s.Slopes.Add(new SlopeGroomingSnapshot
                 {
                     SlopeId = g.SlopeId, BuiltOnDay = g.BuiltOnDay, GroomingOn = g.GroomingOn, LastGroomedDay = g.LastGroomedDay,
-                    EverGroomed = g.EverGroomed, GroomedAtSeconds = g.GroomedAtSeconds, MissedForLackOfDriver = g.MissedForLackOfDriver,
+                    EverGroomed = g.EverGroomed, GroomedAtSeconds = g.GroomedAtSeconds, MissedForLackOfDriver = g.LastNightResult == GroomingNightResult.NoDriver,
                 });
             }
 
@@ -103,7 +103,7 @@ namespace Mogul.Simulation.Grooming
 
                     _slopes[slope.Id] = new SlopeGrooming(slope.Id, r.BuiltOnDay, r.LastGroomedDay, r.GroomingOn)
                     {
-                        EverGroomed = r.EverGroomed, GroomedAtSeconds = r.GroomedAtSeconds, MissedForLackOfDriver = r.MissedForLackOfDriver,
+                        EverGroomed = r.EverGroomed, GroomedAtSeconds = r.GroomedAtSeconds, LastNightResult = r.MissedForLackOfDriver ? GroomingNightResult.NoDriver : GroomingNightResult.None,
                     };
                 }
                 else

@@ -33,9 +33,10 @@ namespace Mogul.Simulation.Grooming
         public long? GroomedAtSeconds { get; set; }
 
         /// <summary>
-        /// Set when the slope was skipped on a night while a groomer able to groom it stood parked without a driver;
-        /// cleared when it is groomed (game-play-mechanic-pool design §3).
+        /// What last night's run did with it (game-play-grooming-order design D4): set at 19:00 for skipped and
+        /// switched-off slopes and to <see cref="GroomingNightResult.Groomed"/> when its grooming ends; None before its
+        /// first night run. <see cref="GroomingNightResult.NoDriver"/> replaces the earlier missed-for-lack-of-driver flag.
         /// </summary>
-        public bool MissedForLackOfDriver { get; set; }
+        public GroomingNightResult LastNightResult { get; set; }
     }
 }

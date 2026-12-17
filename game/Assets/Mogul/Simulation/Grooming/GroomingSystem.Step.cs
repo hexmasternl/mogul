@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Mogul.Simulation.Time;
 
 namespace Mogul.Simulation.Grooming
@@ -34,7 +35,7 @@ namespace Mogul.Simulation.Grooming
                 var drivers = AssignDrivers(); // before planning (game-play-mechanic-pool design §2)
                 StartDriving(drivers, Fleet().Count);
                 CurrentRun = PlanRun(day, drivers);
-                MarkMissedForLackOfDriver(CurrentRun);
+                RecordNightResults(CurrentRun);
                 RunStarted?.Invoke(CurrentRun);
             }
 
@@ -87,7 +88,7 @@ namespace Mogul.Simulation.Grooming
                     g.LastGroomedDay = run.NightDay;
                     g.EverGroomed = true;
                     g.GroomedAtSeconds = endedAt;
-                    g.MissedForLackOfDriver = false;
+                    g.LastNightResult = GroomingNightResult.Groomed;
                     SlopeGroomed?.Invoke(leg.SlopeId);
                 }
             }
@@ -119,20 +120,7 @@ namespace Mogul.Simulation.Grooming
             }
 
             var first = reached[0];
-            var fleet = Fleet();
-            var reason = MogulReason.Missed;
-            if (fleet.Count == 0)
-            {
-                reason = MogulReason.NoGarage;
-            }
-            else if (first.Colour == Mogul.Simulation.Economy.ResortValue.PisteColour.Black && !fleet.Exists(g => g.Kind == GroomerKind.Winch))
-            {
-                reason = MogulReason.WinchNeeded;
-            }
-            else if (Of(first.SlopeId)?.MissedForLackOfDriver == true)
-            {
-                reason = MogulReason.ShortOfMechanics;
-            }
+            var reason = ReasonOf(Of(first.SlopeId)?.LastNightResult ?? GroomingNightResult.None, first.Colour);
 
             var slope = _session.SlopeNetwork.FindSlope(first.SlopeId);
             var location = slope != null ? slope.Profile.PointAt(slope.Length * 0.5f) : first.Start;
@@ -141,26 +129,74 @@ namespace Mogul.Simulation.Grooming
         }
 
         /// <summary>
-        /// Flags every slope the run skipped while a groomer able to groom it stood parked without a driver
-        /// (game-play-mechanic-pool design §3).
+        /// The mogul warning's reason (design §5): from the slope's night result when it says why it was skipped, else
+        /// worked out from the fleet as it stands (a slope that has not been through a night run).
         /// </summary>
-        private void MarkMissedForLackOfDriver(NightGroomingRun run)
+        private MogulReason ReasonOf(GroomingNightResult result, Mogul.Simulation.Economy.ResortValue.PisteColour colour)
         {
-            var parked = Fleet().FindAll(g => DriverOf(g.GarageId, g.Index) == null);
-            if (parked.Count == 0 || run.SkippedSlopeIds.Count == 0)
+            switch (result)
             {
-                return;
+                case GroomingNightResult.NoGarage:
+                    return MogulReason.NoGarage;
+                case GroomingNightResult.NeedsWinch:
+                    return MogulReason.WinchNeeded;
+                case GroomingNightResult.NoDriver:
+                    return MogulReason.ShortOfMechanics;
+                case GroomingNightResult.NoTimeLeft:
+                    return MogulReason.Missed;
             }
 
-            foreach (var id in run.SkippedSlopeIds)
+            var fleet = Fleet();
+            return SkipReason(colour, fleet, new List<Groomer>()) switch
             {
-                var slope = _session.SlopeNetwork.FindSlope(id);
-                var g = Of(id);
-                if (slope != null && g != null && parked.Exists(p => p.CanGroom(slope.Colour)))
+                GroomingNightResult.NoGarage => MogulReason.NoGarage,
+                GroomingNightResult.NeedsWinch => MogulReason.WinchNeeded,
+                _ => MogulReason.Missed,
+            };
+        }
+
+        /// <summary>
+        /// Gives every slope its night result as the run <paramref name="run"/> is planned (game-play-grooming-order
+        /// design D4): grooming off, or the reason it was skipped. A planned slope gets Groomed when its grooming ends.
+        /// </summary>
+        private void RecordNightResults(NightGroomingRun run)
+        {
+            var fleet = Fleet();
+            var parked = fleet.FindAll(g => DriverOf(g.GarageId, g.Index) == null);
+            var skipped = new HashSet<int>(run.SkippedSlopeIds);
+            foreach (var g in Slopes)
+            {
+                if (!g.GroomingOn)
                 {
-                    g.MissedForLackOfDriver = true;
+                    g.LastNightResult = GroomingNightResult.GroomingOff;
+                    continue;
+                }
+
+                var slope = _session.SlopeNetwork.FindSlope(g.SlopeId);
+                if (slope != null && skipped.Contains(g.SlopeId))
+                {
+                    g.LastNightResult = SkipReason(slope.Colour, fleet, parked);
                 }
             }
+        }
+
+        /// <summary>
+        /// Why a slope of <paramref name="colour"/> with grooming on was skipped, the first that applies: no garage, needs
+        /// a winch groomer, an able groomer stood <paramref name="parked"/> without a driver, else no time left.
+        /// </summary>
+        public static GroomingNightResult SkipReason(Mogul.Simulation.Economy.ResortValue.PisteColour colour, List<Groomer> fleet, List<Groomer> parked)
+        {
+            if (fleet.Count == 0)
+            {
+                return GroomingNightResult.NoGarage;
+            }
+
+            if (!fleet.Exists(g => g.CanGroom(colour)))
+            {
+                return GroomingNightResult.NeedsWinch;
+            }
+
+            return parked.Exists(p => p.CanGroom(colour)) ? GroomingNightResult.NoDriver : GroomingNightResult.NoTimeLeft;
         }
 
         /// <summary>Raised at 08:00 when slopes with grooming on reached mogul level 1 that morning (one per morning).</summary>
