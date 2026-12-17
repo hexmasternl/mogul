@@ -2,7 +2,7 @@
 
 ## 1. Reproduce the report
 
-- [ ] 1.1 Add regression tests in `game/Assets/Tests/Simulation.Tests/Grooming/` that build a resort with several slopes (grooming on and off, mixed colours and sizes, one long 80 m wide black slope) and a driven garage, run several nights through `GroomingSystem.Step`, and record which slopes were groomed in which order. Note in the test file which cases fail on `development` (same-night ties going to the lowest id, a too-big slope skipped every night, a demolish-plus-build leaving a slope without a record) and any other cause found. Any further root cause gets its own task in this list before it is fixed. Verify: the new tests compile and the failing ones fail for the reasons noted.
+- [x] 1.1 Add regression tests in `game/Assets/Tests/Simulation.Tests/Grooming/` that build a resort with several slopes (grooming on and off, mixed colours and sizes, one long 80 m wide black slope) and a driven garage, run several nights through `GroomingSystem.Step`, and record which slopes were groomed in which order. Note in the test file which cases fail on `development` (same-night ties going to the lowest id, a too-big slope skipped every night, a demolish-plus-build leaving a slope without a record) and any other cause found. Any further root cause gets its own task in this list before it is fixed. Verify: the new tests compile and the failing ones fail for the reasons noted.
 
 ## 2. Order by the last groomed moment
 
