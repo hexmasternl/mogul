@@ -79,6 +79,146 @@ namespace Mogul.Simulation.Progression
             }
         }
 
+        /// <summary>
+        /// The player-facing goal sentence (area-unlocks "Requirement goal sentence"), e.g. "Build 2 lifts (tow, chair or
+        /// detachable)" or "Reach a reputation of 40 (out of 100)".
+        /// </summary>
+        public string Goal
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case RequirementKind.Lifts:
+                        return Filter == null
+                            ? $"Build {Count(Target, "lift", "lifts")} (tow, chair or detachable)"
+                            : $"Build {Count(Target, FamilyNoun(Filter), FamilyNoun(Filter) + "s")}";
+                    case RequirementKind.Slopes:
+                        return $"Build {Count(Target, "slope", "slopes")}";
+                    case RequirementKind.DailySkiers:
+                        return Target == 1
+                            ? "Have 1 skier ride a lift on one day"
+                            : $"Have {Target:N0} different skiers ride a lift on one day";
+                    case RequirementKind.Reputation:
+                        return $"Reach a reputation of {Target:N0} (out of 100)";
+                    case RequirementKind.Buildings:
+                        return $"Build {Count(Target, BuildingName, BuildingName + "s")}";
+                    default:
+                        return "Research " + ResearchName;
+                }
+            }
+        }
+
+        /// <summary>
+        /// A short "how to" text (area-unlocks "Requirement hint"): what counts towards the requirement and how to raise it.
+        /// The wording follows <see cref="RequirementEvaluator"/>: gondolas and cable cars are not counted as lifts.
+        /// </summary>
+        public string Hint
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case RequirementKind.Lifts:
+                        return Filter == null
+                            ? "Every built Button lift, T-bar, chairlift and detachable lift counts, also while closed. Gondolas and cable cars don't count."
+                            : $"Only {FamilyNoun(Filter)}s count, also while closed. Locked lift types are unlocked through research.";
+                    case RequirementKind.Slopes:
+                        return "Every slope counts once it is built, whatever its colour. Draw slopes from the Build menu.";
+                    case RequirementKind.DailySkiers:
+                        return "Your best day so far: the number of different visitors who rode at least one lift that day. " +
+                               "More lifts, slopes and lodging bring more visitors; a bad day never lowers the record.";
+                    case RequirementKind.Reputation:
+                        return "Reputation changes overnight from how visitors rate their day: short queues, varied slopes, food and comfort help.";
+                    case RequirementKind.Buildings:
+                        return $"Every {BuildingName} you build counts. Build it from the Build menu.";
+                    default:
+                        return "Switch the project on in the Research panel; it counts once it is researched.";
+                }
+            }
+        }
+
+        /// <summary>What is still missing with <paramref name="current"/> reached, e.g. "1 more slope"; null when met.</summary>
+        public string MissingPhrase(int current)
+        {
+            var m = Target - current;
+            if (m <= 0)
+            {
+                return null;
+            }
+
+            switch (Kind)
+            {
+                case RequirementKind.Lifts:
+                    return Filter == null
+                        ? $"{Count(m, "more lift", "more lifts")}"
+                        : $"{Count(m, "more " + FamilyNoun(Filter), "more " + FamilyNoun(Filter) + "s")}";
+                case RequirementKind.Slopes:
+                    return Count(m, "more slope", "more slopes");
+                case RequirementKind.DailySkiers:
+                    return Count(m, "more daily skier", "more daily skiers");
+                case RequirementKind.Reputation:
+                    return $"reputation +{m:N0}";
+                case RequirementKind.Buildings:
+                    return Count(m, "more " + BuildingName, "more " + BuildingName + "s");
+                default:
+                    return "research " + ResearchName;
+            }
+        }
+
+        private static string Count(int n, string singular, string plural) => n == 1 ? "1 " + singular : $"{n:N0} {plural}";
+
+        private static string FamilyNoun(string family)
+        {
+            switch (family)
+            {
+                case TowFamily: return "tow lift";
+                case ChairFamily: return "chair lift";
+                case DetachableFamily: return "detachable lift";
+                default: return family + " lift";
+            }
+        }
+
+        /// <summary>The catalogue name of a building requirement's design (service buildings and venues), else its id.</summary>
+        private string BuildingName
+        {
+            get
+            {
+                if (Mogul.Simulation.Services.ServiceBuildingCatalogue.TryGet(Filter, out var service))
+                {
+                    return service.Name;
+                }
+
+                if (Filter != null && Mogul.Simulation.Services.FoodAndDrink.VenueCatalogue.TryGet(Filter, out var venue))
+                {
+                    return venue.Name;
+                }
+
+                return Filter ?? "building";
+            }
+        }
+
+        /// <summary>The research item's display name, else its id.</summary>
+        private string ResearchName
+        {
+            get
+            {
+                if (Filter == null)
+                {
+                    return "the project";
+                }
+
+                try
+                {
+                    return Mogul.Simulation.Research.ResearchCatalogue.Find(Mogul.Simulation.Research.ResearchCatalogue.All, Filter)?.Name ?? Filter;
+                }
+                catch (InvalidOperationException)
+                {
+                    return Filter;
+                }
+            }
+        }
+
         public override string ToString() => $"{Kind} {Target}{(Filter != null ? " (" + Filter + ")" : string.Empty)}";
     }
 

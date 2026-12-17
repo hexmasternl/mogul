@@ -2,7 +2,7 @@
 
 ## 1. Requirement texts
 
-- [ ] 1.1 Add `AreaRequirement.Goal` and `AreaRequirement.Hint` for every `RequirementKind` and lift family, using the building catalogue name and research item name, with correct singular/plural (design §1). Verify with edit-mode tests for every scenario of area-unlocks "Requirement goal sentence" and "Requirement hint".
+- [x] 1.1 Add `AreaRequirement.Goal` and `AreaRequirement.Hint` for every `RequirementKind` and lift family, using the building catalogue name and research item name, with correct singular/plural (design §1). Verify with edit-mode tests for every scenario of area-unlocks "Requirement goal sentence" and "Requirement hint".
 - [ ] 1.2 Add `RequirementProgress.Missing` (null when met) per kind (design §1). Verify with edit-mode tests for area-unlocks "Missing amount phrase" (1 more slope, reputation +9, met → none) and plural cases.
 
 ## 2. Expansion panel rows
