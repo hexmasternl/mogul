@@ -373,6 +373,67 @@ namespace Mogul.Tests
             Assert.AreEqual("Trend: rising", Panel.RowContext(ReputationRow).text);
         }
 
+        // ---- game-ui-expansion-requirement-help 4.1: panel fits with expanded rows ----
+
+        [UnityTest]
+        public IEnumerator At1280x720_LargestScale_ExpandedLastRow_StaysOnScreen_AndBuyLandScrollsIntoReach()
+        {
+            yield return NewGame();
+            var scales = Mogul.UI.Settings.GameSettings.AllowedUiScales;
+            App.Settings.Set(App.Settings.Current.WithUiScale(scales[scales.Count - 1]));
+            var texture = UseClearedScreenSize(1280, 720);
+            yield return Frames(3);
+            Panel.Open();
+            yield return Frames(3);
+            var last = Panel.RowCount - 1;
+            Click(Panel.RowHeader(last), touch: true);
+            yield return Frames(4);
+            Assert.AreEqual(last, Panel.ExpandedRow, "the last row expands");
+
+            var screen = GameUi.Root.worldBound;
+            AssertInside(screen, Panel.Frame.worldBound, "the Expansion panel");
+
+            Panel.Body.ScrollTo(Panel.BuyButton);
+            yield return Frames(3);
+            var viewport = Panel.Body.contentViewport.worldBound;
+            AssertInside(viewport, Panel.BuyButton.worldBound, "Buy land after scrolling", 1f);
+            AssertInside(screen, Panel.BuyButton.worldBound, "Buy land on screen", 1f);
+
+            // A touch drag on a row scrolls the body and does not toggle the row.
+            Panel.Body.scrollOffset = Vector2.zero;
+            yield return Frames(2);
+            var header = Panel.RowHeader(0);
+            var start = header.worldBound.center;
+            var t = new Touch { fingerId = 0, position = start, phase = TouchPhase.Began };
+            using (var down = PointerDownEvent.GetPooled(t))
+            {
+                header.SendEvent(down);
+            }
+
+            for (var step = 1; step <= 6; step++)
+            {
+                yield return null;
+                t.phase = TouchPhase.Moved;
+                t.position = start + new Vector2(0f, -40f * step);
+                using (var move = PointerMoveEvent.GetPooled(t))
+                {
+                    header.SendEvent(move);
+                }
+            }
+
+            t.phase = TouchPhase.Ended;
+            using (var up = PointerUpEvent.GetPooled(t))
+            {
+                header.SendEvent(up);
+            }
+
+            yield return Frames(3);
+            Assert.AreEqual(last, Panel.ExpandedRow, "a drag over the first row does not toggle it");
+            Assert.Greater(Panel.Body.scrollOffset.y, 0f, "the drag scrolls the body");
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
         [UnityTest]
         public IEnumerator AfterEveryArea_ThereIsNoBuyButton()
         {

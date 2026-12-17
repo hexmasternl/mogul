@@ -52,6 +52,8 @@ namespace Mogul.UI.Hud
             _session = session;
             Container = root.Q("expansion-instance");
             Panel = root.Q("expansion-panel");
+            Frame = root.Q("expansion-frame");
+            Body = root.Q<ScrollView>("expansion-body");
             AreaLabel = root.Q<Label>("expansion-area");
             FactsLabel = root.Q<Label>("expansion-facts");
             AllOpenLabel = root.Q<Label>("expansion-all-open");
@@ -89,6 +91,12 @@ namespace Mogul.UI.Hud
         public VisualElement Container { get; }
 
         public VisualElement Panel { get; }
+
+        /// <summary>The panel's outer frame (its on-screen bounds).</summary>
+        public VisualElement Frame { get; }
+
+        /// <summary>The scrolling body: rows, price, reason and buttons.</summary>
+        public ScrollView Body { get; }
 
         public Label AreaLabel { get; }
 

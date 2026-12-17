@@ -19,5 +19,5 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Play-mode layout test for "Panel fits with expanded rows": at 1280×720 and the largest UI scale, expanding the last row keeps the panel on screen and Buy land reachable by scrolling; touch drag on the body still scrolls without expanding a row.
+- [x] 4.1 Play-mode layout test for "Panel fits with expanded rows": at 1280×720 and the largest UI scale, expanding the last row keeps the panel on screen and Buy land reachable by scrolling; touch drag on the body still scrolls without expanding a row.
 - [ ] 4.2 Update `docs/game-plan.md` §11 (area unlocks bullet) with one line saying the Land panel explains each requirement and links to where to act. Verify the doc renders and mentions the Land panel.
