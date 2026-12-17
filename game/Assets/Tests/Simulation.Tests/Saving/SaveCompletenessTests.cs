@@ -64,6 +64,7 @@ namespace Mogul.Tests.Saving
             typeof(Mogul.Simulation.Grooming.GroomingSystem),
             typeof(Mogul.Simulation.Grooming.SlopeGrooming),
             typeof(Mogul.Simulation.Grooming.GroomingLeg),
+            typeof(Mogul.Simulation.Slopes.SlopeZone),
         };
 
         /// <summary>Saved fields and where they go (or what they are rebuilt from) in the snapshot.</summary>
@@ -344,6 +345,13 @@ namespace Mogul.Tests.Saving
             ["GroomingLeg.End"] = "Grooming.Run.Routes[].Legs[].Finish",
             ["GroomingLeg.Lane"] = "Grooming.Run.Routes[].Legs[].Lane (format 42, game-play-grooming-order)",
             ["GroomingLeg.LaneCount"] = "Grooming.Run.Routes[].Legs[].LaneCount (format 42, game-play-grooming-order)",
+            ["SlopeZone.Id"] = "SlopeZones[].Id (format 9)",
+            ["SlopeZone.Centre"] = "SlopeZones[].Centre (format 9)",
+            ["SlopeZone.Diameter"] = "SlopeZones[].Diameter (format 9)",
+            ["SlopeZone._exitLifts"] = "rebuilt from the lifts by ConnectSlopeZones after loading",
+            ["SlopeZone._entranceLifts"] = "rebuilt from the lifts by ConnectSlopeZones after loading",
+            ["SlopeZone.HostSlopeId"] = "SlopeZones[].HostSlopeId (format 43, game-play-slope-merging)",
+            ["SlopeZone.HostDistance"] = "SlopeZones[].HostDistance (format 43, game-play-slope-merging)",
             ["MilestoneSystem._states"] = "Milestones.States",
             ["GameSession.Bank"] = "Bank (format 34, game-play-bank-loans)",
             ["Bank._loans"] = "Bank.Loans",

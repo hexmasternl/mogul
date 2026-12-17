@@ -194,7 +194,10 @@ namespace Mogul.Simulation.Session
 
             foreach (var zone in SlopeNetwork.Zones)
             {
-                s.SlopeZones.Add(new SlopeZoneSnapshot { Id = zone.Id, Centre = V(zone.Centre), Diameter = zone.Diameter });
+                s.SlopeZones.Add(new SlopeZoneSnapshot
+                {
+                    Id = zone.Id, Centre = V(zone.Centre), Diameter = zone.Diameter, HostSlopeId = zone.HostSlopeId, HostDistance = zone.HostDistance, // host: format 43
+                });
             }
 
             foreach (var slope in SlopeNetwork.Slopes)
@@ -475,7 +478,7 @@ namespace Mogul.Simulation.Session
         {
             foreach (var z in (snapshot.SlopeZones ?? new List<SlopeZoneSnapshot>()).OrderBy(z => z.Id))
             {
-                SlopeNetwork.RestoreZone(z.Id, F(z.Centre), z.Diameter);
+                SlopeNetwork.RestoreZone(z.Id, F(z.Centre), z.Diameter, z.HostSlopeId, z.HostDistance);
             }
 
             var restored = new List<Mogul.Simulation.Slopes.Slope>();
