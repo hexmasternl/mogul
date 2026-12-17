@@ -86,9 +86,9 @@ namespace Mogul.Tests.Economy
 
         [Test]
         [Timeout(SeasonTimeout)]
-        public void NotACashMachine_TheSeasonResultStaysBelowA1000mDouble()
+        public void NotACashMachine_TheSeasonResultStaysBelowA1500mDetachableQuad()
         {
-            var cap = StarterResortTargets.DoublePriceTaler(Season.Session.Balance);
+            var cap = StarterResortTargets.DetachableQuadPriceTaler(Season.Session.Balance);
             Assert.Less(StarterResortTargets.SeasonResult(Season.Days), cap, Report.Targets[2].ToString());
             Assert.IsTrue(Report.Targets[2].Met);
         }

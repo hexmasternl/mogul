@@ -7,7 +7,7 @@
 ## 1. Halve lift build prices
 
 - [x] 1.1 Set every lift type's `stationTaler` and `perMetreTaler` in `Content/Resources/Economy/balance.json` to the values in design D1, leaving `runningPerHourTaler` unchanged. Verify with EditMode tests for *T-bar reference line*, *Double reference line*, *Detachable Quad reference line* and *Running costs unchanged* (`balance-parameters` "Lift build prices"), and the existing *Shipped file is clean* balance check.
-- [ ] 1.2 Move the growth cap in `Editor/Balance/StarterResortTargets.cs` from a 1,000 m Double to a 1,500 m Detachable Quad (design D3), including the target name shown in the report. Verify with the EditMode test for *Not a cash machine* (`starter-resort-economy`, `Balance` category) and the report's *Target summary* test.
+- [x] 1.2 Move the growth cap in `Editor/Balance/StarterResortTargets.cs` from a 1,000 m Double to a 1,500 m Detachable Quad (design D3), including the target name shown in the report. Verify with the EditMode test for *Not a cash machine* (`starter-resort-economy`, `Balance` category) and the report's *Target summary* test.
 
 ## 2. Tests that depend on lift prices
 

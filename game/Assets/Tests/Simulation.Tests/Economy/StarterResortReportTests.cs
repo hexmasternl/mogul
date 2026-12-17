@@ -92,7 +92,7 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual("Target,Required,Measured,Met", lines[lines.Length - 4]);
             StringAssert.StartsWith("\"" + StarterResortTargets.IncomeRatioName + "\",\"≥ 1.50\"", targets[0]);
             StringAssert.StartsWith("\"" + StarterResortTargets.PositiveDaysName + "\",\"≥ 75%\",\"88.9%\"", targets[1], "8 of the 9 days in the window");
-            StringAssert.StartsWith("\"" + StarterResortTargets.NotACashMachineName + "\",\"< Tl 1,300,000\"", targets[2]);
+            StringAssert.StartsWith("\"" + StarterResortTargets.NotACashMachineName + "\",\"< Tl 3,675,000\"", targets[2]);
             Assert.IsTrue(targets.All(t => t.EndsWith(",met")), string.Join("\n", targets));
         }
 
@@ -105,7 +105,7 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual(0.75, StarterResortTargets.MinPositiveDayShare);
             Assert.AreEqual(new DateTime(2026, 12, 15), StarterResortTargets.HighSeasonFrom);
             Assert.AreEqual(new DateTime(2027, 3, 15), StarterResortTargets.HighSeasonTo);
-            Assert.AreEqual(1_300_000L, StarterResortTargets.DoublePriceTaler(BalanceCatalogue.Shipped), "a 1,000 m Double from the shipped file");
+            Assert.AreEqual(3_675_000L, StarterResortTargets.DetachableQuadPriceTaler(BalanceCatalogue.Shipped), "a 1,500 m Detachable Quad from the shipped file");
             Assert.AreEqual(3, results.Count);
 
             // A loss-making season misses the income and positive-day targets.

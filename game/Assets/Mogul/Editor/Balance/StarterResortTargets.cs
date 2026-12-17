@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Mogul.Simulation.Economy;
-using Mogul.Simulation.Lifts.Chair;
+using Mogul.Simulation.Lifts.Detachable;
 
 namespace Mogul.Editor.Balance
 {
@@ -47,16 +47,16 @@ namespace Mogul.Editor.Balance
         /// <summary>The high-season window, last day.</summary>
         public static readonly DateTime HighSeasonTo = new DateTime(2027, 3, 15);
 
-        /// <summary>The length of the fixed-grip Double whose price caps the season result (m).</summary>
-        public const float CapDoubleLengthM = 1_000f;
+        /// <summary>The length of the Detachable Quad whose price caps the season result (m; game-economy-lift-build-prices D3).</summary>
+        public const float CapDetachableQuadLengthM = 1_500f;
 
         public const string IncomeRatioName = "Season income ÷ (running costs + wages)";
         public const string PositiveDaysName = "Positive days 15 Dec – 15 Mar";
-        public const string NotACashMachineName = "Season result below a 1,000 m Double";
+        public const string NotACashMachineName = "Season result below a 1,500 m Detachable Quad";
 
-        /// <summary>The price of a 1,000 m fixed-grip Double from <paramref name="balance"/>, as players pay it.</summary>
-        public static long DoublePriceTaler(BalanceParameters balance) =>
-            new CostCalculator(balance.Prices).QuoteLine(ChairLiftCatalogue.DoubleId, CapDoubleLengthM, 0).TotalTaler;
+        /// <summary>The price of a 1,500 m Detachable Quad from <paramref name="balance"/>, as players pay it.</summary>
+        public static long DetachableQuadPriceTaler(BalanceParameters balance) =>
+            new CostCalculator(balance.Prices).QuoteLine(DetachableLiftCatalogue.QuadId, CapDetachableQuadLengthM, 0).TotalTaler;
 
         /// <summary>The season income divided by the season's operating costs (every expense but construction).</summary>
         public static double IncomeToCostRatio(IReadOnlyList<StarterResortDay> days)
@@ -81,7 +81,7 @@ namespace Mogul.Editor.Balance
             var ratio = IncomeToCostRatio(days);
             var share = PositiveDayShare(days);
             var result = SeasonResult(days);
-            var cap = DoublePriceTaler(balance);
+            var cap = DetachableQuadPriceTaler(balance);
             var c = CultureInfo.InvariantCulture;
             return new[]
             {
