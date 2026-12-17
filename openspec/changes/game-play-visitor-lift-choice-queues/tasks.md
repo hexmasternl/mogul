@@ -11,7 +11,7 @@
 
 ## 3. Regression and determinism
 
-- [ ] 3.1 Add a busy-morning test with two identical tow lifts 20 m apart sharing a top and one pass office beside lift A (design D4). Verify that the peak waits today differ by no more than 3 min at 12:00, and that runs at normal and fastest speed give the same lift for every boarding.
+- [x] 3.1 Add a busy-morning test with two identical tow lifts 20 m apart sharing a top and one pass office beside lift A (design D4). Verify that the peak waits today differ by no more than 3 min at 12:00, and that runs at normal and fastest speed give the same lift for every boarding.
 - [ ] 3.2 Update existing tests that expect visitors to join the lift beside a sales point, rental or toilet while a neighbour is emptier. Verify that the full EditMode and PlayMode runs pass, apart from failures that also fail on `development`.
 
 ## 4. Docs
