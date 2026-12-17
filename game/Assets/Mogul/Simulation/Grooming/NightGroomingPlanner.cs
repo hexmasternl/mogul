@@ -177,7 +177,7 @@ namespace Mogul.Simulation.Grooming
 
     /// <summary>
     /// Plans the night grooming run at 19:00 (game-play-piste-grooming design §4): candidates in order (oldest last
-    /// groomed, higher mogul level, lower id), each to the able groomer that finishes it earliest and still gets home
+    /// groomed moment, lower id), each to the able groomer that finishes it earliest and still gets home
     /// in time; straight-line drives at 15 km/h; slopes that fit nobody are skipped and the next ones still tried.
     /// Pure: the same inputs give the same run.
     /// </summary>

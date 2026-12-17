@@ -83,12 +83,19 @@ namespace Mogul.Simulation.Grooming
                 var start = network.FindZone(slope.StartZoneId)?.Centre ?? slope.ControlPoints[0];
                 var end = network.FindZone(slope.EndZoneId)?.Centre ?? slope.ControlPoints[slope.ControlPoints.Count - 1];
                 list.Add(new GroomingCandidate(slope.Id, slope.Colour, MogulLevel(slope.Id), g.LastGroomedDay,
-                    slope.Length * slope.Width / 10_000.0, start, end));
+                    slope.Length * slope.Width / 10_000.0, start, end, LastGroomedSeconds(g)));
             }
 
             list.Sort(GroomingCandidate.Compare);
             return list;
         }
+
+        /// <summary>
+        /// The slope's last groomed moment (game-play-grooming-order design D1): when its last grooming ended, else its
+        /// build moment, else null (00:00 on its last groomed date).
+        /// </summary>
+        private long? LastGroomedSeconds(SlopeGrooming g) =>
+            g.GroomedAtSeconds ?? _session.BuildDates.Of(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Slope, g.SlopeId));
 
         /// <summary>Starts the record of a newly built slope: grooming on, last groomed on its build day.</summary>
         public SlopeGrooming Track(Slope slope)

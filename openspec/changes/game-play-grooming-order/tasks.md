@@ -6,7 +6,7 @@
 
 ## 2. Order by the last groomed moment
 
-- [ ] 2.1 Add `LastGroomedSeconds` to `GroomingCandidate` (`GroomedAtSeconds`, else the slope's build moment from `BuildDates`, else `AtLocal(LastGroomedDay, 0)`) and sort by it, then by slope id; drop the mogul-level tie-break (design D1). Verify with EditMode tests for *Oldest first*, *Same night, earlier finish goes first*, *Never groomed counts from its build* and *Rotation with short capacity* (`slope-grooming`).
+- [x] 2.1 Add `LastGroomedSeconds` to `GroomingCandidate` (`GroomedAtSeconds`, else the slope's build moment from `BuildDates`, else `AtLocal(LastGroomedDay, 0)`) and sort by it, then by slope id; drop the mogul-level tie-break (design D1). Verify with EditMode tests for *Oldest first*, *Same night, earlier finish goes first*, *Never groomed counts from its build* and *Rotation with short capacity* (`slope-grooming`).
 
 ## 3. Records follow slopes by id
 
