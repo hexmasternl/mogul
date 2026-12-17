@@ -4,7 +4,7 @@ Apply after `game-play-food-drink-catalogue-expansion` is archived, so the `rese
 
 ## 1. Research data
 
-- [ ] 1.1 In `game/Assets/Mogul/Content/Resources/Research/research-tree.json`, add `venue.restaurant.burger-shack`, `venue.bar.village-pub` and `venue.bar.schnapps-huette` to `startSet`; remove the first two from `research.hospitality.village-dining` and the third from `research.hospitality.apres-ski`; set their `unlocksText` to "Schnitzel Paradise, Lounge Bar, Pizzeria and Crêperie" and "Après-ski Bar, Disco, Karaoke Bar and Igloo Bar" (design §2–3). Verify with edit-mode tests: update the spec table and `StartSet_MatchesTheSpec` in `ShippedResearchTreeTests`; the tree validator passes; every buildable venue is in the start set or unlocked by exactly one node (`VenueResearchTests`); the Triple chairlift is still the cheapest non-planned node.
+- [x] 1.1 In `game/Assets/Mogul/Content/Resources/Research/research-tree.json`, add `venue.restaurant.burger-shack`, `venue.bar.village-pub` and `venue.bar.schnapps-huette` to `startSet`; remove the first two from `research.hospitality.village-dining` and the third from `research.hospitality.apres-ski`; set their `unlocksText` to "Schnitzel Paradise, Lounge Bar, Pizzeria and Crêperie" and "Après-ski Bar, Disco, Karaoke Bar and Igloo Bar" (design §2–3). Verify with edit-mode tests: update the spec table and `StartSet_MatchesTheSpec` in `ShippedResearchTreeTests`; the tree validator passes; every buildable venue is in the start set or unlocked by exactly one node (`VenueResearchTests`); the Triple chairlift is still the cheapest non-planned node.
 
 ## 2. Availability in a game
 

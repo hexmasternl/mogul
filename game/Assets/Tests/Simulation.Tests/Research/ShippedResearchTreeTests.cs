@@ -26,7 +26,7 @@ namespace Mogul.Tests.Research
             ("snow.terrain-park", new string[0], new[] { "snow.snowmaking" }, true),
             ("snow.night-lighting", new string[0], new[] { "snow.terrain-park" }, true),
             ("hospitality.luxury-apartments", new[] { "apartment.small.luxurious", "apartment.medium.luxurious", "apartment.double.luxurious", "apartment.large.luxurious" }, new string[0], false),
-            ("hospitality.village-dining", new[] { "venue.restaurant.schnitzel-paradise", "venue.bar.village-pub", "venue.bar.lounge", "venue.restaurant.pizzeria", "venue.restaurant.burger-shack", "venue.restaurant.creperie" }, new string[0], false),
+            ("hospitality.village-dining", new[] { "venue.restaurant.schnitzel-paradise", "venue.bar.lounge", "venue.restaurant.pizzeria", "venue.restaurant.creperie" }, new string[0], false),
             ("hospitality.regional-cuisine", new[] { "venue.restaurant.bierstube", "venue.restaurant.kaesestube", "venue.restaurant.noodle-bar", "venue.bar.irish-pub" }, new[] { "hospitality.village-dining" }, false),
             ("hospitality.fine-dining", new[] { "venue.restaurant.steakhouse", "venue.restaurant.gourmet-edelweiss", "venue.bar.vinothek" }, new[] { "hospitality.regional-cuisine" }, false),
             ("hospitality.mountain-huts", new[] { "venue.restaurant.alpine-hut" }, new string[0], false),
@@ -34,7 +34,7 @@ namespace Mogul.Tests.Research
             ("hospitality.hotels", new[] { "hotel.small.regular", "hotel.medium.regular", "hotel.large.regular" }, new string[0], false),
             ("hospitality.luxury-hotels", new[] { "hotel.small.luxurious", "hotel.medium.luxurious", "hotel.large.luxurious" }, new[] { "hospitality.hotels", "hospitality.luxury-apartments" }, false),
             ("hospitality.spa", new string[0], new[] { "hospitality.luxury-hotels" }, true),
-            ("hospitality.apres-ski", new[] { "venue.bar.apres-ski", "venue.dancing.disco", "venue.bar.schnapps-huette", "venue.bar.karaoke", "venue.bar.igloo" }, new[] { "hospitality.village-dining" }, false),
+            ("hospitality.apres-ski", new[] { "venue.bar.apres-ski", "venue.dancing.disco", "venue.bar.karaoke", "venue.bar.igloo" }, new[] { "hospitality.village-dining" }, false),
             ("hospitality.apres-ski-dancing", new[] { "venue.dancing.apres-ski", "venue.dancing.nightclub", "venue.dancing.party-alm", "venue.dancing.snow-lounge" }, new[] { "hospitality.apres-ski" }, false),
             ("infrastructure.shuttle-bus", new[] { "infrastructure.bus-stop", "infrastructure.shuttle-line" }, new string[0], false), // game-play-parking-roads-shuttle 4.6
             ("infrastructure.roads", new string[0], new[] { "infrastructure.shuttle-bus" }, true),
@@ -127,7 +127,8 @@ namespace Mogul.Tests.Research
             CollectionAssert.AreEquivalent(new[]
             {
                 "lift.tow.button", "lift.tow.tbar", "lift.chair.double", "apartment.small.regular", "apartment.medium.regular", "apartment.double.regular",
-                "apartment.large.regular", "venue.restaurant.regular", "service.maintenance-garage", "service.rescue-station",
+                "apartment.large.regular", "venue.restaurant.regular",
+                "venue.restaurant.burger-shack", "venue.bar.village-pub", "venue.bar.schnapps-huette", "service.maintenance-garage", "service.rescue-station",
                 "service.medical-centre", "service.ski-garden", "service.ski-school", "parking-lot", "infrastructure.road",
             }, FromDisk().StartSet);
         }
