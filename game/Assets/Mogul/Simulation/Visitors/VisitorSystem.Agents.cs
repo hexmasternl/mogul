@@ -702,7 +702,7 @@ namespace Mogul.Simulation.Visitors
                     }
                     else
                     {
-                        Decide(world, v, t);
+                        Decide(world, v, t, v.WalkPurpose == ToNode || v.WalkPurpose == Glide);
                     }
 
                     break;
@@ -753,8 +753,11 @@ namespace Mogul.Simulation.Visitors
             }
         }
 
-        /// <summary>Picks the visitor's next move at its node (design §4).</summary>
-        private void Decide(IVisitorWorld world, Visitor v, double t)
+        /// <summary>
+        /// Picks the visitor's next move at its node (design §4). <paramref name="chose"/>: the visitor walked here by their
+        /// own choice (game-play-visitor-lift-choice-queues design D2), so at a lift base they join it without choosing again.
+        /// </summary>
+        private void Decide(IVisitorWorld world, Visitor v, double t, bool chose = false)
         {
             var node = _network.Node(v.Node);
             if (node == null)
@@ -835,23 +838,24 @@ namespace Mogul.Simulation.Visitors
             switch (node.Kind)
             {
                 case NetworkNodeKind.LiftBase:
-                    if (LiftUsable(node.RefId, v.Skill) && QueuesOpenAt(t))
+                    if (!QueuesOpenAt(t))
+                    {
+                        break;
+                    }
+
+                    // A visitor who chose this lift joins its queue without choosing again (no back and forth); one who
+                    // was put here (out of a pass office, rental, toilet or lesson, or a closed queue) compares it, with no
+                    // walk, with the lift bases within the walk radius (game-play-visitor-lift-choice-queues design D2).
+                    if (chose && LiftUsable(node.RefId, v.Skill))
                     {
                         Join(v, node.RefId);
                         Way(v);
                         return;
                     }
 
-                    if (IsLiftClosed(node.RefId))
+                    if (GoForLift(v, node))
                     {
-                        // Its queue is closed (lift works): choose again from here, as from any other place.
-                        var other = NearestStart(v, node);
-                        if (other >= 0)
-                        {
-                            Travel(v, _network.Edges[other]);
-                            Way(v);
-                            return;
-                        }
+                        return;
                     }
 
                     break;
@@ -1374,12 +1378,6 @@ namespace Mogul.Simulation.Visitors
             v.Position = v.PreviousPosition = position;
             v.Node = NearestNode(position);
             _headingFresh = false; // the visitor no longer heads where they were going
-            var node = _network.Node(v.Node);
-            if (node != null && node.Kind == NetworkNodeKind.LiftBase && GoForLift(v, node))
-            {
-                return;
-            }
-
             Decide(world, v, now);
         }
 

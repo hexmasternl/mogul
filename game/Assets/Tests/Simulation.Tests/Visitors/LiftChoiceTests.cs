@@ -112,7 +112,7 @@ namespace Mogul.Tests.Visitors
 
         /// <summary>
         /// Twin lifts: lift A (id 1) and lift B (id 2) with entrances 20 m apart at z 290, both 600 p/h up to one wide top
-        /// zone with a blue run down; lift C (id 3) with its entrance 400 m east of lift A's.
+        /// zone with a blue run down to a valley zone around both bases; lift C (id 3) with its entrance 400 m east of lift A's.
         /// </summary>
         internal static (VisitorSystem, FixedVisitorWorld) TwinLifts(float gap = 20f)
         {
@@ -122,7 +122,7 @@ namespace Mogul.Tests.Visitors
                 VisitorTestWorld.Lift(2, 1000f + gap, 300f, 900f, 600f),
                 VisitorTestWorld.Lift(3, 1400f, 300f, 900f, 600f),
             };
-            var slopes = new FakeSlopes().Zone(1, 1200f, 908f, 1000f).Zone(2, 1010f, 240f).Slope(1, PisteColour.Blue, 1, 2);
+            var slopes = new FakeSlopes().Zone(1, 1200f, 908f, 1000f).Zone(2, 1010f, 330f, 140f).Slope(1, PisteColour.Blue, 1, 2);
             var network = ResortNetworkBuilder.Build(lifts, slopes, new[] { VisitorTestWorld.Hotel(1, 1000f, 200f) }, VisitorTestWorld.InValley);
             var (system, world) = VisitorSim.HotelWorld(200, network);
             system.Tuning.ArrivalShare = 0f;
@@ -175,6 +175,72 @@ namespace Mogul.Tests.Visitors
             Queue(system, 1, 150); // 15 min
             Queue(system, 2, 10); // 1 min
             Assert.AreEqual(2, ComeOut(system, world, BesideLiftA));
+        }
+
+        /// <summary>
+        /// Runs the night and morning for one stay guest; while <paramref name="inside"/> holds, the queues are kept at
+        /// <paramref name="queueA"/> and <paramref name="queueB"/> people. Returns the lift the guest goes for the moment
+        /// they come out, or −1 when they never went in.
+        /// </summary>
+        private static int LiftAfterStop(VisitorSystem system, FixedVisitorWorld world, System.Func<Visitor, bool> inside, int queueA, int queueB,
+            System.Action<Visitor> setUp = null)
+        {
+            var g = system.Spawn(world, VisitorKind.StayGuest, world.AccommodationList[0], 1, 3, VisitorSystem.At(Day - 1, 19.0));
+            var v = system.Registry.Find(g.Members[0]);
+            v.Skill = VisitorSkill.Intermediate;
+            setUp?.Invoke(v);
+            var wasInside = false;
+            var lift = -1;
+            VisitorSim.Run(system, world, VisitorSystem.At(Day - 1, 19.0), VisitorSystem.At(Day, 12.0), 10, _ =>
+            {
+                if (lift >= 0)
+                {
+                    return;
+                }
+
+                if (inside(v))
+                {
+                    wasInside = true;
+                    Queue(system, 1, queueA);
+                    Queue(system, 2, queueB);
+                }
+                else if (wasInside)
+                {
+                    lift = LiftOf(system, world, v);
+                }
+            });
+            return lift;
+        }
+
+        [Test]
+        public void AfterBuyingAPassAtALiftsTicketWindow_TheNeighbourWithTheShorterWaitIsChosen()
+        {
+            var (system, world) = TwinLifts();
+            world.SellsPassesAtSalesPoints = true;
+            var boughtAt = default(Mogul.Simulation.Structures.StructureRef);
+            var lift = LiftAfterStop(system, world, v =>
+            {
+                if (v.SalesPhase == 0)
+                {
+                    return false;
+                }
+
+                boughtAt = v.SalesPoint;
+                return true;
+            }, 150, 10); // 15 min at A, 1 min at B
+            Assert.AreEqual(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, 1), boughtAt,
+                "the pass is bought at lift A's ticket window");
+            Assert.AreEqual(2, lift, "out of lift A's window the visitor goes for lift B");
+        }
+
+        [Test]
+        public void AfterARentalBesideABusyLift_TheNeighbourWithTheShorterWaitIsChosen()
+        {
+            var (system, world) = TwinLifts(60f);
+            world.RetailList.Add(new VisitorRetail(1, Mogul.Simulation.Services.Retail.RetailKind.Rental, new Unity.Mathematics.float2(990f, 285f),
+                new Unity.Mathematics.float2(0f, 1f), 90, 0, "Rental 1"));
+            var lift = LiftAfterStop(system, world, v => v.RetailPhase != 0, 120, 20, v => v.Rental = true); // 12 min at A, 2 min at B
+            Assert.AreEqual(2, lift, "out of the rental the visitor goes for lift B, 60 m away");
         }
 
         [Test]

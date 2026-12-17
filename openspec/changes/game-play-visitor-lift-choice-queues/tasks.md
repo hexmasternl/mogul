@@ -6,7 +6,7 @@
 
 ## 2. Venues hand over to the choice
 
-- [ ] 2.1 Make every place that puts a visitor back with `NearestNode` and goes on to the lifts use the choice from 1.1 instead of joining the lift at the nearest node: `LeaveSalesPoint`, `LeaveRetail` (via `TryWalkToPassOrAfter`), `LeaveToilet`, the end of a lesson, a mountain stop and the locker step (design D1). Verify with EditMode tests for *After buying a pass at a lift's ticket window* and *After a rental beside a busy lift*.
+- [x] 2.1 Make every place that puts a visitor back with `NearestNode` and goes on to the lifts use the choice from 1.1 instead of joining the lift at the nearest node: `LeaveSalesPoint`, `LeaveRetail` (via `TryWalkToPassOrAfter`), `LeaveToilet`, the end of a lesson, a mountain stop and the locker step (design D1). Verify with EditMode tests for *After buying a pass at a lift's ticket window* and *After a rental beside a busy lift*.
 - [ ] 2.2 In `Decide` at a `LiftBase` node, join directly only when the visitor walked there by choice (`WalkPurpose` `ToNode` or `Glide`); otherwise run the choice with the base's own lift at walk 0, including after a closed queue (design D2). Verify with EditMode tests for *Put down at a busy base* and *No back and forth*.
 
 ## 3. Regression and determinism
