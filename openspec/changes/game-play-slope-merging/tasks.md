@@ -25,7 +25,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run the full EditMode and PlayMode suites. Verify with a scenario: two lifts' slopes merged into one bottom slope ending at a third lift's queue, a simulated day where visitors of matching skill ski both merged slopes and reach the third lift, and a night where all three slopes are groomed as separate slopes.
+- [x] 4.1 Run the full EditMode and PlayMode suites. Verify with a scenario: two lifts' slopes merged into one bottom slope ending at a third lift's queue, a simulated day where visitors of matching skill ski both merged slopes and reach the third lift, and a night where all three slopes are groomed as separate slopes.
 
 ## Workflow follow-up
 
