@@ -18,6 +18,6 @@
 
 ## 4. Tests and docs
 
-- [ ] 4.1 Play mode tests next to `CameraDebugPanelTests`: opening and closing Camera (debug) shows and hides the overlay; every figure label is present with a value or "n/a"; values refresh within one second; no recorders run while hidden; an unchanged refresh writes no labels; the overlay ignores picking
+- [x] 4.1 Play mode tests next to `CameraDebugPanelTests`: opening and closing Camera (debug) shows and hides the overlay; every figure label is present with a value or "n/a"; values refresh within one second; no recorders run while hidden; an unchanged refresh writes no labels; the overlay ignores picking
 - [ ] 4.2 Check that a release build (`CompilePlayerScripts` without `DEVELOPMENT_BUILD`) compiles without the overlay types
 - [ ] 4.3 Add a short "Performance overlay" note to `docs/engine.md` (next to the camera read-out and §10 budgets): what it shows, that GPU time may be "n/a", and that development builds give representative numbers
