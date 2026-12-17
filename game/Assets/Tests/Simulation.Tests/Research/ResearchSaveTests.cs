@@ -157,6 +157,87 @@ namespace Mogul.Tests.Research
             Assert.IsFalse(next.Points.Exists(p => p.Id == "research.lifts.tbar"));
         }
 
+        /// <summary>Loads a fresh session's save with <paramref name="research"/> as its research state.</summary>
+        private static GameSession LoadWith(ResearchSnapshot research)
+        {
+            var baseField = SaveTestWorld.BaseField();
+            var cover = SaveTestWorld.Cover();
+            var snapshot = GameSession.FromMap(baseField.Clone(), cover).Capture();
+            snapshot.Research = research;
+            return GameSession.Restore(SaveFormat.FromJson(SaveFormat.ToJson(snapshot)), baseField, cover);
+        }
+
+        [Test]
+        public void HotelsPastTheNewCost_IsInventedAtLoad_WithoutNotifications()
+        {
+            // research-projects "Hotels past the new cost" (game-research-cost-tiers D4).
+            var loaded = LoadWith(new ResearchSnapshot
+            {
+                Budget = "Medium",
+                On = new List<string> { Hotels },
+                Points = new List<ResearchPointsSnapshot> { new ResearchPointsSnapshot { Id = Hotels, Points = 60 } },
+                Unassigned = 1,
+                NextNotificationId = ResearchSystem.FirstNotificationId + 7,
+            });
+            Assert.IsTrue(loaded.Research.IsInvented(Hotels));
+            Assert.IsFalse(loaded.Research.IsOn(Hotels));
+            Assert.IsTrue(loaded.IsUnlocked("hotel.small.regular"), "the Regular hotels can be built");
+            Assert.IsTrue(loaded.IsUnlocked("hotel.large.regular"));
+            Assert.AreEqual(11, loaded.Research.UnassignedPoints, 1e-9, "the 10 extra points join the unassigned points");
+            Assert.AreEqual(ResearchSystem.FirstNotificationId + 7, loaded.Research.NextNotificationId, "no notification is raised");
+        }
+
+        [Test]
+        public void SwitchedOffProjectPastItsCost_IsInventedAtLoad()
+        {
+            // research-projects "Switched-off project past its cost".
+            var loaded = LoadWith(new ResearchSnapshot
+            {
+                Budget = "Medium",
+                Points = new List<ResearchPointsSnapshot> { new ResearchPointsSnapshot { Id = "research.lifts.extra-carriers", Points = 40 } },
+            });
+            Assert.IsTrue(loaded.Research.IsInvented("research.lifts.extra-carriers"));
+            Assert.AreEqual(15, loaded.Research.UnassignedPoints, 1e-9);
+        }
+
+        [Test]
+        public void ProjectBelowItsCost_KeepsItsPointsAndStaysOn()
+        {
+            // research-projects "Project below its cost": Luxury hotels (Large, 100 points) at 80.
+            const string luxury = "research.hospitality.luxury-hotels";
+            var loaded = LoadWith(new ResearchSnapshot
+            {
+                Budget = "Medium",
+                Invented = new List<string> { Hotels, "research.hospitality.luxury-apartments" },
+                On = new List<string> { luxury },
+                Points = new List<ResearchPointsSnapshot> { new ResearchPointsSnapshot { Id = luxury, Points = 80 } },
+            });
+            Assert.IsFalse(loaded.Research.IsInvented(luxury));
+            Assert.IsTrue(loaded.Research.IsOn(luxury));
+            Assert.AreEqual(80, loaded.Research.PointsOf(luxury), 1e-9);
+            Assert.AreEqual(0, loaded.Research.UnassignedPoints, 1e-9);
+        }
+
+        [Test]
+        public void InventReached_ChecksAProjectMadeAvailableInTheSamePass()
+        {
+            // game-research-cost-tiers D4: catalogue order, and a node made available by an earlier one is checked too.
+            var r = new ResearchSystem();
+            r.Restore(new ResearchSnapshot
+            {
+                Points = new List<ResearchPointsSnapshot>
+                {
+                    new ResearchPointsSnapshot { Id = "research.hospitality.village-dining", Points = 30 },
+                    new ResearchPointsSnapshot { Id = "research.hospitality.regional-cuisine", Points = 50 },
+                },
+            });
+            var notifications = 0;
+            r.Raised += _ => notifications++;
+            CollectionAssert.AreEqual(new[] { "research.hospitality.village-dining", "research.hospitality.regional-cuisine" }, r.InventReached());
+            Assert.AreEqual(5, r.UnassignedPoints, 1e-9);
+            Assert.AreEqual(0, notifications);
+        }
+
         [Test]
         public void ActiveTBarNodeInASave_IsNotSwitchedOn_AndTheQueuedHotelsAre()
         {

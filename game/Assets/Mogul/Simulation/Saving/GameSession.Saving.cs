@@ -407,6 +407,9 @@ namespace Mogul.Simulation.Session
             // (game-research-tree design §8; game-play-tbar-start-lift design §4 covers gondolas and cable cars built before
             // they were gated). Planned nodes are skipped and no notification is raised.
             Research.GrantBuilt(BuiltItemIds(snapshot, snapshot.Research == null));
+            // Then a project whose saved points already reach its (possibly lowered) cost is invented, its extra points held
+            // as unassigned points, without notifications (game-research-cost-tiers D4).
+            Research.InventReached();
 
             Maintenance.RestoreFrom(snapshot);
             Inspections.RestoreFrom(snapshot);

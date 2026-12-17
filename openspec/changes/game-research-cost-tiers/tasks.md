@@ -14,7 +14,7 @@
 
 ## 2. Saves
 
-- [ ] 2.1 After loading research state and the "Older saves get research data" pass, invent every available project whose points reach its need, in catalogue order, moving extra points to the unassigned points, without notifications (D4). Verify with EditMode tests for *Hotels past the new cost*, *Switched-off project past its cost* and *Project below its cost* (`research-projects` "Saves with points beyond a lowered cost").
+- [x] 2.1 After loading research state and the "Older saves get research data" pass, invent every available project whose points reach its need, in catalogue order, moving extra points to the unassigned points, without notifications (D4). Verify with EditMode tests for *Hotels past the new cost*, *Switched-off project past its cost* and *Project below its cost* (`research-projects` "Saves with points beyond a lowered cost").
 
 ## 3. Docs
 
