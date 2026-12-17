@@ -2,7 +2,7 @@
 
 ## 0. Dependency
 
-- [ ] 0.1 Check that `game-economy-early-game-balance` (#132) is archived, so `openspec/specs/starter-resort-economy/spec.md` exists and `balance-parameters` has its updated "First balance targets". If it is not, archive it first. Verify by finding both on `development`.
+- [x] 0.1 Check that `game-economy-early-game-balance` (#132) is archived, so `openspec/specs/starter-resort-economy/spec.md` exists and `balance-parameters` has its updated "First balance targets". If it is not, archive it first. Verify by finding both on `development`.
 
 ## 1. Halve lift build prices
 
