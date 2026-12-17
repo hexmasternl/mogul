@@ -49,7 +49,8 @@ namespace Mogul.Tests.Visitors
             var why = string.Join("; ", session.SlopeNetwork.Slopes.Select(s =>
                 $"slope {s.Id} {s.ControlPoints[0]}→{s.ControlPoints[s.ControlPoints.Count - 1]} w{s.Width} valley {Mogul.Simulation.Slopes.SlopeValleyConnection.ReachesValley(session.SlopeNetwork, session.Regions, s)}"));
             Assert.IsTrue(session.PartySlopes.IsConnected(alm), "the Party Alm stands beside a slope to the valley: " + why);
-            session.Visitors.Tuning.PartyChance = 1f;
+            // The session hands its own VisitorTuning to the visitor system on every step, so the chance is raised there.
+            session.VisitorTuning.PartyChance = 1f;
             session.SetOpenToPublic(true);
 
             var start = VisitorSystem.DayOf(session.Calendar.GameSeconds);
