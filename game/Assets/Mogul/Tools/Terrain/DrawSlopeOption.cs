@@ -65,12 +65,23 @@ namespace Mogul.Tools.Terrain
         /// <summary>A zone as placed or previewed: centre, diameter and the existing zone it joins (0: a new zone).</summary>
         public readonly struct ZoneChoice
         {
-            public ZoneChoice(float2 centre, float diameter, int zoneId)
+            public ZoneChoice(float2 centre, float diameter, int zoneId, int hostSlopeId = 0, float hostDistance = 0f)
             {
                 Centre = centre;
                 Diameter = diameter;
                 ZoneId = zoneId;
+                HostSlopeId = hostSlopeId;
+                HostDistance = hostDistance;
             }
+
+            /// <summary>The slope a junction zone lies on (0: not a junction zone; game-play-slope-merging).</summary>
+            public int HostSlopeId { get; }
+
+            /// <summary>Metres along the host's run of a junction zone.</summary>
+            public float HostDistance { get; }
+
+            /// <summary>Whether the zone is a junction zone on a built slope: shared, never moved or resized.</summary>
+            public bool IsJunction => HostSlopeId > 0;
 
             public float2 Centre { get; }
 
@@ -142,7 +153,10 @@ namespace Mogul.Tools.Terrain
         public ZoneChoice SelectedZoneChoice => SelectedZone == 1 ? StartZone : SelectedZone == 2 ? EndZone : default;
 
         /// <summary>Whether the selected zone can be moved and resized (a zone joined from an existing slope cannot).</summary>
-        public bool SelectedZoneEditable => SelectedZone != 0 && !SelectedZoneChoice.Joins;
+        public bool SelectedZoneEditable => SelectedZone != 0 && !SelectedZoneChoice.Joins && !SelectedZoneChoice.IsJunction;
+
+        /// <summary>The built slope the slope being drawn joins (its end zone is a junction zone on it), or 0.</summary>
+        public int JoinsSlopeId => Step == 3 ? EndZone.HostSlopeId : 0;
 
         /// <summary>Whether the last zone drag stopped because the end would have come above the start.</summary>
         public bool ZoneMoveBlocked { get; private set; }
@@ -198,7 +212,7 @@ namespace Mogul.Tools.Terrain
                         head += " · " + SlopeEditText.ConnectedText(name);
                     }
 
-                    if (zone.Joins)
+                    if (zone.Joins || zone.IsJunction)
                     {
                         head += " · " + SlopeEditText.SharedZone;
                     }
@@ -573,7 +587,7 @@ namespace Mogul.Tools.Terrain
         {
             var session = Session;
             var zone = session?.SlopeNetwork.ZoneAt(map);
-            Preview = zone != null ? new ZoneChoice(zone.Centre, zone.Diameter, zone.Id) : new ZoneChoice(map, ZoneDiameter, 0);
+            Preview = zone != null ? new ZoneChoice(zone.Centre, zone.Diameter, zone.Id, zone.HostSlopeId, zone.HostDistance) : new ZoneChoice(map, ZoneDiameter, 0);
             var names = new List<string>();
             if (session != null)
             {
@@ -842,7 +856,33 @@ namespace Mogul.Tools.Terrain
 
         /// <summary>The request for the slope as it stands.</summary>
         public SlopeRequest Request() =>
-            new SlopeRequest(StartZone.Centre, StartZone.Diameter, EndZone.Centre, EndZone.Diameter, _bends.ToArray(), Width, StartZone.ZoneId, EndZone.ZoneId);
+            new SlopeRequest(StartZone.Centre, StartZone.Diameter, EndZone.Centre, EndZone.Diameter, _bends.ToArray(), Width, StartZone.ZoneId, EndZone.ZoneId,
+                EndZone.ZoneId > 0 ? 0 : EndZone.HostSlopeId, EndZone.ZoneId > 0 ? 0f : EndZone.HostDistance);
+
+        /// <summary>
+        /// Merge into Slope N (slope-creator "Merge button", design D2): cuts the line at the merge point, drops the bend
+        /// points below it and ends the slope in the junction zone (new, or the existing one it falls in). An undoable
+        /// edit; false without a candidate.
+        /// </summary>
+        public bool Merge()
+        {
+            var candidate = MergeCandidate;
+            if (candidate == null || Estimate == null)
+            {
+                return false;
+            }
+
+            var cut = SlopeMerging.Cut(Request(), Estimate.Plan, candidate);
+            Push();
+            _bends.Clear();
+            _bends.AddRange(cut.BendPoints);
+            EndZone = new ZoneChoice(candidate.JunctionCentre, candidate.JunctionDiameter, candidate.JunctionZoneId, candidate.Host.Id, candidate.HostDistance);
+            Selected = -1;
+            SelectedZone = 0;
+            ZoneMoveBlocked = false;
+            Replan();
+            return true;
+        }
 
         private void Replan()
         {

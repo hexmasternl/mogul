@@ -40,6 +40,9 @@ namespace Mogul.Simulation.Slopes
 
         /// <summary>The existing junction zone on the host the merge joins, or 0 for a new junction zone.</summary>
         public int JunctionZoneId { get; }
+
+        /// <summary>The colour of the way on from the junction (slope-junctions "Way-on colour").</summary>
+        public Mogul.Simulation.Economy.ResortValue.PisteColour WayOnColour { get; internal set; }
     }
 
     /// <summary>
@@ -119,6 +122,80 @@ namespace Mogul.Simulation.Slopes
             return null;
         }
 
+        /// <summary>
+        /// The request of <paramref name="request"/> merged into <paramref name="candidate"/> (slope-junctions "Merge point and
+        /// junction zone"): the bend points below the merge point are dropped and the slope ends in the junction zone, a
+        /// new one on the host or the existing one it joins.
+        /// </summary>
+        public static SlopeRequest Cut(SlopeRequest request, SlopePlan plan, SlopeMergeCandidate candidate)
+        {
+            if (request == null || plan == null || candidate == null)
+            {
+                throw new ArgumentNullException(request == null ? nameof(request) : plan == null ? nameof(plan) : nameof(candidate));
+            }
+
+            var kept = new System.Collections.Generic.List<float2>();
+            foreach (var bend in request.BendPoints)
+            {
+                if (plan.Outline.Nearest(bend).Along < candidate.Along)
+                {
+                    kept.Add(bend);
+                }
+            }
+
+            return new SlopeRequest(request.StartCentre, request.StartDiameter, candidate.JunctionCentre, candidate.JunctionDiameter, kept, request.Width,
+                request.StartZoneId, candidate.JunctionZoneId, candidate.JunctionZoneId > 0 ? 0 : candidate.Host.Id,
+                candidate.JunctionZoneId > 0 ? 0f : candidate.HostDistance);
+        }
+
+        /// <summary>The host slope a request ends on: the host of its joined junction zone or of its new junction zone, or null.</summary>
+        public static Slope HostOf(SlopeNetwork network, SlopeRequest request)
+        {
+            if (network == null || request == null)
+            {
+                return null;
+            }
+
+            if (request.EndZoneId > 0)
+            {
+                var zone = network.FindZone(request.EndZoneId);
+                return zone != null && zone.IsJunction ? network.FindSlope(zone.HostSlopeId) : null;
+            }
+
+            return request.EndHostSlopeId > 0 ? network.FindSlope(request.EndHostSlopeId) : null;
+        }
+
+        /// <summary>Metres along the host's run where a request's junction lies (see <see cref="HostOf"/>).</summary>
+        public static float HostDistanceOf(SlopeNetwork network, SlopeRequest request)
+        {
+            if (request.EndZoneId > 0)
+            {
+                return network.FindZone(request.EndZoneId)?.HostDistance ?? 0f;
+            }
+
+            return request.EndHostDistance;
+        }
+
+        /// <summary>
+        /// The colour a planned slope would have (slope-junctions "Merged slope colour"): its steepness colour, raised to
+        /// the way-on colour when it ends on a host.
+        /// </summary>
+        public static Mogul.Simulation.Economy.ResortValue.PisteColour ColourOf(SlopeNetwork network, SlopePlan plan)
+        {
+            var colour = plan.Profile.Colour;
+            var host = HostOf(network, plan.Request);
+            if (host != null)
+            {
+                var wayOn = network.WayOnColour(host, HostDistanceOf(network, plan.Request));
+                if (wayOn > colour)
+                {
+                    colour = wayOn;
+                }
+            }
+
+            return colour;
+        }
+
         /// <summary>The junction a merge at <paramref name="along"/> would end in, or null when the merged run would vanish.</summary>
         private static SlopeMergeCandidate Junction(SlopeNetwork network, SlopePlan plan, Slope host, float along, float2 mergePoint, float hostDistance)
         {
@@ -143,7 +220,10 @@ namespace Mogul.Simulation.Slopes
                 return null;
             }
 
-            return new SlopeMergeCandidate(host, along, mergePoint, hostDistance, centre, diameter, zoneId);
+            return new SlopeMergeCandidate(host, along, mergePoint, hostDistance, centre, diameter, zoneId)
+            {
+                WayOnColour = network.WayOnColour(host, hostDistance),
+            };
         }
     }
 }

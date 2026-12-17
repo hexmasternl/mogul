@@ -163,7 +163,9 @@ namespace Mogul.Simulation.Session
 
             var start = (request.StartZoneId > 0 ? SlopeNetwork.FindZone(request.StartZoneId) : null)
                         ?? SlopeNetwork.AddZone(request.StartCentre, request.StartDiameter);
+            var endHost = request.EndZoneId <= 0 && request.EndHostSlopeId > 0 ? SlopeNetwork.FindSlope(request.EndHostSlopeId) : null;
             var end = (request.EndZoneId > 0 ? SlopeNetwork.FindZone(request.EndZoneId) : null)
+                      ?? (endHost != null ? SlopeNetwork.AddJunctionZone(endHost, request.EndHostDistance) : null)
                       ?? SlopeNetwork.AddZone(request.EndCentre, request.EndDiameter);
             var slope = new Slope(SlopeNetwork.NextSlopeId, start.Id, end.Id, fresh.Plan.ControlPoints, request.Width, field);
             slope.RecordBuiltOn(Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds));
