@@ -148,11 +148,19 @@ Day visitors SHALL come by car whenever the resort has a lift and slope loop dur
 
 ### Requirement: Day visitors leave in the late afternoon
 
-Every day visitor SHALL leave the resort between 16:00 and 18:00 game time: the group walks back to its parking lot and gets into its car, and the car drives along the roads to one of the two ends of the main road, where it is removed.
+Every day visitor SHALL leave the resort between the lifts' closing time (17:30) and 19:00 game time: the group walks back to its parking lot and gets into its car, and the car drives along the roads to one of the two ends of the main road, where it is removed. A group that first visits a valley venue (`venue-visits`) or parties at a slopeside venue (`apres-ski-parties`) leaves when that visit ends instead, and MUST have left its venue by 21:00.
 
 #### Scenario: End of a day visit
-- **WHEN** a day visitor group's leaving time between 16:00 and 18:00 comes
+- **WHEN** a day visitor group's leaving time between 17:30 and 19:00 comes and the group does not visit a venue
 - **THEN** they head back to their parking lot, their car leaves its bay when the whole group is there, and it is removed at an end of the main road
+
+#### Scenario: Skiing until closing
+- **WHEN** the clock is at 17:00
+- **THEN** no day visitor group has started to leave because of its leaving time
+
+#### Scenario: Dinner before the drive
+- **WHEN** a day visitor group's leaving time comes at 18:00 and it visits a Pizzeria until 19:10
+- **THEN** the group walks to its car after 19:10, and the car leaves when the whole group is there
 
 ### Requirement: Arrivals are deterministic
 

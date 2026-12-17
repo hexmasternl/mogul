@@ -44,7 +44,7 @@ The tree SHALL meet these rules, checked by an automated test on the shipped dat
 
 ### Requirement: Start set
 
-In a new game, exactly the catalogue items in the start set SHALL be available to build: the Button lift, the T-bar, the Double chairlift, the four Regular apartments, the Regular restaurant, the Maintenance garage, the Rescue station, the Medical centre, the ski garden, the ski school and the parking lot. Every other catalogue item MUST be locked until a node that unlocks it is invented.
+In a new game, exactly the catalogue items in the start set SHALL be available to build: the Button lift, the T-bar, the Double chairlift, the four Regular apartments, the Regular restaurant (Gasthof zur Post), the Maintenance garage, the Rescue station, the Medical centre, the ski garden, the ski school and the parking lot. Every other catalogue item MUST be locked until a node that unlocks it is invented.
 
 #### Scenario: New game availability
 - **WHEN** a new game starts
@@ -141,14 +141,16 @@ The shipped tree SHALL hold at least these nodes with these prerequisites and un
 | `research.snow.terrain-park` | Terrain park | `snow.snowmaking` | yes |
 | `research.snow.night-lighting` | Night lighting | `snow.terrain-park` | yes |
 | `research.hospitality.luxury-apartments` | The four Luxurious apartments | – | no |
-| `research.hospitality.village-dining` | Schnitzel paradise, Village pub, Lounge bar | – | no |
+| `research.hospitality.village-dining` | Schnitzel Paradise, Village Pub, Lounge Bar, Pizzeria Bella Neve, Burger Shack, Crêperie & Café | – | no |
+| `research.hospitality.regional-cuisine` | Bierstube, Käsestube, Asia Noodle Bar, Irish Pub | `hospitality.village-dining` | no |
+| `research.hospitality.fine-dining` | Steakhouse Grill, Gourmet Restaurant "Edelweiss", Wine Bar "Vinothek" | `hospitality.regional-cuisine` | no |
 | `research.hospitality.mountain-huts` | Alpine hut | – | no |
 | `research.hospitality.mountain-restaurants` | Mountain lodge, Panorama restaurant | `hospitality.mountain-huts` | no |
 | `research.hospitality.hotels` | The three Regular hotels | – | no |
 | `research.hospitality.luxury-hotels` | The three Luxurious hotels | `hospitality.hotels`, `hospitality.luxury-apartments` | no |
 | `research.hospitality.spa` | Spa & wellness | `hospitality.luxury-hotels` | yes |
-| `research.hospitality.apres-ski` | Après-ski bar, Disco | `hospitality.village-dining` | no |
-| `research.hospitality.apres-ski-dancing` | Après-ski dancing, Nightclub | `hospitality.apres-ski` | no |
+| `research.hospitality.apres-ski` | Après-ski Bar, Disco, Schnapps Hütte, Karaoke Bar, Igloo Bar | `hospitality.village-dining` | no |
+| `research.hospitality.apres-ski-dancing` | Après-ski dancing (legacy), Nightclub, Mountain Party Alm, Snow Lounge | `hospitality.apres-ski` | no |
 | `research.infrastructure.shuttle-bus` | Ski shuttle bus | – | yes |
 | `research.infrastructure.roads` | Road extension | `infrastructure.shuttle-bus` | yes |
 | `research.infrastructure.village-connection` | Village connection lift | `infrastructure.roads`, `lifts.gondola` | yes |
@@ -175,6 +177,15 @@ The tree MUST NOT hold a node that unlocks the T-bar. The Triple chairlift node 
 - **GIVEN** a game where `research.snow.grooming-basics` is invented
 - **WHEN** the state of `research.snow.winch-groomer` is read
 - **THEN** it is Available
+
+#### Scenario: Fine dining needs regional cuisine
+- **GIVEN** a game where `research.hospitality.village-dining` is invented and `research.hospitality.regional-cuisine` is not
+- **WHEN** the state of `research.hospitality.fine-dining` is read
+- **THEN** it is Locked
+
+#### Scenario: Party venues come with après-ski dancing
+- **WHEN** `research.hospitality.apres-ski-dancing` is invented
+- **THEN** the Mountain Party Alm and the Snow Lounge can be built
 
 ### Requirement: Every other lift type needs research
 

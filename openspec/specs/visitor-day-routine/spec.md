@@ -22,12 +22,16 @@ Visitors SHALL only go out to ski or board while the resort has at least one lif
 
 ### Requirement: Going out in the morning
 
-On each day of their stay, stay guests SHALL leave their accommodation to ski or board at a start time spread between the time lifts open and 11:00. Day visitors MUST go out directly after they arrive.
+On each day of their stay, stay guests SHALL leave their accommodation to ski or board at a start time spread between the early-queueing time (08:00) and 11:00. Day visitors MUST go out directly after they arrive. A visitor who reaches a lift before opening MUST join its queue and wait for it to open (`lift-opening-hours`).
 
 #### Scenario: Morning start
 - **GIVEN** a resort with a lift and slope loop and 20 stay guests
 - **WHEN** the morning passes
-- **THEN** guests leave the hotel at different times between lift opening and 11:00, not all at once
+- **THEN** guests leave the hotel at different times between 08:00 and 11:00, not all at once
+
+#### Scenario: Early guest
+- **WHEN** a stay guest leaves their hotel at 08:00 and reaches a lift at 08:12
+- **THEN** they join its queue and board when it opens at 08:30
 
 ### Requirement: Late arrivals stay in
 
@@ -37,28 +41,38 @@ Stay guests who arrive at 16:00 or later SHALL NOT go out to ski or board on the
 - **WHEN** a group of stay guests arrives at 17:30
 - **THEN** they stay in their accommodation (or go to an evening venue) and do not go to a lift that day
 
-### Requirement: Heading home at 16:00
+### Requirement: Heading home at closing time
 
-From 16:00, visitors SHALL stop joining lift queues. Visitors already in a queue or on a lift MUST finish their ride. Every skiing visitor then skis down to the end zone nearest their accommodation or parking lot that they can reach, takes off their skis or board, and walks back.
+From the lifts' closing time (17:30), visitors SHALL stop joining lift queues. Visitors already in a queue or on a lift MUST finish their ride. Every skiing visitor then skis down to the end zone nearest their accommodation or parking lot that they can reach, takes off their skis or board, and walks back.
 
 #### Scenario: Last run
-- **GIVEN** a visitor at the top of a lift at 15:58
-- **WHEN** the clock passes 16:00
+- **GIVEN** a visitor at the top of a lift at 17:28
+- **WHEN** the clock passes 17:30
 - **THEN** the visitor skis down without taking another lift and walks back to their accommodation from the end zone
 
-#### Scenario: In the queue at four
-- **GIVEN** a visitor in a lift queue at 16:00
+#### Scenario: In the queue at closing
+- **GIVEN** a visitor in a lift queue at 17:30
 - **WHEN** their turn comes
 - **THEN** they still ride the lift and then ski down towards home
 
+#### Scenario: In the queue at four
+- **GIVEN** a visitor in a lift queue at 16:00
+- **WHEN** they have ridden the lift and finished their run at 16:20
+- **THEN** they join a lift queue again instead of heading home
+
 ### Requirement: Evening at bars, restaurants and dancings
 
-After skiing, stay guests SHALL visit the resort's open bars, restaurants and dancings in the evening, each for a while, and then return to their accommodation before the night. A visitor inside a venue MUST NOT be drawn.
+After skiing, stay guests SHALL visit the resort's open bars, restaurants and dancings within reach in the evening, following the venues' opening hours, seats and spend per visit (`venue-opening-hours`, `venue-visits`). Each visit lasts a while, and then the guests return to their accommodation. No new visit starts after 20:30, and every guest MUST have left their venue by 21:00. A visitor inside a venue MUST NOT be drawn, except partygoers on a slopeside terrace (`apres-ski-parties`). Stay guests who partied at a slopeside venue go home after skiing down, and may still visit an open valley venue before 20:30.
 
 #### Scenario: Après-ski
-- **GIVEN** a resort with a village pub and stay guests back from skiing
+- **GIVEN** a resort with a Village Pub and stay guests back from skiing
 - **WHEN** the evening passes
-- **THEN** some guests walk to the pub, are hidden while inside, walk back to their accommodation, and every guest is in their accommodation by 21:00
+- **THEN** some guests walk to the pub after 16:30, pay, are hidden while inside, walk back to their accommodation, and every guest has left the pub by 21:00
+
+#### Scenario: Venues closed in the afternoon
+- **GIVEN** a resort with only a Village Pub and stay guests back from skiing at 16:05
+- **WHEN** the clock is between 16:05 and 16:30
+- **THEN** no guest is inside the pub
 
 #### Scenario: No venues
 - **GIVEN** a resort without bars, restaurants or dancings
@@ -73,3 +87,12 @@ On the morning after the last day of their stay, stay guests SHALL leave their a
 - **GIVEN** a group whose 3-day stay began on Monday
 - **WHEN** Thursday morning comes
 - **THEN** the group leaves, is removed from the resort, and the accommodation has their beds free again
+
+### Requirement: Lunch stop during the ski day
+
+A skier SHALL be able to stop once per day for lunch, between 11:30 and 14:00, at an open mountain or slopeside venue beside the slope they are on (`venue-visits`). After the stop they ski on from the same slope, and the stop does not change their homeward time.
+
+#### Scenario: Back on the slope
+- **GIVEN** a skier who stopped at a Panorama restaurant at 12:10 for 40 minutes
+- **WHEN** the stop ends
+- **THEN** the skier puts their skis on and continues down the same slope

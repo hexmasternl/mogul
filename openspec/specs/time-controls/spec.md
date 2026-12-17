@@ -40,11 +40,19 @@ While paused, the player SHALL still be able to move the camera, use every build
 
 ### Requirement: Speed control group on the HUD
 
-The HUD SHALL show a speed control group in the top-left corner, directly below the money pill and left-aligned with it, with five buttons from left to right: Pause, Play, Fast, Faster and Fastest. Each button MUST show an icon, have the accessible label of its speed, and a hit target of at least 44×44 reference pixels, with `space-2` between buttons.
+The HUD SHALL show a speed control group in the top-left corner, directly below the money pill and left-aligned with it, with five buttons from left to right: Pause, Play, Fast, Faster and Fastest. Each button MUST show only an icon, with no visible text, at the same icon size on every button. Each button MUST have the accessible label of its speed, and a hit target of at least 44×44 reference pixels, with `space-2` between buttons.
 
 #### Scenario: Group layout
 - **WHEN** the HUD is shown at 1920×1080
 - **THEN** the speed control group lies directly below the money pill, left-aligned with it, and shows Pause, Play, Fast, Faster and Fastest from left to right, each at least 44×44 reference pixels
+
+#### Scenario: Icons only
+- **WHEN** the HUD is shown with the default speed factors and the player selects each speed in turn
+- **THEN** no speed button shows any visible text such as `15×`, `60×`, `120×` or `300×`, selected or not, and the icons of Play, Fast, Faster and Fastest have the same size as the Pause icon
+
+#### Scenario: Accessible label names the speed
+- **WHEN** the HUD is shown and Fast is not selected
+- **THEN** the Fast button's accessible label starts with "Fast"
 
 ### Requirement: Selected speed is always visible
 
@@ -84,7 +92,7 @@ The current speed and whether the game is paused SHALL be readable by other part
 
 ### Requirement: HUD still fits with the speed control group
 
-With the five-button speed control group and its factor labels, every HUD element SHALL stay fully visible and MUST NOT overlap any other element, at every window size from 1280×720 to 3840×2160, every aspect ratio from 4:3 to 21:9 and every UI scale the settings allow.
+With the five-button speed control group, every HUD element SHALL stay fully visible and MUST NOT overlap any other element, at every window size from 1280×720 to 3840×2160, every aspect ratio from 4:3 to 21:9 and every UI scale the settings allow.
 
 #### Scenario: Narrow window
 - **WHEN** the window is 1440×1080 (4:3) at the largest UI scale
@@ -153,15 +161,3 @@ A click or tap on a speed button SHALL select that speed at once. Nothing in the
 #### Scenario: Pause from Fastest
 - **WHEN** the game runs at Fastest and the player clicks Pause
 - **THEN** Pause is selected and no further simulation step runs
-
-### Requirement: Speed buttons show their factor
-
-Each running speed's button SHALL show its game-time factor as visible text (`15×`, `60×`, `120×`, `300×` with the default values), without hover. The factor MUST be derived from the speed factor and the daytime clock rate, so it stays correct when either is tuned. The Pause button MUST show only its icon.
-
-#### Scenario: Factor labels
-- **WHEN** the HUD is shown with the default factors
-- **THEN** Play shows `15×`, Fast `60×`, Faster `120×` and Fastest `300×`, and Pause shows only its icon
-
-#### Scenario: Tuned clock rate
-- **WHEN** the daytime clock rate is tuned to 20 game seconds per simulation second
-- **THEN** Play shows `20×` and Fastest shows `400×`

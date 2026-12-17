@@ -12,7 +12,8 @@ The game SHALL keep every economic value in one data file, `Content/Resources/Ec
 
 - the starting balance
 - per lift type: the price per station, the price per metre and the running cost per game hour
-- per building design: the build cost and the running cost per game hour (hotels, apartments, lodging, retail, parking)
+- per building design: the build cost and the running cost per game hour (hotels, apartments, lodging, retail, parking, food and drink)
+- per food and drink design: the spend per visit
 - per accommodation option: the build cost and the running cost per game hour
 - the prices per tree, per rock, per m³ of earth moved, per m² of ground reshaped and per metre of slope
 - per mountain area: its land price
@@ -44,6 +45,11 @@ The simulation MUST read these values from the file and MUST NOT keep its own co
 - **GIVEN** the balance file gives a 2-star Small chalet a nightly value of Tl 40 per guest
 - **WHEN** the file is changed to Tl 45 and a new game is started
 - **THEN** a newly built Small chalet with no options shows a nightly value of Tl 45 and a nightly price of Tl 45
+
+#### Scenario: Venue spend from the file
+- **GIVEN** the balance file gives the Village Pub a spend per visit of Tl 12
+- **WHEN** the file is changed to Tl 14 and a new game is started
+- **THEN** a visit to a Village Pub pays Tl 14
 
 ### Requirement: Loaded when a session starts
 
@@ -115,7 +121,7 @@ The shipped balance file SHALL meet these targets, checked by an automated test 
 - **Affordable start:** a reference first resort costs at most 60% of the starting balance, with every price rounded as players pay it. The reference resort is:
   - two Button lifts of 400 m and one T-bar of 640 m, each clearing 20 trees
   - four slopes of 600 m, each clearing 100 trees and 5 rocks, with 3,000 m² reshaped and 2,000 m³ of earth moved
-- **Pays its way:** the reference resort's lifts, running 24 game hours, plus one mechanic's daily wage, cost at most the income of 100 day visitors buying a 1-day pass at its default price.
+- **Pays its way:** the reference starter resort's (see `starter-resort-economy`) running costs for one day cost at most 60% of the income of 100 day visitors buying a 1-day pass at its default price. A day counts the lifts for the lift opening hours (see `lift-opening-hours`), the buildings, the parking lot and the road for 24 game hours, and one mechanic's daily wage.
 - **Something to save up for:**
   - a 1,000 m fixed-grip Double costs at least 25% of the starting balance
   - a 1,500 m Detachable Quad costs more than the starting balance
@@ -125,8 +131,13 @@ The shipped balance file SHALL meet these targets, checked by an automated test 
 - **THEN** its total is at most 60% of the starting balance
 
 #### Scenario: Reference resort covers its running costs
-- **WHEN** the daily running cost of the reference resort's lifts and one mechanic is compared with 100 default 1-day passes
-- **THEN** the running cost is not higher
+- **WHEN** the daily running cost of the reference starter resort (its lifts for the lift opening hours, its buildings, parking lot and road for 24 game hours, and one mechanic) is compared with 100 default 1-day passes
+- **THEN** the running cost is at most 60% of the passes' income
+
+#### Scenario: Lifts count only their opening hours
+- **GIVEN** the lift opening hours run from 08:30 to 17:30
+- **WHEN** the daily running cost of the reference starter resort's lifts is computed for the target
+- **THEN** each lift counts 9 hours of its hourly running cost, not 24
 
 #### Scenario: Bigger lifts stay a goal
 - **WHEN** a 1,500 m Detachable Quad is priced from the shipped file
