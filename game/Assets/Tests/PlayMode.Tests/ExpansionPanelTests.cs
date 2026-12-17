@@ -295,6 +295,21 @@ namespace Mogul.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator ExpandedRows_ShowTheRightActionButton_AsAHitTarget()
+        {
+            yield return OpenNewGamePanel();
+            var expected = new[] { ExpansionPanel.OpenBuildMenuText, ExpansionPanel.OpenBuildMenuText, ExpansionPanel.OpenStatisticsText, ExpansionPanel.OpenStatisticsText };
+            for (var i = 0; i < Panel.RowCount; i++)
+            {
+                Panel.ToggleRow(i);
+                yield return Frames(2);
+                Assert.AreEqual(expected[i], Panel.RowAction(i).text, "row " + i);
+                Assert.AreEqual(DisplayStyle.Flex, Panel.RowAction(i).style.display.value);
+                AssertHitTarget(Panel.RowAction(i));
+            }
+        }
+
         // ---- game-ui-expansion-requirement-help 2.3: live context in rows ----
 
         private const int DailySkiersRow = 2;

@@ -22,6 +22,30 @@ namespace Mogul.Tests.Hud
         }
 
         [Test]
+        public void ActionButton_PerKind()
+        {
+            Assert.AreEqual(RequirementAction.BuildMenu, ExpansionPanel.ActionOf(new AreaRequirement(RequirementKind.Lifts, 2)));
+            Assert.AreEqual(RequirementAction.BuildMenu, ExpansionPanel.ActionOf(new AreaRequirement(RequirementKind.Slopes, 3)));
+            Assert.AreEqual(RequirementAction.BuildMenu,
+                ExpansionPanel.ActionOf(new AreaRequirement(RequirementKind.Buildings, 1, Mogul.Simulation.Services.ServiceBuildingCatalogue.RescueStationId)));
+            Assert.AreEqual(RequirementAction.Statistics, ExpansionPanel.ActionOf(new AreaRequirement(RequirementKind.DailySkiers, 150)));
+            Assert.AreEqual(RequirementAction.Statistics, ExpansionPanel.ActionOf(new AreaRequirement(RequirementKind.Reputation, 40)));
+            Assert.AreEqual(RequirementAction.None, ExpansionPanel.ActionOf(new AreaRequirement(RequirementKind.Research, 1, "x")));
+        }
+
+        [Test]
+        public void ActionTargets_PerKind()
+        {
+            Assert.AreEqual(Mogul.UI.Build.BuildCategory.Lifts, ExpansionPanel.BuildCategoryOf(new AreaRequirement(RequirementKind.Lifts, 2)));
+            Assert.AreEqual(Mogul.UI.Build.BuildCategory.Slopes, ExpansionPanel.BuildCategoryOf(new AreaRequirement(RequirementKind.Slopes, 3)));
+            Assert.AreEqual(Mogul.UI.Build.BuildCategory.Services, ExpansionPanel.BuildCategoryOf(
+                new AreaRequirement(RequirementKind.Buildings, 1, Mogul.Simulation.Services.ServiceBuildingCatalogue.MaintenanceGarageId)));
+            Assert.IsNull(ExpansionPanel.BuildCategoryOf(new AreaRequirement(RequirementKind.Buildings, 1, "unknown")));
+            Assert.AreEqual(StatisticsTab.Visitors, ExpansionPanel.StatisticsTabOf(new AreaRequirement(RequirementKind.DailySkiers, 150)));
+            Assert.AreEqual(StatisticsTab.Satisfaction, ExpansionPanel.StatisticsTabOf(new AreaRequirement(RequirementKind.Reputation, 40)));
+        }
+
+        [Test]
         public void ContextTexts()
         {
             Assert.AreEqual("Today: 87", ExpansionPanel.TodayText(87));

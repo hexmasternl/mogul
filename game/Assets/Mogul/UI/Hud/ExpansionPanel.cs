@@ -9,14 +9,24 @@ using UnityEngine.UIElements;
 
 namespace Mogul.UI.Hud
 {
+    /// <summary>The panel an expanded requirement row's action button opens.</summary>
+    public enum RequirementAction
+    {
+        None,
+        BuildMenu,
+        Statistics,
+    }
+
     /// <summary>
     /// The Expansion panel (expansion-panel spec, game-play-area-unlocks design §8): the next area's name, size and height
-    /// range, a requirement checklist with live progress, the price, the balance and Buy land with an inline Confirm /
-    /// Cancel step. Opened from the Land entry of the Resort menu and from the map's lock marker. Anchored to the right
-    /// edge and not modal, so the map stays visible. Escape cancels the confirm step, then closes.
+    /// range, a requirement checklist with live progress and expandable help, the price, the balance and Buy land with an
+    /// inline Confirm / Cancel step. Opened from the Land entry of the Resort menu and from the map's lock marker.
+    /// Anchored to the right edge and not modal, so the map stays visible. Escape cancels the confirm step, then closes.
     /// </summary>
     public sealed class ExpansionPanel
     {
+        public const string OpenBuildMenuText = "Open Build menu";
+        public const string OpenStatisticsText = "Open Statistics";
         public const string EntryId = "land";
         public const string EntryLabel = "Land";
         public const string IconClass = "hud-icon--resort";
@@ -162,6 +172,75 @@ namespace Mogul.UI.Hud
 
             _expanded = _expanded == i ? -1 : i;
             ApplyExpansion();
+        }
+
+        /// <summary>The row's action button (Open Build menu / Open Statistics), hidden for research requirements.</summary>
+        public Button RowAction(int i) => _rows[i].ActionButton;
+
+        /// <summary>Open Build menu was pressed on a lift, slope or building row: the category that fits, if any.</summary>
+        public event Action<Mogul.UI.Build.BuildCategory?> OpenBuildMenuRequested;
+
+        /// <summary>Open Statistics was pressed on a daily skiers (Visitors tab) or reputation (Satisfaction tab) row.</summary>
+        public event Action<StatisticsTab> OpenStatisticsRequested;
+
+        /// <summary>Which panel a requirement's action button opens (design §3).</summary>
+        public static RequirementAction ActionOf(AreaRequirement requirement)
+        {
+            switch (requirement?.Kind)
+            {
+                case RequirementKind.Lifts:
+                case RequirementKind.Slopes:
+                case RequirementKind.Buildings:
+                    return RequirementAction.BuildMenu;
+                case RequirementKind.DailySkiers:
+                case RequirementKind.Reputation:
+                    return RequirementAction.Statistics;
+                default:
+                    return RequirementAction.None;
+            }
+        }
+
+        /// <summary>The Build menu category of a lift, slope or building requirement; null when none fits.</summary>
+        public static Mogul.UI.Build.BuildCategory? BuildCategoryOf(AreaRequirement requirement)
+        {
+            switch (requirement?.Kind)
+            {
+                case RequirementKind.Lifts:
+                    return Mogul.UI.Build.BuildCategory.Lifts;
+                case RequirementKind.Slopes:
+                    return Mogul.UI.Build.BuildCategory.Slopes;
+                case RequirementKind.Buildings:
+                    if (Mogul.Simulation.Services.ServiceBuildingCatalogue.TryGet(requirement.Filter, out _))
+                    {
+                        return Mogul.UI.Build.BuildCategory.Services;
+                    }
+
+                    if (requirement.Filter != null && Mogul.Simulation.Services.FoodAndDrink.VenueCatalogue.TryGet(requirement.Filter, out _))
+                    {
+                        return Mogul.UI.Build.BuildCategory.FoodAndDrink;
+                    }
+
+                    return null;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The Statistics tab of a daily skiers (Visitors) or reputation (Satisfaction) requirement.</summary>
+        public static StatisticsTab StatisticsTabOf(AreaRequirement requirement) =>
+            requirement?.Kind == RequirementKind.Reputation ? StatisticsTab.Satisfaction : StatisticsTab.Visitors;
+
+        private void RunAction(AreaRequirement requirement)
+        {
+            switch (ActionOf(requirement))
+            {
+                case RequirementAction.BuildMenu:
+                    OpenBuildMenuRequested?.Invoke(BuildCategoryOf(requirement));
+                    break;
+                case RequirementAction.Statistics:
+                    OpenStatisticsRequested?.Invoke(StatisticsTabOf(requirement));
+                    break;
+            }
         }
 
         /// <summary>"Today: 87".</summary>
@@ -343,6 +422,7 @@ namespace Mogul.UI.Hud
                     evt.StopPropagation();
                     ToggleRow(index);
                 });
+                row.ActionButton.clicked += () => RunAction(row.Requirement);
                 _rows.Add(row);
                 Rows.Add(row.Element);
             }
@@ -540,6 +620,10 @@ namespace Mogul.UI.Hud
                 Hint.AddToClassList("caption");
                 Hint.AddToClassList("expansion__row-hint-text");
                 HintBlock.Add(Hint);
+                ActionButton = new Button();
+                ActionButton.AddToClassList("mogul-button");
+                ActionButton.AddToClassList("expansion__row-action");
+                HintBlock.Add(ActionButton);
                 HintBlock.style.display = DisplayStyle.None;
 
                 Element.Add(Header);
@@ -566,6 +650,9 @@ namespace Mogul.UI.Hud
 
             public Label Hint { get; }
 
+            /// <summary>Open Build menu / Open Statistics; hidden for research requirements.</summary>
+            public Button ActionButton { get; }
+
             public AreaRequirement Requirement { get; private set; }
 
             public void Set(RequirementProgress progress)
@@ -573,6 +660,11 @@ namespace Mogul.UI.Hud
                 Requirement = progress.Requirement;
                 Label.text = progress.Requirement.Goal;
                 Hint.text = progress.Requirement.Hint;
+                var action = ActionOf(progress.Requirement);
+                ActionButton.text = action == RequirementAction.BuildMenu ? OpenBuildMenuText
+                    : action == RequirementAction.Statistics ? OpenStatisticsText
+                    : string.Empty;
+                ActionButton.style.display = action == RequirementAction.None ? DisplayStyle.None : DisplayStyle.Flex;
                 Value.text = progress.Text;
                 Icon.text = progress.IsMet ? "✓" : "○";
                 Element.EnableInClassList(MetClass, progress.IsMet);
