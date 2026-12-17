@@ -25,6 +25,9 @@ namespace Mogul.Simulation.Slopes
 
         public IReadOnlyList<Slope> Slopes => _slopes;
 
+        /// <summary>Bumped whenever a slope is added or removed, so readers can tell cheaply that the slope set changed.</summary>
+        public int SlopesVersion { get; private set; }
+
         /// <summary>Raised after a slope or zone was added, or connections were recomputed.</summary>
         public event Action Changed;
 
@@ -151,6 +154,7 @@ namespace Mogul.Simulation.Slopes
             }
 
             _slopes.Add(slope);
+            SlopesVersion++;
             NextSlopeId = math.max(NextSlopeId, slope.Id + 1);
         }
 
@@ -167,6 +171,7 @@ namespace Mogul.Simulation.Slopes
             }
 
             _slopes.Remove(slope);
+            SlopesVersion++;
             _sections.Remove(id);
             foreach (var zoneId in new[] { slope.StartZoneId, slope.EndZoneId })
             {
@@ -185,6 +190,7 @@ namespace Mogul.Simulation.Slopes
         {
             _zones.Clear();
             _slopes.Clear();
+            SlopesVersion++;
             _sections.Clear();
             NextZoneId = 1;
             NextSlopeId = 1;

@@ -10,7 +10,7 @@
 
 ## 3. Records follow slopes by id
 
-- [ ] 3.1 Make `GroomingSystem.Sync()` compare slope ids, not counts, guarded by a change counter on `SlopeNetwork` bumped on add and remove (design D5). Verify with the EditMode test *Demolish one, build one* (`slope-grooming`) and the related case from 1.1 passing.
+- [x] 3.1 Make `GroomingSystem.Sync()` compare slope ids, not counts, guarded by a change counter on `SlopeNetwork` bumped on add and remove (design D5). Verify with the EditMode test *Demolish one, build one* (`slope-grooming`) and the related case from 1.1 passing.
 
 ## 4. Shared slopes
 

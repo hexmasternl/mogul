@@ -76,6 +76,7 @@ namespace Mogul.Simulation.Grooming
         public void Restore(GroomingSnapshot s)
         {
             _slopes.Clear();
+            _syncedVersion = null;
             _kinds.Clear();
             CurrentRun = null;
             _drivers.Clear();
