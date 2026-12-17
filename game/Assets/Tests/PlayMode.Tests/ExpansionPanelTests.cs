@@ -399,9 +399,12 @@ namespace Mogul.Tests
             AssertInside(viewport, Panel.BuyButton.worldBound, "Buy land after scrolling", 1f);
             AssertInside(screen, Panel.BuyButton.worldBound, "Buy land on screen", 1f);
 
-            // A touch drag on a row scrolls the body and does not toggle the row.
+            // A touch drag on a row scrolls the body and does not toggle the row. At 1280×720 the expanded panel fits
+            // without scrolling, so the body is capped at half its height to give the drag something to scroll.
             Panel.Body.scrollOffset = Vector2.zero;
+            Panel.Body.style.maxHeight = viewport.height * 0.5f;
             yield return Frames(2);
+            Assert.Greater(Panel.Body.verticalScroller.highValue, 0f, "the capped body overflows");
             var header = Panel.RowHeader(0);
             var start = header.worldBound.center;
             var t = new Touch { fingerId = 0, position = start, phase = TouchPhase.Began };
@@ -430,6 +433,7 @@ namespace Mogul.Tests
             yield return Frames(3);
             Assert.AreEqual(last, Panel.ExpandedRow, "a drag over the first row does not toggle it");
             Assert.Greater(Panel.Body.scrollOffset.y, 0f, "the drag scrolls the body");
+            Panel.Body.style.maxHeight = StyleKeyword.Null;
             App.Ui.Panel.targetTexture = null;
             Object.Destroy(texture);
         }
