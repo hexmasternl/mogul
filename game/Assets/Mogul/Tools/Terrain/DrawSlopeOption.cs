@@ -154,6 +154,12 @@ namespace Mogul.Tools.Terrain
         /// <summary>The figures of the slope on show (null outside step 3 and while dragging).</summary>
         public SlopeEstimate Estimate { get; private set; }
 
+        /// <summary>
+        /// The built slope the slope on show can merge into, with its merge point (slope-creator "Merge button"); found
+        /// after every step-3 change, null while dragging or without a candidate.
+        /// </summary>
+        public SlopeMergeCandidate MergeCandidate => Step == 3 && _dragPlan == null ? Estimate?.Merge : null;
+
         /// <summary>The plan on show: the full estimate's or the coarse one while dragging.</summary>
         public SlopePlan Plan => _dragPlan ?? Estimate?.Plan;
 

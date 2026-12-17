@@ -120,7 +120,7 @@ namespace Mogul.Simulation.Session
             var (trees, rocks) = CoverToClear(area);
             var smoothing = PlanSlopeSmoothing(plan, area);
             var quote = Costs.QuoteSlope(plan.Length, trees.Length, rocks.Length, smoothing.ReshapedArea, smoothing.EarthMoved);
-            return new SlopeEstimate(plan, trees, rocks, smoothing, quote);
+            return new SlopeEstimate(plan, trees, rocks, smoothing, quote, SlopeMerging.Candidate(SlopeNetwork, plan));
         }
 
         /// <summary>

@@ -13,8 +13,9 @@ namespace Mogul.Simulation.Slopes
     /// </summary>
     public sealed class SlopeEstimate
     {
-        public SlopeEstimate(SlopePlan plan, int[] trees, int[] rocks, SlopeSmoothingPlan smoothing, Quote quote)
+        public SlopeEstimate(SlopePlan plan, int[] trees, int[] rocks, SlopeSmoothingPlan smoothing, Quote quote, SlopeMergeCandidate merge = null)
         {
+            Merge = merge;
             Plan = plan ?? throw new ArgumentNullException(nameof(plan));
             Trees = trees ?? Array.Empty<int>();
             Rocks = rocks ?? Array.Empty<int>();
@@ -33,6 +34,9 @@ namespace Mogul.Simulation.Slopes
         public SlopeSmoothingPlan Smoothing { get; }
 
         public Quote Quote { get; }
+
+        /// <summary>The built slope this slope could merge into (slope-creator "Merge button"), or null.</summary>
+        public SlopeMergeCandidate Merge { get; }
     }
 
     /// <summary>The outcome of <see cref="GameSession.BuildSlope"/>.</summary>
