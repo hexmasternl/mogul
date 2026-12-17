@@ -2,7 +2,7 @@
 
 ## 1. Lift choice from a position
 
-- [ ] 1.1 In `VisitorSystem` add a lift choice from a position that takes the nearest node's options plus every allowed lift base within `WalkRadius` (straight line), with the cost, long-queue rule, tie-break and gondola down-leg rule of `BestStart`, and counts the chosen lift with `HeadFor` (design D1, D3). Verify with EditMode tests in `LiftChoiceTests` for *Neighbour with equal wait* and a lift beyond 300 m never being a candidate.
+- [x] 1.1 In `VisitorSystem` add a lift choice from a position that takes the nearest node's options plus every allowed lift base within `WalkRadius` (straight line), with the cost, long-queue rule, tie-break and gondola down-leg rule of `BestStart`, and counts the chosen lift with `HeadFor` (design D1, D3). Verify with EditMode tests in `LiftChoiceTests` for *Neighbour with equal wait* and a lift beyond 300 m never being a candidate.
 
 ## 2. Venues hand over to the choice
 

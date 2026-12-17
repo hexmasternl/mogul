@@ -23,6 +23,12 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         public const byte Glide = 10;
 
+        /// <summary>
+        /// Walking to (or standing at) a node the visitor was put on, not one they chose (game-play-visitor-lift-choice-queues
+        /// design D2): not counted as heading for a lift; at a lift base they choose their lift on arrival.
+        /// </summary>
+        private const byte ToNearest = 11;
+
         /// <summary>Whether a visitor is gliding through a zone on skis or board (drawn in the skiing pose).</summary>
         public static bool IsGliding(Visitor v) => v != null && v.State == VisitorState.Walking && v.WalkPurpose == Glide;
 
@@ -453,7 +459,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
-                    case VisitorState.Walking when v.WalkPurpose == ToNode || v.WalkPurpose == Glide:
+                    case VisitorState.Walking when v.WalkPurpose == ToNode || v.WalkPurpose == Glide || v.WalkPurpose == ToNearest:
                     case VisitorState.Queueing:
                     case VisitorState.Stuck:
                         v.Node = MapNode(old, v.Node);
@@ -1341,6 +1347,39 @@ namespace Mogul.Simulation.Visitors
             v.Edge = -1;
             v.State = VisitorState.Walking;
             v.Position = v.PreviousPosition = _network.Nodes[node].Position;
+            Decide(world, v, now);
+        }
+
+        /// <summary>
+        /// A visitor comes out of a building at <paramref name="position"/> and goes on to the lifts, as after a pass, a
+        /// rental or a toilet (game-play-visitor-lift-choice-queues design D1; tests and development tools).
+        /// </summary>
+        public void ComeOutAt(IVisitorWorld world, int visitorId, float2 position, long now)
+        {
+            _world = world;
+            SyncNetwork(world, now);
+            var v = Registry.Find(visitorId);
+            if (v == null)
+            {
+                return;
+            }
+
+            LeaveCarrier(v);
+            LeaveQueue(v);
+            ClearStuck(v);
+            v.Route.Clear();
+            v.Edge = -1;
+            v.State = VisitorState.Walking;
+            v.WalkPurpose = ToNode;
+            v.Position = v.PreviousPosition = position;
+            v.Node = NearestNode(position);
+            _headingFresh = false; // the visitor no longer heads where they were going
+            var node = _network.Node(v.Node);
+            if (node != null && node.Kind == NetworkNodeKind.LiftBase && GoForLift(v, node))
+            {
+                return;
+            }
+
             Decide(world, v, now);
         }
 
