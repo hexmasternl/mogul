@@ -11,7 +11,7 @@
 
 ## 2. Tests that depend on lift prices
 
-- [ ] 2.1 Find tests that hard-code today's lift prices (for example `EconomyBalanceTests`, `BuildCostTests`, `FirstResortPlayThroughTests`, lift upgrade, replacement, demolition and build-card tests) and update them to the new values, or make them read the price from the balance file. Verify with the full EditMode suite and the `Balance` category, including *Targets still hold*.
+- [x] 2.1 Find tests that hard-code today's lift prices (for example `EconomyBalanceTests`, `BuildCostTests`, `FirstResortPlayThroughTests`, lift upgrade, replacement, demolition and build-card tests) and update them to the new values, or make them read the price from the balance file. Verify with the full EditMode suite and the `Balance` category, including *Targets still hold*.
 
 ## 3. Docs
 

@@ -149,11 +149,11 @@ namespace Mogul.Tests.Economy
             // (game-economy-early-game-balance D7): lifts 9 h × Tl 90 = 810, apartment and pass office 24 h × Tl 23 = 552,
             // 60 parking spaces 24 h × Tl 8.1 = 194.4, the 45 m road 24 h × Tl 0.9 = 21.6, a mechanic Tl 230.
             var resort = Shipped;
-            Assert.AreEqual(833_000L, resort.BuildTaler, resort.ToString());
+            Assert.AreEqual(525_000L, resort.BuildTaler, resort.ToString());
             Assert.AreEqual(1_808L, resort.DailyRunningTaler, resort.ToString());
             Assert.AreEqual(4_500L, resort.DailyPassIncomeTaler, resort.ToString());
-            Assert.AreEqual(1_300_000L, resort.DoubleTaler, resort.ToString());
-            Assert.AreEqual(7_350_000L, resort.DetachableQuadTaler, resort.ToString());
+            Assert.AreEqual(650_000L, resort.DoubleTaler, resort.ToString());
+            Assert.AreEqual(3_675_000L, resort.DetachableQuadTaler, resort.ToString());
         }
 
         [Test]
