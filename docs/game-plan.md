@@ -154,7 +154,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 ## 11. Research & Progression
 
 - **Research tree** with five branches, in this order: *Lifts*, *Pistes & Snow*, *Hospitality*, *Infrastructure* and *Operations*. The whole tree (start set, nodes, costs, prerequisites, unlocks and effects) is one data file, [research-tree.json](../game/Assets/Mogul/Content/Resources/Research/research-tree.json), checked by a test; the rules are in the `research-tree` and `research-projects` specs.
-  - **Start set** (available in a new game): Button lift, T-bar, Double chairlift, the four Regular apartments, Regular restaurant, Maintenance garage, Rescue station, Medical centre, ski garden, ski school and parking lot. Everything else is locked until a node that unlocks it is invented.
+  - **Start set** (available in a new game): Button lift, T-bar, Double chairlift, the four Regular apartments, Regular restaurant (Gasthof zur Post), Burger Shack, Village Pub, Schnapps Hütte, Maintenance garage, Rescue station, Medical centre, ski garden, ski school and parking lot. Everything else is locked until a node that unlocks it is invented.
   - **Lifts:** Triple chair → Quad chair → Detachable Quad → Detachable Six → Detachable Eight; Gondola (after the Detachable Six) → Cable car.
   - **Pistes & Snow:** grooming basics → winch groomer, snowmaking → terrain park → night lighting.
   - **Hospitality:** Luxury apartments; Village dining → Après-ski → Après-ski dancing; Mountain huts → Mountain restaurants; Hotels; Luxury hotels (needs Hotels and Luxury apartments) → Spa & wellness.

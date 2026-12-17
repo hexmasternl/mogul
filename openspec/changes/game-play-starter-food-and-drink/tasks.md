@@ -13,4 +13,4 @@ Apply after `game-play-food-drink-catalogue-expansion` is archived, so the `rese
 
 ## 3. Docs
 
-- [ ] 3.1 Update `docs/game-plan.md` §11 (start set) and the research paragraph of `docs/food-and-drink.md` to the new start set and node unlocks.
+- [x] 3.1 Update `docs/game-plan.md` §11 (start set) and the research paragraph of `docs/food-and-drink.md` to the new start set and node unlocks.
