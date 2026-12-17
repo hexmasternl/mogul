@@ -175,7 +175,7 @@ namespace Mogul.Simulation.Grooming
                 var slope = _session.SlopeNetwork.FindSlope(g.SlopeId);
                 if (slope != null && skipped.Contains(g.SlopeId))
                 {
-                    g.LastNightResult = SkipReason(slope.Colour, fleet, parked);
+                    g.LastNightResult = SkipReason(slope.SteepnessColour, fleet, parked);
                 }
             }
         }

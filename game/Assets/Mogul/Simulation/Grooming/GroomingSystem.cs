@@ -85,7 +85,7 @@ namespace Mogul.Simulation.Grooming
 
                 var start = network.FindZone(slope.StartZoneId)?.Centre ?? slope.ControlPoints[0];
                 var end = network.FindZone(slope.EndZoneId)?.Centre ?? slope.ControlPoints[slope.ControlPoints.Count - 1];
-                list.Add(new GroomingCandidate(slope.Id, slope.Colour, MogulLevel(slope.Id), g.LastGroomedDay,
+                list.Add(new GroomingCandidate(slope.Id, slope.SteepnessColour, MogulLevel(slope.Id), g.LastGroomedDay,
                     slope.Length * slope.Width / 10_000.0, start, end, LastGroomedSeconds(g)));
             }
 
