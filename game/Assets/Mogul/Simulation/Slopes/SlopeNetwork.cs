@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Economy.ResortValue;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Slopes
@@ -245,6 +246,8 @@ namespace Mogul.Simulation.Slopes
             }
 
             _slopes.Add(slope);
+            slope.Network = this;
+            ColoursChanged();
             SlopesVersion++;
             NextSlopeId = math.max(NextSlopeId, slope.Id + 1);
         }
@@ -262,6 +265,8 @@ namespace Mogul.Simulation.Slopes
             }
 
             _slopes.Remove(slope);
+            slope.Network = null;
+            ColoursChanged();
             SlopesVersion++;
             _sections.Remove(id);
             foreach (var zoneId in new[] { slope.StartZoneId, slope.EndZoneId })
@@ -280,7 +285,13 @@ namespace Mogul.Simulation.Slopes
         internal void Clear()
         {
             _zones.Clear();
+            foreach (var slope in _slopes)
+            {
+                slope.Network = null;
+            }
+
             _slopes.Clear();
+            ColoursChanged();
             SlopesVersion++;
             _sections.Clear();
             NextZoneId = 1;
@@ -359,10 +370,108 @@ namespace Mogul.Simulation.Slopes
             Changed?.Invoke();
         }
 
-        /// <summary>Drops the derived colours after the zones or slopes changed.</summary>
-        private void ColoursChanged() => _colourVersion++;
+        /// <summary>Drops the derived colours after the zones, slopes or a slope's ground changed.</summary>
+        internal void ColoursChanged()
+        {
+            _colourVersion++;
+            _colours.Clear();
+        }
 
         private int _colourVersion;
+        private readonly Dictionary<int, PisteColour> _colours = new Dictionary<int, PisteColour>();
+
+        /// <summary>Bumped whenever derived colours may have changed (zones, slopes, hosts or ground).</summary>
+        public int ColourVersion => _colourVersion;
+
+        /// <summary>
+        /// A slope's colour (game-play-slope-merging design D3): the harder of its steepness colour and, when it ends in a
+        /// junction zone, the way-on colour from that junction. Cached until the network changes.
+        /// </summary>
+        public PisteColour ColourOf(Slope slope)
+        {
+            if (slope == null)
+            {
+                throw new ArgumentNullException(nameof(slope));
+            }
+
+            if (_colours.TryGetValue(slope.Id, out var cached))
+            {
+                return cached;
+            }
+
+            var colour = slope.SteepnessColour;
+            if (WayOnAfter(slope, out var host, out var distance) && host != slope)
+            {
+                var wayOn = WayOnColour(host, distance);
+                if (wayOn > colour)
+                {
+                    colour = wayOn;
+                }
+            }
+
+            _colours[slope.Id] = colour;
+            return colour;
+        }
+
+        /// <summary>Whether <paramref name="slope"/>'s colour is harder than its steepness colour because of its way on.</summary>
+        public bool IsRaised(Slope slope) => slope != null && ColourOf(slope) > slope.SteepnessColour;
+
+        /// <summary>
+        /// The way-on colour from <paramref name="runDistance"/> m along <paramref name="host"/>'s run (slope-junctions
+        /// "Way-on colour"): the steepest segment of the host from there to its official end point, followed through the
+        /// host's own way on when the host itself ends in a junction zone.
+        /// </summary>
+        public PisteColour WayOnColour(Slope host, float runDistance) => WayOnColour(host, runDistance, 0);
+
+        private PisteColour WayOnColour(Slope host, float runDistance, int depth)
+        {
+            var sections = SectionsOf(host);
+            var from = HostAlong(host, runDistance);
+            var colour = PisteColour.Green;
+            var any = false;
+            foreach (var segment in host.Profile.Segments)
+            {
+                // Segments the junction lies in or below count; the official end ends the way on.
+                if (segment.End > from && segment.Start < sections.OfficialEnd)
+                {
+                    any = true;
+                    if (segment.Colour > colour)
+                    {
+                        colour = segment.Colour;
+                    }
+                }
+            }
+
+            if (!any)
+            {
+                colour = SegmentAt(host.Profile, from).Colour;
+            }
+
+            // Slopes run downhill, so chains end; the depth cap guards against a malformed save.
+            if (depth < 32 && WayOnAfter(host, out var next, out var nextDistance) && next != host)
+            {
+                var further = WayOnColour(next, nextDistance, depth + 1);
+                if (further > colour)
+                {
+                    colour = further;
+                }
+            }
+
+            return colour;
+        }
+
+        private static SlopeSegment SegmentAt(SlopeProfile profile, float along)
+        {
+            foreach (var segment in profile.Segments)
+            {
+                if (along <= segment.End)
+                {
+                    return segment;
+                }
+            }
+
+            return profile.Segments[profile.Segments.Length - 1];
+        }
 
         private static bool Contains(IReadOnlyList<int> ids, int id)
         {
