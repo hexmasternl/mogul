@@ -6,7 +6,7 @@
 
 ## 2. Overlay panel
 
-- [ ] 2.1 Add `PerformanceOverlay` (UI Toolkit, same compile guard): black semi-transparent panel (`rgba(0,0,0,0.65)`), `snow` text, top-left of the safe area below the HUD top bar, `pickingMode = Ignore` on the panel and its children; one named label per figure with units
+- [x] 2.1 Add `PerformanceOverlay` (UI Toolkit, same compile guard): black semi-transparent panel (`rgba(0,0,0,0.65)`), `snow` text, top-left of the safe area below the HUD top bar, `pickingMode = Ignore` on the panel and its children; one named label per figure with units
 - [ ] 2.2 Refresh every 250 ms while visible through a paused-when-hidden scheduler; write a label only when its text changes and count writes (`LabelWrites`); format with invariant culture
 - [ ] 2.3 Colour the fps and frame time labels amber (`gold`) above 16.7 ms and red (`invalid`) above 33.3 ms
 - [ ] 2.4 `IsVisible` starts and stops the sampler and shows or hides the panel; hidden on creation

@@ -1,0 +1,120 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Mogul.UI.Game
+{
+    /// <summary>
+    /// Development-only performance overlay (game-ui-performance-overlay): a compact black, semi-transparent panel in
+    /// the top-left of the safe area, below the HUD top bar, with the live frame rate, frame and thread times, CPU
+    /// load, memory and rendering figures from a <see cref="PerformanceSampler"/>. It is read-only and ignores
+    /// pointer input, so taps and drags reach the map underneath. Compiled only into the editor and development builds.
+    /// </summary>
+    public sealed class PerformanceOverlay
+    {
+        public const string RootName = "performance-overlay";
+        public const string FpsName = "perf-fps";
+        public const string FrameAverageName = "perf-frame-average";
+        public const string FrameWorstName = "perf-frame-worst";
+        public const string MainThreadName = "perf-main-thread";
+        public const string RenderThreadName = "perf-render-thread";
+        public const string GpuName = "perf-gpu";
+        public const string CpuLoadName = "perf-cpu-load";
+        public const string MemoryName = "perf-memory";
+        public const string ManagedName = "perf-managed";
+        public const string GraphicsMemoryName = "perf-graphics-memory";
+        public const string GcAllocName = "perf-gc-alloc";
+        public const string DrawCallsName = "perf-draw-calls";
+        public const string SetPassName = "perf-set-pass";
+        public const string TrianglesName = "perf-triangles";
+        public const string ResolutionName = "perf-resolution";
+        public const string QualityName = "perf-quality";
+        public const string VSyncName = "perf-vsync";
+
+        public const string RootClass = "perf-overlay";
+        public const string LineClass = "perf-overlay__line";
+
+        /// <summary>Every figure's label, top to bottom.</summary>
+        public static readonly string[] FigureNames =
+        {
+            FpsName, FrameAverageName, FrameWorstName, MainThreadName, RenderThreadName, GpuName, CpuLoadName, MemoryName,
+            ManagedName, GraphicsMemoryName, GcAllocName, DrawCallsName, SetPassName, TrianglesName, ResolutionName,
+            QualityName, VSyncName,
+        };
+
+        /// <summary>The overlay's background: black at 65 % (design §2).</summary>
+        public static readonly Color Background = new(0f, 0f, 0f, 0.65f);
+
+        /// <summary>The gap between the HUD top bar and the overlay (px).</summary>
+        public const float TopGap = 8f;
+
+        /// <summary>The overlay's distance from the safe area's left edge (px), as the debug stack's from the right.</summary>
+        public const float LeftInset = 24f;
+
+        private readonly VisualElement _host;
+        private readonly VisualElement _topBar;
+        private readonly Label[] _labels;
+
+        private PerformanceOverlay(VisualElement host, VisualElement topBar)
+        {
+            _host = host;
+            _topBar = topBar;
+            Root = new VisualElement { name = RootName, pickingMode = PickingMode.Ignore };
+            Root.AddToClassList(RootClass);
+            Root.style.position = Position.Absolute;
+            Root.style.left = LeftInset;
+            Root.style.top = LeftInset;
+            Root.style.backgroundColor = Background;
+            Root.style.minWidth = 240;
+            Root.style.paddingLeft = 8;
+            Root.style.paddingRight = 8;
+            Root.style.paddingTop = 6;
+            Root.style.paddingBottom = 6;
+
+            _labels = new Label[FigureNames.Length];
+            for (var i = 0; i < FigureNames.Length; i++)
+            {
+                var label = new Label { name = FigureNames[i], pickingMode = PickingMode.Ignore };
+                label.AddToClassList("caption");
+                label.AddToClassList(LineClass);
+                Root.Add(label);
+                _labels[i] = label;
+            }
+
+            host.Add(Root);
+            if (topBar != null)
+            {
+                topBar.RegisterCallback<GeometryChangedEvent>(_ => Place());
+            }
+
+            host.RegisterCallback<GeometryChangedEvent>(_ => Place());
+        }
+
+        public VisualElement Root { get; }
+
+        /// <summary>Adds the overlay to the safe area, below the HUD's top bar.</summary>
+        public static PerformanceOverlay Attach(VisualElement host, VisualElement topBar) => new PerformanceOverlay(host, topBar);
+
+        /// <summary>The label of a figure by its name (one of <see cref="FigureNames"/>).</summary>
+        public Label Figure(string name) => Root.Q<Label>(name);
+
+        /// <summary>Puts the overlay just below the HUD top bar.</summary>
+        private void Place()
+        {
+            if (_topBar == null)
+            {
+                return;
+            }
+
+            var bar = _topBar.worldBound;
+            var host = _host.worldBound;
+            if (float.IsNaN(bar.yMax) || float.IsNaN(host.yMin))
+            {
+                return;
+            }
+
+            Root.style.top = Mathf.Max(0f, bar.yMax - host.yMin) + TopGap;
+        }
+    }
+}
+#endif

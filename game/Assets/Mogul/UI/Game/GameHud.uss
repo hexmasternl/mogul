@@ -813,3 +813,14 @@
 .lift-wait-badge--very-long .lift-wait-badge__icon {
     -unity-background-image-tint-color: var(--color-invalid);
 }
+
+/* Performance overlay (game-ui-performance-overlay design §2): development builds only; the black 65 % background is set in code. */
+.perf-overlay {
+    border-radius: var(--radius-sm);
+}
+
+.perf-overlay .perf-overlay__line {
+    color: var(--color-snow);
+    margin: 0;
+    padding: 0;
+}
