@@ -16,4 +16,4 @@
 
 ## 4. Docs
 
-- [ ] 4.1 Update `docs/visitors.md` §7 (and the lift-choice line in `docs/lifts.md` §5 if needed): the lift choice by walk plus wait also applies after passes, rentals, lockers, toilets, lessons and mountain stops, and neighbouring bases within 300 m are compared. Verify that it matches the `visitor-movement` spec.
+- [x] 4.1 Update `docs/visitors.md` §7 (and the lift-choice line in `docs/lifts.md` §5 if needed): the lift choice by walk plus wait also applies after passes, rentals, lockers, toilets, lessons and mountain stops, and neighbouring bases within 300 m are compared. Verify that it matches the `visitor-movement` spec.
