@@ -18,4 +18,4 @@
 
 ## 3. Docs
 
-- [ ] 3.1 Update `docs/game-plan.md` §11: the costs line (sizes Small 0.5, Medium 1, Large 2 months at Medium; lift types Major with their own cost) and "the Triple chairlift is the cheapest lift node". Verify by reading §11 against `research-tree.json`.
+- [x] 3.1 Update `docs/game-plan.md` §11: the costs line (sizes Small 0.5, Medium 1, Large 2 months at Medium; lift types Major with their own cost) and "the Triple chairlift is the cheapest lift node". Verify by reading §11 against `research-tree.json`.
