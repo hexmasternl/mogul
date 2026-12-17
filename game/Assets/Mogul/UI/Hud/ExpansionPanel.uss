@@ -49,6 +49,10 @@
     color: var(--color-ink-muted);
 }
 
+.expansion__reason {
+    white-space: normal;
+}
+
 .expansion__all-open {
     margin: var(--space-2) 0;
     padding: 0;

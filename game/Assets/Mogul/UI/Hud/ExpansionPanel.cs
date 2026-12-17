@@ -22,7 +22,7 @@ namespace Mogul.UI.Hud
         public const string IconClass = "hud-icon--resort";
         public const string ReadyText = "Ready";
         public const string AllOpenText = "The whole mountain is open.";
-        public const string RequirementsNotMetText = "Meet every requirement first";
+        public const string StillNeededPrefix = "Still needed: ";
         public const string RowClass = "expansion__row";
         public const string MetClass = "expansion__row--met";
         public const string UnmetClass = "expansion__row--unmet";
@@ -220,6 +220,25 @@ namespace Mogul.UI.Hud
         /// <summary>"Tl 50,000 missing".</summary>
         public static string MissingText(long missing) => HudFormat.Taler(missing) + " missing";
 
+        /// <summary>
+        /// "Still needed: 1 more slope, 110 more daily skiers, reputation +9": the missing phrase of every unmet
+        /// requirement, in requirement order (design §4).
+        /// </summary>
+        public static string StillNeededText(IEnumerable<RequirementProgress> progress)
+        {
+            var missing = new List<string>();
+            foreach (var p in progress)
+            {
+                var phrase = p.Missing;
+                if (phrase != null)
+                {
+                    missing.Add(phrase);
+                }
+            }
+
+            return StillNeededPrefix + string.Join(", ", missing);
+        }
+
         public static string ConfirmPrompt(string areaName, long price) => $"Buy {areaName} for {HudFormat.Taler(price)}?";
 
         /// <summary>"120 ha · 1,400–1,950 m".</summary>
@@ -344,7 +363,7 @@ namespace Mogul.UI.Hud
             ApplyExpansion();
             UpdateContext(session);
 
-            var reason = !allMet ? RequirementsNotMetText
+            var reason = !allMet ? StillNeededText(progress)
                 : session.BalanceTaler < offer.PriceTaler ? MissingText(offer.PriceTaler - Math.Max(0L, session.BalanceTaler))
                 : null;
             BuyButton.SetEnabled(reason == null);

@@ -141,6 +141,21 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator UnmetRequirements_AreNamed_UnderBuyLand()
+        {
+            yield return NewGame();
+            Game.DailySkiers.RaiseBestTo(40);
+            Game.ResortValue.Reputation.Restore(31, null);
+            Game.Unlocks.Refresh();
+            Game.Ledger.Set(900_000);
+            Panel.Open();
+            yield return null;
+            Assert.IsFalse(Panel.BuyButton.enabledSelf);
+            Assert.AreEqual("Still needed: 2 more lifts, 3 more slopes, 110 more daily skiers, reputation +9", Panel.ReasonLabel.text);
+            Assert.AreEqual(DisplayStyle.Flex, Panel.ReasonLabel.style.display.value);
+        }
+
+        [UnityTest]
         public IEnumerator CancelEscapeAndClose_ChargeNothing_ConfirmChargesOnce()
         {
             yield return NewGame();
