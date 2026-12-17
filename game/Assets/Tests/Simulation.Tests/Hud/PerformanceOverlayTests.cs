@@ -160,6 +160,20 @@ namespace Mogul.Tests
             Assert.That(overlay.LabelWrites, Is.EqualTo(writes), "a hidden overlay refreshes nothing");
         }
 
+        /// <summary>Task 3.1: the camera read-out tells when it opens or closes, once per change.</summary>
+        [Test]
+        public void TheCameraReadOut_RaisesOpenChanged_OnlyWhenItsStateChanges()
+        {
+            var camera = CameraDebugPanel.Attach(new VisualElement());
+            var raised = new System.Collections.Generic.List<bool>();
+            camera.OpenChanged += raised.Add;
+            camera.IsOpen = true;
+            camera.IsOpen = true;
+            camera.IsOpen = false;
+            camera.IsOpen = false;
+            CollectionAssert.AreEqual(new[] { true, false }, raised);
+        }
+
         [Test]
         public void TheOverlayRefreshesAtLeastTwiceASecond() => Assert.That(PerformanceOverlay.RefreshMs, Is.LessThanOrEqualTo(500));
 

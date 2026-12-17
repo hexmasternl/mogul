@@ -120,10 +120,18 @@ namespace Mogul.UI.Game
             get => _panel.style.display == DisplayStyle.Flex;
             set
             {
+                var changed = value != IsOpen;
                 _panel.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
                 Refresh();
+                if (changed)
+                {
+                    OpenChanged?.Invoke(value);
+                }
             }
         }
+
+        /// <summary>Raised when the read-out opens (true) or closes (false); the performance overlay follows it.</summary>
+        public event System.Action<bool> OpenChanged;
 
         /// <summary>Adds the read-out to the HUD's debug stack.</summary>
         public static CameraDebugPanel Attach(VisualElement host) => new CameraDebugPanel(host);

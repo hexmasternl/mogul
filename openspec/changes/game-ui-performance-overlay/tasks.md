@@ -13,7 +13,7 @@
 
 ## 3. Wiring
 
-- [ ] 3.1 Add an `OpenChanged` event to `CameraDebugPanel`, raised from the `IsOpen` setter when the state changes
+- [x] 3.1 Add an `OpenChanged` event to `CameraDebugPanel`, raised from the `IsOpen` setter when the state changes
 - [ ] 3.2 In `GameSceneController`, attach the overlay to the safe area next to the debug stack and set its visibility from `CameraDebug.OpenChanged`; expose it as `PerformanceOverlay` for tests
 
 ## 4. Tests and docs
