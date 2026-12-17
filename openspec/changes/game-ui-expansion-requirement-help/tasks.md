@@ -9,7 +9,7 @@
 
 - [x] 2.1 Rework `ExpansionPanel.Row` into a pickable row with the goal sentence, value, icon, bar, a context line and a hidden hint block; update `ExpansionPanel.uss` so the header is at least 44 px high and met/unmet still differ by icon, not colour alone (design §2). Verify the project compiles and the existing Expansion panel play-mode tests pass with the new goal text.
 - [x] 2.2 Add single-row expansion: toggle on `ClickEvent` / `NavigationSubmitEvent`, collapse others, reset on `Open()`, keep the expanded index across refreshes (design §2). Verify with play-mode tests for "Expandable requirement help" (expand, collapse, one at a time, no hover).
-- [ ] 2.3 Show "Today: N" on the daily skiers row and "Trend: rising/steady/falling" on the reputation row, refreshing the today line at most once per second while open (design §2, §5). Verify with play-mode tests for "Live context in rows".
+- [x] 2.3 Show "Today: N" on the daily skiers row and "Trend: rising/steady/falling" on the reputation row, refreshing the today line at most once per second while open (design §2, §5). Verify with play-mode tests for "Live context in rows".
 - [ ] 2.4 Replace "Meet every requirement first" with "Still needed: …" from the missing phrases (design §4). Verify with a play-mode test for expansion-panel "Missing requirements named" and that "Missing money" still passes.
 
 ## 3. Action buttons

@@ -72,6 +72,8 @@ namespace Mogul.UI.Hud
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
             root.Q("expansion-frame")?.RegisterCallback<PointerDownEvent>(evt => evt.StopPropagation());
             Container.style.display = DisplayStyle.None;
+            // Today's skier count changes on every first ride, which raises no event: poll it once a second (design §5).
+            Panel.schedule.Execute(PollContext).Every(1000);
         }
 
         public VisualElement Container { get; }
@@ -160,6 +162,49 @@ namespace Mogul.UI.Hud
 
             _expanded = _expanded == i ? -1 : i;
             ApplyExpansion();
+        }
+
+        /// <summary>"Today: 87".</summary>
+        public static string TodayText(int today) => "Today: " + today.ToString("N0", CultureInfo.GetCultureInfo("en-GB"));
+
+        /// <summary>"Trend: rising" / "Trend: steady" / "Trend: falling".</summary>
+        public static string TrendText(Mogul.Simulation.Economy.ResortValue.ReputationTrend trend) =>
+            "Trend: " + trend.ToString().ToLowerInvariant();
+
+        /// <summary>
+        /// The context lines (design §2, §5): today's different lift riders on the daily skiers row and the reputation
+        /// trend on the reputation row. Called on every refresh and polled once a second while the panel is open,
+        /// because a first ride of the day raises no progress event.
+        /// </summary>
+        private void UpdateContext(GameSession session)
+        {
+            foreach (var row in _rows)
+            {
+                var text = string.Empty;
+                switch (row.Requirement?.Kind)
+                {
+                    case RequirementKind.DailySkiers:
+                        text = session.DailySkiers != null ? TodayText(session.DailySkiers.TodayCount) : string.Empty;
+                        break;
+                    case RequirementKind.Reputation:
+                        text = session.ResortValue?.Reputation != null ? TrendText(session.ResortValue.Reputation.Trend) : string.Empty;
+                        break;
+                }
+
+                if (row.Context.text != text)
+                {
+                    row.Context.text = text;
+                }
+            }
+        }
+
+        private void PollContext()
+        {
+            var session = _session();
+            if (IsOpen && session != null && ShownAreaId != null)
+            {
+                UpdateContext(session);
+            }
         }
 
         private void ApplyExpansion()
@@ -297,6 +342,7 @@ namespace Mogul.UI.Hud
             }
 
             ApplyExpansion();
+            UpdateContext(session);
 
             var reason = !allMet ? RequirementsNotMetText
                 : session.BalanceTaler < offer.PriceTaler ? MissingText(offer.PriceTaler - Math.Max(0L, session.BalanceTaler))

@@ -280,6 +280,43 @@ namespace Mogul.Tests
             }
         }
 
+        // ---- game-ui-expansion-requirement-help 2.3: live context in rows ----
+
+        private const int DailySkiersRow = 2;
+
+        [UnityTest]
+        public IEnumerator DailySkiersRow_ShowsTodaysCount_AndUpdatesWhileOpen()
+        {
+            yield return NewGame();
+            Game.DailySkiers.RaiseBestTo(120);
+            for (var id = 1; id <= 87; id++)
+            {
+                Game.DailySkiers.Record(id);
+            }
+
+            Game.Unlocks.Refresh();
+            Panel.Open();
+            yield return null;
+            Assert.AreEqual("120 / 150", Panel.RowValue(DailySkiersRow).text);
+            Assert.AreEqual("Today: 87", Panel.RowContext(DailySkiersRow).text);
+
+            Game.DailySkiers.Record(88);
+            yield return new WaitForSecondsRealtime(1.3f);
+            Assert.AreEqual("Today: 88", Panel.RowContext(DailySkiersRow).text, "the today line follows without reopening");
+            Assert.AreEqual(string.Empty, Panel.RowContext(SlopesRow).text, "other rows have no context line");
+        }
+
+        [UnityTest]
+        public IEnumerator ReputationRow_ShowsTheTrend()
+        {
+            yield return NewGame();
+            Game.ResortValue.Reputation.Restore(35, new[] { 30.0, 31, 32, 33, 34, 34, 35 });
+            Game.Unlocks.Refresh();
+            Panel.Open();
+            yield return null;
+            Assert.AreEqual("Trend: rising", Panel.RowContext(ReputationRow).text);
+        }
+
         [UnityTest]
         public IEnumerator AfterEveryArea_ThereIsNoBuyButton()
         {
