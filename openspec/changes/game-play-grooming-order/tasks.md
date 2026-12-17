@@ -16,7 +16,7 @@
 
 - [x] 4.1 Extend `NightGroomingPlanner.Plan` with team planning: when no single able groomer fits, take the able groomers by earliest arrival (then garage id, index), use the smallest k that fits, and split the area equally (design D2). Add `Lane`/`LaneCount` to `GroomingLeg`. Verify with EditMode tests for *Too big for one groomer*, *Too big for the whole fleet*, *Small slope fills the gap* and *Everything groomed with enough capacity*.
 - [x] 4.2 Make `ApplyFinished` mark a shared slope groomed only when all its legs have ended, using the last leg's end as the last groomed moment. Verify with the EditMode test *Shared slope finished* (`slope-grooming`).
-- [ ] 4.3 Offset shared legs into lanes in `GroomerReplay.PositionAt` (and the drive to the lane's start), and show corduroy only once the slope is groomed (design D6). Verify with a `GroomerReplayTests` case for *Shared slope* (`groomer-visuals`) and a look in the sandbox at a long, wide black slope with two winch groomers.
+- [x] 4.3 Offset shared legs into lanes in `GroomerReplay.PositionAt` (and the drive to the lane's start), and show corduroy only once the slope is groomed (design D6). Verify with a `GroomerReplayTests` case for *Shared slope* (`groomer-visuals`) and a look in the sandbox at a long, wide black slope with two winch groomers.
 
 ## 5. Night result per slope
 
