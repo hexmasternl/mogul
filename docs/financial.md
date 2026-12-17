@@ -61,25 +61,25 @@ Everything the player places costs money once, when they confirm the build:
 
 **Round prices.** A one-off price is rounded once, on its total: to Tl 1,000 from Tl 100,000, to Tl 100 from Tl 1,000, and to Tl 10 below that (half away from zero; a price above zero never rounds to Tl 0). The shown parts are rounded to the total's step and add up to it; the difference goes to the largest part, and a part that rounds to Tl 0 shows as "included". Build cards, accommodation options and land prices are round too. Running costs, wages and player-set prices are not rounded.
 
-**First-pass prices** (design §6 of game-economy-balance-parameters; station / per metre / running per game hour):
+**Lift prices** (design §6 of game-economy-balance-parameters, build prices halved by game-economy-lift-build-prices; station / per metre / running per game hour):
 
 | Lift | Station | Per metre | Running |
 | --- | --- | --- | --- |
-| Button lift | Tl 40,000 | Tl 120 | Tl 25 |
-| T-bar | Tl 100,000 | Tl 250 | Tl 40 |
-| Double chair | Tl 300,000 | Tl 700 | Tl 90 |
-| Triple chair | Tl 380,000 | Tl 850 | Tl 110 |
-| Quad chair | Tl 450,000 | Tl 1,000 | Tl 130 |
-| Detachable Quad | Tl 1,800,000 | Tl 2,500 | Tl 250 |
-| Detachable Six | Tl 2,200,000 | Tl 3,000 | Tl 320 |
-| Detachable Eight | Tl 2,600,000 | Tl 3,500 | Tl 400 |
-| Gondola 8 | Tl 3,000,000 | Tl 4,000 | Tl 480 |
-| Gondola 10 | Tl 3,400,000 | Tl 4,500 | Tl 550 |
-| Cable car 80 | Tl 4,500,000 | Tl 4,000 | Tl 600 |
-| Cable car 100 | Tl 5,200,000 | Tl 4,400 | Tl 700 |
-| Cable car 150 | Tl 6,500,000 | Tl 5,000 | Tl 900 |
+| Button lift | Tl 20,000 | Tl 60 | Tl 25 |
+| T-bar | Tl 50,000 | Tl 125 | Tl 40 |
+| Double chair | Tl 150,000 | Tl 350 | Tl 90 |
+| Triple chair | Tl 190,000 | Tl 425 | Tl 110 |
+| Quad chair | Tl 225,000 | Tl 500 | Tl 130 |
+| Detachable Quad | Tl 900,000 | Tl 1,250 | Tl 250 |
+| Detachable Six | Tl 1,100,000 | Tl 1,500 | Tl 320 |
+| Detachable Eight | Tl 1,300,000 | Tl 1,750 | Tl 400 |
+| Gondola 8 | Tl 1,500,000 | Tl 2,000 | Tl 480 |
+| Gondola 10 | Tl 1,700,000 | Tl 2,250 | Tl 550 |
+| Cable car 80 | Tl 2,250,000 | Tl 2,000 | Tl 600 |
+| Cable car 100 | Tl 2,600,000 | Tl 2,200 | Tl 700 |
+| Cable car 150 | Tl 3,250,000 | Tl 2,500 | Tl 900 |
 
-Terrain: Tl 150 per tree, Tl 600 per boulder or outcrop, Tl 8 per m³ of earth moved, Tl 2 per m² reshaped, Tl 20 per metre of slope. A 640 m T-bar costs Tl 360,000; a 1,000 m Double Tl 1,300,000; a 1,500 m Detachable Quad Tl 7,350,000. All of these live in `balance.json`.
+Terrain: Tl 150 per tree, Tl 600 per boulder or outcrop, Tl 8 per m³ of earth moved, Tl 2 per m² reshaped, Tl 20 per metre of slope. A 640 m T-bar costs Tl 180,000; a 1,000 m Double Tl 650,000; a 1,500 m Detachable Quad Tl 3,675,000. All of these live in `balance.json`.
 
 Building takes game time ([lifts.md](lifts.md) §4). Money is paid when building starts. Cancelling a build refunds part of it.
 
@@ -376,10 +376,10 @@ The edit-mode tests `EconomyBalanceTests` and `FirstResortPlayThroughTests` work
 | | Amount |
 | --- | --- |
 | Starting capital | Tl 2,000,000 |
-| Two Button lifts, 400 m, 20 trees each | −Tl 262,000 |
-| T-bar, 640 m, 20 trees | −Tl 363,000 |
+| Two Button lifts, 400 m, 20 trees each | −Tl 134,000 |
+| T-bar, 640 m, 20 trees | −Tl 183,000 |
 | Four slopes, 600 m | −Tl 208,000 |
-| **Left after the lifts and slopes** | **Tl 1,167,000** (they cost 42 % of the start; the target is at most 60 %) |
+| **Left after the lifts and slopes** | **Tl 1,475,000** (they cost 26 % of the start; the target is at most 60 %) |
 | A day: 100 day visitors × Tl 45 pass | +Tl 4,500 |
 | A day: the three lifts for the 9 opening hours (08:30–17:30, `lift-opening-hours`) | −Tl 810 |
 | A day: apartment, pass office, 60 parking spaces and the 45 m road for 24 game hours | −Tl 768 |
@@ -390,14 +390,14 @@ The paper targets (`balance-parameters` "First balance targets"):
 
 - The reference resort's lifts and slopes cost at most 60 % of the start.
 - The starter resort's daily running costs (lifts for the opening hours, buildings, lot and road for 24 hours, one mechanic) are at most 60 % of 100 day passes at the default price.
-- A 1,000 m Double costs at least a quarter of the start (Tl 1,300,000).
-- A 1,500 m Detachable Quad costs more than the start (Tl 7,350,000), so it stays a goal.
+- A 1,000 m Double costs at least a quarter of the start (Tl 650,000).
+- A 1,500 m Detachable Quad costs more than the start (Tl 3,675,000), so it stays a goal.
 
-The old prices took about 81 % of the start for the same lifts and slopes and cost more to run than the target allows.
+The prices before the first rebalance took about 81 % of the start for the same lifts and slopes and cost more to run than the target allows; before lift build prices were halved they took 42 % (Tl 833,000).
 
 ### Simulated
 
-`StarterResortRun` builds the starter resort on the shipped map through the player's build commands (the whole resort costs Tl 1,379,000, 69 % of the start; the target is at most 80 %), opens it on 1 November 2026 and runs the real simulation headless to 30 April 2027 with no player actions, at a fixed 0.5 s step (about 4 minutes). Developers run it with **Mogul ▸ Balance ▸ Run starter resort season**, which writes `Logs/starter-resort-<timestamp>.csv`: a row per day with every finance category, the result, the balance, day visitors, stay guests, turned-away visitors and reputation, the season totals and the targets. The tests are `StarterResortSeasonTests` (category `Balance`) and, in the regular suite, a 14-day January slice.
+`StarterResortRun` builds the starter resort on the shipped map through the player's build commands (the whole resort costs about Tl 1,071,000, 54 % of the start, since lift build prices were halved; the target is at most 80 %), opens it on 1 November 2026 and runs the real simulation headless to 30 April 2027 with no player actions, at a fixed 0.5 s step (about 4 minutes). Developers run it with **Mogul ▸ Balance ▸ Run starter resort season**, which writes `Logs/starter-resort-<timestamp>.csv`: a row per day with every finance category, the result, the balance, day visitors, stay guests, turned-away visitors and reputation, the season totals and the targets. The tests are `StarterResortSeasonTests` (category `Balance`) and, in the regular suite, a 14-day January slice.
 
 With the shipped values (arrival share 0.24, catchment 600, see [visitors.md](visitors.md)):
 
@@ -418,7 +418,7 @@ The simulated targets, in `StarterResortTargets` so a playtest can tighten them 
 | --- | --- | --- |
 | Season income ÷ (running costs + wages) | at least 1.5 | 3.82 |
 | Days 15 Dec – 15 Mar with a positive result | at least 75 % | 100 % |
-| Season result | below a 1,000 m Double (Tl 1,300,000) | Tl 951,821 |
+| Season result | below a 1,500 m Detachable Quad (Tl 3,675,000) | Tl 951,821 |
 
 The targets describe a passive player; an active one should do better. The values were measured, not tuned: the shipped values already meet the targets, and the starter resort's income is capped by its one lot, so its first expansion is more parking.
 

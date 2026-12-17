@@ -15,4 +15,4 @@
 
 ## 3. Docs
 
-- [ ] 3.1 Update `docs/financial.md` §5 (lift price table and the 640 m T-bar, 1,000 m Double and 1,500 m Detachable Quad examples) and §11 (first season on paper, the simulated build cost and the growth cap) to the new prices. Verify by reading both sections against `balance.json` and a fresh starter resort season report.
+- [x] 3.1 Update `docs/financial.md` §5 (lift price table and the 640 m T-bar, 1,000 m Double and 1,500 m Detachable Quad examples) and §11 (first season on paper, the simulated build cost and the growth cap) to the new prices. Verify by reading both sections against `balance.json` and a fresh starter resort season report.
