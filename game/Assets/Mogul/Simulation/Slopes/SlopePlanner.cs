@@ -228,7 +228,7 @@ namespace Mogul.Simulation.Slopes
         public const float EdgeCheckStep = 5f;
 
         public static SlopePlan Plan(HeightField field, SlopeRequest request, ISlopeObstacles obstacles, Func<float2, bool> inPlayArea,
-            float sampleStep = SlopeLimits.SampleStep)
+            float sampleStep = SlopeLimits.SampleStep, bool wayOnReachesLift = false)
         {
             if (field == null)
             {
@@ -276,7 +276,8 @@ namespace Mogul.Simulation.Slopes
                 ZoneOutside(request.EndCentre, request.EndDiameter * 0.5f, field, inPlayArea) ? profile.Length : -1f));
 
             var warnings = new List<SlopeWarningKind>();
-            if (obstacles != null && !obstacles.HasLiftEntrance(request.EndCentre, request.EndDiameter))
+            // A merged slope whose way on reaches a lift is no dead end (slope-creator "Merged preview").
+            if (obstacles != null && !wayOnReachesLift && !obstacles.HasLiftEntrance(request.EndCentre, request.EndDiameter))
             {
                 warnings.Add(SlopeWarningKind.DeadEnd);
             }
