@@ -11,7 +11,8 @@ namespace Mogul.UI.Details
 {
     /// <summary>
     /// A built slope's details (slope-details "Slope details panel"): colour and current colour, mogul level and days
-    /// ungroomed, snow level, build date and age, last groomed date and the Grooming switch, all read live.
+    /// ungroomed, snow level, build date and age, last groomed date, last night's grooming result and the Grooming switch,
+    /// all read live.
     /// </summary>
     public sealed class SlopeDetailsContent : IDetailsContent
     {
@@ -48,6 +49,12 @@ namespace Mogul.UI.Details
             BuiltLabel = DetailsRows.Row(Root, "Built", "slope-built");
             AgeLabel = DetailsRows.Row(Root, "Age", "slope-age");
             LastGroomedLabel = DetailsRows.Row(Root, "Last groomed", "slope-last-groomed");
+            NightResultRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            NightResultRow.AddToClassList(DetailsRows.RowClass);
+            NightResultLabel = new Label { name = "slope-night-result", pickingMode = PickingMode.Ignore };
+            NightResultLabel.AddToClassList("body");
+            NightResultRow.Add(NightResultLabel);
+            Root.Add(NightResultRow);
             GroomingSwitch = DetailsRows.WideButton(Root, "Grooming on", "slope-grooming-switch", ToggleGrooming);
         }
 
@@ -71,6 +78,15 @@ namespace Mogul.UI.Details
         public Label AgeLabel { get; }
 
         public Label LastGroomedLabel { get; }
+
+        /// <summary>The row with last night's grooming result; hidden when the slope has none.</summary>
+        public VisualElement NightResultRow { get; }
+
+        /// <summary>"Last night: Groomed", "Last night: Skipped – …" or "Tonight: Planned".</summary>
+        public Label NightResultLabel { get; }
+
+        /// <summary>Whether the night result row is shown.</summary>
+        public bool NightResultShown => NightResultRow.style.display != DisplayStyle.None;
 
         /// <summary>The Grooming switch: reads "Grooming on" or "Grooming off" and carries <see cref="SwitchOnClass"/> when on.</summary>
         public Button GroomingSwitch { get; }
@@ -102,6 +118,11 @@ namespace Mogul.UI.Details
             BuiltLabel.text = g.BuiltOnDay.HasValue ? DateText(g.BuiltOnDay.Value) : Unknown;
             AgeLabel.text = g.BuiltOnDay.HasValue ? Days((int)Math.Max(0, today - g.BuiltOnDay.Value)) : Unknown;
             LastGroomedLabel.text = g.EverGroomed ? DateText(g.LastGroomedDay) : Never;
+            var run = session.Grooming.CurrentRun;
+            var planned = run != null && run.Grooms(SlopeId) && run.GroomEndOf(SlopeId) > session.Calendar.GameSeconds;
+            var night = NightResultText(g.LastNightResult, planned);
+            NightResultLabel.text = night ?? string.Empty;
+            NightResultRow.style.display = night == null ? DisplayStyle.None : DisplayStyle.Flex;
             GroomingSwitch.text = g.GroomingOn ? "Grooming on" : "Grooming off";
             GroomingSwitch.EnableInClassList(SwitchOnClass, g.GroomingOn);
         }
@@ -111,6 +132,29 @@ namespace Mogul.UI.Details
             mogulLevel <= 0
                 ? GroomingRules.ColourName(colour)
                 : GroomingRules.ColourName(colour) + ", currently skis as " + GroomingRules.CurrentColourName(colour, mogulLevel).ToLowerInvariant();
+
+        /// <summary>
+        /// The night result line (slope-details "Slope details panel"): "Tonight: Planned" while tonight's run has the
+        /// slope planned and not yet finished, else "Last night: …"; null (no line) when there is no result.
+        /// </summary>
+        public static string NightResultText(GroomingNightResult result, bool plannedTonight)
+        {
+            if (plannedTonight)
+            {
+                return "Tonight: Planned";
+            }
+
+            return result switch
+            {
+                GroomingNightResult.Groomed => "Last night: Groomed",
+                GroomingNightResult.GroomingOff => "Last night: Not groomed – grooming off",
+                GroomingNightResult.NoGarage => "Last night: Skipped – no maintenance garage",
+                GroomingNightResult.NeedsWinch => "Last night: Skipped – needs a winch groomer",
+                GroomingNightResult.NoDriver => "Last night: Skipped – no mechanic to drive",
+                GroomingNightResult.NoTimeLeft => "Last night: Skipped – no groomer had time left",
+                _ => null,
+            };
+        }
 
         /// <summary>"1 day" or "6 days".</summary>
         public static string Days(int days) => days == 1 ? "1 day" : days + " days";

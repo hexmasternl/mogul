@@ -21,7 +21,7 @@
 ## 5. Night result per slope
 
 - [x] 5.1 Add `GroomingNightResult` and `SlopeGrooming.LastNightResult`, set at planning time and on finish (design D4). Replace `MissedForLackOfDriver` with the `NoDriver` result and make the mogul warning read its reason from it. Verify with EditMode tests for *Skipped for time*, *Skipped for a driver*, *Black without winch* and *Groomed* (`slope-grooming`), plus the existing mogul warning tests still passing.
-- [ ] 5.2 Show the "Last night: …" / "Tonight: Planned" line in `SlopeDetailsContent`, refreshed on run start and when a slope is groomed, and hidden when there is no result. Verify with tests for *Panel values*, *Freshly groomed*, *Skipped slope* and *New slope* (`slope-details`).
+- [x] 5.2 Show the "Last night: …" / "Tonight: Planned" line in `SlopeDetailsContent`, refreshed on run start and when a slope is groomed, and hidden when there is no result. Verify with tests for *Panel values*, *Freshly groomed*, *Skipped slope* and *New slope* (`slope-details`).
 
 ## 6. Saving
 

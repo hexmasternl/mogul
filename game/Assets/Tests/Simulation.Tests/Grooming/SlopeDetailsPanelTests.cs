@@ -72,6 +72,60 @@ namespace Mogul.Tests.Grooming
         }
 
         [Test]
+        public void NightResult_GroomingOff_Groomed_AndPlannedTonight()
+        {
+            // game-play-grooming-order task 5.2: "Panel values" and "Freshly groomed".
+            var session = NightRunStepTests.Resort(2, out var slopes);
+            session.SetSlopeGrooming(slopes[1].Id, false);
+            var on = new SlopeDetailsContent(() => session, slopes[0].Id);
+            var off = new SlopeDetailsContent(() => session, slopes[1].Id);
+
+            GroomerDriverTests.Step(session, At(12, 3, 19, 1));
+            on.Refresh();
+            Assert.That(on.NightResultLabel.text, Is.EqualTo("Tonight: Planned"));
+
+            GroomerDriverTests.Step(session, At(12, 4, 9));
+            on.Refresh();
+            off.Refresh();
+            Assert.That(on.NightResultShown, Is.True);
+            Assert.That(on.NightResultLabel.text, Is.EqualTo("Last night: Groomed"));
+            Assert.That(on.LastGroomedLabel.text, Is.EqualTo("3 December 2026"));
+            Assert.That(off.NightResultLabel.text, Is.EqualTo("Last night: Not groomed – grooming off"));
+        }
+
+        [Test]
+        public void SkippedSlope_ShowsNoGroomerHadTimeLeft()
+        {
+            var session = NightRunStepTests.Resort(14, out _);
+            GroomerDriverTests.Step(session, At(12, 3, 19, 1));
+            var skipped = session.Grooming.CurrentRun.SkippedSlopeIds[0];
+            GroomerDriverTests.Step(session, At(12, 4, 9));
+
+            var panel = new SlopeDetailsContent(() => session, skipped);
+            panel.Refresh();
+
+            Assert.That(panel.NightResultLabel.text, Is.EqualTo("Last night: Skipped – no groomer had time left"));
+        }
+
+        [Test]
+        public void NewSlope_ShowsNoNightLine()
+        {
+            var session = Session(At(12, 3, 11));
+            var slope = BuildSlope(session);
+            var panel = new SlopeDetailsContent(() => session, slope.Id);
+            panel.Refresh();
+
+            Assert.That(panel.NightResultShown, Is.False);
+            Assert.That(SlopeDetailsContent.NightResultText(Mogul.Simulation.Grooming.GroomingNightResult.None, false), Is.Null);
+            Assert.That(SlopeDetailsContent.NightResultText(Mogul.Simulation.Grooming.GroomingNightResult.NoGarage, false),
+                Is.EqualTo("Last night: Skipped – no maintenance garage"));
+            Assert.That(SlopeDetailsContent.NightResultText(Mogul.Simulation.Grooming.GroomingNightResult.NeedsWinch, false),
+                Is.EqualTo("Last night: Skipped – needs a winch groomer"));
+            Assert.That(SlopeDetailsContent.NightResultText(Mogul.Simulation.Grooming.GroomingNightResult.NoDriver, false),
+                Is.EqualTo("Last night: Skipped – no mechanic to drive"));
+        }
+
+        [Test]
         public void UnknownBuildDate_ShowsUnknown()
         {
             Assert.That(SlopeDetailsContent.ColourText(PisteColour.Black, 2), Is.EqualTo("Black, currently skis as black (moguls)"));
