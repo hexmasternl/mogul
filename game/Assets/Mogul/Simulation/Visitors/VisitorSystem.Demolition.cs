@@ -107,7 +107,7 @@ namespace Mogul.Simulation.Visitors
                 v.State = VisitorState.Walking;
                 v.Position = v.PreviousPosition = entrance;
                 v.Node = NearestNode(entrance);
-                v.WalkPurpose = ToNode;
+                v.WalkPurpose = ToNearest; // put down, not chosen (lift-choice design D2)
                 v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : entrance;
             }
 

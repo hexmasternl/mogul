@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Mogul.Simulation.Economy.ResortValue;
 using Mogul.Simulation.Visitors;
@@ -114,20 +115,30 @@ namespace Mogul.Tests.Visitors
         /// Twin lifts: lift A (id 1) and lift B (id 2) with entrances 20 m apart at z 290, both 600 p/h up to one wide top
         /// zone with a blue run down to a valley zone around both bases; lift C (id 3) with its entrance 400 m east of lift A's.
         /// </summary>
-        internal static (VisitorSystem, FixedVisitorWorld) TwinLifts(float gap = 20f)
+        internal static (VisitorSystem, FixedVisitorWorld) TwinLifts(float gap = 20f, bool liftD = false)
         {
-            var lifts = new[]
+            var (system, world) = VisitorSim.HotelWorld(200, TwinNetwork(gap, liftD));
+            system.Tuning.ArrivalShare = 0f;
+            system.Tuning.Catchment = 0f;
+            return (system, world);
+        }
+
+        /// <summary>The twin-lift network; with <paramref name="liftD"/> also lift D (id 4), its entrance 8 m west of lift A's.</summary>
+        internal static ResortNetwork TwinNetwork(float gap = 20f, bool liftD = false)
+        {
+            var lifts = new List<NetworkLift>
             {
                 VisitorTestWorld.Lift(1, 1000f, 300f, 900f, 600f),
                 VisitorTestWorld.Lift(2, 1000f + gap, 300f, 900f, 600f),
                 VisitorTestWorld.Lift(3, 1400f, 300f, 900f, 600f),
             };
+            if (liftD)
+            {
+                lifts.Add(VisitorTestWorld.Lift(4, 992f, 300f, 900f, 600f));
+            }
+
             var slopes = new FakeSlopes().Zone(1, 1200f, 908f, 1000f).Zone(2, 1010f, 330f, 140f).Slope(1, PisteColour.Blue, 1, 2);
-            var network = ResortNetworkBuilder.Build(lifts, slopes, new[] { VisitorTestWorld.Hotel(1, 1000f, 200f) }, VisitorTestWorld.InValley);
-            var (system, world) = VisitorSim.HotelWorld(200, network);
-            system.Tuning.ArrivalShare = 0f;
-            system.Tuning.Catchment = 0f;
-            return (system, world);
+            return ResortNetworkBuilder.Build(lifts.ToArray(), slopes, new[] { VisitorTestWorld.Hotel(1, 1000f, 200f) }, VisitorTestWorld.InValley);
         }
 
         /// <summary>A visitor comes out at <paramref name="at"/> at 10:00; returns the lift whose queue they join or walk to, or −1.</summary>
@@ -249,6 +260,71 @@ namespace Mogul.Tests.Visitors
             var (system, world) = TwinLifts(500f); // lift B far away too
             Queue(system, 1, 150); // 15 min; lift C, 400 m away, is empty
             Assert.AreEqual(1, ComeOut(system, world, BesideLiftA));
+        }
+
+        /// <summary>
+        /// Steps six game seconds at a time from <paramref name="from"/> for up to half a game hour, keeping lift A's and
+        /// lift B's queues at the given sizes until <paramref name="v"/> joins a queue; returns that lift, or −1.
+        /// </summary>
+        private static int QueueJoined(VisitorSystem system, FixedVisitorWorld world, Visitor v, long from, int queueA, int queueB,
+            System.Action<long> each = null)
+        {
+            var lift = -1;
+            VisitorSim.Run(system, world, from, from + 1800, 6, t =>
+            {
+                if (lift >= 0)
+                {
+                    return;
+                }
+
+                if (v.State == VisitorState.Queueing)
+                {
+                    lift = LiftOf(system, world, v);
+                    return;
+                }
+
+                each?.Invoke(t);
+                Queue(system, 1, queueA);
+                Queue(system, 2, queueB);
+            });
+            return lift;
+        }
+
+        [Test]
+        public void PutDownAtABusyBase_AfterItsLiftWasRemoved_TheVisitorWalksToTheShorterNeighbour()
+        {
+            var (system, world) = TwinLifts(40f, liftD: true);
+            var now = VisitorSystem.At(Day, 10.0);
+            var g = system.Spawn(world, VisitorKind.StayGuest, world.AccommodationList[0], 1, 3, now);
+            var v = system.Registry.Find(g.Members[0]);
+            v.Skill = VisitorSkill.Intermediate;
+            system.DropAt(world, v.Id, world.Network.LiftBase(4), now);
+            Assert.AreEqual(4, LiftOf(system, world, v), "queues for lift D");
+            Assert.AreEqual(VisitorState.Queueing, v.State);
+
+            world.Network = TwinNetwork(40f); // lift D is removed: its queue is put down at the nearest node, lift A's base
+            var walkedToB = false;
+            var lift = QueueJoined(system, world, v, now, 200, 30, // 20 min at A, 3 min at B
+                _ => walkedToB |= v.State == VisitorState.Walking && v.Node == world.Network.LiftBase(2));
+            Assert.IsTrue(walkedToB, "the visitor walks to lift B");
+            Assert.AreEqual(2, lift, "and queues there");
+        }
+
+        [Test]
+        public void AVisitorWhoChoseALift_JoinsIt_EvenWhenTheOtherWaitDropsMeanwhile()
+        {
+            var (system, world) = TwinLifts(40f);
+            Queue(system, 1, 150); // 15 min
+            Queue(system, 2, 10); // 1 min
+            var now = VisitorSystem.At(Day, 10.0);
+            var g = system.Spawn(world, VisitorKind.StayGuest, world.AccommodationList[0], 1, 3, now);
+            var v = system.Registry.Find(g.Members[0]);
+            v.Skill = VisitorSkill.Intermediate;
+            system.ComeOutAt(world, v.Id, BesideLiftA, now);
+            Assert.AreEqual(VisitorState.Walking, v.State);
+            Assert.AreEqual(world.Network.LiftBase(2), v.Node, "walks to lift B");
+
+            Assert.AreEqual(2, QueueJoined(system, world, v, now, 0, 50), "lift A is empty now and B has 5 min, yet B is joined");
         }
     }
 }

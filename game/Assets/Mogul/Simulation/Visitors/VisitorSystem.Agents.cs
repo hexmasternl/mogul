@@ -447,7 +447,7 @@ namespace Mogul.Simulation.Visitors
                             v.Edge = -1;
                             v.Node = NearestNode(v.Position);
                             v.State = VisitorState.Walking;
-                            v.WalkPurpose = ToNode;
+                            v.WalkPurpose = ToNearest; // put down, not chosen: a lift base compares its neighbours on arrival
                             v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                         }
                         else
@@ -467,6 +467,7 @@ namespace Mogul.Simulation.Visitors
                         if (v.Node < 0 && v.State == VisitorState.Walking)
                         {
                             v.Node = NearestNode(v.Position);
+                            v.WalkPurpose = ToNearest; // where they were going is gone: they choose again on arrival
                             v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                         }
 
@@ -498,7 +499,7 @@ namespace Mogul.Simulation.Visitors
                     {
                         v.State = VisitorState.Walking;
                         v.Node = NearestNode(v.Position);
-                        v.WalkPurpose = ToNode;
+                        v.WalkPurpose = ToNearest;
                         v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                     }
                 }
