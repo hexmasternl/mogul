@@ -87,5 +87,35 @@ namespace Mogul.Tests.Progression
                 Assert.IsNotEmpty(new AreaRequirement(kind, 1, kind == RequirementKind.Buildings ? ServiceBuildingCatalogue.RescueStationId : null).Hint, kind.ToString());
             }
         }
+
+        // ---- 1.2 missing phrase ----
+
+        [Test]
+        public void Missing_OneSlope() =>
+            Assert.AreEqual("1 more slope", new RequirementProgress(new AreaRequirement(RequirementKind.Slopes, 3), 2).Missing);
+
+        [Test]
+        public void Missing_Reputation() =>
+            Assert.AreEqual("reputation +9", new RequirementProgress(new AreaRequirement(RequirementKind.Reputation, 40), 31).Missing);
+
+        [Test]
+        public void Missing_Met_IsNull()
+        {
+            Assert.IsNull(new RequirementProgress(new AreaRequirement(RequirementKind.Lifts, 2), 3).Missing);
+            Assert.IsNull(new RequirementProgress(new AreaRequirement(RequirementKind.Lifts, 2), 2).Missing);
+        }
+
+        [Test]
+        public void Missing_Plurals()
+        {
+            Assert.AreEqual("2 more slopes", new RequirementProgress(new AreaRequirement(RequirementKind.Slopes, 3), 1).Missing);
+            Assert.AreEqual("110 more daily skiers", new RequirementProgress(new AreaRequirement(RequirementKind.DailySkiers, 150), 40).Missing);
+            Assert.AreEqual("1 more daily skier", new RequirementProgress(new AreaRequirement(RequirementKind.DailySkiers, 150), 149).Missing);
+            Assert.AreEqual("1 more lift", new RequirementProgress(new AreaRequirement(RequirementKind.Lifts, 2), 1).Missing);
+            Assert.AreEqual("2 more chair lifts",
+                new RequirementProgress(new AreaRequirement(RequirementKind.Lifts, 2, AreaRequirement.ChairFamily), 0).Missing);
+            Assert.AreEqual("1 more Maintenance garage",
+                new RequirementProgress(new AreaRequirement(RequirementKind.Buildings, 1, ServiceBuildingCatalogue.MaintenanceGarageId), 0).Missing);
+        }
     }
 }
