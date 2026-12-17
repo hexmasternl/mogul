@@ -54,5 +54,20 @@ namespace Mogul.Tests.Slopes
             StringAssert.Contains("**difficulty colour**", doc);
             StringAssert.Contains("**No poles stand in zones**", doc);
         }
+
+        /// <summary>game-play-slope-merging task 3.5.</summary>
+        [Test]
+        public void MergingIsDescribedAsBuilt()
+        {
+            var doc = Doc();
+            StringAssert.Contains("**Merge into Slope 3**", doc);
+            StringAssert.Contains("**junction zone**", doc);
+            StringAssert.Contains("**Way-on colour.**", doc);
+            StringAssert.Contains("Slope 5 will become a dead end", doc);
+            StringAssert.Contains("Merging a slope into a built slope that ends in the same zone", doc);
+            StringAssert.DoesNotContain("junctions in the middle of slopes", doc, "merging is no longer later");
+            var simulator = File.ReadAllText(Path.Combine(ProjectPaths.Repository, "docs", "simulator.md"));
+            StringAssert.Contains("Where a merged piste joins its host piste partway down", simulator);
+        }
     }
 }

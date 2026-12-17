@@ -21,7 +21,7 @@
 - [x] 3.2 Show "Joins Slope N", the raised colour with "<colour> on its own", and "Joined by …" in the slope details panel, updating when the network changes. Verify with PlayMode tests for `slope-details` *Merged slope* and *Host slope*.
 - [x] 3.3 Save and load the zone host fields, and add them to the save-coverage checks. Verify with EditMode tests for *Round trip* (`slope-junctions`) and that a save without the fields loads with no junction zones.
 - [x] 3.4 Handle demolition: a demolished host leaves its junction zones as ordinary end zones and its merged slopes recolour; a demolished merged slope removes an unused junction zone; the host's confirmation lists merged slopes that become dead ends. Verify with EditMode tests for *Host demolished* and *Top demolished*, and a PlayMode test of the confirmation list.
-- [ ] 3.5 Update `docs/slopes.md` §4 Junctions and §8 Scope, and `docs/simulator.md` §3 junction nodes, to describe merging as built. Verify by reading the updated sections against the `slope-junctions` spec.
+- [x] 3.5 Update `docs/slopes.md` §4 Junctions and §8 Scope, and `docs/simulator.md` §3 junction nodes, to describe merging as built. Verify by reading the updated sections against the `slope-junctions` spec.
 
 ## 4. Integration
 

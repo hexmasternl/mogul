@@ -155,11 +155,16 @@ The slope creator always shows **where the steepest section is** and what it wou
 
 ### Junctions
 
-Slopes can split and join along the way:
+Slopes can join along the way (**merging**, built in game-play-slope-merging). Branching off partway down is later.
 
-- When the player starts a slope on the path of an existing slope, a **junction zone** is created there. The new slope branches off.
-- When a slope ends on the path of another slope, it **joins** it at a junction zone.
-- In the network, junctions are nodes like any other zone. Visitors choose again at each junction ([simulator.md](simulator.md) §7).
+- **Merge candidate.** While drawing, a built slope is a merge candidate when the new slope ends in the same zone as that slope and the new centre line enters that slope's strip above its last end section. When several qualify, the strip the line enters first, from the top, wins. A slope that only overlaps near the bottom, or ends in a different zone, is no candidate.
+- **Merge into Slope N.** In step 3 the step bar then shows a **Merge into Slope 3** button (at least 44×44 px) and the preview marks the **merge point**, where the line first enters the host's strip, with a violet ring. A tap merges: the new slope ends at the merge point and its part below is dropped from the preview and the price. Undo takes the merge back.
+- **Junction zone.** The new slope's end zone becomes a **junction zone** on the host's centre line nearest the merge point, as wide as the host rounded up to 10 m (40–160 m). A second slope whose junction would fall inside an existing junction zone on the same host joins that zone. The junction zone belongs to its **host** at a fixed distance along the host's run; it is drawn and cleared like any zone but never changes the host's path, width, sections, lift clearance or colour. Ground already under built slopes and zones is not charged again.
+- **Way-on colour.** The way on from a junction is the host's run from the junction to its official end point, and on through the host's own junction when the host itself is merged. Its colour is the colour of its steepest segment. A merged slope skis as the **harder** of its own steepness colour and its way-on colour: a blue slope merged into a slope that is red below the junction becomes red ("Red (joins Slope 3; blue on its own)"), and the step bar asks first: "This slope will become red, because the slope it joins is red below the junction." with **Merge** and **Cancel**. A red slope merged into a blue way on stays red, with no question. Marker poles take the raised colour; groomer kinds follow the slope's own steepness colour.
+- **Separate slopes.** A merged slope and its host stay separate slopes, each with its own number, grooming, moguls and area; the host keeps its full length. The details panel says "Joins Slope 3" on the merged slope and "Joined by Slope 5, Slope 6" on the host.
+- **Skiing on.** A visitor at the end of a merged slope skis on along the host from the junction to the host's end zone, without gliding to a lift. Visitors only choose a merged slope when both it and the host's way on below the junction, in its current colour, are within their skill. Visitors on the host pass the junction without stopping ([simulator.md](simulator.md) §4).
+- **Demolition.** Demolishing a host leaves each slope merged into it ending in its zone, now an ordinary end zone: a dead end with its own steepness colour again. The host's demolition confirmation lists them: "Slope 5 will become a dead end". Demolishing a merged slope removes its junction zone when no other slope uses it; the cleared ground stays as it is.
+- **Saving.** Save format 43 stores each junction zone's host and distance along the host's run.
 
 The network checks ([simulator.md](simulator.md) §8) look at every zone. A zone with nothing leaving it is a dead end. A zone where all ways on are harder than the slope arriving there is a difficulty trap, for example a green slope ending in a junction with only a red way down.
 
@@ -327,9 +332,10 @@ The first playable version (game plan §15) needs:
   - The live cost preview, paid on Confirm.
   - Segment colours with the steepest section deciding the slope's colour.
   - Shared zones connecting to lift stations and queues.
+  - Merging a slope into a built slope that ends in the same zone, at a junction zone on that slope (§4, "Junctions").
 - **Later:**
   - Regrading and auto-shape with a target colour.
-  - Crossings, junctions in the middle of slopes, tree islands.
+  - Crossings, branching off partway down a slope, merging into a slope that ends elsewhere, tree islands.
   - The winter surcharge.
   - Editing existing slopes.
   - Width handles along the slope, redo, and construction time.
