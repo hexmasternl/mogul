@@ -1,0 +1,108 @@
+using Mogul.UI.Game;
+using NUnit.Framework;
+using UnityEngine.UIElements;
+
+namespace Mogul.Tests
+{
+    /// <summary>The performance overlay's labels, text and refresh cost (game-ui-performance-overlay section 2).</summary>
+    public sealed class PerformanceOverlayTests
+    {
+        private static PerformanceSample Sample(double averageMs = 16f, double worstMs = 16f)
+        {
+            var sample = PerformanceSample.Unavailable;
+            sample.Fps = 1000.0 / averageMs;
+            sample.AverageFrameMs = averageMs;
+            sample.WorstFrameMs = worstMs;
+            sample.MainThreadMs = 8.25;
+            sample.RenderThreadMs = 3.5;
+            sample.CpuLoadPercent = 23.4;
+            sample.SystemUsedBytes = 812.0 * 1024 * 1024;
+            sample.GcUsedBytes = 120.0 * 1024 * 1024;
+            sample.GcReservedBytes = 160.0 * 1024 * 1024;
+            sample.GfxUsedBytes = 300.0 * 1024 * 1024;
+            sample.GcAllocatedInFrameBytes = 1536;
+            sample.DrawCalls = 1200;
+            sample.Batches = 800;
+            sample.SetPassCalls = 120;
+            sample.Triangles = 1234567;
+            sample.ScreenWidth = 1920;
+            sample.ScreenHeight = 1080;
+            sample.QualityName = "High";
+            sample.VSyncCount = 0;
+            sample.TargetFrameRate = -1;
+            return sample;
+        }
+
+        [Test]
+        public void EveryFigureHasALabelWithItsUnit_AndGpuShowsNotAvailable()
+        {
+            var overlay = PerformanceOverlay.Attach(new VisualElement(), null);
+            overlay.Apply(Sample());
+            foreach (var name in PerformanceOverlay.FigureNames)
+            {
+                Assert.That(overlay.Figure(name), Is.Not.Null, name);
+                Assert.That(overlay.Figure(name).text, Is.Not.Empty, name);
+            }
+
+            Assert.That(overlay.Figure(PerformanceOverlay.FpsName).text, Is.EqualTo("Frame rate 62.5 fps"));
+            Assert.That(overlay.Figure(PerformanceOverlay.FrameAverageName).text, Is.EqualTo("Frame avg 16.0 ms"));
+            Assert.That(overlay.Figure(PerformanceOverlay.MainThreadName).text, Is.EqualTo("Main thread 8.3 ms").Or.EqualTo("Main thread 8.2 ms"));
+            Assert.That(overlay.Figure(PerformanceOverlay.GpuName).text, Is.EqualTo("GPU n/a"), "GPU time not reported");
+            Assert.That(overlay.Figure(PerformanceOverlay.CpuLoadName).text, Is.EqualTo("CPU load 23 %"));
+            Assert.That(overlay.Figure(PerformanceOverlay.MemoryName).text, Is.EqualTo("Memory 812 MB"));
+            Assert.That(overlay.Figure(PerformanceOverlay.ManagedName).text, Is.EqualTo("Managed heap 120 MB used · 160 MB reserved"));
+            Assert.That(overlay.Figure(PerformanceOverlay.GraphicsMemoryName).text, Is.EqualTo("Graphics memory 300 MB"));
+            Assert.That(overlay.Figure(PerformanceOverlay.GcAllocName).text, Is.EqualTo("GC alloc 1.5 KB/frame"));
+            Assert.That(overlay.Figure(PerformanceOverlay.DrawCallsName).text, Is.EqualTo("Draw calls 1,200 · batches 800"));
+            Assert.That(overlay.Figure(PerformanceOverlay.TrianglesName).text, Is.EqualTo("Triangles 1,234,567"));
+            Assert.That(overlay.Figure(PerformanceOverlay.ResolutionName).text, Is.EqualTo("Resolution 1920×1080"));
+            Assert.That(overlay.Figure(PerformanceOverlay.QualityName).text, Is.EqualTo("Quality High"));
+            Assert.That(overlay.Figure(PerformanceOverlay.VSyncName).text, Is.EqualTo("VSync off · target default"));
+        }
+
+        [Test]
+        public void UnavailableFigures_ShowNotAvailable()
+        {
+            var overlay = PerformanceOverlay.Attach(new VisualElement(), null);
+            overlay.Apply(PerformanceSample.Unavailable);
+            Assert.That(overlay.Figure(PerformanceOverlay.FpsName).text, Is.EqualTo("Frame rate n/a"));
+            Assert.That(overlay.Figure(PerformanceOverlay.MemoryName).text, Is.EqualTo("Memory n/a"));
+            Assert.That(overlay.Figure(PerformanceOverlay.GcAllocName).text, Is.EqualTo("GC alloc n/a"));
+            Assert.That(overlay.Figure(PerformanceOverlay.SetPassName).text, Is.EqualTo("Set-pass calls n/a"));
+        }
+
+        [Test]
+        public void VSyncAndTargetText()
+        {
+            Assert.That(PerformanceOverlay.VSyncText(1, 60), Is.EqualTo("VSync every frame · target 60 fps"));
+            Assert.That(PerformanceOverlay.VSyncText(2, 0), Is.EqualTo("VSync every 2nd frame · target default"));
+            Assert.That(PerformanceOverlay.VSyncText(4, 30), Is.EqualTo("VSync every 4th frame · target 30 fps"));
+        }
+
+        [Test]
+        public void AnUnchangedRefresh_WritesNoLabels()
+        {
+            var overlay = PerformanceOverlay.Attach(new VisualElement(), null);
+            overlay.Apply(Sample());
+            var writes = overlay.LabelWrites;
+            Assert.That(writes, Is.EqualTo(PerformanceOverlay.FigureNames.Length), "the first refresh writes every label");
+            overlay.Apply(Sample());
+            Assert.That(overlay.LabelWrites, Is.EqualTo(writes), "nothing changed, nothing written");
+            overlay.Apply(Sample(averageMs: 20));
+            Assert.That(overlay.LabelWrites, Is.EqualTo(writes + 2), "only the frame rate and the average frame time");
+        }
+
+        [Test]
+        public void TheOverlayRefreshesAtLeastTwiceASecond() => Assert.That(PerformanceOverlay.RefreshMs, Is.LessThanOrEqualTo(500));
+
+        [Test]
+        public void TheOverlayAndEveryLabelIgnorePicking()
+        {
+            var overlay = PerformanceOverlay.Attach(new VisualElement(), null);
+            Assert.That(overlay.Root.pickingMode, Is.EqualTo(PickingMode.Ignore));
+            overlay.Root.Query<VisualElement>().ForEach(e => Assert.That(e.pickingMode, Is.EqualTo(PickingMode.Ignore), e.name));
+            Assert.That(overlay.Root.style.backgroundColor.value.a, Is.EqualTo(0.65f).Within(0.001f));
+            Assert.That(overlay.Root.style.backgroundColor.value.r, Is.Zero);
+        }
+    }
+}

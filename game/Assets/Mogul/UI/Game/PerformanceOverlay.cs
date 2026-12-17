@@ -1,4 +1,5 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -51,6 +52,15 @@ namespace Mogul.UI.Game
         /// <summary>The overlay's distance from the safe area's left edge (px), as the debug stack's from the right.</summary>
         public const float LeftInset = 24f;
 
+        /// <summary>How often the figures refresh while the overlay is shown (ms): at least twice a second.</summary>
+        public const long RefreshMs = 250;
+
+        /// <summary>Shown for a figure the platform does not report.</summary>
+        public const string NotAvailable = "n/a";
+
+        private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+        private readonly IVisualElementScheduledItem _refresh;
         private readonly VisualElement _host;
         private readonly VisualElement _topBar;
         private readonly Label[] _labels;
@@ -88,15 +98,102 @@ namespace Mogul.UI.Game
             }
 
             host.RegisterCallback<GeometryChangedEvent>(_ => Place());
+
+            _refresh = Root.schedule.Execute(() =>
+            {
+                TimedRefreshes++;
+                Refresh();
+            }).Every(RefreshMs);
+            _refresh.Pause(); // nothing refreshes while hidden
         }
 
         public VisualElement Root { get; }
+
+        /// <summary>What the overlay measures with.</summary>
+        public PerformanceSampler Sampler { get; } = new();
+
+        /// <summary>How many times a label's text was written (a refresh writes only what changed).</summary>
+        public int LabelWrites { get; private set; }
+
+        /// <summary>How many timed refreshes ran (paused while hidden).</summary>
+        public int TimedRefreshes { get; private set; }
+
+        /// <summary>Whether the overlay is shown and measuring.</summary>
+        public bool IsVisible { get; private set; }
 
         /// <summary>Adds the overlay to the safe area, below the HUD's top bar.</summary>
         public static PerformanceOverlay Attach(VisualElement host, VisualElement topBar) => new PerformanceOverlay(host, topBar);
 
         /// <summary>The label of a figure by its name (one of <see cref="FigureNames"/>).</summary>
         public Label Figure(string name) => Root.Q<Label>(name);
+
+        /// <summary>Reads the sampler and writes the figures (also runs every <see cref="RefreshMs"/> while visible).</summary>
+        public void Refresh()
+        {
+            if (IsVisible)
+            {
+                Apply(Sampler.Sample());
+            }
+        }
+
+        /// <summary>Writes a sample's figures; a label is written only when its text changes.</summary>
+        public void Apply(in PerformanceSample sample)
+        {
+            Set(0, "Frame rate " + Number(sample.Fps, "F1", "fps"));
+            Set(1, "Frame avg " + Milliseconds(sample.AverageFrameMs));
+            Set(2, "Frame worst " + Milliseconds(sample.WorstFrameMs));
+            Set(3, "Main thread " + Milliseconds(sample.MainThreadMs));
+            Set(4, "Render thread " + Milliseconds(sample.RenderThreadMs));
+            Set(5, "GPU " + Milliseconds(sample.GpuMs));
+            Set(6, "CPU load " + Number(sample.CpuLoadPercent, "F0", "%"));
+            Set(7, "Memory " + Megabytes(sample.SystemUsedBytes));
+            Set(8, "Managed heap " + Megabytes(sample.GcUsedBytes) + " used · " + Megabytes(sample.GcReservedBytes) + " reserved");
+            Set(9, "Graphics memory " + Megabytes(sample.GfxUsedBytes));
+            Set(10, "GC alloc " + (PerformanceSample.Has(sample.GcAllocatedInFrameBytes)
+                ? (sample.GcAllocatedInFrameBytes / 1024.0).ToString("F1", Invariant) + " KB/frame"
+                : NotAvailable));
+            Set(11, "Draw calls " + Count(sample.DrawCalls) + " · batches " + Count(sample.Batches));
+            Set(12, "Set-pass calls " + Count(sample.SetPassCalls));
+            Set(13, "Triangles " + Count(sample.Triangles));
+            Set(14, string.Format(Invariant, "Resolution {0}×{1}", sample.ScreenWidth, sample.ScreenHeight));
+            Set(15, "Quality " + (string.IsNullOrEmpty(sample.QualityName) ? NotAvailable : sample.QualityName));
+            Set(16, VSyncText(sample.VSyncCount, sample.TargetFrameRate));
+        }
+
+        /// <summary>"12.3 ms", or "n/a".</summary>
+        public static string Milliseconds(double ms) => Number(ms, "F1", "ms");
+
+        /// <summary>"812 MB" from bytes, or "n/a".</summary>
+        public static string Megabytes(double bytes) =>
+            PerformanceSample.Has(bytes) ? (bytes / (1024.0 * 1024.0)).ToString("F0", Invariant) + " MB" : NotAvailable;
+
+        /// <summary>"1,234" or "n/a".</summary>
+        public static string Count(double value) => PerformanceSample.Has(value) ? value.ToString("N0", Invariant) : NotAvailable;
+
+        /// <summary>"VSync off · target default", "VSync every frame · target 60 fps", "VSync every 2nd frame · …".</summary>
+        public static string VSyncText(int vSyncCount, int targetFrameRate)
+        {
+            var vSync = vSyncCount <= 0 ? "off"
+                : vSyncCount == 1 ? "every frame"
+                : vSyncCount == 2 ? "every 2nd frame"
+                : string.Format(Invariant, "every {0}th frame", vSyncCount);
+
+            var target = targetFrameRate <= 0 ? "default" : targetFrameRate.ToString(Invariant) + " fps";
+            return "VSync " + vSync + " · target " + target;
+        }
+
+        private static string Number(double value, string format, string unit) =>
+            PerformanceSample.Has(value) ? value.ToString(format, Invariant) + " " + unit : NotAvailable;
+
+        private void Set(int index, string text)
+        {
+            var label = _labels[index];
+            if (label.text != text)
+            {
+                label.text = text;
+                LabelWrites++;
+            }
+        }
 
         /// <summary>Puts the overlay just below the HUD top bar.</summary>
         private void Place()
