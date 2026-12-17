@@ -310,6 +310,32 @@ namespace Mogul.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator SlopesRow_OpenBuildMenu_ClosesThePanel_AndOpensTheBuildMenu()
+        {
+            yield return OpenNewGamePanel();
+            Click(Panel.RowHeader(SlopesRow), touch: true);
+            yield return Frames(2);
+            Click(Panel.RowAction(SlopesRow), touch: true);
+            yield return Settle();
+            Assert.IsFalse(Panel.IsOpen, "the Expansion panel closes");
+            Assert.IsTrue(GameUi.BuildMenu.IsOpen, "the Build menu opens");
+        }
+
+        [UnityTest]
+        public IEnumerator ReputationRow_OpenStatistics_ClosesThePanel_AndOpensStatisticsOnSatisfaction()
+        {
+            yield return OpenNewGamePanel();
+            Click(Panel.RowHeader(ReputationRow), touch: true);
+            yield return Frames(2);
+            Click(Panel.RowAction(ReputationRow), touch: true);
+            yield return Settle();
+            Assert.IsFalse(Panel.IsOpen, "the Expansion panel closes");
+            Assert.IsTrue(GameUi.Statistics.IsOpen, "the Statistics panel opens");
+            Assert.AreEqual(StatisticsTab.Satisfaction, GameUi.Statistics.SelectedTab);
+            GameUi.Statistics.Close();
+        }
+
         // ---- game-ui-expansion-requirement-help 2.3: live context in rows ----
 
         private const int DailySkiersRow = 2;

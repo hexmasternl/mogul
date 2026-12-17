@@ -15,7 +15,7 @@
 ## 3. Action buttons
 
 - [x] 3.1 Add Open Build menu / Open Statistics buttons (at least 44×44) in the hint block, none for research, raising `OpenBuildMenuRequested` / `OpenStatisticsRequested` (design §3). Verify with an edit-mode or play-mode test that each kind shows the right button or none.
-- [ ] 3.2 Wire the events in `GameSceneController`: close the Expansion panel and open the Build menu (choosing the matching category where `Choose` accepts it) or the Statistics panel on the matching tab (design §3). Verify with play-mode tests for "Requirement action button" (slopes → Build menu, reputation → Statistics).
+- [x] 3.2 Wire the events in `GameSceneController`: close the Expansion panel and open the Build menu (choosing the matching category where `Choose` accepts it) or the Statistics panel on the matching tab (design §3). Verify with play-mode tests for "Requirement action button" (slopes → Build menu, reputation → Statistics).
 
 ## 4. Integration
 
