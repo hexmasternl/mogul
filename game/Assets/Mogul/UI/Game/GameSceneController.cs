@@ -214,6 +214,9 @@ namespace Mogul.UI.Game
 
         /// <summary>The development HUD controls: sample notifications and balance nudges (absent from release builds).</summary>
         public HudDebugPanel HudDebug { get; private set; }
+
+        /// <summary>The development performance overlay, shown while the camera read-out is open (absent from release builds).</summary>
+        public PerformanceOverlay PerformanceOverlay { get; private set; }
 #endif
 
         private void Awake()
@@ -306,6 +309,10 @@ namespace Mogul.UI.Game
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
+            // Top-left of the safe area, below the top bar; it follows the camera read-out (game-ui-performance-overlay design §1).
+            PerformanceOverlay = PerformanceOverlay.Attach(stack.parent, Hud.TopBar);
+            PerformanceOverlay.IsVisible = CameraDebug.IsOpen;
+            CameraDebug.OpenChanged += open => PerformanceOverlay.IsVisible = open;
             SnowDebug = SnowDebugPanel.Attach(stack);
             HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night(), () => _game?.SpawnTestVisitors());
 #endif
@@ -338,6 +345,9 @@ namespace Mogul.UI.Game
             WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
             OverlayControl?.Tick(Time.unscaledDeltaTime);
             OverlayLabels?.Tick(Time.unscaledDeltaTime, Camera.main);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            PerformanceOverlay?.Tick(Time.unscaledDeltaTime);
+#endif
         }
 
         private void OnDestroy()
@@ -345,6 +355,9 @@ namespace Mogul.UI.Game
             Mogul.UI.Details.StructureActions.Demolished -= CloseDetailsOnDemolish;
             CurrentGame.Changed -= UseGame;
             TearDownOverlays();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            PerformanceOverlay?.Dispose(); // stops the profiler recorders
+#endif
             Follow?.Dispose();
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
