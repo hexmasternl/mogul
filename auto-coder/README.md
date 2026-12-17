@@ -23,8 +23,12 @@ Requires `git`, `gh` (logged in, with the `project` scope), `claude` and PowerSh
 3. Claude runs headless in that worktree with `prompt.md`. It:
    - decides the order of the changes,
    - moves each issue to **In progress** when it starts on it (`move-issue.ps1`),
-   - commits and pushes after every task in `tasks.md`,
+   - commits and pushes after every task in `tasks.md`, verifying it with the fast edit-mode unit tests only
+     (compile + every test outside the `Slow`, `Balance` and `PlayTest` categories),
    - moves the issue to **In review** when the change is complete, then starts on the next issue,
+   - once every issue is in **In review** (or blocked), runs the whole suite in one go: all edit-mode tests and all
+     play-mode tests (build flows, integration, smoke). It fixes failures, and moves an issue it cannot fix back to
+     **In progress**,
    - marks the PR **ready for review** once every issue is in **In review**. If an issue is blocked, the PR stays
      a draft and the issue gets a comment that explains the problem.
 4. Lines starting with `[autocoder]` are shown in the terminal: plan, start, PR updates, blocked issues, and at the
