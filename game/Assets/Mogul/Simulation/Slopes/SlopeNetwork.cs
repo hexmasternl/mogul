@@ -131,13 +131,104 @@ namespace Mogul.Simulation.Slopes
             return zone;
         }
 
-        /// <summary>Restores a saved zone with its id.</summary>
-        internal SlopeZone RestoreZone(int id, float2 centre, float diameter)
+        /// <summary>
+        /// Adds a junction zone on built slope <paramref name="host"/> (slope-junctions "Merge point and junction zone"):
+        /// centred on the host's centre line <paramref name="hostDistance"/> m along its run, with the host's width rounded
+        /// up to 10 m (40–160 m) as diameter.
+        /// </summary>
+        public SlopeZone AddJunctionZone(Slope host, float hostDistance)
         {
-            var zone = new SlopeZone(id, centre, diameter);
+            if (host == null)
+            {
+                throw new ArgumentNullException(nameof(host));
+            }
+
+            var run = SectionsOf(host);
+            var distance = math.clamp(hostDistance, 0f, run.Run);
+            var zone = new SlopeZone(NextZoneId++, host.Profile.PointAt(run.OfficialStart + distance), SlopeLimits.JunctionDiameter(host.Width), host.Id,
+                distance);
+            _zones.Add(zone);
+            ColoursChanged();
+            return zone;
+        }
+
+        /// <summary>Restores a saved zone with its id (and its host when it is a junction zone).</summary>
+        internal SlopeZone RestoreZone(int id, float2 centre, float diameter, int hostSlopeId = 0, float hostDistance = 0f)
+        {
+            var zone = new SlopeZone(id, centre, diameter, hostSlopeId, hostDistance);
             _zones.Add(zone);
             NextZoneId = math.max(NextZoneId, id + 1);
+            ColoursChanged();
             return zone;
+        }
+
+        /// <summary>The point on the host's centre line a junction zone lies at; the zone's centre for an ordinary zone or a missing host.</summary>
+        public float2 HostPointOf(SlopeZone zone)
+        {
+            var host = zone != null && zone.IsJunction ? FindSlope(zone.HostSlopeId) : null;
+            if (host == null)
+            {
+                return zone?.Centre ?? float2.zero;
+            }
+
+            return host.Profile.PointAt(HostAlong(host, zone.HostDistance));
+        }
+
+        /// <summary>Distance along <paramref name="host"/>'s centre line (from its start zone centre) of a point <paramref name="runDistance"/> m along its run.</summary>
+        public float HostAlong(Slope host, float runDistance)
+        {
+            var sections = SectionsOf(host);
+            return math.clamp(sections.OfficialStart + runDistance, sections.OfficialStart, sections.OfficialEnd);
+        }
+
+        /// <summary>
+        /// The way on from zone <paramref name="zoneId"/> (slope-junctions "Junctions in the network"): its host slope and the
+        /// distance along the host's run at which it is entered. False for an ordinary zone or one whose host is gone.
+        /// </summary>
+        public bool WayOnFrom(int zoneId, out Slope host, out float distance)
+        {
+            var zone = FindZone(zoneId);
+            host = zone != null && zone.IsJunction ? FindSlope(zone.HostSlopeId) : null;
+            distance = host != null ? zone.HostDistance : 0f;
+            return host != null;
+        }
+
+        /// <summary>The way on from the end of <paramref name="slope"/>: its host and entry distance, when it is merged.</summary>
+        public bool WayOnAfter(Slope slope, out Slope host, out float distance)
+        {
+            if (slope == null)
+            {
+                host = null;
+                distance = 0f;
+                return false;
+            }
+
+            return WayOnFrom(slope.EndZoneId, out host, out distance);
+        }
+
+        /// <summary>The slopes merged into <paramref name="hostId"/>: those ending in one of its junction zones, in id order.</summary>
+        public List<Slope> SlopesMergedInto(int hostId)
+        {
+            var result = new List<Slope>();
+            foreach (var slope in _slopes)
+            {
+                var zone = FindZone(slope.EndZoneId);
+                if (zone != null && zone.HostSlopeId == hostId && slope.Id != hostId)
+                {
+                    result.Add(slope);
+                }
+            }
+
+            result.Sort((a, b) => a.Id.CompareTo(b.Id));
+            return result;
+        }
+
+        /// <summary>The junction zones lying on <paramref name="hostId"/>, from the top of its run down.</summary>
+        public List<SlopeZone> JunctionZonesOn(int hostId)
+        {
+            var result = _zones.FindAll(z => z.HostSlopeId == hostId);
+            result.Sort((a, b) => a.HostDistance.CompareTo(b.HostDistance));
+            return result;
         }
 
         /// <summary>Adds a slope between two zones of this network.</summary>
@@ -267,6 +358,11 @@ namespace Mogul.Simulation.Slopes
 
             Changed?.Invoke();
         }
+
+        /// <summary>Drops the derived colours after the zones or slopes changed.</summary>
+        private void ColoursChanged() => _colourVersion++;
+
+        private int _colourVersion;
 
         private static bool Contains(IReadOnlyList<int> ids, int id)
         {
