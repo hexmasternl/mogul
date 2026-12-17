@@ -79,9 +79,17 @@ namespace Mogul.Tests
             StringAssert.Contains(" ha", Panel.FactsLabel.text);
             Assert.AreEqual(4, Panel.RowCount, "lifts, slopes, daily skiers, reputation");
             Assert.IsFalse(Panel.BuyButton.enabledSelf, "nothing is met in a new game");
+            Assert.AreEqual("Build 2 lifts (tow, chair or detachable)", Panel.RowGoal(0).text, "goal sentence shown");
+            Assert.AreEqual("Reach a reputation of 40 (out of 100)", Panel.RowGoal(3).text);
             foreach (var button in new[] { Panel.BuyButton, Panel.ShowButton, Panel.CloseButton })
             {
                 AssertHitTarget(button);
+            }
+
+            for (var i = 0; i < Panel.RowCount; i++)
+            {
+                Assert.That(Panel.RowHeader(i).worldBound.height, Is.GreaterThanOrEqualTo(44f), "row header " + i);
+                Assert.AreEqual(DisplayStyle.None, Panel.RowHintBlock(i).style.display.value, "rows start collapsed");
             }
 
             Panel.Close();

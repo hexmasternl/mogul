@@ -26,6 +26,7 @@ namespace Mogul.UI.Hud
         public const string RowClass = "expansion__row";
         public const string MetClass = "expansion__row--met";
         public const string UnmetClass = "expansion__row--unmet";
+        public const string RowHeaderClass = "expansion__row-header";
 
         private const float HeightGridM = 32f;
 
@@ -126,6 +127,21 @@ namespace Mogul.UI.Hud
         public Label RowValue(int i) => _rows[i].Value;
 
         public VisualElement RowElement(int i) => _rows[i].Element;
+
+        /// <summary>The row's goal sentence, e.g. "Build 2 lifts (tow, chair or detachable)".</summary>
+        public Label RowGoal(int i) => _rows[i].Label;
+
+        /// <summary>The row's pickable header (the tap target that expands it).</summary>
+        public VisualElement RowHeader(int i) => _rows[i].Header;
+
+        /// <summary>The row's hint block (hint text and action button), hidden while the row is collapsed.</summary>
+        public VisualElement RowHintBlock(int i) => _rows[i].HintBlock;
+
+        /// <summary>The row's hint text.</summary>
+        public Label RowHint(int i) => _rows[i].Hint;
+
+        /// <summary>The row's context line ("Today: 87", "Trend: rising"); empty for other kinds.</summary>
+        public Label RowContext(int i) => _rows[i].Context;
 
         public int RowCount => _rows.Count;
 
@@ -373,33 +389,58 @@ namespace Mogul.UI.Hud
             }
         }
 
+        /// <summary>
+        /// One requirement row (game-ui-expansion-requirement-help design §2): a pickable header (at least 44 px high) with
+        /// the goal sentence, "current / target", the met icon, an optional context line and the bar, then a hint block
+        /// that is hidden until the row is expanded.
+        /// </summary>
         private sealed class Row
         {
             public Row()
             {
                 Element = new VisualElement();
                 Element.AddToClassList(RowClass);
-                var head = new VisualElement { pickingMode = PickingMode.Ignore };
-                head.AddToClassList("expansion__row-head");
+                Header = new VisualElement { focusable = true };
+                Header.AddToClassList(RowHeaderClass);
                 Label = new Label { pickingMode = PickingMode.Ignore };
                 Label.AddToClassList("expansion__row-label");
+                var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                line.AddToClassList("expansion__row-head");
+                Context = new Label { pickingMode = PickingMode.Ignore };
+                Context.AddToClassList("caption");
+                Context.AddToClassList("expansion__row-context");
                 Value = new Label { pickingMode = PickingMode.Ignore };
                 Value.AddToClassList("expansion__row-value");
                 Icon = new Label { pickingMode = PickingMode.Ignore };
                 Icon.AddToClassList("expansion__row-icon");
-                head.Add(Label);
-                head.Add(Value);
-                head.Add(Icon);
+                line.Add(Context);
+                line.Add(Value);
+                line.Add(Icon);
                 var bar = new VisualElement { pickingMode = PickingMode.Ignore };
                 bar.AddToClassList("expansion__bar");
                 Fill = new VisualElement { pickingMode = PickingMode.Ignore };
                 Fill.AddToClassList("expansion__bar-fill");
                 bar.Add(Fill);
-                Element.Add(head);
-                Element.Add(bar);
+                Header.Add(Label);
+                Header.Add(line);
+                Header.Add(bar);
+
+                HintBlock = new VisualElement();
+                HintBlock.AddToClassList("expansion__row-hint");
+                Hint = new Label { pickingMode = PickingMode.Ignore };
+                Hint.AddToClassList("caption");
+                Hint.AddToClassList("expansion__row-hint-text");
+                HintBlock.Add(Hint);
+                HintBlock.style.display = DisplayStyle.None;
+
+                Element.Add(Header);
+                Element.Add(HintBlock);
             }
 
             public VisualElement Element { get; }
+
+            /// <summary>The pickable part of the row: a tap or click on it expands or collapses the row.</summary>
+            public VisualElement Header { get; }
 
             public Label Label { get; }
 
@@ -407,11 +448,22 @@ namespace Mogul.UI.Hud
 
             public Label Icon { get; }
 
+            /// <summary>"Today: 87" or "Trend: rising"; empty (and hidden) for other kinds.</summary>
+            public Label Context { get; }
+
             public VisualElement Fill { get; }
+
+            public VisualElement HintBlock { get; }
+
+            public Label Hint { get; }
+
+            public AreaRequirement Requirement { get; private set; }
 
             public void Set(RequirementProgress progress)
             {
-                Label.text = progress.Requirement.Label;
+                Requirement = progress.Requirement;
+                Label.text = progress.Requirement.Goal;
+                Hint.text = progress.Requirement.Hint;
                 Value.text = progress.Text;
                 Icon.text = progress.IsMet ? "✓" : "○";
                 Element.EnableInClassList(MetClass, progress.IsMet);
