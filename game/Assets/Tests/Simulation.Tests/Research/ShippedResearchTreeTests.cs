@@ -89,13 +89,16 @@ namespace Mogul.Tests.Research
         [Test]
         public void TripleChair_IsTheFirstResearch()
         {
-            // research-tree "Triple chairlift is the first research" (game-play-tbar-start-lift design §2).
+            // research-tree "Triple chairlift is the first research" (game-play-tbar-start-lift design §2; game-research-cost-tiers D2:
+            // the cheapest Major node, while Small, Medium and Large nodes may cost less).
             var tree = FromDisk();
             var triple = tree.Find(ResearchCatalogue.TripleChairLiftId);
             Assert.IsNotNull(triple);
+            Assert.AreEqual(ResearchNodeSize.Major, triple.Size);
             CollectionAssert.IsEmpty(triple.Prerequisites, "the Triple chairlift is the Lifts root");
             Assert.AreEqual(60.0, triple.Points, 1e-9, "the Triple chairlift takes over the T-bar's 60 RP");
-            foreach (var n in tree.Nodes.Where(n => !n.Planned && n != triple))
+            Assert.AreEqual(ResearchNodeState.Off, new ResearchSystem().StateOf(triple.Id), "Available in a new game");
+            foreach (var n in tree.Nodes.Where(n => !n.Planned && n != triple && n.Size == ResearchNodeSize.Major))
             {
                 Assert.Greater(n.Points, triple.Points, n.Id);
             }

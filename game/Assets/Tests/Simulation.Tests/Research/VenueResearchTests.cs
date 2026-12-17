@@ -60,11 +60,12 @@ namespace Mogul.Tests.Research
         }
 
         [Test]
-        public void TripleChairlift_IsStillTheCheapestNonPlannedNode()
+        public void TripleChairlift_IsStillTheCheapestNonPlannedMajorNode()
         {
+            // game-research-cost-tiers D2: the venue nodes are Small/Medium/Large and may cost less.
             var tree = FromDisk();
             var triple = tree.Find(ResearchCatalogue.TripleChairLiftId);
-            foreach (var n in tree.Nodes.Where(n => !n.Planned && n != triple))
+            foreach (var n in tree.Nodes.Where(n => !n.Planned && n != triple && n.Size == ResearchNodeSize.Major))
             {
                 Assert.Greater(n.Points, triple.Points, n.Id);
             }
