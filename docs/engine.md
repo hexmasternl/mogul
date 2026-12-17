@@ -422,6 +422,8 @@ Its buttons are **Copy view**, **Ignore limits**, **Reveal next area** and **Res
 
 Use the same read-out to check area outlines and the reveal order: **Reveal next area** opens the next area and **Reset areas** goes back to the start area.
 
+While **Camera (debug)** is open, the performance overlay is shown in the top-left (see §10, "Performance overlay").
+
 ## 10. Performance budgets
 
 Target: **60 fps** on a mid-range laptop with integrated graphics (2022 or newer) at 1080p on Medium, and 30 fps on low settings later on mobile.
@@ -442,6 +444,19 @@ How to stay within it:
 - Particles only near the camera.
 - Few texture atlases, shared materials, and the palette texture for clothing.
 - Profile with the Unity Profiler, Profile Analyzer and Memory Profiler for every milestone. Use 6.6's **Build Analysis** window to keep build size in check.
+
+### Performance overlay
+
+For a quick check while playing, open **Camera (debug)** (§9) in the editor or a development build. While the camera read-out is open, a black, semi-transparent **performance overlay** (`PerformanceOverlay`) sits top-left below the HUD top bar. It refreshes four times a second and shows:
+
+- the frame rate, and the average and worst frame time over the last second (amber above 16.7 ms, red above 33.3 ms)
+- the CPU main thread, render thread and GPU frame time, from `FrameTimingManager` (**Frame Timing Stats** is on in Player settings)
+- the game's CPU load as a share of all cores
+- total memory, the managed heap in use and reserved, graphics memory and the managed allocation in the last frame
+- draw calls and batches, set-pass calls and triangles
+- the resolution, quality level, VSync and target frame rate
+
+A figure the platform does not report shows "n/a": GPU time often does, depending on the graphics API. The overlay ignores taps and clicks, and measures nothing while it is hidden. Editor numbers include the editor's own overhead, so take budget readings in a development build. Release builds do not contain the overlay.
 
 ### Terrain edits (flatten)
 
