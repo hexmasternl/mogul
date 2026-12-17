@@ -101,6 +101,86 @@ namespace Mogul.Tests.Research
             }
         }
 
+        /// <summary>The sizes of game-research-cost-tiers D3 (planned nodes too), without the <c>research.</c> prefix.</summary>
+        private static readonly (string Size, string[] Ids)[] SpecSizes =
+        {
+            ("small", new[] { "lifts.extra-carriers", "operations.stronger-drive", "operations.heavy-duty-sheaves", "snow.grooming-basics", "operations.lift-maintenance",
+                "hospitality.luxury-apartments", "hospitality.village-dining", "hospitality.mountain-huts", "operations.ticket-gates" }),
+            ("medium", new[] { "lifts.weather-covers", "lifts.heated-seats", "operations.staff-training", "snow.winch-groomer", "hospitality.regional-cuisine",
+                "hospitality.mountain-restaurants", "hospitality.hotels", "hospitality.apres-ski", "infrastructure.shuttle-bus", "snow.terrain-park",
+                "snow.night-lighting", "infrastructure.roads" }),
+            ("large", new[] { "hospitality.fine-dining", "hospitality.apres-ski-dancing", "hospitality.luxury-hotels", "snow.snowmaking", "hospitality.spa" }),
+            ("major", new[] { "lifts.triple-chair", "lifts.quad-chair", "lifts.detachable-quad", "lifts.detachable-six", "lifts.detachable-eight", "lifts.gondola",
+                "lifts.cable-car", "infrastructure.village-connection" }),
+        };
+
+        [Test]
+        public void Nodes_HaveTheSpecSizes()
+        {
+            var tree = FromDisk();
+            Assert.AreEqual(tree.Nodes.Count, SpecSizes.Sum(s => s.Ids.Length), "every node has a size in the table");
+            foreach (var (size, ids) in SpecSizes)
+            {
+                foreach (var id in ids)
+                {
+                    Assert.AreEqual(size, ResearchNodeSizes.IdOf(tree.Find("research." + id).Size), id);
+                }
+            }
+
+            Assert.AreEqual(0.5, tree.SizeMonths[ResearchNodeSize.Small], 1e-12);
+            Assert.AreEqual(1.0, tree.SizeMonths[ResearchNodeSize.Medium], 1e-12);
+            Assert.AreEqual(2.0, tree.SizeMonths[ResearchNodeSize.Large], 1e-12);
+        }
+
+        [Test]
+        public void SmallNodeCost_Is25Points()
+        {
+            // research-tree "Research cost follows the node size" — Small node cost.
+            Assert.AreEqual(25.0, FromDisk().Find("research.lifts.extra-carriers").Points, 1e-9);
+            Assert.AreEqual(50.0, FromDisk().Find("research.hospitality.hotels").Points, 1e-9);
+            Assert.AreEqual(100.0, FromDisk().Find("research.hospitality.luxury-hotels").Points, 1e-9);
+        }
+
+        [Test]
+        public void LiftTypes_KeepTheirCost()
+        {
+            var tree = FromDisk();
+            var triple = tree.Find("research.lifts.triple-chair");
+            var gondola = tree.Find("research.lifts.gondola");
+            Assert.AreEqual(60.0, triple.Points, 1e-9);
+            Assert.AreEqual(400.0, gondola.Points, 1e-9, "8 months at Medium");
+            Assert.AreEqual(ResearchNodeSize.Major, triple.Size);
+            Assert.AreEqual(ResearchNodeSize.Major, gondola.Size);
+            Assert.AreEqual(150.0, tree.Find("research.lifts.quad-chair").Points, 1e-9);
+            Assert.AreEqual(600.0, tree.Find("research.lifts.cable-car").Points, 1e-9);
+        }
+
+        [Test]
+        public void SmallProjects_CostLessThanTheFirstLift()
+        {
+            var tree = FromDisk();
+            Assert.AreEqual(25.0, tree.Find("research.hospitality.village-dining").Points, 1e-9);
+            Assert.AreEqual(60.0, tree.Find(ResearchCatalogue.TripleChairLiftId).Points, 1e-9);
+        }
+
+        [Test]
+        public void ShippedFileVariants_BreakingTheSizeRules_AreReported()
+        {
+            var text = File.ReadAllText(FilePath);
+            const string carriers = "\"size\": \"small\", \"prerequisites\": [], \"unlocks\": [\"upgrade.lift.extra-carriers\"]";
+            StringAssert.Contains(carriers, text);
+            var ownCost = ResearchTreeValidator.Check(ResearchTree.Parse(text.Replace(carriers, carriers.Replace("\"size\": \"small\", ", "\"size\": \"small\", \"costMonths\": 2, "))));
+            Assert.IsTrue(ownCost.Any(p => p.Contains("research.lifts.extra-carriers") && p.Contains("does not follow its size")), string.Join("\n", ownCost));
+
+            var noSize = ResearchTreeValidator.Check(ResearchTree.Parse(text.Replace(carriers, carriers.Replace("\"size\": \"small\", ", string.Empty))));
+            Assert.IsTrue(noSize.Any(p => p.Contains("research.lifts.extra-carriers") && p.Contains("no size")), string.Join("\n", noSize));
+
+            const string quad = "\"size\": \"major\", \"costMonths\": 3, \"prerequisites\": [\"research.lifts.triple-chair\"]";
+            StringAssert.Contains(quad, text);
+            var medium = ResearchTreeValidator.Check(ResearchTree.Parse(text.Replace(quad, "\"size\": \"medium\", \"prerequisites\": [\"research.lifts.triple-chair\"]")));
+            Assert.IsTrue(medium.Any(p => p.Contains("research.lifts.quad-chair") && p.Contains("must be Major")), string.Join("\n", medium));
+        }
+
         [Test]
         public void NoTBarNode()
         {
