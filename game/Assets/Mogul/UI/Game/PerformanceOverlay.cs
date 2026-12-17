@@ -227,16 +227,23 @@ namespace Mogul.UI.Game
             Tint(_labels[2], SeverityOf(sample.WorstFrameMs));
         }
 
-        /// <summary>How far a frame time is over budget (design §5): above 16.7 ms amber, above 33.3 ms red.</summary>
+        /// <summary>
+        /// How far a frame time is over budget (design §5): above 16.7 ms amber, above 33.3 ms red. Frame times come from
+        /// single-precision deltas (1f / 30f is 33.333335 ms), so a time within <see cref="BudgetToleranceMs"/> of a budget
+        /// counts as on it: a steady 30 fps is amber, a steady 60 fps normal.
+        /// </summary>
         public static FrameSeverity SeverityOf(double frameMs)
         {
-            if (!PerformanceSample.Has(frameMs) || frameMs <= WarnFrameMs)
+            if (!PerformanceSample.Has(frameMs) || frameMs <= WarnFrameMs + BudgetToleranceMs)
             {
                 return FrameSeverity.Normal;
             }
 
-            return frameMs > BadFrameMs ? FrameSeverity.Bad : FrameSeverity.Warn;
+            return frameMs > BadFrameMs + BudgetToleranceMs ? FrameSeverity.Bad : FrameSeverity.Warn;
         }
+
+        /// <summary>How far (ms) above a budget a frame time may lie and still count as on it (float rounding).</summary>
+        public const double BudgetToleranceMs = 0.001;
 
         private static void Tint(Label label, FrameSeverity severity)
         {

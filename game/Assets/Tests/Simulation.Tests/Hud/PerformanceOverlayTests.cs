@@ -100,6 +100,8 @@ namespace Mogul.Tests
             Assert.That(PerformanceOverlay.SeverityOf(16.8), Is.EqualTo(FrameSeverity.Warn));
             Assert.That(PerformanceOverlay.SeverityOf(33.3), Is.EqualTo(FrameSeverity.Warn));
             Assert.That(PerformanceOverlay.SeverityOf(33.4), Is.EqualTo(FrameSeverity.Bad));
+            Assert.That(PerformanceOverlay.SeverityOf(1000.0 * (1f / 60f)), Is.EqualTo(FrameSeverity.Normal), "a float 60 fps frame is on budget");
+            Assert.That(PerformanceOverlay.SeverityOf(1000.0 * (1f / 30f)), Is.EqualTo(FrameSeverity.Warn), "a float 30 fps frame is amber, not red");
             Assert.That(PerformanceOverlay.SeverityOf(double.NaN), Is.EqualTo(FrameSeverity.Normal));
         }
 
