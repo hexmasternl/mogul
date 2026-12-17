@@ -9,7 +9,7 @@ Apply after `game-play-food-drink-catalogue-expansion` is archived, so the `rese
 ## 2. Availability in a game
 
 - [x] 2.1 Add edit-mode tests for the `research-tree` scenarios: in a new game Gasthof zur Post, Burger Shack, Village Pub and Schnapps Hütte are unlocked and every other venue design is locked; the Bar feature is available in a new game; inventing Village dining unlocks Schnitzel Paradise, Lounge Bar, Pizzeria and Crêperie; inventing Après-ski unlocks Après-ski Bar, Disco, Karaoke Bar and Igloo Bar; an older save fixture with neither node invented loads with the three designs buildable and the Pizzeria locked. Fix any existing test that expects one of the three designs to be locked in a new game.
-- [ ] 2.2 Check the Food & drink picker in a new game (edit-mode or play-mode UI test, following `VenuePickerTests`): the Burger Shack, Village Pub and Schnapps Hütte cards show no lock and start placement; the Pizzeria card shows "Requires research: Village dining".
+- [x] 2.2 Check the Food & drink picker in a new game (edit-mode or play-mode UI test, following `VenuePickerTests`): the Burger Shack, Village Pub and Schnapps Hütte cards show no lock and start placement; the Pizzeria card shows "Requires research: Village dining".
 
 ## 3. Docs
 
