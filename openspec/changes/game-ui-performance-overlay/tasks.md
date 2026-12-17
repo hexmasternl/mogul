@@ -1,7 +1,7 @@
 ## 1. Sampling
 
 - [x] 1.1 Add `PerformanceSampler` in `Mogul.UI.Game` (inside `#if UNITY_EDITOR || DEVELOPMENT_BUILD`): a preallocated one-second ring buffer of unscaled frame times, `FrameTimingManager` thread and GPU times, process CPU load from `Process.TotalProcessorTime`, and `ProfilerRecorder`s for memory and render counters; start the recorders on `Start()` and dispose them on `Stop()`; expose a `PerformanceSample` value struct with "not available" flags
-- [ ] 1.2 Make sure frame timing statistics are enabled in Player settings for development builds (`enableFrameTimingStats`), so `FrameTimingManager` reports values without a profiler attached
+- [x] 1.2 Make sure frame timing statistics are enabled in Player settings for development builds (`enableFrameTimingStats`), so `FrameTimingManager` reports values without a profiler attached
 - [ ] 1.3 Edit mode tests for the sampler maths: average fps and worst frame time from a fed buffer, CPU load from processor and wall-clock deltas divided by cores, "n/a" for an unavailable value
 
 ## 2. Overlay panel
