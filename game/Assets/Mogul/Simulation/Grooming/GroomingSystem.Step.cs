@@ -55,7 +55,10 @@ namespace Mogul.Simulation.Grooming
             }
         }
 
-        /// <summary>Marks every slope of the current run groomed whose grooming ended by <paramref name="nowSeconds"/>.</summary>
+        /// <summary>
+        /// Marks every slope of the current run groomed whose grooming ended by <paramref name="nowSeconds"/>: for a
+        /// shared slope, when the last of its lanes ended (game-play-grooming-order design D2).
+        /// </summary>
         private void ApplyFinished(long nowSeconds)
         {
             var run = CurrentRun;
@@ -68,8 +71,14 @@ namespace Mogul.Simulation.Grooming
                         break;
                     }
 
+                    var slopeEnd = leg.Shared ? run.GroomEndOf(leg.SlopeId) : leg.GroomEndSeconds;
+                    if (slopeEnd > nowSeconds)
+                    {
+                        continue;
+                    }
+
                     var g = Of(leg.SlopeId);
-                    var endedAt = (long)Math.Ceiling(leg.GroomEndSeconds);
+                    var endedAt = (long)Math.Ceiling(slopeEnd);
                     if (g == null || g.GroomedAtSeconds == endedAt)
                     {
                         continue;
@@ -84,8 +93,8 @@ namespace Mogul.Simulation.Grooming
             }
         }
 
-        /// <summary>Restores a run in progress (loading a save made during the night).</summary>
-        internal void RestoreRun(NightGroomingRun run) => CurrentRun = run;
+        /// <summary>Restores a run in progress (loading a save made during the night, or a test setting up a run).</summary>
+        public void RestoreRun(NightGroomingRun run) => CurrentRun = run;
 
         /// <summary>08:00, after the night run: the mogul warning (design §5).</summary>
         private void OnMorning(long nowSeconds)

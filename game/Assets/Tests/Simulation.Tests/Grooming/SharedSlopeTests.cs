@@ -79,6 +79,42 @@ namespace Mogul.Tests.Grooming
             Assert.That(run.Grooms(2), Is.True);
         }
 
+        /// <summary>A run on the night of 3 December in which groomers 0 and 1 share <paramref name="slopeId"/>, ending at 23:10 and 23:40.</summary>
+        public static NightGroomingRun SharedRun(int slopeId, float2 start, float2 end)
+        {
+            var run = new NightGroomingRun(Day(12, 3), At(12, 3, 19), At(12, 4, 8));
+            var ends = new[] { At(12, 3, 23, 10), At(12, 3, 23, 40) };
+            for (var i = 0; i < 2; i++)
+            {
+                var route = new GroomerRoute(new GroomerSlot(1, i, GroomerKind.Standard, float2.zero, run.StartSeconds, run.EndSeconds));
+                route.Legs.Add(new GroomingLeg(slopeId, run.StartSeconds, float2.zero, At(12, 3, 20), ends[i], start, end, i, 2));
+                run.Routes.Add(route);
+            }
+
+            return run;
+        }
+
+        [Test]
+        public void SharedSlopeFinished_CountsAsGroomedFromTheLastLane()
+        {
+            var session = NightRunStepTests.Resort(1, out var slopes);
+            var slope = slopes[0];
+            var groomed = 0;
+            session.Grooming.SlopeGroomed += _ => groomed++;
+            session.Calendar.Set(At(12, 3, 23));
+            session.Grooming.RestoreRun(SharedRun(slope.Id, float2.zero, float2.zero));
+
+            session.Grooming.Step(At(12, 3, 23), At(12, 3, 23, 20));
+            Assert.That(session.Grooming.Of(slope.Id).EverGroomed, Is.False, "one lane still to go at 23:20");
+
+            session.Grooming.Step(At(12, 3, 23, 20), At(12, 3, 23, 50));
+            var g = session.Grooming.Of(slope.Id);
+            Assert.That(g.EverGroomed, Is.True);
+            Assert.That(g.GroomedAtSeconds, Is.EqualTo(At(12, 3, 23, 40)));
+            Assert.That(g.LastGroomedDay, Is.EqualTo(Day(12, 3)));
+            Assert.That(groomed, Is.EqualTo(1), "raised once");
+        }
+
         [Test]
         public void EverythingGroomed_WithEnoughCapacity()
         {

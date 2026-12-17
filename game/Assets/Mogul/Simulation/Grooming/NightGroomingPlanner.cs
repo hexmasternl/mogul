@@ -69,7 +69,7 @@ namespace Mogul.Simulation.Grooming
         /// <summary>When it reaches the start zone and starts grooming.</summary>
         public double ArriveSeconds { get; }
 
-        /// <summary>When it finishes at the end zone: the slope counts as groomed from then.</summary>
+        /// <summary>When it finishes at the end zone: the slope counts as groomed from then (from its last lane's end when shared).</summary>
         public double GroomEndSeconds { get; }
 
         public float2 Start { get; }
@@ -170,6 +170,27 @@ namespace Mogul.Simulation.Grooming
 
         /// <summary>The route of groomer <paramref name="index"/> of garage <paramref name="garageId"/>; null when it did not take part.</summary>
         public GroomerRoute RouteOf(int garageId, int index) => Routes.Find(r => r.GarageId == garageId && r.Index == index);
+
+        /// <summary>
+        /// When slope <paramref name="slopeId"/>'s grooming ends in this run: the end of its last lane when shared
+        /// (game-play-grooming-order design D2); negative infinity when it is not in the run.
+        /// </summary>
+        public double GroomEndOf(int slopeId)
+        {
+            var end = double.NegativeInfinity;
+            foreach (var r in Routes)
+            {
+                foreach (var leg in r.Legs)
+                {
+                    if (leg.SlopeId == slopeId && leg.GroomEndSeconds > end)
+                    {
+                        end = leg.GroomEndSeconds;
+                    }
+                }
+            }
+
+            return end;
+        }
 
         /// <summary>Whether slope <paramref name="slopeId"/> is groomed in this run.</summary>
         public bool Grooms(int slopeId)
