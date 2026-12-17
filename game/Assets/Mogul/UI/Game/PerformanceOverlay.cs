@@ -5,6 +5,14 @@ using UnityEngine.UIElements;
 
 namespace Mogul.UI.Game
 {
+    /// <summary>How a frame figure is tinted in the performance overlay.</summary>
+    public enum FrameSeverity
+    {
+        Normal,
+        Warn,
+        Bad,
+    }
+
     /// <summary>
     /// Development-only performance overlay (game-ui-performance-overlay): a compact black, semi-transparent panel in
     /// the top-left of the safe area, below the HUD top bar, with the live frame rate, frame and thread times, CPU
@@ -34,6 +42,18 @@ namespace Mogul.UI.Game
 
         public const string RootClass = "perf-overlay";
         public const string LineClass = "perf-overlay__line";
+
+        /// <summary>A frame figure over the 60 fps budget: amber (`gold`).</summary>
+        public const string WarnClass = "perf-overlay__line--warn";
+
+        /// <summary>A frame figure over the 30 fps budget: red (`invalid`).</summary>
+        public const string BadClass = "perf-overlay__line--bad";
+
+        /// <summary>The 60 fps frame budget (ms): slower frames are amber.</summary>
+        public const double WarnFrameMs = 1000.0 / 60.0;
+
+        /// <summary>The 30 fps frame time (ms): slower frames are red.</summary>
+        public const double BadFrameMs = 1000.0 / 30.0;
 
         /// <summary>Every figure's label, top to bottom.</summary>
         public static readonly string[] FigureNames =
@@ -158,6 +178,28 @@ namespace Mogul.UI.Game
             Set(14, string.Format(Invariant, "Resolution {0}×{1}", sample.ScreenWidth, sample.ScreenHeight));
             Set(15, "Quality " + (string.IsNullOrEmpty(sample.QualityName) ? NotAvailable : sample.QualityName));
             Set(16, VSyncText(sample.VSyncCount, sample.TargetFrameRate));
+
+            var average = SeverityOf(sample.AverageFrameMs);
+            Tint(_labels[0], average);
+            Tint(_labels[1], average);
+            Tint(_labels[2], SeverityOf(sample.WorstFrameMs));
+        }
+
+        /// <summary>How far a frame time is over budget (design §5): above 16.7 ms amber, above 33.3 ms red.</summary>
+        public static FrameSeverity SeverityOf(double frameMs)
+        {
+            if (!PerformanceSample.Has(frameMs) || frameMs <= WarnFrameMs)
+            {
+                return FrameSeverity.Normal;
+            }
+
+            return frameMs > BadFrameMs ? FrameSeverity.Bad : FrameSeverity.Warn;
+        }
+
+        private static void Tint(Label label, FrameSeverity severity)
+        {
+            label.EnableInClassList(WarnClass, severity == FrameSeverity.Warn);
+            label.EnableInClassList(BadClass, severity == FrameSeverity.Bad);
         }
 
         /// <summary>"12.3 ms", or "n/a".</summary>

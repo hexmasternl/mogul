@@ -93,6 +93,41 @@ namespace Mogul.Tests
         }
 
         [Test]
+        public void FrameTimesOverBudget_AreAmberThenRed()
+        {
+            Assert.That(PerformanceOverlay.SeverityOf(16.0), Is.EqualTo(FrameSeverity.Normal));
+            Assert.That(PerformanceOverlay.SeverityOf(16.6), Is.EqualTo(FrameSeverity.Normal));
+            Assert.That(PerformanceOverlay.SeverityOf(16.8), Is.EqualTo(FrameSeverity.Warn));
+            Assert.That(PerformanceOverlay.SeverityOf(33.3), Is.EqualTo(FrameSeverity.Warn));
+            Assert.That(PerformanceOverlay.SeverityOf(33.4), Is.EqualTo(FrameSeverity.Bad));
+            Assert.That(PerformanceOverlay.SeverityOf(double.NaN), Is.EqualTo(FrameSeverity.Normal));
+        }
+
+        /// <summary>Scenarios "Frame time over budget" and "Frame time far over budget".</summary>
+        [Test]
+        public void TheFrameLabels_TakeTheirBudgetColour()
+        {
+            var overlay = PerformanceOverlay.Attach(new VisualElement(), null);
+            overlay.Apply(Sample(averageMs: 20, worstMs: 40));
+            var fps = overlay.Figure(PerformanceOverlay.FpsName);
+            var average = overlay.Figure(PerformanceOverlay.FrameAverageName);
+            var worst = overlay.Figure(PerformanceOverlay.FrameWorstName);
+            Assert.IsTrue(fps.ClassListContains(PerformanceOverlay.WarnClass), "fps amber");
+            Assert.IsTrue(average.ClassListContains(PerformanceOverlay.WarnClass), "average amber");
+            Assert.IsTrue(worst.ClassListContains(PerformanceOverlay.BadClass), "worst red");
+            Assert.IsFalse(worst.ClassListContains(PerformanceOverlay.WarnClass));
+
+            overlay.Apply(Sample(averageMs: 10, worstMs: 12));
+            foreach (var label in new[] { fps, average, worst })
+            {
+                Assert.IsFalse(label.ClassListContains(PerformanceOverlay.WarnClass), label.name);
+                Assert.IsFalse(label.ClassListContains(PerformanceOverlay.BadClass), label.name);
+            }
+
+            Assert.IsFalse(overlay.Figure(PerformanceOverlay.MemoryName).ClassListContains(PerformanceOverlay.WarnClass), "other figures stay plain");
+        }
+
+        [Test]
         public void TheOverlayRefreshesAtLeastTwiceASecond() => Assert.That(PerformanceOverlay.RefreshMs, Is.LessThanOrEqualTo(500));
 
         [Test]

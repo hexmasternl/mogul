@@ -824,3 +824,11 @@
     margin: 0;
     padding: 0;
 }
+
+.perf-overlay .perf-overlay__line--warn {
+    color: var(--color-gold);
+}
+
+.perf-overlay .perf-overlay__line--bad {
+    color: var(--color-invalid);
+}
