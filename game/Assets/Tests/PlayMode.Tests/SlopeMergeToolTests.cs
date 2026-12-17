@@ -341,5 +341,50 @@ namespace Mogul.Tests
             Assert.AreEqual(built.Colour, view.Markers.ColourShown(built.Id), "markers in the network colour");
             Assert.AreEqual(host.Colour, view.Markers.ColourShown(host.Id));
         }
+
+        // --- 3.4 ---------------------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator DemolishTheHost_ItsConfirmationListsTheMergedSlope_AndConfirmLeavesItADeadEnd()
+        {
+            yield return StartGame();
+            var (host, start, bend) = BuildHostAndFindMerge();
+            yield return DrawIntoHost(host, start, bend);
+            Click(Tool.ActionButtons[DrawSlopeOption.MergeActionId], touch: true);
+            yield return null;
+            if (Slope.MergeConfirmOpen)
+            {
+                Click(Tool.ActionButtons[DrawSlopeOption.MergeConfirmActionId], touch: true);
+                yield return null;
+            }
+
+            Click(Tool.StepBar.ConfirmButton, touch: true);
+            yield return null;
+            yield return null;
+            var merged = Slope.LastResult?.Slope;
+            Assert.IsNotNull(merged, "the merged slope is built");
+            var junctionId = merged.EndZoneId;
+
+            var panel = new Mogul.UI.Details.SlopeDetailsContent(() => Game, host.Id);
+            panel.Refresh();
+            panel.Actions.Open(); // the panel is not attached to the HUD here: its Demolish button's handler
+            yield return null;
+            Assert.IsTrue(panel.Actions.IsOpen, "the confirmation opens");
+            Assert.AreEqual(DisplayStyle.Flex, panel.Actions.WarningsLabel.style.display.value);
+            StringAssert.Contains("will become a dead end", panel.Actions.WarningsLabel.text, "the merged slope is listed");
+            Assert.AreEqual(1, panel.Actions.Quote.Warnings.Count(w => w.EndsWith("will become a dead end")), "one merged slope, listed once");
+
+            panel.Actions.Confirm(); // the Confirm button's handler
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Game.SlopeNetwork.FindSlope(host.Id) == null || Game.IsSlopeClosing(host.Id), "the host is gone or closing");
+            if (Game.SlopeNetwork.FindSlope(host.Id) == null)
+            {
+                var zone = Game.SlopeNetwork.FindZone(junctionId);
+                Assert.IsNotNull(zone, "the merged slope keeps its end zone");
+                Assert.IsFalse(zone.IsJunction, "an ordinary end zone now");
+                Assert.AreEqual(merged.SteepnessColour, merged.Colour, "its own colour again");
+            }
+        }
     }
 }

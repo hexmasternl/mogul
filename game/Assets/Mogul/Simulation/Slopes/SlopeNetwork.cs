@@ -266,6 +266,17 @@ namespace Mogul.Simulation.Slopes
 
             _slopes.Remove(slope);
             slope.Network = null;
+
+            // A demolished host leaves its junction zones as ordinary end zones: the slopes merged into it become dead
+            // ends with their own steepness colour (game-play-slope-merging design D7).
+            foreach (var zone in _zones)
+            {
+                if (zone.HostSlopeId == id)
+                {
+                    zone.ClearHost();
+                }
+            }
+
             ColoursChanged();
             SlopesVersion++;
             _sections.Remove(id);
