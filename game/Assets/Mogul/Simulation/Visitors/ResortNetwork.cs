@@ -132,16 +132,28 @@ namespace Mogul.Simulation.Visitors
     /// <summary>A zone as the network reads it from the slope code.</summary>
     public readonly struct SourceZone
     {
-        public SourceZone(int id, float2 centre, float radius)
+        public SourceZone(int id, float2 centre, float radius, int hostSlopeId = 0, float hostDistance = 0f, PisteColour wayOnColour = PisteColour.Green)
         {
             Id = id;
             Centre = centre;
             Radius = radius;
+            HostSlopeId = hostSlopeId;
+            HostDistance = hostDistance;
+            WayOnColour = wayOnColour;
         }
 
         public int Id { get; }
         public float2 Centre { get; }
         public float Radius { get; }
+
+        /// <summary>The slope a junction zone lies on (0: an ordinary zone; game-play-slope-merging design D4).</summary>
+        public int HostSlopeId { get; }
+
+        /// <summary>Metres along the host's run where the junction lies.</summary>
+        public float HostDistance { get; }
+
+        /// <summary>The colour visitors judge the host below the junction by (its current colour there, with moguls).</summary>
+        public PisteColour WayOnColour { get; }
 
         public bool Contains(float2 p) => math.distancesq(p, Centre) <= Radius * Radius;
     }
@@ -239,7 +251,12 @@ namespace Mogul.Simulation.Visitors
     public sealed class SlopeNetworkSource : ISlopeSource
     {
         /// <param name="colourOf">The colour visitors judge a slope by (its current colour with moguls, slope-grooming); the built colour when null.</param>
-        public SlopeNetworkSource(SlopeNetwork network, System.Func<Slope, PisteColour> colourOf = null)
+        /// <param name="currentOf">
+        /// The colour a stretch of colour c on slope id skis as now (moguls, slope-grooming), for the host below a junction;
+        /// c itself when null.
+        /// </param>
+        public SlopeNetworkSource(SlopeNetwork network, System.Func<Slope, PisteColour> colourOf = null,
+            System.Func<int, PisteColour, PisteColour> currentOf = null)
         {
             var zones = new List<SourceZone>();
             var slopes = new List<SourceSlope>();
@@ -247,7 +264,15 @@ namespace Mogul.Simulation.Visitors
             {
                 foreach (var z in network.Zones)
                 {
-                    zones.Add(new SourceZone(z.Id, z.Centre, z.Diameter * 0.5f));
+                    if (network.WayOnFrom(z.Id, out var host, out var distance))
+                    {
+                        var below = network.RunColourBelow(host, distance);
+                        zones.Add(new SourceZone(z.Id, z.Centre, z.Diameter * 0.5f, host.Id, distance, currentOf?.Invoke(host.Id, below) ?? below));
+                    }
+                    else
+                    {
+                        zones.Add(new SourceZone(z.Id, z.Centre, z.Diameter * 0.5f));
+                    }
                 }
 
                 foreach (var s in network.Slopes)
@@ -291,6 +316,12 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>The slope's colour (green for everything else).</summary>
         public PisteColour Colour;
+
+        /// <summary>
+        /// For a slope edge from a junction zone (game-play-slope-merging design D4): where on the host's centre line the
+        /// skier joins it (m along); −1 for an ordinary slope edge, skied from its official start.
+        /// </summary>
+        public float StartAlong = -1f;
 
         public float Length;
 
@@ -467,6 +498,27 @@ namespace Mogul.Simulation.Visitors
                     net.Slopes[slope.Id] = slope;
                     SetOfficialPoints(slope, net.Zones[slope.StartZoneId], net.Zones[slope.EndZoneId]);
                     net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, slope.Colour, slope.Run);
+                }
+
+                // A junction zone hands skiers over to its host: they ski on along the host from the junction down to the
+                // host's end zone, judged by the host's colour below the junction (game-play-slope-merging design D4).
+                foreach (var zone in slopes.Zones)
+                {
+                    if (zone.HostSlopeId == 0 || !net.Slopes.TryGetValue(zone.HostSlopeId, out var host))
+                    {
+                        continue;
+                    }
+
+                    var from = net.Zone(zone.Id);
+                    var to = net.Zone(host.EndZoneId);
+                    if (from < 0 || to < 0 || from == to)
+                    {
+                        continue;
+                    }
+
+                    var startAlong = math.clamp(host.OfficialStart + zone.HostDistance, host.OfficialStart, host.OfficialEnd);
+                    var edge = net.AddEdge(NetworkEdgeKind.Slope, from, to, host.Id, zone.WayOnColour, math.max(0f, host.OfficialEnd - startAlong));
+                    net.Edges[edge].StartAlong = startAlong;
                 }
 
                 foreach (var lift in lifts ?? Array.Empty<NetworkLift>())

@@ -613,7 +613,8 @@ namespace Mogul.Simulation.Session
                     }
                 }
 
-                _network = ResortNetworkBuilder.Build(lifts, new SlopeNetworkSource(_s.SlopeNetwork, _s.Grooming.CurrentColour), places, inValley, _s.VisitorTuning,
+                _network = ResortNetworkBuilder.Build(lifts, new SlopeNetworkSource(_s.SlopeNetwork, _s.Grooming.CurrentColour,
+                    (id, colour) => Mogul.Simulation.Grooming.GroomingRules.CurrentColour(colour, _s.Grooming.MogulLevel(id))), places, inValley, _s.VisitorTuning,
                     stops, buses);
             }
         }

@@ -425,6 +425,27 @@ namespace Mogul.Simulation.Slopes
 
         private PisteColour WayOnColour(Slope host, float runDistance, int depth)
         {
+            var colour = RunColourBelow(host, runDistance);
+
+            // Slopes run downhill, so chains end; the depth cap guards against a malformed save.
+            if (depth < 32 && WayOnAfter(host, out var next, out var nextDistance) && next != host)
+            {
+                var further = WayOnColour(next, nextDistance, depth + 1);
+                if (further > colour)
+                {
+                    colour = further;
+                }
+            }
+
+            return colour;
+        }
+
+        /// <summary>
+        /// The steepest segment's colour of <paramref name="host"/>'s run from <paramref name="runDistance"/> m along it to its
+        /// official end point, without the host's own way on.
+        /// </summary>
+        public PisteColour RunColourBelow(Slope host, float runDistance)
+        {
             var sections = SectionsOf(host);
             var from = HostAlong(host, runDistance);
             var colour = PisteColour.Green;
@@ -445,16 +466,6 @@ namespace Mogul.Simulation.Slopes
             if (!any)
             {
                 colour = SegmentAt(host.Profile, from).Colour;
-            }
-
-            // Slopes run downhill, so chains end; the depth cap guards against a malformed save.
-            if (depth < 32 && WayOnAfter(host, out var next, out var nextDistance) && next != host)
-            {
-                var further = WayOnColour(next, nextDistance, depth + 1);
-                if (further > colour)
-                {
-                    colour = further;
-                }
             }
 
             return colour;

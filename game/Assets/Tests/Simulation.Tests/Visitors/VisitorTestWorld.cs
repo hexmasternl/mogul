@@ -34,6 +34,33 @@ namespace Mogul.Tests.Visitors
             _slopes.Add(new SourceSlope(id, colour, from, to, line, 15f));
             return this;
         }
+
+        /// <summary>A slope from zone <paramref name="from"/> through <paramref name="bend"/> to zone <paramref name="to"/>.</summary>
+        public FakeSlopes SlopeVia(int id, PisteColour colour, int from, int to, float2 bend)
+        {
+            var a = _zones.Find(z => z.Id == from).Centre;
+            var b = _zones.Find(z => z.Id == to).Centre;
+            var line = new List<float2>();
+            for (var i = 0; i <= 10; i++)
+            {
+                line.Add(math.lerp(a, bend, i / 10f));
+            }
+
+            for (var i = 1; i <= 10; i++)
+            {
+                line.Add(math.lerp(bend, b, i / 10f));
+            }
+
+            _slopes.Add(new SourceSlope(id, colour, from, to, line, 15f));
+            return this;
+        }
+
+        /// <summary>A junction zone on slope <paramref name="hostSlopeId"/>, <paramref name="hostDistance"/> m along its run (game-play-slope-merging).</summary>
+        public FakeSlopes Junction(int id, float x, float z, int hostSlopeId, float hostDistance, PisteColour wayOn, float diameter = 40f)
+        {
+            _zones.Add(new SourceZone(id, new float2(x, z), diameter * 0.5f, hostSlopeId, hostDistance, wayOn));
+            return this;
+        }
     }
 
     /// <summary>Small worlds: the valley is z &lt; 500; lifts climb north.</summary>

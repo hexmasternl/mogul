@@ -1196,7 +1196,8 @@ namespace Mogul.Simulation.Visitors
             if (e.Kind == NetworkEdgeKind.Slope)
             {
                 v.State = VisitorState.Skiing;
-                v.Along = _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
+                // From a junction zone the skier joins the host partway down (game-play-slope-merging design D4).
+                v.Along = e.StartAlong >= 0f ? e.StartAlong : _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
             }
             else if (e.Kind == NetworkEdgeKind.Ride)
             {
