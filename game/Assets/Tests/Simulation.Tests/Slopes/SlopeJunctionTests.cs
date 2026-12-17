@@ -81,5 +81,45 @@ namespace Mogul.Tests.Slopes
             Assert.That(network.SlopesMergedInto(low.Id), Is.Empty);
             Assert.That(network.SlopesInto(network.FindZone(high.EndZoneId).Id).Single(), Is.SameAs(high));
         }
+
+        private sealed class ValleyBelow : Mogul.Simulation.Terrain.Generation.IMapRegions
+        {
+            public Mogul.Simulation.Terrain.Generation.MapRegion Classify(float x, float z) =>
+                z < 450f ? Mogul.Simulation.Terrain.Generation.MapRegion.Valley : Mogul.Simulation.Terrain.Generation.MapRegion.Mountain;
+        }
+
+        [Test]
+        public void ValleyReachedThroughAJunction()
+        {
+            var field = FlattenCheckTests.Slope(15f);
+            var network = Host(field, out var host);
+            var merged = Merge(network, field, host, new float2(300f, 1000f), 250f);
+            var feeder = Merge(network, field, merged, new float2(100f, 1150f), 100f);
+
+            var reaching = SlopeValleyConnection.SlopesReachingValley(network, new ValleyBelow());
+
+            Assert.That(reaching, Is.EquivalentTo(new[] { host.Id, merged.Id, feeder.Id }));
+            Assert.That(SlopeValleyConnection.ReachesValley(network, new ValleyBelow(), merged), Is.True);
+        }
+
+        [Test]
+        public void HostKeepsItsClearance_InsideAJunctionZone()
+        {
+            var field = FlattenCheckTests.Slope(15f);
+            var network = Host(field, out var host);
+            var sectionsBefore = network.SectionsOf(host);
+            var merged = Merge(network, field, host, new float2(300f, 1000f), 250f);
+            var junction = network.FindZone(merged.EndZoneId);
+
+            // A tow track 6 m east of the host's strip edge (x 615), inside the junction zone at z 720.
+            var track = new Mogul.Simulation.Lifts.OrientedRect(new float2(623f, 720f), new float2(0f, 1f), 10f, 2f);
+            Assert.That(junction.Contains(new float2(619f, 720f)), Is.True);
+
+            Assert.That(network.MiddleBreach(track, SlopeLimits.TowClearance, out _), Is.SameAs(host));
+            var sectionsAfter = network.SectionsOf(host);
+            Assert.That(sectionsAfter.OfficialStart, Is.EqualTo(sectionsBefore.OfficialStart));
+            Assert.That(sectionsAfter.OfficialEnd, Is.EqualTo(sectionsBefore.OfficialEnd));
+            Assert.That(sectionsAfter.MiddleLength, Is.EqualTo(sectionsBefore.MiddleLength));
+        }
     }
 }

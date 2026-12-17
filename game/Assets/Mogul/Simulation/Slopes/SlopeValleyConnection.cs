@@ -49,6 +49,15 @@ namespace Mogul.Simulation.Slopes
                     {
                         queue.Enqueue(slope.StartZoneId);
                     }
+
+                    // A junction zone on this slope reaches the valley through it (game-play-slope-merging design D4).
+                    foreach (var junction in network.JunctionZonesOn(slope.Id))
+                    {
+                        if (reaching.Add(junction.Id))
+                        {
+                            queue.Enqueue(junction.Id);
+                        }
+                    }
                 }
             }
 
