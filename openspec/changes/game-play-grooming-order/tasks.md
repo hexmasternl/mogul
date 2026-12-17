@@ -25,7 +25,7 @@
 
 ## 6. Saving
 
-- [ ] 6.1 Save `LastNightResult` per slope and `Lane`/`LaneCount` per leg, raise `SaveFormat.Current` by one, and migrate older saves (no result, `MissedForLackOfDriver` → `NoDriver`, legs lane 0 of 1). Add the fields to the save-coverage checks. Verify with EditMode tests for *Night result and shared run round trip*, *Round trip* and *Older save* (`slope-grooming`), plus loading a save of the previous format.
+- [x] 6.1 Save `LastNightResult` per slope and `Lane`/`LaneCount` per leg, raise `SaveFormat.Current` by one, and migrate older saves (no result, `MissedForLackOfDriver` → `NoDriver`, legs lane 0 of 1). Add the fields to the save-coverage checks. Verify with EditMode tests for *Night result and shared run round trip*, *Round trip* and *Older save* (`slope-grooming`), plus loading a save of the previous format.
 
 ## 7. Integration
 

@@ -71,8 +71,8 @@ namespace Mogul.Tests.Grooming
             GroomerDriverTests.Step(loaded, At(12, 4, 8), 120);
 
             CollectionAssert.AreEqual(
-                session.Grooming.Slopes.Select(g => (g.SlopeId, g.LastGroomedDay, g.LastNightResult == GroomingNightResult.NoDriver)).ToList(),
-                loaded.Grooming.Slopes.Select(g => (g.SlopeId, g.LastGroomedDay, g.LastNightResult == GroomingNightResult.NoDriver)).ToList());
+                session.Grooming.Slopes.Select(g => (g.SlopeId, g.LastGroomedDay, g.LastNightResult)).ToList(),
+                loaded.Grooming.Slopes.Select(g => (g.SlopeId, g.LastGroomedDay, g.LastNightResult)).ToList());
             Assert.IsTrue(loaded.Mechanics.All.All(m => m.Activity == MechanicActivity.Idle && m.Position.Equals(m.Home)), "home by 08:00");
         }
 

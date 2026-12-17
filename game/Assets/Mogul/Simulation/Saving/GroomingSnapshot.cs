@@ -33,8 +33,17 @@ namespace Mogul.Simulation.Saving
         public bool EverGroomed;
         public long? GroomedAtSeconds;
 
-        /// <summary>Skipped while a groomer able to groom it had no driver (game-play-mechanic-pool); false in older saves.</summary>
+        /// <summary>
+        /// Skipped while a groomer able to groom it had no driver (game-play-mechanic-pool); false in older saves. Still
+        /// written (true when <see cref="LastNightResult"/> is NoDriver); read only when the result is missing.
+        /// </summary>
         public bool MissedForLackOfDriver;
+
+        /// <summary>
+        /// Last night's grooming result by name (format 42, game-play-grooming-order design D7), e.g. "NoTimeLeft"; null in
+        /// older saves: no result, or NoDriver when <see cref="MissedForLackOfDriver"/> is set.
+        /// </summary>
+        public string LastNightResult;
     }
 
     public sealed class GroomerKindSnapshot
@@ -78,6 +87,12 @@ namespace Mogul.Simulation.Saving
         public double End;
         public float[] Start;
         public float[] Finish;
+
+        /// <summary>The lane of a shared slope (format 42, game-play-grooming-order design D7); 0 in older saves.</summary>
+        public int Lane;
+
+        /// <summary>How many groomers share the slope; 1 (on its own) in older saves.</summary>
+        public int LaneCount = 1;
     }
 
     /// <summary>A groomer's driver for the night run in progress (game-play-mechanic-pool design §5).</summary>
