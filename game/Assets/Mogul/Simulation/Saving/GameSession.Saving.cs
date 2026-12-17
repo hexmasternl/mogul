@@ -194,7 +194,10 @@ namespace Mogul.Simulation.Session
 
             foreach (var zone in SlopeNetwork.Zones)
             {
-                s.SlopeZones.Add(new SlopeZoneSnapshot { Id = zone.Id, Centre = V(zone.Centre), Diameter = zone.Diameter });
+                s.SlopeZones.Add(new SlopeZoneSnapshot
+                {
+                    Id = zone.Id, Centre = V(zone.Centre), Diameter = zone.Diameter, HostSlopeId = zone.HostSlopeId, HostDistance = zone.HostDistance, // host: format 43
+                });
             }
 
             foreach (var slope in SlopeNetwork.Slopes)
@@ -407,6 +410,9 @@ namespace Mogul.Simulation.Session
             // (game-research-tree design §8; game-play-tbar-start-lift design §4 covers gondolas and cable cars built before
             // they were gated). Planned nodes are skipped and no notification is raised.
             Research.GrantBuilt(BuiltItemIds(snapshot, snapshot.Research == null));
+            // Then a project whose saved points already reach its (possibly lowered) cost is invented, its extra points held
+            // as unassigned points, without notifications (game-research-cost-tiers D4).
+            Research.InventReached();
 
             Maintenance.RestoreFrom(snapshot);
             Inspections.RestoreFrom(snapshot);
@@ -472,7 +478,7 @@ namespace Mogul.Simulation.Session
         {
             foreach (var z in (snapshot.SlopeZones ?? new List<SlopeZoneSnapshot>()).OrderBy(z => z.Id))
             {
-                SlopeNetwork.RestoreZone(z.Id, F(z.Centre), z.Diameter);
+                SlopeNetwork.RestoreZone(z.Id, F(z.Centre), z.Diameter, z.HostSlopeId, z.HostDistance);
             }
 
             var restored = new List<Mogul.Simulation.Slopes.Slope>();

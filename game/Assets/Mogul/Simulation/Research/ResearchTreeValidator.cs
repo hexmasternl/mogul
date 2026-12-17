@@ -17,8 +17,8 @@ namespace Mogul.Simulation.Research
     /// <summary>Every buildable catalogue item id research can lock (game-research-tree design §2).</summary>
     public static class ResearchItems
     {
-        /// <summary>The ids of every built catalogue: lifts, apartments, hotels, venues, service buildings, ski school and the parking lot.</summary>
-        public static List<string> CatalogueIds()
+        /// <summary>The ids of every lift type in the lift catalogues (tow, chair, detachable, gondola, cable car).</summary>
+        public static List<string> LiftTypeIds()
         {
             var ids = new List<string>();
             foreach (var t in TowLiftCatalogue.All)
@@ -46,6 +46,13 @@ namespace Mogul.Simulation.Research
                 ids.Add(t.Id);
             }
 
+            return ids;
+        }
+
+        /// <summary>The ids of every built catalogue: lifts, apartments, hotels, venues, service buildings, ski school and the parking lot.</summary>
+        public static List<string> CatalogueIds()
+        {
+            var ids = LiftTypeIds();
             foreach (var d in ApartmentCatalogue.All)
             {
                 ids.Add(d.Id);
@@ -102,19 +109,22 @@ namespace Mogul.Simulation.Research
     /// <summary>
     /// Checks a research tree (research-tree spec "The tree is consistent"): unique ids, known prerequisites, no
     /// cycles, known branches, known unlock ids on nodes that are not planned, every catalogue item reachable exactly
-    /// once (start set or one node), known effect keys, positive costs, and something to gain on every node that is
+    /// once (start set or one node), known effect keys, positive costs, the size rules (a known size, an own cost only
+    /// on Major nodes, Major for every lift type: game-research-cost-tiers), and something to gain on every node that is
     /// not planned. Each problem names the node or item.
     /// </summary>
     public static class ResearchTreeValidator
     {
         /// <summary>The problems in <paramref name="tree"/> (empty when it is consistent), against <paramref name="catalogueIds"/> (default: every catalogue).</summary>
-        public static List<string> Check(ResearchTree tree, IReadOnlyCollection<string> catalogueIds = null, IReadOnlyCollection<string> effectKeys = null)
+        public static List<string> Check(ResearchTree tree, IReadOnlyCollection<string> catalogueIds = null, IReadOnlyCollection<string> effectKeys = null,
+            IReadOnlyCollection<string> liftTypeIds = null)
         {
             if (tree == null)
             {
                 throw new ArgumentNullException(nameof(tree));
             }
 
+            var lifts = new HashSet<string>(liftTypeIds ?? (IReadOnlyCollection<string>)ResearchItems.LiftTypeIds());
             var known = new HashSet<string>(catalogueIds ?? (IReadOnlyCollection<string>)ResearchItems.CatalogueIds());
             var effects = new HashSet<string>(effectKeys ?? ResearchEffectKeys.All);
             var problems = new List<string>();
@@ -152,6 +162,8 @@ namespace Mogul.Simulation.Research
                 {
                     problems.Add($"Node {n.Id} has no positive cost.");
                 }
+
+                CheckSize(n, lifts, problems);
 
                 foreach (var pre in n.Prerequisites)
                 {
@@ -214,6 +226,40 @@ namespace Mogul.Simulation.Research
             }
 
             return problems;
+        }
+
+        /// <summary>
+        /// The size rules (research-tree "The tree is consistent", game-research-cost-tiers D1, D2): a known size; no own
+        /// cost on a Small, Medium or Large node; an own cost on a Major node; Major for every node that unlocks a lift type.
+        /// </summary>
+        private static void CheckSize(ResearchNode n, HashSet<string> liftTypeIds, List<string> problems)
+        {
+            if (n.Size == ResearchNodeSize.Unknown)
+            {
+                problems.Add(string.IsNullOrEmpty(n.SizeId)
+                    ? $"Node {n.Id} has no size."
+                    : $"Node {n.Id} has an unknown size '{n.SizeId}'.");
+            }
+            else if (ResearchNodeSizes.IsTabled(n.Size) && n.HasOwnCost)
+            {
+                problems.Add($"Node {n.Id} has its own cost: its cost does not follow its size ({ResearchNodeSizes.IdOf(n.Size)}).");
+            }
+            else if (n.Size == ResearchNodeSize.Major && !n.HasOwnCost)
+            {
+                problems.Add($"Node {n.Id} is Major but has no cost of its own.");
+            }
+
+            if (n.Size != ResearchNodeSize.Major)
+            {
+                foreach (var item in n.Unlocks)
+                {
+                    if (liftTypeIds.Contains(item))
+                    {
+                        problems.Add($"Node {n.Id} unlocks the lift type {item}: a lift-type node must be Major.");
+                        break;
+                    }
+                }
+            }
         }
 
         /// <summary>Each prerequisite cycle once, as the node ids along it (first id repeated at the end).</summary>

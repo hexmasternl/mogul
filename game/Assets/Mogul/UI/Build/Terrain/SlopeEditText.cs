@@ -99,11 +99,44 @@ namespace Mogul.UI.Build.Terrain
             squareMetres <= 0f ? "No smoothing" : $"{math.ceil(squareMetres).ToString("#,0", Figures)} m² smoothed";
 
         /// <summary>The step-3 figures: difficulty, steepest stretch, length, width, clearing and smoothing.</summary>
-        public static string ShapeFigures(SlopeEstimate estimate)
+        public static string ShapeFigures(SlopeEstimate estimate) => ShapeFigures(estimate, estimate.Plan.Profile.Colour, 0);
+
+        /// <summary>
+        /// The step-3 figures of a slope that may join another (game-play-slope-merging): "Joins Slope 3" first, then the
+        /// difficulty in <paramref name="colour"/> (raised: "◆ Red (joins Slope 3)") and the slope's own steepest stretch.
+        /// </summary>
+        public static string ShapeFigures(SlopeEstimate estimate, PisteColour colour, int joinsSlopeId)
         {
             var profile = estimate.Plan.Profile;
-            return $"{DifficultyText(profile.Colour)} · {SteepestText(profile.Steepest)} · {LengthText(profile.Length)} · {WidthText(estimate.Plan.Width)} · "
+            var difficulty = joinsSlopeId > 0 && colour > profile.Colour ? RaisedDifficultyText(colour, joinsSlopeId) : DifficultyText(colour);
+            var head = joinsSlopeId > 0 ? JoinsSlope(joinsSlopeId) + " · " : string.Empty;
+            return head + $"{difficulty} · {SteepestText(profile.Steepest)} · {LengthText(profile.Length)} · {WidthText(estimate.Plan.Width)} · "
                    + $"{ClearingText(estimate.Trees.Length, estimate.Rocks.Length)} · {SmoothedText(estimate.Smoothing.ReshapedArea)}";
+        }
+
+        public const string MergeConfirm = "Merge";
+        public const string MergeCancel = "Cancel";
+
+        /// <summary>The step-bar button: "Merge into Slope 3".</summary>
+        public static string MergeInto(int slopeId) => $"Merge into Slope {slopeId}";
+
+        /// <summary>"Joins Slope 3".</summary>
+        public static string JoinsSlope(int slopeId) => $"Joins Slope {slopeId}";
+
+        /// <summary>A raised colour: "Red (joins Slope 3)".</summary>
+        public static string RaisedColourText(PisteColour colour, int slopeId) => $"{ColourName(colour)} (joins Slope {slopeId})";
+
+        /// <summary>A raised colour with its shape: "◆ Red (joins Slope 3)".</summary>
+        public static string RaisedDifficultyText(PisteColour colour, int slopeId) => ColourShape(colour) + " " + RaisedColourText(colour, slopeId);
+
+        /// <summary>
+        /// The confirmation before a merge raises the colour (slope-creator "Confirm a raised colour"): "This slope will
+        /// become red, because the slope it joins is red below the junction."
+        /// </summary>
+        public static string MergeQuestion(PisteColour colour)
+        {
+            var name = ColourName(colour).ToLowerInvariant();
+            return $"This slope will become {name}, because the slope it joins is {name} below the junction.";
         }
 
         /// <summary>The state line of step 3: the first issue, else the warnings, else ready.</summary>

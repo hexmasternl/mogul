@@ -121,9 +121,9 @@ namespace Mogul.Tests.Economy
         [Test]
         public void FirstSeasonTBar_IsCloseToTheFinancialExample()
         {
-            // docs/financial.md §11 (first rebalance): a 640 m T-bar for Tl 360,000; 13 h a day for 140 days about Tl 73,000.
+            // docs/financial.md §11 (first rebalance, lift build prices halved): a 640 m T-bar for Tl 180,000; 13 h a day for 140 days about Tl 73,000.
             var tbar = Prices.Lift(TowLiftCatalogue.TBarId);
-            Assert.AreEqual(360_000, 2 * tbar.StationTaler + 640 * tbar.PerMetreTaler);
+            Assert.AreEqual(180_000, 2 * tbar.StationTaler + 640 * tbar.PerMetreTaler);
             Assert.That(tbar.RunningPerHourTaler * 13 * 140, Is.InRange(50_000, 100_000));
         }
 

@@ -32,6 +32,43 @@ namespace Mogul.Tests
             }
         }
 
+        /// <summary>
+        /// A point where <paramref name="element"/> is the topmost pickable element. The panel turns a pointer down and up
+        /// into a ClickEvent on whatever it picks at the event position, so a tap meant for the dismiss layer must not land
+        /// on a menu entry or a HUD control drawn above it.
+        /// </summary>
+        private static Vector2 PointOnlyOn(VisualElement element)
+        {
+            var bounds = element.worldBound;
+            foreach (var (u, v) in new[] { (0.75f, 0.5f), (0.75f, 0.75f), (0.5f, 0.75f), (0.25f, 0.75f), (0.75f, 0.25f), (0.5f, 0.5f) })
+            {
+                var p = new Vector2(bounds.x + bounds.width * u, bounds.y + bounds.height * v);
+                if (element.panel.Pick(p) == element)
+                {
+                    return p;
+                }
+            }
+
+            Assert.Fail($"no point where {element.name} is on top");
+            return default;
+        }
+
+        /// <summary>A mouse click or a touch tap at <paramref name="position"/> (panel coordinates) sent to <paramref name="element"/>.</summary>
+        private static void TapAt(VisualElement element, Vector2 position, bool touch)
+        {
+            if (touch)
+            {
+                var t = new Touch { fingerId = 0, position = position, phase = TouchPhase.Began };
+                Send(PointerDownEvent.GetPooled(t), element);
+                t.phase = TouchPhase.Ended;
+                Send(PointerUpEvent.GetPooled(t), element);
+                return;
+            }
+
+            Send(PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = position, button = 0, clickCount = 1 }), element);
+            Send(PointerUpEvent.GetPooled(new Event { type = EventType.MouseUp, mousePosition = position, button = 0, clickCount = 1 }), element);
+        }
+
         private IEnumerator NewGameWith(ISaveCatalog catalog)
         {
             Boot(catalog: catalog);
@@ -149,7 +186,7 @@ namespace Mogul.Tests
             var outside = new Vector2(HudRoot.worldBound.center.x, HudRoot.worldBound.center.y);
             Assert.IsTrue(IsShown(Menu.Dismiss), "the dismiss layer catches taps");
             Assert.IsTrue(GameUi.PointerQuery.IsOverUiAt(outside), "a tap in the middle of the world counts as UI while the menu is open");
-            Click(Menu.Dismiss, touch);
+            TapAt(Menu.Dismiss, PointOnlyOn(Menu.Dismiss), touch);
             yield return Settle();
             Assert.IsFalse(Menu.IsOpen);
             Assert.IsFalse(IsShown(Menu.Dismiss));

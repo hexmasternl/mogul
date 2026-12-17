@@ -116,7 +116,7 @@ The simulator sees the resort as a **network**: a graph of places (nodes) joined
 | Lift exit | End station or mid-station exit. |
 | Piste start zone | The area where one or more pistes begin. A lift's end station whose exit lies inside it connects to it ([slopes.md](slopes.md) §4). |
 | Piste end zone | The area where one or more pistes end: at a lift's queue, the village, or another piste. |
-| Piste junction zone | Where a piste branches off or joins another piste partway down. |
+| Piste junction zone | Where a merged piste joins its host piste partway down ([slopes.md](slopes.md) §4, "Junctions"). The zone belongs to the host at a fixed distance along the host's run. Its way on is a piste segment along the host from that distance to the host's end zone, coloured by the host's current (effective) colour below the junction; skiers arriving on the merged piste ski straight on along it, and skiers on the host pass the junction without stopping. Branching off partway down is later. |
 | Village and building entrances | Accommodation, restaurants, ski school, rental, parking, bus stop. |
 
 ### Edges

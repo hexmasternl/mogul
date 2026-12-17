@@ -544,7 +544,8 @@ namespace Mogul.Tools.Terrain
             {
                 if (_actionButtons.TryGetValue(action.Id, out var button))
                 {
-                    button.style.display = final ? DisplayStyle.Flex : DisplayStyle.None;
+                    button.style.display = final && action.IsVisible ? DisplayStyle.Flex : DisplayStyle.None;
+                    button.text = action.CurrentLabel;
                     button.SetEnabled(action.Enabled());
                 }
             }
@@ -553,8 +554,8 @@ namespace Mogul.Tools.Terrain
             DifficultyLabel.style.display = final && plan != null ? DisplayStyle.Flex : DisplayStyle.None;
             if (final && plan != null)
             {
-                var colour = plan.Profile.Colour;
-                DifficultyLabel.text = SlopeEditText.DifficultyText(colour);
+                var colour = Slope.Colour;
+                DifficultyLabel.text = Slope.DifficultyText;
                 foreach (var c in new[] { "green", "blue", "red", "black" })
                 {
                     DifficultyLabel.EnableInClassList("slope-difficulty--" + c, c == colour.ToString().ToLowerInvariant());

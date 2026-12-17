@@ -13,14 +13,35 @@ namespace Mogul.Simulation.Slopes
         private readonly List<int> _exitLifts = new List<int>();
         private readonly List<int> _entranceLifts = new List<int>();
 
-        public SlopeZone(int id, float2 centre, float diameter)
+        public SlopeZone(int id, float2 centre, float diameter, int hostSlopeId = 0, float hostDistance = 0f)
         {
             Id = id;
             Centre = centre;
             Diameter = diameter;
+            HostSlopeId = hostSlopeId;
+            HostDistance = hostSlopeId != 0 ? math.max(0f, hostDistance) : 0f;
         }
 
         public int Id { get; }
+
+        /// <summary>
+        /// The built slope this zone lies on when it is a junction zone (slope-junctions "Junction zones lie on a host
+        /// slope"); 0 for an ordinary zone. Cleared when the host is demolished.
+        /// </summary>
+        public int HostSlopeId { get; private set; }
+
+        /// <summary>Metres along the host's run, from its official start point, where the junction lies (0 without a host).</summary>
+        public float HostDistance { get; private set; }
+
+        /// <summary>Whether the zone is a junction zone on a host slope.</summary>
+        public bool IsJunction => HostSlopeId != 0;
+
+        /// <summary>Turns the zone back into an ordinary zone (its host was demolished; game-play-slope-merging design D7).</summary>
+        internal void ClearHost()
+        {
+            HostSlopeId = 0;
+            HostDistance = 0f;
+        }
 
         /// <summary>Map position (X, Z) of the zone's centre.</summary>
         public float2 Centre { get; }
@@ -50,6 +71,9 @@ namespace Mogul.Simulation.Slopes
     /// <summary>The sizes and limits of slopes and zones (design §2, slope-creator spec).</summary>
     public static class SlopeLimits
     {
+        /// <summary>A junction zone's diameter: the host's width rounded up to 10 m, 40–160 m (game-play-slope-merging design D2).</summary>
+        public static float JunctionDiameter(float hostWidth) => math.clamp(math.ceil(hostWidth / ZoneStep - 1e-4f) * ZoneStep, ZoneMin, ZoneMax);
+
         public const float ZoneMin = 40f;
         public const float ZoneMax = 160f;
         public const float ZoneStep = 10f;

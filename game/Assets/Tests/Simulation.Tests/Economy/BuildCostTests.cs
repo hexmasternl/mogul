@@ -126,14 +126,14 @@ namespace Mogul.Tests.Economy
             Assert.IsTrue(result.Built, result.Affordability.ToString());
             Assert.AreEqual(Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Start.BalanceTaler - quote.TotalTaler, session.BalanceTaler);
             Assert.AreEqual(2 * TBar.StationTaler + 640 * TBar.PerMetreTaler + DefaultPrices.List.PerTreeTaler, quote.RawTotalTaler);
-            Assert.AreEqual(360_000, quote.TotalTaler, "a 640 m T-bar and one tree: Tl 360,150 before rounding");
+            Assert.AreEqual(180_000, quote.TotalTaler, "a 640 m T-bar and one tree: Tl 180,150 before rounding");
         }
 
         [Test]
         public void UnaffordableBuild_IsRefused_AndChangesNothing()
         {
             var session = TowSession();
-            session.BalanceTaler = 200_000;
+            session.BalanceTaler = 150_000;
             var plan = session.PlanTowLine(TowLiftCatalogue.TBar, Base, TopFor(640f, 15f));
             var quote = session.QuoteTowLine(plan);
             Assert.AreEqual(AffordabilityKind.TooExpensive, session.CanAfford(quote).Kind);
@@ -141,7 +141,7 @@ namespace Mogul.Tests.Economy
             Assert.IsFalse(result.Built);
             Assert.AreEqual(AffordabilityKind.TooExpensive, result.Affordability.Kind);
             Assert.AreEqual(quote.TotalTaler, result.Affordability.PriceTaler);
-            Assert.AreEqual(200_000, session.BalanceTaler);
+            Assert.AreEqual(150_000, session.BalanceTaler);
             Assert.IsEmpty(session.Lifts.TowLifts);
         }
 

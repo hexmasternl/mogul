@@ -21,9 +21,9 @@ namespace Mogul.Tests.Economy
         public void Prices_AreTheDesignsStartingValues_AboveTheGondolas()
         {
             var list = DefaultPrices.List;
-            Assert.AreEqual(new LiftPrice(4_500_000, 4_000, 600), list.Lift(CableCarCatalogue.CableCar80Id));
-            Assert.AreEqual(new LiftPrice(5_200_000, 4_400, 700), list.Lift(CableCarCatalogue.CableCar100Id));
-            Assert.AreEqual(new LiftPrice(6_500_000, 5_000, 900), list.Lift(CableCarCatalogue.CableCar150Id));
+            Assert.AreEqual(new LiftPrice(2_250_000, 2_000, 600), list.Lift(CableCarCatalogue.CableCar80Id));
+            Assert.AreEqual(new LiftPrice(2_600_000, 2_200, 700), list.Lift(CableCarCatalogue.CableCar100Id));
+            Assert.AreEqual(new LiftPrice(3_250_000, 2_500, 900), list.Lift(CableCarCatalogue.CableCar150Id));
             Assert.Greater(list.Lift(CableCarCatalogue.CableCar80Id).StationTaler, list.Lift(GondolaLiftCatalogue.Gondola10Id).StationTaler);
         }
 
@@ -31,8 +31,8 @@ namespace Mogul.Tests.Economy
         public void A2500mCableCar100_CostsTwoStationsPlusTheLinePlusTrees()
         {
             var quote = new CostCalculator(DefaultPrices.List).QuoteLine(CableCarCatalogue.CableCar100Id, 2500f, 12, 2);
-            Assert.AreEqual(2 * 5_200_000 + 2500L * 4_400 + 12L * DefaultPrices.List.PerTreeTaler, quote.RawTotalTaler);
-            Assert.AreEqual(21_402_000L, quote.TotalTaler, "Tl 21,401,800 before rounding");
+            Assert.AreEqual(2 * 2_600_000 + 2500L * 2_200 + 12L * DefaultPrices.List.PerTreeTaler, quote.RawTotalTaler);
+            Assert.AreEqual(10_702_000L, quote.TotalTaler, "Tl 10,701,800 before rounding");
             Assert.Greater(quote.TotalTaler, new CostCalculator(DefaultPrices.List).QuoteLine(DetachableLiftCatalogue.EightId, 3000f, 0, 2).TotalTaler,
                 "more than the longest detachable Eight");
         }

@@ -26,7 +26,7 @@ namespace Mogul.Simulation.Session
 
         /// <summary>Plans a slope on the current ground against this game's obstacles and play area; changes nothing.</summary>
         public SlopePlan PlanSlope(SlopeRequest request, float sampleStep = SlopeLimits.SampleStep) =>
-            SlopePlanner.Plan(RequireField(), request, new SessionSlopeObstacles(this), InPlayArea, sampleStep);
+            SlopePlanner.Plan(RequireField(), request, new SessionSlopeObstacles(this), InPlayArea, sampleStep, WayOnReachesLift(request));
 
         /// <summary>
         /// The piste area a planned slope prepares (game-play-piste-lift-connections design §4): its strip, the zones it
@@ -49,7 +49,53 @@ namespace Mogul.Simulation.Session
             var fixedGround = new List<OrientedRect>(obstacles.TowLiftParts());
             fixedGround.AddRange(obstacles.AerialLiftParts());
             fixedGround.AddRange(obstacles.BuildingGround());
-            return new SlopeArea(plan.Outline, zones, fixedGround);
+
+            // A merged slope does not clear, charge or smooth piste ground already built (game-play-slope-merging design D5).
+            List<SlopeOutline> builtStrips = null;
+            List<(float2, float)> builtZones = null;
+            if (SlopeMerging.HostOf(SlopeNetwork, plan.Request) != null)
+            {
+                builtStrips = new List<SlopeOutline>();
+                foreach (var slope in SlopeNetwork.Slopes)
+                {
+                    builtStrips.Add(slope.Outline);
+                }
+
+                builtZones = new List<(float2, float)>();
+                foreach (var zone in SlopeNetwork.Zones)
+                {
+                    builtZones.Add((zone.Centre, zone.Radius));
+                }
+            }
+
+            return new SlopeArea(plan.Outline, zones, fixedGround, builtStrips, builtZones);
+        }
+
+        /// <summary>
+        /// Whether the way on from the end of a request reaches a lift entrance: for a slope ending on a host, the end zone
+        /// of the host (followed through hosts that are merged themselves) holds a lift's base-station entrance.
+        /// </summary>
+        public bool WayOnReachesLift(SlopeRequest request)
+        {
+            var host = SlopeMerging.HostOf(SlopeNetwork, request);
+            var obstacles = new SessionSlopeObstacles(this);
+            for (var depth = 0; host != null && depth < 32; depth++)
+            {
+                var zone = SlopeNetwork.FindZone(host.EndZoneId);
+                if (zone == null)
+                {
+                    return false;
+                }
+
+                if (obstacles.HasLiftEntrance(zone.Centre, zone.Diameter))
+                {
+                    return true;
+                }
+
+                host = zone.IsJunction ? SlopeNetwork.FindSlope(zone.HostSlopeId) : null;
+            }
+
+            return false;
         }
 
         /// <summary>The standing trees and rocks (cover indices, ascending) whose base lies on a strip.</summary>
@@ -120,7 +166,7 @@ namespace Mogul.Simulation.Session
             var (trees, rocks) = CoverToClear(area);
             var smoothing = PlanSlopeSmoothing(plan, area);
             var quote = Costs.QuoteSlope(plan.Length, trees.Length, rocks.Length, smoothing.ReshapedArea, smoothing.EarthMoved);
-            return new SlopeEstimate(plan, trees, rocks, smoothing, quote);
+            return new SlopeEstimate(plan, trees, rocks, smoothing, quote, SlopeMerging.Candidate(SlopeNetwork, plan));
         }
 
         /// <summary>
@@ -163,7 +209,9 @@ namespace Mogul.Simulation.Session
 
             var start = (request.StartZoneId > 0 ? SlopeNetwork.FindZone(request.StartZoneId) : null)
                         ?? SlopeNetwork.AddZone(request.StartCentre, request.StartDiameter);
+            var endHost = request.EndZoneId <= 0 && request.EndHostSlopeId > 0 ? SlopeNetwork.FindSlope(request.EndHostSlopeId) : null;
             var end = (request.EndZoneId > 0 ? SlopeNetwork.FindZone(request.EndZoneId) : null)
+                      ?? (endHost != null ? SlopeNetwork.AddJunctionZone(endHost, request.EndHostDistance) : null)
                       ?? SlopeNetwork.AddZone(request.EndCentre, request.EndDiameter);
             var slope = new Slope(SlopeNetwork.NextSlopeId, start.Id, end.Id, fresh.Plan.ControlPoints, request.Width, field);
             slope.RecordBuiltOn(Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds));

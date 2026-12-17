@@ -78,6 +78,27 @@ namespace Mogul.Presentation.Slopes
             }
 
             RefreshSurfaces();
+            RefreshColours();
+        }
+
+        private int _colourVersion = -1;
+
+        /// <summary>
+        /// Recolours the markers when the network's colours changed (a merged slope raised or, after its host is
+        /// demolished, back to its own colour; game-play-slope-merging task 2.5).
+        /// </summary>
+        public void RefreshColours()
+        {
+            if (_session == null || _markers == null || _session.SlopeNetwork.ColourVersion == _colourVersion)
+            {
+                return;
+            }
+
+            _colourVersion = _session.SlopeNetwork.ColourVersion;
+            foreach (var slope in _session.SlopeNetwork.Slopes)
+            {
+                _markers.Recolour(slope);
+            }
         }
 
         /// <summary>The look each strip shows now, by slope id (for tests).</summary>
@@ -150,6 +171,7 @@ namespace Mogul.Presentation.Slopes
         private void Detach()
         {
             _surfaces.Clear();
+            _colourVersion = -1;
             if (_session != null)
             {
                 _session.SlopeBuilt -= OnSlopeBuilt;

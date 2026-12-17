@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(41, SaveFormat.Current);
+            Assert.AreEqual(43, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -309,6 +309,23 @@ namespace Mogul.Tests.Saving
             snapshot.Visitors.Groups[0].VenueStopDay = 12;
             // format 41: a lift emptying after closing (game-play-lift-opening-hours)
             snapshot.EmptyingLifts = new System.Collections.Generic.List<int> { session.Lifts.TowLifts[0].Id };
+            // format 42: a slope skipped last night for lack of time and one groomed (game-play-grooming-order)
+            snapshot.Grooming.Slopes[0].LastNightResult = "NoTimeLeft";
+            if (snapshot.Grooming.Slopes.Count > 1)
+            {
+                snapshot.Grooming.Slopes[1].LastNightResult = "Groomed";
+            }
+
+            // format 43: the second slope's end zone is a junction zone 40 m along the first slope's run (game-play-slope-merging)
+            if (snapshot.Slopes.Count > 1)
+            {
+                var end = snapshot.SlopeZones.Find(z => z.Id == snapshot.Slopes[1].EndZoneId);
+                if (end != null && end.Id != snapshot.Slopes[0].EndZoneId && end.Id != snapshot.Slopes[0].StartZoneId)
+                {
+                    end.HostSlopeId = snapshot.Slopes[0].Id;
+                    end.HostDistance = 40f;
+                }
+            }
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

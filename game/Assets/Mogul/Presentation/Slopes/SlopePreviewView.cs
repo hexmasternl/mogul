@@ -129,6 +129,7 @@ namespace Mogul.Presentation.Slopes
 
             HandleCount = 0;
             ZoneHandleShown = null;
+            MergePointShown = null;
         }
 
         /// <summary>A zone preview or placed zone: a ring, red when invalid, with a link mark (an inner ring and dot) when connected.</summary>
@@ -204,6 +205,7 @@ namespace Mogul.Presentation.Slopes
             _zoneSelectedRing.gameObject.SetActive(false);
             _zoneHandle.gameObject.SetActive(false);
             ZoneHandleShown = null;
+            ShowMergePoint(null, 0f, null);
             foreach (var h in _handles)
             {
                 h.gameObject.SetActive(false);
@@ -211,6 +213,38 @@ namespace Mogul.Presentation.Slopes
 
             HandleCount = 0;
         }
+
+        /// <summary>Where the merge point is marked (slope-creator "Merge button"), or null when none is shown (for tests).</summary>
+        public float2? MergePointShown { get; private set; }
+
+        /// <summary>
+        /// Marks the merge point on the preview: a double ring (outer ring and dot), so not by colour alone; null hides it.
+        /// </summary>
+        public void ShowMergePoint(float2? point, float radius, HeightField field)
+        {
+            if (_mergeMark == null)
+            {
+                _mergeMark = SlopeMeshes.Part(transform, "Merge point", _marker, MergeColour, 7);
+                _mergeDot = SlopeMeshes.Part(transform, "Merge point dot", _marker, MergeColour, 7);
+            }
+
+            MergePointShown = point;
+            var show = point.HasValue && field != null;
+            if (show)
+            {
+                SlopeMeshes.Ring(_mergeMark.sharedMesh, point.Value, math.max(5f, radius), 1.5f, field, MarkRaise + 0.1f);
+                SlopeMeshes.Disc(_mergeDot.sharedMesh, point.Value, 2.5f, field, MarkRaise + 0.1f);
+            }
+
+            _mergeMark.gameObject.SetActive(show);
+            _mergeDot.gameObject.SetActive(show);
+        }
+
+        /// <summary>The merge point mark: violet, apart from the zone blue, link green and problem red.</summary>
+        public static readonly Color MergeColour = new Color(0.55f, 0.2f, 0.85f, 1f);
+
+        private MeshFilter _mergeMark;
+        private MeshFilter _mergeDot;
 
         /// <summary>
         /// The official start and end points as bars across the strip and the end sections as stripes

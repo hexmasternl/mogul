@@ -106,6 +106,35 @@ namespace Mogul.Tests.Services.FoodAndDrink
         }
 
         [Test]
+        public void NewGame_StartVenueCardsAreFree_AndThePizzeriaNeedsVillageDining()
+        {
+            // game-play-starter-food-and-drink task 2.2: the picker asks a new game's research, as VenueBuildTool does.
+            var research = new Mogul.Simulation.Research.ResearchSystem();
+            var picker = Picker(id => research.LockingProject(id)?.Name);
+            var chosen = new System.Collections.Generic.List<string>();
+            picker.Chosen += chosen.Add;
+            foreach (var id in new[] { "venue.restaurant.regular", "venue.restaurant.burger-shack", VenueCatalogue.VillagePubId, "venue.bar.schnapps-huette" })
+            {
+                picker.ShowGroup(VenueCatalogue.Get(id).BuildGroup);
+                var card = picker.CardOf(id);
+                Assert.IsNotNull(card, id);
+                Assert.IsFalse(picker.IsLocked(id), id);
+                Assert.IsNull(card.Root.Q(className: "build-card__lock"), id + " shows no lock icon");
+                Assert.IsTrue(picker.Choose(id), id + " starts placement");
+            }
+
+            CollectionAssert.AreEqual(new[] { "venue.restaurant.regular", "venue.restaurant.burger-shack", VenueCatalogue.VillagePubId, "venue.bar.schnapps-huette" }, chosen);
+
+            picker.ShowGroup(VenueCatalogue.Get(VenueCatalogue.PizzeriaId).BuildGroup);
+            var pizzeria = picker.CardOf(VenueCatalogue.PizzeriaId);
+            Assert.IsTrue(picker.IsLocked(VenueCatalogue.PizzeriaId));
+            Assert.IsNotNull(pizzeria.Root.Q(className: "build-card__lock"));
+            Assert.AreEqual("Requires research: Village dining", pizzeria.Root.Q<Label>(className: "build-card__state-caption").text);
+            Assert.IsFalse(picker.Choose(VenueCatalogue.PizzeriaId));
+            Assert.AreEqual(4, chosen.Count, "the Pizzeria does not start placement");
+        }
+
+        [Test]
         public void EveryControl_IsAtLeast44ReferencePixels()
         {
             var picker = Picker();

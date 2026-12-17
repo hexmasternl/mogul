@@ -23,6 +23,12 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         public const byte Glide = 10;
 
+        /// <summary>
+        /// Walking to (or standing at) a node the visitor was put on, not one they chose (game-play-visitor-lift-choice-queues
+        /// design D2): not counted as heading for a lift; at a lift base they choose their lift on arrival.
+        /// </summary>
+        private const byte ToNearest = 11;
+
         /// <summary>Whether a visitor is gliding through a zone on skis or board (drawn in the skiing pose).</summary>
         public static bool IsGliding(Visitor v) => v != null && v.State == VisitorState.Walking && v.WalkPurpose == Glide;
 
@@ -441,7 +447,7 @@ namespace Mogul.Simulation.Visitors
                             v.Edge = -1;
                             v.Node = NearestNode(v.Position);
                             v.State = VisitorState.Walking;
-                            v.WalkPurpose = ToNode;
+                            v.WalkPurpose = ToNearest; // put down, not chosen: a lift base compares its neighbours on arrival
                             v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                         }
                         else
@@ -453,7 +459,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
-                    case VisitorState.Walking when v.WalkPurpose == ToNode || v.WalkPurpose == Glide:
+                    case VisitorState.Walking when v.WalkPurpose == ToNode || v.WalkPurpose == Glide || v.WalkPurpose == ToNearest:
                     case VisitorState.Queueing:
                     case VisitorState.Stuck:
                         v.Node = MapNode(old, v.Node);
@@ -461,6 +467,7 @@ namespace Mogul.Simulation.Visitors
                         if (v.Node < 0 && v.State == VisitorState.Walking)
                         {
                             v.Node = NearestNode(v.Position);
+                            v.WalkPurpose = ToNearest; // where they were going is gone: they choose again on arrival
                             v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                         }
 
@@ -492,7 +499,7 @@ namespace Mogul.Simulation.Visitors
                     {
                         v.State = VisitorState.Walking;
                         v.Node = NearestNode(v.Position);
-                        v.WalkPurpose = ToNode;
+                        v.WalkPurpose = ToNearest;
                         v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                     }
                 }
@@ -696,7 +703,7 @@ namespace Mogul.Simulation.Visitors
                     }
                     else
                     {
-                        Decide(world, v, t);
+                        Decide(world, v, t, v.WalkPurpose == ToNode || v.WalkPurpose == Glide);
                     }
 
                     break;
@@ -747,8 +754,11 @@ namespace Mogul.Simulation.Visitors
             }
         }
 
-        /// <summary>Picks the visitor's next move at its node (design §4).</summary>
-        private void Decide(IVisitorWorld world, Visitor v, double t)
+        /// <summary>
+        /// Picks the visitor's next move at its node (design §4). <paramref name="chose"/>: the visitor walked here by their
+        /// own choice (game-play-visitor-lift-choice-queues design D2), so at a lift base they join it without choosing again.
+        /// </summary>
+        private void Decide(IVisitorWorld world, Visitor v, double t, bool chose = false)
         {
             var node = _network.Node(v.Node);
             if (node == null)
@@ -829,23 +839,24 @@ namespace Mogul.Simulation.Visitors
             switch (node.Kind)
             {
                 case NetworkNodeKind.LiftBase:
-                    if (LiftUsable(node.RefId, v.Skill) && QueuesOpenAt(t))
+                    if (!QueuesOpenAt(t))
+                    {
+                        break;
+                    }
+
+                    // A visitor who chose this lift joins its queue without choosing again (no back and forth); one who
+                    // was put here (out of a pass office, rental, toilet or lesson, or a closed queue) compares it, with no
+                    // walk, with the lift bases within the walk radius (game-play-visitor-lift-choice-queues design D2).
+                    if (chose && LiftUsable(node.RefId, v.Skill))
                     {
                         Join(v, node.RefId);
                         Way(v);
                         return;
                     }
 
-                    if (IsLiftClosed(node.RefId))
+                    if (GoForLift(v, node))
                     {
-                        // Its queue is closed (lift works): choose again from here, as from any other place.
-                        var other = NearestStart(v, node);
-                        if (other >= 0)
-                        {
-                            Travel(v, _network.Edges[other]);
-                            Way(v);
-                            return;
-                        }
+                        return;
                     }
 
                     break;
@@ -1185,7 +1196,8 @@ namespace Mogul.Simulation.Visitors
             if (e.Kind == NetworkEdgeKind.Slope)
             {
                 v.State = VisitorState.Skiing;
-                v.Along = _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
+                // From a junction zone the skier joins the host partway down (game-play-slope-merging design D4).
+                v.Along = e.StartAlong >= 0f ? e.StartAlong : _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
             }
             else if (e.Kind == NetworkEdgeKind.Ride)
             {
@@ -1341,6 +1353,33 @@ namespace Mogul.Simulation.Visitors
             v.Edge = -1;
             v.State = VisitorState.Walking;
             v.Position = v.PreviousPosition = _network.Nodes[node].Position;
+            Decide(world, v, now);
+        }
+
+        /// <summary>
+        /// A visitor comes out of a building at <paramref name="position"/> and goes on to the lifts, as after a pass, a
+        /// rental or a toilet (game-play-visitor-lift-choice-queues design D1; tests and development tools).
+        /// </summary>
+        public void ComeOutAt(IVisitorWorld world, int visitorId, float2 position, long now)
+        {
+            _world = world;
+            SyncNetwork(world, now);
+            var v = Registry.Find(visitorId);
+            if (v == null)
+            {
+                return;
+            }
+
+            LeaveCarrier(v);
+            LeaveQueue(v);
+            ClearStuck(v);
+            v.Route.Clear();
+            v.Edge = -1;
+            v.State = VisitorState.Walking;
+            v.WalkPurpose = ToNode;
+            v.Position = v.PreviousPosition = position;
+            v.Node = NearestNode(position);
+            _headingFresh = false; // the visitor no longer heads where they were going
             Decide(world, v, now);
         }
 

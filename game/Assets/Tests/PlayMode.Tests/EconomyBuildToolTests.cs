@@ -128,7 +128,7 @@ namespace Mogul.Tests
         public IEnumerator TooLittleMoney_DisablesConfirm_WithTheReason()
         {
             yield return NewGame();
-            Session.BalanceTaler = 200_000;
+            Session.BalanceTaler = 50_000;
             yield return StartTBarAtTheForestBase();
             Assert.IsFalse(Tool.StepBar.IsValid);
             Assert.IsFalse(Tool.StepBar.ConfirmButton.enabledSelf, "Confirm is disabled");
@@ -139,11 +139,11 @@ namespace Mogul.Tests
             Click(Tool.StepBar.ConfirmButton, touch: true);
             Tool.Confirm();
             Assert.IsEmpty(Session.Lifts.TowLifts, "nothing is built");
-            Assert.AreEqual(200_000, Session.BalanceTaler);
+            Assert.AreEqual(50_000, Session.BalanceTaler);
 
             Tool.CancelAction(); // back to step 1
             Tool.CancelAction(); // end the tool
-            Assert.AreEqual(200_000, Session.BalanceTaler, "cancel is free");
+            Assert.AreEqual(50_000, Session.BalanceTaler, "cancel is free");
         }
 
         [UnityTest]

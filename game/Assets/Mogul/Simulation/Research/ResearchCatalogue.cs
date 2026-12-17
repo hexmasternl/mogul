@@ -80,7 +80,10 @@ namespace Mogul.Simulation.Research
         /// <summary>The Resources path of the tree file.</summary>
         public const string TreeResource = "Research/research-tree";
 
-        /// <summary>The Triple chairlift project's stable id: the root and cheapest node of the Lifts branch.</summary>
+        /// <summary>
+        /// The Triple chairlift project's stable id: the root of the Lifts branch and the cheapest Major node that is not
+        /// planned (game-research-cost-tiers D2; Small, Medium and Large nodes may cost less).
+        /// </summary>
         public const string TripleChairLiftId = "research.lifts.triple-chair";
 
         private static ResearchTree _shipped;

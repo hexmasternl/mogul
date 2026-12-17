@@ -72,8 +72,10 @@ namespace Mogul.Simulation.Slopes
     public sealed class SlopeRequest
     {
         public SlopeRequest(float2 startCentre, float startDiameter, float2 endCentre, float endDiameter, IReadOnlyList<float2> bendPoints = null,
-            float width = SlopeLimits.WidthDefault, int startZoneId = 0, int endZoneId = 0)
+            float width = SlopeLimits.WidthDefault, int startZoneId = 0, int endZoneId = 0, int endHostSlopeId = 0, float endHostDistance = 0f)
         {
+            EndHostSlopeId = endHostSlopeId;
+            EndHostDistance = endHostDistance;
             StartCentre = startCentre;
             StartDiameter = startDiameter;
             EndCentre = endCentre;
@@ -101,6 +103,15 @@ namespace Mogul.Simulation.Slopes
 
         /// <summary>An existing zone the slope ends in (0: a new zone).</summary>
         public int EndZoneId { get; }
+
+        /// <summary>
+        /// For a merged slope whose end zone is a new junction zone (<see cref="EndZoneId"/> 0): the built slope it lies on;
+        /// 0 otherwise (game-play-slope-merging design D2).
+        /// </summary>
+        public int EndHostSlopeId { get; }
+
+        /// <summary>Metres along the host's run of the new junction zone (with <see cref="EndHostSlopeId"/>).</summary>
+        public float EndHostDistance { get; }
 
         /// <summary>Start centre, bend points, end centre.</summary>
         public float2[] ControlPoints()
@@ -217,7 +228,7 @@ namespace Mogul.Simulation.Slopes
         public const float EdgeCheckStep = 5f;
 
         public static SlopePlan Plan(HeightField field, SlopeRequest request, ISlopeObstacles obstacles, Func<float2, bool> inPlayArea,
-            float sampleStep = SlopeLimits.SampleStep)
+            float sampleStep = SlopeLimits.SampleStep, bool wayOnReachesLift = false)
         {
             if (field == null)
             {
@@ -265,7 +276,8 @@ namespace Mogul.Simulation.Slopes
                 ZoneOutside(request.EndCentre, request.EndDiameter * 0.5f, field, inPlayArea) ? profile.Length : -1f));
 
             var warnings = new List<SlopeWarningKind>();
-            if (obstacles != null && !obstacles.HasLiftEntrance(request.EndCentre, request.EndDiameter))
+            // A merged slope whose way on reaches a lift is no dead end (slope-creator "Merged preview").
+            if (obstacles != null && !wayOnReachesLift && !obstacles.HasLiftEntrance(request.EndCentre, request.EndDiameter))
             {
                 warnings.Add(SlopeWarningKind.DeadEnd);
             }

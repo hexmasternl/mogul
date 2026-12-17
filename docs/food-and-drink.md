@@ -62,7 +62,7 @@ Sizes are width × depth in metres, without roof overhangs. **Spend** is what on
 
 The Party Alm has a raised DJ stage under a lighting truss on the downhill side of its terrace. The Snow Lounge has a DJ booth there.
 
-**Research** (Hospitality branch): Gasthof zur Post is in the start set. *Village dining* unlocks Schnitzel Paradise, Village Pub, Lounge Bar, Pizzeria, Burger Shack and Crêperie. *Regional cuisine* unlocks Bierstube, Käsestube, Asia Noodle Bar and Irish Pub. *Fine dining* unlocks Steakhouse, Gourmet "Edelweiss" and Vinothek. *Après-ski* unlocks the Après-ski Bar, Disco, Schnapps Hütte, Karaoke Bar and Igloo Bar. *Après-ski dancing* unlocks the Nightclub, Party Alm and Snow Lounge. *Mountain huts* unlocks the Alpine hut, and *Mountain restaurants* the lodge and the Panorama.
+**Research** (Hospitality branch): Two restaurants and two bars are in the start set: Gasthof zur Post, the Burger Shack, the Village Pub and the Schnapps Hütte. *Village dining* unlocks Schnitzel Paradise, Lounge Bar, Pizzeria and Crêperie. *Regional cuisine* unlocks Bierstube, Käsestube, Asia Noodle Bar and Irish Pub. *Fine dining* unlocks Steakhouse, Gourmet "Edelweiss" and Vinothek. *Après-ski* unlocks the Après-ski Bar, Disco, Karaoke Bar and Igloo Bar. *Après-ski dancing* unlocks the Nightclub, Party Alm and Snow Lounge. *Mountain huts* unlocks the Alpine hut, and *Mountain restaurants* the lodge and the Panorama.
 
 ## 3. Placement limits
 

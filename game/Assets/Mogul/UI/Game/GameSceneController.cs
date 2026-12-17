@@ -162,6 +162,35 @@ namespace Mogul.UI.Game
             BuildMenu?.Open();
         }
 
+        /// <summary>
+        /// Open Build menu on an expanded requirement row (game-ui-expansion-requirement-help design §3): the Expansion
+        /// panel closes and the build row opens. The category is not started: <see cref="BuildMenuController.Choose"/>
+        /// would start its placing tool and close the row, so the player picks the tile themselves.
+        /// </summary>
+        private void OpenBuildMenuFromExpansion(BuildCategory? category)
+        {
+            Expansion?.Close();
+            ResortMenu?.Close();
+            Statistics?.Close();
+            OpenBuildMenu();
+        }
+
+        /// <summary>Open Statistics on an expanded requirement row: the Expansion panel closes and Statistics opens on <paramref name="tab"/>.</summary>
+        private void OpenStatisticsFromExpansion(Mogul.UI.Hud.StatisticsTab tab)
+        {
+            Expansion?.Close();
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            if (Statistics == null)
+            {
+                return;
+            }
+
+            Statistics.Open();
+            Statistics.SelectTab(tab);
+        }
+
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
 
@@ -185,6 +214,9 @@ namespace Mogul.UI.Game
 
         /// <summary>The development HUD controls: sample notifications and balance nudges (absent from release builds).</summary>
         public HudDebugPanel HudDebug { get; private set; }
+
+        /// <summary>The development performance overlay, shown while the camera read-out is open (absent from release builds).</summary>
+        public PerformanceOverlay PerformanceOverlay { get; private set; }
 #endif
 
         private void Awake()
@@ -272,9 +304,15 @@ namespace Mogul.UI.Game
             Expansion.OpenChanged += open => Mogul.Simulation.Progression.ExpansionLinks.RaisePanelOpenChanged(open);
             Expansion.ShowOnMapRequested += id => Mogul.Simulation.Progression.ExpansionLinks.RaiseShowOnMap(id);
             Expansion.Bought += id => Mogul.Simulation.Progression.ExpansionLinks.RaiseBought(id);
+            Expansion.OpenBuildMenuRequested += OpenBuildMenuFromExpansion;
+            Expansion.OpenStatisticsRequested += OpenStatisticsFromExpansion;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
+            // Top-left of the safe area, below the top bar; it follows the camera read-out (game-ui-performance-overlay design §1).
+            PerformanceOverlay = PerformanceOverlay.Attach(stack.parent, Hud.TopBar);
+            PerformanceOverlay.IsVisible = CameraDebug.IsOpen;
+            CameraDebug.OpenChanged += open => PerformanceOverlay.IsVisible = open;
             SnowDebug = SnowDebugPanel.Attach(stack);
             HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night(), () => _game?.SpawnTestVisitors());
 #endif
@@ -307,6 +345,9 @@ namespace Mogul.UI.Game
             WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
             OverlayControl?.Tick(Time.unscaledDeltaTime);
             OverlayLabels?.Tick(Time.unscaledDeltaTime, Camera.main);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            PerformanceOverlay?.Tick(Time.unscaledDeltaTime);
+#endif
         }
 
         private void OnDestroy()
@@ -314,6 +355,9 @@ namespace Mogul.UI.Game
             Mogul.UI.Details.StructureActions.Demolished -= CloseDetailsOnDemolish;
             CurrentGame.Changed -= UseGame;
             TearDownOverlays();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            PerformanceOverlay?.Dispose(); // stops the profiler recorders
+#endif
             Follow?.Dispose();
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();

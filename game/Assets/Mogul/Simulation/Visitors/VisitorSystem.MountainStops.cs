@@ -254,7 +254,7 @@ namespace Mogul.Simulation.Visitors
             v.Node = node;
             v.Edge = -1;
             v.State = VisitorState.Walking;
-            v.WalkPurpose = ToNode;
+            v.WalkPurpose = ToNearest; // not a lift they chose: at a lift base they choose on arrival (lift-choice design D2)
             v.WalkTarget = _network.Nodes[node].Position;
         }
     }

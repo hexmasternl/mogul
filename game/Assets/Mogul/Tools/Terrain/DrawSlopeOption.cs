@@ -58,6 +58,10 @@ namespace Mogul.Tools.Terrain
             {
                 new StepAction("slope-undo", SlopeEditText.Undo, () => CanUndo, Undo),
                 new StepAction("slope-remove-point", SlopeEditText.RemovePoint, () => Step == 3 && Selected >= 0, RemoveSelectedPoint),
+                new StepAction(MergeActionId, SlopeEditText.MergeInto(0), () => MergeCandidate != null && !MergeConfirmOpen, RequestMerge,
+                    () => MergeCandidate != null && !MergeConfirmOpen, () => SlopeEditText.MergeInto(MergeCandidate?.Host.Id ?? 0)),
+                new StepAction(MergeConfirmActionId, SlopeEditText.MergeConfirm, () => MergeConfirmOpen, ConfirmMerge, () => MergeConfirmOpen),
+                new StepAction(MergeCancelActionId, SlopeEditText.MergeCancel, () => MergeConfirmOpen, CancelMerge, () => MergeConfirmOpen),
             };
             Reset();
         }
@@ -65,12 +69,23 @@ namespace Mogul.Tools.Terrain
         /// <summary>A zone as placed or previewed: centre, diameter and the existing zone it joins (0: a new zone).</summary>
         public readonly struct ZoneChoice
         {
-            public ZoneChoice(float2 centre, float diameter, int zoneId)
+            public ZoneChoice(float2 centre, float diameter, int zoneId, int hostSlopeId = 0, float hostDistance = 0f)
             {
                 Centre = centre;
                 Diameter = diameter;
                 ZoneId = zoneId;
+                HostSlopeId = hostSlopeId;
+                HostDistance = hostDistance;
             }
+
+            /// <summary>The slope a junction zone lies on (0: not a junction zone; game-play-slope-merging).</summary>
+            public int HostSlopeId { get; }
+
+            /// <summary>Metres along the host's run of a junction zone.</summary>
+            public float HostDistance { get; }
+
+            /// <summary>Whether the zone is a junction zone on a built slope: shared, never moved or resized.</summary>
+            public bool IsJunction => HostSlopeId > 0;
 
             public float2 Centre { get; }
 
@@ -142,7 +157,10 @@ namespace Mogul.Tools.Terrain
         public ZoneChoice SelectedZoneChoice => SelectedZone == 1 ? StartZone : SelectedZone == 2 ? EndZone : default;
 
         /// <summary>Whether the selected zone can be moved and resized (a zone joined from an existing slope cannot).</summary>
-        public bool SelectedZoneEditable => SelectedZone != 0 && !SelectedZoneChoice.Joins;
+        public bool SelectedZoneEditable => SelectedZone != 0 && !SelectedZoneChoice.Joins && !SelectedZoneChoice.IsJunction;
+
+        /// <summary>The built slope the slope being drawn joins (its end zone is a junction zone on it), or 0.</summary>
+        public int JoinsSlopeId => Step == 3 ? EndZone.HostSlopeId : 0;
 
         /// <summary>Whether the last zone drag stopped because the end would have come above the start.</summary>
         public bool ZoneMoveBlocked { get; private set; }
@@ -153,6 +171,12 @@ namespace Mogul.Tools.Terrain
 
         /// <summary>The figures of the slope on show (null outside step 3 and while dragging).</summary>
         public SlopeEstimate Estimate { get; private set; }
+
+        /// <summary>
+        /// The built slope the slope on show can merge into, with its merge point (slope-creator "Merge button"); found
+        /// after every step-3 change, null while dragging or without a candidate.
+        /// </summary>
+        public SlopeMergeCandidate MergeCandidate => Step == 3 && _dragPlan == null ? Estimate?.Merge : null;
 
         /// <summary>The plan on show: the full estimate's or the coarse one while dragging.</summary>
         public SlopePlan Plan => _dragPlan ?? Estimate?.Plan;
@@ -165,7 +189,7 @@ namespace Mogul.Tools.Terrain
 
         public bool IsValidPlacement => Step == 3 ? Plan != null && Plan.IsValid : PreviewValid;
 
-        public bool CanConfirm => Step == 3 && Estimate != null && Estimate.Plan.IsValid && Affordability.IsOk && _dragPlan == null;
+        public bool CanConfirm => Step == 3 && Estimate != null && Estimate.Plan.IsValid && Affordability.IsOk && _dragPlan == null && !MergeConfirmOpen;
 
         public Mogul.Simulation.Economy.Quote Quote => Step == 3 && Estimate != null && Estimate.Plan.IsValid ? Estimate.Quote : null;
 
@@ -178,7 +202,7 @@ namespace Mogul.Tools.Terrain
             {
                 if (Step == 3)
                 {
-                    var shape = Estimate != null ? SlopeEditText.ShapeFigures(Estimate) : Plan != null ? SlopeEditText.LengthText(Plan.Length) : string.Empty;
+                    var shape = Estimate != null ? SlopeEditText.ShapeFigures(Estimate, Colour, JoinsSlopeId) : Plan != null ? SlopeEditText.LengthText(Plan.Length) : string.Empty;
                     shape = Plan != null ? shape + " · " + SlopeEditText.SectionLegend : shape;
                     if (SelectedZone == 0)
                     {
@@ -192,7 +216,7 @@ namespace Mogul.Tools.Terrain
                         head += " · " + SlopeEditText.ConnectedText(name);
                     }
 
-                    if (zone.Joins)
+                    if (zone.Joins || zone.IsJunction)
                     {
                         head += " · " + SlopeEditText.SharedZone;
                     }
@@ -219,7 +243,7 @@ namespace Mogul.Tools.Terrain
         {
             1 => SlopeEditText.PlaceStart,
             2 => PreviewValid ? SlopeEditText.PlaceEnd : SlopeTexts.Issue(SlopeIssueKind.EndNotLower),
-            _ => ZoneMoveBlocked ? SlopeTexts.Issue(SlopeIssueKind.EndNotLower) : Plan != null ? SlopeEditText.ShapeReason(Plan) : string.Empty,
+            _ => MergeConfirmOpen ? MergeQuestion : ZoneMoveBlocked ? SlopeTexts.Issue(SlopeIssueKind.EndNotLower) : Plan != null ? SlopeEditText.ShapeReason(Plan) : string.Empty,
         };
 
         public string SizeText => Step == 3 && SelectedZone == 0 ? SlopeEditText.WidthText(Width) : SlopeEditText.ZoneText(Side);
@@ -294,6 +318,7 @@ namespace Mogul.Tools.Terrain
             Selected = -1;
             SelectedZone = 0;
             ZoneMoveBlocked = false;
+            MergeConfirmOpen = false;
             _grabZone = false;
             Estimate = null;
             _dragPlan = null;
@@ -412,6 +437,7 @@ namespace Mogul.Tools.Terrain
 
         public void Back()
         {
+            MergeConfirmOpen = false;
             if (Step == 3)
             {
                 Step = 2;
@@ -567,7 +593,7 @@ namespace Mogul.Tools.Terrain
         {
             var session = Session;
             var zone = session?.SlopeNetwork.ZoneAt(map);
-            Preview = zone != null ? new ZoneChoice(zone.Centre, zone.Diameter, zone.Id) : new ZoneChoice(map, ZoneDiameter, 0);
+            Preview = zone != null ? new ZoneChoice(zone.Centre, zone.Diameter, zone.Id, zone.HostSlopeId, zone.HostDistance) : new ZoneChoice(map, ZoneDiameter, 0);
             var names = new List<string>();
             if (session != null)
             {
@@ -740,6 +766,7 @@ namespace Mogul.Tools.Terrain
             }
 
             var m = _undo.Pop();
+            MergeConfirmOpen = false;
             Step = m.Step;
             ZoneDiameter = m.ZoneDiameter;
             StartZone = m.StartZone;
@@ -836,7 +863,111 @@ namespace Mogul.Tools.Terrain
 
         /// <summary>The request for the slope as it stands.</summary>
         public SlopeRequest Request() =>
-            new SlopeRequest(StartZone.Centre, StartZone.Diameter, EndZone.Centre, EndZone.Diameter, _bends.ToArray(), Width, StartZone.ZoneId, EndZone.ZoneId);
+            new SlopeRequest(StartZone.Centre, StartZone.Diameter, EndZone.Centre, EndZone.Diameter, _bends.ToArray(), Width, StartZone.ZoneId, EndZone.ZoneId,
+                EndZone.ZoneId > 0 ? 0 : EndZone.HostSlopeId, EndZone.ZoneId > 0 ? 0f : EndZone.HostDistance);
+
+        /// <summary>The step-bar action ids of merging (slope-creator "Merge button", "Confirm a raised colour").</summary>
+        public const string MergeActionId = "slope-merge";
+
+        public const string MergeConfirmActionId = "slope-merge-confirm";
+        public const string MergeCancelActionId = "slope-merge-cancel";
+
+        /// <summary>Whether the confirmation of a merge that raises the colour is open (Merge / Cancel in the step bar).</summary>
+        public bool MergeConfirmOpen { get; private set; }
+
+        /// <summary>The colour the open confirmation names.</summary>
+        public Mogul.Simulation.Economy.ResortValue.PisteColour MergeConfirmColour { get; private set; }
+
+        /// <summary>The question the open confirmation asks, or null.</summary>
+        public string MergeQuestion => MergeConfirmOpen ? SlopeEditText.MergeQuestion(MergeConfirmColour) : null;
+
+        /// <summary>
+        /// The colour of the slope on show (slope-network): its steepness colour, raised to the way-on colour when it
+        /// ends on a host.
+        /// </summary>
+        public Mogul.Simulation.Economy.ResortValue.PisteColour Colour =>
+            Plan == null ? default : Session != null ? SlopeMerging.ColourOf(Session.SlopeNetwork, Plan) : Plan.Profile.Colour;
+
+        /// <summary>The step bar's difficulty: "■ Blue", or "◆ Red (joins Slope 3)" when the colour is raised by the way on.</summary>
+        public string DifficultyText
+        {
+            get
+            {
+                var colour = Colour;
+                return JoinsSlopeId > 0 && Plan != null && colour > Plan.Profile.Colour
+                    ? SlopeEditText.RaisedDifficultyText(colour, JoinsSlopeId)
+                    : SlopeEditText.DifficultyText(colour);
+            }
+        }
+
+        /// <summary>
+        /// The step bar's Merge into Slope N: merges at once, or first opens the confirmation when the merged slope's own
+        /// steepness colour is easier than the way-on colour (slope-creator "Confirm a raised colour").
+        /// </summary>
+        public void RequestMerge()
+        {
+            var candidate = MergeCandidate;
+            var session = Session;
+            if (candidate == null || Estimate == null || session?.Field == null || MergeConfirmOpen)
+            {
+                return;
+            }
+
+            var cut = session.PlanSlope(SlopeMerging.Cut(Request(), Estimate.Plan, candidate));
+            if (candidate.WayOnColour > cut.Profile.Colour)
+            {
+                MergeConfirmOpen = true;
+                MergeConfirmColour = candidate.WayOnColour;
+                Draw();
+                return;
+            }
+
+            Merge();
+        }
+
+        /// <summary>Merge in the confirmation: applies the merge.</summary>
+        public void ConfirmMerge()
+        {
+            if (!MergeConfirmOpen)
+            {
+                return;
+            }
+
+            MergeConfirmOpen = false;
+            Merge();
+        }
+
+        /// <summary>Cancel in the confirmation: the slope stays as it was, unmerged.</summary>
+        public void CancelMerge()
+        {
+            MergeConfirmOpen = false;
+            Draw();
+        }
+
+        /// <summary>
+        /// Merge into Slope N (slope-creator "Merge button", design D2): cuts the line at the merge point, drops the bend
+        /// points below it and ends the slope in the junction zone (new, or the existing one it falls in). An undoable
+        /// edit; false without a candidate.
+        /// </summary>
+        public bool Merge()
+        {
+            var candidate = MergeCandidate;
+            if (candidate == null || Estimate == null)
+            {
+                return false;
+            }
+
+            var cut = SlopeMerging.Cut(Request(), Estimate.Plan, candidate);
+            Push();
+            _bends.Clear();
+            _bends.AddRange(cut.BendPoints);
+            EndZone = new ZoneChoice(candidate.JunctionCentre, candidate.JunctionDiameter, candidate.JunctionZoneId, candidate.Host.Id, candidate.HostDistance);
+            Selected = -1;
+            SelectedZone = 0;
+            ZoneMoveBlocked = false;
+            Replan();
+            return true;
+        }
 
         private void Replan()
         {
@@ -873,7 +1004,11 @@ namespace Mogul.Tools.Terrain
             return best;
         }
 
-        private void Push() => _undo.Push(new Memento(this));
+        private void Push()
+        {
+            MergeConfirmOpen = false;
+            _undo.Push(new Memento(this));
+        }
 
         // --- drawing ---------------------------------------------------------------------------------------------
 
@@ -904,7 +1039,13 @@ namespace Mogul.Tools.Terrain
                 View.ShowSlope(Plan, _bends, Selected, _handleRadius, field);
                 var zone = SelectedZoneChoice;
                 View.ShowSelectedZone(SelectedZone != 0 ? zone.Centre : (float2?)null, zone.Diameter, SelectedZoneEditable, _handleRadius, field);
+                var merge = MergeCandidate;
+                View.ShowMergePoint(merge?.MergePoint, math.max(_handleRadius * 1.5f, Width * 0.25f), field);
                 Highlight();
+            }
+            else
+            {
+                View.ShowMergePoint(null, 0f, field);
             }
         }
 

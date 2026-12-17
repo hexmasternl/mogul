@@ -6,12 +6,13 @@ namespace Mogul.Simulation.Demolition
     /// <summary>A slope between two zones, for the network check.</summary>
     public readonly struct ImpactSlope
     {
-        public ImpactSlope(int id, string name, int startZone, int endZone)
+        public ImpactSlope(int id, string name, int startZone, int endZone, bool junction = false)
         {
             Id = id;
             Name = name;
             StartZone = startZone;
             EndZone = endZone;
+            Junction = junction;
         }
 
         public int Id { get; }
@@ -21,6 +22,9 @@ namespace Mogul.Simulation.Demolition
         public int StartZone { get; }
 
         public int EndZone { get; }
+
+        /// <summary>A junction hand-over from a merged slope into its host, not a slope of its own (never reported stranded).</summary>
+        public bool Junction { get; }
     }
 
     /// <summary>A lift with the zones holding its top (exit) and its queue (entrance), for the network check.</summary>
@@ -56,6 +60,9 @@ namespace Mogul.Simulation.Demolition
 
         public static string NoWayDownText(string lift) => lift + " has no way down";
 
+        /// <summary>A slope merged into the demolished slope (game-play-slope-merging): "Slope 5 will become a dead end".</summary>
+        public static string DeadEndText(string slope) => slope + " will become a dead end";
+
         /// <summary>The warnings for removing lift <paramref name="liftId"/> or slope <paramref name="slopeId"/> (−1: none).</summary>
         public static List<string> Warnings(IReadOnlyList<ImpactLift> lifts, IReadOnlyList<ImpactSlope> slopes, int liftId, int slopeId)
         {
@@ -67,7 +74,7 @@ namespace Mogul.Simulation.Demolition
             var reachedAfter = ReachedZones(liftsAfter, slopesAfter);
             foreach (var s in slopesAfter)
             {
-                if (reachedBefore.Contains(s.StartZone) && !reachedAfter.Contains(s.StartZone))
+                if (!s.Junction && reachedBefore.Contains(s.StartZone) && !reachedAfter.Contains(s.StartZone))
                 {
                     warnings.Add(StrandedText(s.Name));
                 }

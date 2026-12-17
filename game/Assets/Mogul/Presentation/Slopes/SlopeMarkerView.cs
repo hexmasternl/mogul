@@ -115,6 +115,26 @@ namespace Mogul.Presentation.Slopes
             _dirty = true;
         }
 
+        /// <summary>
+        /// Gives a slope's markers its colour now (a merged slope's colour follows its way on; game-play-slope-merging).
+        /// Nothing happens for a slope without markers or whose colour is unchanged.
+        /// </summary>
+        public void Recolour(Slope slope)
+        {
+            if (slope == null || !_sets.TryGetValue(slope.Id, out var set) || set.PisteColour == slope.Colour)
+            {
+                return;
+            }
+
+            set.PisteColour = slope.Colour;
+            set.Colour = SlopePreviewView.PisteTint(slope.Colour);
+            _dirty = true;
+        }
+
+        /// <summary>The colour a slope's markers show (for tests); null without markers.</summary>
+        public Mogul.Simulation.Economy.ResortValue.PisteColour? ColourShown(int slopeId) =>
+            _sets.TryGetValue(slopeId, out var set) ? set.PisteColour : (Mogul.Simulation.Economy.ResortValue.PisteColour?)null;
+
         /// <summary>Removes a slope's markers (slope demolition calls this through SlopeNetworkView.Remove).</summary>
         public void Remove(int slopeId)
         {

@@ -145,12 +145,18 @@ namespace Mogul.Simulation.Saving
         public ViewSnapshot View = new ViewSnapshot();
     }
 
-    /// <summary>A slope zone: centre and diameter (format 9).</summary>
+    /// <summary>A slope zone: centre and diameter (format 9), and the host of a junction zone (format 43).</summary>
     public sealed class SlopeZoneSnapshot
     {
         public int Id;
         public Vec2 Centre = new Vec2();
         public float Diameter;
+
+        /// <summary>The slope a junction zone lies on; 0 (or absent, before format 43) for an ordinary zone (game-play-slope-merging).</summary>
+        public int HostSlopeId;
+
+        /// <summary>Metres along the host's run, from its official start, of a junction zone.</summary>
+        public float HostDistance;
     }
 
     /// <summary>A slope: its zones, control points (start, bends, end), width and the colour it had when saved (format 9).</summary>

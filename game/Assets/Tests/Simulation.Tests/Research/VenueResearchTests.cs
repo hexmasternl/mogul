@@ -43,8 +43,11 @@ namespace Mogul.Tests.Research
             var fine = tree.Find(FineDining);
             Assert.IsNotNull(regional);
             Assert.IsNotNull(fine);
-            Assert.AreEqual(1.5, regional.CostMonths, 1e-9);
-            Assert.AreEqual(3.0, fine.CostMonths, 1e-9);
+            // game-research-cost-tiers D3: Regional cuisine is Medium (1 month), Fine dining Large (2 months).
+            Assert.AreEqual(1.0, regional.CostMonths, 1e-9);
+            Assert.AreEqual(2.0, fine.CostMonths, 1e-9);
+            Assert.AreEqual(ResearchNodeSize.Medium, regional.Size);
+            Assert.AreEqual(ResearchNodeSize.Large, fine.Size);
             CollectionAssert.AreEqual(new[] { "research.hospitality.village-dining" }, regional.Prerequisites);
             CollectionAssert.AreEqual(new[] { RegionalCuisine }, fine.Prerequisites);
         }
@@ -60,11 +63,12 @@ namespace Mogul.Tests.Research
         }
 
         [Test]
-        public void TripleChairlift_IsStillTheCheapestNonPlannedNode()
+        public void TripleChairlift_IsStillTheCheapestNonPlannedMajorNode()
         {
+            // game-research-cost-tiers D2: the venue nodes are Small/Medium/Large and may cost less.
             var tree = FromDisk();
             var triple = tree.Find(ResearchCatalogue.TripleChairLiftId);
-            foreach (var n in tree.Nodes.Where(n => !n.Planned && n != triple))
+            foreach (var n in tree.Nodes.Where(n => !n.Planned && n != triple && n.Size == ResearchNodeSize.Major))
             {
                 Assert.Greater(n.Points, triple.Points, n.Id);
             }
