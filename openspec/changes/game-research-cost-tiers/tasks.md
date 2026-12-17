@@ -2,7 +2,7 @@
 
 ## 0. Dependency
 
-- [ ] 0.1 Check that `game-play-food-drink-catalogue-expansion` is archived, so `openspec/specs/research-tree/spec.md` holds the Regional cuisine and Fine dining nodes that this delta's "Shipped tree content" is written against. If it is not, archive it first. Verify by finding `research.hospitality.fine-dining` in `openspec/specs/research-tree/spec.md` on `development`.
+- [x] 0.1 Check that `game-play-food-drink-catalogue-expansion` is archived, so `openspec/specs/research-tree/spec.md` holds the Regional cuisine and Fine dining nodes that this delta's "Shipped tree content" is written against. If it is not, archive it first. Verify by finding `research.hospitality.fine-dining` in `openspec/specs/research-tree/spec.md` on `development`.
 
 ## 1. Sizes in the tree file
 
