@@ -269,7 +269,7 @@ Orange is reserved for instructors and red for workers, so the two never get mix
 
 **Look.** Ski rentals and sports shops are bright, commercial ground floors in village buildings: wide display windows with skis and jackets visible behind the glass (a texture on a recessed plane), a brand-neutral name board, ski racks and a boot-drying sign outside. The slope-side versions are compact timber cabins with a counter window and racks of rental skis.
 
-**Must have at LOD0:** display windows with depth and a lit interior texture, racks with skis and boards outside, a name board, an awning on village shops.
+**Must have at LOD0:** display windows with depth and a bright interior display behind the glass (daytime only: shops stay dark at night, §6.1), racks with skis and boards outside, a name board, an awning on village shops.
 
 ### 7.8 Guest amenities (pass office, lockers, toilets)
 
@@ -329,7 +329,9 @@ Everything needed to rebuild the approved pilots and to bring the rest of the ca
 ### 8.1 Pipeline, in order
 
 1. **Build the mesh with the shared kit** (§8.2): every face carries a *tag* of two parts, a palette swatch (`mb.SWATCHES`, e.g. `timber-dark`) and a detail kind (§8.3, e.g. `planks_h`).
-2. **Finish** the mesh: write UV set 0 `UVMap` (every corner of a face on the centre of its swatch, `mb.swatch_uv`), UV set 1 `Detail` (planar, in metres, projected along the face normal's dominant axis: X–Y for floors and roofs, X–Z for front and back faces, Y–Z for side faces) and a corner colour attribute `AO` (byte colour, white to start). One material per detail kind used, never one per object.
+2. **Finish** the mesh: write UV set 0 `UVMap` (every corner of a face on the centre of its swatch, `mb.swatch_uv`), UV set 1 `Detail` (planar, in metres, projected along the face normal's dominant axis: X–Y for floors and roofs, X–Z for front and back faces, Y–Z for side faces) and a corner colour attribute `AO` (byte colour, white to start). In the Blender pilot each detail kind was its own material; in the game the kind travels in the vertex colour and all kinds share one material (below).
+
+   **Channel layout in the game** (game-art-detail-foundation): UV0 palette swatch, UV1 `Detail` in metres, UV2 and up the night data (window seed, light-part kind and warmth, pane position; owned by game-art-detail-night-look), vertex colour R = baked AO and G = detail kind index. Today's night-light window seed moves from UV1 to UV2 when a model is converted.
 3. **Split the snow** into its own object (`<Name>_SnowCap_LODn` for buildings), so snow levels can switch it on and off.
 4. **Bake the ambient occlusion** into `AO` (§8.4), the body without the snow cap and the cap with the body under it.
 5. **Report** the triangles per object and LOD against §5, and **render the review set** (§8.10).
