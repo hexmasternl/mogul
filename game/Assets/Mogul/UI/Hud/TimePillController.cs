@@ -24,9 +24,8 @@ namespace Mogul.UI.Hud
         public TimePillController(VisualElement pill)
         {
             Root = pill;
-            Text = new HudLabel(pill.Q<Label>("time-text"));
+            Text = HudLabel.Reserving(pill.Q<Label>("time-text"), WidestText);
             Icon = pill.Q("time-icon");
-            Text.Label.RegisterCallback<GeometryChangedEvent>(_ => ReserveWidth());
         }
 
         public VisualElement Root { get; }
@@ -58,22 +57,6 @@ namespace Mogul.UI.Hud
             ShowsSun = sunUp;
             Icon.EnableInClassList(SunClass, sunUp);
             Icon.EnableInClassList(MoonClass, !sunUp);
-        }
-
-        private void ReserveWidth()
-        {
-            var label = Text.Label;
-            var size = label.MeasureTextSize(WidestText, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
-            if (float.IsNaN(size.x) || size.x <= 0f)
-            {
-                return;
-            }
-
-            var width = UnityEngine.Mathf.Ceil(size.x);
-            if (!UnityEngine.Mathf.Approximately(label.resolvedStyle.minWidth.value, width))
-            {
-                label.style.minWidth = width;
-            }
         }
     }
 }
