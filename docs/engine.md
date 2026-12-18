@@ -473,19 +473,39 @@ Writing and syncing all four tiles in one frame cost 10–14 ms, which is over t
 
 ### Night lights
 
-Lit windows after dark (game-play-building-night-lights) are emissive: the shared `Mogul/Palette` shader adds `gold` on glazing tagged with a window seed in the second UV set (`TEXCOORD1`), and `Mogul/BuildingImpostor` adds it on the impostor window masks. The building's light class and seed sit in the renderer user value, set once when it is spawned; `NightLightPresenter` sets three shader globals per frame (sun elevation, game hour, on). No real-time lights, no material instances, no per-building work per frame. `NightLightVillageTests` renders 200 lit apartments under the daylight and night-light presenters on the shared `ModelVillageBenchmark` harness and writes the numbers to `Builds/TestResults/night-lights-village.txt` and the pictures to `Builds/Review/night-lights/`. Measured in the editor in batch mode, December 2026:
+Lit windows after dark (game-play-building-night-lights, with the look of game-art-detail-night-look) are emissive and decided per fragment in the shared shaders: `Mogul/Palette`, `Mogul/PaletteDetail` (both through `MogulNightLights.hlsl`) and `Mogul/BuildingImpostor` (the impostor window masks). The building's light class and seed sit in the renderer user value, set once when it is spawned; `NightLightPresenter` sets three shader globals per frame (sun elevation, game hour, on) and, only when the settings change, the look globals (`NightLightGlobals.PushLook`: warm and neutral window colours, the parts vector, the interior atlas). No real-time lights, no material instances, no property blocks, no extra pass, no per-building work per frame. Without the presenter (previews, thumbnails, the gallery, the editor) and on class None nothing lights.
 
-| Time | Sun | Real-time lights | Draw calls | Lit-window pixels (1280 × 720) |
-| --- | --- | --- | --- | --- |
-| 12:00, 21 December | 20.3° | 1 | 1287 | 0 |
-| 17:30, 21 December | −7.3° | 1 | 535 | 8916 |
-| 20:30, 1 November | −33.7° | 1 | 535 | 8916 |
-| 01:00, 2 November | −56.9° | 1 | 535 | 2508 |
-| 20:30 with the lights forced off | −33.7° | 1 | 535 | — |
+**Channels.** Every lit part of a model carries `NightLight` (x = the part's seed in (0, 1], y = kind + 0.5 + warmth lean) and `NightPane` (u, v across the pane or pool disc, 0.5, 0.5 at its centre). `mogul_blender.export_fbx` appends them after the existing UV sets, so:
 
-Night draws fewer calls than noon only because the sun stops casting shadows after dark; lit and unlit frames at 20:30 draw the same. The presenter update costs well under a microsecond with 0 or 200 lit buildings (`NightLightPresenterTests`). Over a night fast-forward each window only fades out, by at most 0.21 per 30-second step (`NightLightRulesTests`).
+| Model | `NightLight` | `NightPane` |
+| --- | --- | --- |
+| Converted (`Mogul/PaletteDetail`; UV1 is `Detail`) | UV2, `TEXCOORD2` | UV3, `TEXCOORD3` |
+| Unconverted (`Mogul/Palette`) | UV1, `TEXCOORD1` | UV2 (pane centre only) |
 
-**Channel note.** Unconverted models (on `Mogul/Palette`) carry the window seed in the second UV set (`TEXCOORD1`). Converted models (on `Mogul/PaletteDetail`, see [Detail material](#detail-material)) need that set for the detail coordinates, so their night data moves up one: the window seed sits in the third UV set (`TEXCOORD2`), and any later night data in the sets after it. Each shader reads one fixed channel, so a model is never read with the other layout; a converted face without a seed never glows (`DetailNightLightTests`).
+Older unconverted exports carry `(seed, 0)` on their glazing; the shader reads that as a window with no lean, so they were not re-exported. The detail kit writes the night data as face attributes (`mogul_night`, `mogul_night_seed`): `dk.window` and `dk.door` tag their glass, `dk.lantern` its lit glass (every LOD, returns the seed), `dk.light_pool` adds the pool disc (LOD0) and `dk.night(bm, faces, kind, seed)` tags anything else. The export derives each part's pane from its extent and takes the model's lean (`export_fbx(..., night_lean=mb.NIGHT_LEAN[...])`).
+
+**Kinds** (`NightPartKind`, mirrored by `NightLightRules`; `NightLightShaderParityTests` compares the GPU):
+
+| Kind | Part | Level | Emission |
+| --- | --- | --- | --- |
+| 1 window | glazing | the window rule (switch band, accommodation share, venue closing) | warm-to-neutral colour (2,700–3,500 K, seeded, plus the model lean: −0.3 Luxurious and venues, +0.3 hostels) × brightness 80–100 % × pane falloff × interior cell (converted models; not on the Low tier) |
+| 2 entrance / facade | lanterns, canopy lamps, name boards, string lights | accommodation: on with its first window, all night; venues: until closing | warm colour at 100 %, `EntranceIntensity` |
+| 3 light pool | flat disc 2 cm above the ground snow, snow albedo, the lantern's seed | as its lantern | warm × `PoolStrength` × (1 − r²)², faded out between 30 and 48 m from the camera, before the apartments' LOD0 → LOD1 switch |
+| 4 neon | neon strips | valley dancings only, as kind 2 | the part's own swatch colour |
+
+The impostor mask bake keeps kind 1 only. **Interior atlas:** `Content/Textures/InteriorAtlas.png`, 512 × 512, 4 × 2 cells of 128 × 256, generated by `art/blender/interior_atlas.py` (rooms in the top row: curtains, ceiling lamp over a table, picture, shelf with lamp; busy cells below: bar, silhouettes, crowded table, and the dance floor only on dancings), imported linear and clamped (`InteriorAtlasImport`), sampled with the mip capped at 4 so cells don't bleed, and referenced by `NightLightSettings`.
+
+`NightLightVillageTests` renders 200 lit converted apartments under the daylight and night-light presenters on the shared `ModelVillageBenchmark` harness and writes the numbers to `Builds/TestResults/night-lights-village.txt` and the pictures to `Builds/Review/night-lights/`. Measured in the editor in batch mode, December 2026 (RTX 1000 Ada laptop, Medium; GPU time is noisy):
+
+| Time | Sun | Real-time lights | Draw calls | Set-pass | GPU-synced ms | Lit pixels (1280 × 720) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12:00, 21 December | 20.3° | 1 | 1287 | 19 | 14.77 | 3 |
+| 17:30, 21 December | −7.3° | 1 | 535 | 15 | 8.26 | 5567 |
+| 20:30, 1 November | −33.7° | 1 | 535 | 15 | 5.65 | 5567 |
+| 01:00, 2 November | −56.9° | 1 | 535 | 15 | 7.30 | 1457 |
+| 20:30 with the lights forced off | −33.7° | 1 | 535 | 15 | 6.07 | 0 |
+
+Night draws fewer calls than noon only because the sun stops casting shadows after dark; lit and unlit frames at 20:30 draw the same calls, and the night look costs no measurable GPU time at 20:30. The presenter update costs well under a microsecond with 0 or 200 lit buildings (`NightLightPresenterTests`). Over a night fast-forward each window only fades out, by at most 0.21 per 30-second step (`NightLightRulesTests`). The night review renders of the converted apartments are `docs/look-and-feel/apartment_night_*.png` (`ApartmentNightReviewRenders`, Slow).
 
 ### Detail material
 
@@ -497,7 +517,7 @@ Channel layout of a converted mesh (design D1):
 | --- | --- | --- |
 | UV set 0 (`TEXCOORD0`, `UVMap`) | Palette swatch, as before | `finish` |
 | UV set 1 (`TEXCOORD1`, `Detail`) | Detail coordinates in metres, planar on the face's dominant axis | `finish` (`detail_uv`) |
-| UV set 2 (`TEXCOORD2`, `NightLight`) and up | Night data: `.x` is the window seed of glazing (0 = never lit) | `tag_glazing` |
+| UV set 2 (`TEXCOORD2`, `NightLight`) and UV set 3 (`TEXCOORD3`, `NightPane`) | Night data: `.x` the part seed (0 = never lit), `.y` kind + 0.5 + warmth lean; the pane (u, v) of windows and light pools ([Night lights](#night-lights)) | `tag_glazing` from the kit's night face attributes |
 | Vertex colour `AO`, R | Baked ambient occlusion, linear float (1 = open) | `bake_ao` |
 | Vertex colour `AO`, G | Detail kind, `kind / 255` (0 = plain, 9 = snow; 16 and up read as plain) | `finish` |
 

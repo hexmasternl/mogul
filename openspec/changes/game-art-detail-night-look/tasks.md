@@ -31,4 +31,4 @@
 - [x] 5.2 Debug override On/Off also covers entrance lights, pools and neon, with a test
 - [x] 5.3 Re-run `NightLightVillageTests` with 200 converted apartments at 12:00, 17:30, 20:30, 01:00 and forced off: no real-time lights added, the same draw calls lit and unlit, presenter cost independent of the count; add GPU time at 20:30
 - [x] 5.4 Make the night review renders of the converted apartments (look-and-feel §8.10: 21:00, game camera 150 m and close, unlit thumbnail) under `docs/look-and-feel/`
-- [ ] 5.5 Update docs/engine.md "Night lights" (channels, kinds, atlas, new measurements) and resolve the interior atlas question in look-and-feel §10
+- [x] 5.5 Update docs/engine.md "Night lights" (channels, kinds, atlas, new measurements) and resolve the interior atlas question in look-and-feel §10
