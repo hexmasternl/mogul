@@ -13,7 +13,7 @@
 - [x] 2.6 Props from the shared kit on LOD0 (ski rack with skis and poles, bench, sledge, firewood stack, wheelie bins; at least three per design, within 1.5 m of the walls)
 - [x] 2.7 Heavy snow in the snow cap objects: roof cap with drooping uneven lip, snow rolls on rails, sills, flower boxes and chimney cap, icicles, banks with gaps at doors and steps (§8.5); LOD1 cap as one loft with 3-point rolls
 - [x] 2.8 LOD1 per §8.6 (outline, recessed windows with sills, posts and beams, flat railings, roof slab with fascia; no props, bevels or grid)
-- [ ] 2.9 Finish and AO bake for every design and LOD through the foundation's pipeline
+- [x] 2.9 Finish and AO bake for every design and LOD through the foundation's pipeline
 
 ## 3. Calibrate and convert
 
