@@ -34,7 +34,7 @@ namespace Mogul.UI.Hud
         public MoneyPillController(VisualElement pill)
         {
             Root = pill;
-            Value = new HudLabel(pill.Q<Label>("money-value"));
+            Value = HudLabel.Reserving(pill.Q<Label>("money-value"), HudFormat.TalerTemplate);
             Warning = pill.Q("money-warning");
         }
 

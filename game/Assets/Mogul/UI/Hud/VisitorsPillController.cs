@@ -13,8 +13,8 @@ namespace Mogul.UI.Hud
         public VisitorsPillController(VisualElement pill)
         {
             Root = pill;
-            Resort = new HudLabel(pill.Q<Label>("visitors-resort"));
-            Slopes = new HudLabel(pill.Q<Label>("visitors-slopes"));
+            Resort = HudLabel.Reserving(pill.Q<Label>("visitors-resort"), HudFormat.CountTemplate);
+            Slopes = HudLabel.Reserving(pill.Q<Label>("visitors-slopes"), HudFormat.CountTemplate);
         }
 
         public VisualElement Root { get; }
