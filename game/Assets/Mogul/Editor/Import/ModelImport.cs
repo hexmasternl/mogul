@@ -37,6 +37,63 @@ namespace Mogul.Editor.Import
         public const string DetailMaterialPath = MaterialsFolder + DetailMaterialName + ".mat";
         public const string DetailShaderName = "Mogul/PaletteDetail";
 
+        /// <summary>The Blender review materials of converted models: <c>MogulDetail_&lt;kind&gt;</c> (mogul_blender.detail_material).</summary>
+        public const string BlenderDetailMaterialPrefix = "MogulDetail_";
+
+        /// <summary>Kinds Blender knows that have no atlas slice of their own (mogul_blender.EXTRA_KINDS); rendered plain.</summary>
+        public static readonly string[] BlenderOnlyKinds = { "ice", "lit" };
+
+        /// <summary>Every kind whose <c>MogulDetail_&lt;kind&gt;</c> material remaps to the detail material.</summary>
+        public static string[] DetailKindNames()
+        {
+            var table = AssetDatabase.LoadAssetAtPath<Presentation.Detail.DetailKinds>(DetailAtlasImport.KindsAssetPath);
+            var names = new System.Collections.Generic.List<string>(BlenderOnlyKinds);
+            if (table != null)
+            {
+                foreach (var e in table.Entries)
+                {
+                    names.Add(e.Name);
+                }
+            }
+
+            return names.ToArray();
+        }
+
+        /// <summary>
+        /// True when the FBX file names a detail material (a converted model): the material names are stored as plain
+        /// text in the binary FBX, so this is known before the import starts.
+        /// </summary>
+        public static bool UsesDetailMaterials(string path)
+        {
+            if (!System.IO.File.Exists(path))
+            {
+                return false;
+            }
+
+            var bytes = System.IO.File.ReadAllBytes(path);
+            return Contains(bytes, BlenderDetailMaterialPrefix) || Contains(bytes, Buildings.BuildingContent.BlenderRoofDetailMaterial);
+        }
+
+        private static bool Contains(byte[] bytes, string text)
+        {
+            var pattern = System.Text.Encoding.ASCII.GetBytes(text);
+            for (var i = 0; i <= bytes.Length - pattern.Length; i++)
+            {
+                var j = 0;
+                while (j < pattern.Length && bytes[i + j] == pattern[j])
+                {
+                    j++;
+                }
+
+                if (j == pattern.Length)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// The model of a visitor character, named from its catalogue id: <c>visitor.female.ski.01</c> is
         /// <c>Visitor_female_ski_01.fbx</c> (rig plus the <c>_LOD0</c>, <c>_LOD1</c> and <c>_LOD2</c> skinned meshes).
@@ -163,6 +220,31 @@ namespace Mogul.Editor.Import
             if (cover != null)
             {
                 model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), CoverMaterialName), cover);
+            }
+
+            // Converted models (game-art-detail-foundation 3.4): every MogulDetail_<kind> review material is the one
+            // shared detail material, MogulDetailRoof the Moderate detail roof. The shader builds its tangent frame
+            // from the face normal, so such models import without tangents; UV sets and vertex colours are kept.
+            // Only converted models get these remaps, so unconverted models' import settings stay byte for byte.
+            if (UsesDetailMaterials(assetPath))
+            {
+                var detail = AssetDatabase.LoadAssetAtPath<Material>(DetailMaterialPath);
+                if (detail != null)
+                {
+                    foreach (var kind in DetailKindNames())
+                    {
+                        model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), BlenderDetailMaterialPrefix + kind), detail);
+                    }
+                }
+
+                var detailRoof = AssetDatabase.LoadAssetAtPath<Material>(
+                    Buildings.BuildingContent.RoofDetailMaterialPath(Simulation.Snow.BuildingSnowLevel.Moderate));
+                if (detailRoof != null)
+                {
+                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Buildings.BuildingContent.BlenderRoofDetailMaterial), detailRoof);
+                }
+
+                model.importTangents = ModelImporterTangents.None;
             }
 
             // Apartment and hotel roofs import as the shared Moderate roof material; the building views swap the
