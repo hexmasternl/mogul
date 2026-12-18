@@ -306,5 +306,121 @@ namespace Mogul.Tests.Lighting
 
             Assert.That(NightLightRules.Decode(0.25f, 0f, out _), Is.EqualTo(NightPartKind.Window), "an old export's glazing");
             Assert.That(NightLightRules.Decode(0f, 2.5f, out _), Is.EqualTo(NightPartKind.None), "no seed, never lit");
+        }
+
+        // --- game-art-detail-night-look 3.1-3.5: entrance lights, neon and light pools --------------------------
+
+        private static float Part(NightPartKind kind, NightLightClass c, uint building, DateTime local) =>
+            NightLightRules.PartLevel(kind, c, building, 0.4321f, Sun(local), Hours(local));
+
+        [Test]
+        public void Entrance_AccommodationStaysLitAllNightWhileOnlyAFifthOfTheWindowsAre()
+        {
+            var night = new DateTime(2026, 12, 2, 1, 0, 0);
+            foreach (var b in Buildings)
+            {
+                Assert.That(Part(NightPartKind.Entrance, NightLightClass.Accommodation, b, night), Is.EqualTo(1f));
+                Assert.That(Part(NightPartKind.Pool, NightLightClass.Accommodation, b, night), Is.EqualTo(1f), "the pool follows its lantern");
+            }
+
+            Assert.That(LitShare(NightLightClass.Accommodation, Buildings[0], night), Is.EqualTo(0.2f).Within(0.08f));
+        }
+
+        [Test]
+        public void Entrance_AccommodationComesOnWithTheFirstWindow()
+        {
+            var day = new DateTime(2026, 12, 1, 0, 0, 0);
+            foreach (var b in Buildings.Take(10))
+            {
+                for (var m = 15 * 60; m < 19 * 60; m++)
+                {
+                    var t = day.AddMinutes(m);
+                    var firstWindow = Windows.Max(w => Level(NightLightClass.Accommodation, b, w, t));
+                    var entrance = Part(NightPartKind.Entrance, NightLightClass.Accommodation, b, t);
+                    Assert.That(entrance, Is.GreaterThanOrEqualTo(firstWindow - 1e-4f), $"{t:HH:mm}: the lantern is never later than the first window");
+                    if (entrance > 0f)
+                    {
+                        Assert.That(entrance, Is.LessThanOrEqualTo(NightLightRules.Darkness(NightLightRules.BuildingSwitchElevation(b, NightLightTuning.Default)
+                            + NightLightRules.WindowSpreadDeg, Sun(t), NightLightTuning.Default) + 1e-4f));
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void Entrance_VillagePubIsLitAt22AndDarkAt2330()
+        {
+            var pub = NightLightClass.ValleyVenue;
+            foreach (var b in Buildings)
+            {
+                Assert.That(Part(NightPartKind.Entrance, pub, b, new DateTime(2026, 12, 1, 22, 0, 0)), Is.EqualTo(1f));
+                Assert.That(Part(NightPartKind.Entrance, pub, b, new DateTime(2026, 12, 1, 23, 30, 0)), Is.EqualTo(0f));
+                Assert.That(Part(NightPartKind.Pool, pub, b, new DateTime(2026, 12, 1, 23, 30, 0)), Is.EqualTo(0f));
+            }
+        }
+
+        [Test]
+        public void Neon_OnlyOnValleyDancingsWhileOpenAfterDark()
+        {
+            var night = new DateTime(2026, 12, 2, 1, 0, 0);
+            var noon = new DateTime(2026, 12, 1, 12, 0, 0);
+            foreach (var b in Buildings)
+            {
+                Assert.That(Part(NightPartKind.Neon, NightLightClass.ValleyDancing, b, night), Is.EqualTo(1f), "a nightclub at 01:00");
+                Assert.That(Part(NightPartKind.Neon, NightLightClass.ValleyDancing, b, noon), Is.EqualTo(0f), "a nightclub at 12:00");
+                Assert.That(Part(NightPartKind.Neon, NightLightClass.ValleyDancing, b, new DateTime(2026, 12, 2, 3, 31, 0)), Is.EqualTo(0f), "closed");
+                foreach (var c in new[] { NightLightClass.Accommodation, NightLightClass.ValleyVenue, NightLightClass.MountainVenue, NightLightClass.None })
+                {
+                    Assert.That(Part(NightPartKind.Neon, c, b, night), Is.EqualTo(0f), c.ToString());
+                }
+            }
+        }
+
+        [Test]
+        public void Pool_FallsOffFromTheCentreToNothingAtTheRim()
+        {
+            Assert.That(NightLightRules.PoolFalloff(0.5f, 0.5f), Is.EqualTo(1f));
+            Assert.That(NightLightRules.PoolFalloff(1f, 0.5f), Is.EqualTo(0f));
+            Assert.That(NightLightRules.PoolFalloff(0.5f, 0f), Is.EqualTo(0f));
+            Assert.That(NightLightRules.PoolFalloff(0.75f, 0.5f), Is.EqualTo(0.5625f).Within(1e-5f));
+            var previous = 1f;
+            for (var u = 0.5f; u <= 1f; u += 0.05f)
+            {
+                var k = NightLightRules.PoolFalloff(u, 0.5f);
+                Assert.That(k, Is.LessThanOrEqualTo(previous + 1e-6f), "monotonic towards the rim");
+                previous = k;
+            }
+        }
+
+        [Test]
+        public void ClassNone_LightsNoPartAtAnyTime()
+        {
+            foreach (var hour in new[] { 12, 17, 20, 23 })
+            {
+                var t = new DateTime(2026, 12, 1, hour, 30, 0);
+                foreach (NightPartKind kind in Enum.GetValues(typeof(NightPartKind)))
+                {
+                    Assert.That(Part(kind, NightLightClass.None, Buildings[0], t), Is.EqualTo(0f), $"{kind} at {hour}:30");
+                }
+            }
+
+            var night = new DateTime(2026, 12, 2, 1, 0, 0);
+            foreach (var c in LitClasses)
+            {
+                Assert.That(Part(NightPartKind.None, c, Buildings[0], night), Is.EqualTo(0f), $"{c}: kind None");
+            }
+        }
+
+        [Test]
+        public void Entrance_NothingLitAtNoon()
+        {
+            var noon = new DateTime(2026, 12, 1, 12, 0, 0);
+            foreach (var c in LitClasses)
+            {
+                foreach (var kind in new[] { NightPartKind.Entrance, NightPartKind.Pool, NightPartKind.Neon })
+                {
+                    Assert.That(Buildings.All(b => Part(kind, c, b, noon) == 0f), $"{c} {kind}");
+                }
+            }
         }    }
 }
