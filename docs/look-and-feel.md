@@ -516,7 +516,18 @@ Every converted model gets these renders and a report, made by its script:
 
 Two pilots tested the level before the rest of the catalogue follows. Both were approved as the target look: "realistic, but not hyper-realistic, and no cartoon elements".
 
-**Medium Regular apartment.** Built with §8.2–8.6 next to the current model and compared at 40, 150 and 350 m. Findings: the extra detail shows at 40 m and when tilting; at 150 m the difference is modest but the snow and roof read as real; Heavy snow profits most. 11,587 / 1,290 triangles against 2,332 / 372 today. The 200-copy frame-time test in Unity is still to do, with the conversion itself.
+**Medium Regular apartment.** Built with §8.2–8.6 next to the current model and compared at 40, 150 and 350 m. Findings: the extra detail shows at 40 m and when tilting; at 150 m the difference is modest but the snow and roof read as real; Heavy snow profits most. 11,587 / 1,290 triangles against 2,332 / 372 before.
+
+**Apartment conversion (measured 2026-12-18).** All 8 apartments are converted (game-art-detail-apartments), built from the shared parts in `art/blender/buildings/building_parts.py`. Triangles LOD0 / LOD1 in the game:
+
+| Design | Regular | Luxurious | Budget LOD0 |
+| --- | --- | --- | --- |
+| Small | 9,586 / 744 | 9,698 / 938 | 10,000 |
+| Medium | 11,272 / 974 | 11,906 / 1,200 | 12,000 |
+| Double | 15,098 / 1,500 | 15,712 / 1,770 | 16,000 |
+| Large | 21,674 / 2,422 | 21,894 / 2,610 | 22,000 |
+
+Before: 1,672–7,368 / 300–904. The 200-copy village (`NightLightVillageTests`, 1280 × 720, Medium, laptop RTX 1000 Ada) keeps the same draw and set-pass calls (1,287 / 19 at noon, 535 / 15 at night, one shared detail material); CPU render 1.20 → 1.12 ms at noon, GPU 1.70 → 2.16 ms at noon and 1.38 → 1.39 ms at 20:30. Far inside the frame budget, so the LOD0 switch distance is unchanged.
 
 **Visitors and staff.** The 20 designs rebuilt with §8.8, posed with the game's own clips, each next to the current figure in the same colours, plus random looks, a crowd and the three staff uniforms. Findings: at 40 m the crowd reads as different people in real clothing, the separate yoke, collar, mittens, headwear and gear show at true pixel size, and instructors, workers and medics stand out at a glance.
 
