@@ -157,7 +157,7 @@ namespace Mogul.Tests.Hud
             Assert.AreEqual(1, session.Mechanics.Count);
             Assert.AreEqual(1, panel.RowCount);
             Assert.IsTrue(panel.HireButton.ClassListContains("details-panel__wide-button"));
-            Assert.IsTrue(panel.DismissOf(session.Mechanics.All[0].Id).ClassListContains("staff__button"), "a 48 px hit target");
+            Assert.IsTrue(panel.DismissOf(session.Mechanics.All[0].Id).ClassListContains("details-panel__control"), "a 48 px hit target");
 
             Tap(panel.CloseButton);
             Assert.IsFalse(panel.IsOpen);

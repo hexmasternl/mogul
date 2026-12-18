@@ -58,7 +58,7 @@
 .lift-passes__today {
     margin: 0 0 var(--space-2) 0;
     padding: 0;
-    -unity-font-style: bold;
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset"); /* Barlow 600, like the details values */
 }
 
 .lift-passes__rows {
@@ -67,6 +67,7 @@
 
 .lift-passes__row {
     flex-direction: row;
+    justify-content: flex-start;
     align-items: center;
     min-height: var(--size-hit-target);
     margin-bottom: var(--space-2);
@@ -76,7 +77,7 @@
     width: 120px;
     margin: 0;
     padding: 0;
-    -unity-font-style: bold;
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset"); /* Barlow 600, like the details values */
 }
 
 .lift-passes__period-text {
@@ -89,10 +90,8 @@
 }
 
 .lift-passes__step {
-    width: var(--size-hit-target);
-    min-width: var(--size-hit-target);
-    height: var(--size-hit-target);
-    min-height: var(--size-hit-target);
+    width: 48px; /* with details-panel__control: 48, not 44, against pixel snapping */
+    height: 48px;
     margin: 0;
     padding: 0;
     font-size: 20px;
@@ -125,5 +124,5 @@
 .lift-passes__today-price {
     margin: 0;
     padding: 0;
-    -unity-font-style: bold;
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset"); /* Barlow 600, like the details values */
 }
