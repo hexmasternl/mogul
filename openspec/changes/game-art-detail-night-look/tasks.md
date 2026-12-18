@@ -8,7 +8,7 @@
 ## 2. Interior atlas and window variation
 
 - [x] 2.1 Write the interior atlas generator under `art/blender/` (8 cells, 4 × 2, 512 × 512, D2) and import `InteriorAtlas` with cell-safe mipmaps
-- [ ] 2.2 Bind the atlas and the warm/neutral colours globally from `NightLightPresenter` / `NightLightSettings` (D2, D3)
+- [x] 2.2 Bind the atlas and the warm/neutral colours globally from `NightLightPresenter` / `NightLightSettings` (D2, D3)
 - [ ] 2.3 Shader: cell from the seed (rooms for accommodation, busy for venues), centre falloff from `NightPane`, sampled only in the lit branch
 - [ ] 2.4 Shader: warmth (2,700–3,500 K with the model's lean) and brightness (80–100 %) from the seed; mirror them in `NightLightRules` and extend `NightLightRulesTests` for determinism and ranges
 
