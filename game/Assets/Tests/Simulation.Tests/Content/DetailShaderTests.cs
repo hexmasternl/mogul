@@ -2,7 +2,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Mogul.Editor.Buildings;
 using Mogul.Editor.Import;
+using Mogul.Simulation.Snow;
 using Mogul.Presentation.Detail;
 using NUnit.Framework;
 using UnityEditor;
@@ -21,7 +23,7 @@ namespace Mogul.Tests.Content
     {
         public const string DetailHlslPath = "Assets/Mogul/Presentation/Shaders/MogulDetail.hlsl";
 
-        private static readonly string[] Shaders = { ModelImport.DetailShaderName };
+        private static readonly string[] Shaders = { ModelImport.DetailShaderName, BuildingContent.RoofDetailShader };
 
         private static Shader Find(string name)
         {
@@ -80,6 +82,22 @@ namespace Mogul.Tests.Content
             Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Texture2DArray>(DetailAtlasImport.TintPath), material.GetTexture("_DetailMap"));
             Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Texture2DArray>(DetailAtlasImport.NormalPath), material.GetTexture("_DetailNormalMap"));
             Assert.IsEmpty(material.shaderKeywords, "no material keywords: the quality tier switches a global keyword");
+        }
+
+        [Test]
+        public void RoofDetailMaterials_OnePerSnowLevel_FixedMode([Values] BuildingSnowLevel level)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(BuildingContent.RoofDetailMaterialPath(level));
+            Assert.IsNotNull(material, BuildingContent.RoofDetailMaterialPath(level));
+            Assert.AreEqual(BuildingContent.RoofDetailShader, material.shader.name);
+            Assert.IsTrue(material.IsKeywordEnabled(BuildingContent.FixedKeyword), "fixed snow mode");
+            Assert.AreEqual(BuildingContent.Coverage(level), material.GetFloat("_FixedCoverage"), 1e-5f);
+            Assert.IsTrue(material.enableInstancing, "instanced");
+            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Texture2DArray>(DetailAtlasImport.TintPath), material.GetTexture("_DetailMap"));
+            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Texture2DArray>(DetailAtlasImport.NormalPath), material.GetTexture("_DetailNormalMap"));
+            Assert.AreSame(material, BuildingContent.LoadRoofMaterialsFor(material)[(int)level], "the views swap within the detail set");
+            var plain = AssetDatabase.LoadAssetAtPath<Material>(BuildingContent.RoofMaterialPath(level));
+            Assert.AreSame(plain, BuildingContent.LoadRoofMaterialsFor(plain)[(int)level], "unconverted roofs keep the plain set");
         }
 
         [TestCaseSource(nameof(Shaders))]
