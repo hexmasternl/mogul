@@ -84,7 +84,11 @@ namespace Mogul.Tests.Content
                     }
                     else
                     {
-                        Assert.AreEqual(0f, night[i].x, $"{filter.name}: no seed off the glazing");
+                        // Off the glazing only the lantern glass (kind 2) and its light pool (kind 3) carry a seed
+                        // (game-art-detail-night-look 4.1).
+                        var kind = Mogul.Simulation.Lighting.NightLightRules.Decode(night[i].x, night[i].y, out _);
+                        Assert.That(kind != Mogul.Simulation.Lighting.NightPartKind.Window && kind != Mogul.Simulation.Lighting.NightPartKind.Neon,
+                            $"{filter.name}: no window seed off the glazing ({kind})");
                     }
                 }
 

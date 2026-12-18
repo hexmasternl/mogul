@@ -457,7 +457,7 @@ def lantern(bm, side, pos, a, z=2.15, body=("graphite", "metal"), lit=("lit-warm
     return seed
 
 
-def light_pool(bm, centre, radius, seed, segments=14, lift=0.02, tag=("snow", "plain"), lod=0):
+def light_pool(bm, centre, radius, seed, segments=12, lift=0.02, tag=("snow", "plain"), lod=0):
     """The light pool under a lamp (game-art-detail-night-look D5): a flat disc of `segments` (12-16) triangles
     `lift` above the ground snow at `centre`, `radius` 1.25 m under a lantern, 2 m under a canopy, on the snow swatch
     (invisible by day) and carrying the lamp's `seed`, so it fades with it. LOD0 only (the shader fades it out before

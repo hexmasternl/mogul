@@ -22,7 +22,7 @@
 
 ## 4. Apartments
 
-- [ ] 4.1 Re-export the converted apartments (#153) with full night tags: windows with pane coordinates, entrance lantern, light pool (LOD0), lantern glass on LOD1
+- [x] 4.1 Re-export the converted apartments (#153) with full night tags: windows with pane coordinates, entrance lantern, light pool (LOD0), lantern glass on LOD1
 - [ ] 4.2 Check that the modelled snow (cap, rolls, banks, icicles) uses the terrain's snow shading at night, with no extra colour (D6)
 
 ## 5. Previews, debug and verification

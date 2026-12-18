@@ -4,6 +4,7 @@ using Mogul.Editor.Buildings;
 using Mogul.Presentation.Buildings;
 using Mogul.Simulation.Accommodation.Apartments;
 using Mogul.Simulation.Snow;
+using Mogul.Simulation.Lighting;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -174,6 +175,40 @@ namespace Mogul.Tests.Content
             view.transform.Find(child).GetComponentsInChildren<MeshFilter>(true)
                 .First(f => f.name.EndsWith(suffix) && !f.name.Contains("_SnowCap_Bank")).sharedMesh;
 
+        /// <summary>(kind, seed, lean, pane) per vertex from NightLight (UV2) and NightPane (UV3) (game-art-detail-night-look 4.1).</summary>
+        private static (NightPartKind Kind, float Seed, float Lean, Vector2 Pane)[] NightOf(Mesh mesh)
+        {
+            var night = new List<Vector2>();
+            var pane = new List<Vector2>();
+            mesh.GetUVs(2, night);
+            mesh.GetUVs(3, pane);
+            Assert.That(night.Count, Is.EqualTo(mesh.vertexCount), $"{mesh.name}: NightLight in UV2");
+            Assert.That(pane.Count, Is.EqualTo(mesh.vertexCount), $"{mesh.name}: NightPane in UV3");
+            return night.Select((n, i) => (NightLightRules.Decode(n.x, n.y, out var lean), n.x, lean, pane[i])).ToArray();
+        }
+
+        [TestCaseSource(nameof(Ids))]
+        public void Prefab_CarriesWindowsLanternsAndLightPools(string id)
+        {
+            var view = Prefab(id);
+            var lod0 = NightOf(MeshOf(view, "Body", "_LOD0"));
+            var lod1 = NightOf(MeshOf(view, "Body", "_LOD1"));
+            var kinds0 = lod0.Select(v => v.Kind).Distinct().ToArray();
+            Assert.That(kinds0, Is.SupersetOf(new[] { NightPartKind.Window, NightPartKind.Entrance, NightPartKind.Pool }), "LOD0 night parts");
+            Assert.That(kinds0, Has.No.Member(NightPartKind.Neon));
+            var kinds1 = lod1.Select(v => v.Kind).Distinct().ToArray();
+            Assert.That(kinds1, Is.SupersetOf(new[] { NightPartKind.Window, NightPartKind.Entrance }), "LOD1 keeps the lantern glass");
+            Assert.That(kinds1, Has.No.Member(NightPartKind.Pool), "pools are LOD0 only");
+
+            var lanterns = lod0.Where(v => v.Kind == NightPartKind.Entrance).Select(v => v.Seed).ToHashSet();
+            Assert.That(lod0.Where(v => v.Kind == NightPartKind.Pool).All(v => lanterns.Contains(v.Seed)), "every pool carries its lantern's seed");
+            Assert.That(lod0.Where(v => v.Kind == NightPartKind.Pool).Any(v => (v.Pane - new Vector2(0.5f, 0.5f)).sqrMagnitude < 1e-4f), "pool centre at (0.5, 0.5)");
+            var panes = lod0.Where(v => v.Kind == NightPartKind.Window).Select(v => v.Pane).ToArray();
+            Assert.That(panes.Min(p => p.x), Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(panes.Max(p => p.y), Is.EqualTo(1f).Within(1e-3f), "windows carry pane coordinates");
+            var lean = id.IndexOf("luxurious", System.StringComparison.OrdinalIgnoreCase) >= 0 ? NightLightRules.LeanWarm : 0f;
+            Assert.That(lod0.Where(v => v.Kind != NightPartKind.None).All(v => Mathf.Abs(v.Lean - lean) < 1e-3f), $"warmth lean {lean}");
+        }
         [TestCaseSource(nameof(Ids))]
         public void Prefab_PropsOnlyOnLod0(string id)
         {

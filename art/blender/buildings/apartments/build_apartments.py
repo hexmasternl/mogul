@@ -184,8 +184,8 @@ def assemble(size, variant, lod):
         xs = k.garage_level(b, W, D, doors=1 if size in ("Small", "Medium") else 2,
                             window_sides=[s for s in ("left", "right") if s not in stair_sides])
         for x in xs:
-            seed = dk.lantern(b.bm, "front", y0, x + 1.85, z=2.3, lod=lod)
-            dk.light_pool(b.bm, k.P("front", y0, x + 1.85, 0.0, 1.1), k.POOL_R, seed, lod=lod)
+            lamp_seed = dk.lantern(b.bm, "front", y0, x + 1.85, z=2.3, lod=lod)
+            dk.light_pool(b.bm, k.P("front", y0, x + 1.85, 0.0, 1.1), k.POOL_R, lamp_seed, lod=lod)
         board_x = (xs[0] + 1.5 + 1.4) if len(xs) == 1 else 0.0
         if len(xs) == 1 and board_x + 0.8 > W / 2 - 0.5:
             board_x = xs[0] - 2.7
