@@ -1096,6 +1096,7 @@ def build(designs, bake=True):
                 mb.finish(capo)
                 if bake:
                     mb.bake_ao(body, capo, samples=32)
+            rec = d.stats["record"]  # the LOD0 record holds the anchors
             for nm, loc in rec.anchors:
                 _empty(nm, root, col, TURN @ loc, (0.3, 0.3, 0.3))
             for nm, x0, y0, x1, y1 in rec.areas:
