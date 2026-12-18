@@ -93,7 +93,6 @@ namespace Mogul.Editor.Buildings
                 presenter.Prefabs = set;
                 presenter.Attach(session);
                 var instructors = root.AddComponent<SkiInstructorPresenter>();
-                instructors.Prefabs = set;
                 instructors.Attach(session);
 
                 var garden = new BuildSkiGardenCommand(GardenCentre, 0f).Execute(session);

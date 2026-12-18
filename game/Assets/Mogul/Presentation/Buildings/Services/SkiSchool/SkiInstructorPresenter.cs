@@ -36,7 +36,6 @@ namespace Mogul.Presentation.Buildings.Services
 
         public const float FigureStepM = 1.3f;
 
-        [SerializeField] private SkiSchoolPrefabSet _prefabs;
         [SerializeField] private SimulationRunner _runner;
 
         private readonly Dictionary<int, List<GameObject>> _figures = new Dictionary<int, List<GameObject>>();
@@ -46,12 +45,6 @@ namespace Mogul.Presentation.Buildings.Services
         private readonly HashSet<GameObject> _moved = new HashSet<GameObject>();
         private readonly HashSet<GameObject> _stillTeaching = new HashSet<GameObject>();
         private GameSession _session;
-
-        public SkiSchoolPrefabSet Prefabs
-        {
-            get => _prefabs;
-            set => _prefabs = value;
-        }
 
         public SimulationRunner Runner
         {

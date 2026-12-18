@@ -1,7 +1,7 @@
 """Shared helpers for the ski school models (assets-ski-school design §8): solids, scene handling, report bounds and
 the FBX export into Content/Models/Services/SkiSchool/.
 
-Used by build_garden.py, build_school.py and build_instructors.py in this folder (all run headless:
+Used by build_garden.py and build_school.py in this folder (all run headless:
     blender -b --factory-startup --python art/blender/services/ski-school/build_<model>.py [-- --no-export --no-render]).
 
 Frame (Blender): 1 unit = 1 m, Z up. Objects stand on the origin. Every model uses only the palette material and the

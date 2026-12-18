@@ -12,13 +12,11 @@ namespace Mogul.Tests.Content
     /// <summary>
     /// The ski school prefabs (assets-ski-school task 3.5; ski-school-models spec): every prefab exists, has a LODGroup
     /// with three levels, keeps the triangle budgets and uses only shared materials; the garden keeps its catalogue
-    /// frame and the instructors their heights.
+    /// frame. The instructors are staff figures (game-art-detail-staff-uniforms), tested with the visitor models.
     /// </summary>
     public sealed class SkiSchoolPrefabTests
     {
         private static IEnumerable<string> PrefabNames => SkiSchoolPrefabBuilder.PrefabNames;
-
-        private static IEnumerable<string> InstructorNames => SkiSchoolPrefabBuilder.Instructors.Select(i => i.Prefab);
 
         private static GameObject Prefab(string name)
         {
@@ -52,10 +50,11 @@ namespace Mogul.Tests.Content
         };
 
         [Test]
-        public void PrefabList_IsTheGarden_TheSchool_AndFourInstructorVariants()
+        public void PrefabList_IsTheGarden_AndTheSchool()
         {
+            // The instructors are staff figures on the visitor figure (game-art-detail-staff-uniforms 3.2).
             CollectionAssert.AreEqual(
-                new[] { "SkiGarden", "SkiSchool", "Instructor_MaleSkis", "Instructor_FemaleBoard", "Instructor_FemaleSkis", "Instructor_MaleBoard" },
+                new[] { "SkiGarden", "SkiSchool" },
                 PrefabNames.ToArray());
         }
 
@@ -172,21 +171,6 @@ namespace Mogul.Tests.Content
             Assert.IsTrue(renderer.sharedMaterials.Any(m => m.name == "BuildingRoof_Moderate"), "roof slot on Moderate");
             var meshes = AssetDatabase.LoadAllAssetsAtPath(SkiSchoolPrefabBuilder.ImpostorMeshesPath).OfType<Mesh>().ToArray();
             Assert.AreEqual(4, meshes.Length, "one impostor mesh per snow level");
-        }
-
-        [TestCaseSource(nameof(InstructorNames))]
-        public void Instructor_IsAtRealHeight_WithItsPropBeside(string name)
-        {
-            var prefab = Prefab(name);
-            var lods = prefab.GetComponent<LODGroup>().GetLODs();
-            var body = lods[0].renderers.First(r => r.transform.parent.name == "Body").GetComponent<MeshFilter>().sharedMesh.bounds;
-            var (min, max) = name.Contains("Female") ? (1.63f, 1.73f) : (1.75f, 1.85f);
-            Assert.That(body.size.y, Is.InRange(min, max), "height");
-            Assert.AreEqual(0f, body.min.y, 0.01f, "standing on the pivot");
-            Assert.AreEqual(2, lods[0].renderers.Length, "body and prop");
-            var prop = lods[0].renderers.First(r => r.transform.parent.name == "Prop").GetComponent<MeshFilter>().sharedMesh.bounds;
-            Assert.AreEqual(0f, prop.min.y, 0.01f, "prop stands on the ground");
-            Assert.Less(MeshBounds(lods[0].renderers).size.x, 1.2f, "prop held beside the body");
         }
     }
 }

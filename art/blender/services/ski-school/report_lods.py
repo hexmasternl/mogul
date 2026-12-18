@@ -11,8 +11,8 @@ import os
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = ("garden.blend", "school.blend", "instructors.blend")
-ROOTS = ("SkiGarden", "SkiSchool", "Instructor_Male", "Instructor_Female", "Instructor_Skis", "Instructor_Board")
+FILES = ("garden.blend", "school.blend")   # instructors are staff figures now (game-art-detail-staff-uniforms 3.2)
+ROOTS = ("SkiGarden", "SkiSchool")
 ALLOWED = {"MogulPalette", "MogulBuildingRoof"}
 
 

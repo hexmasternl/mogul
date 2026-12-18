@@ -535,7 +535,6 @@ namespace Mogul.Editor.Scenes
             }
 
             instructors.Runner = runner;
-            instructors.Prefabs = prefabs;
             EditorUtility.SetDirty(instructors);
 
             if (!root.TryGetComponent<Tools.Services.SkiSchoolBuildMode>(out var mode))

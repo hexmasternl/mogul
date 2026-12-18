@@ -312,7 +312,6 @@ namespace Mogul.Tests
         {
             var session = Session();
             var presenter = NewObject<SkiInstructorPresenter>("Instructors");
-            presenter.Prefabs = Prefabs;
             presenter.Attach(session);
             var far = new BuildSkiGardenCommand(new float2(300f, 470f), 0f).Execute(session);
             var near = new BuildSkiGardenCommand(GardenSpot, 0f).Execute(session);
@@ -354,7 +353,6 @@ namespace Mogul.Tests
         {
             var session = Session();
             var presenter = NewObject<SkiInstructorPresenter>("Instructors");
-            presenter.Prefabs = Prefabs;
             presenter.Attach(session);
             Assert.IsTrue(new BuildSkiGardenCommand(GardenSpot, 0f).Execute(session).Built);
             var school = new BuildSkiSchoolCommand(SchoolSpot, 0f).Execute(session).School;

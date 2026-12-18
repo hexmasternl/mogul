@@ -20,7 +20,6 @@ namespace Mogul.Editor.Buildings
     /// <item>SkiSchool: Body, SnowCap_Heavy (off: Moderate at the start) and an Impostor whose 12-triangle box shows the
     /// school baked at every snow level into SkiSchoolImpostors.png (one column, four rows) through the apartment impostor
     /// path; the four meshes live in SkiSchoolImpostors.asset (the prefab starts on Moderate).</item>
-    /// <item>Instructor_{Male|Female}{Skis|Board}: Body (LOD0, LOD1, two-quad LOD2) and Prop (LOD0, LOD1).</item>
     /// </list>
     /// Run from Mogul ▸ Services ▸ Build ski school prefabs, or
     /// -executeMethod Mogul.Editor.Buildings.SkiSchoolPrefabBuilder.BuildAll.
@@ -37,23 +36,11 @@ namespace Mogul.Editor.Buildings
         public const string Garden = "SkiGarden";
         public const string School = "SkiSchool";
 
-        /// <summary>The instructor variants in the presenter's order (design §9): body, prop.</summary>
-        public static readonly (string Prefab, string Body, string Prop)[] Instructors =
-        {
-            ("Instructor_MaleSkis", "Instructor_Male", "Instructor_Skis"),
-            ("Instructor_FemaleBoard", "Instructor_Female", "Instructor_Board"),
-            ("Instructor_FemaleSkis", "Instructor_Female", "Instructor_Skis"),
-            ("Instructor_MaleBoard", "Instructor_Male", "Instructor_Board"),
-        };
-
         /// <summary>Garden (40 m): LOD0 above 20 % of the screen height, LOD1 above 4 %, the outline until 0.4 %.</summary>
         public static readonly float[] GardenLodHeights = { 0.2f, 0.04f, 0.004f };
 
         /// <summary>School: as apartments and service buildings (25 %, 4 %, impostor until 0.15 %).</summary>
         public static readonly float[] SchoolLodHeights = ApartmentPrefabBuilder.LodHeights;
-
-        /// <summary>Instructors (1.8 m): LOD0 above 8 %, LOD1 above 2 %, the two quads until 0.5 % (about 5 px).</summary>
-        public static readonly float[] InstructorLodHeights = { 0.08f, 0.02f, 0.005f };
 
         public const int CellSize = ApartmentPrefabBuilder.CellSize;
 
@@ -62,7 +49,7 @@ namespace Mogul.Editor.Buildings
         public static string PrefabPath(string prefab) => $"{PrefabFolder}{prefab}.prefab";
 
         /// <summary>Every prefab this builder writes.</summary>
-        public static IEnumerable<string> PrefabNames => new[] { Garden, School }.Concat(Instructors.Select(i => i.Prefab));
+        public static IEnumerable<string> PrefabNames => new[] { Garden, School };
 
         public static RectInt Cell(BuildingSnowLevel level) => new RectInt(0, (int)level * CellSize, CellSize, CellSize);
 
@@ -71,7 +58,6 @@ namespace Mogul.Editor.Buildings
         {
             Directory.CreateDirectory(PrefabFolder);
             BuildGarden();
-            BuildInstructors();
             BuildSchool();
             AddViews();
             AssetDatabase.SaveAssets();
@@ -148,7 +134,6 @@ namespace Mogul.Editor.Buildings
 
             set.Garden = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.SkiGardenView>(PrefabPath(Garden));
             set.School = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.SkiSchoolView>(PrefabPath(School));
-            set.Instructors = Instructors.Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(i.Prefab))).ToArray();
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             Debug.Log("[SkiSchool] Views added and prefab set written.");
@@ -192,43 +177,6 @@ namespace Mogul.Editor.Buildings
             {
                 Object.DestroyImmediate(instance);
                 Object.DestroyImmediate(root);
-            }
-        }
-
-        // --- instructors -------------------------------------------------------------------------------------------
-
-        public static void BuildInstructors()
-        {
-            foreach (var (prefab, bodyModel, propModel) in Instructors)
-            {
-                var bodyInstance = Instantiate(ModelPath(bodyModel));
-                var propInstance = Instantiate(ModelPath(propModel));
-                var root = new GameObject(prefab);
-                try
-                {
-                    var body = Child(root.transform, "Body");
-                    var prop = Child(root.transform, "Prop");
-                    var b = Enumerable.Range(0, 3).Select(i => Take(bodyInstance, $"{bodyModel}_LOD{i}", body)).ToArray();
-                    var p = Enumerable.Range(0, 2).Select(i => Take(propInstance, $"{propModel}_LOD{i}", prop)).ToArray();
-                    foreach (var r in new[] { b[1], b[2], p[1] })
-                    {
-                        r.shadowCastingMode = ShadowCastingMode.Off; // a few pixels tall: no shadow pass
-                    }
-
-                    SetLods(root, InstructorLodHeights, new[]
-                    {
-                        new List<Renderer> { b[0], p[0] },
-                        new List<Renderer> { b[1], p[1] },
-                        new List<Renderer> { b[2] },
-                    });
-                    PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(prefab));
-                }
-                finally
-                {
-                    Object.DestroyImmediate(bodyInstance);
-                    Object.DestroyImmediate(propInstance);
-                    Object.DestroyImmediate(root);
-                }
             }
         }
 
