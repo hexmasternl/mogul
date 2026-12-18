@@ -251,5 +251,60 @@ namespace Mogul.Tests.Lighting
             // The seed is quantised to the 1/65536 grid it is written on, so the cell survives the FBX round trip.
             Assert.That(NightLightRules.InteriorCell(NightLightClass.Accommodation, 0.3711f),
                 Is.EqualTo(NightLightRules.InteriorCell(NightLightClass.Accommodation, 0.3711f + 1e-6f)));
+        }
+
+        // --- game-art-detail-night-look 2.4: warmth and brightness ----------------------------------------------
+
+        [Test]
+        public void Warmth_StaysBetween2700And3500KelvinAndVariesPerWindow()
+        {
+            foreach (var lean in new[] { NightLightRules.LeanWarm, 0f, NightLightRules.LeanNeutral })
+            {
+                var k = Windows.Select(w => NightLightRules.WarmthKelvin(w, lean)).ToArray();
+                Assert.That(k.All(x => x >= 2700f && x <= 3500f), $"lean {lean}");
+                Assert.That(k.Max() - k.Min(), Is.GreaterThan(150f), $"lean {lean}: windows differ in warmth");
+            }
+        }
+
+        [Test]
+        public void Warmth_LuxuriousLeansWarmHostelsLeanNeutral()
+        {
+            var warm = Windows.Average(w => NightLightRules.WarmthKelvin(w, NightLightRules.LeanWarm));
+            var plain = Windows.Average(w => NightLightRules.WarmthKelvin(w, 0f));
+            var neutral = Windows.Average(w => NightLightRules.WarmthKelvin(w, NightLightRules.LeanNeutral));
+            Assert.That(warm, Is.LessThan(plain - 100f));
+            Assert.That(neutral, Is.GreaterThan(plain + 100f));
+            TestContext.WriteLine($"[NightLights] mean warmth: warm {warm:0} K, default {plain:0} K, neutral {neutral:0} K");
+        }
+
+        [Test]
+        public void Brightness_StaysBetween80And100PercentAndIsDeterministic()
+        {
+            var b = Windows.Select(NightLightRules.Brightness).ToArray();
+            Assert.That(b.All(x => x >= 0.8f && x <= 1f));
+            Assert.That(b.Max() - b.Min(), Is.GreaterThan(0.1f), "windows differ in brightness");
+            Assert.That(Windows.Select(NightLightRules.Brightness), Is.EqualTo(b), "same seed, same brightness");
+            Assert.That(Windows.Select(w => NightLightRules.WarmthT(w, 0f)), Is.EqualTo(Windows.Select(w => NightLightRules.WarmthT(w, 0f))));
+        }
+
+        [Test]
+        public void NightCode_RoundTripsKindAndLean()
+        {
+            foreach (NightPartKind kind in Enum.GetValues(typeof(NightPartKind)))
+            {
+                foreach (var lean in new[] { -0.3f, 0f, 0.3f })
+                {
+                    var code = NightLightRules.NightCode(kind, lean);
+                    var decoded = NightLightRules.Decode(0.5f, code, out var back);
+                    Assert.That(decoded, Is.EqualTo(kind == NightPartKind.None ? NightPartKind.Window : kind), $"{kind} {lean}");
+                    if (kind != NightPartKind.None)
+                    {
+                        Assert.That(back, Is.EqualTo(lean).Within(1e-4f));
+                    }
+                }
+            }
+
+            Assert.That(NightLightRules.Decode(0.25f, 0f, out _), Is.EqualTo(NightPartKind.Window), "an old export's glazing");
+            Assert.That(NightLightRules.Decode(0f, 2.5f, out _), Is.EqualTo(NightPartKind.None), "no seed, never lit");
         }    }
 }
