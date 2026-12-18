@@ -227,6 +227,59 @@ namespace Mogul.Tests
             Capture(texture, "hud-weather-widest-1440x1080");
         }
 
+        /// <summary>
+        /// game-ui-hud-stable-widths 3.4 (spec game-hud "Reserved widths follow the UI scale"): from 100% to 130% every
+        /// shown reservation still matches its template measured now, and nothing overlaps.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ReservedWidths_FollowTheUiScale_From100To130()
+        {
+            yield return NewGameWithLongNotification();
+            Hud.Notifications.Acknowledge(); // the count state, so the notification pill reserves its count
+            Hud.Goals.ShowCount(3); // the badge is laid out
+            SetScale(100);
+            var texture = UseClearedScreenSize(1920, 1080);
+            yield return Frames(4);
+            AssertReservationsMatchTheirTemplates("1920×1080 at 100%");
+
+            SetScale(130);
+            yield return Frames(4);
+            AssertReservationsMatchTheirTemplates("1920×1080 at 130%");
+            AssertLaidOutWithoutOverlap("1920×1080 at 130% with reserved widths");
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
+        private static void AssertReservationsMatchTheirTemplates(string where)
+        {
+            var reservations = new[]
+            {
+                Hud.Money.Value.Reserved, Hud.Time.Text.Reserved, Hud.Weather.Temperature.Reserved, Hud.Weather.Wind.Reserved,
+                Hud.Weather.SnowTop.Reserved, Hud.Weather.SnowValley.Reserved, Hud.Visitors.Resort.Reserved,
+                Hud.Visitors.Slopes.Reserved, Hud.Goals.Reserved, Hud.Pill.Reserved,
+            };
+            foreach (var r in reservations)
+            {
+                if (!IsShown(r.Label))
+                {
+                    continue; // a compact step hid it (the wind at a short row)
+                }
+
+                var expected = 0f;
+                foreach (var template in r.Templates)
+                {
+                    var size = r.Label.MeasureTextSize(r.WithWidestDigit(template), 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                    var s = r.Label.resolvedStyle;
+                    expected = Mathf.Max(expected, Mathf.Ceil(size.x + s.paddingLeft + s.paddingRight + s.borderLeftWidth + s.borderRightWidth));
+                }
+
+                expected = Mathf.Max(expected, r.Minimum);
+                Assert.AreEqual(expected, r.TemplateWidth > r.Minimum ? r.TemplateWidth : r.Minimum, 0.5f, $"{where}: {r.Label.name} template");
+                Assert.GreaterOrEqual(r.Label.resolvedStyle.minWidth.value + 0.5f, expected, $"{where}: {r.Label.name} reserves its template");
+                Assert.GreaterOrEqual(r.Label.layout.width + 0.5f, expected, $"{where}: {r.Label.name} is at least as wide as its template");
+            }
+        }
+
         [UnityTest]
         public IEnumerator NothingOverlaps_AtEverySupportedShape_AtTheSmallestAndLargestUiScale()
         {
