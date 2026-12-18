@@ -24,7 +24,7 @@
 
 ## 4. Unity
 
-- [ ] 4.1 Update the 8 prefabs to the shared detail material variants; keep the snow-collecting roof material and the snow level switching
+- [x] 4.1 Update the 8 prefabs to the shared detail material variants; keep the snow-collecting roof material and the snow level switching
 - [ ] 4.2 Hide the bank sub-mesh on sides where the placed apartment's floor stands more than 0.5 m above the terrain (on poles)
 - [ ] 4.3 Re-bake `ApartmentImpostors.asset` and its night mask from the new prefabs and check the impostor glow day and night
 - [ ] 4.4 Re-render the 8 apartment build thumbnails with the editor command and check they show no lit window

@@ -171,16 +171,34 @@ namespace Mogul.Editor.Buildings
             var body1 = Take(name + "_LOD1", body).GetComponent<MeshRenderer>();
             var cap0 = Take(name + "_SnowCap_LOD0", cap).GetComponent<MeshRenderer>();
             var cap1 = Take(name + "_SnowCap_LOD1", cap).GetComponent<MeshRenderer>();
+            // Heavy snow banks, one per wall side (game-art-detail-apartments 2.7, 4.2): under the cap, LOD0 only.
+            var banks = instance.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r => r.name.StartsWith(name + BankPrefix)).OrderBy(r => r.name).ToArray();
+            foreach (var bank in banks)
+            {
+                Take(bank.name, cap);
+            }
+
             Object.DestroyImmediate(instance);
 
-            foreach (var r in new[] { cap0, cap1 })
+            // Converted models keep their imported detail material on the cap (snow kind in the AO colour).
+            foreach (var r in new[] { cap0, cap1 }.Where(r => !IsDetail(r.sharedMaterial)))
             {
                 r.sharedMaterials = new[] { palette };
             }
 
-            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof_"));
+            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof"));
+            if (slot >= 0 && IsDetailRoof(body0.sharedMaterials[slot]))
+            {
+                roofs = BuildingContent.LoadRoofMaterialsFor(body0.sharedMaterials[slot]);
+            }
+
             box = body0.bounds;
             box.Encapsulate(cap0.bounds);
+            foreach (var bank in banks)
+            {
+                box.Encapsulate(bank.bounds);
+            }
 
             impostor.gameObject.AddComponent<MeshFilter>();
             impostor.gameObject.AddComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
@@ -188,6 +206,7 @@ namespace Mogul.Editor.Buildings
             var view = root.AddComponent<ApartmentView>();
             view.Configure(design.Id, roofs, new Renderer[] { body0, body1 }, slot, cap.gameObject, poles, palette,
                 impostor.GetComponent<MeshFilter>());
+            view.ConfigureBanks(banks);
             return root;
         }
 
@@ -200,6 +219,7 @@ namespace Mogul.Editor.Buildings
             var impostor = root.transform.Find("Impostor");
             impostor.GetComponent<MeshRenderer>().sharedMaterial = impostorMaterial;
             var renderers = view.RoofRenderers.ToArray();
+            roofs = Enumerable.Range(0, Rows).Select(l => view.RoofMaterial((BuildingSnowLevel)l)).ToArray();
             view.Configure(design.Id, roofs, renderers, view.RoofSlot, cap.gameObject, view.Poles, palette,
                 impostor.GetComponent<MeshFilter>(), impostorMeshes);
             view.SetSnowLevelOverride(null);
@@ -210,12 +230,19 @@ namespace Mogul.Editor.Buildings
             Renderer R(Transform parent, string n) => parent.Find(n).GetComponent<Renderer>();
             group.SetLODs(new[]
             {
-                new LOD(LodHeights[0], new[] { R(body, name + "_LOD0"), R(cap, name + "_SnowCap_LOD0") }),
+                new LOD(LodHeights[0], new[] { R(body, name + "_LOD0"), R(cap, name + "_SnowCap_LOD0") }.Concat(view.SnowBanks).ToArray()),
                 new LOD(LodHeights[1], new[] { R(body, name + "_LOD1"), R(cap, name + "_SnowCap_LOD1") }),
                 new LOD(LodHeights[2], new Renderer[] { impostor.GetComponent<MeshRenderer>() }),
             });
             group.RecalculateBounds();
         }
+
+        /// <summary>The name prefix (after the design name) of the bank objects in the FBX.</summary>
+        public const string BankPrefix = "_SnowCap_Bank";
+
+        private static bool IsDetail(Material m) => m != null && m.shader != null && m.shader.name == Import.ModelImport.DetailShaderName;
+
+        private static bool IsDetailRoof(Material m) => m != null && m.shader != null && m.shader.name == BuildingContent.RoofDetailShader;
 
         private static Transform Child(Transform parent, string name)
         {
