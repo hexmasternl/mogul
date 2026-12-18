@@ -49,7 +49,7 @@
     margin: 0;
     padding: 0;
     border-width: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: initial; /* transparent: no colour literal */
     color: var(--color-snow);
     font-size: var(--size-icon);
     -unity-text-align: middle-center;
@@ -57,7 +57,7 @@
 
 .details-panel__close:hover,
 .details-panel__close:active {
-    background-color: rgba(0, 0, 0, 0);
+    background-color: initial; /* transparent: no colour literal */
     color: var(--color-gold);
 }
 
