@@ -23,7 +23,7 @@
 
 ## 4. Test model and review set
 
-- [ ] 4.1 Add `art/blender/review_kit.py` (design D7): stage, game camera at 40 / 150 / 350 m from the `CameraSettings.asset` values, true-pixel crop enlarged 4 ×, close views old/new, bare/Heavy, front/back, 512 × 512 thumbnail, night stage at 21:00 and the triangle report, restoring the scene afterwards; verify running it twice gives identical images.
+- [x] 4.1 Add `art/blender/review_kit.py` (design D7): stage, game camera at 40 / 150 / 350 m from the `CameraSettings.asset` values, true-pixel crop enlarged 4 ×, close views old/new, bare/Heavy, front/back, 512 × 512 thumbnail, night stage at 21:00 and the triangle report, restoring the scene afterwards; verify running it twice gives identical images.
 - [ ] 4.2 Add `art/blender/test/detail_sample.py` building `DetailSample` (design D9) at LOD0 and LOD1 with a Heavy snow cap, banks and icicles, baking AO, running the review and exporting `Models/Test/DetailSample.fbx`; verify the review images against the reference pictures in `docs/look-and-feel/` (same materials, AO, snow lip).
 - [ ] 4.3 PlayMode tests on `DetailSample` (spec: channels, kinds, AO, snow on snow): the mesh has UV0, UV1 in metres, the night UV set and vertex colours with the Blender values; a known AO value reads back linear; an unknown kind renders as `plain`; verify the tests pass.
 - [ ] 4.4 PlayMode tests (spec: night glazing and dark previews, mixed village): `DetailSample` with an accommodation light class glows `gold` at 20:30 and shows glass at noon, a face without glazing never glows, its build thumbnail stays dark, and an unconverted apartment next to it renders the same pixels as before; verify the tests pass.
