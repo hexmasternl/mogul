@@ -30,6 +30,18 @@ namespace Mogul.Tests
             _bench = null;
         }
 
+        /// <summary>
+        /// Triangles per design and LOD from the prefabs' LOD groups (game-art-detail-apartments 1.2, 5.2): every renderer
+        /// of the level, the Heavy cap included, so the village numbers can be compared before and after a conversion.
+        /// </summary>
+        public static string[] TriangleLines(ApartmentView[] designs) => designs.Select(d =>
+        {
+            var counts = d.GetComponent<LODGroup>().GetLODs().Select(l => l.renderers
+                .Select(r => r != null && r.TryGetComponent<MeshFilter>(out var f) && f.sharedMesh != null ? f.sharedMesh : null)
+                .Where(m => m != null).Sum(m => Enumerable.Range(0, m.subMeshCount).Sum(s => (long)m.GetIndexCount(s)) / 3));
+            return $"triangles {d.name}: " + string.Join(" / ", counts.Select((c, i) => $"LOD{i} {c}"));
+        }).ToArray();
+
         private static double Seconds(int year, int month, int day, int hour, int minute) => NightLightPresenterTests.At(year, month, day, hour, minute);
 
         [UnityTest]
@@ -63,7 +75,7 @@ namespace Mogul.Tests
             _bench.Nights.Override = NightLightOverride.Off;
             yield return _bench.Measure("2026-11-01-20-30-lights-off", Seconds(2026, 11, 1, 20, 30), savePicture: false);
             _bench.Nights.Override = NightLightOverride.Auto;
-            _bench.WriteReport("Night lights: 200 lit apartments (game-play-building-night-lights 5.2)");
+            _bench.WriteReport("Night lights: 200 lit apartments (game-play-building-night-lights 5.2)", TriangleLines(designs));
 
             var noon = _bench["12-00"];
             foreach (var r in _bench.Samples)
