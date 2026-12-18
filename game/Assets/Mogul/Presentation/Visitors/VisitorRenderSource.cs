@@ -34,6 +34,7 @@ namespace Mogul.Presentation.Visitors
         private readonly Dictionary<int, Vector3> _ridingPoints = new Dictionary<int, Vector3>();
         private readonly Dictionary<int, int> _terraceCounts = new Dictionary<int, int>();
         private VisitorRenderInstance[] _items = new VisitorRenderInstance[64];
+        private readonly Mogul.Presentation.Staff.StaffRenderSource _staff = new Mogul.Presentation.Staff.StaffRenderSource();
         private VisitorRenderer _renderer;
         private VisitorCharacterSet _set;
         private bool _triedAssets;
@@ -91,12 +92,28 @@ namespace Mogul.Presentation.Visitors
             }
 
             var session = _runner != null ? _runner.Session : null;
-            if (session == null || session.Visitors.Registry.Count == 0)
+            if (session == null)
             {
                 return;
             }
 
             EnsureAssets();
+            FillVisitors(session);
+
+            // Staff (instructors, mechanics) after the visitors, on the same draw path (game-art-detail-staff-uniforms 2.2).
+            _staff.Fill(_set);
+            var count = Count;
+            _staff.AppendTo(ref _items, ref count);
+            Count = count;
+        }
+
+        private void FillVisitors(GameSession session)
+        {
+            if (session.Visitors.Registry.Count == 0)
+            {
+                return;
+            }
+
             var alpha = Mathf.Clamp01(_runner.Alpha);
             var field = session.Field;
             IndexLifts(session);

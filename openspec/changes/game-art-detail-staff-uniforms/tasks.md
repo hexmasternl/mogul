@@ -12,7 +12,7 @@ Depends on #154 (`game-art-detail-visitors`): start once its figure kit, rig and
 ## 2. Drawing staff in the game
 
 - [x] 2.1 Import the staff characters into the visitor character set / render assets in the visitor format (shared material, baked clips) and add `StaffLook`: fixed region swatches per kind of staff and skin, hair, height and sex from a hash of the staff id with the visitor tables (design §3). Edit-mode test: two ids of the same kind differ only in skin, hair, height or sex; the same id gives the same look.
-- [ ] 2.2 Add the staff draw source (design §4) that draws staff anchors with their clip and look through the visitor instanced path, with no scene renderer per staff member. Edit-mode or play-mode test: drawing 10 instructors and 4 mechanics adds no material.
+- [x] 2.2 Add the staff draw source (design §4) that draws staff anchors with their clip and look through the visitor instanced path, with no scene renderer per staff member. Edit-mode or play-mode test: drawing 10 instructors and 4 mechanics adds no material.
 - [ ] 2.3 Add the staff figures to the model gallery (ski school and service galleries), including both medic figures (design §6).
 
 ## 3. Instructors
