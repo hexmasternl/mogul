@@ -29,3 +29,4 @@ MonoBehaviour:
   LightColour: {r: 0.9607843, g: 0.7254902, b: 0.25882354, a: 1}
   Intensity: 2.5
   ImpostorIntensity: 2.5
+  InteriorAtlas: {fileID: 2800000, guid: c9891592af144ffe87c999ecbeed442c, type: 3}
