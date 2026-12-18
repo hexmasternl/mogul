@@ -31,6 +31,8 @@ param(
     [string]$Category = '',
     [ValidateRange(1, 8)][int]$Shards = 1,
     [int]$TimeoutMinutes = 40,
+    # Print the shards and stop, without starting Unity.
+    [switch]$DryRun,
     [string]$Unity = $(if ($env:MOGUL_UNITY) { $env:MOGUL_UNITY } else { 'D:\Unity\Hub\Editor\6000.6.10f1\Editor\Unity.exe' })
 )
 
@@ -40,29 +42,47 @@ $testFolder = Join-Path $Project ('Assets\Tests\' + $(if ($Platform -eq 'PlayMod
 
 # ---------- Pick the classes and split them into shards ----------
 
+# Every top-level or nested class declaration (not the word "class" in a comment), weighted by the test attributes
+# between it and the next declaration. Every class of a file with tests is included (weight 0 is fine): a nested helper
+# class takes the attributes that follow it, and its fixture must still run. A filter that matches no test is harmless.
 $weights = @{}
 foreach ($file in Get-ChildItem $testFolder -Recurse -Filter *.cs -File) {
     $text = Get-Content $file.FullName -Raw
-    $count = ([regex]::Matches($text, '\[(UnityTest|Test|TestCase)\b')).Count
-    foreach ($m in [regex]::Matches($text, '\bclass\s+(\w+)')) {
-        if ($count -gt 0) { $weights[$m.Groups[1].Value] = [Math]::Max(1, $count) }
+    if (-not [regex]::IsMatch($text, '\[(UnityTest|Test|TestCase|TestCaseSource)\b')) { continue }
+    $declarations = [regex]::Matches($text, '(?m)^[ \t]*(?:(?:public|internal|private|protected|sealed|static|abstract|partial)\s+)*class\s+(\w+)')
+    for ($i = 0; $i -lt $declarations.Count; $i++) {
+        $start = $declarations[$i].Index
+        $end = if ($i + 1 -lt $declarations.Count) { $declarations[$i + 1].Index } else { $text.Length }
+        $count = ([regex]::Matches($text.Substring($start, $end - $start), '\[(UnityTest|Test|TestCase|TestCaseSource)\b')).Count
+        $weights[$declarations[$i].Groups[1].Value] = $count
     }
 }
 
 if ($Filter) {
-    $classes = $Filter.Split('|') | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+    $classes = @($Filter.Split('|') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 } else {
-    $classes = $weights.Keys | Sort-Object
+    $classes = @($weights.Keys | Sort-Object)
 }
 
-if ($Shards -gt 1 -and $classes.Count -lt $Shards) { $Shards = [Math]::Max(1, $classes.Count) }
+if ($Shards -gt $classes.Count) { $Shards = [Math]::Max(1, $classes.Count) }
 
+# Greedy: the heaviest class first, each to the shard with the least work so far.
 $groups = @(); for ($i = 0; $i -lt $Shards; $i++) { $groups += , (New-Object System.Collections.ArrayList) }
 $load = New-Object int[] $Shards
-foreach ($c in ($classes | Sort-Object { - $(if ($weights.ContainsKey($_)) { $weights[$_] } else { 1 }) })) {
-    $k = [Array]::IndexOf($load, ($load | Measure-Object -Minimum).Minimum)
+$weightOf = { param($c) if ($weights.ContainsKey($c)) { $weights[$c] } else { 1 } }
+foreach ($c in ($classes | Sort-Object { - (& $weightOf $_) }, { $_ })) {
+    $k = 0
+    for ($j = 1; $j -lt $Shards; $j++) { if ($load[$j] -lt $load[$k]) { $k = $j } }
     [void]$groups[$k].Add($c)
-    $load[$k] += $(if ($weights.ContainsKey($c)) { $weights[$c] } else { 1 })
+    $load[$k] += & $weightOf $c
+}
+
+# Unity's -testFilter is a regex on the full test name: anchor each class so 'Source' can't match 'SlopeSourceTests'.
+function Get-ClassFilter($group) { ($group | ForEach-Object { '\.' + [regex]::Escape($_) + '[.(]' }) -join '|' }
+
+if ($DryRun) {
+    for ($k = 0; $k -lt $Shards; $k++) { Write-Host "Shard $k ($($groups[$k].Count) classes, weight $($load[$k])): $(Get-ClassFilter $groups[$k])" }
+    exit 0
 }
 
 # ---------- Prepare the mirrors ----------
@@ -97,30 +117,65 @@ for ($k = 1; $k -lt $Shards; $k++) {
 
 # ---------- Run ----------
 
-$runs = @()
-for ($k = 0; $k -lt $Shards; $k++) {
-    $logs = Join-Path $Project 'Logs'
-    New-Item -ItemType Directory -Force $logs | Out-Null
-    $xml = Join-Path $logs "tests-$($Platform.ToLower())-$k.xml"
-    $log = Join-Path $logs "tests-$($Platform.ToLower())-$k.log"
+$logs = Join-Path $Project 'Logs'
+New-Item -ItemType Directory -Force $logs | Out-Null
+
+function Start-Shard([int]$k, [string]$projectPath, [string]$suffix = '') {
+    $xml = Join-Path $logs "tests-$($Platform.ToLower())-$k$suffix.xml"
+    $log = Join-Path $logs "tests-$($Platform.ToLower())-$k$suffix.log"
     Remove-Item $xml -ErrorAction SilentlyContinue
-    $arguments = @('-batchmode', '-projectPath', "`"$($projects[$k])`"", '-runTests', '-testPlatform', $Platform,
+    $arguments = @('-batchmode', '-projectPath', "`"$projectPath`"", '-runTests', '-testPlatform', $Platform,
         '-testResults', "`"$xml`"", '-logFile', "`"$log`"")
-    if ($Filter -or $Shards -gt 1) { $arguments += @('-testFilter', "`"$($groups[$k] -join '|')`"") }
+    if ($Filter -or $Shards -gt 1) { $arguments += @('-testFilter', "`"$(Get-ClassFilter $groups[$k])`"") }
     if ($Category) { $arguments += @('-testCategory', "`"$Category`"") }
     if ($Platform -eq 'EditMode') { $arguments = @('-nographics') + $arguments }
-    Write-Host "Shard $k ($($groups[$k].Count) classes): $($groups[$k] -join ', ')"
-    $runs += [pscustomobject]@{ Shard = $k; Xml = $xml; Log = $log; Process = (Start-Process -FilePath $Unity -ArgumentList $arguments -PassThru -NoNewWindow) }
+    [pscustomobject]@{ Shard = $k; Project = $projectPath; Xml = $xml; Log = $log; Started = Get-Date
+        Process = (Start-Process -FilePath $Unity -ArgumentList $arguments -PassThru -NoNewWindow) }
 }
 
 $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
-foreach ($r in $runs) {
+function Wait-Shard($run) {
     $left = [int][Math]::Max(1, ($deadline - (Get-Date)).TotalMilliseconds)
-    if (-not $r.Process.WaitForExit($left)) {
-        Write-Host "Shard $($r.Shard) timed out after $TimeoutMinutes min; stopping it."
-        Stop-Process -Id $r.Process.Id -Force
+    if (-not $run.Process.WaitForExit($left)) {
+        Write-Host "Shard $($run.Shard) timed out after $TimeoutMinutes min; stopping it."
+        Stop-Process -Id $run.Process.Id -Force
     }
 }
+
+for ($k = 0; $k -lt $Shards; $k++) { Write-Host "Shard $k ($($groups[$k].Count) classes, weight $($load[$k])): $($groups[$k] -join ', ')" }
+
+# Shard 0 starts at once in the project. A mirror first warms up on its own, one mirror at a time: Unity recompiles the
+# scripts (its Library was copied from another path) and Mogul.Editor.Testing.TestShardWarmup reimports every script.
+# Without that reimport the copied script records stay stale and every scene-loading test fails: the scene's
+# MonoBehaviours (MainMenuController) don't resolve. Then its tests start, while the next mirror warms up.
+$runs = @(Start-Shard 0 $Project)
+for ($k = 1; $k -lt $Shards; $k++) {
+    $warm = Join-Path $logs "tests-warmup-$k.log"
+    $w = Start-Process -FilePath $Unity -PassThru -NoNewWindow -ArgumentList @('-batchmode', '-nographics', '-quit',
+        '-projectPath', "`"$($projects[$k])`"", '-executeMethod', 'Mogul.Editor.Testing.TestShardWarmup.ReimportScripts',
+        '-logFile', "`"$warm`"")
+    $w.WaitForExit()
+    $runs += Start-Shard $k $projects[$k]
+}
+foreach ($r in $runs) { Wait-Shard $r }
+
+# A mirror that fails most of its tests is broken, not the code: rerun those classes in the project.
+for ($i = 1; $i -lt $runs.Count; $i++) {
+    $r = $runs[$i]
+    $broken = -not (Test-Path $r.Xml)
+    if (-not $broken) {
+        [xml]$doc = Get-Content $r.Xml -Raw
+        $broken = [int]$doc.'test-run'.total -gt 0 -and [int]$doc.'test-run'.failed * 2 -gt [int]$doc.'test-run'.total
+    }
+    if ($broken) {
+        Write-Host "Shard $($r.Shard) looks broken (no results, or most tests failed); rerunning its classes in the project."
+        $runs[$i] = Start-Shard $r.Shard $Project '-rerun'
+        Wait-Shard $runs[$i]
+    }
+}
+
+$elapsed = foreach ($r in $runs) { "shard $($r.Shard) $([int]((Get-Date) - $r.Started).TotalMinutes) min" }
+Write-Host ("Wall time: " + ($elapsed -join ', '))
 
 # ---------- Report ----------
 
