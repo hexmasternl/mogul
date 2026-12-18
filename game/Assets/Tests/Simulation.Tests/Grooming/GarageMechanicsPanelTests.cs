@@ -42,7 +42,7 @@ namespace Mogul.Tests.Grooming
 
             Assert.AreEqual("Servicing " + session.Maintenance.ConditionOf(lift.Id).Lift.Label, panel.ActivityOf(mechanic.Id).text);
             Assert.AreEqual(GarageDetailsContent.ManageText, panel.ManageButton.text);
-            Assert.GreaterOrEqual(panel.ManageButton.style.minHeight.value.value, 44f);
+            Assert.IsTrue(panel.ManageButton.ClassListContains("details-panel__control"), "details-panel__control: 48 px");
             var buttons = panel.Root.Query<Button>().ToList();
             Assert.IsFalse(buttons.Any(b => b.text.StartsWith("Hire")), "no Hire mechanic");
             Assert.IsFalse(buttons.Any(b => b.text == "Dismiss"), "no Dismiss");

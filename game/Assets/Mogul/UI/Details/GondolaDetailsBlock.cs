@@ -13,7 +13,6 @@ namespace Mogul.UI.Details
     /// </summary>
     public sealed class GondolaDetailsBlock
     {
-        public const float SwatchSize = 44f;
         public const string CheckMark = "✓";
         public const string CurrentClass = "details-panel__swatch--current";
         public const string BothWaysText = "Riders up and down";
@@ -42,12 +41,9 @@ namespace Mogul.UI.Details
                 button.AddToClassList("mogul-button");
                 button.AddToClassList("details-panel__swatch");
                 button.tooltip = GondolaCabinColours.Names[i];
-                button.style.minWidth = SwatchSize;
-                button.style.minHeight = SwatchSize;
+                button.AddToClassList("details-panel__control");
                 button.style.flexDirection = FlexDirection.Column;
                 button.style.alignItems = Align.Center;
-                button.style.marginRight = 4;
-                button.style.marginBottom = 4;
                 var chip = new VisualElement { name = "chip", pickingMode = PickingMode.Ignore };
                 var rgb = GondolaCabinColours.Rgb[i];
                 chip.style.backgroundColor = new Color(rgb.x, rgb.y, rgb.z);
@@ -56,8 +52,8 @@ namespace Mogul.UI.Details
                 chip.style.justifyContent = Justify.Center;
                 chip.style.alignItems = Align.Center;
                 var check = new Label { name = "check", pickingMode = PickingMode.Ignore };
-                check.style.color = rgb.x + rgb.y + rgb.z > 1.8f ? Color.black : Color.white;
-                check.style.unityFontStyleAndWeight = FontStyle.Bold;
+                check.AddToClassList(rgb.x + rgb.y + rgb.z > 1.8f ? "details-panel__swatch-check--on-light" : "details-panel__swatch-check--on-dark");
+                check.AddToClassList("details-panel__strong");
                 chip.Add(check);
                 var name = new Label(GondolaCabinColours.Names[i]) { name = "name", pickingMode = PickingMode.Ignore };
                 name.AddToClassList("body");

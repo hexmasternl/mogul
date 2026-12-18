@@ -33,7 +33,6 @@ namespace Mogul.UI.Details
         public const string ReplaceText = "Replace";
         public const string ChoiceTitle = "Replace with";
         public const string LockIcon = "\U0001F512";
-        public const float HitTarget = 44f;
 
         private readonly Func<GameSession> _session;
         private readonly List<Card> _cards = new List<Card>();
@@ -313,8 +312,7 @@ namespace Mogul.UI.Details
             var button = new Button(clicked) { text = text, name = name };
             button.AddToClassList("mogul-button");
             button.AddToClassList(wide ? "details-panel__wide-button" : "details-panel__button");
-            button.style.minWidth = HitTarget;
-            button.style.minHeight = HitTarget;
+            button.AddToClassList("details-panel__control");
             parent.Add(button);
             return button;
         }
@@ -333,10 +331,10 @@ namespace Mogul.UI.Details
                 TypeId = typeId;
                 _preview = preview;
                 Root = new VisualElement { name = "lift-replace-card-" + typeId };
-                Root.style.marginBottom = 6;
+                Root.AddToClassList("details-panel__item");
                 Name = Text(Root, "name");
                 Name.text = TypeName(typeId);
-                Name.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+                Name.AddToClassList("details-panel__strong");
                 Figures = Text(Root, "figures");
                 Figures.text = preview != null ? FiguresText(preview) : string.Empty;
                 LockRow = Text(Root, "lock");

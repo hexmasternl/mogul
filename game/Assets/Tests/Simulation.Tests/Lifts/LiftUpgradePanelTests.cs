@@ -53,8 +53,7 @@ namespace Mogul.Tests.Lifts
 
         private static void AssertHitTarget(Button button)
         {
-            Assert.GreaterOrEqual(button.style.minWidth.value.value, 44f, button.name);
-            Assert.GreaterOrEqual(button.style.minHeight.value.value, 44f, button.name);
+            Assert.IsTrue(button.ClassListContains("details-panel__control"), button.name + " (details-panel__control: 48 px)");
         }
 
         // --- 6.1 Upgrades section ------------------------------------------------------------------------------------

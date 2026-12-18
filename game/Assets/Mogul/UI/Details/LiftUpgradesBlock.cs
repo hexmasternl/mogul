@@ -20,7 +20,6 @@ namespace Mogul.UI.Details
         public const string BuyText = "Buy";
         public const string NotEnoughMoneyText = "Not enough money";
         public const string OpenResearchText = "Open Research";
-        public const float HitTarget = 44f;
 
         private readonly Func<GameSession> _session;
         private readonly List<Row> _rows = new List<Row>();
@@ -161,8 +160,7 @@ namespace Mogul.UI.Details
             var button = new Button(clicked) { text = text, name = name };
             button.AddToClassList("mogul-button");
             button.AddToClassList("details-panel__button");
-            button.style.minWidth = HitTarget;
-            button.style.minHeight = HitTarget;
+            button.AddToClassList("details-panel__control");
             return button;
         }
 
@@ -176,9 +174,9 @@ namespace Mogul.UI.Details
                 _block = block;
                 Upgrade = upgrade;
                 Root = new VisualElement { name = "lift-upgrade-" + upgrade.Id };
-                Root.style.marginBottom = 6;
+                Root.AddToClassList("details-panel__item");
                 Name = Text(upgrade.Name, "name");
-                Name.style.unityFontStyleAndWeight = UnityEngine.FontStyle.Bold;
+                Name.AddToClassList("details-panel__strong");
                 Effect = Text(upgrade.Effect, "effect");
                 Figures = Text(string.Empty, "figures");
                 var line = new VisualElement { pickingMode = PickingMode.Ignore };

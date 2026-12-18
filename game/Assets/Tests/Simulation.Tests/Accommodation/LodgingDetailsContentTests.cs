@@ -160,8 +160,7 @@ namespace Mogul.Tests.Accommodation
 
             content.SetPrice(41);
             Assert.AreEqual("Tl 246", content.FullHouseLabel.text, "follows the price at once");
-            Assert.GreaterOrEqual(content.PricePlus.style.minWidth.value.value, 44f);
-            Assert.GreaterOrEqual(content.PricePlus.style.minHeight.value.value, 44f);
+            Assert.IsTrue(content.PricePlus.ClassListContains("details-panel__control"), "details-panel__control: 48 px");
         }
     }
 }

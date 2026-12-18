@@ -20,7 +20,6 @@ namespace Mogul.UI.Details
     {
         public const string SectionText = "Certificate";
         public const string HistoryText = "History";
-        public const float HitTarget = 44f;
 
         private readonly Func<GameSession> _session;
         private readonly List<Label> _historyRows = new List<Label>();
@@ -39,8 +38,7 @@ namespace Mogul.UI.Details
             HistoryButton = new Button(ToggleHistory) { text = HistoryText, name = "lift-certificate-history" };
             HistoryButton.AddToClassList("mogul-button");
             HistoryButton.AddToClassList("details-panel__button");
-            HistoryButton.style.minWidth = HitTarget;
-            HistoryButton.style.minHeight = HitTarget;
+            HistoryButton.AddToClassList("details-panel__control");
             Root.Add(HistoryButton);
             HistoryList = new VisualElement { name = "lift-certificate-history-list", pickingMode = PickingMode.Ignore };
             HistoryList.style.display = DisplayStyle.None;

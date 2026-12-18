@@ -197,6 +197,7 @@ namespace Mogul.UI.Details
             var price = AccommodationOptionTable.Get(option);
             var row = new VisualElement { name = "option-" + option, pickingMode = PickingMode.Ignore };
             row.AddToClassList(DetailsRows.RowClass);
+            row.AddToClassList(DetailsRows.ControlRowClass);
             var text = new VisualElement { pickingMode = PickingMode.Ignore };
             text.AddToClassList("details-panel__option-text");
             var name = new Label(price.Name) { pickingMode = PickingMode.Ignore };
@@ -247,8 +248,9 @@ namespace Mogul.UI.Details
         {
             var row = new VisualElement { name = "accommodation-price", pickingMode = PickingMode.Ignore };
             row.AddToClassList(DetailsRows.RowClass);
+            row.AddToClassList(DetailsRows.ControlRowClass);
             var key = new Label("Nightly price per guest") { pickingMode = PickingMode.Ignore };
-            key.AddToClassList("body");
+            key.AddToClassList("label");
             key.AddToClassList("details-panel__key");
             var controls = new VisualElement { pickingMode = PickingMode.Ignore };
             controls.style.flexDirection = FlexDirection.Row;
@@ -271,10 +273,7 @@ namespace Mogul.UI.Details
             var button = new Button(() => SetPrice(Price + delta)) { name = name, text = text };
             button.AddToClassList("mogul-button");
             // 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off.
-            button.style.width = 48;
-            button.style.minWidth = 48;
-            button.style.height = 48;
-            button.style.minHeight = 48;
+            button.AddToClassList("details-panel__control");
             return button;
         }
 
@@ -395,7 +394,6 @@ namespace Mogul.UI.Details
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
             label.AddToClassList("body");
-            label.style.minHeight = 28;
             return label;
         }
     }

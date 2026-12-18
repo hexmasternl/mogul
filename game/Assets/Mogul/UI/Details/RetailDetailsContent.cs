@@ -147,8 +147,9 @@ namespace Mogul.UI.Details
         {
             var row = new VisualElement { name = "retail-price", pickingMode = PickingMode.Ignore };
             row.AddToClassList(DetailsRows.RowClass);
+            row.AddToClassList(DetailsRows.ControlRowClass);
             var key = new Label("Rental price per ski day") { pickingMode = PickingMode.Ignore };
-            key.AddToClassList("body");
+            key.AddToClassList("label");
             key.AddToClassList("details-panel__key");
             var controls = new VisualElement { pickingMode = PickingMode.Ignore };
             controls.style.flexDirection = FlexDirection.Row;
@@ -166,7 +167,7 @@ namespace Mogul.UI.Details
                 name = "retail-price-value", pickingMode = PickingMode.Ignore,
             };
             ValueLabel.AddToClassList("body");
-            ValueLabel.style.marginLeft = 8;
+            ValueLabel.AddToClassList("details-panel__stepper-value");
             controls.Add(ValueLabel);
             row.Add(key);
             row.Add(controls);
@@ -179,10 +180,7 @@ namespace Mogul.UI.Details
             var button = new Button(() => SetPrice(Price + delta)) { name = name, text = text };
             button.AddToClassList("mogul-button");
             // 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off.
-            button.style.width = 48;
-            button.style.minWidth = 48;
-            button.style.height = 48;
-            button.style.minHeight = 48;
+            button.AddToClassList("details-panel__control");
             return button;
         }
 

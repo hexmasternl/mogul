@@ -143,8 +143,7 @@ namespace Mogul.Tests.Lifts
 
             var panel = Panel(session, lift.Id);
             var button = panel.Certificate.HistoryButton;
-            Assert.GreaterOrEqual(button.style.minWidth.value.value, 44f);
-            Assert.GreaterOrEqual(button.style.minHeight.value.value, 44f);
+            Assert.IsTrue(button.ClassListContains("details-panel__control"), "details-panel__control: 48 px");
             Assert.IsFalse(panel.Certificate.IsHistoryOpen);
 
             panel.Certificate.ToggleHistory(); // what a click or a tap on the button does

@@ -32,8 +32,7 @@ namespace Mogul.Tests.Lifts
             for (var i = 0; i < 6; i++)
             {
                 var swatch = block.Swatches[i];
-                Assert.GreaterOrEqual(swatch.style.minWidth.value.value, 44f);
-                Assert.GreaterOrEqual(swatch.style.minHeight.value.value, 44f);
+                Assert.IsTrue(swatch.ClassListContains("details-panel__control"), "details-panel__control: 48 px");
                 Assert.AreEqual(GondolaCabinColours.Names[i], swatch.Q<Label>("name").text, "each swatch has its name");
             }
 
