@@ -113,5 +113,28 @@ namespace Mogul.Tests
             Session.Maintenance.BreakDown(lift);
             yield return WaitFor(() => Refreshed() && !Badges.Shown.ContainsKey(lift), "no badge for a stopped lift", 600);
         }
+
+        /// <summary>The badge keeps its width as the wait gains a digit (game-ui-hud-stable-widths 3.3, lift-queues spec).</summary>
+        [UnityTest]
+        public IEnumerator ABadge_KeepsItsWidth_From9To12Min()
+        {
+            yield return NewGame();
+            var lift = LiftInViewAtTen();
+            Session.Maintenance.BreakdownScale = 0;
+            Queue(lift, PeopleFor(lift, 9));
+            yield return WaitFor(() => Refreshed() && Badges.Shown.TryGetValue(lift, out var b) && b.Text.text == "9 min", "a 9 min badge", 600);
+            yield return Frames(3);
+            var badge = Badges.Shown[lift];
+            Assert.IsNotNull(badge.Reserved, "the badge reserves 00 min");
+            var text = badge.Text.resolvedStyle.width;
+            var width = badge.Button.resolvedStyle.width;
+
+            Queue(lift, PeopleFor(lift, 12));
+            yield return WaitFor(() => Refreshed() && badge.Text.text == "12 min", "a 12 min badge", 600);
+            yield return Frames(3);
+            Assert.AreSame(badge, Badges.Shown[lift], "the same badge");
+            Assert.AreEqual(text, badge.Text.resolvedStyle.width, 0.01f, "the text slot keeps its width");
+            Assert.AreEqual(width, badge.Button.resolvedStyle.width, 0.01f, "the badge keeps its width");
+        }
     }
 }

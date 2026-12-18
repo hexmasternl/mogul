@@ -8,6 +8,7 @@ Mogul is a 3D ski resort building and management simulator. The repository is in
 
 - `docs/game-plan.md` — the authoritative game design document (vision, gameplay loop, lifts, pistes, economy, MVP scope, open questions). Read it before proposing features.
 - `openspec/` — OpenSpec spec-driven workflow (`schema: spec-driven`). Changes are proposed under `openspec/changes/`, archived to `openspec/changes/archive/`, and accepted specs live in `openspec/specs/`. Use the `openspec-*` skills (propose, apply, archive, sync) to work through changes rather than editing specs ad hoc.
+- `design-system/mogul-design.md` — the Mogul design system (tokens, typography, layout and touch, HUD, art direction). After creating or modifying a design element of the game (UXML, USS, tokens, a HUD or panel element, icons, 3D art), run the `mogul-design-critic` agent (`.claude/agents/mogul-design-critic.md`) on the changed files and address its findings before committing the task as done.
 - `.claude/skills/git-workflow/` — the git workflow to follow for all git work. Work happens on `development` or on branches taken from it. A proposal or archive is committed and pushed to `development` straight away. A change is applied in its own worktree under `worktrees/`, with at least one commit per task and a PR into `development`.
 
 ## Design constraints that apply to all work
@@ -23,4 +24,5 @@ These come from the game plan and should shape every feature, spec, and implemen
   - Camera: pan/rotate/zoom/tilt each map to a touch gesture or on-screen control.
 - **Lift building always follows: base station → support poles → end station**, with validity feedback (too steep, too far apart, obstacles). For tow lifts (Button lift, T-bar) the poles are placed automatically about every 30 m; the player places only the two stations.
 - **Piste difficulty derives from slope steepness** (green/blue/red/black).
+- **3D look follows `docs/look-and-feel.md`**: grounded realism with a soft edge (never cartoon, never hyper-real), built by the Blender scripts in `art/blender/` with the recipe in §8 of that document (shared kit, detail atlas, baked AO, modelled snow, props, review renders). Staff wear fixed uniforms: orange instructors, red workers, white medics with a red cross.
 - **MVP scope** (§15) is the first target: one mountain + village, touch-compatible camera, drag-lift build flow, simple piste drawing, basic skier simulation, lift-pass income/upkeep, first-lift tutorial, one area unlock and one research item. Keep early work within this scope unless asked otherwise.

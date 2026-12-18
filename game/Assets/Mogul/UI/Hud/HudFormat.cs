@@ -16,6 +16,30 @@ namespace Mogul.UI.Hud
         /// <summary>Balances of this many Taler or more are shortened to one decimal and "M".</summary>
         public const long ShortenFromTaler = 100_000_000;
 
+        // Width templates (game-ui-hud-stable-widths design §2): the widest expected text of each HUD figure, with 0 for
+        // every digit; ReservedWidth measures them with the widest digit of the label's font.
+
+        /// <summary>The money figure's template: an eight-digit overdraft.</summary>
+        public const string TalerTemplate = Minus + "Tl 00,000,000";
+
+        /// <summary>The temperature's template.</summary>
+        public const string TemperatureTemplate = Minus + "00 °C";
+
+        /// <summary>The wind's template.</summary>
+        public const string WindTemplate = "000 km/h";
+
+        /// <summary>Each snow depth's template.</summary>
+        public const string SnowDepthTemplate = "000 cm";
+
+        /// <summary>Each visitor count's template.</summary>
+        public const string CountTemplate = "00,000";
+
+        /// <summary>The Goals badge's template.</summary>
+        public const string BadgeTemplate = "00";
+
+        /// <summary>The lift wait badge's template.</summary>
+        public const string WaitTemplate = "00 min";
+
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
         /// <summary><c>Tl 1,000,000</c>, <c>−Tl 3,200</c>, <c>Tl 123.5 M</c>.</summary>

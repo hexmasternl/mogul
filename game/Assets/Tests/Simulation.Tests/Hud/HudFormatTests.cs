@@ -88,5 +88,45 @@ namespace Mogul.Tests
             var clock = new Mogul.Simulation.Time.GameCalendar();
             Assert.AreEqual("Sun 1 Nov · 08:00", HudFormat.DateTime(clock.Weekday, clock.Day, clock.Month, clock.Hour, clock.Minute));
         }
+
+        // Width templates fit their formats (game-ui-hud-stable-widths task 1.2): in-range values never have more
+        // characters than the template the HUD reserves for them.
+        [TestCase(0L)]
+        [TestCase(9_980L)]
+        [TestCase(-3_200L)]
+        [TestCase(2_000_000L)]
+        [TestCase(99_999_999L)]
+        [TestCase(-99_999_999L)]
+        [TestCase(123_456_789L)] // shortened to "Tl 123.5 M"
+        [TestCase(-999_999_999L)]
+        public void TalerFitsItsTemplate(long balance) => AssertFits(HudFormat.Taler(balance), HudFormat.TalerTemplate);
+
+        [TestCase(-99f)]
+        [TestCase(-12f)]
+        [TestCase(-1f)]
+        [TestCase(0f)]
+        [TestCase(99f)]
+        public void TemperatureFitsItsTemplate(float celsius) => AssertFits(HudFormat.Temperature(celsius), HudFormat.TemperatureTemplate);
+
+        [TestCase(0f)]
+        [TestCase(9f)]
+        [TestCase(12f)]
+        [TestCase(999f)]
+        public void WindFitsItsTemplate(float kmh) => AssertFits(HudFormat.Wind(kmh), HudFormat.WindTemplate);
+
+        [TestCase(0f)]
+        [TestCase(98f)]
+        [TestCase(102f)]
+        [TestCase(999f)]
+        public void SnowDepthFitsItsTemplate(float cm) => AssertFits(HudFormat.SnowDepth(cm), HudFormat.SnowDepthTemplate);
+
+        [TestCase(0)]
+        [TestCase(9)]
+        [TestCase(1_000)]
+        [TestCase(99_999)]
+        public void CountFitsItsTemplate(int count) => AssertFits(HudFormat.Count(count), HudFormat.CountTemplate);
+
+        private static void AssertFits(string text, string template) =>
+            Assert.That(text.Length, Is.LessThanOrEqualTo(template.Length), $"\"{text}\" fits \"{template}\"");
     }
 }

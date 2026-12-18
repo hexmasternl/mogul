@@ -1,0 +1,31 @@
+# Tasks
+
+Depends on #154 (`game-art-detail-visitors`): start once its figure kit, rig and export are in place.
+
+## 1. Staff figures in Blender
+
+- [ ] 1.1 Add `art/blender/characters/staff/build_staff.py` on top of `visitor_kit`: the six staff characters (instructor, worker, medic × male, female) with the cuts, headwear, eyewear and gear of design §1, the fixed region swatches and the marks of look-and-feel §8.8 *Staff marks* (heights and angles as listed, panels 4 mm proud and 5 mm thick on the jacket's own vertex angles; no shoulder yoke on the medic). Headless run regenerates the `.blend`, the exports and the report.
+- [ ] 1.2 Build LOD1 (marks kept), LOD2 (body regions only) and the card for each staff character (design §2); the report lists triangles per character and level against 3,000 / 900 / 250 and fails above budget. Trim per look-and-feel §8.8 (pocket boxes, one torso ring) until every figure fits; record the numbers in this task.
+- [ ] 1.3 Review renders per look-and-feel §8.10: each staff figure front and back in a pose from the existing clips, the three kinds next to each other, staff among 36 random visitors from the game camera at 40 m (true pixels and 4 × enlargement), a worker seated on the snowmobile model, and a 21:00 night render (nothing glows, bands silver). Save them next to the script.
+
+## 2. Drawing staff in the game
+
+- [ ] 2.1 Import the staff characters into the visitor character set / render assets in the visitor format (shared material, baked clips) and add `StaffLook`: fixed region swatches per kind of staff and skin, hair, height and sex from a hash of the staff id with the visitor tables (design §3). Edit-mode test: two ids of the same kind differ only in skin, hair, height or sex; the same id gives the same look.
+- [ ] 2.2 Add the staff draw source (design §4) that draws staff anchors with their clip and look through the visitor instanced path, with no scene renderer per staff member. Edit-mode or play-mode test: drawing 10 instructors and 4 mechanics adds no material.
+- [ ] 2.3 Add the staff figures to the model gallery (ski school and service galleries), including both medic figures (design §6).
+
+## 3. Instructors
+
+- [ ] 3.1 Switch `SkiInstructorPresenter` to staff anchors drawn by the staff source, keeping the male skis, female board, female skis, male board order, the rows, the lesson leading and the standing spots; standing uses *ready on snow*, leading uses skiing or boarding (design §5). Existing ski school instructor play-mode tests still pass.
+- [ ] 3.2 Remove `build_instructors.py`, its exports and the instructor entries in `SkiSchoolPrefabSet` and `SkiSchoolPrefabBuilder`; check nothing else refers to them and the project compiles.
+
+## 4. Mechanics
+
+- [ ] 4.1 Switch `MechanicPresenter` to the worker figure: *resting sitting* placed on the snowmobile seat while riding (measure the seat point from the snowmobile model and offset the anchor), *resting standing* facing the station while working, interpolation and pooling as today. Verify in a play-mode scene at the fastest speed and record a screenshot in the task notes.
+- [ ] 4.2 Remove `MechanicFigure` and its materials; the project compiles and the mechanic play-mode tests still pass.
+
+## 5. Checks
+
+- [ ] 5.1 Play-mode check from the default camera: a working mechanic, a garden with instructors and a crowd of visitors; the mechanic reads red, the instructors orange, and both stand out from the visitors (spec `staff-figures` "Staff stand out from visitors", `mechanic-visuals` "Not mistaken for an instructor").
+- [ ] 5.2 Run the visitor drawing-budget test with staff in view (3,000 visitors, 10 instructors, 4 mechanics) on the Medium tier and confirm it stays within 1.5 ms CPU and 1.5 ms GPU.
+- [ ] 5.3 Note in the change for `game-play-ski-patrol-rescue` (#54) that its patroller should use the `staff-figures` medic, and check with #162 that the instructor clause of `ski-school-models` "Triangle budgets and levels of detail" is updated there (proposal, open questions).

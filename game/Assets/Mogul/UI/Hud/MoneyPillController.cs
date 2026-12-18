@@ -34,7 +34,7 @@ namespace Mogul.UI.Hud
         public MoneyPillController(VisualElement pill)
         {
             Root = pill;
-            Value = new HudLabel(pill.Q<Label>("money-value"));
+            Value = HudLabel.Reserving(pill.Q<Label>("money-value"), HudFormat.TalerTemplate);
             Warning = pill.Q("money-warning");
         }
 
@@ -48,7 +48,14 @@ namespace Mogul.UI.Hud
 
         public long Balance { get; private set; }
 
-        public bool ShowsWarning => !Warning.ClassListContains("hud--hidden");
+        /// <summary>
+        /// Hides the warning icon while keeping it in layout, so the pill's width does not change when the balance
+        /// crosses zero (game-ui-hud-stable-widths design §4).
+        /// </summary>
+        public const string InvisibleClass = "hud--invisible";
+
+        /// <summary>True only while the balance is negative; the icon's room is reserved either way.</summary>
+        public bool ShowsWarning => !Warning.ClassListContains(InvisibleClass);
 
         public bool IsFlashing => Root.ClassListContains(FlashClass);
 
@@ -76,7 +83,7 @@ namespace Mogul.UI.Hud
             Balance = balance;
             Value.Show(balance, balance, Format);
             var negative = balance < 0;
-            Warning.EnableInClassList("hud--hidden", !negative);
+            Warning.EnableInClassList(InvisibleClass, !negative);
             Root.EnableInClassList(NegativeClass, negative);
             return changed;
         }

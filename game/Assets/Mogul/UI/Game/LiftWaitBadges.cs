@@ -37,6 +37,10 @@ namespace Mogul.UI.Game
             public Button Button;
             public VisualElement Icon;
             public Label Text;
+
+            /// <summary>The text's width reservation (<c>00 min</c>, game-ui-hud-stable-widths design §7); it belongs to this pooled badge.</summary>
+            public Mogul.UI.Hud.ReservedWidth Reserved;
+
             public int LiftId;
             public int Band;
             public Vector3 World;
@@ -162,6 +166,7 @@ namespace Mogul.UI.Game
                 if (badge.Text.text != text)
                 {
                     badge.Text.text = text;
+                    badge.Reserved.Grow();
                 }
 
                 if (badge.Band != band)
@@ -241,6 +246,8 @@ namespace Mogul.UI.Game
             badge.Icon.AddToClassList(ClassName + "__icon");
             badge.Text = new Label { name = "lift-wait-badge-text", pickingMode = PickingMode.Ignore };
             badge.Text.AddToClassList(ClassName + "__text");
+            badge.Text.AddToClassList("hud-figure--reserved");
+            badge.Reserved = new Mogul.UI.Hud.ReservedWidth(badge.Text, Mogul.UI.Hud.HudFormat.WaitTemplate);
             badge.Button.Add(badge.Icon);
             badge.Button.Add(badge.Text);
             return badge;

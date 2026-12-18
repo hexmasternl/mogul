@@ -11,9 +11,19 @@ namespace Mogul.UI.Hud
         private long _shown;
         private bool _hasValue;
 
-        public HudLabel(Label label) => Label = label;
+        public HudLabel(Label label, ReservedWidth reserved = null)
+        {
+            Label = label;
+            Reserved = reserved;
+        }
+
+        /// <summary>A label reserving the width of <paramref name="templates"/> (game-ui-hud-stable-widths design §1).</summary>
+        public static HudLabel Reserving(Label label, params string[] templates) => new(label, new ReservedWidth(label, templates));
 
         public Label Label { get; }
+
+        /// <summary>The label's width reservation, if any; it grows once after a write wider than its template.</summary>
+        public ReservedWidth Reserved { get; }
 
         /// <summary>How often the label's text was assigned (for tests).</summary>
         public int Writes { get; private set; }
@@ -32,6 +42,7 @@ namespace Mogul.UI.Hud
             _shown = key;
             Label.text = format(value);
             Writes++;
+            Reserved?.Grow();
             return true;
         }
     }
