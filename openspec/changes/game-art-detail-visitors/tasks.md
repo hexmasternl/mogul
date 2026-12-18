@@ -36,5 +36,5 @@
 ## 6. Review and docs
 
 - [x] 6.1 Render the §8.10 visitor review set with the shared review stage: each design posed next to the current figure in the same colours, one design in eight random looks, a 36-visitor crowd from the game camera at 40 m at true pixel size (4 × nearest neighbour); compare with the pilot pictures in `docs/look-and-feel/`
-- [ ] 6.2 Update `docs/visitors.md` §2 to describe the new figures as current (drop "being rebuilt") and note the card level
+- [x] 6.2 Update `docs/visitors.md` §2 to describe the new figures as current (drop "being rebuilt") and note the card level
 - [ ] 6.3 Run the full test suite once at the end
