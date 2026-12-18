@@ -11,7 +11,9 @@ Conventions
 - Export: FBX, Y up, -Z forward, transforms applied, scale 1 (FBX units), one file per asset into
   game/Assets/Mogul/Content/Models/{Nature,Buildings}/. Sources (.blend) live here in art/blender/ (LFS).
 """
+import math
 import os
+
 import bpy
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -228,6 +230,361 @@ def untag_glazing(obj):
     layer = obj.data.uv_layers.get(NIGHT_LIGHT_UV)
     if layer is not None:
         obj.data.uv_layers.remove(layer)
+
+
+# --- detail finish (game-art-detail-foundation design D1, D2; look-and-feel §8.1, §8.3) ---------------------------
+
+DETAIL_UV = "Detail"
+AO_COLOUR = "AO"
+DETAIL_MATERIAL = "MogulDetail_{}"
+DETAIL_ROOF_MATERIAL = "MogulDetailRoof"
+SWATCH_ATTR, KIND_ATTR, ROOF_ATTR = "mogul_swatch", "mogul_kind", "mogul_roof"
+
+
+def detail_uv(normal, co):
+    """The planar `Detail` coordinates in metres of a point `co` on a face with `normal` (design D1).
+
+    The face normal's dominant axis picks the plane: X-Z for front and back faces (u = x, v = z), Y-Z for side faces
+    (u = y, v = z), X-Y for floors and roofs. On a sloped Z face v runs up the slope and u along the ridge, so
+    boards and shingle rows lie along the eaves whichever way the ridge runs:
+        |n.x|, |n.y| < 0.001     (flat)            u = x,  v = y
+        |n.y| >= |n.x|           (slope to -/+Y)   u = x,  v = -sign(n.y) * y
+        otherwise                (slope to -/+X)   u = y,  v = -sign(n.x) * x
+    The Unity detail shader builds its tangent frame with the same rule (tangent = d(position)/du).
+    """
+    ax, ay, az = abs(normal[0]), abs(normal[1]), abs(normal[2])
+    if az >= ax and az >= ay:
+        if ax < 1e-3 and ay < 1e-3:
+            return co[0], co[1]
+        if ay >= ax:
+            return co[0], -math.copysign(1.0, normal[1]) * co[1]
+        return co[1], -math.copysign(1.0, normal[0]) * co[0]
+    if ay >= ax:
+        return co[0], co[2]
+    return co[1], co[2]
+
+
+def _face_tags(mesh):
+    """Per-polygon (swatch, kind, roof) from the kit's face attributes; None where untagged."""
+    attrs = mesh.attributes
+    sw, kd, rf = attrs.get(SWATCH_ATTR), attrs.get(KIND_ATTR), attrs.get(ROOF_ATTR)
+    tags = []
+    for i in range(len(mesh.polygons)):
+        s = sw.data[i].value if sw else 0
+        k = kd.data[i].value if kd else 0
+        if s == 0 or k == 0:
+            tags.append(None)
+            continue
+        kind = KIND_NAMES[k - 1] if k <= len(KIND_NAMES) else "?unknown"
+        tags.append((SWATCHES[s - 1], kind, bool(rf.data[i].value) if rf else False))
+    return tags
+
+
+def _store_tags(mesh, tags):
+    for name in (SWATCH_ATTR, KIND_ATTR, ROOF_ATTR):
+        if mesh.attributes.get(name) is None:
+            mesh.attributes.new(name, "INT", "FACE")
+    sw, kd, rf = (mesh.attributes[n] for n in (SWATCH_ATTR, KIND_ATTR, ROOF_ATTR))
+    for i, tag in enumerate(tags):
+        if tag is None:
+            continue
+        sw.data[i].value = SWATCHES.index(tag[0]) + 1
+        kd.data[i].value = kind_code(tag[1])
+        rf.data[i].value = 1 if (len(tag) > 2 and tag[2]) else 0
+
+
+def finish(obj, tags=None):
+    """Finishes a tagged mesh object (look-and-feel §8.1 step 2): UV set 0 `UVMap` on the swatch centres, UV set 1
+    `Detail` in metres (detail_uv), the corner colour `AO` (R = 1, G = kind index / 255, B = 0, A = 1) and one
+    `MogulDetail_<kind>` material per kind (`MogulDetailRoof` on roof faces). `tags` optionally gives a
+    (swatch, kind[, roof]) per polygon instead of the kit's face attributes. Returns a report dict with the faces
+    per kind and the counts of unknown-kind and untagged faces (shaded plain, untagged ones on `timber`).
+
+    `AO` is a float colour attribute: export_fbx writes it linear, so the values arrive in Unity unchanged."""
+    mesh = obj.data
+    if tags is not None:
+        _store_tags(mesh, tags)
+    tags = _face_tags(mesh)
+    for layer in list(mesh.uv_layers):
+        if layer.name not in ("UVMap", DETAIL_UV):
+            mesh.uv_layers.remove(layer)
+    uv0 = mesh.uv_layers.get("UVMap") or mesh.uv_layers.new(name="UVMap")
+    uv1 = mesh.uv_layers.get(DETAIL_UV) or mesh.uv_layers.new(name=DETAIL_UV)
+    if mesh.uv_layers[0].name != "UVMap":  # keep the order: UVMap is set 0, Detail set 1
+        mesh.uv_layers.remove(uv0)
+        mesh.uv_layers.remove(mesh.uv_layers[DETAIL_UV])
+        uv0 = mesh.uv_layers.new(name="UVMap")
+        uv1 = mesh.uv_layers.new(name=DETAIL_UV)
+    mesh.uv_layers.active_index = 0
+    old = mesh.color_attributes.get(AO_COLOUR)
+    if old is not None:
+        mesh.color_attributes.remove(old)
+    ao = mesh.color_attributes.new(AO_COLOUR, "FLOAT_COLOR", "CORNER")
+    mesh.color_attributes.active_color = ao
+    mesh.color_attributes.render_color_index = mesh.color_attributes.find(AO_COLOUR)
+
+    report = {"kinds": {}, "unknown": 0, "untagged": 0}
+    mesh.materials.clear()
+    slots = {}
+    verts = mesh.vertices
+    for poly, tag in zip(mesh.polygons, tags):
+        if tag is None:
+            report["untagged"] += 1
+            tag = ("timber", "plain", False)
+        swatch, kind, roof = tag
+        if kind not in KIND_NAMES:
+            report["unknown"] += 1
+            kind = "plain"
+        report["kinds"][kind] = report["kinds"].get(kind, 0) + 1
+        mat_name = DETAIL_ROOF_MATERIAL if roof else DETAIL_MATERIAL.format(kind)
+        if mat_name not in slots:
+            slots[mat_name] = len(mesh.materials)
+            mesh.materials.append(detail_roof_material() if roof else detail_material(kind))
+        poly.material_index = slots[mat_name]
+        su = swatch_uv(swatch)
+        g = kind_index(kind) / 255.0
+        n = poly.normal
+        for li in poly.loop_indices:
+            uv0.data[li].uv = su
+            uv1.data[li].uv = detail_uv(n, verts[mesh.loops[li].vertex_index].co)
+            ao.data[li].color = (1.0, g, 0.0, 1.0)
+    if report["unknown"] or report["untagged"]:
+        print(f"[mogul] {obj.name}: {report['unknown']} faces of an unknown kind and {report['untagged']} untagged "
+              f"faces, shaded plain")
+    return report
+
+
+def split_snow(obj):
+    """Moves the `snow` and `ice` faces of a finished object into its own object `<Name>_SnowCap_LODn` (or
+    `<Name>_SnowCap` without a LOD suffix) with the same parent, collection and transform; returns it, or None
+    when the object has no snow."""
+    import bmesh
+    tags = _face_tags(obj.data)
+    snow = [t is not None and t[1] in SNOW_KINDS for t in tags]
+    if not any(snow):
+        return None
+    base, lod = obj.name, ""
+    if "_LOD" in base:
+        base, lod = base.rsplit("_LOD", 1)
+        lod = "_LOD" + lod
+    cap = obj.copy()
+    cap.data = obj.data.copy()
+    cap.name = cap.data.name = f"{base}_SnowCap{lod}"
+    for col in obj.users_collection:
+        col.objects.link(cap)
+    for target, keep_snow in ((obj, False), (cap, True)):
+        bm = bmesh.new()
+        bm.from_mesh(target.data)
+        bm.faces.ensure_lookup_table()
+        doomed = [f for f, s in zip(bm.faces, snow) if s != keep_snow]
+        bmesh.ops.delete(bm, geom=doomed, context="FACES")
+        bm.to_mesh(target.data)
+        bm.free()
+        _compact_materials(target)
+    return cap
+
+
+def _compact_materials(obj):
+    """Drops material slots no face uses, keeping the faces on their materials."""
+    mesh = obj.data
+    used = sorted({p.material_index for p in mesh.polygons})
+    if len(used) == len(mesh.materials):
+        return
+    mats = [mesh.materials[i] for i in used]
+    remap = {old: new for new, old in enumerate(used)}
+    indices = [remap[p.material_index] for p in mesh.polygons]
+    mesh.materials.clear()
+    for m in mats:
+        mesh.materials.append(m)
+    for p, i in zip(mesh.polygons, indices):
+        p.material_index = i
+
+
+# Blender review materials: the pilot's procedural look per kind (§8.3) on the Detail UV in metres, times the
+# palette swatch and the AO colour's R. Unity remaps every MogulDetail_<kind> to MogulPaletteDetail.mat and
+# MogulDetailRoof to the detail roof variant; these node trees only serve the review renders.
+SNOW_SHADE = (0.42, 0.6, 0.86)
+SNOW_WHITE = (0.96, 0.975, 1.0)
+
+
+class _Nodes:
+    def __init__(self, mat):
+        self.nt = mat.node_tree
+        self.nt.nodes.clear()
+        self.x = 0
+
+    def new(self, kind, **props):
+        node = self.nt.nodes.new(kind)
+        node.location = (self.x, 0)
+        self.x += 180
+        for k, v in props.items():
+            setattr(node, k, v)
+        return node
+
+    def link(self, out, inp):
+        self.nt.links.new(out, inp)
+
+    @staticmethod
+    def sock(sockets, name, stype=None):
+        return next(s for s in sockets if s.name == name and (stype is None or s.type == stype) and s.enabled)
+
+    def math(self, op, a, b=None, c=None):
+        node = self.new("ShaderNodeMath", operation=op)
+        for i, v in enumerate((a, b, c)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                node.inputs[i].default_value = v
+            else:
+                self.link(v, node.inputs[i])
+        return node.outputs[0]
+
+    def mix(self, blend, a, b, fac=1.0):
+        node = self.new("ShaderNodeMix", data_type="RGBA", blend_type=blend)
+        node.inputs[0].default_value = fac
+        for name, v in (("A", a), ("B", b)):
+            s = self.sock(node.inputs, name, "RGBA")
+            if isinstance(v, tuple):
+                s.default_value = (*v, 1.0) if len(v) == 3 else v
+            else:
+                self.link(v, s)
+        return self.sock(node.outputs, "Result", "RGBA")
+
+    def noise(self, vec, scale, detail=2.0, w=None):
+        node = self.new("ShaderNodeTexNoise", noise_dimensions="3D")
+        self.link(vec, node.inputs["Vector"])
+        node.inputs["Scale"].default_value = scale
+        node.inputs["Detail"].default_value = detail
+        return node.outputs["Fac"]
+
+
+def _pattern(nb, kind, uvw, u, v):
+    """(tint, height) sockets of a kind's §8.3 pattern; height None means no relief."""
+    m = nb.math
+
+    def boards(coord, size, grain_vec):
+        cell = m("FLOOR", m("DIVIDE", coord, size))
+        frac = m("FRACT", m("DIVIDE", coord, size))
+        groove = m("LESS_THAN", frac, 0.07)
+        rnd = nb.new("ShaderNodeTexWhiteNoise", noise_dimensions="1D")
+        nb.link(cell, rnd.inputs["W"])
+        shade = m("ADD", m("MULTIPLY", m("SUBTRACT", rnd.outputs["Value"], 0.5), 0.2), 1.0)
+        grain = m("ADD", m("MULTIPLY", m("SUBTRACT", nb.noise(grain_vec, 6.0, 4.0), 0.5), 0.12), 1.0)
+        tint = m("MULTIPLY", m("MULTIPLY", shade, grain), m("SUBTRACT", 1.0, m("MULTIPLY", groove, 0.45)))
+        return tint, m("SUBTRACT", 1.0, groove)
+
+    def stretched(sx, sy):
+        node = nb.new("ShaderNodeVectorMath", operation="MULTIPLY")
+        nb.link(uvw, node.inputs[0])
+        node.inputs[1].default_value = (sx, sy, 1.0)
+        return node.outputs[0]
+
+    if kind == "planks_h":
+        return boards(v, 0.16, stretched(0.15, 4.0))
+    if kind == "planks_v":
+        return boards(u, 0.20, stretched(4.0, 0.15))
+    if kind == "louvre":
+        gap = m("LESS_THAN", m("FRACT", m("DIVIDE", v, 0.055)), 0.3)
+        return m("SUBTRACT", 1.0, m("MULTIPLY", gap, 0.45)), m("SUBTRACT", 1.0, gap)
+    if kind == "plaster":
+        n = nb.noise(uvw, 22.0, 8.0)
+        return m("ADD", 0.92, m("MULTIPLY", m("SUBTRACT", n, 0.5), 0.24)), n
+    if kind == "shingle":
+        brick = nb.new("ShaderNodeTexBrick", offset=0.5, offset_frequency=2)
+        nb.link(uvw, brick.inputs["Vector"])
+        brick.inputs["Scale"].default_value = 1.0
+        brick.inputs["Brick Width"].default_value = 0.40
+        brick.inputs["Row Height"].default_value = 0.26
+        brick.inputs["Mortar Size"].default_value = 0.012
+        brick.inputs["Color1"].default_value = (1.04, 1.04, 1.04, 1)
+        brick.inputs["Color2"].default_value = (0.86, 0.86, 0.86, 1)
+        brick.inputs["Mortar"].default_value = (0.5, 0.5, 0.5, 1)
+        bw = nb.new("ShaderNodeRGBToBW")
+        nb.link(brick.outputs["Color"], bw.inputs[0])
+        row = m("ADD", 0.86, m("MULTIPLY", m("FRACT", m("DIVIDE", v, 0.26)), 0.16))  # darker at the lower edge
+        return m("MULTIPLY", bw.outputs[0], row), m("SUBTRACT", 1.0, brick.outputs["Fac"])
+    if kind == "logends":
+        vor = nb.new("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+        nb.link(uvw, vor.inputs["Vector"])
+        vor.inputs["Scale"].default_value = 7.0
+        core = m("MINIMUM", m("MULTIPLY", vor.outputs["Distance"], 8.0), 1.0)
+        return m("ADD", 0.4, m("MULTIPLY", core, 0.6)), core
+    if kind == "glass":
+        return m("ADD", 0.65, m("MULTIPLY", m("FRACT", m("DIVIDE", v, 1.3)), 0.35)), None
+    scale, spread = {"plain": (10.0, 0.16), "metal": (8.0, 0.16), "fabric": (30.0, 0.1)}.get(kind, (10.0, 0.16))
+    return m("ADD", 0.96, m("MULTIPLY", m("SUBTRACT", nb.noise(uvw, scale), 0.5), spread)), None
+
+
+RELIEF = {"planks_h": 0.25, "planks_v": 0.25, "louvre": 0.5, "plaster": 0.18, "shingle": 0.45, "logends": 0.5,
+          "snow": 0.35}
+ROUGHNESS = {"ice": 0.12, "lit": 0.3}
+
+
+def detail_material(kind, roof=False):
+    """The Blender review material of a detail kind, `MogulDetail_<kind>` (or `MogulDetailRoof`), rebuilt on
+    every call so node changes reach existing scenes."""
+    name = DETAIL_ROOF_MATERIAL if roof else DETAIL_MATERIAL.format(kind)
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nb = _Nodes(mat)
+    row = {k[0]: k for k in DETAIL_KINDS}.get(kind)
+    rough = ROUGHNESS.get(kind, row[4] if row else 0.8)
+    metal = row[5] if row else 0.0
+    uv0 = nb.new("ShaderNodeUVMap", uv_map="UVMap")
+    uvd = nb.new("ShaderNodeUVMap", uv_map=DETAIL_UV)
+    sep = nb.new("ShaderNodeSeparateXYZ")
+    nb.link(uvd.outputs["UV"], sep.inputs[0])
+    attr = nb.new("ShaderNodeVertexColor", layer_name=AO_COLOUR)
+    rgb = nb.new("ShaderNodeSeparateColor")
+    nb.link(attr.outputs["Color"], rgb.inputs[0])
+    ao = rgb.outputs[0]
+    out = nb.new("ShaderNodeOutputMaterial")
+    bsdf = nb.new("ShaderNodeBsdfPrincipled")
+    nb.link(bsdf.outputs[0], out.inputs["Surface"])
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    if kind == "snow":  # D5: shade blue in the folds to snow white on top by AO^1.6, soft noise +- 8 %
+        fac = nb.math("POWER", ao, 1.6)
+        col = nb.new("ShaderNodeMix", data_type="RGBA", blend_type="MIX")
+        nb.link(fac, col.inputs[0])
+        nb.sock(col.inputs, "A", "RGBA").default_value = (*SNOW_SHADE, 1)
+        nb.sock(col.inputs, "B", "RGBA").default_value = (*SNOW_WHITE, 1)
+        n = nb.noise(uvd.outputs["UV"], 1.2)
+        tint = nb.math("ADD", 1.0, nb.math("MULTIPLY", nb.math("SUBTRACT", n, 0.5), 0.16))
+        base = nb.mix("MULTIPLY", nb.sock(col.outputs, "Result", "RGBA"), _grey(nb, tint))
+        height = n
+    else:
+        tex = nb.new("ShaderNodeTexImage", interpolation="Closest")
+        tex.image = bpy.data.images.load(PALETTE_PNG, check_existing=True)
+        nb.link(uv0.outputs["UV"], tex.inputs["Vector"])
+        tint, height = _pattern(nb, kind, uvd.outputs["UV"], sep.outputs[0], sep.outputs[1])
+        base = nb.mix("MULTIPLY", tex.outputs["Color"], _grey(nb, tint))
+        if kind != "lit":
+            base = nb.mix("MULTIPLY", base, _grey(nb, ao))
+        if kind == "lit":
+            nb.link(base, bsdf.inputs["Emission Color"])
+            bsdf.inputs["Emission Strength"].default_value = 0.6
+    nb.link(base, bsdf.inputs["Base Color"])
+    if height is not None and kind in RELIEF:
+        bump = nb.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = RELIEF[kind]
+        bump.inputs["Distance"].default_value = 0.01
+        nb.link(height, bump.inputs["Height"])
+        nb.link(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def _grey(nb, value):
+    node = nb.new("ShaderNodeCombineColor")
+    for i in range(3):
+        nb.link(value, node.inputs[i])
+    return node.outputs[0]
+
+
+def detail_roof_material():
+    """`MogulDetailRoof`: the review look of a snow-collecting roof (slate shingles); Unity remaps it to the detail
+    roof variant, which adds the shared snow coverage per snow level."""
+    return detail_material("shingle", roof=True)
 
 
 def triangles(obj):
