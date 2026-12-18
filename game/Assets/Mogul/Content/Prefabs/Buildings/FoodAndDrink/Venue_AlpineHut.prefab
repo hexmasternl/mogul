@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1140473404473524626}
-  m_Mesh: {fileID: -9143149135484395058, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  m_Mesh: {fileID: 3590739003241254323, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
 --- !u!23 &3218347992078445026
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -609,10 +609,10 @@ MonoBehaviour:
   _heavyCap: {fileID: 2012198819307050244}
   _impostor: {fileID: 3731285160178157487}
   _impostorMeshes:
-  - {fileID: 6375249281233831949, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
-  - {fileID: -79271588484960502, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
-  - {fileID: -9143149135484395058, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
-  - {fileID: 5136526168797831283, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  - {fileID: 6121726996886266730, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  - {fileID: 5741125948109017546, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  - {fileID: 3590739003241254323, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  - {fileID: -8237421471845559728, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
   _plinth: {fileID: 0}
   _poleMaterial: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
   _hasOverride: 0

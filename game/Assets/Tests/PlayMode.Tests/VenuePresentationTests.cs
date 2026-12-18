@@ -163,9 +163,10 @@ namespace Mogul.Tests
             }
 
             var palette = AssetDatabase.LoadAssetAtPath<Material>("Assets/Mogul/Content/Materials/MogulPalette.mat");
+            var detail = AssetDatabase.LoadAssetAtPath<Material>("Assets/Mogul/Content/Materials/MogulPaletteDetail.mat"); // converted bodies (game-art-detail-food-and-drink)
             foreach (var r in view.transform.Find("Body").GetComponentsInChildren<Renderer>(true))
             {
-                Assert.IsTrue(r.sharedMaterials.All(m => m == palette || view.IsRoofMaterial(m)), r.name);
+                Assert.IsTrue(r.sharedMaterials.All(m => m == palette || m == detail || view.IsRoofMaterial(m)), r.name);
             }
         }
 

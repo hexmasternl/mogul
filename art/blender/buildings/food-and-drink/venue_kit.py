@@ -75,6 +75,8 @@ class Record:
         self.board = False   # a name board was added
         self.anchors = []    # (name, location) in the building frame
         self.areas = []      # (name, x0, y0, x1, y1)
+        self.strings = []    # (p0, p1, sag) string-light runs on the slopeside venues (party-driven)
+        self.name = ""
         self.seed = None     # the building's facade-light seed (the main lantern's)
         self.roofline = []   # fascia and gutter faces: they overhang with the roof (left out of the footprint check)
 
@@ -448,6 +450,8 @@ def string_lights(bm, tags, p0, p1, sag, detail, colours=("lit-warm",), spacing=
     def at(t):
         return p0 + (p1 - p0) * t - Vector((0, 0, 4 * sag * t * (1 - t)))
 
+    if REC.lod == 0 and getattr(REC, "name", "") in GROUPS["slopeside"]:
+        REC.strings.append((p0.copy(), p1.copy(), sag))  # the party rig lights these runs during a party
     n = max(2, int((p1 - p0).length / spacing))
     pts = [at(i / n) for i in range(n + 1)]
     dk.tube(bm, pts, 0.012, ("rubber", "plain"), sides=3, caps=False)
@@ -1018,6 +1022,7 @@ def make(d, lod):
     and cap bmeshes in the BUILDING frame (front at -Y) with the record."""
     global REC
     REC = Record(lod)
+    REC.name = d.name
     bm, tags, cap, cap_tags = d.maker(lod)
     if getattr(d, "dressed", True):  # the report self-test builds an undressed design
         dress(d, lod, bm)
@@ -1100,6 +1105,9 @@ def build(designs, bake=True):
             rec = d.stats["record"]  # the LOD0 record holds the anchors
             for nm, loc in rec.anchors:
                 _empty(nm, root, col, TURN @ loc, (0.3, 0.3, 0.3))
+            for n, (p0, p1, sag) in enumerate(rec.strings):  # party string lights (design 5): start, end, sag in X
+                _empty(f"PartyString_{n}", root, col, TURN @ p0, (max(sag, 0.01), 1.0, 1.0))
+                _empty(f"PartyString_{n}_End", root, col, TURN @ p1, (1.0, 1.0, 1.0))
             for nm, x0, y0, x1, y1 in rec.areas:
                 c = TURN @ Vector(((x0 + x1) / 2, (y0 + y1) / 2, 0.05))
                 _empty(nm, root, col, c, ((x1 - x0) / 2, (y1 - y0) / 2, 1.0))

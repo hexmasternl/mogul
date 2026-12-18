@@ -24,7 +24,7 @@
 
 - [x] 5.1 Re-export all 26 `Venue_<Name>.fbx` with UV set `Detail` and the `AO` colour, update `VenuePrefabBuilder` to use the shared detail material and the ~120 m LOD0 switch distance, and re-bake `VenueImpostors`; verify every prefab builds, the impostors still use 24 triangles or fewer, and the EditMode venue model tests pass
 - [x] 5.2 Tag name boards, menu stands, string lights, heaters and neon strips as night-look facade lights with the building's seed, pick the busy interior cells for venue windows, and add entrance light pools; verify with PlayMode tests: the Village Pub lit at 21:00 and dark at 23:30, the Alpine hut dark at 19:30, previews and build cards dark at 21:00
-- [ ] 5.3 Change `VenuePartyRig` to place the DJ and lamps on the model's `PartyAnchor_*` empties, keep partygoer spots inside the `PartyArea_*` rectangles, and drive the slopeside string lights from the party state; verify with a PlayMode test that at 17:00 the DJ and lamps sit on the stage and truss, the string lights glow, and no partygoer overlaps furniture, the stage, booth or walls
+- [x] 5.3 Change `VenuePartyRig` to place the DJ and lamps on the model's `PartyAnchor_*` empties, keep partygoer spots inside the `PartyArea_*` rectangles, and drive the slopeside string lights from the party state; verify with a PlayMode test that at 17:00 the DJ and lamps sit on the stage and truss, the string lights glow, and no partygoer overlaps furniture, the stage, booth or walls
 
 ## 6. Performance, review and docs
 

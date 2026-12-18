@@ -38,7 +38,7 @@ namespace Mogul.Editor.Buildings
         public const string DetailMaterialPath = BuildingContent.MaterialsFolder + "MogulPaletteDetail.mat";
 
         /// <summary>The child holding the PartyAnchor_* and PartyArea_* empties of the party venues (design 6).</summary>
-        public const string PartyAnchorsName = "PartyAnchors";
+        public const string PartyAnchorsName = VenuePartyRig.AnchorsName;
 
         /// <summary>Distance at which LOD0 hands over to LOD1, as the other converted buildings (look-and-feel §5).</summary>
         public const float Lod0Distance = 120f;
@@ -333,7 +333,7 @@ namespace Mogul.Editor.Buildings
         private static void TakePartyAnchors(GameObject instance, Transform root)
         {
             var found = instance.GetComponentsInChildren<Transform>(true)
-                .Where(t => t.name.StartsWith("PartyAnchor_") || t.name.StartsWith("PartyArea_")).ToList();
+                .Where(t => t.name.StartsWith("PartyAnchor_") || t.name.StartsWith("PartyArea_") || t.name.StartsWith("PartyString_")).ToList();
             if (found.Count == 0)
             {
                 return;
