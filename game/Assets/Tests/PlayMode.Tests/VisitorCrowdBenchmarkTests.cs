@@ -30,6 +30,10 @@ namespace Mogul.Tests
     public sealed class VisitorCrowdBenchmarkTests
     {
         private const int Visitors = 3000;
+
+        /// <summary>10 instructors and 4 mechanics drawn with the crowd (game-art-detail-staff-uniforms 5.2).</summary>
+        private const int Staff = 14;
+
         private const int Renders = 30;
         private const double BudgetMs = 1.5;
         private const double GpuCeilingMs = 3.0;
@@ -163,14 +167,18 @@ namespace Mogul.Tests
             Assert.LessOrEqual(shipped.Gpu, GpuCeilingMs, "GPU at the shipped switch distances (regression ceiling)\n" + report);
         }
 
-        /// <summary>3,000 visitors on a 300 x 700 m slope in front of the camera, every character and both sports' run clips.</summary>
+        /// <summary>
+        /// 3,000 visitors on a 300 x 700 m slope in front of the camera, every visitor character and both sports' run clips,
+        /// plus the staff in view (game-art-detail-staff-uniforms 5.2): 10 instructors in a garden row and 4 working
+        /// mechanics near the camera, in their fixed staff looks.
+        /// </summary>
         private static Source Crowd(VisitorCharacterSet set)
         {
             var random = new System.Random(154);
-            var items = new VisitorRenderInstance[Visitors];
+            var items = new VisitorRenderInstance[Visitors + Staff];
             for (var i = 0; i < Visitors; i++)
             {
-                var character = i % set.Characters.Length;
+                var character = i % VisitorCharacterCatalogue.All.Count;
                 var entry = set.Characters[character];
                 var clip = set.Bones.IndexOf(entry.Sport == VisitorSport.Snowboard ? "Run_Straight_Board" : "Run_Straight_Ski", entry.Sex);
                 var z = 5f + (float)Math.Pow(random.NextDouble(), 1.6) * 700f;
@@ -184,6 +192,25 @@ namespace Mogul.Tests
                     Character = character,
                     Clip = clip,
                     Colours = 0x0007060504030201ul + (ulong)(i % 7),
+                };
+            }
+
+            for (var s = 0; s < Staff; s++)
+            {
+                var instructor = s < 10;
+                var look = instructor
+                    ? Mogul.Presentation.Staff.StaffLook.For(Mogul.Presentation.Staff.StaffKind.Instructor, s, s % 2 == 0 ? VisitorSex.Male : VisitorSex.Female)
+                    : Mogul.Presentation.Staff.StaffLook.For(Mogul.Presentation.Staff.StaffKind.Worker, s);
+                var sex = set.Characters[set.IndexOf(look.CharacterId)].Sex;
+                items[Visitors + s] = new VisitorRenderInstance
+                {
+                    Id = -(s + 1),
+                    Position = instructor ? new Vector3(-6f + s * 1.3f, 0f, 30f) : new Vector3(8f + (s - 10) * 1.5f, 0f, 24f),
+                    Yaw = 3.1416f,
+                    HeightScale = look.HeightScale,
+                    Character = set.IndexOf(look.CharacterId),
+                    Clip = set.Bones.IndexOf(instructor ? (s % 4 == 1 || s % 4 == 3 ? "Ready_Board" : "Ready_Ski") : "Rest_Stand", sex),
+                    Colours = look.PackedColours,
                 };
             }
 
