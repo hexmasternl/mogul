@@ -3,7 +3,7 @@
 ## 1. Design system
 
 - [x] 1.1 Add a *Details panel* component section to `design-system/mogul-design.md` (anatomy, tokens, type, spacing, sizing, anchoring, touch rules) as in design §1. Verify by reading it back against the *Dorfbahn* sketch and the token tables.
-- [ ] 1.2 Add at least four details panel examples to the "In the game" section of `design-system/showcase.html` in the existing design: a building with facts and actions, a slope, a visitor, a lift with Upgrades and Certificate blocks, and a panel at its maximum height that scrolls. Verify in a browser in Day and Night, regenerate `showcase.pdf` if it is kept in sync, and update the design system artifact.
+- [x] 1.2 Add at least four details panel examples to the "In the game" section of `design-system/showcase.html` in the existing design: a building with facts and actions, a slope, a visitor, a lift with Upgrades and Certificate blocks, and a panel at its maximum height that scrolls. Verify in a browser in Day and Night, regenerate `showcase.pdf` if it is kept in sync, and update the design system artifact.
 
 ## 2. Panel sizing and colours
 

@@ -127,6 +127,33 @@ code{font:500 13px/1 ui-monospace,Consolas,monospace;background:var(--surface-30
 .tile.lock{opacity:.5}
 .tile .new{position:absolute;top:-6px;right:-6px;background:var(--ember);color:#0d2a4a;border-radius:var(--radius-pill);font-size:11px;padding:0 6px}
 
+/* Details panel examples (mogul-design.md, Details panel) */
+.dp{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));margin-top:var(--space-4)}
+.dp>*{width:100%;max-width:340px}
+.panel .sub{margin:0;font:500 14px/20px var(--font-body);color:var(--ink-muted)}
+.panel .grpb{display:flex;flex-direction:column;gap:var(--space-2)}
+.kv span:nth-child(odd){line-height:20px;align-self:center}
+.btns{flex-wrap:wrap}
+.btn.sm{flex:none}
+.sl{display:flex;gap:var(--space-2);align-items:center}
+.sl .dot.n{background:var(--ink-muted);color:var(--surface-200)}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-height:var(--hit-target)}
+.ctl .nm{display:flex;flex-direction:column}
+.ctl small{font:400 13px/18px var(--font-body);color:var(--ink-muted)}
+.ctl .done{display:inline-flex;gap:var(--space-1);align-items:center;font-weight:600}
+.need{display:grid;grid-template-columns:1fr 104px 44px;gap:var(--space-1) var(--space-2);align-items:center}
+.need>span:nth-child(3n+1){color:var(--ink-muted);font-size:14px;line-height:20px}
+.need>span:nth-child(3n){font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.trk{display:block;height:8px;background:var(--sky);border-radius:var(--radius-pill);overflow:hidden}
+.trk i{display:block;height:100%;background:var(--brand);border-radius:var(--radius-pill)}
+.panel.max{display:flex;flex-direction:column;max-height:480px}
+.panel.max .bar,.panel.max .cfm{flex:none}
+.panel.max .in{flex:1 1 auto;min-height:0;overflow-y:scroll;scrollbar-color:var(--ink-muted) var(--surface-300)}
+.cfm{background:var(--surface-100);border-top:1px solid var(--line);padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}
+.cfm p{margin:0}
+.cfm .btns{justify-content:flex-end}
+.dpnote{margin:var(--space-2) 0 0;font-size:13px;line-height:18px;color:var(--ink-muted)}
+
 /* HUD */
 .hudmock{position:relative;border-radius:var(--radius-md);overflow:hidden;background:linear-gradient(var(--sky) 0%,var(--snow) 70%);padding:var(--space-4);min-height:420px;display:flex;flex-direction:column;gap:var(--space-2);box-shadow:inset 0 0 0 1px var(--line)}
 :root[data-theme=dark] .hudmock{background:linear-gradient(#0b1a2e 0%,#1a3352 70%)}
@@ -331,7 +358,7 @@ footer{padding-block:24px;font-size:13px;color:var(--ink-muted);border-top:1px s
 <section class="pagebreak">
   <div class="wrap">
     <h2>In the game</h2>
-    <p class="lead">First sketches of the core UI, built only from the tokens above. Not yet specified as components.</p>
+    <p class="lead">Sketches of the core UI, built only from the tokens above. The details panel is specified in mogul-design.md (Details panel); the other sketches are not yet specified as components.</p>
     <div class="ui">
       <div class="panel">
         <div class="bar"><h3>Dorfbahn</h3><button class="x" type="button" aria-label="Close">✕</button></div>
@@ -364,6 +391,106 @@ footer{padding-block:24px;font-size:13px;color:var(--ink-muted);border-top:1px s
         </div>
       </div>
     </div>
+
+    <h3 class="grp" id="details-panel">Details panel</h3>
+    <p class="dpnote" style="margin:0;font-size:15px;line-height:22px;color:var(--ink)">One object at a time, anchored to the right edge under the top HUD row, 340px wide. Its height follows its content up to the free space above the bottom bar; past that only the body scrolls. Fact rows are text (14px <code>ink-muted</code> keys, 600 values aligned right, <code>space-1</code> apart); only controls are 44 × 44.</p>
+    <div class="ui dp">
+
+      <!-- (a) A building: facts and actions -->
+      <div class="panel" aria-label="Hotel details">
+        <div class="bar"><h3>Hotel Alpenrose</h3><button class="x" type="button" aria-label="Close">✕</button></div>
+        <div class="in">
+          <p class="sub">Hotel · 3 stars · open</p>
+          <div class="kv"><span>Guests tonight</span><span>46 / 52</span><span>Rooms</span><span>26</span><span>Price per night</span><span>Tl 140</span><span>Revenue today</span><span>Tl 6,440</span><span>Revenue this season</span><span>Tl 182,300</span><span>Running cost</span><span>Tl 38 / h</span></div>
+          <div class="sl"><span class="dot" style="background:var(--valid)">✓</span>Breakfast included</div>
+          <div class="btns"><button class="btn sec" type="button">Move</button><button class="btn sec" type="button">Demolish</button></div>
+        </div>
+      </div>
+
+      <!-- (b) A slope: difficulty swatch, facts, grooming status line -->
+      <div class="panel" aria-label="Slope details">
+        <div class="bar"><h3>Kälberhang</h3><button class="x" type="button" aria-label="Close">✕</button></div>
+        <div class="in">
+          <p class="sub">Slope · open</p>
+          <span class="pb" style="font:500 14px/20px var(--font-body)"><i style="background:var(--piste-blue)"></i>Blue · easy</span>
+          <div class="kv"><span>Length</span><span>1,240 m</span><span>Vertical drop</span><span>286 m</span><span>Average steepness</span><span>18°</span><span>Steepest part</span><span>26°</span><span>Condition</span><span>Packed powder</span><span>Snow level</span><span>92 cm</span></div>
+          <div class="grpb">
+            <div class="sl"><span class="dot" style="background:var(--valid)">✓</span>Groomed last night · 05:40</div>
+            <div class="ctl"><span>Groom tonight</span><button class="btn sec sm" type="button" aria-pressed="true">On</button></div>
+          </div>
+          <div class="btns"><button class="btn sec" type="button">Close slope</button><button class="btn sec" type="button">Demolish</button></div>
+        </div>
+      </div>
+
+      <!-- (c) A visitor: activity, needs as small bars with text values, money -->
+      <div class="panel" aria-label="Visitor details">
+        <div class="bar"><h3>Lena Hofer</h3><button class="x" type="button" aria-label="Close">✕</button></div>
+        <div class="in">
+          <p class="sub">Skier · day visitor · skis blue</p>
+          <div class="kv"><span>Doing</span><span>Queueing at Dorfbahn</span><span>Waiting</span><span>14 min</span><span>Mood</span><span>Content</span><span>Money</span><span>Tl 64</span><span>Spent today</span><span>Tl 86</span></div>
+          <h4>Needs</h4>
+          <div class="need">
+            <span>Energy</span><span class="trk"><i style="width:72%"></i></span><span>72 %</span>
+            <span>Hunger</span><span class="trk"><i style="width:38%"></i></span><span>38 %</span>
+            <span>Warmth</span><span class="trk"><i style="width:55%"></i></span><span>55 %</span>
+            <span>Fun</span><span class="trk"><i style="width:81%"></i></span><span>81 %</span>
+          </div>
+          <div class="sl"><span class="dot n">!</span>Wants lunch soon</div>
+          <h4>Day plan</h4>
+          <div class="kv"><span>Sleeps at</span><span>Hotel Alpenrose</span><span>Today</span><span>Ski until 16:00</span></div>
+        </div>
+      </div>
+
+      <!-- (d) A lift with Upgrades and Certificate blocks -->
+      <div class="panel" aria-label="Lift details">
+        <div class="bar"><h3>Gipfelbahn</h3><button class="x" type="button" aria-label="Close">✕</button></div>
+        <div class="in">
+          <p class="sub">Chairlift, 4 seats · open</p>
+          <div class="kv"><span>Length</span><span>1,820 m</span><span>Vertical rise</span><span>540 m</span><span>Capacity</span><span>2,000 p/h</span><span>Queue</span><span>6 min</span><span>Running cost</span><span>Tl 220 / h</span></div>
+          <div class="grpb">
+            <h4>Upgrades</h4>
+            <div class="ctl"><span class="nm">Heated seats<small>Comfort +10</small></span><span class="done"><span class="dot" style="background:var(--valid)">✓</span>Fitted</span></div>
+            <div class="ctl"><span class="nm">Bubble covers<small>Tl 18,000 · comfort +20</small></span><button class="btn pri sm" type="button">Buy</button></div>
+            <div class="ctl"><span class="nm">Faster drive<small>Needs research</small></span><button class="btn sec sm" type="button">Open Research</button></div>
+          </div>
+          <div class="grpb">
+            <h4>Certificate</h4>
+            <div class="sl"><span class="dot" style="background:var(--valid)">✓</span>Passed · Sat 12 Nov</div>
+            <div class="kv"><span>Next inspection</span><span>in 21 days</span></div>
+            <div class="btns"><button class="btn sec sm" type="button">History</button></div>
+          </div>
+          <div class="btns"><button class="btn sec" type="button">Close lift</button><button class="btn sec" type="button">Demolish</button></div>
+        </div>
+      </div>
+
+      <!-- (e) The same lift at its maximum height: only the body scrolls, title bar and confirm strip stay -->
+        <div class="panel max" aria-label="Lift details at maximum height">
+          <div class="bar"><h3>Gipfelbahn</h3><button class="x" type="button" aria-label="Close">✕</button></div>
+          <div class="in" tabindex="0" aria-label="Scrollable panel body">
+            <p class="sub">Chairlift, 4 seats · open</p>
+            <div class="kv"><span>Length</span><span>1,820 m</span><span>Vertical rise</span><span>540 m</span><span>Capacity</span><span>2,000 p/h</span><span>Queue</span><span>6 min</span><span>Running cost</span><span>Tl 220 / h</span><span>Riders today</span><span>4,310</span><span>Revenue today</span><span>Tl 12,480</span></div>
+            <div class="grpb">
+              <h4>Upgrades</h4>
+              <div class="ctl"><span class="nm">Heated seats<small>Comfort +10</small></span><span class="done"><span class="dot" style="background:var(--valid)">✓</span>Fitted</span></div>
+              <div class="ctl"><span class="nm">Bubble covers<small>Tl 18,000 · comfort +20</small></span><button class="btn pri sm" type="button">Buy</button></div>
+              <div class="ctl"><span class="nm">Faster drive<small>Needs research</small></span><button class="btn sec sm" type="button">Open Research</button></div>
+            </div>
+            <div class="grpb">
+              <h4>Certificate</h4>
+              <div class="sl"><span class="dot" style="background:var(--valid)">✓</span>Passed · Sat 12 Nov</div>
+              <div class="kv"><span>Next inspection</span><span>in 21 days</span></div>
+              <div class="btns"><button class="btn sec sm" type="button">History</button></div>
+            </div>
+            <div class="btns"><button class="btn sec" type="button">Close lift</button><button class="btn sec" type="button">Demolish</button></div>
+          </div>
+          <div class="cfm">
+            <p>Demolish Gipfelbahn? Refund: Tl 42,000.</p>
+            <div class="btns"><button class="btn sec sm" type="button">Cancel</button><button class="btn pri sm" type="button">Confirm</button></div>
+          </div>
+        </div>
+
+    </div>
+    <p class="dpnote">Left to right: a building with facts and actions, a slope, a visitor, a lift with its Upgrades and Certificate blocks, and the same lift at its maximum height with a confirm strip open. At its maximum height the panel stops growing and only the body scrolls; the title bar with its close button and the confirm strip stay put.</p>
   </div>
 </section>
 
@@ -529,7 +656,7 @@ footer{padding-block:24px;font-size:13px;color:var(--ink-muted);border-top:1px s
   </div>
 </section>
 
-<footer><div class="wrap">Mogul design system · version 1.2 · full specification in mogul-design.md</div></footer>
+<footer><div class="wrap">Mogul design system · version 1.3 · full specification in mogul-design.md</div></footer>
 
 <script>
 {
