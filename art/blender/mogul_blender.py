@@ -741,17 +741,39 @@ def triangles(obj):
     return len(obj.data.loop_triangles)
 
 
-def export_fbx(root_name, subfolder):
-    """Exports the empty <root_name> and its children to Models/<subfolder>/<root_name>.fbx."""
+def untagged_report(obj):
+    """(untagged, unknown-kind) face counts of a mesh built with the detail kit; (0, 0) for models without tags."""
+    attrs = obj.data.attributes
+    sw, kd = attrs.get(SWATCH_ATTR), attrs.get(KIND_ATTR)
+    if sw is None and kd is None:
+        return 0, 0
+    n = len(obj.data.polygons)
+    untagged = sum(1 for i in range(n) if (sw and sw.data[i].value == 0) or (kd and kd.data[i].value == 0))
+    unknown = sum(1 for i in range(n) if kd and kd.data[i].value == UNKNOWN_KIND)
+    return untagged, unknown
+
+
+def export_fbx(root_name, subfolder, folder=None):
+    """Exports the empty <root_name> and its children to Models/<subfolder>/<root_name>.fbx (or into `folder`).
+
+    UV sets go out in order: 0 `UVMap`, 1 `Detail` on finished models, then the temporary `NightLight` layer, so
+    the window seed lands on Unity UV2 (TEXCOORD1) on unconverted models and UV3 (TEXCOORD2) on converted ones
+    (design D1). Colour attributes (`AO`) are written linear, so their values arrive unchanged. Warns about faces
+    without a kit tag or with an unknown kind."""
     root = bpy.data.objects[root_name]
     bpy.ops.object.select_all(action="DESELECT")
     root.select_set(True)
     for child in root.children_recursive:
         child.select_set(True)
-    folder = os.path.join(MODELS, subfolder)
+    folder = folder or os.path.join(MODELS, subfolder)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, root_name + ".fbx")
     meshes = [o for o in [root, *root.children_recursive] if o.type == "MESH"]
+    for o in meshes:
+        untagged, unknown = untagged_report(o)
+        if untagged or unknown:
+            print(f"[mogul] WARNING {o.name}: {untagged} faces without a detail tag, {unknown} faces of an unknown "
+                  f"kind (shaded plain)")
     glazing = sum(tag_glazing(o) for o in meshes)
     print(f"[mogul] {root_name}: {glazing} glazing faces tagged for night lights")
     try:
@@ -777,4 +799,5 @@ def _export(path):
         add_leaf_bones=False,
         path_mode="STRIP",
         embed_textures=False,
+        colors_type="LINEAR",
     )

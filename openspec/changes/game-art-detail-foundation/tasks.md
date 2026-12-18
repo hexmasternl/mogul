@@ -6,7 +6,7 @@
 - [x] 1.2 Add the `props` submodule (ski rack with skis and poles, bench, sledge, firewood stack, wheelie bins, house number, door mat, flower box with fir sprigs) with the §8.7 measures; verify each prop's bounding box against §8.7 in a headless script.
 - [x] 1.3 Add `finish`, `split_snow` and the kind table to `art/blender/mogul_blender.py`: UV0 on the swatch, UV1 `Detail` planar in metres by dominant axis, the `AO` colour (R = 1, G = kind index) and one `MogulDetail_<kind>` material per kind with the §8.3 procedural nodes (design D1, D2); verify on a cube that UV1 spans its size in metres and G holds the right index per face.
 - [x] 1.4 Add `bake_ao` (Cycles AO to vertex colour, 96 samples, distance 1.2 m, body without cap and cap with body, remap, snow-on-snow 1.0, weathering below 0.6 m to 84 %) restoring the user's render settings (§8.4); verify on the pilot-sized test hut that AO lies in 0.3–1.0 and the pre-remap mean is 0.55–0.6.
-- [ ] 1.5 Update `export_fbx` to export colour attributes linear and both UV sets, keep appending the night layer after `Detail` (design D1), and warn on untagged faces; verify an exported FBX re-imported into Blender has `UVMap`, `Detail`, `NightLight` and `AO` with unchanged values.
+- [x] 1.5 Update `export_fbx` to export colour attributes linear and both UV sets, keep appending the night layer after `Detail` (design D1), and warn on untagged faces; verify an exported FBX re-imported into Blender has `UVMap`, `Detail`, `NightLight` and `AO` with unchanged values.
 - [ ] 1.6 Add the §5 budget table (`BUDGETS`) and the triangle report per object and LOD, flagging over-budget objects with the excess; verify with one model inside and one over its budget.
 
 ## 2. Detail atlas
