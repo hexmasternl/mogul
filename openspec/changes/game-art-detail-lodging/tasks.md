@@ -13,7 +13,7 @@
 
 ## 3. Each type's own character
 
-- [ ] 3.1 Chalets (design §2, §3): Luxurious finish, big glazed gable front, cut-stone plinth, carved balcony boards, the terrace deck with railing and lantern, the hot tub on Large, firewood stack and ski rack. Verify: close render of the three chalets; Large shows the hot tub; triangles within budget.
+- [x] 3.1 Chalets (design §2, §3): Luxurious finish, big glazed gable front, cut-stone plinth, carved balcony boards, the terrace deck with railing and lantern, the hot tub on Large, firewood stack and ski rack. Verify: close render of the three chalets; Large shows the hot tub; triangles within budget.
 - [ ] 3.2 Guesthouses: light off-white plastered ground floor over a grey roughcast plinth, painted window surrounds, timber above, louvre shutters, flower boxes with fir sprigs, hanging sign on a bracket, bench by the door, ski rack. Verify: Heavy close render shows the plaster still reads against the snow; triangles within budget.
 - [ ] 3.3 Hostels: plaster and painted panels, rows of identical small windows, metal balconies on the upper front floors, bike-and-ski rack, noticeboard, wheelie bins, wide double entrance with a canopy. Verify: close render of the three hostels; Hostel Large within 20,000 triangles (apply the cuts of design §5 if not).
 - [ ] 3.4 Every design has at least three props within 1.5 m of the walls and inside the footprint (spec "Props say what the building is"). Verify: the report lists the props per design and their distance to the walls.
