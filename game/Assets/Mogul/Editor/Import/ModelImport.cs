@@ -31,6 +31,12 @@ namespace Mogul.Editor.Import
         public const string VisitorClipsPath = VisitorsFolder + "VisitorClips.fbx";
         public const string MaterialsFolder = "Assets/Mogul/Content/Materials/";
 
+        /// <summary>The shared body material of converted models (game-art-detail-foundation design D2, D4).</summary>
+        public const string DetailMaterialName = "MogulPaletteDetail";
+
+        public const string DetailMaterialPath = MaterialsFolder + DetailMaterialName + ".mat";
+        public const string DetailShaderName = "Mogul/PaletteDetail";
+
         /// <summary>
         /// The model of a visitor character, named from its catalogue id: <c>visitor.female.ski.01</c> is
         /// <c>Visitor_female_ski_01.fbx</c> (rig plus the <c>_LOD0</c>, <c>_LOD1</c> and <c>_LOD2</c> skinned meshes).
@@ -240,6 +246,44 @@ namespace Mogul.Editor.Import
             return material;
         }
 
+        /// <summary>
+        /// Creates or refreshes the shared detail material of converted models (game-art-detail-foundation design D4):
+        /// Mogul/PaletteDetail over the palette and the two detail texture arrays, instanced.
+        /// </summary>
+        [MenuItem("Mogul/Create palette detail material")]
+        public static Material EnsurePaletteDetailMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(DetailMaterialPath);
+            var created = material == null;
+            if (created)
+            {
+                material = new Material(Shader.Find(DetailShaderName)) { name = DetailMaterialName };
+            }
+
+            ApplyDetailTextures(material);
+            material.SetColor("_BaseColor", Color.white);
+            material.enableInstancing = true;
+            if (created)
+            {
+                AssetDatabase.CreateAsset(material, DetailMaterialPath);
+            }
+            else
+            {
+                EditorUtility.SetDirty(material);
+            }
+
+            AssetDatabase.SaveAssets();
+            return material;
+        }
+
+        /// <summary>The palette and the two detail arrays, shared by the body and the roof detail materials.</summary>
+        public static void ApplyDetailTextures(Material material)
+        {
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexturePath));
+            material.SetTexture("_DetailMap", AssetDatabase.LoadAssetAtPath<Texture2DArray>(DetailAtlasImport.TintPath));
+            material.SetTexture("_DetailNormalMap", AssetDatabase.LoadAssetAtPath<Texture2DArray>(DetailAtlasImport.NormalPath));
+        }
+
         /// <summary>Creates the tree impostor material (URP Unlit, alpha-clipped, both faces) if it is missing.</summary>
         public static Material EnsureImpostorMaterial()
         {
@@ -359,6 +403,7 @@ namespace Mogul.Editor.Import
         public static void BuildModelPrefabs()
         {
             EnsurePaletteMaterial();
+            EnsurePaletteDetailMaterial();
             EnsureImpostorMaterial();
             EnsureRoofMaterials();
             EnsureCoverMaterial();
