@@ -89,7 +89,8 @@ namespace Mogul.UI.Hud
         /// <summary>Called after a text write: a text wider than the reservation grows the slot for the session.</summary>
         public void Grow()
         {
-            if (!CanMeasure())
+            // Suspended (a takeover title is shown), the text is not one the reservation is for.
+            if (!_enabled || !CanMeasure())
             {
                 return;
             }

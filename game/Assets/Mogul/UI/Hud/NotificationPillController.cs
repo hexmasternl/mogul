@@ -38,6 +38,7 @@ namespace Mogul.UI.Hud
             Label = pill.Q<Label>("notification-pill-label");
             OkButton = pill.Q<Button>("notification-pill-ok");
             Handle = pill.Q<Button>("notification-pill-handle");
+            Reserved = new ReservedWidth(Label, CountTemplates);
 
             TitleButton.clicked += () => TitleClicked?.Invoke();
             Handle.clicked += () => HandleClicked?.Invoke();
@@ -76,6 +77,15 @@ namespace Mogul.UI.Hud
         public bool Visible => !Root.ClassListContains(HiddenClass);
 
         public bool IsTakeover => Root.ClassListContains(TakeoverClass);
+
+        /// <summary>
+        /// The count state's width templates (game-ui-hud-stable-widths design §6): the wider of the two is reserved, so
+        /// the pill keeps its width while the unread count changes.
+        /// </summary>
+        public static readonly string[] CountTemplates = { CountText(0), "00 Unread notifications" };
+
+        /// <summary>The label's width reservation; on in the count state, suspended in the takeover.</summary>
+        public ReservedWidth Reserved { get; }
 
         /// <summary>"No new notifications", "1 Unread notification" or "N Unread notifications".</summary>
         public static string CountText(int unread) => unread switch
@@ -125,11 +135,19 @@ namespace Mogul.UI.Hud
                     Icon.EnableInClassList(NotificationDrawerController.IconClass(s), s == takeover.Severity);
                 }
 
+                // The takeover keeps its own rules (flexible, ellipsis): its title never widens the top bar.
+                Reserved.Enabled = false;
                 Label.text = takeover.Title;
             }
             else
             {
-                Label.text = CountText(History.UnreadCount);
+                Reserved.Enabled = true;
+                var text = CountText(History.UnreadCount);
+                if (Label.text != text)
+                {
+                    Label.text = text;
+                    Reserved.Grow();
+                }
             }
         }
     }
