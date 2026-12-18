@@ -102,7 +102,17 @@ A visitor who ends up on a piste above their level (for example after a lift too
 | Bright | Young adults and teenagers | Lemon yellow, turquoise, pink, orange, lime |
 | Earth | Snowboarders, freeriders | Olive, sand, rust, brown, black |
 | Kids | Children | Bright primaries, patterns; helmets always |
-| Rental | Visitors with rental clothing, ski school instructors (fixed colours) | Uniform resort colours; instructors in orange with a white waist stripe |
+| Rental | Visitors with rental clothing | Uniform resort colours: rental blue jacket, slate trousers |
+
+**Staff are not visitors and do not use these palettes.** They share the visitor figure and rig but wear fixed uniforms, so the player spots them in any crowd; only their skin and hair vary ([look-and-feel](look-and-feel.md) §7.1 and §8.8, [design system](../design-system/mogul-design.md#uniform-colours)):
+
+| Staff | Uniform |
+| --- | --- |
+| Ski instructors | Bright orange two-piece suit with a white waist stripe and a white panel across the back for the school's name; white helmet with goggles |
+| Mechanics and other workers | Bright red one-piece work suit with silver reflective bands on chest, arms and shins, a black belt with a tool pouch, black beanie |
+| Medical staff (ski patrol, rescuers, medical centre) | White ski suit with a large red cross on the back of the jacket; red helmet, mittens and skis |
+
+Orange is reserved for instructors and red for workers. A visitor may wear an orange or red jacket, but never a full uniform, because a visitor's trousers are never the jacket colour.
 
 Ski school instructors are staff, not visitors. Each ski school has 3 to 10 of them, and they stand in the ski garden nearest to their school: a 40 × 20 m netted area with a 30 m conveyor, on slopes up to 30 %. See the [ski-school-instructors](../openspec/specs/ski-school-instructors/spec.md) and [ski-school-models](../openspec/specs/ski-school-models/spec.md) specs and [game plan §8](game-plan.md#8-buildings--services).
 
@@ -118,6 +128,8 @@ Rules:
 Adult visitors are drawn from **20 base characters**: per sex 7 skiers and 3 snowboarders. Each has a fixed id (`visitor.{sex}.{sport}.{nn}`, e.g. `visitor.female.snowboard.02`, stable for saves), an outfit style (two-piece, one-piece or baggy; most snowboarders baggy, at least one one-piece suit per sex) and headwear (helmet, beanie, cap or hood). No two characters of one sex share both style and headwear. Children are not part of this set yet.
 
 Every character has the same **seven colour regions**: jacket, trousers, headwear, accent (gloves and backpack), equipment (skis or board), skin and hair. A look holds one palette swatch index per region plus a height scale of 0.94–1.06. Goggles, boots, bindings and poles have fixed colours.
+
+**How they look.** The 20 characters are being rebuilt at the level of [look-and-feel](look-and-feel.md) §7.1 (approved pilot, December 2026): real winter clothing in separate shapes, so the colours land on recognisable parts. A jacket wider than the body with a stand-up collar, a shoulder yoke in the accent colour, a zip and pocket flaps (some designs in quilted down); trousers that bunch over the ski boots (baggy for most snowboarders); accent-coloured mittens with a thumb; ski boots with buckles; a helmet with goggles, a beanie with a turn-up and bobble, a cap or an open hood; hair, beards, sunglasses or a backpack per design; shaped skis with bindings, poles with grips and baskets, and boards with highbacks and straps. Faces get no modelled features. The design of each character (cut, headwear, hair, extras) and the measures are in look-and-feel §8.8; the colours still come from the look, so the same design never looks the same twice. Reference: [one design in eight random looks](look-and-feel/visitors_variety.png), [a crowd from the closest game camera](look-and-feel/visitors_crowd_40m_x4.png).
 
 The look is made from sex, sport, a rental flag and a seed, with its own seeded generator so the same inputs give the same look everywhere:
 

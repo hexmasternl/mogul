@@ -502,29 +502,34 @@ footer{padding-block:24px;font-size:13px;color:var(--ink-muted);border-top:1px s
 <section>
   <div class="wrap">
     <h2>Art direction</h2>
-    <p class="lead">Realistic enough to believe you own the resort, simple enough to stay fast.</p>
+    <p class="lead">Grounded realism with a soft edge: a tidy real resort at thumbnail size, obviously a game at full size. Full recipe in docs/look-and-feel.md.</p>
     <div class="art">
       <div><h3>Do</h3><ul>
         <li>Real proportions for lifts, chalets, pylons and people</li>
-        <li>Low-to-mid poly, smooth normals, clean silhouettes</li>
-        <li>Shared palette atlas: snow, timber, slate, steel, pine</li>
-        <li>One warm sun, a cool sky fill, baked lighting</li>
+        <li>Silhouette first, then modelled depth: recessed windows, railings, rafters, clothing parts</li>
+        <li>Bevelled edges on big parts</li>
+        <li>Palette colour × shared detail atlas (planks, plaster, shingles, metal)</li>
+        <li>Baked ambient occlusion, light weathering at the foot of walls</li>
+        <li>Modelled snow: roof lip, rolls on rails, icicles and banks</li>
+        <li>A few props per building: ski racks, benches, firewood, lanterns</li>
+        <li>One warm sun, a cool sky fill; emissive lit windows with an interior</li>
         <li>Golden-hour tint at dawn and dusk</li>
-        <li>Instanced trees and skiers, LODs and impostors far away</li>
-        <li>Snow shaded from white to sky blue on north faces</li></ul></div>
+        <li>LODs everywhere; extra detail only close up</li>
+        <li>Staff in fixed uniforms: orange instructors, red workers, white medics with a red cross</li></ul></div>
       <div><h3>Avoid</h3><ul>
-        <li>Cartoon exaggeration</li>
-        <li>High-poly or photogrammetry assets</li>
-        <li>A unique texture per object</li>
-        <li>Many dynamic lights, real-time GI</li>
+        <li>Cartoon exaggeration, outlines, toon shading</li>
+        <li>Painted-on details, faces, screws and wood grain</li>
+        <li>A unique texture per object, photogrammetry</li>
+        <li>Dirt, rust and damage</li>
+        <li>Flat white slabs of snow; flat pure-white snow</li>
+        <li>Real-time lights per building, real-time GI</li>
         <li>Heavy bloom, grain or post-processing</li>
-        <li>Full-detail animated crowds</li>
-        <li>Flat pure-white snow</li></ul></div>
+        <li>Full-detail crowds at every distance</li></ul></div>
     </div>
   </div>
 </section>
 
-<footer><div class="wrap">Mogul design system · version 1 · full specification in mogul-design.md</div></footer>
+<footer><div class="wrap">Mogul design system · version 1.2 · full specification in mogul-design.md</div></footer>
 
 <script>
 {

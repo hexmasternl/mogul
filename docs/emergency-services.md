@@ -13,6 +13,14 @@
 
 All three are run by staff the player hires, working from buildings the player places, and moving through the world like visitors do. **Where** their buildings are and **how many** people work there decides how fast and how well they work.
 
+### How the staff look
+
+Staff are drawn with the visitor figure and rig, in fixed uniforms so the player finds them in any crowd ([look-and-feel.md](look-and-feel.md) §7.1 and §8.8, [design system](../design-system/mogul-design.md#uniform-colours)); only skin and hair vary:
+
+- **Medical staff** (ski patrol, rescuers, hospital and first-aid staff): a white ski suit with a large red cross on the back of the jacket, a red helmet with goggles, red mittens and red skis. Not shown in the game yet; they appear with injuries and rescues.
+- **Mechanics** and other workers: a bright red one-piece work suit with silver reflective bands on the chest, arms and shins, a black belt with a tool pouch and a black beanie. This replaces the orange work jacket of the first mechanic figure, because orange is reserved for ski instructors.
+- **Groomer drivers** sit in the cab and are not seen; if they are, they wear the workers' red suit.
+
 ## 2. Medical care and mountain rescue
 
 ### Injuries

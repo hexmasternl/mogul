@@ -443,6 +443,7 @@ How to stay within it:
 - One directional light with shadows; few other real-time lights (village lights and floodlights at night are emissive and baked where possible).
 - Particles only near the camera.
 - Few texture atlases, shared materials, and the palette texture for clothing.
+- The detail level of [look-and-feel.md](look-and-feel.md) is paid for close to the camera only: models carry their extra triangles, bevels and props in LOD0, colour still comes from the palette atlas, and surface detail from one shared detail atlas (second UV, real-world scale) multiplied in the same shared material, with ambient occlusion baked into vertex colour. Lit interiors at night are a lookup in a small shared interior atlas, not geometry or lights. If a model breaks a frame budget, its LOD0 switch distance moves closer before the model gets simpler.
 - Profile with the Unity Profiler, Profile Analyzer and Memory Profiler for every milestone. Use 6.6's **Build Analysis** window to keep build size in check.
 
 ### Performance overlay

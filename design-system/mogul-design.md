@@ -1,6 +1,6 @@
 # Mogul design system
 
-Version 1.1 · 2026-12-18 (HUD chapter added) · Live copy: https://claude.ai/artifact/WWBw8AykAQ8cpkx8J9We2M
+Version 1.2 · 2026-12-18 (art direction raised to the look-and-feel level, uniform colours added) · Live copy: https://claude.ai/artifact/WWBw8AykAQ8cpkx8J9We2M
 Visual reference: [showcase.html](showcase.html) / [showcase.pdf](showcase.pdf)
 
 Mogul is a ski resort building and management game. Its look is a winter day in the Alps: white snow, clear blue sky and deep blue shade, with warm golden-hour light on the peaks for the moments that matter. The interface should feel like the resort's own signage and office paperwork. It is calm and readable, with numbers you can trust, so the player feels like the owner rather than someone playing a toy.
@@ -11,22 +11,42 @@ This version covers colour, type, spacing, radius, shadow, touch sizes and the H
 
 1. **Snow and sky first.** Most of the screen is the 3D mountain. UI panels are very light blue (`surface-200`) with dark-blue text (`ink`), so they sit on the snow without glaring.
 2. **Gold marks what matters.** Headings take the golden-hour colour: `gold` on a `dusk` title bar or at night, `heading` on light panels. Gold is for titles only, never for body text or buttons.
-3. **Believable, not photoreal.** The game should be realistic enough that you believe you own the resort, but simple enough to run smoothly on a laptop and later on a tablet.
+3. **Believable, not photoreal.** The game should be realistic enough that you believe you own the resort, but simple enough to run smoothly on a laptop and later on a tablet. Real shapes and materials with a soft, tidy finish; never cartoon, never hyper-real ([look-and-feel](../docs/look-and-feel.md)).
 4. **Every action works by touch.** Hit targets are at least `hit-target` (44px). Nothing depends on hover or right-click. Placement uses Confirm and Cancel buttons.
 
-## Art direction: grounded, performance-first
+## Art direction: grounded realism with a soft edge
+
+Real things, at real sizes, made of real materials, simplified and slightly tidied up: a good architectural model or a well-made miniature village, not a cartoon and not a photograph. **A screenshot should be mistakable for a tidy real resort at thumbnail size, and obviously a game at full size.** The full standard, with a measure-by-measure recipe for buildings, visitors and staff, is [docs/look-and-feel.md](../docs/look-and-feel.md) (approved 2026-12-18); reference pictures are in [docs/look-and-feel/](../docs/look-and-feel/).
 
 | Do | Avoid |
 | --- | --- |
-| Real proportions for lifts, chalets, pylons and people, so scale reads correctly | Cartoon exaggeration such as huge heads or bendy buildings |
-| Low-to-mid poly models with smooth normals and clean silhouettes | High-poly detail, normal-map-heavy assets, photogrammetry |
-| Flat or lightly textured materials from a shared palette atlas (snow, timber, slate, steel, pine) | A unique texture per object |
-| One warm key light (sun) and a cool sky fill, with lighting baked where possible | Many dynamic lights and real-time GI |
-| Golden-hour tint at the start and end of each day, which matches the UI headings | Heavy post-processing, bloom or film grain |
-| Simple instanced trees, rocks and skiers with LODs and impostors in the distance | Individually animated crowds at full detail |
-| Snow as a white-to-`sky` gradient with soft blue shade on north faces | Pure white snow with no shading, which looks flat and hurts the eyes |
+| Real proportions for lifts, chalets, pylons and people (adults about 7.5 heads tall), so scale reads correctly | Cartoon exaggeration such as big heads, bendy buildings, black outlines or toon shading |
+| A strong silhouette first, then modelled depth where it reads: recessed windows with frames and sills, railings, rafters, gutters, clothing parts | Painted-on details, and detail nobody sees (screws, wood grain, faces, fingers, stitching) |
+| Bevelled edges on big parts (2–5 cm on buildings and vehicles, 1–2 cm on lift parts and furniture) | Razor-sharp box edges, and round-overs that make things look soft |
+| Colour from the shared palette atlas, multiplied with a shared greyscale **detail atlas** (planks, plaster, shingles, metal, fabric) on a second UV at real-world scale | A unique texture per object, photo textures, photogrammetry |
+| Ambient occlusion baked into vertex colour, light weathering at the foot of walls | Dirt streaks, rust, damage and grime |
+| Modelled snow: a drooping roof lip, rolls on rails and sills, icicles and banks on Heavy snow | Flat white slabs on roofs; pure white snow with no shading |
+| A few props per building from a shared kit (ski racks, benches, firewood, lanterns) | Empty, model-like buildings |
+| One warm key light (sun) and a cool sky fill; lit windows and lanterns as emissive surfaces | Real-time lights per building, real-time GI, heavy bloom or grain |
+| Golden-hour tint at the start and end of each day, which matches the UI headings | Desaturated, "documentary" colour |
+| LODs everywhere, with the extra detail only in LOD0 and impostors far away | Full-detail crowds and buildings at every distance |
 
-Skiers are small, readable figures in bright jackets, so you can follow them down a piste and read the flow at a glance.
+Colours are natural and slightly warm for materials (timber, stone, slate, plaster) and clean and fairly saturated for man-made things (lift paint, signs, vehicles, clothing). Neon is allowed only on night venues.
+
+**People.** Visitors are small, readable figures in bright, real clothing (a jacket with collar, yoke and pockets, trousers over the boots, mittens, helmet with goggles or a hat), so you can follow them down a piste and read the flow at a glance. 20 designs (10 women, 10 men) with randomised clothing colours make every visitor look different.
+
+**Staff uniforms** are fixed so staff stand out in any crowd (see [Uniform colours](#uniform-colours)).
+
+## Uniform colours
+
+Staff wear fixed colours from the 3D palette atlas (`art/blender/mogul_blender.py`, the swatch names in brackets); they are scene colours, not UI tokens, so they are not in `tokens.json`. Only skin and hair vary. Orange is reserved for instructors and red for workers; a visitor never wears a full uniform. The same in both themes, since the scene lighting does the night.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `uniform-instructor` | `#ff8a1c` (`instructor-orange`) | Ski instructors: bright orange two-piece suit, `snow` waist stripe and back panel, `snow` helmet. |
+| `uniform-worker` | `#d22a1e` (`signal-red`) | Mechanics and other workers: bright red one-piece suit with silver reflective bands on chest, arms and shins, black belt and beanie. |
+| `uniform-medic` | `#ffffff` (`snow`) | Medical staff (ski patrol, rescuers, medical centre): white ski suit with a large `signal-red` cross on the back of the jacket, red helmet and mittens. |
+| `uniform-medic-cross` | `#d22a1e` (`signal-red`) | The red cross on the medic's back. |
 
 ## Colour tokens
 
