@@ -587,6 +587,155 @@ def detail_roof_material():
     return detail_material("shingle", roof=True)
 
 
+# --- ambient occlusion (look-and-feel §8.4, design D6) ------------------------------------------------------------
+
+AO_SAMPLES = 96
+AO_DISTANCE = 1.2
+AO_FLOOR, AO_GAMMA = 0.3, 0.85          # ao = 0.3 + 0.7 * ao^0.85
+SNOW_ON_SNOW_Z = 0.15                   # snow below this lies on ground snow: AO 1.0
+WEATHER_Z, WEATHER_MIN = 0.6, 0.84      # non-snow faces darken linearly to 84 % at the ground below 0.6 m
+_BAKE_LAYER = "AO_bake"
+
+
+def _settings_snapshot(scene):
+    """The render settings bake_ao changes, to restore them afterwards."""
+    world = scene.world
+    return {
+        "engine": scene.render.engine,
+        "samples": scene.cycles.samples,
+        "device": scene.cycles.device,
+        "target": scene.render.bake.target,
+        "selected_to_active": scene.render.bake.use_selected_to_active,
+        "world": world,
+        "distance": world.light_settings.distance if world else None,
+    }
+
+
+def _settings_restore(scene, s):
+    scene.render.engine = s["engine"]
+    scene.cycles.samples = s["samples"]
+    scene.cycles.device = s["device"]
+    scene.render.bake.target = s["target"]
+    scene.render.bake.use_selected_to_active = s["selected_to_active"]
+    if s["world"] is not None:
+        s["world"].light_settings.distance = s["distance"]
+    scene.world = s["world"]
+
+
+def _bake_raw(obj, scene):
+    """Cycles AO bake of one object into a temporary corner colour; returns the per-corner AO values."""
+    mesh = obj.data
+    active = mesh.color_attributes.active_color_name
+    tmp = mesh.color_attributes.new(_BAKE_LAYER, "FLOAT_COLOR", "CORNER")
+    mesh.color_attributes.active_color = tmp
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    hidden = obj.hide_render
+    obj.hide_render = False
+    try:
+        result = bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+        if "FINISHED" not in result:
+            raise RuntimeError(f"AO bake of {obj.name} failed: {result}")
+        tmp = mesh.color_attributes[_BAKE_LAYER]
+        values = [tmp.data[i].color[0] for i in range(len(mesh.loops))]
+    finally:
+        obj.hide_render = hidden
+        mesh.color_attributes.remove(mesh.color_attributes[_BAKE_LAYER])
+        if active and mesh.color_attributes.get(active) is not None:
+            mesh.color_attributes.active_color = mesh.color_attributes[active]
+    return values
+
+
+def _apply_ao(obj, raw):
+    """Remap, snow on snow and weathering of the baked values into the AO colour's R (G keeps the kind)."""
+    mesh = obj.data
+    ao = mesh.color_attributes[AO_COLOUR]
+    tags = _face_tags(mesh)
+    world = obj.matrix_world
+    out = []
+    for poly, tag in zip(mesh.polygons, tags):
+        snow = tag is not None and tag[1] in SNOW_KINDS
+        for li in poly.loop_indices:
+            z = (world @ mesh.vertices[mesh.loops[li].vertex_index].co).z
+            value = AO_FLOOR + (1.0 - AO_FLOOR) * max(0.0, min(1.0, raw[li])) ** AO_GAMMA
+            if snow and z < SNOW_ON_SNOW_Z:
+                value = 1.0
+            elif not snow and z < WEATHER_Z:
+                value *= WEATHER_MIN + (1.0 - WEATHER_MIN) * max(0.0, z) / WEATHER_Z
+            c = ao.data[li].color
+            ao.data[li].color = (value, c[1], c[2], 1.0)
+            out.append(value)
+    return out
+
+
+def bake_ao(body, cap=None, ground=True, samples=AO_SAMPLES, distance=AO_DISTANCE):
+    """Bakes the ambient occlusion of a finished body (and its snow cap) into the `AO` colour's R (§8.4):
+    Cycles AO to vertex colours, `samples` samples, AO distance `distance` m; the body with the cap hidden, the
+    cap with the body under it; then the remap 0.3 + 0.7 x ao^0.85, snow on snow (snow faces below 0.15 m) 1.0
+    and weathering of non-snow faces below 0.6 m to 84 % at the ground. Only the body, the cap and (with `ground`)
+    a temporary ground plane at z = 0 occlude; every other object is hidden from the bake. The scene's render
+    settings, world and visibility are restored afterwards. Returns {name: (min, max, mean before the remap,
+    mean after)} per baked object."""
+    scene = bpy.context.scene
+    snap = _settings_snapshot(scene)
+    others = {o: o.hide_render for o in scene.objects}
+    selection = [o for o in bpy.context.view_layer.objects if o.select_get()]
+    active = bpy.context.view_layer.objects.active
+    temp = []
+    stats = {}
+    try:
+        try:
+            scene.render.engine = "CYCLES"
+        except TypeError as exc:
+            raise RuntimeError(f"bake_ao needs Cycles: {exc}") from exc
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = samples
+        scene.render.bake.target = "VERTEX_COLORS"
+        scene.render.bake.use_selected_to_active = False
+        if scene.world is None:
+            scene.world = bpy.data.worlds.new("MogulBakeWorld")
+            temp.append(scene.world)
+        scene.world.light_settings.distance = distance
+        for o in scene.objects:
+            o.hide_render = True
+        if ground:
+            me = bpy.data.meshes.new("MogulBakeGround")
+            me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)])
+            plane = bpy.data.objects.new("MogulBakeGround", me)
+            scene.collection.objects.link(plane)
+            plane.matrix_world.translation = body.matrix_world.translation
+            temp += [plane, me]
+        for target, visible in ((body, (body,)), (cap, (body, cap))):
+            if target is None:
+                continue
+            for o in (body, cap):
+                if o is not None:
+                    o.hide_render = o not in visible
+            raw = _bake_raw(target, scene)
+            final = _apply_ao(target, raw)
+            stats[target.name] = (min(final), max(final), sum(raw) / len(raw), sum(final) / len(final))
+            target.hide_render = True
+    finally:
+        for o, hidden in others.items():
+            o.hide_render = hidden
+        for item in temp:
+            if isinstance(item, bpy.types.Object):
+                bpy.data.objects.remove(item)
+            elif isinstance(item, bpy.types.Mesh):
+                bpy.data.meshes.remove(item)
+            else:
+                bpy.data.worlds.remove(item)
+        _settings_restore(scene, snap if snap["world"] is not None else {**snap, "world": None})
+        for o in bpy.context.view_layer.objects:
+            o.select_set(o in selection)
+        bpy.context.view_layer.objects.active = active
+    for name, (lo, hi, raw_mean, mean) in stats.items():
+        print(f"[mogul] {name}: AO {lo:.2f}-{hi:.2f}, mean {raw_mean:.2f} before the remap, {mean:.2f} after")
+    return stats
+
+
 def triangles(obj):
     obj.data.calc_loop_triangles()
     return len(obj.data.loop_triangles)
