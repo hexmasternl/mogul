@@ -2,6 +2,7 @@
 name: mogul-design-critic
 description: Reviews a newly created or changed Mogul design element against the Mogul design system (`design-system/mogul-design.md`, `design-system/tokens.json`) and reports where it complies and where it does not. Use it proactively, without being asked, whenever a design element of the game was added or modified, for example a UXML layout, a USS style sheet or theme, a design token, a HUD pill, panel, button, badge, icon or overlay, a C# controller that sets inline styles, classes or display text, or a 3D asset or Blender script under `art/`. Give it the changed files (or the commit range or worktree to diff) and one line on what the element is for. It only reads and reports; it never edits files.
 tools: Read, Grep, Glob, Bash, PowerShell
+model: claude-opus-5-5
 ---
 
 # Mogul design critic
