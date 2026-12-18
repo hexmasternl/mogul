@@ -161,13 +161,13 @@ def chalet(size, lod):
         ops = {"left": [], "right": [], "back": [], "front": []}
         wins = []
         if i == 0:
-            ops["front"].append((da, 1.1, zf, zf + 2.2))
+            ops["front"].append((da, 1.1, zf + 0.15, zf + 2.35))
             wins += [("front", yf, x, 1.0, 1.3, 1.4, False) for x in ground]
         else:   # tall balcony windows on the upper front
             wins += [("front", yf, x, z0 + 0.15, 1.2, 2.1, False) for x in up_x]
         sill = max(z0 + 0.95, ph + 0.1)
         for side, pos in (("left", x0), ("right", x1)):
-            wins += [(side, pos, y, sill, 1.1, 1.4, True) for y in sides_y]
+            wins += [(side, pos, y, sill, 1.2, 1.5, False) for y in sides_y]
         wins += [("back", yb, x, sill, 1.1, 1.4, False) for x in back_x]
         for side, pos, a, s, ww, hh, sh in wins:
             ops[side].append((a, ww, s, s + hh))
@@ -185,7 +185,7 @@ def chalet(size, lod):
 
     # terrace, door, lanterns
     lk.terrace(b, -W / 2 + 0.1, W / 2 - 0.1, -D / 2 + 0.05, yf, (da - 0.7, da + 0.7))
-    k.door(b, "front", yf, da, zf, 1.1, 2.2, ground=zf, canopy=False, lamp=1, step=False, gap=False)
+    k.door(b, "front", yf, da, zf + 0.15, 1.1, 2.2, ground=zf, canopy=False, lamp=1, step=True, gap=False)
     la = (ground[0] + 1.35) if size != "Small" else 0.6      # the extra terrace lantern between the windows
     seed = dk.lantern(b.bm, "front", yf, la, z=zf + 1.85, lod=lod)
     dk.light_pool(b.bm, k.P("front", yf, la, zf, 1.1), k.POOL_R, seed, lod=lod)
@@ -194,7 +194,7 @@ def chalet(size, lod):
     # balcony over the terrace (carved boards), Large a second one in the gable level
     depth = min(1.6, (yf + D / 2) - 0.6)
     clear = [(da - 0.9, da + 0.9)] + [(x - 0.8, x + 0.8) for x in ground]
-    k.balcony(b, "front", yf, x0 + 0.05, x1 - 0.05, LEVEL_H, depth=depth, carved=True, clear=clear)
+    k.balcony(b, "front", yf, x0 + 0.3, x1 - 0.3, LEVEL_H, depth=depth, carved=True, clear=clear)
     if n >= 3:
         k.balcony(b, "front", yf, -span / 2 + 1.4, span / 2 - 1.4, 2 * LEVEL_H, depth=1.2, carved=True,
                   clear=[(x - 0.8, x + 0.8) for x in up_x])
@@ -322,13 +322,20 @@ def hostel(size, lod):
     for i in range(n):
         z0, z1 = i * LEVEL_H, (i + 1) * LEVEL_H
         sill = z0 + 1.15
-        wins = [("front", yf, x) for x in xs
-                if not (i == 0 and (abs(x) < ew / 2 + 0.6 or note_a - 0.6 < x < rack_a + 0.9 or x < bike1 + 0.5))]
+        # balconies on the upper front floors (not over the canopy), each with a door in place of its first window
+        bays = [j for j in range(0, len(xs) - 1, 3 if size == "Small" else 4)
+                if i > 0 and not (i == 1 and xs[j] - 0.75 < ew / 2 + 1.0 and xs[j + 1] + 0.75 > -ew / 2 - 1.0)]
+        doors = {xs[j] for j in bays}
+        balconies += [(xs[j] - 0.75, xs[j + 1] + 0.75, z0) for j in bays]
+        wins = [("front", yf, x) for x in xs if x not in doors and
+                not (i == 0 and (abs(x) < ew / 2 + 0.6 or note_a - 0.6 < x < rack_a + 0.9 or x < bike1 + 0.5))]
         wins += [("back", yb, x) for x in xs]
         wins += [(s, p, y) for s, p in (("left", x0), ("right", x1)) for y in side_y]
         ops = {}
         for side, pos, a in wins:
             ops.setdefault(side, []).append((a, 0.9, sill, sill + 1.0))
+        for a in doors:
+            ops.setdefault("front", []).append((a, 0.9, z0 + 0.15, z0 + 2.25))
         if i == 0:
             ops.setdefault("front", []).append((0.0, ew, ez, ez + 2.45))
         zw0 = ph if i == 0 else z0
@@ -337,6 +344,8 @@ def hostel(size, lod):
         for side, pos, a in wins:
             lk.small_window(b, side, pos, a, sill)
             count += 1
+        for a in doors:
+            lk.balcony_door(b, "front", yf, a, z0 + 0.15)
         if i > 0:   # painted panels on the piers between the front windows, two colours (flat, LOD0 and LOD1)
             for j, (xa, xb) in enumerate(zip(xs, xs[1:])):
                 m = (xa + xb) / 2
@@ -344,11 +353,7 @@ def hostel(size, lod):
                 dk._poly(b.bm, [k.P("front", yf, m - 0.4, z0 + 0.25, 0.015), k.P("front", yf, m + 0.4, z0 + 0.25, 0.015),
                                 k.P("front", yf, m + 0.4, z1 - 0.3, 0.015), k.P("front", yf, m - 0.4, z1 - 0.3, 0.015)],
                          tag, dk.OUT["front"])
-        if i > 0:
-            for j in range(0, len(xs) - 1, 3 if size == "Small" else 4):
-                if i == 1 and xs[j] - 0.75 < ew / 2 + 1.0 and xs[j + 1] + 0.75 > -ew / 2 - 1.0:
-                    continue   # not over the entrance canopy and its name band
-                balconies.append((xs[j] - 0.75, xs[j + 1] + 0.75, z0))
+    lk.corner_boards(b, x0, x1, yf, yb, ph, eave)
     feat["small windows 0.9x1.0"] = count
     for a0, a1, z in balconies:
         lk.metal_balcony(b, "front", yf, a0, a1, z, depth=0.9)
@@ -380,7 +385,7 @@ def hostel(size, lod):
 
     ridge = k.roof(b, 0.0, cy, length, span, eave, along="x", pitch=pitch, over_side=OVER, over_gable=OVER, seed=3)
     for side, pos in (("left", x0), ("right", x1)):
-        k.gable(b, side, pos, yf, yb, eave, pitch=pitch, window=None, tag=k.PLASTER)
+        k.gable(b, side, pos, yf, yb, eave, pitch=pitch, window=None)   # boarded timber gables
     t = math.tan(math.radians(pitch))
     k.chimney(b, length / 4, cy + 1.3, eave - 0.5, ridge - 1.3 * t)
 
@@ -648,7 +653,6 @@ def game_camera(path, c, distance=150.0, resolution=(1920, 1080), crop=(0.3, 0.7
     cam = bpy.data.objects.get("ReviewCamera")
     lens = 18 / math.tan(math.radians(30))
     eye = (c[0], c[1] - distance * math.cos(pitch), c[2] + distance * math.sin(pitch))
-    out = [ak.render_review(path, eye, c, lens=lens, resolution=resolution)]
     cam = bpy.data.objects.get("ReviewCamera")
     cam.data.sensor_fit, cam.data.sensor_height = "VERTICAL", 36.0
     out = [ak.render_review(path, eye, c, lens=lens, resolution=resolution)]

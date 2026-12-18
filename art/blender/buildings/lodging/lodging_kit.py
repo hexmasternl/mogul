@@ -107,6 +107,34 @@ def small_window(b, side, pos, a, sill, w=0.9, h=1.0, shutters=False, mullion=Fa
             dk.wbox(b.bm, side, pos, s0, s1, sill, t, 0.02, 0.05, ("motor-green", "louvre"))
 
 
+def balcony_door(b, side, pos, a, z0, w=0.9, h=2.1):
+    """A lean glazed balcony door in an opening `storey` cut (hostel balconies, look-and-feel §7.3 "a door to every
+    balcony"): a dark leaf 10 cm in with a glazed upper part (a night window with its own seed), the frame as one
+    ring and a head trim. LOD1 keeps the leaf and the glass."""
+    l, r, t = a - w / 2, a + w / 2, z0 + h
+    out = dk.OUT[side]
+    p = lambda aa, z, d: dk.wall_point(side, pos, aa, z, d)
+    zg = z0 + 0.9
+    dk._poly(b.bm, [p(l, z0, -0.1), p(r, z0, -0.1), p(r, zg, -0.1), p(l, zg, -0.1)], ("timber-dark", "planks_v"), out)
+    pane = dk._poly(b.bm, [p(l, zg, -0.11), p(r, zg, -0.11), p(r, t, -0.11), p(l, t, -0.11)], GLASS, out)
+    dk.night(b.bm, [pane], mb.NIGHT_WINDOW, mb.part_seed(p(a, (zg + t) / 2, 0.0)))
+    if not b.detail:
+        return
+    frame_ring(b, side, pos, l, r, z0, t, fw=0.07, d_back=-0.1)
+    dk.wbox(b.bm, side, pos, l - 0.08, r + 0.08, t, t + 0.1, 0.0, 0.04, DARK)
+
+
+def corner_boards(b, x0, x1, y0, y1, z0, z1, width=0.18, proud=0.04, tag=DARK):
+    """Corner boards from z0 to z1 without bevels or caps (8 triangles a corner; the budget-tight hostel)."""
+    if not b.detail:
+        return
+    for cx, sx in ((x0, -1), (x1, 1)):
+        for cy, sy in ((y0, -1), (y1, 1)):
+            lo = (min(cx - sx * width, cx + sx * proud), min(cy - sy * width, cy + sy * proud), z0)
+            hi = (max(cx - sx * width, cx + sx * proud), max(cy - sy * width, cy + sy * proud), z1)
+            dk.gbox(b.bm, lo, hi, tag, step=None, skip=("+z", "-z"))
+
+
 def surround(b, side, pos, a, sill, w, h, tag=SURROUND):
     """A painted surround 12 cm wide round a window, 1.5 cm proud of the wall, just outside the window trim."""
     if not b.detail:
