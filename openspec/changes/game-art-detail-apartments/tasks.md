@@ -19,7 +19,7 @@
 
 - [x] 3.1 Build the Medium Regular and compare with the pilot reference pictures in `docs/look-and-feel/` (close Heavy, 40 m game camera, entrance close); fix differences against the §8.6 measures
 - [x] 3.2 Build the other 7 designs and update the script's budget table to 10,000 / 12,000 / 16,000 / 22,000 (LOD1 30 %); trim per the design's order until the report shows every design OK
-- [ ] 3.3 Render the review set for all 8 designs (close bare and Heavy, front and back, game camera 40 / 150 / 350 m with true-pixel crop, night at 21:00, 512 thumbnail) and check every apartment-models must-have
+- [x] 3.3 Render the review set for all 8 designs (close bare and Heavy, front and back, game camera 40 / 150 / 350 m with true-pixel crop, night at 21:00, 512 thumbnail) and check every apartment-models must-have
 - [ ] 3.4 Export the 8 FBX files over the existing ones and confirm both UV sets, the window seeds and the `AO` colour survive the import
 
 ## 4. Unity
