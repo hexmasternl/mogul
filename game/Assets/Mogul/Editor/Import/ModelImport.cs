@@ -100,7 +100,9 @@ namespace Mogul.Editor.Import
         /// <c>Visitor_female_ski_01.fbx</c> (rig plus the <c>_LOD0</c>, <c>_LOD1</c> and <c>_LOD2</c> skinned meshes).
         /// </summary>
         public static string VisitorModelPath(string characterId) =>
-            VisitorsFolder + "Visitor_" + characterId.Substring("visitor.".Length).Replace('.', '_') + ".fbx";
+            characterId.StartsWith("staff.")
+                ? VisitorsFolder + "Staff_" + characterId.Substring("staff.".Length).Replace('.', '_') + ".fbx" // staff.worker.male: Staff_worker_male.fbx
+                : VisitorsFolder + "Visitor_" + characterId.Substring("visitor.".Length).Replace('.', '_') + ".fbx";
 
         /// <summary>Roof materials on Mogul/SnowLit, by Blender material name, with their base colour (palette).</summary>
         public static readonly (string Name, string Hex)[] RoofMaterials =

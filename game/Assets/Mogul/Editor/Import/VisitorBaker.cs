@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Mogul.Presentation.Staff;
 using Mogul.Presentation.Visitors;
 using Mogul.Simulation.Visitors.Appearance;
 using UnityEditor;
@@ -66,7 +67,8 @@ namespace Mogul.Editor.Import
         [MenuItem("Mogul/Content/Bake Visitor Characters")]
         public static void Bake()
         {
-            var characters = VisitorCharacterCatalogue.All;
+            // The visitor catalogue first (its order is the renderer's character index), then the staff figures (game-art-detail-staff-uniforms 2.1).
+            var characters = VisitorCharacterCatalogue.All.Concat(StaffCharacters.All).ToList();
             var models = characters.ToDictionary(c => c.Id, c => Load<GameObject>(ModelImport.VisitorModelPath(c.Id)));
             var gearModel = Load<GameObject>(ModelImport.VisitorGearPath);
 

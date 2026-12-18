@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!28 &-7812597179806205349
+--- !u!28 &-8982479115537050957
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -58,7 +58,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c86451c46ae683742b690bb3c84d5f9e, type: 3}
   m_Name: VisitorBones
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Visitors.VisitorBones
-  texture: {fileID: -7812597179806205349}
+  texture: {fileID: -8982479115537050957}
   boneNames:
   - Root
   - Hips

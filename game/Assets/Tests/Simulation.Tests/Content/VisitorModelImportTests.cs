@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Mogul.Editor.Import;
+using Mogul.Presentation.Staff;
 using Mogul.Simulation.Visitors.Appearance;
 using NUnit.Framework;
 using UnityEditor;
@@ -17,7 +18,10 @@ namespace Mogul.Tests.Content
     {
         private const int RigBones = 28;
 
-        private static IEnumerable<string> Ids => VisitorCharacterCatalogue.All.Select(c => c.Id);
+        // The 20 visitors and the six staff figures (game-art-detail-staff-uniforms 2.1).
+        private static IEnumerable<VisitorCharacter> Characters => VisitorCharacterCatalogue.All.Concat(StaffCharacters.All);
+
+        private static IEnumerable<string> Ids => Characters.Select(c => c.Id);
 
         [TestCaseSource(nameof(Ids))]
         public void EveryCatalogueCharacter_HasAModelWithThreeLods(string id)
@@ -91,16 +95,19 @@ namespace Mogul.Tests.Content
         private static readonly string[][] SkiGear = { new[] { "Skis_OnFeet", "Poles_InHands" }, new[] { "Skis_Carried" } };
         private static readonly string[][] BoardGear = { new[] { "Board_OnFeet" }, new[] { "Board_Carried" } };
 
+        // Staff workers carry no gear: they only play the resting clips (game-art-detail-staff-uniforms design §5).
+        private static readonly string[][] NoGear = { System.Array.Empty<string>() };
+
         [TestCaseSource(nameof(Ids))]
         public void EveryCharacter_StaysWithinTheBudgets_WithItsGear(string id)
         {
-            var character = VisitorCharacterCatalogue.All.Single(c => c.Id == id);
+            var character = Characters.Single(c => c.Id == id);
             var renderers = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.VisitorModelPath(id)).GetComponentsInChildren<SkinnedMeshRenderer>(true);
             var gear = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.VisitorGearPath).GetComponentsInChildren<SkinnedMeshRenderer>(true);
             for (var lod = 0; lod < 3; lod++)
             {
                 var body = Triangles(renderers.Single(r => r.name.EndsWith($"_LOD{lod}")).sharedMesh);
-                var sets = character.Sport == VisitorSport.Snowboard ? BoardGear : SkiGear;
+                var sets = id.StartsWith("staff.worker") ? NoGear : character.Sport == VisitorSport.Snowboard ? BoardGear : SkiGear;
                 var level = lod;
                 var withGear = body + sets.Max(set => set.Sum(g => Triangles(gear.Single(r => r.name == $"{g}_LOD{level}").sharedMesh)));
                 Assert.LessOrEqual(withGear, Budget[lod], $"{id} LOD{lod}");

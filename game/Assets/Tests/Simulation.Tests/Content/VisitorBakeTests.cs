@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Mogul.Editor.Import;
 using Mogul.Presentation.Visitors;
+using Mogul.Presentation.Staff;
 using Mogul.Simulation.Visitors.Appearance;
 using NUnit.Framework;
 using UnityEditor;
@@ -21,7 +22,10 @@ namespace Mogul.Tests.Content
 
         private static VisitorCharacterSet Set => AssetDatabase.LoadAssetAtPath<VisitorCharacterSet>(VisitorBaker.CharacterSetPath);
 
-        private static IEnumerable<string> Ids => VisitorCharacterCatalogue.All.Select(c => c.Id);
+        // The 20 visitors and the six staff figures (game-art-detail-staff-uniforms 2.1).
+        private static IEnumerable<VisitorCharacter> Characters => VisitorCharacterCatalogue.All.Concat(StaffCharacters.All);
+
+        private static IEnumerable<string> Ids => Characters.Select(c => c.Id);
 
         [Test]
         public void AllClips_AreInTheTable_ForBothProportions()
@@ -71,7 +75,7 @@ namespace Mogul.Tests.Content
             var index = set.IndexOf(id);
             Assert.GreaterOrEqual(index, 0, id);
             var entry = set.Characters[index];
-            var character = VisitorCharacterCatalogue.All.Single(c => c.Id == id);
+            var character = Characters.Single(c => c.Id == id);
             Assert.AreEqual(character.Sex, entry.Sex);
             Assert.AreEqual(character.Sport, entry.Sport);
             Assert.AreEqual(VisitorCharacterSet.LodCount, entry.Lods.Length);
