@@ -10,17 +10,21 @@ using UnityEngine;
 
 namespace Mogul.Tests.Content
 {
-    /// <summary>The apartment prefabs, prefab set and impostor atlas (apartment tasks 5.2–5.3).</summary>
+    /// <summary>
+    /// The apartment prefabs, prefab set and impostor atlas (apartment tasks 5.2–5.3) at the look-and-feel detail level
+    /// (game-art-detail-apartments 5.1): budgets 10,000 / 12,000 / 16,000 / 22,000 with LOD1 within 30 %, shared
+    /// materials only, props on LOD0 only, icicles and banks only in the Heavy cap, glass recessed at least 10 cm.
+    /// </summary>
     public sealed class ApartmentPrefabTests
     {
         private static IEnumerable<string> Ids => ApartmentCatalogue.All.Select(d => d.Id);
 
         private static int Budget(ApartmentDesign d) => d.Size switch
         {
-            ApartmentSize.Small => 4000,
-            ApartmentSize.Medium => 4000,
-            ApartmentSize.Double => 6000,
-            _ => 8000,
+            ApartmentSize.Small => 10000,
+            ApartmentSize.Medium => 12000,
+            ApartmentSize.Double => 16000,
+            _ => 22000,
         };
 
         private static int Triangles(IEnumerable<Renderer> renderers) => renderers
@@ -87,8 +91,8 @@ namespace Mogul.Tests.Content
         public void Prefab_UsesOnlyPaletteAndRoofMaterials(string id)
         {
             var view = Prefab(id);
-            var allowed = new HashSet<string>(new[] { "MogulPalette", "ApartmentImpostor" }
-                .Concat(System.Enum.GetNames(typeof(BuildingSnowLevel)).Select(l => "BuildingRoof_" + l)));
+            var allowed = new HashSet<string>(new[] { "MogulPaletteDetail", "ApartmentImpostor" }
+                .Concat(System.Enum.GetNames(typeof(BuildingSnowLevel)).Select(l => "BuildingRoofDetail_" + l)));
             foreach (var r in view.GetComponentsInChildren<Renderer>(true))
             {
                 foreach (var m in r.sharedMaterials)
@@ -104,12 +108,13 @@ namespace Mogul.Tests.Content
         {
             var design = ApartmentCatalogue.Get(id);
             var view = Prefab(id);
-            // Perimeter beams and corner trims may stand up to 0.15 m proud of the wall line.
-            var half = new Vector2(design.FootprintM.x, design.FootprintM.y) / 2f + Vector2.one * 0.15f;
-            var body = view.transform.Find("Body").GetComponentsInChildren<MeshFilter>()
-                .First(f => f.name.EndsWith("_LOD0")).sharedMesh;
+            // Plinth bands, corner boards and the Double's pilaster stand up to 0.15 m proud of the wall line.
+            var half = new Vector2(design.FootprintM.x, design.FootprintM.y) / 2f + Vector2.one * 0.16f;
+            var body = MeshOf(view, "Body", "_LOD0");
             var v = body.vertices;
             var t = body.triangles;
+            var colours = body.colors;
+            var uv = body.uv;
             var walls = 0;
             for (var i = 0; i < t.Length; i += 3)
             {
@@ -118,7 +123,9 @@ namespace Mogul.Tests.Content
                 var c = v[t[i + 2]];
                 var cross = Vector3.Cross(b - a, c - a);
                 var area = cross.magnitude / 2f;
-                if (area < 4f || Mathf.Abs(cross.normalized.y) > 0.05f)
+                // Wall faces: vertical, planks_h / plaster / cut stone (shingle) on the timber, plaster, stone or
+                // roughcast swatch; not balconies, decks, props or trim.
+                if (area < 0.2f || Mathf.Abs(cross.normalized.y) > 0.05f || !IsWall(colours[t[i]].g, uv[t[i]]))
                 {
                     continue;
                 }
@@ -132,6 +139,97 @@ namespace Mogul.Tests.Content
             }
 
             Assert.Greater(walls, 0, "found large wall faces");
+        }
+
+        // --- detail level (game-art-detail-apartments 5.1) --------------------------------------------------------
+
+        /// <summary>Detail kind indices (mogul_blender.KIND_NAMES), stored in the AO colour's G as index / 255.</summary>
+        private const int PlanksH = 1, Plaster = 4, Shingle = 5, LogEnds = 6, Snow = 9, Fabric = 10;
+
+        /// <summary>The palette cell of a swatch index (mogul_blender.SWATCHES).</summary>
+        private static Vector2 Swatch(int index) => new Vector2((index % 8 + 0.5f) / 8f, (index / 8 + 0.5f) / 8f);
+
+        private static readonly Vector2 Glass = Swatch(20);
+
+        private static readonly Vector2[] WallSwatches = { Swatch(8), Swatch(18), Swatch(19), Swatch(26) }; // timber, plaster, stone, concrete
+
+        private static bool IsKind(float g, int kind) => Mathf.Abs(g * 255f - kind) < 0.5f;
+
+        private static bool IsWall(float g, Vector2 uv) =>
+            (IsKind(g, PlanksH) || IsKind(g, Plaster) || IsKind(g, Shingle)) && WallSwatches.Any(s => (s - uv).sqrMagnitude < 1e-5f);
+
+        private static bool HasKind(Mesh mesh, int kind) => mesh.colors.Any(c => IsKind(c.g, kind));
+
+        private static readonly Vector2 SnowShade = Swatch(1);
+
+        /// <summary>Icicles: the Blender-only `ice` kind reaches the game as `plain` on the snow-shade swatch.</summary>
+        private static bool HasIce(Mesh mesh)
+        {
+            var colours = mesh.colors;
+            var uv = mesh.uv;
+            return Enumerable.Range(0, colours.Length).Any(i => IsKind(colours[i].g, 0) && (uv[i] - SnowShade).sqrMagnitude < 1e-5f);
+        }
+
+        private static Mesh MeshOf(ApartmentView view, string child, string suffix) =>
+            view.transform.Find(child).GetComponentsInChildren<MeshFilter>(true)
+                .First(f => f.name.EndsWith(suffix) && !f.name.Contains("_SnowCap_Bank")).sharedMesh;
+
+        [TestCaseSource(nameof(Ids))]
+        public void Prefab_PropsOnlyOnLod0(string id)
+        {
+            var view = Prefab(id);
+            Assert.IsTrue(HasKind(MeshOf(view, "Body", "_LOD0"), LogEnds), "a firewood stack (log ends) on LOD0");
+            Assert.IsTrue(HasKind(MeshOf(view, "Body", "_LOD0"), Fabric), "a door mat on LOD0");
+            var lod1 = MeshOf(view, "Body", "_LOD1");
+            Assert.IsFalse(HasKind(lod1, LogEnds), "no firewood on LOD1");
+            Assert.IsFalse(HasKind(lod1, Fabric), "no door mat on LOD1");
+        }
+
+        [TestCaseSource(nameof(Ids))]
+        public void Prefab_IciclesAndBanksOnlyInTheHeavyCap(string id)
+        {
+            var view = Prefab(id);
+            foreach (var body in view.transform.Find("Body").GetComponentsInChildren<MeshFilter>(true))
+            {
+                Assert.IsFalse(HasKind(body.sharedMesh, Snow) || HasIce(body.sharedMesh), $"{body.name}: no snow or ice in the body");
+            }
+
+            Assert.IsTrue(HasIce(MeshOf(view, "SnowCap_Heavy", "_SnowCap_LOD0")), "icicles in the Heavy cap");
+            Assert.IsFalse(HasIce(MeshOf(view, "SnowCap_Heavy", "_SnowCap_LOD1")), "no icicles on LOD1");
+            Assert.That(view.SnowBanks.Count, Is.GreaterThanOrEqualTo(2), "banks");
+            foreach (var bank in view.SnowBanks)
+            {
+                Assert.IsTrue(bank.transform.IsChildOf(view.HeavyCap.transform), $"{bank.name} switches with the Heavy cap");
+                Assert.IsTrue(HasKind(bank.GetComponent<MeshFilter>().sharedMesh, Snow), $"{bank.name} is snow");
+            }
+
+            var lod0 = view.GetComponent<LODGroup>().GetLODs()[0].renderers;
+            CollectionAssert.IsSubsetOf(view.SnowBanks.ToArray(), lod0, "banks only on LOD0");
+        }
+
+        [TestCaseSource(nameof(Ids))]
+        public void Prefab_GlassIsRecessedTenCentimetres(string id)
+        {
+            var design = ApartmentCatalogue.Get(id);
+            // Every pane (windows, door lights) lies at least 10 cm inside the outer wall planes of the footprint.
+            var inner = new Vector2(design.FootprintM.x, design.FootprintM.y) / 2f - Vector2.one * (0.1f - 1e-3f);
+            var mesh = MeshOf(Prefab(id), "Body", "_LOD0");
+            var v = mesh.vertices;
+            var uv = mesh.uv;
+            var glass = 0;
+            for (var i = 0; i < v.Length; i++)
+            {
+                if ((uv[i] - Glass).sqrMagnitude > 1e-5f)
+                {
+                    continue;
+                }
+
+                glass++;
+                Assert.LessOrEqual(Mathf.Abs(v[i].x), inner.x, $"glass vertex {v[i]} (x)");
+                Assert.LessOrEqual(Mathf.Abs(v[i].z), inner.y, $"glass vertex {v[i]} (z)");
+            }
+
+            Assert.Greater(glass, 0, "glazing found");
         }
 
         [Test]

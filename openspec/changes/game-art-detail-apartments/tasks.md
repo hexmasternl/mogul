@@ -31,7 +31,7 @@
 
 ## 5. Tests and measurement
 
-- [ ] 5.1 Update the apartment model tests: new triangle budgets per design and LOD, props only on LOD0, only shared materials, icicles and banks only at Heavy, glass recessed at least 10 cm
+- [x] 5.1 Update the apartment model tests: new triangle budgets per design and LOD, props only on LOD0, only shared materials, icicles and banks only at Heavy, glass recessed at least 10 cm
 - [ ] 5.2 Run `NightLightVillageTests` day and night on the new models, record the numbers next to the baseline of 1.2, and move the LOD0 switch distance closer if the frame budget is at risk
 - [ ] 5.3 Run the apartment placement, pole, night-light and build-thumbnail tests and fix regressions
 - [ ] 5.4 Note the measured triangles and village numbers in `docs/look-and-feel.md` §9 where the pilot says the frame-time test is still to do
