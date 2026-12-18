@@ -17,7 +17,7 @@
 ## 3. Unity detail materials
 
 - [x] 3.1 Add `Mogul/PaletteDetail` (design D4): palette × detail tint at `uv2 / tileSize[kind]`, smoothness, vertex AO, planar tangent frame, the snow colour of D5, the night glazing term with the seed from UV2.x, every pass of `Mogul/Palette`, instancing and SRP batcher compatible; create `MogulPaletteDetail.mat` with a menu item like `Create palette material`; verify the project compiles and the shader has no errors on DX11, Metal and Vulkan targets.
-- [ ] 3.2 Add the `_MOGUL_DETAIL_LOW` global keyword, switched by the quality tier, skipping the normal and smoothness samples; verify in a PlayMode test that the Low tier renders without the normal map and the material asset is unchanged.
+- [x] 3.2 Add the `_MOGUL_DETAIL_LOW` global keyword, switched by the quality tier, skipping the normal and smoothness samples; verify in a PlayMode test that the Low tier renders without the normal map and the material asset is unchanged.
 - [ ] 3.3 Add the detail roof variant: detail and AO on the `Mogul/SnowLit` base colour before the `MogulSnow.hlsl` coverage, as `BuildingRoofDetail_<level>` materials in `BuildingContent`, swapped by snow level like `BuildingRoof_<level>`; verify in a PlayMode test that Moderate snow covers a shingle roof and bare patches show the shingles.
 - [ ] 3.4 Update `ModelImport.cs`: remap every `MogulDetail_<kind>` to `MogulPaletteDetail.mat` and `MogulDetailRoof` to the Moderate roof variant, keep UV sets and vertex colours, import tangents None for models with detail materials; verify the existing models import unchanged (material and mesh channel counts) in an edit-mode test.
 
