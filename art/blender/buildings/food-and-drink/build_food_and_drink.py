@@ -132,10 +132,6 @@ def main(args=None):
     designs = [d for d in DESIGNS if only is None or d.name in only]
     renders = set(args[args.index("--render") + 1].split(",")) if "--render" in args else set()
     v.reset_scene()
-    if "--parts" in args:
-        parts_sheet(os.path.join(HERE, "review", "parts_sheet.png"))
-    if "--selftest" in args:
-        selftest()
     v.build(designs, bake="--no-bake" not in args)
     rep = v.report(designs)
     if only is None:
@@ -171,6 +167,11 @@ def main(args=None):
     if only is None:
         bpy.ops.wm.save_as_mainfile(filepath=v.BLEND, compress=True)
         print("SAVED", v.BLEND)
+    # last: they add and remove objects, which would trip the AO bake's view-layer walk
+    if "--parts" in args:
+        parts_sheet(os.path.join(HERE, "review", "parts_sheet.png"))
+    if "--selftest" in args:
+        selftest()
 
 
 if __name__ == "__main__":
