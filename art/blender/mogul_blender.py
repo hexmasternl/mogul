@@ -741,6 +741,91 @@ def triangles(obj):
     return len(obj.data.loop_triangles)
 
 
+# --- triangle budgets (look-and-feel §5, design D6) ---------------------------------------------------------------
+# Triangles at LOD0 including snow, per element. LOD1 stays within `lod1_share` of the LOD0 budget (30 % unless the
+# table says otherwise) or within an explicit `lod1` (and `lod2`) budget.
+LOD1_SHARE = 0.3
+
+
+def _b(lod0, lod1_share=LOD1_SHARE, **explicit):
+    return {"lod0": lod0, "lod1_share": lod1_share, **explicit}
+
+
+BUDGETS = {
+    "visitor": _b(3000, lod1=900, lod2=250),
+    "instructor": _b(3000, lod1=900, lod2=250),
+    "apartment-small": _b(10000), "apartment-medium": _b(12000),
+    "apartment-double": _b(16000), "apartment-large": _b(22000),
+    "lodging-small": _b(10000), "lodging-medium": _b(14000), "lodging-large": _b(20000),  # chalet, guesthouse, hostel
+    "hotel-large": _b(200000, lod1_share=0.25),  # widest Large, all modules
+    "bar": _b(20000), "valley-restaurant": _b(32000), "mountain-restaurant": _b(45000), "slopeside-venue": _b(55000),
+    "retail-village": _b(10000), "retail-slope": _b(6000),
+    "amenity": _b(6000),  # pass office, lockers, toilets
+    "garage": _b(14000), "medical-rescue": _b(10000),
+    "ski-school": _b(14000), "ski-garden": _b(20000),
+    "tow-station": _b(8000), "tow-pole": _b(900), "tow-carrier": _b(200),
+    "chair-station": _b(12000), "chair-tower": _b(1400), "chair": _b(600),  # 450-600 by seats; the upper bound
+    "detachable-terminal": _b(18000), "detachable-tower": _b(1800), "detachable-chair": _b(1000),  # 600-1,000
+    "gondola-station": _b(24000), "gondola-tower": _b(2400), "gondola-cabin": _b(1400),
+    "cablecar-station": _b(24000), "cablecar-tower": _b(4500), "cablecar-cabin": _b(3500),
+    "groomer": _b(8000), "groomer-winch": _b(9000), "snowmobile": _b(2500), "rescue-sled": _b(3500),
+    "car": _b(2500), "bus": _b(4000),
+    "tree-spruce": _b(2500), "tree-pine": _b(2500), "tree-larch": _b(2000),
+}
+
+
+def lod_of(name):
+    """The LOD level from an object's `_LODn` suffix; 0 without one."""
+    if "_LOD" in name:
+        tail = name.rsplit("_LOD", 1)[1]
+        digits = "".join(ch for ch in tail if ch.isdigit())
+        if digits:
+            return int(digits)
+    return 0
+
+
+def lod_budget(element, lod):
+    b = BUDGETS[element]
+    if lod == 0:
+        return b["lod0"]
+    if f"lod{lod}" in b:
+        return b[f"lod{lod}"]
+    return round(b["lod0"] * b["lod1_share"]) if lod == 1 else None
+
+
+def triangle_report(root, element, path=None):
+    """The triangles per object and LOD of the model under `root` (an object or its name), snow caps included,
+    against the §5 budget of `element` (a BUDGETS key). Returns (text, over) where `over` lists
+    (lod, triangles, budget, excess) for every level over budget; the text flags them. Writes the text to `path`
+    when given."""
+    root = bpy.data.objects[root] if isinstance(root, str) else root
+    meshes = sorted((o for o in [root, *root.children_recursive] if o.type == "MESH"), key=lambda o: (lod_of(o.name), o.name))
+    lines = [f"Triangles of {root.name} against the {element} budget (look-and-feel §5)"]
+    totals = {}
+    for o in meshes:
+        n = triangles(o)
+        lod = lod_of(o.name)
+        totals[lod] = totals.get(lod, 0) + n
+        lines.append(f"  LOD{lod}  {o.name:<40} {n:>8,}")
+    over = []
+    for lod in sorted(totals):
+        n, budget = totals[lod], lod_budget(element, lod)
+        if budget is None:
+            lines.append(f"LOD{lod} total {n:,} (no budget)")
+            continue
+        if n > budget:
+            over.append((lod, n, budget, n - budget))
+            lines.append(f"LOD{lod} total {n:,} / {budget:,}  OVER BUDGET by {n - budget:,} ({100.0 * (n - budget) / budget:.1f} %)")
+        else:
+            lines.append(f"LOD{lod} total {n:,} / {budget:,}  within budget ({100.0 * n / budget:.0f} %)")
+    text = "\n".join(lines)
+    print(text)
+    if path:
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+    return text, over
+
+
 def untagged_report(obj):
     """(untagged, unknown-kind) face counts of a mesh built with the detail kit; (0, 0) for models without tags."""
     attrs = obj.data.attributes
