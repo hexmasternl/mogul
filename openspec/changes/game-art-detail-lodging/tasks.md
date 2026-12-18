@@ -22,7 +22,7 @@
 
 - [x] 4.1 Heavy snow per §8.5: roof cap with the drooping lip, snow rolls on rails, sills, flower boxes, the chimney cap and the hot-tub lid, icicles, banks with gaps at every entrance; None, Light and Moderate unchanged. Verify: Heavy renders front and back of each Medium design; report reach including the cap ≤ 1.2 m (shrink the eave overhang if not, design §6).
 - [x] 4.2 LOD1 per design §5 (no props, no bevels, no grid, cap as one loft) and the unchanged impostor. Verify: report shows LOD1 within 30 % of LOD0 for all 9 designs.
-- [ ] 4.3 Night parts (design §4): entrance lanterns (and the chalet terrace lantern and guesthouse sign lamp) as separate emissive parts, a light pool under each entrance lantern and canopy lamp on LOD0, following the night-look convention. Verify: the parts exist on every design in the report; with the night look applied, a 21:00 render shows lit lanterns and pools and no pool under a window.
+- [x] 4.3 Night parts (design §4): entrance lanterns (and the chalet terrace lantern and guesthouse sign lamp) as separate emissive parts, a light pool under each entrance lantern and canopy lamp on LOD0, following the night-look convention. Verify: the parts exist on every design in the report; with the night look applied, a 21:00 render shows lit lanterns and pools and no pool under a window.
 
 ## 5. Unity
 
