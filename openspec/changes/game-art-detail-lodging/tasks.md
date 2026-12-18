@@ -33,4 +33,4 @@
 ## 6. Review and documentation
 
 - [x] 6.1 Render the §8.10 review set for the three types (game camera at 40 / 150 / 350 m with the true-pixel crop, old and new, bare and Heavy, front and back, night at 21:00, build thumbnails) into `art/blender/buildings/lodging/`, including the 150 m side-by-side of the three Medium designs. Verify: each type is recognisable at 150 m (spec "Types are told apart from outside").
-- [ ] 6.2 Update the docs: the lodging budgets and detail in `docs/accomodations.md` (models paragraph) and, if anything was learned, `docs/look-and-feel.md` §7.4 and §8.9. Verify: the docs match the final report numbers.
+- [x] 6.2 Update the docs: the lodging budgets and detail in `docs/accomodations.md` (models paragraph) and, if anything was learned, `docs/look-and-feel.md` §7.4 and §8.9. Verify: the docs match the final report numbers.

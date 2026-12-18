@@ -495,6 +495,7 @@ Hair, beards and builds stay as in the current catalogue (`build_visitors.CHARAC
 
 - Bevels pay off on big edges (posts, beams, fascia, plinth), not on 3 cm trim: drop those first when a model is over budget.
 - Grid the big flat faces (about 1 m), otherwise the vertex AO has no points to darken.
+- On buildings with many windows (lodging: up to 130 on the Large hostel) the windows are the biggest cost: a full kit window with shutters and a flower box costs about 260 triangles. Keep the full window for the show front and use a lean one elsewhere (glass 11 cm in, the frame as one ring of front and inner faces, sill, head trim: about 50 triangles); from the game camera the difference does not show.
 - A white or light-grey part against snow (white plaster, galvanised gutters) disappears or turns into a bright line; use a mid grey or a darker metal.
 - Never let the snow's AO go dark where it meets other snow.
 - A band laid around a tube must use the tube's own vertex angles, or it z-fights with the facets.
