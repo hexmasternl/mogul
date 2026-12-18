@@ -49,7 +49,13 @@ namespace Mogul.UI.Hud
         public float GrownWidth => _grown;
 
         /// <summary>The width reserved now: the template or, once outgrown, the widest text shown.</summary>
-        public float Width => Mathf.Max(TemplateWidth, _grown);
+        public float Width => Mathf.Max(Minimum, Mathf.Max(TemplateWidth, _grown));
+
+        /// <summary>
+        /// A floor for the reservation: the inline <c>min-width</c> replaces the style sheet's, so a label whose style
+        /// sheet sets a minimum of its own (the round Goals badge) passes it here.
+        /// </summary>
+        public float Minimum { get; set; }
 
         /// <summary>How often the template was measured (for tests).</summary>
         public int Measurements { get; private set; }
