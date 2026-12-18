@@ -173,31 +173,32 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator MixedVillage_UnconvertedApartmentLooksAsBefore()
+        public IEnumerator MixedVillage_UnconvertedBuildingLooksAsBefore()
         {
             DetailTestScene.RequireGraphics();
             _scene = new DetailTestScene(sunPitch: 50f, sunYaw: 200f);
-            var set = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(ApartmentPresenterTests.PrefabSetPath);
-            var apartment = Object.Instantiate(set.Get("apartment.medium.regular"), new Vector3(-200f, 0f, 0f), Quaternion.identity);
-            _scene.Own(apartment.gameObject);
-            apartment.SetSnowLevelOverride(BuildingSnowLevel.Moderate);
-            if (apartment.TryGetComponent<LODGroup>(out var group))
+            // The apartments are converted (game-art-detail-apartments); a lodging chalet is still unconverted.
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Mogul/Content/Prefabs/Buildings/Lodging/Lodging_Chalet_Large.prefab");
+            var building = Object.Instantiate(prefab, new Vector3(-200f, 0f, 0f), Quaternion.identity);
+            _scene.Own(building);
+            building.GetComponent<IBuildingSnowView>().SetSnowLevelOverride(BuildingSnowLevel.Moderate);
+            if (building.TryGetComponent<LODGroup>(out var group))
             {
                 group.ForceLOD(0);
             }
 
-            foreach (var r in apartment.GetComponentsInChildren<Renderer>(true))
+            foreach (var r in building.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 foreach (var m in r.sharedMaterials.Where(m => m != null))
                 {
                     Assert.That(m.shader.name, Is.Not.EqualTo("Mogul/PaletteDetail").And.Not.EqualTo("Mogul/SnowLitDetail"),
-                        $"{r.name}: the unconverted apartment keeps its materials");
+                        $"{r.name}: the unconverted building keeps its materials");
                 }
             }
 
             yield return null;
-            var bounds = BoundsOf(apartment.gameObject);
+            var bounds = BoundsOf(building);
             var alone = _scene.Render(bounds, Vector3.forward, 160, 0.8f);
 
             var sample = SpawnSample(new Vector3(-200f + bounds.extents.magnitude + 12f, 0f, 0f)); // beside it, out of its frame
@@ -205,8 +206,8 @@ namespace Mogul.Tests
             yield return null;
             var together = _scene.Render(bounds, Vector3.forward, 160, 0.8f);
             var difference = DetailTestScene.Difference(alone, together);
-            Debug.Log($"[Detail] apartment alone vs next to DetailSample: mean difference {difference:0.000}");
-            Assert.That(difference, Is.LessThan(0.6f), "Mixed village: the unconverted apartment renders as before");
+            Debug.Log($"[Detail] unconverted building alone vs next to DetailSample: mean difference {difference:0.000}");
+            Assert.That(difference, Is.LessThan(0.6f), "Mixed village: the unconverted building renders as before");
         }
     }
 }
