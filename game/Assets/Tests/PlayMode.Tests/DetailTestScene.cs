@@ -80,9 +80,9 @@ namespace Mogul.Tests
 
         // ---------- The Detail UV rule and the shader's tangent axes, in Unity's object frame ----------
 
-        private static Vector3 ToBlender(Vector3 u) => new Vector3(-u.x, -u.z, u.y);
+        private static Vector3 ToBlender(Vector3 u) => new Vector3(u.x, u.z, u.y);
 
-        private static Vector3 FromBlender(Vector3 b) => new Vector3(-b.x, b.z, -b.y);
+        public static Vector3 FromBlender(Vector3 b) => new Vector3(b.x, b.z, b.y);
 
         /// <summary>mogul_blender.detail_uv for a Unity-frame normal and point.</summary>
         public static Vector2 DetailUv(Vector3 normal, Vector3 point)
@@ -133,6 +133,54 @@ namespace Mogul.Tests
         }
 
         private static float Sign(float x) => x >= 0f ? 1f : -1f; // math.copysign(1, x) for x != -0
+
+        // ---------- Reading imported meshes ----------
+
+        /// <summary>The vertex data of a mesh, read through MeshData so non-readable imported meshes work too.</summary>
+        public sealed class MeshArrays
+        {
+            public Vector3[] Vertices;
+            public Vector3[] Normals;
+            public Vector2[] Uv0;
+            public Vector2[] Uv1;
+            public Vector2[] Uv2;
+            public Color[] Colors;
+            public int[] Triangles;
+        }
+
+        public static MeshArrays Read(Mesh mesh)
+        {
+            using var all = Mesh.AcquireReadOnlyMeshData(mesh);
+            var data = all[0];
+            var n = data.vertexCount;
+            T[] Get<T>(System.Action<Unity.Collections.NativeArray<T>> fill) where T : struct
+            {
+                using var array = new Unity.Collections.NativeArray<T>(n, Unity.Collections.Allocator.Temp);
+                fill(array);
+                return array.ToArray();
+            }
+
+            var result = new MeshArrays
+            {
+                Vertices = Get<Vector3>(a => data.GetVertices(a)),
+                Normals = Get<Vector3>(a => data.GetNormals(a)),
+                Uv0 = Get<Vector2>(a => data.GetUVs(0, a)),
+                Uv1 = data.HasVertexAttribute(VertexAttribute.TexCoord1) ? Get<Vector2>(a => data.GetUVs(1, a)) : new Vector2[n],
+                Uv2 = data.HasVertexAttribute(VertexAttribute.TexCoord2) ? Get<Vector2>(a => data.GetUVs(2, a)) : new Vector2[n],
+                Colors = data.HasVertexAttribute(VertexAttribute.Color) ? Get<Color>(a => data.GetColors(a)) : new Color[n],
+            };
+            var triangles = new List<int>();
+            for (var s = 0; s < data.subMeshCount; s++)
+            {
+                var desc = data.GetSubMesh(s);
+                using var indices = new Unity.Collections.NativeArray<int>(desc.indexCount, Unity.Collections.Allocator.Temp);
+                data.GetIndices(indices, s);
+                triangles.AddRange(indices);
+            }
+
+            result.Triangles = triangles.ToArray();
+            return result;
+        }
 
         // ---------- Test meshes ----------
 

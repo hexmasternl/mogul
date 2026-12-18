@@ -27,6 +27,7 @@ namespace Mogul.Editor.Import
         public const string HotelsFolder = BuildingsFolder + "Hotels/";
         public const string SkiSchoolFolder = ModelsFolder + "Services/SkiSchool/";
         public const string VisitorsFolder = ModelsFolder + "Characters/Visitors/";
+        public const string TestModelsFolder = ModelsFolder + "Test/";
         public const string VisitorGearPath = VisitorsFolder + "VisitorGear.fbx";
         public const string VisitorClipsPath = VisitorsFolder + "VisitorClips.fbx";
         public const string MaterialsFolder = "Assets/Mogul/Content/Materials/";
@@ -168,7 +169,9 @@ namespace Mogul.Editor.Import
             model.importBlendShapes = false;
             // The lift view merges pole meshes, the hotel assembler merges kit pieces and the ski garden view drapes
             // its netting and conveyor over the terrain at run time.
-            model.isReadable = assetPath.StartsWith(LiftsFolder) || assetPath.StartsWith(HotelsFolder) || assetPath.StartsWith(SkiSchoolFolder);
+            // Test models are fixtures whose channels the tests read (game-art-detail-foundation 4.3).
+            model.isReadable = assetPath.StartsWith(LiftsFolder) || assetPath.StartsWith(HotelsFolder) || assetPath.StartsWith(SkiSchoolFolder) ||
+                               assetPath.StartsWith(TestModelsFolder);
             if (assetPath.StartsWith(VisitorsFolder))
             {
                 // Visitors are skinned to the 28-bone rig; the clips file carries the animation takes. The editor
@@ -356,6 +359,16 @@ namespace Mogul.Editor.Import
 
             AssetDatabase.SaveAssets();
             return material;
+        }
+
+        /// <summary>Re-imports the test fixtures in Models/Test (DetailSample, PaletteCube) under the current rules.</summary>
+        [MenuItem("Mogul/Reimport test models")]
+        public static void ReimportTestModels()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { TestModelsFolder.TrimEnd('/') }))
+            {
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
+            }
         }
 
         /// <summary>The palette and the two detail arrays, shared by the body and the roof detail materials.</summary>

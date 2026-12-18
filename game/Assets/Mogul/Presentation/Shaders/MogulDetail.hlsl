@@ -53,11 +53,11 @@ float MogulDetailKind(float colourG)
 
 // The directions in which the `Detail` u and v grow on a face, in Unity object space (design D4.4), from the
 // object-space normal. The rule is mogul_blender.detail_uv in Blender's frame (Z up, front towards -Y); the FBX
-// import maps Blender (x, y, z) to Unity (-x, z, -y). DetailFrame (C#) mirrors this; DetailSamplePlayTests checks it
+// export and import map Blender (x, y, z) to Unity (x, z, y). DetailTestScene (C#) mirrors this; DetailSamplePlayTests checks it
 // against the imported mesh.
 void MogulDetailAxes(float3 normalOS, out float3 uAxisOS, out float3 vAxisOS)
 {
-    float3 nb = float3(-normalOS.x, -normalOS.z, normalOS.y);
+    float3 nb = normalOS.xzy;
     float3 a = abs(nb);
     float3 ub, vb;
     if (a.z >= a.x && a.z >= a.y)
@@ -89,8 +89,8 @@ void MogulDetailAxes(float3 normalOS, out float3 uAxisOS, out float3 vAxisOS)
         vb = float3(0, 0, 1);
     }
 
-    uAxisOS = float3(-ub.x, ub.z, -ub.y);
-    vAxisOS = float3(-vb.x, vb.z, -vb.y);
+    uAxisOS = ub.xzy;
+    vAxisOS = vb.xzy;
 }
 
 struct MogulDetailSurface

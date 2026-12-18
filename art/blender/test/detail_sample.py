@@ -139,6 +139,42 @@ def make():
     return root
 
 
+PROBES = os.path.join(HERE, "DetailSample.probes.json")
+
+
+def write_probes(root, path=PROBES, every=37):
+    """Writes sample corners of every mesh (Blender object-local position and normal, UV0, Detail, AO colour and the
+    night seed the export writes) for the Unity channel tests (game-art-detail-foundation 4.3)."""
+    import json
+    data = []
+    for o in sorted((c for c in root.children_recursive if c.type == "MESH"), key=lambda c: c.name):
+        mesh = o.data
+        mb.tag_glazing(o)
+        try:
+            uv0 = mesh.uv_layers["UVMap"].data
+            uv1 = mesh.uv_layers[mb.DETAIL_UV].data
+            night = mesh.uv_layers[mb.NIGHT_LIGHT_UV].data
+            ao = mesh.color_attributes[mb.AO_COLOUR].data
+            probes = []
+            for poly in mesh.polygons:
+                for li in poly.loop_indices:
+                    if li % every:
+                        continue
+                    co = mesh.vertices[mesh.loops[li].vertex_index].co
+                    probes.append({"co": [round(c, 5) for c in co], "normal": [round(c, 5) for c in poly.normal],
+                                   "uv0": list(uv0[li].uv), "uv1": [round(c, 5) for c in uv1[li].uv],
+                                   "ao": round(ao[li].color[0], 5), "g": round(ao[li].color[1], 5),
+                                   "seed": night[li].uv[0]})
+            values = [ao[li].color[0] for li in range(len(mesh.loops))]
+            data.append({"name": o.name, "loops": len(mesh.loops), "ao_min": min(values), "ao_max": max(values),
+                         "probes": probes})
+        finally:
+            mb.untag_glazing(o)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"objects": data}, fh, indent=1)
+    return path
+
+
 def main(review=True, export=True):
     root = make()
     out = {}
@@ -146,6 +182,7 @@ def main(review=True, export=True):
         out = rk.review(root, ELEMENT, area="test", model=NAME)
     if export:
         out["fbx"] = mb.export_fbx(NAME, "Test")
+        out["probes"] = write_probes(root)
     return root, out
 
 
