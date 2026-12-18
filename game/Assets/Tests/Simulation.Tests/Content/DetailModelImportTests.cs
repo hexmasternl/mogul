@@ -19,12 +19,12 @@ namespace Mogul.Tests.Content
     /// </summary>
     public sealed class DetailModelImportTests
     {
-        /// <summary>One unconverted model of each family: nature, amenity, lodging (roof slot), hotel kit, lift, visitor, vehicle.</summary>
+        /// <summary>One unconverted model of each family: nature, amenity, service building (roof slot), hotel kit, lift, visitor, vehicle.</summary>
         private static readonly string[] Samples =
         {
             ModelImport.ModelsFolder + "Nature/Boulder_A.fbx",
             ModelImport.ModelsFolder + "Buildings/Amenities/Amenity_Lockers.fbx",
-            ModelImport.ModelsFolder + "Buildings/Lodging/Lodging_Chalet_Large.fbx", // apartments are converted (game-art-detail-apartments)
+            ModelImport.ModelsFolder + "Buildings/Services/Service_MedicalCentre.fbx", // apartments and lodging are converted
             ModelImport.ModelsFolder + "Buildings/Hotels/Hotel_Luxurious_Section.fbx",
             ModelImport.ModelsFolder + "Lifts/CableCar/CableCar_100_Cabin.fbx",
             ModelImport.ModelsFolder + "Characters/Visitors/Visitor_female_ski_01.fbx",
@@ -99,7 +99,7 @@ namespace Mogul.Tests.Content
                 }
             }
 
-            Assert.That(checkedModels, Is.GreaterThan(150), "the existing catalogue is unconverted (193 after the 26 venues converted)");
+            Assert.That(checkedModels, Is.GreaterThan(150), "the existing catalogue is unconverted (184 after the 26 venues and 9 lodging designs converted)");
         }
 
         [TestCaseSource(nameof(Samples))]

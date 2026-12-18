@@ -27,6 +27,9 @@ namespace Mogul.Presentation.Buildings.Lodging
         [SerializeField] private MeshFilter _impostor;
         [Tooltip("Impostor box per snow level: None, Light, Moderate, Heavy (each maps to its atlas cell).")]
         [SerializeField] private Mesh[] _impostorMeshes = new Mesh[4];
+        [Tooltip("Heavy snow banks, one per wall side (game-art-detail-lodging 4.1); LOD0 only.")]
+        [SerializeField] private Renderer[] _snowBanks = new Renderer[0];
+        [SerializeField] private Vector2 _footprint;
 
         [Tooltip("A fixed level (gallery, previews, impostor bake) that ignores the snow depth.")]
         [SerializeField] private bool _hasOverride;
@@ -57,6 +60,43 @@ namespace Mogul.Presentation.Buildings.Lodging
 
         /// <summary>True for a build preview: never in the building snow views.</summary>
         public bool IsPreview { get; private set; }
+
+        /// <summary>The Heavy snow banks, one per wall side.</summary>
+        public IReadOnlyList<Renderer> SnowBanks => _snowBanks;
+
+        /// <summary>Sets the bank renderers and the footprint (width X, depth Z) they are fitted against (prefab builder, tests).</summary>
+        public void ConfigureBanks(Renderer[] banks, Vector2 footprint)
+        {
+            _snowBanks = banks ?? new Renderer[0];
+            _footprint = footprint;
+        }
+
+        /// <summary>
+        /// Shows or hides each Heavy snow bank for a placement, as <see cref="ApartmentView.FitBanks"/>: a side's bank
+        /// stays only where no pole holds the floor more than <see cref="ApartmentView.BankMaxFloorHeightM"/> up.
+        /// </summary>
+        public void FitBanks(PoleSpec[] poles)
+        {
+            if (_snowBanks == null || _footprint == Vector2.zero)
+            {
+                return;
+            }
+
+            foreach (var bank in _snowBanks)
+            {
+                if (bank == null || !bank.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                var c = filter.sharedMesh.bounds.center;
+                var visible = ApartmentView.BankVisible(new Unity.Mathematics.float2(c.x, c.z), _footprint, poles);
+                if (bank.gameObject.activeSelf != visible)
+                {
+                    bank.gameObject.SetActive(visible);
+                }
+            }
+        }
 
         public Material RoofMaterial(BuildingSnowLevel level) => _roofMaterials[(int)level];
 
@@ -127,6 +167,7 @@ namespace Mogul.Presentation.Buildings.Lodging
                 new Vector3(centre.x, Mogul.Simulation.Terrain.MapAltitude.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             BuildPoles(poles);
+            FitBanks(poles);
         }
 
         /// <summary>Makes this view a preview; call before it is first enabled, or it is taken out of the list now.</summary>
@@ -163,6 +204,21 @@ namespace Mogul.Presentation.Buildings.Lodging
             _registered = false;
         }
 
+        /// <summary>The roof slot of one renderer: the slot holding a level material (the FBX importer may order a
+        /// converted model's submeshes differently per LOD), else the configured <see cref="RoofSlot"/>.</summary>
+        private int RoofSlotOf(Material[] materials)
+        {
+            for (var i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] != null && System.Array.IndexOf(_roofMaterials, materials[i]) >= 0)
+                {
+                    return i;
+                }
+            }
+
+            return _roofSlot;
+        }
+
         private void Apply()
         {
             var level = SnowLevel;
@@ -184,9 +240,10 @@ namespace Mogul.Presentation.Buildings.Lodging
                     }
 
                     var materials = r.sharedMaterials; // a copy; assigning it back creates no instances
-                    if (_roofSlot >= 0 && _roofSlot < materials.Length && materials[_roofSlot] != material)
+                    var slot = RoofSlotOf(materials);
+                    if (slot >= 0 && slot < materials.Length && materials[slot] != material)
                     {
-                        materials[_roofSlot] = material;
+                        materials[slot] = material;
                         r.sharedMaterials = materials;
                     }
                 }

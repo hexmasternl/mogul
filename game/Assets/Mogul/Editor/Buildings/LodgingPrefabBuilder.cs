@@ -67,15 +67,15 @@ namespace Mogul.Editor.Buildings
         /// <summary>The nine designs in catalogue order (chalets, guesthouses, hostels; Small, Medium, Large).</summary>
         public static readonly IReadOnlyList<Design> Designs = new[]
         {
-            new Design("chalet.small", "Lodging_Chalet_Small", new Vector2(10f, 8f), 2, 4000),
-            new Design("chalet.medium", "Lodging_Chalet_Medium", new Vector2(12f, 9f), 2, 6000),
-            new Design("chalet.large", "Lodging_Chalet_Large", new Vector2(14f, 11f), 3, 8000),
-            new Design("guesthouse.small", "Lodging_Guesthouse_Small", new Vector2(12f, 10f), 2, 4000),
-            new Design("guesthouse.medium", "Lodging_Guesthouse_Medium", new Vector2(14f, 11f), 3, 6000),
-            new Design("guesthouse.large", "Lodging_Guesthouse_Large", new Vector2(18f, 12f), 3, 8000),
-            new Design("hostel.small", "Lodging_Hostel_Small", new Vector2(14f, 10f), 2, 4000),
-            new Design("hostel.medium", "Lodging_Hostel_Medium", new Vector2(18f, 12f), 3, 6000),
-            new Design("hostel.large", "Lodging_Hostel_Large", new Vector2(24f, 12f), 4, 8000),
+            new Design("chalet.small", "Lodging_Chalet_Small", new Vector2(10f, 8f), 2, 10000),
+            new Design("chalet.medium", "Lodging_Chalet_Medium", new Vector2(12f, 9f), 2, 14000),
+            new Design("chalet.large", "Lodging_Chalet_Large", new Vector2(14f, 11f), 3, 20000),
+            new Design("guesthouse.small", "Lodging_Guesthouse_Small", new Vector2(12f, 10f), 2, 10000),
+            new Design("guesthouse.medium", "Lodging_Guesthouse_Medium", new Vector2(14f, 11f), 3, 14000),
+            new Design("guesthouse.large", "Lodging_Guesthouse_Large", new Vector2(18f, 12f), 3, 20000),
+            new Design("hostel.small", "Lodging_Hostel_Small", new Vector2(14f, 10f), 2, 10000),
+            new Design("hostel.medium", "Lodging_Hostel_Medium", new Vector2(18f, 12f), 3, 14000),
+            new Design("hostel.large", "Lodging_Hostel_Large", new Vector2(24f, 12f), 4, 20000),
         };
 
         /// <summary>The design with <paramref name="designId"/>.</summary>
@@ -221,23 +221,45 @@ namespace Mogul.Editor.Buildings
             var body1 = Take(instance, name + "_LOD1", body).GetComponent<MeshRenderer>();
             var cap0 = Take(instance, name + "_SnowCap_LOD0", cap).GetComponent<MeshRenderer>();
             var cap1 = Take(instance, name + "_SnowCap_LOD1", cap).GetComponent<MeshRenderer>();
+            // Heavy snow banks, one per wall side (game-art-detail-lodging 4.1): under the cap, LOD0 only.
+            var banks = instance.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r => r.name.StartsWith(name + ApartmentPrefabBuilder.BankPrefix)).OrderBy(r => r.name).ToArray();
+            foreach (var bank in banks)
+            {
+                Take(instance, bank.name, cap);
+            }
+
             Object.DestroyImmediate(instance);
 
             foreach (var r in new[] { cap0, cap1 })
             {
-                r.sharedMaterials = new[] { palette };
+                // Converted models keep their imported detail material on the cap (snow kind in the AO colour).
+                if (!IsDetail(r.sharedMaterial))
+                {
+                    r.sharedMaterials = new[] { palette };
+                }
+
                 // A thin layer on the roof: its shadow is hidden under the roof's own (as hotels and retail).
                 r.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof_"));
+            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof"));
             if (slot < 0)
             {
-                throw new System.InvalidOperationException($"{name} has no BuildingRoof_* slot; check the FBX import remap.");
+                throw new System.InvalidOperationException($"{name} has no BuildingRoof* slot; check the FBX import remap.");
+            }
+
+            if (IsDetailRoof(body0.sharedMaterials[slot]))
+            {
+                roofs = BuildingContent.LoadRoofMaterialsFor(body0.sharedMaterials[slot]);
             }
 
             box = body0.bounds;
             box.Encapsulate(cap0.bounds);
+            foreach (var bank in banks)
+            {
+                box.Encapsulate(bank.bounds);
+            }
 
             impostor.gameObject.AddComponent<MeshFilter>();
             impostor.gameObject.AddComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
@@ -245,8 +267,13 @@ namespace Mogul.Editor.Buildings
             var view = root.AddComponent<LodgingModelView>();
             view.Configure(design.Id, roofs, new Renderer[] { body0, body1 }, slot, cap.gameObject, poles, palette,
                 impostor.GetComponent<MeshFilter>());
+            view.ConfigureBanks(banks, design.FootprintM);
             return root;
         }
+
+        private static bool IsDetail(Material m) => m != null && m.shader != null && m.shader.name == Import.ModelImport.DetailShaderName;
+
+        private static bool IsDetailRoof(Material m) => m != null && m.shader != null && m.shader.name == BuildingContent.RoofDetailShader;
 
         private static void FinishPrefab(Design design, GameObject root, Material impostorMaterial, Mesh[] impostorMeshes)
         {
@@ -256,7 +283,8 @@ namespace Mogul.Editor.Buildings
             var impostor = root.transform.Find("Impostor");
             impostor.GetComponent<MeshRenderer>().sharedMaterial = impostorMaterial;
             var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
-            view.Configure(design.Id, BuildingContent.LoadRoofMaterials(), view.RoofRenderers.ToArray(), view.RoofSlot,
+            var roofs = Enumerable.Range(0, Rows).Select(l => view.RoofMaterial((BuildingSnowLevel)l)).ToArray();
+            view.Configure(design.Id, roofs, view.RoofRenderers.ToArray(), view.RoofSlot,
                 cap.gameObject, view.Poles, palette, impostor.GetComponent<MeshFilter>(), impostorMeshes);
             view.SetSnowLevelOverride(null);
             view.SetSnowLevel(BuildingSnowLevel.Moderate);
@@ -267,7 +295,7 @@ namespace Mogul.Editor.Buildings
             Renderer R(Transform parent, string n) => parent.Find(n).GetComponent<Renderer>();
             group.SetLODs(new[]
             {
-                new LOD(LodHeights[0], new[] { R(body, name + "_LOD0"), R(cap, name + "_SnowCap_LOD0") }),
+                new LOD(LodHeights[0], new[] { R(body, name + "_LOD0"), R(cap, name + "_SnowCap_LOD0") }.Concat(view.SnowBanks).ToArray()),
                 new LOD(LodHeights[1], new[] { R(body, name + "_LOD1"), R(cap, name + "_SnowCap_LOD1") }),
                 new LOD(LodHeights[2], new Renderer[] { impostor.GetComponent<MeshRenderer>() }),
             });

@@ -98,9 +98,11 @@ def spread(a0, a1, step, margin=0.9):
     return [a0 + margin + i * (a1 - a0 - 2 * margin) / (n - 1) for i in range(n)]
 
 
-def slab(b, W, D, top):
-    """The floor slab over the whole footprint (z -0.3..0): its top is the entrance zone in front of the walls."""
-    dk.gbox(b.bm, (-W / 2, -D / 2, -0.3), (W / 2, D / 2, 0.0), ("concrete", "plaster"), step=None, over={"+z": top})
+def slab(b, W, D, top, yf):
+    """The floor slab over the whole footprint (z -0.3..0); its top is only drawn in front of the walls: the entrance
+    zone, which collects snow (the part under the building is never seen)."""
+    dk.gbox(b.bm, (-W / 2, -D / 2, -0.3), (W / 2, D / 2, 0.0), ("concrete", "plaster"), step=None, skip=("+z",))
+    dk._poly(b.bm, [(-W / 2, -D / 2, 0.0), (W / 2, -D / 2, 0.0), (W / 2, yf, 0.0), (-W / 2, yf, 0.0)], top, k.UP)
 
 
 def prop(b, kind, side, pos, a, d=0.15, z=0.0, **kw):
@@ -144,7 +146,7 @@ def chalet(size, lod):
     pitch = PITCH["Chalet"]
     span, length, cy = x1 - x0, yb - yf, (yf + yb) / 2
     feat = {}
-    slab(b, W, D, k.DECK_TOP)
+    slab(b, W, D, k.DECK_TOP, yf)
     da = x0 + 2.35                                # the door, right of the ski rack
     zf = 0.3                                      # terrace and ground floor level
     ph = 0.9                                      # cut-stone plinth
@@ -235,7 +237,7 @@ def guesthouse(size, lod):
     pitch = PITCH["Guesthouse"]
     span, length, cy = yb - yf, x1 - x0, (yf + yb) / 2
     feat = {}
-    slab(b, W, D, ("stone", "plain", True))
+    slab(b, W, D, ("stone", "plain", True), yf)
     ph = 0.5
     dw, dh, dz = 1.3, 2.3, k.FLOOR_Z
     k.plinth_ring(b, x0, x1, yf, yb, 0.0, ph, gaps={"front": [(-dw / 2, dw / 2)]})
@@ -304,7 +306,7 @@ def hostel(size, lod):
     pitch = PITCH["Hostel"]
     span, length, cy = yb - yf, x1 - x0, (yf + yb) / 2
     feat = {}
-    slab(b, W, D, ("stone", "plain", True))
+    slab(b, W, D, ("stone", "plain", True), yf)
     ph = 0.5
     ew, ez = 3.2, 0.15
     k.plinth_ring(b, x0, x1, yf, yb, 0.0, ph, gaps={"front": [(-ew / 2, ew / 2)]})

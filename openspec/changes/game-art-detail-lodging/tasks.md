@@ -26,7 +26,7 @@
 
 ## 5. Unity
 
-- [ ] 5.1 Export the 9 FBX files and rebuild the lodging prefabs with `LodgingPrefabBuilder` on the shared detail material (keeping the snow-collecting roof materials and the window seeds), re-bake the impostors. Verify: the project compiles; `LodgingPresenterTests`, `LodgingBuildToolTests`, `NightLightPresenterTests`, `NightLightRenderTests` and `NightLightViewTests` pass.
+- [x] 5.1 Export the 9 FBX files and rebuild the lodging prefabs with `LodgingPrefabBuilder` on the shared detail material (keeping the snow-collecting roof materials and the window seeds), re-bake the impostors. Verify: the project compiles; `LodgingPresenterTests`, `LodgingBuildToolTests`, `NightLightPresenterTests`, `NightLightRenderTests` and `NightLightViewTests` pass.
 - [ ] 5.2 Re-render the 9 build thumbnails with `BuildThumbnailBaker`. Verify: the build-thumbnail tests pass and no thumbnail shows a lit window, lantern or light pool.
 - [ ] 5.3 Add a frame-time test with 200 lodging buildings (mixed types and sizes, day and night), modelled on `NightLightVillageTests`. Verify: the test passes on the Medium tier within today's village budget; record the numbers in design.md.
 

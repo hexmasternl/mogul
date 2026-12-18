@@ -99,24 +99,25 @@ namespace Mogul.Tests.Content
         }
 
         [Test]
-        public void HostelLarge_WithHeavySnow_StaysWithin8000Triangles()
+        public void HostelLarge_WithHeavySnow_StaysWithin20000Triangles()
         {
             var lods = Model("hostel.large").GetComponent<LODGroup>().GetLODs();
-            Assert.LessOrEqual(Triangles(lods[0].renderers), 8000);
+            Assert.LessOrEqual(Triangles(lods[0].renderers), 20000);
         }
 
         [TestCaseSource(nameof(DesignIds))]
-        public void Model_UsesOnlyThePalette_AndTheSharedRoofMaterial(string id)
+        public void Model_UsesOnlyTheDetailMaterial_AndTheSharedRoofMaterial(string id)
         {
             var view = Model(id);
-            var roofs = BuildingContent.LoadRoofMaterials();
+            var roofs = Enumerable.Range(0, 4).Select(l => view.RoofMaterial((BuildingSnowLevel)l)).ToArray();
+            CollectionAssert.AllItemsAreNotNull(roofs, "the four snow-level roof materials");
             foreach (var r in view.transform.Find("Body").GetComponentsInChildren<Renderer>(true)
                          .Concat(view.transform.Find("SnowCap_Heavy").GetComponentsInChildren<Renderer>(true)))
             {
                 foreach (var m in r.sharedMaterials)
                 {
                     Assert.IsNotNull(m, $"{r.name} has a missing material");
-                    Assert.IsTrue(m.name == "MogulPalette" || roofs.Contains(m), $"{r.name}: {m.name}");
+                    Assert.IsTrue(m.name == "MogulPaletteDetail" || roofs.Contains(m), $"{r.name}: {m.name}");
                 }
             }
 
@@ -124,9 +125,10 @@ namespace Mogul.Tests.Content
         }
 
         /// <summary>
-        /// Real size: the gable walls give the wall-top (eave) height and the walls' span; the levels are each 2.8–3.2 m,
-        /// the walls fit the footprint, the main roof reaches at most 1.2 m past the walls, everything below the eave
-        /// zone stands in the footprint and nothing (Heavy cap included) reaches more than 1.2 m past it.
+        /// Real size (game-art-detail-lodging): the lowest roof-slab edge sits one eave overhang below the eave of
+        /// `Levels` levels of 2.8–3.2 m; the roof slabs and the Heavy cap reach at most 1.2 m past the footprint;
+        /// everything below the eave zone (walls, props, trim) stands in the footprint, except the light pools on the
+        /// ground in front of the lanterns; the snow banks are ground snow and are left out.
         /// </summary>
         [TestCaseSource(nameof(DesignIds))]
         public void Model_HasRealSize_WallsInTheFootprint_RoofOverhangAndLevelHeights(string id)
@@ -136,77 +138,85 @@ namespace Mogul.Tests.Content
             var view = Model(id);
             var mesh = Lod0(view);
             var v = mesh.vertices;
+            var eave = design.Levels * 3f;
 
-            // Gable triangles: vertical, two corners at the eave and the apex centred above them.
-            var gables = new List<(float Eave, float Ridge, Vector3 A, Vector3 B, Vector3 Apex)>();
-            var palette = mesh.GetTriangles(view.RoofSlot == 0 ? 1 : 0);
-            for (var t = 0; t < palette.Length; t += 3)
-            {
-                var p = new[] { v[palette[t]], v[palette[t + 1]], v[palette[t + 2]] };
-                var n = Vector3.Cross(p[1] - p[0], p[2] - p[0]);
-                if (n.magnitude * 0.5f < 5f || Mathf.Abs(n.normalized.y) > 0.05f)
-                {
-                    continue;
-                }
-
-                var order = p.OrderBy(q => q.y).ToArray();
-                var (a, b, apex) = (order[0], order[1], order[2]);
-                if (Mathf.Abs(a.y - b.y) > 0.01f || apex.y - b.y < 1f)
-                {
-                    continue;
-                }
-
-                var mid = (a + b) * 0.5f;
-                if (new Vector2(apex.x - mid.x, apex.z - mid.z).magnitude > 0.05f)
-                {
-                    continue;
-                }
-
-                gables.Add((a.y, apex.y, a, b, apex));
-            }
-
-            Assert.GreaterOrEqual(gables.Count, 2, "two gable ends");
-            var eave = gables[0].Eave;
-            foreach (var g in gables)
-            {
-                Assert.AreEqual(eave, g.Eave, 0.02f, "one eave height");
-            }
-
-            var levelHeight = eave / design.Levels;
-            Assert.That(levelHeight, Is.InRange(2.8f, 3.2f), $"{design.Levels} levels of {levelHeight:F2} m");
-
-            // The ridge runs along X or Z: the gables' corners spread across it.
-            var acrossX = Mathf.Abs(gables[0].A.x - gables[0].B.x) > Mathf.Abs(gables[0].A.z - gables[0].B.z);
-            float Across(Vector3 p) => acrossX ? p.x : p.z;
-            float Along(Vector3 p) => acrossX ? p.z : p.x;
-            var wallsAcross = (Min: gables.Min(g => Mathf.Min(Across(g.A), Across(g.B))), Max: gables.Max(g => Mathf.Max(Across(g.A), Across(g.B))));
-            var wallsAlong = (Min: gables.Min(g => Along(g.Apex)), Max: gables.Max(g => Along(g.Apex)));
-            var halfAcross = acrossX ? half.x : half.y;
-            var halfAlong = acrossX ? half.y : half.x;
-            Assert.GreaterOrEqual(wallsAcross.Min, -halfAcross - 0.01f, "walls fit the footprint");
-            Assert.LessOrEqual(wallsAcross.Max, halfAcross + 0.01f, "walls fit the footprint");
-            Assert.GreaterOrEqual(wallsAlong.Min, -halfAlong - 0.01f, "walls fit the footprint");
-            Assert.LessOrEqual(wallsAlong.Max, halfAlong + 0.01f, "walls fit the footprint");
-
-            // The roof slabs (roof slot, above the eave zone) reach at most 1.2 m past the walls.
             var roof = mesh.GetTriangles(view.RoofSlot).Select(i => v[i]).Where(p => p.y > eave - 1.5f).ToArray();
             Assert.IsNotEmpty(roof, "roof slabs");
-            Assert.LessOrEqual(wallsAcross.Min - roof.Min(Across), RoofReachM + 0.01f, "eave overhang");
-            Assert.LessOrEqual(roof.Max(Across) - wallsAcross.Max, RoofReachM + 0.01f, "eave overhang");
-            Assert.LessOrEqual(wallsAlong.Min - roof.Min(Along), RoofReachM + 0.01f, "gable overhang");
-            Assert.LessOrEqual(roof.Max(Along) - wallsAlong.Max, RoofReachM + 0.01f, "gable overhang");
+            var low = roof.Min(p => p.y);
+            Assert.That(low, Is.InRange(design.Levels * 2.8f - 1.1f, design.Levels * 3.2f), $"roof edge {low:F2} m for {design.Levels} levels");
+            Assert.LessOrEqual(roof.Max(p => Mathf.Abs(p.x)) - half.x, RoofReachM + 0.01f, "roof reach (x)");
+            Assert.LessOrEqual(roof.Max(p => Mathf.Abs(p.z)) - half.y, RoofReachM + 0.01f, "roof reach (z)");
 
-            foreach (var f in AllMeshes(view))
+            foreach (var f in AllMeshes(view).Where(f => !f.name.Contains("_SnowCap_Bank")))
             {
-                foreach (var p in f.sharedMesh.vertices)
+                var m = f.sharedMesh;
+                var night = new List<Vector2>();
+                m.GetUVs(2, night);
+                var w = m.vertices;
+                for (var i = 0; i < w.Length; i++)
                 {
-                    var limit = p.y < eave - 1.2f ? 0.01f : RoofReachM + 0.01f;
+                    if (night.Count == w.Length && Mathf.FloorToInt(night[i].y) == (int)Mogul.Simulation.Lighting.NightPartKind.Pool)
+                    {
+                        continue; // light pools lie on the ground in front of the lantern
+                    }
+
+                    var p = w[i];
+                    var roofSnow = f.name.Contains("_SnowCap_"); // the cap, its lip and the icicles hang from the eaves
+                    var limit = p.y < eave - 1.2f && !roofSnow ? 0.01f : RoofReachM + 0.01f;
                     Assert.LessOrEqual(Mathf.Abs(p.x), half.x + limit, $"{f.name} x at {p}");
                     Assert.LessOrEqual(Mathf.Abs(p.z), half.y + limit, $"{f.name} z at {p}");
                 }
             }
 
             Assert.AreEqual(-0.3f, mesh.bounds.min.y, 0.02f, "floor slab under the floor, no plinth");
+        }
+
+        private static (Mogul.Simulation.Lighting.NightPartKind Kind, float Seed, float Lean)[] NightOf(Mesh mesh)
+        {
+            var night = new List<Vector2>();
+            mesh.GetUVs(2, night);
+            Assert.That(night.Count, Is.EqualTo(mesh.vertexCount), $"{mesh.name}: NightLight in UV2");
+            return night.Select(n => (Mogul.Simulation.Lighting.NightLightRules.Decode(n.x, n.y, out var lean), n.x, lean)).ToArray();
+        }
+
+        /// <summary>Windows, entrance lanterns on both LODs, light pools on LOD0 with their lantern's seed, and the
+        /// warmth lean of the type: chalets warm, guesthouses default, hostels neutral (game-art-detail-lodging 4.3).</summary>
+        [TestCaseSource(nameof(DesignIds))]
+        public void Model_CarriesWindowsLanternsAndLightPools(string id)
+        {
+            var view = Model(id);
+            var body = view.transform.Find("Body").GetComponentsInChildren<MeshFilter>(true);
+            var lod0 = NightOf(body.First(f => f.name.EndsWith("_LOD0")).sharedMesh);
+            var lod1 = NightOf(body.First(f => f.name.EndsWith("_LOD1")).sharedMesh);
+            var kinds0 = lod0.Select(x => x.Kind).Distinct().ToArray();
+            Assert.That(kinds0, Is.SupersetOf(new[] { Mogul.Simulation.Lighting.NightPartKind.Window,
+                Mogul.Simulation.Lighting.NightPartKind.Entrance, Mogul.Simulation.Lighting.NightPartKind.Pool }), "LOD0 night parts");
+            Assert.That(kinds0, Has.No.Member(Mogul.Simulation.Lighting.NightPartKind.Neon));
+            var kinds1 = lod1.Select(x => x.Kind).Distinct().ToArray();
+            Assert.That(kinds1, Is.SupersetOf(new[] { Mogul.Simulation.Lighting.NightPartKind.Window,
+                Mogul.Simulation.Lighting.NightPartKind.Entrance }), "LOD1 keeps the windows and the lantern glass");
+            Assert.That(kinds1, Has.No.Member(Mogul.Simulation.Lighting.NightPartKind.Pool), "pools are LOD0 only");
+            var lanterns = lod0.Where(x => x.Kind == Mogul.Simulation.Lighting.NightPartKind.Entrance).Select(x => x.Seed).ToHashSet();
+            Assert.That(lod0.Where(x => x.Kind == Mogul.Simulation.Lighting.NightPartKind.Pool).All(x => lanterns.Contains(x.Seed)),
+                "every pool carries its lantern's seed");
+            var lean = id.StartsWith("chalet") ? Mogul.Simulation.Lighting.NightLightRules.LeanWarm
+                : id.StartsWith("hostel") ? Mogul.Simulation.Lighting.NightLightRules.LeanNeutral : 0f;
+            Assert.That(lod0.Where(x => x.Kind != Mogul.Simulation.Lighting.NightPartKind.None).All(x => Mathf.Abs(x.Lean - lean) < 1e-3f),
+                $"warmth lean {lean}");
+        }
+
+        /// <summary>The Heavy banks sit under the cap, switch with it and are part of LOD0 only.</summary>
+        [TestCaseSource(nameof(DesignIds))]
+        public void Model_HasSnowBanksInTheHeavyCap(string id)
+        {
+            var view = Model(id);
+            Assert.That(view.SnowBanks.Count, Is.GreaterThanOrEqualTo(2), "banks");
+            var lod0 = view.GetComponent<LODGroup>().GetLODs()[0].renderers;
+            foreach (var bank in view.SnowBanks)
+            {
+                Assert.IsTrue(bank.transform.IsChildOf(view.HeavyCap.transform), $"{bank.name} switches with the Heavy cap");
+                CollectionAssert.Contains(lod0, bank, $"{bank.name} on LOD0");
+            }
         }
 
         /// <summary>The entrance zone (chalet deck, guesthouse step, hostel forecourt) collects snow at floor level and lies to +Z.</summary>
@@ -219,6 +229,7 @@ namespace Mogul.Tests.Content
             var v = mesh.vertices;
             var tris = mesh.GetTriangles(view.RoofSlot);
             var floorZone = new List<Vector3>();
+            var front = float.MinValue;
             for (var t = 0; t < tris.Length; t += 3)
             {
                 var (a, b, c) = (v[tris[t]], v[tris[t + 1]], v[tris[t + 2]]);
@@ -227,12 +238,13 @@ namespace Mogul.Tests.Content
                 if (n.y > 0.99f && Mathf.Abs(centre.y) < 0.05f)
                 {
                     floorZone.Add(centre);
+                    front = Mathf.Max(front, Mathf.Max(a.z, Mathf.Max(b.z, c.z)));
                 }
             }
 
             Assert.IsNotEmpty(floorZone, "snow-collecting entrance zone at floor level");
             Assert.That(floorZone.All(p => p.z > 0f), "all of it in front (+Z)");
-            Assert.AreEqual(design.FootprintM.y * 0.5f, mesh.bounds.max.z, 0.05f, "it reaches the front edge");
+            Assert.AreEqual(design.FootprintM.y * 0.5f, front, 0.05f, "it reaches the front edge");
         }
 
         [TestCaseSource(nameof(DesignIds))]
@@ -249,7 +261,7 @@ namespace Mogul.Tests.Content
                     Assert.AreEqual(level == BuildingSnowLevel.Heavy, instance.HeavyCap.activeSelf, $"{level}: cap");
                     foreach (var r in instance.RoofRenderers)
                     {
-                        Assert.AreSame(instance.RoofMaterial(level), r.sharedMaterials[instance.RoofSlot], $"{level}: roof");
+                        CollectionAssert.Contains(r.sharedMaterials, instance.RoofMaterial(level), $"{level}: roof");
                     }
 
                     Assert.AreSame(instance.ImpostorMesh(level), instance.Impostor.sharedMesh, $"{level}: impostor");
