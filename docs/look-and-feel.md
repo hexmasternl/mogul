@@ -488,7 +488,7 @@ Hair, beards and builds stay as in the current catalogue (`build_visitors.CHARAC
 | Staff | Body colours (region → swatch) | Marks |
 | --- | --- | --- |
 | Instructor | jacket and trousers `instructor-orange`, headwear `snow`, accent `rubber`, equipment `snow` | `snow` waist stripe 1.03–1.09 m all round; `snow` back panel 1.22–1.35 m across 148–212° |
-| Mechanic, worker | one-piece `signal-red`, collar and belt (trousers region) `rubber`, headwear `rubber`, accent `rubber`, equipment `concrete` | `galvanised` bands round the chest (1.20–1.235 m), upper arms (0.58–0.62 m along the arm) and shins (0.33–0.37 m); `rubber` tool belt 0.985–1.03 m and a pouch on the right hip |
+| Mechanic, worker | one-piece `signal-red`, collar and belt (trousers region) `rubber`, headwear `rubber`, accent `rubber`, equipment `concrete` | `galvanised` bands round the chest (1.20–1.235 m), upper arms (0.26–0.30 m along the arm, above the elbow) and shins (0.33–0.37 m); `rubber` tool belt 0.985–1.03 m and a pouch on the right hip |
 | Medical staff | jacket and trousers `snow`, headwear, accent and equipment `signal-red`; no shoulder yoke | `signal-red` cross on the back: upright 1.16–1.38 m across 168–192°, bar 1.24–1.30 m across 150–210° |
 
 ### 8.9 Lessons from the pilots

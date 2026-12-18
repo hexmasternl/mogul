@@ -86,7 +86,7 @@ def marks(m, spec, lod):
             m.panel(jacket, 1.24, 1.30, t0, t1, FIXED, w, swatch="signal-red")
     else:
         m.band(jacket, 1.20, 1.235, FIXED, w, swatch="galvanised")
-        arm_band(m, 0.58, 0.62, lod, spec.build)
+        arm_band(m, 0.26, 0.30, lod, spec.build)
         for side in (".L", ".R"):
             m.band(m.profiles["leg" + side], 0.33, 0.37, FIXED, lambda z, side=side: bv.leg_w(side, z),
                    swatch="galvanised")
