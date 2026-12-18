@@ -1,6 +1,6 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, Unity detail material variants, review set renderer); stop if it is not
+- [x] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, Unity detail material variants, review set renderer); stop if it is not
 - [ ] 1.2 Run `NightLightVillageTests` on the current apartment models, day and night, and record frame time, draw calls, batches and triangles to `Builds/TestResults/` as the baseline
 
 ## 2. Apartment script on the shared kit
