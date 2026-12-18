@@ -92,7 +92,7 @@ DETAIL_KINDS = (
     ("shingle", 5, 2.0, 2.08, 0.7, 0.0),     # 5 shingles of 40 cm along u, 8 rows of 26 cm along v
     ("logends", 6, 1.0, 1.0, 0.8, 0.0),      # Voronoi cells, scale 7
     ("metal", 7, 2.0, 2.0, 0.45, 0.5),       # faint noise, scale 8
-    ("glass", 8, 1.3, 1.3, 0.08, 0.0),       # sky gradient per 1.3 m along v
+    ("glass", 8, 2.6, 2.6, 0.08, 0.0),       # sky gradient per 1.3 m along v, two periods per tile
     ("snow", 9, 5.0, 5.0, 0.55, 0.0),        # large soft noise, scale 1.2 (the colour comes from AO in the shader)
     ("fabric", 10, 0.5, 0.5, 0.85, 0.0),     # faint weave
 )

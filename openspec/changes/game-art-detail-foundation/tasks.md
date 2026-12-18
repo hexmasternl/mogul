@@ -11,7 +11,7 @@
 
 ## 2. Detail atlas
 
-- [ ] 2.1 Add `art/blender/detail_atlas.py` baking the 11 kinds of design D3 into a 2048 × 2048 tint+smoothness sheet and a normal sheet (4 × 4 cells of 512 px, whole pattern periods per cell, torus-wrapped noise, cells 11–15 `plain`) and writing the kind table with tile sizes; verify by tiling every cell 3 × 3 in a review image with no visible seam.
+- [x] 2.1 Add `art/blender/detail_atlas.py` baking the 11 kinds of design D3 into a 2048 × 2048 tint+smoothness sheet and a normal sheet (4 × 4 cells of 512 px, whole pattern periods per cell, torus-wrapped noise, cells 11–15 `plain`) and writing the kind table with tile sizes; verify by tiling every cell 3 × 3 in a review image with no visible seam.
 - [ ] 2.2 Import the sheets into `game/Assets/Mogul/Content/Textures/` as two 16-slice `Texture2DArray` assets (tint+smoothness linear, normal map) plus `DetailKinds.asset`, via an editor import step; verify slice count, size and mipmaps in an edit-mode test.
 
 ## 3. Unity detail materials
