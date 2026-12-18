@@ -337,6 +337,7 @@ Values use the HUD formats: `Tl 12,480`, `−Tl 3,200` (with U+2212, not a hyphe
 - Fact rows, status lines and section headers are text. They are not tappable and have no 44px minimum height, which keeps the panel compact.
 - Nothing appears on hover. Everything in the panel is visible without it.
 - The body scrolls by wheel, by dragging its scrollbar and by touch drag.
+- In UI Toolkit, controls use a 48px minimum, not 44: layout snaps to physical pixels at the panel scale and can shave a 44px control to just under `hit-target` at small UI scales. 48 keeps every control at or above 44 at every scale.
 
 ### Other panels with the same look
 
@@ -344,8 +345,8 @@ These panels use the same title bar, body, fact rows, section headers and contro
 
 | Panel | Anchoring | Notes |
 | --- | --- | --- |
-| Lift passes | Like the details panel | Its buttons, fields and steppers are controls, 44px. |
-| Staff | Like the details panel | Its buttons, fields and steppers are controls, 44px. |
+| Lift passes | Keeps its own anchoring: a centred dialog over a scrim | Its buttons, fields and steppers are controls, 44px. |
+| Staff | Keeps its left anchoring | Its buttons, fields and steppers are controls, 44px. |
 | Milestones | Keeps its left anchoring and full height | Its rows follow the compact fact rows; every control, such as the Claim buttons, is 44px (not every row). |
 
 ## Illustration: main menu background
