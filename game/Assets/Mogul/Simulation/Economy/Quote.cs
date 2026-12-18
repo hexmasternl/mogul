@@ -32,6 +32,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>A lift station's levelling: earth moved, ground reshaped and the trees and rocks it clears (lift-station-levelling).</summary>
         TerrainWork,
+
+        /// <summary>Moving a built building: a share of its build value (building-relocation "Move price").</summary>
+        Move,
     }
 
     /// <summary>One labelled part of a <see cref="Quote"/>.</summary>

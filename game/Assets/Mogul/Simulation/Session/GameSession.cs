@@ -40,13 +40,23 @@ namespace Mogul.Simulation.Session
             Cover = cover;
             RunningCosts.Restore(0, Calendar.GameSeconds % Mogul.Simulation.Economy.RunningCosts.SecondsPerHour);
             Finance = new Mogul.Simulation.Economy.Finance.FinanceRecords(Ledger, () => Calendar.LocalDateTime);
+            InitBanking(); // after Finance: the bank reads the records and its collateral listens to the ledger
             Visitors.Money = Balance.Visitors; // visitor money numbers from this game's balance (game-economy-balance-parameters 3.4)
+            Visitors.SeasonPassTuning = Balance.SeasonPasses; // the season pass sale and holder rates (game-play-lift-pass-types-periods)
             Visitors.InstructorWagePerDayTaler = Balance.Staff.InstructorWagePerDayTaler;
             Visitors.LiftRide += id => Finance.RecordRide(id);
             Visitors.DayRated += rating => ResortValue.RecordDayRating(rating); // visitor day ratings feed tonight's reputation update
+            Visitors.GroupArrived += RecordArrivals; // arrivals per kind and skill (game-play-statistics-panel)
+            Visitors.DayRated += rating => Statistics.RecordDayRating(rating); // the day rating sum and count of today
+            Visitors.LiftRide += id => Statistics.RecordRide(id); // the same per-lift ride count the finance records use
+            Visitors.LiftBoardedAfter += (id, waited) => Statistics.RecordBoarding(id, waited);
+            Visitors.SlopeRunFinished += id => Statistics.RecordRun(id);
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
             Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
+            Visitors.LiftOperatingStateOf = id => OperatingStateOf(LiftOfNetworkId(id)); // the lift hours (game-play-lift-opening-hours)
+            Visitors.SlopeClosed = IsSlopeClosing; // nobody starts a slope closing for demolition (game-play-demolish-move-structures design §5)
+            Visitors.WaitForBus = (v, line, from, to) => Shuttle.Wait(v, line, from, to); // visitors queue at stops (game-play-parking-roads-shuttle)
             InitProgression();
             InitMilestones();
         }
@@ -251,7 +261,22 @@ namespace Mogul.Simulation.Session
 
         public LiftRegistry Lifts { get; } = new LiftRegistry();
 
-        public FixedStepClock Clock { get; } = new FixedStepClock();
+        public FixedStepClock Clock { get; private set; } = new FixedStepClock();
+
+        /// <summary>
+        /// Gives this session a clock of another fixed step size before its first step (headless balance runs,
+        /// game-economy-early-game-balance design D3): fewer, longer steps run a season faster, and the same step size
+        /// always gives the same results. Play keeps the default step.
+        /// </summary>
+        public void UseStepSeconds(float stepSeconds)
+        {
+            if (Clock.Steps != 0)
+            {
+                throw new InvalidOperationException("The step size can only change before the first step.");
+            }
+
+            Clock = new FixedStepClock(stepSeconds);
+        }
 
         /// <summary>
         /// The player's game speed (game-hud-time-controls design §1). Every session starts paused, so a new game and a
@@ -365,10 +390,14 @@ namespace Mogul.Simulation.Session
             Calendar.Advance(Clock.StepSeconds);
             if (Mogul.Simulation.Time.GameCalendar.DayIndexAt(before) != Mogul.Simulation.Time.GameCalendar.DayIndexAt(Calendar.GameSeconds))
             {
-                Finance.OnDayChanged(Calendar.LocalDateTime, Ledger.BalanceTaler, LiftRiseMetres);
+                var closing = Ledger.BalanceTaler;
+                Finance.OnDayChanged(Calendar.LocalDateTime, closing, LiftRiseMetres);
+                Bank.NotificationTime = Calendar.GameSeconds;
+                Bank.OnDayChanged(Calendar.LocalDateTime, closing); // after the records: payments and debt rules book into the new day
             }
 
             AccrueRunningCosts(Calendar.GameSeconds - before);
+            StepLiftHours(before, Calendar.GameSeconds); // before the lifts move: lifts run only when open or emptying (lift-opening-hours)
             StepWeather(before, Calendar.GameSeconds);
             StepResearch(before, Calendar.GameSeconds);
             TowLiftSystem.Step(Lifts.TowLifts, Clock.StepSeconds);
@@ -380,8 +409,11 @@ namespace Mogul.Simulation.Session
             Inspections.Step(before, Calendar.GameSeconds);
             Grooming.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
+            StepStatistics(before, Calendar.GameSeconds); // closes the day entry after the night's reputation update
             StepVisitors(before, Calendar.GameSeconds);
+            SampleStatistics(before, Calendar.GameSeconds); // visitors present and lift minutes, after the visitors moved
             StepLiftWorks(before, Calendar.GameSeconds);
+            StepDemolitions(); // slopes closing for demolition go once their last skier is off
             StepProgression(before, Calendar.GameSeconds);
             StepMilestones(before, Calendar.GameSeconds); // after the night's reputation update and the visitor day count
             CheckSummitIfLiftsChanged();

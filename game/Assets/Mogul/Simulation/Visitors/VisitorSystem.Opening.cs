@@ -104,6 +104,11 @@ namespace Mogul.Simulation.Visitors
 
             Opening.Announced = true;
             var at = HomePosition(world, group.HomeKind, group.HomeId);
+            if (group.HomeKind == VisitorHomeKind.ParkingLot && group.HomeId < 0 && world.ParkingLots.Count > 0)
+            {
+                at = world.ParkingLots[0].Position; // the car picks its lot only on entering (game-play-main-road-cars D4)
+            }
+
             var name = string.IsNullOrWhiteSpace(world.ResortName) ? "The resort" : world.ResortName;
             Raise(new Notification(NextNotificationId(), NotificationSeverity.Info, OpeningTitle(name), OpeningMessage(name), time, at));
         }

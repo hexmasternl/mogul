@@ -49,23 +49,44 @@ namespace Mogul.Simulation.Visitors
         internal void Clear() => _prices.Clear();
     }
 
-    /// <summary>The accept rule (design §5).</summary>
+    /// <summary>The accept rule (design §5; game-economy-accommodation-income design D2).</summary>
     public static class PriceRules
     {
         /// <summary>The reputation every price is compared at: an average resort.</summary>
         public const float AverageReputation = 50f;
 
         /// <summary>
-        /// What a group will pay per guest per night: the nightly value × the reputation factor × its tolerance. The
-        /// factor is taken relative to an average resort (reputation 50), so that at average reputation most groups
-        /// accept a price equal to the nightly value, as the "Fair price" scenario requires; a famous resort can ask
-        /// more, an unknown one less.
+        /// The price reputation multiplier: 1 + <paramref name="weight"/> × (reputation factor ÷ average factor − 1). At
+        /// weight 1 this is the full factor ratio (the old rule); at 0 reputation does not move what a guest will pay.
+        /// Reputation keeps its full effect on how many candidates come; this only softens the price check.
         /// </summary>
-        public static double WillingToPay(double nightlyValue, float reputationFactor, float averageFactor, float tolerance) =>
-            nightlyValue * (averageFactor > 0f ? reputationFactor / averageFactor : reputationFactor) * tolerance;
+        public static double ReputationMultiplier(float reputationFactor, float averageFactor, float weight)
+        {
+            var ratio = averageFactor > 0f ? reputationFactor / (double)averageFactor : reputationFactor;
+            return 1.0 + weight * (ratio - 1.0);
+        }
 
+        /// <summary>
+        /// What a group will pay per guest per night: the nightly value × the price reputation multiplier × its
+        /// tolerance. The factor is taken relative to an average resort (reputation 50), so that at average reputation
+        /// most groups accept a price equal to the nightly value; a famous resort can ask a little more, an unknown one
+        /// a little less.
+        /// </summary>
+        public static double WillingToPay(double nightlyValue, float reputationFactor, float averageFactor, float tolerance, float weight) =>
+            nightlyValue * ReputationMultiplier(reputationFactor, averageFactor, weight) * tolerance;
+
+        /// <summary><see cref="WillingToPay(double,float,float,float,float)"/> with the shipped price reputation weight.</summary>
+        public static double WillingToPay(double nightlyValue, float reputationFactor, float averageFactor, float tolerance) =>
+            WillingToPay(nightlyValue, reputationFactor, averageFactor, tolerance, ShippedWeight);
+
+        public static bool Accepts(int price, double nightlyValue, float reputationFactor, float averageFactor, float tolerance, float weight) =>
+            price <= WillingToPay(nightlyValue, reputationFactor, averageFactor, tolerance, weight) + 1e-9;
+
+        /// <summary><see cref="Accepts(int,double,float,float,float,float)"/> with the shipped price reputation weight.</summary>
         public static bool Accepts(int price, double nightlyValue, float reputationFactor, float averageFactor, float tolerance) =>
-            price <= WillingToPay(nightlyValue, reputationFactor, averageFactor, tolerance) + 1e-9;
+            Accepts(price, nightlyValue, reputationFactor, averageFactor, tolerance, ShippedWeight);
+
+        private static float ShippedWeight => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors.PriceReputationWeight;
     }
 
     /// <summary>
@@ -180,12 +201,8 @@ namespace Mogul.Simulation.Visitors
             return (passes.ToArray(), cost[days]);
         }
 
-        /// <summary>The current prices in pass order (1, 3, 5, 7 days).</summary>
-        public static int[] PricesOf(Economy.PassPrices prices) => new[]
-        {
-            prices.Get(Economy.PassPrices.OneDayId), prices.Get(Economy.PassPrices.ThreeDayId),
-            prices.Get(Economy.PassPrices.FiveDayId), prices.Get(Economy.PassPrices.SevenDayId),
-        };
+        /// <summary>The current base prices of the day passes in pass order (1, 3, 5, 7 days); never the season pass.</summary>
+        public static int[] PricesOf(Economy.PassPrices prices) => prices.DayPassPrices();
     }
 
     /// <summary>What visitors paid (design §6): accommodation and lift-pass income, today, this season and per accommodation.</summary>
@@ -286,6 +303,55 @@ namespace Mogul.Simulation.Visitors
             }
         }
 
+        // --- food and drink (game-play-food-drink-catalogue-expansion design §4) ---------------------------------------
+
+        private readonly SortedDictionary<StructureRef, long> _byVenueToday = new SortedDictionary<StructureRef, long>();
+        private readonly SortedDictionary<StructureRef, long> _byVenueSeason = new SortedDictionary<StructureRef, long>();
+        private readonly SortedDictionary<StructureRef, int> _guestsByVenueToday = new SortedDictionary<StructureRef, int>();
+
+        /// <summary>Paid visits per venue today (the details panel's "Guests today").</summary>
+        public IReadOnlyDictionary<StructureRef, int> GuestsByVenueToday => _guestsByVenueToday;
+
+        /// <summary>Venue spend today and this season.</summary>
+        public long FoodAndDrinkToday;
+        public long FoodAndDrinkSeason;
+
+        /// <summary>Venue income per venue today and this season.</summary>
+        public IReadOnlyDictionary<StructureRef, long> ByVenueToday => _byVenueToday;
+
+        public IReadOnlyDictionary<StructureRef, long> ByVenueSeason => _byVenueSeason;
+
+        /// <summary>Books a paid visit at <paramref name="venue"/>.</summary>
+        public void Venue(StructureRef venue, long taler)
+        {
+            FoodAndDrinkToday += taler;
+            FoodAndDrinkSeason += taler;
+            _byVenueToday.TryGetValue(venue, out var t);
+            _byVenueToday[venue] = t + taler;
+            _byVenueSeason.TryGetValue(venue, out var s);
+            _byVenueSeason[venue] = s + taler;
+            _guestsByVenueToday.TryGetValue(venue, out var g);
+            _guestsByVenueToday[venue] = g + 1;
+        }
+
+        internal void RestoreVenue(StructureRef venue, long today, long season, int guestsToday = 0)
+        {
+            if (guestsToday != 0)
+            {
+                _guestsByVenueToday[venue] = guestsToday;
+            }
+
+            if (today != 0)
+            {
+                _byVenueToday[venue] = today;
+            }
+
+            if (season != 0)
+            {
+                _byVenueSeason[venue] = season;
+            }
+        }
+
         public long AccommodationToday;
         public long AccommodationSeason;
         public long LiftPassToday;
@@ -312,6 +378,9 @@ namespace Mogul.Simulation.Visitors
             ShopToday = 0;
             SkiSchoolToday = 0;
             LockersToday = 0;
+            FoodAndDrinkToday = 0;
+            _byVenueToday.Clear();
+            _guestsByVenueToday.Clear();
             _bySalesPointToday.Clear();
             _byLockerRoomToday.Clear();
             _bySchoolToday.Clear();
@@ -411,6 +480,10 @@ namespace Mogul.Simulation.Visitors
             RentalToday = RentalSeason = ShopToday = ShopSeason = 0;
             SkiSchoolToday = SkiSchoolSeason = 0;
             LockersToday = LockersSeason = 0;
+            FoodAndDrinkToday = FoodAndDrinkSeason = 0;
+            _byVenueToday.Clear();
+            _byVenueSeason.Clear();
+            _guestsByVenueToday.Clear();
             _bySalesPointToday.Clear();
             _bySalesPointSeason.Clear();
             _byLockerRoomToday.Clear();

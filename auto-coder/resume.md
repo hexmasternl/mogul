@@ -23,6 +23,8 @@ Before you plan:
   earlier run already moved to `In review` are not listed below and are done: do not change them.
 - **The PR description** already lists every issue of the session. Update it as you go, and keep the entries
   of the issues that were finished earlier.
+- **Tests.** Run unit tests only while you implement. The final full test run (workflow step 4) runs once,
+  after every issue below is in `In review` or reported `BLOCKED`, even if the earlier run had started it.
 - **Plan** only the issues listed below, in a sensible order (partly done issues first, unless another issue
   must come before them), and report it with one `PLAN` line.
 

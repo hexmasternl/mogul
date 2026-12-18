@@ -17,8 +17,9 @@ namespace Mogul.Simulation.Economy
     public sealed class BalanceCatalogues
     {
         public BalanceCatalogues(IEnumerable<string> liftIds, IEnumerable<string> buildingIds, IEnumerable<string> optionKeys, IEnumerable<string> areaIds,
-            IEnumerable<string> inspectionKeys = null)
+            IEnumerable<string> inspectionKeys = null, IEnumerable<string> venueIds = null)
         {
+            VenueIds = (venueIds ?? Enumerable.Empty<string>()).ToArray();
             InspectionKeys = (inspectionKeys ?? ((Maintenance.LiftKind[])Enum.GetValues(typeof(Maintenance.LiftKind))).Select(k => BalanceFile.KeyOf(k.ToString()))).ToArray();
             LiftIds = (liftIds ?? Enumerable.Empty<string>()).ToArray();
             BuildingIds = (buildingIds ?? Enumerable.Empty<string>()).ToArray();
@@ -31,6 +32,9 @@ namespace Mogul.Simulation.Economy
         public IReadOnlyList<string> BuildingIds { get; }
 
         public IReadOnlyList<string> OptionKeys { get; }
+
+        /// <summary>Every food and drink design id, legacy included: each needs a spend per visit.</summary>
+        public IReadOnlyList<string> VenueIds { get; }
 
         public IReadOnlyList<string> AreaIds { get; }
 
@@ -52,9 +56,11 @@ namespace Mogul.Simulation.Economy
                 .Concat(LodgingCatalogue.All.Select(d => d.Id))
                 .Concat(Services.Retail.RetailCatalogue.All.Select(d => d.Id))
                 .Concat(Services.Amenities.AmenityCatalogue.All.Select(d => d.Id))
-                .Concat(new[] { Visitors.ParkingLotDesign.Id }),
+                .Concat(new[] { Visitors.ParkingLotDesign.Id })
+                .Concat(Services.FoodAndDrink.VenueCatalogue.All.Select(d => d.Id)),
             ((AccommodationOption[])Enum.GetValues(typeof(AccommodationOption))).Select(AccommodationOptionTable.KeyOf),
-            Progression.AreaUnlockSettings.Default.Offers.Select(o => o.AreaId));
+            Progression.AreaUnlockSettings.Default.Offers.Select(o => o.AreaId),
+            venueIds: Services.FoodAndDrink.VenueCatalogue.All.Select(d => d.Id));
     }
 
     /// <summary>
@@ -90,6 +96,13 @@ namespace Mogul.Simulation.Economy
             Coverage(problems, "lifts", "lift type", catalogues.LiftIds, balance.Lifts.Keys);
             Coverage(problems, "buildings", "building design", catalogues.BuildingIds, balance.Buildings.Keys);
             Coverage(problems, "options", "accommodation option", catalogues.OptionKeys, balance.Options.Keys);
+            Coverage(problems, "venues", "venue design", catalogues.VenueIds, balance.VenueSpendPerVisitTaler.Keys);
+            foreach (var pair in balance.VenueSpendPerVisitTaler)
+            {
+                Positive(problems, BalanceFile.PathOf("venues", pair.Key) + ".spendPerVisitTaler", pair.Value);
+            }
+
+            VenueRunningCosts(problems, balance, catalogues.VenueIds);
             Coverage(problems, "areas", "area", catalogues.AreaIds, balance.AreaLandTaler.Keys);
 
             Positive(problems, "start.balanceTaler", balance.Start.BalanceTaler);
@@ -167,7 +180,32 @@ namespace Mogul.Simulation.Economy
             }
 
             PlayerPrices(problems, balance.PlayerPrices);
+            SeasonPasses(problems, balance.SeasonPasses);
+            NightlyValues(problems, balance.NightlyValues, balance.Visitors.PriceReputationWeight);
+            problems.AddRange(balance.Parking.Problems(Visitors.ParkingLotTypes.Small.Id, Visitors.ParkingLotTypes.Large.Id,
+                Visitors.ParkingLotTypes.Small.DefaultSpaces, Visitors.ParkingLotTypes.Large.DefaultSpaces));
+            problems.AddRange(balance.Bank.Problems());
+            problems.AddRange(balance.Snow.Problems());
             return problems;
+        }
+
+        /// <summary>A venue's running cost per hour may be at most this many Tl per Tl 100,000 of its build cost.</summary>
+        public const long VenueMaxRunningPerHundredThousand = 2;
+
+        /// <summary>
+        /// "Fairly low running cost" (game-play-food-drink-catalogue-expansion design §2): every venue's running cost per
+        /// hour is at most Tl 2 per Tl 100,000 of build cost.
+        /// </summary>
+        private static void VenueRunningCosts(List<string> problems, BalanceParameters balance, IReadOnlyList<string> venueIds)
+        {
+            foreach (var id in venueIds)
+            {
+                if (balance.Buildings.TryGetValue(id, out var price)
+                    && price.RunningPerHourTaler * 100_000L > VenueMaxRunningPerHundredThousand * price.BuildTaler)
+                {
+                    problems.Add($"{BalanceFile.PathOf("buildings", id)}.runningPerHourTaler is above Tl {VenueMaxRunningPerHundredThousand} per Tl 100,000 of build cost for a venue.");
+                }
+            }
         }
 
         /// <summary>Whether <paramref name="taler"/> is already a multiple of the step for its size.</summary>
@@ -339,9 +377,27 @@ namespace Mogul.Simulation.Economy
             }
         }
 
+        private static void SeasonPasses(List<string> problems, SeasonPassBalance s)
+        {
+            if (s.LocalBuyersBase < 0)
+            {
+                problems.Add("seasonPasses.localBuyersBase must not be negative.");
+            }
+
+            if (s.FullAcceptanceRatio < 0f || s.ZeroAcceptanceRatio <= s.FullAcceptanceRatio)
+            {
+                problems.Add("seasonPasses: zeroAcceptanceRatio must be above fullAcceptanceRatio, and both at least 0.");
+            }
+
+            if (s.WeekdayVisitRate < 0f || s.WeekdayVisitRate > 1f || s.WeekendVisitRate < 0f || s.WeekendVisitRate > 1f)
+            {
+                problems.Add("seasonPasses: the visit rates must lie from 0 to 1.");
+            }
+        }
+
         private static void PlayerPrices(List<string> problems, PlayerPrices prices)
         {
-            foreach (var passId in new[] { PassPrices.OneDayId, PassPrices.ThreeDayId, PassPrices.FiveDayId, PassPrices.SevenDayId })
+            foreach (var passId in new[] { PassPrices.OneDayId, PassPrices.ThreeDayId, PassPrices.FiveDayId, PassPrices.SevenDayId, PassPrices.SeasonId })
             {
                 if (!prices.LiftPassDefaults.ContainsKey(passId))
                 {
@@ -372,10 +428,53 @@ namespace Mogul.Simulation.Economy
             InRange(problems, "playerPrices.lessons.kidsGroup", prices.KidsGroupLesson);
             InRange(problems, "playerPrices.lessons.adultGroup", prices.AdultGroupLesson);
             InRange(problems, "playerPrices.lessons.private", prices.PrivateLesson);
+            InRange(problems, "playerPrices.pricePeriods.default", prices.PricePeriodPercent);
+            if (prices.PricePeriodStep <= 0 || prices.PricePeriodPercent.MinTaler % Math.Max(1, prices.PricePeriodStep) != 0
+                                              || prices.PricePeriodPercent.MaxTaler % Math.Max(1, prices.PricePeriodStep) != 0
+                                              || prices.PricePeriodPercent.DefaultTaler % Math.Max(1, prices.PricePeriodStep) != 0)
+            {
+                problems.Add("playerPrices.pricePeriods: step must be above 0 and divide min, max and default.");
+            }
 
             if (prices.NightlyMin > prices.NightlyMax)
             {
                 problems.Add("playerPrices.nightly: min is above max.");
+            }
+        }
+
+        private static void NightlyValues(List<string> problems, NightlyValueTables tables, float priceReputationWeight)
+        {
+            if (priceReputationWeight < 0f || priceReputationWeight > 1f)
+            {
+                problems.Add($"visitors.priceReputationWeight must lie from 0 to 1 (is {priceReputationWeight}).");
+            }
+
+            const string section = "accommodation.nightlyValuePerGuest";
+            Coverage(problems, section, "accommodation type", NightlyValueTables.Keys, tables.Tables.Keys);
+            foreach (var pair in tables.Tables)
+            {
+                var path = BalanceFile.PathOf(section, pair.Key);
+                if (pair.Value.Count == 0)
+                {
+                    problems.Add($"{path} has no stars.");
+                }
+
+                long? previous = null;
+                foreach (var star in pair.Value)
+                {
+                    if (star.Key < 1 || star.Key > 5)
+                    {
+                        problems.Add($"{path}.{star.Key} is not a star from 1 to 5.");
+                    }
+
+                    Positive(problems, $"{path}.{star.Key}", star.Value);
+                    if (previous.HasValue && star.Value <= previous.Value)
+                    {
+                        problems.Add($"{path}.{star.Key} must be above the star below it ({star.Value} is not above {previous.Value}).");
+                    }
+
+                    previous = star.Value;
+                }
             }
         }
     }

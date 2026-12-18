@@ -21,6 +21,9 @@ namespace Mogul.Simulation.Visitors
         Building,
 
         ParkingLot,
+
+        /// <summary>A shuttle bus stop (game-play-parking-roads-shuttle).</summary>
+        BusStop,
     }
 
     public enum NetworkEdgeKind
@@ -39,6 +42,9 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Walking between places in the valley or within the walk radius.</summary>
         Walk,
+
+        /// <summary>Riding a shuttle line from one stop to another (RefId: the line; design D6).</summary>
+        Bus,
     }
 
     public enum NetworkPlaceKind
@@ -126,16 +132,28 @@ namespace Mogul.Simulation.Visitors
     /// <summary>A zone as the network reads it from the slope code.</summary>
     public readonly struct SourceZone
     {
-        public SourceZone(int id, float2 centre, float radius)
+        public SourceZone(int id, float2 centre, float radius, int hostSlopeId = 0, float hostDistance = 0f, PisteColour wayOnColour = PisteColour.Green)
         {
             Id = id;
             Centre = centre;
             Radius = radius;
+            HostSlopeId = hostSlopeId;
+            HostDistance = hostDistance;
+            WayOnColour = wayOnColour;
         }
 
         public int Id { get; }
         public float2 Centre { get; }
         public float Radius { get; }
+
+        /// <summary>The slope a junction zone lies on (0: an ordinary zone; game-play-slope-merging design D4).</summary>
+        public int HostSlopeId { get; }
+
+        /// <summary>Metres along the host's run where the junction lies.</summary>
+        public float HostDistance { get; }
+
+        /// <summary>The colour visitors judge the host below the junction by (its current colour there, with moguls).</summary>
+        public PisteColour WayOnColour { get; }
 
         public bool Contains(float2 p) => math.distancesq(p, Centre) <= Radius * Radius;
     }
@@ -233,7 +251,12 @@ namespace Mogul.Simulation.Visitors
     public sealed class SlopeNetworkSource : ISlopeSource
     {
         /// <param name="colourOf">The colour visitors judge a slope by (its current colour with moguls, slope-grooming); the built colour when null.</param>
-        public SlopeNetworkSource(SlopeNetwork network, System.Func<Slope, PisteColour> colourOf = null)
+        /// <param name="currentOf">
+        /// The colour a stretch of colour c on slope id skis as now (moguls, slope-grooming), for the host below a junction;
+        /// c itself when null.
+        /// </param>
+        public SlopeNetworkSource(SlopeNetwork network, System.Func<Slope, PisteColour> colourOf = null,
+            System.Func<int, PisteColour, PisteColour> currentOf = null)
         {
             var zones = new List<SourceZone>();
             var slopes = new List<SourceSlope>();
@@ -241,7 +264,15 @@ namespace Mogul.Simulation.Visitors
             {
                 foreach (var z in network.Zones)
                 {
-                    zones.Add(new SourceZone(z.Id, z.Centre, z.Diameter * 0.5f));
+                    if (network.WayOnFrom(z.Id, out var host, out var distance))
+                    {
+                        var below = network.RunColourBelow(host, distance);
+                        zones.Add(new SourceZone(z.Id, z.Centre, z.Diameter * 0.5f, host.Id, distance, currentOf?.Invoke(host.Id, below) ?? below));
+                    }
+                    else
+                    {
+                        zones.Add(new SourceZone(z.Id, z.Centre, z.Diameter * 0.5f));
+                    }
                 }
 
                 foreach (var s in network.Slopes)
@@ -286,7 +317,16 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The slope's colour (green for everything else).</summary>
         public PisteColour Colour;
 
+        /// <summary>
+        /// For a slope edge from a junction zone (game-play-slope-merging design D4): where on the host's centre line the
+        /// skier joins it (m along); −1 for an ordinary slope edge, skied from its official start.
+        /// </summary>
+        public float StartAlong = -1f;
+
         public float Length;
+
+        /// <summary>The route cost in seconds (design D6): length over the walking speed, or the bus time for a bus edge.</summary>
+        public float Cost;
     }
 
     /// <summary>
@@ -328,6 +368,12 @@ namespace Mogul.Simulation.Visitors
 
         public int Zone(int zoneId) => _byRef.TryGetValue((NetworkNodeKind.Zone, zoneId), out var n) ? n : -1;
 
+        /// <summary>The node of a bus stop (-1 when none).</summary>
+        public int BusStop(int stopId) => _byRef.TryGetValue((NetworkNodeKind.BusStop, stopId), out var n) ? n : -1;
+
+        /// <summary>Walking speed the edge costs are built with (m/s).</summary>
+        public float WalkSpeed { get; internal set; } = 1.2f;
+
         public int Place(NetworkPlaceKind kind, int id) => _places.TryGetValue((kind, id), out var n) ? n : -1;
 
         /// <summary>Whether a visitor of <paramref name="skill"/> can get down from <paramref name="node"/>.</summary>
@@ -353,9 +399,10 @@ namespace Mogul.Simulation.Visitors
             return node.Index;
         }
 
-        internal int AddEdge(NetworkEdgeKind kind, int from, int to, int refId, PisteColour colour, float length)
+        internal int AddEdge(NetworkEdgeKind kind, int from, int to, int refId, PisteColour colour, float length, float cost = -1f)
         {
-            var edge = new NetworkEdge { Index = Edges.Count, Kind = kind, From = from, To = to, RefId = refId, Colour = colour, Length = length };
+            var edge = new NetworkEdge { Index = Edges.Count, Kind = kind, From = from, To = to, RefId = refId, Colour = colour, Length = length,
+                Cost = cost >= 0f ? cost : length / WalkSpeed };
             Edges.Add(edge);
             Nodes[from].Out.Add(edge.Index);
             return edge.Index;
@@ -416,10 +463,11 @@ namespace Mogul.Simulation.Visitors
         }
 
         public static ResortNetwork Build(IReadOnlyList<NetworkLift> lifts, ISlopeSource slopes, IReadOnlyList<NetworkPlace> places,
-            Func<float2, bool> inValley = null, VisitorTuning tuning = null)
+            Func<float2, bool> inValley = null, VisitorTuning tuning = null, IReadOnlyList<NetworkStop> stops = null,
+            IReadOnlyList<NetworkBusEdge> buses = null)
         {
             tuning ??= VisitorTuning.CreateDefault();
-            var net = new ResortNetwork();
+            var net = new ResortNetwork { WalkSpeed = math.max(0.1f, tuning.WalkSpeed) };
             var walkable = new List<int>();
             foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
             {
@@ -450,6 +498,27 @@ namespace Mogul.Simulation.Visitors
                     net.Slopes[slope.Id] = slope;
                     SetOfficialPoints(slope, net.Zones[slope.StartZoneId], net.Zones[slope.EndZoneId]);
                     net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, slope.Colour, slope.Run);
+                }
+
+                // A junction zone hands skiers over to its host: they ski on along the host from the junction down to the
+                // host's end zone, judged by the host's colour below the junction (game-play-slope-merging design D4).
+                foreach (var zone in slopes.Zones)
+                {
+                    if (zone.HostSlopeId == 0 || !net.Slopes.TryGetValue(zone.HostSlopeId, out var host))
+                    {
+                        continue;
+                    }
+
+                    var from = net.Zone(zone.Id);
+                    var to = net.Zone(host.EndZoneId);
+                    if (from < 0 || to < 0 || from == to)
+                    {
+                        continue;
+                    }
+
+                    var startAlong = math.clamp(host.OfficialStart + zone.HostDistance, host.OfficialStart, host.OfficialEnd);
+                    var edge = net.AddEdge(NetworkEdgeKind.Slope, from, to, host.Id, zone.WayOnColour, math.max(0f, host.OfficialEnd - startAlong));
+                    net.Edges[edge].StartAlong = startAlong;
                 }
 
                 foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
@@ -540,6 +609,7 @@ namespace Mogul.Simulation.Visitors
                 }
             }
 
+            ShuttleNetwork.Add(net, stops, buses, placeNodes, walkable);
             ComputeEasiestWayDown(net);
             net.HasSkiLoop = ComputeLoop(net);
             return net;
@@ -587,7 +657,8 @@ namespace Mogul.Simulation.Visitors
             {
                 value[i] = ResortNetwork.NoWayDown;
                 var node = net.Nodes[i];
-                if (node.Kind == NetworkNodeKind.LiftBase || node.Kind == NetworkNodeKind.Building || node.Kind == NetworkNodeKind.ParkingLot)
+                if (node.Kind == NetworkNodeKind.LiftBase || node.Kind == NetworkNodeKind.Building || node.Kind == NetworkNodeKind.ParkingLot
+                    || node.Kind == NetworkNodeKind.BusStop)
                 {
                     value[i] = -1;
                 }

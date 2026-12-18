@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d238f9ce841dfc340933af3b14bc53c1, type: 3}
+  m_Name: AmenityPrefabSet
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.AmenityPrefabSet
+  _entries:
+  - DesignId: amenity.pass-office
+    Prefab: {fileID: 7000676846318407302, guid: aaa78e54fe378f44f9c876bbdf78550b, type: 3}
+  - DesignId: amenity.lockers
+    Prefab: {fileID: 1008088606471560118, guid: 43720104847ae8840a47513800f8c53a, type: 3}
+  - DesignId: amenity.toilets
+    Prefab: {fileID: 7534664018816163496, guid: 0ec2db5bd43c0a24db80daf85bb7549a, type: 3}

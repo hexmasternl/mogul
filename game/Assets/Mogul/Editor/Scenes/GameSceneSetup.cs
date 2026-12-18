@@ -135,6 +135,7 @@ namespace Mogul.Editor.Scenes
             SetUpSkiSchool(world.transform, runner);
             SetUpRetail(world.transform, runner);
             SetUpAmenities(world.transform, runner);
+            SetUpFoodAndDrink(world.transform, runner);
             SetUpTerrainEditor(world.transform, runner);
             SetUpMaintenance(world.transform, runner);
 
@@ -283,7 +284,55 @@ namespace Mogul.Editor.Scenes
             presenter.Runner = runner;
             presenter.Settings = EnsureDaylightSettings();
             EditorUtility.SetDirty(presenter);
+            SetUpNightLights(presenter);
             return presenter;
+        }
+
+        /// <summary>The default night-light tuning (game-play-building-night-lights task 1.2); an existing asset keeps its values.</summary>
+        public static Presentation.Lighting.NightLightSettings EnsureNightLightSettings()
+        {
+            var path = Presentation.Lighting.NightLightSettings.AssetPath;
+            var asset = AssetDatabase.LoadAssetAtPath<Presentation.Lighting.NightLightSettings>(path);
+            if (asset != null)
+            {
+                return asset;
+            }
+
+            asset = ScriptableObject.CreateInstance<Presentation.Lighting.NightLightSettings>();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.CreateAsset(asset, path);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Created " + path);
+            return asset;
+        }
+
+        /// <summary>
+        /// Adds the night-light presenter (game-play-building-night-lights design D4) next to the daylight presenter,
+        /// so it runs right after it (safe to run again).
+        /// </summary>
+        public static Presentation.Lighting.NightLightPresenter SetUpNightLights(Presentation.Lighting.DaylightPresenter daylight)
+        {
+            if (!daylight.TryGetComponent<Presentation.Lighting.NightLightPresenter>(out var presenter))
+            {
+                presenter = daylight.gameObject.AddComponent<Presentation.Lighting.NightLightPresenter>();
+            }
+
+            presenter.Daylight = daylight;
+            presenter.Settings = EnsureNightLightSettings();
+            EditorUtility.SetDirty(presenter);
+            return presenter;
+        }
+
+        /// <summary>Batch mode: adds the night-light presenter to the saved Game scene without regenerating the rest.</summary>
+        public static void AddNightLightsFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var daylight = Object.FindAnyObjectByType<Presentation.Lighting.DaylightPresenter>();
+            SetUpNightLights(daylight);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Night-light presenter added to " + ScenePath);
         }
 
         /// <summary>Batch mode: adds the daylight presenter to the saved Game scene without regenerating the rest.</summary>
@@ -559,6 +608,7 @@ namespace Mogul.Editor.Scenes
             }
 
             presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Services.AmenityPrefabSet>(Buildings.AmenityPrefabBuilder.SetPath);
             EditorUtility.SetDirty(presenter);
 
             if (!root.TryGetComponent<Tools.Services.AmenityBuildMode>(out var mode))
@@ -570,6 +620,50 @@ namespace Mogul.Editor.Scenes
             mode.Tool = world.Find(ServiceBuildingsName).GetComponent<Tools.Services.ServiceBuildTool>();
             mode.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
             EditorUtility.SetDirty(mode);
+        }
+
+        public const string FoodAndDrinkName = "Food and drink";
+        public const string VenuePickerPath = "Assets/Mogul/UI/Build/FoodAndDrink/VenuePicker.uxml";
+
+        /// <summary>
+        /// The built venues (VenuePresenter) and the Food &amp; drink build tool (game-play-food-drink-catalogue-expansion
+        /// task 3.2), on a "Food and drink" object under the world.
+        /// </summary>
+        public static void SetUpFoodAndDrink(Transform world, SimulationRunner runner)
+        {
+            var root = Child(world, FoodAndDrinkName);
+            if (!root.TryGetComponent<Presentation.Buildings.FoodAndDrink.VenuePresenter>(out var presenter))
+            {
+                presenter = root.AddComponent<Presentation.Buildings.FoodAndDrink.VenuePresenter>();
+            }
+
+            presenter.Runner = runner;
+            presenter.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.FoodAndDrink.VenuePrefabSet>(Buildings.VenuePrefabBuilder.PrefabSetPath);
+            EditorUtility.SetDirty(presenter);
+
+            if (!root.TryGetComponent<Tools.FoodAndDrink.VenueBuildTool>(out var tool))
+            {
+                tool = root.AddComponent<Tools.FoodAndDrink.VenueBuildTool>();
+            }
+
+            tool.Runner = runner;
+            tool.Prefabs = presenter.Prefabs;
+            tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
+            tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(VenuePickerPath);
+            tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
+            EditorUtility.SetDirty(tool);
+        }
+
+        /// <summary>Batch mode: adds the venue presenter and the Food &amp; drink tool to the saved Game scene without regenerating the rest.</summary>
+        public static void AddFoodAndDrinkFromCommandLine()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().First(g => g.name == WorldName);
+            SetUpFoodAndDrink(world.transform, Object.FindAnyObjectByType<SimulationRunner>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[GameScene] Food and drink added to " + ScenePath);
         }
 
         /// <summary>Batch mode: adds the amenity presenter and placement mode to the saved Game scene without regenerating the rest.</summary>
@@ -621,6 +715,7 @@ namespace Mogul.Editor.Scenes
             tool.Runner = runner;
             tool.Marker = Lifts.TowLiftPrefabBuilder.EnsureMarkerMaterial();
             tool.Graded = EnsureGradedMaterial();
+            tool.SlopeSnow = AssetDatabase.LoadAssetAtPath<Material>(SlopeSnowMaterialPath);
             tool.PanelAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(TerrainEditorPanelPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);
             EditorUtility.SetDirty(tool);
@@ -629,6 +724,9 @@ namespace Mogul.Editor.Scenes
         public const string TerrainEditorPanelPath = "Assets/Mogul/UI/Build/Terrain/TerrainEditorPanel.uxml";
 
         public const string GradedMaterialPath = ModelImport.MaterialsFolder + "MogulGraded.mat";
+
+        /// <summary>The built slopes' snow material (game-play-slope-snow-markers), in Resources so the view can load it too.</summary>
+        public const string SlopeSnowMaterialPath = "Assets/Mogul/Content/Resources/" + Mogul.Presentation.Slopes.SlopeNetworkView.SlopeSnowResource + ".mat";
 
         /// <summary>
         /// The flatten preview's material (design §4): URP Unlit, transparent with alpha blending and no depth write;

@@ -13,25 +13,25 @@ MonoBehaviour:
   m_Name: QuadLine
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Detachable.DetachableLiftLineAsset
   _typeId: lift.detachable.quad
-  _base: {x: 480, y: 720}
-  _top: {x: 719.64526, y: 1690.8606}
+  _base: {x: 560, y: 720}
+  _top: {x: 634.06506, y: 1717.2534}
   _towers:
   - DistanceAlong: 32
     Height: 8
     Compression: 0
-  - DistanceAlong: 219.20001
-    Height: 8
+  - DistanceAlong: 219.2
+    Height: 9
     Compression: 0
-  - DistanceAlong: 406.40002
-    Height: 8
+  - DistanceAlong: 406.4
+    Height: 9
     Compression: 0
-  - DistanceAlong: 593.60004
+  - DistanceAlong: 593.6
     Height: 8
     Compression: 1
-  - DistanceAlong: 780.80005
+  - DistanceAlong: 780.8
     Height: 18
     Compression: 0
-  - DistanceAlong: 968.00006
+  - DistanceAlong: 968
     Height: 18
     Compression: 0
   _covered: 0

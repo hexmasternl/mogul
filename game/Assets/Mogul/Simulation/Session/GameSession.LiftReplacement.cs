@@ -220,6 +220,9 @@ namespace Mogul.Simulation.Session
             }
 
             Lifts.Remove(id);
+            // The old lift's build cost leaves the collateral; the new one counts at the replacement price (bank-loans).
+            Bank.Collateral.Remove(new StructureRef(StructureKind.Lift, id));
+            Bank.Collateral.Add(new StructureRef(StructureKind.Lift, id), plan.Price);
             Maintenance.State.Remove(id);
             Inspections.Forget(id); // the new lift gets its own acceptance inspection
             LiftUpgrades.Clear(id);

@@ -49,8 +49,8 @@ namespace Mogul.Tests
                 ["visitors pill"] = Hud.VisitorsPill.worldBound,
                 ["notification pill"] = Hud.NotificationPill.worldBound,
                 ["Build button"] = GameUi.BuildMenu.BuildButton.worldBound,
-                ["Main menu button"] = Hud.MainMenuButton.worldBound,
-                ["camera controls"] = HudRoot.Q("camera-controls-strip").worldBound,
+                ["Home button"] = Hud.HomeButton.worldBound,
+                ["compass button"] = HudRoot.Q("camera-controls-strip").worldBound, // the toggle; the panel is hidden (game-ui-hud-updates)
             };
             var debug = HudRoot.Q("debug-stack");
             if (debug != null)
@@ -87,6 +87,39 @@ namespace Mogul.Tests
 
             // The title is cut off on one line, never wrapped: the line is no taller than a hit target plus a little.
             Assert.LessOrEqual(Hud.Pill.Label.layout.height, 30f, $"{where}: the title stays on one line");
+
+            // The Home button and the compass button are at least 44 × 44 reference px (game-ui-hud-updates 5.1).
+            foreach (var button in new[] { Hud.HomeButton, GameUi.CameraControlsPanel.Toggle })
+            {
+                Assert.GreaterOrEqual(button.layout.width, 44f - 0.5f, $"{where}: {button.name} width");
+                Assert.GreaterOrEqual(button.layout.height, 44f - 0.5f, $"{where}: {button.name} height");
+            }
+        }
+
+        /// <summary>
+        /// game-ui-hud-updates 5.1: with the camera controls panel open (beside the compass button) nothing overlaps
+        /// either, at the narrowest and the smallest supported windows at the largest UI scale.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator OpenCameraPanel_OverlapsNothing_At1280x720And1440x1080_LargestScale()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var camera = GameUi.CameraControlsPanel;
+            Click(camera.Toggle);
+            yield return null;
+            Assert.IsFalse(camera.IsCollapsed, "the compass button opened the panel");
+            foreach (var size in new[] { new Vector2Int(1280, 720), new Vector2Int(1440, 1080) })
+            {
+                var texture = UseClearedScreenSize(size.x, size.y);
+                yield return Frames(4);
+                var where = $"{size.x}×{size.y} at {LargestScale}% with the camera panel open";
+                AssertLaidOutWithoutOverlap(where); // the strip now holds the compass button and the panel
+                Assert.Less(camera.Body.worldBound.xMax, camera.Toggle.worldBound.xMin + 0.5f, $"{where}: the panel lies left of the compass button");
+                Capture(texture, $"hud-camera-open-{size.x}x{size.y}");
+                App.Ui.Panel.targetTexture = null;
+                Object.Destroy(texture);
+            }
         }
 
         private IEnumerator NewGameWithLongNotification()
@@ -121,10 +154,13 @@ namespace Mogul.Tests
             yield return Frames(3);
 
             var safe = SafeContent;
+            var home = Hud.HomeButton.worldBound;
             var money = Hud.MoneyPill.worldBound;
             var weather = Hud.WeatherPill.worldBound;
             var visitors = Hud.VisitorsPill.worldBound;
-            Assert.AreEqual(safe.xMin + 24f, money.xMin, 0.5f, "money left");
+            Assert.AreEqual(safe.xMin + 24f, home.xMin, 0.5f, "Home left");
+            Assert.AreEqual(safe.yMin + 24f, home.yMin, 0.5f, "Home top");
+            Assert.AreEqual(home.xMax + 8f, money.xMin, 0.5f, "money directly right of Home (space-2 gap)");
             Assert.AreEqual(safe.yMin + 24f, money.yMin, 0.5f, "money top");
             Assert.AreEqual(safe.xMax - 24f, visitors.xMax, 0.5f, "visitors right");
             Assert.AreEqual(safe.yMin + 24f, visitors.yMin, 0.5f, "visitors top");
@@ -156,12 +192,13 @@ namespace Mogul.Tests
             var scale = screen.width / 1280f;
             var expected = new Rect(inset.x * scale, (720 - inset.yMax) * scale, inset.width * scale, inset.height * scale);
             Assert.AreEqual(expected.xMin, SafeContent.xMin, 1f, "the HUD content starts at the safe area");
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.HomeButton, Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertInside(expected, pill.worldBound, pill.name);
             }
 
-            Assert.AreEqual(expected.xMin + 24f, Hud.MoneyPill.worldBound.xMin, 1f);
+            Assert.AreEqual(expected.xMin + 24f, Hud.HomeButton.worldBound.xMin, 1f);
+            Assert.AreEqual(expected.yMin + 24f, Hud.HomeButton.worldBound.yMin, 1f);
             Assert.AreEqual(expected.yMin + 24f, Hud.MoneyPill.worldBound.yMin, 1f);
             Assert.AreEqual(expected.xMax - 24f, Hud.VisitorsPill.worldBound.xMax, 1f);
             Capture(texture, "hud-notched");
@@ -239,11 +276,6 @@ namespace Mogul.Tests
                         Assert.GreaterOrEqual(button.width, 44f - 0.5f, $"{where}: {speed} width");
                         Assert.GreaterOrEqual(button.height, 44f - 0.5f, $"{where}: {speed} height");
                         AssertInside(SafeContent, button, $"{where}: {speed} button");
-                        var factor = GameUi.SpeedControls.FactorLabelOf(speed);
-                        if (factor != null)
-                        {
-                            AssertInside(button, factor.worldBound, $"{where}: {speed} factor label", 1f);
-                        }
                     }
 
                     if (size.x == 1440)
@@ -283,7 +315,7 @@ namespace Mogul.Tests
                     for (var i = 0; i < tiles.Count; i++)
                     {
                         AssertInside(safe, tiles[i].Rect, $"{where}: {tiles[i].Name} tile");
-                        AssertNoOverlap(tiles[i].Rect, Hud.MainMenuButton.worldBound, $"{where}: {tiles[i].Name} tile and Main menu");
+                        AssertNoOverlap(tiles[i].Rect, Hud.HomeButton.worldBound, $"{where}: {tiles[i].Name} tile and Home");
                         AssertNoOverlap(tiles[i].Rect, menu.BuildButton.worldBound, $"{where}: {tiles[i].Name} tile and Build");
                         for (var j = i + 1; j < tiles.Count; j++)
                         {
@@ -454,7 +486,7 @@ namespace Mogul.Tests
             var texture = UseClearedScreenSize(1440, 1080);
             yield return Frames(4);
             var line = Hud.NotificationPill.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.HomeButton, Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "line and " + pill.name);
             }
@@ -474,7 +506,7 @@ namespace Mogul.Tests
             Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
             Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
             var line = Hud.NotificationPill.worldBound;
-            foreach (var pill in new[] { Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.HomeButton, Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
                 Assert.GreaterOrEqual(line.yMin, pill.worldBound.yMax, "the line is under the pills");

@@ -143,6 +143,13 @@ namespace Mogul.Presentation.Selection
             // A built slope under the tap (slope-details "Selecting a slope"): slopes have no colliders, so the ground
             // point is looked up in the slope network.
             var ground = GroundAt != null ? GroundAt(screen) : TerrainPoint(ray);
+            var structure = ground.HasValue ? (InfrastructureAt ?? SessionInfrastructureAt)(ground.Value) : null;
+            if (structure.HasValue)
+            {
+                target = structure.Value; // a parking lot or bus stop under the tap (game-play-parking-roads-shuttle 6.4)
+                return true;
+            }
+
             var slope = ground.HasValue ? (SlopeAt ?? SessionSlopeAt)(ground.Value) : 0;
             if (slope > 0)
             {
@@ -158,6 +165,27 @@ namespace Mogul.Presentation.Selection
 
         /// <summary>The id of the built slope at a map point (0 when none); the running session's slopes when null (tests set it).</summary>
         public System.Func<Unity.Mathematics.float2, int> SlopeAt { get; set; }
+
+        /// <summary>The parking lot or bus stop at a map point; the running session's when null (tests set it).</summary>
+        public System.Func<Unity.Mathematics.float2, SelectionTarget?> InfrastructureAt { get; set; }
+
+        private static SelectionTarget? SessionInfrastructureAt(Unity.Mathematics.float2 map)
+        {
+            var session = SimulationRunner.Current?.Session;
+            if (session == null)
+            {
+                return null;
+            }
+
+            var stop = session.BusStopAt(map);
+            if (stop > 0)
+            {
+                return new SelectionTarget(SelectionKind.BusStop, stop);
+            }
+
+            var lot = session.ParkingLotAt(map);
+            return lot > 0 ? new SelectionTarget(SelectionKind.ParkingLot, lot) : (SelectionTarget?)null;
+        }
 
         private static int SessionSlopeAt(Unity.Mathematics.float2 map) =>
             SimulationRunner.Current?.Session?.SlopeNetwork.SlopeAt(map)?.Id ?? 0;

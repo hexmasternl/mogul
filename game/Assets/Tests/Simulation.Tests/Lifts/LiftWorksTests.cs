@@ -238,6 +238,32 @@ namespace Mogul.Tests.Lifts
         }
 
         [Test]
+        public void FinishesInTheLateAfternoon_RunsAndClosesAt1730LikeAnyLift()
+        {
+            var session = TBarAt(17.0, out var lift);
+            Assert.IsTrue(session.StartUpgradeWorks(lift.Id, LiftUpgradeCatalogue.HeavyDutySheavesId)); // 1 day
+
+            RunGameSeconds(session, LiftWorksJob.SecondsPerDay + 60); // 17:01 the next day
+            Assert.IsFalse(session.LiftWorks.HasWorks(lift.Id), "reopened at 17:00");
+            Assert.IsTrue(lift.State.Running, "it runs");
+            Assert.IsFalse(session.Visitors.IsLiftClosed(lift.Id), "its queue reopens");
+
+            RunUntil(session, (long)(17.5 * 3600) + 30);
+            Assert.IsFalse(lift.State.Running, "nobody at it: it stops at 17:30 as any other lift");
+        }
+
+        [Test]
+        public void FinishesAfterClosing_WithNobodyWaiting_DoesNotRestartLate()
+        {
+            var session = TBarAt(19.0, out var lift);
+            Assert.IsTrue(session.StartUpgradeWorks(lift.Id, LiftUpgradeCatalogue.HeavyDutySheavesId));
+            RunGameSeconds(session, LiftWorksJob.SecondsPerDay + 60);
+
+            Assert.AreEqual(LiftWorksPhase.Reopening, session.LiftWorks.Find(lift.Id).Phase, "it waits for the next opening");
+            Assert.IsFalse(lift.State.Running);
+        }
+
+        [Test]
         public void ExtraCarriers_FinishWithTheNewHangers()
         {
             var session = TBarAt(11.0, out var lift);

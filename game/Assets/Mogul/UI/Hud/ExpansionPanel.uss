@@ -49,6 +49,10 @@
     color: var(--color-ink-muted);
 }
 
+.expansion__reason {
+    white-space: normal;
+}
+
 .expansion__all-open {
     margin: var(--space-2) 0;
     padding: 0;
@@ -61,6 +65,25 @@
 .expansion__row {
     min-height: var(--size-hit-target);
     margin-bottom: var(--space-2);
+    border-radius: 4px;
+}
+
+/* The tap target that expands the row (game-ui-expansion-requirement-help design §2): at least 44 px high. */
+.expansion__row-header {
+    min-height: var(--size-hit-target);
+    padding: var(--space-1) var(--space-1);
+    border-radius: 4px;
+    justify-content: center;
+}
+
+.expansion__row-header:active,
+.expansion__row-header:focus,
+.expansion__row--expanded .expansion__row-header {
+    background-color: var(--color-surface-200);
+}
+
+.expansion__row--expanded {
+    background-color: var(--color-surface-200);
 }
 
 .expansion__row-head {
@@ -70,9 +93,33 @@
 }
 
 .expansion__row-label {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.expansion__row-context {
     flex-grow: 1;
     margin: 0;
     padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.expansion__row-hint {
+    padding: var(--space-2) var(--space-1) 0 var(--space-1);
+}
+
+.expansion__row-hint-text {
+    margin: 0 0 var(--space-2) 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.expansion__row-action {
+    align-self: flex-start;
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin: 0;
 }
 
 .expansion__row-value {

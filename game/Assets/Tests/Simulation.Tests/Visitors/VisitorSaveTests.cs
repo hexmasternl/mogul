@@ -36,9 +36,9 @@ namespace Mogul.Tests.Visitors
         }
 
         /// <summary>Flattens ground for a parking lot (the save world is a 10° slope) and builds one there.</summary>
-        public static BuiltParkingLot BuildALot(GameSession session)
+        public static BuiltParkingLot BuildALot(GameSession session, float2? preferred = null)
         {
-            var spot = new float2(1500f, 300f);
+            var spot = preferred ?? new float2(1500f, 300f);
             foreach (var side in new[] { 60f, 50f, 48f, 40f })
             {
                 var plan = session.PlanFlatten(spot, side);
@@ -51,7 +51,7 @@ namespace Mogul.Tests.Visitors
             var built = new BuildParkingLotCommand(spot, 0f).Execute(session);
             if (built.Built)
             {
-                return built.Lot;
+                return Connect(session, built.Lot);
             }
 
             for (var z = 120f; z <= 400f; z += 40f)
@@ -64,7 +64,7 @@ namespace Mogul.Tests.Visitors
                         var result = new BuildParkingLotCommand(at, 0f).Execute(session);
                         if (result.Built)
                         {
-                            return result.Lot;
+                            return Connect(session, result.Lot);
                         }
                     }
                 }
@@ -72,6 +72,22 @@ namespace Mogul.Tests.Visitors
 
             Assert.Fail("no spot for a parking lot in the save test world");
             return null;
+        }
+
+        /// <summary>
+        /// Joins a test lot to the road network with a straight road from the nearest reachable road point to its road end
+        /// (game-play-parking-roads-shuttle: only connected lots receive day visitors). The road rules are skipped: the save
+        /// test world is a 10° slope, steeper than any road may be.
+        /// </summary>
+        public static BuiltParkingLot Connect(GameSession session, BuiltParkingLot lot)
+        {
+            if (lot != null && !session.IsLotConnected(lot) && session.Roads.Nearest(lot.EntryRoadEnd, out var point, out _, out _, true))
+            {
+                session.Roads.Add(new[] { point, lot.EntryRoadEnd });
+                session.UpdateLotConnections();
+            }
+
+            return lot;
         }
 
         [Test]

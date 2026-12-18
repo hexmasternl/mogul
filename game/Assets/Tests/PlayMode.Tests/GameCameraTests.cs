@@ -45,7 +45,7 @@ namespace Mogul.Tests
             Assert.That(view.Pitch, Is.EqualTo(start.Pitch).Within(0.5f), "pitch");
             Assert.That(view.Distance, Is.EqualTo(start.Distance).Within(1f), "distance");
             Assert.That(CameraControls.Current, Is.SameAs(rig));
-            Assert.That(rig.Bounds, Is.EqualTo(rig.Settings.StartBounds), "a new game starts with the start bounds");
+            Assert.That(rig.Settings.MapEdgeMargin, Is.EqualTo(CameraSettingsAsset.DefaultMapEdgeMargin), "the camera keeps the default map-edge margin");
 
             var area = PlayArea.Current;
             Assert.That(area, Is.Not.Null, "the Game scene sets the play area");
@@ -68,8 +68,9 @@ namespace Mogul.Tests
             PlayArea.Current.RevealNext();
             Assert.That(PlayArea.Current.Revealed.Count, Is.EqualTo(3));
 
-            Click(GameUi.Root.Q<Button>("main-menu"));
-            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu");
+            yield return ClickMainMenu();
+            // Leaving saves first on a worker thread; batch-mode frames are short, so allow more than the default 300.
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu", 3000);
             Assert.That(PlayArea.Current, Is.Null, "leaving the game clears the play area");
             Assert.That(CameraControls.Current, Is.Null, "and the camera controls");
             yield return null;

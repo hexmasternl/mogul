@@ -23,6 +23,12 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         public const byte Glide = 10;
 
+        /// <summary>
+        /// Walking to (or standing at) a node the visitor was put on, not one they chose (game-play-visitor-lift-choice-queues
+        /// design D2): not counted as heading for a lift; at a lift base they choose their lift on arrival.
+        /// </summary>
+        private const byte ToNearest = 11;
+
         /// <summary>Whether a visitor is gliding through a zone on skis or board (drawn in the skiing pose).</summary>
         public static bool IsGliding(Visitor v) => v != null && v.State == VisitorState.Walking && v.WalkPurpose == Glide;
 
@@ -48,12 +54,30 @@ namespace Mogul.Simulation.Visitors
             var hour = HourOf(now);
             var day = DayOf(now);
             List<int> leaving = null;
+            List<int> turnedAway = null;
             foreach (var group in Registry.Groups)
             {
                 if (!group.HasArrived)
                 {
                     if (group.ArriveAt <= now)
                     {
+                        // A day visitor group whose car has not picked a lot yet (game-play-main-road-cars design D4) waits
+                        // for it in a game, where the cars choose; without cars it takes the first lot with room on
+                        // arrival or is turned away.
+                        if (group.Kind == VisitorKind.DayVisitor && group.HomeKind == VisitorHomeKind.ParkingLot && group.HomeId < 0)
+                        {
+                            if (CarsChooseLots)
+                            {
+                                continue;
+                            }
+
+                            if (!TakeLotOnArrival(world, group))
+                            {
+                                (turnedAway ??= new List<int>()).Add(group.Id);
+                                continue;
+                            }
+                        }
+
                         Arrive(world, group, now);
                     }
 
@@ -63,7 +87,7 @@ namespace Mogul.Simulation.Visitors
                 // Going out (stay guests at their start time, day visitors on arrival), only with a ski loop.
                 if (!double.IsNaN(group.GoOutAt) && group.GoOutAt <= now)
                 {
-                    if (hour >= Tuning.HomewardHour || hour >= Tuning.NightHour)
+                    if (hour >= Tuning.LiftHours.CloseHour || hour >= Tuning.NightHour)
                     {
                         group.GoOutAt = double.NaN;
                     }
@@ -85,24 +109,24 @@ namespace Mogul.Simulation.Visitors
                 {
                     if (!double.IsNaN(group.LeaveAt) && now >= group.LeaveAt && AllHome(group))
                     {
-                        (leaving ??= new List<int>()).Add(group.Id);
+                        // Back at the lot after 16:30: maybe one venue first (game-play-food-drink-catalogue-expansion design §5).
+                        if (!TryDayVenueStop(world, group, now))
+                        {
+                            (leaving ??= new List<int>()).Add(group.Id);
+                        }
                     }
 
                     continue;
                 }
 
-                // Evening: from 16:00 some stay guests visit one or two venues.
-                if (hour >= Tuning.HomewardHour && hour < Tuning.NightHour && group.EveningPlannedDay != day)
+                // Evening: from the lifts' closing hour stay guests plan their venues; more valley bars near home mean more of
+                // them go out and for more stops (game-play-food-drink-catalogue-expansion design §5).
+                if (hour >= Tuning.LiftHours.CloseHour && hour < Tuning.NightHour && group.EveningPlannedDay != day)
                 {
                     group.EveningPlannedDay = day;
                     foreach (var id in group.Members)
                     {
-                        var v = Registry.Find(id);
-                        if (world.Venues.Count > 0 && _agentRandom.NextFloat() < Tuning.EveningVenueChance)
-                        {
-                            v.VenuesLeft = _agentRandom.NextInt(Tuning.EveningVenuesMin, Tuning.EveningVenuesMax + 1);
-                            v.WaitUntil = now + _agentRandom.NextFloat(0f, 3600f);
-                        }
+                        PlanEvening(world, group, Registry.Find(id), now);
                     }
                 }
 
@@ -114,24 +138,20 @@ namespace Mogul.Simulation.Visitors
                         continue;
                     }
 
-                    if (v.State == VisitorState.InAccommodation && v.VenuesLeft > 0 && v.WaitUntil <= now && hour >= Tuning.HomewardHour)
+                    // Leaving a venue is the venue step's (VisitorSystem.Venues.cs).
+                    if (v.State == VisitorState.InAccommodation && v.VenuesLeft > 0 && v.WaitUntil <= now && hour >= Tuning.LiftHours.CloseHour)
                     {
-                        WalkToVenue(world, v);
+                        GoToEveningVenue(world, v, now);
                     }
-                    else if (v.State == VisitorState.InVenue && v.RetailId < 0 && v.LessonPhase == LessonPhase.None
-                             && v.SalesPhase == 0 && v.ToiletPhase == 0 && v.WaitUntil <= now)
-                    {
-                        OnVenueLeft(v, now);
-                        v.VenuesLeft--;
-                        if (v.VenuesLeft > 0)
-                        {
-                            WalkToVenue(world, v);
-                        }
-                        else
-                        {
-                            WalkHome(world, v);
-                        }
-                    }
+                }
+            }
+
+            if (turnedAway != null)
+            {
+                foreach (var g in turnedAway)
+                {
+                    CountTurnedAway(DayOf(now), Registry.FindGroup(g)?.Members.Count ?? 0);
+                    RemoveGroup(g);
                 }
             }
 
@@ -143,6 +163,46 @@ namespace Mogul.Simulation.Visitors
                     RemoveGroup(g);
                 }
             }
+        }
+
+        /// <summary>
+        /// True in a game, where each day visitor car picks its lot when it enters the map (game-play-main-road-cars design
+        /// D4). False without cars (tests of the visitor system alone): a group then takes a lot when it arrives.
+        /// </summary>
+        [field: Mogul.Simulation.Saving.NotSaved("Set by the session when it creates the visitor system.")]
+        public bool CarsChooseLots { get; set; }
+
+        /// <summary>Day visitors turned away today because no lot had room (counted by the cars in a game).</summary>
+        public int TurnedAwayToday { get; set; }
+
+        /// <summary>The day <see cref="TurnedAwayToday"/> counts.</summary>
+        public long TurnedAwayDay { get; set; } = -1;
+
+        /// <summary>Adds <paramref name="visitors"/> to the turned-away count of <paramref name="day"/>.</summary>
+        public void CountTurnedAway(long day, int visitors)
+        {
+            if (TurnedAwayDay != day)
+            {
+                TurnedAwayDay = day;
+                TurnedAwayToday = 0;
+            }
+
+            TurnedAwayToday += visitors;
+        }
+
+        /// <summary>Without cars: the first lot with visitor room for the whole group today.</summary>
+        private bool TakeLotOnArrival(IVisitorWorld world, VisitorGroup group)
+        {
+            foreach (var lot in world.ParkingLots)
+            {
+                if (lot.Capacity - DayVisitorsAt(lot.Id, group.StayStartDay) >= group.Members.Count)
+                {
+                    group.HomeId = lot.Id;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private bool AllHome(VisitorGroup group)
@@ -166,6 +226,8 @@ namespace Mogul.Simulation.Visitors
             {
                 var v = Registry.Find(id);
                 v.State = VisitorState.InAccommodation;
+                v.HomeKind = group.HomeKind; // the car may have picked the lot only now (game-play-main-road-cars D4)
+                v.HomeId = group.HomeId;
                 v.Position = v.PreviousPosition = home;
                 v.Node = -1;
                 v.Edge = -1;
@@ -184,10 +246,26 @@ namespace Mogul.Simulation.Visitors
             {
                 group.GoOutAt = HourOf(now) >= Tuning.LateArrivalHour
                     ? double.NaN
-                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftOpenHour, Tuning.GoOutLatestHour)));
+                    : math.max(now, At(day, _agentRandom.NextFloat(Tuning.LiftHours.EarlyQueueHour, Tuning.GoOutLatestHour)));
             }
 
             GroupArrived?.Invoke(group);
+        }
+
+        /// <summary>
+        /// A group whose car found no lot with room (game-play-main-road-cars design D4): it never arrives, its members are
+        /// counted as turned away today and the group is removed.
+        /// </summary>
+        public void TurnAway(int groupId, long now)
+        {
+            var group = Registry.FindGroup(groupId);
+            if (group == null || group.HasArrived)
+            {
+                return;
+            }
+
+            CountTurnedAway(DayOf(now), group.Members.Count);
+            RemoveGroup(groupId);
         }
 
         private void RemoveGroup(int groupId)
@@ -295,6 +373,9 @@ namespace Mogul.Simulation.Visitors
                 }
 
                 v.VenuesLeft = 0;
+                v.VenueStop = StopEvening;
+                v.VenueVisitsToday = 0;
+                v.StopSlopeId = -1;
                 v.RetailId = -1;
                 v.RetailPhase = 0;
                 v.SalesPhase = 0;
@@ -366,7 +447,7 @@ namespace Mogul.Simulation.Visitors
                             v.Edge = -1;
                             v.Node = NearestNode(v.Position);
                             v.State = VisitorState.Walking;
-                            v.WalkPurpose = ToNode;
+                            v.WalkPurpose = ToNearest; // put down, not chosen: a lift base compares its neighbours on arrival
                             v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                         }
                         else
@@ -378,7 +459,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
-                    case VisitorState.Walking when v.WalkPurpose == ToNode || v.WalkPurpose == Glide:
+                    case VisitorState.Walking when v.WalkPurpose == ToNode || v.WalkPurpose == Glide || v.WalkPurpose == ToNearest:
                     case VisitorState.Queueing:
                     case VisitorState.Stuck:
                         v.Node = MapNode(old, v.Node);
@@ -386,6 +467,7 @@ namespace Mogul.Simulation.Visitors
                         if (v.Node < 0 && v.State == VisitorState.Walking)
                         {
                             v.Node = NearestNode(v.Position);
+                            v.WalkPurpose = ToNearest; // where they were going is gone: they choose again on arrival
                             v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                         }
 
@@ -417,7 +499,7 @@ namespace Mogul.Simulation.Visitors
                     {
                         v.State = VisitorState.Walking;
                         v.Node = NearestNode(v.Position);
-                        v.WalkPurpose = ToNode;
+                        v.WalkPurpose = ToNearest;
                         v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
                     }
                 }
@@ -607,8 +689,7 @@ namespace Mogul.Simulation.Visitors
                     }
                     else if (v.WalkPurpose == ToVenue)
                     {
-                        v.State = VisitorState.InVenue;
-                        v.WaitUntil = t + _agentRandom.NextFloat(Tuning.VenueMinMinutes, Tuning.VenueMaxMinutes) * 60f;
+                        ArriveAtVenue(world, v, t);
                     }
                     else if (v.Node >= 0 && _network.Nodes[v.Node].Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot
                              && v.Node == HomeNode(v))
@@ -622,7 +703,7 @@ namespace Mogul.Simulation.Visitors
                     }
                     else
                     {
-                        Decide(world, v, t);
+                        Decide(world, v, t, v.WalkPurpose == ToNode || v.WalkPurpose == Glide);
                     }
 
                     break;
@@ -646,7 +727,13 @@ namespace Mogul.Simulation.Visitors
                         break;
                     }
 
+                    var alongBefore = v.Along;
                     v.Along += Tuning.SkiSpeed(PaceOf(v)) * dt;
+                    if (TryMountainStop(world, v, slope, alongBefore, t))
+                    {
+                        break; // a lunch stop or a party (game-play-food-drink-catalogue-expansion design §4, §6)
+                    }
+
                     if (v.Along >= slope.OfficialEnd)
                     {
                         // The run ends at the official end point; from there the visitor glides on (design §8).
@@ -667,8 +754,11 @@ namespace Mogul.Simulation.Visitors
             }
         }
 
-        /// <summary>Picks the visitor's next move at its node (design §4).</summary>
-        private void Decide(IVisitorWorld world, Visitor v, double t)
+        /// <summary>
+        /// Picks the visitor's next move at its node (design §4). <paramref name="chose"/>: the visitor walked here by their
+        /// own choice (game-play-visitor-lift-choice-queues design D2), so at a lift base they join it without choosing again.
+        /// </summary>
+        private void Decide(IVisitorWorld world, Visitor v, double t, bool chose = false)
         {
             var node = _network.Node(v.Node);
             if (node == null)
@@ -686,7 +776,7 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
-            var homeward = HourOf((long)t) >= Tuning.HomewardHour || DayEnded(v, DayOf((long)t));
+            var homeward = HourOf((long)t) >= Tuning.LiftHours.CloseHour || DayEnded(v, DayOf((long)t));
             if (!homeward && v.Kind == VisitorKind.DayVisitor)
             {
                 var g = Registry.FindGroup(v.GroupId);
@@ -707,6 +797,13 @@ namespace Mogul.Simulation.Visitors
                     return;
                 }
 
+                FollowRoute(v);
+                return;
+            }
+
+            // On the way to a lift by shuttle: at the stop, queue for the bus (game-play-parking-roads-shuttle 4.5).
+            if (node.Kind == NetworkNodeKind.BusStop && v.Route.Count > 0 && _network.Edge(v.Route[0])?.From == v.Node)
+            {
                 FollowRoute(v);
                 return;
             }
@@ -742,23 +839,24 @@ namespace Mogul.Simulation.Visitors
             switch (node.Kind)
             {
                 case NetworkNodeKind.LiftBase:
-                    if (LiftUsable(node.RefId, v.Skill))
+                    if (!QueuesOpenAt(t))
+                    {
+                        break;
+                    }
+
+                    // A visitor who chose this lift joins its queue without choosing again (no back and forth); one who
+                    // was put here (out of a pass office, rental, toilet or lesson, or a closed queue) compares it, with no
+                    // walk, with the lift bases within the walk radius (game-play-visitor-lift-choice-queues design D2).
+                    if (chose && LiftUsable(node.RefId, v.Skill))
                     {
                         Join(v, node.RefId);
                         Way(v);
                         return;
                     }
 
-                    if (IsLiftClosed(node.RefId))
+                    if (GoForLift(v, node))
                     {
-                        // Its queue is closed (lift works): choose again from here, as from any other place.
-                        var other = NearestStart(v, node);
-                        if (other >= 0)
-                        {
-                            Travel(v, _network.Edges[other]);
-                            Way(v);
-                            return;
-                        }
+                        return;
                     }
 
                     break;
@@ -814,6 +912,12 @@ namespace Mogul.Simulation.Visitors
             if (next.Kind == NetworkEdgeKind.Ride)
             {
                 Join(v, next.RefId);
+                return;
+            }
+
+            if (next.Kind == NetworkEdgeKind.Bus)
+            {
+                TakeBus(v, next);
                 return;
             }
 
@@ -910,7 +1014,7 @@ namespace Mogul.Simulation.Visitors
                     continue;
                 }
 
-                var cost = e.Length / speed + (wait == LiftQueueStats.Stopped ? StoppedCostSeconds : wait * 60.0);
+                var cost = e.Length / speed + (!LiftQueueStats.IsNumber(wait) ? StoppedCostSeconds : wait * 60.0);
                 if (cost < bestCost - 1e-6
                     || (math.abs(cost - bestCost) <= 1e-6 && (e.Length < bestLength || (e.Length == bestLength && to.RefId < bestRef))))
                 {
@@ -944,6 +1048,7 @@ namespace Mogul.Simulation.Visitors
         }
 
         private bool SlopeAllowed(Visitor v, NetworkEdge e) =>
+            !IsSlopeClosed(e.RefId) &&
             VisitorSkills.CanSki(v.Skill, e.Colour) && (_network.CanGetDown(e.To, v.Skill) || _network.EasiestWayDown[e.To] == -1);
 
         /// <summary>
@@ -1060,7 +1165,7 @@ namespace Mogul.Simulation.Visitors
                         continue;
                     }
 
-                    var d = dist[u] + e.Length;
+                    var d = dist[u] + e.Cost; // seconds: walking time, or the bus time (design D6)
                     if (d < dist[e.To])
                     {
                         dist[e.To] = d;
@@ -1091,7 +1196,8 @@ namespace Mogul.Simulation.Visitors
             if (e.Kind == NetworkEdgeKind.Slope)
             {
                 v.State = VisitorState.Skiing;
-                v.Along = _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
+                // From a junction zone the skier joins the host partway down (game-play-slope-merging design D4).
+                v.Along = e.StartAlong >= 0f ? e.StartAlong : _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
             }
             else if (e.Kind == NetworkEdgeKind.Ride)
             {
@@ -1250,6 +1356,33 @@ namespace Mogul.Simulation.Visitors
             Decide(world, v, now);
         }
 
+        /// <summary>
+        /// A visitor comes out of a building at <paramref name="position"/> and goes on to the lifts, as after a pass, a
+        /// rental or a toilet (game-play-visitor-lift-choice-queues design D1; tests and development tools).
+        /// </summary>
+        public void ComeOutAt(IVisitorWorld world, int visitorId, float2 position, long now)
+        {
+            _world = world;
+            SyncNetwork(world, now);
+            var v = Registry.Find(visitorId);
+            if (v == null)
+            {
+                return;
+            }
+
+            LeaveCarrier(v);
+            LeaveQueue(v);
+            ClearStuck(v);
+            v.Route.Clear();
+            v.Edge = -1;
+            v.State = VisitorState.Walking;
+            v.WalkPurpose = ToNode;
+            v.Position = v.PreviousPosition = position;
+            v.Node = NearestNode(position);
+            _headingFresh = false; // the visitor no longer heads where they were going
+            Decide(world, v, now);
+        }
+
         private void SyncNetwork(IVisitorWorld world, long now)
         {
             if (!ReferenceEquals(world.Network ?? ResortNetwork.Empty, _network))
@@ -1277,14 +1410,26 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Comfort = 100f;
-            if (_world != null && (TryWalkToRental(_world, v, (long)t) || TryWalkToPassOrAfter(_world, v, (long)t)))
+            if (_world != null && TryWalkToRental(_world, v, (long)t))
             {
                 return;
             }
 
-            v.State = VisitorState.Walking;
+            // The shuttle first (game-play-parking-roads-shuttle 8.2): a visitor who goes by bus buys the pass at the lift's
+            // sales point when they get there, instead of walking all the way to one first.
             v.Route.Clear();
-            var choice = NearestStart(v, _network.Nodes[home]);
+            var walk = NearestStart(v, _network.Nodes[home]);
+            var choice = WithBus(v, _network.Nodes[home], walk);
+            if (choice == walk)
+            {
+                v.Route.Clear();
+                if (_world != null && TryWalkToPassOrAfter(_world, v, (long)t))
+                {
+                    return;
+                }
+            }
+
+            v.State = VisitorState.Walking;
             if (choice < 0)
             {
                 v.State = VisitorState.InAccommodation;
@@ -1293,16 +1438,6 @@ namespace Mogul.Simulation.Visitors
             }
 
             Travel(v, _network.Edges[choice]);
-        }
-
-        private void WalkToVenue(IVisitorWorld world, Visitor v)
-        {
-            var venue = world.Venues[_agentRandom.NextInt(0, world.Venues.Count)];
-            v.VenueId = venue.Id;
-            v.State = VisitorState.Walking;
-            v.WalkPurpose = ToVenue;
-            v.WalkTarget = venue.Position;
-            v.Node = v.Edge = -1;
         }
 
         private void WalkHome(IVisitorWorld world, Visitor v)

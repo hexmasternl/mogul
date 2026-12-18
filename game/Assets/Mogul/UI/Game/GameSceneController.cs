@@ -54,6 +54,38 @@ namespace Mogul.UI.Game
 
         public Mogul.UI.Hud.FinancePanel Finance { get; private set; }
 
+        /// <summary>The Statistics panel (game-play-statistics-panel), opened from the Resort menu after Finances.</summary>
+        public Mogul.UI.Hud.StatisticsPanel Statistics { get; private set; }
+
+        /// <summary>The Bank panel (game-play-bank-loans), opened from the Finance panel's Bank button and Open Bank.</summary>
+        public Mogul.UI.Hud.BankPanel Bank { get; private set; }
+
+        /// <summary>
+        /// Opens the Lift passes panel with its Parking section in view (game-play-parking-lot-upgrade D5): from a lot's
+        /// Parking fee button or the "Parking too expensive" warning. A build tool or popup in the way gives way first.
+        /// </summary>
+        public void OpenParkingFee()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Finance?.Close();
+            Statistics?.Close();
+            Bank?.Close();
+            LiftPasses?.OpenAtParking();
+        }
+
+        /// <summary>Opens the Bank panel; a build tool or popup in the way gives way first (one top popup at a time).</summary>
+        private void OpenBank()
+        {
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            Finance?.Close();
+            Statistics?.Close();
+            Bank?.Open();
+        }
+
         /// <summary>Following a visitor with the camera and its chip (game-play-visitor-inspect).</summary>
         public Mogul.UI.Hud.VisitorFollow Follow { get; private set; }
 
@@ -130,6 +162,35 @@ namespace Mogul.UI.Game
             BuildMenu?.Open();
         }
 
+        /// <summary>
+        /// Open Build menu on an expanded requirement row (game-ui-expansion-requirement-help design §3): the Expansion
+        /// panel closes and the build row opens. The category is not started: <see cref="BuildMenuController.Choose"/>
+        /// would start its placing tool and close the row, so the player picks the tile themselves.
+        /// </summary>
+        private void OpenBuildMenuFromExpansion(BuildCategory? category)
+        {
+            Expansion?.Close();
+            ResortMenu?.Close();
+            Statistics?.Close();
+            OpenBuildMenu();
+        }
+
+        /// <summary>Open Statistics on an expanded requirement row: the Expansion panel closes and Statistics opens on <paramref name="tab"/>.</summary>
+        private void OpenStatisticsFromExpansion(Mogul.UI.Hud.StatisticsTab tab)
+        {
+            Expansion?.Close();
+            Session?.Tools.Active?.End();
+            BuildMenu?.Close();
+            ResortMenu?.Close();
+            if (Statistics == null)
+            {
+                return;
+            }
+
+            Statistics.Open();
+            Statistics.SelectTab(tab);
+        }
+
         /// <summary>The HUD's answer to "is this screen point over the UI?" for camera input.</summary>
         public HudPointerQuery PointerQuery { get; private set; }
 
@@ -153,6 +214,9 @@ namespace Mogul.UI.Game
 
         /// <summary>The development HUD controls: sample notifications and balance nudges (absent from release builds).</summary>
         public HudDebugPanel HudDebug { get; private set; }
+
+        /// <summary>The development performance overlay, shown while the camera read-out is open (absent from release builds).</summary>
+        public PerformanceOverlay PerformanceOverlay { get; private set; }
 #endif
 
         private void Awake()
@@ -168,7 +232,6 @@ namespace Mogul.UI.Game
             Session = new HudSession(() => _game);
             Hud = new HudController(_document.rootVisualElement);
             Hud.Bind(Session);
-            _document.rootVisualElement.Q<Button>("main-menu").clicked += ReturnToMainMenu;
             BuildMenu = new BuildMenuController(_document.rootVisualElement, Session.Tools);
             BuildToolRegistry.Publish(Session.Tools);
             Mogul.Simulation.Viewing.WorldSelectionHub.Blocked = () => Session.Tools.Active != null; // no selecting while building
@@ -190,6 +253,7 @@ namespace Mogul.UI.Game
             SetUpDetails();
             WaitBadges = new LiftWaitBadges(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(LiftPassesPanel.EntryId, LiftPassesPanel.EntryLabel, LiftPassesPanel.IconClass, LiftPasses.Open));
+            Mogul.UI.Hud.ResearchLinks.OpenParkingFee = OpenParkingFee;
             // Last, so it stays below Settings (resort-value-panel spec) without moving Save or Lift passes.
             ResortValue = new ResortValuePanel(_document.rootVisualElement, () => _game);
             Milestones = new Mogul.UI.Hud.MilestonesPanel(_document.rootVisualElement, () => _game);
@@ -206,6 +270,13 @@ namespace Mogul.UI.Game
             Finance = new Mogul.UI.Hud.FinancePanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.FinancePanel.EntryId, Mogul.UI.Hud.FinancePanel.EntryLabel,
                 Mogul.UI.Hud.FinancePanel.IconClass, Finance.Open));
+            Bank = new Mogul.UI.Hud.BankPanel(_document.rootVisualElement, () => _game);
+            Finance.OpenBank = OpenBank;
+            Mogul.UI.Hud.ResearchLinks.OpenBank = OpenBank;
+            // After Finances (game-play-statistics-panel design §6): the resort's history of visitors, satisfaction, lifts and slopes.
+            Statistics = new Mogul.UI.Hud.StatisticsPanel(_document.rootVisualElement, () => _game);
+            ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.StatisticsPanel.EntryId, Mogul.UI.Hud.StatisticsPanel.EntryLabel,
+                Mogul.UI.Hud.StatisticsPanel.IconClass, Statistics.Open));
             // After Finances (game-play-visitor-inspect): what the visitors in the resort say.
             VisitorFeed = new Mogul.UI.Hud.VisitorFeedPanel(_document.rootVisualElement, () => _game);
             ResortMenu.AddEntry(new ResortMenuEntry(Mogul.UI.Hud.VisitorFeedPanel.EntryId, Mogul.UI.Hud.VisitorFeedPanel.EntryLabel,
@@ -233,9 +304,15 @@ namespace Mogul.UI.Game
             Expansion.OpenChanged += open => Mogul.Simulation.Progression.ExpansionLinks.RaisePanelOpenChanged(open);
             Expansion.ShowOnMapRequested += id => Mogul.Simulation.Progression.ExpansionLinks.RaiseShowOnMap(id);
             Expansion.Bought += id => Mogul.Simulation.Progression.ExpansionLinks.RaiseBought(id);
+            Expansion.OpenBuildMenuRequested += OpenBuildMenuFromExpansion;
+            Expansion.OpenStatisticsRequested += OpenStatisticsFromExpansion;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var stack = DebugStack(_document.rootVisualElement.Q("safe-area"));
             CameraDebug = CameraDebugPanel.Attach(stack);
+            // Top-left of the safe area, below the top bar; it follows the camera read-out (game-ui-performance-overlay design §1).
+            PerformanceOverlay = PerformanceOverlay.Attach(stack.parent, Hud.TopBar);
+            PerformanceOverlay.IsVisible = CameraDebug.IsOpen;
+            CameraDebug.OpenChanged += open => PerformanceOverlay.IsVisible = open;
             SnowDebug = SnowDebugPanel.Attach(stack);
             HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night(), () => _game?.SpawnTestVisitors());
 #endif
@@ -259,18 +336,28 @@ namespace Mogul.UI.Game
         private void Update()
         {
             Hud?.Tick(Time.unscaledTimeAsDouble);
-            SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current);
+            if (!IsAskingToLeave)
+            {
+                SpeedShortcuts.Tick(_game?.Speed, UnityEngine.InputSystem.Keyboard.current); // the game stays paused while Home asks
+            }
             Details?.Tick();
             Follow?.Tick();
             WaitBadges?.Tick(Time.unscaledDeltaTime, Camera.main);
             OverlayControl?.Tick(Time.unscaledDeltaTime);
             OverlayLabels?.Tick(Time.unscaledDeltaTime, Camera.main);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            PerformanceOverlay?.Tick(Time.unscaledDeltaTime);
+#endif
         }
 
         private void OnDestroy()
         {
+            Mogul.UI.Details.StructureActions.Demolished -= CloseDetailsOnDemolish;
             CurrentGame.Changed -= UseGame;
             TearDownOverlays();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            PerformanceOverlay?.Dispose(); // stops the profiler recorders
+#endif
             Follow?.Dispose();
             TearDownSaving();
             Mogul.Simulation.Viewing.WorldSelectionHub.Reset();
@@ -283,6 +370,16 @@ namespace Mogul.UI.Game
             if (Mogul.UI.Hud.ResearchLinks.OpenStaff == (System.Action)OpenStaff)
             {
                 Mogul.UI.Hud.ResearchLinks.OpenStaff = null;
+            }
+
+            if (Mogul.UI.Hud.ResearchLinks.OpenParkingFee == (System.Action)OpenParkingFee)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenParkingFee = null;
+            }
+
+            if (Mogul.UI.Hud.ResearchLinks.OpenBank == (System.Action)OpenBank)
+            {
+                Mogul.UI.Hud.ResearchLinks.OpenBank = null;
             }
 
             if (Mogul.UI.Hud.ResearchLinks.OpenResearch == (System.Action)OpenResearch)
@@ -326,6 +423,8 @@ namespace Mogul.UI.Game
             WeatherPanel?.Close();
             Research?.Close();
             Finance?.Close();
+            Statistics?.Close();
+            Bank?.Close();
             VisitorFeed?.Close();
             GuestReviews?.Close();
             Follow?.Stop();
@@ -341,12 +440,16 @@ namespace Mogul.UI.Game
         /// The details panel: selecting a lift, apartment, hotel, chalet, guesthouse, hostel, venue or service building in the world opens its content (a garage gets the
         /// mechanics, other service buildings their vehicles).
         /// </summary>
+        private void CloseDetailsOnDemolish(Mogul.Simulation.Structures.StructureRef _) => Details?.Close();
+
         private void SetUpDetails()
         {
             Details = new Mogul.UI.Details.DetailsPanel(_document.rootVisualElement);
             // A replacement preview belongs to the lift panel that showed it (lift-replacement): gone with the panel.
             Details.Opened += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
             Details.Closed += () => Mogul.UI.Details.LiftReplaceLinks.ShowPreview?.Invoke(null);
+            // A confirmed demolition closes the panel (game-play-demolish-move-structures 7.3, "Panel closes").
+            Mogul.UI.Details.StructureActions.Demolished += CloseDetailsOnDemolish;
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Lift, id => new Mogul.UI.Details.LiftDetailsContent(() => _game, id));
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Apartment, id => new Mogul.UI.Details.AccommodationDetailsContent(() => _game,
                 new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Apartment, id), Details.Confirm));
@@ -375,6 +478,12 @@ namespace Mogul.UI.Game
                 _game?.Amenities.Find(id) != null ? new Mogul.UI.Details.AmenityDetailsContent(() => _game, id) : null);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.SkiSchool, id =>
                 _game?.SkiSchools.Find(id) != null ? new Mogul.UI.Details.SkiSchoolDetailsContent(() => _game, id, Details.Confirm) : null);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.ParkingLot, id =>
+                _game?.ParkingLots.Find(id) != null ? new Mogul.UI.Details.ParkingLotDetailsContent(() => _game, id) : null); // game-play-parking-roads-shuttle 6.4
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.BusStop, id =>
+                _game?.Shuttle.FindStop(id) != null ? new Mogul.UI.Details.BusStopDetailsContent(() => _game, id) : null);
+            Details.Register(Mogul.Simulation.Viewing.SelectionKind.ShuttleLine, id =>
+                _game?.Shuttle.FindLine(id) != null ? new Mogul.UI.Details.ShuttleLineDetailsContent(() => _game, id, Details.Confirm) : null);
             Follow = new Mogul.UI.Hud.VisitorFollow(_document.rootVisualElement, () => _game, AnyPanelOpen);
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Visitor, id =>
                 _game?.Visitors.Registry.Find(id) != null ? new Mogul.UI.Details.VisitorDetailsContent(() => _game, id, Follow) : null);
@@ -434,7 +543,7 @@ namespace Mogul.UI.Game
 
         /// <summary>Whether a panel or popup is open that Escape closes before it ends following a visitor.</summary>
         private bool AnyPanelOpen() =>
-            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Research != null && Research.IsOpen)
+            (Details != null && Details.IsOpen) || (ResortValue != null && ResortValue.IsOpen) || (Finance != null && Finance.IsOpen) || (Statistics != null && Statistics.IsOpen) || (Bank != null && Bank.IsOpen) || (Research != null && Research.IsOpen)
             || (Expansion != null && Expansion.IsOpen) || (VisitorFeed != null && VisitorFeed.IsOpen)
             || (GuestReviews != null && GuestReviews.IsOpen) || (Milestones != null && Milestones.IsOpen) || (Popups != null && Popups.Current != Mogul.UI.Hud.HudPopup.None);
 
@@ -470,6 +579,7 @@ namespace Mogul.UI.Game
             _stopVisitorNotifications = Hud.Notifications.Listen(game.Visitors); // refused prices and stuck visitors
             _stopResearchNotifications = Hud.Notifications.Listen(game.Research); // inventions and research short of money
             _stopUnlockNotifications = Hud.Notifications.Listen(game.Unlocks); // "<area> is ready to buy"
+            var stopBank = Hud.Notifications.Listen(game.Bank); // debt warnings, rescue, bankruptcy warning and administration with Open Bank
             var stopListening = Hud.Notifications.Listen(game.Milestones); // "Milestone reached: …" with Claim
             var milestones = game.Milestones;
             System.Action refresh = Hud.Drawer.RefreshAction; // a reward claimed in the Goals panel hides Claim
@@ -477,6 +587,7 @@ namespace Mogul.UI.Game
             _stopMilestoneNotifications = () =>
             {
                 stopListening();
+                stopBank();
                 milestones.Changed -= refresh;
             };
         }

@@ -18,6 +18,11 @@ namespace Mogul.UI.Saving
         public const string Cancel = "Cancel";
         public const string Ok = "OK";
 
+        /// <summary>The Home button's confirmation (game-ui-hud-updates design §4).</summary>
+        public const string HomeTitle = "Return to the main menu?";
+        public const string HomeText = "Your resort will be saved.";
+        public const string MainMenu = "Main menu";
+
         public static string Saved(string path) =>
             string.IsNullOrEmpty(path) ? "Your resort is saved." : "Your resort is saved as " + Path.GetFileName(path) + ".";
 

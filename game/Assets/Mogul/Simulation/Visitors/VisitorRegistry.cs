@@ -124,6 +124,21 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The venue the visitor is in or walking to (−1: none).</summary>
         public int VenueId = -1;
 
+        /// <summary>
+        /// Why the visitor is at or heading to <see cref="VenueId"/> (game-play-food-drink-catalogue-expansion): 0 an
+        /// evening out, 1 a day visitor's stop before driving off, 2 a mountain lunch stop, 3 a slopeside party.
+        /// </summary>
+        public byte VenueStop;
+
+        /// <summary>Venues visited today (the first evening stop prefers a restaurant).</summary>
+        public byte VenueVisitsToday;
+
+        /// <summary>The last day the visitor stopped for lunch on the mountain; −1: none.</summary>
+        public long LunchDay = -1;
+
+        /// <summary>The slope the visitor left for a lunch stop or a party (they ski on from it); −1: none.</summary>
+        public int StopSlopeId = -1;
+
         /// <summary>The retail building the visitor is walking to, waiting in or inside; −1 when none (game-play-ski-rental-and-shop).</summary>
         public int RetailId = -1;
 
@@ -152,6 +167,9 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>The day the visitor gave up queueing for a pass (no skiing that day); −1: none.</summary>
         public long WentWithoutPassDay = -1;
+
+        /// <summary>A local season-pass holder (game-play-lift-pass-types-periods design §4): never buys a pass.</summary>
+        public bool IsSeasonHolder;
 
         /// <summary>The sales point the visitor walks to or waits at.</summary>
         public Mogul.Simulation.Structures.StructureRef SalesPoint;
@@ -224,7 +242,8 @@ namespace Mogul.Simulation.Visitors
         public VisitorAppearance Appearance => VisitorAppearanceGenerator.Create(Sex, Sport, Rental, AppearanceSeed);
 
         public bool IsOutside => State == VisitorState.Walking || State == VisitorState.Queueing || State == VisitorState.Riding
-                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving || State == VisitorState.InLesson;
+                                 || State == VisitorState.Skiing || State == VisitorState.Stuck || State == VisitorState.Leaving || State == VisitorState.InLesson
+                                 || State == VisitorState.AtBusStop;
     }
 
     /// <summary>A group that arrives, stays and leaves together, sharing home, stay and plan (design §1).</summary>
@@ -265,6 +284,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The last day index the group's evening (venue) plan was drawn for.</summary>
         public long EveningPlannedDay = -1;
 
+        /// <summary>The last day a day group decided about a venue stop before driving off; −1: none.</summary>
+        public long VenueStopDay = -1;
+
         /// <summary>The last day index the group's morning plan was drawn for.</summary>
         public long MorningPlannedDay = -1;
 
@@ -293,6 +315,45 @@ namespace Mogul.Simulation.Visitors
         public int GroupCapacity => _groups.Count;
 
         public event Action Changed;
+
+        /// <summary>The visitors present in the resort now: every visitor that has arrived (not Expected). Allocates nothing.</summary>
+        public int CountPresent()
+        {
+            var n = 0;
+            for (var i = 1; i < _visitors.Count; i++)
+            {
+                var v = _visitors[i];
+                if (v != null && v.Id == i && v.State != VisitorState.Expected)
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
+        /// <summary>
+        /// The visitors on the slopes now (game-ui-hud-updates design §1): skiing, queueing for a lift, riding a lift,
+        /// or in a ski school lesson on the snow. Allocates nothing.
+        /// </summary>
+        public int CountOnSlopes()
+        {
+            var n = 0;
+            for (var i = 1; i < _visitors.Count; i++)
+            {
+                var v = _visitors[i];
+                if (v != null && v.Id == i && IsOnSlopes(v.State))
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
+        /// <summary>Whether <paramref name="state"/> counts as being on the slopes for the HUD's Slopes figure.</summary>
+        public static bool IsOnSlopes(VisitorState state) =>
+            state == VisitorState.Skiing || state == VisitorState.Queueing || state == VisitorState.Riding || state == VisitorState.InLesson;
 
         public Visitor Find(int id) => id > 0 && id < _visitors.Count ? _visitors[id] : null;
 

@@ -6,6 +6,7 @@ using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Services;
+using Mogul.Simulation.Services.Amenities;
 using Mogul.Simulation.Services.Retail;
 using Mogul.Tools.Services;
 using Mogul.UI.Build;
@@ -30,6 +31,7 @@ namespace Mogul.Tests.Hud
         public const string AccommodationPickerPath = "Assets/Mogul/UI/Build/Apartment/ApartmentDesignPicker.uxml";
         public const string ServicePickerPath = "Assets/Mogul/UI/Build/Services/ServicePicker.uxml";
         public const string SetPath = "Assets/Mogul/UI/Resources/UI/BuildThumbnails.asset";
+        public const string VenuePickerPath = "Assets/Mogul/UI/Build/FoodAndDrink/VenuePicker.uxml";
 
         [TearDown]
         public void Restore() => BuildThumbnails.Use(null);
@@ -55,11 +57,22 @@ namespace Mogul.Tests.Hud
             // The Services picker's cards in the tool's order: buildings, parking lot, then the ski school and retail modes.
             var serviceCards = ServicePicker.CardsFor(ServiceBuildingCatalogue.All)
                 .Append(ServiceBuildTool.ParkingLotCard)
+                .Append(ServiceBuildTool.LargeParkingLotCard)
                 .Append(SkiSchoolIssueText.GardenCard())
                 .Append(SkiSchoolIssueText.SchoolCard(true))
-                .Concat(RetailCatalogue.All.Select(d => RetailIssueText.Card(d, DefaultPrices.List.Building(d.Id).BuildTaler)));
+                .Concat(RetailCatalogue.All.Select(d => RetailIssueText.Card(d, DefaultPrices.List.Building(d.Id).BuildTaler)))
+                .Concat(AmenityCatalogue.All.Select(d => AmenityIssueText.Card(d, 0)));
             var services = new ServicePicker(Load(ServicePickerPath), serviceCards);
             cards.AddRange(services.BuildCards.Select(c => (BuildPickerElements.Services, c.Data.Name, c.Data.ThumbnailId)));
+
+            // The Food & drink picker holds the cards of all three tabs (game-play-food-drink-catalogue-expansion 7.4).
+            var venues = new Mogul.UI.Build.FoodAndDrink.VenuePicker(Load(VenuePickerPath));
+            foreach (var group in new[] { Mogul.Simulation.Services.FoodAndDrink.VenueBuildGroup.Restaurants,
+                         Mogul.Simulation.Services.FoodAndDrink.VenueBuildGroup.BarsAndClubs, Mogul.Simulation.Services.FoodAndDrink.VenueBuildGroup.Mountain })
+            {
+                venues.ShowGroup(group);
+                cards.AddRange(venues.BuildCards.Select(c => (BuildPickerElements.FoodAndDrink, c.Data.Name, c.Data.ThumbnailId)));
+            }
             return cards;
         }
 

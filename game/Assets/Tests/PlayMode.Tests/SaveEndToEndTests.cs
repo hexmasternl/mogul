@@ -68,7 +68,7 @@ namespace Mogul.Tests
             Assert.Greater(trees.Length + rocks.Length, 0, "the builds cleared some cover");
 
             // 3. Main menu (saves first).
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "the main menu", 1200);
             yield return null;
 

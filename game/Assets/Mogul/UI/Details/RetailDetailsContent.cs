@@ -18,11 +18,15 @@ namespace Mogul.UI.Details
     {
         private readonly Func<GameSession> _session;
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public RetailDetailsContent(Func<GameSession> session, int retailId)
         {
             _session = session;
             RetailId = retailId;
             Root = new VisualElement { name = "retail-details" };
+            Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Retail, retailId), true);
             Facts = new StructureFactsBlock(Root, new StructureRef(StructureKind.Retail, retailId));
             var kind = Building?.Design.Kind ?? RetailKind.Rental;
             if (kind == RetailKind.Rental)

@@ -64,7 +64,7 @@ namespace Mogul.Tests.Saving
             Assert.AreEqual(3.5f, restored.Lifts.FindDetachableLift(eight.Id).State.TargetSpeed);
             var tbarRef = new StructureRef(StructureKind.Lift, tbar.Id);
             Assert.AreEqual(session.BuildDates.Of(tbarRef), restored.BuildDates.Of(tbarRef));
-            Assert.AreEqual("Village pub", restored.Facts.For(new StructureRef(StructureKind.Venue, venue.Id)).Name);
+            Assert.AreEqual("Village Pub", restored.Facts.For(new StructureRef(StructureKind.Venue, venue.Id)).Name);
         }
 
         [Test]

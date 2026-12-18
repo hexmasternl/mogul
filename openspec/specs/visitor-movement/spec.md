@@ -8,21 +8,26 @@ How visitors move through the resort between their accommodation or parking lot,
 
 ### Requirement: Walk to the nearest lift or slope
 
-A visitor who goes out SHALL walk from their accommodation or parking lot to the nearest lift base station or slope start zone they may use, measured as walking distance over the terrain. Walking visitors MUST carry their skis or board.
+A visitor who goes out SHALL go from their accommodation or parking lot to the nearest lift base station or slope start zone they may use, measured as travel time: walking over the terrain, or riding the shuttle bus when that is quicker (see the `shuttle-bus` capability). Walking visitors MUST carry their skis or board.
 
 #### Scenario: Two lifts
-- **GIVEN** a hotel 150 m from lift A's base station and 600 m from lift B's base station, both usable by the guest
+- **GIVEN** a hotel 150 m from lift A's base station and 600 m from lift B's base station, both usable by the guest, and no shuttle line
 - **WHEN** the guest goes out
 - **THEN** the guest walks to lift A
 
+#### Scenario: Bus makes a far lift nearer
+- **GIVEN** a hotel 40 m from a bus stop, lift A's base station 700 m away on foot, and lift B's base station 900 m away on foot but 50 m from a stop on the same line
+- **WHEN** the guest goes out and the bus route to lift B takes less time than the walk to lift A
+- **THEN** the guest rides the bus and goes to lift B
+
 ### Requirement: Ride, ski down, ride again
 
-At a lift, visitors SHALL join its queue, board in turn and ride to the end station. At the end station they MUST choose one of the slopes that start in the connected start zone and ski it down to its end zone. From there they join the queue of a connected lift, or continue on a connected slope, and repeat until they head home.
+At a lift, visitors SHALL join its queue, board in turn and ride to the end station. At the end station they MUST choose one of the slopes that start in the connected start zone, glide to its official start point and ski it down to its official end point. From there they glide through the end zone to the queue of a connected lift, or continue on a connected slope, and repeat until they head home.
 
 #### Scenario: A simple loop
 - **GIVEN** a tow lift with one slope from its end station back to its base station
 - **WHEN** a visitor reaches the lift
-- **THEN** they queue, ride up, ski the slope down and queue for the lift again
+- **THEN** they queue, ride up, glide to the slope's start, ski the slope down, glide to the queue and queue for the lift again
 
 #### Scenario: Choosing among slopes
 - **GIVEN** a lift whose end station connects to two slopes, both at the visitor's level
@@ -31,7 +36,7 @@ At a lift, visitors SHALL join its queue, board in turn and ride to the end stat
 
 ### Requirement: Visitors stay within their skill
 
-A visitor SHALL NOT ski a slope whose colour is above their skill level, and SHALL NOT join the queue of a lift whose end station has no way down they can ski or ride. A gondola that carries riders down counts as a way down from each of its upper stations. A lift that leads only to harder slopes and no ride down MUST NOT be chosen as the nearest lift.
+A visitor SHALL NOT ski a slope whose current colour (`slope-grooming`: one colour harder while it has moguls) is above their skill level, and SHALL NOT join the queue of a lift whose end station has no way down they can ski or ride. A gondola that carries riders down counts as a way down from each of its upper stations. A lift that leads only to harder slopes and no ride down MUST NOT be chosen as the nearest lift.
 
 #### Scenario: Beginner and a red slope
 - **GIVEN** a lift whose only slope down is red
@@ -42,6 +47,11 @@ A visitor SHALL NOT ski a slope whose colour is above their skill level, and SHA
 - **GIVEN** a gondola whose top station connects only to a red slope
 - **WHEN** a beginner looks for a lift
 - **THEN** the beginner may queue for the gondola, because they can ride it down again
+
+#### Scenario: Blue slope with moguls
+- **GIVEN** a lift whose only slope down is blue and at mogul level 1
+- **WHEN** a visitor who skis up to blue looks for a lift
+- **THEN** the visitor does not queue for that lift, and does so again once the slope has been groomed
 
 ### Requirement: Stuck visitors
 
@@ -136,3 +146,17 @@ When a visitor can reach several lifts they may use, they SHALL choose the one w
 - **GIVEN** a single allowed lift with a wait of 25 min
 - **WHEN** a visitor goes for a lift
 - **THEN** the visitor queues for it
+
+### Requirement: Gliding through slope zones
+
+A visitor who gets off a lift whose exit lies in a slope's start zone SHALL glide on skis or board from the exit to that slope's official start point before skiing the slope. A visitor who reaches a slope's official end point and goes on to a lift whose entrance lies in the end zone MUST glide from there to the lift's queue entrance and join the queue. Gliding visitors MUST be drawn skiing or boarding, not walking.
+
+#### Scenario: Off the lift and onto the piste
+- **GIVEN** a T-bar whose top exit lies 25 m from the official start point of a blue slope in the same start zone
+- **WHEN** an intermediate skier gets off the T-bar and chooses that slope
+- **THEN** they glide the 25 m to the official start point, drawn skiing, and then ski the slope
+
+#### Scenario: Off the piste and into the queue
+- **GIVEN** a slope whose end zone contains a T-bar's base-station entrance
+- **WHEN** a skier reaches the slope's official end point and chooses that T-bar
+- **THEN** they glide through the end zone to the T-bar's queue entrance and join the queue there

@@ -26,7 +26,8 @@ namespace Mogul.Tests.Progression
             Assert.That(features.IsAvailable(Features.DetachableChairLift), Is.False);
             Assert.That(features.IsAvailable(Features.LuxuriousApartment), Is.False);
             Assert.That(features.IsAvailable(Features.RegularHotel), Is.False);
-            Assert.That(features.IsAvailable(Features.Bar), Is.False);
+            Assert.That(features.IsAvailable(Features.Bar), Is.True, "the Village Pub and the Schnapps Hütte are in the start set");
+            Assert.That(features.IsAvailable(Features.Dancing), Is.False);
         }
 
         [Test]

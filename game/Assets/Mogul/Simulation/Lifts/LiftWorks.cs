@@ -11,6 +11,9 @@ namespace Mogul.Simulation.Lifts
 
         /// <summary>Replace the lift by another type on the same line.</summary>
         Replacement = 1,
+
+        /// <summary>Demolish the lift: empty it, then take it out of the game (game-play-demolish-move-structures design §5).</summary>
+        Demolition = 2,
     }
 
     /// <summary>Where a lift's works are (game-play-lift-upgrades design §3).</summary>

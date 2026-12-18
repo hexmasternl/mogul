@@ -5,9 +5,10 @@ using Mogul.Simulation.Views;
 namespace Mogul.UI.Hud
 {
     /// <summary>
-    /// The Game scene's status source (game-play-economy design §5): the balance comes from the running game's ledger;
-    /// the figures the simulation does not have yet (weather, visitors) still come from the placeholder. Without a
-    /// game the placeholder's balance is shown. Allocation-free.
+    /// The Game scene's status source (game-play-economy design §5): with a running game every figure comes from the
+    /// session — the balance from its ledger, the weather and snow depths from its weather, the Resort and Slopes
+    /// counts from its visitors (game-ui-hud-updates design §1). Only without a game are the placeholder's figures
+    /// shown. Allocation-free.
     /// </summary>
     public sealed class SessionResortStatusSource : IResortStatusSource
     {
@@ -35,8 +36,10 @@ namespace Mogul.UI.Hud
                 var heights = game.WeatherHeights;
                 var village = game.WeatherAt(heights.Village);
                 var wind = game.WeatherAt(heights.Mid).WindKmh;
+                // The visitor figures come from the session's visitors (game-ui-hud-updates design §1).
                 return status.WithBalance(game.BalanceTaler)
-                    .WithWeather(village.AirC, game.SnowDepths.TopCm, game.SnowDepths.ValleyCm, village.Sky, wind);
+                    .WithWeather(village.AirC, game.SnowDepths.TopCm, game.SnowDepths.ValleyCm, village.Sky, wind)
+                    .WithVisitors(game.VisitorsInResort, game.VisitorsOnSlopes);
             }
         }
 

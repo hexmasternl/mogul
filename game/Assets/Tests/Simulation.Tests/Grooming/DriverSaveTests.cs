@@ -1,4 +1,5 @@
 using System.Linq;
+using Mogul.Simulation.Grooming;
 using Mogul.Simulation.Maintenance;
 using Mogul.Simulation.Saving;
 using Mogul.Simulation.Session;
@@ -33,8 +34,8 @@ namespace Mogul.Tests.Grooming
         {
             var session = At2300();
             Assert.AreEqual(3, session.Grooming.Drivers.Count);
-            session.Grooming.Slopes.First().MissedForLackOfDriver = true; // as on a night it was skipped with a groomer parked
-            var flagged = session.Grooming.Slopes.Where(g => g.MissedForLackOfDriver).Select(g => g.SlopeId).ToList();
+            session.Grooming.Slopes.First().LastNightResult = GroomingNightResult.NoDriver; // as on a night it was skipped with a groomer parked
+            var flagged = session.Grooming.Slopes.Where(g => g.LastNightResult == GroomingNightResult.NoDriver).Select(g => g.SlopeId).ToList();
             Assert.That(flagged, Is.Not.Empty);
 
             var loaded = RoundTrip(session);
@@ -54,7 +55,7 @@ namespace Mogul.Tests.Grooming
                 Assert.AreEqual(MechanicActivity.DrivingGroomer, loaded.Mechanics.Find(d.MechanicId).Activity);
             }
 
-            CollectionAssert.AreEqual(flagged, loaded.Grooming.Slopes.Where(g => g.MissedForLackOfDriver).Select(g => g.SlopeId).ToList());
+            CollectionAssert.AreEqual(flagged, loaded.Grooming.Slopes.Where(g => g.LastNightResult == GroomingNightResult.NoDriver).Select(g => g.SlopeId).ToList());
             Assert.AreEqual(4, loaded.Grooming.GroomersLastNight);
             Assert.AreEqual(3, loaded.Grooming.DriversLastNight);
             Assert.IsFalse(new DismissMechanicCommand(session.Grooming.Drivers[0].MechanicId).Execute(loaded), "still driving tonight");
@@ -70,8 +71,8 @@ namespace Mogul.Tests.Grooming
             GroomerDriverTests.Step(loaded, At(12, 4, 8), 120);
 
             CollectionAssert.AreEqual(
-                session.Grooming.Slopes.Select(g => (g.SlopeId, g.LastGroomedDay, g.MissedForLackOfDriver)).ToList(),
-                loaded.Grooming.Slopes.Select(g => (g.SlopeId, g.LastGroomedDay, g.MissedForLackOfDriver)).ToList());
+                session.Grooming.Slopes.Select(g => (g.SlopeId, g.LastGroomedDay, g.LastNightResult)).ToList(),
+                loaded.Grooming.Slopes.Select(g => (g.SlopeId, g.LastGroomedDay, g.LastNightResult)).ToList());
             Assert.IsTrue(loaded.Mechanics.All.All(m => m.Activity == MechanicActivity.Idle && m.Position.Equals(m.Home)), "home by 08:00");
         }
 
@@ -92,7 +93,7 @@ namespace Mogul.Tests.Grooming
             var loaded = GameSession.Restore(SaveFormat.FromJson(json), MaintenanceTestWorld.ValleyAndSlope(), new MapCover());
 
             Assert.AreEqual(0, loaded.Grooming.Drivers.Count);
-            Assert.IsTrue(loaded.Grooming.Slopes.All(g => !g.MissedForLackOfDriver));
+            Assert.IsTrue(loaded.Grooming.Slopes.All(g => g.LastNightResult != GroomingNightResult.NoDriver));
             Assert.IsNotNull(loaded.Grooming.CurrentRun, "the run in progress goes on");
         }
     }

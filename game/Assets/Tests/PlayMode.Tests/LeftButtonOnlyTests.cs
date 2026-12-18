@@ -52,7 +52,6 @@ namespace Mogul.Tests
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraControlsPanel != null
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true } && CameraRig.Current != null, "Game scene");
             yield return Frames(3);
-            Rig.Bounds = CameraBounds.Unbounded; // these tests turn and pan past the start bounds
         }
 
         private IEnumerator MoveMouse(float2 to)
@@ -118,6 +117,10 @@ namespace Mogul.Tests
             Assert.That(Rig.View.Focus.x, Is.LessThan(before.x - 1f), "dragging right moves the view west");
 
             // Zoom, rotate and tilt: left clicks on the on-screen controls.
+            // The camera controls start hidden behind the compass button (game-ui-hud-updates): open them first.
+            Click(Controls.Toggle);
+            yield return null;
+            yield return null;
             var view = Rig.TargetView;
             Click(Controls.ZoomIn);
             yield return Settle();
@@ -148,7 +151,7 @@ namespace Mogul.Tests
 
             // Back to north with the compass, the focus staying where it is.
             var focus = Rig.View.Focus;
-            Click(Controls.Compass);
+            Click(Controls.North);
             yield return Settle();
             Assert.That(math.abs(CameraRigMath.DeltaHeading(Rig.View.Heading, 0f)), Is.LessThan(0.5f), "reset heading");
             Assert.That(math.distance(Rig.View.Focus, focus), Is.LessThan(0.5f), "the focus stays");

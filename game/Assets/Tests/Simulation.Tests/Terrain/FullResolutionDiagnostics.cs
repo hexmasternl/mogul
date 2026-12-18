@@ -13,7 +13,8 @@ namespace Mogul.Tests.Terrain
         [Explicit("Generates the full 2 m map and writes Builds/TestResults/fullres-diagnostics.txt")]
         public void Diagnose()
         {
-            var settings = new BaseMapSettings { Spacing = 2f };
+            var settings = GeneratorFixture.CoarseSettings();
+            settings.Spacing = 2f;
             var map = BaseMapGenerator.Generate(settings);
             var field = map.Heights;
             var sb = new StringBuilder();

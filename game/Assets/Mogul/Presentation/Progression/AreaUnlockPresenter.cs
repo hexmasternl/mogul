@@ -10,7 +10,7 @@ namespace Mogul.Presentation.Progression
 {
     /// <summary>
     /// The map side of the Expansion panel (game-play-area-unlocks design §8): the offered area's dashed outline while the
-    /// panel is open, Show on map (a look at the area that lifts the play-area clamp until the panel closes) and the reveal
+    /// panel is open, Show on map (a look at the area; the camera stays there when the panel closes) and the reveal
     /// fly-over after a purchase (at most <see cref="FlyOverSeconds"/>, skipped by a tap, a click or Escape).
     /// </summary>
     public sealed class AreaUnlockPresenter : MonoBehaviour
@@ -64,7 +64,7 @@ namespace Mogul.Presentation.Progression
             }
         }
 
-        /// <summary>Show on map: frames the area; the clamp stays lifted until the panel closes.</summary>
+        /// <summary>Show on map: frames the area. The camera may look anywhere on the map, and stays there when the panel closes.</summary>
         public void LookAt(string areaId)
         {
             if (!TryCentre(areaId, out var centre) || CameraRig.Current == null)
@@ -73,7 +73,6 @@ namespace Mogul.Presentation.Progression
             }
 
             _lookingAt = true;
-            CameraRig.Current.IgnoreLimits = true;
             CameraRig.Current.FocusOn(centre);
         }
 
@@ -88,7 +87,6 @@ namespace Mogul.Presentation.Progression
 
             _lookingAt = false;
             _flyOverLeft = FlyOverSeconds;
-            CameraRig.Current.IgnoreLimits = true;
             CameraRig.Current.FocusOn(centre);
         }
 
@@ -124,11 +122,6 @@ namespace Mogul.Presentation.Progression
         {
             _lookingAt = false;
             _flyOverLeft = 0f;
-            if (CameraRig.Current != null)
-            {
-                CameraRig.Current.IgnoreLimits = false;
-                CameraRig.Current.FocusOn(CameraRig.Current.View.Focus); // back inside the play area
-            }
         }
 
         private static bool TryCentre(string areaId, out float2 centre)

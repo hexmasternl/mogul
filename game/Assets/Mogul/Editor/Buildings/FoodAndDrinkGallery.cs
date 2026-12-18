@@ -52,7 +52,16 @@ namespace Mogul.Editor.Buildings
         public const float GentleRowZ = 170f;
         public const float SteepRowZ = 262f;
 
-        private static readonly float[] MountainX = { 40f, 100f, 165f, 240f };
+        /// <summary>The back valley row (bars and clubs); restaurants stand on <see cref="RestaurantRowZ"/>.</summary>
+        public const float BarRowZ = 90f;
+
+        public const float RestaurantRowZ = 32f;
+
+        /// <summary>Valley designs a row, and the spacing between their centres.</summary>
+        private const int ValleyPerRow = 10;
+        private const float ValleySpacing = 30f;
+
+        private static readonly float[] MountainX = { 15f, 47f, 85f, 133f, 184f, 225f };
 
         /// <summary>Valley south of <see cref="ValleyEndZ"/> and in the east strip (a valley bank for the TooSteep example), mountain elsewhere.</summary>
         public sealed class Regions : IMapRegions
@@ -82,19 +91,32 @@ namespace Mogul.Editor.Buildings
         /// <summary>Every placement in the gallery: design, centre, yaw, and the issue it is expected to give.</summary>
         public static IEnumerable<(string Name, VenueDesign Design, float2 Centre, float Yaw, VenuePlacementIssue Expected)> Placements()
         {
-            var valley = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Valley).ToArray();
-            for (var i = 0; i < valley.Length; i++)
+            // Restaurants on the front row, bars and clubs behind (game-play-food-drink-catalogue-expansion: 20 valley designs).
+            var restaurants = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Valley && d.Kind == VenueKind.Restaurant).ToArray();
+            var bars = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Valley && d.Kind != VenueKind.Restaurant).ToArray();
+            for (var i = 0; i < restaurants.Length; i++)
             {
-                yield return (valley[i].Name, valley[i], new float2(30f + 40f * i, ValleyRowZ), Yaw, VenuePlacementIssue.None);
+                var z = RestaurantRowZ - (i / ValleyPerRow) * 25f;
+                yield return (restaurants[i].Name, restaurants[i], new float2(20f + ValleySpacing * (i % ValleyPerRow), z), Yaw, VenuePlacementIssue.None);
             }
 
-            var mountain = VenueCatalogue.All.Where(d => d.PlacementClass == VenuePlacementClass.Mountain).ToArray();
+            for (var i = 0; i < bars.Length; i++)
+            {
+                yield return (bars[i].Name, bars[i], new float2(20f + ValleySpacing * (i % ValleyPerRow), BarRowZ), Yaw, VenuePlacementIssue.None);
+            }
+
+            var mountain = VenueCatalogue.All.Where(d => d.PlacementClass != VenuePlacementClass.Valley).ToArray();
             for (var i = 0; i < mountain.Length; i++)
             {
                 var d = mountain[i];
                 yield return ($"{d.Name} on 20°", d, new float2(MountainX[i], GentleRowZ), Yaw, VenuePlacementIssue.None);
                 if (d.Id == "venue.restaurant.mountain-lodge")
                 {
+                    yield return ($"Invalid TooUneven: {d.Name} on 30°", d, new float2(MountainX[i], SteepRowZ), Yaw, VenuePlacementIssue.TooUneven);
+                }
+                else if (d.PlacementClass == VenuePlacementClass.Slopeside)
+                {
+                    // 26–32 m deep with the wrap-around terrace: more than 15 m of drop on 30° in any direction.
                     yield return ($"Invalid TooUneven: {d.Name} on 30°", d, new float2(MountainX[i], SteepRowZ), Yaw, VenuePlacementIssue.TooUneven);
                 }
                 else if (d.Id == "venue.dancing.apres-ski")
@@ -219,6 +241,22 @@ namespace Mogul.Editor.Buildings
                 Capture("gallery_poles_30deg_close_heavy.png", field, new float2(100f, SteepRowZ - 12f), 70f, -35f, 15f);
                 // The invalid placements.
                 Capture("gallery_invalid_heavy.png", field, new float2(250f, 150f), 190f, 30f, 35f);
+
+                // The party show (game-play-food-drink-catalogue-expansion 7.3): close on the two slopeside venues, and far
+                // away so the glow stands in for the impostors.
+                VenuePartyRig.SetTime(1.3f);
+                foreach (var v in views.Where(v => v.Design.PlacementClass == VenuePlacementClass.Slopeside))
+                {
+                    v.SetParty(true);
+                }
+
+                foreach (var v in views.Where(v => v.IsPartyOn))
+                {
+                    var p = v.transform.position;
+                    Capture($"gallery_party_{v.Design.Name.Replace(' ', '_').ToLowerInvariant()}.png", field, new float2(p.x, p.z), 48f, 0f, 30f);
+                }
+
+                Capture("gallery_party_distant.png", field, new float2(205f, GentleRowZ), 900f, 0f, CameraPitch);
             }
             finally
             {

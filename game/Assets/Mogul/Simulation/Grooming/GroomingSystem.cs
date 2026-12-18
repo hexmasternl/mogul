@@ -18,6 +18,9 @@ namespace Mogul.Simulation.Grooming
 
         private readonly SortedDictionary<int, SlopeGrooming> _slopes = new SortedDictionary<int, SlopeGrooming>();
 
+        [Mogul.Simulation.Saving.NotSaved("A cache key: the network's slope version at the last sync.")]
+        private int? _syncedVersion;
+
         public GroomingSystem(GameSession session) => _session = session ?? throw new ArgumentNullException(nameof(session));
 
         /// <summary>The grooming records in ascending slope id, brought up to date with the built slopes.</summary>
@@ -82,13 +85,20 @@ namespace Mogul.Simulation.Grooming
 
                 var start = network.FindZone(slope.StartZoneId)?.Centre ?? slope.ControlPoints[0];
                 var end = network.FindZone(slope.EndZoneId)?.Centre ?? slope.ControlPoints[slope.ControlPoints.Count - 1];
-                list.Add(new GroomingCandidate(slope.Id, slope.Colour, MogulLevel(slope.Id), g.LastGroomedDay,
-                    slope.Length * slope.Width / 10_000.0, start, end));
+                list.Add(new GroomingCandidate(slope.Id, slope.SteepnessColour, MogulLevel(slope.Id), g.LastGroomedDay,
+                    slope.Length * slope.Width / 10_000.0, start, end, LastGroomedSeconds(g)));
             }
 
             list.Sort(GroomingCandidate.Compare);
             return list;
         }
+
+        /// <summary>
+        /// The slope's last groomed moment (game-play-grooming-order design D1): when its last grooming ended, else its
+        /// build moment, else null (00:00 on its last groomed date).
+        /// </summary>
+        private long? LastGroomedSeconds(SlopeGrooming g) =>
+            g.GroomedAtSeconds ?? _session.BuildDates.Of(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Slope, g.SlopeId));
 
         /// <summary>Starts the record of a newly built slope: grooming on, last groomed on its build day.</summary>
         public SlopeGrooming Track(Slope slope)
@@ -104,15 +114,19 @@ namespace Mogul.Simulation.Grooming
             return record;
         }
 
-        /// <summary>Drops records of slopes that no longer exist and adds missing ones (last groomed today).</summary>
+        /// <summary>
+        /// Drops records of slopes that no longer exist and adds missing ones (last groomed today), matched by slope id
+        /// (game-play-grooming-order design D5); skipped while the network's slope set is unchanged since the last sync.
+        /// </summary>
         private void Sync()
         {
             var network = _session.SlopeNetwork;
-            if (_slopes.Count == network.Slopes.Count)
+            if (_syncedVersion == network.SlopesVersion)
             {
                 return;
             }
 
+            _syncedVersion = network.SlopesVersion;
             var ids = new HashSet<int>();
             foreach (var slope in network.Slopes)
             {

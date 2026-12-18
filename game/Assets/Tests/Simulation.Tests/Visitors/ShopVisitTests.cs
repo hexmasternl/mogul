@@ -93,7 +93,7 @@ namespace Mogul.Tests.Visitors
             system.Tuning.ShopChanceStay = 1f;
             var money = system.Money;
             system.Money = new Mogul.Simulation.Economy.VisitorMoney(money.ToleranceMin, money.ToleranceMax, money.RentalExpectedTaler, 1f, 40, 40, money.ShopMargin,
-                money.LockerExpectedTaler, money.KidsGroupLessonValueTaler, money.AdultGroupLessonValueTaler, money.PrivateLessonValueTaler);
+                money.LockerExpectedTaler, money.KidsGroupLessonValueTaler, money.AdultGroupLessonValueTaler, money.PrivateLessonValueTaler, money.PriceReputationWeight);
             world.RetailList.Add(Shop(1, 20));
             var sales = Day1(system, world, ours);
             Assert.Greater(sales.Count, 0);

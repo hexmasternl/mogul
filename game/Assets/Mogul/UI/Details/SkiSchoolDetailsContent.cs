@@ -26,12 +26,16 @@ namespace Mogul.UI.Details
         private readonly ConfirmDialog _confirm;
         private readonly Dictionary<LessonType, PriceRow> _prices = new Dictionary<LessonType, PriceRow>();
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public SkiSchoolDetailsContent(Func<GameSession> session, int schoolId, ConfirmDialog confirm)
         {
             _session = session;
             _confirm = confirm;
             SchoolId = schoolId;
             Root = new VisualElement { name = "ski-school-details" };
+            Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.SkiSchool, schoolId), true);
             Facts = new StructureFactsBlock(Root, new StructureRef(StructureKind.SkiSchool, schoolId));
             InstructorsLabel = DetailsRows.Row(Root, "Instructors", "ski-school-instructors");
             WageLabel = DetailsRows.Row(Root, "Wage per instructor", "ski-school-wage");

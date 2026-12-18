@@ -142,6 +142,9 @@ namespace Mogul.Simulation.Viewing
 
         public void MarkAllDirty() => _dirty = All;
 
+        /// <summary>Adds <paramref name="cells"/> to the dirty rectangle, after writing <see cref="Classes"/> directly.</summary>
+        public void MarkDirty(CellRect cells) => _dirty = _dirty.Union(cells);
+
         /// <summary>Returns the dirty rectangle and starts a new one.</summary>
         public CellRect TakeDirty()
         {

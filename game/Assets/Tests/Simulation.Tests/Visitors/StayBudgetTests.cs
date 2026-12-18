@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Economy.ResortValue;
 using Mogul.Simulation.Visitors;
@@ -99,8 +100,9 @@ namespace Mogul.Tests.Visitors
             world.ParkingLotList.Clear();
             var day = VisitorSim.DayOf(2027, 1, 12);
             system.Step(world, VisitorSystem.At(day, 5.9), VisitorSystem.At(day, 6.1));
-            Assert.Greater(system.Registry.GroupCount, 0);
-            foreach (var g in system.Registry.Groups)
+            var stays = system.Registry.Groups.Where(g => g.Kind == VisitorKind.StayGuest).ToList(); // day visitors still come by car
+            Assert.Greater(stays.Count, 0);
+            foreach (var g in stays)
             {
                 Assert.IsTrue(g.Budget == VisitorBudget.Premium || g.Budget == VisitorBudget.Luxury, g.Budget.ToString());
             }

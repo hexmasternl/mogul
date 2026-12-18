@@ -12,10 +12,13 @@
     --color-invalid: #c42b1c;
     --color-line: #b4cbe3;
     --color-on-brand: #ffffff;
+    --color-overlay-dim: #0d2a4a;
     --color-piste-black: #14181d;
     --color-piste-blue: #1c6fd6;
     --color-piste-green: #2f9e44;
     --color-piste-red: #d0342c;
+    --color-road: #2b3644;
+    --color-service-road: #b86e12;
     --color-sky: #9cc8ee;
     --color-snow: #ffffff;
     --color-surface-100: #f4f9fe;
@@ -50,10 +53,13 @@
     --color-invalid: #ff6b5b;
     --color-line: #2b4a70;
     --color-on-brand: #0b1a2e;
+    --color-overlay-dim: #03080f;
     --color-piste-black: #05070a;
     --color-piste-blue: #3d8bf0;
     --color-piste-green: #3fb757;
     --color-piste-red: #ef4a40;
+    --color-road: #4f5d70;
+    --color-service-road: #e0962a;
     --color-sky: #2c5d8f;
     --color-snow: #ffffff;
     --color-surface-100: #0b1a2e;

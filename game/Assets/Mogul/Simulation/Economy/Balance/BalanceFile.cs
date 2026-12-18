@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Mogul.Simulation.Economy.Banking;
 using Newtonsoft.Json.Linq;
 
 namespace Mogul.Simulation.Economy
@@ -70,6 +72,21 @@ namespace Mogul.Simulation.Economy
             var nightly = Section(player, "nightly", "playerPrices");
             var lockers = Section(player, "lockers", "playerPrices");
             var lessons = Section(player, "lessons", "playerPrices");
+            var periods = Section(player, "pricePeriods", "playerPrices");
+            var seasonPasses = Section(root, "seasonPasses", string.Empty);
+            var bank = Section(root, "bank", string.Empty);
+            var infra = root["infrastructure"] as JObject;
+            var termSection = Section(bank, "termRatesBp", "bank");
+            var termRates = new Dictionary<int, int>();
+            foreach (var p in termSection.Properties())
+            {
+                if (!int.TryParse(p.Name, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var term))
+                {
+                    throw Missing(PathOf("bank.termRatesBp", p.Name), "a term in whole seasons as its key");
+                }
+
+                termRates[term] = (int)Long(termSection, p.Name, "bank.termRatesBp");
+            }
             var inspectionSection = Section(root, "inspections", string.Empty);
             var inspections = new Dictionary<string, long>();
             foreach (var p in inspectionSection.Properties())
@@ -106,14 +123,74 @@ namespace Mogul.Simulation.Economy
                     (int)Long(visitors, "shopSaleMinTaler", "visitors"), (int)Long(visitors, "shopSaleMaxTaler", "visitors"),
                     (float)Double(visitors, "shopMargin", "visitors"), (int)Long(visitors, "lockerExpectedTaler", "visitors"),
                     (int)Long(visitors, "kidsGroupLessonValueTaler", "visitors"), (int)Long(visitors, "adultGroupLessonValueTaler", "visitors"),
-                    (int)Long(visitors, "privateLessonValueTaler", "visitors")),
+                    (int)Long(visitors, "privateLessonValueTaler", "visitors"), (float)Double(visitors, "priceReputationWeight", "visitors"),
+                    FloatList(visitors, "dayGroupSizeWeights", "visitors")),
                 new PlayerPrices(passDefaults, (int)Long(passes, "min", "playerPrices.liftPasses"), (int)Long(passes, "max", "playerPrices.liftPasses"),
                     new PlayerPriceRange((int)Long(rental, "default", "playerPrices.rental"), (int)Long(rental, "min", "playerPrices.rental"),
                         (int)Long(rental, "max", "playerPrices.rental")),
                     (int)Long(nightly, "min", "playerPrices.nightly"), (int)Long(nightly, "max", "playerPrices.nightly"),
                     Range(lockers, "default", "playerPrices.lockers"), Range(lessons, "kidsGroup", "playerPrices.lessons"),
-                    Range(lessons, "adultGroup", "playerPrices.lessons"), Range(lessons, "private", "playerPrices.lessons")),
-                inspections);
+                    Range(lessons, "adultGroup", "playerPrices.lessons"), Range(lessons, "private", "playerPrices.lessons"),
+                    Range(periods, "default", "playerPrices.pricePeriods"), (int)Long(periods, "step", "playerPrices.pricePeriods")),
+                inspections,
+                new SeasonPassBalance((int)Long(seasonPasses, "localBuyersBase", "seasonPasses"), (float)Double(seasonPasses, "fullAcceptanceRatio", "seasonPasses"),
+                    (float)Double(seasonPasses, "zeroAcceptanceRatio", "seasonPasses"), (float)Double(seasonPasses, "weekdayVisitRate", "seasonPasses"),
+                    (float)Double(seasonPasses, "weekendVisitRate", "seasonPasses")),
+                NightlyValues(root),
+                new BankTuning(Long(bank, "starterCreditTaler", "bank"), Double(bank, "collateralShare", "bank"), Double(bank, "profitMultiple", "bank"),
+                    Long(bank, "amountStepTaler", "bank"), (int)Long(bank, "maxVoluntaryLoans", "bank"), termRates,
+                    (int)Long(bank, "earlyRepaymentFeeBp", "bank"), (int)Long(bank, "overdraftRateBp", "bank"), (int)Long(bank, "rescueExtraBp", "bank"),
+                    (int)Long(bank, "rescueTermSeasons", "bank"), Long(bank, "rescueTopUpTaler", "bank"), (int)Long(bank, "administrationRateBp", "bank"),
+                    (int)Long(bank, "administrationTermSeasons", "bank"), (int)Long(bank, "forcedLoanDay", "bank"), (int)Long(bank, "secondWarningDay", "bank"),
+                    (int)Long(bank, "bankruptcyWarningDays", "bank"), (int)Long(bank, "finalWarningDaysLeft", "bank"),
+                    Long(bank, "creditRoundingTaler", "bank")),
+                infra == null ? null : new InfrastructurePrices(Long(infra, "roadPerMetreTaler", "infrastructure"),
+                    Double(infra, "roadRunningPerMetrePerHourTaler", "infrastructure"),
+                    Long(infra, "busStopTaler", "infrastructure"),
+                    Double(infra, "busStopRunningPerHourTaler", "infrastructure"), Long(infra, "busTaler", "infrastructure"),
+                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root), Demolition(root), Snow(root), Venues(root));
+        }
+
+        /// <summary>The optional <c>snow</c> section (game-ui-hud-updates design §2): the snow depth melt and settling rates; null when absent.</summary>
+        private static SnowBalance Snow(JObject root)
+        {
+            if (!(root["snow"] is JObject section))
+            {
+                return null;
+            }
+
+            return new SnowBalance(Double(section, "meltCmPerDegreeHour", "snow"), Double(section, "settleFractionPerHour", "snow"));
+        }
+
+        /// <summary>
+        /// The <c>venues</c> section (game-play-food-drink-catalogue-expansion design §2): spend per visit by venue design id.
+        /// Optional while parsing (an empty table when absent); the balance check asks for every venue design.
+        /// </summary>
+        private static Dictionary<string, long> Venues(JObject root)
+        {
+            var spend = new Dictionary<string, long>();
+            if (!(root["venues"] is JObject))
+            {
+                return spend;
+            }
+
+            foreach (var (id, o, path) in Entries(root, "venues"))
+            {
+                spend[id] = Long(o, "spendPerVisitTaler", path);
+            }
+
+            return spend;
+        }
+
+        /// <summary>The optional <c>demolition</c> section (game-play-demolish-move-structures): the lift demolition fee; null when absent.</summary>
+        private static DemolitionBalance Demolition(JObject root)
+        {
+            if (!(root["demolition"] is JObject section))
+            {
+                return null;
+            }
+
+            return new DemolitionBalance(Double(section, "liftFeeShare", "demolition"), Long(section, "minimumLiftFeeTaler", "demolition"));
         }
 
         /// <summary>
@@ -229,6 +306,64 @@ namespace Mogul.Simulation.Economy
             return key.ToString();
         }
 
+        /// <summary>The <c>parking</c> section (game-play-parking-lot-upgrade): lot type prices, the fee, willingness and warning.</summary>
+        private static ParkingBalance Parking(JObject root)
+        {
+            var section = Section(root, "parking", string.Empty);
+            var typeSection = Section(section, "types", "parking");
+            var types = new Dictionary<string, ParkingTypePrice>(StringComparer.Ordinal);
+            foreach (var p in typeSection.Properties())
+            {
+                var path = PathOf("parking.types", p.Name);
+                var o = p.Value as JObject ?? throw Missing(path, "an object");
+                types[p.Name] = new ParkingTypePrice(Long(o, "baseTaler", path), Long(o, "perSpaceTaler", path), Double(o, "runningPerSpacePerHourTaler", path));
+            }
+
+            var fee = Section(section, "fee", "parking");
+            if (!(section["willingness"] is JArray anchorArray))
+            {
+                throw Missing("parking.willingness", "a list of anchors");
+            }
+
+            var anchors = new List<ParkingWillingnessAnchor>();
+            for (var i = 0; i < anchorArray.Count; i++)
+            {
+                var path = $"parking.willingness[{i}]";
+                var o = anchorArray[i] as JObject ?? throw Missing(path, "an object");
+                anchors.Add(new ParkingWillingnessAnchor((int)Long(o, "lifts", path), Double(o, "taler", path)));
+            }
+
+            var warning = Section(section, "tooExpensiveWarning", "parking");
+            return new ParkingBalance(types, (int)Long(fee, "default", "parking.fee"), (int)Long(fee, "min", "parking.fee"), (int)Long(fee, "max", "parking.fee"),
+                anchors, (int)Long(warning, "threshold", "parking.tooExpensiveWarning"), (int)Long(warning, "periodDays", "parking.tooExpensiveWarning"));
+        }
+        /// <summary>The <c>accommodation.nightlyValuePerGuest</c> tables: per table key, stars (1–5 as text keys) to Taler.</summary>
+        private static NightlyValueTables NightlyValues(JObject root)
+        {
+            var section = Section(Section(root, "accommodation", string.Empty), "nightlyValuePerGuest", "accommodation");
+            var tables = new Dictionary<string, IDictionary<int, long>>(StringComparer.Ordinal);
+            foreach (var p in section.Properties())
+            {
+                var path = PathOf("accommodation.nightlyValuePerGuest", p.Name);
+                var table = p.Value as JObject ?? throw Missing(path, "an object of stars to Taler");
+                var values = new Dictionary<int, long>();
+                foreach (var star in table.Properties())
+                {
+                    if (!int.TryParse(star.Name, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture,
+                            out var stars))
+                    {
+                        throw Missing(PathOf(path, star.Name), "a star count as its key");
+                    }
+
+                    values[stars] = Long(table, star.Name, path);
+                }
+
+                tables[p.Name] = values;
+            }
+
+            return new NightlyValueTables(tables);
+        }
+
         /// <summary>A player price range: <paramref name="defaultKey"/> of <paramref name="o"/> with the section's min and max.</summary>
         private static PlayerPriceRange Range(JObject o, string defaultKey, string path) =>
             new PlayerPriceRange((int)Long(o, defaultKey, path), (int)Long(o, "min", path), (int)Long(o, "max", path));
@@ -270,6 +405,23 @@ namespace Mogul.Simulation.Economy
             }
 
             return (long)Math.Round(value);
+        }
+
+        /// <summary>An optional list of numbers (null when the key is absent).</summary>
+        private static float[] FloatList(JObject o, string key, string parentPath)
+        {
+            var token = o[key];
+            if (token == null || token.Type == JTokenType.Null)
+            {
+                return null;
+            }
+
+            if (!(token is JArray array) || array.Count == 0 || array.Any(t => t.Type != JTokenType.Integer && t.Type != JTokenType.Float))
+            {
+                throw Missing(PathOf(parentPath, key), "a list of numbers");
+            }
+
+            return array.Select(t => (float)(double)t).ToArray();
         }
 
         private static double Double(JObject o, string key, string parentPath)

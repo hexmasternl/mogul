@@ -35,10 +35,15 @@ namespace Mogul.Tests.Grooming
         }
 
         [Test]
-        public void GroomingBasics_CostsMoreThanTheTripleChairlift()
+        public void GroomingBasics_IsSmall_AndWinchGroomerMedium()
         {
+            // game-research-cost-tiers D3: Grooming basics is Small (25 points), the Winch groomer Medium (50 points);
+            // both may cost less than the Triple chairlift, which stays the cheapest Major node.
             var tree = ResearchCatalogue.Tree;
-            Assert.That(tree.Find(Basics).Points, Is.GreaterThan(tree.Find(ResearchCatalogue.TripleChairLiftId).Points));
+            Assert.That(tree.Find(Basics).Size, Is.EqualTo(ResearchNodeSize.Small));
+            Assert.That(tree.Find(Basics).Points, Is.EqualTo(25.0).Within(1e-9));
+            Assert.That(tree.Find(Winch).Size, Is.EqualTo(ResearchNodeSize.Medium));
+            Assert.That(tree.Find(Winch).Points, Is.EqualTo(50.0).Within(1e-9));
             Assert.That(tree.Find(Basics).Planned, Is.False);
             Assert.That(tree.Find(Winch).Planned, Is.False);
             Assert.That(tree.Find("research.snow.snowmaking").Planned, Is.True);

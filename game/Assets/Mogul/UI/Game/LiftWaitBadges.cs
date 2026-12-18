@@ -80,8 +80,8 @@ namespace Mogul.UI.Game
         /// <summary>Badges shown now, by lift id.</summary>
         public IReadOnlyDictionary<int, Badge> Shown => _shown;
 
-        /// <summary>0 no badge, 1 for 5–9 min, 2 for 10–19 min, 3 for 20 min or more; Stopped has none.</summary>
-        public static int BandOf(int wait) => wait == LiftQueueStats.Stopped || wait < ShowFromMinutes ? 0 : wait < 10 ? 1 : wait < 20 ? 2 : 3;
+        /// <summary>0 no badge, 1 for 5–9 min, 2 for 10–19 min, 3 for 20 min or more; Stopped and Closed have none.</summary>
+        public static int BandOf(int wait) => !LiftQueueStats.IsNumber(wait) || wait < ShowFromMinutes ? 0 : wait < 10 ? 1 : wait < 20 ? 2 : 3;
 
         /// <summary>The band's icon class.</summary>
         public static string IconClass(int band) => band switch

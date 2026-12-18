@@ -86,6 +86,7 @@ namespace Mogul.Simulation.Terrain.Generation
             report.Checks.Add(CheckSteeperUpHigh(samples));
             report.Checks.Add(CheckCliffDrop(samples));
             report.Checks.Add(CheckEasyCorridor(samples));
+            report.Checks.Add(CheckBuildableStartArea(samples));
             return report;
         }
 

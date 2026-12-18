@@ -5,7 +5,7 @@ using Unity.Mathematics;
 
 namespace Mogul.Simulation.Grooming
 {
-    /// <summary>Saving and loading grooming (format 32, design §8; drivers and shortfall flags from game-play-mechanic-pool, defaults in older saves).</summary>
+    /// <summary>Saving and loading grooming (format 32, design §8; drivers and shortfall flags from game-play-mechanic-pool; night results and shared lanes from format 42, game-play-grooming-order; defaults in older saves).</summary>
     public sealed partial class GroomingSystem
     {
         private const string WinchKindId = "winch";
@@ -19,7 +19,8 @@ namespace Mogul.Simulation.Grooming
                 s.Slopes.Add(new SlopeGroomingSnapshot
                 {
                     SlopeId = g.SlopeId, BuiltOnDay = g.BuiltOnDay, GroomingOn = g.GroomingOn, LastGroomedDay = g.LastGroomedDay,
-                    EverGroomed = g.EverGroomed, GroomedAtSeconds = g.GroomedAtSeconds, MissedForLackOfDriver = g.MissedForLackOfDriver,
+                    EverGroomed = g.EverGroomed, GroomedAtSeconds = g.GroomedAtSeconds, MissedForLackOfDriver = g.LastNightResult == GroomingNightResult.NoDriver,
+                    LastNightResult = g.LastNightResult == GroomingNightResult.None ? null : g.LastNightResult.ToString(),
                 });
             }
 
@@ -47,7 +48,7 @@ namespace Mogul.Simulation.Grooming
                         rs.Legs.Add(new GroomingLegSnapshot
                         {
                             SlopeId = leg.SlopeId, Depart = leg.DepartSeconds, From = A(leg.From), Arrive = leg.ArriveSeconds,
-                            End = leg.GroomEndSeconds, Start = A(leg.Start), Finish = A(leg.End),
+                            End = leg.GroomEndSeconds, Start = A(leg.Start), Finish = A(leg.End), Lane = leg.Lane, LaneCount = leg.LaneCount,
                         });
                     }
 
@@ -76,6 +77,7 @@ namespace Mogul.Simulation.Grooming
         public void Restore(GroomingSnapshot s)
         {
             _slopes.Clear();
+            _syncedVersion = null;
             _kinds.Clear();
             CurrentRun = null;
             _drivers.Clear();
@@ -102,7 +104,7 @@ namespace Mogul.Simulation.Grooming
 
                     _slopes[slope.Id] = new SlopeGrooming(slope.Id, r.BuiltOnDay, r.LastGroomedDay, r.GroomingOn)
                     {
-                        EverGroomed = r.EverGroomed, GroomedAtSeconds = r.GroomedAtSeconds, MissedForLackOfDriver = r.MissedForLackOfDriver,
+                        EverGroomed = r.EverGroomed, GroomedAtSeconds = r.GroomedAtSeconds, LastNightResult = ParseNightResult(r.LastNightResult, r.MissedForLackOfDriver),
                     };
                 }
                 else
@@ -131,7 +133,7 @@ namespace Mogul.Simulation.Grooming
                     };
                     foreach (var l in rs.Legs)
                     {
-                        route.Legs.Add(new GroomingLeg(l.SlopeId, l.Depart, F(l.From), l.Arrive, l.End, F(l.Start), F(l.Finish)));
+                        route.Legs.Add(new GroomingLeg(l.SlopeId, l.Depart, F(l.From), l.Arrive, l.End, F(l.Start), F(l.Finish), l.Lane, l.LaneCount));
                     }
 
                     run.Routes.Add(route);
@@ -144,6 +146,20 @@ namespace Mogul.Simulation.Grooming
 
                 CurrentRun = run;
             }
+        }
+
+        /// <summary>
+        /// A saved night result by name; a save before format 42 has none, and a slope flagged missed for lack of a driver
+        /// then loads with NoDriver (game-play-grooming-order design D7).
+        /// </summary>
+        private static GroomingNightResult ParseNightResult(string name, bool missedForLackOfDriver)
+        {
+            if (!string.IsNullOrEmpty(name) && System.Enum.TryParse<GroomingNightResult>(name, out var result) && System.Enum.IsDefined(typeof(GroomingNightResult), result))
+            {
+                return result;
+            }
+
+            return missedForLackOfDriver ? GroomingNightResult.NoDriver : GroomingNightResult.None;
         }
 
         private static string KindId(GroomerKind kind) => kind == GroomerKind.Winch ? WinchKindId : StandardKindId;

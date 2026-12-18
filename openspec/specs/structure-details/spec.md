@@ -8,7 +8,7 @@ Defines how the player inspects any built structure: selecting a lift, apartment
 
 ### Requirement: Selecting any structure
 
-While no build tool is active, a click or a tap on any built lift, apartment, hotel, restaurant, bar, dancing or service building SHALL select it and open its details panel. A camera drag MUST NOT select anything, and selecting another structure MUST replace the panel's contents.
+While no build tool is active, a click or a tap on any built lift, slope, apartment, hotel, restaurant, bar, dancing, service building or parking lot SHALL select it and open its details panel. A camera drag MUST NOT select anything, and selecting another structure MUST replace the panel's contents.
 
 #### Scenario: Tap a hotel
 - **WHEN** the player taps a built hotel with no build tool open
@@ -21,6 +21,14 @@ While no build tool is active, a click or a tap on any built lift, apartment, ho
 #### Scenario: Drag over a building
 - **WHEN** the player drags across an apartment to pan the camera
 - **THEN** no panel opens
+
+#### Scenario: Tap a slope
+- **WHEN** the player taps a built slope with no build tool open
+- **THEN** that slope's details panel opens
+
+#### Scenario: Tap a parking lot
+- **WHEN** the player taps a built parking lot with no build tool open
+- **THEN** that parking lot's details panel opens
 
 ### Requirement: Panel works by touch alone
 
@@ -80,11 +88,16 @@ An accommodation building's panel (apartment, hotel, chalet, guesthouse or hoste
 
 ### Requirement: Food and drink facts
 
-A restaurant's, bar's or dancing's panel SHALL show, besides the common facts, its number of seats.
+A restaurant's, bar's or dancing's panel SHALL show, besides the common facts, its number of seats, its opening hours, its status (`venue-opening-hours`) and the number of guests it had today. Revenue today and this season MUST show the venue's paid visits. A slopeside venue's panel MUST also show its party hours, and while it is not connected, the reason "Party closed: no slope to the valley". The values MUST update while the panel is open.
 
 #### Scenario: Village pub
-- **WHEN** the player opens a Village pub
-- **THEN** the panel shows its name, type, build date, running cost, revenue and seats
+- **WHEN** the player opens a Village Pub
+- **THEN** the panel shows its name, type, build date, running cost, revenue today and this season, seats, opening hours 16:30–21:00, its status and guests today
+
+#### Scenario: Unconnected slopeside venue
+- **GIVEN** a Snow Lounge whose party slope was deleted
+- **WHEN** the player opens it at 17:00
+- **THEN** the panel shows the status "Party closed: no slope to the valley"
 
 ### Requirement: Service building facts
 
@@ -137,3 +150,19 @@ A lift's panel SHALL show its ticket window's people in line, visitors served to
 #### Scenario: Window figures
 - **WHEN** the player opens the panel of a lift whose window sold 40 passes today
 - **THEN** it shows 40 served today and their sales
+
+### Requirement: Slope facts
+
+A slope's panel SHALL show its name, its colour, its length and its vertical drop. Slopes have no build date, running cost or revenue, so the panel MUST leave those common facts out instead of showing empty values.
+
+#### Scenario: Slope panel
+- **WHEN** the player opens a blue slope 850 m long with 210 m of vertical drop
+- **THEN** the panel shows its name, Blue, 850 m and 210 m, and no build date, running cost or revenue
+
+### Requirement: Parking lot facts
+
+A parking lot's panel SHALL show, besides the common facts, its capacity in cars and the cars parked now. A parking lot built before build dates were recorded for parking lots MUST show "Before records" as its build date.
+
+#### Scenario: Parking lot panel
+- **WHEN** the player opens a parking lot with 120 spaces and 45 cars parked
+- **THEN** the panel shows capacity 120 cars and 45 parked, with its running cost and build date

@@ -78,6 +78,24 @@ namespace Mogul.UI.Build
             return true;
         }
 
+        /// <summary>
+        /// Starts <paramref name="tool"/>, which belongs to no build category (the move tool of
+        /// game-play-demolish-move-structures); false when another tool is running.
+        /// </summary>
+        public bool StartTool(IBuildTool tool)
+        {
+            if (Active != null || tool == null)
+            {
+                return false;
+            }
+
+            Active = tool;
+            tool.Ended += OnEnded;
+            ActiveToolChanged?.Invoke();
+            tool.Begin(ToolLayer);
+            return true;
+        }
+
         private void OnEnded()
         {
             if (Active == null)

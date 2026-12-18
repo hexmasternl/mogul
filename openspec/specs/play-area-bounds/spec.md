@@ -50,30 +50,6 @@ The game SHALL be able to reveal any area that is not yet revealed. The play-are
 - **WHEN** every area in the reveal order has been revealed
 - **THEN** there is no next area to reveal, and asking for one changes nothing
 
-### Requirement: The camera's focus point stays in the play area
-
-The camera's focus point SHALL stay inside the play area. Panning or zooming towards the outside stops the focus point at the edge, sliding along the edge rather than stopping dead. The camera itself may be outside the play area, so the player can see the scenery beyond it.
-
-#### Scenario: Pan into a locked area
-- **WHEN** the player pans towards the edge of the start area and keeps dragging past it
-- **THEN** the focus point stops at the edge of the play area and does not go further
-
-#### Scenario: Slide along the edge
-- **WHEN** the player pans diagonally against a straight edge of the play area
-- **THEN** the focus point keeps moving along the edge
-
-#### Scenario: Scenery beyond is visible
-- **WHEN** the focus point is at the edge of the start area and the view looks towards the summit
-- **THEN** the mountain beyond the play area is shown on screen
-
-### Requirement: Revealed areas open to the camera at once
-
-After an area is revealed, the camera SHALL be able to move its focus point into that area straight away, with no reload of the scene.
-
-#### Scenario: Pan into a new area
-- **WHEN** the area uphill of the start area is revealed and the player then pans uphill
-- **THEN** the focus point moves past the old edge into the new area
-
 ### Requirement: The play area can be queried
 
 Other systems SHALL be able to ask whether a map point lies inside the play area, which areas are revealed, and be told when an area is revealed. Build tools and the locked-areas overlay use this.
@@ -88,20 +64,20 @@ Other systems SHALL be able to ask whether a map point lies inside the play area
 
 ### Requirement: Reveal the next area for development
 
-The camera read-out in the editor and development builds SHALL have a Reveal next area button that reveals the next area in the reveal order, and a Reset areas button that goes back to only the start area. Release builds MUST NOT include them.
+The camera read-out in the editor and development builds SHALL have a Reveal next area button that reveals the next area in the reveal order, and a Reset areas button that goes back to only the start area. Neither button moves the camera. Release builds MUST NOT include them.
 
 #### Scenario: Test expansion
 - **WHEN** a developer presses Reveal next area twice and then Reset areas
-- **THEN** the play area first grows by two areas and then shrinks back to the start area, and the camera's focus point is moved back inside it
+- **THEN** the play area first grows by two areas and then shrinks back to the start area, and the camera's view does not change
 
 ### Requirement: Revealed areas are saved
 
-A save SHALL contain the ids of the revealed areas. Loading MUST restore exactly those areas before the camera is placed, so the camera and the build tools use the saved play area at once. A save from an older format, which has no revealed areas, MUST load with only the start area revealed. An unknown area id in a save MUST be skipped and logged.
+A save SHALL contain the ids of the revealed areas. Loading MUST restore exactly those areas before the build tools can be used, so they use the saved play area at once. A save from an older format, which has no revealed areas, MUST load with only the start area revealed. An unknown area id in a save MUST be skipped and logged.
 
 #### Scenario: Round trip
 - **GIVEN** the start area and Lower slopes are revealed
 - **WHEN** the game is saved and continued
-- **THEN** the play area is the start area and Lower slopes, and the camera can move into Lower slopes
+- **THEN** the play area is the start area and Lower slopes, and a tow lift's end station in Lower slopes is not refused for leaving the play area
 
 #### Scenario: Older save
 - **WHEN** a save from the previous format version is loaded

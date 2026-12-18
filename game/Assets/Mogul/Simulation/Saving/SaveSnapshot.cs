@@ -52,6 +52,15 @@ namespace Mogul.Simulation.Saving
         /// <summary>The finance records (format 24, game-play-finance-panel); null in older saves: empty records.</summary>
         public FinanceSnapshot Finance;
 
+        /// <summary>The statistics history (format 38, game-play-statistics-panel); null in older saves: empty history.</summary>
+        public StatisticsSnapshot Statistics;
+
+        /// <summary>Build values, slopes emptying for demolition and the next ids (format 39, game-play-demolish-move-structures); null in older saves: no build values (price-list fallback), nothing emptying.</summary>
+        public DemolitionSnapshot Demolition;
+
+        /// <summary>The lifts emptying after closing or on a late restart, by id (format 41, game-play-lift-opening-hours); null in older saves: none emptying, the lift hours decide.</summary>
+        public List<int> EmptyingLifts;
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>
@@ -120,6 +129,12 @@ namespace Mogul.Simulation.Saving
         /// <summary>Slope grooming, groomer kinds and the night run (format 32, game-play-piste-grooming; older saves: null, migrated on restore).</summary>
         public GroomingSnapshot Grooming;
 
+        /// <summary>Loans, debt state and collateral (format 34, game-play-bank-loans; older saves: null, migrated on restore).</summary>
+        public BankSnapshot Bank;
+
+        /// <summary>Roads, bus stops, shuttle lines and cars (format 35, game-play-parking-roads-shuttle; null in older saves).</summary>
+        public InfrastructureSnapshot Infrastructure;
+
         /// <summary>The weather seed and the Top and Valley snow depths (format 17, game-play-weather; older saves: fixed seed, 114/64 cm).</summary>
         public WeatherSnapshot Weather = new WeatherSnapshot();
 
@@ -130,12 +145,18 @@ namespace Mogul.Simulation.Saving
         public ViewSnapshot View = new ViewSnapshot();
     }
 
-    /// <summary>A slope zone: centre and diameter (format 9).</summary>
+    /// <summary>A slope zone: centre and diameter (format 9), and the host of a junction zone (format 43).</summary>
     public sealed class SlopeZoneSnapshot
     {
         public int Id;
         public Vec2 Centre = new Vec2();
         public float Diameter;
+
+        /// <summary>The slope a junction zone lies on; 0 (or absent, before format 43) for an ordinary zone (game-play-slope-merging).</summary>
+        public int HostSlopeId;
+
+        /// <summary>Metres along the host's run, from its official start, of a junction zone.</summary>
+        public float HostDistance;
     }
 
     /// <summary>A slope: its zones, control points (start, bends, end), width and the colour it had when saved (format 9).</summary>
@@ -187,6 +208,12 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Lift pass prices by stable pass id (game-play-economy, version 5).</summary>
         public SortedDictionary<string, int> PassPrices = new SortedDictionary<string, int>();
+
+        /// <summary>
+        /// The lift-pass price period percentages keyed "low", "standard", "peak" (format 33,
+        /// game-play-lift-pass-types-periods; an older save has none and loads with 100 % everywhere).
+        /// </summary>
+        public SortedDictionary<string, int> PricePeriodPercents = new SortedDictionary<string, int>();
 
         /// <summary>Running costs accrued since the last hourly booking, with the rounding remainder (Taler).</summary>
         public double AccruedRunningCostTaler;
@@ -614,8 +641,14 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public string DesignId = "";
 
-        /// <summary>The entrance on the map (format 10; null: no position).</summary>
+        /// <summary>The centre of the full footprint on the map (format 10; null: no position).</summary>
         public Vec2 Position;
+
+        /// <summary>Rotation in degrees, clockwise from above (format 40; 0 in older saves).</summary>
+        public float YawDegrees;
+
+        /// <summary>Floor (deck) height in metres (format 40; 0 in older saves: the view works it out from the terrain).</summary>
+        public float FloorHeight;
     }
 
     /// <summary>

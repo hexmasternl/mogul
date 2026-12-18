@@ -46,7 +46,7 @@ namespace Mogul.Tests.Terrain
         public void FullReport_ListsLandformAndCoverChecks()
         {
             var report = MapAudit.Run(Samples, Map.Cover);
-            Assert.AreEqual(23, report.Checks.Count);
+            Assert.AreEqual(24, report.Checks.Count);
             foreach (var name in new[] { MapAudit.ForestShare, MapAudit.Treeline, MapAudit.RoadGradient, MapAudit.Shacks, MapAudit.Paths })
             {
                 Assert.IsTrue(report[name].Passed, report[name].ToString());

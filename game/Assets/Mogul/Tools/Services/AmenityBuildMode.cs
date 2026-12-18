@@ -206,7 +206,7 @@ namespace Mogul.Tools.Services
             buttons.Insert(0, RotateLeftButton);
             _layer?.Add(StepBar.Root);
 
-            Preview = AmenityPreview.Create(transform, design.Id, tool.Marker);
+            Preview = AmenityPreview.Create(transform, design.Id, tool.Marker, TryGetComponent<Mogul.Presentation.Buildings.Services.AmenityPresenter>(out var presenter) ? presenter.Prefabs : null);
             Coverage = new Mogul.Presentation.Buildings.Services.AmenityCoverageView(transform);
             Checks = 0;
             _checkedCentre = new float2(float.NaN, float.NaN);

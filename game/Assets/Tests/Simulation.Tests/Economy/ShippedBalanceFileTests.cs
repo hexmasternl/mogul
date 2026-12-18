@@ -30,22 +30,33 @@ namespace Mogul.Tests.Economy
             CollectionAssert.AreEqual(new[] { 1_000L, 100L, 10L }, b.RoundingSteps.Select(s => s.StepTaler).ToArray());
         }
 
-        [TestCase("lift.tow.button", 40_000, 120, 25)]
-        [TestCase("lift.tow.tbar", 100_000, 250, 40)]
-        [TestCase("lift.chair.double", 300_000, 700, 90)]
-        [TestCase("lift.chair.triple", 380_000, 850, 110)]
-        [TestCase("lift.chair.quad", 450_000, 1_000, 130)]
-        [TestCase("lift.detachable.quad", 1_800_000, 2_500, 250)]
-        [TestCase("lift.detachable.six", 2_200_000, 3_000, 320)]
-        [TestCase("lift.detachable.eight", 2_600_000, 3_500, 400)]
-        [TestCase("lift.gondola.8", 3_000_000, 4_000, 480)]
-        [TestCase("lift.gondola.10", 3_400_000, 4_500, 550)]
-        [TestCase("lift.cablecar.80", 4_500_000, 4_000, 600)]
-        [TestCase("lift.cablecar.100", 5_200_000, 4_400, 700)]
-        [TestCase("lift.cablecar.150", 6_500_000, 5_000, 900)]
-        public void ShippedFile_HasTheFirstPassLiftValues(string id, long station, long perMetre, long running)
+        /// <summary>game-ui-hud-updates 2.1: the snow depth rates sit in the balance file.</summary>
+        [Test]
+        public void ShippedFile_HasTheSnowDepthRates()
         {
-            // Design §6, first rebalance (game-economy-balance-parameters task 5.1).
+            var b = Shipped();
+            Assert.AreEqual(0.15, b.Snow.MeltCmPerDegreeHour, 1e-9);
+            Assert.AreEqual(0.0005, b.Snow.SettleFractionPerHour, 1e-9);
+            CollectionAssert.IsEmpty(b.Snow.Problems());
+            CollectionAssert.IsNotEmpty(new SnowBalance(-0.1, 1.0).Problems(), "negative melt and a whole-depth settling are problems");
+        }
+
+        [TestCase("lift.tow.button", 20_000, 60, 25)]
+        [TestCase("lift.tow.tbar", 50_000, 125, 40)]
+        [TestCase("lift.chair.double", 150_000, 350, 90)]
+        [TestCase("lift.chair.triple", 190_000, 425, 110)]
+        [TestCase("lift.chair.quad", 225_000, 500, 130)]
+        [TestCase("lift.detachable.quad", 900_000, 1_250, 250)]
+        [TestCase("lift.detachable.six", 1_100_000, 1_500, 320)]
+        [TestCase("lift.detachable.eight", 1_300_000, 1_750, 400)]
+        [TestCase("lift.gondola.8", 1_500_000, 2_000, 480)]
+        [TestCase("lift.gondola.10", 1_700_000, 2_250, 550)]
+        [TestCase("lift.cablecar.80", 2_250_000, 2_000, 600)]
+        [TestCase("lift.cablecar.100", 2_600_000, 2_200, 700)]
+        [TestCase("lift.cablecar.150", 3_250_000, 2_500, 900)]
+        public void ShippedFile_HasTheHalvedLiftValues(string id, long station, long perMetre, long running)
+        {
+            // Design §6, first rebalance (game-economy-balance-parameters task 5.1), build prices halved (game-economy-lift-build-prices D1).
             Assert.AreEqual(new LiftPrice(station, perMetre, running), Shipped().Lifts[id]);
         }
 

@@ -116,7 +116,7 @@ The simulator sees the resort as a **network**: a graph of places (nodes) joined
 | Lift exit | End station or mid-station exit. |
 | Piste start zone | The area where one or more pistes begin. A lift's end station whose exit lies inside it connects to it ([slopes.md](slopes.md) §4). |
 | Piste end zone | The area where one or more pistes end: at a lift's queue, the village, or another piste. |
-| Piste junction zone | Where a piste branches off or joins another piste partway down. |
+| Piste junction zone | Where a merged piste joins its host piste partway down ([slopes.md](slopes.md) §4, "Junctions"). The zone belongs to the host at a fixed distance along the host's run. Its way on is a piste segment along the host from that distance to the host's end zone, coloured by the host's current (effective) colour below the junction; skiers arriving on the merged piste ski straight on along it, and skiers on the host pass the junction without stopping. Branching off partway down is later. |
 | Village and building entrances | Accommodation, restaurants, ski school, rental, parking, bus stop. |
 
 ### Edges
@@ -368,6 +368,8 @@ The simulator books money when things happen, not by estimating:
 | Day ends | Daily upkeep for all lifts and buildings; daily report |
 
 Visitor day ratings ([visitors.md](visitors.md) §8) are collected each night and update reputation. Stuck visitors, long queues and closures show up there as the reasons. The resort value, the nightly reputation update and the contracts the visitor simulation reads (reputation factor, segment arrival weights, early leave) are in [resort-value.md](resort-value.md).
+
+The statistics history (game-play-statistics-panel) closes one day entry per game day at the nightly update, right after the reputation update: arrivals per kind and skill, the most visitors present, reputation and resort value after that night, the day rating sum and count, rides, boardings, waits, operating and carrying minutes per lift, runs per slope and complaints by kind (**long wait**, **lift stopped**; kinds are only appended and saved by name) and place. On the night closing 31 October the season year is summed into Monday–Sunday weeks and per-lift and per-slope season totals; at most 10 earlier season years are kept. Recording uses counters only and never changes the simulation. The Statistics panel ([visitors.md](visitors.md) §11) shows it.
 
 ## 12. Spending decisions and the price monitor
 

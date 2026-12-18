@@ -432,3 +432,30 @@
     flex-wrap: wrap;
     justify-content: flex-start;
 }
+
+/* Food and drink picker (game-play-food-drink-catalogue-expansion design §8): Restaurants / Bars & clubs / Mountain tabs
+   over the build cards, and Cancel. Every tab is at least a 48 x 48 hit target. */
+
+.venue-picker__tabs {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-bottom: var(--space-2);
+}
+
+.venue-picker__tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 var(--space-1) 0 0;
+    padding: 0 var(--space-2);
+    padding-bottom: 4px;
+    -unity-text-align: middle-center;
+}
+
+.venue-picker__tab--selected {
+    -unity-font-style: bold;
+    padding-bottom: 0;
+    border-bottom-width: 4px;
+    border-bottom-color: var(--color-gold);
+}

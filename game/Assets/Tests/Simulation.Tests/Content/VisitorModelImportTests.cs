@@ -73,7 +73,7 @@ namespace Mogul.Tests.Content
                 .OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__"))
                 .ToArray();
-            Assert.AreEqual(40, clips.Length, "20 clips for each proportion");
+            Assert.AreEqual(44, clips.Length, "22 clips for each proportion");
         }
 
         [Test]

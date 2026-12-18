@@ -358,7 +358,6 @@ namespace Mogul.Tests
                     .All(d => Session.CheckServiceBuilding(design, p + d, yaw).IsValid);
             // The nearest roomy spot to the opening view, so the camera may look at it within its bounds.
             var rig = Mogul.Presentation.Viewing.CameraRig.Current;
-            rig.Bounds = Mogul.Simulation.Viewing.CameraBounds.Unbounded; // the valley spots lie south of the start bounds (game-camera-start-bounds)
             var focus = rig.View.Focus;
             var candidates = new System.Collections.Generic.List<float2>();
             for (var dz = -900f; dz <= 900f; dz += 15f)

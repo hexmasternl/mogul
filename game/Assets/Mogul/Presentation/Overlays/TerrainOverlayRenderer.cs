@@ -122,16 +122,14 @@ namespace Mogul.Presentation.Overlays
             }
 
             // The texture keeps its CPU copy; only the dirty rows are written into it. Unity has no sub-rectangle upload for
-            // a Texture2D, so Apply sends the whole (at most 512 × 512 byte) texture, and only when something changed.
+            // a Texture2D, so Apply sends the whole texture (512 × 512 bytes, 2048 × 2048 for the 2 m roads grid), and only
+            // when something changed. Rows are block-copied: the roads grid's full upload is 4 MiB.
             var pixels = _texture.GetPixelData<byte>(0);
             var width = _grid.CellsX;
             for (var z = dirty.ZMin; z < dirty.ZMax; z++)
             {
-                var row = z * width;
-                for (var x = dirty.XMin; x < dirty.XMax; x++)
-                {
-                    pixels[row + x] = _grid.Classes[row + x];
-                }
+                var at = z * width + dirty.XMin;
+                Unity.Collections.NativeArray<byte>.Copy(_grid.Classes, at, pixels, at, dirty.Width);
             }
 
             _texture.Apply(false, false);

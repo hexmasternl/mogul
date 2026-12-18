@@ -8,11 +8,15 @@ Defines how every change of the balance is recorded: its finance category and st
 
 ### Requirement: Finance categories
 
-The game SHALL have one list of finance categories. Income categories: **Lift passes**, **Accommodation**, **Food & drink**, **Ski school**, **Rentals**, **Other income**. Expense categories: **Construction**, **Land & permits**, **Running costs**, **Wages**, **Research**, **Snowmaking**, **Loans**, **Other expenses**. Each category MUST have a display name and MUST be either income or expense.
+The game SHALL have one list of finance categories. Income categories: **Lift passes**, **Accommodation**, **Food & drink**, **Ski school**, **Rentals**, **Parking**, **Other income**. Expense categories: **Construction**, **Land & permits**, **Running costs**, **Wages**, **Research**, **Snowmaking**, **Loans**, **Other expenses**. Financing categories: **Loan received** and **Loan repaid**. Each category MUST have a display name and MUST be exactly one of income, expense or financing. Adding a category MUST NOT change how categories in older saves are read.
 
 #### Scenario: Every category is classified
 - **WHEN** every finance category is checked
-- **THEN** each has a display name and is either income or expense, and Lift passes is income while Construction is an expense
+- **THEN** each has a display name and is exactly one of income, expense or financing, Lift passes is income, Parking is income, Construction is an expense, and Loan received is financing
+
+#### Scenario: Older save keeps its categories
+- **WHEN** a save from before the Parking category existed is loaded
+- **THEN** every saved total is in the same category as before
 
 ### Requirement: Every booking has a category
 
@@ -51,12 +55,17 @@ The existing money flows SHALL be tagged as follows:
 
 ### Requirement: Totals per period
 
-The game SHALL keep, per finance category, the total for **today**, **this month** and **this season year**. The season year runs from 1 November to 31 October. Today starts at the game day change, this month on the 1st, and the season year on 1 November. For each period, total income minus total expenses MUST equal the balance at the end of the period (or now) minus the balance at its start.
+The game SHALL keep, per finance category, the total for **today**, **this month** and **this season year**. The season year runs from 1 November to 31 October. Today starts at the game day change, this month on the 1st, and the season year on 1 November. For each period, total income minus total expenses plus Loan received minus Loan repaid MUST equal the balance at the end of the period (or now) minus the balance at its start.
 
 #### Scenario: Totals add up
 - **GIVEN** the balance was Tl 500,000 at the start of today
 - **WHEN** today Tl 12,000 of lift passes are sold, Tl 3,400 of running costs and Tl 460 of wages are booked
 - **THEN** today's Lift passes total is Tl 12,000, Running costs Tl 3,400, Wages Tl 460, and the balance is Tl 508,140
+
+#### Scenario: Totals add up with a loan
+- **GIVEN** the balance was Tl 500,000 at the start of today
+- **WHEN** today the player takes a loan of Tl 1,200,000 and Tl 3,400 of running costs are booked
+- **THEN** today's Loan received total is Tl 1,200,000, the result is a loss of Tl 3,400, and the balance is Tl 1,696,600
 
 #### Scenario: New month
 - **WHEN** the game date changes from 31 January to 1 February
@@ -68,11 +77,15 @@ The game SHALL keep, per finance category, the total for **today**, **this month
 
 ### Requirement: Totals per structure
 
-For each built structure the game SHALL keep, for today, this month and this season year, its income, its running costs and its build cost. Its **profit** is its income minus its running costs. Resort-wide bookings (wages, research, land, parking and sources without a structure) MUST NOT be spread over structures.
+For each built structure the game SHALL keep, for today, this month and this season year, its income, its running costs and its build cost. Its **profit** is its income minus its running costs. Parking fees MUST count as income of the lot the car parked at. Resort-wide bookings (wages, research, land and sources without a structure) MUST NOT be spread over structures.
 
 #### Scenario: Hotel profit
 - **WHEN** a hotel earns Tl 3,000 from rooms and costs Tl 1,100 in running costs this month
 - **THEN** its income this month is Tl 3,000, its costs Tl 1,100 and its profit Tl 1,900
+
+#### Scenario: Lot income
+- **WHEN** 50 cars each pay a Tl 3 parking fee at a lot today
+- **THEN** the lot's income today is Tl 150, and today's Parking total is Tl 150
 
 ### Requirement: Lift-pass share per lift
 
@@ -120,3 +133,20 @@ The finance records (period totals, structure totals, closing balances, monthly 
 #### Scenario: Older save
 - **WHEN** a save from before this change is loaded
 - **THEN** all totals are zero, the balance is unchanged, and the next booking is recorded normally
+
+### Requirement: Financing does not change the result
+
+Loan received and Loan repaid SHALL NOT count as income or expense: they MUST NOT change any period's result, any monthly result in the history, or any structure's totals.
+
+#### Scenario: Loan month
+- **GIVEN** January ends with Tl 400,000 income and Tl 300,000 expenses, and the player took a loan of Tl 1,000,000 in January
+- **WHEN** January's monthly result is recorded
+- **THEN** it is a profit of Tl 100,000
+
+### Requirement: Loan money flows are tagged
+
+Loan money flows SHALL be tagged as follows: a loan paid out (voluntary, rescue or administration): Loan received; the principal part of a payment or an early repayment: Loan repaid; the interest part of a payment, overdraft interest and early-repayment fees: Loans. None of them MUST belong to a structure.
+
+#### Scenario: A monthly payment
+- **WHEN** a payment of Tl 102,729 with Tl 5,000 interest is taken
+- **THEN** a Loans booking of Tl 5,000 and a Loan repaid booking of Tl 97,729 are recorded, both without a structure

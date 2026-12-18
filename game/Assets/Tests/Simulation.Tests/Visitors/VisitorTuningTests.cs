@@ -26,7 +26,7 @@ namespace Mogul.Tests.Visitors
             tuning.SkiSpeeds[0] = 99f;
             tuning.ArrivalShare = 1f;
             Assert.AreEqual(4f, asset.Tuning.SkiSpeeds[0]);
-            Assert.AreEqual(0.12f, asset.Tuning.ArrivalShare);
+            Assert.AreEqual(0.24f, asset.Tuning.ArrivalShare);
             UnityEngine.Object.DestroyImmediate(asset);
         }
 
@@ -38,6 +38,8 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(2f, t.WeekdayFactor(DayOfWeek.Saturday));
             Assert.AreEqual(1.8f, t.WeekdayFactor(DayOfWeek.Sunday));
             Assert.AreEqual(150, t.ParkingVisitors);
+            Assert.AreEqual(0.24f, t.ArrivalShare, "the arrival share the starter resort season was measured with (game-economy-early-game-balance)");
+            Assert.AreEqual(600f, t.Catchment, "the catchment the starter resort season was measured with");
             Assert.AreEqual(4f, t.SkiSpeed(VisitorSkill.Beginner));
             Assert.AreEqual(12f, t.SkiSpeed(VisitorSkill.Expert));
         }

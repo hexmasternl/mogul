@@ -235,6 +235,135 @@ namespace Mogul.Editor.Buildings
             }
         }
 
+        // --- night-light window mask (game-play-building-night-lights design D5) ------------------------------------
+
+        public const string ImpostorShaderName = "Mogul/BuildingImpostor";
+        private static readonly int MaskBakeId = Shader.PropertyToID("_MogulNightMaskBake");
+        private static readonly int NightMaskId = Shader.PropertyToID("_NightMask");
+
+        /// <summary>The window mask next to an impostor atlas: <c>XImpostors.png</c> → <c>XImpostorsNightMask.png</c>.</summary>
+        public static string NightMaskPath(string atlasPath) => atlasPath.Substring(0, atlasPath.Length - 4) + "NightMask.png";
+
+        /// <summary>
+        /// Bakes the window mask of existing building prefabs into the same cell layout as their impostor atlas (the
+        /// palette shader draws tagged glazing red and the rest black while <c>_MogulNightMaskBake</c> is set), saves it
+        /// as <see cref="NightMaskPath"/>, and moves the impostor material onto <see cref="ImpostorShaderName"/> with the
+        /// mask. <paramref name="prefabs"/> are in cell-column order; each has an IBuildingSnowView and an "Impostor"
+        /// child whose box mesh bounds are the bake box. Returns the number of mask pixels per building.
+        /// </summary>
+        public static int[] BakeNightMasks(IReadOnlyList<GameObject> prefabs, Func<int, BuildingSnowLevel, RectInt> cellOf,
+            int columns, int rows, int cellSize, string atlasPath, string materialPath)
+        {
+            ShaderUtil.allowAsyncCompilation = false;
+            var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+                UnityEditor.SceneManagement.NewSceneMode.Single);
+            var mask = NewAtlas(columns, rows, cellSize);
+            var lit = new int[prefabs.Count];
+            try
+            {
+                SetUpBakeLighting();
+                Shader.SetGlobalFloat(MaskBakeId, 1f);
+                for (var i = 0; i < prefabs.Count; i++)
+                {
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[i]);
+                    var view = go.GetComponent<Presentation.Buildings.IBuildingSnowView>();
+                    var impostor = go.transform.Find("Impostor").GetComponent<MeshFilter>();
+                    var index = i;
+                    Bake(go, impostor.GetComponent<Renderer>(), view.SetSnowLevelOverride, level => cellOf(index, level),
+                        impostor.sharedMesh.bounds, mask);
+                    Object.DestroyImmediate(go);
+                }
+            }
+            finally
+            {
+                Shader.SetGlobalFloat(MaskBakeId, 0f);
+            }
+
+            // Red glazing → white mask, everything else (walls, roofs, background) → black.
+            var pixels = mask.GetPixels32();
+            for (var p = 0; p < pixels.Length; p++)
+            {
+                var c = pixels[p];
+                var on = c.a > 0 && c.r > 200 && c.g < 60 && c.b < 60;
+                pixels[p] = on ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 255);
+            }
+
+            for (var i = 0; i < prefabs.Count; i++)
+            {
+                var cell = cellOf(i, BuildingSnowLevel.None);
+                lit[i] = CountOn(pixels, mask.width, cell);
+            }
+
+            mask.SetPixels32(pixels);
+            var maskPath = NightMaskPath(atlasPath);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath, "..", maskPath), mask.EncodeToPNG());
+            Object.DestroyImmediate(mask);
+            AssetDatabase.ImportAsset(maskPath, ImportAssetOptions.ForceUpdate);
+            if (AssetImporter.GetAtPath(maskPath) is TextureImporter importer)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = false;
+                importer.alphaSource = TextureImporterAlphaSource.None;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.SaveAndReimport();
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material != null)
+            {
+                UseImpostorShader(material);
+                material.SetTexture(NightMaskId, AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath));
+                EditorUtility.SetDirty(material);
+            }
+
+            AssetDatabase.SaveAssets();
+            if (!string.IsNullOrEmpty(previous))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(previous);
+            }
+
+            return lit;
+        }
+
+        private static int CountOn(Color32[] pixels, int width, RectInt cell)
+        {
+            var n = 0;
+            for (var y = cell.y; y < cell.yMax; y++)
+            {
+                for (var x = cell.x; x < cell.xMax; x++)
+                {
+                    n += pixels[y * width + x].r > 0 ? 1 : 0;
+                }
+            }
+
+            return n;
+        }
+
+        /// <summary>Moves an impostor material onto the night-light impostor shader, keeping atlas, colour and cutoff.</summary>
+        public static void UseImpostorShader(Material material)
+        {
+            var shader = Shader.Find(ImpostorShaderName);
+            if (shader == null || material.shader == shader)
+            {
+                return;
+            }
+
+            var atlas = material.GetTexture("_BaseMap");
+            var colour = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : Color.white;
+            var cutoff = material.HasProperty("_Cutoff") ? material.GetFloat("_Cutoff") : 0.5f;
+            material.shader = shader;
+            material.SetTexture("_BaseMap", atlas);
+            material.SetColor("_BaseColor", colour);
+            material.SetFloat("_Cutoff", cutoff);
+            material.renderQueue = (int)RenderQueue.AlphaTest;
+            material.enableInstancing = true;
+        }
+
         /// <summary>The unlit alpha-clipped impostor material on <paramref name="atlasPath"/>, created when missing.</summary>
         public static Material EnsureImpostorMaterial(string materialPath, string name, string atlasPath)
         {

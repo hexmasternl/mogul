@@ -88,14 +88,14 @@ namespace Mogul.Simulation.Economy.ResortValue
                     _calculator = new ResortValueCalculator(Tuning);
                     var features = _session.Features;
                     var pistes = new SessionPisteSource(_session.SlopeNetwork);
-                    var lifts = new LiftRegistrySupply(_session.Lifts);
+                    var lifts = new LiftRegistrySupply(_session.Lifts, ClosedForHours);
                     _calculator.Register(new LiftServiceProvider(lifts, () => _session.Visitors?.QueueStats.AverageWaitYesterday, features));
                     _calculator.Register(new AccommodationProvider(Beds(), features));
                     _calculator.Register(new TerrainProvider(pistes, features));
                     _calculator.Register(new ValueForMoneyProvider(pistes, lifts, new PassPriceSource(_session.PassPrices), features));
                     _calculator.Register(new FoodAndDrinkProvider(new SessionSeatSource(_session.Venues), features, _session.Research.IsUnlocked));
                     _calculator.Register(new ServicesProvider(new SessionServiceSource(_session.SkiSchools, _session.ServiceBuildings, _session.SkiGardens, _session.Retail, _session.ParkingLots,
-                        _session.AmenityChecklist), features));
+                        _session.AmenityChecklist) { LiftAccess = _session.LiftAccessPercent }, features));
                     _dirty = true;
                 }
 
@@ -239,6 +239,10 @@ namespace Mogul.Simulation.Economy.ResortValue
             return provider.Describe();
         }
 
+        /// <summary>A lift that only stands still outside the lift hours still counts for Lift service.</summary>
+        private bool ClosedForHours(int liftId) =>
+            _session.OperatingStateOf(liftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours;
+
         private long Signature()
         {
             unchecked
@@ -247,19 +251,19 @@ namespace Mogul.Simulation.Economy.ResortValue
                 var lifts = _session.Lifts;
                 foreach (var l in lifts.TowLifts)
                 {
-                    h = h * 31 + l.Id * 2 + (l.State.Running ? 1 : 0);
+                    h = h * 31 + l.Id * 2 + (l.State.Running || ClosedForHours(l.Id) ? 1 : 0);
                     h = h * 31 + (long)(l.Capacity * 10f);
                 }
 
                 foreach (var l in lifts.ChairLifts)
                 {
-                    h = h * 31 + 1000 + l.Id * 2 + (l.State.Running ? 1 : 0);
+                    h = h * 31 + 1000 + l.Id * 2 + (l.State.Running || ClosedForHours(l.Id) ? 1 : 0);
                     h = h * 31 + (long)(l.Capacity * 10f);
                 }
 
                 foreach (var l in lifts.DetachableLifts)
                 {
-                    h = h * 31 + 2000 + l.Id * 2 + (l.State.Running ? 1 : 0);
+                    h = h * 31 + 2000 + l.Id * 2 + (l.State.Running || ClosedForHours(l.Id) ? 1 : 0);
                     h = h * 31 + (long)(l.Capacity * 10f);
                 }
 
@@ -268,6 +272,9 @@ namespace Mogul.Simulation.Economy.ResortValue
                 h = h * 31 + _session.Amenities.Count;
                 h = h * 31 + _session.ServiceBuildings.All.Count;
                 h = h * 31 + _session.ParkingLots.Count;
+                h = h * 31 + _session.Shuttle.Stops.Count; // Lift access (game-play-parking-roads-shuttle)
+                h = h * 31 + _session.Shuttle.Lines.Count;
+                h = h * 31 + _session.Hotels.All.Count;
                 h = h * 31 + _session.SkiSchools.Count;
                 foreach (var school in _session.SkiSchools.All)
                 {

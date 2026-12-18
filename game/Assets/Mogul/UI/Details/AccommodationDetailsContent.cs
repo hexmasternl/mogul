@@ -28,12 +28,16 @@ namespace Mogul.UI.Details
         private readonly ConfirmDialog _confirm;
         private readonly List<(AccommodationOption Option, Button Switch)> _switches = new List<(AccommodationOption, Button)>();
 
+        /// <summary>The Demolish and Move buttons and the demolition confirmation (game-play-demolish-move-structures 7.2, 7.3).</summary>
+        public StructureActionsBlock Actions { get; }
+
         public AccommodationDetailsContent(Func<GameSession> session, StructureRef building, ConfirmDialog confirm)
         {
             _session = session;
             _confirm = confirm;
             Building = building;
             Root = new VisualElement { name = "accommodation-details" };
+            Actions = new StructureActionsBlock(Root, session, building, true);
             Facts = new StructureFactsBlock(Root, building);
             CapacityLabel = DetailsRows.Row(Root, "Capacity", "accommodation-capacity");
             OccupationLabel = DetailsRows.Row(Root, "Occupation", "accommodation-occupation");
@@ -42,6 +46,7 @@ namespace Mogul.UI.Details
             NightlyValueLabel = DetailsRows.Row(Root, "Nightly value", "accommodation-nightly-value");
             SuitsLabel = DetailsRows.Row(Root, "Suits", "accommodation-suits");
             AddPriceRow();
+            FullHouseLabel = DetailsRows.Row(Root, "Full house per night", "accommodation-full-house");
             var s = session();
             DetailsRows.Section(Root, "Included");
             IncludedList = new VisualElement { name = "accommodation-included", pickingMode = PickingMode.Ignore };
@@ -92,6 +97,9 @@ namespace Mogul.UI.Details
 
         public TextField PriceField { get; private set; }
 
+        /// <summary>One full night's income: the nightly price per guest × the beds (game-economy-accommodation-income D1).</summary>
+        public Label FullHouseLabel { get; }
+
         /// <summary>The price shown (and stored in the session's price book).</summary>
         public int Price { get; private set; }
 
@@ -134,6 +142,7 @@ namespace Mogul.UI.Details
             NextStarLabel.text = NextStarText(stars);
             NightlyValueLabel.text = HudFormat.Taler((long)Math.Round(session.NightlyValueOf(Building), MidpointRounding.AwayFromZero)) + " per guest";
             SuitsLabel.text = BudgetsText(session.BudgetsOf(Building));
+            ShowFullHouse();
             var options = session.AccommodationOptions.Of(Building);
             foreach (var (option, button) in _switches)
             {
@@ -231,13 +240,14 @@ namespace Mogul.UI.Details
         {
             Price = price;
             PriceField.SetValueWithoutNotify(price.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ShowFullHouse();
         }
 
         private void AddPriceRow()
         {
             var row = new VisualElement { name = "accommodation-price", pickingMode = PickingMode.Ignore };
             row.AddToClassList(DetailsRows.RowClass);
-            var key = new Label("Nightly price") { pickingMode = PickingMode.Ignore };
+            var key = new Label("Nightly price per guest") { pickingMode = PickingMode.Ignore };
             key.AddToClassList("body");
             key.AddToClassList("details-panel__key");
             var controls = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -283,10 +293,25 @@ namespace Mogul.UI.Details
             var price = digits.Length == 0 ? 0 : int.Parse(digits.ToString(), System.Globalization.CultureInfo.InvariantCulture);
             var session = _session();
             Price = session != null ? session.SetNightlyPrice(Building, price) : Mogul.Simulation.Visitors.PriceBook.Clamp(price);
+            ShowFullHouse();
             if (digits.ToString() != text)
             {
                 PriceField.SetValueWithoutNotify(digits.Length == 0 ? string.Empty : Price.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
+        }
+
+        /// <summary>Shows price × beds in the full-house row; empty until the session and building stand.</summary>
+        private void ShowFullHouse()
+        {
+            if (FullHouseLabel == null)
+            {
+                return;
+            }
+
+            var session = _session();
+            FullHouseLabel.text = session != null && session.AccommodationExists(Building)
+                ? HudFormat.Taler((long)Price * Capacity(session))
+                : string.Empty;
         }
 
         private int Capacity(GameSession session) => session.GuestCapacityOf(Building);

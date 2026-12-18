@@ -1,0 +1,4 @@
+Amenity_PassOffice   footprint 10x8  x -5.00..+5.00 y(front -) -4.00..+4.00  fits  roof overhang 0.50 m  top 6.10 m  floor -0.25  tris LOD0 1280 (cap 136) / 2500  LOD1 496 / 750 (20%)  materials MogulBuildingRoof+MogulPalette  ok
+Amenity_Lockers      footprint 8x6  x -4.00..+4.00 y(front -) -3.00..+2.95  fits  roof overhang 0.50 m  top 5.20 m  floor -0.25  tris LOD0 1700 (cap 124) / 2500  LOD1 388 / 750 (16%)  materials MogulBuildingRoof+MogulPalette  ok
+Amenity_Toilets      footprint 6x4  x -3.00..+3.00 y(front -) -2.00..+1.95  fits  roof overhang 0.50 m  top 4.12 m  floor -0.25  tris LOD0 776 (cap 124) / 2500  LOD1 340 / 750 (14%)  materials MogulBuildingRoof+MogulPalette  ok
+ALL OK

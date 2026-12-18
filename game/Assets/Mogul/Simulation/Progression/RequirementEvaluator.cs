@@ -24,6 +24,9 @@ namespace Mogul.Simulation.Progression
         /// <summary>"current / target", e.g. "1 / 2".</summary>
         public string Text => $"{Current:N0} / {Target:N0}";
 
+        /// <summary>What is still missing, e.g. "1 more slope" or "reputation +9"; null when met (area-unlocks "Missing amount phrase").</summary>
+        public string Missing => Requirement.MissingPhrase(Current);
+
         public override string ToString() => $"{Requirement.Label} {Text}";
     }
 

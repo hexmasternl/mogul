@@ -6,7 +6,7 @@ namespace Mogul.UI.Hud
 {
     /// <summary>
     /// The HUD's overlay control (map-overlays spec "Overlays button", "One overlay at a time", "Legend"; design §5). An
-    /// Overlays button in the bottom-left slot, next to Main menu, unfolds a column of one button per available overlay
+    /// Overlays button in the bottom-left slot, unfolds a column of one button per available overlay
     /// above it; tapping one turns it on (the one that was on goes off), tapping the active one turns it off. Folding the
     /// column leaves the overlay on, and the Overlays button then shows its icon with a selected ring. While an overlay is
     /// on, a legend above the column lists its bands (swatch, icon, label with numbers) with collapse and close buttons.

@@ -64,7 +64,7 @@ namespace Mogul.Tests.Visitors
                 Morning(restored, world, d);
             }
 
-            var groups = restored.Registry.Groups.Where(g => g.StayStartDay > nov3 + 2).ToList();
+            var groups = restored.Registry.Groups.Where(g => g.StayStartDay > nov3 + 2 && g.Kind == VisitorKind.StayGuest).ToList();
             for (var d = nov3 + 3; d <= nov3 + 6; d++)
             {
                 Assert.AreEqual(1, groups.Count(g => g.StayStartDay == d), $"guaranteed on day {d - nov3 + 1}");

@@ -142,6 +142,51 @@ def paint(obj, swatch, faces=None):
                 uv[li].uv = (u, v)
 
 
+# Night lights (game-play-building-night-lights design D3): glazing carries a per-window seed in a second UV channel
+# (Unity UV2, TEXCOORD1) so the palette shader can find it. x is the seed in (0, 1], 0 on every other face; all panes
+# of one window share a seed because it is hashed from the pane's cell on a window-sized grid. Only the "glass"
+# swatch is glazing: "window" (gold) stays the colour of lamps, head lights and lit signs.
+GLAZING_SWATCHES = ("glass",)
+NIGHT_LIGHT_UV = "NightLight"
+WINDOW_CELL = (1.6, 1.6, 2.8)  # metres along X, Y (Blender ground plane) and Z (one storey)
+
+
+def window_seed(centre):
+    """The seed of the window around a glazing face centre: a hash of its grid cell, in (0, 1] on a 1/65536 grid."""
+    ix, iy, iz = (int((centre[i] // WINDOW_CELL[i])) for i in range(3))
+    h = ((ix * 73856093) ^ (iy * 19349663) ^ (iz * 83492791)) & 0xFFFFFFFF
+    h = (h * 2654435761) & 0xFFFFFFFF
+    h ^= h >> 16
+    return ((h % 65535) + 1) / 65536.0
+
+
+def tag_glazing(obj):
+    """Writes the night-light UV channel of a mesh object; returns the number of tagged glazing faces."""
+    mesh = obj.data
+    if not mesh.uv_layers:
+        return 0
+    active = mesh.uv_layers.active_index
+    base = mesh.uv_layers[0].data
+    layer = mesh.uv_layers.get(NIGHT_LIGHT_UV) or mesh.uv_layers.new(name=NIGHT_LIGHT_UV)
+    mesh.uv_layers.active_index = active
+    glazing = [swatch_uv(name) for name in GLAZING_SWATCHES]
+    tagged = 0
+    for poly in mesh.polygons:
+        u, v = base[poly.loop_indices[0]].uv
+        is_glass = any(abs(u - gu) < 1e-3 and abs(v - gv) < 1e-3 for gu, gv in glazing)
+        seed = window_seed(poly.center) if is_glass else 0.0
+        tagged += 1 if is_glass else 0
+        for li in poly.loop_indices:
+            layer.data[li].uv = (seed, 0.0)
+    return tagged
+
+
+def untag_glazing(obj):
+    layer = obj.data.uv_layers.get(NIGHT_LIGHT_UV)
+    if layer is not None:
+        obj.data.uv_layers.remove(layer)
+
+
 def triangles(obj):
     obj.data.calc_loop_triangles()
     return len(obj.data.loop_triangles)
@@ -157,6 +202,18 @@ def export_fbx(root_name, subfolder):
     folder = os.path.join(MODELS, subfolder)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, root_name + ".fbx")
+    meshes = [o for o in [root, *root.children_recursive] if o.type == "MESH"]
+    glazing = sum(tag_glazing(o) for o in meshes)
+    print(f"[mogul] {root_name}: {glazing} glazing faces tagged for night lights")
+    try:
+        _export(path)
+    finally:
+        for o in meshes:
+            untag_glazing(o)
+    return path
+
+
+def _export(path):
     bpy.ops.export_scene.fbx(
         filepath=path,
         use_selection=True,
@@ -172,4 +229,3 @@ def export_fbx(root_name, subfolder):
         path_mode="STRIP",
         embed_textures=False,
     )
-    return path

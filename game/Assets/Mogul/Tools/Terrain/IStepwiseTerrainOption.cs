@@ -7,18 +7,32 @@ namespace Mogul.Tools.Terrain
     /// <summary>An extra step-bar button of a stepwise option (Undo, Remove point, ...).</summary>
     public sealed class StepAction
     {
-        public StepAction(string id, string label, Func<bool> enabled, Action invoke)
+        public StepAction(string id, string label, Func<bool> enabled, Action invoke, Func<bool> visible = null, Func<string> labelOf = null)
         {
             Id = id;
             Label = label;
             Enabled = enabled;
             Invoke = invoke;
+            Visible = visible;
+            LabelOf = labelOf;
         }
 
         /// <summary>Element name suffix ("slope-undo").</summary>
         public string Id { get; }
 
         public string Label { get; }
+
+        /// <summary>Whether the button shows in the final step (null: always); hidden buttons take no room.</summary>
+        public Func<bool> Visible { get; }
+
+        /// <summary>The label as it stands ("Merge into Slope 3"); null: <see cref="Label"/>.</summary>
+        public Func<string> LabelOf { get; }
+
+        /// <summary>The label to show now.</summary>
+        public string CurrentLabel => LabelOf?.Invoke() ?? Label;
+
+        /// <summary>Whether the button shows now (in the final step).</summary>
+        public bool IsVisible => Visible?.Invoke() ?? true;
 
         public Func<bool> Enabled { get; }
 

@@ -140,7 +140,7 @@ The slope creator always shows **where the steepest section is** and what it wou
 
 ### Zones are piste
 
-- A built slope's start and end zones are **part of the piste**: they are drawn as prepared snow, their trees and rocks are cleared and their bumps smoothed, just like the strip, and that work is in the slope's price. Lift stations, towers and tow tracks inside a zone stay where they are, and the ground under them keeps its height.
+- A built slope's start and end zones are **part of the piste**: they are drawn as prepared snow in the terrain's own snow look (see "How a built slope looks" in §6), their trees and rocks are cleared and their bumps smoothed, just like the strip, and that work is in the slope's price. Lift stations, towers and tow tracks inside a zone stay where they are, and the ground under them keeps its height.
 - A **shared zone** is built and paid for once, by the first slope that uses it. A later slope joining it does not clear or smooth it again.
 - The ground in a zone never changes a slope's colour: the colour comes from the centre line between the zones.
 - Zones may overlap lift stations, towers, tow tracks, other zones and other slopes. They may not cover a building that is not part of a lift, or leave the play area.
@@ -155,11 +155,16 @@ The slope creator always shows **where the steepest section is** and what it wou
 
 ### Junctions
 
-Slopes can split and join along the way:
+Slopes can join along the way (**merging**, built in game-play-slope-merging). Branching off partway down is later.
 
-- When the player starts a slope on the path of an existing slope, a **junction zone** is created there. The new slope branches off.
-- When a slope ends on the path of another slope, it **joins** it at a junction zone.
-- In the network, junctions are nodes like any other zone. Visitors choose again at each junction ([simulator.md](simulator.md) §7).
+- **Merge candidate.** While drawing, a built slope is a merge candidate when the new slope ends in the same zone as that slope and the new centre line enters that slope's strip above its last end section. When several qualify, the strip the line enters first, from the top, wins. A slope that only overlaps near the bottom, or ends in a different zone, is no candidate.
+- **Merge into Slope N.** In step 3 the step bar then shows a **Merge into Slope 3** button (at least 44×44 px) and the preview marks the **merge point**, where the line first enters the host's strip, with a violet ring. A tap merges: the new slope ends at the merge point and its part below is dropped from the preview and the price. Undo takes the merge back.
+- **Junction zone.** The new slope's end zone becomes a **junction zone** on the host's centre line nearest the merge point, as wide as the host rounded up to 10 m (40–160 m). A second slope whose junction would fall inside an existing junction zone on the same host joins that zone. The junction zone belongs to its **host** at a fixed distance along the host's run; it is drawn and cleared like any zone but never changes the host's path, width, sections, lift clearance or colour. Ground already under built slopes and zones is not charged again.
+- **Way-on colour.** The way on from a junction is the host's run from the junction to its official end point, and on through the host's own junction when the host itself is merged. Its colour is the colour of its steepest segment. A merged slope skis as the **harder** of its own steepness colour and its way-on colour: a blue slope merged into a slope that is red below the junction becomes red ("Red (joins Slope 3; blue on its own)"), and the step bar asks first: "This slope will become red, because the slope it joins is red below the junction." with **Merge** and **Cancel**. A red slope merged into a blue way on stays red, with no question. Marker poles take the raised colour; groomer kinds follow the slope's own steepness colour.
+- **Separate slopes.** A merged slope and its host stay separate slopes, each with its own number, grooming, moguls and area; the host keeps its full length. The details panel says "Joins Slope 3" on the merged slope and "Joined by Slope 5, Slope 6" on the host.
+- **Skiing on.** A visitor at the end of a merged slope skis on along the host from the junction to the host's end zone, without gliding to a lift. Visitors only choose a merged slope when both it and the host's way on below the junction, in its current colour, are within their skill. Visitors on the host pass the junction without stopping ([simulator.md](simulator.md) §4).
+- **Demolition.** Demolishing a host leaves each slope merged into it ending in its zone, now an ordinary end zone: a dead end with its own steepness colour again. The host's demolition confirmation lists them: "Slope 5 will become a dead end". Demolishing a merged slope removes its junction zone when no other slope uses it; the cleared ground stays as it is.
+- **Saving.** Save format 43 stores each junction zone's host and distance along the host's run.
 
 The network checks ([simulator.md](simulator.md) §8) look at every zone. A zone with nothing leaving it is a dead end. A zone where all ways on are harder than the slope arriving there is a difficulty trap, for example a green slope ending in a junction with only a red way down.
 
@@ -271,7 +276,30 @@ Example costs:
 
 The winter surcharge rewards planning: heavy shaping is cheaper in the off-season ([seasons.md](seasons.md) §7).
 
+### Demolishing a slope
+
+Tapping a slope opens its details panel, which has a **Demolish** button (game-play-demolish-move-structures). The confirmation shows the slope's name and **no refund and no fee**: a slope's price went into clearing and earthworks, which stay done. It also warns about what the removal breaks: lifts left without a way down ("T-bar 1 has no way down"), slopes that can no longer be reached and the last loop of a lift and slope. After Confirm, no new skier enters the slope; the skiers already on it finish their run to the end zone, and then the slope and its zones (where no other slope uses them) are gone. The ground stays as it is: the cleared strip stays clear, smoothed ground stays smooth, and the freed ground can be built on straight away. Slopes cannot be moved; draw a new one instead.
+
 ## 6. Snow and slopes
+
+### How a built slope looks
+
+- A built slope's strip and its zones look like the **terrain's snow**: the same snow colour and shading (token `snow` in sunlight, turning towards token `sky` in shade and on north faces) and the same sun and ambient light. There is no fixed colour and nothing on the slope lights itself.
+- Slopes **darken with the time of day** exactly like the snow beside them. At night (sun more than 6° below the horizon) a slope is as dark as the terrain snow around it; lighting slopes for night skiing is a later research item.
+- A slope always shows **full snow cover**, also on valley ground where the terrain beside it shows snow in patches or bare ground.
+- Grooming still shows on the strip as corduroy, and moguls as bumps, on top of that snow look.
+- The draw and edit preview keeps its translucent planning look; only built slopes take the snow look.
+
+### Marker poles
+
+- Every built slope has **marker poles** in pairs, one just outside each edge of the strip (**1 m** out), about every **50 m** along the run from the official start point to the official end point. Every slope has at least one pair; a short run gets one pair in its middle.
+- Each pole is thin, about **2 m** tall and stands upright on the ground. It is topped with a **round marker** (about 0.6 m across) that shows the slope's **number** on both faces, the same number the game uses elsewhere ("Slope 3").
+- Pole and marker are in the slope's **difficulty colour** (green, blue, red or black) and are lit like the rest of the scene, so they darken at night.
+- **No poles stand in zones**: start and end zones, shared or not, have the snow look but no poles.
+- The poles stay current: they change colour when reshaped ground changes the slope's difficulty, stand on the new ground after a terrain edit, are drawn again when a game is loaded and go when the slope is removed (slope demolition calls the same remove path).
+- Poles are scenery: they never catch a click or tap (a tap on a pole acts on whatever is behind it) and they do not block building or visitors. The sizes are life-size and may be tuned after play-testing.
+
+### Snow base
 
 - A slope needs a minimum **snow base** to open. Smooth ground needs less snow than rough ground:
 
@@ -290,7 +318,7 @@ The winter surcharge rewards planning: heavy shaping is cheaper in the off-seaso
 
 - **Tap a slope** to open its details panel: name, groomed and effective colour, length, vertical drop, steepest section, width, snow base, surface, conditions score, grooming plan, skiers today, injuries this week, and the zones it connects. Buttons: edit, open or close, groom tonight, demolish.
 - **Tap a zone** to see every slope and lift that starts or ends there.
-- **Overlays** (game plan §14, [map-overlays spec](../openspec/specs/map-overlays/spec.md)): the **Overlays** button at the bottom left, next to Main menu, unfolds one button each for Steepness, Snow depth, Guest density, Queue times and Locked areas; one overlay is on at a time and a legend on the left lists its bands. **Steepness** tints the play area by the colour a slope there would get (green up to 12°, blue 12–20°, red 20–28°, black 28–38°, hatched over 38°), measured as the slope creator measures it. **Snow depth** shades the ground by the natural depth at its height and labels every slope with its snow base (thin-snow icon under 30 cm). **Guest density** shows where visitors are on the ground. Effective colours and per-slope crowding are later overlays.
+- **Overlays** (game plan §14, [map-overlays spec](../openspec/specs/map-overlays/spec.md)): the **Overlays** button at the bottom left unfolds one button each for Steepness, Snow depth, Guest density, Queue times and Locked areas; one overlay is on at a time and a legend on the left lists its bands. **Steepness** tints the play area by the colour a slope there would get (green up to 12°, blue 12–20°, red 20–28°, black 28–38°, hatched over 38°), measured as the slope creator measures it. **Snow depth** shades the ground by the natural depth at its height and labels every slope with its snow base (thin-snow icon under 30 cm). **Guest density** shows where visitors are on the ground. Effective colours and per-slope crowding are later overlays.
 - The **steepness overlay** turns on automatically while the slope creator is open, so the player can see where each colour is possible; when drawing ends, the overlay that was on before comes back.
 
 ## 8. Scope
@@ -304,9 +332,10 @@ The first playable version (game plan §15) needs:
   - The live cost preview, paid on Confirm.
   - Segment colours with the steepest section deciding the slope's colour.
   - Shared zones connecting to lift stations and queues.
+  - Merging a slope into a built slope that ends in the same zone, at a junction zone on that slope (§4, "Junctions").
 - **Later:**
   - Regrading and auto-shape with a target colour.
-  - Crossings, junctions in the middle of slopes, tree islands.
+  - Crossings, branching off partway down a slope, merging into a slope that ends elsewhere, tree islands.
   - The winter surcharge.
   - Editing existing slopes.
   - Width handles along the slope, redo, and construction time.

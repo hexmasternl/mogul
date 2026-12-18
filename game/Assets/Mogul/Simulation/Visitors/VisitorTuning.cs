@@ -24,8 +24,11 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Day-visitor weekday factors, Sunday first (System.DayOfWeek order): Mon–Fri 1.0, Sat 2.0, Sun 1.8.</summary>
         public float[] WeekdayFactors;
 
-        /// <summary>Weights of group sizes 1, 2, 3 and 4 (%).</summary>
+        /// <summary>Weights of stay guest group sizes 1, 2, 3 and 4 (%).</summary>
         public float[] GroupSizeWeights;
+
+        /// <summary>Weights of day visitor group sizes 1 to 8 (game-play-main-road-cars design D5; the balance file's visitors.dayGroupSizeWeights wins).</summary>
+        public float[] DayGroupSizeWeights;
 
         /// <summary>Stay length: StayMinDays + round(StaySpanDays × Beta(a, b)).</summary>
         public int StayMinDays;
@@ -44,9 +47,14 @@ namespace Mogul.Simulation.Visitors
 
         public float DayArrivalToHour;
 
-        public float DayLeaveFromHour;
-
+        /// <summary>
+        /// Day visitors leave between the lifts' closing hour (<see cref="LiftHours"/>) and this hour (19:00;
+        /// game-play-lift-opening-hours).
+        /// </summary>
         public float DayLeaveToHour;
+
+        /// <summary>The day visitors' earliest leaving hour: the lifts' closing hour.</summary>
+        public float DayLeaveFromHour => LiftHours != null ? LiftHours.CloseHour : 17.5f;
 
         /// <summary>
         /// For this many generation days from the opening day, a run that created no stay-guest group draws one more
@@ -59,16 +67,16 @@ namespace Mogul.Simulation.Visitors
 
         // --- the day ---------------------------------------------------------------------------------------------
 
-        /// <summary>When lifts take riders (seasons.md §5: 08:30).</summary>
-        public float LiftOpenHour;
+        /// <summary>
+        /// The lifts' shared opening hours (game-play-lift-opening-hours design D1): early queueing 08:00, opening
+        /// 08:30, closing 17:30. From closing nobody joins a queue and everyone heads home.
+        /// </summary>
+        public LiftHours LiftHours = LiftHours.CreateDefault();
 
-        /// <summary>Stay guests go out at start times spread from lift opening to this hour.</summary>
+        /// <summary>Stay guests go out at start times spread from early queueing to this hour.</summary>
         public float GoOutLatestHour;
 
-        /// <summary>From this hour nobody joins a queue and everyone heads home (and lifts stop taking new riders).</summary>
-        public float HomewardHour;
-
-        /// <summary>Stay guests arriving at or after this hour stay in on their arrival day.</summary>
+        /// <summary>Stay guests arriving at or after this hour stay in on their arrival day (its own 16:00, not the closing hour).</summary>
         public float LateArrivalHour;
 
         /// <summary>Visitors still stuck at this hour are moved home.</summary>
@@ -167,6 +175,38 @@ namespace Mogul.Simulation.Visitors
         public float StuckMood = 15f;
         public float LiftStoppedMood = 6f;
         public float VenueMood = 5f;
+
+        // --- food and drink (game-play-food-drink-catalogue-expansion design §4–§6) ----------------------------------
+
+        /// <summary>Walking reach to a venue (straight line, metres) and the reach that counts bars for the evening plan.</summary>
+        public float VenueReachM = 600f;
+
+        /// <summary>Extra evening chance per valley bar or dancing in reach, and the chance's cap.</summary>
+        public float EveningChancePerBar = 0.05f;
+        public float EveningChanceMax = 0.85f;
+
+        /// <summary>The planned stops' upper bound grows by one per two bars in reach, at most by this.</summary>
+        public int EveningExtraStopsMax = 2;
+
+        /// <summary>A day group's venue stop: base chance, extra per valley venue in reach of its lot, cap, and minutes inside.</summary>
+        public float DayStopChance = 0.3f;
+        public float DayStopChancePerVenue = 0.05f;
+        public float DayStopChanceMax = 0.6f;
+        public float DayStopMinMinutes = 45f;
+        public float DayStopMaxMinutes = 90f;
+
+        /// <summary>The mountain lunch stop: chance when passing a venue, reach from the slope, minutes inside.</summary>
+        public float LunchChance = 0.35f;
+        public float LunchReachM = 30f;
+        public float LunchMinMinutes = 30f;
+        public float LunchMaxMinutes = 60f;
+
+        /// <summary>A slopeside party: chance to stop when passing, and the shortest stay.</summary>
+        public float PartyChance = 0.35f;
+        public float PartyMinMinutes = 45f;
+
+        /// <summary>The most a guest spends on one venue visit, by budget (Economy, Standard, Premium, Luxury).</summary>
+        public long[] VenueSpendCap = { 30, 60, 120, 250 };
         public float ArrivalMood = 3f;
 
         // --- lessons (game-play-ski-school-lessons design §2–§6) ---------------------------------------------------
@@ -244,26 +284,25 @@ namespace Mogul.Simulation.Visitors
         public static VisitorTuning CreateDefault() => new VisitorTuning
         {
             GenerateHour = 6f,
-            ArrivalShare = 0.12f,
+            ArrivalShare = 0.24f, // doubled (#132): early resorts drew too few visitors to cover upkeep
             SaturdayStayFactor = 2.5f,
             WeekdayFactors = new[] { 1.8f, 1f, 1f, 1f, 1f, 1f, 2f },
             GroupSizeWeights = new[] { 15f, 35f, 20f, 30f },
+            DayGroupSizeWeights = new[] { 15f, 35f, 20f, 30f, 4f, 3f, 2f, 1f },
             StayMinDays = 3,
             StaySpanDays = 11,
             StayArrivalFromHour = 10f,
             StayArrivalToHour = 20f,
-            Catchment = 300f,
+            Catchment = 600f, // doubled (#132)
             DayArrivalFromHour = 8f,
             DayArrivalToHour = 10f,
-            DayLeaveFromHour = 16f,
-            DayLeaveToHour = 18f,
+            DayLeaveToHour = 19f,
             GuaranteeDays = 7,
             NewResortBoostStart = 3f,
-            LiftOpenHour = 8.5f,
+            LiftHours = LiftHours.CreateDefault(),
             GoOutLatestHour = 11f,
-            HomewardHour = 16f,
             LateArrivalHour = 16f,
-            StuckReturnHour = 18f,
+            StuckReturnHour = 19f,
             NightHour = 21f,
             DepartureHour = 7f,
             EveningVenueChance = 0.6f,
@@ -295,7 +334,9 @@ namespace Mogul.Simulation.Visitors
             var copy = (VisitorTuning)MemberwiseClone();
             copy.WeekdayFactors = (float[])WeekdayFactors?.Clone();
             copy.GroupSizeWeights = (float[])GroupSizeWeights?.Clone();
+            copy.DayGroupSizeWeights = (float[])DayGroupSizeWeights?.Clone();
             copy.SkiSpeeds = (float[])SkiSpeeds?.Clone();
+            copy.LiftHours = LiftHours?.Clone() ?? LiftHours.CreateDefault();
             return copy;
         }
 

@@ -10,6 +10,24 @@ namespace Mogul.Simulation.Terrain.Generation
     {
         public static GeneratedMap Generate(BaseMapSettings settings, Action<string, float> progress = null)
         {
+            var map = GenerateLandform(settings, progress);
+            Step(progress, "Carving the easy corridor", 0.65f, () => LandformPasses.EasyCorridor(map));
+            Step(progress, "Building the service road", 0.8f, () => CoverPasses.ServiceRoad(map));
+            Step(progress, "Placing shacks and paths", 0.85f, () => CoverPasses.ShacksAndPaths(map));
+            Step(progress, "Measuring steepness", 0.88f, () => SurfacePasses.SteepnessGrid(map));
+            Step(progress, "Painting the ground layers", 0.9f, () => SurfacePasses.Splat(map));
+            Step(progress, "Planting the forest", 0.93f, () => ObjectPasses.Trees(map));
+            Step(progress, "Scattering rocks", 0.97f, () => ObjectPasses.Rocks(map));
+            progress?.Invoke("Done", 1f);
+            return map;
+        }
+
+        /// <summary>
+        /// The landform passes only, up to and including the foot reshaping: the ground before the corridor, the
+        /// roads and the cover are planned on it. Used by tests that compare the ground with and without a pass.
+        /// </summary>
+        public static GeneratedMap GenerateLandform(BaseMapSettings settings, Action<string, float> progress = null)
+        {
             if (settings == null)
             {
                 throw new ArgumentNullException(nameof(settings));
@@ -24,14 +42,7 @@ namespace Mogul.Simulation.Terrain.Generation
             Step(progress, "Settling slopes", 0.35f, () => LandformPasses.ThermalErosion(map));
             Step(progress, "Setting the summit", 0.55f, () => LandformPasses.NormaliseSummit(map));
             Step(progress, "Levelling the valley and apron", 0.6f, () => LandformPasses.ValleyAndApron(map));
-            Step(progress, "Carving the easy corridor", 0.65f, () => LandformPasses.EasyCorridor(map));
-            Step(progress, "Building the service road", 0.8f, () => CoverPasses.ServiceRoad(map));
-            Step(progress, "Placing shacks and paths", 0.85f, () => CoverPasses.ShacksAndPaths(map));
-            Step(progress, "Measuring steepness", 0.88f, () => SurfacePasses.SteepnessGrid(map));
-            Step(progress, "Painting the ground layers", 0.9f, () => SurfacePasses.Splat(map));
-            Step(progress, "Planting the forest", 0.93f, () => ObjectPasses.Trees(map));
-            Step(progress, "Scattering rocks", 0.97f, () => ObjectPasses.Rocks(map));
-            progress?.Invoke("Done", 1f);
+            Step(progress, "Reshaping the foot of the mountain", 0.62f, () => LandformPasses.MountainFoot(map));
             return map;
         }
 

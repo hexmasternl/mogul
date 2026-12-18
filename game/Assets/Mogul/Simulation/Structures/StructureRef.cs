@@ -21,6 +21,12 @@ namespace Mogul.Simulation.Structures
 
         /// <summary>A lift pass office, locker room or toilet block (game-play-guest-amenities design §1).</summary>
         Amenity,
+
+        /// <summary>A parking lot: its parking fee income (game-play-parking-lot-upgrade D7). Appended, so saved kinds keep their values.</summary>
+        ParkingLot,
+
+        /// <summary>A built slope (game-play-demolish-move-structures design §1). Appended, so saved kinds keep their values.</summary>
+        Slope,
     }
 
     /// <summary>One built structure: its kind and its id in that kind's registry (lift ids are shared by every lift kind).</summary>

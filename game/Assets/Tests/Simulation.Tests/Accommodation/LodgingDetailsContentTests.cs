@@ -58,9 +58,9 @@ namespace Mogul.Tests.Accommodation
             Assert.AreEqual("8 guests", content.CapacityLabel.text);
             Assert.AreEqual("0 · " + AccommodationDetailsContent.NoGuestsYet, content.OccupationLabel.text);
             Assert.AreEqual("2 stars", content.StarsLabel.text);
-            Assert.AreEqual("Tl 50 per guest", content.NightlyValueLabel.text);
+            Assert.AreEqual("Tl 55 per guest", content.NightlyValueLabel.text);
             Assert.AreEqual("premium, luxury", content.SuitsLabel.text);
-            Assert.AreEqual(50, content.Price);
+            Assert.AreEqual(55, content.Price);
         }
 
         [Test]
@@ -141,6 +141,27 @@ namespace Mogul.Tests.Accommodation
             Assert.AreEqual("economy, standard", AccommodationDetailsContent.BudgetsText(LodgingCatalogue.GuesthouseBudgets));
             Assert.AreEqual("premium, luxury", AccommodationDetailsContent.BudgetsText(LodgingCatalogue.ChaletBudgets));
             Assert.AreEqual("Highest for this building", AccommodationDetailsContent.NextStarText(StarRating.For(LodgingType.Hostel, 4, 4)));
+        }
+
+        // game-economy-accommodation-income 4.2: accommodation-pricing "Per guest and full house".
+        [Test]
+        public void SmallChaletAt40_ShowsTl240ForAFullNight_PerGuestLabelled()
+        {
+            var session = OptionTestWorld.Session();
+            var chalet = OptionTestWorld.Lodging(session, LodgingType.Chalet, LodgingSize.Small);
+            var content = Open(session, chalet);
+
+            Assert.AreEqual("6 guests", content.CapacityLabel.text);
+            Assert.AreEqual(40, content.Price);
+            Assert.AreEqual("Tl 240", content.FullHouseLabel.text);
+            Assert.IsTrue(content.Root.Query<Label>().ToList().Any(l => l.text == "Nightly price per guest"), "the price row says per guest");
+            Assert.IsTrue(content.Root.Query<Label>().ToList().Any(l => l.text == "Full house per night"));
+            Assert.AreEqual("Tl 40 per guest", content.NightlyValueLabel.text);
+
+            content.SetPrice(41);
+            Assert.AreEqual("Tl 246", content.FullHouseLabel.text, "follows the price at once");
+            Assert.GreaterOrEqual(content.PricePlus.style.minWidth.value.value, 44f);
+            Assert.GreaterOrEqual(content.PricePlus.style.minHeight.value.value, 44f);
         }
     }
 }

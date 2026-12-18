@@ -104,14 +104,14 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void At16_AVisitorAtTheTopWithOnlyABlackSlope_RidesDownAndWalksHome()
+        public void AtClosing_AVisitorAtTheTopWithOnlyABlackSlope_RidesDownAndWalksHome()
         {
             var net = TopOnly(PisteColour.Black);
             var (system, world) = World(net);
             var v = Guest(system, world, VisitorSkill.Intermediate);
-            system.DropAt(world, v.Id, net.Zone(1), At(16.0));
+            system.DropAt(world, v.Id, net.Zone(1), At(17.5));
             var rodeDown = false;
-            Run(system, world, At(16.0), At(18.0), 5, _ => rodeDown |= v.State == VisitorState.Riding && v.LiftId == Down(false));
+            Run(system, world, At(17.5), At(19.5), 5,_ => rodeDown |= v.State == VisitorState.Riding && v.LiftId == Down(false));
 
             Assert.IsTrue(rodeDown, "down with the gondola");
             Assert.AreEqual(VisitorState.InAccommodation, v.State, "and home");
@@ -137,8 +137,8 @@ namespace Mogul.Tests.Visitors
             var top = net.LiftExit(Up(false));
             var (system, world) = World(net);
             var v = Guest(system, world, VisitorSkill.Beginner);
-            system.DropAt(world, v.Id, top, At(16.5));
-            Run(system, world, At(16.5), At(18.0), 5);
+            system.DropAt(world, v.Id, top, At(17.5));
+            Run(system, world, At(17.5), At(19.0), 5);
 
             Assert.AreEqual(VisitorState.InAccommodation, v.State);
         }
@@ -217,6 +217,7 @@ namespace Mogul.Tests.Visitors
         {
             var session = MaintenanceTestWorld.Session();
             session.Maintenance.BreakdownScale = 0;
+            session.Calendar.Set(At(10.0)); // inside the lift hours (game-play-lift-opening-hours)
             var gondola = GondolaMaintenanceTests.Gondola(session, new float2(800f, 400f));
             var net = session.VisitorWorld.Network;
             var up = GondolaLegs.Id(gondola.Id, 0, 1);

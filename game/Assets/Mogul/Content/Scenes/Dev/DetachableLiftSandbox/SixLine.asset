@@ -13,37 +13,31 @@ MonoBehaviour:
   m_Name: SixLine
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.Detachable.DetachableLiftLineAsset
   _typeId: lift.detachable.six
-  _base: {x: 400, y: 240}
-  _top: {x: 1443.0345, y: 1317.9977}
+  _base: {x: 920, y: 280}
+  _top: {x: 789.7169, y: 1673.9248}
   _towers:
   - DistanceAlong: 32
     Height: 8
     Compression: 0
-  - DistanceAlong: 191.55556
+  - DistanceAlong: 222.85715
     Height: 8
     Compression: 0
-  - DistanceAlong: 351.1111
+  - DistanceAlong: 413.7143
     Height: 8
     Compression: 0
-  - DistanceAlong: 510.66666
-    Height: 8
-    Compression: 0
-  - DistanceAlong: 670.2222
-    Height: 8
-    Compression: 0
-  - DistanceAlong: 829.7778
-    Height: 8
-    Compression: 0
-  - DistanceAlong: 989.3333
+  - DistanceAlong: 604.5714
     Height: 8
     Compression: 1
-  - DistanceAlong: 1148.8889
-    Height: 8
+  - DistanceAlong: 795.4286
+    Height: 11
     Compression: 0
-  - DistanceAlong: 1308.4445
-    Height: 13
+  - DistanceAlong: 986.2857
+    Height: 11
     Compression: 0
-  - DistanceAlong: 1468
-    Height: 13
+  - DistanceAlong: 1177.1428
+    Height: 16
+    Compression: 0
+  - DistanceAlong: 1368
+    Height: 16
     Compression: 0
   _covered: 1

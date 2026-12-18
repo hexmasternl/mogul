@@ -41,6 +41,31 @@ namespace Mogul.Tests.Grooming
         }
 
         [Test]
+        public void SharedSlope_EachGroomerDrivesItsOwnLane()
+        {
+            // game-play-grooming-order task 4.3: a 60 m wide slope shared by 2 groomers.
+            var session = NightRunStepTests.Resort(1, out var slopes);
+            var slope = slopes[0];
+            var net = session.SlopeNetwork;
+            var centre = slope.Profile.PointAt(slope.Length * 0.5f);
+            var run = SharedSlopeTests.SharedRun(slope.Id, slope.Profile.PointAt(0f), slope.Profile.PointAt(slope.Length));
+            var a = run.Routes[0].Legs[0];
+            var b = run.Routes[1].Legs[0];
+
+            var pa = GroomerReplay.PositionAt(run.Routes[0], (a.ArriveSeconds + a.GroomEndSeconds) * 0.5, net);
+            var pb = GroomerReplay.PositionAt(run.Routes[1], (b.ArriveSeconds + b.GroomEndSeconds) * 0.5, net);
+
+            Assert.That(math.distance(pa, centre), Is.EqualTo(15f).Within(0.5f), "lane 0 is 15 m off the centre line");
+            Assert.That(math.distance(pb, centre), Is.EqualTo(15f).Within(0.5f), "lane 1 is 15 m off the centre line");
+            Assert.That(math.distance(pa, pb), Is.EqualTo(30f).Within(0.5f), "on either side, side by side");
+            Assert.That(math.distance(GroomerReplay.PositionAt(run.Routes[0], a.ArriveSeconds - 0.001, net), GroomerReplay.AlongLane(a, 0f, net)),
+                Is.LessThan(0.5f), "the drive ends at the lane's start");
+
+            var aloneLeg = new GroomingLeg(slope.Id, 0, float2.zero, 0, 1, float2.zero, float2.zero);
+            Assert.That(math.distance(GroomerReplay.AlongLane(aloneLeg, 0.5f, net), centre), Is.LessThan(0.01f), "alone: on the centre line");
+        }
+
+        [Test]
         public void IdleGroomer_StaysParkedAllNight()
         {
             var session = NightRunStepTests.Resort(1, out _);

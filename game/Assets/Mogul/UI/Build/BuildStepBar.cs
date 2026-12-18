@@ -201,6 +201,8 @@ namespace Mogul.UI.Build
                     return "earthworks";
                 case QuotePartKind.Slope:
                     return "slope";
+                case QuotePartKind.Move:
+                    return "move";
                 case QuotePartKind.TerrainWork:
                     return "terrain work";
                 default:

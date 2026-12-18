@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Mogul.Tests
 {
-    /// <summary>When saving happens (game-save-game task 3.3, design §7): Main menu, quitting and the autosave.</summary>
+    /// <summary>When saving happens (game-save-game task 3.3, design §7): Home ▸ Main menu (game-ui-hud-updates), quitting and the autosave.</summary>
     public sealed class SaveTriggerTests : SaveFixture
     {
         [UnityTest]
@@ -20,12 +20,13 @@ namespace Mogul.Tests
             var file = MainFile;
             Assert.IsFalse(File.Exists(file));
 
-            Click(GameUi.MainMenuButton, touch);
+            yield return ClickMainMenu(touch);
             Assert.IsTrue(GameUi.IsLeaving);
             if (Service.IsSaving)
             {
-                Assert.AreEqual(SavedTexts.Saving, GameUi.MainMenuButton.text, "the button says Saving…");
-                Assert.IsFalse(GameUi.MainMenuButton.enabledInHierarchy, "and cannot be pressed again");
+                Assert.AreEqual(SavedTexts.Saving, GameUi.Message.PrimaryButton.text, "the dialog says Saving…");
+                Assert.IsFalse(GameUi.Message.PrimaryButton.enabledInHierarchy, "and cannot be pressed again");
+                Assert.IsFalse(GameUi.HomeButton.enabledInHierarchy, "nor can Home");
             }
 
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "the main menu", 1200);
@@ -52,11 +53,11 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             Service.Directory = UnwritableFolder();
-            Click(GameUi.MainMenuButton);
-            yield return WaitSeconds(() => GameUi.Message.IsOpen, "the Leave without saving? question");
+            yield return ClickMainMenu();
+            yield return WaitSeconds(() => GameUi.Message.IsOpen && !GameUi.Message.IsBusy, "the Leave without saving? question");
             Assert.AreEqual(SavedTexts.LeaveWithoutSavingTitle, GameUi.Message.Title.text);
             Assert.AreEqual(SavedTexts.LeaveAnyway, GameUi.Message.PrimaryButton.text);
-            Assert.IsTrue(GameUi.MainMenuButton.enabledInHierarchy, "the HUD works again");
+            Assert.IsTrue(GameUi.HomeButton.enabledInHierarchy, "the HUD works again");
 
             yield return null;
             Click(GameUi.Message.SecondaryButton); // Stay

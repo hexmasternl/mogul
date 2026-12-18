@@ -112,6 +112,12 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Raised with the lift id when a visitor boards a lift (finance records: rides per lift).</summary>
         public event Action<int> LiftRide;
 
+        /// <summary>Raised with the lift id and the seconds waited in its queue when a visitor boards (statistics: boardings and waits).</summary>
+        public event Action<int, double> LiftBoardedAfter;
+
+        /// <summary>Raised with the slope id when a visitor reaches the end of a slope while skiing it (statistics: runs per slope).</summary>
+        public event Action<int> SlopeRunFinished;
+
         /// <summary>Told the id of every visitor who finishes a run down a slope (game-play-game-speeds 4.1: runs per visitor).</summary>
         public event Action<int> RunFinished;
 
@@ -160,6 +166,7 @@ namespace Mogul.Simulation.Visitors
             CheckOpening(world, before);
             FireFixedTimes(world, before, now);
             UpdateGroups(world, now);
+            StepVenues(world, now);
             Move(world, now, motionSeconds);
             StepRentals(world, before, now);
             StepPasses(world, before, now);
@@ -193,10 +200,10 @@ namespace Mogul.Simulation.Visitors
 
                 Add(Tuning.GenerateHour, 0);
                 Add(Tuning.DepartureHour, 1);
-                Add(Tuning.HomewardHour, 2);
+                Add(Tuning.LiftHours.CloseHour, 2);
                 Add(Tuning.StuckReturnHour, 3);
                 Add(Tuning.NightHour, 4);
-                Add(Tuning.LiftOpenHour, 5);
+                Add(Tuning.LiftHours.OpenHour, 5);
             }
 
             events.Sort((a, b) => a.Time != b.Time ? a.Time.CompareTo(b.Time) : a.Kind.CompareTo(b.Kind));
@@ -221,6 +228,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     default:
                         QueueStats.OpenLifts();
+                        CountWaitsFromOpening(); // waiting before opening does not count (lift-queues, visitor-mood)
                         break;
                 }
             }
@@ -235,6 +243,11 @@ namespace Mogul.Simulation.Visitors
         }
 
         private long NextNotificationId() => _nextNotificationId++;
+
+        /// <summary>Raises a notification for another part of the simulation through this feed (game-play-parking-roads-shuttle 7.2).</summary>
+        internal void RaiseFor(NotificationSeverity severity, string title, string message, double time, Unity.Mathematics.float2? at,
+            string actionLabel = null, string actionId = null) =>
+            Raise(new Notification(NextNotificationId(), severity, title, message, time, at, actionLabel, actionId));
 
         internal long NotificationCounter
         {
@@ -334,7 +347,7 @@ namespace Mogul.Simulation.Visitors
         private void Pay(IVisitorWorld world, VisitorGroup group, long now)
         {
             Income.StartDay(DayOf(now));
-            var prices = world.PassPrices ?? new[] { 45, 120, 190, 250 };
+            var prices = world.PassPricesOn(GameCalendar.LocalDateTimeAt(now).Date) ?? new[] { 45, 120, 190, 250 };
             if (group.Kind == VisitorKind.StayGuest)
             {
                 var stay = (long)group.NightlyPriceTaler * group.Members.Count * group.StayDays;
@@ -358,10 +371,16 @@ namespace Mogul.Simulation.Visitors
             foreach (var id in group.Members)
             {
                 var v = Registry.Find(id);
+                if (v.IsSeasonHolder)
+                {
+                    continue; // a season-pass holder buys nothing (game-play-lift-pass-types-periods design §4)
+                }
+
                 v.PassUntilDay = group.Kind == VisitorKind.StayGuest ? group.StayStartDay + group.StayDays - 1 : group.StayStartDay;
                 var (passes, total) = group.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(group.StayDays, prices) : (new[] { 1 }, (long)prices[0]);
                 v.Passes = passes;
                 v.PassesPaidTaler = total;
+                CountPasses(passes, now);
                 Spend(v, total);
                 if (total > 0)
                 {
@@ -402,9 +421,15 @@ namespace Mogul.Simulation.Visitors
             };
         }
 
-        private int GroupSize(ref Unity.Mathematics.Random random)
+        private int GroupSize(ref Unity.Mathematics.Random random) =>
+            DrawSize(Tuning.GroupSizeWeights ?? new[] { 15f, 35f, 20f, 30f }, ref random);
+
+        /// <summary>A day visitor group's size, 1 to 8 (game-play-main-road-cars design D5).</summary>
+        private int DayGroupSize(ref Unity.Mathematics.Random random) =>
+            DrawSize(Money?.DayGroupSizeWeights ?? Tuning.DayGroupSizeWeights ?? new[] { 15f, 35f, 20f, 30f, 4f, 3f, 2f, 1f }, ref random);
+
+        private static int DrawSize(float[] w, ref Unity.Mathematics.Random random)
         {
-            var w = Tuning.GroupSizeWeights ?? new[] { 15f, 35f, 20f, 30f };
             var total = 0f;
             foreach (var x in w)
             {

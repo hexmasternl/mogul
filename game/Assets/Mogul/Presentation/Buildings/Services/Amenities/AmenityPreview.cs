@@ -56,15 +56,15 @@ namespace Mogul.Presentation.Buildings.Services
             }
         }
 
-        /// <summary>A hidden preview of <paramref name="designId"/>; <paramref name="marker"/> (may be null) draws the tree rings.</summary>
-        public static AmenityPreview Create(Transform parent, string designId, Material marker)
+        /// <summary>A hidden preview of <paramref name="designId"/>; <paramref name="marker"/> (may be null) draws the tree rings; with <paramref name="prefabs"/> it shows the model.</summary>
+        public static AmenityPreview Create(Transform parent, string designId, Material marker, AmenityPrefabSet prefabs = null)
         {
             var go = new GameObject("Amenity preview");
             go.SetActive(false);
             go.transform.SetParent(parent, false);
             var preview = go.AddComponent<AmenityPreview>();
             preview._marker = marker;
-            preview.View = AmenityView.Create(go.transform, designId, preview: true);
+            preview.View = AmenityView.Create(go.transform, designId, prefabs, preview: true);
             foreach (var renderer in preview.View.Renderers)
             {
                 renderer.shadowCastingMode = ShadowCastingMode.Off;

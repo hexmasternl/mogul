@@ -25,6 +25,27 @@ namespace Mogul.Tests.Economy
             Assert.AreEqual("Land & permits", FinanceCategories.DisplayName(FinanceCategory.LandAndPermits));
         }
 
+        /// <summary>finance-records "Every category is classified" (game-play-bank-loans 1.1).</summary>
+        [Test]
+        public void EveryCategory_IsExactlyOneOfIncomeExpenseOrFinancing()
+        {
+            foreach (var c in FinanceCategories.All)
+            {
+                var kinds = (FinanceCategories.IsIncome(c) ? 1 : 0) + (FinanceCategories.IsExpense(c) ? 1 : 0) + (FinanceCategories.IsFinancing(c) ? 1 : 0);
+                Assert.AreEqual(1, kinds, c.ToString());
+                Assert.IsFalse(string.IsNullOrEmpty(FinanceCategories.DisplayName(c)), c.ToString());
+            }
+
+            Assert.AreEqual(FinanceCategoryKind.Income, FinanceCategories.KindOf(FinanceCategory.LiftPasses));
+            Assert.AreEqual(FinanceCategoryKind.Expense, FinanceCategories.KindOf(FinanceCategory.Construction));
+            Assert.AreEqual(FinanceCategoryKind.Expense, FinanceCategories.KindOf(FinanceCategory.Loans));
+            Assert.AreEqual(FinanceCategoryKind.Financing, FinanceCategories.KindOf(FinanceCategory.LoanReceived));
+            Assert.AreEqual(FinanceCategoryKind.Financing, FinanceCategories.KindOf(FinanceCategory.LoanRepaid));
+            Assert.AreEqual(14, (int)FinanceCategory.LoanReceived);
+            Assert.AreEqual(15, (int)FinanceCategory.LoanRepaid);
+            Assert.AreEqual("Loan received", FinanceCategories.DisplayName(FinanceCategory.LoanReceived));
+        }
+
         [Test]
         public void Book_RaisesBookedWithCategoryAndSignedAmount()
         {

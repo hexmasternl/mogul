@@ -6,8 +6,9 @@ namespace Mogul.Simulation.Grooming
     /// <summary>
     /// Where a groomer is at a moment of its night run (groomer-visuals "Groomers drive their night run"): straight from
     /// its forecourt spot to the slope's start zone, along the slope's centre line to its end zone, on to the next slope
-    /// and straight back home. Pure: positions follow only from the planned legs and the time, so drawing can
-    /// interpolate between simulation steps.
+    /// and straight back home. A groomer sharing a slope drives the centre of its own lane, parallel to the centre line
+    /// (game-play-grooming-order design D6). Pure: positions follow only from the planned legs and the time, so drawing
+    /// can interpolate between simulation steps.
     /// </summary>
     public static class GroomerReplay
     {
@@ -40,23 +41,58 @@ namespace Mogul.Simulation.Grooming
                 return route.Groomer.Home;
             }
 
-            foreach (var leg in route.Legs)
+            for (var i = 0; i < route.Legs.Count; i++)
             {
+                var leg = route.Legs[i];
                 if (seconds < leg.ArriveSeconds)
                 {
-                    return Lerp(leg.From, leg.Start, leg.DepartSeconds, leg.ArriveSeconds, seconds);
+                    var from = i > 0 && route.Legs[i - 1].Shared ? AlongLane(route.Legs[i - 1], 1f, network) : leg.From;
+                    var to = leg.Shared ? AlongLane(leg, 0f, network) : leg.Start;
+                    return Lerp(from, to, leg.DepartSeconds, leg.ArriveSeconds, seconds);
                 }
 
                 if (seconds < leg.GroomEndSeconds)
                 {
-                    var slope = network?.FindSlope(leg.SlopeId);
-                    var f = Fraction(leg.ArriveSeconds, leg.GroomEndSeconds, seconds);
-                    return slope != null ? slope.Profile.PointAt(f * slope.Length) : math.lerp(leg.Start, leg.End, f);
+                    return AlongLane(leg, Fraction(leg.ArriveSeconds, leg.GroomEndSeconds, seconds), network);
                 }
             }
 
             var last = route.Legs[route.Legs.Count - 1];
-            return Lerp(last.End, route.Groomer.Home, route.ReturnStartSeconds, route.HomeAtSeconds, seconds);
+            var lastEnd = last.Shared ? AlongLane(last, 1f, network) : last.End;
+            return Lerp(lastEnd, route.Groomer.Home, route.ReturnStartSeconds, route.HomeAtSeconds, seconds);
+        }
+
+        /// <summary>
+        /// The point a fraction <paramref name="f"/> along the leg's lane: on the centre line when alone, else offset to
+        /// the right of the direction of travel by ((lane + 0.5) / laneCount − 0.5) × the slope's width.
+        /// </summary>
+        public static float2 AlongLane(GroomingLeg leg, float f, SlopeNetwork network)
+        {
+            var slope = network?.FindSlope(leg.SlopeId);
+            float2 centre, ahead;
+            if (slope != null)
+            {
+                var s = f * slope.Length;
+                centre = slope.Profile.PointAt(s);
+                var a = slope.Profile.PointAt(math.min(slope.Length, s + 1f));
+                var b = slope.Profile.PointAt(math.max(0f, s - 1f));
+                ahead = a - b;
+            }
+            else
+            {
+                centre = math.lerp(leg.Start, leg.End, f);
+                ahead = leg.End - leg.Start;
+            }
+
+            if (!leg.Shared || math.lengthsq(ahead) < 1e-8f)
+            {
+                return centre;
+            }
+
+            var width = slope?.Width ?? 0f;
+            var offset = ((leg.Lane + 0.5f) / leg.LaneCount - 0.5f) * width;
+            var dir = math.normalize(ahead);
+            return centre + new float2(dir.y, -dir.x) * offset;
         }
 
         private static float2 Lerp(float2 a, float2 b, double from, double to, double t) => math.lerp(a, b, Fraction(from, to, t));

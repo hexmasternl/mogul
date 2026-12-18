@@ -85,6 +85,8 @@ namespace Mogul.Presentation.Buildings
             var view = Instantiate(prefab, transform);
             view.name = $"Apartment {apartment.Id} ({apartment.DesignId})";
             view.PlaceAt(apartment.Centre, apartment.YawDegrees, apartment.FloorAltitude, apartment.Poles);
+            view.SetNightLights(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation,
+                Lighting.NightLightRenderers.ApartmentFamily, apartment.Id));
             AddPicks(view.transform, apartment);
             _views.Add(view);
         }

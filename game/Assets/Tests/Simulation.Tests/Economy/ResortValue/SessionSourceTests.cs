@@ -64,7 +64,7 @@ namespace Mogul.Tests.Economy.ResortValue
             Assert.That(source.Checklist().ParkingExists, Is.True);
             Assert.That(source.Checklist().ParkingSpaces, Is.Zero);
 
-            Assert.That(new Mogul.Simulation.Visitors.BuildParkingLotCommand(new float2(200f, 200f), 0f).Execute(session).Built, Is.True);
+            Assert.That(new Mogul.Simulation.Visitors.BuildParkingLotCommand(new float2(420f, 200f), 0f).Execute(session).Built, Is.True);
 
             Assert.That(source.Checklist().ParkingSpaces, Is.EqualTo(150));
             Assert.That(new SessionServiceSource(session.SkiSchools, session.ServiceBuildings).Checklist().ParkingExists, Is.False,
@@ -79,7 +79,7 @@ namespace Mogul.Tests.Economy.ResortValue
             var before = session.ResortValueView.Result.Score(ResortFactor.Services);
             StringAssert.Contains("Parking: 0 spaces", session.ResortValueView.Describe(ResortFactor.Services));
 
-            Assert.That(new Mogul.Simulation.Visitors.BuildParkingLotCommand(new float2(200f, 200f), 0f).Execute(session).Built, Is.True);
+            Assert.That(new Mogul.Simulation.Visitors.BuildParkingLotCommand(new float2(420f, 200f), 0f).Execute(session).Built, Is.True);
             session.Step();
 
             Assert.That(session.ResortValueView.Result.Score(ResortFactor.Services), Is.GreaterThan(before));

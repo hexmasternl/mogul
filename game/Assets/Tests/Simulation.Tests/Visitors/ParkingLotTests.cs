@@ -11,7 +11,7 @@ namespace Mogul.Tests.Visitors
     /// <summary>Parking lot placement, cost and capacity (game-play-visitor-spawning 3.1).</summary>
     public sealed class ParkingLotTests
     {
-        private static readonly float2 At = new float2(200f, 200f);
+        private static readonly float2 At = new float2(420f, 200f); // clear of the main road, which climbs past x 200 to 290
 
         private static GameSession Session(float slopeDegrees = 0f) => BuildServiceBuildingCommandTests.Session(slopeDegrees);
 
@@ -24,7 +24,7 @@ namespace Mogul.Tests.Visitors
             var before = session.BalanceTaler;
             var result = new BuildParkingLotCommand(At, 0f).Execute(session);
             Assert.IsTrue(result.Built);
-            Assert.AreEqual(DefaultPrices.List.Building(Mogul.Simulation.Visitors.ParkingLotDesign.Id).BuildTaler, before - session.BalanceTaler, "the build price is taken");
+            Assert.AreEqual(60 * DefaultPrices.List.Parking.Type(ParkingLotDesign.Id).PerSpaceTaler, before - session.BalanceTaler, "60 spaces at the price per space");
             Assert.AreEqual(1, session.ParkingLots.Count);
             Assert.AreEqual(150, result.Lot.Capacity, "60 cars × 2.5");
             Assert.AreEqual(150, session.ParkingLots.TotalCapacity);
@@ -55,7 +55,7 @@ namespace Mogul.Tests.Visitors
             var session = Session();
             var before = session.RunningCostPerHourTaler();
             Assert.IsTrue(new BuildParkingLotCommand(At, 0f).Execute(session).Built);
-            Assert.AreEqual(before + DefaultPrices.List.Building(Mogul.Simulation.Visitors.ParkingLotDesign.Id).RunningPerHourTaler, session.RunningCostPerHourTaler(), 1e-6);
+            Assert.AreEqual(before + 60 * DefaultPrices.List.Parking.Type(ParkingLotDesign.Id).RunningPerSpacePerHourTaler, session.RunningCostPerHourTaler(), 1e-6);
         }
 
         [Test]

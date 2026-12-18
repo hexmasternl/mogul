@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Mogul.Simulation.Economy.ResortValue;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Slopes
@@ -24,6 +25,9 @@ namespace Mogul.Simulation.Slopes
         public IReadOnlyList<SlopeZone> Zones => _zones;
 
         public IReadOnlyList<Slope> Slopes => _slopes;
+
+        /// <summary>Bumped whenever a slope is added or removed, so readers can tell cheaply that the slope set changed.</summary>
+        public int SlopesVersion { get; private set; }
 
         /// <summary>Raised after a slope or zone was added, or connections were recomputed.</summary>
         public event Action Changed;
@@ -128,13 +132,104 @@ namespace Mogul.Simulation.Slopes
             return zone;
         }
 
-        /// <summary>Restores a saved zone with its id.</summary>
-        internal SlopeZone RestoreZone(int id, float2 centre, float diameter)
+        /// <summary>
+        /// Adds a junction zone on built slope <paramref name="host"/> (slope-junctions "Merge point and junction zone"):
+        /// centred on the host's centre line <paramref name="hostDistance"/> m along its run, with the host's width rounded
+        /// up to 10 m (40–160 m) as diameter.
+        /// </summary>
+        public SlopeZone AddJunctionZone(Slope host, float hostDistance)
         {
-            var zone = new SlopeZone(id, centre, diameter);
+            if (host == null)
+            {
+                throw new ArgumentNullException(nameof(host));
+            }
+
+            var run = SectionsOf(host);
+            var distance = math.clamp(hostDistance, 0f, run.Run);
+            var zone = new SlopeZone(NextZoneId++, host.Profile.PointAt(run.OfficialStart + distance), SlopeLimits.JunctionDiameter(host.Width), host.Id,
+                distance);
+            _zones.Add(zone);
+            ColoursChanged();
+            return zone;
+        }
+
+        /// <summary>Restores a saved zone with its id (and its host when it is a junction zone).</summary>
+        internal SlopeZone RestoreZone(int id, float2 centre, float diameter, int hostSlopeId = 0, float hostDistance = 0f)
+        {
+            var zone = new SlopeZone(id, centre, diameter, hostSlopeId, hostDistance);
             _zones.Add(zone);
             NextZoneId = math.max(NextZoneId, id + 1);
+            ColoursChanged();
             return zone;
+        }
+
+        /// <summary>The point on the host's centre line a junction zone lies at; the zone's centre for an ordinary zone or a missing host.</summary>
+        public float2 HostPointOf(SlopeZone zone)
+        {
+            var host = zone != null && zone.IsJunction ? FindSlope(zone.HostSlopeId) : null;
+            if (host == null)
+            {
+                return zone?.Centre ?? float2.zero;
+            }
+
+            return host.Profile.PointAt(HostAlong(host, zone.HostDistance));
+        }
+
+        /// <summary>Distance along <paramref name="host"/>'s centre line (from its start zone centre) of a point <paramref name="runDistance"/> m along its run.</summary>
+        public float HostAlong(Slope host, float runDistance)
+        {
+            var sections = SectionsOf(host);
+            return math.clamp(sections.OfficialStart + runDistance, sections.OfficialStart, sections.OfficialEnd);
+        }
+
+        /// <summary>
+        /// The way on from zone <paramref name="zoneId"/> (slope-junctions "Junctions in the network"): its host slope and the
+        /// distance along the host's run at which it is entered. False for an ordinary zone or one whose host is gone.
+        /// </summary>
+        public bool WayOnFrom(int zoneId, out Slope host, out float distance)
+        {
+            var zone = FindZone(zoneId);
+            host = zone != null && zone.IsJunction ? FindSlope(zone.HostSlopeId) : null;
+            distance = host != null ? zone.HostDistance : 0f;
+            return host != null;
+        }
+
+        /// <summary>The way on from the end of <paramref name="slope"/>: its host and entry distance, when it is merged.</summary>
+        public bool WayOnAfter(Slope slope, out Slope host, out float distance)
+        {
+            if (slope == null)
+            {
+                host = null;
+                distance = 0f;
+                return false;
+            }
+
+            return WayOnFrom(slope.EndZoneId, out host, out distance);
+        }
+
+        /// <summary>The slopes merged into <paramref name="hostId"/>: those ending in one of its junction zones, in id order.</summary>
+        public List<Slope> SlopesMergedInto(int hostId)
+        {
+            var result = new List<Slope>();
+            foreach (var slope in _slopes)
+            {
+                var zone = FindZone(slope.EndZoneId);
+                if (zone != null && zone.HostSlopeId == hostId && slope.Id != hostId)
+                {
+                    result.Add(slope);
+                }
+            }
+
+            result.Sort((a, b) => a.Id.CompareTo(b.Id));
+            return result;
+        }
+
+        /// <summary>The junction zones lying on <paramref name="hostId"/>, from the top of its run down.</summary>
+        public List<SlopeZone> JunctionZonesOn(int hostId)
+        {
+            var result = _zones.FindAll(z => z.HostSlopeId == hostId);
+            result.Sort((a, b) => a.HostDistance.CompareTo(b.HostDistance));
+            return result;
         }
 
         /// <summary>Adds a slope between two zones of this network.</summary>
@@ -151,14 +246,64 @@ namespace Mogul.Simulation.Slopes
             }
 
             _slopes.Add(slope);
+            slope.Network = this;
+            ColoursChanged();
+            SlopesVersion++;
             NextSlopeId = math.max(NextSlopeId, slope.Id + 1);
+        }
+
+        /// <summary>
+        /// Removes slope <paramref name="id"/> and every zone of it no other slope uses (game-play-demolish-move-structures
+        /// design §6). Its id is not given out again. False when there is no such slope.
+        /// </summary>
+        internal bool RemoveSlope(int id)
+        {
+            var slope = FindSlope(id);
+            if (slope == null)
+            {
+                return false;
+            }
+
+            _slopes.Remove(slope);
+            slope.Network = null;
+
+            // A demolished host leaves its junction zones as ordinary end zones: the slopes merged into it become dead
+            // ends with their own steepness colour (game-play-slope-merging design D7).
+            foreach (var zone in _zones)
+            {
+                if (zone.HostSlopeId == id)
+                {
+                    zone.ClearHost();
+                }
+            }
+
+            ColoursChanged();
+            SlopesVersion++;
+            _sections.Remove(id);
+            foreach (var zoneId in new[] { slope.StartZoneId, slope.EndZoneId })
+            {
+                if (!_slopes.Exists(s => s.StartZoneId == zoneId || s.EndZoneId == zoneId))
+                {
+                    _zones.RemoveAll(z => z.Id == zoneId);
+                }
+            }
+
+            Changed?.Invoke();
+            return true;
         }
 
         /// <summary>Removes every zone and slope (a game being restored).</summary>
         internal void Clear()
         {
             _zones.Clear();
+            foreach (var slope in _slopes)
+            {
+                slope.Network = null;
+            }
+
             _slopes.Clear();
+            ColoursChanged();
+            SlopesVersion++;
             _sections.Clear();
             NextZoneId = 1;
             NextSlopeId = 1;
@@ -234,6 +379,120 @@ namespace Mogul.Simulation.Slopes
             }
 
             Changed?.Invoke();
+        }
+
+        /// <summary>Drops the derived colours after the zones, slopes or a slope's ground changed.</summary>
+        internal void ColoursChanged()
+        {
+            _colourVersion++;
+            _colours.Clear();
+        }
+
+        private int _colourVersion;
+        private readonly Dictionary<int, PisteColour> _colours = new Dictionary<int, PisteColour>();
+
+        /// <summary>Bumped whenever derived colours may have changed (zones, slopes, hosts or ground).</summary>
+        public int ColourVersion => _colourVersion;
+
+        /// <summary>
+        /// A slope's colour (game-play-slope-merging design D3): the harder of its steepness colour and, when it ends in a
+        /// junction zone, the way-on colour from that junction. Cached until the network changes.
+        /// </summary>
+        public PisteColour ColourOf(Slope slope)
+        {
+            if (slope == null)
+            {
+                throw new ArgumentNullException(nameof(slope));
+            }
+
+            if (_colours.TryGetValue(slope.Id, out var cached))
+            {
+                return cached;
+            }
+
+            var colour = slope.SteepnessColour;
+            if (WayOnAfter(slope, out var host, out var distance) && host != slope)
+            {
+                var wayOn = WayOnColour(host, distance);
+                if (wayOn > colour)
+                {
+                    colour = wayOn;
+                }
+            }
+
+            _colours[slope.Id] = colour;
+            return colour;
+        }
+
+        /// <summary>Whether <paramref name="slope"/>'s colour is harder than its steepness colour because of its way on.</summary>
+        public bool IsRaised(Slope slope) => slope != null && ColourOf(slope) > slope.SteepnessColour;
+
+        /// <summary>
+        /// The way-on colour from <paramref name="runDistance"/> m along <paramref name="host"/>'s run (slope-junctions
+        /// "Way-on colour"): the steepest segment of the host from there to its official end point, followed through the
+        /// host's own way on when the host itself ends in a junction zone.
+        /// </summary>
+        public PisteColour WayOnColour(Slope host, float runDistance) => WayOnColour(host, runDistance, 0);
+
+        private PisteColour WayOnColour(Slope host, float runDistance, int depth)
+        {
+            var colour = RunColourBelow(host, runDistance);
+
+            // Slopes run downhill, so chains end; the depth cap guards against a malformed save.
+            if (depth < 32 && WayOnAfter(host, out var next, out var nextDistance) && next != host)
+            {
+                var further = WayOnColour(next, nextDistance, depth + 1);
+                if (further > colour)
+                {
+                    colour = further;
+                }
+            }
+
+            return colour;
+        }
+
+        /// <summary>
+        /// The steepest segment's colour of <paramref name="host"/>'s run from <paramref name="runDistance"/> m along it to its
+        /// official end point, without the host's own way on.
+        /// </summary>
+        public PisteColour RunColourBelow(Slope host, float runDistance)
+        {
+            var sections = SectionsOf(host);
+            var from = HostAlong(host, runDistance);
+            var colour = PisteColour.Green;
+            var any = false;
+            foreach (var segment in host.Profile.Segments)
+            {
+                // Segments the junction lies in or below count; the official end ends the way on.
+                if (segment.End > from && segment.Start < sections.OfficialEnd)
+                {
+                    any = true;
+                    if (segment.Colour > colour)
+                    {
+                        colour = segment.Colour;
+                    }
+                }
+            }
+
+            if (!any)
+            {
+                colour = SegmentAt(host.Profile, from).Colour;
+            }
+
+            return colour;
+        }
+
+        private static SlopeSegment SegmentAt(SlopeProfile profile, float along)
+        {
+            foreach (var segment in profile.Segments)
+            {
+                if (along <= segment.End)
+                {
+                    return segment;
+                }
+            }
+
+            return profile.Segments[profile.Segments.Length - 1];
         }
 
         private static bool Contains(IReadOnlyList<int> ids, int id)

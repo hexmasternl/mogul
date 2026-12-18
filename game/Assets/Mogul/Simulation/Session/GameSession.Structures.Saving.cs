@@ -22,7 +22,10 @@ namespace Mogul.Simulation.Session
 
             foreach (var v in Venues.All)
             {
-                s.Venues.Add(new VenueSnapshot { Id = v.Id, DesignId = v.DesignId, Position = Pos(v.Position) });
+                s.Venues.Add(new VenueSnapshot
+                {
+                    Id = v.Id, DesignId = v.DesignId, Position = Pos(v.Position), YawDegrees = v.YawDegrees, FloorHeight = v.FloorHeight,
+                });
             }
 
             foreach (var pair in AccommodationOptions.Sorted())
@@ -58,7 +61,10 @@ namespace Mogul.Simulation.Session
             {
                 if (Mogul.Simulation.Services.FoodAndDrink.VenueCatalogue.TryGet(v.DesignId, out _))
                 {
-                    Venues.Restore(v.Id, v.DesignId).Position = Pos(v.Position);
+                    var venue = Venues.Restore(v.Id, v.DesignId);
+                    venue.Position = Pos(v.Position);
+                    venue.YawDegrees = v.YawDegrees;
+                    venue.FloorHeight = v.FloorHeight;
                 }
             }
 
@@ -99,7 +105,7 @@ namespace Mogul.Simulation.Session
         {
             foreach (var lot in ParkingLots.All)
             {
-                s.ParkingLots.Add(new ParkingLotSnapshot { Id = lot.Id, Centre = new Vec2 { X = lot.Centre.x, Y = lot.Centre.y }, YawDegrees = lot.YawDegrees });
+                s.ParkingLots.Add(new ParkingLotSnapshot { Id = lot.Id, Centre = new Vec2 { X = lot.Centre.x, Y = lot.Centre.y }, YawDegrees = lot.YawDegrees, Size = new Vec2 { X = lot.SizeM.x, Y = lot.SizeM.y }, Type = lot.TypeId });
             }
 
             Visitors.CaptureInto(s);
@@ -110,7 +116,12 @@ namespace Mogul.Simulation.Session
             ParkingLots.Clear();
             foreach (var lot in s.ParkingLots ?? new System.Collections.Generic.List<ParkingLotSnapshot>())
             {
-                ParkingLots.Restore(lot.Id, new Unity.Mathematics.float2(lot.Centre.X, lot.Centre.Y), lot.YawDegrees);
+                // format 37 (game-play-parking-lot-upgrade 6.1): an older lot gets its type from its size
+                var size = lot.Size == null ? (Unity.Mathematics.float2?)null : new Unity.Mathematics.float2(lot.Size.X, lot.Size.Y);
+                var type = Mogul.Simulation.Visitors.ParkingLotTypes.Find(lot.Type)?.Id
+                           ?? Mogul.Simulation.Visitors.ParkingLotTypes.ForOlderLot(size ?? Mogul.Simulation.Visitors.ParkingLotTypes.Small.DefaultSizeM).Id;
+                ParkingLots.Restore(lot.Id, new Unity.Mathematics.float2(lot.Centre.X, lot.Centre.Y), lot.YawDegrees,
+                    size, type);
             }
 
             Visitors.RestoreFrom(s);

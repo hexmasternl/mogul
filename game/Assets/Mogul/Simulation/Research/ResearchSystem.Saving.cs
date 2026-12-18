@@ -79,6 +79,44 @@ namespace Mogul.Simulation.Research
         }
 
         /// <summary>
+        /// Invents at load every project whose saved points already reach its need (research-projects "Saves with points
+        /// beyond a lowered cost", game-research-cost-tiers D4): in catalogue order, repeated so a project made available by
+        /// an earlier one in the same pass is checked too. Each such project keeps exactly its need in points, its extra
+        /// points join the unassigned points, and it leaves the switched-on set. Raises no notifications. Returns the ids added.
+        /// </summary>
+        public List<string> InventReached()
+        {
+            var added = new List<string>();
+            var found = true;
+            while (found)
+            {
+                found = false;
+                foreach (var project in Catalogue)
+                {
+                    if (!IsAvailable(project.Id) || PointsOf(project.Id) < project.Points - Epsilon)
+                    {
+                        continue;
+                    }
+
+                    UnassignedPoints += Math.Max(0, PointsOf(project.Id) - project.Points);
+                    _points[project.Id] = project.Points;
+                    _on.Remove(project.Id);
+                    _invented.Add(project.Id);
+                    added.Add(project.Id);
+                    found = true;
+                }
+            }
+
+            if (added.Count > 0)
+            {
+                Effects.Rebuild(_invented.Select(Find).Where(p => p != null));
+                Changed?.Invoke();
+            }
+
+            return added;
+        }
+
+        /// <summary>
         /// Gives a loaded save what it already built (game-research-tree design §8, on every load since game-play-tbar-start-lift): every project
         /// that unlocks one of <paramref name="builtItemIds"/> counts as invented, so the player can build it again.
         /// Planned projects are skipped. Raises no notifications. Returns the ids added.

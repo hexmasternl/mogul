@@ -50,6 +50,8 @@ namespace Mogul.Editor.Import
             ("Run_Straight_Board", 60, true, Board),
             ("Run_Left_Board", 60, true, Board),
             ("Run_Right_Board", 60, true, Board),
+            ("Party_Dance", 60, true, Array.Empty<string>()), // game-play-food-drink-catalogue-expansion 6.3
+            ("Party_Drink", 60, true, Array.Empty<string>()),
         };
 
         private static readonly VisitorSex[] Proportions = { VisitorSex.Female, VisitorSex.Male };

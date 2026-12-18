@@ -24,43 +24,31 @@ The panel SHALL show the four budget presets as a row of buttons labelled with t
 
 ### Requirement: Spending and status
 
-The panel SHALL show the daily instalment for the current month, the money paid this month and this season, and the research status in text: **Researching**, **Paused (no budget)**, **Paused (not enough money)** or **Idle (no project)**.
+The panel SHALL show the daily instalment for the current month, the money paid this month and this season, and the research status in text: **Researching**, **Paused (no budget)**, **Paused (not enough money)** or **Idle (no project)**. The status MUST read Idle (no project) when the budget is set, money is not short, and no project is switched on.
 
 #### Scenario: Short of money
 - **WHEN** research is paused for lack of money and the panel opens
 - **THEN** the status reads "Paused (not enough money)"
 
+#### Scenario: Nothing switched on
+- **WHEN** the budget is Medium, money is not short, every listed project is switched off and the panel opens
+- **THEN** the status reads "Idle (no project)"
+
 ### Requirement: Project cards
 
-The panel SHALL show a card for every project that isn't invented. Each card MUST show the name, branch, what the project unlocks, points collected and needed as a bar and as numbers, the prerequisites, and, for the active and queued projects, the estimated finish date or "No estimate" at budget None. All of this MUST be visible without hover.
+The panel SHALL show one row for every **available** project (not planned, not invented, every prerequisite invented), in catalogue order, and no row for a locked, planned or invented project. Each row MUST show the name, a short description, what the project unlocks, its progress as a bar and as a percentage, the estimated finish date (or "Switched off", or "No estimate" at budget None) and an on/off switch. All of this MUST be visible without hover.
 
 #### Scenario: T-bar card in a new game
 - **WHEN** a new game opens the Research panel
-- **THEN** no T-bar lift card is shown, and a Triple chairlift card shows branch Lifts, "Unlocks: Triple chairlift", "0 / 60 RP", no prerequisites, and a Start button
+- **THEN** no T-bar lift row is shown, and a Triple chairlift row shows "Unlocks: Triple chairlift", "0 %", "Switched off" and its switch off
 
-### Requirement: Active project and queue shown first
+#### Scenario: Locked and planned projects are not listed
+- **WHEN** a new game opens the Research panel
+- **THEN** the list shows no row for the Quad chairlift (locked) or Grooming basics (Coming soon)
 
-The active project SHALL be shown at the top, marked **Active**, followed by the queued projects in order, numbered, then the other available projects, then locked ones.
-
-#### Scenario: Order
-- **WHEN** project A is active, B and C are queued and D is available
-- **THEN** the panel lists A (Active), B (1), C (2), then D
-
-### Requirement: Project controls
-
-Each card SHALL offer the actions that apply to it: **Start** and **Queue** on available projects, **Stop** on the active project, and **Move up**, **Move down** and **Remove** on queued projects. Queue MUST be disabled with the text "Queue full" when three projects are queued. Ordering MUST NOT need dragging or right-click.
-
-#### Scenario: Reorder
-- **WHEN** B and C are queued in that order and the player taps Move up on C
-- **THEN** the queue is C, B
-
-### Requirement: Locked projects
-
-A locked project's card SHALL be shown with a lock icon and the text "Requires: <missing prerequisites>". It MUST have no Start or Queue action.
-
-#### Scenario: Locked card
-- **WHEN** a project needs Triple chairlift and Triple chairlift is not invented
-- **THEN** its card shows "Requires: Triple chairlift" and offers no Start or Queue
+#### Scenario: Progress as a percentage
+- **WHEN** Triple chairlift has 15 of 60 points
+- **THEN** its row shows a bar a quarter full and "25 %"
 
 ### Requirement: Invented list
 
@@ -72,7 +60,7 @@ The panel SHALL list the projects already invented, collapsed by default and exp
 
 ### Requirement: Panel layout and input
 
-The panel SHALL be anchored to a screen edge inside the safe area and scroll when its content doesn't fit. Every button MUST have a hit target of at least 44×44 reference pixels. Every control MUST be reachable by focus navigation and work with Submit. The panel MUST close with its Close button, by tapping outside it, or with Escape.
+The panel SHALL be anchored to a screen edge inside the safe area and scroll when its content doesn't fit. Every button and switch MUST have a hit target of at least 44×44 reference pixels. Every control MUST be reachable by focus navigation and work with Submit. The panel MUST close with its Close button, by tapping outside it, or with Escape.
 
 #### Scenario: Small window
 - **WHEN** the panel is open in a 1280×720 window at the largest UI scale
@@ -80,12 +68,44 @@ The panel SHALL be anchored to a screen edge inside the safe area and scroll whe
 
 #### Scenario: Keyboard only
 - **WHEN** the player opens the panel and uses only focus navigation and Submit
-- **THEN** they can choose a budget, start a project, queue another and close the panel
+- **THEN** they can choose a budget, switch two projects on, switch one of them off again and close the panel
 
 ### Requirement: Live panel
 
-While open, the panel SHALL update when points are earned, a project is invented, the budget or status changes, or the queue changes.
+While open, the panel SHALL update when points are earned, a project is invented or becomes available, the budget or status changes, or a project is switched on or off.
 
 #### Scenario: Day change while open
-- **WHEN** a day change pays an instalment while the panel is open
-- **THEN** the active project's points and the month's spending update without reopening the panel
+- **WHEN** a day change pays an instalment while the panel is open and two projects are switched on
+- **THEN** both projects' progress and the month's spending update without reopening the panel
+
+### Requirement: Research switch per project
+
+Each row SHALL have an on/off switch of at least 44×44 reference pixels that switches research on that project on or off at once. Any number of rows MAY be on together. The state MUST be shown by the switch position and an "On" or "Off" text, not by colour alone, and the switch MUST work with tap, click, and focus navigation plus Submit, without hover or right-click.
+
+#### Scenario: Switch two projects on
+- **WHEN** the player taps the switches of Triple chairlift and Lift maintenance
+- **THEN** both rows read "On" and both projects are switched on
+
+#### Scenario: Switch off by keyboard
+- **WHEN** the Triple chairlift switch, which is on, has focus and the player presses Enter
+- **THEN** the row reads "Off" and Triple chairlift is switched off
+
+### Requirement: Hint when nothing is switched on
+
+When no listed project is switched on, the panel SHALL show the hint "No research selected: points are being saved" above the list. The hint MUST disappear as soon as a project is switched on.
+
+#### Scenario: Hint appears
+- **WHEN** the panel is open and the player switches off the last switched-on project
+- **THEN** the hint "No research selected: points are being saved" is shown
+
+#### Scenario: Hint goes
+- **WHEN** the hint is shown and the player switches a project on
+- **THEN** the hint is no longer shown
+
+### Requirement: Newly available projects appear at once
+
+When an invention makes projects available while the panel is open, the invented project SHALL leave the list and move to the Invented list, and each newly available project MUST appear in the list in its catalogue position, switched off, without reopening the panel.
+
+#### Scenario: Quad chairlift appears
+- **WHEN** the panel is open and Triple chairlift is invented
+- **THEN** the Triple chairlift row leaves the list, Triple chairlift is in the Invented list, and a Quad chairlift row appears, switched off

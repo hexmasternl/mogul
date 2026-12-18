@@ -54,8 +54,18 @@ namespace Mogul.Simulation.Slopes
         /// <summary>The slope's length along its centre line (metres, map space).</summary>
         public float Length => Profile.Length;
 
-        /// <summary>The slope's colour: the colour of its steepest segment.</summary>
-        public Mogul.Simulation.Economy.ResortValue.PisteColour Colour => Profile.Colour;
+        /// <summary>The slope's steepness colour: the colour of its steepest segment. Groomer kinds follow this colour.</summary>
+        public Mogul.Simulation.Economy.ResortValue.PisteColour SteepnessColour => Profile.Colour;
+
+        /// <summary>
+        /// The slope's colour (slope-network "Difficulty from the steepest stretch"): its steepness colour, raised to the
+        /// way-on colour when it is merged into another slope (slope-junctions "Merged slope colour"). Derived by the
+        /// network it belongs to, never stored.
+        /// </summary>
+        public Mogul.Simulation.Economy.ResortValue.PisteColour Colour => Network?.ColourOf(this) ?? SteepnessColour;
+
+        /// <summary>The network the slope was added to (null before it is added or after it was removed).</summary>
+        internal SlopeNetwork Network { get; set; }
 
         /// <summary>
         /// The local calendar day the slope was built (days since 1 November 2026, see <c>GameCalendar.DayIndexAt</c>);
@@ -74,6 +84,7 @@ namespace Mogul.Simulation.Slopes
         {
             Profile = SlopeProfile.Measure(_controlPoints, field);
             Outline = new SlopeOutline(SlopePlanner.Decimate(Profile.Points, SlopePlanner.EdgeCheckStep), HalfWidth);
+            Network?.ColoursChanged();
         }
     }
 }

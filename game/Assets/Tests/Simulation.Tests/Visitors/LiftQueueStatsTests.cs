@@ -138,12 +138,42 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void BeforeTheLiftsOpen_TheWaitIsStopped()
+        public void BeforeTheLiftsOpen_TheWaitIsClosed()
         {
-            var r = Build(hour: 7.5);
-            r.Queue(30);
+            var r = Build(hour: 8.0 + 10.0 / 60.0);
+            r.Queue(15);
             r.RunTo(r.Now + 60);
-            Assert.AreEqual(LiftQueueStats.Stopped, r.Stats.WaitOf(1));
+            Assert.AreEqual(LiftQueueStats.Closed, r.Stats.WaitOf(1), "lift-queues \"Before opening\"");
+            Assert.AreEqual("Closed", LiftQueueStats.Format(r.Stats.WaitOf(1)));
+            Assert.IsFalse(LiftQueueStats.IsStopped(r.Stats.WaitOf(1)), "Closed is not Stopped");
+        }
+
+        [Test]
+        public void EmptyingAfterClosing_TheWaitIsANumber()
+        {
+            var r = Build(hour: 17.5 + 5.0 / 60.0);
+            r.Queue(60);
+            r.RunTo(r.Now + 60);
+            Assert.AreEqual(6, r.Stats.WaitOf(1), "lift-queues \"Emptying after closing\": 60 people at 600 p/h");
+        }
+
+        [Test]
+        public void AFullClosedQueue_RaisesNoWarning_AndKeepsThePeakAtZero()
+        {
+            var r = Build(hour: 8.0);
+            r.Queue(200);
+            r.RunTo(At(8.5) - 60);
+            Assert.AreEqual(LiftQueueStats.Closed, r.Stats.WaitOf(1), "Closed at 08:29");
+            Assert.AreEqual(0, r.Stats.PeakOf(1), "the peak wait today is 0 min");
+            Assert.AreEqual(0, Warnings(r).Count, "no long-queue warning");
+        }
+
+        [Test]
+        public void AClosedLift_ShowsNoBadge()
+        {
+            Assert.AreEqual(0, Mogul.UI.Game.LiftWaitBadges.BandOf(LiftQueueStats.Closed), "lift-queues \"Closed lift\"");
+            Assert.AreEqual(0, Mogul.UI.Game.LiftWaitBadges.BandOf(LiftQueueStats.Stopped));
+            Assert.AreEqual(2, Mogul.UI.Game.LiftWaitBadges.BandOf(12));
         }
 
         [Test]

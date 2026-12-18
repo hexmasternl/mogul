@@ -78,7 +78,7 @@ Three more types the player builds with the same **Accommodation** tool as holid
 - **Placement** follows the apartment rules: no steeper than 15° and no more than 3 m drop under the footprint, the floor level at the highest point on poles, trees under the footprint removed for a fee. A guesthouse or hostel whose footprint leaves the valley is refused with "Outside the valley.". Every building's footprint blocks every other: an apartment on a chalet is "Space taken by another building." and the other way round.
 - **Guests** book lodging like apartments and hotels: its guests count as beds, groups check the nightly price against the nightly value, pay price × guests × nights and refuse too-high prices (the price Warning). Several groups can share a chalet (it is let per bed for now).
 - **Budgets:** each stay group gets a budget (economy, standard, premium or luxury) from its accommodation's mix when it books. Regular apartments and hotels attract 50 % economy and 50 % standard, Luxurious ones 50 % premium and 50 % luxury. The details panel shows the budgets a building suits ("Suits: economy, standard"). For the resort value, hostel and guesthouse beds count as regular beds, chalet beds as luxurious beds.
-- **Nightly value** from the §6 table: a chalet the *Chalet for 8* value ÷ 8 (Tl 50 at 2 stars to Tl 200 at 5), a guesthouse the double room ÷ 2 (Tl 35 to Tl 130), a hostel the *Hostel bed* value (Tl 35, 45, 60).
+- **Nightly value per guest** from the §6 table in `balance.json`: chalets by size (Small Tl 40 at 2 stars to Tl 80 at 5, Medium Tl 55 to Tl 130, Large Tl 75 to Tl 200), a guesthouse Tl 35 to Tl 110, a hostel Tl 35, 45, 60.
 
 ### Hotel assets
 
@@ -202,11 +202,17 @@ Services are what make an accommodation more than a bed. The player turns each s
 
 | Service | Available for | Build cost | Running cost / day | Quality | Appeals most to |
 | --- | --- | --- | --- | --- | --- |
-| **Outdoor parking** | Any | Tl 3,000 per space | Snow clearing | Low | Car arrivals |
+| **Outdoor parking** | Any | Tl 670 per space | Snow clearing, Tl 0.135 per space per hour | Low | Car arrivals |
 | **Underground garage** | Hotel, aparthotel, apartments (20+ units) | Tl 25,000 per space | Tl 80 | Medium | Premium, luxury |
 | **EV charging** | Any with parking | Tl 8,000 per charger | Energy, earns per charge | Low | Some visitors |
 
 The costs are starting values for balancing, in Taler ([financial.md](financial.md) §1).
+
+**Roads and parking lots (game-play-parking-roads-shuttle, game-play-main-road-cars).** Day visitors come by car, one car per group: a Hatchback or an Estate for up to 4 people, a Van for up to 8, in one of eight palette colours. Cars come along the **main road**, a free two-way road that every map has: it enters at the left map edge, runs along the foot of the mountain through the start area and leaves at the bottom map edge, and each car enters at either end. On entering, a car takes the connected lot nearest by road from its end that has a free bay and room for the group, and reserves the bay at once. If there is none it drives through to the other end and its visitors are turned away; the player gets one "No parking lot" or "Parking full" warning per day. A car parks in a bay and drives out again when its whole group has left. A lot only gets cars when a road reaches its entrance (within 5 m) and leads to the main road. A lot without one shows "Not connected to a road". The player draws more roads from the Services menu; while the road tool waits for its first point, the roads in the play area pulse and **Show road** moves the camera to the main road. A road must start on an existing road, stay in the valley, be at most 7° steep and keep clear of buildings, lots, stops, lifts and slopes. Roads are drawn as dark asphalt with snow banks and edge posts. They cost Tl 150 per metre to build and Tl 0.02 per metre per hour for snow clearing. Lots are 20 to 100 m per side in 5 m steps, with about 0.06 spaces per m². The default lot is 40 × 25 m with 60 spaces. Each space holds 2.5 visitors. A save from before the main road keeps the old valley road stub only where a player road or lot still uses it.
+
+### Ski shuttle
+
+After the **Shuttle bus** research the player can place **bus stops** (12 × 4 m, beside a road; Tl 15,000 to build, Tl 2 per hour to run) and join two or more of them into a **shuttle line**. A line is a loop along the roads, in the order the stops were picked. Creating a line buys its first bus (Tl 120,000, Tl 30 per hour). A line runs up to four buses, spaced evenly, from 07:30 to 18:30. Buses drive at 30 km/h, stop for 30 s at each stop and have 40 seats. A visitor takes the bus when walk, bus and walk gets them from home to the lifts faster than walking all the way. Stops count when they are within 150 m of a home, lot or lift base. Bus riders walk to a stop, wait, ride hidden inside the bus and walk on. The **Lift access** item of the Services checklist ([resort-value.md](resort-value.md)) rewards homes within 300 m of a lift base, or of a stop on a line that serves one.
 
 ### Options in the game today
 
@@ -263,7 +269,7 @@ stars = lowest star + ⌊(top star − lowest star) × enabled options ÷ option
 | Guesthouse | 1 | 4 |
 | Hostel | 1 | 3 |
 
-A Regular hotel with 0, 2 or 4 of its 4 options has 1, 2 or 4 stars; a Luxurious hotel needs all 8 options for 5 stars; a hostel with 0 to 4 of its 4 options has 1, 1, 2, 2 or 3 stars. The details panel shows how many more options the next star needs, and the nightly value per guest from the §6 table (hotel double room ÷ 2 for hotels and guesthouses, apartment for 4 ÷ 4, chalet for 8 ÷ 8, hostel bed). The rest of this section describes the planned full rating.
+A Regular hotel with 0, 2 or 4 of its 4 options has 1, 2 or 4 stars; a Luxurious hotel needs all 8 options for 5 stars; a hostel with 0 to 4 of its 4 options has 1, 1, 2, 2 or 3 stars. The details panel shows how many more options the next star needs, and the nightly value per guest from the §6 table (per type, chalets per size). The rest of this section describes the planned full rating.
 
 ### What the player sees
 
@@ -361,16 +367,17 @@ Within their range, visitors also look at services that match their group and pr
 
 The stars set the **base value** of a room or unit: what a typical visitor thinks a night there is worth. Real prices then come from the value-for-money rules in [financial.md](financial.md) §7.
 
-Base value per night, standard period, before location, resort attractiveness and season demand:
+Base value **per guest per night**, standard period, before location, resort attractiveness and season demand. The values live in `balance.json` (`accommodation.nightlyValuePerGuest`), so they can be retuned without code. Hotels and apartments use one table each for both variants (Regular 1–4 stars, Luxurious 2–5); chalets have one table per size:
 
-| Stars | Double room (hotel) | Apartment for 4 | Chalet for 8 | Hostel bed |
-| --- | --- | --- | --- | --- |
-| Unrated | Tl 50 | Tl 70 | — | Tl 25 |
-| ★ | Tl 70 | Tl 90 | Tl 300 | Tl 35 |
-| ★★ | Tl 95 | Tl 120 | Tl 400 | Tl 45 |
-| ★★★ | Tl 150 | Tl 170 | Tl 550 | Tl 60 |
-| ★★★★ | Tl 260 | Tl 260 | Tl 850 | — |
-| ★★★★★ | Tl 450 | Tl 400 | Tl 1,600 | — |
+| Stars | Hotel | Apartment | Guesthouse | Hostel | Small chalet | Medium chalet | Large chalet |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ★ | Tl 35 | Tl 30 | Tl 35 | Tl 35 | — | — | — |
+| ★★ | Tl 50 | Tl 40 | Tl 45 | Tl 45 | Tl 40 | Tl 55 | Tl 75 |
+| ★★★ | Tl 75 | Tl 55 | Tl 70 | Tl 60 | Tl 50 | Tl 75 | Tl 110 |
+| ★★★★ | Tl 125 | Tl 90 | Tl 110 | — | Tl 65 | Tl 100 | Tl 150 |
+| ★★★★★ | Tl 180 | Tl 150 | — | — | Tl 80 | Tl 130 | Tl 200 |
+
+A bare Small chalet is worth about Tl 40 per guest, a fully built-out one about double, and a fully built-out Large chalet about Tl 200. The top value of each type keeps the order hostel < guesthouse < apartment < hotel < chalet. A new building's default price is its value, so the player earns these prices without tuning; the details panel shows the price per guest and the income of one full night (price × beds).
 
 Inside a star band, the exact score still counts: a strong 4-star (score 85) is worth a bit more than a weak one (score 73). On top of that, a visitor who particularly wants a service the accommodation has (a family and the pool) values it about 5–15% higher.
 

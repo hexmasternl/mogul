@@ -90,7 +90,8 @@ namespace Mogul.Tests.Lifts
             var result = new BuildCableCarCommand(CableCarCatalogue.CableCar100Id, Base, TopAt(Length), plan.Towers, quote).Execute(session);
             Assert.IsTrue(result.Built);
             Assert.AreEqual(before - quote.TotalTaler, session.Ledger.BalanceTaler);
-            Assert.AreEqual(2 * 5_200_000 + (long)Math.Round(plan.Length) * 4_400, quote.RawTotalTaler);
+            var price = Mogul.Simulation.Economy.DefaultPrices.List.Lift(CableCarCatalogue.CableCar100Id);
+            Assert.AreEqual(2 * price.StationTaler + (long)Math.Round(plan.Length) * price.PerMetreTaler, quote.RawTotalTaler);
         }
 
         [Test]
@@ -110,6 +111,7 @@ namespace Mogul.Tests.Lifts
         public void BuiltCableCar_RunsInTheSession()
         {
             var session = Session();
+            LiftHoursOperationTests.InsideLiftHours(session); // a new game starts at 08:00, before the lifts open
             var car = Build(session).CableCar;
             session.Advance(150.0);
             Assert.AreEqual(CableCarPhase.Travel, car.State.Phase, "dwelled, then left");

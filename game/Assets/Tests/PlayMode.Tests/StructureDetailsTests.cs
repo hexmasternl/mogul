@@ -137,7 +137,7 @@ namespace Mogul.Tests
             Assert.IsTrue(Picker.PointerUp(at));
             yield return null;
             Assert.IsInstanceOf<FoodAndDrinkDetailsContent>(Details.Content, "the bar replaces the hotel");
-            Assert.AreEqual("Village pub", Details.Title.text);
+            Assert.AreEqual("Village Pub", Details.Title.text);
             Object.Destroy(hotelPicks.transform.parent.gameObject);
             Object.Destroy(barPicks.transform.parent.gameObject);
         }
@@ -194,6 +194,9 @@ namespace Mogul.Tests
         public IEnumerator NeverServicedTBar_ShowsItsFacts_AndTheRunningCostUpdatesWhileOpen()
         {
             yield return NewGame();
+            // Inside the lift opening hours (game-play-lift-opening-hours): a new game starts at 08:00, before 08:30.
+            Session.Calendar.Set(Mogul.Simulation.Visitors.VisitorSystem.At(
+                Mogul.Simulation.Visitors.VisitorSystem.DayOf(Session.Calendar.GameSeconds), 10.0));
             var tbar = TBar();
             Select(SelectionKind.Lift, tbar.Id);
             var content = (LiftDetailsContent)Details.Content;
@@ -394,10 +397,10 @@ namespace Mogul.Tests
             Select(SelectionKind.Venue, pub.Id);
             var content = (FoodAndDrinkDetailsContent)Details.Content;
             yield return null;
-            Assert.AreEqual("Village pub", Details.Title.text);
+            Assert.AreEqual("Village Pub", Details.Title.text);
             Assert.AreEqual("Bar", content.Facts.TypeLabel.text);
             Assert.AreEqual(StructureFactsBlock.BuildDateText(Session.Calendar.GameSeconds), content.Facts.BuiltLabel.text);
-            Assert.AreEqual("Tl 0 / h", content.Facts.RunningCostLabel.text);
+            Assert.AreEqual("Tl 2 / h", content.Facts.RunningCostLabel.text, "the price list's running cost (game-play-food-drink-catalogue-expansion)");
             Assert.AreEqual("Tl 0", content.Facts.RevenueSeasonLabel.text);
             Assert.AreEqual(pub.Seats.ToString(), content.SeatsLabel.text);
         }
@@ -451,7 +454,7 @@ namespace Mogul.Tests
             Assert.IsTrue(Details.IsOpen, "a tap opens the panel");
             var content = (AccommodationDetailsContent)Details.Content;
             Assert.AreEqual(8, content.OptionCount);
-            foreach (var label in content.Root.Query<Label>().ToList())
+            foreach (var label in content.Root.Query<Label>().ToList().Where(Shown)) // the closed demolition confirmation is filled when it opens
             {
                 Assert.IsFalse(string.IsNullOrEmpty(label.text), "every value is shown without hovering: " + label.name);
             }
@@ -467,6 +470,20 @@ namespace Mogul.Tests
             yield return null;
             Assert.IsFalse(Details.IsOpen);
             Object.Destroy(picks.transform.parent.gameObject);
+        }
+
+        /// <summary>Whether <paramref name="element"/> and every parent are displayed.</summary>
+        private static bool Shown(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+            {
+                if (e.style.display == DisplayStyle.None)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

@@ -1,0 +1,53 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="BankPanel.uss" />
+    <!-- Bank panel (game-play-bank-loans design §9): anchored to the left edge inside the safe area, scrolling, closed by its Close
+         button, a tap outside or Escape. The summary, status, loan rows and the New loan form are filled in code. -->
+    <ui:VisualElement name="bank-frame" class="panel-frame bank">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="bank-panel" class="panel bank__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar bank__header">
+                <ui:Label name="bank-title" text="Bank" class="h2 panel__title bank__title" picking-mode="Ignore" />
+                <ui:Button name="bank-close" text="✕" class="mogul-button bank__close" />
+            </ui:VisualElement>
+            <ui:ScrollView name="bank-body" class="panel__body bank__body">
+                <ui:VisualElement name="bank-summary" class="bank__section" picking-mode="Ignore">
+                    <ui:Label name="bank-collateral" class="body bank__line" picking-mode="Ignore" />
+                    <ui:Label name="bank-owed" class="body bank__line" picking-mode="Ignore" />
+                    <ui:Label name="bank-credit" class="h2 bank__credit" picking-mode="Ignore" />
+                    <ui:Label name="bank-next-payment" class="body bank__line" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="bank-status" class="bank__status" picking-mode="Ignore">
+                    <ui:VisualElement name="bank-status-icon" class="hud-icon bank__status-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="bank__status-text" picking-mode="Ignore">
+                        <ui:Label name="bank-status-title" class="body bank__status-title" picking-mode="Ignore" />
+                        <ui:Label name="bank-status-detail" class="caption bank__line" picking-mode="Ignore" />
+                        <ui:Label name="bank-status-blocked" text="Building is blocked while the balance is negative." class="caption bank__line" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="Loans" class="caption bank__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="bank-loans" class="bank__loans" />
+                <ui:Label text="New loan" class="caption bank__caption" picking-mode="Ignore" />
+                <ui:VisualElement name="bank-form" class="bank__section">
+                    <ui:VisualElement class="bank__stepper">
+                        <ui:Button name="bank-amount-minus" text="−" class="mogul-button bank__step" />
+                        <ui:Label name="bank-amount" class="h2 bank__amount" picking-mode="Ignore" />
+                        <ui:Button name="bank-amount-plus" text="+" class="mogul-button bank__step" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="bank-terms" class="bank__terms" />
+                    <ui:Label name="bank-rate" class="body bank__line" picking-mode="Ignore" />
+                    <ui:Label name="bank-payment" class="body bank__line" picking-mode="Ignore" />
+                    <ui:Label name="bank-interest" class="body bank__line" picking-mode="Ignore" />
+                    <ui:Label name="bank-reason" class="caption bank__reason" picking-mode="Ignore" />
+                    <ui:Button name="bank-take" text="Take loan" class="mogul-button bank__action" />
+                    <ui:VisualElement name="bank-take-confirm" class="bank__confirm">
+                        <ui:Label name="bank-take-confirm-text" class="body bank__line" picking-mode="Ignore" />
+                        <ui:VisualElement class="bank__confirm-row">
+                            <ui:Button name="bank-take-cancel" text="Cancel" class="mogul-button bank__action" />
+                            <ui:Button name="bank-take-ok" text="Confirm" class="mogul-button bank__action" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

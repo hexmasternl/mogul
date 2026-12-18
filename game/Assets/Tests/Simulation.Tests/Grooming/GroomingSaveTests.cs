@@ -62,6 +62,63 @@ namespace Mogul.Tests.Grooming
         }
 
         [Test]
+        public void NightResultAndSharedRun_RoundTrip()
+        {
+            // game-play-grooming-order task 6.1.
+            var session = NightRunStepTests.Resort(2, out var slopes);
+            session.Calendar.Set(At(12, 3, 23));
+            session.Grooming.Of(slopes[0].Id).LastNightResult = GroomingNightResult.NoTimeLeft;
+            session.Grooming.RestoreRun(SharedSlopeTests.SharedRun(slopes[1].Id, Unity.Mathematics.float2.zero, Unity.Mathematics.float2.zero));
+
+            var loaded = RoundTrip(session);
+
+            Assert.That(loaded.Grooming.Of(slopes[0].Id).LastNightResult, Is.EqualTo(GroomingNightResult.NoTimeLeft));
+            var legs = loaded.Grooming.CurrentRun.Routes.SelectMany(r => r.Legs).ToList();
+            Assert.That(legs.Select(l => (l.SlopeId, l.Lane, l.LaneCount)), Is.EquivalentTo(new[] { (slopes[1].Id, 0, 2), (slopes[1].Id, 1, 2) }));
+
+            loaded.Grooming.Step(At(12, 3, 23), At(12, 3, 23, 50));
+            Assert.That(loaded.Grooming.Of(slopes[1].Id).GroomedAtSeconds, Is.EqualTo(At(12, 3, 23, 40)), "groomed when the last lane ends");
+            Assert.That(loaded.Grooming.Of(slopes[1].Id).LastNightResult, Is.EqualTo(GroomingNightResult.Groomed));
+        }
+
+        [Test]
+        public void ASaveBeforeTheNightResult_LoadsWithNone_OrNoDriverFromTheMissedFlag_AndLegsOnTheirOwn()
+        {
+            var session = NightRunStepTests.Resort(2, out var slopes);
+            session.Calendar.Set(At(12, 3, 23));
+            session.Grooming.RestoreRun(SharedSlopeTests.SharedRun(slopes[1].Id, Unity.Mathematics.float2.zero, Unity.Mathematics.float2.zero));
+            var snapshot = session.Capture();
+            snapshot.Grooming.Slopes[0].MissedForLackOfDriver = true; // as written before format 42
+            foreach (var s in snapshot.Grooming.Slopes)
+            {
+                s.LastNightResult = null;
+            }
+
+            var json = SaveFormat.ToJson(snapshot).Replace("\"Lane\":1,", string.Empty).Replace("\"LaneCount\":2,", string.Empty)
+                .Replace(",\"Lane\":1", string.Empty).Replace(",\"LaneCount\":2", string.Empty).Replace(",\"Lane\":0", string.Empty)
+                .Replace("\"Lane\":0,", string.Empty);
+            StringAssert.DoesNotContain("LaneCount\":2", json);
+            var loaded = GameSession.Restore(SaveFormat.FromJson(json), MaintenanceTestWorld.ValleyAndSlope(), new MapCover());
+
+            Assert.That(loaded.Grooming.Of(slopes[0].Id).LastNightResult, Is.EqualTo(GroomingNightResult.NoDriver));
+            Assert.That(loaded.Grooming.Of(slopes[1].Id).LastNightResult, Is.EqualTo(GroomingNightResult.None));
+            Assert.That(loaded.Grooming.CurrentRun.Routes.SelectMany(r => r.Legs).All(l => l.Lane == 0 && l.LaneCount == 1 && !l.Shared), Is.True);
+        }
+
+        [Test]
+        public void ThePreviousFormatFixture_LoadsWithNoNightResults()
+        {
+            var file = Path.Combine(SaveMigrationTests.FixturesFolder, "v41.mgl");
+            var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(file));
+            Assert.That(header.FormatVersion, Is.EqualTo(41));
+
+            var loaded = GameSession.Restore(snapshot, SaveTestWorld.BaseField(), SaveTestWorld.Cover());
+
+            Assert.That(loaded.SlopeNetwork.Slopes, Is.Not.Empty);
+            Assert.That(loaded.Grooming.Slopes.All(g => g.LastNightResult == GroomingNightResult.None), Is.True);
+        }
+
+        [Test]
         public void AnOlderSave_LoadsWithGroomingOn_MogulLevel0_AndLastGroomedTheLoadedDate()
         {
             var file = Path.Combine(SaveMigrationTests.FixturesFolder, "v31.mgl");

@@ -47,6 +47,19 @@ namespace Mogul.Simulation.Viewing
             return h < 0f ? h + 360f : h;
         }
 
+        /// <summary>
+        /// The focus kept on the map (camera-navigation "The focus stays on the map"): clamped per axis to
+        /// [margin, size − margin], so a move towards the outside slides along the edge. A margin wider than half the
+        /// map clamps that axis to the map's centre line.
+        /// </summary>
+        public static float2 ClampToMap(float2 focus, float2 mapSize, float margin)
+        {
+            var m = math.max(margin, 0f);
+            var min = math.min(new float2(m), mapSize * 0.5f);
+            var max = math.max(mapSize - m, mapSize * 0.5f);
+            return math.clamp(focus, min, max);
+        }
+
         /// <summary>Signed shortest turn from <paramref name="from"/> to <paramref name="to"/> (°, −180..180).</summary>
         public static float DeltaHeading(float from, float to)
         {

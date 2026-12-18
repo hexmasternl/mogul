@@ -382,11 +382,12 @@ namespace Mogul.Tests.Visitors
             var day = Day(11, 3);
             Morning(system, world, day);
             Assert.AreEqual(day, system.LastGeneratedDay, "the 06:00 run");
-            var count = system.Registry.GroupCount;
+            int Stays() => system.Registry.Groups.Count(g => g.Kind == VisitorKind.StayGuest); // day groups turned away leave the registry
+            var count = Stays();
             system.SetOpenToPublic(false);
             system.SetOpenToPublic(true);
             system.Step(world, At(day, 10.0), At(day, 10.0) + 10);
-            Assert.AreEqual(count, system.Registry.GroupCount, "toggling gives no same-day run after the 06:00 run");
+            Assert.AreEqual(count, Stays(), "toggling gives no same-day run after the 06:00 run");
         }
 
         // --- game-play-open-to-public 1.4: the guarantee counts from the opening day -------------------------------

@@ -120,6 +120,24 @@ namespace Mogul.Simulation.Economy
             }
         }
 
+        /// <summary>A loan paid out (game-play-bank-loans design §5): the balance rises, booked as Loan received, never income.</summary>
+        public void ReceiveFinancing(long principalTaler)
+        {
+            if (principalTaler != 0)
+            {
+                Apply(new FinanceBooking(principalTaler, FinanceCategory.LoanReceived));
+            }
+        }
+
+        /// <summary>Loan principal paid back: the balance drops (may go below zero), booked as Loan repaid, never an expense.</summary>
+        public void PayFinancing(long principalTaler)
+        {
+            if (principalTaler != 0)
+            {
+                Apply(FinanceBooking.Expense(principalTaler, FinanceCategory.LoanRepaid));
+            }
+        }
+
         /// <summary>
         /// Books several parts as one change of the balance: <see cref="BalanceChanged"/> is raised once and
         /// <see cref="Booked"/> once per part (running costs: one part per structure).

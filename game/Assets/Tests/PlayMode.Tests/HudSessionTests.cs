@@ -9,11 +9,11 @@ using UnityEngine.UIElements;
 
 namespace Mogul.Tests
 {
-    /// <summary>A new game shows the HUD with the placeholder figures; Main menu leaves it (game-player-hud 2.2).</summary>
+    /// <summary>A new game shows the HUD with the session figures; Home ▸ Main menu leaves it (game-player-hud 2.2, game-ui-hud-updates).</summary>
     public sealed class HudSessionTests : HudFixture
     {
         [UnityTest]
-        public IEnumerator NewGame_ShowsThePlaceholderFigures_AndMainMenuSitsBottomLeft()
+        public IEnumerator NewGame_ShowsTheSessionFigures_AndHomeSitsTopLeft()
         {
             yield return NewGame();
             var texture = UseClearedScreenSize(1920, 1080);
@@ -32,10 +32,11 @@ namespace Mogul.Tests
             Assert.AreEqual("0", Hud.Visitors.Slopes.Text);
             Assert.IsFalse(Hud.Money.ShowsWarning);
 
+            Assert.IsNull(HudRoot.Q("main-menu"), "no bottom-left Main menu button (game-ui-hud-updates)");
             var safe = Hud.Root.Q("safe-area").worldBound;
-            var menu = Hud.MainMenuButton.worldBound;
-            Assert.AreEqual(safe.xMin + 24f, menu.xMin, 1f, "Main menu sits at the left");
-            Assert.AreEqual(safe.yMax - 24f, menu.yMax, 1f, "Main menu sits at the bottom");
+            var home = Hud.HomeButton.worldBound;
+            Assert.AreEqual(safe.xMin + 24f, home.xMin, 1f, "Home sits at the left");
+            Assert.AreEqual(safe.yMin + 24f, home.yMin, 1f, "Home sits at the top");
             Capture(texture, "hud-new-game");
         }
 
@@ -43,8 +44,9 @@ namespace Mogul.Tests
         public IEnumerator MainMenu_ReturnsToTheMainMenu_WithNoHud()
         {
             yield return NewGame();
-            Click(Hud.MainMenuButton);
-            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu");
+            yield return ClickMainMenu();
+            // Leaving saves first on a worker thread; batch-mode frames are short, so allow more than the default 300.
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu != null, "main menu", 3000);
             yield return Frames(2);
             Assert.IsNull(GameUi, "the Game scene's UI is gone");
             Assert.IsNull(Menu.Root.Q("money-pill"));

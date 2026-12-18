@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(32, SaveFormat.Current);
+            Assert.AreEqual(43, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -212,10 +212,121 @@ namespace Mogul.Tests.Saving
             // format 32: the second slope switched off and last groomed a day earlier, and a winch groomer (game-play-piste-grooming)
             session.SetSlopeGrooming(session.SlopeNetwork.Slopes[1].Id, false);
             session.Grooming.Of(session.SlopeNetwork.Slopes[1].Id).LastGroomedDay -= 1;
+            // format 33: peak at 115 % and a season pass at Tl 480 (game-play-lift-pass-types-periods)
+            session.PassPrices.SetPercent(Mogul.Simulation.Economy.PricePeriod.Peak, 115);
+            session.PassPrices.Set(Mogul.Simulation.Economy.PassPrices.SeasonId, 480);
+            // format 34: a voluntary loan and three days below zero with the first warning raised (game-play-bank-loans)
+            Assert.IsTrue(session.Bank.TakeLoan(100_000, 2).IsOk);
+            session.Bank.NegativeDays = 3;
+            session.Bank.RaisedWarnings = Mogul.Simulation.Economy.Banking.BankWarnings.FirstNegativeDay;
             var snapshot = session.Capture();
+            // format 33: this season's sale of 30 passes, its count and one holder among the visitors
+            snapshot.Visitors.Amenities ??= new AmenityVisitsSnapshot();
+            snapshot.Visitors.Amenities.SeasonPasses = new SeasonPassesSnapshot { SeasonYear = 2026, SaleDay = 0, Sold = 30, PriceTaler = 480 };
+            snapshot.Visitors.Amenities.PassCounts ??= new PassCountsSnapshot();
+            snapshot.Visitors.Amenities.PassCounts.SeasonYear = 2026;
+            snapshot.Visitors.Amenities.PassCounts.Season[Mogul.Simulation.Economy.PassPrices.SeasonId] = 30;
+            if (snapshot.Visitors.Visitors.Count > 0)
+            {
+                snapshot.Visitors.Visitors[0].IsSeasonHolder = true;
+            }
+
             snapshot.Progression.RevealedAreas = new System.Collections.Generic.List<string> { "foot", "lower-slopes" };
             snapshot.Progression.NotifiedAreas = new System.Collections.Generic.List<string> { "lower-slopes" };
             snapshot.Grooming.Groomers.Add(new GroomerKindSnapshot { GarageId = 1, Index = 1, Kind = "winch" });
+            // format 35: a player road, a 45 × 30 m lot, two stops by the valley road and a two-bus line (game-play-parking-roads-shuttle)
+            snapshot.Infrastructure ??= new InfrastructureSnapshot();
+            snapshot.Infrastructure.Roads.Add(new RoadSnapshot { Id = 2, Points = { new Vec2 { X = 2048f, Y = 100f }, new Vec2 { X = 2100f, Y = 100f } } });
+            snapshot.Infrastructure.NextRoadId = 3;
+            if (snapshot.ParkingLots.Count > 0)
+            {
+                snapshot.ParkingLots[0].Size = new Vec2 { X = 45f, Y = 30f };
+            }
+
+            snapshot.Infrastructure.Stops.Add(new BusStopSnapshot { Id = 1, Centre = new Vec2 { X = 2054.5f, Y = 40f }, YawDegrees = -90f, RoadPoint = new Vec2 { X = 2048f, Y = 40f } });
+            snapshot.Infrastructure.Stops.Add(new BusStopSnapshot { Id = 2, Centre = new Vec2 { X = 2054.5f, Y = 220f }, YawDegrees = -90f, RoadPoint = new Vec2 { X = 2048f, Y = 220f } });
+            snapshot.Infrastructure.NextStopId = 3;
+            var shuttleLine = new ShuttleLineSnapshot { Id = 1, Stops = { 1, 2 }, PassengersToday = 12 };
+            shuttleLine.Buses.Add(new BusSnapshot { Along = 0f });
+            shuttleLine.Buses.Add(new BusSnapshot { Along = 180f, StopIndex = 1 });
+            snapshot.Infrastructure.Lines.Add(shuttleLine);
+            snapshot.Infrastructure.NextLineId = 2;
+            // format 36: a blue van driving through from the south end, six visitors turned away today and both parking
+            // warnings raised today (game-play-main-road-cars)
+            var today = Mogul.Simulation.Visitors.VisitorSystem.DayOf(session.Calendar.GameSeconds);
+            snapshot.Infrastructure.Cars.Add(new CarSnapshot { Group = 9_999, Lot = -1, State = 3, Along = 120f, Model = 2, Colour = 4, EntryEnd = 1, ExitEnd = 1 });
+            snapshot.Infrastructure.NoLotWarningDay = today;
+            snapshot.Infrastructure.FullWarningDay = today;
+            snapshot.Visitors.TurnedAwayToday = 6;
+            snapshot.Visitors.TurnedAwayDay = today;
+            // format 37: the lot is a Parking lot, a Tl 5 fee, three fee drive-ons today at the lot, the "Parking too
+            // expensive" warning raised today and a car turning away at the lot (game-play-parking-lot-upgrade)
+            if (snapshot.ParkingLots.Count > 0)
+            {
+                var lotId = snapshot.ParkingLots[0].Id;
+                snapshot.ParkingLots[0].Type = Mogul.Simulation.Visitors.ParkingLotTypes.Small.Id;
+                snapshot.Infrastructure.LotFeeDriveOns.Add(new LotFeeDriveOnsSnapshot { Lot = lotId, Count = 3 });
+                snapshot.Infrastructure.Cars.Add(new CarSnapshot { Group = 9_998, Lot = lotId, State = 4, Along = 4f, Model = 1, Colour = 2, EntryEnd = 0, ExitEnd = 0 });
+            }
+
+            snapshot.Infrastructure.ParkingFeeTaler = 5;
+            snapshot.Infrastructure.FeeDriveOnsDay = today;
+            snapshot.Infrastructure.FeeDriveOns = 3;
+            snapshot.Infrastructure.TooExpensiveWarningDay = today;
+            // format 38: statistics history with two closed days, a lift and a slope figure and a complaint (game-play-statistics-panel)
+            var stats = new Mogul.Simulation.Statistics.ResortStatistics(session.Calendar.LocalDateTime.Date.AddDays(-2));
+            stats.RecordArrival(true, 2);
+            stats.RecordRide(1);
+            stats.RecordBoarding(1, 1_200.0);
+            stats.RecordRun(1);
+            stats.OnNight(session.Calendar.LocalDateTime.Date.AddDays(-2), 55.0, 48.5);
+            stats.Complain(Mogul.Simulation.Statistics.ComplaintKind.LiftStopped, Mogul.Simulation.Statistics.StatPlace.Lift(1), 3);
+            stats.OnNight(session.Calendar.LocalDateTime.Date.AddDays(-1), 55.5, 48.5);
+            stats.RecordArrival(false, 0);
+            snapshot.Statistics = StatisticsSaving.Capture(stats);
+            // format 39: the build values, a freed hotel id and a slope emptying for demolition (game-play-demolish-move-structures)
+            Assert.IsNotNull(snapshot.Demolition);
+            snapshot.Demolition.NextHotelId += 1;
+            if (session.SlopeNetwork.Slopes.Count > 0)
+            {
+                snapshot.Demolition.ClosingSlopes.Add(session.SlopeNetwork.Slopes[0].Id);
+            }
+
+            // format 40: a turned venue with a floor height, its income and guests today, a visitor at a party with the
+            // slope they left, and a day group's venue decision (game-play-food-drink-catalogue-expansion)
+            Assert.IsNotEmpty(snapshot.Venues);
+            snapshot.Venues[0].YawDegrees = 90f;
+            snapshot.Venues[0].FloorHeight = 1_234.5f;
+            snapshot.Visitors.Income.FoodAndDrinkToday = 36;
+            snapshot.Visitors.Income.FoodAndDrinkSeason = 180;
+            snapshot.Visitors.Income.ByVenue.Add(new StructureIncomeSnapshot { Kind = "Venue", Id = snapshot.Venues[0].Id, Today = 36, Season = 180, Guests = 2 });
+            Assert.IsNotEmpty(snapshot.Visitors.Visitors);
+            snapshot.Visitors.Visitors[0].VenueStop = 3;
+            snapshot.Visitors.Visitors[0].VenueVisitsToday = 1;
+            snapshot.Visitors.Visitors[0].StopSlopeId = 1;
+            snapshot.Visitors.Visitors[0].LunchDay = 12;
+            Assert.IsNotEmpty(snapshot.Visitors.Groups);
+            snapshot.Visitors.Groups[0].VenueStopDay = 12;
+            // format 41: a lift emptying after closing (game-play-lift-opening-hours)
+            snapshot.EmptyingLifts = new System.Collections.Generic.List<int> { session.Lifts.TowLifts[0].Id };
+            // format 42: a slope skipped last night for lack of time and one groomed (game-play-grooming-order)
+            snapshot.Grooming.Slopes[0].LastNightResult = "NoTimeLeft";
+            if (snapshot.Grooming.Slopes.Count > 1)
+            {
+                snapshot.Grooming.Slopes[1].LastNightResult = "Groomed";
+            }
+
+            // format 43: the second slope's end zone is a junction zone 40 m along the first slope's run (game-play-slope-merging)
+            if (snapshot.Slopes.Count > 1)
+            {
+                var end = snapshot.SlopeZones.Find(z => z.Id == snapshot.Slopes[1].EndZoneId);
+                if (end != null && end.Id != snapshot.Slopes[0].EndZoneId && end.Id != snapshot.Slopes[0].StartZoneId)
+                {
+                    end.HostSlopeId = snapshot.Slopes[0].Id;
+                    end.HostDistance = 40f;
+                }
+            }
+
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
 

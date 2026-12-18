@@ -8,6 +8,15 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public Vec2 Centre = new Vec2();
         public float YawDegrees;
+
+        /// <summary>Side lengths (format 35); null in older saves, which load as 40 × 25 m.</summary>
+        public Vec2 Size;
+
+        /// <summary>
+        /// The lot type id (format 37, game-play-parking-lot-upgrade); null in older saves, which load as a Large parking lot
+        /// when a side is over 60 m, otherwise as a Parking lot.
+        /// </summary>
+        public string Type;
     }
 
     /// <summary>
@@ -33,6 +42,12 @@ namespace Mogul.Simulation.Saving
         public List<ReviewSnapshot> Reviews = new List<ReviewSnapshot>();
         public int StuckToday;
         public long StatsDay = -1;
+
+        /// <summary>Day visitors turned away today (cars that found no bay; format 36, game-play-main-road-cars).</summary>
+        public int TurnedAwayToday;
+
+        /// <summary>The day <see cref="TurnedAwayToday"/> counts (-1: none yet).</summary>
+        public long TurnedAwayDay = -1;
 
         /// <summary>Motion seconds moved so far (format 13): the clock of carriers on lifts without a model.</summary>
         public double MotionSeconds;
@@ -110,6 +125,9 @@ namespace Mogul.Simulation.Saving
         public float Tolerance;
         public bool HasArrived;
         public long EveningPlannedDay;
+
+        /// <summary>The last day a day group decided about a venue stop (format 40); −1 when none.</summary>
+        public long VenueStopDay = -1;
         public long MorningPlannedDay;
     }
 
@@ -145,6 +163,12 @@ namespace Mogul.Simulation.Saving
         public int VenuesLeft;
         public int VenueId;
 
+        /// <summary>Venue stop kind, visits today, last lunch day and the slope a stop left (format 40, game-play-food-drink-catalogue-expansion).</summary>
+        public int VenueStop;
+        public int VenueVisitsToday;
+        public long LunchDay = -1;
+        public int StopSlopeId = -1;
+
         /// <summary>Retail visit (format 18, game-play-ski-rental-and-shop): building, phase, line join time, rented-until and went-without days.</summary>
         public int RetailId = -1;
         public int RetailPhase;
@@ -177,6 +201,9 @@ namespace Mogul.Simulation.Saving
         /// </summary>
         public long PassUntilDay = long.MinValue;
         public long WentWithoutPassDay = -1;
+
+        /// <summary>A local season-pass holder (format 33, game-play-lift-pass-types-periods; older saves: false).</summary>
+        public bool IsSeasonHolder;
         public string SalesKind = "";
         public int SalesId;
         public int SalesPhase;
@@ -241,6 +268,12 @@ namespace Mogul.Simulation.Saving
         public List<AmenityLineSnapshot> ToiletLines = new List<AmenityLineSnapshot>();
         public List<RetailCountSnapshot> ToiletVisits = new List<RetailCountSnapshot>();
         public int LockerPrice = 5;
+
+        /// <summary>Passes sold per pass type today and this season (format 33; older saves: null, no counts).</summary>
+        public PassCountsSnapshot PassCounts;
+
+        /// <summary>This season's season pass sale (format 33; older saves: null, the sale still to come).</summary>
+        public SeasonPassesSnapshot SeasonPasses;
     }
 
     /// <summary>A line at a sales point or toilet: its structure, serving credit and visitors in order.</summary>
@@ -272,6 +305,9 @@ namespace Mogul.Simulation.Saving
         public int Id;
         public long Today;
         public long Season;
+
+        /// <summary>Venues only (format 40): paid visits today.</summary>
+        public int Guests;
     }
 
     /// <summary>Lessons (format 26, game-play-ski-school-lessons design §9): prices, today's sessions, figures and warning records.</summary>
@@ -390,6 +426,11 @@ namespace Mogul.Simulation.Saving
         public long LockersToday;
         public long LockersSeason;
         public List<StructureIncomeSnapshot> ByLockerRoom = new List<StructureIncomeSnapshot>();
+
+        /// <summary>Food and drink income in total and per venue (format 40, game-play-food-drink-catalogue-expansion); 0 / empty in older saves.</summary>
+        public long FoodAndDrinkToday;
+        public long FoodAndDrinkSeason;
+        public List<StructureIncomeSnapshot> ByVenue = new List<StructureIncomeSnapshot>();
     }
 
     public sealed class StructureTalerSnapshot
@@ -449,5 +490,26 @@ namespace Mogul.Simulation.Saving
         public long Day;
         public int RentalId;
         public bool Refused;
+    }
+}
+
+namespace Mogul.Simulation.Saving
+{
+    /// <summary>Passes sold per pass id today and this season, with the day and season they belong to (format 33).</summary>
+    public sealed class PassCountsSnapshot
+    {
+        public long Day = -1;
+        public int SeasonYear = -1;
+        public System.Collections.Generic.SortedDictionary<string, int> Today = new System.Collections.Generic.SortedDictionary<string, int>(System.StringComparer.Ordinal);
+        public System.Collections.Generic.SortedDictionary<string, int> Season = new System.Collections.Generic.SortedDictionary<string, int>(System.StringComparer.Ordinal);
+    }
+
+    /// <summary>The season pass sale: the season (−1: none yet), its day, the passes sold and their price (format 33).</summary>
+    public sealed class SeasonPassesSnapshot
+    {
+        public int SeasonYear = -1;
+        public long SaleDay = -1;
+        public int Sold;
+        public int PriceTaler;
     }
 }

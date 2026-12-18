@@ -60,19 +60,30 @@ namespace Mogul.Tests
         /// <summary>The first spot on a coarse grid where the check gives what <paramref name="wanted"/> asks for.</summary>
         internal static float2 FindSpot(GameSession session, ApartmentDesign design, float yaw, System.Func<ApartmentPlacementResult, bool> wanted)
         {
+            var seen = new System.Collections.Generic.Dictionary<string, int>();
+            var mostTrees = 0;
             for (var z = 150f; z < MapAltitude.MapSize - 150f; z += 23f)
             {
                 for (var x = 150f; x < MapAltitude.MapSize - 150f; x += 23f)
                 {
                     var p = new float2(x, z);
-                    if (wanted(session.CheckApartment(design, p, yaw)))
+                    var check = session.CheckApartment(design, p, yaw);
+                    if (wanted(check))
                     {
                         return p;
+                    }
+
+                    var key = check.Issue.ToString();
+                    seen[key] = seen.TryGetValue(key, out var n) ? n + 1 : 1;
+                    if (check.IsValid)
+                    {
+                        mostTrees = System.Math.Max(mostTrees, check.Trees.Length);
                     }
                 }
             }
 
-            Assert.Fail("no such spot on the base map");
+            Assert.Fail("no such spot on the base map; seen " + string.Join(", ", seen.Select(kv => kv.Key + " " + kv.Value)) +
+                        "; most trees on a valid spot " + mostTrees);
             return default;
         }
 

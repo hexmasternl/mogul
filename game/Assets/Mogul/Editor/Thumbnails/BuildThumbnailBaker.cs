@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using Mogul.Presentation.Buildings;
+using Mogul.Presentation.Buildings.FoodAndDrink;
 using Mogul.Presentation.Buildings.Lodging;
 using Mogul.Presentation.Buildings.Services;
 using Mogul.Presentation.Lifts.Tow;
@@ -52,9 +53,11 @@ namespace Mogul.Editor.Thumbnails
         private const string ApartmentSetPath = Prefabs + "Buildings/Apartments/ApartmentPrefabSet.asset";
         private const string LodgingSetPath = Prefabs + "Buildings/Lodging/LodgingPrefabSet.asset";
         private const string RetailSetPath = Prefabs + "Buildings/Retail/RetailPrefabSet.asset";
+        private const string AmenitySetPath = Prefabs + "Buildings/Amenities/AmenityPrefabSet.asset";
         private const string ServiceSetPath = Prefabs + "Buildings/Services/ServiceBuildingPrefabSet.asset";
         private const string SkiSchoolSetPath = Prefabs + "Services/SkiSchool/SkiSchoolPrefabSet.asset";
         private const string TowSetPath = Prefabs + "Lifts/Tow/TowLiftPrefabSet.asset";
+        private const string VenueSetPath = Prefabs + "Buildings/FoodAndDrink/VenuePrefabSet.asset";
 
         /// <summary>The <c>sky</c> token (Day) at the top of the background, <c>surface-300</c> at the bottom.</summary>
         private static readonly Color SkyTop = new Color32(0x9c, 0xc8, 0xee, 0xff);
@@ -63,7 +66,15 @@ namespace Mogul.Editor.Thumbnails
 
 
         [MenuItem(MenuPath)]
-        public static void RenderAll()
+        public static void RenderAll() => Render(false);
+
+        /// <summary>
+        /// Renders only the build pictures that have no file yet (game-play-parking-lot-upgrade 3.2), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderMissing</c>.
+        /// </summary>
+        public static void RenderMissing() => Render(true);
+
+        private static void Render(bool missingOnly)
         {
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false; // a variant still compiling would render with the wrong material
@@ -76,12 +87,18 @@ namespace Mogul.Editor.Thumbnails
                 Shader.SetGlobalVector("_MogulSnowColour", Color.white);
                 Shader.SetGlobalVector("_MogulSnowShadeColour", new Color(0.612f, 0.784f, 0.933f, 1f));
                 Shader.SetGlobalFloat("_MogulNewSnowCm", 0f); // no new snow: the pictures show the models bare
+                Mogul.Presentation.Lighting.NightLightGlobals.Clear(); // build cards show buildings unlit (game-play-building-night-lights D6)
                 var elements = BuildPickerElements.All().ToList();
                 for (var i = 0; i < elements.Count; i++)
                 {
                     var element = elements[i];
                     EditorUtility.DisplayProgressBar("Render build thumbnails", element.Name, i / (float)elements.Count);
                     var path = ThumbnailFolder + FileNameOf(element.Id);
+                    if (missingOnly && File.Exists(path))
+                    {
+                        continue;
+                    }
+
                     if (Render(element.Id, path))
                     {
                         written.Add(path);
@@ -219,14 +236,15 @@ namespace Mogul.Editor.Thumbnails
                 return instance;
             }
 
-            if (id == ParkingLotDesign.Id)
+            var lotType = ParkingLotTypes.Find(id);
+            if (lotType != null)
             {
-                // The lot has no prefab: it is built from code over the ground (ParkingLotView).
-                var field = new HeightField(9, 9, 10f);
-                var view = ParkingLotView.Create(null, ParkingLotDesign.Name);
-                view.Build(field, new float2(40f, 40f), 0f);
+                // The lot has no prefab: it is built from code over the ground (ParkingLotView), at its type's default size.
+                var field = new HeightField(21, 21, 10f);
+                var view = ParkingLotView.Create(null, lotType.Name);
+                view.Build(field, new float2(100f, 100f), 0f, lotType.DefaultSizeM);
                 var root = view.gameObject;
-                root.transform.position -= new Vector3(40f, MapAltitude.ToWorldY(field.AltitudeAt(40f, 40f)), 40f);
+                root.transform.position -= new Vector3(100f, MapAltitude.ToWorldY(field.AltitudeAt(100f, 100f)), 100f);
                 return root;
             }
 
@@ -254,6 +272,20 @@ namespace Mogul.Editor.Thumbnails
 
             var retail = AssetDatabase.LoadAssetAtPath<RetailPrefabSet>(RetailSetPath);
             found = retail != null ? Of(Safe(() => retail.Get(id))) : null;
+            if (found != null)
+            {
+                return found;
+            }
+
+            var amenities = AssetDatabase.LoadAssetAtPath<AmenityPrefabSet>(AmenitySetPath);
+            found = amenities != null ? Of(Safe(() => amenities.Get(id))) : null;
+            if (found != null)
+            {
+                return found;
+            }
+
+            var venues = AssetDatabase.LoadAssetAtPath<VenuePrefabSet>(VenueSetPath);
+            found = venues != null ? Of(Safe(() => venues.Get(id))) : null;
             if (found != null)
             {
                 return found;

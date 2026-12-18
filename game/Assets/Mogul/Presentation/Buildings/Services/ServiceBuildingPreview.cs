@@ -32,10 +32,16 @@ namespace Mogul.Presentation.Buildings.Services
 
         public ServiceBuildingView View { get; private set; }
 
-        public string DesignId => Lot != null ? Mogul.Simulation.Visitors.ParkingLotDesign.Id : View != null ? View.DesignId : null;
+        public string DesignId => Lot != null ? LotTypeId ?? Mogul.Simulation.Visitors.ParkingLotDesign.Id : View != null ? View.DesignId : null;
+
+        /// <summary>The lot type drawn (game-play-parking-lot-upgrade; null: the Parking lot).</summary>
+        public string LotTypeId { get; set; }
 
         /// <summary>The parking lot drawn instead of a building (null for service buildings).</summary>
         public ParkingLotView Lot { get; private set; }
+
+        /// <summary>The size the lot preview is drawn at (game-play-parking-roads-shuttle 6.1).</summary>
+        public float2 LotSize { get; set; } = Mogul.Simulation.Visitors.ParkingLotDesign.FootprintM;
 
         /// <summary>A hidden parking lot preview (game-play-visitor-spawning 3.2): the lot laid over the ground, tinted when invalid.</summary>
         public static ServiceBuildingPreview CreateParkingLot(Transform parent, Material marker)
@@ -117,7 +123,7 @@ namespace Mogul.Presentation.Buildings.Services
                 Lot.gameObject.SetActive(result.Issue != ServicePlacementIssue.OutsideMap);
                 if (result.Issue != ServicePlacementIssue.OutsideMap)
                 {
-                    Lot.Build(field, centre, yawDegrees);
+                    Lot.Build(field, centre, yawDegrees, LotSize);
                 }
             }
             else if (result.Issue == ServicePlacementIssue.OutsideMap)

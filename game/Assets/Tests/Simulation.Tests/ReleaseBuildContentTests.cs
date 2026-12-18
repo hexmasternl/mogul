@@ -31,6 +31,15 @@ namespace Mogul.Tests
         [Category("Slow")]
         public void TheHudDebugPanelIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds("HudDebugPanel");
 
+        /// <summary>The performance overlay and its sampler (game-ui-performance-overlay task 4.2) are development-only too.</summary>
+        [Test]
+        [Category("Slow")]
+        public void ThePerformanceOverlayIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds("PerformanceOverlay");
+
+        [Test]
+        [Category("Slow")]
+        public void ThePerformanceSamplerIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds("PerformanceSampler");
+
         private static void AssertOnlyInDevelopmentBuilds(string type)
         {
             // The defines (DEVELOPMENT_BUILD or not) do not depend on the scripting backend; compile with Mono when

@@ -82,6 +82,9 @@ namespace Mogul.Simulation.Visitors
         /// <summary>Today's and this season's figures per sales point.</summary>
         public IReadOnlyDictionary<StructureRef, PassSalesFigures> PassFigures => _passFigures;
 
+        /// <summary>Passes sold per pass type, today and this season (game-play-lift-pass-types-periods design §5).</summary>
+        public PassSalesCounts PassCounts { get; } = new PassSalesCounts();
+
         /// <summary>Raised when a visitor buys passes (sales point, visitor id, taler).</summary>
         public event Action<StructureRef, int, long> PassSold;
 
@@ -173,7 +176,7 @@ namespace Mogul.Simulation.Visitors
         private bool TryWalkToSalesPoint(IVisitorWorld world, Visitor v, long t)
         {
             var day = DayOf(t);
-            if (!NeedsPass(v, day) || HourOf(t) >= Tuning.HomewardHour)
+            if (!NeedsPass(v, day) || HourOf(t) >= Tuning.LiftHours.CloseHour)
             {
                 return false;
             }
@@ -238,6 +241,7 @@ namespace Mogul.Simulation.Visitors
         private void StepPasses(IVisitorWorld world, long before, long now)
         {
             var day = DayOf(now);
+            PassCounts.StartDay(day, SeasonDemand.SeasonYearOf(Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(now).Date));
             if (_passDay != day)
             {
                 _passDay = day;
@@ -254,7 +258,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             var hour = HourOf(now);
-            var open = hour >= Tuning.LiftOpenHour && hour < Tuning.HomewardHour;
+            var open = hour >= Tuning.LiftHours.EarlyQueueHour && hour < Tuning.LiftHours.CloseHour; // from early queueing to closing (game-play-lift-opening-hours)
             var points = SalesPoints(world);
             List<StructureRef> gone = null;
             foreach (var pair in _passLines)
@@ -319,7 +323,7 @@ namespace Mogul.Simulation.Visitors
             foreach (var v in Registry.All)
             {
                 if (v.SalesPhase == 2 && v.State == VisitorState.InVenue
-                                      && (now - v.SalesSince >= AmenityTuning.PassWaitLimitSeconds || hour >= Tuning.HomewardHour))
+                                      && (now - v.SalesSince >= AmenityTuning.PassWaitLimitSeconds || hour >= Tuning.LiftHours.CloseHour))
                 {
                     GiveUpPass(world, v, now);
                 }
@@ -350,7 +354,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             var day = DayOf(now);
-            var prices = world.PassPrices ?? new[] { 45, 120, 190, 250 };
+            var prices = world.PassPricesOn(Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(now).Date) ?? new[] { 45, 120, 190, 250 };
             var daysLeft = v.Kind == VisitorKind.StayGuest ? Math.Max(1, (int)(v.StayStartDay + v.StayDays - day)) : 1;
             var (passes, total) = v.Kind == VisitorKind.StayGuest ? PassPlanner.Cheapest(daysLeft, prices) : (new[] { 1 }, (long)prices[0]);
             v.Passes = passes;
@@ -364,6 +368,7 @@ namespace Mogul.Simulation.Visitors
             }
 
             Income.LiftPass(point.Id, total);
+            CountPasses(passes, now);
             var f = FiguresOf(point.Id);
             f.ServedToday++;
             f.ServedSeason++;
@@ -435,8 +440,17 @@ namespace Mogul.Simulation.Visitors
             return new Views.Notification(NextNotificationId(), Views.NotificationSeverity.Warning, PassQueueTitle, text, now, point.Entrance);
         }
 
+        /// <summary>Counts a bought combination under its pass types, today and this season (design §5).</summary>
+        private void CountPasses(int[] passes, long now)
+        {
+            PassCounts.StartDay(DayOf(now), SeasonDemand.SeasonYearOf(Mogul.Simulation.Time.GameCalendar.LocalDateTimeAt(now).Date));
+            PassCounts.AddCombination(passes);
+        }
+
         private void ResetPasses()
         {
+            PassCounts.Clear();
+            ResetSeasonPasses();
             _passLines.Clear();
             _passFigures.Clear();
             _passWarnedDay.Clear();

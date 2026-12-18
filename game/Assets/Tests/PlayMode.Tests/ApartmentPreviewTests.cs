@@ -23,6 +23,7 @@ namespace Mogul.Tests
             var holder = new GameObject("Preview holder");
             var preview = ApartmentPreview.Create(holder.transform, Prefabs, design.Id, marker);
             var views = ApartmentView.All.Count;
+            Session.InPlayArea = _ => true; // the regenerated map has no forest on a valid apartment spot inside the start area
             var forest = FindSpot(Session, design, 0f, r => r.IsValid && r.Trees.Length >= 2);
             var steep = FindSpot(Session, design, 0f, r => r.Issue == PlacementIssue.TooSteep);
 

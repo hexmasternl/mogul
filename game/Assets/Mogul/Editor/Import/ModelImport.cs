@@ -230,7 +230,7 @@ namespace Mogul.Editor.Import
                 return existing;
             }
 
-            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = PaletteMaterialName };
+            var material = new Material(Shader.Find("Mogul/Palette")) { name = PaletteMaterialName }; // night lights (game-play-building-night-lights 3.1)
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexturePath));
             material.SetColor("_BaseColor", Color.white);
             material.SetFloat("_Smoothness", 0.1f);

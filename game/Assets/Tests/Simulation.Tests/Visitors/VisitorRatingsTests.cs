@@ -37,7 +37,7 @@ namespace Mogul.Tests.Visitors
             var group = system.Spawn(world, VisitorKind.DayVisitor, world.ParkingLotList[0], 1, 1, At(10));
             var v = system.Registry.Find(group.Members[0]);
             v.Mood = 72f;
-            VisitorSim.Run(system, world, At(10), At(17), 60);
+            VisitorSim.Run(system, world, At(10), At(20), 60); // day visitors leave between 17:30 and 19:00
             Assert.IsNull(system.Registry.FindGroup(group.Id), "the day visitors went home");
             CollectionAssert.AreEqual(new[] { 72.0 }, ratings);
             CollectionAssert.AreEqual(new[] { 72f }, v.DayRatings);

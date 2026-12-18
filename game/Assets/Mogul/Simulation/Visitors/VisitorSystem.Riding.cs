@@ -115,7 +115,7 @@ namespace Mogul.Simulation.Visitors
         /// </summary>
         private void Board(IVisitorWorld world, long now)
         {
-            if (HourOf(now) < Tuning.LiftOpenHour)
+            if (HourOf(now) < Tuning.LiftHours.OpenHour)
             {
                 return;
             }
@@ -187,6 +187,7 @@ namespace Mogul.Simulation.Visitors
                         OnBoarded(v, pair.Key, MotionSeconds - v.QueuedAt, now);
                         LiftBoarded?.Invoke(v.Id);
                         LiftRide?.Invoke(pair.Key);
+                        LiftBoardedAfter?.Invoke(pair.Key, MotionSeconds - v.QueuedAt);
                     }
                 }
             }

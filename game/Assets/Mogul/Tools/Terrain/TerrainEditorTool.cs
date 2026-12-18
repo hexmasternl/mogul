@@ -37,6 +37,8 @@ namespace Mogul.Tools.Terrain
         [SerializeField] private Material _marker;
         [Tooltip("Transparent unlit material for the flattened-ground preview.")]
         [SerializeField] private Material _graded;
+        [Tooltip("Built slope snow (Mogul/SlopeSnow): terrain snow colour and lighting at full cover. Loaded from Resources when empty.")]
+        [SerializeField] private Material _slopeSnow;
         [SerializeField] private SimulationRunner _runner;
         [SerializeField] private Camera _camera;
 
@@ -84,6 +86,13 @@ namespace Mogul.Tools.Terrain
             set => _graded = value;
         }
 
+        /// <summary>The built slopes' material (game-play-slope-snow-markers design §1); the Resources copy when not set.</summary>
+        public Material SlopeSnow
+        {
+            get => _slopeSnow != null ? _slopeSnow : _slopeSnow = SlopeNetworkView.LoadSlopeSnow();
+            set => _slopeSnow = value;
+        }
+
         public SimulationRunner Runner
         {
             get => _runner;
@@ -113,7 +122,7 @@ namespace Mogul.Tools.Terrain
             }
 
             BuildToolRegistry.Ready += Register;
-            SlopeNetworkView.Ensure(transform, _graded, _runner); // built slopes are drawn whether or not the editor is open
+            SlopeNetworkView.Ensure(transform, SlopeSnow, _runner); // built slopes are drawn whether or not the editor is open
         }
 
         /// <summary>
@@ -535,7 +544,8 @@ namespace Mogul.Tools.Terrain
             {
                 if (_actionButtons.TryGetValue(action.Id, out var button))
                 {
-                    button.style.display = final ? DisplayStyle.Flex : DisplayStyle.None;
+                    button.style.display = final && action.IsVisible ? DisplayStyle.Flex : DisplayStyle.None;
+                    button.text = action.CurrentLabel;
                     button.SetEnabled(action.Enabled());
                 }
             }
@@ -544,8 +554,8 @@ namespace Mogul.Tools.Terrain
             DifficultyLabel.style.display = final && plan != null ? DisplayStyle.Flex : DisplayStyle.None;
             if (final && plan != null)
             {
-                var colour = plan.Profile.Colour;
-                DifficultyLabel.text = SlopeEditText.DifficultyText(colour);
+                var colour = Slope.Colour;
+                DifficultyLabel.text = Slope.DifficultyText;
                 foreach (var c in new[] { "green", "blue", "red", "black" })
                 {
                     DifficultyLabel.EnableInClassList("slope-difficulty--" + c, c == colour.ToString().ToLowerInvariant());

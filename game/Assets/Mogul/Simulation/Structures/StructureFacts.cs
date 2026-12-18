@@ -17,6 +17,54 @@ namespace Mogul.Simulation.Structures
         long RevenueSeasonTaler(StructureRef structure);
     }
 
+    /// <summary>
+    /// Several revenue sources as one (game-play-food-drink-catalogue-expansion design §4): the first source that knows
+    /// a structure's kind answers; Tl 0 when none does.
+    /// </summary>
+    public sealed class CompositeRevenue : IRevenueSource
+    {
+        private readonly IKindRevenueSource[] _sources;
+
+        public CompositeRevenue(params IKindRevenueSource[] sources) => _sources = sources ?? System.Array.Empty<IKindRevenueSource>();
+
+        public long RevenueTodayTaler(StructureRef structure) => Find(structure)?.RevenueTodayTaler(structure) ?? 0;
+
+        public long RevenueSeasonTaler(StructureRef structure) => Find(structure)?.RevenueSeasonTaler(structure) ?? 0;
+
+        private IKindRevenueSource Find(StructureRef structure)
+        {
+            foreach (var s in _sources)
+            {
+                if (s.Answers(structure.Kind))
+                {
+                    return s;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>A revenue source for some structure kinds only.</summary>
+    public interface IKindRevenueSource : IRevenueSource
+    {
+        bool Answers(StructureKind kind);
+    }
+
+    /// <summary>Venue revenue from the visitors' Food &amp; drink income (game-play-food-drink-catalogue-expansion design §4).</summary>
+    public sealed class VenueRevenue : IKindRevenueSource
+    {
+        private readonly Mogul.Simulation.Visitors.VisitorIncome _income;
+
+        public VenueRevenue(Mogul.Simulation.Visitors.VisitorIncome income) => _income = income ?? throw new System.ArgumentNullException(nameof(income));
+
+        public bool Answers(StructureKind kind) => kind == StructureKind.Venue;
+
+        public long RevenueTodayTaler(StructureRef structure) => _income.ByVenueToday.TryGetValue(structure, out var t) ? t : 0;
+
+        public long RevenueSeasonTaler(StructureRef structure) => _income.ByVenueSeason.TryGetValue(structure, out var s) ? s : 0;
+    }
+
     /// <summary>The revenue source of a resort without visitor spending: Tl 0 today and this season.</summary>
     public sealed class NoRevenue : IRevenueSource
     {
@@ -182,6 +230,23 @@ namespace Mogul.Simulation.Structures
                     {
                         name = amenity.Design.Name;
                         typeName = "Amenity";
+                    }
+
+                    break;
+                case StructureKind.ParkingLot:
+                    var lot = _session.ParkingLots.Find(s.Id);
+                    if (lot != null)
+                    {
+                        typeName = lot.Type.Name;
+                        name = typeName + " " + s.Id;
+                    }
+
+                    break;
+                case StructureKind.Slope:
+                    if (_session.SlopeNetwork.FindSlope(s.Id) != null)
+                    {
+                        name = "Slope " + s.Id;
+                        typeName = "Slope";
                     }
 
                     break;

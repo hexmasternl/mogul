@@ -1,6 +1,7 @@
 using System.Linq;
 using Mogul.Simulation.Economy;
 using Mogul.Simulation.Services;
+using Mogul.Simulation.Services.Amenities;
 using Mogul.Simulation.Services.Retail;
 using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Tools.Services;
@@ -34,9 +35,11 @@ namespace Mogul.Tests.Services
         {
             var picker = NewPicker(ServicePicker.CardsFor(ServiceBuildingCatalogue.All)
                 .Append(ServiceBuildTool.ParkingLotCard)
+                .Append(ServiceBuildTool.LargeParkingLotCard)
                 .Append(SkiSchoolIssueText.GardenCard())
                 .Append(SkiSchoolIssueText.SchoolCard(false))
                 .Concat(RetailCatalogue.All.Select(d => RetailIssueText.Card(d, DefaultPrices.List.Building(d.Id).BuildTaler)))
+                .Concat(AmenityCatalogue.All.Select(d => AmenityIssueText.Card(d, 1000)))
                 .ToArray());
 
             Assert.IsTrue(picker.Cards.ClassListContains("build-card-row"));
@@ -64,6 +67,22 @@ namespace Mogul.Tests.Services
             CollectionAssert.AreEqual(new[] { "12 × 16 m", "1 snowmobile, 1 snowmobile with rescue sled", "Anywhere on the map" }, facts);
             Assert.AreEqual("Rescue station", card.Header.text);
         }
+        [Test]
+        public void AmenityCards_CarryTheirThumbnailId_AndShowTheModelPicture()
+        {
+            // amenity-placement "Amenity card picture" (assets-amenity-models task 4.4).
+            BuildThumbnails.Use(null);
+            var picker = NewPicker(AmenityCatalogue.All.Select(d => AmenityIssueText.Card(d, 1000)).ToArray());
+            foreach (var design in AmenityCatalogue.All)
+            {
+                var card = picker.BuildCardOf(AmenityIssueText.KeyOf(design));
+                Assert.AreEqual(design.Id, card.Data.ThumbnailId, design.Name);
+                var texture = BuildThumbnails.Get(design.Id, BuildCardCategory.Service);
+                Assert.IsNotNull(texture, design.Name);
+                Assert.IsFalse(BuildThumbnails.IsPlaceholder(texture), design.Name + " has its own picture");
+            }
+        }
+
 
         [Test]
         public void SkiRentalCard_ReadsItsBuildCostFromThePriceList()
@@ -99,7 +118,9 @@ namespace Mogul.Tests.Services
         public void ParkingLotCard_ShowsItsPrice()
         {
             var card = NewPicker(ServiceBuildTool.ParkingLotCard).BuildCardOf(ServiceBuildTool.ParkingLotCard.Key);
-            Assert.AreEqual(Mogul.UI.Hud.HudFormat.Taler(DefaultPrices.List.Building(Mogul.Simulation.Visitors.ParkingLotDesign.Id).BuildTaler), card.PriceLabel.text);
+            Assert.AreEqual(Mogul.UI.Hud.HudFormat.Taler(DefaultPrices.List.Rounding.Round(60 * DefaultPrices.List.Parking.Type("parking-lot").PerSpaceTaler)), card.PriceLabel.text, "60 spaces at the price per space");
+            var large = NewPicker(ServiceBuildTool.LargeParkingLotCard).BuildCardOf(ServiceBuildTool.LargeParkingLotCard.Key);
+            Assert.AreEqual(Mogul.UI.Hud.HudFormat.Taler(216_000), large.PriceLabel.text, "Tl 60,000 + 240 spaces at Tl 650");
         }
 
         [Test]

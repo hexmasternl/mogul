@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Mogul.Simulation.Structures;
 using Mogul.Simulation.Views;
 using Mogul.Simulation.Visitors;
@@ -66,7 +67,7 @@ namespace Mogul.Tests.Visitors
             world.ParkingLotList.Clear();
             var day = VisitorSim.DayOf(2027, 1, 12);
             system.Step(world, VisitorSystem.At(day, 5.9), VisitorSystem.At(day, 6.1));
-            Assert.AreEqual(0, system.Registry.GroupCount);
+            Assert.AreEqual(0, system.Registry.Groups.Count(g => g.Kind == VisitorKind.StayGuest), "no stay guest books; day visitors still come by car");
             Assert.Greater(system.Refusals.CountOn(HotelRef, day, 7), 0);
         }
 

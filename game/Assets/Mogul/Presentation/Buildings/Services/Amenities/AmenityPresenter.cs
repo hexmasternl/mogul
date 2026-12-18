@@ -15,6 +15,8 @@ namespace Mogul.Presentation.Buildings.Services
     public sealed class AmenityPresenter : MonoBehaviour
     {
         [SerializeField] private SimulationRunner _runner;
+        [Tooltip("The amenity models (AmenityPrefabBuilder); without it the code-built placeholder is drawn.")]
+        [SerializeField] private AmenityPrefabSet _prefabs;
 
         private readonly List<AmenityView> _views = new List<AmenityView>();
         private GameSession _session;
@@ -23,6 +25,12 @@ namespace Mogul.Presentation.Buildings.Services
         {
             get => _runner;
             set => _runner = value;
+        }
+
+        public AmenityPrefabSet Prefabs
+        {
+            get => _prefabs;
+            set => _prefabs = value;
         }
 
         public IReadOnlyList<AmenityView> Views => _views;
@@ -97,7 +105,7 @@ namespace Mogul.Presentation.Buildings.Services
 
         private void OnBuilt(BuiltAmenity amenity)
         {
-            var view = AmenityView.Create(transform, amenity.DesignId);
+            var view = AmenityView.Create(transform, amenity.DesignId, _prefabs);
             view.name = $"{amenity.Design.Name} {amenity.Id}";
             view.AmenityId = amenity.Id;
             var minGround = _session.Field != null

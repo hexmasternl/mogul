@@ -46,6 +46,9 @@ namespace Mogul.Simulation.Economy
         public CardPrice? TryBuilding(string designId) =>
             _costs.Prices.TryGetBuilding(designId, out var price) ? new CardPrice(_costs.Prices.Rounding.Round(price.BuildTaler), false) : (CardPrice?)null;
 
+        /// <summary>A parking lot type's build price at its default size (<paramref name="spaces"/> spaces), rounded, without trees.</summary>
+        public CardPrice ParkingLot(string typeId, int spaces) => new CardPrice(_costs.Prices.Rounding.Round(_costs.Prices.Parking.Type(typeId).BuildTaler(spaces)), false);
+
         /// <summary>
         /// A lift's minimum price: the shortest valid line, <paramref name="stations"/> stations plus
         /// <paramref name="minLengthM"/> at the type's price per metre, with no trees.

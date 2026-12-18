@@ -13,25 +13,55 @@ MonoBehaviour:
   m_Name: VenuePrefabSet
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.FoodAndDrink.VenuePrefabSet
   Entries:
+  - DesignId: venue.restaurant.pizzeria
+    Prefab: {fileID: 6513785754925491548, guid: 1ac64a955d5a81b44ac5be43323c6450, type: 3}
+  - DesignId: venue.restaurant.bierstube
+    Prefab: {fileID: 3898849660310587723, guid: 0f6bc2a0a9ddf634d92cd26103bfc1f0, type: 3}
   - DesignId: venue.restaurant.schnitzel-paradise
     Prefab: {fileID: 8719151225246331254, guid: b97248b0fbbf53046a100a48ddfe3a9b, type: 3}
+  - DesignId: venue.restaurant.kaesestube
+    Prefab: {fileID: 1056373123917892998, guid: 1fb4b9f6493be704189d6c9901d9b563, type: 3}
+  - DesignId: venue.restaurant.burger-shack
+    Prefab: {fileID: 2787205247794422159, guid: 6ddd4968e2bdfde47afde380d15842d8, type: 3}
   - DesignId: venue.restaurant.regular
     Prefab: {fileID: 2947122894237720788, guid: a5d3d3fade049d64b867d8a7463139d1, type: 3}
-  - DesignId: venue.restaurant.alpine-hut
-    Prefab: {fileID: 2651439743105343770, guid: ff7352be8c7f31348b0580f7a5974948, type: 3}
-  - DesignId: venue.restaurant.panorama
-    Prefab: {fileID: 3538410246417142025, guid: 456773e3d5767bc40b414a1559c1804b, type: 3}
-  - DesignId: venue.restaurant.mountain-lodge
-    Prefab: {fileID: 4244613901874789636, guid: ef7ef755815e3d548a98342982f52273, type: 3}
+  - DesignId: venue.restaurant.steakhouse
+    Prefab: {fileID: 3269244906346088136, guid: 3f5bfc1e981e45c4c8f6bef2ff86090e, type: 3}
+  - DesignId: venue.restaurant.noodle-bar
+    Prefab: {fileID: 8433930278185145684, guid: 029dae27c9fed0a4b98bf536cc01e48e, type: 3}
+  - DesignId: venue.restaurant.gourmet-edelweiss
+    Prefab: {fileID: 8610901025079740155, guid: f18aadbea69bcf746a41c8347b1f6ecb, type: 3}
+  - DesignId: venue.restaurant.creperie
+    Prefab: {fileID: 6173532303740744112, guid: 9f0fac4e6ebe8ed4bb74c020815ef41d, type: 3}
   - DesignId: venue.bar.village-pub
     Prefab: {fileID: 6767275482379662302, guid: 2de21024f2e20094182eac0a223a0e0e, type: 3}
   - DesignId: venue.bar.lounge
     Prefab: {fileID: 1907193945539295042, guid: 8b47bf50636a6434192ad4813d88f580, type: 3}
   - DesignId: venue.bar.apres-ski
     Prefab: {fileID: 2754959294693668808, guid: 04e83e2d9053d504aa2baee1ca7e5c6b, type: 3}
+  - DesignId: venue.bar.schnapps-huette
+    Prefab: {fileID: 395779955253968163, guid: d1893035d723dcf40a554f8d0d5ea8fb, type: 3}
+  - DesignId: venue.bar.vinothek
+    Prefab: {fileID: 3946971342598314887, guid: 2087804b3b7448846bb814cab47e1156, type: 3}
+  - DesignId: venue.bar.irish-pub
+    Prefab: {fileID: 6957423617631116973, guid: 98b9258b79b59eb4ea9b8887c5f474ad, type: 3}
+  - DesignId: venue.bar.igloo
+    Prefab: {fileID: 9134780691191858153, guid: 42eafa4fb65b70a4d8faf70081b32592, type: 3}
+  - DesignId: venue.bar.karaoke
+    Prefab: {fileID: 6773921254505148441, guid: d36ec2708d6676f41b61847b510d5099, type: 3}
   - DesignId: venue.dancing.disco
     Prefab: {fileID: 7363917017164349119, guid: d9ab2e78a9e9e12469452c0c0b280d1e, type: 3}
   - DesignId: venue.dancing.nightclub
     Prefab: {fileID: 7650454905423156625, guid: 12ca841fe0f2f9a499bf2b06ebd291cd, type: 3}
+  - DesignId: venue.restaurant.alpine-hut
+    Prefab: {fileID: 2651439743105343770, guid: ff7352be8c7f31348b0580f7a5974948, type: 3}
+  - DesignId: venue.restaurant.panorama
+    Prefab: {fileID: 3538410246417142025, guid: 456773e3d5767bc40b414a1559c1804b, type: 3}
+  - DesignId: venue.restaurant.mountain-lodge
+    Prefab: {fileID: 4244613901874789636, guid: ef7ef755815e3d548a98342982f52273, type: 3}
+  - DesignId: venue.dancing.party-alm
+    Prefab: {fileID: 6790707466804545774, guid: 584a73622de18b948bb7570ec621e013, type: 3}
+  - DesignId: venue.dancing.snow-lounge
+    Prefab: {fileID: 6940950840772026033, guid: 68275fdc86f80b3498f0212fe5554769, type: 3}
   - DesignId: venue.dancing.apres-ski
     Prefab: {fileID: 5143390062962751424, guid: 76f5f0b09a556f5428c7b2a9f880cf6a, type: 3}

@@ -102,7 +102,7 @@ namespace Mogul.Tests.Visitors
             var (system, world) = StayInWorld();
             var group = system.Spawn(world, VisitorKind.DayVisitor, world.ParkingLotList[0], 3, 1, At(10));
             var names = group.Members.Select(id => system.Registry.Find(id).Name).ToList();
-            VisitorSim.Run(system, world, At(10), At(17), 60);
+            VisitorSim.Run(system, world, At(10), At(20), 60); // day visitors leave between 17:30 and 19:00
             var mine = system.Reviews.Items.Where(r => names.Contains(r.WriterName)).ToList();
             Assert.AreEqual(1, mine.Count);
             Assert.AreEqual(VisitorKind.DayVisitor, mine[0].Kind);

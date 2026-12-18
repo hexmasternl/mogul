@@ -77,14 +77,14 @@ While an area is on offer, the map SHALL show a lock marker at the edge of the p
 - **WHEN** the player taps the lock marker
 - **THEN** the Expansion panel opens for the offered area
 
-### Requirement: Outline of the offered area
+### Requirement: Offered area outline and Show on map
 
-While the Expansion panel is open, the offered area's outline SHALL be drawn on the terrain as a dashed line. A **Show on map** button MUST move the camera's focus point to the area's centre, which the camera allows even though it is outside the play area, and returns into the play area when the panel closes.
+While the Expansion panel is open, the offered area's outline SHALL be drawn on the terrain as a dashed line. A **Show on map** button MUST move the camera's focus point to the area's centre. Closing the panel MUST leave the camera where it is.
 
 #### Scenario: Show on map
 - **WHEN** the panel is open and the player presses Show on map
 - **THEN** the camera looks at the offered area and its dashed outline is visible
 
-#### Scenario: Back inside on close
+#### Scenario: Camera stays on close
 - **WHEN** the player closes the panel after Show on map
-- **THEN** the camera's focus point is moved back to the nearest point inside the play area
+- **THEN** the camera's focus point stays at the offered area and the dashed outline is no longer drawn

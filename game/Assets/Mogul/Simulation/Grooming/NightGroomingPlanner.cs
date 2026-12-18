@@ -43,8 +43,13 @@ namespace Mogul.Simulation.Grooming
     /// <summary>One slope in a groomer's route: the drive to its start zone and the grooming from start to end zone.</summary>
     public readonly struct GroomingLeg
     {
-        public GroomingLeg(int slopeId, double departSeconds, float2 from, double arriveSeconds, double groomEndSeconds, float2 start, float2 end)
+        /// <param name="lane">Its lane, 0 to <paramref name="laneCount"/> - 1, when the slope is shared (game-play-grooming-order design D2).</param>
+        /// <param name="laneCount">How many groomers share the slope; 1 when it grooms the slope alone.</param>
+        public GroomingLeg(int slopeId, double departSeconds, float2 from, double arriveSeconds, double groomEndSeconds, float2 start, float2 end,
+            int lane = 0, int laneCount = 1)
         {
+            Lane = laneCount > 1 ? lane : 0;
+            LaneCount = laneCount > 1 ? laneCount : 1;
             SlopeId = slopeId;
             DepartSeconds = departSeconds;
             From = from;
@@ -64,12 +69,21 @@ namespace Mogul.Simulation.Grooming
         /// <summary>When it reaches the start zone and starts grooming.</summary>
         public double ArriveSeconds { get; }
 
-        /// <summary>When it finishes at the end zone: the slope counts as groomed from then.</summary>
+        /// <summary>When it finishes at the end zone: the slope counts as groomed from then (from its last lane's end when shared).</summary>
         public double GroomEndSeconds { get; }
 
         public float2 Start { get; }
 
         public float2 End { get; }
+
+        /// <summary>Its lane across the slope's width (0 when alone).</summary>
+        public int Lane { get; }
+
+        /// <summary>How many groomers share the slope, each in its own lane (1 when alone).</summary>
+        public int LaneCount { get; }
+
+        /// <summary>Whether it shares the slope with other groomers.</summary>
+        public bool Shared => LaneCount > 1;
     }
 
     /// <summary>The planned night of one groomer: its slopes in order and the drive back home.</summary>
@@ -157,6 +171,27 @@ namespace Mogul.Simulation.Grooming
         /// <summary>The route of groomer <paramref name="index"/> of garage <paramref name="garageId"/>; null when it did not take part.</summary>
         public GroomerRoute RouteOf(int garageId, int index) => Routes.Find(r => r.GarageId == garageId && r.Index == index);
 
+        /// <summary>
+        /// When slope <paramref name="slopeId"/>'s grooming ends in this run: the end of its last lane when shared
+        /// (game-play-grooming-order design D2); negative infinity when it is not in the run.
+        /// </summary>
+        public double GroomEndOf(int slopeId)
+        {
+            var end = double.NegativeInfinity;
+            foreach (var r in Routes)
+            {
+                foreach (var leg in r.Legs)
+                {
+                    if (leg.SlopeId == slopeId && leg.GroomEndSeconds > end)
+                    {
+                        end = leg.GroomEndSeconds;
+                    }
+                }
+            }
+
+            return end;
+        }
+
         /// <summary>Whether slope <paramref name="slopeId"/> is groomed in this run.</summary>
         public bool Grooms(int slopeId)
         {
@@ -177,8 +212,9 @@ namespace Mogul.Simulation.Grooming
 
     /// <summary>
     /// Plans the night grooming run at 19:00 (game-play-piste-grooming design §4): candidates in order (oldest last
-    /// groomed, higher mogul level, lower id), each to the able groomer that finishes it earliest and still gets home
-    /// in time; straight-line drives at 15 km/h; slopes that fit nobody are skipped and the next ones still tried.
+    /// groomed moment, lower id), each to the able groomer that finishes it earliest and still gets home
+    /// in time, else to the smallest team of able groomers sharing it in lanes (game-play-grooming-order design D2);
+    /// straight-line drives at 15 km/h; slopes that fit nobody are skipped and the next ones still tried.
     /// Pure: the same inputs give the same run.
     /// </summary>
     public static class NightGroomingPlanner
@@ -225,15 +261,16 @@ namespace Mogul.Simulation.Grooming
                     }
                 }
 
-                if (best == null)
+                if (best != null)
+                {
+                    best.Legs.Add(new GroomingLeg(c.SlopeId, best.FreeAtSeconds, best.Position, bestArrive, bestFinish, c.Start, c.End));
+                    best.Position = c.End;
+                    best.FreeAtSeconds = bestFinish;
+                }
+                else if (!PlanTeam(run, c, speedMultiplier))
                 {
                     run.SkippedSlopeIds.Add(c.SlopeId);
-                    continue;
                 }
-
-                best.Legs.Add(new GroomingLeg(c.SlopeId, best.FreeAtSeconds, best.Position, bestArrive, bestFinish, c.Start, c.End));
-                best.Position = c.End;
-                best.FreeAtSeconds = bestFinish;
             }
 
             foreach (var route in run.Routes)
@@ -243,6 +280,64 @@ namespace Mogul.Simulation.Grooming
             }
 
             return run;
+        }
+
+        /// <summary>
+        /// A slope no single groomer fits (game-play-grooming-order design D2): the able groomers in order of earliest
+        /// arrival at its start (then garage id, index); the smallest team of the first k (k ≥ 2) in which each grooms
+        /// an equal share of the area in its own lane and still gets home in time grooms it. False when no team fits.
+        /// </summary>
+        private static bool PlanTeam(NightGroomingRun run, GroomingCandidate c, double speedMultiplier)
+        {
+            var able = new List<(GroomerRoute Route, double Arrive)>();
+            foreach (var route in run.Routes)
+            {
+                if (GroomerKinds.CanGroom(route.Groomer.Kind, c.Colour))
+                {
+                    able.Add((route, route.FreeAtSeconds + Drive(route.Position, c.Start)));
+                }
+            }
+
+            able.Sort((a, b) =>
+            {
+                var o = a.Arrive.CompareTo(b.Arrive);
+                if (o == 0)
+                {
+                    o = a.Route.GarageId.CompareTo(b.Route.GarageId);
+                }
+
+                return o != 0 ? o : a.Route.Index.CompareTo(b.Route.Index);
+            });
+
+            for (var k = 2; k <= able.Count; k++)
+            {
+                var share = c.AreaHectares / k;
+                var fits = true;
+                for (var i = 0; i < k && fits; i++)
+                {
+                    var g = able[i].Route.Groomer;
+                    var finish = able[i].Arrive + GroomingSeconds(share, g.Kind, speedMultiplier);
+                    fits = finish + Drive(c.End, g.Home) <= g.HomeBySeconds;
+                }
+
+                if (!fits)
+                {
+                    continue;
+                }
+
+                for (var i = 0; i < k; i++)
+                {
+                    var (route, arrive) = able[i];
+                    var finish = arrive + GroomingSeconds(share, route.Groomer.Kind, speedMultiplier);
+                    route.Legs.Add(new GroomingLeg(c.SlopeId, route.FreeAtSeconds, route.Position, arrive, finish, c.Start, c.End, i, k));
+                    route.Position = c.End;
+                    route.FreeAtSeconds = finish;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>Game seconds to drive straight from <paramref name="a"/> to <paramref name="b"/> at 15 km/h.</summary>

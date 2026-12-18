@@ -9,23 +9,35 @@ using UnityEngine.UIElements;
 
 namespace Mogul.UI.Hud
 {
+    /// <summary>The panel an expanded requirement row's action button opens.</summary>
+    public enum RequirementAction
+    {
+        None,
+        BuildMenu,
+        Statistics,
+    }
+
     /// <summary>
     /// The Expansion panel (expansion-panel spec, game-play-area-unlocks design §8): the next area's name, size and height
-    /// range, a requirement checklist with live progress, the price, the balance and Buy land with an inline Confirm /
-    /// Cancel step. Opened from the Land entry of the Resort menu and from the map's lock marker. Anchored to the right
-    /// edge and not modal, so the map stays visible. Escape cancels the confirm step, then closes.
+    /// range, a requirement checklist with live progress and expandable help, the price, the balance and Buy land with an
+    /// inline Confirm / Cancel step. Opened from the Land entry of the Resort menu and from the map's lock marker.
+    /// Anchored to the right edge and not modal, so the map stays visible. Escape cancels the confirm step, then closes.
     /// </summary>
     public sealed class ExpansionPanel
     {
+        public const string OpenBuildMenuText = "Open Build menu";
+        public const string OpenStatisticsText = "Open Statistics";
         public const string EntryId = "land";
         public const string EntryLabel = "Land";
         public const string IconClass = "hud-icon--resort";
         public const string ReadyText = "Ready";
         public const string AllOpenText = "The whole mountain is open.";
-        public const string RequirementsNotMetText = "Meet every requirement first";
+        public const string StillNeededPrefix = "Still needed: ";
         public const string RowClass = "expansion__row";
         public const string MetClass = "expansion__row--met";
         public const string UnmetClass = "expansion__row--unmet";
+        public const string RowHeaderClass = "expansion__row-header";
+        public const string ExpandedClass = "expansion__row--expanded";
 
         private const float HeightGridM = 32f;
 
@@ -33,12 +45,15 @@ namespace Mogul.UI.Hud
         private readonly List<Row> _rows = new List<Row>();
         private readonly Dictionary<string, (float Min, float Max)> _heights = new Dictionary<string, (float, float)>();
         private GameSession _watched;
+        private int _expanded = -1;
 
         public ExpansionPanel(VisualElement root, Func<GameSession> session)
         {
             _session = session;
             Container = root.Q("expansion-instance");
             Panel = root.Q("expansion-panel");
+            Frame = root.Q("expansion-frame");
+            Body = root.Q<ScrollView>("expansion-body");
             AreaLabel = root.Q<Label>("expansion-area");
             FactsLabel = root.Q<Label>("expansion-facts");
             AllOpenLabel = root.Q<Label>("expansion-all-open");
@@ -69,11 +84,19 @@ namespace Mogul.UI.Hud
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
             root.Q("expansion-frame")?.RegisterCallback<PointerDownEvent>(evt => evt.StopPropagation());
             Container.style.display = DisplayStyle.None;
+            // Today's skier count changes on every first ride, which raises no event: poll it once a second (design §5).
+            Panel.schedule.Execute(PollContext).Every(1000);
         }
 
         public VisualElement Container { get; }
 
         public VisualElement Panel { get; }
+
+        /// <summary>The panel's outer frame (its on-screen bounds).</summary>
+        public VisualElement Frame { get; }
+
+        /// <summary>The scrolling body: rows, price, reason and buttons.</summary>
+        public ScrollView Body { get; }
 
         public Label AreaLabel { get; }
 
@@ -127,10 +150,181 @@ namespace Mogul.UI.Hud
 
         public VisualElement RowElement(int i) => _rows[i].Element;
 
+        /// <summary>The row's goal sentence, e.g. "Build 2 lifts (tow, chair or detachable)".</summary>
+        public Label RowGoal(int i) => _rows[i].Label;
+
+        /// <summary>The row's pickable header (the tap target that expands it).</summary>
+        public VisualElement RowHeader(int i) => _rows[i].Header;
+
+        /// <summary>The row's hint block (hint text and action button), hidden while the row is collapsed.</summary>
+        public VisualElement RowHintBlock(int i) => _rows[i].HintBlock;
+
+        /// <summary>The row's hint text.</summary>
+        public Label RowHint(int i) => _rows[i].Hint;
+
+        /// <summary>The row's context line ("Today: 87", "Trend: rising"); empty for other kinds.</summary>
+        public Label RowContext(int i) => _rows[i].Context;
+
         public int RowCount => _rows.Count;
+
+        /// <summary>The index of the expanded row, or -1 when every row is collapsed.</summary>
+        public int ExpandedRow => _expanded;
+
+        /// <summary>Expands row <paramref name="i"/> (collapsing any other), or collapses it when it is the expanded one.</summary>
+        public void ToggleRow(int i)
+        {
+            if (i < 0 || i >= _rows.Count)
+            {
+                return;
+            }
+
+            _expanded = _expanded == i ? -1 : i;
+            ApplyExpansion();
+        }
+
+        /// <summary>The row's action button (Open Build menu / Open Statistics), hidden for research requirements.</summary>
+        public Button RowAction(int i) => _rows[i].ActionButton;
+
+        /// <summary>Open Build menu was pressed on a lift, slope or building row: the category that fits, if any.</summary>
+        public event Action<Mogul.UI.Build.BuildCategory?> OpenBuildMenuRequested;
+
+        /// <summary>Open Statistics was pressed on a daily skiers (Visitors tab) or reputation (Satisfaction tab) row.</summary>
+        public event Action<StatisticsTab> OpenStatisticsRequested;
+
+        /// <summary>Which panel a requirement's action button opens (design §3).</summary>
+        public static RequirementAction ActionOf(AreaRequirement requirement)
+        {
+            switch (requirement?.Kind)
+            {
+                case RequirementKind.Lifts:
+                case RequirementKind.Slopes:
+                case RequirementKind.Buildings:
+                    return RequirementAction.BuildMenu;
+                case RequirementKind.DailySkiers:
+                case RequirementKind.Reputation:
+                    return RequirementAction.Statistics;
+                default:
+                    return RequirementAction.None;
+            }
+        }
+
+        /// <summary>The Build menu category of a lift, slope or building requirement; null when none fits.</summary>
+        public static Mogul.UI.Build.BuildCategory? BuildCategoryOf(AreaRequirement requirement)
+        {
+            switch (requirement?.Kind)
+            {
+                case RequirementKind.Lifts:
+                    return Mogul.UI.Build.BuildCategory.Lifts;
+                case RequirementKind.Slopes:
+                    return Mogul.UI.Build.BuildCategory.Slopes;
+                case RequirementKind.Buildings:
+                    if (Mogul.Simulation.Services.ServiceBuildingCatalogue.TryGet(requirement.Filter, out _))
+                    {
+                        return Mogul.UI.Build.BuildCategory.Services;
+                    }
+
+                    if (requirement.Filter != null && Mogul.Simulation.Services.FoodAndDrink.VenueCatalogue.TryGet(requirement.Filter, out _))
+                    {
+                        return Mogul.UI.Build.BuildCategory.FoodAndDrink;
+                    }
+
+                    return null;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The Statistics tab of a daily skiers (Visitors) or reputation (Satisfaction) requirement.</summary>
+        public static StatisticsTab StatisticsTabOf(AreaRequirement requirement) =>
+            requirement?.Kind == RequirementKind.Reputation ? StatisticsTab.Satisfaction : StatisticsTab.Visitors;
+
+        private void RunAction(AreaRequirement requirement)
+        {
+            switch (ActionOf(requirement))
+            {
+                case RequirementAction.BuildMenu:
+                    OpenBuildMenuRequested?.Invoke(BuildCategoryOf(requirement));
+                    break;
+                case RequirementAction.Statistics:
+                    OpenStatisticsRequested?.Invoke(StatisticsTabOf(requirement));
+                    break;
+            }
+        }
+
+        /// <summary>"Today: 87".</summary>
+        public static string TodayText(int today) => "Today: " + today.ToString("N0", CultureInfo.GetCultureInfo("en-GB"));
+
+        /// <summary>"Trend: rising" / "Trend: steady" / "Trend: falling".</summary>
+        public static string TrendText(Mogul.Simulation.Economy.ResortValue.ReputationTrend trend) =>
+            "Trend: " + trend.ToString().ToLowerInvariant();
+
+        /// <summary>
+        /// The context lines (design §2, §5): today's different lift riders on the daily skiers row and the reputation
+        /// trend on the reputation row. Called on every refresh and polled once a second while the panel is open,
+        /// because a first ride of the day raises no progress event.
+        /// </summary>
+        private void UpdateContext(GameSession session)
+        {
+            foreach (var row in _rows)
+            {
+                var text = string.Empty;
+                switch (row.Requirement?.Kind)
+                {
+                    case RequirementKind.DailySkiers:
+                        text = session.DailySkiers != null ? TodayText(session.DailySkiers.TodayCount) : string.Empty;
+                        break;
+                    case RequirementKind.Reputation:
+                        text = session.ResortValue?.Reputation != null ? TrendText(session.ResortValue.Reputation.Trend) : string.Empty;
+                        break;
+                }
+
+                if (row.Context.text != text)
+                {
+                    row.Context.text = text;
+                }
+            }
+        }
+
+        private void PollContext()
+        {
+            var session = _session();
+            if (IsOpen && session != null && ShownAreaId != null)
+            {
+                UpdateContext(session);
+            }
+        }
+
+        private void ApplyExpansion()
+        {
+            for (var i = 0; i < _rows.Count; i++)
+            {
+                var open = i == _expanded;
+                _rows[i].Element.EnableInClassList(ExpandedClass, open);
+                _rows[i].HintBlock.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
 
         /// <summary>"Tl 50,000 missing".</summary>
         public static string MissingText(long missing) => HudFormat.Taler(missing) + " missing";
+
+        /// <summary>
+        /// "Still needed: 1 more slope, 110 more daily skiers, reputation +9": the missing phrase of every unmet
+        /// requirement, in requirement order (design §4).
+        /// </summary>
+        public static string StillNeededText(IEnumerable<RequirementProgress> progress)
+        {
+            var missing = new List<string>();
+            foreach (var p in progress)
+            {
+                var phrase = p.Missing;
+                if (phrase != null)
+                {
+                    missing.Add(phrase);
+                }
+            }
+
+            return StillNeededPrefix + string.Join(", ", missing);
+        }
 
         public static string ConfirmPrompt(string areaName, long price) => $"Buy {areaName} for {HudFormat.Taler(price)}?";
 
@@ -158,6 +352,7 @@ namespace Mogul.UI.Hud
             if (!IsOpen)
             {
                 IsOpen = true;
+                _expanded = -1;
                 Watch(session);
                 Container.RemoveFromClassList("hud--hidden");
                 Container.style.display = DisplayStyle.Flex;
@@ -218,9 +413,24 @@ namespace Mogul.UI.Hud
             ConfirmText.text = ConfirmPrompt(area.Name, offer.PriceTaler);
 
             var progress = unlocks.Progress();
+            if (_rows.Count != progress.Count)
+            {
+                _expanded = -1;
+            }
+
             while (_rows.Count < progress.Count)
             {
                 var row = new Row();
+                var index = _rows.Count;
+                // A tap or click toggles the row (ClickEvent fires only without a drag, so the body still scrolls), as
+                // does Submit; nothing reacts to hover.
+                row.Header.RegisterCallback<ClickEvent>(_ => ToggleRow(index));
+                row.Header.RegisterCallback<NavigationSubmitEvent>(evt =>
+                {
+                    evt.StopPropagation();
+                    ToggleRow(index);
+                });
+                row.ActionButton.clicked += () => RunAction(row.Requirement);
                 _rows.Add(row);
                 Rows.Add(row.Element);
             }
@@ -238,7 +448,10 @@ namespace Mogul.UI.Hud
                 allMet &= progress[i].IsMet;
             }
 
-            var reason = !allMet ? RequirementsNotMetText
+            ApplyExpansion();
+            UpdateContext(session);
+
+            var reason = !allMet ? StillNeededText(progress)
                 : session.BalanceTaler < offer.PriceTaler ? MissingText(offer.PriceTaler - Math.Max(0L, session.BalanceTaler))
                 : null;
             BuyButton.SetEnabled(reason == null);
@@ -373,33 +586,62 @@ namespace Mogul.UI.Hud
             }
         }
 
+        /// <summary>
+        /// One requirement row (game-ui-expansion-requirement-help design §2): a pickable header (at least 44 px high) with
+        /// the goal sentence, "current / target", the met icon, an optional context line and the bar, then a hint block
+        /// that is hidden until the row is expanded.
+        /// </summary>
         private sealed class Row
         {
             public Row()
             {
                 Element = new VisualElement();
                 Element.AddToClassList(RowClass);
-                var head = new VisualElement { pickingMode = PickingMode.Ignore };
-                head.AddToClassList("expansion__row-head");
+                Header = new VisualElement { focusable = true };
+                Header.AddToClassList(RowHeaderClass);
                 Label = new Label { pickingMode = PickingMode.Ignore };
                 Label.AddToClassList("expansion__row-label");
+                var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                line.AddToClassList("expansion__row-head");
+                Context = new Label { pickingMode = PickingMode.Ignore };
+                Context.AddToClassList("caption");
+                Context.AddToClassList("expansion__row-context");
                 Value = new Label { pickingMode = PickingMode.Ignore };
                 Value.AddToClassList("expansion__row-value");
                 Icon = new Label { pickingMode = PickingMode.Ignore };
                 Icon.AddToClassList("expansion__row-icon");
-                head.Add(Label);
-                head.Add(Value);
-                head.Add(Icon);
+                line.Add(Context);
+                line.Add(Value);
+                line.Add(Icon);
                 var bar = new VisualElement { pickingMode = PickingMode.Ignore };
                 bar.AddToClassList("expansion__bar");
                 Fill = new VisualElement { pickingMode = PickingMode.Ignore };
                 Fill.AddToClassList("expansion__bar-fill");
                 bar.Add(Fill);
-                Element.Add(head);
-                Element.Add(bar);
+                Header.Add(Label);
+                Header.Add(line);
+                Header.Add(bar);
+
+                HintBlock = new VisualElement();
+                HintBlock.AddToClassList("expansion__row-hint");
+                Hint = new Label { pickingMode = PickingMode.Ignore };
+                Hint.AddToClassList("caption");
+                Hint.AddToClassList("expansion__row-hint-text");
+                HintBlock.Add(Hint);
+                ActionButton = new Button();
+                ActionButton.AddToClassList("mogul-button");
+                ActionButton.AddToClassList("expansion__row-action");
+                HintBlock.Add(ActionButton);
+                HintBlock.style.display = DisplayStyle.None;
+
+                Element.Add(Header);
+                Element.Add(HintBlock);
             }
 
             public VisualElement Element { get; }
+
+            /// <summary>The pickable part of the row: a tap or click on it expands or collapses the row.</summary>
+            public VisualElement Header { get; }
 
             public Label Label { get; }
 
@@ -407,11 +649,30 @@ namespace Mogul.UI.Hud
 
             public Label Icon { get; }
 
+            /// <summary>"Today: 87" or "Trend: rising"; empty (and hidden) for other kinds.</summary>
+            public Label Context { get; }
+
             public VisualElement Fill { get; }
+
+            public VisualElement HintBlock { get; }
+
+            public Label Hint { get; }
+
+            /// <summary>Open Build menu / Open Statistics; hidden for research requirements.</summary>
+            public Button ActionButton { get; }
+
+            public AreaRequirement Requirement { get; private set; }
 
             public void Set(RequirementProgress progress)
             {
-                Label.text = progress.Requirement.Label;
+                Requirement = progress.Requirement;
+                Label.text = progress.Requirement.Goal;
+                Hint.text = progress.Requirement.Hint;
+                var action = ActionOf(progress.Requirement);
+                ActionButton.text = action == RequirementAction.BuildMenu ? OpenBuildMenuText
+                    : action == RequirementAction.Statistics ? OpenStatisticsText
+                    : string.Empty;
+                ActionButton.style.display = action == RequirementAction.None ? DisplayStyle.None : DisplayStyle.Flex;
                 Value.text = progress.Text;
                 Icon.text = progress.IsMet ? "✓" : "○";
                 Element.EnableInClassList(MetClass, progress.IsMet);

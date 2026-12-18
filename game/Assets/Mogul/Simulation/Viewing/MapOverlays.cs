@@ -16,6 +16,9 @@ namespace Mogul.Simulation.Viewing
         /// <summary>Reach of the pass offices, locker rooms and toilets (game-play-guest-amenities); follows the built-in five.</summary>
         public const string Amenities = "amenities";
 
+        /// <summary>The road network and the service road (game-ui-roads-overlay); its button follows Amenities.</summary>
+        public const string Roads = "roads";
+
         /// <summary>The order of the five built-in buttons in the Overlays column.</summary>
         public static readonly IReadOnlyList<string> BuiltIn = new[] { Steepness, SnowDepth, GuestDensity, QueueTimes, LockedAreas };
     }

@@ -75,6 +75,12 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>In a ski school session in the garden (game-play-ski-school-lessons design §4): drawn skiing, no own decisions.</summary>
         InLesson,
+
+        /// <summary>Waiting at a bus stop for a shuttle line (game-play-parking-roads-shuttle): drawn standing at the stop.</summary>
+        AtBusStop,
+
+        /// <summary>Riding a shuttle bus: hidden inside it until the stop where they get off.</summary>
+        OnBus,
     }
 
     public static class VisitorSkills

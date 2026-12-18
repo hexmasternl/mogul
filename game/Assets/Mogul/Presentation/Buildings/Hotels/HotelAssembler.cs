@@ -87,6 +87,7 @@ namespace Mogul.Presentation.Buildings.Hotels
             public Vector3[] Vertices;
             public Vector3[] Normals;
             public Vector2[] Uvs;
+            public Vector2[] NightSeeds;
             public int[][] Indices;
             public bool[] Roof;
         }
@@ -96,17 +97,21 @@ namespace Mogul.Presentation.Buildings.Hotels
             public readonly List<Vector3> Vertices = new List<Vector3>(1 << 16);
             public readonly List<Vector3> Normals = new List<Vector3>(1 << 16);
             public readonly List<Vector2> Uvs = new List<Vector2>(1 << 16);
+            public readonly List<Vector2> NightSeeds = new List<Vector2>(1 << 16);
             public readonly List<int> Palette = new List<int>(1 << 16);
             public readonly List<int> Roof = new List<int>(1 << 12);
 
             public void Add(Source s, Quaternion rotation, Vector3 offset)
             {
                 var start = Vertices.Count;
+                PadSeeds(start);
+                var shift = SeedShift(offset);
                 for (var i = 0; i < s.Vertices.Length; i++)
                 {
                     Vertices.Add(rotation * s.Vertices[i] + offset);
                     Normals.Add(rotation * s.Normals[i]);
                     Uvs.Add(s.Uvs[i]);
+                    NightSeeds.Add(ShiftSeed(s.NightSeeds, i, shift));
                 }
 
                 for (var sub = 0; sub < s.Indices.Length; sub++)
@@ -117,6 +122,32 @@ namespace Mogul.Presentation.Buildings.Hotels
                         target.Add(start + index);
                     }
                 }
+            }
+
+            /// <summary>Night-light window seeds (UV2.x, game-play-building-night-lights design D3): 0 off the glazing.</summary>
+            private void PadSeeds(int count)
+            {
+                while (NightSeeds.Count < count)
+                {
+                    NightSeeds.Add(Vector2.zero);
+                }
+            }
+
+            /// <summary>A per-placement shift, so repeated kit pieces (modules, guest floors) get their own window pattern.</summary>
+            private static float SeedShift(Vector3 offset) =>
+                Mogul.Simulation.Lighting.NightLightRules.Hash01(
+                    (uint)Mathf.RoundToInt(offset.x * 10f) * 73856093u ^ (uint)Mathf.RoundToInt(offset.y * 10f) * 19349663u
+                    ^ (uint)Mathf.RoundToInt(offset.z * 10f) * 83492791u);
+
+            private static Vector2 ShiftSeed(Vector2[] seeds, int i, float shift)
+            {
+                if (seeds == null || i >= seeds.Length || seeds[i].x <= 0f)
+                {
+                    return Vector2.zero;
+                }
+
+                var key = (Mathf.RoundToInt((seeds[i].x + shift) * 65536f) % 65536) + 1;
+                return new Vector2(key / 65536f, 0f);
             }
 
             public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 uv, bool roof)
@@ -168,6 +199,8 @@ namespace Mogul.Presentation.Buildings.Hotels
                 mesh.SetVertices(Vertices);
                 mesh.SetNormals(Normals);
                 mesh.SetUVs(0, Uvs);
+                PadSeeds(Vertices.Count);
+                mesh.SetUVs(1, NightSeeds);
                 mesh.subMeshCount = twoSubmeshes ? 2 : 1;
                 mesh.SetTriangles(Palette, 0, false);
                 if (twoSubmeshes)
@@ -193,6 +226,7 @@ namespace Mogul.Presentation.Buildings.Hotels
                 Vertices = mesh.vertices,
                 Normals = mesh.normals,
                 Uvs = mesh.uv,
+                NightSeeds = mesh.uv2,
                 Indices = new int[mesh.subMeshCount][],
                 Roof = new bool[mesh.subMeshCount],
             };

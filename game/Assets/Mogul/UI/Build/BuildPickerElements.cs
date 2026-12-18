@@ -4,6 +4,8 @@ using Mogul.Simulation.Lifts.CableCar;
 using Mogul.Simulation.Lifts.Gondola;
 using Mogul.Simulation.Lifts.Tow;
 using Mogul.Simulation.Services;
+using Mogul.Simulation.Services.Amenities;
+using Mogul.Simulation.Services.FoodAndDrink;
 using Mogul.Simulation.Services.Retail;
 using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Simulation.Visitors;
@@ -44,6 +46,7 @@ namespace Mogul.UI.Build
         public const string Lifts = "Lifts";
         public const string Accommodation = "Accommodation";
         public const string Services = "Services";
+        public const string FoodAndDrink = "Food & drink";
 
         /// <summary>The lift type choice: tow lifts, gondolas, cable cars.</summary>
         public static IEnumerable<BuildPickerElement> LiftTypes()
@@ -84,7 +87,7 @@ namespace Mogul.UI.Build
             }
         }
 
-        /// <summary>The Services picker: service buildings, parking lot, ski garden and school, retail.</summary>
+        /// <summary>The Services picker: service buildings, parking lot, ski garden and school, retail, amenities.</summary>
         public static IEnumerable<BuildPickerElement> ServiceItems()
         {
             foreach (var design in ServiceBuildingCatalogue.All)
@@ -92,12 +95,29 @@ namespace Mogul.UI.Build
                 yield return new BuildPickerElement(Services, design.Id, design.Name, BuildCardCategory.Service);
             }
 
-            yield return new BuildPickerElement(Services, ParkingLotDesign.Id, ParkingLotDesign.Name, BuildCardCategory.Service);
+            foreach (var type in ParkingLotTypes.All)
+            {
+                yield return new BuildPickerElement(Services, type.Id, type.Name, BuildCardCategory.Service);
+            }
             yield return new BuildPickerElement(Services, SkiSchoolCatalogue.SkiGardenId, SkiSchoolCatalogue.GardenItem.Name, BuildCardCategory.Service);
             yield return new BuildPickerElement(Services, SkiSchoolCatalogue.SkiSchoolId, SkiSchoolCatalogue.SchoolItem.Name, BuildCardCategory.Service);
             foreach (var design in RetailCatalogue.All)
             {
                 yield return new BuildPickerElement(Services, design.Id, design.Name, BuildCardCategory.Service);
+            }
+
+            foreach (var design in AmenityCatalogue.All)
+            {
+                yield return new BuildPickerElement(Services, design.Id, design.Name, BuildCardCategory.Service);
+            }
+        }
+
+        /// <summary>The buildable food and drink designs (game-play-food-drink-catalogue-expansion 7.4), all three tabs.</summary>
+        public static IEnumerable<BuildPickerElement> VenueDesigns()
+        {
+            foreach (var design in VenueCatalogue.Buildable)
+            {
+                yield return new BuildPickerElement(FoodAndDrink, design.Id, design.Name, BuildCardCategory.Service);
             }
         }
 
@@ -115,6 +135,11 @@ namespace Mogul.UI.Build
             }
 
             foreach (var e in ServiceItems())
+            {
+                yield return e;
+            }
+
+            foreach (var e in VenueDesigns())
             {
                 yield return e;
             }

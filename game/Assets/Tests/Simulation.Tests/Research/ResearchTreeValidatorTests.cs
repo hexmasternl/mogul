@@ -11,14 +11,15 @@ namespace Mogul.Tests.Research
         private static readonly string[] Items = { "item.a", "item.b", "item.c" };
 
         private static ResearchNode Node(string id, string[] needs = null, string[] unlocks = null, double points = 50,
-            string branch = "lifts", ResearchEffect[] effects = null, bool planned = false)
+            string branch = "lifts", ResearchEffect[] effects = null, bool planned = false,
+            ResearchNodeSize size = ResearchNodeSize.Major, bool ownCost = true, string sizeId = null)
         {
             ResearchBranches.TryParse(branch, out var kind);
-            return new ResearchNode(id, id, kind, branch, 1, points, needs, unlocks, null, null, effects, planned);
+            return new ResearchNode(id, id, kind, branch, 1, points, needs, unlocks, null, null, effects, planned, size, ownCost, sizeId);
         }
 
         private static List<string> Check(params ResearchNode[] nodes) =>
-            ResearchTreeValidator.Check(new ResearchTree(1, new[] { "item.a" }, nodes), Items);
+            ResearchTreeValidator.Check(new ResearchTree(1, new[] { "item.a" }, nodes), Items, liftTypeIds: new[] { "item.c" });
 
         private static void AssertReports(List<string> problems, params string[] words)
         {
@@ -83,6 +84,54 @@ namespace Mogul.Tests.Research
         public void ZeroCost_IsReported()
         {
             AssertReports(Check(Node("n.b", unlocks: new[] { "item.b", "item.c" }, points: 0)), "n.b", "cost");
+        }
+
+        [Test]
+        public void SizedNodesWithoutOwnCost_AndMajorLiftNode_HaveNoProblems()
+        {
+            CollectionAssert.IsEmpty(Check(Node("n.b", unlocks: new[] { "item.b" }, size: ResearchNodeSize.Small, ownCost: false),
+                Node("n.c", unlocks: new[] { "item.c" }), Node("n.m", size: ResearchNodeSize.Medium, ownCost: false, planned: true),
+                Node("n.l", size: ResearchNodeSize.Large, ownCost: false, planned: true)));
+        }
+
+        [Test]
+        public void MissingSize_IsReported()
+        {
+            AssertReports(Check(Node("n.b", unlocks: new[] { "item.b", "item.c" }), Node("n.x", size: ResearchNodeSize.Unknown, planned: true)),
+                "n.x", "no size");
+            AssertReports(Check(Node("n.b", unlocks: new[] { "item.b", "item.c" }), Node("n.x", size: ResearchNodeSize.Unknown, sizeId: "huge", planned: true)),
+                "n.x", "unknown size", "huge");
+        }
+
+        [Test]
+        public void SizedNodeWithItsOwnCost_IsReported()
+        {
+            AssertReports(Check(Node("research.lifts.extra-carriers", unlocks: new[] { "item.b" }, size: ResearchNodeSize.Small, ownCost: true),
+                Node("n.c", unlocks: new[] { "item.c" })), "research.lifts.extra-carriers", "does not follow its size");
+        }
+
+        [Test]
+        public void MajorNodeWithoutOwnCost_IsReported()
+        {
+            AssertReports(Check(Node("n.b", unlocks: new[] { "item.b", "item.c" }, ownCost: false)), "n.b", "Major", "no cost of its own");
+        }
+
+        [Test]
+        public void LiftTypeThatIsNotMajor_IsReported()
+        {
+            AssertReports(Check(Node("n.b", unlocks: new[] { "item.b" }),
+                Node("research.lifts.quad-chair", unlocks: new[] { "item.c" }, size: ResearchNodeSize.Medium, ownCost: false)),
+                "research.lifts.quad-chair", "lift-type node must be Major");
+        }
+
+        [Test]
+        public void ShippedLiftTypeIds_AreTheLiftCatalogues()
+        {
+            var lifts = ResearchItems.LiftTypeIds();
+            CollectionAssert.Contains(lifts, "lift.chair.quad");
+            CollectionAssert.Contains(lifts, "lift.gondola.8");
+            CollectionAssert.DoesNotContain(lifts, "upgrade.lift.extra-carriers");
+            CollectionAssert.DoesNotContain(lifts, "hotel.small.regular");
         }
 
         [Test]

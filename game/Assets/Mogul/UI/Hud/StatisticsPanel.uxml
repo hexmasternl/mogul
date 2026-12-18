@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="StatisticsPanel.uss" />
+    <!-- Statistics panel (game-play-statistics-panel design §6): anchored to the left edge inside the safe area, scrolling,
+         closed by its Close button, a tap outside or Escape. Tabs, range buttons, charts and table rows are added in code. -->
+    <ui:VisualElement name="statistics-frame" class="panel-frame statistics">
+        <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+        <ui:VisualElement name="statistics-panel" class="panel statistics__panel" focusable="true">
+            <ui:VisualElement class="panel__title-bar statistics__header">
+                <ui:Label name="statistics-title" text="Statistics" class="h2 panel__title statistics__title" picking-mode="Ignore" />
+                <ui:Button name="statistics-close" text="✕" class="mogul-button statistics__close" />
+            </ui:VisualElement>
+            <ui:VisualElement name="statistics-tabs" class="statistics__tabs" />
+            <ui:VisualElement name="statistics-ranges" class="statistics__tabs statistics__ranges" />
+            <ui:ScrollView name="statistics-body" class="panel__body statistics__body" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

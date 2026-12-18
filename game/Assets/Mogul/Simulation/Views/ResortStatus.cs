@@ -56,5 +56,9 @@ namespace Mogul.Simulation.Views
         public ResortStatus WithWeather(float villageTemperatureC, float snowDepthTopCm, float snowDepthValleyCm, Mogul.Simulation.Weather.SkyCondition sky,
             float windKmh) =>
             new ResortStatus(BalanceTaler, villageTemperatureC, snowDepthTopCm, snowDepthValleyCm, VisitorsInResort, VisitorsOnSlopes, sky, windKmh);
+
+        /// <summary>This status with the visitor figures replaced (game-ui-hud-updates design §1).</summary>
+        public ResortStatus WithVisitors(int visitorsInResort, int visitorsOnSlopes) =>
+            new ResortStatus(BalanceTaler, VillageTemperatureC, SnowDepthTopCm, SnowDepthValleyCm, visitorsInResort, visitorsOnSlopes, Sky, WindKmh);
     }
 }

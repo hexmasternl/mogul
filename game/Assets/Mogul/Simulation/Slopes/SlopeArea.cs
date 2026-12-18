@@ -15,9 +15,22 @@ namespace Mogul.Simulation.Slopes
         private readonly List<(float2 Centre, float Radius)> _zones = new List<(float2, float)>();
         private readonly List<OrientedRect> _fixed = new List<OrientedRect>();
 
-        public SlopeArea(SlopeOutline strip, IEnumerable<(float2 Centre, float Radius)> zones = null, IEnumerable<OrientedRect> fixedGround = null)
+        private readonly List<SlopeOutline> _excludedStrips = new List<SlopeOutline>();
+        private readonly List<(float2 Centre, float Radius)> _excludedZones = new List<(float2, float)>();
+
+        public SlopeArea(SlopeOutline strip, IEnumerable<(float2 Centre, float Radius)> zones = null, IEnumerable<OrientedRect> fixedGround = null,
+            IEnumerable<SlopeOutline> excludedStrips = null, IEnumerable<(float2 Centre, float Radius)> excludedZones = null)
         {
             Strip = strip ?? throw new ArgumentNullException(nameof(strip));
+            if (excludedStrips != null)
+            {
+                _excludedStrips.AddRange(excludedStrips);
+            }
+
+            if (excludedZones != null)
+            {
+                _excludedZones.AddRange(excludedZones);
+            }
             var min = strip.Min;
             var max = strip.Max;
             if (zones != null)
@@ -67,8 +80,37 @@ namespace Mogul.Simulation.Slopes
 
         public float2 Max { get; }
 
-        /// <summary>Whether a map point lies in the strip or one of the zones.</summary>
-        public bool Contains(float2 p) => Beyond(p) <= 0f;
+        /// <summary>Whether a map point lies in the strip or one of the zones, and not on ground already built (<see cref="InExcluded"/>).</summary>
+        public bool Contains(float2 p) => Beyond(p) <= 0f && !InExcluded(p);
+
+        /// <summary>
+        /// Whether a point lies on piste ground another slope already built (a merged slope's host and the other built
+        /// slopes and zones; game-play-slope-merging design D5): it is neither cleared, charged nor smoothed again.
+        /// </summary>
+        public bool InExcluded(float2 p) => ExcludedDistance(p) <= 0f;
+
+        /// <summary>How far a point lies outside the excluded ground (m; ≤ 0 inside, infinity without any).</summary>
+        private float ExcludedDistance(float2 p)
+        {
+            var best = float.PositiveInfinity;
+            foreach (var strip in _excludedStrips)
+            {
+                var reach = strip.HalfWidth + SlopeSmoothing.BlendBand;
+                if (p.x < strip.Min.x - reach || p.y < strip.Min.y - reach || p.x > strip.Max.x + reach || p.y > strip.Max.y + reach)
+                {
+                    continue;
+                }
+
+                best = math.min(best, strip.Distance(p) - strip.HalfWidth);
+            }
+
+            foreach (var zone in _excludedZones)
+            {
+                best = math.min(best, math.distance(p, zone.Centre) - zone.Radius);
+            }
+
+            return best;
+        }
 
         /// <summary>
         /// How far a point lies outside the area (m; ≤ 0 inside). Exact up to <see cref="SlopeOutline.ExactBeyond"/>
@@ -92,6 +134,15 @@ namespace Mogul.Simulation.Slopes
         public float FixedWeight(float2 p)
         {
             var weight = 1f;
+            if (_excludedStrips.Count > 0 || _excludedZones.Count > 0)
+            {
+                var d = ExcludedDistance(p);
+                if (d < SlopeSmoothing.BlendBand)
+                {
+                    weight = d <= 0f ? 0f : math.smoothstep(0f, SlopeSmoothing.BlendBand, d);
+                }
+            }
+
             foreach (var rect in _fixed)
             {
                 var l = rect.ToLocal(p);

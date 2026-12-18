@@ -386,7 +386,18 @@ namespace Mogul.Tests
 
             // A drag away from the line pans the camera.
             var focus = Rig.TargetView.Focus;
+            // Off the line and in the middle of the screen, clear of the side panels (the free camera starts on another view).
             var away = middle + side * 160f;
+            foreach (var metres in new[] { 160f, -160f, 100f, -100f, 70f, -70f })
+            {
+                var s = ScreenOf(middle + side * metres);
+                if (s.x > Screen.width * 0.2f && s.x < Screen.width * 0.7f && s.y > Screen.height * 0.25f && s.y < Screen.height * 0.75f)
+                {
+                    away = middle + side * metres;
+                    break;
+                }
+            }
+
             yield return TouchDrag(ScreenOf(away), ScreenOf(away) + new Vector2(Screen.width * 0.1f, 0f));
             Assert.AreEqual(1, Slope.Bends.Count, "no bend point from a pan");
             Assert.Greater(math.distance(focus, Rig.TargetView.Focus), 1f, "the camera panned");
@@ -688,7 +699,7 @@ namespace Mogul.Tests
         // --- game-play-piste-lift-connections 3.3 ------------------------------------------------------------------
 
         [UnityTest]
-        public IEnumerator SharedZone_IsDrawnOnceAsPreparedSnow()
+        public IEnumerator SharedZone_IsDrawnOnceAsSlopeSnow()
         {
             yield return StartGame();
             var (start, end) = FindSlopeSpot();
@@ -721,7 +732,11 @@ namespace Mogul.Tests
             Assert.AreEqual(3, view.Zones.Count, "three zones: one shared start and two ends");
             Assert.IsTrue(view.Zones.ContainsKey(shared.Id), "the shared zone is drawn");
             Assert.AreEqual(1, view.GetComponentsInChildren<MeshFilter>().Count(f => f.name == "Zone " + shared.Id), "drawn once");
-            Assert.AreEqual(1f, SlopeNetworkView.PreparedSnow.a, "opaque, so overlaps show no doubled brightness");
+            var material = view.Zones[shared.Id].GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.IsNotNull(material, "the zone has a material");
+            Assert.AreEqual("Mogul/SlopeSnow", material.shader.name, "slope snow: the terrain's snow colour and lighting (game-play-slope-snow-markers 1.1)");
+            Assert.AreEqual("Opaque", material.GetTag("RenderType", false), "opaque, so overlaps show no doubled brightness");
+            Assert.AreSame(material, view.Strips[first.Slope.Id].GetComponent<MeshRenderer>().sharedMaterial, "strips and zones share the material");
             var mesh = view.Zones[shared.Id].sharedMesh;
             Assert.Greater(mesh.vertexCount, 48, "the disc has inner rings that follow the ground");
             var field = Game.Field;
@@ -796,7 +811,7 @@ namespace Mogul.Tests
 
             // Main menu (saves first), then Continue.
             Tool.End();
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene, "the main menu", 1200);
             yield return null;
             Click(Q("continue"));
@@ -911,7 +926,7 @@ namespace Mogul.Tests
 
             // Main menu (saves first), then Continue.
             Tool.End();
-            Click(GameUi.MainMenuButton);
+            yield return ClickMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene, "the main menu", 1200);
             yield return null;
             Click(Q("continue"));
