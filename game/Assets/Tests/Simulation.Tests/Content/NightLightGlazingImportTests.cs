@@ -64,7 +64,11 @@ namespace Mogul.Tests.Content
                     }
                     else
                     {
-                        Assert.That(uv2[i].x, Is.EqualTo(0f), $"{mesh.name} non-glazing vertex {i}");
+                        // Off the glazing only lit kit parts (lantern glass, light pools: game-art-detail-night-look) carry
+                        // a seed, never as a window.
+                        var kind = Mogul.Simulation.Lighting.NightLightRules.Decode(uv2[i].x, uv2[i].y, out _);
+                        Assert.That(kind == Mogul.Simulation.Lighting.NightPartKind.None || kind == Mogul.Simulation.Lighting.NightPartKind.Entrance
+                            || kind == Mogul.Simulation.Lighting.NightPartKind.Pool, $"{mesh.name} non-glazing vertex {i}: {kind}");
                         untagged++;
                     }
                 }
