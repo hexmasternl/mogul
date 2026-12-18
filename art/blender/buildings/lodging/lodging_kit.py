@@ -1,242 +1,268 @@
-"""Lodging kit (game-play-chalets-guesthouses-hostels design §7, lodging-models spec): the parts the nine chalet,
-guesthouse and hostel designs add to the apartment kit (art/blender/buildings/apartments/apartment_kit.py).
+"""Lodging-only parts on the detail kit (game-art-detail-lodging design §1-§4): the parts the chalets, guesthouses
+and hostels need that the shared building parts (`building_parts`, imported as `k`) do not have. Built from the kit
+primitives (`dk.wbox`, `dk.cbox`, `dk.beam`, `dk.tube`, `dk.loft`), never as new shared helpers.
 
-Same conventions as the apartment kit: every part adds faces to a shared bmesh and records each face's look in
-`tags` (a palette swatch, k.ROOF for the snow-collecting roof slot, or k.SNOW). Frame: X = width, Y = depth with
-the FRONT at -Y (exports to Unity +Z), Z up, pivot at the footprint centre on the floor.
-
-Parts
-- painted-shutter window (guesthouse), plain small window (hostel), tall chalet window     -> shutter_window(), ...
-- flower box with flowers                                                                    -> flower_box()
-- guesthouse sign board over the door and a hanging blade sign                               -> guesthouse_sign()
-- hostel sign band over the wide entrance                                                    -> hostel_sign()
-- ski rack with skis and snowboards, bikes                                                   -> ski_rack(), bike()
-- deck with rail, steps and furniture (chalet)                                               -> deck()
-- floor slab under the footprint, front zone on top collects snow                            -> floor_slab()
+Frame as in building_parts: X = width, Y = depth with the FRONT at -Y, Z up, metres. Every part takes the
+`k.Build` of one LOD; props are LOD0 only and are recorded in `b.props` as (name, x, y) for the report (spec "Props
+say what the building is": within 1.5 m of the walls and inside the footprint).
 """
 import math
 
-import apartment_kit as k
+from mathutils import Vector
 
-SKI_COLOURS = ("lemon", "signal-red", "turquoise", "rental-blue", "lime", "snow", "pink", "navy", "lift-orange")
-BOARD_COLOURS = ("rubber", "turquoise", "lemon", "pink")
-FLOWERS = ("signal-red", "pink", "signal-red", "lemon")
-SLAB_T = 0.3
+import building_parts as k
+import detail_kit as dk
+import mogul_blender as mb
 
-
-def floor_slab(bm, tags, W, D, y_front, swatch, front_swatch, detail):
-    """Slab from z -0.3 to 0 under the whole footprint W x D; the part in front of the front wall (y < y_front) is
-    the entrance zone or deck and its top collects snow (roof slot)."""
-    k.box(bm, tags, (-W / 2, y_front, -SLAB_T), (W / 2, D / 2, 0.0), swatch)
-    if y_front > -D / 2 + 1e-3:
-        k.box(bm, tags, (-W / 2, -D / 2, -SLAB_T), (W / 2, y_front, 0.0), front_swatch, top=k.ROOF)
-        if detail:  # a thin edge board along the front of the zone
-            k.box(bm, tags, (-W / 2, -D / 2, -SLAB_T), (W / 2, -D / 2 + 0.08, 0.02), "timber-dark")
-
-
-def shutter_window(bm, tags, side, wall_pos, along_c, z_c, w, h, shutter, detail, lod1_shutters=True):
-    """Window with a frame, glass, a mullion, a snow-collecting sill and two painted shutters (louvred up close)."""
-    if not detail:
-        k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2, z_c - h / 2, z_c + h / 2, 0.0, 0.03, "glass")
-        if lod1_shutters:
-            for s in (-1, 1):
-                k.wall_slab(bm, tags, side, wall_pos, along_c + s * (w / 2 + w / 4 + 0.04), w / 4, z_c - h / 2,
-                            z_c + h / 2, 0.0, 0.05, shutter)
-        return
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 + 0.07, z_c - h / 2 - 0.07, z_c + h / 2 + 0.07, 0.0, 0.04, "snow")
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2, z_c - h / 2, z_c + h / 2, 0.04, 0.06, "glass")
-    k.wall_slab(bm, tags, side, wall_pos, along_c, 0.03, z_c - h / 2, z_c + h / 2, 0.06, 0.08, "snow")
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 + 0.12, z_c - h / 2 - 0.15, z_c - h / 2 - 0.07, 0.0, 0.18,
-                "stone", top=k.ROOF)
-    for s in (-1, 1):
-        a = along_c + s * (w / 2 + 0.07 + w / 4)
-        k.wall_slab(bm, tags, side, wall_pos, a, w / 4, z_c - h / 2, z_c + h / 2, 0.02, 0.06, shutter)
+GLASS = ("glass", "glass")
+FRAME = ("snow", "plain")              # white window frames, as dk.window
+DARK = k.DARK
+STEEL = k.STEEL
+STEEL_TOP = ("steel", "metal", True)
+STAVES = ("timber", "planks_v")
+LID = ("timber-dark", "plain")
+SURROUND = ("sand", "plain")           # guesthouse: painted window surrounds (design §2)
+PANEL = ("rental-blue", "plaster")     # hostel: painted panels between the window columns (design §2)
+SIGN_BOARD = ("timber-dark", "planks_h")
+PAPER = (("snow", "plain"), ("lemon", "plain"), ("pink", "plain"), ("turquoise", "plain"))
 
 
-def small_window(bm, tags, side, wall_pos, along_c, z_c, w, h, detail):
-    """The hostel's identical small window: dark frame, glass and a sill; no shutters."""
-    if not detail:
-        k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 + 0.06, z_c - h / 2 - 0.06, z_c + h / 2 + 0.06, 0.0, 0.03,
-                    "glass")
-        return
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 + 0.07, z_c - h / 2 - 0.07, z_c + h / 2 + 0.07, 0.0, 0.04,
-                "detachable-steel")
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2, z_c - h / 2, z_c + h / 2, 0.04, 0.06, "glass")
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 + 0.1, z_c - h / 2 - 0.13, z_c - h / 2 - 0.07, 0.0, 0.16,
-                "concrete", top=k.ROOF)
+def record(b, name, x, y):
+    """A prop for the report (LOD0 only)."""
+    if b.detail:
+        if not hasattr(b, "props"):
+            b.props = []
+        b.props.append((name, x, y))
 
 
-def chalet_window(bm, tags, side, wall_pos, along_c, z_c, w, h, detail):
-    """A tall chalet window or balcony door: heavy dark timber frame, glass with a cross bar, sill."""
-    if not detail:
-        k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 + 0.1, z_c - h / 2 - 0.1, z_c + h / 2 + 0.1, 0.0, 0.03,
-                    "glass")
-        return
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 + 0.12, z_c - h / 2 - 0.12, z_c + h / 2 + 0.12, 0.0, 0.06,
-                "timber-dark")
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2, z_c - h / 2, z_c + h / 2, 0.06, 0.08, "glass")
-    k.wall_slab(bm, tags, side, wall_pos, along_c, 0.035, z_c - h / 2, z_c + h / 2, 0.08, 0.1, "timber-dark")
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2, z_c + h / 6 - 0.035, z_c + h / 6 + 0.035, 0.08, 0.1, "timber-dark")
+# --- glazing --------------------------------------------------------------------------------------------------------
 
 
-def flower_box(bm, tags, side, wall_pos, along_c, z_top, w, detail, seed=0, depth=0.3):
-    """Timber box under a window, full of red, pink and yellow flowers on green leaves."""
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2, z_top - 0.25, z_top, 0.0, depth, "timber-dark")
-    if not detail:
-        k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 - 0.02, z_top, z_top + 0.22, 0.02, depth - 0.02, "signal-red")
-        return
-    k.wall_slab(bm, tags, side, wall_pos, along_c, w / 2 - 0.03, z_top, z_top + 0.12, 0.03, depth - 0.03, "pine-light")
-    n = max(2, int(w / 0.5))
-    step = (w - 0.1) / n
+def glazed_gable(b, side, pos, a, width, z0, z1, pane=1.1):
+    """The chalet's big glazed gable front in an opening `gable` cut (centre `a`, `width`, z0..z1): glass 11 cm
+    behind the wall face, one night window per pane (its own seed), a white frame round it, mullions about every
+    `pane` m and a transom at 70 %; a sill below. LOD1 keeps the glass and the sill."""
+    n = max(1, round(width / pane))
+    l, r = a - width / 2, a + width / 2
+    out = dk.OUT[side]
     for i in range(n):
-        a = along_c - (w - 0.1) / 2 + (i + 0.5) * step
-        k.wall_slab(bm, tags, side, wall_pos, a, step * 0.42, z_top + 0.08, z_top + 0.26 + 0.04 * (i % 2), 0.05,
-                    depth - 0.04, FLOWERS[(i + seed) % len(FLOWERS)])
+        p0, p1 = l + width * i / n, l + width * (i + 1) / n
+        pts = [dk.wall_point(side, pos, p0, z0, -0.11), dk.wall_point(side, pos, p1, z0, -0.11),
+               dk.wall_point(side, pos, p1, z1, -0.11), dk.wall_point(side, pos, p0, z1, -0.11)]
+        pane_face = dk._poly(b.bm, pts, GLASS, out)
+        dk.night(b.bm, [pane_face], mb.NIGHT_WINDOW, mb.part_seed(dk.wall_point(side, pos, (p0 + p1) / 2, (z0 + z1) / 2)))
+    dk.wbox(b.bm, side, pos, l - 0.12, r + 0.12, z0 - 0.07, z0, -0.11, 0.09, DARK, c=0.012, lod=b.lod)
+    if not b.detail:
+        return
+    fw = 0.08
+    dk.wbox(b.bm, side, pos, l, l + fw, z0, z1, -0.12, -0.04, FRAME)
+    dk.wbox(b.bm, side, pos, r - fw, r, z0, z1, -0.12, -0.04, FRAME)
+    dk.wbox(b.bm, side, pos, l + fw, r - fw, z1 - fw, z1, -0.12, -0.04, FRAME)
+    dk.wbox(b.bm, side, pos, l + fw, r - fw, z0, z0 + fw, -0.12, -0.04, FRAME)
+    for i in range(1, n):
+        m = l + width * i / n
+        dk.wbox(b.bm, side, pos, m - 0.035, m + 0.035, z0 + fw, z1 - fw, -0.11, -0.05, FRAME)
+    zt = z0 + 0.7 * (z1 - z0)
+    dk.wbox(b.bm, side, pos, l + fw, r - fw, zt - 0.03, zt + 0.03, -0.11, -0.05, FRAME)
+    dk.wbox(b.bm, side, pos, l - 0.1, r + 0.1, z1, z1 + 0.14, 0.0, 0.04, DARK)
+    b.roll(dk.wall_point(side, pos, l - 0.1, z0, 0.0), dk.wall_point(side, pos, r + 0.1, z0, 0.0), 0.16, 0.09)
 
 
-def guesthouse_sign(bm, tags, y_wall, ca, cz, half_w, half_h, detail, blade_x=None):
-    """The guesthouse sign over the door: a green board in a brass rim with brass "lettering" bands, and a hanging
-    blade sign on a wrought bracket beside it so the sign also reads from the side."""
-    k.wall_slab(bm, tags, "front", y_wall, ca, half_w + 0.08, cz - half_h - 0.08, cz + half_h + 0.08, 0.0, 0.06, "brass")
-    k.wall_slab(bm, tags, "front", y_wall, ca, half_w, cz - half_h, cz + half_h, 0.06, 0.1, "motor-green")
-    if detail:
-        n = max(3, int(half_w * 2 / 0.45))
-        for i in range(n):
-            a = ca - half_w + 0.18 + i * (2 * half_w - 0.36) / max(1, n - 1)
-            k.wall_slab(bm, tags, "front", y_wall, a, 0.12, cz - half_h * 0.45, cz + half_h * 0.45, 0.1, 0.12, "brass")
-    else:
-        k.wall_slab(bm, tags, "front", y_wall, ca, half_w * 0.8, cz - half_h * 0.4, cz + half_h * 0.4, 0.1, 0.12, "brass")
-    if blade_x is not None:
-        top = cz + half_h
-        k.box(bm, tags, (blade_x - 0.03, y_wall - 1.0, top - 0.06), (blade_x + 0.03, y_wall, top), "rubber")
-        k.box(bm, tags, (blade_x - 0.05, y_wall - 0.95, top - 0.95), (blade_x + 0.05, y_wall - 0.25, top - 0.12), "brass")
-        k.box(bm, tags, (blade_x - 0.06, y_wall - 0.88, top - 0.88), (blade_x + 0.06, y_wall - 0.32, top - 0.19), "motor-green")
+def frame_ring(b, side, pos, l, r, z0, z1, fw=0.07, d_face=-0.04, d_back=-0.11, tag=FRAME):
+    """A window frame as one ring: the front face (4 quads) and the inner faces down to the glass (4 quads), 16
+    triangles instead of four 12-triangle boxes (design §5 cut, budget-tight windows)."""
+    p = lambda aa, z, d: dk.wall_point(side, pos, aa, z, d)
+    out, al = dk.OUT[side], dk.along_vec(side)
+    o = [(l, z0), (r, z0), (r, z1), (l, z1)]
+    i = [(l + fw, z0 + fw), (r - fw, z0 + fw), (r - fw, z1 - fw), (l + fw, z1 - fw)]
+    inward = [k.UP, -al, -k.UP, al]
+    for n in range(4):
+        m = (n + 1) % 4
+        dk._poly(b.bm, [p(*o[n], d_face), p(*o[m], d_face), p(*i[m], d_face), p(*i[n], d_face)], tag, out)
+        dk._poly(b.bm, [p(*i[n], d_face), p(*i[m], d_face), p(*i[m], d_back), p(*i[n], d_back)], tag, inward[n])
 
 
-def hostel_sign(bm, tags, y_wall, ca, cz, half_w, half_h, detail):
-    """A long navy band over the wide entrance with white "lettering" blocks and an orange stripe."""
-    k.wall_slab(bm, tags, "front", y_wall, ca, half_w, cz - half_h, cz + half_h, 0.0, 0.1, "navy")
-    k.wall_slab(bm, tags, "front", y_wall, ca, half_w, cz - half_h - 0.12, cz - half_h, 0.0, 0.1, "lift-orange")
-    if detail:
-        n = 6
-        for i in range(n):
-            a = ca - half_w * 0.6 + i * (1.2 * half_w) / (n - 1)
-            k.wall_slab(bm, tags, "front", y_wall, a, 0.16, cz - half_h * 0.55, cz + half_h * 0.55, 0.1, 0.12, "snow")
-    else:
-        k.wall_slab(bm, tags, "front", y_wall, ca, half_w * 0.6, cz - half_h * 0.5, cz + half_h * 0.5, 0.1, 0.12, "snow")
+def small_window(b, side, pos, a, sill, w=0.9, h=1.0, shutters=False, mullion=False):
+    """A lean window in an opening `storey` cut (design §5 cuts: the hostel's identical small windows, and the back
+    and side windows of the chalets and guesthouses): glass 11 cm behind the face (a night window with its own
+    seed), a white frame ring, an optional mullion, a dark head trim, a sill 9 cm proud with its snow plate and
+    roll, optional louvre shutters. LOD1 keeps glass and sill."""
+    l, r, t = a - w / 2, a + w / 2, sill + h
+    out = dk.OUT[side]
+    p = lambda aa, z, d: dk.wall_point(side, pos, aa, z, d)
+    pane = dk._poly(b.bm, [p(l, sill, -0.11), p(r, sill, -0.11), p(r, t, -0.11), p(l, t, -0.11)], GLASS, out)
+    dk.night(b.bm, [pane], mb.NIGHT_WINDOW, mb.part_seed(p(a, (sill + t) / 2, 0.0)))
+    dk.wbox(b.bm, side, pos, l - 0.08, r + 0.08, sill - 0.06, sill, -0.11, 0.09, DARK)
+    dk._poly(b.bm, [p(l - 0.08, sill + 0.003, -0.04), p(r + 0.08, sill + 0.003, -0.04), p(r + 0.08, sill + 0.003, 0.09),
+                    p(l - 0.08, sill + 0.003, 0.09)], k.DARK_TOP, k.UP)
+    b.roll(p(l - 0.08, sill, 0.0), p(r + 0.08, sill, 0.0), 0.14, 0.08, profile=1)
+    if not b.detail:
+        return
+    frame_ring(b, side, pos, l, r, sill, t)
+    if mullion:
+        dk.wbox(b.bm, side, pos, a - 0.03, a + 0.03, sill + 0.07, t - 0.07, -0.10, -0.05, FRAME)
+    dk.wbox(b.bm, side, pos, l - 0.08, r + 0.08, t, t + 0.1, 0.0, 0.04, DARK)
+    if shutters:
+        for s0, s1 in ((l - 0.08 - w / 2, l - 0.08), (r + 0.08, r + 0.08 + w / 2)):
+            dk.wbox(b.bm, side, pos, s0, s1, sill, t, 0.02, 0.05, ("motor-green", "louvre"))
 
 
-def _leaning(bm, tags, x, w, y_foot, y_top, z_top, swatch, t=0.04):
-    k.hexa(bm, tags, [(x - w / 2, y_foot - t, 0.02), (x + w / 2, y_foot - t, 0.02), (x + w / 2, y_foot, 0.02),
-                      (x - w / 2, y_foot, 0.02), (x - w / 2, y_top - t, z_top), (x + w / 2, y_top - t, z_top),
-                      (x + w / 2, y_top, z_top), (x - w / 2, y_top, z_top)], swatch)
+def surround(b, side, pos, a, sill, w, h, tag=SURROUND):
+    """A painted surround 12 cm wide round a window, 1.5 cm proud of the wall, just outside the window trim."""
+    if not b.detail:
+        return
+    l, r, t = a - w / 2 - 0.10, a + w / 2 + 0.10, sill + h + 0.155
+    for a0, a1, z0, z1 in ((l - 0.12, l, sill - 0.19, t + 0.12), (r, r + 0.12, sill - 0.19, t + 0.12),
+                           (l, r, t, t + 0.12), (l, r, sill - 0.19, sill - 0.07)):
+        dk.wbox(b.bm, side, pos, a0, a1, z0, z1, 0.0, 0.015, tag)
 
 
-def ski_rack(bm, tags, x0, x1, y_wall, detail, seed=0):
-    """Rack standing in front of the front wall (y_wall) from x0 to x1: posts, a rail, skis and boards leaning on it."""
-    rail_y, rail_z = y_wall - 0.35, 1.45
+# --- signs and boards -----------------------------------------------------------------------------------------------
+
+
+def hanging_sign(b, side, pos, a, z, out=0.9, board=(0.8, 0.5), colour=("motor-green", "plain")):
+    """A board hanging from a wrought bracket by the entrance, with a small sign lamp above it (a night entrance
+    light, all LODs; returns its seed). The board faces along the wall so it reads from the street."""
+    al = dk.along_vec(side)
+    p = lambda aa, zz, dd: dk.wall_point(side, pos, aa, zz, dd)
+    bw, bh = board
+    dk.beam(b.bm, p(a, z, 0.0), p(a, z, out), 0.05, 0.05, ("graphite", "metal"))
+    if b.detail:
+        dk.beam(b.bm, p(a, z - 0.45, 0.0), p(a, z - 0.02, out * 0.6), 0.03, 0.03, ("graphite", "metal"))
+        for d in (out * 0.35, out * 0.85):
+            dk.beam(b.bm, p(a, z - 0.12, d), p(a, z, d), 0.015, 0.015, ("graphite", "metal"))
+    c = p(a, z - 0.12 - bh / 2, out * 0.6)
+    e = dk.OUT[side]
+    lo = c - e * (bw / 2) - al * 0.025 - Vector((0, 0, bh / 2))
+    hi = c + e * (bw / 2) + al * 0.025 + Vector((0, 0, bh / 2))
+    dk.cbox(b.bm, tuple(min(lo[i], hi[i]) for i in range(3)), tuple(max(lo[i], hi[i]) for i in range(3)), colour,
+            c=0.015, lod=b.lod)
+    if b.detail:   # a gilt plaque on both faces
+        for s in (-1, 1):
+            q = c + al * (s * 0.03)
+            lo = q - e * (bw / 2 - 0.08) - Vector((0, 0, bh / 2 - 0.1))
+            hi = q + e * (bw / 2 - 0.08) + Vector((0, 0, bh / 2 - 0.1)) + al * (s * 0.005)
+            dk.gbox(b.bm, tuple(min(lo[i], hi[i]) for i in range(3)), tuple(max(lo[i], hi[i]) for i in range(3)),
+                    ("brass", "metal"), step=None)
+    n0 = len(b.bm.faces)
+    dk.wbox(b.bm, side, pos, a - 0.06, a + 0.06, z + 0.06, z + 0.16, out - 0.06, out + 0.06, ("lit-warm", "lit"))
+    seed = dk.night(b.bm, dk._since(b.bm, n0), mb.NIGHT_ENTRANCE, mb.part_seed(p(a, z + 0.11, out)))
+    dk.wbox(b.bm, side, pos, a - 0.08, a + 0.08, z + 0.16, z + 0.2, out - 0.08, out + 0.08, ("graphite", "metal"))
+    b.roll(p(a, z + 0.03, 0.05), p(a, z + 0.03, out), 0.08, 0.06)
+    return seed
+
+
+def noticeboard(b, side, pos, a, z=1.0, w=1.2, h=0.9):
+    """A framed noticeboard on the wall by the hostel door with a few pinned sheets and a little roof (LOD0)."""
+    if not b.detail:
+        return
+    l, r = a - w / 2, a + w / 2
+    dk.wbox(b.bm, side, pos, l, r, z, z + h, 0.0, 0.05, ("cushion", "plain"), c=0.008)
+    for a0, a1, z0, z1 in ((l - 0.05, l, z - 0.05, z + h + 0.05), (r, r + 0.05, z - 0.05, z + h + 0.05),
+                           (l, r, z - 0.05, z), (l, r, z + h, z + h + 0.05)):
+        dk.wbox(b.bm, side, pos, a0, a1, z0, z1, 0.0, 0.07, DARK)
+    for i, (u, v, sw, sh) in enumerate(((0.1, 0.45, 0.3, 0.38), (0.45, 0.5, 0.25, 0.32), (0.75, 0.4, 0.3, 0.4),
+                                        (0.2, 0.08, 0.35, 0.3), (0.62, 0.06, 0.3, 0.28))):
+        dk.wbox(b.bm, side, pos, l + u * w, l + u * w + sw, z + v * h, z + v * h + sh * h, 0.05, 0.055,
+                PAPER[i % len(PAPER)])
+    dk.wbox(b.bm, side, pos, l - 0.12, r + 0.12, z + h + 0.05, z + h + 0.12, 0.0, 0.2, DARK, c=0.01,
+            over={"+z": k.SLATE_TOP})
+    c = dk.wall_point(side, pos, a, 0.0, 0.1)
+    record(b, "noticeboard", c.x, c.y)
+
+
+# --- balconies, terrace, hot tub -------------------------------------------------------------------------------------
+
+
+def metal_balcony(b, side, pos, a0, a1, z, depth=0.9, height=1.0):
+    """A simple hostel balcony: a 12 cm steel slab (top in the roof slot), a steel top rail and bottom rail on posts
+    with square balusters every 0.45 m (LOD0); LOD1 the slab, the top rail and a flat rail panel."""
+    dk.wbox(b.bm, side, pos, a0, a1, z - 0.12, z, 0.0, depth, STEEL, c=0.0, lod=b.lod, over={"+z": STEEL_TOP})
+    p = lambda aa, zz, dd: dk.wall_point(side, pos, aa, zz, dd)
+    e = depth - 0.04
+    corners = [p(a0 + 0.03, z, 0.02), p(a0 + 0.03, z, e), p(a1 - 0.03, z, e), p(a1 - 0.03, z, 0.02)]
+    up = Vector((0, 0, height))
+    dk.tube(b.bm, [c + up for c in corners], 0.025, STEEL, sides=4 if not b.detail else 6)
+    b.roll(corners[1] + up + Vector((0, 0, 0.02)), corners[2] + up + Vector((0, 0, 0.02)), 0.1, 0.1, lod1=True)
+    if not b.detail:
+        dk.wbox(b.bm, side, pos, a0 + 0.03, a1 - 0.03, z + 0.1, z + height - 0.05, e - 0.01, e, STEEL)
+        return
+    dk.tube(b.bm, [c + Vector((0, 0, 0.1)) for c in corners], 0.015, STEEL, sides=4)
+    for c in corners[1:3]:
+        dk.tube(b.bm, [c, c + up], 0.025, STEEL, sides=4)
+    n = max(2, int((a1 - a0) / 0.45))
+    for i in range(1, n):
+        q = corners[1].lerp(corners[2], i / n)
+        dk.beam(b.bm, q + Vector((0, 0, 0.1)), q + up, 0.02, 0.02, STEEL)
+
+
+def terrace(b, x0, x1, y_out, y_wall, opening, carved=True):
+    """The chalet's front terrace: a 30 cm deck (`deck-timber` boards, top in the roof slot) from the footprint
+    edge to the front wall, carved-board railings along the front and the sides with an opening and a step for the
+    entrance path."""
+    zd = 0.3
+    dk.gbox(b.bm, (x0, y_out, 0.0), (x1, y_wall, zd), k.DECK, step=1.0 if b.detail else None,
+            over={"+z": k.DECK_TOP}, skip=("-z",))
+    yp = y_out + 0.08
+    a0, a1 = opening
+    for s0, s1 in ((x0 + 0.08, a0), (a1, x1 - 0.08)):
+        if s1 - s0 > 0.3:
+            k.railing(b, (s0, yp, zd), (s1, yp, zd), 0.9, carved)
+    for x in (x0 + 0.08, x1 - 0.08):
+        k.railing(b, (x, yp, zd), (x, y_wall - 0.05, zd), 0.9, carved, posts=False)
+    dk.cbox(b.bm, (a0, y_out - 0.0, 0.0), (a1, y_out + 0.4, 0.15), k.DECK, c=0.01, lod=b.lod,
+            over={"+z": k.DECK_TOP})
+    b.gap("front", a0 - 0.5, a1 + 0.5)
+    return zd
+
+
+def _circle(cx, cy, z, r, n):
+    return [Vector((cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n), z)) for i in range(n)]
+
+
+def hot_tub(b, x, y, z, r=1.0, h=0.9):
+    """A round wood-fired hot tub (Large chalet, LOD0 prop): timber staves (vertical boards), two steel hoops, a dark
+    lid slightly domed, a stove pipe at the side; the lid carries a snow roll in Heavy snow."""
+    if not b.detail:
+        return
+    n = 16
+    dk.loft(b.bm, [_circle(x, y, z, r, n), _circle(x, y, z + h, r, n)], STAVES)
+    for hz in (z + 0.18, z + h - 0.2):
+        dk.loft(b.bm, [_circle(x, y, hz, r + 0.015, n), _circle(x, y, hz + 0.05, r + 0.015, n)], STEEL, caps=False)
+    dk.loft(b.bm, [_circle(x, y, z + h, r + 0.04, n), _circle(x, y, z + h + 0.08, r + 0.04, n),
+                   _circle(x, y, z + h + 0.14, r * 0.6, n)], LID)
+    px, py = x + r + 0.12, y
+    dk.tube(b.bm, [(px, py, z), (px, py, z + h + 1.0)], 0.07, ("graphite", "metal"), sides=6)
+    b.roll((x - r * 0.8, y, z + h + 0.12), (x + r * 0.8, y, z + h + 0.12), 1.4, 0.16)
+    record(b, "hot tub", x, y)
+
+
+# --- racks ----------------------------------------------------------------------------------------------------------
+
+
+def bike(b, x, y, colour):
+    """A bike side-on along X leaning in a rack: two wheels (tyre tubes), a frame and a saddle (LOD0)."""
+    tyre = ("tyre", "plain")
+    for wx in (x - 0.52, x + 0.52):
+        pts = [(wx + 0.33 * math.cos(2 * math.pi * i / 8), y, 0.35 + 0.33 * math.sin(2 * math.pi * i / 8)) for i in range(9)]
+        dk.tube(b.bm, pts, 0.025, tyre, sides=4, caps=False)
+    fr = (colour, "metal")
+    hub0, hub1 = Vector((x - 0.52, y, 0.35)), Vector((x + 0.52, y, 0.35))
+    seat, head, crank = Vector((x - 0.15, y, 0.85)), Vector((x + 0.38, y, 0.88)), Vector((x - 0.02, y, 0.32))
+    for p0, p1 in ((hub0, seat), (seat, crank), (crank, hub0), (seat, head), (crank, head), (head, hub1)):
+        dk.beam(b.bm, p0, p1, 0.035, 0.035, fr)
+    dk.cbox(b.bm, (seat.x - 0.12, y - 0.06, seat.z), (seat.x + 0.1, y + 0.06, seat.z + 0.05), ("rubber", "plain"), c=0.0)
+    dk.beam(b.bm, head + Vector((0, -0.25, 0.1)), head + Vector((0, 0.25, 0.1)), 0.03, 0.03, ("graphite", "metal"))
+
+
+def bike_rack(b, x0, x1, y, colours=("rental-blue", "signal-red", "lime")):
+    """A galvanised rail on two posts with bikes leaning on it (LOD0 prop), along X at depth y."""
+    if not b.detail:
+        return
     for x in (x0, x1):
-        k.box(bm, tags, (x - 0.06, rail_y - 0.06, 0.0), (x + 0.06, rail_y + 0.06, rail_z + 0.1), "detachable-steel")
-    k.box(bm, tags, (x0, rail_y - 0.05, rail_z - 0.04), (x1, rail_y + 0.05, rail_z + 0.06), "detachable-steel")
-    if not detail:
-        n = max(2, int((x1 - x0) / 1.2))
-        step = (x1 - x0) / n
-        for i in range(n):
-            c = x0 + (i + 0.5) * step
-            _leaning(bm, tags, c, step * 0.8, y_wall - 0.95, rail_y - 0.06, 1.7, SKI_COLOURS[(i + seed) % len(SKI_COLOURS)],
-                     t=0.05)
-        return
-    x, i = x0 + 0.22, seed
-    while x < x1 - 0.15:
-        if i % 4 == 3:
-            w = 0.28
-            x += 0.08
-            _leaning(bm, tags, x + w / 2, w, y_wall - 0.85, rail_y - 0.06, 1.5, BOARD_COLOURS[(i // 4) % 4], t=0.03)
-            x += w + 0.16
-        else:
-            colour = SKI_COLOURS[i % len(SKI_COLOURS)]
-            for dx in (0.0, 0.11):
-                _leaning(bm, tags, x + dx + 0.04, 0.08, y_wall - 0.95, rail_y - 0.06, 1.75, colour, t=0.025)
-            x += 0.36
-        i += 1
-
-
-def _disc(bm, tags, cx, cy, cz, r, t, swatch, sides=8):
-    """A flat wheel: an n-gon prism in the XZ plane (axis along Y)."""
-    ring0, ring1 = [], []
-    for i in range(sides):
-        a = 2 * math.pi * (i + 0.5) / sides
-        x, z = cx + r * math.cos(a), cz + r * math.sin(a)
-        ring0.append(bm.verts.new((x, cy - t / 2, z)))
-        ring1.append(bm.verts.new((x, cy + t / 2, z)))
-    faces = [bm.faces.new(list(reversed(ring0))), bm.faces.new(ring1)]
-    for i in range(sides):
-        j = (i + 1) % sides
-        faces.append(bm.faces.new((ring0[i], ring0[j], ring1[j], ring1[i])))
-    k._fix_normals(bm, faces)
-    for f in faces:
-        tags[f] = swatch
-
-
-def bike(bm, tags, x, y, colour, detail):
-    """A bike standing side-on (along X) in the rack: two wheels, a frame, a saddle and bars."""
-    r = 0.34
-    if not detail:
-        k.box(bm, tags, (x - 0.85, y - 0.04, 0.0), (x + 0.85, y + 0.04, 0.95), "rubber")
-        return
-    for dx in (-0.55, 0.55):
-        _disc(bm, tags, x + dx, y, r, r, 0.05, "tyre")
-    k.hexa(bm, tags, [(x - 0.55, y - 0.03, r), (x + 0.1, y - 0.03, r), (x + 0.1, y + 0.03, r), (x - 0.55, y + 0.03, r),
-                      (x - 0.3, y - 0.03, r + 0.45), (x + 0.45, y - 0.03, r + 0.45), (x + 0.45, y + 0.03, r + 0.45),
-                      (x - 0.3, y + 0.03, r + 0.45)], colour)
-    k.box(bm, tags, (x + 0.42, y - 0.03, r), (x + 0.55, y + 0.03, r + 0.62), colour)  # fork
-    k.box(bm, tags, (x + 0.45, y - 0.25, r + 0.6), (x + 0.53, y + 0.25, r + 0.66), "rubber")  # bars
-    k.box(bm, tags, (x - 0.42, y - 0.07, r + 0.5), (x - 0.18, y + 0.07, r + 0.57), "rubber")  # saddle
-
-
-def deck(bm, tags, W, y0, y1, detail, steps_w=1.4, table=True):
-    """The chalet's outdoor deck from y0 (front edge) to y1 (front wall) over the whole width: rails on the front
-    and sides with an opening for the steps, rail posts, and a table with two benches. The deck boards are the
-    floor slab's snow-collecting front zone. Returns the rail-top segments for the Heavy snow rolls."""
-    rails = []
-    rail_z = 1.0
-    xl, xr = -W / 2 + 0.1, W / 2 - 0.1
-    gaps = (-steps_w / 2, steps_w / 2)
-    # front rail in two runs either side of the steps, side rails back to the wall
-    runs = [("front", y0 + 0.06, (xl, gaps[0])), ("front", y0 + 0.06, (gaps[1], xr))]
-    for _, y, (a0, a1) in runs:
-        k.box(bm, tags, (a0, y - 0.05, rail_z - 0.08), (a1, y + 0.05, rail_z), "timber-dark")
-        rails.append(("front", y, a0, a1, rail_z, 0.0))
-        if detail:
-            n = max(2, int((a1 - a0) / 0.3))
-            for i in range(n + 1):
-                a = a0 + i * (a1 - a0) / n
-                k.box(bm, tags, (a - 0.035, y - 0.03, 0.0), (a + 0.035, y + 0.03, rail_z - 0.08), "timber")
-        else:
-            k.box(bm, tags, (a0, y - 0.02, 0.0), (a1, y + 0.02, rail_z - 0.08), "timber")
-    for x in (xl, xr):
-        k.box(bm, tags, (x - 0.05, y0 + 0.06, rail_z - 0.08), (x + 0.05, y1, rail_z), "timber-dark")
-        rails.append(("left" if x < 0 else "right", x, y0 + 0.06, y1, rail_z, 0.0))
-        if detail:
-            n = max(2, int((y1 - y0) / 0.3))
-            for i in range(n + 1):
-                y = y0 + 0.06 + i * (y1 - y0 - 0.06) / n
-                k.box(bm, tags, (x - 0.03, y - 0.035, 0.0), (x + 0.03, y + 0.035, rail_z - 0.08), "timber")
-        else:
-            k.box(bm, tags, (x - 0.02, y0 + 0.06, 0.0), (x + 0.02, y1, rail_z - 0.08), "timber")
-    for x in (xl, gaps[0], gaps[1], xr):  # posts
-        k.box(bm, tags, (x - 0.08, y0, -0.3), (x + 0.08, y0 + 0.16, rail_z + 0.08), "timber-dark")
-    if table:
-        tx = W / 4 + 0.2
-        ty = (y0 + y1) / 2
-        if detail:
-            k.box(bm, tags, (tx - 0.8, ty - 0.4, 0.72), (tx + 0.8, ty + 0.4, 0.78), "timber-light", top=k.ROOF)
-            for sx in (-1, 1):
-                k.box(bm, tags, (tx + sx * 0.6 - 0.05, ty - 0.3, 0.0), (tx + sx * 0.6 + 0.05, ty + 0.3, 0.72), "timber-dark")
-            for sy in (-1, 1):
-                k.box(bm, tags, (tx - 0.8, ty + sy * 0.75 - 0.15, 0.42), (tx + 0.8, ty + sy * 0.75 + 0.15, 0.47),
-                      "timber-light", top=k.ROOF)
-                k.box(bm, tags, (tx - 0.7, ty + sy * 0.75 - 0.04, 0.0), (tx + 0.7, ty + sy * 0.75 + 0.04, 0.42), "timber-dark")
-        else:
-            k.box(bm, tags, (tx - 0.8, ty - 0.9, 0.0), (tx + 0.8, ty + 0.9, 0.75), "timber-light", top=k.ROOF)
-    return rails
+        dk.gbox(b.bm, (x - 0.04, y - 0.04, 0.0), (x + 0.04, y + 0.04, 0.62), ("galvanised", "metal"), step=None)
+    dk.beam(b.bm, (x0, y, 0.6), (x1, y, 0.6), 0.06, 0.06, ("galvanised", "metal"))
+    n = max(1, int((x1 - x0) / 1.25))
+    for i in range(n):
+        bike(b, x0 + (x1 - x0) * (i + 0.5) / n, y - 0.12, colours[i % len(colours)])
+    record(b, "bike rack", (x0 + x1) / 2, y)
