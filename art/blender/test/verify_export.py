@@ -32,6 +32,8 @@ bpy.context.scene.collection.objects.link(root)
 bm = dk.new_bmesh()
 dk.wall(bm, "front", 0.0, 0.0, 4.0, 0.0, 3.0, [(2.0, 1.1, 1.1, 2.4)], ("timber", "planks_h"))
 dk.window(bm, "front", 0.0, 2.0, 1.1)
+lamp = dk.lantern(bm, "front", 0.0, 3.3, z=2.0)
+dk.light_pool(bm, (3.3, -1.1, 0.0), 1.25, lamp)
 dk.gbox(bm, (0, 0, 0), (4, 3, 0.2), ("concrete", "plaster"), step=1.0)
 body = dk.to_object(bm, "ExportTest_LOD0", root)
 mb.finish(body)
@@ -60,8 +62,13 @@ check(list(before)[:4] == ["UVMap", "Detail", "NightLight", "NightPane"], f"laye
 glass = sum(1 for uv in before["NightLight"] if uv[0] > 0)
 check(glass > 0, f"glazing corners carry a seed ({glass})")
 codes = {round(uv[1], 3) for uv in before["NightLight"] if uv[0] > 0}
-check(codes == {1.5}, f"glazing is night kind 1 with lean 0 ({codes})")
-panes = [before["NightPane"][i] for i, uv in enumerate(before["NightLight"]) if uv[0] > 0]
+check(codes == {1.5, 2.5, 3.5}, f"window, lantern and pool are night kinds 1, 2, 3 with lean 0 ({codes})")
+lamp_seeds = {uv[0] for uv in before["NightLight"] if uv[1] in (2.5, 3.5)}
+check(len(lamp_seeds) == 1, f"the pool carries its lantern's seed ({lamp_seeds})")
+pool = [before["NightPane"][i] for i, uv in enumerate(before["NightLight"]) if uv[1] == 3.5]
+check(min(p[0] for p in pool) == 0.0 and max(p[0] for p in pool) == 1.0 and (0.5, 0.5) in pool,
+      "the pool's pane runs from the rim (0, 1) to its centre (0.5, 0.5)")
+panes = [before["NightPane"][i] for i, uv in enumerate(before["NightLight"]) if uv[1] == 1.5]
 check(min(p[0] for p in panes) == 0.0 and max(p[0] for p in panes) == 1.0 and max(p[1] for p in panes) == 1.0,
       "the pane spans 0..1 across the glass")
 

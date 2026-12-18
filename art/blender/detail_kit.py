@@ -7,6 +7,12 @@ three int face layers that survive `bm.to_mesh` as face attributes:
     mogul_kind    mb.kind_code(kind): 1 + index in mb.KIND_NAMES (0 = untagged, 255 = unknown kind)
     mogul_roof    1 on faces of a snow-collecting roof (Unity remaps them to the detail roof variant)
 
+Lit parts also carry a night tag (game-art-detail-night-look design D1) in two more face layers, `mogul_night`
+(mb.NIGHT_WINDOW 1, NIGHT_ENTRANCE 2, NIGHT_POOL 3, NIGHT_NEON 4) and `mogul_night_seed` (the part's seed in
+(0, 1]); `mb.export_fbx` turns them into the `NightLight` and `NightPane` UV sets. `window` and `door` tag their
+glass as windows, `lantern` its glass as an entrance light, `light_pool` a disc under it; `night(bm, faces, kind,
+seed)` tags any other part (name boards, string lights, neon).
+
 A tag is a tuple (swatch, kind) or (swatch, kind, roof). `mogul_blender.finish` turns the tags into UVs, the `AO`
 colour and the per-kind materials.
 
@@ -47,6 +53,31 @@ SIDES = ("+x", "-x", "+y", "-y", "+z", "-z")
 def layers(bm):
     ints = bm.faces.layers.int
     return tuple(ints.get(n) or ints.new(n) for n in (SWATCH_LAYER, KIND_LAYER, ROOF_LAYER))
+
+
+NIGHT_KIND_LAYER = "mogul_night"
+NIGHT_SEED_LAYER = "mogul_night_seed"
+
+
+def night_layers(bm):
+    ints, floats = bm.faces.layers.int, bm.faces.layers.float
+    return ints.get(NIGHT_KIND_LAYER) or ints.new(NIGHT_KIND_LAYER), \
+        floats.get(NIGHT_SEED_LAYER) or floats.new(NIGHT_SEED_LAYER)
+
+
+def night(bm, faces, kind, seed):
+    """Tags `faces` as a night part of `kind` (mb.NIGHT_*) with `seed` in (0, 1]; returns the seed."""
+    lk, ls = night_layers(bm)
+    for f in faces:
+        f[lk] = kind
+        f[ls] = seed
+    return seed
+
+
+def _since(bm, n0):
+    """The faces added to `bm` since it had `n0` faces."""
+    bm.faces.ensure_lookup_table()
+    return [bm.faces[i] for i in range(n0, len(bm.faces))]
 
 
 def norm_tag(tag):
@@ -358,7 +389,9 @@ def window(bm, side, pos, a, sill_z, w=1.1, h=1.3, frame=("snow", "plain"), trim
     l, r, b, t = a - w / 2, a + w / 2, sill_z, sill_z + h
     al, out = along_vec(side), OUT[side]
     p = lambda aa, z, d: wall_point(side, pos, aa, z, d)
-    _poly(bm, [p(l, b, -glass_depth), p(r, b, -glass_depth), p(r, t, -glass_depth), p(l, t, -glass_depth)], glass, out)
+    pane = _poly(bm, [p(l, b, -glass_depth), p(r, b, -glass_depth), p(r, t, -glass_depth), p(l, t, -glass_depth)],
+                 glass, out)
+    night(bm, [pane], mb.NIGHT_WINDOW, mb.part_seed(p(a, (b + t) / 2, 0.0)))
     sill_d0, sill_d1 = -glass_depth, 0.09
     wbox(bm, side, pos, l - 0.12, r + 0.12, b - 0.07, b, sill_d0, sill_d1, trim, c=0.012, lod=lod)
     if lod == 0:
@@ -400,8 +433,9 @@ def door(bm, side, pos, a, z0, w=1.0, h=2.1, leaf=("timber-dark", "planks_v"), f
     glass_b = z0 + 1.55
     _poly(bm, [p(li, z0, ld), p(ri, z0, ld), p(ri, glass_b, ld), p(li, glass_b, ld)], leaf, out)
     wbox(bm, side, pos, li, ri, glass_b, glass_b + 0.06, ld, ld + 0.02, leaf)
-    _poly(bm, [p(li, glass_b + 0.06, ld - 0.01), p(ri, glass_b + 0.06, ld - 0.01), p(ri, lt, ld - 0.01),
-               p(li, lt, ld - 0.01)], glass, out)
+    pane = _poly(bm, [p(li, glass_b + 0.06, ld - 0.01), p(ri, glass_b + 0.06, ld - 0.01), p(ri, lt, ld - 0.01),
+                      p(li, lt, ld - 0.01)], glass, out)
+    night(bm, [pane], mb.NIGHT_WINDOW, mb.part_seed(p(a, lt, 0.0)))
     for pb, pt in ((z0 + 0.15, z0 + 0.75), (z0 + 0.85, z0 + 1.45)):
         wbox(bm, side, pos, li + 0.1, ri - 0.1, pb, pt, ld, ld + 0.02, leaf, c=0.008)
     wbox(bm, side, pos, ri - 0.16, ri - 0.04, z0 + 1.0, z0 + 1.03, ld, ld + 0.06, handle)
@@ -409,14 +443,34 @@ def door(bm, side, pos, a, z0, w=1.0, h=2.1, leaf=("timber-dark", "planks_v"), f
 
 
 def lantern(bm, side, pos, a, z=2.15, body=("graphite", "metal"), lit=("lit-warm", "lit"), lod=0):
-    """A wall lantern: graphite body and lit glass 16 x 24 cm, 25 cm off the wall, the glass centred at `z`."""
+    """A wall lantern: graphite body and lit glass 16 x 24 cm, 25 cm off the wall, the glass centred at `z`. The
+    glass is a night entrance light (kind 2) at every LOD; returns its seed (for `light_pool`)."""
     d = 0.25
     p = lambda aa, zz, dd: wall_point(side, pos, aa, zz, dd)
     gb, gt = z - 0.12, z + 0.12
     beam(bm, p(a, gt + 0.06, 0.0), p(a, gt + 0.06, d), 0.03, 0.03, body)
+    n0 = len(bm.faces)
     wbox(bm, side, pos, a - 0.08, a + 0.08, gb, gt, d - 0.08, d + 0.08, lit)
+    seed = night(bm, _since(bm, n0), mb.NIGHT_ENTRANCE, mb.part_seed(p(a, z, d)))
     wbox(bm, side, pos, a - 0.11, a + 0.11, gt, gt + 0.06, d - 0.11, d + 0.11, body, c=0.008, lod=lod)
     wbox(bm, side, pos, a - 0.10, a + 0.10, gb - 0.04, gb, d - 0.10, d + 0.10, body)
+    return seed
+
+
+def light_pool(bm, centre, radius, seed, segments=14, lift=0.02, tag=("snow", "plain"), lod=0):
+    """The light pool under a lamp (game-art-detail-night-look D5): a flat disc of `segments` (12-16) triangles
+    `lift` above the ground snow at `centre`, `radius` 1.25 m under a lantern, 2 m under a canopy, on the snow swatch
+    (invisible by day) and carrying the lamp's `seed`, so it fades with it. LOD0 only (the shader fades it out before
+    the LOD1 switch); returns the faces, [] on LOD1+. Kind `plain`, so `split_snow` leaves it on the body."""
+    if lod > 0:
+        return []
+    c = Vector(centre) + Vector((0, 0, lift))
+    mid = bm.verts.new(c)
+    rim = [bm.verts.new(c + Vector((math.cos(2 * math.pi * i / segments), math.sin(2 * math.pi * i / segments), 0))
+                        * radius) for i in range(segments)]
+    faces = [_face(bm, [mid, rim[i], rim[(i + 1) % segments]], tag, Vector((0, 0, 1))) for i in range(segments)]
+    night(bm, faces, mb.NIGHT_POOL, seed)
+    return faces
 
 
 # --- snow (§8.5) ------------------------------------------------------------------------------------------------
@@ -570,6 +624,7 @@ def bank(bm, p0, p1, width=2.4, height=0.45, gaps=(), seed=0, lod=0, tag=SNOW):
 def new_bmesh():
     bm = bmesh.new()
     layers(bm)
+    night_layers(bm)
     return bm
 
 

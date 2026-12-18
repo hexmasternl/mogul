@@ -199,11 +199,15 @@ def window(b, side, pos, a, sill, w=1.1, h=1.3, shutters=True, flower=False, see
                0.24, 0.08)
 
 
+POOL_R = 1.25   # light pool radius under a lantern (2.5 m across; game-art-detail-night-look D5)
+
+
 def door(b, side, pos, a, z0, w=1.0, h=2.1, ground=0.0, canopy=True, lamp=1, number=True, mat=True, step=True,
-         step_tag=DECK, gap=True):
+         step_tag=DECK, gap=True, pool=True):
     """An entrance per §8.6: dk.door in an opening `storey` cut, a 16 cm step, a canopy on two knee braces, a lantern
     on the `lamp` side (+1 / -1, 0 none), a house number on the other side and a door mat. `ground` is the level
-    the step stands on."""
+    the step stands on. The lantern (all LODs) is an entrance light with a light pool on `ground` under it (LOD0,
+    `pool`; game-art-detail-night-look D4, D5)."""
     dk.door(b.bm, side, pos, a, z0, w=w, h=h, lod=b.lod)
     l, r = a - w / 2, a + w / 2
     mat_z = z0
@@ -221,9 +225,12 @@ def door(b, side, pos, a, z0, w=1.0, h=2.1, ground=0.0, canopy=True, lamp=1, num
             for s in (l - 0.25, r + 0.25):
                 dk.beam(b.bm, P(side, pos, s, zc - 0.55, 0.0), P(side, pos, s, zc, 0.7), 0.07, 0.07, DARK)
         b.roll(P(side, pos, l - 0.3, zc + 0.1, 0.45), P(side, pos, r + 0.3, zc + 0.1, 0.45), 0.8, 0.15)
+    if lamp:
+        la = a + lamp * (w / 2 + 0.35)
+        seed = dk.lantern(b.bm, side, pos, la, z=z0 + 1.85, lod=b.lod)
+        if pool:
+            dk.light_pool(b.bm, P(side, pos, la, ground, 1.1), POOL_R, seed, lod=b.lod)
     if b.detail:
-        if lamp:
-            dk.lantern(b.bm, side, pos, a + lamp * (w / 2 + 0.35), z=z0 + 1.85, lod=b.lod)
         if number:
             s = -lamp if lamp else 1
             dk.props.house_number(b.bm, P(side, pos, a + s * (w / 2 + 0.3), z0 + 1.8, 0.0), ROT[side])

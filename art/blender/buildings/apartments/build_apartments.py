@@ -184,8 +184,8 @@ def assemble(size, variant, lod):
         xs = k.garage_level(b, W, D, doors=1 if size in ("Small", "Medium") else 2,
                             window_sides=[s for s in ("left", "right") if s not in stair_sides])
         for x in xs:
-            if b.detail:
-                dk.lantern(b.bm, "front", y0, x + 1.85, z=2.3, lod=lod)
+            seed = dk.lantern(b.bm, "front", y0, x + 1.85, z=2.3, lod=lod)
+            dk.light_pool(b.bm, k.P("front", y0, x + 1.85, 0.0, 1.1), k.POOL_R, seed, lod=lod)
         board_x = (xs[0] + 1.5 + 1.4) if len(xs) == 1 else 0.0
         if len(xs) == 1 and board_x + 0.8 > W / 2 - 0.5:
             board_x = xs[0] - 2.7
@@ -255,7 +255,7 @@ def assemble(size, variant, lod):
             for side in stair_sides:
                 pos = x0 if side == "left" else x1
                 k.door(b, side, pos, stair_y[side], z0 + 0.05, 1.0, 2.1, canopy=True, lamp=1 if side == "right" else -1,
-                       step=False, gap=False)
+                       step=False, gap=False, pool=False)
     for side, a0, a1, level in balconies:
         clear = [(a - w / 2 - 0.3, a + w / 2 + 0.3) for s_, a, w, h, zr, e in doors[level - 1] if s_ == side]
         clear += [(wn.a - wn.w / 2 - 0.1, wn.a + wn.w / 2 + 0.1) for wn in windows[level - 1] if wn.side == side]
@@ -460,7 +460,8 @@ def export_all(only=None):
         meshes = [o for o in root.children if o.type == "MESH"]
         saved_slots = [merge_detail_slots(o) for o in meshes]
         try:
-            paths.append(mb.export_fbx(root.name, os.path.join("Buildings", "Apartments")))
+            lean = mb.NIGHT_LEAN["warm" if root.name.endswith("Luxurious") else "default"]  # night-look D3
+            paths.append(mb.export_fbx(root.name, os.path.join("Buildings", "Apartments"), night_lean=lean))
         finally:
             for o, s in zip(meshes, saved_slots):
                 restore_slots(o, s)
