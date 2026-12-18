@@ -17,7 +17,7 @@
 
 ## 4. Mountain and slopeside venues
 
-- [ ] 4.1 Rebuild the Alpine hut, Panorama restaurant, Mountain lodge and the legacy Après-ski dancing with stone ground floors, dark weathered timber, furnished terraces, deck chairs and ski racks, terraces clear of snow; verify with the build report and close renders bare and Heavy
+- [x] 4.1 Rebuild the Alpine hut, Panorama restaurant, Mountain lodge and the legacy Après-ski dancing with stone ground floors, dark weathered timber, furnished terraces, deck chairs and ski racks, terraces clear of snow; verify with the build report and close renders bare and Heavy
 - [ ] 4.2 Rebuild the Mountain Party Alm (stage under a lighting truss) and Snow Lounge (DJ booth) with wrap-around terraces, standing tables, benches, string lights, umbrellas and an open dance area, and export the `PartyAnchor_*` and `PartyArea_*` empties (also on the Après-ski dancing); verify the empties are present in the FBX and the budgets hold with the party running
 
 ## 5. Unity prefabs, night and party
