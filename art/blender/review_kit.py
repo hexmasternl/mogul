@@ -289,7 +289,7 @@ def _fit_distance(radius, fov, frame):
     """Distance at which a sphere of `radius` fills the frame's shorter side."""
     aspect = frame[0] / frame[1]
     half = min(fov / 2, math.atan(math.tan(fov / 2) * aspect))
-    return radius / math.sin(half) * 1.08
+    return radius / math.sin(half) * 0.8   # the bounding sphere is loose: frame a little tighter
 
 
 def crop_true_pixels(frame_path, points, cam, out_path, scale=CROP_SCALE, pad=2):
