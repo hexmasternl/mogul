@@ -20,8 +20,6 @@ for p in (HERE, VISITORS):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-bpy.ops.wm.open_mainfile(filepath=os.path.join(VISITORS, "visitors.blend"))
-
 import build_visitors as bv  # noqa: E402
 import export_visitors as ev  # noqa: E402
 import report_visitors as rv  # noqa: E402
@@ -175,6 +173,7 @@ def export(roots):
 
 
 def main():
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(VISITORS, "visitors.blend"))
     roots = build()
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     rep, ok = report(roots)
