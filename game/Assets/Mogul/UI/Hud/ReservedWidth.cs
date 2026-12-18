@@ -20,10 +20,15 @@ namespace Mogul.UI.Hud
         private float _grown;
         private bool _enabled = true;
 
-        public ReservedWidth(Label label, string template)
+        public ReservedWidth(Label label, params string[] templates)
         {
+            if (templates == null || templates.Length == 0)
+            {
+                throw new System.ArgumentException("A reservation needs at least one template.", nameof(templates));
+            }
+
             Label = label;
-            Template = template;
+            Templates = templates;
             label.RegisterCallback<GeometryChangedEvent>(_ => Measure());
             label.RegisterCallback<AttachToPanelEvent>(_ => Measure());
             Measure();
@@ -31,8 +36,11 @@ namespace Mogul.UI.Hud
 
         public Label Label { get; }
 
-        /// <summary>The widest expected text, with <c>0</c> for every digit.</summary>
-        public string Template { get; }
+        /// <summary>The widest expected text, with <c>0</c> for every digit (the first of <see cref="Templates"/>).</summary>
+        public string Template => Templates[0];
+
+        /// <summary>The expected texts; the widest one is reserved.</summary>
+        public string[] Templates { get; }
 
         /// <summary>The template's width at the current font size (0 until measured).</summary>
         public float TemplateWidth { get; private set; }
@@ -105,7 +113,12 @@ namespace Mogul.UI.Hud
 
             if (fontSize != _fontSize || ppp != _pixelsPerPoint)
             {
-                var template = TextWidth(WithWidestDigit(Template));
+                var template = 0f;
+                foreach (var t in Templates)
+                {
+                    template = Mathf.Max(template, TextWidth(WithWidestDigit(t)));
+                }
+
                 if (template <= 0f)
                 {
                     return; // the font is not ready yet; the next geometry change measures again
@@ -129,6 +142,11 @@ namespace Mogul.UI.Hud
         /// <summary>The template with every <c>0</c> replaced by the widest digit of the label's font.</summary>
         public string WithWidestDigit(string template)
         {
+            if (template.IndexOf('0') < 0)
+            {
+                return template;
+            }
+
             var widest = '0';
             var widestWidth = -1f;
             foreach (var digit in Digits)

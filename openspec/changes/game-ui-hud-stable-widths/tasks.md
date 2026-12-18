@@ -3,7 +3,7 @@
 ## 1. Shared width reservation
 
 - [x] 1.1 Add a `ReservedWidth` helper in `Mogul.UI.Hud` (design §1): attached to a `Label` with a template; measures the digits `0`–`9` with the label's resolved style, replaces every `0` in the template with the widest, measures it and sets `ceil(width)` as `style.minWidth` (only when it differs); re-measures on `GeometryChangedEvent` when the font size changed; `Grow()` measures the current text and keeps the widest width for the session, scaled with the font size on a UI scale change. Verify the project compiles.
-- [ ] 1.2 Let `HudLabel` take an optional `ReservedWidth` and call `Grow()` after each text write; add the template constants next to `HudFormat` (design §2). Edit-mode test: the typical outputs of `HudFormat.Taler`, `Temperature`, `Wind`, `SnowDepth` and `Count` have no more characters than their templates for in-range values.
+- [x] 1.2 Let `HudLabel` take an optional `ReservedWidth` and call `Grow()` after each text write; add the template constants next to `HudFormat` (design §2). Edit-mode test: the typical outputs of `HudFormat.Taler`, `Temperature`, `Wind`, `SnowDepth` and `Count` have no more characters than their templates for in-range values.
 - [ ] 1.3 Move `TimePillController` onto the helper with its existing `Wed 30 Sep · 23:59` template and remove its private `ReserveWidth`; `TimePillTests` still pass.
 
 ## 2. HUD pills
