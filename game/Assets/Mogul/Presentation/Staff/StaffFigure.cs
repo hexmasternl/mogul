@@ -9,6 +9,7 @@ namespace Mogul.Presentation.Staff
     /// and pick as before, with no renderer of its own. Every enabled figure is drawn by <see cref="StaffRenderSource"/>
     /// through the visitor instanced path, in its <see cref="StaffLook"/> and playing <see cref="Clip"/>.
     /// </summary>
+    [ExecuteAlways]
     public sealed class StaffFigure : MonoBehaviour
     {
         private static readonly List<StaffFigure> ActiveFigures = new List<StaffFigure>();

@@ -133,6 +133,9 @@ namespace Mogul.Editor.Buildings
                     Quaternion.Euler(0f, VehicleYaw, 0f));
             }
 
+            // The staff figures (game-art-detail-staff-uniforms 2.3): workers and medics belong with the service buildings.
+            StaffGallery.AddLineup(field, Target + new float2(-4f, -14f), 180f);
+
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"[ServiceGallery] Saved {ScenePath}");
         }
@@ -189,7 +192,10 @@ namespace Mogul.Editor.Buildings
             try
             {
                 camera.targetTexture = target;
+                using var staff = StaffGallery.CreateRenderer();
+                StaffGallery.Draw(staff, camera); // the staff lineup through the visitor renderer
                 camera.Render(); // warm-up: the first render after opening a scene can miss a shader variant
+                StaffGallery.Draw(staff, camera);
                 camera.Render();
                 RenderTexture.active = target;
                 var image = new Texture2D(width, height, TextureFormat.RGB24, false);

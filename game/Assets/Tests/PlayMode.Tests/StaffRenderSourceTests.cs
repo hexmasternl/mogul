@@ -104,7 +104,7 @@ namespace Mogul.Tests
             Assert.AreEqual(set.Bones.IndexOf("Rest_Sit", VisitorSex.Male), w.Clip);
             Assert.AreEqual(set.Bones.IndexOf("Run_Straight_Board", VisitorSex.Male), n.Clip);
             Assert.AreEqual(StaffLook.For(StaffKind.Worker, 3).PackedColours, w.Colours);
-            Assert.AreEqual(Mathf.PI / 2f, w.Yaw, 1e-4f, "faces the anchor's forward");
+            Assert.AreEqual(Mathf.PI / 2f + Mathf.PI, w.Yaw, 1e-4f, "faces the anchor's forward (the character faces −Z)");
             Assert.AreEqual(worker.transform.position, w.Position);
         }
     }

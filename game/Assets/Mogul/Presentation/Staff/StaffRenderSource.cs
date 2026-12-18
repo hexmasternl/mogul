@@ -69,7 +69,7 @@ namespace Mogul.Presentation.Staff
                 {
                     Id = DrawId(figure.Kind, figure.StaffId),
                     Position = t.position,
-                    Yaw = Mathf.Atan2(forward.x, forward.z),
+                    Yaw = Mathf.Atan2(forward.x, forward.z) + VisitorAttachPoints.RiderYaw, // the character faces −Z in its own space
                     HeightScale = look.HeightScale,
                     Character = character,
                     Clip = ClipIndex(figure.Clip),
