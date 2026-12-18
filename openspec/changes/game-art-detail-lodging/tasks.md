@@ -2,7 +2,7 @@
 
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` and `game-art-detail-apartments` are applied (and note whether `game-art-detail-night-look` is): read the merged `art/blender/detail_kit.py`, the apartment script's building parts and the Unity detail material, and record in design.md any helper names or tag conventions that differ from look-and-feel §8. Verify: the current `build_lodging.py` still runs and writes today's `report.txt` unchanged.
+- [x] 1.1 Check that `game-art-detail-foundation` and `game-art-detail-apartments` are applied (and note whether `game-art-detail-night-look` is): read the merged `art/blender/detail_kit.py`, the apartment script's building parts and the Unity detail material, and record in design.md any helper names or tag conventions that differ from look-and-feel §8. Verify: the current `build_lodging.py` still runs and writes today's `report.txt` unchanged.
 - [ ] 1.2 Move `build_lodging.py` and `lodging_kit.py` onto the shared kit and finish step (design §1): tagged faces (swatch + detail kind), UV1 `Detail`, `AO` colour, the snow cap as its own object, the AO bake and the report against the new budgets (10,000 / 14,000 / 20,000, LOD1 30 %) including the overhang reach with the Heavy cap. Verify: the script builds all 9 designs and the report lists every design with its triangles, budget and reach.
 
 ## 2. Shared building details for all three types

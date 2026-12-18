@@ -10,6 +10,17 @@ The standard is [look-and-feel.md](../../../docs/look-and-feel.md): §7.4 (types
 - `game-art-detail-apartments` (#153): the building parts at full detail (plinth, cladding, windows, shutters, door, lantern, roof, chimney, veranda, props) used on the first converted building.
 - `game-art-detail-night-look` (#156): interior atlas, warmth per window, emissive entrance lights with their own seed, light pools on the snow.
 
+### What was merged (task 1.1)
+
+All three are applied (foundation, apartments, night look; food-and-drink too). Differences from look-and-feel §8 that this change follows:
+
+- The building parts live in `art/blender/buildings/building_parts.py` (imported as `k`), on `detail_kit` (`dk`): `Build(lod)`, `plinth_ring`, `storey` (walls with real openings), `corners`, `band`, `window` (glass 11 cm in, frame, mullion, transom, trim, head board, sill, louvre shutters, optional flower box), `door` (step, canopy, lantern with light pool, house number, mat, bank gap), `railing` / `balcony` (carved boards on Luxurious), `veranda`, `roof` (shingles, soffit, fascia, rafter and purlin ends, ridge cap, gutters, downpipes, Heavy cap, icicles, bank lines), `gable`, `chimney`, `prop`, `firewood`, `snow`. `apartment_kit.py` stays for the unconverted buildings.
+- Tags are `(swatch, kind[, roof])`; there is no `stone` detail kind: cut stone is `("stone", "shingle")` (coursed rows), roughcast `("concrete", "plaster")`. No standing-seam kind either: the hostel roof uses `slate` shingle.
+- Night parts come from the kit: `dk.window` / `dk.door` tag their glass as windows (kind 1), `dk.lantern` returns the entrance-light seed (kind 2), `dk.light_pool` lays the LOD0 pool; export lean per model via `mb.export_fbx(..., night_lean=mb.NIGHT_LEAN[...])` (chalets warm, guesthouses default, hostels neutral).
+- Budgets `lodging-small/medium/large` (10,000 / 14,000 / 20,000) are already in `mogul_blender.BUDGETS`.
+- The pipeline follows `build_apartments.py`: build with the front at -Y, turn 180° about Z, `mb.finish`, `mb.split_snow` (cap `<Name>_SnowCap_LODn`), `roof_first`, `mb.bake_ao`, banks as `<Name>_SnowCap_Bank<Side>_LOD0`; export merges the detail slots.
+- Today's `build_lodging.py` still runs and rewrites `report.txt` unchanged (all 9 designs ok on the old budgets).
+
 ## Goals / Non-Goals
 
 **Goals:**
