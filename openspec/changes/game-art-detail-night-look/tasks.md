@@ -27,7 +27,7 @@
 
 ## 5. Previews, debug and verification
 
-- [ ] 5.1 Tests: thumbnails, placement and relocation previews and the gallery show no lit window, lantern, pool or neon at 20:00
+- [x] 5.1 Tests: thumbnails, placement and relocation previews and the gallery show no lit window, lantern, pool or neon at 20:00
 - [ ] 5.2 Debug override On/Off also covers entrance lights, pools and neon, with a test
 - [ ] 5.3 Re-run `NightLightVillageTests` with 200 converted apartments at 12:00, 17:30, 20:30, 01:00 and forced off: no real-time lights added, the same draw calls lit and unlit, presenter cost independent of the count; add GPU time at 20:30
 - [ ] 5.4 Make the night review renders of the converted apartments (look-and-feel §8.10: 21:00, game camera 150 m and close, unlit thumbnail) under `docs/look-and-feel/`

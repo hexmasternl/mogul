@@ -198,6 +198,32 @@ namespace Mogul.Tests
             Assert.That(Mathf.Abs(off.Facade - unlit.Facade) + Mathf.Abs(off.Top - unlit.Top), Is.LessThan(1f), "Off: lanterns and pools dark at night");
             Assert.That(Mathf.Abs(auto.Facade - unlit.Facade), Is.LessThan(1f), "Auto follows the sun");
         }
+
+        [UnityTest]
+        public IEnumerator PrefabInstances_AsPreviewThumbnailOrGallery_HaveClassNone()
+        {
+            // Placement and relocation previews, build-card thumbnails and the model gallery instantiate the prefabs
+            // as they are; only a built building's view sets a light class. Class None lights no part (spec: Previews
+            // stay dark; NightLightRulesTests.ClassNone_LightsNoPartAtAnyTime covers the rule).
+            var set = AssetDatabase.LoadAssetAtPath<ApartmentPrefabSet>(SetPath);
+            foreach (var entry in set.Entries)
+            {
+                var view = Object.Instantiate(set.Get(entry.DesignId));
+                try
+                {
+                    foreach (var r in view.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        Assert.That(r.GetShaderUserValue(), Is.EqualTo(0u), $"{entry.DesignId} {r.name}");
+                    }
+                }
+                finally
+                {
+                    Object.Destroy(view.gameObject);
+                }
+            }
+
+            yield return null;
+        }
     }
 }
 #endif
