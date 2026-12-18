@@ -2,7 +2,7 @@
 
 ## 1. Prerequisites and venue parts
 
-- [ ] 1.1 Confirm `game-art-detail-foundation` (#152) and `game-art-detail-night-look` (#156) are applied on `development` (shared `art/blender/detail_kit.py`, detail material, interior atlas, facade-light tag); verify by importing `detail_kit` in Blender 5.2 and finding the night-look tag and busy interior cells in the shared shader
+- [x] 1.1 Confirm `game-art-detail-foundation` (#152) and `game-art-detail-night-look` (#156) are applied on `development` (shared `art/blender/detail_kit.py`, detail material, interior atlas, facade-light tag); verify by importing `detail_kit` in Blender 5.2 and finding the night-look tag and busy interior cells in the shared shader
 - [ ] 1.2 Rewrite `art/blender/buildings/food-and-drink/venue_kit.py` as a layer over `detail_kit.py`: name board and letters on the sign atlas, terrace deck with railing, furniture sets (table with chairs, long table with benches, standing table, deck chair), parasol, heater, string-light run, menu stand, neon strip, rope barrier, barrels and crates, DJ stage with truss, DJ booth, speakers, snow-block dome; verify with a parts sheet render and a triangle count per part
 - [ ] 1.3 Extend the build report to check every venue and LOD against the budgets of design decision 7 (20k / 32k / 45k / 55k, LOD1 within 25 %, poles excluded), that walls, terrace and props lie within the catalogue footprint, that every venue has a name board and at least three tagged identifying props, and that neon swatches appear only on the Disco, Nightclub and Karaoke Bar; verify the report fails on a deliberately broken test design
 
