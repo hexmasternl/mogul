@@ -16,7 +16,7 @@
 
 - [x] 3.1 Shader: kind 2 (entrance/facade light) level: accommodation on from the first window all night, venues closing with their windows (D4)
 - [x] 3.2 Shader: kind 4 (neon), lit only on valley dancings while open, coloured by its swatch (D4)
-- [ ] 3.3 Shader: kind 3 (light pool), snow albedo, emission `warm × level × strength × (1 − r²)²`, faded out by a distance band before the LOD0 → LOD1 switch (D5)
+- [x] 3.3 Shader: kind 3 (light pool), snow albedo, emission `warm × level × strength × (1 − r²)²`, faded out by a distance band before the LOD0 → LOD1 switch (D5)
 - [ ] 3.4 Kit: `lantern(...)` writes its glass as kind 2, the new `light_pool(...)` writes a 12–16 segment disc 2 cm above the ground snow carrying the lantern's seed, `window(...)` writes pane coordinates and the model's warmth lean (`art/blender/detail_kit.py`)
 - [ ] 3.5 Rules and tests: the kind 2/3/4 levels in `NightLightRules`, with tests for the all-night accommodation entrance, venue closing, neon only on dancings, and nothing lit on class None
 
