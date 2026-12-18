@@ -25,8 +25,8 @@ namespace Mogul.Presentation.Lighting
         public const float DefaultIntensity = 2.5f;
         public const float DefaultEntranceIntensity = 3f;
         public const float DefaultPoolStrength = 0.9f;
-        public const float DefaultPoolFadeStart = 30f;
-        public const float DefaultPoolFadeEnd = 48f;
+        public const float DefaultPoolFadeStart = 40f;
+        public const float DefaultPoolFadeEnd = 54f;
 
         [Tooltip("Switch-on band, fade, shares and closing times (clock hours).")]
         public NightLightTuning Tuning = NightLightTuning.Default;
@@ -55,7 +55,7 @@ namespace Mogul.Presentation.Lighting
         [Tooltip("Emission strength of a light pool's centre.")]
         [Min(0f)] public float PoolStrength = DefaultPoolStrength;
 
-        [Tooltip("Light pools start fading at this camera distance (m) ...")]
+        [Tooltip("Light pools start fading at this camera distance (m; the closest game camera is 40 m) ...")]
         [Min(0f)] public float PoolFadeStart = DefaultPoolFadeStart;
 
         [Tooltip("... and are gone here, before the apartments switch from LOD0 to LOD1.")]

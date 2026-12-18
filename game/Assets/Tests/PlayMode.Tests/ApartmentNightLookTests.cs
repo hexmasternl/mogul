@@ -119,7 +119,7 @@ namespace Mogul.Tests
             var preview = Look();
             var (id, facade, top) = FirstLitBuilding();
 
-            Shader.SetGlobalVector(NightLightGlobals.Parts, new Vector4(FarFade.x, FarFade.y, 30f, 48f)); // the game's band, camera 100 m away
+            Shader.SetGlobalVector(NightLightGlobals.Parts, new Vector4(FarFade.x, FarFade.y, NightLightSettings.DefaultPoolFadeStart, NightLightSettings.DefaultPoolFadeEnd)); // the game's band, camera 100 m away
             var far = Look();
             Shader.SetGlobalVector(NightLightGlobals.Parts, FarFade);
 

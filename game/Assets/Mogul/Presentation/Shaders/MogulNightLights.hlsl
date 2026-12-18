@@ -208,6 +208,24 @@ float MogulNightMaskOf(float2 night)
 }
 
 #if !defined(MOGUL_NIGHT_RULES_ONLY)
+// Light pools exist only while lit (D5, D7): otherwise their vertices collapse to one point, so an unlit pool never
+// shows its disc (by day, in previews, thumbnails and the gallery, beyond the fade band). Every pass of the shader
+// applies it, so depth and colour agree. `originWS` is the renderer's origin: one decision for the whole disc.
+float4 MogulNightPoolCollapse(float4 positionCS, float2 night, uint userValue, float3 originWS)
+{
+    uint kind;
+    float lean;
+    MogulNightDecode(night, kind, lean);
+    if (kind != MOGUL_NIGHT_PART_POOL)
+    {
+        return positionCS;
+    }
+
+    float level = MogulNightEntranceLevelAt(userValue & 0xFFu, userValue >> 8, _MogulNightSun.x, _MogulNightSun.y);
+    bool near = distance(originWS, _WorldSpaceCameraPos) < _MogulNightParts.w + 10.0;
+    return level > 0.0 && near ? positionCS : float4(0.0, 0.0, 0.0, 1.0);
+}
+
 // The interior sheet (D2): 4 x 2 cells, bound globally by NightLightPresenter.
 TEXTURE2D(_MogulInteriorAtlas);
 SAMPLER(sampler_MogulInteriorAtlas);

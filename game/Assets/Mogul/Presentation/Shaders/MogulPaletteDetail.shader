@@ -28,10 +28,13 @@ Shader "Mogul/PaletteDetail"
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
 
+        #include "MogulNightLights.hlsl"
+
         struct DepthAttributes
         {
             float4 positionOS : POSITION;
             float3 normalOS : NORMAL;
+            float2 night : TEXCOORD2;   // NightLight: unlit light pools collapse in every pass
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
@@ -49,7 +52,8 @@ Shader "Mogul/PaletteDetail"
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_TRANSFER_INSTANCE_ID(input, output);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-            output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+            output.positionCS = MogulNightPoolCollapse(TransformObjectToHClip(input.positionOS.xyz), input.night,
+                unity_RendererUserValue, TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
             output.normalWS = TransformObjectToWorldNormal(input.normalOS);
             return output;
         }
@@ -121,7 +125,8 @@ Shader "Mogul/PaletteDetail"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.positionCS = MogulNightPoolCollapse(TransformWorldToHClip(output.positionWS), input.night,
+                    unity_RendererUserValue, TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 float3 uAxis, vAxis;
                 MogulDetailAxes(input.normalOS, uAxis, vAxis);
@@ -193,7 +198,8 @@ Shader "Mogul/PaletteDetail"
             #else
                 float3 lightDirectionWS = _LightDirection;
             #endif
-                output.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirectionWS)));
+                output.positionCS = MogulNightPoolCollapse(ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS,
+                    lightDirectionWS))), input.night, unity_RendererUserValue, TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
                 output.normalWS = normalWS;
                 return output;
             }
