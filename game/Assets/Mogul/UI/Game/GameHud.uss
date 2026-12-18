@@ -11,6 +11,11 @@
     display: none;
 }
 
+/* Hidden but still laid out, so its room stays reserved (the money pill's warning icon, game-ui-hud-stable-widths §4). */
+.hud--invisible {
+    visibility: hidden;
+}
+
 /* ---------- Top bar: left slot, centre slot (shrinks, never overlaps), right slot ---------- */
 
 .hud-top {
@@ -197,6 +202,12 @@
     padding: 0;
 }
 
+/* A figure with a reserved width (game-ui-hud-stable-widths design §3): the controller sets its min-width to the
+   measured template, and the number sits at the right end of that slot so its last digit and the caption never move. */
+.hud-figure--reserved {
+    -unity-text-align: middle-right;
+}
+
 .hud-pill__caption {
     margin: 0 var(--space-1) 0 0;
     padding: 0;
@@ -256,6 +267,17 @@
 
 /* Wrapped onto the second row (narrow windows at large UI scales): the row between its paddings, centred, so it stays
    clear of the speed controls hanging under the Home button and the money pill. */
+/* The last short-row step (game-ui-hud-stable-widths): the visitors pill sits at the right end of the second row, under
+   the weather pill; a wrapped notification pill fills the room between the speed controls' padding and it. */
+.hud-top-second-row--visitors {
+    justify-content: flex-end;
+    padding-right: 0;
+}
+
+.hud-top-second-row > .visitors-pill--wrapped {
+    margin: 0 0 0 var(--space-4);
+}
+
 .hud-top-second-row > .notification-pill {
     flex-grow: 1;
     max-width: 640px;

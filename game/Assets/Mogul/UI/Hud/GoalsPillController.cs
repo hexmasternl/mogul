@@ -20,6 +20,7 @@ namespace Mogul.UI.Hud
         {
             Pill = pill as Button ?? throw new ArgumentException("The Goals pill is a button.", nameof(pill));
             Badge = pill.Q<Label>("goals-badge");
+            Reserved = new ReservedWidth(Badge, HudFormat.BadgeTemplate) { Minimum = BadgeMinimum };
             Pill.clicked += () => Clicked?.Invoke();
             ShowCount(0);
         }
@@ -86,10 +87,33 @@ namespace Mogul.UI.Hud
         /// <summary>Marks the pill while its panel is open.</summary>
         public void SetOpen(bool open) => Pill.EnableInClassList(OpenClass, open);
 
-        private void ShowCount(int count)
+        /// <summary>The badge's text: the count, or <c>99+</c> above 99 (milestones-panel spec "Unclaimed badge").</summary>
+        public static string BadgeText(int count) =>
+            count > MaxShown ? MaxShown.ToString(CultureInfo.InvariantCulture) + "+" : count.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The badge's own minimum (its height, so a one-digit count stays a disc; <c>.goals-pill__badge</c>).</summary>
+        public const float BadgeMinimum = 22f;
+
+        /// <summary>Counts above this read <c>99+</c>.</summary>
+        public const int MaxShown = 99;
+
+        /// <summary>The badge's width reservation (template <c>00</c>, game-ui-hud-stable-widths design §5).</summary>
+        public ReservedWidth Reserved { get; }
+
+        /// <summary>
+        /// Shows <paramref name="count"/> on the badge (hidden at 0). The text is written only when it changes; used by
+        /// <see cref="Refresh"/>, and by tests to show a count without completing milestones.
+        /// </summary>
+        public void ShowCount(int count)
         {
             Count = count;
-            Badge.text = count.ToString(CultureInfo.InvariantCulture);
+            var text = BadgeText(count);
+            if (Badge.text != text)
+            {
+                Badge.text = text;
+                Reserved?.Grow();
+            }
+
             Badge.EnableInClassList(HiddenClass, count <= 0);
         }
     }

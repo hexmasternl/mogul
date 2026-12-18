@@ -227,6 +227,60 @@ namespace Mogul.Tests
             Capture(texture, "hud-weather-widest-1440x1080");
         }
 
+        /// <summary>
+        /// game-ui-hud-stable-widths 3.4 (spec game-hud "Reserved widths follow the UI scale"): from 100% to 130% every
+        /// shown reservation still matches its template measured now, and nothing overlaps.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ReservedWidths_FollowTheUiScale_From100To130()
+        {
+            yield return NewGameWithLongNotification();
+            Hud.Notifications.Acknowledge(); // the count state, so the notification pill reserves its count
+            Hud.Goals.ShowCount(3); // the badge is laid out
+            SetScale(100);
+            var texture = UseClearedScreenSize(1920, 1080);
+            yield return Frames(4);
+            AssertReservationsMatchTheirTemplates("1920×1080 at 100%");
+
+            SetScale(130);
+            yield return Frames(4);
+            AssertReservationsMatchTheirTemplates("1920×1080 at 130%");
+            AssertLaidOutWithoutOverlap("1920×1080 at 130% with reserved widths");
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
+        private static void AssertReservationsMatchTheirTemplates(string where)
+        {
+            var reservations = new[]
+            {
+                Hud.Money.Value.Reserved, Hud.Time.Text.Reserved, Hud.Weather.Temperature.Reserved, Hud.Weather.Wind.Reserved,
+                Hud.Weather.SnowTop.Reserved, Hud.Weather.SnowValley.Reserved, Hud.Visitors.Resort.Reserved,
+                Hud.Visitors.Slopes.Reserved, Hud.Goals.Reserved, Hud.Pill.Reserved,
+            };
+            foreach (var r in reservations)
+            {
+                if (!IsShown(r.Label))
+                {
+                    continue; // a compact step hid it (the wind at a short row)
+                }
+
+                var expected = 0f;
+                foreach (var template in r.Templates)
+                {
+                    var size = r.Label.MeasureTextSize(r.WithWidestDigit(template), 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                    var s = r.Label.resolvedStyle;
+                    expected = Mathf.Max(expected, Mathf.Ceil(size.x + s.paddingLeft + s.paddingRight + s.borderLeftWidth + s.borderRightWidth));
+                }
+
+                expected = Mathf.Max(expected, r.Minimum);
+                Assert.AreEqual(expected, r.TemplateWidth > r.Minimum ? r.TemplateWidth : r.Minimum, 0.5f, $"{where}: {r.Label.name} template");
+                Assert.GreaterOrEqual(r.Label.resolvedStyle.minWidth.value + 0.5f, expected, $"{where}: {r.Label.name} reserves its template");
+                // Layout snaps to physical pixels at the panel scale, which can shave up to a pixel off.
+                Assert.GreaterOrEqual(r.Label.layout.width + 1f, expected, $"{where}: {r.Label.name} is at least as wide as its template");
+            }
+        }
+
         [UnityTest]
         public IEnumerator NothingOverlaps_AtEverySupportedShape_AtTheSmallestAndLargestUiScale()
         {
@@ -506,27 +560,62 @@ namespace Mogul.Tests
             Assert.Less(Hud.TopCentre.layout.width, HudController.MinCentreWidth);
             Assert.IsTrue(Hud.LineWrapped, "the line moves to its own row");
             var line = Hud.NotificationPill.worldBound;
-            foreach (var pill in new[] { Hud.HomeButton, Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill, Hud.VisitorsPill })
+            foreach (var pill in new[] { Hud.HomeButton, Hud.MoneyPill, HudRoot.Q("resort-pill"), Hud.TimePill, Hud.WeatherPill })
             {
                 AssertNoOverlap(line, pill.worldBound, "wrapped line and " + pill.name);
                 Assert.GreaterOrEqual(line.yMin, pill.worldBound.yMax, "the line is under the pills");
             }
 
-            Assert.AreEqual(Hud.TopSecondRow.worldBound.center.x, line.center.x, 1f, "centred on its row");
+            // This narrow, the visitors pill moves to the right end of the second row too (game-ui-hud-stable-widths):
+            // the line then fills the room left of it instead of centring on the row.
+            AssertNoOverlap(line, Hud.VisitorsPill.worldBound, "wrapped line and visitors pill");
+            if (Hud.VisitorsWrapped)
+            {
+                Assert.AreSame(Hud.TopSecondRow, Hud.VisitorsPill.parent);
+                Assert.Less(line.xMax, Hud.VisitorsPill.worldBound.xMin + 0.5f, "the line ends before the visitors pill");
+            }
+            else
+            {
+                Assert.GreaterOrEqual(line.yMin, Hud.VisitorsPill.worldBound.yMax, "the line is under the pills");
+                Assert.AreEqual(Hud.TopSecondRow.worldBound.center.x, line.center.x, 1f, "centred on its row");
+            }
             Capture(texture, "hud-layout-wrapped");
 
             App.Ui.Panel.targetTexture = null;
             Object.Destroy(texture);
-            texture = UseClearedScreenSize(2560, 1080); // with the Goals pill, 16:9 at 130 % leaves the centre just under 240 reference px
+            // With reserved widths, 21:9 at 130 % wraps too (game-ui-hud-stable-widths); at 100 % there is room again.
+            SetScale(100);
+            texture = UseClearedScreenSize(2560, 1080);
             yield return Frames(4);
+            Assert.IsFalse(Hud.VisitorsWrapped, "the visitors pill is back in the top bar");
+            Assert.AreSame(Hud.TopRight, Hud.VisitorsPill.parent);
             Assert.IsFalse(Hud.LineWrapped, "back in the top bar when there is room");
             Assert.AreSame(Hud.TopCentre, Hud.NotificationPill.parent);
             Object.Destroy(texture);
         }
 
-        /// <summary>game-hud "Wide window" (game-ui-notification-pill 4.1): the pill stretches between the money group and Resort.</summary>
+        /// <summary>
+        /// game-hud "Wide window at 130 %" (game-ui-hud-stable-widths): with reserved widths the centre slot is too narrow
+        /// for the notification pill at 21:9 and the largest scale, so it moves to the second row, cleanly.
+        /// </summary>
         [UnityTest]
-        public IEnumerator WideWindow_PillStretchesBetweenTheMoneyGroupAndResort_WithSpace4Gaps([Values(100, 130)] int scale)
+        public IEnumerator WideWindow_AtTheLargestScale_PillWrapsCleanly()
+        {
+            yield return NewGameWithLongNotification();
+            SetScale(LargestScale);
+            var texture = UseClearedScreenSize(2560, 1080);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsTrue(Hud.LineWrapped, "the notification pill is on the second row");
+            Assert.IsFalse(Hud.VisitorsWrapped, "the visitors pill stays in the top bar");
+            AssertLaidOutWithoutOverlap($"2560x1080 at {LargestScale} %");
+            Capture(texture, "hud-layout-wide-pill-" + LargestScale);
+            App.Ui.Panel.targetTexture = null;
+            Object.Destroy(texture);
+        }
+
+        /// <summary>game-hud "Wide window" (game-ui-notification-pill 4.1): the pill stretches between the money group and Resort, up to 115 %.</summary>
+        [UnityTest]
+        public IEnumerator WideWindow_PillStretchesBetweenTheMoneyGroupAndResort_WithSpace4Gaps([Values(100, 115)] int scale)
         {
             yield return NewGameWithLongNotification();
             SetScale(scale);

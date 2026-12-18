@@ -63,3 +63,25 @@ A HUD pill's width MUST change only on an event: a window resize, a UI scale cha
 #### Scenario: A minute of play
 - **WHEN** the game runs at Fastest for one minute of real time without a window or UI scale change and every figure stays within its template
 - **THEN** the money, weather, visitors and time pills keep the width they had at the start
+
+## MODIFIED Requirements
+
+### Requirement: HUD fits every supported window shape
+
+HUD elements SHALL stay fully visible and MUST NOT overlap each other at any window size from 1280×720 to 3840×2160 and any aspect ratio from 4:3 to 21:9, at every UI scale the settings allow. The Home button and the camera controls' compass button count as HUD elements. The notification pill counts as a HUD element once it has appeared. It MUST shrink to fit the space between the money pill and the Resort pill rather than overlap them. When the top bar still overflows after its other short-row steps (compact weather and Goals pills, the notification pill on the second row, tight gaps), the visitors pill SHALL move to the right end of the second row, and it MUST move back once the top bar has room for it again.
+
+#### Scenario: Narrow window
+- **WHEN** the window is 1440×1080 (4:3) at the largest UI scale
+- **THEN** the Home button, money pill, notification pill, Resort, Time, weather and visitors pills, the Build button and the compass button are all fully visible and none of their bounds intersect
+
+#### Scenario: Visitors pill on the second row
+- **WHEN** the window is 1440×1080 (4:3) at the largest UI scale and the top bar still overflows in the tight state
+- **THEN** the visitors pill sits at the right end of the second row, the notification pill ends before it, and no element overlaps another
+
+#### Scenario: Wide window
+- **WHEN** the window is 2560×1080 (21:9) at a UI scale up to 115 % and the notification pill is shown
+- **THEN** the notification pill stretches across the space between the money pill and the Resort pill, keeping a `space-4` gap to each
+
+#### Scenario: Wide window at the largest scale
+- **WHEN** the window is 2560×1080 (21:9) at the largest UI scale and the notification pill is shown
+- **THEN** the notification pill moves to the second row because the reserved pill widths leave the centre slot too narrow, and no element overlaps another

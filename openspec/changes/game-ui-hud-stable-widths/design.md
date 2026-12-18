@@ -91,3 +91,13 @@ The compact steps measure `WindWidth` and `CaptionWidth` from `worldBound`, whic
 
 - Should the compact steps (hiding the wind and the Goals caption) be revisited against the HUD chapter's "every label stays"? Kept as is here.
 - Is starting the short-row steps at slightly larger windows acceptable, as long as nothing overlaps?
+
+## Implementation notes
+
+- **UI scale.** The UI scale is applied through the panel's reference resolution (`UiService.ApplyUiScale`), so resolved font sizes stay the same in panel units when the scale changes. `ReservedWidth` therefore re-measures when the resolved font size **or** the panel's `scaledPixelsPerPoint` changes (on `GeometryChangedEvent` and on attach). A reservation in panel units scales with the panel; the grown width is scaled only by a font size ratio.
+- **Several templates.** `ReservedWidth` takes one or more templates and reserves the widest; the notification count passes `No new notifications` and `00 Unread notifications`.
+- **Padding and floor.** The measured width includes the label's horizontal padding and borders, because `min-width` covers the whole box. An inline `min-width` replaces the style sheet's, so the Goals badge passes its USS minimum (22 px, a disc for one digit) as `ReservedWidth.Minimum`.
+- **Suspended.** While the notification pill shows a takeover, the reservation is disabled (inline `min-width` cleared) and `Grow()` does nothing, so a takeover title never grows the count slot.
+- **Wait badge alignment.** The wait badge's text gets `hud-figure--reserved` too, so `9 min` sits at the right like the HUD figures.
+- **Goals badge text.** `GoalsPillController.ShowCount` is public so tests can show a count without completing milestones; it writes the text only when the formatted string changes.
+- **Short-row steps (task 3.5, decided with the user 2026-12-18).** Reserved widths make the top bar about 170 reference units longer at 130 %. At 1440×1080 at 130 % the right group still overflowed after every existing step, so `HudController.UpdateWrap` has a new last step: the visitors pill moves to the right end of the second row (`visitors-pill--wrapped`, `hud-top-second-row--visitors`); a wrapped notification pill then fills the room between the speed controls' padding and it. It comes back first, once the centre slot has room for its measured width plus 32 units of slack. At 2560×1080 (21:9) at 130 % the centre slot drops below `MinCentreWidth`, so the notification pill now wraps there too; the Wide window scenario holds up to 115 %. Both are in the game-hud delta spec.

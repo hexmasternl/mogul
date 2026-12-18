@@ -22,11 +22,11 @@ namespace Mogul.UI.Hud
         public WeatherPillController(VisualElement pill)
         {
             Root = pill;
-            Temperature = new HudLabel(pill.Q<Label>("weather-temperature"));
+            Temperature = HudLabel.Reserving(pill.Q<Label>("weather-temperature"), HudFormat.TemperatureTemplate);
             var wind = pill.Q<Label>("weather-wind");
-            Wind = wind != null ? new HudLabel(wind) : null;
-            SnowTop = new HudLabel(pill.Q<Label>("weather-snow-top"));
-            SnowValley = new HudLabel(pill.Q<Label>("weather-snow-valley"));
+            Wind = wind != null ? HudLabel.Reserving(wind, HudFormat.WindTemplate) : null;
+            SnowTop = HudLabel.Reserving(pill.Q<Label>("weather-snow-top"), HudFormat.SnowDepthTemplate);
+            SnowValley = HudLabel.Reserving(pill.Q<Label>("weather-snow-valley"), HudFormat.SnowDepthTemplate);
             _skyIcon = pill.Q("weather-sky");
             if (pill is Button button)
             {

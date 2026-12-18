@@ -219,15 +219,29 @@ namespace Mogul.UI.Hud
                 }
                 else if (overflow && !Tight)
                 {
-                    // Last: tighter margins and gaps (the Home button made the row 54 px longer).
+                    // Then tighter margins and gaps (the Home button made the row 54 px longer).
                     TopBar.AddToClassList(TightClass);
+                }
+                else if (overflow && !VisitorsWrapped)
+                {
+                    // Last: the visitors pill moves to the right end of the second row (game-ui-hud-stable-widths): the
+                    // reserved figures keep their width, so the narrowest window at the largest scale needs the room.
+                    SetVisitorsWrapped(true);
+                }
+                else if (!overflow && VisitorsWrapped && width >= VisitorsWidth + VisitorsSlack)
+                {
+                    SetVisitorsWrapped(false); // room comes back in the opposite order
                 }
                 else if (!overflow && Tight && width >= TightSaving + 8f)
                 {
                     TopBar.RemoveFromClassList(TightClass); // room for the margins and gaps again, with a little slack
                 }
             }
-            else if (Tight)
+            else if (VisitorsWrapped && width >= VisitorsWidth + VisitorsSlack)
+            {
+                SetVisitorsWrapped(false);
+            }
+            else if (Tight && !VisitorsWrapped)
             {
                 TopBar.RemoveFromClassList(TightClass);
             }
@@ -252,9 +266,53 @@ namespace Mogul.UI.Hud
             }
 
             LineWrapped = wrap;
-            (wrap ? TopSecondRow : TopCentre).Add(NotificationPill);
-            TopSecondRow.EnableInClassList("hud--hidden", !wrap);
+            if (wrap)
+            {
+                TopSecondRow.Insert(0, NotificationPill); // before a wrapped visitors pill
+            }
+            else
+            {
+                TopCentre.Add(NotificationPill);
+            }
+
+            ShowSecondRow();
         }
+
+        /// <summary>The class on the visitors pill while it sits at the right end of the second row.</summary>
+        public const string VisitorsWrappedClass = "visitors-pill--wrapped";
+
+        /// <summary>Slack beyond the visitors pill's width before it comes back, so it never flips back and forth.</summary>
+        private const float VisitorsSlack = 32f;
+
+        /// <summary>True while the visitors pill sits on the second row because the top row did not fit even when tight.</summary>
+        public bool VisitorsWrapped { get; private set; }
+
+        /// <summary>The visitors pill's width (with its gap) measured before it moved to the second row.</summary>
+        public float VisitorsWidth { get; private set; }
+
+        private void SetVisitorsWrapped(bool wrapped)
+        {
+            if (wrapped == VisitorsWrapped)
+            {
+                return;
+            }
+
+            if (wrapped)
+            {
+                var bound = VisitorsPill.worldBound;
+                var scale = TopBar.layout.width > 0f ? TopBar.worldBound.width / TopBar.layout.width : 1f;
+                VisitorsWidth = float.IsNaN(bound.width) || scale <= 0f ? 0f : bound.width / scale + 8f;
+            }
+
+            VisitorsWrapped = wrapped;
+            VisitorsPill.EnableInClassList(VisitorsWrappedClass, wrapped);
+            TopSecondRow.EnableInClassList("hud-top-second-row--visitors", wrapped);
+            (wrapped ? TopSecondRow : TopRight).Add(VisitorsPill);
+            ShowSecondRow();
+            TopBar.schedule.Execute(UpdateWrap); // the row lays out again; check the next step
+        }
+
+        private void ShowSecondRow() => TopSecondRow.EnableInClassList("hud--hidden", !LineWrapped && !VisitorsWrapped);
 
         /// <summary>Advances the HUD by real (unscaled) time; called once per frame.</summary>
         public void Tick(double realSeconds)
