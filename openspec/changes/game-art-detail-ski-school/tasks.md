@@ -5,7 +5,7 @@
 
 ## 2. Ski school building
 
-- [ ] 2.1 Move `ski_kit.py` onto `detail_kit` parts, keeping the ski-school-specific helpers (lettering, mixed rack, netting run, conveyor section) and the object names
+- [x] 2.1 Move `ski_kit.py` onto `detail_kit` parts, keeping the ski-school-specific helpers (lettering, mixed rack, netting run, conveyor section) and the object names
 - [ ] 2.2 Walls per look-and-feel §8.6 at the school's size: roughcast plinth with drip board, mid-grey roughcast ground floor, plank upper floor, corner boards, vertical-board gables with gable windows
 - [ ] 2.3 Recessed windows (glass 11 cm behind the face) with frame, mullion, sill and trim, `instructor-orange` louvre shutters, panelled entrance door with step, unlit lantern (seed 0) and mat
 - [ ] 2.4 Roof with shingles, soffit, fascia, ridge cap, rafter ends, steel gutters and downpipes, and a chimney
