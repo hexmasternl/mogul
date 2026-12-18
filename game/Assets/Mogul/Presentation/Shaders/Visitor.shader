@@ -66,7 +66,8 @@ Shader "Mogul/Visitor"
                 right = normalize(float3(right.x, 0.0, right.z) + float3(1e-5, 0.0, 0.0));
                 positionWS = inst.position + right * (input.positionOS.x * VisitorCardWidth * inst.scale)
                     + float3(0.0, input.positionOS.y * VisitorCardHeight * inst.scale, 0.0);
-                normalWS = float3(0.0, 1.0, 0.0);
+                float3 toCamera = _WorldSpaceCameraPos - positionWS;
+                normalWS = normalize(float3(toCamera.x, 0.0, toCamera.z) + float3(0.0, 1e-4, 0.0)); // faces the camera
                 return;
             }
 

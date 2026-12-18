@@ -220,9 +220,9 @@ def jacket(m, spec, lod):
                         thick=0.006)
     collar_region = TROUSERS if one else JACKET
     if spec.headwear != "Hood":
-        # Stand-up collar 1.455-1.578 m, a thick ring round the neck.
+        # Stand-up collar 1.455-1.56 m (§8.8 said 1.578; lowered so the jaw from 1.565 m shows), round the neck.
         g = spec.build
-        m.shell([(1.455, 0.080 * g, 0.074 * g, 0.004), (1.578, 0.071, 0.066, 0.006)], 0.0, 360.0,
+        m.shell([(1.455, 0.080 * g, 0.074 * g, 0.004), (1.56, 0.072, 0.067, 0.006)], 0.0, 360.0,
                 SIDES[lod]["torso"], 0.012, collar_region, spine_w, inner=lod == 0)
         if lod == 0:  # stowed hood roll behind the collar
             path = [ellipse_pt(0.112 * g, 0.098 * g, 0.006, 1.478, t) for t in (118, 150, 180, 210, 242)]
@@ -385,13 +385,20 @@ def headwear(m, spec, lod):
         m.profile_tube(v.Profile(thin(rings, lod), n), HEADWEAR, head_w, caps=(False, True))
         cap_peak(m, spec, lod)
     elif w == "Hood":
-        rings = [(1.47, 0.125, 0.125, 0.045, 58, 302), (1.58, 0.128, 0.128, 0.040, 50, 310),
-                 (1.70, 0.122, 0.126, 0.030, 42, 318), (1.79, 0.100, 0.110, 0.025, 45, 315),
+        # The face opening is kept to +-36-42 deg (§8.8 allows 42-58) and edged with a proud rim, so the hood wraps
+        # the face and does not read as long hair (design review).
+        rings = [(1.47, 0.125, 0.125, 0.045, 40, 320), (1.58, 0.128, 0.128, 0.040, 38, 322),
+                 (1.70, 0.122, 0.126, 0.030, 36, 324), (1.79, 0.100, 0.110, 0.025, 42, 318),
                  (1.85, 0.050, 0.060, 0.025, 58, 302)]
         if lod == 1:
             rings = [rings[0], rings[2], rings[4]]
         hood_w = lambda z: spine_w(z) if z < 1.55 else HEAD_W  # noqa: E731
         m.shell(rings, 0, 0, 10 if lod == 0 else 6, 0.014, HEADWEAR, hood_w, inner=lod == 0)
+        if lod == 0:  # rim round the face opening, 8 mm proud, on both edges
+            for side in (0, 1):
+                rim = [(z, a + 0.008, b + 0.008, yo, *((t0, t0 + 9.0) if side == 0 else (t1 - 9.0, t1)))
+                       for z, a, b, yo, t0, t1 in rings[:4]]
+                m.shell(rim, 0, 0, 1, 0.012, HEADWEAR, hood_w, inner=False)
 
 
 def cap_peak(m, spec, lod):

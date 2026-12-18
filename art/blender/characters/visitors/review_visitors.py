@@ -150,7 +150,7 @@ def main():
         sw, h = look("Ski", rng)
         m = Matrix.Translation(((i - 3.5) * 1.3, 0, 0)) @ Matrix.Scale(h, 4)
         objs += figure("Visitor_Female_Ski_05", "Ready_Ski", 15, m, sw, col)
-    rk._aim(cam, Vector((-1.4, -8.0, 2.0)), Vector((0, 0, 0.85)), math.radians(30), (2000, 800))
+    rk._aim(cam, Vector((-1.4, -8.0, 2.0)), Vector((0, 0, 0.85)), math.radians(36), (2000, 800))
     made.append(rk._render(os.path.join(out, f"visitors_{tag}_variety.png")))
     a.cleanup(objs)
     # 36 random visitors from the game camera at 40 m, true pixels x 4.
