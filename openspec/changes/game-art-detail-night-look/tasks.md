@@ -1,7 +1,7 @@
 ## 1. Night tag channel
 
 - [x] 1.1 Agree the night UV channels with `game-art-detail-foundation` (D1): `NightLight` (seed, kind + warmth lean) and `NightPane` (u, v), away from UV set 1 (`Detail`)
-- [ ] 1.2 Change the night tag writer in `art/blender/mogul_blender.py` to the new channels: windows as kind 1 with pane (0.5, 0.5) for unconverted models
+- [x] 1.2 Change the night tag writer in `art/blender/mogul_blender.py` to the new channels: windows as kind 1 with pane (0.5, 0.5) for unconverted models
 - [ ] 1.3 Re-export the night-lit models that are not yet converted (lodging, hotels, venues), and check that they still light as before (Migration Plan)
 - [ ] 1.4 Update `MogulPalette.shader` / `MogulNightLights.hlsl` to read the new channels, and update `NightLightShaderParityTests` and `NightLightMaskBaker` (mask = kind 1 only, D7)
 

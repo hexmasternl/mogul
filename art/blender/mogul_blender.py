@@ -187,49 +187,108 @@ def paint(obj, swatch, faces=None):
                 uv[li].uv = (u, v)
 
 
-# Night lights (game-play-building-night-lights design D3): glazing carries a per-window seed in a second UV channel
-# (Unity UV2, TEXCOORD1) so the palette shader can find it. x is the seed in (0, 1], 0 on every other face; all panes
-# of one window share a seed because it is hashed from the pane's cell on a window-sized grid. Only the "glass"
-# swatch is glazing: "window" (gold) stays the colour of lamps, head lights and lit signs.
+# Night lights (game-play-building-night-lights design D3, game-art-detail-night-look design D1): lit parts carry
+# two UV sets the palette shaders read, appended after the existing ones at export:
+#   `NightLight`  x = the part's seed in (0, 1] (0 = never lit), y = kind + 0.5 + warmth lean (0 on unlit faces)
+#   `NightPane`   u, v in 0..1 across the part (a window pane, a light-pool disc), 0.5, 0.5 at its centre
+# Converted models: UV2 / UV3 (after `UVMap` and `Detail`); unconverted models: UV1 / UV2. Kinds: 1 window,
+# 2 entrance or facade light, 3 light pool, 4 neon. The detail kit writes the kind and seed as face attributes
+# (`mogul_night`, `mogul_night_seed`); without them only the "glass" swatch lights, as a window whose seed is
+# hashed from its cell on a window-sized grid (all panes of one window share it). The "window" swatch (gold)
+# stays the colour of lamps, head lights and lit signs.
 GLAZING_SWATCHES = ("glass",)
 NIGHT_LIGHT_UV = "NightLight"
+NIGHT_PANE_UV = "NightPane"
+NIGHT_KIND_ATTR, NIGHT_SEED_ATTR = "mogul_night", "mogul_night_seed"
+NIGHT_NONE, NIGHT_WINDOW, NIGHT_ENTRANCE, NIGHT_POOL, NIGHT_NEON = range(5)
+NIGHT_LEAN = {"warm": -0.3, "default": 0.0, "neutral": 0.3}
 WINDOW_CELL = (1.6, 1.6, 2.8)  # metres along X, Y (Blender ground plane) and Z (one storey)
 
 
-def window_seed(centre):
-    """The seed of the window around a glazing face centre: a hash of its grid cell, in (0, 1] on a 1/65536 grid."""
-    ix, iy, iz = (int((centre[i] // WINDOW_CELL[i])) for i in range(3))
+def _seed_of(ix, iy, iz):
     h = ((ix * 73856093) ^ (iy * 19349663) ^ (iz * 83492791)) & 0xFFFFFFFF
     h = (h * 2654435761) & 0xFFFFFFFF
     h ^= h >> 16
     return ((h % 65535) + 1) / 65536.0
 
 
-def tag_glazing(obj):
-    """Writes the night-light UV channel of a mesh object; returns the number of tagged glazing faces."""
+def window_seed(centre):
+    """The seed of the window around a glazing face centre: a hash of its grid cell, in (0, 1] on a 1/65536 grid."""
+    return _seed_of(*(int((centre[i] // WINDOW_CELL[i])) for i in range(3)))
+
+
+def part_seed(point):
+    """The seed of a kit part (window, lantern) at `point`: a hash of the point on a 5 cm grid, so the LODs of one
+    part share it."""
+    return _seed_of(*(int(round(point[i] * 20.0)) for i in range(3)))
+
+
+def night_code(kind, lean=0.0):
+    """`NightLight.y`: kind + 0.5 + lean (lean clamped to -0.3..0.3); 0 for kind 0."""
+    return kind + 0.5 + max(-0.3, min(0.3, lean)) if kind else 0.0
+
+
+def _pane_axes(normal):
+    ax, ay, az = abs(normal[0]), abs(normal[1]), abs(normal[2])
+    if az >= ax and az >= ay:
+        return 0, 1
+    return (0, 2) if ay >= ax else (1, 2)
+
+
+def tag_glazing(obj, lean=0.0):
+    """Writes the `NightLight` and `NightPane` UV sets of a mesh object; returns the number of lit faces. Kit parts
+    get their pane from the extent of all faces sharing their (kind, seed) in their plane; models without `Detail`
+    (unconverted) get the pane centre (0.5, 0.5)."""
     mesh = obj.data
     if not mesh.uv_layers:
         return 0
+    converted = mesh.uv_layers.get(DETAIL_UV) is not None
     active = mesh.uv_layers.active_index
     base = mesh.uv_layers[0].data
-    layer = mesh.uv_layers.get(NIGHT_LIGHT_UV) or mesh.uv_layers.new(name=NIGHT_LIGHT_UV)
+    untag_glazing(obj)
+    layer = mesh.uv_layers.new(name=NIGHT_LIGHT_UV)
+    pane = mesh.uv_layers.new(name=NIGHT_PANE_UV)
     mesh.uv_layers.active_index = active
+    attrs = mesh.attributes
+    kinds, seeds = attrs.get(NIGHT_KIND_ATTR), attrs.get(NIGHT_SEED_ATTR)
     glazing = [swatch_uv(name) for name in GLAZING_SWATCHES]
-    tagged = 0
+    groups = {}
     for poly in mesh.polygons:
-        u, v = base[poly.loop_indices[0]].uv
-        is_glass = any(abs(u - gu) < 1e-3 and abs(v - gv) < 1e-3 for gu, gv in glazing)
-        seed = window_seed(poly.center) if is_glass else 0.0
-        tagged += 1 if is_glass else 0
+        kind = kinds.data[poly.index].value if kinds else 0
+        seed = seeds.data[poly.index].value if seeds and kind else 0.0
+        if not kind:
+            u, v = base[poly.loop_indices[0]].uv
+            if any(abs(u - gu) < 1e-3 and abs(v - gv) < 1e-3 for gu, gv in glazing):
+                kind, seed = NIGHT_WINDOW, window_seed(poly.center)
+        if kind and seed <= 0.0:
+            seed = part_seed(poly.center)
+        code = night_code(kind, lean) if kind else 0.0
         for li in poly.loop_indices:
-            layer.data[li].uv = (seed, 0.0)
-    return tagged
+            layer.data[li].uv = (seed if kind else 0.0, code)
+            pane.data[li].uv = (0.5, 0.5)
+        if kind:
+            groups.setdefault((kind, round(seed * 65536)), []).append(poly)
+    verts = mesh.vertices
+    if converted:
+        for polys in groups.values():
+            n = sum((p.normal * p.area for p in polys), polys[0].normal * 0.0)
+            i, j = _pane_axes(n if n.length > 1e-6 else polys[0].normal)
+            cos = [verts[mesh.loops[li].vertex_index].co for p in polys for li in p.loop_indices]
+            lo_i, hi_i = min(c[i] for c in cos), max(c[i] for c in cos)
+            lo_j, hi_j = min(c[j] for c in cos), max(c[j] for c in cos)
+            si, sj = max(hi_i - lo_i, 1e-4), max(hi_j - lo_j, 1e-4)
+            for p in polys:
+                for li in p.loop_indices:
+                    co = verts[mesh.loops[li].vertex_index].co
+                    pane.data[li].uv = ((co[i] - lo_i) / si, (co[j] - lo_j) / sj)
+    return sum(len(p) for p in groups.values())
 
 
 def untag_glazing(obj):
-    layer = obj.data.uv_layers.get(NIGHT_LIGHT_UV)
-    if layer is not None:
-        obj.data.uv_layers.remove(layer)
+    for name in (NIGHT_PANE_UV, NIGHT_LIGHT_UV):
+        layer = obj.data.uv_layers.get(name)
+        if layer is not None:
+            obj.data.uv_layers.remove(layer)
 
 
 # --- detail finish (game-art-detail-foundation design D1, D2; look-and-feel §8.1, §8.3) ---------------------------
@@ -838,12 +897,13 @@ def untagged_report(obj):
     return untagged, unknown
 
 
-def export_fbx(root_name, subfolder, folder=None):
+def export_fbx(root_name, subfolder, folder=None, night_lean=0.0):
     """Exports the empty <root_name> and its children to Models/<subfolder>/<root_name>.fbx (or into `folder`).
 
-    UV sets go out in order: 0 `UVMap`, 1 `Detail` on finished models, then the temporary `NightLight` layer, so
-    the window seed lands on Unity UV2 (TEXCOORD1) on unconverted models and UV3 (TEXCOORD2) on converted ones
-    (design D1). Colour attributes (`AO`) are written linear, so their values arrive unchanged. Warns about faces
+    UV sets go out in order: 0 `UVMap`, 1 `Detail` on finished models, then the temporary `NightLight` and
+    `NightPane` layers, so the night data lands on TEXCOORD1/2 on unconverted models and TEXCOORD2/3 on converted
+    ones (game-art-detail-night-look design D1). `night_lean` is the model's warmth lean (NIGHT_LEAN: -0.3 warm,
+    +0.3 neutral). Colour attributes (`AO`) are written linear, so their values arrive unchanged. Warns about faces
     without a kit tag or with an unknown kind."""
     root = bpy.data.objects[root_name]
     bpy.ops.object.select_all(action="DESELECT")
@@ -859,8 +919,8 @@ def export_fbx(root_name, subfolder, folder=None):
         if untagged or unknown:
             print(f"[mogul] WARNING {o.name}: {untagged} faces without a detail tag, {unknown} faces of an unknown "
                   f"kind (shaded plain)")
-    glazing = sum(tag_glazing(o) for o in meshes)
-    print(f"[mogul] {root_name}: {glazing} glazing faces tagged for night lights")
+    glazing = sum(tag_glazing(o, night_lean) for o in meshes)
+    print(f"[mogul] {root_name}: {glazing} faces tagged for night lights")
     try:
         _export(path)
     finally:

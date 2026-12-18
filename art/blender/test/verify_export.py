@@ -3,7 +3,7 @@
     blender --background --factory-startup --python art/blender/test/verify_export.py
 
 Exports a finished, glazed test model to a temporary folder, imports the FBX again and checks that it has the UV
-sets UVMap, Detail and NightLight in that order and the AO colour, all with unchanged values; and that untagged
+sets UVMap, Detail, NightLight and NightPane in that order and the AO colour, all with unchanged values; and that untagged
 faces are reported.
 """
 import os
@@ -56,23 +56,39 @@ def channels(obj):
 mb.tag_glazing(body)
 before = channels(body)
 mb.untag_glazing(body)
-check(list(before)[:3] == ["UVMap", "Detail", "NightLight"], f"layer order before export {list(before)}")
+check(list(before)[:4] == ["UVMap", "Detail", "NightLight", "NightPane"], f"layer order before export {list(before)}")
 glass = sum(1 for uv in before["NightLight"] if uv[0] > 0)
 check(glass > 0, f"glazing corners carry a seed ({glass})")
+codes = {round(uv[1], 3) for uv in before["NightLight"] if uv[0] > 0}
+check(codes == {1.5}, f"glazing is night kind 1 with lean 0 ({codes})")
+panes = [before["NightPane"][i] for i, uv in enumerate(before["NightLight"]) if uv[0] > 0]
+check(min(p[0] for p in panes) == 0.0 and max(p[0] for p in panes) == 1.0 and max(p[1] for p in panes) == 1.0,
+      "the pane spans 0..1 across the glass")
 
 folder = tempfile.mkdtemp(prefix="mogul_export_")
 path = mb.export_fbx("ExportTest", "Test", folder=folder)
-check("NightLight" not in body.data.uv_layers, "night layer removed after the export")
+check("NightLight" not in body.data.uv_layers and "NightPane" not in body.data.uv_layers, "night layers removed after the export")
 bpy.ops.import_scene.fbx(filepath=path, colors_type="LINEAR")
 imported = next(o for o in bpy.context.selected_objects if o.type == "MESH")
 after = channels(imported)
 print("imported layers", list(after))
-check([l.name for l in imported.data.uv_layers] == ["UVMap", "Detail", "NightLight"],
+check([l.name for l in imported.data.uv_layers] == ["UVMap", "Detail", "NightLight", "NightPane"],
       f"imported UV sets {[l.name for l in imported.data.uv_layers]}")
 check(len(imported.data.color_attributes) == 1, f"imported colours {[c.name for c in imported.data.color_attributes]}")
-for name in ("UVMap", "Detail", "NightLight", "AO"):
+for name in ("UVMap", "Detail", "NightLight", "NightPane", "AO"):
     same = name in after and (after[name] == before[name] or sorted(after[name]) == sorted(before[name]))
     check(same, f"{name} values unchanged ({len(before[name])} corners)")
+
+# unconverted models: NightLight in UV1, kind 1 and the pane centre
+bpy.ops.mesh.primitive_plane_add(size=1.0)
+plain = bpy.context.active_object
+mb.paint(plain, "glass")
+mb.tag_glazing(plain)
+old = channels(plain)
+mb.untag_glazing(plain)
+check(list(old) == ["UVMap", "NightLight", "NightPane"], f"unconverted layer order {list(old)}")
+check(all(uv[1] == 1.5 for uv in old["NightLight"]), "unconverted glazing is kind 1")
+check(all(p == (0.5, 0.5) for p in old["NightPane"]), "unconverted pane is the centre")
 
 # untagged faces are reported
 bm = dk.new_bmesh()
