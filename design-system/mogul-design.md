@@ -1,11 +1,11 @@
 # Mogul design system
 
-Version 1 · 2026-12-02 · Live copy: https://claude.ai/artifact/WWBw8AykAQ8cpkx8J9We2M
+Version 1.1 · 2026-12-18 (HUD chapter added) · Live copy: https://claude.ai/artifact/WWBw8AykAQ8cpkx8J9We2M
 Visual reference: [showcase.html](showcase.html) / [showcase.pdf](showcase.pdf)
 
 Mogul is a ski resort building and management game. Its look is a winter day in the Alps: white snow, clear blue sky and deep blue shade, with warm golden-hour light on the peaks for the moments that matter. The interface should feel like the resort's own signage and office paperwork. It is calm and readable, with numbers you can trust, so the player feels like the owner rather than someone playing a toy.
 
-This first version covers colour, type, spacing, radius, shadow and touch sizes. It has no components or logo yet.
+This version covers colour, type, spacing, radius, shadow, touch sizes and the HUD. It has no other components and no logo yet.
 
 ## Principles
 
@@ -166,6 +166,75 @@ Visitor cars (game-play-main-road-cars) get one of these colours at random when 
 - Focus and selection use a 3px `brand` ring, which also marks the selected 3D object.
 - Inspect info lives in a details panel opened by click or tap, never in a hover tooltip.
 
+## HUD
+
+The HUD is the layer that stays over the 3D world during play. Players glance at it dozens of times a minute, so it has to stay still: **the figures change, the shapes do not.** Several values update on every HUD poll (money, visitors, weather, time). If each pill took its width from its current text, the whole top bar would twitch whenever one of them gained or lost a digit. Preview the HUD, with a side-by-side demo of content-sized and reserved-width pills, in [showcase.html](showcase.html#hud).
+
+### Layout
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│ (Home) [Money] [Goals]      [Notification]       [Resort] [Time] [Weather] [Visitors] │
+│ [Speed controls]                                                                      │
+│                                                                                       │
+│                         3D world · lift wait badges over base stations                │
+│                                                                                       │
+│                            [Build row: 5 build tiles]                                 │
+│ (Overlays)                        [Build]                         [Camera controls]   │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- The top bar holds three slots. The left slot has the Home button, the money pill and the Goals pill, with the speed controls directly below the money pill. The centre slot has the notification pill. The right slot has the Resort, time, weather and visitors pills.
+- When the centre slot is too narrow, the notification pill moves to a second row under the top bar. As a last step the pills' inner gaps narrow from `space-4` to `space-2` (the *tight* state). Every label stays.
+- The bottom bar holds the Overlays button on the left, the Build button in the centre (its row of build tiles folds up above it) and the camera controls on the right. Debug read-outs stack above the camera controls.
+- Panels the HUD opens (the Resort menu, Milestones, Weather, the notification drawer) hang below or above the element that opened it. They are panels, not part of the HUD.
+
+### Elements
+
+| Element | Where | Kind | Shows | Width |
+| --- | --- | --- | --- | --- |
+| Home button | Top left | Round button, 46px | Home icon. Asks before returning to the main menu. | Fixed |
+| Money pill | Top left | Read-out | Balance `Tl 12,480`. When the balance is negative, a warning icon and `−Tl 3,200`. Flashes `ember` on income. | Reserved |
+| Goals pill | Top left | Button, opens Milestones | Goals icon, "Goals", an `ember` badge with the number of unclaimed rewards | Reserved badge |
+| Speed controls | Under the money pill | Group of 5 buttons | Pause, play, fast, faster, fastest; the active speed in `brand` | Fixed |
+| Notification pill | Top centre | Button | The unread count or, for a new notification, its icon and title with OK (takeover: `snow` fill, `brand` text); the centred handle opens the drawer | Fixed per state |
+| Resort pill | Top right | Button, opens the Resort menu | Resort icon, "Resort", chevron | Fixed |
+| Time pill | Top right | Read-out | Sun or moon icon, `Sun 1 Nov · 08:00` | Reserved |
+| Weather pill | Top right | Button, opens Weather | Sky icon, temperature, wind; divider; snow depth at Top and in the Valley | Reserved |
+| Visitors pill | Top right | Read-out | Guests in the Resort and on the Slopes | Reserved |
+| Overlays button | Bottom left | Round button | Map overlays toggle | Fixed |
+| Build button and row | Bottom centre | Button and `build-tile` row | Slopes, Lifts, Accommodation, Services, Food and drink | Fixed |
+| Camera controls | Bottom right | Collapsible strip | North, zoom in and out, rotate left and right, tilt up and down | Fixed |
+| Lift wait badge | Over a busy lift's base station | Badge, tappable | Queue band icon and wait `14 min` | Reserved |
+
+### Pill anatomy
+
+- **Body:** `surface-200` fill, 1px `line` border, fully round ends, `shadow-panel`, at least `hit-target` tall, `space-4` padding left and right. In Unity a 999px radius turns into an ellipse, so the pill uses half its height (23px for a 46px pill).
+- **Content, left to right:** `icon` (24px, `ink`), `space-1`, optional caption (`caption`, `ink-muted`), `space-1`, figure (`figure`: Barlow 600, 20/24). Groups inside one pill are separated by a `space-4` gap (`space-2` when tight) or by a 1px `line` divider, 24px high, with `space-2` on both sides.
+- **States of a pill that is a button:** focus is a 3px `brand` border; open (its panel is showing) is a `brand` border; selected is a `surface-300` fill with a `brand` border. Read-out pills have no states.
+- Pills sit `space-2` apart. Pills never shrink below their reserved width; when the top bar runs out of room, the layout steps above apply instead.
+
+### Stable widths
+
+1. **Each changing figure reserves the width of its widest expected text, its *template*.** A pill's width comes from its templates, never from its current values. Static text (captions, "Goals", "Resort") needs no template.
+2. **Templates use `0` for every digit.** Barlow's digits are not all equally wide, and UI Toolkit has no tabular-figures switch. So at run time each `0` is replaced with Barlow 600's widest digit before measuring. The width is measured again when the font size or UI scale changes (on `GeometryChangedEvent`), as the time pill already does, and set as the figure's `min-width`.
+3. **Numbers align right inside their reserved slot.** The units digit stays in one place, like a counter, and the caption next to it never moves. Text read-outs (the time pill) align left.
+4. **A value that outgrows its template grows the slot once.** The slot keeps the new width for the rest of the session and never shrinks back. Width can then change at most once per added digit, not on every update.
+5. **Only events may change a pill's width, never ticking values.** The notification pill changing between count and takeover, the Goals badge appearing, the window being resized and the UI scale changing are all events. The money pill always reserves room for its warning icon (left empty while the balance is positive), so a balance that hovers around zero doesn't change the pill's width.
+6. **A label's text is only rewritten when its formatted string changes.** Writing the same text again would still mark the layout dirty.
+
+| Slot | Format | Template | Notes |
+| --- | --- | --- | --- |
+| Money | `Tl 12,480` · `−Tl 3,200` · `Tl 123.5 M` | `−Tl 00,000,000` | From 100 M the balance shortens to one decimal and `M`, which always fits. Also reserves the warning icon and `space-1`. |
+| Goals badge | `3` | `00` | Above 99 the badge shows `99+`. |
+| Time | `Sun 1 Nov · 08:00` | `Wed 30 Sep · 23:59` | Already in place (time pill). |
+| Temperature | `−4 °C` | `−00 °C` | |
+| Wind | `33 km/h` | `000 km/h` | |
+| Snow depth, Top and Valley | `114 cm` | `000 cm` each | |
+| Visitors, Resort and Slopes | `1,240` | `00,000` each | |
+| Lift wait | `14 min` | `00 min` | A badge floats over the world, so it never pushes other UI around, but its width still shouldn't change with every update. |
+| Notification count | `No new notifications` · `3 Unread notifications` | `No new notifications` | The template is the widest of the count texts (`00 Unread notifications` if that measures wider). The takeover title truncates with an ellipsis at the slot's maximum width, so it never widens the top bar. |
+
 ## Illustration: main menu background
 
 The title screen sits on a layered alpine scene that drifts slowly, with nearer layers moving more, so it reads as depth. Preview it, including Day/Night, aspect-ratio crops and full displacement, in [main-menu-background.html](main-menu-background.html).
@@ -185,4 +254,4 @@ Write like a resort manager's notes: short, concrete, with units. "Queue at Dorf
 
 - Logo and wordmark. Until one exists, the name is set in `title`.
 - Icon set: line icons, 2px stroke on a 24px grid, drawn in `ink`. Not yet chosen.
-- Components: title-bar panel, buttons, build tile, HUD counter, placement Confirm/Cancel bar (sketched in the showcase, not yet specified).
+- Components: title-bar panel, buttons, build tile, placement Confirm/Cancel bar (sketched in the showcase, not yet specified). The HUD pills are specified in [HUD](#hud).

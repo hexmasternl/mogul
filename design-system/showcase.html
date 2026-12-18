@@ -127,6 +127,71 @@ code{font:500 13px/1 ui-monospace,Consolas,monospace;background:var(--surface-30
 .tile.lock{opacity:.5}
 .tile .new{position:absolute;top:-6px;right:-6px;background:var(--ember);color:#0d2a4a;border-radius:var(--radius-pill);font-size:11px;padding:0 6px}
 
+/* HUD */
+.hudmock{position:relative;border-radius:var(--radius-md);overflow:hidden;background:linear-gradient(var(--sky) 0%,var(--snow) 70%);padding:var(--space-4);min-height:420px;display:flex;flex-direction:column;gap:var(--space-2);box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-theme=dark] .hudmock{background:linear-gradient(#0b1a2e 0%,#1a3352 70%)}
+.hudtop{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-2) var(--space-4);flex-wrap:wrap}
+.hudcol{display:flex;flex-direction:column;gap:var(--space-2);align-items:flex-start}
+.hudrow{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+.hudcentre{display:flex;justify-content:center}
+.hudworld{flex:1;display:grid;place-items:center;min-height:120px}
+.hudbottom{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--space-4);flex-wrap:wrap}
+.hp{position:relative;display:inline-flex;align-items:center;gap:var(--space-1);min-height:var(--hit-target);padding:0 var(--space-4);background:var(--surface-200);border:1px solid var(--line);border-radius:23px;box-shadow:var(--shadow-panel);white-space:nowrap;color:var(--ink);font:500 14px/20px var(--font-body)}
+.hp small{font:400 13px/18px var(--font-body);color:var(--ink-muted)}
+.hp .fig{font:600 20px/24px var(--font-body);font-variant-numeric:tabular-nums}
+.hp .g{margin-left:var(--space-4)}
+.hp .dv{width:1px;height:24px;background:var(--line);margin:0 var(--space-2)}
+.hp svg,.rb svg,.sp svg{width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hp .sun{stroke:var(--heading)}
+.hp .badge{background:var(--ember);color:#0d2a4a;border-radius:var(--radius-pill);font:600 13px/18px var(--font-body);padding:0 6px;min-width:22px;text-align:center}
+.hp.btnp{border-color:var(--line)}
+.hp.open{border-color:var(--brand)}
+.hp.flash{background:var(--ember);transition:background-color .2s ease-out}
+.rb{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--surface-200);border:1px solid var(--line);box-shadow:var(--shadow-panel);position:relative}
+.sp{display:inline-flex;gap:2px;padding:1px;background:var(--surface-200);border:1px solid var(--line);border-radius:23px;box-shadow:var(--shadow-panel);position:relative}
+.sp span{display:grid;place-items:center;width:var(--hit-target);height:var(--hit-target);border-radius:22px}
+.sp span.on{background:var(--brand)}
+.sp span.on svg{stroke:var(--on-brand)}
+.notif{gap:var(--space-2)}
+.buildb{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--hit-target);padding:0 var(--space-6);background:var(--brand);color:var(--on-brand);border-radius:var(--radius-md);font:500 14px/20px var(--font-body);box-shadow:var(--shadow-panel);position:relative}
+.camc{display:inline-flex;gap:2px;padding:1px;background:var(--surface-200);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-panel);position:relative}
+.camc span{display:grid;place-items:center;width:var(--hit-target);height:var(--hit-target);font:600 16px/1 var(--font-body);color:var(--ink)}
+.waitb{display:inline-flex;align-items:center;gap:var(--space-1);min-height:var(--hit-target);padding:0 var(--space-2);background:var(--surface-200);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:var(--shadow-panel);font:600 16px/20px var(--font-body);position:relative}
+[data-n]::after{content:attr(data-n);position:absolute;top:-8px;left:-8px;width:20px;height:20px;border-radius:50%;background:var(--ember);color:#0d2a4a;font:600 12px/20px var(--font-body);text-align:center;z-index:1}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:var(--space-1) var(--space-4);margin:var(--space-4) 0 0;padding:0;list-style:none;font-size:14px;line-height:20px}
+.legend li{display:flex;gap:var(--space-2)}
+.legend b{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ember);color:#0d2a4a;font:600 12px/20px var(--font-body);text-align:center}
+.legend em{font-style:normal;color:var(--ink-muted)}
+/* Reserved width: the figure is a one-cell grid holding an invisible copy of its template and the live value. */
+.rsv .fig[data-w]{display:inline-grid;justify-items:end}
+.rsv .fig.left[data-w]{justify-items:start}
+.rsv .fig[data-w]::before{content:attr(data-w);visibility:hidden;grid-area:1/1}
+.rsv .fig[data-w]>span{grid-area:1/1}
+.rsv .warn-slot{visibility:hidden}
+.rsv .warn-slot.on{visibility:visible}
+.cnt-only .warn-slot{display:none}
+.cnt-only .warn-slot.on{display:inline}
+.demo-row{background:linear-gradient(var(--sky),var(--snow));border-radius:var(--radius-md);padding:var(--space-4);margin-top:var(--space-2)}
+:root[data-theme=dark] .demo-row{background:linear-gradient(#0b1a2e,#1a3352)}
+.demo-row .hudrow{justify-content:flex-end}
+.demo-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-4);flex-wrap:wrap;margin-top:var(--space-6)}
+.demo-head h3{font-size:20px;line-height:24px;font-weight:600;letter-spacing:.02em;color:var(--heading)}
+.meter{font:600 14px/20px var(--font-body);font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-300)}
+.meter.bad{outline:0;background:var(--invalid);color:#fff}
+.meter.ok{background:var(--valid);color:#fff}
+.tick{min-height:var(--hit-target);padding:0 var(--space-4);border-radius:var(--radius-md);border:1px solid var(--ink-muted);background:var(--snow);color:#0d2a4a;font:500 14px/20px var(--font-body);cursor:pointer}
+.anat{display:flex;flex-direction:column;gap:var(--space-2);align-items:flex-start}
+.anat .hp{outline:1px dashed var(--brand);outline-offset:4px}
+.anat .hp>*{outline:1px dashed var(--ember)}
+.anat p{margin:0;font-size:13px;line-height:18px;color:var(--ink-muted)}
+.tmpl{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}
+.tmpl th{text-align:left;font:600 14px/20px var(--font-body);color:var(--ink-muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+.tmpl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tmpl td:nth-child(2),.tmpl td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+.rules{margin:0;padding-left:20px;font-size:15px}
+.rules li{margin-bottom:var(--space-2)}
+@media(max-width:640px){.tmpl td:nth-child(2),.tmpl td:nth-child(3){white-space:normal}}
+
 /* Art direction */
 .art{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4)}
 .art ul{margin:0;padding:var(--space-4) var(--space-4) var(--space-4) 36px;border-radius:var(--radius-md);background:var(--surface-200)}
@@ -137,7 +202,8 @@ footer{padding-block:24px;font-size:13px;color:var(--ink-muted);border-top:1px s
 @media print{
   @page{size:A4;margin:10mm}
   body{font-size:13px}
-  .toggle{display:none}
+  .toggle,.tick,#hud-demo{display:none}
+  .hudmock,.demo-row,.tmpl tr{break-inside:avoid}
   section{padding-block:20px;break-inside:auto}
   section>.wrap>h2{break-after:avoid}
   .hero .wrap{padding-block:32px 120px}
@@ -301,6 +367,138 @@ footer{padding-block:24px;font-size:13px;color:var(--ink-muted);border-top:1px s
   </div>
 </section>
 
+<section id="hud" class="pagebreak">
+  <div class="wrap">
+    <h2>HUD</h2>
+    <p class="lead">The layer that stays over the mountain during play. Players glance at it dozens of times a minute, so it has to stay still: the figures change, the shapes do not. Every figure that ticks reserves the width of its widest expected text.</p>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 L12 4 L21 11"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10v4M12 17v.5"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M3 20 L10 8 L14 14 L16 11 L21 20 Z"/><path d="M10 8V3l4 1.5-4 1.5"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5 L18 12 L8 19 Z"/></symbol>
+      <symbol id="i-fast" viewBox="0 0 24 24"><path d="M4 6 L11 12 L4 18 Z M12 6 L19 12 L12 18 Z"/></symbol>
+      <symbol id="i-faster" viewBox="0 0 24 24"><path d="M2 7 L8 12 L2 17 Z M8 7 L14 12 L8 17 Z M14 7 L20 12 L14 17 Z"/></symbol>
+      <symbol id="i-fastest" viewBox="0 0 24 24"><path d="M2 7 L7 12 L2 17 Z M7 7 L12 12 L7 17 Z M12 7 L17 12 L12 17 Z"/><path d="M20 6v12"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4Z"/><path d="M10 21h4"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10 L12 15 L17 10"/></symbol>
+      <symbol id="i-resort" viewBox="0 0 24 24"><path d="M2 20 L9 8 L13 14 L16 10 L22 20 Z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></symbol>
+      <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/></symbol>
+      <symbol id="i-top" viewBox="0 0 24 24"><path d="M3 20 L12 5 L21 20 Z"/><path d="M9 10 L12 12 L15 10"/></symbol>
+      <symbol id="i-valley" viewBox="0 0 24 24"><path d="M2 6 L12 18 L22 6"/><path d="M2 20h20"/></symbol>
+      <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15 14a5 5 0 0 1 6 6"/></symbol>
+      <symbol id="i-skier" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M8 9 L13 8 L15 13 L11 16 L13 20"/><path d="M3 18 L21 22"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 L22 9 L12 15 L2 9 Z"/><path d="M2 14 L12 20 L22 14"/></symbol>
+      <symbol id="i-build" viewBox="0 0 24 24"><path d="M14 6 a4 4 0 0 0 5 5 L11 19 a2 2 0 0 1-3-3 Z"/></symbol>
+      <symbol id="i-queue" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol>
+    </svg>
+
+    <h3 class="grp">Layout</h3>
+    <div class="hudmock" aria-label="HUD layout">
+      <div class="hudtop">
+        <div class="hudcol">
+          <div class="hudrow">
+            <span class="rb" data-n="1"><svg><use href="#i-home"/></svg></span>
+            <span class="hp" data-n="2"><span class="fig">Tl 12,480</span></span>
+            <span class="hp btnp" data-n="3"><svg><use href="#i-flag"/></svg><small>Goals</small><span class="badge">2</span></span>
+          </div>
+          <span class="sp" data-n="4"><span><svg><use href="#i-pause"/></svg></span><span class="on"><svg><use href="#i-play"/></svg></span><span><svg><use href="#i-fast"/></svg></span><span><svg><use href="#i-faster"/></svg></span><span><svg><use href="#i-fastest"/></svg></span></span>
+        </div>
+        <div class="hudrow" style="justify-content:flex-end">
+          <span class="hp btnp" data-n="6"><svg><use href="#i-resort"/></svg><small>Resort</small><svg><use href="#i-chev"/></svg></span>
+          <span class="hp" data-n="7"><svg class="sun"><use href="#i-sun"/></svg><span class="fig">Sun 1 Nov · 08:00</span></span>
+          <span class="hp btnp" data-n="8"><svg><use href="#i-sun"/></svg><span class="fig">−4 °C</span><svg class="g"><use href="#i-wind"/></svg><span class="fig">33 km/h</span><span class="dv"></span><svg><use href="#i-top"/></svg><small>Top</small><span class="fig">114 cm</span><svg class="g"><use href="#i-valley"/></svg><small>Valley</small><span class="fig">62 cm</span></span>
+          <span class="hp" data-n="9"><svg><use href="#i-people"/></svg><small>Resort</small><span class="fig">1,240</span><svg class="g"><use href="#i-skier"/></svg><small>Slopes</small><span class="fig">318</span></span>
+        </div>
+      </div>
+      <div class="hudcentre"><span class="hp btnp notif" data-n="5"><svg><use href="#i-bell"/></svg><span>3 Unread notifications</span><svg><use href="#i-chev"/></svg></span></div>
+      <div class="hudworld"><span class="waitb" data-n="13"><svg width="20" height="20" style="stroke:var(--ink);fill:none;stroke-width:2"><use href="#i-queue"/></svg>14 min</span></div>
+      <div class="hudbottom">
+        <span class="rb" data-n="10"><svg><use href="#i-layers"/></svg></span>
+        <span class="buildb" data-n="11"><svg style="stroke:var(--on-brand);fill:none;stroke-width:2;width:24px;height:24px"><use href="#i-build"/></svg>Build</span>
+        <span class="camc" data-n="12"><span>N</span><span>+</span><span>−</span><span>↺</span><span>↻</span><span>⤒</span><span>⤓</span></span>
+      </div>
+    </div>
+    <ol class="legend">
+      <li><b>1</b><span>Home button <em>· fixed</em></span></li>
+      <li><b>2</b><span>Money pill <em>· reserved, read-out</em></span></li>
+      <li><b>3</b><span>Goals pill, unclaimed rewards badge <em>· reserved badge</em></span></li>
+      <li><b>4</b><span>Speed controls <em>· fixed</em></span></li>
+      <li><b>5</b><span>Notification pill <em>· fixed per state</em></span></li>
+      <li><b>6</b><span>Resort pill, opens the Resort menu <em>· fixed</em></span></li>
+      <li><b>7</b><span>Time pill <em>· reserved, read-out</em></span></li>
+      <li><b>8</b><span>Weather pill, opens Weather <em>· reserved</em></span></li>
+      <li><b>9</b><span>Visitors pill <em>· reserved, read-out</em></span></li>
+      <li><b>10</b><span>Overlays button <em>· fixed</em></span></li>
+      <li><b>11</b><span>Build button, tile row folds up above <em>· fixed</em></span></li>
+      <li><b>12</b><span>Camera controls, collapsible <em>· fixed</em></span></li>
+      <li><b>13</b><span>Lift wait badge over a base station <em>· reserved</em></span></li>
+    </ol>
+    <p style="font-size:13px;color:var(--ink-muted);margin:var(--space-2) 0 0">The notification pill sits in the top bar's centre slot. When the centre slot is too narrow, as at this width, it moves to a second row under the top bar.</p>
+
+    <div class="scales" style="margin-top:var(--space-6)">
+      <div class="box"><h3>Pill anatomy</h3><div class="anat">
+        <span class="hp"><svg><use href="#i-people"/></svg><small>Resort</small><span class="fig">1,240</span><svg class="g"><use href="#i-skier"/></svg><small>Slopes</small><span class="fig">318</span></span>
+        <p><code>surface-200</code>, 1px <code>line</code> border, round ends (23px in Unity), <code>shadow-panel</code>, at least 44px tall, <code>space-4</code> padding.</p>
+        <p>Icon 24px · <code>space-1</code> · caption (<code>caption</code>, <code>ink-muted</code>) · <code>space-1</code> · figure (<code>figure</code>, 600). Groups: <code>space-4</code> gap (<code>space-2</code> when tight) or a 1px divider.</p>
+      </div></div>
+      <div class="box"><h3>Button pill states</h3><div class="anat">
+        <span class="hp btnp"><svg><use href="#i-resort"/></svg><small>Resort</small><svg><use href="#i-chev"/></svg></span>
+        <span class="hp btnp focus" style="outline-offset:-3px;border-color:var(--brand)"><svg><use href="#i-resort"/></svg><small>Resort</small><svg><use href="#i-chev"/></svg></span>
+        <span class="hp btnp" style="background:var(--surface-300);border-color:var(--brand)"><svg><use href="#i-resort"/></svg><small>Resort</small><svg><use href="#i-chev"/></svg></span>
+        <p>Rest · focus (3px <code>brand</code>) · open or selected (<code>brand</code> border, <code>surface-300</code> when selected). Read-out pills have no states.</p>
+      </div></div>
+      <div class="box"><h3>Income flash</h3><div class="anat">
+        <span class="hp"><span class="fig">Tl 12,480</span></span>
+        <span class="hp flash"><span class="fig">Tl 13,120</span></span>
+        <span class="hp"><svg style="stroke:var(--invalid)"><use href="#i-warn"/></svg><span class="fig">−Tl 3,200</span></span>
+        <p>Income turns the money pill <code>ember</code> for well under a second; text stays <code>ink</code>. A negative balance adds the warning icon. Its slot is reserved, so the pill doesn't change width.</p>
+      </div></div>
+    </div>
+
+    <h3 class="grp" style="margin-top:var(--space-8)">Stable widths</h3>
+    <div class="scales">
+      <div class="box" style="grid-column:1/-1"><ol class="rules">
+        <li><b>Each changing figure reserves the width of its widest expected text, its template.</b> A pill's width comes from its templates, never from its current values.</li>
+        <li><b>Templates use <code>0</code> for every digit.</b> At run time each <code>0</code> is replaced with Barlow 600's widest digit before measuring, because Barlow's digits are not all equally wide and UI Toolkit has no tabular-figures switch. Measure again when the font size or UI scale changes, and set the result as the figure's <code>min-width</code>, as the time pill already does.</li>
+        <li><b>Numbers align right inside their slot,</b> so the units digit and the caption next to it never move. Text read-outs (the time) align left.</li>
+        <li><b>A value that outgrows its template grows the slot once,</b> and the slot keeps that width for the rest of the session. It never shrinks back.</li>
+        <li><b>Only events may change a pill's width, never ticking values:</b> the notification pill changing state, the Goals badge appearing, the window being resized, the UI scale changing. The money pill always reserves room for its warning icon.</li>
+        <li><b>A label's text is only rewritten when its formatted string changes.</b></li>
+      </ol></div>
+    </div>
+
+    <div id="hud-demo">
+      <div class="demo-head"><h3>Sized by content (avoid)</h3><span class="meter" id="m-cnt">Width changes: 0</span></div>
+      <div class="demo-row cnt-only"><div class="hudrow" id="row-cnt"></div></div>
+      <div class="demo-head"><h3>Reserved width (use)</h3><span class="meter" id="m-rsv">Width changes: 0</span></div>
+      <div class="demo-row rsv"><div class="hudrow" id="row-rsv"></div></div>
+      <div style="display:flex;gap:var(--space-2);margin-top:var(--space-4);align-items:center;flex-wrap:wrap">
+        <button type="button" class="tick" id="hud-run" aria-pressed="true">Pause values</button>
+        <span style="font-size:13px;color:var(--ink-muted)">Both rows show the same values, updated about twice a second. The counters count how often any pill in the row changed width.</span>
+      </div>
+    </div>
+
+    <h3 class="grp" style="margin-top:var(--space-8)">Templates</h3>
+    <div class="box" style="overflow-x:auto"><table class="tmpl">
+      <thead><tr><th>Slot</th><th>Shows</th><th>Template</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Money</td><td>Tl 12,480 · −Tl 3,200 · Tl 123.5 M</td><td><code>−Tl 00,000,000</code></td><td>From 100 M the balance shortens to one decimal and M, which always fits. Also reserves the warning icon.</td></tr>
+        <tr><td>Goals badge</td><td>3</td><td><code>00</code></td><td>Above 99 the badge shows 99+.</td></tr>
+        <tr><td>Time</td><td>Sun 1 Nov · 08:00</td><td><code>Wed 30 Sep · 23:59</code></td><td>Already in place.</td></tr>
+        <tr><td>Temperature</td><td>−4 °C</td><td><code>−00 °C</code></td><td></td></tr>
+        <tr><td>Wind</td><td>33 km/h</td><td><code>000 km/h</code></td><td></td></tr>
+        <tr><td>Snow depth, Top and Valley</td><td>114 cm</td><td><code>000 cm</code> each</td><td></td></tr>
+        <tr><td>Visitors, Resort and Slopes</td><td>1,240</td><td><code>00,000</code> each</td><td></td></tr>
+        <tr><td>Lift wait</td><td>14 min</td><td><code>00 min</code></td><td>Floats over the world; still steady.</td></tr>
+        <tr><td>Notification count</td><td>3 Unread notifications</td><td>widest count text</td><td>The takeover title truncates with an ellipsis; it never widens the top bar.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
 <section>
   <div class="wrap">
     <h2>Art direction</h2>
@@ -376,6 +574,62 @@ footer{padding-block:24px;font-size:13px;color:var(--ink-muted);border-top:1px s
 
   document.getElementById('space').innerHTML = [['space-1',4],['space-2',8],['space-4',16],['space-6',24],['space-8',32]]
     .map(([n,v]) => `<div class="srow"><span>${n}</span><i style="width:${v*4}px;max-width:100%"></i><span>${v}px</span></div>`).join('');
+
+  // HUD demo: the same ticking values in a content-sized row and a reserved-width row.
+  const MINUS = '\u2212';
+  const num = v => (v < 0 ? MINUS : '') + Math.abs(v).toLocaleString('en-US');
+  const fig = (key, tpl, left) => `<span class="fig${left ? ' left' : ''}" data-w="${tpl}"><span data-k="${key}"></span></span>`;
+  const pills = () => `
+    <span class="hp"><svg class="warn-slot" data-k="warn" style="stroke:var(--invalid)"><use href="#i-warn"/></svg>${fig('money', MINUS + 'Tl 00,000,000')}</span>
+    <span class="hp"><svg><use href="#i-sun"/></svg>${fig('temp', MINUS + '00 °C')}<svg class="g"><use href="#i-wind"/></svg>${fig('wind', '000 km/h')}<span class="dv"></span><svg><use href="#i-top"/></svg><small>Top</small>${fig('top', '000 cm')}<svg class="g"><use href="#i-valley"/></svg><small>Valley</small>${fig('valley', '000 cm')}</span>
+    <span class="hp"><svg><use href="#i-people"/></svg><small>Resort</small>${fig('resort', '00,000')}<svg class="g"><use href="#i-skier"/></svg><small>Slopes</small>${fig('slopes', '00,000')}</span>`;
+  const rows = [['row-cnt', 'm-cnt', false], ['row-rsv', 'm-rsv', true]].map(([r, m, good]) => {
+    const el = document.getElementById(r); el.innerHTML = pills();
+    return { el, meter: document.getElementById(m), good, widths: null, changes: 0 };
+  });
+  const s = { money: 9600, temp: 1, wind: 8, top: 96, valley: 9, resort: 940, slopes: 88 };
+  const walk = (v, step, lo, hi) => Math.min(hi, Math.max(lo, v + Math.round((Math.random() * 2 - 1) * step)));
+  const render = () => {
+    const text = {
+      money: (s.money < 0 ? MINUS : '') + 'Tl ' + Math.abs(s.money).toLocaleString('en-US'),
+      temp: num(s.temp) + ' °C', wind: num(s.wind) + ' km/h', top: num(s.top) + ' cm', valley: num(s.valley) + ' cm',
+      resort: num(s.resort), slopes: num(s.slopes)
+    };
+    rows.forEach(row => {
+      row.el.querySelectorAll('[data-k]').forEach(n => {
+        if (n.dataset.k === 'warn') n.classList.toggle('on', s.money < 0);
+        else if (n.textContent !== text[n.dataset.k]) n.textContent = text[n.dataset.k];
+      });
+      const widths = [...row.el.children].map(p => Math.round(p.getBoundingClientRect().width));
+      if (row.widths) row.changes += widths.filter((w, i) => w !== row.widths[i]).length;
+      row.widths = widths;
+      row.meter.textContent = 'Width changes: ' + row.changes;
+      row.meter.className = 'meter ' + (row.changes ? 'bad' : (row.good ? 'ok' : ''));
+    });
+  };
+  const step = () => {
+    s.money = walk(s.money, 1800, -2500, 14000);
+    s.temp = walk(s.temp, 2, -14, 6);
+    s.wind = walk(s.wind, 12, 0, 140);
+    s.top = walk(s.top, 6, 80, 130);
+    s.valley = walk(s.valley, 3, 0, 40);
+    s.resort = walk(s.resort, 90, 600, 1500);
+    s.slopes = walk(s.slopes, 25, 40, 160);
+    render();
+  };
+  // Count only changes caused by values: start once the web fonts are in, and re-baseline on resize.
+  const rebase = () => rows.forEach(row => { row.widths = null; row.changes = 0; });
+  render();
+  document.fonts.ready.then(() => { rebase(); render(); });
+  addEventListener('resize', rebase);
+  let timer = setInterval(step, 550);
+  const run = document.getElementById('hud-run');
+  run.addEventListener('click', () => {
+    const on = run.getAttribute('aria-pressed') !== 'true';
+    run.setAttribute('aria-pressed', String(on));
+    run.textContent = on ? 'Pause values' : 'Run values';
+    clearInterval(timer); if (on) timer = setInterval(step, 550);
+  });
 
   const btns = document.querySelectorAll('.toggle button');
   btns.forEach(b => b.addEventListener('click', () => {
