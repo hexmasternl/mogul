@@ -77,6 +77,49 @@ UNUSED = "ff00ff"
 CELLS = 8
 
 
+# Detail kinds (game-art-detail-foundation design D2, D3; look-and-feel §8.3). The index is the face's byte in the
+# G channel of the `AO` colour and the slice of the detail texture arrays. Tile sizes are whole pattern periods in
+# metres along the Detail UV (u, v), so each slice wraps without a seam. Columns: name, index, tile u, tile v,
+# roughness, metallic.
+DETAIL_KINDS = (
+    ("plain", 0, 2.0, 2.0, 0.8, 0.0),        # soft noise, scale 10
+    ("planks_h", 1, 1.92, 1.92, 0.75, 0.0),  # 12 boards of 16 cm along v, grain along u
+    ("planks_v", 2, 2.0, 2.0, 0.75, 0.0),    # 10 boards of 20 cm along u, grain along v
+    ("louvre", 3, 1.1, 1.1, 0.6, 0.0),       # 20 slats of 5.5 cm along v
+    ("plaster", 4, 1.0, 1.0, 0.92, 0.0),     # fine roughcast noise, scale 22
+    ("shingle", 5, 2.0, 2.08, 0.7, 0.0),     # 5 shingles of 40 cm along u, 8 rows of 26 cm along v
+    ("logends", 6, 1.0, 1.0, 0.8, 0.0),      # Voronoi cells, scale 7
+    ("metal", 7, 2.0, 2.0, 0.45, 0.5),       # faint noise, scale 8
+    ("glass", 8, 1.3, 1.3, 0.08, 0.0),       # sky gradient per 1.3 m along v
+    ("snow", 9, 5.0, 5.0, 0.55, 0.0),        # large soft noise, scale 1.2 (the colour comes from AO in the shader)
+    ("fabric", 10, 0.5, 0.5, 0.85, 0.0),     # faint weave
+)
+DETAIL_SLICES = 16  # slices 11-15 are reserved for later kinds and hold `plain`
+# Kinds that only exist in Blender: their faces are shaded `plain` in the game (index 0). `ice` keeps its palette
+# swatch (`snow-shade`), `lit` its lit-* palette swatch; the review materials give them gloss and emission.
+EXTRA_KINDS = ("ice", "lit")
+KIND_NAMES = tuple(k[0] for k in DETAIL_KINDS) + EXTRA_KINDS
+SNOW_KINDS = ("snow", "ice")  # moved into the snow cap by split_snow
+UNKNOWN_KIND = 255  # face code of a kind name not in KIND_NAMES; rendered plain, reported by finish and export
+
+
+def kind_code(name):
+    """The face code of a detail kind: 1 + its position in KIND_NAMES (0 means untagged), UNKNOWN_KIND if unknown."""
+    try:
+        return KIND_NAMES.index(name) + 1
+    except ValueError:
+        print(f"[mogul] unknown detail kind {name!r}: rendered as plain")
+        return UNKNOWN_KIND
+
+
+def kind_index(name):
+    """The game index of a detail kind (G byte of the AO colour); 0 (plain) for Blender-only and unknown kinds."""
+    for k in DETAIL_KINDS:
+        if k[0] == name:
+            return k[1]
+    return 0
+
+
 def swatch_uv(name):
     """UV of the centre of a swatch."""
     i = SWATCHES.index(name)
