@@ -62,6 +62,7 @@ namespace Mogul.Tests
         public void TenInstructorsAndFourMechanics_AddNoMaterial_AndUseTheVisitorMaterial()
         {
             var materials = Resources.FindObjectsOfTypeAll<Material>().Length;
+            var others = StaffFigure.Active.Count; // anchors other tests left in the scene
             for (var i = 0; i < 10; i++)
             {
                 Figure(StaffKind.Instructor, i, new Vector3(i * 1.3f - 6f, 0f, 4f), i % 2 == 0 ? "Ready_Ski" : "Ready_Board", i % 2 == 0 ? VisitorSex.Male : VisitorSex.Female);
@@ -78,8 +79,8 @@ namespace Mogul.Tests
             _renderer.Draw(_camera, 1f);
             _renderer.Draw(_camera, 1.1f);
 
-            Assert.AreEqual(14, source.Count);
-            Assert.AreEqual(14, _renderer.Count);
+            Assert.AreEqual(others + 14, source.Count);
+            Assert.AreEqual(source.Count, _renderer.Count);
             Assert.AreEqual(materials, Resources.FindObjectsOfTypeAll<Material>().Length, "no material was made");
             Assert.IsTrue(_objects.All(o => o.GetComponentInChildren<Renderer>() == null), "anchors have no renderer");
         }

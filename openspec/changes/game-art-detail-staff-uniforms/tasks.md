@@ -17,7 +17,7 @@ Depends on #154 (`game-art-detail-visitors`): start once its figure kit, rig and
 
 ## 3. Instructors
 
-- [ ] 3.1 Switch `SkiInstructorPresenter` to staff anchors drawn by the staff source, keeping the male skis, female board, female skis, male board order, the rows, the lesson leading and the standing spots; standing uses *ready on snow*, leading uses skiing or boarding (design §5). Existing ski school instructor play-mode tests still pass.
+- [x] 3.1 Switch `SkiInstructorPresenter` to staff anchors drawn by the staff source, keeping the male skis, female board, female skis, male board order, the rows, the lesson leading and the standing spots; standing uses *ready on snow*, leading uses skiing or boarding (design §5). Existing ski school instructor play-mode tests still pass.
 - [ ] 3.2 Remove `build_instructors.py`, its exports and the instructor entries in `SkiSchoolPrefabSet` and `SkiSchoolPrefabBuilder`; check nothing else refers to them and the project compiles.
 
 ## 4. Mechanics
