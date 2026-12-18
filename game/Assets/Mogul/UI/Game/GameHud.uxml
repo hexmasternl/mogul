@@ -38,7 +38,7 @@
                                     <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
                                         <ui:VisualElement name="money-warning" class="hud-icon hud-icon--warning hud--hidden" picking-mode="Ignore" />
-                                        <ui:Label name="money-value" text="Tl 0" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                        <ui:Label name="money-value" text="Tl 0" class="figure hud-pill__figure hud-figure--reserved" picking-mode="Ignore" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <!-- Goals pill (game-play-milestones design §6): opens the Milestones panel; the badge counts unclaimed rewards. -->
@@ -98,16 +98,16 @@
                                 <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
                                     <ui:VisualElement name="weather-sky" class="hud-icon hud-icon--sun" picking-mode="Ignore" />
-                                    <ui:Label name="weather-temperature" text="0 °C" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                    <ui:Label name="weather-temperature" text="0 °C" class="figure hud-pill__figure hud-figure--reserved" picking-mode="Ignore" />
                                     <ui:VisualElement name="weather-wind-icon" class="hud-icon hud-icon--wind hud-pill__gap" picking-mode="Ignore" />
-                                    <ui:Label name="weather-wind" text="0 km/h" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                    <ui:Label name="weather-wind" text="0 km/h" class="figure hud-pill__figure hud-figure--reserved" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-pill__divider" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-icon hud-icon--top" picking-mode="Ignore" />
                                     <ui:Label text="Top" class="caption hud-pill__caption" picking-mode="Ignore" />
-                                    <ui:Label name="weather-snow-top" text="0 cm" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                    <ui:Label name="weather-snow-top" text="0 cm" class="figure hud-pill__figure hud-figure--reserved" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-icon hud-icon--valley hud-pill__gap" picking-mode="Ignore" />
                                     <ui:Label text="Valley" class="caption hud-pill__caption" picking-mode="Ignore" />
-                                    <ui:Label name="weather-snow-valley" text="0 cm" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                    <ui:Label name="weather-snow-valley" text="0 cm" class="figure hud-pill__figure hud-figure--reserved" picking-mode="Ignore" />
                                 </ui:VisualElement>
                             </ui:Button>
                             <ui:VisualElement name="visitors-pill" class="hud-pill hud-pill--last">
@@ -115,10 +115,10 @@
                                 <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
                                     <ui:VisualElement class="hud-icon hud-icon--visitors" picking-mode="Ignore" />
                                     <ui:Label text="Resort" class="caption hud-pill__caption" picking-mode="Ignore" />
-                                    <ui:Label name="visitors-resort" text="0" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                    <ui:Label name="visitors-resort" text="0" class="figure hud-pill__figure hud-figure--reserved" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-icon hud-icon--skier hud-pill__gap" picking-mode="Ignore" />
                                     <ui:Label text="Slopes" class="caption hud-pill__caption" picking-mode="Ignore" />
-                                    <ui:Label name="visitors-slopes" text="0" class="figure hud-pill__figure" picking-mode="Ignore" />
+                                    <ui:Label name="visitors-slopes" text="0" class="figure hud-pill__figure hud-figure--reserved" picking-mode="Ignore" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>

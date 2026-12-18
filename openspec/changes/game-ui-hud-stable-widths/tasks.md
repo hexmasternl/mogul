@@ -8,7 +8,7 @@
 
 ## 2. HUD pills
 
-- [ ] 2.1 Add a `hud-figure--reserved` USS class that right-aligns the text, and use it on the money, weather and visitors figures; the time label stays left-aligned (design §3).
+- [x] 2.1 Add a `hud-figure--reserved` USS class that right-aligns the text, and use it on the money, weather and visitors figures; the time label stays left-aligned (design §3).
 - [ ] 2.2 Reserve the money (`−Tl 00,000,000`), weather (`−00 °C`, `000 km/h`, `000 cm` ×2) and visitors (`00,000` ×2) figures through the helper in their controllers.
 - [ ] 2.3 Keep `money-warning` in layout while the balance is positive (`visibility: hidden` instead of `display: none`), keep `ShowsWarning` true only for a negative balance, and check the negative styling and income flash still work (design §4).
 - [ ] 2.4 Goals badge: format `99+` above 99, write the text only when the formatted string changes, reserve `00` (design §5).

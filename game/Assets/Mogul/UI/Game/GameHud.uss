@@ -11,6 +11,7 @@
     display: none;
 }
 
+
 /* ---------- Top bar: left slot, centre slot (shrinks, never overlaps), right slot ---------- */
 
 .hud-top {
@@ -195,6 +196,12 @@
     white-space: nowrap;
     margin: 0;
     padding: 0;
+}
+
+/* A figure with a reserved width (game-ui-hud-stable-widths design §3): the controller sets its min-width to the
+   measured template, and the number sits at the right end of that slot so its last digit and the caption never move. */
+.hud-figure--reserved {
+    -unity-text-align: middle-right;
 }
 
 .hud-pill__caption {
