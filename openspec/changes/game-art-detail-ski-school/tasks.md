@@ -12,7 +12,7 @@
 - [x] 2.5 Meeting point: braced canopy on posts with orange fascia, two benches, ski and board racks with gear, the instructors' notice board under its small roof; "SKI SCHOOL" board with orange letters and frame
 - [x] 2.6 Props on LOD0 within 1.5 m of the walls (at least three besides racks and benches: sledge, firewood stack, wheelie bins)
 - [x] 2.7 Heavy snow cap: roof and canopy cap with drooping lip, rolls on rails, sills, sign board and bench backs, icicles, banks with a gap at the entrance (§8.5); LOD1 cap as one loft
-- [ ] 2.8 LOD1 (outline, recessed windows, posts and canopy, roof slab with fascia; no props, bevels or grid), finish and AO bake; budget 14,000 / 30 %
+- [x] 2.8 LOD1 (outline, recessed windows, posts and canopy, roof slab with fascia; no props, bevels or grid), finish and AO bake; budget 14,000 / 30 %
 
 ## 3. Ski garden
 
