@@ -85,7 +85,7 @@ The shipped tree SHALL hold at least these nodes with these prerequisites, unloc
 | `research.snow.terrain-park` | Terrain park | `snow.snowmaking` | Medium | yes |
 | `research.snow.night-lighting` | Night lighting | `snow.terrain-park` | Medium | yes |
 | `research.hospitality.luxury-apartments` | The four Luxurious apartments | – | Small | no |
-| `research.hospitality.village-dining` | Schnitzel Paradise, Village Pub, Lounge Bar, Pizzeria Bella Neve, Burger Shack, Crêperie & Café | – | Small | no |
+| `research.hospitality.village-dining` | Schnitzel Paradise, Lounge Bar, Pizzeria Bella Neve, Crêperie & Café | – | Small | no |
 | `research.hospitality.regional-cuisine` | Bierstube, Käsestube, Asia Noodle Bar, Irish Pub | `hospitality.village-dining` | Medium | no |
 | `research.hospitality.fine-dining` | Steakhouse Grill, Gourmet Restaurant "Edelweiss", Wine Bar "Vinothek" | `hospitality.regional-cuisine` | Large | no |
 | `research.hospitality.mountain-huts` | Alpine hut | – | Small | no |
@@ -93,7 +93,7 @@ The shipped tree SHALL hold at least these nodes with these prerequisites, unloc
 | `research.hospitality.hotels` | The three Regular hotels | – | Medium | no |
 | `research.hospitality.luxury-hotels` | The three Luxurious hotels | `hospitality.hotels`, `hospitality.luxury-apartments` | Large | no |
 | `research.hospitality.spa` | Spa & wellness | `hospitality.luxury-hotels` | Large | yes |
-| `research.hospitality.apres-ski` | Après-ski Bar, Disco, Schnapps Hütte, Karaoke Bar, Igloo Bar | `hospitality.village-dining` | Medium | no |
+| `research.hospitality.apres-ski` | Après-ski Bar, Disco, Karaoke Bar, Igloo Bar | `hospitality.village-dining` | Medium | no |
 | `research.hospitality.apres-ski-dancing` | Après-ski dancing (legacy), Nightclub, Mountain Party Alm, Snow Lounge | `hospitality.apres-ski` | Large | no |
 | `research.infrastructure.shuttle-bus` | Ski shuttle bus | – | Medium | no |
 | `research.infrastructure.roads` | Road extension | `infrastructure.shuttle-bus` | Medium | yes |
@@ -102,7 +102,7 @@ The shipped tree SHALL hold at least these nodes with these prerequisites, unloc
 | `research.operations.staff-training` | Mechanic work time −20 % | `operations.lift-maintenance` | Medium | no |
 | `research.operations.ticket-gates` | Faster ticket gates | – | Small | yes |
 
-The tree MUST NOT hold a node that unlocks the T-bar. The Triple chairlift node MUST have the lowest cost of all Major nodes that are not planned. Small, Medium and Large nodes MAY cost less than the Triple chairlift.
+The tree MUST NOT hold a node that unlocks the T-bar, the Burger Shack, the Village Pub or the Schnapps Hütte. The Triple chairlift node MUST have the lowest cost of all Major nodes that are not planned. Small, Medium and Large nodes MAY cost less than the Triple chairlift.
 
 #### Scenario: Triple chairlift is the first research
 - **WHEN** a new game starts
@@ -134,6 +134,14 @@ The tree MUST NOT hold a node that unlocks the T-bar. The Triple chairlift node 
 #### Scenario: Party venues come with après-ski dancing
 - **WHEN** `research.hospitality.apres-ski-dancing` is invented
 - **THEN** the Mountain Party Alm and the Snow Lounge can be built
+
+#### Scenario: Village dining after the start venues moved
+- **WHEN** `research.hospitality.village-dining` is invented in a new game
+- **THEN** Schnitzel Paradise, the Lounge Bar, the Pizzeria and the Crêperie & Café can be built, and its unlocks text reads "Schnitzel Paradise, Lounge Bar, Pizzeria and Crêperie"
+
+#### Scenario: Après-ski after the start venues moved
+- **WHEN** `research.hospitality.apres-ski` is invented
+- **THEN** the Après-ski Bar, the Disco, the Karaoke Bar and the Igloo Bar can be built, and its unlocks text reads "Après-ski Bar, Disco, Karaoke Bar and Igloo Bar"
 
 ### Requirement: Lift upgrade nodes
 
