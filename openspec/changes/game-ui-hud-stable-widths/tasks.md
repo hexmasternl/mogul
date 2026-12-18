@@ -13,7 +13,7 @@
 - [x] 2.3 Keep `money-warning` in layout while the balance is positive (`visibility: hidden` instead of `display: none`), keep `ShowsWarning` true only for a negative balance, and check the negative styling and income flash still work (design §4).
 - [x] 2.4 Goals badge: format `99+` above 99, write the text only when the formatted string changes, reserve `00` (design §5).
 - [x] 2.5 Notification pill: reserve the count template in the count state, suspend it in the takeover and restore it on return; the takeover title keeps its ellipsis (design §6).
-- [ ] 2.6 Lift wait badges: reserve `00 min` on each badge's text label when it is created (design §7).
+- [x] 2.6 Lift wait badges: reserve `00 min` on each badge's text label when it is created (design §7).
 
 ## 3. Tests
 
