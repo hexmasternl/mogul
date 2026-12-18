@@ -1,7 +1,7 @@
 ## 1. Preparation
 
 - [x] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, Unity detail material variants, review set renderer); stop if it is not
-- [ ] 1.2 Record today's triangle report and review renders of the school and the garden as the baseline
+- [x] 1.2 Record today's triangle report and review renders of the school and the garden as the baseline
 
 ## 2. Ski school building
 
