@@ -16,7 +16,7 @@ The Rescue station and the Medical centre can be built, but they do nothing: the
 - **Response time:** the time from alarm until a patroller (or the valley team) reaches the injured visitor. Each night, reputation is lowered by 0.5 per rescue of 20–40 minutes, 1.5 per rescue over 40 minutes and 2 per valley rescue, at most 5 per night.
 - **Notifications:** Info "Skier injured on <slope>" with Show me per moderate injury; Warning instead when no patroller is employed; one Warning per rescue when the injured visitor has waited 20 minutes with no patroller on the way.
 - **Details panels:** the rescue station panel lists its patrollers with their activity, the wage, Hire patroller and Dismiss, waiting rescues and today's injuries, rescues and average response time. The medical centre panel shows patients in treatment, patients treated today and fees earned today.
-- **Visuals:** patrollers wear red with a white cross and ride a snowmobile with rescue sled; the injured visitor lies in the snow and is carried on the sled.
+- **Visuals:** patrollers wear the medical uniform (a white ski suit with a red cross on the back, red helmet; look-and-feel §7.1, staff-figures from game-art-detail-staff-uniforms) and ride a snowmobile with rescue sled; the injured visitor lies in the snow and is carried on the sled.
 - **Development control:** debug builds offer "Injure a visitor" to force a moderate injury on a skiing visitor.
 - **Saving:** injured visitors, rescues, patrollers, patients in treatment, today's statistics and the pending reputation loss are saved; older saves load with none.
 

@@ -35,7 +35,7 @@ A visitor with a moderate injury who is waiting for rescue or being treated on t
 
 ### Requirement: Recognisable as ski patrol
 
-The patroller figure SHALL wear a ski patrol colour scheme (red jacket with a white cross, dark trousers, helmet) that tells it apart from visitors and from mechanics at the default camera distance. The figure MUST NOT be hidden when the camera is near enough to see visitors.
+The patroller figure SHALL wear the medical uniform (a white ski suit with a large red cross on the back of the jacket, red helmet with goggles, red mittens) that tells it apart from visitors and from mechanics at the default camera distance. The figure MUST NOT be hidden when the camera is near enough to see visitors.
 
 #### Scenario: Telling staff apart
 - **GIVEN** a mechanic and a patroller riding near each other
