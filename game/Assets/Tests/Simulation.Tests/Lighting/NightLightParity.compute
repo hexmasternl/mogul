@@ -1,11 +1,12 @@
 // Evaluates MogulNightLights.hlsl on a sample table for NightLightShaderParityTests (game-play-building-night-lights 3.1).
 #pragma kernel Evaluate
 
+#define MOGUL_NIGHT_RULES_ONLY
 #include "Assets/Mogul/Presentation/Shaders/MogulNightLights.hlsl"
 
 StructuredBuffer<uint4> _Keys;      // x = light class, y = building seed
 StructuredBuffer<float4> _Inputs;   // x = window seed, y = sun elevation, z = hours since noon
-RWStructuredBuffer<float2> _Results; // x = window level, y = expected building share
+RWStructuredBuffer<float4> _Results; // x = window level, y = expected building share, z = entrance level, w = warmth t (lean -0.1)
 uint _Count;
 
 [numthreads(64, 1, 1)]
@@ -18,5 +19,6 @@ void Evaluate(uint3 id : SV_DispatchThreadID)
 
     uint4 k = _Keys[id.x];
     float4 i = _Inputs[id.x];
-    _Results[id.x] = float2(MogulNightLevelAt(k.x, k.y, i.x, i.y, i.z), MogulNightExpectedShareAt(k.x, k.y, i.y, i.z));
+    _Results[id.x] = float4(MogulNightLevelAt(k.x, k.y, i.x, i.y, i.z), MogulNightExpectedShareAt(k.x, k.y, i.y, i.z),
+        MogulNightEntranceLevelAt(k.x, k.y, i.y, i.z), MogulNightWarmthT(i.x, -0.1));
 }

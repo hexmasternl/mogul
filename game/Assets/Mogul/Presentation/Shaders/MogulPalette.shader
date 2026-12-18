@@ -89,7 +89,7 @@ Shader "Mogul/Palette"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
-                float2 nightSeed : TEXCOORD1;
+                float2 night : TEXCOORD1;                   // NightLight: seed, kind + 0.5 + lean
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -100,7 +100,7 @@ Shader "Mogul/Palette"
                 float3 positionWS : TEXCOORD1;
                 float3 normalWS : TEXCOORD2;
                 half fogFactor : TEXCOORD3;
-                nointerpolation float nightSeed : TEXCOORD4;
+                nointerpolation float2 night : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -116,7 +116,7 @@ Shader "Mogul/Palette"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
-                output.nightSeed = input.nightSeed.x;
+                output.night = input.night;
                 return output;
             }
 
@@ -128,11 +128,11 @@ Shader "Mogul/Palette"
             #endif
                 if (_MogulNightMaskBake > 0.5)
                 {
-                    return half4(input.nightSeed > 0.0 ? 1.0 : 0.0, 0.0, 0.0, 1.0);
+                    return half4(MogulNightMaskOf(input.night), 0.0, 0.0, 1.0);
                 }
 
                 float3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
-                float3 emission = MogulNightEmission(unity_RendererUserValue, input.nightSeed);
+                float3 emission = MogulNightPartEmission(unity_RendererUserValue, input.night, float2(0.5, 0.5), albedo, input.positionWS, false);
                 return MogulLitEmissive(albedo, _Smoothness, emission, input.positionWS, input.positionCS, input.normalWS, input.fogFactor);
             }
             ENDHLSL

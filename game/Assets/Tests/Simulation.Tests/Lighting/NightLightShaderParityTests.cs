@@ -59,7 +59,7 @@ namespace Mogul.Tests.Lighting
         {
             var hlsl = File.ReadAllText(Path.Combine(ProjectPaths.Project, HlslPath));
             foreach (var token in new[] { "747796405u", "2891336453u", "277803737u", ">> 28u) + 4u", ">> 22u", "0xFFFFFFu) / 16777216.0",
-                         "0x9e3779b9u", "0x5bd1e995u", "windowKey * 31u + buildingSeed", "round(windowSeed * 65536.0)", "userValue >> 8" })
+                         "0x9e3779b9u", "0x5bd1e995u", "0x27d4eb2fu", "0x165667b1u", "0x7feb352du", "lerp(0.8, 1.0", "windowKey * 31u + buildingSeed", "round(windowSeed * 65536.0)", "userValue >> 8" })
             {
                 StringAssert.Contains(token, hlsl);
             }
@@ -97,7 +97,7 @@ namespace Mogul.Tests.Lighting
 
             using var keyBuffer = new ComputeBuffer(table.Count, 16);
             using var inputBuffer = new ComputeBuffer(table.Count, 16);
-            using var resultBuffer = new ComputeBuffer(table.Count, 8);
+            using var resultBuffer = new ComputeBuffer(table.Count, 16);
             keyBuffer.SetData(keys);
             inputBuffer.SetData(inputs);
             var kernel = shader.FindKernel("Evaluate");
@@ -106,7 +106,7 @@ namespace Mogul.Tests.Lighting
             shader.SetBuffer(kernel, "_Results", resultBuffer);
             shader.SetInt("_Count", table.Count);
             shader.Dispatch(kernel, (table.Count + 63) / 64, 1, 1);
-            var results = new float[table.Count * 2];
+            var results = new float[table.Count * 4];
             resultBuffer.GetData(results);
 
             var worst = 0f;
@@ -115,9 +115,12 @@ namespace Mogul.Tests.Lighting
                 var s = table[i];
                 var level = NightLightRules.Level(s.Class, s.Seed, s.Window, s.Sun, NightLightRules.HoursSinceNoon(s.Hours + 12f), tuning);
                 var share = NightLightRules.ExpectedShare(s.Class, s.Seed, s.Sun, NightLightRules.HoursSinceNoon(s.Hours + 12f), tuning);
-                worst = Mathf.Max(worst, Mathf.Abs(level - results[i * 2]), Mathf.Abs(share - results[i * 2 + 1]));
-                Assert.That(results[i * 2], Is.EqualTo(level).Within(0.01f), $"level, sample {i}: {s.Class} seed {s.Seed} window {s.Window} sun {s.Sun} hours {s.Hours}");
-                Assert.That(results[i * 2 + 1], Is.EqualTo(share).Within(0.01f), $"share, sample {i}");
+                worst = Mathf.Max(worst, Mathf.Abs(level - results[i * 4]), Mathf.Abs(share - results[i * 4 + 1]));
+                Assert.That(results[i * 4], Is.EqualTo(level).Within(0.01f), $"level, sample {i}: {s.Class} seed {s.Seed} window {s.Window} sun {s.Sun} hours {s.Hours}");
+                Assert.That(results[i * 4 + 1], Is.EqualTo(share).Within(0.01f), $"share, sample {i}");
+                var entrance = NightLightRules.EntranceLevel(s.Class, s.Seed, s.Sun, NightLightRules.HoursSinceNoon(s.Hours + 12f), tuning);
+                Assert.That(results[i * 4 + 2], Is.EqualTo(entrance).Within(0.01f), $"entrance, sample {i}");
+                Assert.That(results[i * 4 + 3], Is.EqualTo(NightLightRules.WarmthT(s.Window, -0.1f)).Within(0.001f), $"warmth, sample {i}");
             }
 
             Debug.Log($"[NightLights] shader parity: {table.Count} samples, worst difference {worst:0.00000}");

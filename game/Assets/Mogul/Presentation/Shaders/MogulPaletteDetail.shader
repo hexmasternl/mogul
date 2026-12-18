@@ -2,7 +2,7 @@
 // behaviour of Mogul/Palette (palette x base colour, UniversalFragmentPBR through MogulSimpleLit, the night-light
 // term, the window-mask bake, every pass, instancing and SRP batcher) plus the surface detail of MogulDetail.hlsl:
 // the detail tint and smoothness of the face's kind at UV1 / tile size, the detail normal on a planar tangent frame,
-// the baked vertex AO, and the AO-driven snow colour. The window seed comes from UV2.x (TEXCOORD2), never UV1.
+// the baked vertex AO, and the AO-driven snow colour. Night data: NightLight in UV2 (TEXCOORD2), NightPane in UV3 (TEXCOORD3), never UV1 (game-art-detail-night-look D1).
 Shader "Mogul/PaletteDetail"
 {
     Properties
@@ -94,7 +94,8 @@ Shader "Mogul/PaletteDetail"
                 float4 colour : COLOR;
                 float2 uv : TEXCOORD0;
                 float2 detailUv : TEXCOORD1;
-                float2 night : TEXCOORD2;
+                float2 night : TEXCOORD2;                    // NightLight: seed, kind + 0.5 + lean
+                float2 pane : TEXCOORD3;                     // NightPane
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -107,7 +108,8 @@ Shader "Mogul/PaletteDetail"
                 half3 tangentWS : TEXCOORD3;
                 half3 bitangentWS : TEXCOORD4;
                 half2 fogAo : TEXCOORD5;                     // x fog, y AO
-                nointerpolation float2 seedKind : TEXCOORD6; // x window seed, y detail kind
+                nointerpolation float3 seedKind : TEXCOORD6; // x night seed, y detail kind, z night code
+                float2 pane : TEXCOORD7;                     // NightPane
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -127,7 +129,8 @@ Shader "Mogul/PaletteDetail"
                 output.bitangentWS = TransformObjectToWorldDir(vAxis, false);
                 output.uv = float4(TRANSFORM_TEX(input.uv, _BaseMap), input.detailUv);
                 output.fogAo = half2(ComputeFogFactor(output.positionCS.z), input.colour.r);
-                output.seedKind = float2(input.night.x, MogulDetailKind(input.colour.g));
+                output.seedKind = float3(input.night.x, MogulDetailKind(input.colour.g), input.night.y);
+                output.pane = input.pane;
                 return output;
             }
 
@@ -139,13 +142,14 @@ Shader "Mogul/PaletteDetail"
             #endif
                 if (_MogulNightMaskBake > 0.5)
                 {
-                    return half4(input.seedKind.x > 0.0 ? 1.0 : 0.0, 0.0, 0.0, 1.0);
+                    return half4(MogulNightMaskOf(input.seedKind.xz), 0.0, 0.0, 1.0);
                 }
 
                 float3 palette = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.xy).rgb * _BaseColor.rgb;
                 MogulDetailSurface s = MogulDetailSurfaceAt(palette, input.uv.zw, input.fogAo.y, input.seedKind.y,
                     input.normalWS, input.tangentWS, input.bitangentWS);
-                float3 emission = MogulNightEmission(unity_RendererUserValue, input.seedKind.x);
+                float3 emission = MogulNightPartEmission(unity_RendererUserValue, input.seedKind.xz, input.pane, s.albedo,
+                    input.positionWS, true);
                 return MogulLitSurface(s.albedo, s.metallic, s.smoothness, emission, input.positionWS, input.positionCS,
                     s.normalWS, input.fogAo.x);
             }

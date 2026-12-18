@@ -103,6 +103,7 @@ namespace Mogul.Presentation.Lighting
             if (settings != _pushed || settings.Version != _pushedVersion)
             {
                 NightLightGlobals.PushTuning(settings.Tuning, settings.LightColour, settings.Intensity, settings.ImpostorIntensity);
+                NightLightGlobals.PushLook(settings);
                 _pushed = settings;
                 _pushedVersion = settings.Version;
             }

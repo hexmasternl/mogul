@@ -2,7 +2,8 @@
 // and Mogul/SnowLitDetail. A converted model carries:
 //   UV0 (TEXCOORD0)  palette swatch centre
 //   UV1 (TEXCOORD1)  `Detail` planar coordinates in metres along the face normal's dominant axis
-//   UV2 (TEXCOORD2)  night data; x = window seed (0 on faces without glazing)
+//   UV2 (TEXCOORD2)  `NightLight`: x = part seed (0 = not lit), y = night kind + 0.5 + warmth lean
+//   UV3 (TEXCOORD3)  `NightPane`: u, v 0..1 across the pane or light-pool disc (game-art-detail-night-look D1)
 //   COLOR            R = baked AO with weathering, G = detail kind index / 255
 // The kind picks the slice of the detail texture arrays (tint in R, smoothness in G; tangent-space normal) and its
 // tile size. Include after Core.hlsl.

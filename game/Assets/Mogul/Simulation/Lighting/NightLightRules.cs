@@ -16,6 +16,19 @@ namespace Mogul.Simulation.Lighting
     }
 
     /// <summary>
+    /// The kind of a lit part of a model (game-art-detail-night-look design D1), stored with the part's seed in the
+    /// mesh's NightLight channel.
+    /// </summary>
+    public enum NightPartKind
+    {
+        None = 0,
+        Window = 1,
+        Entrance = 2,
+        Pool = 3,
+        Neon = 4,
+    }
+
+    /// <summary>
     /// The tuning values of the night-light rule (game-play-building-night-lights design D1/D4). Hours are clock
     /// hours (0–24); <see cref="Default"/> holds the spec values. Mirrored by the globals of MogulNightLights.hlsl.
     /// </summary>
@@ -249,6 +262,123 @@ namespace Mogul.Simulation.Lighting
             return lightClass == NightLightClass.Accommodation
                 ? d * Share(hoursSinceNoon, t)
                 : d * Open(lightClass, buildingSeed, hoursSinceNoon, t);
+        }
+
+        // --- night parts (game-art-detail-night-look design D1-D5), mirrored by MogulNightLights.hlsl ---------------
+
+        /// <summary>The warmth lean of warm models (Luxurious designs, food and drink).</summary>
+        public const float LeanWarm = -0.3f;
+
+        /// <summary>The warmth lean of neutral models (hostels, work-type buildings).</summary>
+        public const float LeanNeutral = 0.3f;
+
+        public const float WarmKelvin = 2700f;
+        public const float NeutralKelvin = 3500f;
+        public const float MinBrightness = 0.8f;
+
+        /// <summary>Interior atlas cells: 4 rooms (row 0), then bar, silhouettes, crowded table, dance floor (row 1).</summary>
+        public const int InteriorColumns = 4;
+        public const int DanceFloorCell = 7;
+
+        private const uint WarmthSalt = 0x27d4eb2fu;
+        private const uint BrightnessSalt = 0x165667b1u;
+        private const uint CellSalt = 0x7feb352du;
+
+        /// <summary>NightLight.y of a part: kind + 0.5 + lean (lean clamped to ±0.3); 0 for None.</summary>
+        public static float NightCode(NightPartKind kind, float lean) =>
+            kind == NightPartKind.None ? 0f : (int)kind + 0.5f + Clamp(lean, LeanWarm, LeanNeutral);
+
+        /// <summary>
+        /// The kind and lean of a NightLight (seed, code) pair. An old export's (seed, 0) on glazing reads as a window
+        /// with no lean; a zero seed is never lit.
+        /// </summary>
+        public static NightPartKind Decode(float seed, float code, out float lean)
+        {
+            lean = 0f;
+            if (seed <= 0f)
+            {
+                return NightPartKind.None;
+            }
+
+            var kind = (int)Math.Floor(Math.Max(code, 0f));
+            if (kind == 0)
+            {
+                return NightPartKind.Window;
+            }
+
+            if (kind > (int)NightPartKind.Neon)
+            {
+                return NightPartKind.None;
+            }
+
+            lean = code - (float)Math.Floor(code) - 0.5f;
+            return (NightPartKind)kind;
+        }
+
+        /// <summary>0 = the warm colour, 1 = the neutral colour: a seeded 0..0.7 plus the model's lean.</summary>
+        public static float WarmthT(float seed, float lean) => Saturate(Hash01(WindowKey(seed) ^ WarmthSalt) * 0.7f + lean);
+
+        /// <summary>The colour temperature that <see cref="WarmthT"/> stands for (K).</summary>
+        public static float WarmthKelvin(float seed, float lean) => Lerp(WarmKelvin, NeutralKelvin, WarmthT(seed, lean));
+
+        /// <summary>A window's own brightness, 0.8..1.</summary>
+        public static float Brightness(float seed) => Lerp(MinBrightness, 1f, Hash01(WindowKey(seed) ^ BrightnessSalt));
+
+        /// <summary>The interior cell 0..7 of a window: rooms for accommodation, busy cells for venues (the dance floor only on dancings).</summary>
+        public static int InteriorCell(NightLightClass lightClass, float seed)
+        {
+            var h = Pcg(WindowKey(seed) ^ CellSalt);
+            return lightClass switch
+            {
+                NightLightClass.Accommodation => (int)(h % 4u),
+                NightLightClass.ValleyDancing => InteriorColumns + (int)(h % 4u),
+                _ => InteriorColumns + (int)(h % 3u),
+            };
+        }
+
+        /// <summary>
+        /// The level of entrance and facade lights and their pools (design D4): accommodation from its first window on
+        /// and all night, venues together with their windows until closing; 0 on class None.
+        /// </summary>
+        public static float EntranceLevel(NightLightClass lightClass, uint buildingSeed, float sunElevationDeg, float hoursSinceNoon,
+            in NightLightTuning t)
+        {
+            if (lightClass == NightLightClass.None)
+            {
+                return 0f;
+            }
+
+            var e = BuildingSwitchElevation(buildingSeed, t);
+            if (lightClass == NightLightClass.Accommodation)
+            {
+                return Darkness(Clamp(e + t.WindowSpreadDeg, t.BandBottomDeg, t.BandTopDeg), sunElevationDeg, t);
+            }
+
+            return Darkness(e, sunElevationDeg, t) * Open(lightClass, buildingSeed, hoursSinceNoon, t);
+        }
+
+        /// <summary>The level of any night part: windows by <see cref="Level"/>, neon only on valley dancings.</summary>
+        public static float PartLevel(NightPartKind kind, NightLightClass lightClass, uint buildingSeed, float seed,
+            float sunElevationDeg, float hoursSinceNoon, in NightLightTuning t) => kind switch
+        {
+            NightPartKind.Window => Level(lightClass, buildingSeed, seed, sunElevationDeg, hoursSinceNoon, t),
+            NightPartKind.Entrance or NightPartKind.Pool => EntranceLevel(lightClass, buildingSeed, sunElevationDeg, hoursSinceNoon, t),
+            NightPartKind.Neon when lightClass == NightLightClass.ValleyDancing =>
+                EntranceLevel(lightClass, buildingSeed, sunElevationDeg, hoursSinceNoon, t),
+            _ => 0f,
+        };
+
+        public static float PartLevel(NightPartKind kind, NightLightClass lightClass, uint buildingSeed, float seed,
+            float sunElevationDeg, float hoursSinceNoon) =>
+            PartLevel(kind, lightClass, buildingSeed, seed, sunElevationDeg, hoursSinceNoon, NightLightTuning.Default);
+
+        /// <summary>The light pool's radial falloff (1 − r²)² from NightPane (u, v), 1 at the centre, 0 at the rim.</summary>
+        public static float PoolFalloff(float u, float v)
+        {
+            var du = (u - 0.5f) * 2f;
+            var dv = (v - 0.5f) * 2f;
+            var k = 1f - Saturate(du * du + dv * dv);
+            return k * k;
         }
 
         private static float Saturate(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
