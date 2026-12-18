@@ -84,5 +84,53 @@ namespace Mogul.Tests.Content
             StringAssert.Contains("*.blend filter=lfs", attributes);
             Assert.IsTrue(File.Exists(Path.Combine(ProjectPaths.Repository, "art", "blender", "characters", "visitors", "visitors.blend")));
         }
-    }
+    
+        /// <summary>Triangle budgets with the largest gear set the character's sport shows (game-art-detail-visitors).</summary>
+        private static readonly int[] Budget = { 3000, 900, 250 };
+
+        private static readonly string[][] SkiGear = { new[] { "Skis_OnFeet", "Poles_InHands" }, new[] { "Skis_Carried" } };
+        private static readonly string[][] BoardGear = { new[] { "Board_OnFeet" }, new[] { "Board_Carried" } };
+
+        [TestCaseSource(nameof(Ids))]
+        public void EveryCharacter_StaysWithinTheBudgets_WithItsGear(string id)
+        {
+            var character = VisitorCharacterCatalogue.All.Single(c => c.Id == id);
+            var renderers = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.VisitorModelPath(id)).GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            var gear = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.VisitorGearPath).GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            for (var lod = 0; lod < 3; lod++)
+            {
+                var body = Triangles(renderers.Single(r => r.name.EndsWith($"_LOD{lod}")).sharedMesh);
+                var sets = character.Sport == VisitorSport.Snowboard ? BoardGear : SkiGear;
+                var level = lod;
+                var withGear = body + sets.Max(set => set.Sum(g => Triangles(gear.Single(r => r.name == $"{g}_LOD{level}").sharedMesh)));
+                Assert.LessOrEqual(withGear, Budget[lod], $"{id} LOD{lod}");
+            }
+        }
+
+        [Test]
+        public void Gloss_IsInVertexColourBlue_GlossyGearAndHelmets_MatteFabric()
+        {
+            // female.ski.01 wears a helmet with goggles: shell and lens glossy (B = 1), jacket and trousers matte.
+            var mesh = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.VisitorModelPath("visitor.female.ski.01"))
+                .GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name.EndsWith("_LOD0")).sharedMesh;
+            var colours = mesh.colors;
+            Assert.IsTrue(colours.Any(c => Mathf.RoundToInt(c.r * 255f) == 2 && c.b > 0.99f), "helmet shell glossy");
+            Assert.IsTrue(colours.Any(c => Mathf.RoundToInt(c.r * 255f) == 7 && c.b > 0.99f), "goggle lens glossy");
+            Assert.IsTrue(colours.Where(c => Mathf.RoundToInt(c.r * 255f) <= 1).All(c => c.b < 0.01f), "jacket and trousers matte");
+            var skis = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.VisitorGearPath).GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Single(r => r.name == "Skis_OnFeet_LOD0").sharedMesh;
+            Assert.IsTrue(skis.colors.Any(c => Mathf.RoundToInt(c.r * 255f) == 4 && c.b > 0.99f), "ski tops glossy");
+        }
+
+        private static int Triangles(Mesh mesh)
+        {
+            var n = 0;
+            for (var s = 0; s < mesh.subMeshCount; s++)
+            {
+                n += (int)mesh.GetIndexCount(s) / 3;
+            }
+
+            return n;
+        }
+}
 }
