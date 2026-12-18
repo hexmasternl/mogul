@@ -11,6 +11,10 @@
     display: none;
 }
 
+/* Hidden but still laid out, so its room stays reserved (the money pill's warning icon, game-ui-hud-stable-widths §4). */
+.hud--invisible {
+    visibility: hidden;
+}
 
 /* ---------- Top bar: left slot, centre slot (shrinks, never overlaps), right slot ---------- */
 

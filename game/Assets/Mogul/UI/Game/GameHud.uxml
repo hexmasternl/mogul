@@ -37,7 +37,7 @@
                                 <ui:VisualElement name="money-pill" class="hud-pill">
                                     <ui:VisualElement class="panel-shadow hud-pill__shadow" picking-mode="Ignore" />
                                     <ui:VisualElement class="hud-pill__body" picking-mode="Ignore">
-                                        <ui:VisualElement name="money-warning" class="hud-icon hud-icon--warning hud--hidden" picking-mode="Ignore" />
+                                        <ui:VisualElement name="money-warning" class="hud-icon hud-icon--warning hud--invisible" picking-mode="Ignore" />
                                         <ui:Label name="money-value" text="Tl 0" class="figure hud-pill__figure hud-figure--reserved" picking-mode="Ignore" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>

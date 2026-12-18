@@ -87,12 +87,15 @@ namespace Mogul.Tests
             Assert.AreEqual(HudFormat.Minus + "Tl 3,200", Hud.Money.Value.Text);
             Assert.IsTrue(Hud.Money.ShowsWarning);
             Assert.IsTrue(IsShown(Hud.Money.Warning));
+            Assert.AreEqual(Visibility.Visible, Hud.Money.Warning.resolvedStyle.visibility);
             Assert.Greater(Hud.Money.Warning.layout.width, 0f);
 
             _source.Current = _source.Current.WithBalance(10);
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.IsFalse(Hud.Money.ShowsWarning);
-            Assert.IsFalse(IsShown(Hud.Money.Warning));
+            // Hidden but still laid out: the pill keeps the icon's room (game-ui-hud-stable-widths design §4).
+            Assert.AreEqual(Visibility.Hidden, Hud.Money.Warning.resolvedStyle.visibility);
+            Assert.Greater(Hud.Money.Warning.layout.width, 0f);
         }
 
         [UnityTest]
