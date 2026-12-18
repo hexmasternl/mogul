@@ -32,7 +32,7 @@
 
 - [x] 5.1 Generalise `NightLightVillageTests` into the reusable `ModelVillageBenchmark` (design D8) and keep the night-light test on it; verify the night-light numbers match the table in `docs/engine.md`.
 - [x] 5.2 Run the benchmark on `DetailSample` with `MogulPaletteDetail` and with `MogulPalette`, day and night; verify the detail version draws no more batches and record CPU/GPU frame times; if the Medium-tier cost breaks the 4 ms buildings budget, put the normal map behind the quality switch on Medium too (design Risks).
-- [ ] 5.3 Update `docs/engine.md` ("Few texture atlases", a new "Detail material" section with the channel layout of D1 and the measurements of 5.2, a channel note in "Night lights") and `docs/look-and-feel.md` §8.1 (kind in the `AO` colour's G, night data on UV set 2 and up, atlas as texture array); verify the links and tables render.
+- [x] 5.3 Update `docs/engine.md` ("Few texture atlases", a new "Detail material" section with the channel layout of D1 and the measurements of 5.2, a channel note in "Night lights") and `docs/look-and-feel.md` §8.1 (kind in the `AO` colour's G, night data on UV set 2 and up, atlas as texture array); verify the links and tables render.
 
 ## Workflow follow-up
 
