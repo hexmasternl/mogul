@@ -588,3 +588,6 @@ def to_object(bm, name, parent=None, collection=None):
 def untagged_faces(bm):
     ls, lk, _ = layers(bm)
     return [f for f in bm.faces if f[ls] == 0 or f[lk] == 0]
+
+
+import detail_kit_props as props  # noqa: E402  (the props submodule uses the helpers above)
