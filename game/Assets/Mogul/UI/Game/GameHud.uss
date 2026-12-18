@@ -267,6 +267,17 @@
 
 /* Wrapped onto the second row (narrow windows at large UI scales): the row between its paddings, centred, so it stays
    clear of the speed controls hanging under the Home button and the money pill. */
+/* The last short-row step (game-ui-hud-stable-widths): the visitors pill sits at the right end of the second row, under
+   the weather pill; a wrapped notification pill fills the room between the speed controls' padding and it. */
+.hud-top-second-row--visitors {
+    justify-content: flex-end;
+    padding-right: 0;
+}
+
+.hud-top-second-row > .visitors-pill--wrapped {
+    margin: 0 0 0 var(--space-4);
+}
+
 .hud-top-second-row > .notification-pill {
     flex-grow: 1;
     max-width: 640px;
