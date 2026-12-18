@@ -12,7 +12,7 @@
 
 ## 3. Bars, pubs and night venues
 
-- [ ] 3.1 Rebuild the bars and pubs (Village Pub, Lounge Bar, Après-ski Bar, Schnapps Hütte, Vinothek, Irish Pub, Igloo Bar with snow-block pattern and ice bar) with hanging signs, barrels or crates, string lights and frosted windows; verify with the build report and close renders
+- [x] 3.1 Rebuild the bars and pubs (Village Pub, Lounge Bar, Après-ski Bar, Schnapps Hütte, Vinothek, Irish Pub, Igloo Bar with snow-block pattern and ice bar) with hanging signs, barrels or crates, string lights and frosted windows; verify with the build report and close renders
 - [ ] 3.2 Rebuild the night venues (Disco, Nightclub, Karaoke Bar) with darker facades, neon strips, a lit sign or marquee and a rope barrier; verify with the build report (neon check) and close renders
 
 ## 4. Mountain and slopeside venues
