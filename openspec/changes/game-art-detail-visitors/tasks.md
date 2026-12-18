@@ -21,7 +21,7 @@
 
 ## 4. Budgets and report
 
-- [ ] 4.1 Extend `report_visitors.py` to check 3,000 / 900 / 250 with gear per design, the regions per LOD and the gloss values; trim over-budget designs in the design.md D8 order until every design passes
+- [x] 4.1 Extend `report_visitors.py` to check 3,000 / 900 / 250 with gear per design, the regions per LOD and the gloss values; trim over-budget designs in the design.md D8 order until every design passes
 - [ ] 4.2 Check that the 22 clips still play on every figure (rest pose, bone order, loop check in the report)
 
 ## 5. Game
