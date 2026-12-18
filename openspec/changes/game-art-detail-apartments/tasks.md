@@ -7,7 +7,7 @@
 
 - [x] 2.1 Move `apartment_kit.py` onto `detail_kit` parts: plinth with drip board, plank walls with real openings and 18 cm reveals, corner boards, vertical-board gables with gable window and floor band, keeping the object names and hierarchy of `build_apartments.py`
 - [x] 2.2 Windows, shutters, flower boxes, door and entrance (step, canopy, lantern, house number, mat) per look-and-feel §8.6, with one window seed per window across all its panes and seed 0 on lantern glass
-- [ ] 2.3 Roof per §8.6: shingles, plank soffit, fascia and barge boards, ridge cap, rafter and purlin ends, steel gutters and downpipes, chimney with cap; the Large cross gable with the same parts
+- [x] 2.3 Roof per §8.6: shingles, plank soffit, fascia and barge boards, ridge cap, rafter and purlin ends, steel gutters and downpipes, chimney with cap; the Large cross gable with the same parts
 - [ ] 2.4 Veranda and balconies: deck boards, posts, beam, knee braces, board railings with capping rail, a door onto every balcony; Luxurious side stairs with the same railings
 - [ ] 2.5 Luxurious variant: cut-stone plinth and garage level, panelled garage doors, larger glazing without shutters, carved railing boards, extra lanterns and a name board
 - [ ] 2.6 Props from the shared kit on LOD0 (ski rack with skis and poles, bench, sledge, firewood stack, wheelie bins; at least three per design, within 1.5 m of the walls)
