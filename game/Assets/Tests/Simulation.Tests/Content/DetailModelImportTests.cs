@@ -99,7 +99,7 @@ namespace Mogul.Tests.Content
                 }
             }
 
-            Assert.That(checkedModels, Is.GreaterThan(200), "the existing catalogue is unconverted");
+            Assert.That(checkedModels, Is.GreaterThan(150), "the existing catalogue is unconverted (193 after the 26 venues converted)");
         }
 
         [TestCaseSource(nameof(Samples))]

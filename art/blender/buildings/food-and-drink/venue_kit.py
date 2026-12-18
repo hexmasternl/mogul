@@ -862,7 +862,8 @@ def dress(d, lod, bm):
             seed = door_light(bm, side, pos, a, z0 + h + 0.15)
         if i == 0:
             REC.seed = seed
-        dk.light_pool(bm, dk.wall_point(side, pos, la, z0, 1.1), 1.25, seed, lod=lod)
+        if room(f, side, pos) >= 1.0:  # a pool needs ground of the plot in front of the door
+            dk.light_pool(bm, dk.wall_point(side, pos, la, z0, 1.1), 1.25, seed, lod=lod)
     yF = -f.F / 2
     wrap = getattr(f, "wrap", False)
     if group in ("restaurant", "bar", "night"):
