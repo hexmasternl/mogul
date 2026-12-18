@@ -29,7 +29,7 @@
 ## 6. Performance, review and docs
 
 - [x] 6.1 Run the frame-time test with a village of 200 mixed venues on the Medium tier at 12:00 and 21:00; verify both stay within the 4 ms buildings budget and the draw call count is equal; if not, move the LOD0 switch distance closer and re-run
-- [ ] 6.2 Render the look-and-feel §8.10 review set (game camera at 40, 150 and 350 m with true-pixel crops, the 25 buildable designs side by side, night at 21:00, build thumbnails) and verify every design is distinguishable and every §7.6 must-have is visible
+- [x] 6.2 Render the look-and-feel §8.10 review set (game camera at 40, 150 and 350 m with true-pixel crops, the 25 buildable designs side by side, night at 21:00, build thumbnails) and verify every design is distinguishable and every §7.6 must-have is visible
 - [ ] 6.3 Update `docs/food-and-drink.md` (look per design, group looks, budgets, night look of venues, party set) and verify its links and figures match the specs and the build report
 
 ## Workflow follow-up
