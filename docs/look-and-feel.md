@@ -522,12 +522,12 @@ Two pilots tested the level before the rest of the catalogue follows. Both were 
 
 | Design | Regular | Luxurious | Budget LOD0 |
 | --- | --- | --- | --- |
-| Small | 9,586 / 744 | 9,698 / 938 | 10,000 |
-| Medium | 11,272 / 974 | 11,906 / 1,200 | 12,000 |
-| Double | 15,098 / 1,500 | 15,712 / 1,770 | 16,000 |
-| Large | 21,674 / 2,422 | 21,894 / 2,610 | 22,000 |
+| Small | 8,598 / 744 | 9,778 / 938 | 10,000 |
+| Medium | 10,284 / 974 | 11,986 / 1,200 | 12,000 |
+| Double | 13,870 / 1,476 | 15,792 / 1,770 | 16,000 |
+| Large | 21,634 / 2,410 | 21,974 / 2,610 | 22,000 |
 
-Before: 1,672–7,368 / 300–904. The 200-copy village (`NightLightVillageTests`, 1280 × 720, Medium, laptop RTX 1000 Ada) keeps the same draw and set-pass calls (1,287 / 19 at noon, 535 / 15 at night, one shared detail material); CPU render 1.20 → 1.12 ms at noon, GPU 1.70 → 2.16 ms at noon and 1.38 → 1.39 ms at 20:30. Far inside the frame budget, so the LOD0 switch distance is unchanged.
+Before: 1,672–7,368 / 300–904. The 200-copy village (`NightLightVillageTests`, 1280 × 720, Medium, laptop RTX 1000 Ada) keeps the same draw and set-pass calls (1,287 / 19 at noon, 535 / 15 at night, one shared detail material); CPU render 1.20 → 1.12 ms at noon, GPU 1.70 → 2.16 ms at noon and 1.38 → 1.39 ms at 20:30. Far inside the frame budget, so the LOD0 switch distance is unchanged. (Measured on a quiet machine; repeats with other work running spread up to 2 ms CPU and 8.7 ms GPU, and the night runs, which draw the same impostors as before, rose as much, so that spread is machine load, not the models.)
 
 **Visitors and staff.** The 20 designs rebuilt with §8.8, posed with the game's own clips, each next to the current figure in the same colours, plus random looks, a crowd and the three staff uniforms. Findings: at 40 m the crowd reads as different people in real clothing, the separate yoke, collar, mittens, headwear and gear show at true pixel size, and instructors, workers and medics stand out at a glance.
 

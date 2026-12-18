@@ -10,7 +10,7 @@ Each design is an empty "Apartment_{Size}_{Variant}" with these children:
                                                            Right), hidden in the game where the floor stands on poles
 The impostor (12-triangle box card) is baked in Unity from the prefab.
 
-Pipeline per design and LOD (look-and-feel §8.1): build the tagged bmesh (apartment_kit / detail_kit), turn it 180 deg
+Pipeline per design and LOD (look-and-feel §8.1): build the tagged bmesh (building_parts / detail_kit), turn it 180 deg
 about Z so the front faces Blender +Y (Unity +Z), mb.finish, roof material to slot 0, mb.split_snow, mb.bake_ao; the
 banks are finished without a bake (snow on snow stays white). Reviews turn the root back (object rotation only) so
 the review cameras see the front; the export runs with the root unturned.
@@ -121,9 +121,7 @@ def assemble(size, variant, lod):
         windows[0] += [win("left", a, 0) for a in (-1.6, 1.6)]
         props += [("ski_rack", "left", -2.9 if not lux else -2.6, {"seed": 1}), ("wheelie_bins", "back", 0.0, {}),
                   ("firewood", "right" if not lux else "left", 2.9 if not lux else 2.9, {"length": 1.2}),
-                  ] + ([] if lux else [("bench", "back", -2.3, {"length": 1.3})])
-        if not lux:
-            props.append(("sledge", "front", -1.15, {}))
+                  ]
     elif size == "Medium":
         if lux:
             windows[0] += [win("front", a, 0) for a in (-3.5, -0.8, 2.2, 4.8)]
@@ -158,11 +156,7 @@ def assemble(size, variant, lod):
             windows[1] += [win(side, a, 1) for a in (-2.0, 2.0)]
         balconies += [("front", -5.75, -0.35, 1), ("front", 0.35, 5.75, 1)]
         props += [("wheelie_bins", "back", 3.05, {"count": 3}), ("firewood", "back", -3.05, {"length": 1.6})]
-        if not lux:
-            props += [("ski_rack", "left", -3.3, {"seed": 3}), ("bench", "right", 3.6, {"length": 1.3}),
-                      ("sledge", "front", 3.55 + 0.0, {})]
-        else:
-            props += [("ski_rack", "back", 0.0, {"seed": 3})]
+        props += [("ski_rack", "left" if not lux else "back", -3.3 if not lux else 0.0, {"seed": 3})]
     else:  # Large
         if lux:
             windows[0] += [win("front", a, 0) for a in (-5.5, -2.6, 0.0, 2.6, 5.5)]
@@ -190,7 +184,8 @@ def assemble(size, variant, lod):
         xs = k.garage_level(b, W, D, doors=1 if size in ("Small", "Medium") else 2,
                             window_sides=[s for s in ("left", "right") if s not in stair_sides])
         for x in xs:
-            dk.lantern(b.bm, "front", y0, x + 1.85, z=2.3, lod=lod) if b.detail else None
+            if b.detail:
+                dk.lantern(b.bm, "front", y0, x + 1.85, z=2.3, lod=lod)
         board_x = (xs[0] + 1.5 + 1.4) if len(xs) == 1 else 0.0
         if len(xs) == 1 and board_x + 0.8 > W / 2 - 0.5:
             board_x = xs[0] - 2.7
@@ -238,8 +233,7 @@ def assemble(size, variant, lod):
         else:
             k.storey(b, x0, x1, yf, y1, zw0, z1, ops, tag, tops)
         k.corners(b, x0, x1, yf, y1, zw0, z1)
-        if i < n - 1 or True:
-            k.band(b, x0, x1, yf, y1, z1 - 0.16)
+        k.band(b, x0, x1, yf, y1, z1 - 0.16)
         for wnd in windows[i]:
             pos = {"front": yf, "back": y1, "left": x0, "right": x1}[wnd.side]
             seed[0] += 1
@@ -249,7 +243,10 @@ def assemble(size, variant, lod):
             pos = {"front": yf, "back": y1, "left": x0, "right": x1}[side]
             if entrance:
                 under_roof = size == "Medium"
-                k.door(b, side, pos, a, z0 + zr, w, h, ground=0.3 if under_roof else 0.0, canopy=not under_roof,
+                # no canopy under a balcony: the balcony already shelters the door
+                covered = any(bs == side and ba0 <= a <= ba1 and bl == i + 1 for bs, ba0, ba1, bl in balconies)
+                k.door(b, side, pos, a, z0 + zr, w, h, ground=0.3 if under_roof else 0.0,
+                       canopy=not (under_roof or covered),
                        lamp=1, step=not under_roof, gap=not under_roof)
             else:
                 k.door(b, side, pos, a, z0 + zr, w, h, canopy=False, lamp=0, number=False, mat=False, step=False,
@@ -260,7 +257,9 @@ def assemble(size, variant, lod):
                 k.door(b, side, pos, stair_y[side], z0 + 0.05, 1.0, 2.1, canopy=True, lamp=1 if side == "right" else -1,
                        step=False, gap=False)
     for side, a0, a1, level in balconies:
-        k.balcony(b, side, yf, a0, a1, zb + level * k.LEVEL_H, carved=carved)
+        clear = [(a - w / 2 - 0.3, a + w / 2 + 0.3) for s_, a, w, h, zr, e in doors[level - 1] if s_ == side]
+        clear += [(wn.a - wn.w / 2 - 0.1, wn.a + wn.w / 2 + 0.1) for wn in windows[level - 1] if wn.side == side]
+        k.balcony(b, side, yf, a0, a1, zb + level * k.LEVEL_H, carved=carved, clear=clear)
     if size == "Double":
         # the stone pilaster between the two homes
         dk.cbox(b.bm, (-0.3, y0 - 0.15, zb), (0.3, y0, eave), k.CUT_STONE, c=0.015, lod=lod)
@@ -271,20 +270,18 @@ def assemble(size, variant, lod):
         k.veranda(b, x0, x1, y0, yf, zb, eave, carved=carved, posts=(x0 + 0.15, -2.0, 2.0, x1 - 0.15),
                   opening=None if lux else (door_a - 0.7, door_a + 0.7))
         if not lux:
-            props += [("ski_rack", "front", -5.0, {"seed": 2, "_z": 0.0, "_d": 1.5 + 0.55}),
-                      ("bench", "front", 1.4, {"length": 1.2, "_z": 0.3, "_d": 0.05}),
-                      ("sledge", "front", -2.55, {"_z": 0.3, "_d": 0.05})]
+            props += [("ski_rack", "front", -5.0, {"seed": 2, "_z": 0.0, "_d": 1.5 + 0.55})]
 
     # ---- roof, gables, chimney -------------------------------------------------------------------------------------
     if size == "Small":
-        ridge = k.roof(b, 0.0, 0.0, D, W, eave, along="y", seed=1)
+        ridge = k.roof(b, 0.0, 0.0, D, W, eave, along="y", seed=1, metal=k.COPPER if lux else None)
         k.gable(b, "front", y0, x0, x1, eave, window=None, extra=[(0.0, 0.8, eave, eave + 1.85)])
         k.door(b, "front", y0, 0.0, eave, 0.8, 1.85, canopy=False, lamp=0, number=False, mat=False, step=False, gap=False)
         k.gable(b, "back", y1, x0, x1, eave, window=(0.8, 0.8))
         k.balcony(b, "front", y0, -2.4, 2.4, eave, carved=carved)
         k.chimney(b, 1.2, 2.2, eave - 0.5, ridge)
     else:
-        ridge = k.roof(b, 0.0, 0.0, W, D, eave, along="x", seed=2)
+        ridge = k.roof(b, 0.0, 0.0, W, D, eave, along="x", seed=2, metal=k.COPPER if lux else None)
         for side, pos in (("left", x0), ("right", x1)):
             k.gable(b, side, pos, y0, y1, eave, window=(0.9, 0.9))
         if size == "Large":

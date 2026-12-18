@@ -52,6 +52,7 @@ LEDGE = ("rock-dark", "plain")
 DARK = ("timber-dark", "plain")
 BOARD = ("timber", "planks_v")
 STEEL = ("steel", "metal")
+COPPER = ("copper", "metal")                # Luxurious gutters and downpipes (§6)
 SHINGLE = ("slate", "shingle", True)
 SOFFIT = ("timber", "planks_h")
 DECK = ("deck-timber", "planks_h")
@@ -291,14 +292,31 @@ def railing(b, p0, p1, height=1.0, carved=False, spacing=None, posts=True):
             dk.gbox(b.bm, p - Vector((0.05, 0.05, 0.0)), p + Vector((0.05, 0.05, height)), DARK, step=None)
 
 
-def balcony(b, side, pos, a0, a1, z, depth=1.2, carved=False, braces=True, height=1.0):
-    """A cantilevered balcony on a wall: slab 20 cm with a deck top in the roof slot, knee braces under it (LOD0),
-    railings on three sides."""
+def _clear_of(a, clear, lo, hi):
+    """`a` moved to the nearest edge of the `clear` span it falls in (None when no free edge lies within lo..hi)."""
+    hit = [(c0, c1) for c0, c1 in clear if c0 < a < c1]
+    if not hit:
+        return a
+    edges = sorted((e for c in hit for e in c), key=lambda e: abs(e - a))
+    for e in edges:
+        if lo <= e <= hi and not any(c0 < e < c1 for c0, c1 in clear):
+            return e
+    return None
+
+
+def balcony(b, side, pos, a0, a1, z, depth=1.2, carved=False, braces=True, height=1.0, clear=()):
+    """A cantilevered balcony on a wall: slab 20 cm with a deck top in the roof slot, knee braces under it (LOD0,
+    moved out of the `clear` spans (a0, a1) of the doors and windows below), railings on three sides."""
     dk.wbox(b.bm, side, pos, a0, a1, z - 0.2, z, 0.0, depth, DECK, c=0.015, lod=b.lod, over={"+z": DECK_TOP})
     if b.detail and braces:
         n = max(2, round((a1 - a0) / 2.4) + 1)
+        placed = []
         for i in range(n):
             a = a0 + 0.2 + (a1 - a0 - 0.4) * i / (n - 1)
+            a = _clear_of(a, clear, a0 + 0.2, a1 - 0.2)
+            if a is None or any(abs(a - q) < 0.5 for q in placed):
+                continue
+            placed.append(a)
             dk.beam(b.bm, P(side, pos, a, z - 0.85, 0.0), P(side, pos, a, z - 0.2, depth * 0.7), 0.1, 0.1, DARK)
     e = depth - 0.06
     railing(b, P(side, pos, a0 + 0.06, z, e), P(side, pos, a1 - 0.06, z, e), height, carved)
@@ -343,12 +361,13 @@ def veranda(b, x0, x1, y_out, y_wall, z_ground, eave, carved=False, posts=(), op
 
 def roof(b, cx, cy, length, span, eave_z, along="x", pitch=PITCH, over_side=OVERHANG, over_gable=OVERHANG,
          rafters=True, gutters=True, downpipes=True, purlins=True, icicles=True, cap=True, banks=True, seed=0,
-         rafter_step=1.0, gable_ends=(True, True)):
+         rafter_step=1.0, gable_ends=(True, True), metal=None):
     """A gable roof per §8.6 centred on (cx, cy) with its ridge along `along`: two 22 cm slabs with `slate` shingles
     on top (roof slot), a plank soffit and `timber-dark` fascia and barge boards; a ridge cap 32 x 8 cm; on LOD0
     rafter ends (12 x 16 cm about every metre), purlin ends at the gables, `steel` gutters and downpipes; the Heavy
     cap (dk.roof_cap), icicles under both eaves and the bank lines of the two eave sides. Returns the ridge height
-    (wall top at the ridge)."""
+    (wall top at the ridge). `metal` tags gutters and downpipes (default `steel`; Luxurious passes copper)."""
+    metal = metal or STEEL
     t = math.tan(math.radians(pitch))
     c, s = math.cos(math.radians(pitch)), math.sin(math.radians(pitch))
     half = span / 2 + over_side
@@ -394,15 +413,21 @@ def roof(b, cx, cy, length, span, eave_z, along="x", pitch=PITCH, over_side=OVER
     if b.detail and gutters:
         gz = lo - 0.1
         for sgn, e0, e1 in eaves:
-            dk.tube(b.bm, [p(-L, sgn * (half + 0.07), gz), p(L, sgn * (half + 0.07), gz)], 0.065, STEEL)
+            dk.tube(b.bm, [p(-L, sgn * (half + 0.07), gz), p(L, sgn * (half + 0.07), gz)], 0.065, metal)
             if downpipes:
                 for end in (-1, 1):
-                    # outlet just past the corner (clear of balconies and stairs), a swan neck back towards the
-                    # wall line, then straight down beside the corner board
-                    a_wall = end * (length / 2 + 0.2)
-                    s_gut, s_wall = sgn * (half + 0.07), sgn * (span / 2 + 0.17)
+                    # outlet just past the gable, a swan neck back to the corner, then straight down tight against
+                    # the corner board (9 cm off both wall planes) on two brackets, into the plinth / cornice
+                    off = 0.09
+                    a_wall = end * (length / 2 + off)
+                    s_gut, s_wall = sgn * (half + 0.07), sgn * (span / 2 + off)
                     dk.tube(b.bm, [p(a_wall, s_gut, gz), p(a_wall, s_gut, gz - 0.2), p(a_wall, s_wall, gz - 0.6),
-                                   p(a_wall, s_wall, 0.1)], 0.045, STEEL)
+                                   p(a_wall, s_wall, 0.1)], 0.045, metal)
+                    for f in (1 / 3, 2 / 3):
+                        z = 0.1 + (gz - 0.7) * f
+                        # a 6 x 6 x 4 cm clip from the corner board's outer edge to the pipe
+                        dk.cbox(b.bm, p(end * (length / 2 + 0.03), sgn * (span / 2 + 0.03), z),
+                                p(a_wall, s_wall, z + 0.04), metal, c=0.0, skip=("-z",))
     if cap:
         dk.roof_cap(b.bm, cx, cy, length, span, eave_z, along=along, pitch=pitch, over_side=over_side,
                     over_gable=over_gable, thick=ROOF_T, seed=seed, lod=b.lod)
@@ -469,7 +494,7 @@ def chimney(b, x, y, z0, ridge):
 
 
 def garage_door(b, side, pos, a, w=3.0, h=2.45):
-    """A panelled garage door recessed 15 cm into the stone level: `planks_v` leaf, 4 x 3 raised panels, a lintel."""
+    """A panelled garage door recessed 15 cm into the stone level: `planks_v` leaf, 3 x 3 raised panels, a lintel."""
     l, r = a - w / 2, a + w / 2
     out = dk.OUT[side]
     dk._poly(b.bm, [P(side, pos, l, 0.0, -0.15), P(side, pos, r, 0.0, -0.15), P(side, pos, r, h, -0.15),
