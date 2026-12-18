@@ -21,7 +21,6 @@ namespace Mogul.UI.Details
         public const string MoveText = "Move";
         public const string ConfirmText = "Demolish";
         public const string CancelText = "Cancel";
-        public const float MinTargetPx = 44f;
 
         private readonly Func<GameSession> _session;
 
@@ -30,7 +29,7 @@ namespace Mogul.UI.Details
             _session = session;
             Structure = structure;
             Root = new VisualElement { name = "structure-actions" };
-            Root.style.marginTop = 8f;
+            Root.AddToClassList("details-panel__group");
             parent.Add(Root);
             // Kept at the foot of the content when rows are added after it.
             parent.RegisterCallback<GeometryChangedEvent>(_ =>
@@ -106,8 +105,7 @@ namespace Mogul.UI.Details
 
         private static Button Touchable(Button button)
         {
-            button.style.minWidth = MinTargetPx;
-            button.style.minHeight = MinTargetPx;
+            button.AddToClassList("details-panel__control");
             button.style.flexGrow = 1f;
             return button;
         }

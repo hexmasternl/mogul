@@ -1,11 +1,11 @@
 # Mogul design system
 
-Version 1.2 · 2026-12-18 (art direction raised to the look-and-feel level, uniform colours added) · Live copy: https://claude.ai/artifact/WWBw8AykAQ8cpkx8J9We2M
+Version 1.3 · 2026-12-18 (details panel added; 1.2: art direction raised to the look-and-feel level, uniform colours added) · Live copy: https://claude.ai/artifact/WWBw8AykAQ8cpkx8J9We2M
 Visual reference: [showcase.html](showcase.html) / [showcase.pdf](showcase.pdf)
 
 Mogul is a ski resort building and management game. Its look is a winter day in the Alps: white snow, clear blue sky and deep blue shade, with warm golden-hour light on the peaks for the moments that matter. The interface should feel like the resort's own signage and office paperwork. It is calm and readable, with numbers you can trust, so the player feels like the owner rather than someone playing a toy.
 
-This version covers colour, type, spacing, radius, shadow, touch sizes and the HUD. It has no other components and no logo yet.
+This version covers colour, type, spacing, radius, shadow, touch sizes, the HUD and the details panel. It has no other components and no logo yet.
 
 ## Principles
 
@@ -255,6 +255,100 @@ The HUD is the layer that stays over the 3D world during play. Players glance at
 | Lift wait | `14 min` | `00 min` | A badge floats over the world, so it never pushes other UI around, but its width still shouldn't change with every update. |
 | Notification count | `No new notifications` · `3 Unread notifications` | `No new notifications` | The template is the widest of the count texts (`00 Unread notifications` if that measures wider). The takeover title truncates with an ellipsis at the slot's maximum width, so it never widens the top bar. |
 
+## Details panel
+
+The details panel is how the player reads a lift, building, slope or visitor. It opens when the player taps an object in the world and shows one object at a time. It should read like a page from the resort office: a dark title bar, a light body, short facts with their numbers lined up on the right, and the actions at the bottom. It covers part of the mountain, so it is only as tall as its content. Examples (a hotel, a slope, a visitor, a lift with upgrades and a certificate, and a panel at its maximum height) are in [showcase.html](showcase.html), section *In the game*.
+
+### Anatomy
+
+```
+┌──────────────────────────────────┐
+│ Dorfbahn                      ✕  │  title bar: dusk, h2 in gold, close button
+├──────────────────────────────────┤
+│ Drag lift · open                 │  subtitle / status line (optional)
+│ Length                     640 m │  fact list
+│ Queue                     14 min │
+│                                  │
+│ Upgrades                         │  section header (h3)
+│ ✓ Heated seats            Fitted │  block: upgrades, certificate, list
+│                                  │
+│ [ Close lift ]  [ Upgrade ]      │  action row
+├──────────────────────────────────┤
+│ Demolish Dorfbahn? Refund Tl 900 │  confirm strip (only while asking)
+│             [Cancel] [Confirm]   │
+└──────────────────────────────────┘
+```
+
+| Part | Look | Notes |
+| --- | --- | --- |
+| Title bar | `dusk` fill; title in `h2` (display 26/30, 600) in `gold`; `space-4` padding on the left | The object's name. Long names truncate with an ellipsis; the bar never grows. |
+| Close button | `hit-target` (44 × 44), transparent, `snow` glyph at `icon` size, at the right end of the title bar | Escape also closes the panel. |
+| Subtitle / status line | `label` (14/20) in `ink-muted` | Optional. Kind and state in one line, for example "Drag lift · open" or "Hotel · 3 stars". |
+| Fact list | Key/value rows, see [Tokens and type](#tokens-and-type) | Read-only facts. Not tappable. |
+| Section header | `h3` (display 20/24, 600, tracking 0.02em) in `heading` | Starts a group: "Upgrades", "Certificate", "Day plan". |
+| Status line | `icon` (24px) + `space-2` + text in `body`; the icon is a check (`valid`), a cross (`invalid`) or a neutral line icon (`ink-muted`) | Never colour alone: the text says the state ("Groomed last night", "Not groomed for 3 days"). |
+| Block | A group with its own section header: an upgrade list, a certificate, a list of guests or pistes | Rows inside a block follow the fact-row rules; a row that holds a control follows the control rules. |
+| Action row | Buttons `space-2` apart, wrapping to a new line when the panel is narrow | Secondary actions (Move, Demolish) on the left, the primary action last, in `brand`. |
+| Confirm strip | `surface-100` band at the bottom of the panel with a 1px `line` top border and `space-4` padding; the question in `body`, then Cancel and Confirm aligned right, `space-2` apart | Shown inline while a destructive or costly action waits for an answer, instead of a pop-up. It sits below the body and never scrolls away. |
+
+### Tokens and type
+
+| Element | Token or style |
+| --- | --- |
+| Panel | `surface-200` body, `radius-md` corners, `shadow-panel` |
+| Body text | `body` (16/24, 400) in `ink` |
+| Fact key | `label` (Barlow 14/20) in `ink-muted`, left-aligned |
+| Fact value | Barlow 600, 16/24, in `ink`, aligned right, tabular figures |
+| Units, footnotes, timestamps | `caption` (13/18) in `ink-muted` |
+| Small bars (visitor needs, occupancy) | `sky` track, `brand` fill, `radius-pill`; always with the value as text next to it |
+| Piste difficulty | 18px swatch in the `piste-*` colour with a 2px `snow` outline, always with its name ("Red · intermediate") |
+
+Colours come only from the tokens, so the panel follows the Day and Night themes on its own. No panel sets its own background or text colour. In Night the body is the Night `surface-200` (`#12263f`) with the Night `ink`; the title bar stays `dusk` with `gold`.
+
+Values use the HUD formats: `Tl 12,480`, `−Tl 3,200` (with U+2212, not a hyphen), `14 min`, `640 m`, `1,100 p/h`, `−4 °C`.
+
+### Spacing
+
+| Between | Token |
+| --- | --- |
+| Body padding (all sides) | `space-4` |
+| Fact rows | `space-1` |
+| Key and value | at least `space-4` |
+| Groups (fact list, blocks, action row) | `space-4` |
+| Buttons in a row | `space-2` |
+
+### Sizing
+
+- **Width:** 340px reference. On screens narrower than the panel plus its insets and the camera controls, it narrows to the space that is left.
+- **Height follows content.** A panel with five facts is short; a lift with its upgrade and certificate blocks is taller. The panel never stretches to fill the screen.
+- **Maximum height** is the free space between the top HUD row (with the notification line, when it is on its own row) and the bottom bar (the Build button and the debug read-outs).
+- **Past the maximum, only the body scrolls.** The title bar, the close button and the confirm strip never scroll and never shrink. The scrollbar sits inside the body, against its right edge.
+- When content changes (a block appears, a confirm strip opens), the top edge stays put and the panel grows or shrinks downward, so the close button never moves.
+
+### Anchoring
+
+- Right screen edge, `space-6` inset.
+- Top aligned directly under the top HUD row.
+- Clear of the camera controls and the Build button: its maximum height ends above them.
+
+### Touch
+
+- Only controls are tappable, and every control is at least `hit-target` (44 × 44): the close button, buttons, switches, steppers, swatches and fields. A row that holds a control is at least 44px tall.
+- Fact rows, status lines and section headers are text. They are not tappable and have no 44px minimum height, which keeps the panel compact.
+- Nothing appears on hover. Everything in the panel is visible without it.
+- The body scrolls by wheel, by dragging its scrollbar and by touch drag.
+- In UI Toolkit, controls use a 48px minimum, not 44: layout snaps to physical pixels at the panel scale and can shave a 44px control to just under `hit-target` at small UI scales. 48 keeps every control at or above 44 at every scale.
+
+### Other panels with the same look
+
+These panels use the same title bar, body, fact rows, section headers and control rules. Only their anchoring differs where noted.
+
+| Panel | Anchoring | Notes |
+| --- | --- | --- |
+| Lift passes | Keeps its own anchoring: a centred dialog over a scrim | Its buttons, fields and steppers are controls, 44px. |
+| Staff | Keeps its left anchoring | Its buttons, fields and steppers are controls, 44px. |
+| Milestones | Keeps its left anchoring and full height | Its rows follow the compact fact rows; every control, such as the Claim buttons, is 44px (not every row). |
+
 ## Illustration: main menu background
 
 The title screen sits on a layered alpine scene that drifts slowly, with nearer layers moving more, so it reads as depth. Preview it, including Day/Night, aspect-ratio crops and full displacement, in [main-menu-background.html](main-menu-background.html).
@@ -274,4 +368,4 @@ Write like a resort manager's notes: short, concrete, with units. "Queue at Dorf
 
 - Logo and wordmark. Until one exists, the name is set in `title`.
 - Icon set: line icons, 2px stroke on a 24px grid, drawn in `ink`. Not yet chosen.
-- Components: title-bar panel, buttons, build tile, placement Confirm/Cancel bar (sketched in the showcase, not yet specified). The HUD pills are specified in [HUD](#hud).
+- Components: buttons, build tile, placement Confirm/Cancel bar (sketched in the showcase, not yet specified). The HUD pills are specified in [HUD](#hud), the title-bar panel in [Details panel](#details-panel).

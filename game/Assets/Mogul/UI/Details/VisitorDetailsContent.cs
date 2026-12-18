@@ -40,12 +40,10 @@ namespace Mogul.UI.Details
             KindLabel = DetailsRows.Row(Root, "Guest", "visitor-kind");
             MoodLabel = DetailsRows.Row(Root, "Mood", "visitor-mood");
             var bar = new VisualElement { name = MoodBarName, pickingMode = PickingMode.Ignore };
-            bar.style.height = 10;
-            bar.style.marginBottom = 6;
-            bar.style.backgroundColor = new Color(0f, 0f, 0f, 0.25f);
+            bar.AddToClassList("details-panel__bar");
+            bar.AddToClassList("details-panel__item");
             MoodFill = new VisualElement { name = "visitor-mood-fill", pickingMode = PickingMode.Ignore };
-            MoodFill.style.height = Length.Percent(100f);
-            MoodFill.style.backgroundColor = new Color(0.85f, 0.7f, 0.25f, 1f);
+            MoodFill.AddToClassList("details-panel__bar-fill");
             bar.Add(MoodFill);
             Root.Add(bar);
             BudgetLabel = DetailsRows.Row(Root, "Budget", "visitor-budget");
@@ -65,7 +63,7 @@ namespace Mogul.UI.Details
             Group = new VisualElement { name = "visitor-group", pickingMode = PickingMode.Ignore };
             Root.Add(Group);
             FollowButton = DetailsRows.WideButton(Root, VisitorFollow.FollowText, "visitor-follow", ToggleFollow);
-            FollowButton.style.minHeight = 48;
+            FollowButton.AddToClassList("details-panel__control");
         }
 
         public int VisitorId { get; }
@@ -283,8 +281,7 @@ namespace Mogul.UI.Details
                     name = "visitor-member-" + id, text = member?.Name ?? "Visitor",
                 };
                 button.AddToClassList("mogul-button");
-                button.style.minHeight = 48;
-                button.style.minWidth = 48;
+                button.AddToClassList("details-panel__control");
                 Group.Add(button);
             }
         }

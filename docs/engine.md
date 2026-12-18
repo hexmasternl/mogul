@@ -504,6 +504,25 @@ The reference save of `SaveSizeTests` (three T-bars and one 40 m flatten on the 
 - **Play-mode tests** cover the build flows (place a lift, draw a slope, Confirm), saving and loading, and a smoke test that runs a few game days.
 - **Headless balancing runs:** a batch-mode command runs a whole season without rendering and writes statistics, for tuning the economy, weather and visitor numbers.
 
+### Compiling and running tests quickly
+
+Every Unity batch-mode call starts a whole editor (about a minute before anything runs) and locks the project folder, so only one Unity instance can use a project at a time. Two scripts in `tools/unity/` keep that cost down. Both take the project folder (`game`, or `worktrees/<change>/game`) and print only what matters: errors, totals and failures.
+
+| Script | What it does | Typical time |
+| --- | --- | --- |
+| `pwsh tools/unity/compile.ps1 -Project <game>` | `dotnet build` of Unity's generated `game.sln`, without starting Unity and without the project lock. Keeps the generated `.csproj` file lists current (new and deleted `.cs` files, mapped to their assembly through the nearest `.asmdef`); generates the solution with Unity only when there is none. Lists new `.cs` files that have no `.meta` yet. | 2–10 s; 20–30 s from scratch |
+| `pwsh tools/unity/test.ps1 -Project <game> -Platform PlayMode -Filter 'A|B' -Shards N` | Runs the test classes `A` and `B` (or every class of the platform when `-Filter` is empty) in batch mode. With `-Shards N`, splits the classes into N groups of about equal run time (each class's duration from the previous result files in `Logs/`; classes without one are estimated from their test count) and runs them at the same time: one in the project, the others in mirrors under `worktrees/.shards/` (Assets, Packages, ProjectSettings and Library, copied with `robocopy /MIR`, uncommitted changes included). A mirror first imports, compiles and reimports its scripts (`Mogul.Editor.Testing.TestShardWarmup`; without it, scene tests fail in a mirror), one mirror at a time, while shard 0 already runs; a mirror that fails most of its tests is rerun in the project. Mirrors also copy the repository around the project (`docs`, `design-system`, `art`, `.gitattributes`), which docs, token and LFS tests read. After a sharded run, the classes with failures (up to 10) run once more, alone: wall-clock budgets (performance tests) can miss under the load of parallel instances, and a test that passes alone is reported as load-sensitive, not failed. `-DryRun` prints the split without starting Unity. | a single class: under a minute; the full suites: see below |
+
+How to use them while implementing a change:
+
+1. **New worktree:** seed its `Library/` from the default repository folder (the `git-workflow` skill, Apply step 2). A fresh import takes many minutes; a copy takes seconds.
+2. **After each task:** `compile.ps1`. It replaces a Unity compile and can run while Unity is busy elsewhere. Run builds of one worktree one at a time (they share `obj/`).
+3. **Test risky tasks right away**, not only at the end: a task that changes layout, styles, the HUD or shared UI runs the one or two test classes that guard it (for example `HudLayoutTests` after a USS change) with `test.ps1 -Filter`. Finding a layout regression at the end costs a full extra round.
+4. **At the end:** the full suites, PlayMode split over shards (`-Shards 4`; this machine has 28 cores and 64 GB, and every shard is one Unity instance of 2–4 GB). Measured on this machine (December 2026): EditMode, 4,385 tests, about 23 minutes of test time; PlayMode, 980 tests, about 19 minutes. One after the other that is over 40 minutes; in 4 balanced shards each suite should take about 7–9 minutes (estimated from the measured class times, not yet timed end to end), including Unity's start-up of about a minute and the mirrors' warm-up. Then rerun only the failing classes.
+5. **Before committing new `.cs` files,** let Unity import them once (any test run does), so their `.meta` files exist; `compile.ps1` lists the ones still missing.
+
+Work that needs no Unity can run at the same time as a test run: reviews (`mogul-design-critic`, code review), documentation and design-system work. Hand such independent parts of a change to sub-agents. Give each one a fixed set of files, no git writes and no Unity or `dotnet` runs (the orchestrating agent compiles, tests and commits), so parallel agents don't collide on the index, `obj/` or the Unity project lock.
+
 ## 12. Building
 
 ### Build profiles

@@ -13,8 +13,8 @@
             <ui:VisualElement name="details-confirm" class="details-confirm">
                 <ui:Label name="details-confirm-message" class="body details-confirm__message" picking-mode="Ignore" />
                 <ui:VisualElement class="details-confirm__buttons">
-                    <ui:Button name="details-confirm-cancel" text="Cancel" class="mogul-button details-panel__button" />
-                    <ui:Button name="details-confirm-ok" text="Confirm" class="mogul-button details-panel__button details-confirm__ok" />
+                    <ui:Button name="details-confirm-cancel" text="Cancel" class="mogul-button details-panel__button details-panel__control" />
+                    <ui:Button name="details-confirm-ok" text="Confirm" class="mogul-button details-panel__button details-panel__control details-confirm__ok" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

@@ -42,11 +42,11 @@ namespace Mogul.UI.Details
             _list = new VisualElement { name = "garage-mechanics" };
             Root.Add(_list);
             EmptyLabel = new Label("No mechanics yet") { name = "garage-no-mechanics", pickingMode = PickingMode.Ignore };
-            EmptyLabel.AddToClassList("body");
+            EmptyLabel.AddToClassList("label");
             EmptyLabel.AddToClassList("details-panel__key");
             _list.Add(EmptyLabel);
             ManageButton = DetailsRows.WideButton(Root, ManageText, "garage-manage-mechanics", ManageMechanics);
-            ManageButton.style.minHeight = 48;
+            ManageButton.AddToClassList("details-panel__control");
             DetailsRows.Section(Root, "Groomers");
             _groomerList = new VisualElement { name = "garage-groomers" };
             Root.Add(_groomerList);
@@ -241,6 +241,7 @@ namespace Mogul.UI.Details
                 var index = _groomerRows.Count;
                 var row = new VisualElement { name = "groomer-" + index, pickingMode = PickingMode.Ignore };
                 row.AddToClassList(DetailsRows.RowClass);
+                row.AddToClassList(DetailsRows.ControlRowClass); // holds the winch button
                 var text = new VisualElement { pickingMode = PickingMode.Ignore };
                 text.style.flexShrink = 1;
                 var name = new Label { name = "groomer-kind-" + index, pickingMode = PickingMode.Ignore };
@@ -400,7 +401,6 @@ namespace Mogul.UI.Details
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
             label.AddToClassList("body");
-            label.style.minHeight = 28;
             return label;
         }
     }

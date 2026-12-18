@@ -81,7 +81,7 @@ namespace Mogul.Tests
         }
 
         /// <summary>A stay group of two queueing at the Dorfbahn.</summary>
-        private static (GameSession Session, FixedVisitorWorld World, Visitor Lena, Visitor Other) Queueing()
+        internal static (GameSession Session, FixedVisitorWorld World, Visitor Lena, Visitor Other) Queueing()
         {
             var session = BareSession();
             var world = World();
@@ -161,7 +161,7 @@ namespace Mogul.Tests
 
             foreach (var button in content.MemberButtons.Concat(new[] { content.FollowButton }))
             {
-                Assert.GreaterOrEqual(button.style.minHeight.value.value, 44f, button.name);
+                Assert.IsTrue(button.ClassListContains("details-panel__control"), button.name + " (details-panel__control: 48 px)");
             }
         }
 

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Mogul.Simulation.Milestones;
 using Mogul.Simulation.Session;
+using Mogul.UI.Details;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,6 +15,8 @@ namespace Mogul.UI.Hud
     /// Active (progress bar and "412 / 1,000"), Completed (Claim, or "Claimed" with the date) and Upcoming ("After:
     /// prerequisite") groups. Anchored to the left screen edge between the top HUD row and the bottom bar, scrollable,
     /// closed by its Close button, a tap outside it or Escape. While open it follows <see cref="MilestoneSystem.Changed"/>.
+    /// It has the details panel's look (game-ui-details-panel-design §5): rows are compact read-only rows with no hit
+    /// target, and only controls (Close, Claim) are at least 44 × 44.
     /// </summary>
     public sealed class MilestonesPanel
     {
@@ -315,7 +318,11 @@ namespace Mogul.UI.Hud
             }
         }
 
-        /// <summary>One milestone row.</summary>
+        /// <summary>
+        /// One milestone: a title row (with Claim or "Claimed 3 Nov" on the right), a detail row and, when active, a
+        /// progress bar. The rows are the details panel's compact read-only rows; only the title row of an unclaimed
+        /// milestone is a control row, because it holds the Claim button (a 48 px control).
+        /// </summary>
         public sealed class Row
         {
             internal Row(string id, string title, string detail, float? progress, string claimText, string claimedText, Action claim)
@@ -323,26 +330,30 @@ namespace Mogul.UI.Hud
                 Id = id;
                 Root = new VisualElement { name = "milestone-" + id };
                 Root.AddToClassList("milestones__row");
-                var top = new VisualElement { pickingMode = PickingMode.Ignore };
-                top.AddToClassList("milestones__row-top");
-                Root.Add(top);
-                var text = new VisualElement { pickingMode = PickingMode.Ignore };
-                text.AddToClassList("milestones__row-text");
-                top.Add(text);
+                Root.AddToClassList("details-panel__item");
+                TitleRow = new VisualElement { pickingMode = PickingMode.Ignore };
+                TitleRow.AddToClassList(DetailsRows.RowClass);
+                Root.Add(TitleRow);
                 Title = new Label(title) { pickingMode = PickingMode.Ignore };
                 Title.AddToClassList("body");
+                Title.AddToClassList("details-panel__strong");
                 Title.AddToClassList("milestones__row-title");
-                text.Add(Title);
+                TitleRow.Add(Title);
+                DetailRow = new VisualElement { pickingMode = PickingMode.Ignore };
+                DetailRow.AddToClassList(DetailsRows.RowClass);
+                Root.Add(DetailRow);
                 Detail = new Label(detail) { pickingMode = PickingMode.Ignore };
-                Detail.AddToClassList("caption");
+                Detail.AddToClassList("label");
                 Detail.AddToClassList("milestones__row-detail");
-                text.Add(Detail);
+                DetailRow.Add(Detail);
                 if (claimText != null)
                 {
+                    DetailsRows.ControlRow(TitleRow);
                     ClaimButton = new Button(claim) { name = "milestone-claim-" + id, text = claimText };
                     ClaimButton.AddToClassList("mogul-button");
+                    ClaimButton.AddToClassList("details-panel__control");
                     ClaimButton.AddToClassList("milestones__claim");
-                    top.Add(ClaimButton);
+                    TitleRow.Add(ClaimButton);
                 }
 
                 if (claimedText != null)
@@ -350,7 +361,7 @@ namespace Mogul.UI.Hud
                     Claimed = new Label(claimedText) { pickingMode = PickingMode.Ignore };
                     Claimed.AddToClassList("caption");
                     Claimed.AddToClassList("milestones__claimed");
-                    top.Add(Claimed);
+                    TitleRow.Add(Claimed);
                 }
 
                 if (progress.HasValue)
@@ -371,6 +382,12 @@ namespace Mogul.UI.Hud
             public VisualElement Root { get; }
 
             public Label Title { get; }
+
+            /// <summary>The row with the title and, on the right, Claim or "Claimed 3 Nov".</summary>
+            public VisualElement TitleRow { get; }
+
+            /// <summary>The read-only compact row that holds <see cref="Detail"/>.</summary>
+            public VisualElement DetailRow { get; }
 
             /// <summary>"412 / 1,000 · Tl 250,000", "Reward: Tl 25,000" or "After: … · Tl 50,000".</summary>
             public Label Detail { get; }

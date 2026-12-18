@@ -136,13 +136,12 @@ namespace Mogul.Tests.Visitors
             {
                 foreach (var button in new[] { content.MinusOf(type), content.PlusOf(type) })
                 {
-                    Assert.GreaterOrEqual(button.style.minWidth.value.value, 44f);
-                    Assert.GreaterOrEqual(button.style.minHeight.value.value, 44f);
+                    Assert.IsTrue(button.ClassListContains("details-panel__control"), "details-panel__control: 48 px");
                 }
             }
 
-            Assert.GreaterOrEqual(content.HireButton.style.minHeight.value.value, 44f);
-            Assert.GreaterOrEqual(content.DismissButton.style.minHeight.value.value, 44f);
+            Assert.IsTrue(content.HireButton.ClassListContains("details-panel__control"), "details-panel__control: 48 px");
+            Assert.IsTrue(content.DismissButton.ClassListContains("details-panel__control"), "details-panel__control: 48 px");
         }
     }
 }

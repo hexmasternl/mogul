@@ -108,16 +108,23 @@ into its prompt so that it prints its own `[autocoder]` lines while it works (`I
       in the imperative that ends with the task reference, e.g.
       `Add HudFormat for Taler and temperature (game-player-hud 1.2)`, end the message with the line
       `Co-Authored-By: Claude <noreply@anthropic.com>`, and push.
-   4. Verify **fast: compile and unit tests only.** While issues are being implemented, run only the
-      fast edit-mode unit tests in Unity batch mode, which also proves the code compiles:
-      `-batchmode -runTests -testPlatform EditMode -testCategory "!Slow;!Balance;!PlayTest" -projectPath "{{WORKTREE}}/game"`,
-      narrowed with `-testFilter` to the tests of the task where that is enough. Do **not** run play-mode
-      tests, integration tests, smoke tests or the `Slow`, `Balance` and `PlayTest` categories at this
-      point, even when a task asks for them: write those tests as the task requires, and they run once,
-      together, in the final verification (step 4 below). Note in the commit message which tests still await the
-      final run. The first Unity run in this worktree imports the project from scratch and takes a while;
-      that is expected. If Unity cannot be found or a run is impossible, say so with an `INFO` line and in
-      the commit message, and continue.
+   4. Verify **fast** (see `docs/engine.md` §11, *Compiling and running tests quickly*):
+      - After every task, compile with `pwsh -NoProfile -File tools/unity/compile.ps1 -Project "{{WORKTREE}}/game"`
+        (a `dotnet build` that takes seconds and doesn't start Unity).
+      - Run the task's own edit-mode unit tests with
+        `pwsh -NoProfile -File tools/unity/test.ps1 -Project "{{WORKTREE}}/game" -Platform EditMode -Filter '<TestClass>|<TestClass>' -Category '!Slow;!Balance;!PlayTest'`.
+      - A task that changes layout, styles, the HUD or shared UI also runs the one or two play-mode test classes
+        that guard it (`-Platform PlayMode -Filter '<TestClass>'`), so a layout regression shows up now and not
+        in the final run.
+      - Other play-mode, integration and smoke tests and the `Slow`, `Balance` and `PlayTest` categories wait for
+        the final verification (step 4 below): write them as the task requires, and note in the commit message
+        which tests still await the final run.
+      - Before committing a new `.cs` file, make sure a Unity run has created its `.meta` file (`compile.ps1`
+        lists missing ones).
+      - If the worktree's `game/Library` doesn't exist yet, seed it first from `{{REPO_ROOT}}/game/Library` with
+        `robocopy ... /E /MT:16` (the `git-workflow` skill, Apply step 2); otherwise the first Unity run imports
+        the project from scratch. If Unity cannot be found or a run is impossible, say so with an `INFO` line
+        and in the commit message, and continue.
    5. When all tasks of the issue's change(s) are ticked and pushed: move the issue to `In review`
       (`... -Status "In review"`), comment on the issue with a short summary and a link to the PR
       (`gh issue comment <n> --repo hexmasternl/mogul --body "..."`), and print `DONE`.
@@ -131,12 +138,12 @@ into its prompt so that it prints its own `[autocoder]` lines while it works (`I
 4. **Final verification: one full test run.** Only when every issue has been handled (every issue is in
    `In review`, or reported `BLOCKED`) run the complete test suite, once, in one go:
    - all edit-mode tests, the `Slow`, `Balance` and `PlayTest` categories included
-     (`-batchmode -runTests -testPlatform EditMode -projectPath "{{WORKTREE}}/game"`), and
-   - all play-mode tests: the build-flow / integration tests and the smoke tests
-     (`-batchmode -runTests -testPlatform PlayMode -projectPath "{{WORKTREE}}/game"`).
+     (`pwsh -NoProfile -File tools/unity/test.ps1 -Project "{{WORKTREE}}/game" -Platform EditMode -Shards 4 -TimeoutMinutes 9`), and
+   - all play-mode tests: the build-flow / integration tests and the smoke tests, split over parallel Unity
+     instances (`pwsh -NoProfile -File tools/unity/test.ps1 -Project "{{WORKTREE}}/game" -Platform PlayMode -Shards 4 -TimeoutMinutes 9`).
 
    Print an `INFO` line when the run starts and one with the results. If a run does not fit one command's
-   time limit, split it with `-testFilter` or `-testCategory` (still in the foreground). For every failure,
+   time limit, split it further with `-Filter` (still in the foreground). For every failure,
    fix the cause, commit the fix with a message that names the failing test and the change it belongs to,
    push, and rerun the failing tests (not the whole suite) until they pass. If a failure cannot be fixed
    after a serious attempt, move that issue back to `In progress`, comment on it what fails and why, and

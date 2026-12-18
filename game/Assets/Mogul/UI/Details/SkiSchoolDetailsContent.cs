@@ -43,7 +43,7 @@ namespace Mogul.UI.Details
             DismissButton = DetailsRows.WideButton(Root, "Dismiss instructor", "ski-school-dismiss", AskDismiss);
             foreach (var b in new[] { HireButton, DismissButton })
             {
-                b.style.minHeight = 48;
+                b.AddToClassList("details-panel__control");
             }
 
             DetailsRows.Section(Root, "Lesson prices");
@@ -212,10 +212,7 @@ namespace Mogul.UI.Details
             var button = new Button(clicked) { name = name, text = text };
             button.AddToClassList("mogul-button");
             // 48, not 44: layout snaps to physical pixels at the panel scale, which can shave a fraction off.
-            button.style.width = 48;
-            button.style.minWidth = 48;
-            button.style.height = 48;
-            button.style.minHeight = 48;
+            button.AddToClassList("details-panel__control");
             return button;
         }
 
@@ -231,8 +228,9 @@ namespace Mogul.UI.Details
                 var slug = type.ToString().ToLowerInvariant();
                 var row = new VisualElement { name = "ski-school-price-" + slug, pickingMode = PickingMode.Ignore };
                 row.AddToClassList(DetailsRows.RowClass);
+                row.AddToClassList(DetailsRows.ControlRowClass);
                 var key = new Label(LessonTypes.NameOf(type)) { pickingMode = PickingMode.Ignore };
-                key.AddToClassList("body");
+                key.AddToClassList("label");
                 key.AddToClassList("details-panel__key");
                 var controls = new VisualElement { pickingMode = PickingMode.Ignore };
                 controls.style.flexDirection = FlexDirection.Row;

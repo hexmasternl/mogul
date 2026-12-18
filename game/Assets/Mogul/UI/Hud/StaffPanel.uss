@@ -27,17 +27,6 @@
     flex-shrink: 1;
 }
 
-.staff__close {
-    width: 48px;
-    min-width: 48px;
-    height: 48px;
-    min-height: 48px;
-    margin: 0;
-    padding: 0;
-    font-size: 18px;
-    -unity-text-align: middle-center;
-}
-
 .staff__body {
     flex-grow: 1;
     flex-shrink: 1;
@@ -49,14 +38,10 @@
     white-space: normal;
 }
 
+/* A mechanic row holds the Dismiss button: details-panel__control-row keeps the hit target; space-2 between mechanics. */
 .staff__row {
-    min-height: 56px;
     align-items: center;
-}
-
-.staff__button {
-    min-width: 48px;
-    min-height: 48px;
+    margin-bottom: var(--space-2);
 }
 
 .staff__note {

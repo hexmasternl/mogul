@@ -35,7 +35,7 @@ namespace Mogul.UI.Details
             colourRow.AddToClassList(DetailsRows.RowClass);
             ColourIcon = new Label { name = "slope-colour-icon", pickingMode = PickingMode.Ignore };
             ColourIcon.AddToClassList("body");
-            ColourIcon.style.marginRight = 6;
+            ColourIcon.AddToClassList("details-panel__icon");
             ColourLabel = new Label { name = "slope-colour", pickingMode = PickingMode.Ignore };
             ColourLabel.AddToClassList("body");
             ColourLabel.AddToClassList("details-panel__value");

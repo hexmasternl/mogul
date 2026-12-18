@@ -388,6 +388,7 @@ namespace Mogul.UI.Hud
             var button = new Button(clicked) { name = name, text = text };
             button.AddToClassList("mogul-button");
             button.AddToClassList("lift-passes__step");
+            button.AddToClassList("details-panel__control");
             return button;
         }
 
@@ -410,6 +411,8 @@ namespace Mogul.UI.Hud
                 Type = type;
                 var id = "lift-pass-" + type.Id;
                 Element = new VisualElement { name = id };
+                Element.AddToClassList(Mogul.UI.Details.DetailsRows.RowClass);
+                Element.AddToClassList(Mogul.UI.Details.DetailsRows.ControlRowClass); // steppers and a field
                 Element.AddToClassList("lift-passes__row");
                 var name = TextLabel(id + "-name", "lift-passes__name", type.Name);
                 Minus = StepButton(id + "-minus", HudFormat.Minus, () => Set(Price - 1));
@@ -518,6 +521,8 @@ namespace Mogul.UI.Hud
             {
                 _panel = panel;
                 Element = new VisualElement { name = Id };
+                Element.AddToClassList(Mogul.UI.Details.DetailsRows.RowClass);
+                Element.AddToClassList(Mogul.UI.Details.DetailsRows.ControlRowClass); // steppers and a field
                 Element.AddToClassList("lift-passes__row");
                 var name = TextLabel(Id + "-name", "lift-passes__name", ParkingFeeLabel);
                 Minus = StepButton(Id + "-minus", HudFormat.Minus, () => Set(Fee - 1));
@@ -609,6 +614,8 @@ namespace Mogul.UI.Hud
                 Period = period;
                 var id = "lift-pass-period-" + PassPrices.KeyOf(period);
                 Element = new VisualElement { name = id };
+                Element.AddToClassList(Mogul.UI.Details.DetailsRows.RowClass);
+                Element.AddToClassList(Mogul.UI.Details.DetailsRows.ControlRowClass); // steppers and a field
                 Element.AddToClassList("lift-passes__row");
                 var text = new VisualElement { name = id + "-text", pickingMode = PickingMode.Ignore };
                 text.AddToClassList("lift-passes__period-text");

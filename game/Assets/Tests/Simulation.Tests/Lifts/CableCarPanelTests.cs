@@ -45,7 +45,7 @@ namespace Mogul.Tests.Lifts
             StringAssert.Contains("min", panel.CableCar.TripLabel.text);
             Assert.AreEqual(car.Line.Towers.Count.ToString(), panel.CableCar.TowersLabel.text);
             Assert.AreEqual(System.Math.Round(car.Length) + " m", panel.LengthLabel.text);
-            Assert.AreEqual(System.Math.Round(car.Capacity) + " riders / h", panel.CapacityLabel.text);
+            Assert.AreEqual(System.Math.Round(car.Capacity).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " riders / h", panel.CapacityLabel.text);
 
             Assert.IsTrue(panel.ShowsSummitStation, "Summit station");
             Assert.AreEqual(LiftDetailsContent.SummitStationText, panel.SummitMark.Q<Label>("lift-summit").text);

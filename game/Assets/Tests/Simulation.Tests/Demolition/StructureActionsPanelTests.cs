@@ -149,8 +149,7 @@ namespace Mogul.Tests.Demolition
 
             foreach (var button in new[] { actions.DemolishButton, actions.MoveButton, actions.ConfirmButton, actions.CancelButton })
             {
-                Assert.GreaterOrEqual(button.style.minWidth.value.value, StructureActionsBlock.MinTargetPx, button.name);
-                Assert.GreaterOrEqual(button.style.minHeight.value.value, StructureActionsBlock.MinTargetPx, button.name);
+                Assert.IsTrue(button.ClassListContains("details-panel__control"), button.name + " (details-panel__control: 48 px)");
             }
 
             Assert.AreEqual(StructureActionsBlock.CancelText, actions.CancelButton.text, "an on-screen Cancel");

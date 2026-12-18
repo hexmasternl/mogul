@@ -59,9 +59,8 @@ namespace Mogul.UI.Details
 
             CoverageButton = new Button(ToggleCoverage) { name = "amenity-coverage", text = ShowCoverageText };
             CoverageButton.AddToClassList("mogul-button");
-            CoverageButton.style.minHeight = 48;
-            CoverageButton.style.minWidth = 48;
-            CoverageButton.style.marginTop = 8;
+            CoverageButton.AddToClassList("details-panel__control");
+            CoverageButton.AddToClassList("details-panel__wide-button");
             Root.Add(CoverageButton);
             Root.RegisterCallback<DetachFromPanelEvent>(_ => SetCoverage(false));
         }
@@ -189,8 +188,9 @@ namespace Mogul.UI.Details
         {
             var row = new VisualElement { name = "amenity-price", pickingMode = PickingMode.Ignore };
             row.AddToClassList(DetailsRows.RowClass);
+            row.AddToClassList(DetailsRows.ControlRowClass);
             var key = new Label("Locker price per day") { pickingMode = PickingMode.Ignore };
-            key.AddToClassList("body");
+            key.AddToClassList("label");
             key.AddToClassList("details-panel__key");
             var controls = new VisualElement { pickingMode = PickingMode.Ignore };
             controls.style.flexDirection = FlexDirection.Row;
@@ -213,10 +213,7 @@ namespace Mogul.UI.Details
         {
             var button = new Button(() => SetPrice(Price + delta)) { name = name, text = text };
             button.AddToClassList("mogul-button");
-            button.style.width = 48;
-            button.style.minWidth = 48;
-            button.style.height = 48;
-            button.style.minHeight = 48;
+            button.AddToClassList("details-panel__control");
             return button;
         }
 

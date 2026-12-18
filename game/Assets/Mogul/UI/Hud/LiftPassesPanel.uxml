@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="ResortSettingsPanel.uss" />
+    <Style src="../Details/DetailsPanel.uss" />
     <Style src="LiftPassesPanel.uss" />
     <!--
         Lift passes (game-play-economy design §6, game-play-lift-pass-types-periods design §6): a modal over a scrim with a

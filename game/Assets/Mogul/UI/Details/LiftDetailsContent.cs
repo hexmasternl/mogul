@@ -154,7 +154,7 @@ namespace Mogul.UI.Details
             Facts.Refresh(session);
             Figures(session, out var length, out var capacity, out var speed, out var max);
             LengthLabel.text = Math.Round(length) + " m";
-            CapacityLabel.text = Math.Round(capacity) + " riders / h";
+            CapacityLabel.text = Math.Round(capacity).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " riders / h";
             SpeedLabel.text = speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s";
             MaxSpeedLabel.text = MaxSpeed(session).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m/s";
             if (ComfortLabel != null)

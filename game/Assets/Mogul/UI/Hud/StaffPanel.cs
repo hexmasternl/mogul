@@ -55,7 +55,7 @@ namespace Mogul.UI.Hud
             title.AddToClassList("staff__title");
             CloseButton = new Button(Close) { name = "staff-close", text = "✕" };
             CloseButton.AddToClassList("mogul-button");
-            CloseButton.AddToClassList("staff__close");
+            CloseButton.AddToClassList("details-panel__close");
             header.Add(title);
             header.Add(CloseButton);
             Body = new ScrollView { name = "staff-body" };
@@ -71,10 +71,10 @@ namespace Mogul.UI.Hud
             _list = new VisualElement { name = "staff-mechanics" };
             Body.Add(_list);
             EmptyLabel = new Label("No mechanics yet") { name = "staff-no-mechanics", pickingMode = PickingMode.Ignore };
-            EmptyLabel.AddToClassList("body");
+            EmptyLabel.AddToClassList("label");
             EmptyLabel.AddToClassList("details-panel__key");
             HireButton = DetailsRows.WideButton(Body, "Hire mechanic", "staff-hire", Hire);
-            HireButton.AddToClassList("staff__button");
+            HireButton.AddToClassList("details-panel__control");
             HireNote = new Label { name = "staff-hire-note", pickingMode = PickingMode.Ignore };
             HireNote.AddToClassList("caption");
             HireNote.AddToClassList("staff__note");
@@ -91,7 +91,7 @@ namespace Mogul.UI.Hud
             foreach (var b in new[] { cancel, ok })
             {
                 b.AddToClassList("mogul-button");
-                b.AddToClassList("staff__button");
+                b.AddToClassList("details-panel__control");
                 buttons.Add(b);
             }
 
@@ -290,6 +290,7 @@ namespace Mogul.UI.Hud
                 var id = m.Id;
                 var row = new VisualElement { name = "staff-mechanic-" + id, pickingMode = PickingMode.Ignore };
                 row.AddToClassList(DetailsRows.RowClass);
+                row.AddToClassList(DetailsRows.ControlRowClass); // holds the Dismiss button
                 row.AddToClassList("staff__row");
                 var text = new VisualElement { pickingMode = PickingMode.Ignore };
                 text.style.flexShrink = 1;
@@ -309,7 +310,7 @@ namespace Mogul.UI.Hud
                 var side = new VisualElement { pickingMode = PickingMode.Ignore };
                 var dismiss = new Button(() => AskDismiss(id)) { text = "Dismiss", name = "staff-mechanic-dismiss-" + id };
                 dismiss.AddToClassList("mogul-button");
-                dismiss.AddToClassList("staff__button");
+                dismiss.AddToClassList("details-panel__control");
                 var note = new Label { name = "staff-mechanic-note-" + id, pickingMode = PickingMode.Ignore };
                 note.AddToClassList("caption");
                 note.AddToClassList("staff__note");

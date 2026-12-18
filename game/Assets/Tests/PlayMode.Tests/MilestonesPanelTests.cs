@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Linq;
 using Mogul.Simulation.Milestones;
+using Mogul.UI.Details;
 using Mogul.UI.Hud;
 using NUnit.Framework;
 using UnityEngine.TestTools;
@@ -65,7 +67,47 @@ namespace Mogul.Tests
             var date = MilestonesPanel.DateText(milestones.StateOf(MilestoneCatalogue.FirstSlopeId).ClaimedAt.Value);
             Assert.AreEqual("Claimed " + date, claimed.Claimed.text);
             Assert.AreEqual("Active (3)", Panel.ActiveHeading.text, "100 daily visitors, Build 3 lifts and Earn 3 stars are now active");
-            Assert.GreaterOrEqual(unclaimed.Root.worldBound.height, 44f);
+            Assert.IsTrue(unclaimed.TitleRow.ClassListContains(DetailsRows.ControlRowClass), "the row with Claim is a control row");
+            Assert.IsFalse(claimed.TitleRow.ClassListContains(DetailsRows.ControlRowClass), "a claimed row holds no control");
+        }
+
+        // ---- game-ui-details-panel-design 4.2: compact rows, controls keep their hit target ----
+
+        [UnityTest]
+        public IEnumerator ClaimButton_KeepsItsHitTarget_AndTheProgressTextIsACompactRow_AtEveryScale()
+        {
+            yield return NewGame();
+            GameUi.Game.Milestones.DebugComplete(MilestoneCatalogue.FirstLiftId);
+            var texture = UseClearedScreenSize(1280, 720);
+            Panel.Open();
+            foreach (var scale in Mogul.UI.Settings.GameSettings.AllowedUiScales)
+            {
+                App.Settings.Set(App.Settings.Current.WithUiScale(scale));
+                yield return Frames(3);
+                var unclaimed = Panel.RowOf(MilestoneCatalogue.FirstLiftId);
+                var active = Panel.RowOf(MilestoneCatalogue.FirstSlopeId);
+                Assert.AreSame(Panel.CompletedGroup, unclaimed.Root.parent);
+                Assert.AreSame(Panel.ActiveGroup, active.Root.parent);
+
+                Assert.GreaterOrEqual(unclaimed.ClaimButton.layout.width + 0.5f, 44f, $"{scale}%: Claim width");
+                Assert.GreaterOrEqual(unclaimed.ClaimButton.layout.height + 0.5f, 44f, $"{scale}%: Claim height");
+                foreach (var button in Panel.Panel.Query<Button>().Where(IsShown).ToList())
+                {
+                    Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{scale}%: {button.name} '{button.text}' width");
+                    Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{scale}%: {button.name} '{button.text}' height");
+                }
+
+                Assert.AreSame(active.DetailRow, active.Detail.parent);
+                Assert.IsTrue(active.DetailRow.ClassListContains(DetailsRows.RowClass), "the progress text is a fact row");
+                Assert.IsFalse(active.DetailRow.ClassListContains(DetailsRows.ControlRowClass), "read-only, not a control row");
+                Assert.Less(active.DetailRow.layout.height, 44f, $"{scale}%: the progress text row is compact");
+                Assert.Less(active.TitleRow.layout.height, 44f, $"{scale}%: the active title row is compact");
+                Assert.AreEqual(14f, active.Detail.resolvedStyle.fontSize, 0.01f, "the detail uses the 14px label style");
+                Assert.AreEqual(20f, Panel.ActiveHeading.resolvedStyle.fontSize, 0.01f, "section headers are h3");
+            }
+
+            App.Ui.Panel.targetTexture = null;
+            UnityEngine.Object.Destroy(texture);
         }
 
         // ---- 4.4 live updates, Claim, closing and the shared left slot ----
