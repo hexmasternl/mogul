@@ -242,7 +242,8 @@ float3 MogulNightPartEmission(uint userValue, float2 night, float2 pane, float3 
         #if !defined(_MOGUL_DETAIL_LOW)
             uint cell = MogulNightInteriorCell(lightClass, night.x);
             float2 uv = (float2(cell % 4u, 1u - cell / 4u) + clamp(pane, 0.04, 0.96)) * float2(0.25, 0.5);
-            c *= SAMPLE_TEXTURE2D_LOD(_MogulInteriorAtlas, sampler_MogulInteriorAtlas, uv, lod).rgb;
+            // The sheet's cells average about 0.7: x 1.3 keeps a lit window about as bright as the flat glow.
+            c *= SAMPLE_TEXTURE2D_LOD(_MogulInteriorAtlas, sampler_MogulInteriorAtlas, uv, lod).rgb * 1.3;
         #endif
         }
 

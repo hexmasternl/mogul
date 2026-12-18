@@ -218,5 +218,38 @@ namespace Mogul.Tests.Lighting
             Assert.That(NightLightRules.HoursSinceNoon(23.0), Is.EqualTo(11f));
             Assert.That(NightLightRules.HoursSinceNoon(3.0), Is.EqualTo(15f));
         }
-    }
+
+        // --- game-art-detail-night-look 2.3: interior cells -----------------------------------------------------
+
+        [Test]
+        public void InteriorCell_RoomsForAccommodationBusyCellsForVenues()
+        {
+            var rooms = Windows.Select(w => NightLightRules.InteriorCell(NightLightClass.Accommodation, w)).ToArray();
+            Assert.That(rooms.All(c => c >= 0 && c < 4), "accommodation picks from row 0");
+            Assert.That(rooms.Distinct().Count(), Is.EqualTo(4), "every room cell is used");
+            foreach (var c in new[] { NightLightClass.ValleyVenue, NightLightClass.MountainVenue })
+            {
+                var busy = Windows.Select(w => NightLightRules.InteriorCell(c, w)).ToArray();
+                Assert.That(busy.All(x => x >= 4 && x < NightLightRules.DanceFloorCell), $"{c}: busy cells, no dance floor");
+                Assert.That(busy.Distinct().Count(), Is.EqualTo(3));
+            }
+
+            var dancing = Windows.Select(w => NightLightRules.InteriorCell(NightLightClass.ValleyDancing, w)).ToArray();
+            Assert.That(dancing.All(x => x >= 4 && x <= NightLightRules.DanceFloorCell));
+            Assert.That(dancing, Has.Member(NightLightRules.DanceFloorCell), "dancings may show the dance floor");
+        }
+
+        [Test]
+        public void InteriorCell_IsTheSameForTheSameWindow()
+        {
+            foreach (var w in Windows)
+            {
+                Assert.That(NightLightRules.InteriorCell(NightLightClass.Accommodation, w),
+                    Is.EqualTo(NightLightRules.InteriorCell(NightLightClass.Accommodation, w + 0f)));
+            }
+
+            // The seed is quantised to the 1/65536 grid it is written on, so the cell survives the FBX round trip.
+            Assert.That(NightLightRules.InteriorCell(NightLightClass.Accommodation, 0.3711f),
+                Is.EqualTo(NightLightRules.InteriorCell(NightLightClass.Accommodation, 0.3711f + 1e-6f)));
+        }    }
 }
