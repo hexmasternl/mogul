@@ -8,7 +8,7 @@
 
 ## 2. Valley restaurants
 
-- [ ] 2.1 Rebuild the 10 valley restaurants (Pizzeria, Bierstube, Schnitzel Paradise, Käsestube, Burger Shack, Gasthof zur Post, Steakhouse, Asia Noodle Bar, Gourmet "Edelweiss", Crêperie) with a ground-floor window front, a front terrace and menu stand inside the footprint, their identifying features and Heavy snow per look-and-feel §8.5; verify with the build report and the §8.10 close renders (old vs new, bare vs Heavy)
+- [x] 2.1 Rebuild the 10 valley restaurants (Pizzeria, Bierstube, Schnitzel Paradise, Käsestube, Burger Shack, Gasthof zur Post, Steakhouse, Asia Noodle Bar, Gourmet "Edelweiss", Crêperie) with a ground-floor window front, a front terrace and menu stand inside the footprint, their identifying features and Heavy snow per look-and-feel §8.5; verify with the build report and the §8.10 close renders (old vs new, bare vs Heavy)
 
 ## 3. Bars, pubs and night venues
 
