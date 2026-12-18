@@ -21,7 +21,7 @@ Attach points for VisitorAttachPoints (task 5.3), in the visitor's root frame (B
   the chair frame, whose front is +Y). Seat 0.54 m deep, backrest 0.30 m behind, bar 0.42 m in front at 0.38 m,
   footrest 0.55 m in front at -0.42 m: skis and board hang 0.06-0.12 m above the footrest (height scale 1.06-0.94).
 - Ride_TBar: the bar's riding point (centre of the bar at the ridden height) is at TBAR_POINT_SKI / TBAR_POINT_BOARD
-  from the root (skier 0.32 m beside the stem, bar behind the thighs; boarder sideways facing the stem 0.62 m away,
+  from the root (skier 0.32 m beside the stem, bar behind the thighs; boarder sideways facing the stem 0.675 m away,
   the end of the bar between the legs behind the front thigh); authored for the place left of the stem (stem on
   the rider's right for the skier). The other place uses the same
   clip mirrored in X.
@@ -42,7 +42,7 @@ import report_visitors  # noqa: E402
 
 FPS = 30
 TBAR_POINT_SKI = (-0.32, 0.16, 0.75)
-TBAR_POINT_BOARD = (-0.62, 0.0, 0.75)
+TBAR_POINT_BOARD = (-0.675, 0.0, 0.75)
 BUTTON_POINT = (0.0, 0.02, 0.75)
 STEP = 0.27            # half stride of the walk (male), so 1.08 m/s at 30 fps over a 30-frame loop
 SEAT = 0.45            # Rest_Sit bench height
@@ -300,7 +300,7 @@ def button_board(s=0.0):
 
 def tbar_ski(s=0.0):
     sx, sy, sz = TBAR_POINT_SKI
-    return pose(pelvis=(0, 0.03, 0.92), hips=(-3, 0, 0), chest=(-2 + s, 0, -4), head=(2, 0, -5),
+    return pose(pelvis=(0, -0.02, 0.92), hips=(-3, 0, 0), chest=(-2 + s, 0, -4), head=(2, 0, -5),
                 fL=((0.11, -0.03, 0), (0, 0, 0)), fR=((-0.11, -0.03, 0), (0, 0, 0)),
                 hR=(sx + 0.09, sy, sz + 0.30), gR=("pole", (-0.12, -0.10, -0.99)), eR=(0.0, 1, -1),
                 hL=(0.30, 0.0, 0.95), gL=("pole", (0.3, 0.35, -0.89)), eL=(0.6, 1, -0.3), scaled=False)
@@ -313,7 +313,7 @@ def tbar_board(s=0.0):
     stem = (-sy, sx)
     return board_side(pelvis=(0, 0.0, 0.90), hips=(8, 0, 0), chest=(26 + s, 0, 6), head=(-16, 0, 30), scaled=False,
                       kL=(1.0, -0.6, 0), kR=(-1.0, -0.6, 0),
-                      hL=(stem[0] + 0.07, stem[1] + 0.11, 1.08), hR=(stem[0] - 0.07, stem[1] + 0.11, 0.98),
+                      hL=(stem[0] + 0.07, stem[1] + 0.14, 1.08), hR=(stem[0] - 0.07, stem[1] + 0.14, 0.98),
                       gL=(0, 0, -90), gR=(0, 0, 90), eL=(0.6, 0.5, -1), eR=(-0.6, 0.5, -1))
 
 
@@ -328,11 +328,12 @@ def chair_ski(s=0.0):
 
 
 def chair_board(s=0.0):
-    # Board on the front (left) foot pointing forward, hanging above the footrest; hands on the thighs.
+    # Board on the front (left) foot pointing forward, hanging above the footrest.
     p = chair_ski(s)
-    p.update(fL=((0.12, -0.50, -0.30), (0, 0, 90)), fR=((-0.14, -0.45, -0.27), (0, 0, 0)),
-             hL=(0.15, -0.14, 0.29), hR=(-0.15, -0.14, 0.29), gL=(0, 0, -90), gR=(0, 0, 90),
-             eL=(0.2, 0.6, -0.6), eR=(-0.2, 0.6, -0.6), pelvis=(0, 0.10, 0.20))
+    # Hands rest on the bar like the skiers' (the larger mittens of game-art-detail-visitors hit the bar's hangers
+    # when resting on the thighs); the board is 7 cm further in, clear of the footrest hanger.
+    p.update(fL=((0.05, -0.50, -0.30), (0, 0, 90)), fR=((-0.15, -0.45, -0.27), (0, 0, 0)),
+             gL=(0, 0, -90), gR=(0, 0, 90), pelvis=(0, 0.06, 0.20))
     return p
 
 

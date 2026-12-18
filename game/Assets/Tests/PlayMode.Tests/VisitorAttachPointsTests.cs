@@ -25,9 +25,10 @@ namespace Mogul.Tests
 
         /// <summary>
         /// Known contact (visitors_fit.txt): the boarder's front thigh grazes the end of the T-bar's seat pad, which the
-        /// ride pose holds between the legs: 11-35 intersecting triangle pairs with the LOD0 carrier at height scales
-        /// 0.94-1.06 (Blender fit: 22). Accepted up to this many; moving the boarder 4 cm off the stem would clear it
-        /// but lose the bar between the legs.
+        /// ride pose holds between the legs. With the game-art-detail-visitors figures (baggy trousers 2.8 cm looser)
+        /// the riding point moved from 0.62 to 0.675 m off the stem: 0-31 intersecting triangle pairs with the LOD0
+        /// carrier at height scales 0.94-1.06 (Blender fit at 0.97: 0). Accepted up to this many; moving the boarder
+        /// further off the stem would lose the bar between the legs.
         /// </summary>
         private const int TBarBoarderContactTolerance = 40;
 
