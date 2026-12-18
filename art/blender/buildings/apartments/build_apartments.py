@@ -460,11 +460,48 @@ def export_all(only=None):
         root.location = (0.0, 0.0, 0.0)
         root.rotation_euler = (0.0, 0.0, 0.0)
         bpy.context.view_layer.update()
+        meshes = [o for o in root.children if o.type == "MESH"]
+        saved_slots = [merge_detail_slots(o) for o in meshes]
         try:
             paths.append(mb.export_fbx(root.name, os.path.join("Buildings", "Apartments")))
         finally:
+            for o, s in zip(meshes, saved_slots):
+                restore_slots(o, s)
             root.location = saved
     return paths
+
+
+def merge_detail_slots(obj):
+    """For the export only: every MogulDetail_<kind> slot becomes one MogulDetail_plain slot (the kind travels in
+    the AO colour's G, and Unity maps every kind to the one MogulPaletteDetail material anyway), so each mesh imports
+    with one detail submesh plus the roof: two draw calls per body instead of one per kind. The roof stays slot 0.
+    Returns what restore_slots needs."""
+    mesh = obj.data
+    mats = list(mesh.materials)
+    indices = [p.material_index for p in mesh.polygons]
+    roof = [i for i, m in enumerate(mats) if m is not None and m.name == mb.DETAIL_ROOF_MATERIAL]
+    mesh.materials.clear()
+    new = []
+    if roof:
+        new.append(mats[roof[0]])
+    if any(i not in roof for i in set(indices)):
+        new.append(mb.detail_material("plain"))
+    for m in new:
+        mesh.materials.append(m)
+    detail_slot = 1 if roof else 0
+    for p, i in zip(mesh.polygons, indices):
+        p.material_index = 0 if i in roof else detail_slot
+    return mats, indices
+
+
+def restore_slots(obj, saved):
+    mats, indices = saved
+    mesh = obj.data
+    mesh.materials.clear()
+    for m in mats:
+        mesh.materials.append(m)
+    for p, i in zip(mesh.polygons, indices):
+        p.material_index = i
 
 
 def main(argv):

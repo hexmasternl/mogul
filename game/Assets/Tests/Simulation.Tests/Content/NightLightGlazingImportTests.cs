@@ -46,7 +46,9 @@ namespace Mogul.Tests.Content
                 var uv = new System.Collections.Generic.List<Vector2>();
                 var uv2 = new System.Collections.Generic.List<Vector2>();
                 mesh.GetUVs(0, uv);
-                mesh.GetUVs(1, uv2);
+                // Converted models (game-art-detail-foundation D1) carry the AO colour and the Detail UV in set 1:
+                // their seed moves to set 2.
+                mesh.GetUVs(mesh.colors.Length > 0 ? 2 : 1, uv2);
                 if (uv2.Count == 0)
                 {
                     continue;
