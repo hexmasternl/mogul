@@ -30,7 +30,8 @@ fi
 - Every worktree lives in the `worktrees/` folder at the repository root (`worktrees/<change-name>`). Create the folder if it is missing. `worktrees/` is git-ignored.
 - Use one worktree per change, named after the change.
 - `main` and `development` never get a worktree of their own. They are always checked out in the default repository folder (the repository root). Never run `git worktree add` for `main` or `development`.
-- Each worktree has its own Unity `game/Library`. The first time Unity opens a worktree's `game/` folder, it imports the project from scratch.
+- Each worktree has its own Unity `game/Library`. Seed it from the default repository folder when you create the worktree (see Apply, step 2); otherwise the first time Unity opens a worktree's `game/` folder, it imports the project from scratch.
+- Test shards (`tools/unity/test.ps1 -Shards N`) mirror a worktree's project to `worktrees/.shards/<name>-<k>/`. These are plain folders, not git worktrees; delete them together with the worktree when the change is archived.
 
 ## OpenSpec changes
 
@@ -54,6 +55,12 @@ fi
    git -C worktrees/<change-name> push -u origin <change-name>
    ```
    If the branch or worktree already exists because work is being resumed, reuse it. Don't create a second one.
+
+   Then seed the new worktree's Unity `Library/` from the default repository folder, so Unity doesn't import the whole project from scratch (a copy takes seconds; a fresh import takes many minutes). Do this before the first Unity run in the worktree, while no Unity instance has either project open:
+   ```powershell
+   robocopy game\Library worktrees\<change-name>\game\Library /E /NFL /NDL /NJH /NP /MT:16
+   ```
+   (robocopy exit codes below 8 mean success.) Compile with `tools/unity/compile.ps1` and run tests with `tools/unity/test.ps1`, as described in `docs/engine.md` §11.
 3. Do all of the implementation inside `worktrees/<change-name>`. That covers file edits, builds, tests and git commands. Use absolute paths under the worktree, or `git -C worktrees/<change-name> ...`. Never edit the change's files in the default repository folder.
 4. Apply the tasks with the `openspec-apply-change` skill, committing as described under [Commits during implementation](#commits-during-implementation).
 5. When all tasks are done, push and open a PR into `development`:
@@ -98,7 +105,9 @@ Archive only after the change's PR has been merged into `development`.
    ```bash
    git worktree remove worktrees/<change-name>
    git branch -d <change-name>
+   rm -rf worktrees/.shards/<change-name>-*   # test shard mirrors, if any
    ```
+   `git worktree remove` refuses a worktree with untracked files; the generated `game/*.sln`/`*.csproj` and `game/Library` are ignored, so they don't block it.
 
 ## Commits during implementation
 
