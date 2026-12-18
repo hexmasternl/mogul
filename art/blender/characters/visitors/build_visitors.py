@@ -208,7 +208,8 @@ def jacket(m, spec, lod):
     if lod == 0 and getattr(spec, "yoke", True):
         m.band(prof, 1.37, 1.445, ACCENT, spine_w, proud=0.004, thick=0.006)
     if one:  # belt in the trousers colour, so a one-piece keeps the jacket, trousers and headwear regions
-        m.band(prof, 1.00, 1.05, TROUSERS, spine_w, proud=0.004, thick=0.006)
+        b0, b1 = getattr(spec, "belt", (1.00, 1.05))   # staff workers: the tool belt 0.985-1.03 m (§8.8)
+        m.band(prof, b0, b1, TROUSERS, spine_w, proud=0.004, thick=0.006)
     hem = prof.rings[0][0]
     if lod == 0:
         m.panel(prof, hem + 0.01, 1.455, -1.8, 1.8, FIXED, spine_w, proud=0.003, thick=0.005, swatch="graphite",
@@ -739,4 +740,5 @@ def main():
     print("REPORT\n" + rep)
 
 
-main()
+if __name__ == "__main__":
+    main()

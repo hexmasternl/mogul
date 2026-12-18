@@ -178,4 +178,5 @@ def main():
     print("RENDERS", made)
 
 
-main()
+if __name__ == "__main__":
+    main()

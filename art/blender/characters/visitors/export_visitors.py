@@ -124,4 +124,5 @@ def main():
         print(f"EXPORTED {cid:28s} {os.path.relpath(path, v.mb.MODELS)}  {os.path.getsize(path) // 1024} KB")
 
 
-main()
+if __name__ == "__main__":
+    main()
