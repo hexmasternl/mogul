@@ -150,6 +150,12 @@ namespace Mogul.Presentation.Visitors
             EnsureCapacity(64);
         }
 
+        /// <summary>LOD0 switch distance in use (<see cref="Lod0Distance"/>; the crowd benchmark compares others).</summary>
+        public float Lod0Switch { get; set; } = Lod0Distance;
+
+        /// <summary>LOD1 switch distance in use (<see cref="Lod1Distance"/>).</summary>
+        public float Lod1Switch { get; set; } = Lod1Distance;
+
         /// <summary>The visitors to draw; nothing is drawn while it is null.</summary>
         public IVisitorRenderSource Source { get; set; }
 
@@ -299,7 +305,7 @@ namespace Mogul.Presentation.Visitors
             _cull.SetBuffer(_kernel, ArgsId, _args);
             _cull.SetVectorArray(FrustumPlanesId, _planeVectors);
             _cull.SetVector(CameraPositionId, camera.transform.position);
-            _cull.SetVector(LodDistancesId, new Vector4(Lod0Distance, Lod1Distance, CardDistance));
+            _cull.SetVector(LodDistancesId, new Vector4(Lod0Switch, Lod1Switch, CardDistance));
             _cull.SetInt(CardListId, CardList);
             _cull.SetInt(CountId, _count);
             _cull.SetInt(CapacityId, _capacity);
@@ -325,7 +331,9 @@ namespace Mogul.Presentation.Visitors
                 {
                     matProps = block,
                     worldBounds = bounds,
-                    shadowCastingMode = ShadowCastingMode.On,
+                    // LOD2 and card visitors (beyond 120 m) cast no shadow: subpixel in the far cascades, and an indirect
+                    // draw cannot be culled per cascade, so it would be drawn into every one (game-art-detail-visitors 5.4).
+                    shadowCastingMode = l == CardList || l % Lods == Lods - 1 ? ShadowCastingMode.Off : ShadowCastingMode.On,
                     receiveShadows = true,
                 };
                 Graphics.RenderMeshIndirect(rp, _listMeshes[l], _args, 1, l);
