@@ -128,6 +128,10 @@ namespace Mogul.Tests
             Daylight.Sun = sun;
             Nights = sunObject.AddComponent<NightLightPresenter>();
             Nights.Daylight = Daylight;
+#if UNITY_EDITOR
+            // The game's settings, with the interior sheet (game-art-detail-night-look 5.3).
+            Nights.Settings = UnityEditor.AssetDatabase.LoadAssetAtPath<NightLightSettings>(NightLightSettings.AssetPath);
+#endif
 
             for (var i = 0; i < Count; i++)
             {

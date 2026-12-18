@@ -18,6 +18,8 @@ namespace Mogul.Tests
     /// presenters at 12:00, 17:30 on 21 December, 20:30 on 1 November and 01:00. Counts real-time lights, draw calls
     /// and warm light per time, writes the numbers to Builds/TestResults/night-lights-village.txt and the pictures to
     /// Builds/Review/night-lights/ for a human look. Needs a graphics device: inconclusive under -nographics.
+    /// game-art-detail-night-look 5.3: the apartments are converted (interior cells, warmth, entrance lanterns, light
+    /// pools) and the GPU-synced time at 20:30 is compared lit against forced off.
     /// </summary>
     public sealed class NightLightVillageTests
     {
@@ -75,7 +77,12 @@ namespace Mogul.Tests
             _bench.Nights.Override = NightLightOverride.Off;
             yield return _bench.Measure("2026-11-01-20-30-lights-off", Seconds(2026, 11, 1, 20, 30), savePicture: false);
             _bench.Nights.Override = NightLightOverride.Auto;
-            _bench.WriteReport("Night lights: 200 lit apartments (game-play-building-night-lights 5.2)", TriangleLines(designs));
+            var lit = _bench["2026-11-01-20-30"];
+            var off = _bench["2026-11-01-20-30-lights-off"];
+            var gpu = $"gpu-synced ms at 20:30: lit {lit.GpuMs:0.00}, lights off {off.GpuMs:0.00} (night look {lit.GpuMs - off.GpuMs:+0.00;-0.00})";
+            Debug.Log($"[NightLights] {gpu}");
+            _bench.WriteReport("Night lights: 200 lit converted apartments (game-play-building-night-lights 5.2, game-art-detail-night-look 5.3)",
+                TriangleLines(designs).Append(gpu).ToArray());
 
             var noon = _bench["12-00"];
             foreach (var r in _bench.Samples)
