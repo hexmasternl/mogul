@@ -9,7 +9,7 @@
 
 - [x] 2.1 Walls, plinth, corner boards and floor bands with real openings and reveals for every design, plinth per type (design §2). Verify: report shows walls within each footprint and level heights 3.0 m; close render of each Medium design.
 - [x] 2.2 Windows (glass 11 cm in, frame, mullion, transom, trim, head board, sill), shutters per type, doors with frame and panels, entrance step, lantern, house number or name board; glazing keeps the tag the night-light baker reads. Verify: close render of the entrances; in Unity `NightLightMaskBaker` finds the windows of all 9 prefabs.
-- [ ] 2.3 Roofs at the type's pitch: shingles, soffit, fascia and barge boards, rafter ends, ridge cap, steel gutters and downpipes, chimney with cap (stone chimney on chalets). Verify: report overhang reach ≤ 1.2 m past the footprint without snow.
+- [x] 2.3 Roofs at the type's pitch: shingles, soffit, fascia and barge boards, rafter ends, ridge cap, steel gutters and downpipes, chimney with cap (stone chimney on chalets). Verify: report overhang reach ≤ 1.2 m past the footprint without snow.
 
 ## 3. Each type's own character
 
