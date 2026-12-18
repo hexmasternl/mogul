@@ -48,11 +48,16 @@ def thin(rings, lod):
 
 
 class Spec:
-    """One figure: outfit style, headwear, hair, build (girth factor), cap peak backwards."""
+    """One figure (look-and-feel §8.8): outfit style, headwear, hair, build (girth factor), cap peak backwards, and
+    the design extras quilted down, eyewear and backpack."""
 
-    def __init__(self, sex, style="TwoPiece", headwear=None, hair="short", build=1.0, beard=False, cap_back=False):
+    def __init__(self, sex, style="TwoPiece", headwear=None, hair="short", build=1.0, beard=False, cap_back=False,
+                 quilted=False, eyewear=None, backpack=False):
         self.sex, self.style, self.headwear, self.hair = sex, style, headwear, hair
         self.build, self.beard, self.cap_back = build, beard, cap_back
+        self.quilted, self.backpack = quilted and style == "TwoPiece", backpack
+        # Every helmet carries goggles (look-and-feel §8.8).
+        self.eyewear = "goggles" if headwear == "Helmet" else eyewear
 
 
 def figure(m, spec, lod):
@@ -183,28 +188,32 @@ def headwear(m, spec, lod, nb, hw):
 
 
 # The 20 catalogue characters (VisitorCharacterCatalogue.cs, same order): (sex, sport, number, style, headwear) from
-# the catalogue, plus hair, build (girth) and extras chosen here so each sex's ten read apart in shape.
+# the catalogue, plus the design record of look-and-feel §8.8: hair, build (girth), beard, cap_back, and the extras
+# `quilted` (a TwoPiece variant: quilted down; the saved outfit style stays TwoPiece), `eyewear` (None, "sunglasses"
+# or "goggles"; every helmet carries goggles anyway) and `backpack`.
 CHARACTERS = [
     ("Female", "Ski", 1, "TwoPiece", "Helmet", dict(hair="ponytail", build=1.0)),
-    ("Female", "Ski", 2, "TwoPiece", "Beanie", dict(hair="long", build=0.94)),
+    ("Female", "Ski", 2, "TwoPiece", "Beanie", dict(hair="long", build=0.94, quilted=True, eyewear="sunglasses")),
     ("Female", "Ski", 3, "OnePiece", "Helmet", dict(hair="bob", build=0.96)),
-    ("Female", "Ski", 4, "OnePiece", "Beanie", dict(hair="ponytail", build=1.04)),
-    ("Female", "Ski", 5, "TwoPiece", "Cap", dict(hair="long", build=1.06)),
-    ("Female", "Ski", 6, "TwoPiece", "Hood", dict(hair="bob", build=1.0)),
+    ("Female", "Ski", 4, "OnePiece", "Beanie", dict(hair="ponytail", build=1.04, eyewear="goggles")),
+    ("Female", "Ski", 5, "TwoPiece", "Cap", dict(hair="long", build=1.06, eyewear="sunglasses", backpack=True)),
+    ("Female", "Ski", 6, "TwoPiece", "Hood", dict(hair="bob", build=1.0, quilted=True, eyewear="sunglasses")),
     ("Female", "Ski", 7, "OnePiece", "Hood", dict(hair="long", build=0.92)),
-    ("Female", "Snowboard", 1, "Baggy", "Beanie", dict(hair="long", build=1.0)),
-    ("Female", "Snowboard", 2, "Baggy", "Hood", dict(hair="bob", build=1.06)),
+    ("Female", "Snowboard", 1, "Baggy", "Beanie", dict(hair="long", build=1.0, eyewear="goggles")),
+    ("Female", "Snowboard", 2, "Baggy", "Hood", dict(hair="bob", build=1.06, eyewear="sunglasses", backpack=True)),
     ("Female", "Snowboard", 3, "Baggy", "Helmet", dict(hair="ponytail", build=0.96)),
-    ("Male", "Ski", 1, "TwoPiece", "Helmet", dict(hair="short", build=1.0)),
-    ("Male", "Ski", 2, "TwoPiece", "Beanie", dict(hair="short", build=1.08, beard=True)),
-    ("Male", "Ski", 3, "TwoPiece", "Cap", dict(hair="short", build=0.94)),
-    ("Male", "Ski", 4, "TwoPiece", "Hood", dict(hair="short", build=1.04, beard=True)),
+    ("Male", "Ski", 1, "TwoPiece", "Helmet", dict(hair="short", build=1.0, backpack=True)),
+    ("Male", "Ski", 2, "TwoPiece", "Beanie", dict(hair="short", build=1.08, beard=True, quilted=True,
+                                                  eyewear="sunglasses")),
+    ("Male", "Ski", 3, "TwoPiece", "Cap", dict(hair="short", build=0.94, eyewear="sunglasses")),
+    ("Male", "Ski", 4, "TwoPiece", "Hood", dict(hair="short", build=1.04, beard=True, quilted=True)),
     ("Male", "Ski", 5, "OnePiece", "Helmet", dict(hair="short", build=0.94)),
-    ("Male", "Ski", 6, "OnePiece", "Beanie", dict(hair="shaggy", build=1.0)),
-    ("Male", "Ski", 7, "Baggy", "Helmet", dict(hair="short", build=1.1)),
-    ("Male", "Snowboard", 1, "Baggy", "Beanie", dict(hair="shaggy", build=0.96)),
-    ("Male", "Snowboard", 2, "Baggy", "Cap", dict(hair="short", build=1.0, beard=True, cap_back=True)),
-    ("Male", "Snowboard", 3, "Baggy", "Hood", dict(hair="shaggy", build=0.94)),
+    ("Male", "Ski", 6, "OnePiece", "Beanie", dict(hair="shaggy", build=1.0, eyewear="goggles")),
+    ("Male", "Ski", 7, "Baggy", "Helmet", dict(hair="short", build=1.1, backpack=True)),
+    ("Male", "Snowboard", 1, "Baggy", "Beanie", dict(hair="shaggy", build=0.96, eyewear="goggles")),
+    ("Male", "Snowboard", 2, "Baggy", "Cap", dict(hair="short", build=1.0, beard=True, cap_back=True,
+                                                  eyewear="sunglasses")),
+    ("Male", "Snowboard", 3, "Baggy", "Hood", dict(hair="shaggy", build=0.94, eyewear="goggles", backpack=True)),
 ]
 LODS = (0, 1, 2)
 

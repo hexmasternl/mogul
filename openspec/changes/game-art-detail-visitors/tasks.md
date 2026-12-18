@@ -1,6 +1,6 @@
 ## 1. Catalogue and kit
 
-- [ ] 1.1 Extend `CHARACTERS` in `art/blender/characters/visitors/build_visitors.py` with the §8.8 design record per id (`quilted`, `eyewear`, `backpack`; keep `hair`, `beard`, `cap_back`, `build`), matching the catalogue table in the spec delta
+- [x] 1.1 Extend `CHARACTERS` in `art/blender/characters/visitors/build_visitors.py` with the §8.8 design record per id (`quilted`, `eyewear`, `backpack`; keep `hair`, `beard`, `cap_back`, `build`), matching the catalogue table in the spec delta
 - [ ] 1.2 Extend `visitor_kit.py` with the parts the recipe needs: elliptical rings with an offset centre, quilted resampling (every 7 cm, alternate rings proud), bands that reuse a tube's own vertex angles, lofts for boots, skis and boards, smooth normals for fabric and split flat normals for fixed parts and equipment
 - [ ] 1.3 Write a gloss value per vertex into vertex colour B (fabric, skin, hair 0; boots and plastics about 0.5; helmet shells, lenses and ski and board tops 1) next to the region in R and the fixed swatch in G
 
