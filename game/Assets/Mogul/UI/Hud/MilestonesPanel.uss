@@ -1,5 +1,9 @@
-/* Milestones panel (game-play-milestones design §6; milestones-panel spec). Tokens only; rows and buttons are at least
-   44 × 44 hit targets: 48, not 44, because layout snaps to physical pixels at the panel scale and can shave a fraction off. */
+/* Milestones panel (game-play-milestones design §6; milestones-panel spec; game-ui-details-panel-design §5). Tokens
+   only. It keeps its left anchoring and full height but has the details panel's look: DetailsPanel.uss is loaded with
+   this sheet, so rows use its compact fact rows (details-panel__row: text only, space-1 apart, no hit target), section
+   headers (h3 + details-panel__section, space-4 between groups) and control classes. Only controls are hit targets:
+   the close and Claim buttons are at least 44 × 44, 48 rather than 44 because layout snaps to physical pixels at the
+   panel scale and can shave a fraction off. */
 
 .milestones {
     position: absolute;
@@ -26,93 +30,73 @@
     flex-shrink: 1;
 }
 
-.milestones__close {
-    width: 48px;
-    min-width: 48px;
-    height: 48px;
-    min-height: 48px;
-    margin: 0;
-    padding: 0;
-    font-size: 18px;
-    -unity-text-align: middle-center;
-}
-
 .milestones__body {
     flex-grow: 1;
     flex-shrink: 1;
 }
 
-.milestones__heading {
-    margin: var(--space-3) 0 var(--space-1) 0;
-    padding: 0;
-    color: var(--color-heading);
+/* The first section header sits at the top of the body: no group gap above it. */
+.details-panel__section.milestones__heading--first {
+    margin-top: 0;
 }
 
-.milestones__group {
-    margin-bottom: var(--space-2);
-}
-
+/* An empty group's note: body text in ink-muted, as compact as a fact row. */
 .milestones__empty {
-    margin: 0;
-    padding: var(--space-2) 0;
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
     color: var(--color-ink-muted);
     white-space: normal;
 }
 
+/* One milestone: a title row, a detail row and (active only) a progress bar; details-panel__item puts space-2 below. */
 .milestones__row {
-    min-height: 48px;
-    padding: var(--space-2) 0;
-    border-bottom-width: 1px;
-    border-color: var(--color-line);
-    justify-content: center;
-}
-
-.milestones__row-top {
-    flex-direction: row;
-    align-items: center;
-}
-
-.milestones__row-text {
-    flex-grow: 1;
-    flex-shrink: 1;
+    flex-direction: column;
 }
 
 .milestones__row-title {
     margin: 0;
     padding: 0;
-    -unity-font-style: bold;
+    flex-grow: 1;
+    flex-shrink: 1;
     white-space: normal;
 }
 
+/* The detail ("412 / 1,000 · Tl 250,000", "Reward: …", "After: …"): the `label` style in ink-muted, wrapping. */
 .milestones__row-detail {
     margin: 0;
     padding: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
     color: var(--color-ink-muted);
     white-space: normal;
 }
 
+/* A small bar (design system "Details panel" tokens): sky track, brand fill, pill corners, the value as text above. */
 .milestones__bar {
-    height: 10px;
-    margin: var(--space-1) 0 0 0;
-    border-radius: 5px;
-    background-color: var(--color-surface-300);
+    height: 8px;
+    margin: 0 0 var(--space-1) 0;
+    border-radius: 4px; /* half the bar height: a 999px radius turns into an ellipse */
+    background-color: var(--color-sky);
     overflow: hidden;
 }
 
 .milestones__bar-fill {
     height: 100%;
+    border-radius: 4px; /* half the bar height: a 999px radius turns into an ellipse */
     background-color: var(--color-brand);
 }
 
-.milestones__claim {
+/* Claim: a control (details-panel__control gives the 48 px minimum); its row is a control row. */
+.details-panel__control.milestones__claim {
     min-width: 96px;
-    min-height: 48px;
     margin: 0 0 0 var(--space-2);
 }
 
+/* "Claimed 3 Nov": a timestamp, so `caption` in ink-muted, right-aligned. */
 .milestones__claimed {
     margin: 0 0 0 var(--space-2);
     padding: 0;
+    flex-shrink: 0;
     color: var(--color-ink-muted);
     -unity-text-align: middle-right;
 }

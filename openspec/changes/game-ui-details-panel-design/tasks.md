@@ -23,7 +23,8 @@
 
 - [x] 4.1 Apply the compact rows to `StaffPanel` and `LiftPassesPanel`, keeping 44px on every button, field and stepper (design §5). Verify with their PlayMode tests and a hit-target check.
   - Notes: both keep their own anchoring (the design system's table now says so). Their rows use `details-panel__row` / `details-panel__control-row`, steppers and buttons `details-panel__control`. `LiftPassesPanelTests.AtTheLargestScale_…(1440)` fails, but identically on `development` (pre-existing).
-- [ ] 4.2 Apply the compact rows and type to `MilestonesPanel` while keeping its anchoring and 44px Claim buttons. Verify the milestones PlayMode tests, updated for "every control" instead of "every row", pass.
+- [x] 4.2 Apply the compact rows and type to `MilestonesPanel` while keeping its anchoring and 44px Claim buttons. Verify the milestones PlayMode tests, updated for "every control" instead of "every row", pass.
+  - Notes: rows are a compact title row (Claim or the claimed date on the right) and a detail row in the `label` style; separators between milestones dropped in favour of `space-2`. Close button shares `details-panel__close`.
 
 ## 5. Verification
 
