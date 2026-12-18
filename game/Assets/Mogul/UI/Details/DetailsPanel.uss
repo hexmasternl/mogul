@@ -8,21 +8,23 @@
     bottom: 0;
 }
 
+/* Position, width and max-height come from DetailsPanel.Layout(): top-anchored under the HUD, as tall as its content
+   up to the free space above the bottom bar (game-ui-details-panel-design §2). */
 .details-panel {
     position: absolute;
     right: var(--space-6);
-    top: 96px;
-    bottom: 120px;
     width: 340px;
     max-width: 100%;
 }
 
 .details-panel__panel {
-    flex-grow: 1;
+    flex-grow: 0;
     flex-shrink: 1;
+    min-height: 0;
 }
 
 .details-panel__header {
+    flex-shrink: 0;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -36,65 +38,121 @@
     white-space: nowrap;
 }
 
+/* Close button (design system "Details panel" anatomy): transparent on the dusk title bar, a snow glyph at icon size,
+   the 3px brand focus ring of every button. 48, not 44: at small UI scales layout snaps to physical pixels and shaved a
+   44 px button to 42.9 (task 3.1). Staff and Milestones use this class on their close buttons too. */
 .details-panel__close {
-    width: var(--size-hit-target);
-    min-width: var(--size-hit-target);
-    height: var(--size-hit-target);
-    min-height: var(--size-hit-target);
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
     margin: 0;
     padding: 0;
-    font-size: 18px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--color-snow);
+    font-size: var(--size-icon);
     -unity-text-align: middle-center;
 }
 
-.details-panel__body {
-    flex-grow: 1;
-    flex-shrink: 1;
+.details-panel__close:hover,
+.details-panel__close:active {
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--color-gold);
 }
 
+.details-panel__close:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+/* Only the body scrolls once the panel reaches its maximum height. */
+.details-panel__body {
+    flex-grow: 0;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+/* A read-only fact (design system "Details panel"): text, not a control, so no hit target; space-1 between rows. */
 .details-panel__row {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: var(--size-hit-target);
     margin-bottom: var(--space-1);
 }
 
+/* A row that holds a control (stepper, switch, swatches, buttons) keeps the 44 px hit target. */
+.details-panel__control-row {
+    min-height: var(--size-hit-target);
+}
+
+/* A control inside a panel (step, switch, row button): at least the 44 px hit target. 48, not 44, because layout snaps
+   to physical pixels at the panel scale and can shave a fraction off (as in the Milestones panel); this replaces the
+   inline 48 px heights the contents used to set. */
+.details-panel__control {
+    min-width: 48px;
+    min-height: 48px;
+}
+
+/* A name or figure that reads stronger than body text: Barlow 600, like the values. */
+.details-panel__strong {
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset");
+}
+
+/* One item of a list block (an upgrade, a replacement lift, a mechanic): space-2 below. */
+.details-panel__item {
+    margin-bottom: var(--space-2);
+}
+
+/* A group (facts, a block, the action row): space-4 above. */
+.details-panel__group {
+    margin-top: var(--space-4);
+}
+
+/* A small icon or mark before a text in a row: space-1 to the text. */
+.details-panel__icon {
+    margin-right: var(--space-1);
+}
+
+/* Keys: the `label` style (14/20) in ink-muted. */
 .details-panel__key {
-    margin: 0;
+    margin: 0 var(--space-4) 0 0;
     padding: 0;
+    flex-shrink: 0;
     color: var(--color-ink-muted);
 }
 
+/* Values: Barlow 600 16/24, right-aligned (Barlow's default digits are tabular). */
 .details-panel__value {
     margin: 0;
     padding: 0;
-    -unity-font-style: bold;
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset");
     -unity-text-align: middle-right;
     flex-shrink: 1;
     white-space: normal;
 }
 
 .details-panel__button {
-    min-height: var(--size-hit-target);
-    min-width: var(--size-hit-target);
+    min-height: 48px;
+    min-width: 48px;
     margin: 0 0 0 var(--space-2);
     padding: 0 var(--space-4);
 }
 
 .details-panel__wide-button {
-    min-height: var(--size-hit-target);
+    min-height: 48px;
     margin: var(--space-2) 0 0 0;
 }
 
+/* Section headers: `h3` in heading, space-4 above (the gap between groups). */
 .details-panel__section {
     margin: var(--space-4) 0 var(--space-1) 0;
     padding: 0;
-    -unity-font-style: bold;
 }
 
 .details-confirm {
     display: none;
+    flex-shrink: 0;
     padding: var(--space-4);
     border-top-width: 1px;
     border-color: var(--color-line);
@@ -118,13 +176,13 @@
 
 .details-panel__step {
     padding: 0;
-    -unity-font-style: bold;
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset");
 }
 
 .details-panel__stepper-value {
     margin: 0 0 0 var(--space-2);
     padding: 0;
-    -unity-font-style: bold;
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset");
 }
 
 .details-panel__option-text {
@@ -137,12 +195,13 @@
 }
 
 .details-panel__switch--on {
-    -unity-font-style: bold;
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset");
 }
 
 .details-panel__swatch {
-    min-width: var(--size-hit-target);
-    min-height: var(--size-hit-target);
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0 var(--space-1) var(--space-1) 0;
     padding: 2px;
     border-width: 2px;
     border-color: var(--color-line);
@@ -150,4 +209,41 @@
 
 .details-panel__swatch--current {
     border-color: var(--color-ink);
+}
+
+/* Confirm strip: the primary action last, in brand. A brand focus ring would vanish on the fill, so focus shows ink. */
+.details-confirm__ok,
+.details-confirm__ok:hover,
+.details-confirm__ok:active {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-on-brand);
+}
+
+.details-confirm__ok:focus {
+    border-color: var(--color-ink);
+}
+
+/* A small bar (design system "Details panel" tokens): sky track, brand fill, half-height corners (a 999px radius
+   turns into an ellipse in UI Toolkit). The value is always shown as text too. */
+.details-panel__bar {
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--color-sky);
+    overflow: hidden;
+}
+
+.details-panel__bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--color-brand);
+}
+
+/* The check mark on a cabin colour chip: ink on light paint, snow on dark paint. */
+.details-panel__swatch-check--on-light {
+    color: var(--color-ink);
+}
+
+.details-panel__swatch-check--on-dark {
+    color: var(--color-snow);
 }

@@ -5,7 +5,19 @@ namespace Mogul.UI.Details
     /// <summary>Small builders for the key–value rows, section labels and buttons the details contents share.</summary>
     public static class DetailsRows
     {
+        /// <summary>A read-only fact row: compact, text only, no hit target (design system "Details panel").</summary>
         public const string RowClass = "details-panel__row";
+
+        /// <summary>Added to a row that holds a control, so the row keeps the 44 px hit target.</summary>
+        public const string ControlRowClass = "details-panel__control-row";
+
+        /// <summary>A row for controls (stepper, switch, swatches, buttons): the row classes plus the 44 px minimum.</summary>
+        public static VisualElement ControlRow(VisualElement row)
+        {
+            row.AddToClassList(RowClass);
+            row.AddToClassList(ControlRowClass);
+            return row;
+        }
 
         /// <summary>A row "key ... value"; returns the value label.</summary>
         public static Label Row(VisualElement parent, string key, string name = null)
@@ -13,7 +25,7 @@ namespace Mogul.UI.Details
             var row = new VisualElement { pickingMode = PickingMode.Ignore };
             row.AddToClassList(RowClass);
             var k = new Label(key) { pickingMode = PickingMode.Ignore };
-            k.AddToClassList("body");
+            k.AddToClassList("label");
             k.AddToClassList("details-panel__key");
             var v = new Label { name = name, pickingMode = PickingMode.Ignore };
             v.AddToClassList("body");
@@ -38,7 +50,7 @@ namespace Mogul.UI.Details
             row.style.justifyContent = Justify.FlexStart;
             var icon = new Label(SummitIcon) { name = name + "-icon", pickingMode = PickingMode.Ignore };
             icon.AddToClassList("body");
-            icon.style.marginRight = 6;
+            icon.AddToClassList("details-panel__icon");
             var label = new Label(text) { name = name, pickingMode = PickingMode.Ignore };
             label.AddToClassList("body");
             label.AddToClassList("details-panel__value");
@@ -56,7 +68,7 @@ namespace Mogul.UI.Details
         public static Label Section(VisualElement parent, string text)
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
-            label.AddToClassList("body");
+            label.AddToClassList("h3");
             label.AddToClassList("details-panel__section");
             parent.Add(label);
             return label;

@@ -268,11 +268,25 @@ namespace Mogul.UI.Details
                 right = Mathf.Min(right, strip.worldBound.xMin - Gap);
             }
 
-            var width = Mathf.Min(MaxWidth, right - area.xMin - 24f);
-            Frame.style.top = top - area.yMin;
-            Frame.style.bottom = area.yMax - bottom;
-            Frame.style.right = area.xMax - right;
-            Frame.style.width = Mathf.Max(0f, width);
+            // The panel takes its height from its content up to the free space (game-ui-details-panel-design §2): only
+            // the top is anchored, so the close button never moves when a block appears, and the body scrolls past the
+            // maximum. Each value is assigned only when it changes, since this runs on every geometry change.
+            var width = Mathf.Max(0f, Mathf.Min(MaxWidth, right - area.xMin - 24f));
+            SetIfChanged(Frame.style.top, top - area.yMin, v => Frame.style.top = v);
+            SetIfChanged(Frame.style.right, area.xMax - right, v => Frame.style.right = v);
+            SetIfChanged(Frame.style.width, width, v => Frame.style.width = v);
+            SetIfChanged(Frame.style.maxHeight, Mathf.Max(0f, bottom - top), v => Frame.style.maxHeight = v);
+        }
+
+        /// <summary>The panel's maximum height now: the free space between the top HUD row and the bottom bar.</summary>
+        public float MaxHeight => Frame.style.maxHeight.keyword == StyleKeyword.Undefined ? Frame.style.maxHeight.value.value : float.NaN;
+
+        private static void SetIfChanged(StyleLength current, float value, System.Action<float> set)
+        {
+            if (current.keyword != StyleKeyword.Undefined || !Mathf.Approximately(current.value.value, value))
+            {
+                set(value);
+            }
         }
 
         private float Bottom(string name)
