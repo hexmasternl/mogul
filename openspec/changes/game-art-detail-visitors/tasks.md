@@ -27,8 +27,8 @@
 ## 5. Game
 
 - [x] 5.1 Re-export the visitor and gear FBX files under the same names and re-bake the bone texture
-- [ ] 5.2 `Mogul/Visitor` reads the gloss value from vertex colour B as smoothness for the main-light specular; still one material
-- [ ] 5.3 Add the card level: a shared two-triangle mesh in `VisitorCharacterSet`, a fourth list in `VisitorCull.compute` beyond the card distance (start at 600 m), billboarded in the vertex shader in the jacket colour, scaled by height
+- [x] 5.2 `Mogul/Visitor` reads the gloss value from vertex colour B as smoothness for the main-light specular; still one material
+- [x] 5.3 Add the card level: a shared two-triangle mesh in `VisitorCharacterSet`, a fourth list in `VisitorCull.compute` beyond the card distance (start at 600 m), billboarded in the vertex shader in the jacket colour, scaled by height
 - [ ] 5.4 Measure 3,000 visitors in view on the Medium tier; set LOD0 to 60 m if the 1.5 ms CPU / 1.5 ms GPU budget holds, otherwise keep 40 m; record the numbers
 - [x] 5.5 Re-run the lift fit renders (T-bar, button, chair) and fix any clipping with seat or pose offsets
 - [ ] 5.6 Update the tests that count visitor LODs, materials or triangles for the new levels and budgets

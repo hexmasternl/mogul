@@ -3,7 +3,12 @@
 // holds indices into _VisitorInstances. Skinning reads the baked bone texture (VisitorSkinning.hlsl) with
 // _VisitorInfluences weights (4 / 2 / 1 for LOD0 / 1 / 2). The albedo is a MogulPalette.png swatch picked by the
 // vertex's colour region (COLOR.r * 255, 0-6 from the instance's indices, 7 = fixed swatch in COLOR.g * 255).
-// Lit like Mogul/SnowLit without snow: main light with shadows, additional lights, SH ambient and fog.
+// Lit like Mogul/SnowLit without snow: main light with shadows, additional lights, SH ambient and fog. COLOR.b is the
+// vertex's gloss (game-art-detail-visitors D3: 0 fabric, skin and hair; 0.5 boots and plastics; 1 helmet shells,
+// lenses, ski and board tops), used as smoothness for a Blinn-Phong highlight of the main light.
+// The card level (D5, _VisitorCard = 1 on its list) is a shared quad, x across and y up in [-0.5, 0.5] x [0, 1],
+// billboarded about the vertical towards the camera, VisitorCardWidth x VisitorCardHeight times the height scale, in
+// the jacket colour (its vertex colour is region 0) and without skinning.
 Shader "Mogul/Visitor"
 {
     Properties
@@ -32,6 +37,10 @@ Shader "Mogul/Visitor"
         StructuredBuffer<uint> _VisitorVisible;
         uint _VisitorListOffset;
         uint _VisitorInfluences;
+        uint _VisitorCard;
+
+        static const float VisitorCardWidth = 0.46;
+        static const float VisitorCardHeight = 1.74;
 
         struct Attributes
         {
@@ -51,6 +60,16 @@ Shader "Mogul/Visitor"
         void SkinToWorld(Attributes input, out VisitorInstance inst, out float3 positionWS, out float3 normalWS)
         {
             inst = LoadVisitor(input.instanceID);
+            if (_VisitorCard != 0u)
+            {
+                float3 right = UNITY_MATRIX_V[0].xyz;
+                right = normalize(float3(right.x, 0.0, right.z) + float3(1e-5, 0.0, 0.0));
+                positionWS = inst.position + right * (input.positionOS.x * VisitorCardWidth * inst.scale)
+                    + float3(0.0, input.positionOS.y * VisitorCardHeight * inst.scale, 0.0);
+                normalWS = float3(0.0, 1.0, 0.0);
+                return;
+            }
+
             float3 p;
             float3 n;
             VisitorSkin(inst, input.positionOS, input.normalOS, input.indices, input.weights, max(_VisitorInfluences, 1u), p, n);
@@ -82,6 +101,7 @@ Shader "Mogul/Visitor"
                 float3 normalWS : TEXCOORD1;
                 float2 paletteUV : TEXCOORD2;
                 float fog : TEXCOORD3;
+                float gloss : TEXCOORD4;
             };
 
             Varyings Vertex(Attributes input)
@@ -100,6 +120,7 @@ Shader "Mogul/Visitor"
                 output.normalWS = normalWS;
                 output.paletteUV = VisitorSwatchUV(swatch);
                 output.fog = ComputeFogFactor(output.positionCS.z);
+                output.gloss = input.color.b;
                 return output;
             }
 
@@ -123,7 +144,14 @@ Shader "Mogul/Visitor"
                     lighting += light.color * (light.distanceAttenuation * saturate(dot(normalWS, light.direction)));
                 }
             #endif
-                half3 colour = MixFog(albedo * lighting, input.fog);
+                // Gloss: a Blinn-Phong highlight of the main light, sharper and stronger with the vertex's gloss.
+                half gloss = saturate(input.gloss);
+                float3 viewWS = normalize(GetWorldSpaceViewDir(input.positionWS));
+                float3 halfWS = normalize(mainLight.direction + viewWS);
+                half specular = gloss * 0.45 * pow(saturate(dot(normalWS, halfWS)), lerp(12.0, 90.0, gloss))
+                    * saturate(dot(normalWS, mainLight.direction) * 4.0);
+                half3 highlight = mainLight.color * (mainLight.distanceAttenuation * mainLight.shadowAttenuation * specular);
+                half3 colour = MixFog(albedo * lighting + highlight, input.fog);
                 return half4(colour, 1.0);
             }
             ENDHLSL
