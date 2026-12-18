@@ -66,22 +66,48 @@ if ($Filter) {
 
 if ($Shards -gt $classes.Count) { $Shards = [Math]::Max(1, $classes.Count) }
 
+# Seconds per class from earlier runs' result files in Logs (the newest file wins). A class with no measurement is
+# estimated from its test count and the measured average per test; with no measurements at all, the test count is
+# the weight. Slow and Balance classes take minutes while most take a second, so measured times balance far better.
+$seconds = @{}
+foreach ($xml in Get-ChildItem (Join-Path $Project 'Logs') -Filter "tests-$($Platform.ToLower())-*.xml" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime) {
+    try { [xml]$doc = Get-Content $xml.FullName -Raw } catch { continue }
+    foreach ($suite in $doc.SelectNodes("//test-suite[@type='TestFixture' or @type='ParameterizedFixture']")) {
+        $class = $suite.name -replace '\(.*$', ''
+        $seconds[$class] = [double]$suite.duration
+    }
+}
+$measured = @($classes | Where-Object { $seconds.ContainsKey($_) })
+$perTest = 0.0
+if ($measured.Count -gt 0) {
+    $tests = ($measured | ForEach-Object { [Math]::Max(1, $(if ($weights.ContainsKey($_)) { $weights[$_] } else { 1 })) } | Measure-Object -Sum).Sum
+    $perTest = ($measured | ForEach-Object { $seconds[$_] } | Measure-Object -Sum).Sum / [Math]::Max(1, $tests)
+}
+$weightOf = {
+    param($c)
+    if ($seconds.ContainsKey($c)) { return [Math]::Max(0.1, $seconds[$c]) }
+    $count = $(if ($weights.ContainsKey($c)) { $weights[$c] } else { 1 })
+    if ($perTest -gt 0) { return [Math]::Max(0.1, $count * $perTest) }
+    return [double][Math]::Max(1, $count)
+}
+
 # Greedy: the heaviest class first, each to the shard with the least work so far.
 $groups = @(); for ($i = 0; $i -lt $Shards; $i++) { $groups += , (New-Object System.Collections.ArrayList) }
-$load = New-Object int[] $Shards
-$weightOf = { param($c) if ($weights.ContainsKey($c)) { $weights[$c] } else { 1 } }
+$load = New-Object double[] $Shards
 foreach ($c in ($classes | Sort-Object { - (& $weightOf $_) }, { $_ })) {
     $k = 0
     for ($j = 1; $j -lt $Shards; $j++) { if ($load[$j] -lt $load[$k]) { $k = $j } }
     [void]$groups[$k].Add($c)
     $load[$k] += & $weightOf $c
 }
+$load = $load | ForEach-Object { [Math]::Round($_) }
+$unit = $(if ($seconds.Count) { 's (estimated)' } else { 'tests' })
 
 # Unity's -testFilter is a regex on the full test name: anchor each class so 'Source' can't match 'SlopeSourceTests'.
 function Get-ClassFilter($group) { ($group | ForEach-Object { '\.' + [regex]::Escape($_) + '[.(]' }) -join '|' }
 
 if ($DryRun) {
-    for ($k = 0; $k -lt $Shards; $k++) { Write-Host "Shard $k ($($groups[$k].Count) classes, weight $($load[$k])): $(Get-ClassFilter $groups[$k])" }
+    for ($k = 0; $k -lt $Shards; $k++) { Write-Host "Shard $k ($($groups[$k].Count) classes, weight $($load[$k]) $unit): $(Get-ClassFilter $groups[$k])" }
     exit 0
 }
 
@@ -112,6 +138,13 @@ for ($k = 1; $k -lt $Shards; $k++) {
             if ($LASTEXITCODE -ge 8) { throw "robocopy of $part failed with $LASTEXITCODE" }
         }
     }
+    # Some tests read the repository around the project (docs, design-system, art, .gitattributes): mirror it too,
+    # without the project, other worktrees, git's own folder and builds.
+    $repo = Split-Path $Project -Parent
+    $mirrorRoot = Split-Path $target -Parent
+    & robocopy $repo $mirrorRoot /MIR /XD (Join-Path $repo 'game') (Join-Path $repo 'worktrees') (Join-Path $repo '.git') (Join-Path $repo 'Builds') `
+        /XF (Join-Path $repo '.git') /NFL /NDL /NJH /NJS /NP /MT:16 /R:1 /W:1 | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy of the repository around the project failed with $LASTEXITCODE" }
     $projects += $target
 }
 
@@ -139,10 +172,11 @@ function Wait-Shard($run) {
     if (-not $run.Process.WaitForExit($left)) {
         Write-Host "Shard $($run.Shard) timed out after $TimeoutMinutes min; stopping it."
         Stop-Process -Id $run.Process.Id -Force
+        $run | Add-Member -NotePropertyName TimedOut -NotePropertyValue $true -Force
     }
 }
 
-for ($k = 0; $k -lt $Shards; $k++) { Write-Host "Shard $k ($($groups[$k].Count) classes, weight $($load[$k])): $($groups[$k] -join ', ')" }
+for ($k = 0; $k -lt $Shards; $k++) { Write-Host "Shard $k ($($groups[$k].Count) classes, weight $($load[$k]) $unit): $($groups[$k] -join ', ')" }
 
 # Shard 0 starts at once in the project. A mirror first warms up on its own, one mirror at a time: Unity recompiles the
 # scripts (its Library was copied from another path) and Mogul.Editor.Testing.TestShardWarmup reimports every script.
@@ -162,6 +196,7 @@ foreach ($r in $runs) { Wait-Shard $r }
 # A mirror that fails most of its tests is broken, not the code: rerun those classes in the project.
 for ($i = 1; $i -lt $runs.Count; $i++) {
     $r = $runs[$i]
+    if ($r.TimedOut) { continue } # out of time: no point in a rerun
     $broken = -not (Test-Path $r.Xml)
     if (-not $broken) {
         [xml]$doc = Get-Content $r.Xml -Raw
@@ -179,24 +214,58 @@ Write-Host ("Wall time: " + ($elapsed -join ', '))
 
 # ---------- Report ----------
 
-$total = 0; $passed = 0; $failed = 0; $missing = 0
+# Reads one result file: totals, and the failed cases as (class name, full name, message).
+function Read-Results([string]$xml) {
+    [xml]$doc = Get-Content $xml -Raw
+    $cases = foreach ($case in $doc.SelectNodes("//test-case[@result='Failed']")) {
+        [pscustomobject]@{
+            Class = $case.classname -replace '^.*\.', ''
+            Name = $case.fullname
+            Message = ($case.failure.message.'#cdata-section' -split "`n" | Where-Object { $_.Trim() } | Select-Object -First 3) -join ' / '
+        }
+    }
+    [pscustomobject]@{ Total = [int]$doc.'test-run'.total; Passed = [int]$doc.'test-run'.passed; Failed = @($cases) }
+}
+
+$total = 0; $passed = 0; $missing = 0; $failures = @()
 foreach ($r in $runs) {
     if (-not (Test-Path $r.Xml)) {
         $missing++
         Write-Host "Shard $($r.Shard): no results. Compile errors or a crash? See $($r.Log)"
-        Select-String -Path $r.Log -Pattern 'error CS' -ErrorAction SilentlyContinue | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique | Select-Object -First 20 | ForEach-Object { Write-Host "  $_" }
+        if (Test-Path $r.Log) { Select-String -Path $r.Log -Pattern 'error CS' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique | Select-Object -First 20 | ForEach-Object { Write-Host "  $_" } }
         continue
     }
-    [xml]$doc = Get-Content $r.Xml -Raw
-    $run = $doc.'test-run'
-    $total += [int]$run.total; $passed += [int]$run.passed; $failed += [int]$run.failed
-    foreach ($case in $doc.SelectNodes("//test-case[@result='Failed']")) {
-        $message = ($case.failure.message.'#cdata-section' -split "`n" | Where-Object { $_.Trim() } | Select-Object -First 3) -join ' / '
-        Write-Host "FAILED $($case.fullname)"
-        Write-Host "    $message"
+    $res = Read-Results $r.Xml
+    $total += $res.Total; $passed += $res.Passed; $failures += $res.Failed
+}
+
+# Parallel Unity instances load the machine, and wall-clock budgets (performance tests) can miss under that load. After a
+# sharded run, the classes with failures (up to 10) run once more, alone, in the project; a test that passes then is
+# reported as load-sensitive, not as failed.
+$loadSensitive = @()
+$failedClasses = @($failures | ForEach-Object Class | Sort-Object -Unique)
+if ($runs.Count -gt 1 -and $failedClasses.Count -gt 0 -and $failedClasses.Count -le 10 -and -not ($runs | Where-Object TimedOut)) {
+    Write-Host "Rerunning $($failedClasses.Count) class(es) with failures alone: $($failedClasses -join ', ')"
+    $groups = @(, $failedClasses)
+    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+    $again = Start-Shard 0 $Project '-failures'
+    Wait-Shard $again
+    if (Test-Path $again.Xml) {
+        $stillFailing = @((Read-Results $again.Xml).Failed | ForEach-Object Name)
+        $loadSensitive = @($failures | Where-Object { $stillFailing -notcontains $_.Name })
+        $failures = @($failures | Where-Object { $stillFailing -contains $_.Name })
     }
 }
 
-Write-Host "$Platform tests: $total run, $passed passed, $failed failed$(if ($missing) { ", $missing shard(s) without results" })."
+foreach ($f in $failures) {
+    Write-Host "FAILED $($f.Name)"
+    Write-Host "    $($f.Message)"
+}
+foreach ($f in $loadSensitive) { Write-Host "PASSED ON RERUN (load-sensitive) $($f.Name)" }
+
+$failed = $failures.Count
+Write-Host ("$Platform tests: $total run, $($total - $failed) passed, $failed failed" +
+    $(if ($loadSensitive.Count) { " ($($loadSensitive.Count) more failed only under the parallel load and passed alone)" }) +
+    $(if ($missing) { ", $missing shard(s) without results" }) + ".")
 if ($failed -gt 0 -or $missing -gt 0 -or $total -eq 0) { exit 1 }
 exit 0

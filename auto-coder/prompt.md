@@ -138,7 +138,7 @@ into its prompt so that it prints its own `[autocoder]` lines while it works (`I
 4. **Final verification: one full test run.** Only when every issue has been handled (every issue is in
    `In review`, or reported `BLOCKED`) run the complete test suite, once, in one go:
    - all edit-mode tests, the `Slow`, `Balance` and `PlayTest` categories included
-     (`pwsh -NoProfile -File tools/unity/test.ps1 -Project "{{WORKTREE}}/game" -Platform EditMode`), and
+     (`pwsh -NoProfile -File tools/unity/test.ps1 -Project "{{WORKTREE}}/game" -Platform EditMode -Shards 4 -TimeoutMinutes 9`), and
    - all play-mode tests: the build-flow / integration tests and the smoke tests, split over parallel Unity
      instances (`pwsh -NoProfile -File tools/unity/test.ps1 -Project "{{WORKTREE}}/game" -Platform PlayMode -Shards 4 -TimeoutMinutes 9`).
 
