@@ -15,9 +15,9 @@
 
 ## 3. Gear
 
-- [ ] 3.1 Skis with sidecut, raised tip and tail, toe and heel pieces on a plate, at LOD0/1/2 on the existing gear bones
-- [ ] 3.2 Poles with tapering shaft, grip and basket
-- [ ] 3.3 Snowboard with raised nose and tail, base plates, highbacks and straps
+- [x] 3.1 Skis with sidecut, raised tip and tail, toe and heel pieces on a plate, at LOD0/1/2 on the existing gear bones
+- [x] 3.2 Poles with tapering shaft, grip and basket
+- [x] 3.3 Snowboard with raised nose and tail, base plates, highbacks and straps
 
 ## 4. Budgets and report
 
