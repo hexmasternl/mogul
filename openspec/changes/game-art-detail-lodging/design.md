@@ -87,3 +87,9 @@ Budgets: 10,000 / 14,000 / 20,000 at LOD0 including the Heavy cap; LOD1 within 3
 
 - Should booked options (hot tub on any chalet, sauna) show on the model? Proposed as a later change.
 - A closer inspection zoom (look-and-feel §10) would show the LOD0 detail better; not part of this change.
+
+## Results
+
+- Triangles (report.txt, LOD0 with the Heavy cap and banks / LOD1): Chalet 9,902 / 1,444, 11,112 / 1,518, 16,004 / 2,456; Guesthouse 9,798 / 1,188, 13,978 / 1,864, 17,918 / 2,364; Hostel 8,916 / 1,928, 13,374 / 3,462, 19,614 / 5,622 (budgets 10,000 / 14,000 / 20,000; LOD1 9-28 % of LOD0). Roof reach past the footprint 0.83-0.87 m bare, 1.14-1.16 m with the Heavy cap.
+- Cuts applied (§5): lean windows (frame ring, sill, head trim) on the backs and sides of chalets and guesthouses and on every hostel window; icicles on half the eave length and a 1.5 m wall grid on all designs; carved boards 0.28 m apart (0.32 m on the Small chalet); no flower boxes under the eave windows of the 3-level guesthouses; hostel balconies on every 3rd (Small) or 4th bay and none over the canopy.
+- Frame time (task 5.3, `LodgingVillageBenchmarkTests`, Slow; 200 mixed lodging buildings, Light snow, Medium tier, 1280 × 720, RTX 1000 Ada laptop): GPU-synced 2.00 ms at 12:00, 1.55 ms at 21:00 (1.52 ms with the lights off), draw calls 1,179 / 447 / 447, set-pass 23 / 19 / 19, no lights added: within the 4 ms buildings budget, and the night look adds no draw calls.
