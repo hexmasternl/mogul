@@ -6,12 +6,12 @@
 
 ## 2. The figure (look-and-feel §8.8)
 
-- [ ] 2.1 Legs, pelvis and trousers per cut (two-piece, baggy with the hem over the boot, one-piece), women's hips
-- [ ] 2.2 Jacket per cut (two-piece, quilted down, one-piece, baggy) with flared hem, accent shoulder yoke, zip, hip pockets with accent flaps, stand-up collar and stowed hood roll
-- [ ] 2.3 Arms, mittens with gauntlet cuff and thumb, boots with sole, cuff and (ski) buckles
-- [ ] 2.4 Neck and head with jaw, nose and ears, eye hints only without eyewear; hair styles and beards
-- [ ] 2.5 Headwear: helmet with vents and goggles, beanie with turn-up and bobble, cap with peak (forward or backward), open hood; sunglasses and goggles without a helmet; backpack with straps
-- [ ] 2.6 LOD1 (fewer sides, every second ring, separate coloured parts kept) and LOD2 (today's figure, jacket, trousers and headwear regions kept)
+- [x] 2.1 Legs, pelvis and trousers per cut (two-piece, baggy with the hem over the boot, one-piece), women's hips
+- [x] 2.2 Jacket per cut (two-piece, quilted down, one-piece, baggy) with flared hem, accent shoulder yoke, zip, hip pockets with accent flaps, stand-up collar and stowed hood roll
+- [x] 2.3 Arms, mittens with gauntlet cuff and thumb, boots with sole, cuff and (ski) buckles
+- [x] 2.4 Neck and head with jaw, nose and ears, eye hints only without eyewear; hair styles and beards
+- [x] 2.5 Headwear: helmet with vents and goggles, beanie with turn-up and bobble, cap with peak (forward or backward), open hood; sunglasses and goggles without a helmet; backpack with straps
+- [x] 2.6 LOD1 (fewer sides, every second ring, separate coloured parts kept) and LOD2 (today's figure, jacket, trousers and headwear regions kept)
 
 ## 3. Gear
 
