@@ -22,7 +22,8 @@ Depends on #154 (`game-art-detail-visitors`): start once its figure kit, rig and
 
 ## 4. Mechanics
 
-- [ ] 4.1 Switch `MechanicPresenter` to the worker figure: *resting sitting* placed on the snowmobile seat while riding (measure the seat point from the snowmobile model and offset the anchor), *resting standing* facing the station while working, interpolation and pooling as today. Verify in a play-mode scene at the fastest speed and record a screenshot in the task notes.
+- [x] 4.1 Switch `MechanicPresenter` to the worker figure: *resting sitting* placed on the snowmobile seat while riding (measure the seat point from the snowmobile model and offset the anchor), *resting standing* facing the station while working, interpolation and pooling as today. Verify in a play-mode scene at the fastest speed and record a screenshot in the task notes.
+  - Verified by the play-mode check `StaffInGameCheckTests` (category Slow): a mechanic rides to a lift at the fastest speed, seated on the snowmobile in *resting sitting*, then stands in *resting standing* facing the station. Screenshot: `art/blender/characters/staff/review/game_mechanic_riding_40m.png` (riding) and `game_staff_check_40m.png` (working). Found and fixed on the way: the mechanics were drawn at their simulated altitude as world Y, 1,200 m above the slopes (the scene is shifted down by `MapAltitude.ValleyFloor`).
 - [ ] 4.2 Remove `MechanicFigure` and its materials; the project compiles and the mechanic play-mode tests still pass.
 
 ## 5. Checks

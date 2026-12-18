@@ -32,6 +32,9 @@ namespace Mogul.Tests
             return (mechanic, lift);
         }
 
+        /// <summary>A simulated position (altitude) in the scene (world Y below the valley floor).</summary>
+        private static float3 World(float3 p) => new float3(p.x, Mogul.Simulation.Terrain.MapAltitude.ToWorldY(p.y), p.z);
+
         private static MechanicPresenter NewPresenter() => new GameObject("Test mechanics").AddComponent<MechanicPresenter>();
 
         [UnityTest]
@@ -68,12 +71,12 @@ namespace Mogul.Tests
                 presenter.Sync(session, 0f);
                 var view = presenter.ViewOf(mechanic.Id);
                 Assert.IsTrue(view.gameObject.activeSelf, "shown while riding");
-                Assert.AreEqual(0f, math.distance((float3)view.Snowmobile.position, mechanic.Position), 0.1f, $"step {step}, at the boundary");
+                Assert.AreEqual(0f, math.distance((float3)view.Snowmobile.position, World(mechanic.Position)), 0.1f, $"step {step}, at the boundary");
 
                 presenter.Sync(session, 1f); // the end of this step, interpolated...
                 var interpolated = (float3)view.Snowmobile.position;
                 session.Step(); // ...is where the next step puts the mechanic
-                Assert.AreEqual(0f, math.distance(interpolated, mechanic.Position), 0.1f, $"step {step}, interpolated to the next boundary");
+                Assert.AreEqual(0f, math.distance(interpolated, World(mechanic.Position)), 0.1f, $"step {step}, interpolated to the next boundary");
             }
 
             Object.Destroy(presenter.gameObject);

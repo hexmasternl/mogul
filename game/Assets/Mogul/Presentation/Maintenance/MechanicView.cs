@@ -15,15 +15,24 @@ namespace Mogul.Presentation.Maintenance
         /// <summary>How far beside the parked snowmobile the figure stands, metres (to the station side).</summary>
         public const float StandAside = 1.2f;
 
-        /// <summary>The seat height above the snowmobile's ground point, metres.</summary>
-        public const float SeatHeight = 0.45f;
+        /// <summary>
+        /// Where the worker figure's origin goes on the snowmobile (its local frame, +Z the nose) so the <i>resting
+        /// sitting</i> clip (bench at 0.45 m) sits on the seat top (0.78 m), the feet on the running boards and the hands
+        /// just behind the grips: measured from the snowmobile model (art/blender/vehicles.py, review_staff.py
+        /// SEAT_OFFSET; game-art-detail-staff-uniforms 4.1).
+        /// </summary>
+        public static readonly Vector3 SeatOffset = new Vector3(0f, 0.33f, -0.15f);
 
-        /// <summary>The forward lean of the working pose, degrees.</summary>
-        public const float WorkLean = 20f;
+        /// <summary>The worker clips: seated on the snowmobile, standing at the station (design §5).</summary>
+        public const string SittingClip = "Rest_Sit";
+
+        public const string StandingClip = "Rest_Stand";
 
         [SerializeField] private int _mechanicId;
         [SerializeField] private Transform _snowmobile;
         [SerializeField] private Transform _figure;
+
+        private Mogul.Presentation.Staff.StaffFigure _staff;
 
         public int MechanicId => _mechanicId;
 
@@ -67,12 +76,24 @@ namespace Mogul.Presentation.Maintenance
             _snowmobile.SetPositionAndRotation(position, rotation);
             Standing = StandingOf(mechanic);
             var upright = Quaternion.Euler(0f, heading, 0f);
-            var seat = (Vector3)position + rotation * new Vector3(0f, SeatHeight - 0.45f, -0.3f);
+            var seat = (Vector3)position + rotation * SeatOffset;
             var stand = (Vector3)position + upright * new Vector3(-StandAside, 0f, 0f);
-            _figure.SetPositionAndRotation(Vector3.Lerp(seat, stand, Standing), Quaternion.Slerp(rotation, upright, Standing));
-            if (mechanic.Activity == MechanicActivity.Working)
+            // Working: standing beside the snowmobile on the station side, facing the station (−X of the snowmobile).
+            var facingStation = upright * Quaternion.Euler(0f, -90f, 0f);
+            _figure.SetPositionAndRotation(Vector3.Lerp(seat, stand, Standing), Quaternion.Slerp(upright, facingStation, Standing));
+            SetClip(Standing < 0.5f ? SittingClip : StandingClip);
+        }
+
+        private void SetClip(string clip)
+        {
+            if (_staff == null)
             {
-                _figure.rotation = upright * Quaternion.Euler(WorkLean, 0f, 0f);
+                _staff = _figure.GetComponent<Mogul.Presentation.Staff.StaffFigure>();
+            }
+
+            if (_staff != null)
+            {
+                _staff.Clip = clip;
             }
         }
 
@@ -104,7 +125,8 @@ namespace Mogul.Presentation.Maintenance
                 _figure.gameObject.SetActive(place.Riding); // parked: the driver is in the groomer
             }
 
-            _figure.SetPositionAndRotation(position + rotation * new Vector3(0f, SeatHeight - 0.45f, -0.3f), rotation);
+            _figure.SetPositionAndRotation(position + rotation * SeatOffset, rotation);
+            SetClip(SittingClip);
         }
 
         public static float StandingOf(Mechanic mechanic)
