@@ -20,7 +20,7 @@
 
 ## 4. Unity: roads
 
-- [ ] 4.1 Add the `InfrastructureMeshSet` asset that references the new meshes and LODs, plus an editor builder that fills it
+- [x] 4.1 Add the `InfrastructureMeshSet` asset that references the new meshes and LODs, plus an editor builder that fills it
 - [ ] 4.2 Road surface on the detail material: UV0 swatch, UV1 in metres, kind `asphalt`, wheel-track and bank-edge AO in vertex colour, centre line quads (D1, D2)
 - [ ] 4.3 Lofted rounded banks with the skirt, the dirty lower edge, ± 15 % deterministic height and LOD profiles; keep the gaps near junctions (D3)
 - [ ] 4.4 Draw the edge posts instanced from the mesh set with the LOD1 swap; keep 25 m spacing and `PostsDrawn` (D4)

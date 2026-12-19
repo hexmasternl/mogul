@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 621d8ad886139ab41b2e4531980d0f73, type: 3}
+  m_Name: InfrastructureMeshSet
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Infrastructure.InfrastructureMeshSet
+  EdgePost:
+    Lod0: {fileID: -5081070674915629392, guid: 5759f18edc3adec41825d58577fc2ebb, type: 3}
+    Lod1: {fileID: -3936259946899932063, guid: 5759f18edc3adec41825d58577fc2ebb, type: 3}
+    SnowLod0: {fileID: 0}
+    SnowLod1: {fileID: 0}
+  LampPost:
+    Lod0: {fileID: -414377521626722727, guid: d4e005df476431446aa9266b458f0d32, type: 3}
+    Lod1: {fileID: -6841880998234163411, guid: d4e005df476431446aa9266b458f0d32, type: 3}
+    SnowLod0: {fileID: 765534092476172899, guid: d4e005df476431446aa9266b458f0d32, type: 3}
+    SnowLod1: {fileID: -4137746888594603377, guid: d4e005df476431446aa9266b458f0d32, type: 3}
+  PayMachine:
+    Lod0: {fileID: 7143515578775323368, guid: 5b997ee0ac214454eb7cb2e26255305b, type: 3}
+    Lod1: {fileID: -94254663256147953, guid: 5b997ee0ac214454eb7cb2e26255305b, type: 3}
+    SnowLod0: {fileID: -8335963666079480886, guid: 5b997ee0ac214454eb7cb2e26255305b, type: 3}
+    SnowLod1: {fileID: -2951323564834964435, guid: 5b997ee0ac214454eb7cb2e26255305b, type: 3}
+  EntranceSign:
+    Lod0: {fileID: 434719502431889462, guid: 37f8d68ccddbb6444ac5199014bf039d, type: 3}
+    Lod1: {fileID: 8184198899477815358, guid: 37f8d68ccddbb6444ac5199014bf039d, type: 3}
+    SnowLod0: {fileID: 8853446989887559330, guid: 37f8d68ccddbb6444ac5199014bf039d, type: 3}
+    SnowLod1: {fileID: 0}
+  StopTimber:
+    Lod0: {fileID: -3676064352808699867, guid: c57d0e54e7a8f4c42a5e7fbd65be8973, type: 3}
+    Lod1: {fileID: -8939513461012573481, guid: c57d0e54e7a8f4c42a5e7fbd65be8973, type: 3}
+    SnowLod0: {fileID: 1856867690828885093, guid: c57d0e54e7a8f4c42a5e7fbd65be8973, type: 3}
+    SnowLod1: {fileID: -2073383845389088053, guid: c57d0e54e7a8f4c42a5e7fbd65be8973, type: 3}
+  StopGlass:
+    Lod0: {fileID: 8373774419316083183, guid: 11e6c2909be3d7247a0bf6cc8b63d892, type: 3}
+    Lod1: {fileID: -7122746178851586482, guid: 11e6c2909be3d7247a0bf6cc8b63d892, type: 3}
+    SnowLod0: {fileID: 3660347432345356853, guid: 11e6c2909be3d7247a0bf6cc8b63d892, type: 3}
+    SnowLod1: {fileID: 2064999655968941439, guid: 11e6c2909be3d7247a0bf6cc8b63d892, type: 3}
+  Detail: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  LineSignTop: {x: 5.4, y: 3, z: -1.55}
+  LampHead: {x: 0.84, y: 5.97, z: 0}
