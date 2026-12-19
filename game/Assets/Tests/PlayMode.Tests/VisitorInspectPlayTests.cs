@@ -337,7 +337,7 @@ namespace Mogul.Tests
             CameraControls.Current = recorder;
             try
             {
-                Click(Menu.Pill, true);
+                yield return TapTheResortPill(true);
                 yield return new WaitForSecondsRealtime(0.3f);
                 Assert.GreaterOrEqual(Menu.EntryButton(VisitorFeedPanel.EntryId).worldBound.height, 44f);
                 Click(Menu.EntryButton(VisitorFeedPanel.EntryId), true);
