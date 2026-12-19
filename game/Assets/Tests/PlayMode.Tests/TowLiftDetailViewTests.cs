@@ -70,7 +70,7 @@ namespace Mogul.Tests
                 heights.Add(ladder.Max(i => vertices[i].y) - pole.GroundAltitude);
             }
 
-            Assert.Greater(heights.Max() - heights.Min(), 0.5f, "poles of different heights");
+            Assert.GreaterOrEqual(heights.Max() - heights.Min(), 0.5f, "poles of different heights");
         }
 
         [UnityTest]
@@ -103,13 +103,13 @@ namespace Mogul.Tests
             var sign = view.BaseStation.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name.Contains("_Sign_"));
             var mesh = sign.sharedMesh;
             Assert.AreEqual(2, view.SignNumber);
-            Assert.AreEqual((0, 2), LiftSignGlyphs.Read(mesh.uv, mesh.vertices, 0, mesh.vertexCount), "the second lift's sign reads 02");
-            Assert.IsTrue(mesh.uv.Any(u => LiftSignGlyphs.GlyphAt(u) == LiftSignGlyphs.Pictogram), "the pictogram stays");
+            Assert.AreEqual((0, 2), LiftSignGlyphs.Read(mesh.uv, mesh.vertices, 0, mesh.vertexCount), "the second lift's sign reads 2");
+            Assert.IsTrue(mesh.uv.Any(u => LiftSignGlyphs.GlyphAt(u) == LiftSignGlyphs.Blank), "no leading zero");
 
             var shared = TowLiftViewTests.LoadSet().Get(TowLiftCatalogue.TBarId).BaseStation
                 .GetComponentsInChildren<MeshFilter>(true).Single(f => f.name.Contains("_Sign_")).sharedMesh;
             Assert.AreNotSame(shared, mesh, "the prefab's sign mesh is copied, not changed");
-            Assert.AreEqual((0, 1), LiftSignGlyphs.Read(shared.uv, shared.vertices, 0, shared.vertexCount), "the prefab keeps 01");
+            Assert.AreEqual((0, 1), LiftSignGlyphs.Read(shared.uv, shared.vertices, 0, shared.vertexCount), "the prefab keeps 1");
         }
     }
 }

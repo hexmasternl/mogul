@@ -80,13 +80,14 @@ CELLS = 8
 
 # The sign cell (game-art-detail-tow-lifts design D4): the last palette cell is a small shared sign atlas of 4 x 4
 # glyph cells of 8 x 8 px, counted left to right from the top: the digits 0-9 (glyphs 0-9), a drag-lift pictogram
-# (10), blank (11-15). White 5 x 7 glyphs on an enamel navy plate. Number quads point their UV0 at a glyph; the game
+# (10, kept in the atlas but not on the tow signs: at 5 x 7 px it read as a digit), blank (11-15). White 5 x 7 glyphs on an enamel navy plate. Number quads point their UV0 at a glyph; the game
 # re-points them at the lift's or pole's number (Mogul.Presentation.Lifts.LiftSignGlyphs mirrors this layout).
 SIGN_CELL = 63
 SIGN_GRID = 4
 SIGN_PLATE = "1f2f55"
 SIGN_INK = "ffffff"
 GLYPH_PICTOGRAM = 10
+GLYPH_BLANK = 11     # the tens slot of a number below 10 (no leading zero)
 GLYPHS = (  # 5 x 7, top row first, bit 4 = leftmost column (the slope marker font, SlopeMarkerDigits)
     (0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E), (0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E),
     (0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F), (0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E),

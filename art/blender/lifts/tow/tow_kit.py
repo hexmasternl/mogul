@@ -136,10 +136,12 @@ def base_station(gauge, colour, lod=0):
     of three lanes in front of it and the lift sign at the maze. Returns (body, sign) bmeshes."""
     bm, sign = dk.new_bmesh(), dk.new_bmesh()
     r = gauge / 2
+    n0 = len(bm.faces)
     dk.gbox(bm, (-3.6, -5.8, 0.0), (4.6, 3.8, 0.25), lsk.CONCRETE, step=None if lod else dk.GRID_STEP, skip=("-z",))
     drive(bm, gauge, colour, -1, lod)
     # operator hut beside the up side, door and window towards the maze and the loading point
     z0 = lsk.concrete_base(bm, (1.8, -5.63, 0.25), (4.5, -3.1, 0.55), plinth_h=0.12, steps=[("back", 3.7, 1.1)], lod=lod)
+    lsk.snow_tops(bm, n0)          # pad, steps and the frame tops collect snow (§4.4); ramp and maze stay clear
     lsk.operator_hut(bm, 1.9, 4.4, -5.53, -3.2, z0, wall_h=2.3, door_side="back", windows=("back", "left"), over=0.3,
                      snow_seed=11, lod=lod)
     # start ramp under the up cable: the deck falls gently towards the line so riders slide off
@@ -187,15 +189,19 @@ def top_station(gauge, colour, lod=0):
     sign); the top station has no sign, so `sign` stays empty."""
     bm, sign = dk.new_bmesh(), dk.new_bmesh()
     r = gauge / 2
+    n0 = len(bm.faces)
     dk.gbox(bm, (-3.8, -3.9, 0.0), (3.8, 4.8, 0.25), lsk.CONCRETE, step=None if lod else dk.GRID_STEP, skip=("-z",))
     drive(bm, gauge, colour, 1, lod)
     z0 = lsk.concrete_base(bm, (-3.7, 1.8, 0.25), (-1.9, 4.2, 0.55), plinth_h=0.12, steps=[("front", -2.8, 1.0)],
                            lod=lod)
+    lsk.snow_tops(bm, n0)
     lsk.operator_hut(bm, -3.6, -2.0, 1.9, 4.1, z0, wall_h=2.2, door_side="front", windows=("right",), over=0.3,
                      snow_seed=23, lod=lod)
     # exit ramp: riders let go before the wheel and slide off to the outside (+X)
     lsk.ramp(bm, (r - 0.5, -2.2), (3.6, -2.2), 2.8, 0.6, 0.27, rails=("left",), lod=lod)
+    n1 = len(bm.faces)
     tension_weight(bm, -3.4, -1.3, lod)
+    lsk.snow_tops(bm, n1)
     lsk.unlit(bm)
     return bm, sign
 
@@ -291,10 +297,12 @@ def carrier_head(kind, colour, lod=0):
 def carrier_rod(kind, lod=0):
     """The telescopic rod (Button) or cord (T-bar), 1 m long from z = 0 down to -1, scaled at runtime."""
     bm = dk.new_bmesh()
-    if kind == "Button":
-        lsk.lathe(bm, (0, 0, 0), "z", [(0.0, -1.0), (0.024, -1.0), (0.024, 0.0), (0.0, 0.0)], 5 if lod == 0 else 3, GALV)
-    else:
-        lsk.lathe(bm, (0, 0, 0), "z", [(0.0, -1.0), (0.012, -1.0), (0.012, 0.0), (0.0, 0.0)], 4 if lod == 0 else 3, RUBBER)
+    r, tag = (0.024, GALV) if kind == "Button" else (0.012, RUBBER)
+    if lod > 0:
+        # Far away: an open three-sided tube (the head and end hide its ends); keeps 2,220 carriers in budget.
+        dk.tube(bm, [(0, 0, 0), (0, 0, -1.0)], r, tag, sides=3, caps=False)
+        return bm
+    lsk.lathe(bm, (0, 0, 0), "z", [(0.0, -1.0), (r, -1.0), (r, 0.0), (0.0, 0.0)], 5 if kind == "Button" else 4, tag)
     return bm
 
 
@@ -309,7 +317,7 @@ def carrier_end(kind, colour, lod=0):
             lsk.lathe(bm, (0, 0, 0), "z", [(0.0, -0.105), (0.13, -0.105), (0.13, -0.065), (0.0, -0.065)], 8, pc)
             lsk.lathe(bm, (0, 0, 0), "z", [(0.125, -0.11), (0.155, -0.085), (0.125, -0.06)], 8, RUBBER)  # rubber edge
         else:
-            lsk.lathe(bm, (0, 0, 0), "z", [(0.0, -0.11), (0.15, -0.11), (0.15, -0.06), (0.0, -0.06)], 5, pc)
+            dk.cbox(bm, (-0.15, -0.15, -0.11), (0.15, 0.15, -0.06), pc, c=0.0)
         return bm
     if lod == 0:
         dk.cbox(bm, (-0.03, -0.03, -0.45), (0.03, 0.03, 0.0), pc, c=0.0)
@@ -321,7 +329,7 @@ def carrier_end(kind, colour, lod=0):
             dk.cbox(bm, (sx * 0.5 - 0.03, -0.04, -0.62), (sx * 0.5 + 0.03, 0.04, -0.45), RUBBER, c=0.0)
     else:
         dk.cbox(bm, (-0.5, -0.04, -0.55), (0.5, 0.04, -0.45), pc, c=0.0)
-        dk.cbox(bm, (-0.03, -0.03, -0.45), (0.03, 0.03, 0.0), pc, c=0.0)
+        dk.tube(bm, [(0, 0, 0), (0, 0, -0.45)], 0.03, pc, sides=3, caps=False)
     return bm
 
 

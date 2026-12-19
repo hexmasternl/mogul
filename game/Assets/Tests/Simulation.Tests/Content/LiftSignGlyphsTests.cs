@@ -110,7 +110,7 @@ namespace Mogul.Tests.Content
             Assert.AreEqual((tens, ones), LiftSignGlyphs.Read(uv, positions, 0, 8));
             for (var i = 0; i < 4; i++)
             {
-                Assert.AreEqual(tens, LiftSignGlyphs.GlyphAt(uv[i]));
+                Assert.AreEqual(number % 100 < 10 ? LiftSignGlyphs.Blank : tens, LiftSignGlyphs.GlyphAt(uv[i]), "no leading zero");
                 Assert.AreEqual(ones, LiftSignGlyphs.GlyphAt(uv[4 + i]));
             }
         }

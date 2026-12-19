@@ -6,8 +6,9 @@ namespace Mogul.Presentation.Lifts
     /// <summary>
     /// The sign cell of the palette (game-art-detail-tow-lifts design D4; art/blender/mogul_blender.py SIGN_CELL): the
     /// last 32 px palette cell holds 4 × 4 glyph cells of 8 px, counted left to right from the top: the digits 0–9,
-    /// a drag-lift pictogram (10) and blanks. The models' number quads point their UV0 at glyph 0 (tens) and glyph 1
-    /// (ones); <see cref="PointAt"/> moves them to a number once, when a lift is built. No material per instance.
+    /// a drag-lift pictogram (10) and blanks (11-15). The models' number quads point their UV0 at the blank glyph 11
+    /// (tens) and glyph 1 (ones), so they read "1"; <see cref="PointAt"/> moves them to a number once, when a lift is
+    /// built, keeping the tens blank below 10 (no leading zero). No material per instance.
     /// </summary>
     public static class LiftSignGlyphs
     {
@@ -18,8 +19,11 @@ namespace Mogul.Presentation.Lifts
         public const int GlyphPixels = 32 / Grid;
         public const int Pictogram = 10;
 
-        /// <summary>The glyph the model's tens digit quad is authored on.</summary>
-        public const int TensSlot = 0;
+        /// <summary>An empty glyph: the tens of a number below 10.</summary>
+        public const int Blank = 11;
+
+        /// <summary>The glyph the model's tens digit quad is authored on (blank).</summary>
+        public const int TensSlot = Blank;
 
         /// <summary>The glyph the model's ones digit quad is authored on.</summary>
         public const int OnesSlot = 1;
@@ -59,13 +63,14 @@ namespace Mogul.Presentation.Lifts
         public static int PointAt(List<Vector2> uv, int start, int count, int number)
         {
             var (tens, ones) = Digits(number);
+            var tensGlyph = Mathf.Abs(number) % 100 < 10 ? Blank : tens;
             var moved = 0;
             for (var i = start; i < start + count; i++)
             {
                 var glyph = GlyphAt(uv[i]);
                 if (glyph == TensSlot)
                 {
-                    uv[i] += Offset(TensSlot, tens);
+                    uv[i] += Offset(TensSlot, tensGlyph);
                     moved++;
                 }
                 else if (glyph == OnesSlot)
@@ -78,7 +83,7 @@ namespace Mogul.Presentation.Lifts
             return moved;
         }
 
-        /// <summary>The digits a mesh's number quads show (tens, ones), -1 where a slot has no vertex; for tests.</summary>
+        /// <summary>The digits a mesh's number quads show (tens, ones; a blank tens reads 0), (-1, -1) without any; for tests.</summary>
         public static (int Tens, int Ones) Read(IReadOnlyList<Vector2> uv, IReadOnlyList<Vector3> positions, int start, int count)
         {
             // Two quads side by side: the tens quad is the one further to -X in the mesh's frame.
@@ -86,9 +91,9 @@ namespace Mogul.Presentation.Lifts
             for (var i = start; i < start + count; i++)
             {
                 var g = GlyphAt(uv[i]);
-                if (g >= 0 && g <= 9)
+                if (g >= 0 && g <= 9 || g == Blank)
                 {
-                    glyphs.Add((positions[i].x, g));
+                    glyphs.Add((positions[i].x, g == Blank ? 0 : g));
                 }
             }
 

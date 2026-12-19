@@ -5,5 +5,5 @@ Shared lift-station kit (art/blender/lifts/lift_station_kit.py), LOD0 triangles 
   operator_hut     1368
   ramp              616
   maze              872
-  lift_sign         190
+  lift_sign         188
   number_plate       48

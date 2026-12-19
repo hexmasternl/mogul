@@ -214,10 +214,10 @@ namespace Mogul.Tests.Content
 
             var sign = Meshes(kit, "BaseStation", 0).Single(m => m.name.Contains(TowLiftPrefabBuilder.SignMarker));
             var glyphs = sign.uv.Select(LiftSignGlyphs.GlyphAt).Distinct().OrderBy(g => g).ToArray();
-            CollectionAssert.AreEqual(new[] { LiftSignGlyphs.TensSlot, LiftSignGlyphs.OnesSlot, LiftSignGlyphs.Pictogram }, glyphs, "sign: pictogram and two digits");
+            CollectionAssert.AreEqual(new[] { LiftSignGlyphs.TensSlot, LiftSignGlyphs.OnesSlot }.OrderBy(g => g), glyphs, "sign: two digit slots");
             var head = Mesh(kit, "PoleHead", 0);
             var plate = head.uv.Select(LiftSignGlyphs.GlyphAt).Where(g => g >= 0).Distinct().OrderBy(g => g).ToArray();
-            CollectionAssert.AreEqual(new[] { LiftSignGlyphs.TensSlot, LiftSignGlyphs.OnesSlot }, plate, "pole: number plate digits");
+            CollectionAssert.AreEqual(new[] { LiftSignGlyphs.TensSlot, LiftSignGlyphs.OnesSlot }.OrderBy(g => g), plate, "pole: number plate digits");
 
             var rubber = SwatchUv(Rubber);
             Assert.IsTrue(Mesh(kit, "CarrierEnd", 0).uv.Any(uv => (uv - rubber).sqrMagnitude < 1e-6f), "carrier: rubber edge");

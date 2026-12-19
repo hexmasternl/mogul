@@ -37,7 +37,7 @@ DECK = ("deck-timber", "planks_h")
 ROOF = ("slate", "shingle", True)
 HUT_GLASS = ("cab-glass", "glass")      # dark glass, never lit (see the module notes)
 LAMP_GLASS = ("snow", "glass")
-SIGN_BOARD = ("snow", "metal")
+SIGN_BOARD = ("steel", "metal")       # mid grey: a white board vanishes against snow (§8.9)
 SIGN_PLATE = ("navy", "metal")
 RUBBER = ("rubber", "plain")
 
@@ -245,6 +245,18 @@ def lamp(bm, side, pos, a, z, lod=0):
     dk.wbox(bm, side, pos, a - 0.1, a + 0.1, z + 0.06, z + 0.11, 0.08, 0.24, DARK_STEEL, c=0.008, lod=lod)
 
 
+def snow_tops(bm, n0, min_z=-1.0):
+    """Puts the up-facing faces added since `bm` had `n0` faces (above `min_z`) on the snow-collecting roof slot,
+    keeping their swatch and kind, so they whiten with the buildings' snow level (look-and-feel §4.4: steps and the
+    tops of lift stations). Ramps and maze are never passed here: snow must not cover them."""
+    for f in dk._since(bm, n0):
+        f.normal_update()
+        if f.normal.z > 0.95 and f.calc_center_median().z > min_z:
+            tag = dk.get_tag(bm, f)
+            if tag is not None:
+                dk.set_tag(bm, f, (tag[0], tag[1], True))
+
+
 def unlit(bm):
     """Clears every night tag in `bm`: lift stations stay dark (design D7)."""
     lk, ls = dk.night_layers(bm)
@@ -373,21 +385,20 @@ def apply_glyphs(obj):
     return n
 
 
-def number_quads(bm, x, y, z, height, pictogram=False):
-    """Two digit quads (tens at glyph 0, ones at glyph 1) side by side centred on x, bottom at z, facing -Y; with a
-    drag-lift pictogram quad to their left when `pictogram`. Glyph cells are 8 x 8 px with a 5 x 7 glyph, so a
-    quad is as wide as it is high."""
+def number_quads(bm, x, y, z, height):
+    """Two digit quads side by side centred on x, bottom at z, facing -Y: the tens slot on the blank glyph (11) and
+    the ones slot on glyph 1, so the model reads "1" until the game points them at a number (a number below 10
+    keeps the tens blank: no leading zero). Glyph cells are 8 x 8 px with a 5 x 7 glyph, so a quad is as wide as it
+    is high."""
     w = height
     xs = x - w
-    if pictogram:
-        glyph_quad(bm, xs - w * 1.25, xs - w * 0.25, z, z + height, y, mb.GLYPH_PICTOGRAM)
-    glyph_quad(bm, xs, xs + w, z, z + height, y, 0)
+    glyph_quad(bm, xs, xs + w, z, z + height, y, mb.GLYPH_BLANK)
     glyph_quad(bm, xs + w, xs + 2 * w, z, z + height, y, 1)
 
 
 def lift_sign(body, sign, x, y, width=1.0, height=0.7, post_h=1.6, lod=0):
-    """The lift sign at a station entrance: a white board on two steel posts facing -Y at (x, y) in `body`, and in
-    the separate `sign` bmesh the navy plate's glyph quads: the drag-lift pictogram and the two-digit number (design
+    """The lift sign at a station entrance: a steel board on two posts facing -Y at (x, y) in `body`, and in the
+    separate `sign` bmesh its number's two glyph quads on the navy plate colour (design
     D4: the game copies that small mesh once per lift and re-points the digits). Heavy snow: a roll on the board's
     top. Returns the board's centre."""
     zb = post_h
@@ -398,7 +409,7 @@ def lift_sign(body, sign, x, y, width=1.0, height=0.7, post_h=1.6, lod=0):
     dk.cbox(body, (x - width / 2, y, zb), (x + width / 2, y + 0.05, zt), SIGN_BOARD, c=0.01, lod=lod)
     dk.snow_roll(body, (x - width / 2, y + 0.025, zt), (x + width / 2, y + 0.025, zt), width=0.08, height=0.08, lod=lod)
     qh = height * 0.62
-    number_quads(sign, x + width * 0.12, y - 0.004, zb + (height - qh) / 2, qh * 0.85, pictogram=True)
+    number_quads(sign, x, y - 0.004, zb + (height - qh) / 2, qh)
     return Vector((x, y, (zb + zt) / 2))
 
 

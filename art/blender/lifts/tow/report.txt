@@ -9,22 +9,22 @@
   empty lowest point below the cable             1.525
   base station x / y / z range                   ((-3.6, 4.72), (-5.9, 3.84), (0.0, 6.57))
   station vertices inside the wheel ring         0
-  BaseStation      LOD0  4658  LOD1  708  ( 15%)
+  BaseStation      LOD0  4656  LOD1  708  ( 15%)
   TopStation       LOD0  3954  LOD1  520  ( 13%)
   Bullwheel        LOD0  1056  LOD1  104  ( 10%)
   PoleFoundation   LOD0   160  LOD1   16  ( 10%)
   PoleMast         LOD0    48  LOD1   16  ( 33%)
   PoleHead         LOD0   632  LOD1  112  ( 18%)
   CarrierHead      LOD0    68  LOD1   12  ( 18%)
-  CarrierRod       LOD0    20  LOD1   12  ( 60%)
-  CarrierEnd       LOD0    92  LOD1   20  ( 22%)
-  CarrierEmpty     LOD0   180  LOD1   44  ( 24%)
-  CarrierRidden    LOD0   180  LOD1   44  ( 24%)
-  check station  BaseStation+Bullwheel                    LOD0  5714 <=  8000 (target 7600), LOD1  812 <= 30% (14%)  ok
+  CarrierRod       LOD0    20  LOD1    6  ( 30%)
+  CarrierEnd       LOD0    92  LOD1   12  ( 13%)
+  CarrierEmpty     LOD0   180  LOD1   30  ( 17%)
+  CarrierRidden    LOD0   180  LOD1   30  ( 17%)
+  check station  BaseStation+Bullwheel                    LOD0  5712 <=  8000 (target 7600), LOD1  812 <= 30% (14%)  ok
   check station  TopStation+Bullwheel                     LOD0  5010 <=  8000 (target 7600), LOD1  624 <= 30% (12%)  ok
   check pole     PoleFoundation+PoleMast+PoleHead         LOD0   840 <=   900 (target 850), LOD1  144 <= 30% (17%)  ok
-  check carrier  CarrierEmpty                             LOD0   180 <=   200 (target 190), LOD1   44 <= 30% (24%)  ok
-  check carrier  CarrierRidden                            LOD0   180 <=   200 (target 190), LOD1   44 <= 30% (24%)  ok
+  check carrier  CarrierEmpty                             LOD0   180 <=   200 (target 190), LOD1   30 <= 30% (17%)  ok
+  check carrier  CarrierRidden                            LOD0   180 <=   200 (target 190), LOD1   30 <= 30% (17%)  ok
   pivot and contact checks ok
 == TBar (gauge 3.2 m, frames lift-orange) ==
   gauge                                          3.2
@@ -37,23 +37,23 @@
   empty lowest point below the cable             1.62
   base station x / y / z range                   ((-3.6, 4.72), (-5.9, 3.84), (0.0, 6.57))
   station vertices inside the wheel ring         0
-  BaseStation      LOD0  4658  LOD1  708  ( 15%)
+  BaseStation      LOD0  4656  LOD1  708  ( 15%)
   TopStation       LOD0  3954  LOD1  520  ( 13%)
   Bullwheel        LOD0  1056  LOD1  104  ( 10%)
   PoleFoundation   LOD0   160  LOD1   16  ( 10%)
   PoleMast         LOD0    48  LOD1   16  ( 33%)
   PoleHead         LOD0   632  LOD1  112  ( 18%)
   CarrierHead      LOD0    80  LOD1   12  ( 15%)
-  CarrierRod       LOD0    16  LOD1   12  ( 75%)
-  CarrierEnd       LOD0    96  LOD1   24  ( 25%)
-  CarrierEmpty     LOD0   192  LOD1   48  ( 25%)
-  CarrierRidden    LOD0   192  LOD1   48  ( 25%)
-  check station  BaseStation+Bullwheel                    LOD0  5714 <=  8000 (target 7600), LOD1  812 <= 30% (14%)  ok
+  CarrierRod       LOD0    16  LOD1    6  ( 38%)
+  CarrierEnd       LOD0    96  LOD1   18  ( 19%)
+  CarrierEmpty     LOD0   192  LOD1   36  ( 19%)
+  CarrierRidden    LOD0   192  LOD1   36  ( 19%)
+  check station  BaseStation+Bullwheel                    LOD0  5712 <=  8000 (target 7600), LOD1  812 <= 30% (14%)  ok
   check station  TopStation+Bullwheel                     LOD0  5010 <=  8000 (target 7600), LOD1  624 <= 30% (12%)  ok
   check pole     PoleFoundation+PoleMast+PoleHead         LOD0   840 <=   900 (target 850), LOD1  144 <= 30% (17%)  ok
-  check carrier  CarrierEmpty                             LOD0   192 <=   200 (target 190), LOD1   48 <= 30% (25%)  ok
-  check carrier  CarrierRidden                            LOD0   192 <=   200 (target 190), LOD1   48 <= 30% (25%)  ok
+  check carrier  CarrierEmpty                             LOD0   192 <=   200 (target 190), LOD1   36 <= 30% (19%)  ok
+  check carrier  CarrierRidden                            LOD0   192 <=   200 (target 190), LOD1   36 <= 30% (19%)  ok
   pivot and contact checks ok
-longest T-bar at full detail: 10724 + 57 x 840 + 150 x 192 + 2000 = 89404 (spec <= 95,000)
+longest T-bar at full detail: 10722 + 57 x 840 + 150 x 192 + 2000 = 89402 (spec <= 95,000)
 materials: MogulDetailRoof, MogulDetail_concrete, MogulDetail_glass, MogulDetail_ice, MogulDetail_ladder, MogulDetail_metal, MogulDetail_plain, MogulDetail_planks_h, MogulDetail_planks_v, MogulDetail_snow  shared only
 ALL OK

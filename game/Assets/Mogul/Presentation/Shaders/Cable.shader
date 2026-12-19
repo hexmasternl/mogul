@@ -13,7 +13,7 @@ Shader "Mogul/Cable"
     Properties
     {
         _BaseColor ("Far colour", Color) = (0.11, 0.11, 0.12, 1)
-        _RopeColor ("Rope colour (galvanised)", Color) = (0.52, 0.55, 0.58, 1)
+        _RopeColor ("Rope colour (palette galvanised b9c1c8)", Color) = (0.725, 0.757, 0.784, 1)
         _CoreDarken ("Core line darkening", Range(0, 1)) = 0.45
         _LayPitch ("Strand lay pitch (m)", Float) = 0.12
         _Width ("Cable width (m)", Float) = 0.032

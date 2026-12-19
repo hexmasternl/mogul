@@ -76,9 +76,9 @@ MonoBehaviour:
   - Id: lift.gondola.8
     Texture: {fileID: 2800000, guid: 9dc3d9976a790f84b9c68182c9ba45ed, type: 3}
   - Id: lift.tow.button
-    Texture: {fileID: 2800000, guid: 901db154b0dc85b48806a7ffbe96ee48, type: 3}
+    Texture: {fileID: 2800000, guid: f5384b78c95b4d04cbef6ac277fbb847, type: 3}
   - Id: lift.tow.tbar
-    Texture: {fileID: 2800000, guid: eae9f18c7f3207d4c849a47a20c12d23, type: 3}
+    Texture: {fileID: 2800000, guid: c07aa9b7df371b44d865dc852171464c, type: 3}
   - Id: parking-lot
     Texture: {fileID: 2800000, guid: 085294548dd5faa46a36a9ea9ab18931, type: 3}
   - Id: parking-lot-large
