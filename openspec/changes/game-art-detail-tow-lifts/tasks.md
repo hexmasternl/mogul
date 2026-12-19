@@ -1,6 +1,6 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` is applied (`art/blender/detail_kit.py`, finish step, AO bake, detail atlas, `Mogul/PaletteDetail` and its snow-collecting roof variant, review set renderer); stop if it is not
+- [x] 1.1 Check that `game-art-detail-foundation` is applied (`art/blender/detail_kit.py`, finish step, AO bake, detail atlas, `Mogul/PaletteDetail` and its snow-collecting roof variant, review set renderer); stop if it is not
 - [ ] 1.2 Record today's numbers as the baseline: the `build_tow.py` report and the tow lift sandbox lines (300 m Button, 900 m and 1,500 m T-bar) with triangles, draw calls and frame time
 - [ ] 1.3 Add the atlas cells this change needs if no earlier change added them: `concrete` and a new `ladder` strip (rungs 30 cm apart) in free detail-atlas cells; digit cells 0–9 and a drag-lift pictogram in the sign atlas
 
