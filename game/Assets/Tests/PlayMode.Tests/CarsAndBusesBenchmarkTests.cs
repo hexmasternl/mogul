@@ -143,7 +143,7 @@ namespace Mogul.Tests
                 }
             }
 
-            var models = "boxes (baseline)";
+            var models = CarMeshSet.Load() != null ? "detailed models" : "boxes (baseline)";
             var text = $"== {DateTime.Now:yyyy-MM-dd HH:mm} {models}: {presenter.CarsDrawn} cars ({Lots} full Large lots + {DrivingCars} driving), " +
                        $"{presenter.BusesDrawn} buses, {QualitySettings.names[QualitySettings.GetQualityLevel()]}, {SystemInfo.graphicsDeviceName}\n" +
                        ModelVillageBenchmark.Header + "\ttriangles (cars and buses)\n" + string.Join("\n", rows) + "\n";

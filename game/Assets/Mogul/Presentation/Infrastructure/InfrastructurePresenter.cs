@@ -485,7 +485,7 @@ namespace Mogul.Presentation.Infrastructure
                 {
                     for (var colour = 0; colour < palette; colour++)
                     {
-                        Draw(set.Detail, _paint[colour], meshes.Of(lod), _carBodies[(model * CarMeshes.Levels + lod) * palette + colour]);
+                        Draw(set.Detail, _paint[colour], meshes.Of(lod), _carBodies[(model * CarMeshes.Levels + lod) * palette + colour], lod == 0);
                     }
 
                     Draw(set.Detail, _lampsLit, meshes.LampsOf(lod), _carLampsLit[model * CarMeshes.Levels + lod]);
@@ -500,20 +500,25 @@ namespace Mogul.Presentation.Infrastructure
 
             for (var lod = 0; lod < CarMeshes.Levels; lod++)
             {
-                Draw(set.Detail, _busPaint, set.Bus.Of(lod), _busBodies[lod]);
+                Draw(set.Detail, _busPaint, set.Bus.Of(lod), _busBodies[lod], lod < 2);
                 Draw(set.Detail, _lampsLit, set.Bus.LampsOf(lod), _busLampsLit[lod]);
                 Draw(set.Detail, null, set.Bus.LampsOf(lod), _busLampsUnlit[lod]);
             }
         }
 
-        private void Draw(Material material, MaterialPropertyBlock block, Mesh mesh, List<Matrix4x4> matrices)
+        private void Draw(Material material, MaterialPropertyBlock block, Mesh mesh, List<Matrix4x4> matrices, bool shadows = false)
         {
             if (mesh == null || matrices.Count == 0)
             {
                 return;
             }
 
-            var rp = new RenderParams(material) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, matProps = block };
+            // Only the near bodies cast shadows (6.3): lamps, roof loads and far levels add draws to every shadow cascade
+            // for shadows nobody can see at that size.
+            var rp = new RenderParams(material)
+            {
+                shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, matProps = block,
+            };
             Graphics.RenderMeshInstanced(rp, mesh, 0, matrices);
             VehicleMaterials.Add(material);
             TrianglesDrawn += TrianglesOf(mesh, 0) * matrices.Count;

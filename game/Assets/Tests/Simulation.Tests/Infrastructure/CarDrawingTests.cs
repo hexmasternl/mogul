@@ -24,8 +24,8 @@ namespace Mogul.Tests.Infrastructure
             Assert.AreEqual(1, CarMeshes.LodFor(86f, 0), "beyond the hysteresis: LOD1");
             Assert.AreEqual(1, CarMeshes.LodFor(78f, 1), "coming back: keeps LOD1 until 75 m");
             Assert.AreEqual(0, CarMeshes.LodFor(74f, 1));
-            Assert.AreEqual(1, CarMeshes.LodFor(253f, 1));
-            Assert.AreEqual(2, CarMeshes.LodFor(256f, 1));
+            Assert.AreEqual(1, CarMeshes.LodFor(203f, 1));
+            Assert.AreEqual(2, CarMeshes.LodFor(206f, 1));
             Assert.AreEqual(2, CarMeshes.LodFor(400f, 0), "a jump picks the level outright");
         }
 

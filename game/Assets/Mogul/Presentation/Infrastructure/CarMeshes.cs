@@ -25,8 +25,8 @@ namespace Mogul.Presentation.Infrastructure
         /// <summary>LOD1 from this camera distance (m, design D9).</summary>
         public const float Lod1From = 80f;
 
-        /// <summary>LOD2 from this camera distance (m, design D9).</summary>
-        public const float Lod2From = 250f;
+        /// <summary>LOD2 from this camera distance (m; design D9 said 250 m, moved closer by the 6.3 measurement).</summary>
+        public const float Lod2From = 200f;
 
         /// <summary>A car at a level's edge keeps its level until it is this much past it (m), so it does not flicker.</summary>
         public const float Hysteresis = 5f;
