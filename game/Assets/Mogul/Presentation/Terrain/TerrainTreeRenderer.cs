@@ -42,6 +42,8 @@ namespace Mogul.Presentation.Terrain
             public Vector3 Position;
             public float Scale;
             public bool Highlighted;
+            public bool IsCover;              // small cover (game-art-detail-nature D5), tinted with its host
+            public Vector2 Host;              // the host tree or rock (map x, z)
         }
 
         private sealed class Cell
@@ -94,7 +96,8 @@ namespace Mogul.Presentation.Terrain
                 terrain.drawTreesAndFoliage = false;
             }
 
-            _prototypes = BuildPrototypes(terrains[0].terrainData.treePrototypes);
+            _prototypes = BuildPrototypes(System.Array.ConvertAll(terrains[0].terrainData.treePrototypes, p => p.prefab));
+            _treePrototypeCount = _prototypes.Length;
             Refresh();
         }
 
@@ -149,6 +152,7 @@ namespace Mogul.Presentation.Terrain
                 }
             }
 
+            AddSmallCover(min, columns, rows);
             _gridMin = min;
             _columns = columns;
             _rows = rows;
@@ -231,6 +235,7 @@ namespace Mogul.Presentation.Terrain
             }
 
             var counts = new int[lods];
+            var coverVisible = 0;
             foreach (var cell in _cells)
             {
                 if (cell == null || !GeometryUtility.TestPlanesAABB(_planes, cell.Bounds))
@@ -261,12 +266,20 @@ namespace Mogul.Presentation.Terrain
                             (instance.Highlighted ? part.Highlighted : part.Matrices).Add(part.Identity ? instance.Matrix : instance.Matrix * part.Local);
                         }
 
-                        counts[lod]++;
+                        if (p < _treePrototypeCount)
+                        {
+                            counts[lod]++;
+                        }
+                        else
+                        {
+                            coverVisible++;
+                        }
                     }
                 }
             }
 
             VisiblePerLod = counts;
+            VisibleSmallCover = coverVisible;
         }
 
         private void Draw()
@@ -309,12 +322,12 @@ namespace Mogul.Presentation.Terrain
             }
         }
 
-        private static Prototype[] BuildPrototypes(TreePrototype[] prototypes)
+        private static Prototype[] BuildPrototypes(GameObject[] prototypes)
         {
             var result = new Prototype[prototypes.Length];
             for (var i = 0; i < prototypes.Length; i++)
             {
-                var prefab = prototypes[i].prefab;
+                var prefab = prototypes[i];
                 var group = prefab.GetComponent<LODGroup>();
                 var root = prefab.transform.worldToLocalMatrix;
                 var lods = group != null ? group.GetLODs() : new[] { new LOD(0f, prefab.GetComponentsInChildren<Renderer>()) };
