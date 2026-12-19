@@ -279,6 +279,10 @@ namespace Mogul.Editor.Import
             {
                 SplitRockBySwatch(root);
             }
+            else if (nature && UsesDetailMaterials(assetPath))
+            {
+                MergeSubmeshesByMaterial(root);
+            }
 
             var lods = group.GetLODs();
             var heights = lifts ? LiftLodHeights : !nature ? BuildingLodHeights : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
@@ -730,8 +734,64 @@ namespace Mogul.Editor.Import
             }
         }
 
-        /// <summary>Kept for the earlier batch command line; builds every model prefab.</summary>
-        public static void BuildNaturePrefabs() => BuildModelPrefabs();
+        /// <summary>
+        /// Nature models remap every detail kind to the one nature (or rock) material, so their per-kind submeshes
+        /// share it: merge them into one submesh per material, one instanced draw per LOD (game-art-detail-nature D7).
+        /// </summary>
+        private static void MergeSubmeshesByMaterial(GameObject root)
+        {
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (mesh == null || renderer == null || mesh.subMeshCount < 2)
+                {
+                    continue;
+                }
+
+                var materials = renderer.sharedMaterials;
+                var order = new System.Collections.Generic.List<Material>();
+                var groups = new System.Collections.Generic.Dictionary<Material, System.Collections.Generic.List<int>>();
+                for (var s = 0; s < mesh.subMeshCount && s < materials.Length; s++)
+                {
+                    var key = materials[s];
+                    if (key == null)
+                    {
+                        return;
+                    }
+
+                    if (!groups.TryGetValue(key, out var list))
+                    {
+                        groups[key] = list = new System.Collections.Generic.List<int>();
+                        order.Add(key);
+                    }
+
+                    list.AddRange(mesh.GetTriangles(s));
+                }
+
+                if (order.Count == mesh.subMeshCount)
+                {
+                    continue;
+                }
+
+                mesh.subMeshCount = order.Count;
+                for (var k = 0; k < order.Count; k++)
+                {
+                    mesh.SetTriangles(groups[order[k]], k, true);
+                }
+
+                renderer.sharedMaterials = order.ToArray();
+            }
+        }
+
+        /// <summary>Batch mode: the nature materials and the Nature prefabs only (trees, rocks, small cover; game-art-detail-nature 3.6).</summary>
+        public static void BuildNaturePrefabs()
+        {
+            EnsureNatureMaterials();
+            EnsureImpostorMaterial();
+            BuildPrefabs(NatureFolder, NaturePrefabFolder);
+            AssetDatabase.SaveAssets();
+        }
 
         private static void BuildPrefabs(string modelFolder, string prefabFolder)
         {

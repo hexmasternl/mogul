@@ -13,12 +13,12 @@
 
 ## 3. Trees
 
-- [ ] 3.1 Rebuild spruce in `art/blender/trees.py` on `detail_kit`: branch cards per whorl on the existing `_frond` placement and seeds, `needles` mapped along each card, snow strips on the upper side, `bark` trunk; LOD1 with about a third of the cards and no strips
-- [ ] 3.2 Rebuild pine the same way with card clusters at the limb ends and the long-needle variant
-- [ ] 3.3 Rebuild larch bare: tube branches, `twigs` cards at the ends, snow strips on the main branches, `bark` trunk; no needles
-- [ ] 3.4 Finish and bake AO per §8.4 for every tree and LOD; set `BUDGETS` to 2,500 / 750 (spruce, pine) and 2,000 / 600 (larch) and trim cards until the report shows every tree OK
-- [ ] 3.5 Re-render the impostor tiles from the new LOD0s and rebuild `TreeImpostors.png` and the LOD2 quads (8 slots, same order, 4 triangles each)
-- [ ] 3.6 Export the 8 tree FBX files over the existing ones and check the UVs, `AO` colour, LOD heights and material remap after import
+- [x] 3.1 Rebuild spruce in `art/blender/trees.py` on `detail_kit`: branch cards per whorl on the existing `_frond` placement and seeds, `needles` mapped along each card, snow strips on the upper side, `bark` trunk; LOD1 with about a third of the cards and no strips
+- [x] 3.2 Rebuild pine the same way with card clusters at the limb ends and the long-needle variant
+- [x] 3.3 Rebuild larch bare: tube branches, `twigs` cards at the ends, snow strips on the main branches, `bark` trunk; no needles
+- [x] 3.4 Finish and bake AO per §8.4 for every tree and LOD; set `BUDGETS` to 2,500 / 750 (spruce, pine) and 2,000 / 600 (larch) and trim cards until the report shows every tree OK
+- [x] 3.5 Re-render the impostor tiles from the new LOD0s and rebuild `TreeImpostors.png` and the LOD2 quads (8 slots, same order, 4 triangles each)
+- [x] 3.6 Export the 8 tree FBX files over the existing ones and check the UVs, `AO` colour, LOD heights and material remap after import
 
 ## 4. Rocks
 

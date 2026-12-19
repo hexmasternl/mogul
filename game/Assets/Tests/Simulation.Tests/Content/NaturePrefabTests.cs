@@ -19,9 +19,9 @@ namespace Mogul.Tests.Content
 
         private static readonly Dictionary<string, (int Lod0, int Lod1)> Budgets = new Dictionary<string, (int, int)>
         {
-            ["Spruce"] = (1500, 500),
-            ["Pine"] = (1500, 500),
-            ["Larch"] = (1200, 400),
+            ["Spruce"] = (2500, 750),
+            ["Pine"] = (2500, 750),
+            ["Larch"] = (2000, 600),
         };
 
         [Test]
@@ -55,10 +55,22 @@ namespace Mogul.Tests.Content
             Assert.Less(Triangles(lods[1]), Triangles(lods[0]), "LOD1 is simpler than LOD0");
             Assert.AreEqual(4, Triangles(lods[2]), "the impostor is two crossed quads");
 
-            var palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            var nature = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.NatureMaterialPath);
             var impostor = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.ImpostorMaterialPath);
-            Assert.AreSame(palette, lods[0].renderers[0].sharedMaterial, "LOD0 uses the shared palette");
-            Assert.AreSame(palette, lods[1].renderers[0].sharedMaterial, "LOD1 uses the shared palette");
+            for (var l = 0; l < 2; l++)
+            {
+                var renderer = lods[l].renderers[0];
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    Assert.AreSame(nature, material, $"LOD{l} uses only the shared nature material (game-art-detail-nature D2)");
+                }
+
+                var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(1, mesh.subMeshCount, $"LOD{l} is one submesh: one instanced draw");
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), $"LOD{l} has the Detail UV");
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), $"LOD{l} has the AO colour");
+            }
+
             Assert.AreSame(impostor, lods[2].renderers[0].sharedMaterial, "LOD2 uses the impostor atlas");
 
             // Real size, standing on its pivot (Y up).
