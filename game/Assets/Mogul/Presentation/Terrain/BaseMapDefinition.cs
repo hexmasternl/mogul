@@ -43,6 +43,10 @@ namespace Mogul.Presentation.Terrain
         public TerrainData[] Tiles = new TerrainData[TilesPerSide * TilesPerSide];
         public Material TerrainMaterial;
         public TextAsset Heights;
+
+        /// <summary>The committed small cover (SmallCoverCodec) and its prefabs in SmallCoverKind order (game-art-detail-nature D5).</summary>
+        public TextAsset SmallCover;
+        public GameObject[] SmallCoverPrefabs = Array.Empty<GameObject>();
         public Texture2D SnowMask;
         public Mesh Backdrop;
         public Material BackdropMaterial;
@@ -66,6 +70,9 @@ namespace Mogul.Presentation.Terrain
         public static Vector3 TileOrigin(int tx, int tz) => new Vector3(tx * TileSize, TileBaseY, tz * TileSize);
 
         public HeightField LoadHeightField() => HeightField.FromBytes(Heights.bytes);
+
+        /// <summary>The committed small cover; empty when the map has none.</summary>
+        public List<SmallCoverPlacement> LoadSmallCover() => SmallCoverCodec.Read(SmallCover != null ? SmallCover.bytes : null);
 
         /// <summary>The map's cover as the audit sees it: tracks, shacks and viewpoints from this asset, trees and rocks from the tiles.</summary>
         public MapCover BuildCover()

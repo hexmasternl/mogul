@@ -133,6 +133,55 @@ namespace Mogul.Editor.Maps
         }
 
         /// <summary>
+        /// Batch mode (game-art-detail-nature 5.4): regenerates the committed map in memory and writes only
+        /// SmallCover.bytes. Exits with 1, writing nothing, when the regenerated heights differ from BaseHeights.bytes
+        /// or the trees and rocks differ from the committed tiles, which the small-cover pass must leave untouched.
+        /// </summary>
+        public static void WriteSmallCoverFromCommandLine()
+        {
+            var asset = BaseMapWriter.LoadOrCreateSettings();
+            var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
+            settings.Spacing = 2f;
+            var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[SmallCover] {at:P0} {label}"));
+            var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.DefinitionPath);
+            var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPath);
+            var problem = !System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes()) ? "the regenerated heights differ"
+                : SameCover(definition.BuildCover(), map) ?? null;
+            if (problem != null)
+            {
+                Debug.LogError($"[SmallCover] {problem}; nothing was written.");
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            BaseMapWriter.WriteSmallCover(map, definition);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SmallCover] {map.SmallCover.Count} items written; trees ({map.Trees.Count}) and rocks ({map.Rocks.Count}) unchanged");
+        }
+
+        /// <summary>Null when the committed cover holds the same trees and rocks as the map (positions within 5 cm), else why not.</summary>
+        public static string SameCover(MapCover committed, GeneratedMap map)
+        {
+            if (committed.Trees.Count != map.Trees.Count || committed.Rocks.Count != map.Rocks.Count)
+            {
+                return $"tree/rock counts differ ({committed.Trees.Count}/{committed.Rocks.Count} committed, {map.Trees.Count}/{map.Rocks.Count} generated)";
+            }
+
+            var grid = new PointGrid(4f);
+            committed.Trees.ForEach(t => grid.Add(t.Position));
+            committed.Rocks.ForEach(r => grid.Add(r.Position));
+            foreach (var p in map.Cover.ObjectPositions())
+            {
+                if (!grid.AnyWithin(p, 0.05f) && !map.Shacks.Exists(s => math.distance(s.Position, p) < 0.01f))
+                {
+                    return $"a generated tree or rock at {p} is not on the committed map";
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Batch mode: regenerates the committed map and rewrites only SnowMask.png. Exits with 1 when the
         /// regenerated heights differ from BaseHeights.bytes, or when the R or G channel would change (only B,
         /// the steepness, may change; game-snow-cover-steep-ground task 1.2).
