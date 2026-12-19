@@ -8,6 +8,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -8916569964285009180, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -48,12 +52,75 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -2558967910652388651, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1674517952560374813, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
       propertyPath: m_Name
       value: TowLift_Button_BaseStation
       objectReference: {fileID: 0}
+    - target: {fileID: 1210552715051967052, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6051341300127657193}
   m_SourcePrefab: {fileID: 100100000, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+--- !u!23 &1000618533425999163 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 5687034011086039384, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+  m_PrefabInstance: {fileID: 4831955634433705059}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &2265933151923510966 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -2558967910652388651, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+  m_PrefabInstance: {fileID: 4831955634433705059}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &2830491200492348561 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 7226415707182424306, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+  m_PrefabInstance: {fileID: 4831955634433705059}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &5138454138685859463 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -8916569964285009180, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+  m_PrefabInstance: {fileID: 4831955634433705059}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &5751070188180306226 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 411cbec7f511b6746a0b888de3a6c240, type: 3}
+  m_PrefabInstance: {fileID: 4831955634433705059}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6051341300127657193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5751070188180306226}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38bf96eb629944e41a38e249277b4b1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.LiftStationSnowView
+  _roofMaterials:
+  - {fileID: 2100000, guid: 051c29cb07f23be448713f286c8e1d67, type: 2}
+  - {fileID: 2100000, guid: c9b7167642c1d9c429b1cd2ee7118029, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
+  - {fileID: 2100000, guid: 8dfa213dc07ecb945a6131704e91d1dc, type: 2}
+  _roofRenderers:
+  - {fileID: 1000618533425999163}
+  - {fileID: 2830491200492348561}
+  _heavyCaps:
+  - {fileID: 2265933151923510966}
+  - {fileID: 5138454138685859463}
