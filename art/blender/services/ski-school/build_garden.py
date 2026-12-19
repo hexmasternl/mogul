@@ -14,7 +14,7 @@ The conveyor centre line is x = -10 + 1 + 0.5 = -8.5 m, from y = -15 (5 m in fro
 Objects under the empty "SkiGarden" (the view drapes netting and conveyor vertices over the terrain and stands
 each board and figure on its own sampled height):
     SkiGarden_Netting_LOD0/_LOD1      bevelled capped posts every 4 m, orange net sagging between them (4 segments
-                                      per span, 10 cm top / 4 cm bottom sag) with a rubber top rope; LOD1 2 segments
+                                      per span, 13 cm top / 4 cm bottom sag) with a rubber top rope; LOD1 2 segments
     SkiGarden_Conveyor_LOD0/_LOD1     belt (rubber, never snow), galvanised side walls with capping rails, hoops
                                       every 2 m with a ridge rail, lift-yellow canopy over the 4 m loading end,
                                       ramps, drive housing, stop sign; all vertices on the 2 m sections
@@ -105,9 +105,9 @@ def netting(lod):
     for run in runs():
         for a, b in zip(run, run[1:]):
             if lod == 0:
-                s.net_span(bm, a, b, 0.05, NET_H, 4, 0.10, 0.04, rope=True, lod=0)
+                s.net_span(bm, a, b, 0.05, NET_H, 4, 0.13, 0.04, rope=True, lod=0)
             else:
-                s.net_span(bm, a, b, 0.0, NET_H, 2, 0.10, 0.04, rope=False, lod=1)
+                s.net_span(bm, a, b, 0.0, NET_H, 2, 0.13, 0.04, rope=False, lod=1)
     return bm
 
 
@@ -237,7 +237,8 @@ def board(shape, lod):
     h = HOLE_W / 2
     col = COLOUR[shape]
     outline = upper(shape, lod) + [(-h, 0.0), (-h, HOLE_H), (h, HOLE_H), (h, 0.0)]
-    s.prism(bm, outline, -BOARD_T / 2, BOARD_T / 2, (col, "plain"), rim=(col, "plain", True))
+    rim = "rental-blue" if shape == "Snowman" else col    # a white board edge reads weakly on snow (design review)
+    s.prism(bm, outline, -BOARD_T / 2, BOARD_T / 2, (col, "plain"), rim=(rim, "plain", True))
     for x in (-(h + 0.12), h + 0.12):   # legs behind the board, into the ground
         dk.cbox(bm, (x - 0.045, BOARD_T / 2, -0.2), (x + 0.045, BOARD_T / 2 + 0.07, 1.35), POST, c=0.01, lod=lod)
     if lod == 0:

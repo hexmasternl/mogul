@@ -148,10 +148,13 @@ def net_span(bm, a, b, z0, z1, segments, sag_top=0.10, sag_bottom=0.04, rope=Tru
         p = a + d * t
         tops.append(p + Vector((0, 0, z1 - sag_top * s)))
         bots.append(p + Vector((0, 0, z0 + sag_bottom * s)))
+    # The two faces stand 1 cm apart, each moved out along its own normal: coincident back-to-back faces occlude
+    # each other in the AO bake and the orange net bakes near the AO floor (brick red; design review).
+    gap = side * 0.005
     for i in range(segments):
-        q = [bm.verts.new(v) for v in (bots[i], bots[i + 1], tops[i + 1], tops[i])]
+        q = [bm.verts.new(v + gap) for v in (bots[i], bots[i + 1], tops[i + 1], tops[i])]
         dk._face(bm, q, NET, side)
-        q = [bm.verts.new(v) for v in (bots[i], bots[i + 1], tops[i + 1], tops[i])]
+        q = [bm.verts.new(v - gap) for v in (bots[i], bots[i + 1], tops[i + 1], tops[i])]
         dk._face(bm, q, NET, -side)
     if rope and lod == 0:
         dk.tube(bm, [v + Vector((0, 0, 0.012)) for v in tops], 0.012, RUBBER, sides=4)

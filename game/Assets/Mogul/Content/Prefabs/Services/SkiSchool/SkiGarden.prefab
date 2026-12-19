@@ -2480,7 +2480,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6263037955038633966}
   - component: {fileID: 445328615445431734}
-  - component: {fileID: 9098598540845704829}
+  - component: {fileID: 3348073324913876748}
   m_Layer: 0
   m_Name: SkiGarden
   m_TagString: Untagged
@@ -2566,7 +2566,7 @@ LODGroup:
     - renderer: {fileID: 2668797831468616353}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
---- !u!114 &9098598540845704829
+--- !u!114 &3348073324913876748
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

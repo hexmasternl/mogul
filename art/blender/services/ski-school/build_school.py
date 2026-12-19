@@ -264,8 +264,15 @@ def main():
         f.write(rep + "\n")
     print("REPORT\n" + rep)
     if "--review" in a:
+        import math
         import review_kit
-        out = review_kit.review(root, ELEMENT, area=os.path.join("services", "ski-school"), model=NAME, glow=False)
+        # The front back to -Y for the review cameras (as apartments and lodging), so the front, game and night
+        # views show the entrance, sign and meeting point; turned back before the export.
+        root.rotation_euler = (0.0, 0.0, math.pi)
+        try:
+            out = review_kit.review(root, ELEMENT, area=os.path.join("services", "ski-school"), model=NAME, glow=False)
+        finally:
+            root.rotation_euler = (0.0, 0.0, 0.0)
         print("REVIEW", {k_: v for k_, v in out.items() if k_ != "triangles"})
         print(out.get("triangles", ""))
     if "--no-export" not in a:
