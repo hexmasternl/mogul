@@ -20,4 +20,5 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Play-mode check in the game scene: close a busy lift from its panel by tap only, watch the queue disperse, the riders finish and the lift stop, skip to the next morning, then reopen it. Verify with a play-mode test covering this flow and record the result in the task notes.
+- [x] 4.1 Play-mode check in the game scene: close a busy lift from its panel by tap only, watch the queue disperse, the riders finish and the lift stop, skip to the next morning, then reopen it. Verify with a play-mode test covering this flow and record the result in the task notes.
+  - Result (2026-12-19): `LiftClosurePlayTests` passes in the game scene. A chairlift with 20 queued and a rider on its line is closed by a tap on Close lift (scrolled to in the action row): the queue empties at once, the status reads Closing and Wait now Closed, the lift stops once the rider is off (Closed), stays stopped at 09:00 the next morning, and a tap on Open lift starts it (Running).
