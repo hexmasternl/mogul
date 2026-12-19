@@ -44,7 +44,7 @@ namespace Mogul.Tests
             Assert.AreEqual(1, SaveFixture.BuildTowLifts(1), "one tow lift on the base map");
             yield return StepAndSettle();
 
-            Click(GameUi.ResortMenu.Pill, touch);
+            yield return TapTheResortPill(touch);
             yield return Settle();
             Click(GameUi.ResortMenu.EntryButton(ResortValuePanel.EntryId), touch);
             yield return Settle();

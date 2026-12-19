@@ -29,7 +29,7 @@ namespace Mogul.Tests
 
         private static IEnumerator OpenPanel(bool touch)
         {
-            Click(GameUi.ResortMenu.Pill, touch);
+            yield return TapTheResortPill(touch);
             yield return Settle();
             Click(GameUi.ResortMenu.EntryButton(ResortValuePanel.EntryId), touch);
             yield return Settle();

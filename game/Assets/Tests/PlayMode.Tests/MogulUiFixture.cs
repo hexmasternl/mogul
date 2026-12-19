@@ -138,6 +138,19 @@ namespace Mogul.Tests
             }
         }
 
+        /// <summary>
+        /// Taps the Resort pill once the HUD has settled. A notification raised just before (an invention, a day's end, a
+        /// finished build) brings the notification pill in from above its place (game-ui-notification-pill design §4,
+        /// 0.4 s); in a window too narrow for the centre slot its place is the second row, so while it slides down it
+        /// lies over the Resort pill and a tap there lands on the notification instead. A player sees it pass; the test
+        /// waits for the entry to end.
+        /// </summary>
+        protected static IEnumerator TapTheResortPill(bool touch)
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+            Click(GameUi.ResortMenu.Pill, touch);
+        }
+
         protected static MainMenuController Menu => Object.FindAnyObjectByType<MainMenuController>();
         protected static GameSceneController GameUi => Object.FindAnyObjectByType<GameSceneController>();
 

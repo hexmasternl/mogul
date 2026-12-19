@@ -45,7 +45,7 @@ namespace Mogul.Tests
 
         private IEnumerator OpenFromTheMenu(bool touch)
         {
-            Click(Menu.Pill, touch);
+            yield return TapTheResortPill(touch);
             yield return Settle();
             Assert.IsTrue(Menu.IsOpen, "the menu opened");
             Assert.GreaterOrEqual(Menu.EntryButton(GuestReviewsPanel.EntryId).worldBound.height, 44f);
@@ -73,11 +73,11 @@ namespace Mogul.Tests
             Assert.AreEqual("Lena K. · Intermediate · Standard · Stay guest · 4 days", Panel.WriterText(0));
             Assert.IsFalse(IsShown(Panel.EmptyLabel));
 
-            Click(Menu.Pill, touch);
+            yield return TapTheResortPill(touch);
             yield return Settle();
             Assert.IsFalse(Panel.IsOpen, "a tap on the Resort pill is a tap outside the panel: it closes first");
             Assert.IsFalse(Menu.IsOpen, "the menu does not open over the panel");
-            Click(Menu.Pill, touch);
+            yield return TapTheResortPill(touch);
             yield return Settle();
             Assert.IsTrue(Menu.IsOpen, "the next tap opens the menu");
             Assert.AreEqual(HudPopup.ResortMenu, GameUi.Popups.Current);
