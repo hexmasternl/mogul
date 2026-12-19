@@ -322,7 +322,17 @@ namespace Mogul.Tests
 
         // --- 4.2 presenters and previews ----------------------------------------------------------------------------
 
-        private static GameSession Session() => GameSession.FromMap(UnevenField(), new MapCover());
+        /// <summary>
+        /// A session on <see cref="UnevenField"/> where every spot is buildable. A session without its own play area falls
+        /// back to the static <c>PlayArea.Current</c>, which a Game scene left loaded by an earlier test class still
+        /// publishes (the base map's start area, which does not hold these spots); this field has no areas.
+        /// </summary>
+        private static GameSession Session()
+        {
+            var session = GameSession.FromMap(UnevenField(), new MapCover());
+            session.InPlayArea = _ => true;
+            return session;
+        }
 
         [Test]
         public void Building_SpawnsOneViewEach_AtTheSessionsPlacement()
