@@ -37,4 +37,4 @@
 ## 6. Tests
 
 - [x] 6.1 Update `AmenityPrefabTests` and `ServicePrefabTests`: the new budgets per building and LOD, props on LOD0 only, only shared materials, icicles and banks only at Heavy, garage door clearances, and no window seed or light-part tag on any part.
-- [ ] 6.2 Run `ServiceBuildingPresenterTests`, the amenity and service placement tests, the night-light tests and the build-thumbnail tests, and fix any regressions.
+- [x] 6.2 Run `ServiceBuildingPresenterTests`, the amenity and service placement tests, the night-light tests and the build-thumbnail tests, and fix any regressions.

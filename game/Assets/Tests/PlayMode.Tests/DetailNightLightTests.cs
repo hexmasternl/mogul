@@ -177,11 +177,16 @@ namespace Mogul.Tests
         {
             DetailTestScene.RequireGraphics();
             _scene = new DetailTestScene(sunPitch: 50f, sunYaw: 200f);
-            // Apartments and lodging are converted (game-art-detail-apartments, -lodging); a service building is not yet.
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Mogul/Content/Prefabs/Buildings/Services/Service_MedicalCentre.prefab");
+            // All the game's buildings are converted now (game-art-detail-*, the service buildings last); the mountain
+            // hut decor model is not yet.
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Mogul/Content/Prefabs/Buildings/MountainHut.prefab");
             var building = Object.Instantiate(prefab, new Vector3(-200f, 0f, 0f), Quaternion.identity);
             _scene.Own(building);
-            building.GetComponent<IBuildingSnowView>().SetSnowLevelOverride(BuildingSnowLevel.Moderate);
+            if (building.TryGetComponent<IBuildingSnowView>(out var snowView))
+            {
+                snowView.SetSnowLevelOverride(BuildingSnowLevel.Moderate);
+            }
+
             if (building.TryGetComponent<LODGroup>(out var group))
             {
                 group.ForceLOD(0);

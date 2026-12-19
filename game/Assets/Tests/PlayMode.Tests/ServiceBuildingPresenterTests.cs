@@ -268,16 +268,15 @@ namespace Mogul.Tests
                 Assert.AreSame(view.RoofMaterial(BuildingSnowLevel.Heavy), r.sharedMaterials[view.RoofSlot]);
             }
 
-            // Doors clear: every shown snow cap lies above the door tops (the meshes are not CPU-readable in a player,
-            // so this uses their bounds; the editor asset test checks no roof-slot face lies in an opening).
+            // Doors clear: the Heavy cap now also holds the banks on the ground (game-art-detail-amenities-services
+            // 3.6), so its bounds reach the floor; the imported meshes are not CPU-readable in play mode. The edit-mode
+            // ServicePrefabTests.GarageDoors_CollectNoSnow checks the vertices: no snow in an opening, a bank gap across
+            // every door. Here: the shown cap reaches the roof above the door tops.
             var caps = view.HeavyCap.GetComponentsInChildren<MeshFilter>();
             Assert.Greater(caps.Length, 0);
             foreach (var door in ServiceBuildingModels.Doors(ServiceBuildingKind.MaintenanceGarage))
             {
-                foreach (var cap in caps)
-                {
-                    Assert.Greater(cap.sharedMesh.bounds.min.y, door.Height, $"{cap.name} is above the door at x {door.CentreX}");
-                }
+                Assert.Greater(caps.Max(cap => cap.sharedMesh.bounds.max.y), door.Height, $"the roof snow above the door at x {door.CentreX}");
             }
 
             snow.NewSnowCm = 0f;
