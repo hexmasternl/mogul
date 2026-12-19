@@ -33,12 +33,16 @@ namespace Mogul.Tests
             yield return null;
             yield return null;
 
-            var grid = gallery.Items.Take(20 * VisitorGallery.Poses.Length).ToArray();
-            Assert.AreEqual(20 * 11, grid.Length);
-            Assert.AreEqual(20, grid.Select(i => i.Character).Distinct().Count(), "every character");
+            // The 20 visitors and the six staff figures (instructor, worker, medic; male and female), which share the
+            // character set since game-art-detail-staff-uniforms and are shown here too (the medic only appears here).
+            var characters = gallery.Set.Characters.Length;
+            Assert.AreEqual(20 + 6, characters, "20 visitors and 6 staff figures");
+            var grid = gallery.Items.Take(characters * VisitorGallery.Poses.Length).ToArray();
+            Assert.AreEqual(characters * 11, grid.Length);
+            Assert.AreEqual(characters, grid.Select(i => i.Character).Distinct().Count(), "every character");
             Assert.AreEqual(11, grid.Where(i => i.Character == 0).Select(i => i.Clip).Distinct().Count(), "11 poses");
             Assert.IsTrue(gallery.Items.All(i => i.Clip >= 0), "every pose has a clip");
-            Assert.AreEqual(20 * 11 + 4 + 2 + 2, gallery.Count, "grid, chair riders, T-bar riders and the pair");
+            Assert.AreEqual(characters * 11 + 4 + 2 + 2, gallery.Count, "grid, chair riders, T-bar riders and the pair");
 
             var button = gallery.Panel?.Q<Button>(VisitorGallery.RandomiseName);
             Assert.IsNotNull(button, "Randomise colours button");
