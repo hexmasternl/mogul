@@ -266,8 +266,8 @@ namespace Mogul.UI.Details
             if (gondola == null)
             {
                 queue = stats.QueueOf(LiftId);
-                wait = session.OperatingStateOf(LiftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
-                    ? LiftQueueStats.Closed // stopped by the lift hours (object-details-panel "Lift hours status")
+                wait = Mogul.Simulation.Visitors.LiftOperatingStates.ReadsClosed(session.OperatingStateOf(LiftId))
+                    ? LiftQueueStats.Closed // stopped by the lift hours or closed by the player (lift-queues "Closed wait")
                     : stats.WaitOf(LiftId);
                 peak = stats.PeakOf(LiftId);
                 return;
@@ -281,9 +281,14 @@ namespace Mogul.UI.Details
                 peak = Math.Max(peak, stats.PeakOf(leg));
             }
 
-            if (!gondola.State.Running)
+            var state = session.OperatingStateOf(LiftId);
+            if (Mogul.Simulation.Visitors.LiftOperatingStates.IsPlayerClosure(state))
             {
-                wait = session.OperatingStateOf(LiftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
+                wait = LiftQueueStats.Closed; // also while it winds down
+            }
+            else if (!gondola.State.Running)
+            {
+                wait = state == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
                     ? LiftQueueStats.Closed
                     : LiftQueueStats.Stopped;
             }

@@ -28,6 +28,21 @@ namespace Mogul.Simulation.Visitors
         ClosedByPlayer,
     }
 
+    /// <summary>Read-outs of a <see cref="LiftOperatingState"/>.</summary>
+    public static class LiftOperatingStates
+    {
+        /// <summary>
+        /// Whether a lift in <paramref name="state"/> reports its wait as Closed (lift-queues "Closed wait"): stopped by the
+        /// lift hours, or closed by the player while winding down and once stopped.
+        /// </summary>
+        public static bool ReadsClosed(LiftOperatingState state) =>
+            state == LiftOperatingState.ClosedForHours || IsPlayerClosure(state);
+
+        /// <summary>Whether <paramref name="state"/> is a closure by the player, winding down or stopped.</summary>
+        public static bool IsPlayerClosure(LiftOperatingState state) =>
+            state == LiftOperatingState.ClosingByPlayer || state == LiftOperatingState.ClosedByPlayer;
+    }
+
     /// <summary>
     /// The lifts' shared opening hours (lift-opening-hours spec "One set of lift hours", game-play-lift-opening-hours
     /// design D1): visitors may queue from <see cref="EarlyQueueHour"/>, the lifts open at <see cref="OpenHour"/> and

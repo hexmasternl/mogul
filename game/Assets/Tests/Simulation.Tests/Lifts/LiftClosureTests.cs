@@ -330,6 +330,31 @@ namespace Mogul.Tests.Lifts
             Assert.IsTrue(used, "the opened lift is used again");
         }
 
+        // --- 2.1 Closed wait ----------------------------------------------------------------------------------------
+
+        [Test]
+        public void ClosedByThePlayer_WaitReadsClosed_WindingDownAndStopped_AndAddsNoPeak()
+        {
+            var session = BusyTBar(out var tow);
+            var stats = session.Visitors.QueueStats;
+            Assert.IsTrue(session.CloseLift(tow.Id));
+            session.Step();
+            var peak = stats.PeakOf(tow.Id);
+            Assert.Greater(session.RidersOn(tow.Id), 0, "still winding down");
+            Assert.AreEqual(LiftQueueStats.Closed, stats.WaitOf(tow.Id), "Closed while winding down");
+
+            var steps = 0;
+            while ((session.RidersOn(tow.Id) > 0 || tow.State.Running) && steps++ < 20000)
+            {
+                session.Step();
+                Assert.AreEqual(LiftQueueStats.Closed, stats.WaitOf(tow.Id));
+            }
+
+            LiftHoursOperationTests.RunUntil(session, session.Calendar.GameSeconds + 600);
+            Assert.AreEqual(LiftQueueStats.Closed, stats.WaitOf(tow.Id), "Closed once stopped");
+            Assert.AreEqual(peak, stats.PeakOf(tow.Id), "a Closed wait adds nothing to the peak");
+        }
+
         // --- 1.5 No cost or wear while closed --------------------------------------------------------------------------
 
         [Test]
