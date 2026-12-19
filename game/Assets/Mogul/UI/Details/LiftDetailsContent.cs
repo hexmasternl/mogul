@@ -28,6 +28,18 @@ namespace Mogul.UI.Details
             LiftId = liftId;
             Root = new VisualElement { name = "lift-details" };
             Actions = new StructureActionsBlock(Root, session, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, liftId), false);
+            // Close lift / Open lift goes first in the action row at the foot of the panel (design system "Details panel":
+            // secondary actions on the left), its reason under the row.
+            var actionRow = Actions.Root.Q("structure-actions-row");
+            CloseOpenButton = DetailsRows.WideButton(actionRow, CloseLiftText, "lift-close-open", ToggleClosed);
+            CloseOpenButton.AddToClassList("details-panel__control");
+            CloseOpenButton.style.flexGrow = 1f;
+            CloseOpenButton.SendToBack();
+            CloseNote = new Label { name = "lift-close-note", pickingMode = PickingMode.Ignore };
+            CloseNote.AddToClassList("body");
+            CloseNote.style.whiteSpace = WhiteSpace.Normal;
+            CloseNote.style.display = DisplayStyle.None;
+            Actions.Root.Insert(Actions.Root.IndexOf(actionRow) + 1, CloseNote);
             Facts = new StructureFactsBlock(Root, new StructureRef(StructureKind.Lift, liftId));
             LengthLabel = DetailsRows.Row(Root, "Length", "lift-length");
             CapacityLabel = DetailsRows.Row(Root, "Capacity", "lift-capacity");
@@ -120,6 +132,21 @@ namespace Mogul.UI.Details
 
         public Label StatusLabel { get; }
 
+        public const string CloseLiftText = "Close lift";
+
+        public const string OpenLiftText = "Open lift";
+
+        public const string NotDuringWorksText = "Not available during works";
+
+        /// <summary>"Closed": a lift the player closed, once it has stopped (object-details-panel "Player closure status").</summary>
+        public const string ClosedByPlayerText = "Closed";
+
+        /// <summary>Close lift / Open lift (object-details-panel "Close lift button"): no confirmation, works while paused.</summary>
+        public Button CloseOpenButton { get; }
+
+        /// <summary>Why Close lift is disabled ("Not available during works"); hidden otherwise.</summary>
+        public Label CloseNote { get; }
+
         public Label LastMaintenanceLabel { get; }
 
         /// <summary>People in the queue (game-play-lift-queues).</summary>
@@ -165,8 +192,10 @@ namespace Mogul.UI.Details
             SlowerButton?.SetEnabled(speed > SetLiftSpeedCommand.Lowest + 1e-3f);
             FasterButton?.SetEnabled(speed < max - 1e-3f);
             ConditionLabel.text = ConditionText(c);
-            StatusLabel.text = WorksText(session.LiftWorks.Find(LiftId))
-                ?? HoursStatusText(StatusText(session.Maintenance, c, session.Inspections), session.OperatingStateOf(LiftId), session.LiftHours);
+            var status = StatusText(session.Maintenance, c, session.Inspections);
+            var state = session.OperatingStateOf(LiftId);
+            StatusLabel.text = WorksText(session.LiftWorks.Find(LiftId)) ?? ClosureText(status, state) ?? HoursStatusText(status, state, session.LiftHours);
+            RefreshCloseOpen(session);
             LastMaintenanceLabel.text = TimeAgo.Format(c.LastServicedAt, session.Calendar.GameSeconds);
             var stats = session.Visitors.QueueStats;
             QueueFigures(session, stats, out var queue, out var wait, out var peak);
@@ -198,6 +227,57 @@ namespace Mogul.UI.Details
             var days = job.DaysLeft;
             return (job.Kind == Mogul.Simulation.Lifts.LiftWorksKind.Upgrade ? "Upgrade works" : "Being replaced") + " – "
                 + (days == 1 ? "1 day" : days + " days") + " left";
+        }
+
+        /// <summary>
+        /// The player closure status (object-details-panel "Player closure status"): "Closing" while a lift the player
+        /// closed winds down, "Closed" once it stopped; null when it is not closed or a fault status applies.
+        /// </summary>
+        public static string ClosureText(string status, Mogul.Simulation.Visitors.LiftOperatingState state)
+        {
+            if (status != LiftWearTable.NameOf(LiftStatus.Running))
+            {
+                return null;
+            }
+
+            return state switch
+            {
+                Mogul.Simulation.Visitors.LiftOperatingState.ClosingByPlayer => ClosingText,
+                Mogul.Simulation.Visitors.LiftOperatingState.ClosedByPlayer => ClosedByPlayerText,
+                _ => null,
+            };
+        }
+
+        /// <summary>Close lift or Open lift by the lift's closure; Close lift disabled with its reason during works.</summary>
+        private void RefreshCloseOpen(GameSession session)
+        {
+            var closed = session.IsClosedByPlayer(LiftId);
+            var blocked = !closed && session.LiftWorks.HasWorks(LiftId);
+            CloseOpenButton.text = closed ? OpenLiftText : CloseLiftText;
+            CloseOpenButton.SetEnabled(!blocked);
+            CloseNote.text = blocked ? NotDuringWorksText : string.Empty;
+            CloseNote.style.display = blocked ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary>Closes or opens the lift at once, also while paused (lift-closures).</summary>
+        private void ToggleClosed()
+        {
+            var session = _session();
+            if (session == null)
+            {
+                return;
+            }
+
+            if (session.IsClosedByPlayer(LiftId))
+            {
+                session.OpenLift(LiftId);
+            }
+            else
+            {
+                session.CloseLift(LiftId);
+            }
+
+            Refresh();
         }
 
         /// <summary>The lift's maximum line speed with its upgrades.</summary>
@@ -266,8 +346,8 @@ namespace Mogul.UI.Details
             if (gondola == null)
             {
                 queue = stats.QueueOf(LiftId);
-                wait = session.OperatingStateOf(LiftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
-                    ? LiftQueueStats.Closed // stopped by the lift hours (object-details-panel "Lift hours status")
+                wait = Mogul.Simulation.Visitors.LiftOperatingStates.ReadsClosed(session.OperatingStateOf(LiftId))
+                    ? LiftQueueStats.Closed // stopped by the lift hours or closed by the player (lift-queues "Closed wait")
                     : stats.WaitOf(LiftId);
                 peak = stats.PeakOf(LiftId);
                 return;
@@ -281,9 +361,14 @@ namespace Mogul.UI.Details
                 peak = Math.Max(peak, stats.PeakOf(leg));
             }
 
-            if (!gondola.State.Running)
+            var state = session.OperatingStateOf(LiftId);
+            if (Mogul.Simulation.Visitors.LiftOperatingStates.IsPlayerClosure(state))
             {
-                wait = session.OperatingStateOf(LiftId) == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
+                wait = LiftQueueStats.Closed; // also while it winds down
+            }
+            else if (!gondola.State.Running)
+            {
+                wait = state == Mogul.Simulation.Visitors.LiftOperatingState.ClosedForHours
                     ? LiftQueueStats.Closed
                     : LiftQueueStats.Stopped;
             }

@@ -229,6 +229,7 @@ namespace Mogul.Simulation.Session
             s.Statistics = StatisticsSaving.Capture(Statistics); // format 38 (game-play-statistics-panel)
             s.Demolition = DemolitionSaving.Capture(this); // format 39 (game-play-demolish-move-structures)
             s.EmptyingLifts = EmptyingLifts.ToList(); // format 41 (game-play-lift-opening-hours)
+            s.ClosedLifts = ClosedLifts.ToList(); // format 44 (game-play-close-lift)
             s.Bank = BankSaving.Capture(Bank); // format 34 (game-play-bank-loans)
             s.ResortValue = new ResortValueSnapshot
             {
@@ -418,6 +419,7 @@ namespace Mogul.Simulation.Session
             Inspections.RestoreFrom(snapshot);
             RestoreLiftWorks(snapshot);
             RestoreEmptyingLifts(snapshot.EmptyingLifts); // format 41; older saves: none emptying
+            RestoreClosedLifts(snapshot.ClosedLifts); // format 44; older saves: no lift closed
             var resortValue = snapshot.ResortValue ?? new ResortValueSnapshot();
             ResortValue.Restore(resortValue.Reputation, resortValue.ReputationHistory, resortValue.LowAppealNights);
             ResortValue.RestoreDayRatings(resortValue.RatingSum, resortValue.RatedVisitors); // format 28; none in an older save

@@ -53,7 +53,7 @@ namespace Mogul.Simulation.Session
             Visitors.SlopeRunFinished += id => Statistics.RecordRun(id);
             Lifts.ModifiersFor = LiftUpgrades.ModifiersOf; // a lift is built with its fitted upgrades (game-play-lift-upgrades)
             Lifts.NameFor = LiftUpgrades.NameOf; // a replaced lift keeps its name
-            Visitors.LiftClosed = IsQueueClosedForWorks; // nobody queues for a lift under works
+            Visitors.LiftClosed = IsQueueClosed; // nobody queues for a lift under works or closed by the player
             Visitors.LiftOperatingStateOf = id => OperatingStateOf(LiftOfNetworkId(id)); // the lift hours (game-play-lift-opening-hours)
             Visitors.SlopeClosed = IsSlopeClosing; // nobody starts a slope closing for demolition (game-play-demolish-move-structures design §5)
             Visitors.WaitForBus = (v, line, from, to) => Shuttle.Wait(v, line, from, to); // visitors queue at stops (game-play-parking-roads-shuttle)

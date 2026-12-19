@@ -31,7 +31,7 @@ namespace Mogul.Tests.Content
         [TestCase(60, "4f2f1d", TestName = "VisitorPalette_SkinDark")]
         [TestCase(61, "297f47", TestName = "Palette_CabinGreen")]
         [TestCase(62, "383b40", TestName = "Palette_Graphite")]
-        [TestCase(63, Unused, TestName = "Palette_FirstUnusedCellIsMagenta")]
+        [TestCase(63, "1f2f55", TestName = "Palette_LastCellIsTheSignCellPlate")]
         public void Palette_CellHasColour(int cell, string hex)
         {
             Assert.AreEqual(hex, ReadCells()[cell], $"cell {cell}");

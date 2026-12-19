@@ -78,6 +78,54 @@ COLOURS = {
 UNUSED = "ff00ff"
 CELLS = 8
 
+# The sign cell (game-art-detail-tow-lifts design D4): the last palette cell is a small shared sign atlas of 4 x 4
+# glyph cells of 8 x 8 px, counted left to right from the top: the digits 0-9 (glyphs 0-9), a drag-lift pictogram
+# (10), blank (11-15). White 5 x 7 glyphs on an enamel navy plate. Number quads point their UV0 at a glyph; the game
+# re-points them at the lift's or pole's number (Mogul.Presentation.Lifts.LiftSignGlyphs mirrors this layout).
+SIGN_CELL = 63
+SIGN_GRID = 4
+SIGN_PLATE = "1f2f55"
+SIGN_INK = "ffffff"
+GLYPH_PICTOGRAM = 10
+GLYPHS = (  # 5 x 7, top row first, bit 4 = leftmost column (the slope marker font, SlopeMarkerDigits)
+    (0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E), (0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E),
+    (0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F), (0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E),
+    (0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02), (0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E),
+    (0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E), (0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08),
+    (0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E), (0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C),
+    (0x18, 0x07, 0x02, 0x02, 0x02, 0x07, 0x00),  # pictogram: the rope, a hanger and its T-bar
+)
+GLYPH_INSET = 0.05  # px: number quads keep their UV0 just inside the glyph cell, so the glyph is found from any corner
+
+
+def glyph_uv(glyph):
+    """(u0, v0, u1, v1) of a glyph cell of the sign cell, inset by GLYPH_INSET px."""
+    size = CELLS * 32
+    col, row = SIGN_CELL % CELLS, SIGN_CELL // CELLS
+    px = 32 // SIGN_GRID
+    x0 = col * 32 + (glyph % SIGN_GRID) * px
+    y1 = (row + 1) * 32 - (glyph // SIGN_GRID) * px
+    e = GLYPH_INSET
+    return (x0 + e) / size, (y1 - px + e) / size, (x0 + px - e) / size, (y1 - e) / size
+
+
+def _sign_cell_pixels():
+    """{(x, y) bottom-up pixel in the cell: rgb} for the 32 x 32 sign cell."""
+    plate = [int(SIGN_PLATE[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    ink = [int(SIGN_INK[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    px = 32 // SIGN_GRID
+    out = {}
+    for y in range(32):
+        for x in range(32):
+            out[(x, y)] = plate
+    for g, rows in enumerate(GLYPHS):
+        gx, gy_top = (g % SIGN_GRID) * px, 31 - (g // SIGN_GRID) * px   # top pixel row of the glyph cell
+        for r, bits in enumerate(rows):
+            for c in range(5):
+                if bits & (0x10 >> c):
+                    out[(gx + 1 + c, gy_top - r)] = ink
+    return out
+
 
 # Detail kinds (game-art-detail-foundation design D2, D3; look-and-feel §8.3). The index is the face's byte in the
 # G channel of the `AO` colour and the slice of the detail texture arrays. Tile sizes are whole pattern periods in
@@ -95,8 +143,11 @@ DETAIL_KINDS = (
     ("glass", 8, 2.6, 2.6, 0.08, 0.0),       # sky gradient per 1.3 m along v, two periods per tile
     ("snow", 9, 5.0, 5.0, 0.55, 0.0),        # large soft noise, scale 1.2 (the colour comes from AO in the shader)
     ("fabric", 10, 0.5, 0.5, 0.85, 0.0),     # faint weave
+    # Lifts (game-art-detail-tow-lifts task 1.3)
+    ("concrete", 11, 2.0, 2.0, 0.9, 0.0),    # cast concrete: fine pores, formwork joints every 50 cm along v
+    ("ladder", 12, 0.4, 0.6, 0.55, 0.3),     # a mast ladder: rails at u 0.1 / 0.3 (x = +-0.1 m), rungs 30 cm apart
 )
-DETAIL_SLICES = 16  # slices 11-15 are reserved for later kinds and hold `plain`
+DETAIL_SLICES = 16  # slices 13-15 are reserved for later kinds and hold `plain`
 # Kinds that only exist in Blender: their faces are shaded `plain` in the game (index 0). `ice` keeps its palette
 # swatch (`snow-shade`), `lit` its lit-* palette swatch; the review materials give them gloss and emission.
 EXTRA_KINDS = ("ice", "lit")
@@ -144,6 +195,10 @@ def write_palette(path=PALETTE_PNG):
         for y in range(row * cell, (row + 1) * cell):
             start = (y * size + col * cell) * 4
             px[start:start + cell * 4] = colour * cell
+    col, row = SIGN_CELL % CELLS, SIGN_CELL // CELLS
+    for (x, y), rgb_ in _sign_cell_pixels().items():
+        start = ((row * cell + y) * size + col * cell + x) * 4
+        px[start:start + 4] = list(rgb_) + [1.0]
     img.pixels = px
     img.filepath_raw = path
     img.file_format = "PNG"
@@ -570,6 +625,19 @@ def _pattern(nb, kind, uvw, u, v):
         return m("ADD", 0.4, m("MULTIPLY", core, 0.6)), core
     if kind == "glass":
         return m("ADD", 0.65, m("MULTIPLY", m("FRACT", m("DIVIDE", v, 1.3)), 0.35)), None
+    if kind == "concrete":
+        joint = m("LESS_THAN", m("FRACT", m("DIVIDE", v, 0.5)), 0.02)
+        n = nb.noise(uvw, 14.0, 6.0)
+        tint = m("MULTIPLY", m("ADD", 0.94, m("MULTIPLY", m("SUBTRACT", n, 0.5), 0.2)), m("SUBTRACT", 1.0, m("MULTIPLY", joint, 0.2)))
+        return tint, m("SUBTRACT", 1.0, joint)
+    if kind == "ladder":
+        fu = m("FRACT", m("DIVIDE", u, 0.4))
+        rail = m("MAXIMUM", m("LESS_THAN", m("ABSOLUTE", m("SUBTRACT", fu, 0.25)), 0.04),
+                 m("LESS_THAN", m("ABSOLUTE", m("SUBTRACT", fu, 0.75)), 0.04))
+        inside = m("GREATER_THAN", m("ABSOLUTE", m("SUBTRACT", fu, 0.5)), 0.25)  # between the rails (x within +-0.1 m)
+        rung = m("MULTIPLY", inside, m("LESS_THAN", m("FRACT", m("DIVIDE", v, 0.3)), 0.1))
+        bar = m("MAXIMUM", rail, rung)
+        return m("SUBTRACT", 1.0, m("MULTIPLY", bar, 0.55)), bar
     scale, spread = {"plain": (10.0, 0.16), "metal": (8.0, 0.16), "fabric": (30.0, 0.1)}.get(kind, (10.0, 0.16))
     return m("ADD", 0.96, m("MULTIPLY", m("SUBTRACT", nb.noise(uvw, scale), 0.5), spread)), None
 

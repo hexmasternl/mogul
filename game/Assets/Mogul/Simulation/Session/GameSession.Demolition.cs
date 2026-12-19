@@ -181,6 +181,7 @@ namespace Mogul.Simulation.Session
             Inspections.Forget(liftId);
             LiftUpgrades.Clear(liftId);
             LiftWorks.Remove(liftId);
+            ForgetClosure(liftId);
             _visitorWorld?.ForgetLift(liftId);
             ConnectSlopeZones();
             LiftWorks.RaiseChanged();
