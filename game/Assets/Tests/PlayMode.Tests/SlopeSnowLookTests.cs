@@ -212,7 +212,9 @@ namespace Mogul.Tests
                     view.Markers.Draw(); // the same submission LateUpdate makes, timed on its own
                     watch.Stop();
                     markerMs.Add(watch.Elapsed.TotalMilliseconds);
-                    Assert.AreEqual(2, view.Markers.LastDrawCalls, "one instanced draw per mesh for all slopes");
+                    // One instanced draw per mesh for all slopes: pole and plate per LOD band in use (2 or 4), and the
+                    // direction signs' post, board and arrow (game-art-detail-infrastructure 6.1, 6.3).
+                    Assert.That(view.Markers.LastDrawCalls, Is.InRange(2, 7), "one instanced draw per mesh for all slopes");
                 }
 
                 var pixels = Render(cam, $"slope-markers-{hour:00}{minute:00}.png");
