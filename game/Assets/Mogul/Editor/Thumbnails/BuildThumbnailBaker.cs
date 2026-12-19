@@ -171,6 +171,15 @@ namespace Mogul.Editor.Thumbnails
                     wheel.transform.SetParent(model.transform, false);
                 }
 
+                var chairInfo = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Lifts.Chair.ChairLiftModelInfo>(Prefabs + "Lifts/Chair/ChairLiftModelInfo.asset");
+                var chairKit = chairInfo != null ? chairInfo.Get(id) : null;
+                if (chairKit != null && chairKit.Bullwheel != null)
+                {
+                    // The chair lift's bullwheel is its own part too (game-art-detail-chair-lifts 5.4).
+                    var wheel = (GameObject)PrefabUtility.InstantiatePrefab(chairKit.Bullwheel);
+                    wheel.transform.SetParent(model.transform, false);
+                }
+
                 SceneManager.MoveGameObjectToScene(model, scene);
                 PrepareModel(model);
                 var bounds = BoundsOf(model);
