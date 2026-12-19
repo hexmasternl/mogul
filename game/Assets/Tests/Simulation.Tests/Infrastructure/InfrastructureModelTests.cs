@@ -93,6 +93,33 @@ namespace Mogul.Tests.Infrastructure
             }
         }
 
+
+        [Test]
+        public void LampsAndShelters_CarryPartsAndPools_ReflectorsMarkersAndSignsNeverGlow()
+        {
+            var set = Set();
+            foreach (var mesh in new[] { set.LampPost.Lod0, set.StopTimber.Lod0, set.StopGlass.Lod0 })
+            {
+                var night = new List<Vector2>();
+                mesh.GetUVs(2, night);
+                var kinds = new HashSet<int>();
+                foreach (var n in night)
+                {
+                    if (n.x > 0f)
+                    {
+                        kinds.Add(Mathf.FloorToInt(n.y + 0.31f));
+                    }
+                }
+
+                CollectionAssert.AreEquivalent(new[] { 2, 3 }, kinds, mesh.name + ": a lit part (kind 2) and its pool (kind 3), no windows");
+            }
+
+            // The marker plates, poles and direction signs draw with the marker shader, which has no night term: they are
+            // lit like the scene and darken at night (7.2). The edge post has no lit face (checked above).
+            var marker = System.IO.File.ReadAllText(AssetDatabase.GetAssetPath(Shader.Find("Mogul/SlopeMarker")));
+            Assert.That(marker, Does.Not.Contain("MogulNight"), "markers and signs never glow");
+            Assert.That(marker, Does.Not.Contain("Emission"));
+        }
         [Test]
         public void TheLineSignPlate_SitsOnTopOfThePost_AtTheRoadEnd()
         {

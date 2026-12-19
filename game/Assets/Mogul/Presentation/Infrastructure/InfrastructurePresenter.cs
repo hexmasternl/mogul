@@ -513,8 +513,7 @@ namespace Mogul.Presentation.Infrastructure
             var heavy = BuildingSnowPresenterLevel() == Mogul.Simulation.Snow.BuildingSnowLevel.Heavy;
             _stopNight ??= new MaterialPropertyBlock();
             _stopNight.Clear();
-            _stopNight.SetInteger(UserValueId, unchecked((int)Lighting.NightLightRenderers.ValueOf(
-                Mogul.Simulation.Lighting.NightLightClass.Accommodation, Lighting.NightLightRenderers.BusStopFamily, 0)));
+            _stopNight.SetInteger(UserValueId, unchecked((int)StopNightValue));
             var rp = new RenderParams(set.Detail) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, matProps = _stopNight };
             for (var d = 0; d < 2; d++)
             {
@@ -549,6 +548,10 @@ namespace Mogul.Presentation.Infrastructure
         }
 
         private static readonly int UserValueId = Shader.PropertyToID("_MogulUserValue");
+
+        /// <summary>The night value of every built stop's shelter light: on all night like an accommodation entrance (7.1).</summary>
+        public static uint StopNightValue => Lighting.NightLightRenderers.ValueOf(
+            Mogul.Simulation.Lighting.NightLightClass.Accommodation, Lighting.NightLightRenderers.BusStopFamily, 0);
 
         private static Mogul.Simulation.Snow.BuildingSnowLevel BuildingSnowPresenterLevel()
         {

@@ -39,8 +39,8 @@
 
 ## 7. Night
 
-- [ ] 7.1 Lamp heads, pools and shelter lights as night kinds 2 and 3 with per-instance seeds, on all night (D9); check that previews and build cards stay dark
-- [ ] 7.2 Check that edge-post reflectors, markers and signs never glow at 22:00
+- [x] 7.1 Lamp heads, pools and shelter lights as night kinds 2 and 3 with per-instance seeds, on all night (D9); check that previews and build cards stay dark
+- [x] 7.2 Check that edge-post reflectors, markers and signs never glow at 22:00
 
 ## 8. Tests and measurement
 
