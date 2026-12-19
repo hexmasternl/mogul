@@ -26,7 +26,7 @@
 ## 4. Unity
 
 - [x] 4.1 Update `RetailPrefabBuilder` and the 4 prefabs to the shared detail material variants; keep the snow-collecting roof material and the snow level switching
-- [ ] 4.2 Re-bake `RetailImpostors.asset` and `RetailImpostors.png` from the new prefabs and check the impostors day and night (never glowing)
+- [x] 4.2 Re-bake `RetailImpostors.asset` and `RetailImpostors.png` from the new prefabs and check the impostors day and night (never glowing)
 - [ ] 4.3 Re-render the 4 retail build thumbnails with the editor command and check they show nothing lit
 
 ## 5. Tests and measurement
