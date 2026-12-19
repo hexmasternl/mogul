@@ -56,8 +56,10 @@ def foundation(bm, half=0.8, top=0.5, depth=1.0, flange_r=0.42, bolts=0, lod=0):
     them, design D4)."""
     dk.cbox(bm, (-half, -half, -depth), (half, half, top), CONCRETE, c=0.05, lod=lod, skip=("-z",))
     if lod == 0:
-        lsk.lathe(bm, (0, 0, 0), "z", [(0.0, top), (flange_r, top), (flange_r, top + 0.05), (0.0, top + 0.05)], 12,
-                  GALV)
+        # an octagonal plate in line with the 8-sided mast: n-gon caps keep it at 28 triangles, so a 40 m gondola
+        # tower on this shared foundation stays within its 1,600 (gondola-models)
+        ph = ladder_phase(8)
+        dk.loft(bm, [_ring((0, 0, 0), flange_r, 8, ph, top), _ring((0, 0, 0), flange_r, 8, ph, top + 0.05)], GALV)
         for i in range(bolts):
             a = 2 * math.pi * (i + 0.5) / bolts
             c = Vector(((flange_r - 0.07) * math.cos(a), (flange_r - 0.07) * math.sin(a), top + 0.05))

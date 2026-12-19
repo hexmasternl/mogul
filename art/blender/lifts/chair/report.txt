@@ -1,6 +1,6 @@
 Chair lift kit report (game-art-detail-chair-lifts 3.9)
 
-  --   Tower_Foundation: LOD0 90, LOD1 10
+  --   Tower_Foundation: LOD0 70, LOD1 10
   --   Tower_MastSegment: LOD0 16, LOD1 8
   --   Tower_Ladder: LOD0 18, LOD1 2
 Double (gauge 4.0 m, 2 seats)
@@ -32,8 +32,8 @@ Double (gauge 4.0 m, 2 seats)
   ok   Chair_BarUp: LOD1 48 (11%)
   ok   Chair_BarDown: LOD0 448 <= 450
   ok   Chair_BarDown: LOD1 48 (11%)
-  ok   20 m tower (Support) 1318 <= 1400, LOD1 242 (18%)
-  ok   20 m tower (Compression) 1318 <= 1400, LOD1 242 (18%)
+  ok   20 m tower (Support) 1298 <= 1400, LOD1 242 (19%)
+  ok   20 m tower (Compression) 1298 <= 1400, LOD1 242 (19%)
 Triple (gauge 4.6 m, 3 seats)
        bullwheel groove diameter          4.6
        bullwheel rim diameter             4.7
@@ -63,8 +63,8 @@ Triple (gauge 4.6 m, 3 seats)
   ok   Chair_BarUp: LOD1 48 (10%)
   ok   Chair_BarDown: LOD0 500 <= 520
   ok   Chair_BarDown: LOD1 48 (10%)
-  ok   20 m tower (Support) 1318 <= 1400, LOD1 242 (18%)
-  ok   20 m tower (Compression) 1318 <= 1400, LOD1 242 (18%)
+  ok   20 m tower (Support) 1298 <= 1400, LOD1 242 (19%)
+  ok   20 m tower (Compression) 1298 <= 1400, LOD1 242 (19%)
 Quad (gauge 5.2 m, 4 seats)
        bullwheel groove diameter          5.2
        bullwheel rim diameter             5.3
@@ -94,9 +94,9 @@ Quad (gauge 5.2 m, 4 seats)
   ok   Chair_BarUp: LOD1 48 (8%)
   ok   Chair_BarDown: LOD0 588 <= 600
   ok   Chair_BarDown: LOD1 48 (8%)
-  ok   20 m tower (Support) 1330 <= 1400, LOD1 242 (18%)
-  ok   20 m tower (Compression) 1330 <= 1400, LOD1 242 (18%)
-  ok   2,000 m Quad at full detail (every tower 20 m, every chair LOD0): 13966 + 15 x 1330 + 171 x 588 + 564 = 135028 <= 180000
+  ok   20 m tower (Support) 1310 <= 1400, LOD1 242 (18%)
+  ok   20 m tower (Compression) 1310 <= 1400, LOD1 242 (18%)
+  ok   2,000 m Quad at full detail (every tower 20 m, every chair LOD0): 13966 + 15 x 1310 + 171 x 588 + 564 = 134728 <= 180000
   ok   materials MogulDetailRoof, MogulDetail_concrete, MogulDetail_fabric, MogulDetail_glass, MogulDetail_ice, MogulDetail_louvre, MogulDetail_metal, MogulDetail_plain, MogulDetail_planks_h, MogulDetail_planks_v, MogulDetail_snow
   ok   0 objects tagged for night lights (stations stay dark)
 
