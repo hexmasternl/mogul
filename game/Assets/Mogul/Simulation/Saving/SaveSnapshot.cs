@@ -61,6 +61,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>The lifts emptying after closing or on a late restart, by id (format 41, game-play-lift-opening-hours); null in older saves: none emptying, the lift hours decide.</summary>
         public List<int> EmptyingLifts;
 
+        /// <summary>The lifts closed by the player, by id (format 44, game-play-close-lift); null in older saves: no lift closed.</summary>
+        public List<int> ClosedLifts;
+
         public List<ApartmentSnapshot> Apartments = new List<ApartmentSnapshot>();
 
         /// <summary>Built service buildings with their vehicles (format version 2; empty in a version-1 save).</summary>

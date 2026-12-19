@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(43, SaveFormat.Current);
+            Assert.AreEqual(44, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -326,6 +326,9 @@ namespace Mogul.Tests.Saving
                     end.HostDistance = 40f;
                 }
             }
+
+            // format 44: a lift closed by the player (game-play-close-lift)
+            snapshot.ClosedLifts = new System.Collections.Generic.List<int> { session.Lifts.ChairLifts[0].Id };
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

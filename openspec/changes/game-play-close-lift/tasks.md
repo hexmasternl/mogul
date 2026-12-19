@@ -16,7 +16,7 @@
 
 ## 3. Saving
 
-- [ ] 3.1 Add the closed lifts to the save snapshot, bump `SaveFormat.Current` to the next free version with a migration that fills an empty list, drop unknown ids on load and remove a demolished lift's id. Verify with edit-mode tests for "Closures are saved" (round trip of a stopped closed T-bar, a closed lift still winding down keeps winding down, older save loads with no lift closed) and the existing save round-trip tests.
+- [x] 3.1 Add the closed lifts to the save snapshot, bump `SaveFormat.Current` to the next free version with a migration that fills an empty list, drop unknown ids on load and remove a demolished lift's id. Verify with edit-mode tests for "Closures are saved" (round trip of a stopped closed T-bar, a closed lift still winding down keeps winding down, older save loads with no lift closed) and the existing save round-trip tests.
 
 ## 4. Integration
 

@@ -82,6 +82,30 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>
+        /// Puts the saved closed lifts back (format 44); null (an older save): no lift closed. Unknown lift ids are dropped.
+        /// A closed lift with riders keeps winding down: the gate stops it once they are off.
+        /// </summary>
+        private void RestoreClosedLifts(IEnumerable<int> liftIds)
+        {
+            _closedByPlayer.Clear();
+            if (liftIds == null)
+            {
+                return;
+            }
+
+            foreach (var id in liftIds)
+            {
+                if (Lifts.TypeIdOf(id) != null)
+                {
+                    _closedByPlayer.Add(id);
+                }
+            }
+        }
+
+        /// <summary>A demolished lift is no longer closed.</summary>
+        private void ForgetClosure(int liftId) => _closedByPlayer.Remove(liftId);
+
+        /// <summary>
         /// Whether lift <paramref name="liftId"/> has a fault that keeps it stopped: broken down or closed for safety, not
         /// allowed to run by its certificate, or under works (lift-opening-hours "Lifts open at opening time").
         /// </summary>
