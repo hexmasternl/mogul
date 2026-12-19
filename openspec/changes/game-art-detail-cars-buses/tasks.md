@@ -24,11 +24,11 @@
 - [x] 4.1 Build the Estate first and check silhouette, paint and glass in the review set at 40 and 150 m against today's box; adjust before building the others
 - [x] 4.2 Build all models, trim in the order of design Decision 10 until the report shows every model within budget
 - [x] 4.3 Render the review set for every model (close views old and new, game camera at 40 / 150 / 350 m with true-pixel crops, the three cars side by side in one colour, eight random car colours and roof loads, night at 21:00 with lights on and off)
-- [ ] 4.4 Export `Vehicle_Car_Hatchback`, `Vehicle_Car_Estate`, `Vehicle_Car_Van`, `Vehicle_CarRoofBox`, `Vehicle_CarSkiRack` and `Vehicle_ShuttleBus` to `game/Assets/Mogul/Content/Models/Vehicles/` and confirm UV sets, AO, detail kind, paint mask and the light submesh survive the import
+- [x] 4.4 Export `Vehicle_Car_Hatchback`, `Vehicle_Car_Estate`, `Vehicle_Car_Van`, `Vehicle_CarRoofBox`, `Vehicle_CarSkiRack` and `Vehicle_ShuttleBus` to `game/Assets/Mogul/Content/Models/Vehicles/` and confirm UV sets, AO, detail kind, paint mask and the light submesh survive the import
 
 ## 5. Unity
 
-- [ ] 5.1 Change `CarMeshes` to return the imported meshes per model and LOD (keeping `SizeOf`), and remove the box-building code
+- [x] 5.1 Change `CarMeshes` to return the imported meshes per model and LOD (keeping `SizeOf`), and remove the box-building code
 - [ ] 5.2 Change `InfrastructurePresenter` to draw cars per model, colour and LOD with the shared detail material and the palette colour as `_PaintTint` per draw, choosing each car's LOD by camera distance (80 m and 250 m, 5 m hysteresis)
 - [ ] 5.3 Split each list's light submesh into lit and unlit draws: lit for cars driving in, out or through, unlit for parked cars
 - [ ] 5.4 Draw roof boxes and ski racks on cars from `hash(car.Id) mod 10` (0–4 none, 5–7 box, 8–9 rack; Vans box or none) at LOD0 and LOD1
