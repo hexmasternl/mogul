@@ -1,6 +1,6 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` (shared `art/blender/detail_kit.py`, finish step, AO bake, detail materials, review set) and `game-art-detail-tow-lifts` (`art/blender/lifts/lift_station_kit.py`: concrete base with plinth and steps, operator hut, maze barriers, lift sign) are applied; stop if they are not
+- [x] 1.1 Check that `game-art-detail-foundation` (shared `art/blender/detail_kit.py`, finish step, AO bake, detail materials, review set) and `game-art-detail-tow-lifts` (`art/blender/lifts/lift_station_kit.py`: concrete base with plinth and steps, operator hut, maze barriers, lift sign) are applied; stop if they are not
 - [ ] 1.2 Run the chair-lift sandbox profile on the current models and record the 2,000 m Quad triangles, chair rendering time and frame time as the baseline
 
 ## 2. Shared tower and carrier parts
