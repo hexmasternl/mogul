@@ -20,6 +20,12 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Able to run but stopped by the lift hours.</summary>
         ClosedForHours,
+
+        /// <summary>Closed by the player and winding down: it runs on for its riders and boards nobody (lift-closures).</summary>
+        ClosingByPlayer,
+
+        /// <summary>Closed by the player and stopped until the player opens it (lift-closures).</summary>
+        ClosedByPlayer,
     }
 
     /// <summary>

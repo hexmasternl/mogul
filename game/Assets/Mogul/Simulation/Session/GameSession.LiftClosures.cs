@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+
+namespace Mogul.Simulation.Session
+{
+    /// <summary>
+    /// Lifts closed by the player (lift-closures spec, game-play-close-lift design §1–§4): a closed lift boards nobody, runs
+    /// on until its riders are off, stops and stays stopped until the player opens it again. Closing and opening are
+    /// commands, so they take effect at once, also while the game is paused.
+    /// </summary>
+    public sealed partial class GameSession
+    {
+        /// <summary>The lifts closed by the player, by id (saved).</summary>
+        private readonly SortedSet<int> _closedByPlayer = new SortedSet<int>();
+
+        /// <summary>Raised with the lift id when the player closes or opens a lift.</summary>
+        public event Action<int> LiftClosureChanged;
+
+        /// <summary>The lifts closed by the player, by id.</summary>
+        public IReadOnlyCollection<int> ClosedLifts => _closedByPlayer;
+
+        /// <summary>Whether lift <paramref name="liftId"/> is closed by the player.</summary>
+        public bool IsClosedByPlayer(int liftId) => _closedByPlayer.Count > 0 && _closedByPlayer.Contains(liftId);
+
+        /// <summary>
+        /// Closes lift <paramref name="liftId"/> (lift-closures "The player closes and opens a lift"): false when the lift is
+        /// unknown, under works or already closed.
+        /// </summary>
+        public bool CloseLift(int liftId)
+        {
+            if (Lifts.TypeIdOf(liftId) == null || LiftWorks.HasWorks(liftId) || !_closedByPlayer.Add(liftId))
+            {
+                return false;
+            }
+
+            LiftClosureChanged?.Invoke(liftId);
+            return true;
+        }
+
+        /// <summary>Opens lift <paramref name="liftId"/> the player closed (lift-closures "Opening a lift"): false when it was not closed.</summary>
+        public bool OpenLift(int liftId)
+        {
+            if (!_closedByPlayer.Remove(liftId))
+            {
+                return false;
+            }
+
+            LiftClosureChanged?.Invoke(liftId);
+            return true;
+        }
+
+        /// <summary>
+        /// Whether lift <paramref name="liftId"/> has a fault that keeps it stopped: broken down or closed for safety, not
+        /// allowed to run by its certificate, or under works (lift-opening-hours "Lifts open at opening time").
+        /// </summary>
+        public bool HasFault(int liftId)
+        {
+            var c = Maintenance.ConditionOf(liftId);
+            return c == null || c.Status != Mogul.Simulation.Maintenance.LiftStatus.Running || !Inspections.MayRun(liftId)
+                || LiftWorks.HasWorks(liftId);
+        }
+
+        /// <summary>The player-closure state of a closed lift: closing while its drive runs with riders on it, else closed.</summary>
+        private Mogul.Simulation.Visitors.LiftOperatingState ClosureStateOf(int liftId)
+        {
+            var lift = Maintenance.ConditionOf(liftId)?.Lift;
+            return lift != null && lift.IsDriveOn && RidersOn(liftId) > 0
+                ? Mogul.Simulation.Visitors.LiftOperatingState.ClosingByPlayer
+                : Mogul.Simulation.Visitors.LiftOperatingState.ClosedByPlayer;
+        }
+    }
+}

@@ -40,9 +40,14 @@ namespace Mogul.Simulation.Session
         /// <summary>Lift <paramref name="liftId"/>'s operating state now (design D2).</summary>
         public LiftOperatingState OperatingStateOf(int liftId)
         {
-            if (!IsAbleToRun(liftId))
+            if (HasFault(liftId))
             {
-                return LiftOperatingState.Fault;
+                return LiftOperatingState.Fault; // a fault reads before a player closure (design §2)
+            }
+
+            if (IsClosedByPlayer(liftId))
+            {
+                return ClosureStateOf(liftId);
             }
 
             if (LiftHours.IsOpen(Calendar.GameSeconds))
