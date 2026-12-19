@@ -80,17 +80,17 @@ MonoBehaviour:
     Smoothness: 0.15
     Metallic: 0
   - Index: 11
-    Name: reserved11
+    Name: concrete
     TileU: 2
     TileV: 2
-    Smoothness: 0.2
+    Smoothness: 0.1
     Metallic: 0
   - Index: 12
-    Name: reserved12
-    TileU: 2
-    TileV: 2
-    Smoothness: 0.2
-    Metallic: 0
+    Name: ladder
+    TileU: 0.4
+    TileV: 0.6
+    Smoothness: 0.45
+    Metallic: 0.3
   - Index: 13
     Name: reserved13
     TileU: 2

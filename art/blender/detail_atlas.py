@@ -10,7 +10,7 @@ Cell i (the kind with index i, the texture-array slice i) sits at column i % 4, 
 which is the slice order of Unity's 2D-array import of a 4 x 4 sheet. A cell covers one tile of its kind: a whole
 number of pattern periods (`tile` in DETAIL_KINDS, e.g. 12 boards of 16 cm = 1.92 m), its noise is periodic over
 the tile (value noise on a wrapping lattice, Voronoi on a wrapping point grid) and the normal is taken with wrapping
-differences, so each slice tiles without a seam. Cells 11-15 are reserved and hold `plain`.
+differences, so each slice tiles without a seam. Cells 13-15 are reserved and hold `plain`.
 
 Run headless:  blender --background --factory-startup --python art/blender/detail_atlas.py
 """
@@ -31,7 +31,7 @@ REVIEW = os.path.join(mb.REPO, "art", "blender", "review", "detail_atlas_tiled.p
 TINT_PNG, NORMAL_PNG, KINDS_JSON = "DetailAtlas.png", "DetailAtlasNormal.png", "DetailKinds.json"
 SEED = 20261218
 RELIEF = {"planks_h": 0.25, "planks_v": 0.25, "louvre": 0.5, "plaster": 0.18, "shingle": 0.45, "logends": 0.5,
-          "snow": 0.35, "fabric": 0.1}
+          "snow": 0.35, "fabric": 0.1, "concrete": 0.15, "ladder": 0.6}
 NORMAL_GAIN = 4.0  # slope per unit of height change per pixel, times the kind's relief
 
 
@@ -173,6 +173,22 @@ def pattern(kind, rng):
         weave = round(tile_u / 0.01)
         w = 0.5 + 0.5 * np.sin(2 * np.pi * u * weave) * np.sin(2 * np.pi * v * weave)
         return 0.95 + (w - 0.5) * 0.06 + (value_noise(rng, 25, 25) - 0.5) * 0.04, w, None
+    if kind == "concrete":
+        n = value_noise(rng, round(14 * tile_u), round(14 * tile_v), octaves=4)
+        pores = value_noise(rng, round(60 * tile_u), round(60 * tile_v)) > 0.85
+        joints = round(tile_v / 0.5)
+        joint = (v * joints - np.floor(v * joints)) < 0.02
+        tint = (0.94 + (n - 0.5) * 0.2) * np.where(joint, 0.8, 1.0) * np.where(pores, 0.88, 1.0)
+        return tint, np.where(joint | pores, 0.0, 0.5 + 0.5 * n), np.where(joint, 1.1, 1.0)
+    if kind == "ladder":
+        # rails at u 0.25 / 0.75 of the tile (x = +-0.1 m on a mast), rungs between them every 30 cm along v
+        rail = (np.abs(u - 0.25) < 0.04) | (np.abs(u - 0.75) < 0.04)
+        between = np.abs(u - 0.5) > 0.25
+        rungs = round(tile_v / 0.3)
+        rung = between & ((v * rungs - np.floor(v * rungs)) < 0.1)
+        bar = rail | rung
+        return np.where(bar, 0.45, 1.0) * (0.98 + 0.04 * value_noise(rng, 4, 6)), blur(np.where(bar, 1.0, 0.0), 1), \
+            np.where(bar, 0.9, 1.0)
     n = value_noise(rng, round(10 * tile_u), round(10 * tile_v), octaves=2)   # plain
     return 0.96 + (n - 0.5) * 0.16, None, None
 

@@ -103,21 +103,21 @@
     },
     {
       "index": 11,
-      "name": "reserved11",
-      "pattern": "plain",
+      "name": "concrete",
+      "pattern": "concrete",
       "tileU": 2.0,
       "tileV": 2.0,
-      "smoothness": 0.2,
+      "smoothness": 0.1,
       "metallic": 0.0
     },
     {
       "index": 12,
-      "name": "reserved12",
-      "pattern": "plain",
-      "tileU": 2.0,
-      "tileV": 2.0,
-      "smoothness": 0.2,
-      "metallic": 0.0
+      "name": "ladder",
+      "pattern": "ladder",
+      "tileU": 0.4,
+      "tileV": 0.6,
+      "smoothness": 0.45,
+      "metallic": 0.3
     },
     {
       "index": 13,
