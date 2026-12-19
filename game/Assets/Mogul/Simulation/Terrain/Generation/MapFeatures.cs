@@ -225,6 +225,9 @@ namespace Mogul.Simulation.Terrain.Generation
 
         public List<RockPlacement> Rocks { get; } = new List<RockPlacement>();
 
+        /// <summary>Shrubs and fallen logs bound to a host tree or rock (game-art-detail-nature D5); not obstacles.</summary>
+        public List<SmallCoverPlacement> SmallCover { get; } = new List<SmallCoverPlacement>();
+
         /// <summary>The main service road, or null when there is none.</summary>
         public TerrainTrack Road => Tracks.Find(t => t.Kind == TrackKind.Road);
 

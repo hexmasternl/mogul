@@ -30,7 +30,7 @@
 
 - [x] 5.1 Write `art/blender/nature/small_cover.py`: shrubs (dwarf mountain pine, juniper, alpine rose) from `twigs` and `needles` cards with vertex colour B marking shrub vertices for the sink, and 2 fallen logs (bark tube with `logends` caps, a broken branch stub, snow on top); LOD0 / LOD1 within 300 / 90 and 400 / 120; export to `Content/Models/Nature/`
 - [x] 5.2 Add the small-cover LOD heights (culled at a screen height of about 0.01) and prefabs in `ModelImport` / the nature prefab build
-- [ ] 5.3 Add `ObjectPasses.SmallCover` on its own RNG channel: items at forest edges and in clearings bound to a host tree or rock index, shrubs among boulders above the treeline, logs only below 2,000 m, excluded from the valley floor, apron, roads, paths and 6 m around shacks
+- [x] 5.3 Add `ObjectPasses.SmallCover` on its own RNG channel: items at forest edges and in clearings bound to a host tree or rock index, shrubs among boulders above the treeline, logs only below 2,000 m, excluded from the valley floor, apron, roads, paths and 6 m around shacks
 - [ ] 5.4 Write and load the committed small-cover list (`SmallCover.bytes` next to `BaseHeights.bytes`) through `BaseMapWriter`, `BaseMapDefinition` and `BaseMapLoader`; regenerate the base map and check with `MapAudit` that trees and rocks are unchanged
 - [ ] 5.5 Draw small cover in `TerrainTreeRenderer` as extra prototypes in the same cells; hide items whose host was removed or that lie in slope outlines, building footprints, lift corridors or flattened areas, recomputed on load and on each cover-removal event only; tint items with a highlighted host
 
