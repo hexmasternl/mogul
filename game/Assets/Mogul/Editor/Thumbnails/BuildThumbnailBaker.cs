@@ -163,6 +163,14 @@ namespace Mogul.Editor.Thumbnails
                     return false;
                 }
 
+                var towKit = AssetDatabase.LoadAssetAtPath<TowLiftPrefabSet>(TowSetPath)?.Get(id);
+                if (towKit != null && towKit.Bullwheel != null)
+                {
+                    // The bullwheel is its own part (the lift view spins it): the picture shows it in its station.
+                    var wheel = (GameObject)PrefabUtility.InstantiatePrefab(towKit.Bullwheel);
+                    wheel.transform.SetParent(model.transform, false);
+                }
+
                 SceneManager.MoveGameObjectToScene(model, scene);
                 PrepareModel(model);
                 var bounds = BoundsOf(model);
