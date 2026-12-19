@@ -12,7 +12,7 @@
 
 - [x] 2.1 Treat `ClosingByPlayer` and `ClosedByPlayer` as Closed in `LiftQueueStats`, the wait badge and the queue overlay, excluded from the peak wait and the long-queue notification. Verify with edit-mode tests for `lift-queues` "Closed wait" (closed by the player).
 - [x] 2.2 Add the Close lift / Open lift button to `LiftDetailsContent` with `DetailsRows.WideButton` (44×44 minimum, disabled with "Not available during works"), and the status chain `WorksText ?? ClosureText ?? HoursStatusText` (design §5). Verify with edit-mode UI tests for `object-details-panel` "Close lift button" and "Player closure status" (winding down, at night, broken down and closed), then run the `mogul-design-critic` agent on the changed UI files and address its findings.
-- [ ] 2.3 Add the close/open control to "Built now" in `docs/lifts.md` §10. Verify by reading it back against the `lift-closures` spec.
+- [x] 2.3 Add the close/open control to "Built now" in `docs/lifts.md` §10. Verify by reading it back against the `lift-closures` spec.
 
 ## 3. Saving
 
