@@ -159,6 +159,44 @@ namespace Mogul.Tests.Content
             Assert.That(steep, Is.GreaterThan(0), "the rock has steep sides");
         }
 
+        private static readonly string[] SmallCover = { "Shrub_Pine", "Shrub_Juniper", "Shrub_Rose", "Log_A", "Log_B" };
+
+        /// <summary>Small cover (game-art-detail-nature 5.1, 5.2, 6.1): two LODs on the nature material, culled at 0.01.</summary>
+        [TestCaseSource(nameof(SmallCover))]
+        public void SmallCoverPrefab_HasTwoLods_WithinBudget(string item)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.NaturePrefabFolder + item + ".prefab");
+            Assert.IsNotNull(prefab, item);
+            var lods = prefab.GetComponent<LODGroup>().GetLODs();
+            Assert.AreEqual(2, lods.Length, "LOD0 and LOD1, no impostor");
+            for (var i = 0; i < lods.Length; i++)
+            {
+                Assert.AreEqual(ModelImport.SmallCoverLodHeights[i], lods[i].screenRelativeTransitionHeight, 1e-4f, $"LOD{i} hand-over");
+            }
+
+            Assert.AreEqual(0.01f, lods[1].screenRelativeTransitionHeight, 1e-4f, "culled at a screen height of 0.01");
+            var shrub = item.StartsWith("Shrub");
+            Assert.LessOrEqual(Triangles(lods[0]), shrub ? 300 : 400, "LOD0 triangles");
+            Assert.LessOrEqual(Triangles(lods[1]), shrub ? 90 : 120, "LOD1 triangles");
+            var nature = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.NatureMaterialPath);
+            foreach (var lod in lods)
+            {
+                var mesh = lod.renderers[0].GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(1, mesh.subMeshCount, "one submesh");
+                Assert.AreSame(nature, lod.renderers[0].sharedMaterial, "the shared nature material");
+                var colours = mesh.colors;
+                Assert.That(colours.Length, Is.EqualTo(mesh.vertexCount), "AO colour");
+                foreach (var c in colours)
+                {
+                    Assert.AreEqual(shrub ? 1f : 0f, c.b, 0.01f, shrub ? "shrub vertices sink with new snow (B = 1)" : "logs never sink");
+                }
+            }
+
+            var bounds = lods[0].renderers[0].bounds;
+            Assert.That(bounds.size.y, Is.InRange(0.2f, 2f), "low cover");
+        }
+
+
         private static int Triangles(LOD lod)
         {
             var mesh = lod.renderers[0].GetComponent<MeshFilter>().sharedMesh;

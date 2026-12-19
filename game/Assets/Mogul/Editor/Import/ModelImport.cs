@@ -155,6 +155,19 @@ namespace Mogul.Editor.Import
         /// </summary>
         public static readonly float[] RockLodHeights = { 0.05f, 0.002f };
 
+        /// <summary>
+        /// Small cover (shrubs and logs, game-art-detail-nature D5): LOD0 up close, LOD1, culled at a screen height of
+        /// 0.01 (a 1.5 m shrub at about 250 m); no impostor.
+        /// </summary>
+        public static readonly float[] SmallCoverLodHeights = { 0.08f, 0.01f };
+
+        /// <summary>Shrubs and fallen logs (art/blender/nature/small_cover.py).</summary>
+        public static bool IsSmallCover(string path)
+        {
+            var name = System.IO.Path.GetFileNameWithoutExtension(path);
+            return name.StartsWith("Shrub_") || name.StartsWith("Log_");
+        }
+
         private void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(ModelsFolder) || assetImporter is not ModelImporter model)
@@ -281,7 +294,8 @@ namespace Mogul.Editor.Import
             }
 
             var lods = group.GetLODs();
-            var heights = lifts ? LiftLodHeights : !nature ? BuildingLodHeights : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
+            var heights = lifts ? LiftLodHeights : !nature ? BuildingLodHeights : IsSmallCover(assetPath) ? SmallCoverLodHeights
+                : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
             for (var i = 0; i < lods.Length && i < heights.Length; i++)
             {
                 lods[i].screenRelativeTransitionHeight = heights[i];
