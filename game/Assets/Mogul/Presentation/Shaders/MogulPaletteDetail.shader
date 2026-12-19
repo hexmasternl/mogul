@@ -10,6 +10,8 @@ Shader "Mogul/PaletteDetail"
         [MainTexture] _BaseMap ("Palette", 2D) = "white" {}
         [MainColor] _BaseColor ("Colour", Color) = (1, 1, 1, 1)
         [HideInInspector] _MogulUserValue ("Night user value (instanced draws)", Integer) = 0
+        _PaintTint ("Paint tint (vertex colour B = 1)", Color) = (1, 1, 1, 1)
+        [HideInInspector] _LampLit ("Vehicle lamps lit (0..1, per draw)", Float) = 0
         [NoScaleOffset] _DetailMap ("Detail (tint R, smoothness G)", 2DArray) = "" {}
         [NoScaleOffset] _DetailNormalMap ("Detail normal", 2DArray) = "" {}
     }
@@ -25,6 +27,8 @@ Shader "Mogul/PaletteDetail"
             float4 _BaseMap_ST;
             half4 _BaseColor;
             int _MogulUserValue;      // night-light user value for instanced draws (0: the renderer's own)
+            half4 _PaintTint;         // multiplies the swatch where vertex colour B (the paint mask) is 1 (game-art-detail-cars-buses D5)
+            half _LampLit;            // vehicle lamp lenses: 0 lens swatch, 1 glowing (game-art-detail-cars-buses D6)
         CBUFFER_END
 
         // Instanced draws have no renderer user value; their presenters pass the packed night class and seed in
@@ -120,7 +124,7 @@ Shader "Mogul/PaletteDetail"
                 float3 normalWS : TEXCOORD2;
                 half3 tangentWS : TEXCOORD3;
                 half3 bitangentWS : TEXCOORD4;
-                half2 fogAo : TEXCOORD5;                     // x fog, y AO
+                half3 fogAo : TEXCOORD5;                     // x fog, y AO, z paint mask
                 nointerpolation float3 seedKind : TEXCOORD6; // x night seed, y detail kind, z night code
                 float2 pane : TEXCOORD7;                     // NightPane
                 UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -142,7 +146,7 @@ Shader "Mogul/PaletteDetail"
                 output.tangentWS = TransformObjectToWorldDir(uAxis, false);
                 output.bitangentWS = TransformObjectToWorldDir(vAxis, false);
                 output.uv = float4(TRANSFORM_TEX(input.uv, _BaseMap), input.detailUv);
-                output.fogAo = half2(ComputeFogFactor(output.positionCS.z), input.colour.r);
+                output.fogAo = half3(ComputeFogFactor(output.positionCS.z), input.colour.r, input.colour.b);
                 output.seedKind = float3(input.night.x, MogulDetailKind(input.colour.g), input.night.y);
                 output.pane = input.pane;
                 return output;
@@ -160,10 +164,14 @@ Shader "Mogul/PaletteDetail"
                 }
 
                 float3 palette = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.xy).rgb * _BaseColor.rgb;
+                palette *= lerp(float3(1.0, 1.0, 1.0), (float3)_PaintTint.rgb, saturate((float)input.fogAo.z));
                 MogulDetailSurface s = MogulDetailSurfaceAt(palette, input.uv.zw, input.fogAo.y, input.seedKind.y,
                     input.normalWS, input.tangentWS, input.bitangentWS);
                 float3 emission = MogulNightPartEmission(MogulUserValue(), input.seedKind.xz, input.pane, s.albedo,
                     input.positionWS, true);
+                // Vehicle lamps (game-art-detail-cars-buses D6): the lens swatch glows at full strength on a lit draw;
+                // no real-time light.
+                emission += palette * (2.0 * _LampLit);
                 return MogulLitSurface(s.albedo, s.metallic, s.smoothness, emission, input.positionWS, input.positionCS,
                     s.normalWS, input.fogAo.x);
             }

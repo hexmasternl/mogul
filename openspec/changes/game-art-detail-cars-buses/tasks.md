@@ -5,8 +5,8 @@
 
 ## 2. Shader and material
 
-- [ ] 2.1 Add `_PaintTint` (default white) to the shared detail material, multiplying the swatch colour where vertex colour B is 1; check a non-vehicle converted model renders unchanged
-- [ ] 2.2 Add the vehicle-light switch: light-lens faces render with the `lit` emission when the draw is marked lit and the night-light "on" signal of `NightLightPresenter` is set, and with their lens swatch otherwise
+- [x] 2.1 Add `_PaintTint` (default white) to the shared detail material, multiplying the swatch colour where vertex colour B is 1; check a non-vehicle converted model renders unchanged
+- [x] 2.2 Add the vehicle-light switch: light-lens faces render with the `lit` emission when the draw is marked lit and the night-light "on" signal of `NightLightPresenter` is set, and with their lens swatch otherwise
 
 ## 3. Road vehicle script
 
