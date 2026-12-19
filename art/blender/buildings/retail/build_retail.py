@@ -18,8 +18,8 @@ Each building is an empty "Retail_<Kind>" with four children:
 The distant level is the impostor baked in Unity (RetailPrefabBuilder).
 
 Designs (RetailCatalogue.cs; footprint width x depth, forecourt included):
-- Ski rental 16 x 12 (village): stone plinth, plaster ground floor, plank upper storey, two display windows with skis
-  and boards, a double door under a canopy, the blue RENTAL board with crossed skis, a blue blade sign, a two-bay ski
+- Ski rental 16 x 12 (village): stone plinth, plaster ground floor, plank upper storey, a wide display window with
+  skis and boards, a wide door under a canopy, the blue RENTAL board with crossed skis, a blue blade sign, a two-bay ski
   and board rack, a boot-drying sign, a bench and wheelie bins.
 - Slope-side rental 10 x 8: the one-storey plank sibling with a counter window (counter board, propped shutter,
   skis on the back wall), the same blue board, a ski rack, a boot rack and a bench.
@@ -83,8 +83,8 @@ DARK_TOP = k.DARK_TOP
 GLASS = ("glass", "glass")
 STEEL = k.STEEL
 PLINTH = {1: k.ROUGHCAST, 2: k.CUT_STONE}
-DISPLAY_BACK = ("plaster", "plain")         # bright warm back board (never `lit`)
-DISPLAY_SIDE = ("timber-light", "plain")
+DISPLAY_BACK = ("snow", "plain")            # bright back board (never `lit`): reads as a shop interior by day
+DISPLAY_SIDE = ("plaster", "plain")
 SHELF = ("timber-light", "planks_h")
 COUNTER = ("timber", "planks_h")
 SKI_COLOURS = ("lemon", "signal-red", "turquoise", "rental-blue", "lime", "pink", "navy", "lift-orange", "snow")
@@ -276,11 +276,11 @@ def display_window(b, side, pos, a, w, z0, z1, show, seed=0):
     _quad(bm, side, pos, [(l, zt, gd), (r, zt, gd), (r, z1, gd), (l, z1, gd)], GLASS, out)
     n = max(2, round(w / 1.2))
     lights = [(l + (r - l) * i / n, l + (r - l) * (i + 1) / n) for i in range(n)]
-    for l0, r0 in lights:   # two glint strips across each lower light
-        for f0, f1 in ((0.15, 0.3), (0.38, 0.45)):
+    for l0, r0 in lights:   # one thin glint strip across each lower light
+        for f0, f1 in ((0.2, 0.3),):
             sw = (r0 - l0)
-            _quad(bm, side, pos, [(l0 + sw * f0, z0 + 0.05, gd), (l0 + sw * (f0 + 0.12), z0 + 0.05, gd),
-                                  (l0 + sw * (f1 + 0.42), zt - 0.05, gd), (l0 + sw * (f1 + 0.3), zt - 0.05, gd)],
+            _quad(bm, side, pos, [(l0 + sw * f0, z0 + 0.05, gd), (l0 + sw * (f0 + 0.05), z0 + 0.05, gd),
+                                  (l0 + sw * (f1 + 0.35), zt - 0.05, gd), (l0 + sw * (f1 + 0.3), zt - 0.05, gd)],
                   GLASS, out)
     fw, frame = 0.07, DARK
     dk.wbox(bm, side, pos, l, l + fw, z0, z1, -0.13, -0.04, frame)
@@ -337,7 +337,7 @@ def counter_window(b, side, pos, a, w, z0, z1, show, seed=0):
     if nrm.dot(up) < 0:
         nrm = -nrm
     dk._obox(bm, (hinge + tip) / 2, (al, dirv, nrm), ((w + 0.2) / 2, sl / 2, 0.025), ("timber", "planks_v"),
-             over={"+z": ("timber", "planks_v", True)})
+             )
     b.roll(tip - al * (w / 2) + nrm * 0.03 - dirv * 0.15, tip + al * (w / 2) + nrm * 0.03 - dirv * 0.15, 0.2, 0.08)
     if b.detail:
         for x in (l + 0.1, r - 0.1):
@@ -504,7 +504,16 @@ def banks(b, name, x0, x1, y0, y1):
     for i, side in enumerate(k.SIDES):
         q0, q1, w, h = lines[side]
         a0 = q0.x if side in ("front", "back") else q0.y
-        gaps = [(g0 - a0, g1 - a0) for g0, g1 in b.gaps[side]]
+        length = (q1 - q0).length
+        gaps = sorted((g0 - a0, g1 - a0) for g0, g1 in b.gaps[side])
+        # a piece shorter than 1.6 m between two gaps (or a gap and an end) becomes part of the gap: no stubs
+        merged, start = [], 0.0
+        for g0, g1 in gaps + [(length, length)]:
+            if g0 - start < 1.6:
+                g0 = min(g0, start)
+            merged.append((g0, g1))
+            start = max(start, g1)
+        gaps = [g for g in merged if g[1] > g[0]]
         dk.bank(b.bm, q0, q1, width=w, height=h, gaps=gaps, seed=11 + i, lod=b.lod)
 
 
@@ -580,16 +589,28 @@ def finish_snow(b, name):
     banks(b, name, -body["hw"], body["hw"], body["y0"], body["y1"])
 
 
+def roof_sign(b, name, a, half_w, h, maker):
+    """The name board of a one-storey design standing on the front roof slope on two steel posts, its foot clear
+    of the Heavy cap: on the wall it would sit under the drooping lip, hidden from the 42 deg game camera."""
+    body = BODY[name]
+    y_b = body["y0"] + 0.5
+    z_r = body["eave"] + k.ROOF_T / math.cos(math.radians(PITCH)) + 0.5 * math.tan(math.radians(PITCH))
+    z0 = z_r + 0.55
+    for x in (a - half_w * 0.6, a + half_w * 0.6):
+        dk.beam(b.bm, (x, y_b + 0.04, z_r - 0.05), (x, y_b + 0.04, z0 + h * 0.7), 0.05, 0.05, STEEL, up=(0, 1, 0))
+    maker(b, "front", y_b, a, z0, z0 + h, half_w)
+
+
 def ski_rental(lod):
     name = SKI_RENTAL
     b = k.Build(lod)
     b.grid_step = 2.0
     b.icicle_share = 0.5
     y0 = BODY[name]["y0"]
-    front = [(-4.6, 2.6, 0.75, 2.75), (4.2, 0.9, 3.9, 4.9)]   # display window (skis and boards), upper window
+    front = [(-4.65, 3.0, 0.75, 2.75), (4.2, 0.9, 3.9, 4.9)]  # display window (skis and boards), upper window
     door = (-1.7, 1.6, 2.3)
     shell(b, name, front, door)
-    display_window(b, "front", y0, -4.6, 2.6, 0.75, 2.75, "skis", seed=0)
+    display_window(b, "front", y0, -4.65, 3.0, 0.75, 2.75, "skis", seed=0)
     # canopy over the double door
     base = BASE[2]
     zc = base + 2.3 + 0.25
@@ -600,9 +621,9 @@ def ski_rental(lod):
     b.roll(k.P("front", y0, -2.85, zc + 0.12, 0.55), k.P("front", y0, -0.55, zc + 0.12, 0.55), 1.0, 0.16, lod1=True,
            profile=1)
     dk.icicles(b.bm, k.P("front", y0, -2.9, zc - 0.02, 1.12), k.P("front", y0, -0.5, zc - 0.02, 1.12), seed=4, lod=lod)
-    rental_board(b, "front", y0, -1.4, 3.45, 4.45, 2.7)
+    rental_board(b, "front", y0, -1.4, 3.35, 4.25, 2.6)   # under the Heavy lip at the 42 deg game camera
     k.window(b, "front", y0, 4.2, 3.9, w=0.9, h=1.0, shutters=True)  # upper storey right of the board (cut below)
-    blade_sign(b, 6.25, y0, 3.5, 4.5, 1.1, RENTAL, True)
+    blade_sign(b, 6.25, y0, 3.35, 4.25, 1.1, RENTAL, True)
     ski_board_rack(b, name, 0.9, 3.6, y0 - 0.55, seed=0)
     ski_board_rack(b, name, 3.9, 6.4, y0 - 0.55, seed=4)
     boot_drying_sign(b, name, "front", y0, 0.2, 1.5)
@@ -618,13 +639,13 @@ def slope_side_rental(lod):
     b.grid_step = 2.0
     b.icicle_share = 0.2
     y0 = BODY[name]["y0"]
-    front = [(-1.6, 2.4, 0.95, 2.1)]                           # counter window
-    door = (1.0, 1.0, 2.15)
+    front = [(-0.6, 2.4, 0.95, 2.1)]                           # counter window
+    door = (-3.0, 1.0, 2.15)
     shell(b, name, front, door)
-    counter_window(b, "front", y0, -1.6, 2.4, 0.95, 2.1, "skis", seed=1)
-    rental_board(b, "front", y0, -1.0, 2.42, 3.12, 1.75)
+    counter_window(b, "front", y0, -0.6, 2.4, 0.95, 2.1, "skis", seed=1)
+    roof_sign(b, name, -0.6, 1.75, 0.62, rental_board)
     blade_sign(b, 3.75, y0, 2.0, 2.85, 0.85, RENTAL, True)
-    ski_board_rack(b, name, 1.9, 3.9, y0 - 0.55, seed=2)
+    ski_board_rack(b, name, 1.15, 3.7, y0 - 0.55, seed=2)   # beside the counter
     boot_rack(b, name, "left", -4.0, 1.0)
     prop(b, name, "bench", "right", 4.0, 1.4, d=0.12, length=1.3)
     finish_snow(b, name)
@@ -643,8 +664,8 @@ def sports_shop(lod):
     display_window(b, "front", y0, -3.3, 3.4, 0.7, 2.6, "jackets", seed=0)
     display_window(b, "front", y0, 3.3, 3.4, 0.7, 2.6, "jackets", seed=3)
     awning(b, "front", y0, 0.0, 10.6, 3.05, 1.15, 0.45)
-    shop_board(b, "front", y0, 0.0, 3.55, 4.5, 1.9)
-    blade_sign(b, -5.55, y0, 3.55, 4.5, 1.1, SHOP, False)
+    shop_board(b, "front", y0, 0.0, 3.32, 4.1, 1.9)     # under the Heavy lip at the 42 deg game camera
+    blade_sign(b, -5.55, y0, 3.35, 4.15, 1.1, SHOP, False)
     ski_board_rack(b, name, 2.4, 4.4, y0 - 1.3, seed=5)
     a_frame(b, name, -1.6, y0 - 1.0, SHOP)
     prop(b, name, "bench", "left", -5.8, 1.4, d=0.12, length=1.5)
@@ -665,10 +686,10 @@ def slope_side_shop(lod):
     counter_window(b, "front", y0, -1.75, 1.8, 0.95, 2.05, "jackets", seed=2)
     display_window(b, "front", y0, 0.65, 1.1, 0.8, 2.05, "jackets", seed=4)
     awning(b, "front", y0, 1.45, 2.9, 2.68, 0.9, 0.35)
-    shop_board(b, "front", y0, -1.75, 2.32, 2.86, 1.0)
-    ski_board_rack(b, name, -3.6, -2.3, y0 - 1.2, seed=6)
+    roof_sign(b, name, -1.0, 1.15, 0.5, shop_board)
+    ski_board_rack(b, name, 2.95, 3.9, y0 - 0.55, seed=6)
     a_frame(b, name, 1.2, y0 - 1.2, SHOP, seed=1)
-    rubbish_bin(b, name, 3.0, y0 - 0.6)
+    rubbish_bin(b, name, -3.05, y0 - 0.45)
     finish_snow(b, name)
     return b
 
