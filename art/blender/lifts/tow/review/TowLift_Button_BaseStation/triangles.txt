@@ -1,0 +1,10 @@
+Triangles of TowLift_Button_BaseStation against the tow-station budget (look-and-feel §5)
+  LOD0  TowLift_Button_BaseStation_LOD0             3,992
+  LOD0  TowLift_Button_BaseStation_Sign_LOD0            6
+  LOD0  TowLift_Button_BaseStation_SnowCap_LOD0       660
+  LOD0  TowLift_Button_Bullwheel_LOD0               1,056
+  LOD1  TowLift_Button_BaseStation_LOD1               572
+  LOD1  TowLift_Button_BaseStation_SnowCap_LOD1       136
+  LOD1  TowLift_Button_Bullwheel_LOD1                 104
+LOD0 total 5,714 / 8,000  within budget (71 %)
+LOD1 total 812 / 2,400  within budget (34 %)

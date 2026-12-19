@@ -295,6 +295,7 @@ def _pole_review_root(kind):
                 ob.parent = root
                 ob.location = (8.0 + 1.5 * j + 3 * i, 0, 6.0 if part == "CarrierRidden" else 3.0)
                 made.append(ob)
+    bpy.context.view_layer.update()
     return root, made
 
 

@@ -1,0 +1,9 @@
+Triangles of TowLift_TBar_TopStation against the tow-station budget (look-and-feel §5)
+  LOD0  TowLift_TBar_Bullwheel_LOD0                 1,056
+  LOD0  TowLift_TBar_TopStation_LOD0                3,618
+  LOD0  TowLift_TBar_TopStation_SnowCap_LOD0          336
+  LOD1  TowLift_TBar_Bullwheel_LOD1                   104
+  LOD1  TowLift_TBar_TopStation_LOD1                  464
+  LOD1  TowLift_TBar_TopStation_SnowCap_LOD1           56
+LOD0 total 5,010 / 8,000  within budget (63 %)
+LOD1 total 624 / 2,400  within budget (26 %)

@@ -11,14 +11,14 @@
 
 ## 3. Tow lift models
 
-- [ ] 3.1 Move `tow_kit.py` onto `detail_kit` and the station kit, keeping object names, pivots, the 4.5 m bullwheel groove, the sheave tops at the head pivot and the carrier pivots
-- [ ] 3.2 Stations: bullwheel with bevelled rim, groove and spokes; frame on a concrete block; motor and gearbox housing; operator hut; start ramp and maze at the base, exit ramp and rope tension weight at the top; lift sign; within today's footprint
-- [ ] 3.3 Poles: foundation with bolted flange, mast with the `ladder` strip on UV1, crossarm with two sheave trains (outer wheels modelled), number plate with two digit quads
-- [ ] 3.4 Carriers: clamp and spring box, telescopic rod (Button) or cord (T-bar), disc or bar with a dark rubber edge; empty and ridden poses as today
-- [ ] 3.5 Heavy snow cap objects for both stations: roof cap with drooping uneven lip, snow rolls on railings, maze rails and sign top, icicles under the hut eaves; LOD1 cap as one loft; no banks
-- [ ] 3.6 LOD1 per design D8 (station shells and hut, mast with crossarm and both sheave trains, carrier head, rod and end; no props, bevels or grid)
-- [ ] 3.7 Finish and AO bake for every part and LOD; update the budget table to station 8,000 / pole 900 / carrier 200 (authoring 7,600 / 850 / 190) and trim per design D8 until the report shows every part OK and the pivot checks pass
-- [ ] 3.8 Render the review set for both types (close bare and Heavy, front and back, game camera 40 / 150 / 350 m with the true-pixel crop, poles of 4.5 and 10 m side by side, carriers close, night at 21:00, both 512 thumbnails) and check every tow-lift-models requirement
+- [x] 3.1 Move `tow_kit.py` onto `detail_kit` and the station kit, keeping object names, pivots, the 4.5 m bullwheel groove, the sheave tops at the head pivot and the carrier pivots
+- [x] 3.2 Stations: bullwheel with bevelled rim, groove and spokes; frame on a concrete block; motor and gearbox housing; operator hut; start ramp and maze at the base, exit ramp and rope tension weight at the top; lift sign; within today's footprint
+- [x] 3.3 Poles: foundation with bolted flange, mast with the `ladder` strip on UV1, crossarm with two sheave trains (outer wheels modelled), number plate with two digit quads
+- [x] 3.4 Carriers: clamp and spring box, telescopic rod (Button) or cord (T-bar), disc or bar with a dark rubber edge; empty and ridden poses as today
+- [x] 3.5 Heavy snow cap objects for both stations: roof cap with drooping uneven lip, snow rolls on railings, maze rails and sign top, icicles under the hut eaves; LOD1 cap as one loft; no banks
+- [x] 3.6 LOD1 per design D8 (station shells and hut, mast with crossarm and both sheave trains, carrier head, rod and end; no props, bevels or grid)
+- [x] 3.7 Finish and AO bake for every part and LOD; update the budget table to station 8,000 / pole 900 / carrier 200 (authoring 7,600 / 850 / 190) and trim per design D8 until the report shows every part OK and the pivot checks pass
+- [x] 3.8 Render the review set for both types (close bare and Heavy, front and back, game camera 40 / 150 / 350 m with the true-pixel crop, poles of 4.5 and 10 m side by side, carriers close, night at 21:00, both 512 thumbnails) and check every tow-lift-models requirement
 - [ ] 3.9 Export the 22 FBX files over the existing ones and confirm both UV sets, the `AO` colour and the window seeds survive the import
 
 ## 4. Unity
