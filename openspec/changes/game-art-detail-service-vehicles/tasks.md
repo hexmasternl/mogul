@@ -6,15 +6,15 @@
 
 ## 2. Vehicle models in Blender
 
-- [ ] 2.1 Move `art/blender/vehicles.py` onto `detail_kit` (`cbox`, `tube`, `loft`, `beam`), keeping `NAMES`, dimensions, pivots and object naming; tag faces with palette swatch and detail kind per design decision 3
-- [ ] 2.2 Piste groomer: bevelled red body, tall cab with dark glass band, seat and dashboard inside, roof light bar with work lights and beacon, engine hood with grille, front blade on hydraulic arms with cylinders, two tracks with track bars, 5 road wheels and drive sprocket each, tiller with rubber finisher; within the existing size limits
-- [ ] 2.3 Winch groomer: the groomer plus cable drum on the rear deck, boom with fairlead and short cable end; a new `Vehicle_WinchGroomer` entry in `NAMES` with the groomer's pivot
-- [ ] 2.4 Snowmobile: cowling with windscreen, headlight and vents, two-person seat with grab handle, handlebars with hand guards, front skis on suspension arms with shocks, rear track under the tunnel, tail light, snow flap; empties `Seat` and `Hitch`; check the handlebar position against the worker's resting-sitting pose (decision 8)
-- [ ] 2.5 Rescue sled: `rescue-orange` akja tub, side rails on posts, foot cover with two straps over the rear 40 %, A-frame tow bar to `Hitch`; empty `Load` over the open head end
-- [ ] 2.6 Lamp objects `<Name>_Lamps_LOD0/LOD1` per vehicle with the lenses of decision 5, tagged with palette colours for white, red and amber
-- [ ] 2.7 LOD1 for every vehicle per decision 11 (body, glass band, tracks as belts, blade and tiller; snowmobile body, windscreen, skis, track; sled tub and rails)
-- [ ] 2.8 Finish and AO bake every part and LOD (with a ground plane, no snow cap); update the budget table to 8,000 / 9,000 / 2,500 / 3,500 at LOD0 and 30 % at LOD1, and trim per decision 11 until the report shows every vehicle OK within the size limits
-- [ ] 2.9 Render the review set per look-and-feel §8.10 for each vehicle: game camera 40 / 150 / 350 m with the true-pixel crop, close views old and new, front and back, a worker figure seated on the snowmobile, the sled from above, and a 21:00 night render with the lamps lit and one with them off; check every `service-vehicle-models` requirement
+- [x] 2.1 Move `art/blender/vehicles.py` onto `detail_kit` (`cbox`, `tube`, `loft`, `beam`), keeping `NAMES`, dimensions, pivots and object naming; tag faces with palette swatch and detail kind per design decision 3
+- [x] 2.2 Piste groomer: bevelled red body, tall cab with dark glass band, seat and dashboard inside, roof light bar with work lights and beacon, engine hood with grille, front blade on hydraulic arms with cylinders, two tracks with track bars, 5 road wheels and drive sprocket each, tiller with rubber finisher; within the existing size limits
+- [x] 2.3 Winch groomer: the groomer plus cable drum on the rear deck, boom with fairlead and short cable end; a new `Vehicle_WinchGroomer` entry in `NAMES` with the groomer's pivot
+- [x] 2.4 Snowmobile: cowling with windscreen, headlight and vents, two-person seat with grab handle, handlebars with hand guards, front skis on suspension arms with shocks, rear track under the tunnel, tail light, snow flap; empties `Seat` and `Hitch`; check the handlebar position against the worker's resting-sitting pose (decision 8)
+- [x] 2.5 Rescue sled: `rescue-orange` akja tub, side rails on posts, foot cover with two straps over the rear 40 %, A-frame tow bar to `Hitch`; empty `Load` over the open head end
+- [x] 2.6 Lamp objects `<Name>_Lamps_LOD0/LOD1` per vehicle with the lenses of decision 5, tagged with palette colours for white, red and amber
+- [x] 2.7 LOD1 for every vehicle per decision 11 (body, glass band, tracks as belts, blade and tiller; snowmobile body, windscreen, skis, track; sled tub and rails)
+- [x] 2.8 Finish and AO bake every part and LOD (with a ground plane, no snow cap); update the budget table to 8,000 / 9,000 / 2,500 / 3,500 at LOD0 and 30 % at LOD1, and trim per decision 11 until the report shows every vehicle OK within the size limits
+- [x] 2.9 Render the review set per look-and-feel §8.10 for each vehicle: game camera 40 / 150 / 350 m with the true-pixel crop, close views old and new, front and back, a worker figure seated on the snowmobile, the sled from above, and a 21:00 night render with the lamps lit and one with them off; check every `service-vehicle-models` requirement
 - [ ] 2.10 Export the four FBX files (the three existing ones over themselves, plus `Vehicle_WinchGroomer.fbx`) and confirm both UV sets, the `AO` colour, the lamp objects and the marker empties survive the import
 
 ## 3. Unity

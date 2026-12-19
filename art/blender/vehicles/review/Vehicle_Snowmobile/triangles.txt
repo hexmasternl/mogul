@@ -1,0 +1,7 @@
+Triangles of Vehicle_Snowmobile against the snowmobile budget (look-and-feel §5)
+  LOD0  Vehicle_Snowmobile_LOD0                       948
+  LOD0  Vehicle_Snowmobile_Lamps_LOD0                  24
+  LOD1  Vehicle_Snowmobile_LOD1                       240
+  LOD1  Vehicle_Snowmobile_Lamps_LOD1                  24
+LOD0 total 972 / 2,500  within budget (39 %)
+LOD1 total 264 / 750  within budget (35 %)

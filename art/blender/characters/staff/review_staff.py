@@ -32,10 +32,10 @@ import review_visitors as rv  # noqa: E402
 
 OUT = os.path.join(HERE, "review")
 SNOWMOBILE = os.path.join(rk.REPO, "game", "Assets", "Mogul", "Content", "Models", "Vehicles", "Vehicle_Snowmobile.fbx")
-# Rest_Sit root on the snowmobile (Blender frame, front -Y): 0.15 m behind the pivot, 0.33 m up, so the pelvis sits on
-# the seat top (0.78 m), the feet on the running boards (0.31 m) and the hands just behind the grips. Mirrored in
-# MechanicPresenter.SeatOffset.
-SEAT_OFFSET = (0.0, 0.15, 0.33)
+# Rest_Sit root on the snowmobile (Blender frame, front -Y): the snowmobile model's Seat marker (0, 0.15, 0.80; vehicles.py
+# SEAT_POINT) minus the clip's 0.45 m bench, so the pelvis sits on the seat top and the hands reach the grips. The game
+# places the figure the same way (MechanicView.ClipSeatHeight, game-art-detail-service-vehicles 3.5).
+SEAT_OFFSET = (0.0, 0.15, 0.35)  # the Seat marker (0.80 m) minus the Rest_Sit bench (0.45 m)
 
 
 def look(kind, rng):

@@ -1,0 +1,7 @@
+Triangles of Vehicle_WinchGroomer against the groomer-winch budget (look-and-feel §5)
+  LOD0  Vehicle_WinchGroomer_LOD0                   3,872
+  LOD0  Vehicle_WinchGroomer_Lamps_LOD0               132
+  LOD1  Vehicle_WinchGroomer_LOD1                     472
+  LOD1  Vehicle_WinchGroomer_Lamps_LOD1               116
+LOD0 total 4,004 / 9,000  within budget (44 %)
+LOD1 total 588 / 2,700  within budget (22 %)
