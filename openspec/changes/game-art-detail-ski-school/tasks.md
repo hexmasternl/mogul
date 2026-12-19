@@ -38,4 +38,4 @@
 ## 6. Tests
 
 - [x] 6.1 Update `SkiSchoolPrefabTests` and `SkiSchoolPaletteTests`: new budgets, shared detail materials only, props and figures only on LOD0 where specified, icicles and banks only at Heavy, no faces on boards and figures
-- [ ] 6.2 Run `SkiSchoolPresentationTests`, `SkiSchoolBuildModeTests`, `SkiSchoolSaveEndToEndTests` and the night-light tests, and fix regressions
+- [x] 6.2 Run `SkiSchoolPresentationTests`, `SkiSchoolBuildModeTests`, `SkiSchoolSaveEndToEndTests` and the night-light tests, and fix regressions
