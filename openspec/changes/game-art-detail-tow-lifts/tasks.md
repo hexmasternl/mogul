@@ -19,7 +19,7 @@
 - [x] 3.6 LOD1 per design D8 (station shells and hut, mast with crossarm and both sheave trains, carrier head, rod and end; no props, bevels or grid)
 - [x] 3.7 Finish and AO bake for every part and LOD; update the budget table to station 8,000 / pole 900 / carrier 200 (authoring 7,600 / 850 / 190) and trim per design D8 until the report shows every part OK and the pivot checks pass
 - [x] 3.8 Render the review set for both types (close bare and Heavy, front and back, game camera 40 / 150 / 350 m with the true-pixel crop, poles of 4.5 and 10 m side by side, carriers close, night at 21:00, both 512 thumbnails) and check every tow-lift-models requirement
-- [ ] 3.9 Export the 22 FBX files over the existing ones and confirm both UV sets, the `AO` colour and the window seeds survive the import
+- [x] 3.9 Export the 22 FBX files over the existing ones and confirm both UV sets, the `AO` colour and the window seeds survive the import
 
 ## 4. Unity
 
