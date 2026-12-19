@@ -24,8 +24,8 @@
 ## 4. Unity
 
 - [x] 4.1 `TowLiftPrefabBuilder`: detail material variants, the snow-collecting roof variant on hut roofs, the `_SnowCap` children and the buildings' snow-level switch on both station prefabs
-- [ ] 4.2 `TowLiftView`: when merging the poles, rescale the mast vertices' UV1 `v` by the scaled mast height, and point each pole plate's digit quads at the pole's number in the sign atlas
-- [ ] 4.3 `TowLiftView`: copy the station sign mesh once per lift and point its digit quads at the lift's number (build order in the resort); keep the number in the presentation only, no save change
+- [x] 4.2 `TowLiftView`: when merging the poles, rescale the mast vertices' UV1 `v` by the scaled mast height, and point each pole plate's digit quads at the pole's number in the sign atlas
+- [x] 4.3 `TowLiftView`: copy the station sign mesh once per lift and point its digit quads at the lift's number (build order in the resort); keep the number in the presentation only, no save change
 - [ ] 4.4 `Mogul/Cable` shader: round shading across the ribbon from its width coordinate and the cable direction, galvanised colour, darker core line, faint lay pattern close up; keep the minimum on-screen width and one draw call; check a chair and a gondola line in the same review
 - [ ] 4.5 Re-render the `lift.tow.button` and `lift.tow.tbar` build thumbnails with the editor command and check that nothing is lit
 
