@@ -51,6 +51,8 @@ The road surface, banks, lot surface, kerb and ramp follow drawn polylines and t
 
 Fixed-shape objects are built in Blender with the shared kit and exported as FBX. They are drawn instanced with `RenderMeshInstanced` from a small `InfrastructureMeshSet` asset: edge post, lamp post, pay machine, entrance sign, two shelters, bench, line sign, timetable, marker pole and plate, direction-sign post and board. No GameObject per instance, and no colliders.
 
+**Applied:** the marker pole and plate, the direction-sign post, boards and arrows and the bus-stop line plate stay code-built in Unity (`SlopeMarkerView.RimmedDiscMesh`, `SignBoardMesh`, `ArrowMesh`): their faces carry the digit layout of `Mogul/SlopeMarker` (uv 0-1 digits, uv -1 colour, uv -2 white rim and arrow), which the palette export cannot write. The Blender set is edge post, lamp post, pay machine, entrance sign and the two complete stop models (platform, shelter, bench, timetable, post).
+
 ### D2. Asphalt and concrete detail kinds
 
 Two new kinds go into cells the foundation reserves in the detail atlas source, so existing cells don't move:
@@ -132,6 +134,8 @@ A new `SlopeSigns` simulation helper computes the signs from the slope network, 
 ### D9. Night
 
 Lamp heads, pools and shelter lights use #156's kind 2 and kind 3 data with the light class "accommodation entrance" (on with the first dusk switch, on all night, off at the morning switch), and a per-instance seed packed into the renderer user value of the instanced batch. Since these are instanced draws, the seed comes from the instance index through a small per-instance buffer, so there is still one draw call per batch and no material instance. Previews pass no night sun, so they stay dark, as everywhere. If #156 is not applied, the parts carry kind 0 and stay unlit. That is acceptable, and the tasks check #156 first.
+
+**Applied:** `RenderParams` has no renderer user value in Unity 6000.6, so `MogulPaletteDetail` gained an `_MogulUserValue` override that instanced draws set through their property block. Built lots pass the Accommodation class with the lot's seed; all stops share one value (their shelter lights switch together). Previews and thumbnails never set it and stay dark.
 
 ## Risks / Trade-offs
 
