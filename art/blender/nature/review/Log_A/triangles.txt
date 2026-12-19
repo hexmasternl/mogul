@@ -1,0 +1,5 @@
+Triangles of Log_A against the log budget (look-and-feel §5)
+  LOD0  Log_A_LOD0                                    122
+  LOD1  Log_A_LOD1                                     20
+LOD0 total 122 / 400  within budget (30 %)
+LOD1 total 20 / 120  within budget (17 %)

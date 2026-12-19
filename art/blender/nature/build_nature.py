@@ -88,7 +88,7 @@ def main():
             preview(names, a[a.index("--preview") + 1].replace(".png", f"_{label}.png"))
         if "--review" in a:
             import review_nature
-            review_nature.review(label, names)
+            review_nature.review(label, names, module.element)
         if "--no-export" not in a:
             _zero(names)
             for p in module.export_all():

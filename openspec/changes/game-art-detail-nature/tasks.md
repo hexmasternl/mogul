@@ -45,6 +45,6 @@
 
 ## 7. Review and docs
 
-- [ ] 7.1 Render the §8.10 review set: each tree, rock and small-cover model close up (old and new, standing and Heavy new snow), a forest edge and a rock field from the game camera at 40 / 150 / 350 m with the true-pixel crop, the LOD0 → impostor transition, and a night view at 21:00 with nothing lit
+- [x] 7.1 Render the §8.10 review set: each tree, rock and small-cover model close up (old and new, standing and Heavy new snow), a forest edge and a rock field from the game camera at 40 / 150 / 350 m with the true-pixel crop, the LOD0 → impostor transition, and a night view at 21:00 with nothing lit
 - [ ] 7.2 Update `docs/engine.md` "Trees and rocks" (nature material, alpha clip, small cover, measurements) and `docs/look-and-feel.md` §5 and §7.12 (rock, shrub and log budgets, small-cover kinds)
 - [ ] 7.3 Run the terrain editor, slope creator, lift build and snow play tests and fix regressions

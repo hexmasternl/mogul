@@ -1,0 +1,5 @@
+Triangles of Spruce_A against the tree-spruce budget (look-and-feel §5)
+  LOD0  Spruce_A_LOD0                               1,982
+  LOD1  Spruce_A_LOD1                                 386
+LOD0 total 1,982 / 2,500  within budget (79 %)
+LOD1 total 386 / 750  within budget (51 %)

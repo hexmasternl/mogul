@@ -1,0 +1,5 @@
+Triangles of Shrub_Pine against the shrub budget (look-and-feel §5)
+  LOD0  Shrub_Pine_LOD0                               192
+  LOD1  Shrub_Pine_LOD1                                50
+LOD0 total 192 / 300  within budget (64 %)
+LOD1 total 50 / 90  within budget (56 %)
