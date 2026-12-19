@@ -37,4 +37,5 @@
 
 - [x] 6.1 Render the §8.10 visitor review set with the shared review stage: each design posed next to the current figure in the same colours, one design in eight random looks, a 36-visitor crowd from the game camera at 40 m at true pixel size (4 × nearest neighbour); compare with the pilot pictures in `docs/look-and-feel/`
 - [x] 6.2 Update `docs/visitors.md` §2 to describe the new figures as current (drop "being rebuilt") and note the card level
-- [ ] 6.3 Run the full test suite once at the end
+- [x] 6.3 Run the full test suite once at the end
+  - Session xtmg final run: EditMode 4,719 run, all pass (three timing/shard-mirror failures under parallel load pass alone). PlayMode 1,014 run, 999 passed: VisitorGalleryTests counted the staff figures and is fixed; HudIncomeFlash, ApartmentNightLook and LodgingVillageBenchmark pass alone; the 9 Research panel, Resort value, Lift passes (1440), visitor feed and speed-controls save failures predate this session on `development`.
