@@ -81,6 +81,7 @@ WHITE = ("snow", "plain")
 DARK = k.DARK
 DARK_TOP = k.DARK_TOP
 GLASS = ("glass", "glass")
+LANTERN = ("cab-glass", "plain")          # the unlit lantern glass: dark, and not window glass
 STEEL = k.STEEL
 PLINTH = {1: k.ROUGHCAST, 2: k.CUT_STONE}
 DISPLAY_BACK = ("snow", "plain")            # bright back board (never `lit`): reads as a shop interior by day
@@ -571,10 +572,10 @@ def shell(b, name, front, door, extra_side=None):
         k.corners(b, x0, x1, y0, y1, base + 0.07, eave)
     for side, pos, a, sl, w, h, sh in wins:
         k.window(b, side, pos, a, sl, w=w, h=h, shutters=sh)
-    # entrance: door with a step, an unlit lantern (glass swatch, never `lit`), the mat; no light pool
+    # entrance: door with a step, an unlit lantern (dark cab-glass, never `lit`), the mat; no light pool
     k.door(b, "front", y0, da, base, w=dw, h=dh, ground=0.0, canopy=False, lamp=0, number=False, step=True,
            step_tag=("stone", "plain"), pool=False)
-    dk.lantern(bm, "front", y0, da + dw / 2 + 0.35, z=base + 1.85, lit=GLASS, lod=b.lod)
+    dk.lantern(bm, "front", y0, da + dw / 2 + 0.35, z=base + 1.85, lit=LANTERN, lod=b.lod)
     ridge = k.roof(b, 0.0, cy, W, D, eave, along="x", pitch=PITCH, over_side=OVER_SIDE, over_gable=OVER_GABLE,
                    seed=NAMES.index(name) + 2, banks=False, rafter_step=1.25)
     for side, pos in (("left", x0), ("right", x1)):

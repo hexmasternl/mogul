@@ -21,7 +21,7 @@
 - [x] 3.1 Build the Sports shop first and check the display, awning and sign in the review set at 40 and 150 m; adjust before converting the others
 - [x] 3.2 Build the other 3 designs and update the script's `BUDGET` table to 10,000 / 6,000 (LOD1 30 %); trim in the order of design Decision 9 until the report shows every design OK (footprint, overhang, front door, budgets)
 - [x] 3.3 Render the review set for all 4 designs (close bare and Heavy, front and back, game camera 40 / 150 / 350 m with true-pixel crop, night at 21:00 showing nothing lit, 512 thumbnail) and the side-by-side with a ski school and a rescue station; check every retail-models must-have
-- [ ] 3.4 Export the 4 FBX files over the existing ones and confirm both UV sets, the zero window seeds and the `AO` colour survive the import
+- [x] 3.4 Export the 4 FBX files over the existing ones and confirm both UV sets, the zero window seeds and the `AO` colour survive the import
 
 ## 4. Unity
 
