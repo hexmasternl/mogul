@@ -50,3 +50,14 @@ Models are regenerated and re-exported over the existing FBX files with the same
 
 - Should the display be a texture cell in the shared sign atlas instead of palette geometry, if the foundation's atlas has room?
 - Should the Low quality tier also be measured in the retail village test?
+
+## Measurements (tasks 1.2 and 5.3)
+
+`RetailVillageBenchmarkTests`: 200 retail buildings (50 of each design, Light snow), Medium tier, 1280 x 720, laptop RTX 1000 Ada; GPU-synced render time (noisy on this laptop: single runs of 5-13 ms happen while other work runs, the numbers below are quiet runs alone).
+
+| | 12:00 | 21:00 | draw calls 12:00 / 21:00 | LOD0 triangles (Ski rental / Slope rental / Sports shop / Slope shop) |
+|---|---|---|---|---|
+| Baseline, old models | 1.73 ms | 1.62 ms | 1259 / 499 | 2000 / 1124 / 2084 / 1064 |
+| Detailed models | 2.09 ms | 1.24 ms | 1277 / 503 | 9912 / 5952 / 9786 / 5298 |
+
+Both stay well within the 4 ms buildings budget, so the LOD0 switch distance stays at 25 % screen height. LOD1: 1206 / 734 / 1016 / 692 triangles. No lights and no night draw calls are added.

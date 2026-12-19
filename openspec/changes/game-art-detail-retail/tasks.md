@@ -33,5 +33,5 @@
 
 - [x] 5.1 Update `RetailPrefabTests`: new budgets per design and LOD, props and display items only on LOD0, only shared materials, icicles and banks only at Heavy, display glass recessed at least 10 cm, no retail glass face with a window seed
 - [x] 5.2 Check `NightLightViewTests` still shows retail dark at 21:00; add a retail case if missing
-- [ ] 5.3 Run the retail village test day and night, record the numbers next to the baseline of 1.2, and move the LOD0 switch distance closer if the frame budget is at risk
-- [ ] 5.4 Run the retail build-mode, details and scenario play tests and the build-thumbnail tests, and fix regressions
+- [x] 5.3 Run the retail village test day and night, record the numbers next to the baseline of 1.2, and move the LOD0 switch distance closer if the frame budget is at risk
+- [x] 5.4 Run the retail build-mode, details and scenario play tests and the build-thumbnail tests, and fix regressions
