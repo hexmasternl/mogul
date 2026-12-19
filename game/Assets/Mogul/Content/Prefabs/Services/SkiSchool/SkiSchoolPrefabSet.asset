@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5821cfd7612e1cb478a41f5ad315e5bf, type: 3}
   m_Name: SkiSchoolPrefabSet
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.SkiSchoolPrefabSet
-  _garden: {fileID: 5939998370536397385, guid: c910646a16a07f743b42d45b8e784ed7, type: 3}
-  _school: {fileID: 3558212253460544881, guid: 028f41a99c4f1ae43bbbf854ec3bf8f5, type: 3}
+  _garden: {fileID: 9098598540845704829, guid: c910646a16a07f743b42d45b8e784ed7, type: 3}
+  _school: {fileID: 1741207274861015358, guid: 028f41a99c4f1ae43bbbf854ec3bf8f5, type: 3}

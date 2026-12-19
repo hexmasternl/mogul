@@ -84,8 +84,13 @@ namespace Mogul.Editor.Buildings
                     view = garden.AddComponent<Presentation.Buildings.Services.SkiGardenView>();
                 }
 
-                view.Configure(roofs, garden.transform.Find("Netting"), garden.transform.Find("Conveyor"),
-                    garden.transform.Find("Boards"), garden.transform.Find("Distant"));
+                // Converted garden (game-art-detail-ski-school 5.1): its roof slot is a detail roof, so the four
+                // detail roof materials; the figures stand on their own ground like the boards.
+                var gardenRoof = garden.GetComponentsInChildren<MeshRenderer>(true).SelectMany(r => r.sharedMaterials)
+                    .FirstOrDefault(m => m != null && m.name.StartsWith("BuildingRoof"));
+                view.Configure(BuildingContent.LoadRoofMaterialsFor(gardenRoof), garden.transform.Find("Netting"),
+                    garden.transform.Find("Conveyor"), garden.transform.Find("Boards"), garden.transform.Find("Distant"),
+                    garden.transform.Find("Figures"));
                 PrefabUtility.SaveAsPrefabAsset(garden, PrefabPath(Garden));
             }
             finally
@@ -102,7 +107,8 @@ namespace Mogul.Editor.Buildings
                 }
 
                 var body = school.transform.Find("Body").GetComponentsInChildren<MeshRenderer>(true);
-                var slot = System.Array.FindIndex(body[0].sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof_"));
+                var slot = System.Array.FindIndex(body[0].sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof"));
+                var schoolRoofs = BuildingContent.LoadRoofMaterialsFor(body[0].sharedMaterials[slot]);
                 var plinth = school.transform.Find("Plinth");
                 if (plinth == null)
                 {
@@ -116,8 +122,10 @@ namespace Mogul.Editor.Buildings
                     .Select(level => impostorMeshes.FirstOrDefault(m => m.name == $"{School}_Impostor_{level}")
                                      ?? (level == BuildingSnowLevel.None ? AssetDatabase.LoadAssetAtPath<Mesh>(ImpostorMeshesPath) : null))
                     .ToArray();
-                view.Configure(roofs, body.Cast<Renderer>().ToArray(), slot, school.transform.Find("SnowCap_Heavy").gameObject,
+                var capRoot = school.transform.Find("SnowCap_Heavy");
+                view.Configure(schoolRoofs, body.Cast<Renderer>().ToArray(), slot, capRoot.gameObject,
                     plinth.GetComponent<MeshFilter>(), school.transform.Find("Impostor").GetComponent<MeshFilter>(), byLevel);
+                view.ConfigureBanks(Banks(capRoot));
                 PrefabUtility.SaveAsPrefabAsset(school, PrefabPath(School));
             }
             finally
@@ -150,6 +158,7 @@ namespace Mogul.Editor.Buildings
                 var netting = Child(root.transform, "Netting");
                 var conveyor = Child(root.transform, "Conveyor");
                 var boards = Child(root.transform, "Boards");
+                var figures = Child(root.transform, "Figures");
                 var distant = Child(root.transform, "Distant");
                 var lods = new[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
                 foreach (var t in instance.GetComponentsInChildren<MeshRenderer>(true).Select(r => r.transform).ToArray())
@@ -158,8 +167,9 @@ namespace Mogul.Editor.Buildings
                     var parent = name.StartsWith(Garden + "_Netting") ? netting
                         : name.StartsWith(Garden + "_Conveyor") ? conveyor
                         : name.StartsWith(Garden + "_Board") ? boards
+                        : name.StartsWith(Garden + "_Figure") ? figures
                         : distant;
-                    t.SetParent(parent, false); // keeps each board's garden position
+                    t.SetParent(parent, false); // keeps each board's and figure's garden position
                     var lod = name.EndsWith("_LOD0") ? 0 : name.EndsWith("_LOD1") ? 1 : 2;
                     var r = t.GetComponent<MeshRenderer>();
                     if (lod == 2)
@@ -185,7 +195,6 @@ namespace Mogul.Editor.Buildings
         public static void BuildSchool()
         {
             BuildingContent.EnsureRoofMaterials();
-            var roofs = BuildingContent.LoadRoofMaterials();
             var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false; // bake every snow level with its compiled variant
@@ -203,25 +212,35 @@ namespace Mogul.Editor.Buildings
                 var body1 = Take(instance, School + "_LOD1", body);
                 var cap0 = Take(instance, School + "_SnowCap_LOD0", cap);
                 var cap1 = Take(instance, School + "_SnowCap_LOD1", cap);
-                foreach (var r in new[] { cap0, cap1 })
+                // Heavy snow banks, one per wall side (game-art-detail-ski-school 5.3): under the cap, LOD0 only.
+                var banks = instance.GetComponentsInChildren<MeshRenderer>(true)
+                    .Where(r => r.name.StartsWith(School + ApartmentPrefabBuilder.BankPrefix)).OrderBy(r => r.name)
+                    .Select(r => Take(instance, r.name, cap)).ToArray();
+                foreach (var r in new[] { cap0, cap1 }.Concat(banks))
                 {
-                    r.sharedMaterials = new[] { palette };
+                    // Converted model: the cap keeps its imported detail material (snow kind in the AO colour).
+                    if (!IsDetail(r.sharedMaterial))
+                    {
+                        r.sharedMaterials = new[] { palette };
+                    }
+
                     r.shadowCastingMode = ShadowCastingMode.Off;
                 }
 
-                var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof_"));
-                if (slot < 0)
+                int SlotOf(Renderer r) => System.Array.FindIndex(r.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof"));
+                if (SlotOf(body0) < 0 || SlotOf(body1) < 0)
                 {
-                    throw new System.InvalidOperationException($"{School} has no BuildingRoof_* slot; check the FBX import remap.");
+                    throw new System.InvalidOperationException($"{School} has no BuildingRoof* slot; check the FBX import remap.");
                 }
 
+                var roofs = BuildingContent.LoadRoofMaterialsFor(body0.sharedMaterials[SlotOf(body0)]);
                 void SetLevel(BuildingSnowLevel? level)
                 {
                     var roof = roofs[(int)(level ?? BuildingSnowLevel.Moderate)];
                     foreach (var r in new[] { body0, body1 })
                     {
                         var materials = r.sharedMaterials;
-                        materials[slot] = roof;
+                        materials[SlotOf(r)] = roof;
                         r.sharedMaterials = materials;
                     }
 
@@ -230,6 +249,10 @@ namespace Mogul.Editor.Buildings
 
                 var box = body0.bounds;
                 box.Encapsulate(cap0.bounds);
+                foreach (var bank in banks)
+                {
+                    box.Encapsulate(bank.bounds);
+                }
                 var impostorFilter = impostor.gameObject.AddComponent<MeshFilter>();
                 var impostorRenderer = impostor.gameObject.AddComponent<MeshRenderer>();
                 impostorRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -268,7 +291,7 @@ namespace Mogul.Editor.Buildings
                 SetLevel(null); // Moderate at the start of a game
                 SetLods(root, SchoolLodHeights, new[]
                 {
-                    new List<Renderer> { body0, cap0 },
+                    new List<Renderer> { body0, cap0 }.Concat(banks).ToList(),
                     new List<Renderer> { body1, cap1 },
                     new List<Renderer> { impostorRenderer },
                 });
@@ -292,6 +315,12 @@ namespace Mogul.Editor.Buildings
         }
 
         // --- helpers -----------------------------------------------------------------------------------------------
+
+        private static bool IsDetail(Material m) => m != null && m.shader != null && m.shader.name == Import.ModelImport.DetailShaderName;
+
+        /// <summary>The Heavy banks under the school's cap, by name.</summary>
+        private static Renderer[] Banks(Transform cap) => cap.GetComponentsInChildren<MeshRenderer>(true)
+            .Where(r => r.name.Contains(ApartmentPrefabBuilder.BankPrefix)).OrderBy(r => r.name).Cast<Renderer>().ToArray();
 
         private static void SetLods(GameObject root, float[] heights, IReadOnlyList<List<Renderer>> renderers)
         {

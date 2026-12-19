@@ -30,7 +30,7 @@
 
 ## 5. Unity
 
-- [ ] 5.1 `SkiSchoolPrefabBuilder`: shared detail material variants, the new `Figures` group for `SkiGarden_Figure_*`, `Arch` instead of `Bear`
+- [x] 5.1 `SkiSchoolPrefabBuilder`: shared detail material variants, the new `Figures` group for `SkiGarden_Figure_*`, `Arch` instead of `Bear`
 - [ ] 5.2 `SkiGardenView`: stand each figure on its own sampled terrain height like the boards; check the canopy and hoops follow the conveyor on a 25 % slope
 - [ ] 5.3 `SkiSchoolView`: hide the school's bank on sides where the floor stands more than 0.5 m above the terrain
 - [ ] 5.4 Re-bake `SkiSchoolImpostors.png` for the four snow levels and re-render `service.ski-school.png`; check nothing is lit
