@@ -233,7 +233,10 @@ namespace Mogul.Editor.Import
             // Only converted models get these remaps, so unconverted models' import settings stay byte for byte.
             if (UsesDetailMaterials(assetPath))
             {
-                var detail = AssetDatabase.LoadAssetAtPath<Material>(DetailMaterialPath);
+                // Nature (game-art-detail-nature D2): trees, shrubs and logs take the one nature material (alpha
+                // clip, snow coverage, shrub sink), rocks the snow-collecting rock material with no standing snow.
+                var detail = AssetDatabase.LoadAssetAtPath<Material>(!assetPath.StartsWith(NatureFolder) ? DetailMaterialPath
+                    : IsRock(assetPath) ? RockDetailMaterialPath : NatureMaterialPath);
                 if (detail != null)
                 {
                     foreach (var kind in DetailKindNames())
@@ -272,7 +275,7 @@ namespace Mogul.Editor.Import
                 return;
             }
 
-            if (nature && IsRock(assetPath))
+            if (nature && IsRock(assetPath) && !UsesDetailMaterials(assetPath))
             {
                 SplitRockBySwatch(root);
             }
@@ -361,6 +364,59 @@ namespace Mogul.Editor.Import
 
             AssetDatabase.SaveAssets();
             return material;
+        }
+
+        public const string NatureMaterialName = "MogulNatureDetail";
+        public const string NatureMaterialPath = MaterialsFolder + NatureMaterialName + ".mat";
+        public const string RockDetailMaterialName = "MogulRockDetail";
+        public const string RockDetailMaterialPath = MaterialsFolder + RockDetailMaterialName + ".mat";
+        public const string NatureShaderName = "Mogul/SnowLitDetail";
+        public const string AlphaClipKeyword = "_MOGUL_ALPHA_CLIP";
+
+        /// <summary>
+        /// The shared nature materials (game-art-detail-nature D2) on Mogul/SnowLitDetail (Mogul/PaletteDetail's surface
+        /// plus the shared snow coverage): MogulNatureDetail for trees, shrubs and logs (alpha clip at 0.5, both faces,
+        /// no standing snow beyond the modelled caps, the shrub sink) and MogulRockDetail for rocks (opaque, no standing
+        /// snow, upward faces fill with new snow). Both are instanced and keep _BaseColor for the clearing highlight.
+        /// </summary>
+        public static void EnsureNatureMaterials()
+        {
+            foreach (var (path, name, clip) in new[] { (NatureMaterialPath, NatureMaterialName, true), (RockDetailMaterialPath, RockDetailMaterialName, false) })
+            {
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                var created = material == null;
+                if (created)
+                {
+                    material = new Material(Shader.Find(NatureShaderName)) { name = name };
+                }
+
+                ApplyDetailTextures(material);
+                material.SetColor("_BaseColor", Color.white);
+                material.SetFloat("_BaseSnow", 0f);
+                material.SetFloat("_AlphaClip", clip ? 1f : 0f);
+                material.SetFloat("_Cutoff", 0.5f);
+                material.SetFloat("_Cull", clip ? (float)UnityEngine.Rendering.CullMode.Off : (float)UnityEngine.Rendering.CullMode.Back);
+                if (clip)
+                {
+                    material.EnableKeyword(AlphaClipKeyword);
+                }
+                else
+                {
+                    material.DisableKeyword(AlphaClipKeyword);
+                }
+
+                material.enableInstancing = true;
+                if (created)
+                {
+                    AssetDatabase.CreateAsset(material, path);
+                }
+                else
+                {
+                    EditorUtility.SetDirty(material);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>Re-imports the test fixtures in Models/Test (DetailSample, PaletteCube) under the current rules.</summary>
@@ -528,6 +584,7 @@ namespace Mogul.Editor.Import
         {
             EnsurePaletteMaterial();
             EnsurePaletteDetailMaterial();
+            EnsureNatureMaterials();
             EnsureImpostorMaterial();
             EnsureRoofMaterials();
             EnsureCoverMaterial();
