@@ -36,4 +36,4 @@
 
 - [x] 6.1 Update the chair-lift model tests: new budgets per part and LOD, only shared materials, real-scale measures (bullwheel, seat height, passing gap, sitting points), Heavy snow caps only at Heavy, stations unlit at night
 - [x] 6.2 Re-run the chair-lift sandbox profile: the 2,000 m Quad at full detail within 180,000 triangles and chair rendering within 2 ms; if at risk, move the chair LOD1 switch closer and record the numbers next to the baseline
-- [ ] 6.3 Run the chair-lift build, operation and riding tests and fix regressions
+- [x] 6.3 Run the chair-lift build, operation and riding tests and fix regressions

@@ -188,7 +188,8 @@ namespace Mogul.Tests
             // Ladder rails: the outermost vertices on the south face stay 0.45 m apart at the foot and at the top.
             float LadderWidth(float at)
             {
-                var rails = vertices.Where(v => v.z < ground.z - 0.35f && Mathf.Abs(v.y - ground.y - at) < 0.3f).ToArray();
+                // The rails are 1 m quads (vertices only at the segment joints): take the joints at at ± 0.5 m.
+                var rails = vertices.Where(v => v.z < ground.z - 0.35f && Mathf.Abs(v.y - ground.y - at) < 0.55f).ToArray();
                 return rails.Max(v => v.x) - rails.Min(v => v.x);
             }
 
@@ -199,7 +200,7 @@ namespace Mogul.Tests
 
 #if UNITY_EDITOR
         [UnityTest]
-        public IEnumerator StationRoofs_UseSnowLit_AndWhitenWithNewSnow()
+        public IEnumerator StationRoofs_UseSnowLit_AndWhitenWithTheBuildingSnowLevel()
         {
             var lift = ChairViewLines.Even(ChairLiftCatalogue.QuadId, 600f, ChairViewLines.Slope(15f));
             var view = Track(ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
@@ -212,6 +213,9 @@ namespace Mogul.Tests
 
             foreach (var station in new[] { view.BaseStation, view.TopStation })
             {
+                // The detailed stations carry the buildings' snow switch (game-art-detail-chair-lifts): the roofs follow the
+                // building snow level (BuildingRoofDetail_*), bare at None and white at Moderate.
+                var snowView = station.GetComponent<Mogul.Presentation.Lifts.LiftStationSnowView>();
                 var renderers = station.GetComponentsInChildren<MeshRenderer>().Where(r => r.name != "Bullwheel").ToArray();
                 Assert.IsTrue(renderers.SelectMany(r => r.sharedMaterials).Any(m => m.shader.name.StartsWith("Mogul/SnowLit")), $"{station.name}: SnowLit (detail) roof slot");
                 var bounds = renderers[0].bounds;
@@ -229,10 +233,10 @@ namespace Mogul.Tests
                 cam.farClipPlane = 200f;
                 cam.enabled = false;
 
-                Shader.SetGlobalFloat("_MogulNewSnowCm", 0f);
-                var clear = WhiteShare(Render(cam, $"chair-{station.name}-0cm.png"));
-                Shader.SetGlobalFloat("_MogulNewSnowCm", 5f);
-                var snowed = WhiteShare(Render(cam, $"chair-{station.name}-5cm.png"));
+                snowView.SetSnowLevelOverride(Mogul.Simulation.Snow.BuildingSnowLevel.None);
+                var clear = WhiteShare(Render(cam, $"chair-{station.name}-none.png"));
+                snowView.SetSnowLevelOverride(Mogul.Simulation.Snow.BuildingSnowLevel.Moderate);
+                var snowed = WhiteShare(Render(cam, $"chair-{station.name}-moderate.png"));
                 Assert.Greater(snowed, clear + 0.05f, $"{station.name}: the roofs collect snow ({clear:P0} → {snowed:P0})");
             }
         }
