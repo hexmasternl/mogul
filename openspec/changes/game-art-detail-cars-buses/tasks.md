@@ -10,20 +10,20 @@
 
 ## 3. Road vehicle script
 
-- [ ] 3.1 Create `art/blender/vehicles/build_road_vehicles.py` on `detail_kit`, with the game frame (origin on the ground at the footprint centre, front towards −Y), a `BUDGET` table (car 2,500 / 750 / 120, bus 4,000 / 1,200 / 150) and the foundation's report
-- [ ] 3.2 Hatchback: lofted body at 3.9 × 1.75 × 1.5 m with bonnet, raked windscreen, steep tail, wheel arches, inset glass in `cab-glass`, head and tail light lenses as their own submesh, bumpers, mirrors, plain number plates, bevels; paint faces on the neutral swatch with paint mask B = 1
-- [ ] 3.3 Estate (4.7 × 1.8 × 1.5 m, long roof to an upright tailgate) and Van (5.4 × 2.0 × 2.4 m, tall one-box with a short nose and a sliding-door seam) from the same parts
-- [ ] 3.4 Wheels as separate parts: tyre in `rubber` with a 5-spoke `steel` rim (12 sides on LOD0, 8 on LOD1)
-- [ ] 3.5 Roof box (`graphite` loft) and ski rack (`steel` bars with three or four pairs of skis) as separate small models with LOD0 and LOD1, and a per-model roof mount height
-- [ ] 3.6 Shuttle bus: 12 × 2.5 m, roof at 3.2 m with the air-conditioning hood; body with paint mask (alpine blue), white band on `snow`, roof in `concrete`; windscreen, six side windows per side, front and middle doors with recessed seams, destination board in the light submesh, wheel arches over six wheels, ski box at the back
-- [ ] 3.7 LOD1 (6 body sections, inset window band, 8-sided wheels, no mirrors, rims or small bevels) and LOD2 (bevelled block with window band, wheel blocks and two light quads) for every model
-- [ ] 3.8 Finish and AO bake through the foundation's pipeline; make sure the paint mask survives the bake (AO only writes R)
+- [x] 3.1 Create `art/blender/vehicles/build_road_vehicles.py` on `detail_kit`, with the game frame (origin on the ground at the footprint centre, front towards −Y), a `BUDGET` table (car 2,500 / 750 / 120, bus 4,000 / 1,200 / 150) and the foundation's report
+- [x] 3.2 Hatchback: lofted body at 3.9 × 1.75 × 1.5 m with bonnet, raked windscreen, steep tail, wheel arches, inset glass in `cab-glass`, head and tail light lenses as their own submesh, bumpers, mirrors, plain number plates, bevels; paint faces on the neutral swatch with paint mask B = 1
+- [x] 3.3 Estate (4.7 × 1.8 × 1.5 m, long roof to an upright tailgate) and Van (5.4 × 2.0 × 2.4 m, tall one-box with a short nose and a sliding-door seam) from the same parts
+- [x] 3.4 Wheels as separate parts: tyre in `rubber` with a 5-spoke `steel` rim (12 sides on LOD0, 8 on LOD1)
+- [x] 3.5 Roof box (`graphite` loft) and ski rack (`steel` bars with three or four pairs of skis) as separate small models with LOD0 and LOD1, and a per-model roof mount height
+- [x] 3.6 Shuttle bus: 12 × 2.5 m, roof at 3.2 m with the air-conditioning hood; body with paint mask (alpine blue), white band on `snow`, roof in `concrete`; windscreen, six side windows per side, front and middle doors with recessed seams, destination board in the light submesh, wheel arches over six wheels, ski box at the back
+- [x] 3.7 LOD1 (6 body sections, inset window band, 8-sided wheels, no mirrors, rims or small bevels) and LOD2 (bevelled block with window band, wheel blocks and two light quads) for every model
+- [x] 3.8 Finish and AO bake through the foundation's pipeline; make sure the paint mask survives the bake (AO only writes R)
 
 ## 4. Calibrate, review and export
 
-- [ ] 4.1 Build the Estate first and check silhouette, paint and glass in the review set at 40 and 150 m against today's box; adjust before building the others
-- [ ] 4.2 Build all models, trim in the order of design Decision 10 until the report shows every model within budget
-- [ ] 4.3 Render the review set for every model (close views old and new, game camera at 40 / 150 / 350 m with true-pixel crops, the three cars side by side in one colour, eight random car colours and roof loads, night at 21:00 with lights on and off)
+- [x] 4.1 Build the Estate first and check silhouette, paint and glass in the review set at 40 and 150 m against today's box; adjust before building the others
+- [x] 4.2 Build all models, trim in the order of design Decision 10 until the report shows every model within budget
+- [x] 4.3 Render the review set for every model (close views old and new, game camera at 40 / 150 / 350 m with true-pixel crops, the three cars side by side in one colour, eight random car colours and roof loads, night at 21:00 with lights on and off)
 - [ ] 4.4 Export `Vehicle_Car_Hatchback`, `Vehicle_Car_Estate`, `Vehicle_Car_Van`, `Vehicle_CarRoofBox`, `Vehicle_CarSkiRack` and `Vehicle_ShuttleBus` to `game/Assets/Mogul/Content/Models/Vehicles/` and confirm UV sets, AO, detail kind, paint mask and the light submesh survive the import
 
 ## 5. Unity
