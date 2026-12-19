@@ -1,0 +1,5 @@
+Triangles of Outcrop_B against the rock-outcrop budget (look-and-feel §5)
+  LOD0  Outcrop_B_LOD0                              2,478
+  LOD1  Outcrop_B_LOD1                                318
+LOD0 total 2,478 / 2,500  within budget (99 %)
+LOD1 total 318 / 750  within budget (42 %)

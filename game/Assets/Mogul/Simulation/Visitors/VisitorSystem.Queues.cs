@@ -67,7 +67,8 @@ namespace Mogul.Simulation.Visitors
                 // alone decide: Closed before opening.
                 var state = OperatingStateOf(id);
                 var running = open && boarding;
-                var closedForHours = !running && (state == LiftOperatingState.ClosedForHours || state == LiftOperatingState.Open && !open && !IsLiftClosed(id));
+                var closedForHours = LiftOperatingStates.IsPlayerClosure(state) // closed by the player: Closed, also winding down
+                    || !running && (state == LiftOperatingState.ClosedForHours || state == LiftOperatingState.Open && !open && !IsLiftClosed(id));
                 Raise(QueueStats.Update(id, lift.Name, lift.Entrance, count, CapacityOf(lift), running, now, Tuning, NextNotificationId, closedForHours));
             }
 

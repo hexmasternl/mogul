@@ -1,31 +1,31 @@
-"""Boulders (4) and rock outcrops (2) for the base map, each with LOD0 and LOD1.
+"""Boulders (4) and rock outcrops (2) for the base map, each with LOD0 and LOD1, at the look-and-feel §7.12 detail
+level (game-art-detail-nature design D4).
 
-Run inside Blender: import this module, then build_all(); export_all() writes the FBX files to
-game/Assets/Mogul/Content/Models/Nature/ (rocks are terrain tree prototypes like the trees).
-Every rock is a set of faceted blocks: the convex hull of points on a noisy superellipsoid, cut by a few
-cleavage planes. Snow lies on the upward faces, rock and dark rock in patches on the sides.
-Budgets (design section 13): boulder <= 400 / 120 tris, outcrop <= 1,500 / 400.
+Every rock is a set of faceted blocks: the convex hull of points on a noisy superellipsoid, cut by cleavage planes
+(the same layouts and seeds as before). LOD0 adds two cuts per block, more points and a 3-6 cm bevel on the fracture
+edges. Faces: snow on the upward faces (modelled standing snow; MogulRockDetail adds new snow on top), `strata`
+bands along each rock's bedding plane (one random tilt per rock), `lichen` patches on 10-15 % of the side faces (the low end of the design range: the `lichen` swatch is bright),
+rock and dark rock in patches. Built and exported by art/blender/nature/build_nature.py.
+Budgets (mb.BUDGETS): boulder 800 / 240, outcrop 2,500 / 750.
 """
+import copy
 import math
 import os
 import random
+import sys
 
 import bmesh
 import bpy
 from mathutils import Vector, noise
 
-import mogul_blender as mb
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+for p in (HERE, os.path.join(HERE, "nature")):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+import mogul_blender as mb  # noqa: E402
+import nature_kit as nk  # noqa: E402
+
 UP = Vector((0, 0, 1))
-
-
-def _root(name):
-    root = bpy.data.objects.get(name)
-    if root is None:
-        root = bpy.data.objects.new(name, None)
-        bpy.context.scene.collection.objects.link(root)
-    return root
 
 
 def _random_unit(rng):
@@ -77,43 +77,89 @@ class Block:
         return out
 
 
-def _hull(bm, tags, pts, patch_seed, snow_from=0.5, lichen=0.0):
+    def finer(self, rng):
+        """LOD0's block: the same stone with two more cleavage cuts (from the block's own seed)."""
+        extra = random.Random(int(self.seed.x * 1000) & 0xFFFFFFFF)
+        c = copy.copy(self)
+        c.cuts = list(self.cuts)
+        for _ in range(2):
+            n = _random_unit(extra)
+            n.z *= 0.6
+            c.cuts.append((n.normalized(), extra.uniform(0.7, 0.9)))
+        return c
+
+
+def _hull(bm, pts):
     verts = [bm.verts.new(p) for p in pts]
     res = bmesh.ops.convex_hull(bm, input=verts)
     loose = {v for v in res["geom_interior"] + res["geom_unused"] if isinstance(v, bmesh.types.BMVert)}
     bmesh.ops.delete(bm, geom=list(loose), context="VERTS")
-    faces = [f for f in res["geom"] if isinstance(f, bmesh.types.BMFace) and f.is_valid]
-    for f in faces:
+
+
+def _tag(b, rng, patch_seed, snow_from, lichen, bedding):
+    """Snow on upward faces, `lichen` on a share of the side faces (the most lichen-noisy, so they form patches),
+    rock and dark rock in patches elsewhere; rock faces carry `strata` with its bands along the bedding plane."""
+    bm = b.bm
+    sides = []
+    for f in bm.faces:
         f.normal_update()
         c = f.calc_center_median()
         n = noise.noise(c * 1.4 + patch_seed)
         if f.normal.z > snow_from + 0.12 * n:
-            tags[f] = "snow"
-        elif lichen > 0 and noise.noise(c * 3.1 - patch_seed) > 0.7 - 2 * lichen and f.normal.z > -0.2:
-            tags[f] = "lichen"
-        else:
-            tags[f] = "rock-dark" if n > 0.0 or f.normal.z < -0.35 else "rock"
+            b.tags[f] = nk.SNOW
+            continue
+        b.tags[f] = ("rock-dark" if n > 0.0 or f.normal.z < -0.35 else "rock", "strata")
+        if f.normal.z > -0.3:
+            sides.append((noise.noise(c * 0.9 - patch_seed), f))
+    sides.sort(key=lambda s: -s[0])
+    area = sum(f.calc_area() for _, f in sides)
+    covered = 0.0
+    for _, f in sides:
+        if covered >= lichen * area:
+            break
+        b.tags[f] = ("lichen", "strata")
+        covered += f.calc_area()
+    # strata: v across the bedding (bands parallel to the plane), u along the face within the plane
+    t1 = bedding.orthogonal().normalized()
+    for f in bm.faces:
+        if b.tags[f][1] != "strata":
+            continue
+        u_axis = bedding.cross(f.normal)
+        u_axis = u_axis.normalized() if u_axis.length > 0.2 else t1
+        b.uv[f] = {v: (v.co.dot(u_axis), v.co.dot(bedding)) for v in f.verts}
 
 
-def _build(name, lod, blocks, counts, sink, lichen, seed, snow_from=0.5):
-    root = _root(name)
-    bm, tags = bmesh.new(), {}
+def _bevel(bm, width):
+    """3-6 cm bevels on the fracture edges (faces meeting at more than 30 degrees), so they catch the light."""
+    edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(30)]
+    if not edges:
+        return
+    try:
+        bmesh.ops.bevel(bm, geom=edges, offset=width, offset_type="OFFSET", segments=1, profile=0.5,
+                        affect="EDGES", clamp_overlap=True)
+    except (RuntimeError, ValueError, TypeError) as exc:
+        print(f"[mogul] rock bevel skipped: {exc}")
+
+
+def _build(name, lod, blocks, counts, sink, lichen, seed, snow_from=0.5, scale=1.0):
+    parent = nk.root(name)
+    b = nk.Build()
     patch = Vector((seed * 0.37, seed * 0.11, 0))
+    brng = random.Random(seed * 13)
+    tilt = math.radians(brng.uniform(0, 25))
+    turn = brng.uniform(0, 2 * math.pi)
+    bedding = Vector((math.sin(tilt) * math.cos(turn), math.sin(tilt) * math.sin(turn), math.cos(tilt)))
     for i, block in enumerate(blocks):
         rng = random.Random(seed * 100 + i * 7 + lod)
-        _hull(bm, tags, block.points(rng, counts[i][lod]), patch, snow_from=snow_from, lichen=lichen)
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, -sink))
-    me = bpy.data.meshes.new(f"{name}_LOD{lod}")
-    swatches = [tags[f] for f in bm.faces]
-    bm.normal_update()
-    bm.to_mesh(me)
-    bm.free()
-    obj = bpy.data.objects.new(me.name, me)
-    bpy.context.scene.collection.objects.link(obj)
-    obj.parent = root
-    for swatch in set(swatches):
-        mb.paint(obj, swatch, faces={k for k, s in enumerate(swatches) if s == swatch})
-    return obj
+        count = max(12, round(counts[i][lod] * (scale if lod == 0 else 1.0)))
+        if lod == 0:
+            block = block.finer(rng)
+        _hull(b.bm, block.points(rng, count))
+    if lod == 0:
+        _bevel(b.bm, 0.03 + 0.03 * brng.random())
+    bmesh.ops.translate(b.bm, verts=b.bm.verts, vec=(0, 0, -sink))
+    _tag(b, brng, patch, snow_from, lichen, bedding)
+    return b.write(f"{name}_LOD{lod}", parent)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -181,35 +227,44 @@ ROCKS = [
     ("Outcrop_B", outcrop_ledge, 66),
 ]
 
-BUDGETS = {"Boulder": (400, 120), "Outcrop": (1500, 400)}
+
+def element(name):
+    return "rock-" + name.split("_")[0].lower()
 
 
 def build_all(spacing=9.0, y=-30.0):
-    """Builds every rock with LOD0 and LOD1 in a row in front of the trees; LOD1 stands 6 m behind LOD0."""
+    """Builds every rock with LOD0 and LOD1 in a row; LOD0 starts at 1.6 x the old point counts and is trimmed in
+    steps of 15 % until it fits the §5 budget (mb.BUDGETS rock-boulder / rock-outcrop)."""
     names = [r[0] for r in ROCKS]
-    for o in list(bpy.data.objects):
-        if o.name in names or o.name.split("_LOD")[0] in names:
-            bpy.data.objects.remove(o, do_unlink=True)
-    for m in list(bpy.data.meshes):
-        if m.users == 0:
-            bpy.data.meshes.remove(m)
-    report = []
+    nk.remove(names)
+    out = []
     x = 0.0
     for name, layout, seed in ROCKS:
         blocks, counts, sink, lichen = layout(random.Random(seed))
         snow_from = 0.68 if name.startswith("Outcrop") else 0.5
-        lods = [_build(name, lod, blocks, counts, sink, lichen, seed, snow_from) for lod in (0, 1)]
+        share = min(0.15, 0.05 + lichen)   # 10-15 % of the side faces: the lichen swatch is bright
+        lods = []
+        for lod in (0, 1):
+            scale = 1.6
+            while True:
+                obj = _build(name, lod, blocks, counts, sink, share, seed, snow_from, scale)
+                if mb.triangles(obj) <= mb.lod_budget(element(name), lod) or scale < 0.3:
+                    break
+                bpy.data.objects.remove(obj, do_unlink=True)
+                scale *= 0.85
+            lods.append(obj)
         width = max(o.dimensions.x for o in lods)
         x += width / 2
         bpy.data.objects[name].location = (x, y, 0)
         lods[1].location = (0, -8.0 if name.startswith("Outcrop") else -5.0, 0)
         x += width / 2 + spacing * 0.4
-        tris = [mb.triangles(o) for o in lods]
-        budget = BUDGETS[name.split("_")[0]]
-        size = [round(d, 2) for d in lods[0].dimensions]
-        report.append((name, tris, size, "ok" if tris[0] <= budget[0] and tris[1] <= budget[1] else "OVER"))
-    return report
+        out += lods
+    return out
+
+
+def report():
+    return "\n\n".join(mb.triangle_report(r[0], element(r[0]))[0] for r in ROCKS)
 
 
 def export_all():
-    return [mb.export_fbx(r[0], "Nature") for r in ROCKS]
+    return [mb.export_fbx(r[0], "Nature", dark=True) for r in ROCKS]

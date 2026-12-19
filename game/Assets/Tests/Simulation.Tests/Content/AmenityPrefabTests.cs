@@ -11,7 +11,10 @@ using UnityEngine;
 namespace Mogul.Tests.Content
 {
     /// <summary>
-    /// The amenity prefabs, prefab set and impostor atlas (assets-amenity-models task 2.3, amenity-models spec).
+    /// The amenity prefabs, prefab set and impostor atlas (assets-amenity-models task 2.3, amenity-models spec), on the
+    /// detailed models (game-art-detail-amenities-services 6.1): budget 6,000 and LOD1 30 %, shared detail materials,
+    /// both UV sets and the AO colour, no window seed or light-part tag, props on LOD0 only, icicles and banks only in
+    /// the Heavy cap.
     /// </summary>
     public sealed class AmenityPrefabTests
     {
@@ -67,7 +70,7 @@ namespace Mogul.Tests.Content
             var budget = AmenityPrefabBuilder.TriangleBudget(AmenityCatalogue.Get(id));
             var lods = Model(id).GetComponent<LODGroup>().GetLODs();
             Assert.LessOrEqual(Triangles(lods[0].renderers), budget, "LOD0 with the Heavy cap");
-            Assert.LessOrEqual(Triangles(lods[1].renderers), budget * 0.3f, "LOD1 within 30%");
+            Assert.LessOrEqual(Triangles(lods[1].renderers), AmenityPrefabBuilder.Lod1TriangleBudget(AmenityCatalogue.Get(id)), "LOD1 within 30%");
             foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
             {
                 var mesh = Model(id).ImpostorMesh(level);
@@ -77,20 +80,23 @@ namespace Mogul.Tests.Content
         }
 
         [TestCaseSource(nameof(DesignIds))]
-        public void Model_UsesOnlyThePalette_AndTheSharedRoofMaterial(string id)
+        public void Model_UsesOnlyTheSharedDetailMaterials_AndTheDetailRoof(string id)
         {
             var view = Model(id);
-            var roofs = BuildingContent.LoadRoofMaterials();
+            var roofs = BuildingContent.LoadRoofMaterialsFor(view.RoofMaterial(BuildingSnowLevel.Moderate));
             foreach (var r in view.transform.Find("Body").GetComponentsInChildren<Renderer>(true)
                          .Concat(view.transform.Find("SnowCap_Heavy").GetComponentsInChildren<Renderer>(true)))
             {
                 foreach (var m in r.sharedMaterials)
                 {
                     Assert.IsNotNull(m, $"{r.name} has a missing material");
-                    Assert.IsTrue(m.name == "MogulPalette" || roofs.Contains(m), $"{r.name}: {m.name}");
+                    var detail = m.shader != null && m.shader.name == Mogul.Editor.Import.ModelImport.DetailShaderName;
+                    Assert.IsTrue(detail || roofs.Contains(m), $"{r.name}: {m.name} is a shared detail or detail roof material");
+                    Assert.IsTrue(AssetDatabase.Contains(m), $"{r.name}: {m.name} is a shared asset, not an instance");
                 }
             }
 
+            StringAssert.StartsWith("BuildingRoofDetail", view.RoofMaterial(BuildingSnowLevel.Moderate).name, "the detail roof");
             Assert.AreEqual(2, view.RoofRenderers.Count, "LOD0 and LOD1 carry the roof slot");
         }
 
@@ -100,14 +106,16 @@ namespace Mogul.Tests.Content
             var design = AmenityCatalogue.Get(id);
             var half = new Vector2(design.FootprintM.x, design.FootprintM.y) * 0.5f;
             var view = Model(id);
+            // The body (props included) within 1 cm; the Heavy lip and the banks within 6 cm (the lip's jitter).
             foreach (var f in view.transform.Find("Body").GetComponentsInChildren<MeshFilter>(true)
                          .Concat(view.transform.Find("SnowCap_Heavy").GetComponentsInChildren<MeshFilter>(true)))
             {
                 var b = f.sharedMesh.bounds;
-                Assert.LessOrEqual(b.max.x, half.x + 0.01f, f.name);
-                Assert.GreaterOrEqual(b.min.x, -half.x - 0.01f, f.name);
-                Assert.LessOrEqual(b.max.z, half.y + 0.01f, f.name);
-                Assert.GreaterOrEqual(b.min.z, -half.y - 0.01f, f.name);
+                var tolerance = f.name.Contains("_SnowCap_") ? 0.06f : 0.01f;
+                Assert.LessOrEqual(b.max.x, half.x + tolerance, f.name);
+                Assert.GreaterOrEqual(b.min.x, -half.x - tolerance, f.name);
+                Assert.LessOrEqual(b.max.z, half.y + tolerance, f.name);
+                Assert.GreaterOrEqual(b.min.z, -half.y - tolerance, f.name);
             }
 
             // The forecourt slab reaches the front edge (+Z) at floor level; the building stands behind it.
@@ -138,6 +146,34 @@ namespace Mogul.Tests.Content
             {
                 Object.DestroyImmediate(instance.gameObject);
             }
+        }
+
+        // --- the detailed models (game-art-detail-amenities-services 6.1) ---------------------------------------------
+
+        [TestCaseSource(nameof(DesignIds))]
+        public void Model_KeepsBothUvSetsAndTheAoColour(string id) =>
+            DetailModelChecks.AssertUvSetsAndAo(AmenityPrefabBuilder.ModelPath(id));
+
+        /// <summary>Amenities never light (building-night-lights): no face carries a night kind or a window seed.</summary>
+        [TestCaseSource(nameof(DesignIds))]
+        public void Model_HasNoWindowSeed_AndNoLightPartTag(string id) =>
+            DetailModelChecks.AssertNoNightTag(AmenityPrefabBuilder.ModelPath(id), Model(id).transform);
+
+        /// <summary>Props on LOD0 only: the bins (motor green) and the boot rack, rack skis and locker colours
+        /// (turquoise) that LOD1 never shows.</summary>
+        [TestCase(AmenityCatalogue.PassOfficeId, DetailModelChecks.MotorGreen)]
+        [TestCase(AmenityCatalogue.LockersId, DetailModelChecks.Turquoise)]
+        [TestCase(AmenityCatalogue.ToiletsId, DetailModelChecks.MotorGreen)]
+        public void Model_PropsOnlyOnLod0(string id, int propSwatch) =>
+            DetailModelChecks.AssertSwatchOnLod0Only(Model(id).transform, propSwatch);
+
+        [TestCaseSource(nameof(DesignIds))]
+        public void Model_IciclesAndBanksOnlyAtHeavy(string id)
+        {
+            var view = Model(id);
+            DetailModelChecks.AssertIciclesAndBanksOnlyAtHeavy(view.transform);
+            CollectionAssert.Contains(view.GetComponent<LODGroup>().GetLODs()[0].renderers,
+                view.HeavyCap.transform.GetComponentsInChildren<Renderer>(true).First(r => r.name.EndsWith("_SnowCap_LOD0")));
         }
 
         [Test]

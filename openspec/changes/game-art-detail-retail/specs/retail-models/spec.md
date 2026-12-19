@@ -14,7 +14,7 @@ A player SHALL be able to tell a rental from a shop, and both from the other bui
 
 ### Requirement: Alpine style from the shared palette
 
-Retail models SHALL follow the game's art direction and the look-and-feel standard: real proportions, pitched roofs, timber and plaster on a stone or roughcast base, bevelled edges and modelled depth where it reads. Colour MUST come only from the shared palette atlas; surface detail, signs and lettering only from the shared detail atlas, the shared sign atlas and baked ambient occlusion, never from a unique texture or material per model.
+Retail models SHALL follow the game's art direction and the look-and-feel standard: real proportions, pitched roofs, timber and plaster on a stone or roughcast base, bevelled edges and modelled depth where it reads. Colour MUST come only from the shared palette atlas; surface detail, signs and lettering only from the shared detail atlas, the shared sign atlas, modelled palette geometry and baked ambient occlusion, never from a unique texture or material per model.
 
 #### Scenario: Shared materials
 - **WHEN** the materials of the four retail models are listed

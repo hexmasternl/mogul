@@ -117,6 +117,7 @@ namespace Mogul.Tests.Saving
             ["GameSession.LiftUpgrades"] = "LiftUpgrades (format 22: fitted upgrade ids and kept names per lift)",
             ["GameSession.LiftWorks"] = "LiftWorks (format 22: kind, upgrade or replace plan, phase and work time per lift)",
             ["GameSession._emptyingLifts"] = "EmptyingLifts (format 41, game-play-lift-opening-hours: the lifts emptying after closing)",
+            ["GameSession._closedByPlayer"] = "ClosedLifts (format 44, game-play-close-lift: the lifts closed by the player)",
             ["CableCar._riders"] = "CableCars[].Riders (the riders themselves are the visitors riding it)",
             ["CableCar.Id"] = "CableCars[].Id",
             ["CableCar.Path"] = "rebuilt from the line (type, platforms, towers)",

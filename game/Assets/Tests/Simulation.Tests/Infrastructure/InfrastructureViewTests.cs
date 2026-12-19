@@ -61,34 +61,33 @@ namespace Mogul.Tests.Infrastructure
         }
 
         [Test]
-        public void EachCarModel_HasABodyAndTrim_FacingOutward_AtItsSize()
+        public void EachCarModel_IsTheImportedModel_AtItsSize_OnItsFootprintCentre_FacingPlusZ()
         {
             foreach (CarModel model in System.Enum.GetValues(typeof(CarModel)))
             {
-                var mesh = CarMeshes.Of(model);
-                Assert.AreEqual(2, mesh.subMeshCount, model + ": body and trim");
-                var size = CarMeshes.SizeOf(model);
-                Assert.AreEqual(size.y, mesh.bounds.max.y, 0.05f, model + " roof height");
-                Assert.AreEqual(0f, mesh.bounds.min.y, 0.01f, model + " stands on the ground");
-                Assert.AreEqual(size.z, mesh.bounds.size.z, 0.15f, model + " length");
-                var normals = mesh.normals;
-                var verts = mesh.vertices;
-                var up = 0;
-                for (var i = 0; i < verts.Length; i++)
+                for (var lod = 0; lod < CarMeshes.Levels; lod++)
                 {
-                    if (Mathf.Abs(verts[i].y - mesh.bounds.max.y) < 1e-3f && normals[i].y > 0.9f)
-                    {
-                        up++;
-                    }
+                    var mesh = CarMeshes.Of(model, lod);
+                    Assert.IsNotNull(mesh, $"{model} LOD{lod}");
+                    Assert.AreEqual(1, mesh.subMeshCount, model + ": one submesh on the shared detail material");
+                    Assert.IsNotNull(CarMeshes.LampsOf(model, lod), $"{model} lamps LOD{lod}");
                 }
 
-                Assert.Greater(up, 0, model + ": the roof faces up (front faces outward)");
+                var size = CarMeshes.SizeOf(model);
+                var b = CarMeshes.Of(model).bounds;
+                Assert.AreEqual(size.y, b.max.y, 0.05f, model + " roof height");
+                Assert.AreEqual(0f, b.min.y, 0.01f, model + " stands on the ground");
+                Assert.AreEqual(size.z, b.size.z, 0.05f, model + " length");
+                Assert.AreEqual(0f, b.center.z, 0.05f, model + " origin at the footprint centre");
+                // The light lenses: head lights at the front (+Z), tail lights at the back.
+                var lamps = CarMeshes.LampsOf(model).bounds;
+                Assert.Greater(lamps.max.z, size.z * 0.5f - 0.1f, model + " head lights at +Z");
+                Assert.Less(lamps.min.z, -size.z * 0.5f + 0.1f, model + " tail lights at -Z");
             }
 
             Assert.Greater(CarMeshes.SizeOf(CarModel.Van).z, CarMeshes.SizeOf(CarModel.Estate).z);
             Assert.Greater(CarMeshes.SizeOf(CarModel.Estate).z, CarMeshes.SizeOf(CarModel.Hatchback).z);
         }
-
         [Test]
         public void CarsOfEveryModel_AreDrawn()
         {
@@ -108,6 +107,8 @@ namespace Mogul.Tests.Infrastructure
                 presenter.Refresh();
                 Assert.AreEqual(3, presenter.CarsDrawn);
                 CollectionAssert.AreEquivalent(models, presenter.ModelsDrawn);
+                Assert.That(presenter.VehicleMaterials, Has.Count.EqualTo(1), "every model on the one shared detail material");
+                Assert.AreEqual(Mogul.Presentation.Infrastructure.CarMeshSet.Load().Detail, System.Linq.Enumerable.First(presenter.VehicleMaterials));
             }
             finally
             {
@@ -129,7 +130,10 @@ namespace Mogul.Tests.Infrastructure
                 presenter.Bind(session);
                 presenter.Refresh();
                 Assert.AreEqual(2, presenter.BusesDrawn);
-                Assert.AreEqual(6, presenter.StopShapesDrawn, "platform, shelter and sign post per stop");
+                Assert.That(presenter.VehicleMaterials, Has.Count.EqualTo(1), "buses on the one shared detail material");
+                Assert.AreEqual(4, presenter.StopShapesDrawn, "the stop model (platform, shelter, sign post) and the line plate per stop");
+                Assert.AreEqual(InfrastructurePresenter.PlateNumber(new[] { line.Id }), presenter.PlatesShown[a.Id], "the plate shows the line id");
+                Assert.AreEqual(InfrastructurePresenter.StopDesign(a.Id), presenter.DesignsShown[a.Id], "the design from the stop id");
             }
             finally
             {

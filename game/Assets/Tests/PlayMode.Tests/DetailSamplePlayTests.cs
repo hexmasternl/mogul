@@ -245,7 +245,7 @@ namespace Mogul.Tests
             var reference = _scene.Render(bounds, Vector3.forward, 64, 0.6f);
             var filter = plain.GetComponent<MeshFilter>();
             var results = new Dictionary<string, float>();
-            foreach (var (label, g) in new[] { ("200", 200f / 255f), ("255", 1f), ("reserved 11", 11f / 255f), ("planks_h", 1f / 255f) })
+            foreach (var (label, g) in new[] { ("200", 200f / 255f), ("255", 1f), ("planks_h", 1f / 255f) })
             {
                 filter.sharedMesh = _scene.Own(DetailTestScene.Quad(Vector3.back, Vector3.up, 2f, 2f, kind: 0, ao: 0.8f,
                     swatch: DetailTestScene.TimberSwatch, kindG: g));
@@ -255,7 +255,8 @@ namespace Mogul.Tests
             Debug.Log("[Detail] difference from plain: " + string.Join(", ", results.Select(r => $"{r.Key} {r.Value:0.00}")));
             Assert.That(results["200"], Is.LessThan(0.01f), "kind 200 (unknown) renders as plain");
             Assert.That(results["255"], Is.LessThan(0.01f), "kind 255 (unknown) renders as plain");
-            Assert.That(results["reserved 11"], Is.LessThan(1.5f), "reserved slices hold plain (own noise seed)");
+            // No slice is reserved any more: concrete, ladder, asphalt, needles and strata fill 11 to 15 of the 16
+            // (game-art-detail-tow-lifts, -infrastructure, -nature), so only kinds beyond the atlas still fall back to plain.
             Assert.That(results["planks_h"], Is.GreaterThan(1f), "a known kind renders its own detail");
         }
     }

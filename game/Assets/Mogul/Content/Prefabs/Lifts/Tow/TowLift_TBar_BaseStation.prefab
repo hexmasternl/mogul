@@ -8,6 +8,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -9069768596976559315, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -52,8 +56,71 @@ PrefabInstance:
       propertyPath: m_Name
       value: TowLift_TBar_BaseStation
       objectReference: {fileID: 0}
+    - target: {fileID: 3663119543702717922, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4630033759127952976, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5138004654789187865, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3460710007051361462}
   m_SourcePrefab: {fileID: 100100000, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+--- !u!23 &855355865440386184 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 7595201339786029396, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+  m_PrefabInstance: {fileID: 7113794877587625436}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &2734981035838786757 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5138004654789187865, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+  m_PrefabInstance: {fileID: 7113794877587625436}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &4076588149051271453 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -2725885508417864511, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+  m_PrefabInstance: {fileID: 7113794877587625436}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &6960580697176313585 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -9069768596976559315, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+  m_PrefabInstance: {fileID: 7113794877587625436}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &7960164094921123981 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 26c4f16d27817764fac96e8103aeb466, type: 3}
+  m_PrefabInstance: {fileID: 7113794877587625436}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3460710007051361462
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7960164094921123981}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38bf96eb629944e41a38e249277b4b1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.LiftStationSnowView
+  _roofMaterials:
+  - {fileID: 2100000, guid: 051c29cb07f23be448713f286c8e1d67, type: 2}
+  - {fileID: 2100000, guid: c9b7167642c1d9c429b1cd2ee7118029, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
+  - {fileID: 2100000, guid: 8dfa213dc07ecb945a6131704e91d1dc, type: 2}
+  _roofRenderers:
+  - {fileID: 855355865440386184}
+  - {fileID: 4076588149051271453}
+  _heavyCaps:
+  - {fileID: 6960580697176313585}
+  - {fileID: 2734981035838786757}

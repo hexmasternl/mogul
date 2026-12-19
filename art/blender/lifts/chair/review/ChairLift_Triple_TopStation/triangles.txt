@@ -1,0 +1,10 @@
+Triangles of ChairLift_Triple_TopStation against the chair-station budget (look-and-feel §5)
+  LOD0  ChairLift_Triple_Bullwheel_LOD0               952
+  LOD0  ChairLift_Triple_TopStation_LOD0            4,238
+  LOD0  ChairLift_Triple_TopStation_Sign_LOD0           4
+  LOD0  ChairLift_Triple_TopStation_SnowCap_LOD0    1,028
+  LOD1  ChairLift_Triple_Bullwheel_LOD1               104
+  LOD1  ChairLift_Triple_TopStation_LOD1              670
+  LOD1  ChairLift_Triple_TopStation_SnowCap_LOD1      168
+LOD0 total 6,222 / 12,000  within budget (52 %)
+LOD1 total 942 / 3,600  within budget (26 %)

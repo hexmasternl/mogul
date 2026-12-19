@@ -62,6 +62,9 @@ namespace Mogul.Presentation.Terrain
         /// <summary>How many instances are highlighted now (positions that matched an instance).</summary>
         public int HighlightedCount => _highlighted.Count;
 
+        /// <summary>Small-cover items tinted with their highlighted host (game-art-detail-nature D8).</summary>
+        public int HighlightedSmallCover { get; private set; }
+
         /// <summary>The world positions of the highlighted instances.</summary>
         public IReadOnlyList<Vector3> HighlightedPositions => _highlighted;
 
@@ -98,6 +101,7 @@ namespace Mogul.Presentation.Terrain
         private void ApplyHighlight()
         {
             _highlighted.Clear();
+            HighlightedSmallCover = 0;
             _markerMatrices.Clear();
             if (_cells == null)
             {
@@ -140,6 +144,21 @@ namespace Mogul.Presentation.Terrain
                     for (var i = 0; i < list.Count; i++)
                     {
                         var instance = list[i];
+                        if (instance.IsCover)
+                        {
+                            // Small cover takes the tint of its highlighted host (game-art-detail-nature D8), no marker.
+                            var hx = instance.Host.x - p.x;
+                            var hz = instance.Host.y - p.z;
+                            if (!instance.Highlighted && hx * hx + hz * hz <= MatchDistance * MatchDistance)
+                            {
+                                instance.Highlighted = true;
+                                list[i] = instance;
+                                HighlightedSmallCover++;
+                            }
+
+                            continue;
+                        }
+
                         var dx = instance.Position.x - p.x;
                         var dz = instance.Position.z - p.z;
                         if (!instance.Highlighted && dx * dx + dz * dz <= MatchDistance * MatchDistance)

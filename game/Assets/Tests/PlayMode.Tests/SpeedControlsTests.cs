@@ -77,7 +77,7 @@ namespace Mogul.Tests
             yield return Frames(5);
             Assert.AreEqual(new System.DateTime(2026, 11, 1, 8, 0, 0), clock.LocalDateTime, "the clock still reads 08:00");
 
-            Click(GameUi.ResortMenu.Pill);
+            yield return TapTheResortPill(false);
             yield return Frames(2);
             Click(GameUi.ResortMenu.EntryButton(GameSceneController.SaveEntryId));
             yield return WaitForSaves();

@@ -20,6 +20,27 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Able to run but stopped by the lift hours.</summary>
         ClosedForHours,
+
+        /// <summary>Closed by the player and winding down: it runs on for its riders and boards nobody (lift-closures).</summary>
+        ClosingByPlayer,
+
+        /// <summary>Closed by the player and stopped until the player opens it (lift-closures).</summary>
+        ClosedByPlayer,
+    }
+
+    /// <summary>Read-outs of a <see cref="LiftOperatingState"/>.</summary>
+    public static class LiftOperatingStates
+    {
+        /// <summary>
+        /// Whether a lift in <paramref name="state"/> reports its wait as Closed (lift-queues "Closed wait"): stopped by the
+        /// lift hours, or closed by the player while winding down and once stopped.
+        /// </summary>
+        public static bool ReadsClosed(LiftOperatingState state) =>
+            state == LiftOperatingState.ClosedForHours || IsPlayerClosure(state);
+
+        /// <summary>Whether <paramref name="state"/> is a closure by the player, winding down or stopped.</summary>
+        public static bool IsPlayerClosure(LiftOperatingState state) =>
+            state == LiftOperatingState.ClosingByPlayer || state == LiftOperatingState.ClosedByPlayer;
     }
 
     /// <summary>

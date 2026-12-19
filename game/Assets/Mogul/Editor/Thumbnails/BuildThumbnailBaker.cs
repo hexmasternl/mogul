@@ -163,6 +163,23 @@ namespace Mogul.Editor.Thumbnails
                     return false;
                 }
 
+                var towKit = AssetDatabase.LoadAssetAtPath<TowLiftPrefabSet>(TowSetPath)?.Get(id);
+                if (towKit != null && towKit.Bullwheel != null)
+                {
+                    // The bullwheel is its own part (the lift view spins it): the picture shows it in its station.
+                    var wheel = (GameObject)PrefabUtility.InstantiatePrefab(towKit.Bullwheel);
+                    wheel.transform.SetParent(model.transform, false);
+                }
+
+                var chairInfo = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Lifts.Chair.ChairLiftModelInfo>(Prefabs + "Lifts/Chair/ChairLiftModelInfo.asset");
+                var chairKit = chairInfo != null ? chairInfo.Get(id) : null;
+                if (chairKit != null && chairKit.Bullwheel != null)
+                {
+                    // The chair lift's bullwheel is its own part too (game-art-detail-chair-lifts 5.4).
+                    var wheel = (GameObject)PrefabUtility.InstantiatePrefab(chairKit.Bullwheel);
+                    wheel.transform.SetParent(model.transform, false);
+                }
+
                 SceneManager.MoveGameObjectToScene(model, scene);
                 PrepareModel(model);
                 var bounds = BoundsOf(model);

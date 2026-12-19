@@ -122,10 +122,46 @@ namespace Mogul.Presentation.Lifts.Tow
             var station = Instantiate(prefab, transform);
             station.name = name;
             station.transform.SetLocalPositionAndRotation(new Vector3(at.x, altitude, at.y), yaw);
+            if (Lift != null)
+            {
+                NumberSign(station, Lift.Id);
+            }
+
             wheel = Instantiate(_kit.Bullwheel, station.transform).transform;
             wheel.name = "Bullwheel";
             wheel.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             return station;
+        }
+
+        /// <summary>The sign meshes copied for this lift (destroyed with the view).</summary>
+        private readonly List<Mesh> _signMeshes = new List<Mesh>();
+
+        /// <summary>The number the lift sign shows: the lift's id, its place in the order the resort's lifts were built.</summary>
+        public int SignNumber { get; private set; }
+
+        /// <summary>
+        /// Points the station's sign digits at the lift's number (design D4): the sign mesh is copied once and its
+        /// two digit quads re-pointed in UV0; the shared material stays. Stations without a sign are left alone.
+        /// </summary>
+        private void NumberSign(GameObject station, int number)
+        {
+            foreach (var filter in station.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null || !filter.name.Contains("_Sign_"))
+                {
+                    continue;
+                }
+
+                var mesh = Instantiate(filter.sharedMesh);
+                mesh.name = filter.sharedMesh.name + $" #{number}";
+                var uv = new List<Vector2>(mesh.vertexCount);
+                mesh.GetUVs(0, uv);
+                Lifts.LiftSignGlyphs.PointAt(uv, 0, uv.Count, number);
+                mesh.SetUVs(0, uv);
+                filter.sharedMesh = mesh;
+                _signMeshes.Add(mesh);
+                SignNumber = number;
+            }
         }
 
         /// <summary>One merged mesh per LOD: foundation, mast scaled to (height - HeadDrop) and head at the cable point.</summary>
@@ -144,17 +180,20 @@ namespace Mogul.Presentation.Lifts.Tow
             for (var lod = 0; lod < _poleRenderers.Length; lod++)
             {
                 var combine = new List<CombineInstance>(poles.Length * 3);
-                foreach (var pole in poles)
+                var pieces = new List<(int Pole, int Piece, float Mast)>(poles.Length * 3);
+                for (var i = 0; i < poles.Length; i++)
                 {
+                    var pole = poles[i];
                     var ground = new Vector3(pole.Position.x, pole.GroundAltitude, pole.Position.y);
                     var mast = Mathf.Max(0.01f, pole.Height - HeadDrop);
-                    Add(combine, _kit.PoleFoundation[lod], Matrix4x4.TRS(ground, yaw, Vector3.one));
-                    Add(combine, _kit.PoleMast[lod], Matrix4x4.TRS(ground, yaw, new Vector3(1f, mast, 1f)));
-                    Add(combine, _kit.PoleHead[lod], Matrix4x4.TRS(new Vector3(pole.Position.x, pole.CableAltitude, pole.Position.y), yaw, Vector3.one));
+                    Add(combine, pieces, (i, 0, mast), _kit.PoleFoundation[lod], Matrix4x4.TRS(ground, yaw, Vector3.one));
+                    Add(combine, pieces, (i, 1, mast), _kit.PoleMast[lod], Matrix4x4.TRS(ground, yaw, new Vector3(1f, mast, 1f)));
+                    Add(combine, pieces, (i, 2, mast), _kit.PoleHead[lod], Matrix4x4.TRS(new Vector3(pole.Position.x, pole.CableAltitude, pole.Position.y), yaw, Vector3.one));
                 }
 
                 var mesh = new Mesh { name = $"Poles LOD{lod}", indexFormat = IndexFormat.UInt32 };
                 mesh.CombineMeshes(combine.ToArray(), true, true);
+                FinishPoleUvs(mesh, combine, pieces);
                 mesh.RecalculateBounds();
                 PoleMeshes[lod] = mesh;
 
@@ -194,11 +233,64 @@ namespace Mogul.Presentation.Lifts.Tow
             return Vector3.Distance(local, a + ab * t);
         }
 
-        private static void Add(List<CombineInstance> into, Mesh mesh, Matrix4x4 matrix)
+        private static void Add(List<CombineInstance> into, List<(int Pole, int Piece, float Mast)> pieces,
+            (int Pole, int Piece, float Mast) piece, Mesh mesh, Matrix4x4 matrix)
         {
             for (var s = 0; s < mesh.subMeshCount; s++)
             {
                 into.Add(new CombineInstance { mesh = mesh, subMeshIndex = s, transform = matrix });
+                pieces.Add(piece);
+            }
+        }
+
+        /// <summary>
+        /// Once per line (game-art-detail-tow-lifts design D3, D4): the mast's Detail v (UV1) is multiplied by the
+        /// scaled mast height, so the ladder rungs keep their 30 cm spacing on every pole, and each pole plate's digit
+        /// quads (UV0) are pointed at the pole's number counted from the base station. CombineMeshes appends every
+        /// instance's whole vertex buffer, so each instance's range follows from the vertex counts.
+        /// </summary>
+        private static void FinishPoleUvs(Mesh mesh, List<CombineInstance> combine, List<(int Pole, int Piece, float Mast)> pieces)
+        {
+            var total = 0;
+            foreach (var c in combine)
+            {
+                total += c.mesh.vertexCount;
+            }
+
+            if (total != mesh.vertexCount)
+            {
+                Debug.LogWarning($"[TowLifts] {mesh.name}: unexpected vertex layout ({total} != {mesh.vertexCount}); rungs and plates left as built.");
+                return;
+            }
+
+            var uv0 = new List<Vector2>(total);
+            var uv1 = new List<Vector2>(total);
+            mesh.GetUVs(0, uv0);
+            mesh.GetUVs(1, uv1);
+            var start = 0;
+            for (var k = 0; k < combine.Count; k++)
+            {
+                var count = combine[k].mesh.vertexCount;
+                var (pole, piece, mast) = pieces[k];
+                if (piece == 1 && uv1.Count == total)
+                {
+                    for (var v = start; v < start + count; v++)
+                    {
+                        uv1[v] = new Vector2(uv1[v].x, uv1[v].y * mast);
+                    }
+                }
+                else if (piece == 2 && uv0.Count == total && (k == 0 || pieces[k - 1] != pieces[k]))
+                {
+                    Lifts.LiftSignGlyphs.PointAt(uv0, start, count, pole + 1);
+                }
+
+                start += count;
+            }
+
+            mesh.SetUVs(0, uv0);
+            if (uv1.Count == total)
+            {
+                mesh.SetUVs(1, uv1);
             }
         }
 
@@ -253,6 +345,10 @@ namespace Mogul.Presentation.Lifts.Tow
             }
 
             DestroyPreviewMeshes();
+            foreach (var mesh in _signMeshes)
+            {
+                Destroy(mesh);
+            }
 
             if (_cableMesh != null)
             {

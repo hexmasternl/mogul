@@ -113,6 +113,9 @@ namespace Mogul.Presentation.Buildings.Services
             var view = ParkingLotView.Create(transform, lot.Type.Name + " " + lot.Id);
             view.LotId = lot.Id;
             view.Build(_session.Field, lot.Centre, lot.YawDegrees, lot.SizeM);
+            // Lamps on all night like an accommodation entrance (game-art-detail-infrastructure 7.1); previews stay dark.
+            view.SetNightLight(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation,
+                Lighting.NightLightRenderers.ParkingLotFamily, lot.Id));
             _lots.Add(view);
         }
 

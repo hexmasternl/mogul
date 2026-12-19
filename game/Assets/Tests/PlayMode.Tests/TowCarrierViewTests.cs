@@ -122,7 +122,7 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator LongestTBar_StaysWithin60000Triangles_AtFullDetail()
+        public IEnumerator LongestTBar_StaysWithin95000Triangles_AtFullDetail()
         {
             var (view, lift) = Make(TowLiftCatalogue.TBar, 1500f, bump: 0f);
             RideEveryThird(lift);
@@ -141,7 +141,7 @@ namespace Mogul.Tests
             var total = stations + poles + cable + carriers;
             Debug.Log($"[TowCarriers] 1,500 m T-bar at full detail: stations {stations} + {view.Plan.Poles.Length} poles {poles} + cable {cable} + {lift.CarrierCount} carriers {carriers} = {total}");
             Assert.GreaterOrEqual(view.Plan.Length, 1490f);
-            Assert.LessOrEqual(total, 60000);
+            Assert.LessOrEqual(total, 95000); // game-art-detail-tow-lifts 5.3 (was 60,000 before the detail pass)
         }
     }
 }

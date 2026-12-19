@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17408bed5d90c3d4f8bda3907b837144, type: 3}
+  m_Name: CarMeshSet
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Infrastructure.CarMeshSet
+  Hatchback:
+    Body:
+    - {fileID: 900917237339087290, guid: c8eabd7366e67f74e80eef9cb96add02, type: 3}
+    - {fileID: 8029318450921123938, guid: c8eabd7366e67f74e80eef9cb96add02, type: 3}
+    - {fileID: 7920118405266172209, guid: c8eabd7366e67f74e80eef9cb96add02, type: 3}
+    Lamps:
+    - {fileID: 8435005286997016900, guid: c8eabd7366e67f74e80eef9cb96add02, type: 3}
+    - {fileID: -7793542536028175119, guid: c8eabd7366e67f74e80eef9cb96add02, type: 3}
+    - {fileID: 2866501849220662463, guid: c8eabd7366e67f74e80eef9cb96add02, type: 3}
+  Estate:
+    Body:
+    - {fileID: -6555253008741324430, guid: f6a4e2b4bec0f344e9befa6345f7a333, type: 3}
+    - {fileID: -3462998088920740942, guid: f6a4e2b4bec0f344e9befa6345f7a333, type: 3}
+    - {fileID: 683311068628019452, guid: f6a4e2b4bec0f344e9befa6345f7a333, type: 3}
+    Lamps:
+    - {fileID: -7814316638945112138, guid: f6a4e2b4bec0f344e9befa6345f7a333, type: 3}
+    - {fileID: 6621234400876194109, guid: f6a4e2b4bec0f344e9befa6345f7a333, type: 3}
+    - {fileID: -3265333127874973940, guid: f6a4e2b4bec0f344e9befa6345f7a333, type: 3}
+  Van:
+    Body:
+    - {fileID: 1689446605452841720, guid: f67ab4b741355d446962328fa3f6d704, type: 3}
+    - {fileID: -8918250482929609917, guid: f67ab4b741355d446962328fa3f6d704, type: 3}
+    - {fileID: 2829600622999025509, guid: f67ab4b741355d446962328fa3f6d704, type: 3}
+    Lamps:
+    - {fileID: 8668837711198024163, guid: f67ab4b741355d446962328fa3f6d704, type: 3}
+    - {fileID: -7951575829102680611, guid: f67ab4b741355d446962328fa3f6d704, type: 3}
+    - {fileID: 4535775689877716903, guid: f67ab4b741355d446962328fa3f6d704, type: 3}
+  RoofBox:
+    Body:
+    - {fileID: -1449642645903136305, guid: ba95b325fe4d5a849b5b09d603e33687, type: 3}
+    - {fileID: 4115589505602459261, guid: ba95b325fe4d5a849b5b09d603e33687, type: 3}
+    Lamps: []
+  SkiRack:
+    Body:
+    - {fileID: 4025976868986638641, guid: 082a244a2e48b8243bbb671654413990, type: 3}
+    - {fileID: -3146790184249030839, guid: 082a244a2e48b8243bbb671654413990, type: 3}
+    Lamps: []
+  Bus:
+    Body:
+    - {fileID: 2905506145124295599, guid: aeb49bd548205084d90a577282200306, type: 3}
+    - {fileID: 8052001568553756154, guid: aeb49bd548205084d90a577282200306, type: 3}
+    - {fileID: 7787135356135999091, guid: aeb49bd548205084d90a577282200306, type: 3}
+    Lamps:
+    - {fileID: 7335067153431131321, guid: aeb49bd548205084d90a577282200306, type: 3}
+    - {fileID: -5686738206555214452, guid: aeb49bd548205084d90a577282200306, type: 3}
+    - {fileID: -4663990297574124698, guid: aeb49bd548205084d90a577282200306, type: 3}
+  Detail: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}

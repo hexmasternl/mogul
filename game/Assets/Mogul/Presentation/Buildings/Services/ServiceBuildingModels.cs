@@ -56,8 +56,8 @@ namespace Mogul.Presentation.Buildings.Services
         public static Rect Walls(ServiceBuildingKind kind) => kind switch
         {
             ServiceBuildingKind.MaintenanceGarage => Rect.MinMaxRect(-7.3f, -12.4f, 7.3f, 0.8f),
-            ServiceBuildingKind.RescueStation => Rect.MinMaxRect(-5.4f, -7.4f, 5.4f, 1.6f),
-            ServiceBuildingKind.MedicalCentre => Rect.MinMaxRect(-9.3f, -7.4f, 9.3f, 3.5f),
+            ServiceBuildingKind.RescueStation => Rect.MinMaxRect(-5.4f, -7.2f, 5.4f, 1.6f),
+            ServiceBuildingKind.MedicalCentre => Rect.MinMaxRect(-9.3f, -7.2f, 9.3f, 3.5f),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -65,15 +65,15 @@ namespace Mogul.Presentation.Buildings.Services
         public const float MaxOverhangM = 1.2f;
 
         /// <summary>LOD0 triangle budget including the Heavy cap; LOD1 within 30% of it, the impostor within 12.</summary>
-        public static int TriangleBudget(ServiceBuildingKind kind) => kind == ServiceBuildingKind.RescueStation ? 4000 : 6000;
+        public static int TriangleBudget(ServiceBuildingKind kind) => kind == ServiceBuildingKind.MaintenanceGarage ? 14000 : 10000;
 
-        /// <summary>LOD0 triangle budget of a vehicle (service-vehicle-models spec); LOD1 within 30% of it.</summary>
+        /// <summary>LOD0 triangle budget of a vehicle, lamp object included (service-vehicle-models spec, look-and-feel §5); LOD1 within 30% of it.</summary>
         public static int TriangleBudget(ServiceVehicleKind kind) => kind switch
         {
-            ServiceVehicleKind.PisteGroomer => 3000,
-            ServiceVehicleKind.WinchGroomer => 3500,
-            ServiceVehicleKind.Snowmobile => 1000,
-            _ => 1500,
+            ServiceVehicleKind.PisteGroomer => 8000,
+            ServiceVehicleKind.WinchGroomer => 9000,
+            ServiceVehicleKind.Snowmobile => 2500,
+            _ => 3500,
         };
     }
 }

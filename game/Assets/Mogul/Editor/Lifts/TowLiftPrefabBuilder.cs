@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Mogul.Editor.Import;
+using Mogul.Presentation.Lifts;
 using Mogul.Presentation.Lifts.Tow;
 using Mogul.Simulation.Lifts.Tow;
 using UnityEditor;
@@ -110,6 +111,31 @@ namespace Mogul.Editor.Lifts
             return material;
         }
 
+        /// <summary>The name part of a station's Heavy snow objects (TowLift_{Kit}_{Station}_SnowCap_LOD0/1).</summary>
+        public const string SnowCapMarker = "_SnowCap_";
+
+        /// <summary>The name part of the base station's sign number mesh (TowLift_{Kit}_BaseStation_Sign_LOD0).</summary>
+        public const string SignMarker = "_Sign_";
+
+        /// <summary>
+        /// The buildings' snow-level switch on a station (design D6): the hut roof follows the detail roof level and
+        /// the Heavy cap objects are active only at Heavy (off at the start of a game, Moderate).
+        /// </summary>
+        internal static void AddSnowSwitch(GameObject station)
+        {
+            var renderers = station.GetComponentsInChildren<Renderer>(true);
+            var caps = renderers.Where(r => r.name.Contains(SnowCapMarker)).ToArray();
+            foreach (var cap in caps)
+            {
+                cap.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            var bodies = renderers.Where(r => !r.name.Contains(SnowCapMarker) && !r.name.Contains(SignMarker)).ToArray();
+            var view = station.AddComponent<LiftStationSnowView>();
+            view.Configure(Buildings.BuildingContent.LoadRoofMaterials(true), bodies, caps.Select(c => c.gameObject).ToArray());
+            view.SetSnowLevel(Simulation.Snow.BuildingSnowLevel.Moderate);
+        }
+
         [MenuItem("Mogul/Build tow lift prefabs")]
         public static void Build()
         {
@@ -128,6 +154,11 @@ namespace Mogul.Editor.Lifts
 
                     var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
                     instance.name = $"TowLift_{kit}_{part}";
+                    if (part is "BaseStation" or "TopStation")
+                    {
+                        AddSnowSwitch(instance);
+                    }
+
                     prefabs[part] = PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath(kit, part));
                     Object.DestroyImmediate(instance);
                 }
@@ -157,7 +188,9 @@ namespace Mogul.Editor.Lifts
             }
 
             set.Kits = kits.ToArray();
-            set.Palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            // The detailed models (game-art-detail-tow-lifts 4.1) carry the Detail UV and the AO colour: the merged
+            // poles and the instanced carriers draw with the shared detail material.
+            set.Palette = ModelImport.EnsurePaletteDetailMaterial();
             set.Cable = EnsureCableMaterial();
             set.Ghost = EnsureGhostMaterial(GhostMaterialPath, "MogulGhost", Color.white);
             set.GhostInvalid = EnsureGhostMaterial(GhostInvalidMaterialPath, "MogulGhostInvalid", InvalidColour);

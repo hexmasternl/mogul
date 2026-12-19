@@ -1,0 +1,35 @@
+Triangles of Boulder_A against the rock-boulder budget (look-and-feel §5)
+  LOD0  Boulder_A_LOD0                                768
+  LOD1  Boulder_A_LOD1                                120
+LOD0 total 768 / 800  within budget (96 %)
+LOD1 total 120 / 240  within budget (50 %)
+
+Triangles of Boulder_B against the rock-boulder budget (look-and-feel §5)
+  LOD0  Boulder_B_LOD0                                660
+  LOD1  Boulder_B_LOD1                                102
+LOD0 total 660 / 800  within budget (82 %)
+LOD1 total 102 / 240  within budget (42 %)
+
+Triangles of Boulder_C against the rock-boulder budget (look-and-feel §5)
+  LOD0  Boulder_C_LOD0                                800
+  LOD1  Boulder_C_LOD1                                112
+LOD0 total 800 / 800  within budget (100 %)
+LOD1 total 112 / 240  within budget (47 %)
+
+Triangles of Boulder_D against the rock-boulder budget (look-and-feel §5)
+  LOD0  Boulder_D_LOD0                                760
+  LOD1  Boulder_D_LOD1                                 84
+LOD0 total 760 / 800  within budget (95 %)
+LOD1 total 84 / 240  within budget (35 %)
+
+Triangles of Outcrop_A against the rock-outcrop budget (look-and-feel §5)
+  LOD0  Outcrop_A_LOD0                              2,470
+  LOD1  Outcrop_A_LOD1                                332
+LOD0 total 2,470 / 2,500  within budget (99 %)
+LOD1 total 332 / 750  within budget (44 %)
+
+Triangles of Outcrop_B against the rock-outcrop budget (look-and-feel §5)
+  LOD0  Outcrop_B_LOD0                              2,478
+  LOD1  Outcrop_B_LOD1                                318
+LOD0 total 2,478 / 2,500  within budget (99 %)
+LOD1 total 318 / 750  within budget (42 %)

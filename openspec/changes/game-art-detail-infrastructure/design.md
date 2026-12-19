@@ -51,6 +51,8 @@ The road surface, banks, lot surface, kerb and ramp follow drawn polylines and t
 
 Fixed-shape objects are built in Blender with the shared kit and exported as FBX. They are drawn instanced with `RenderMeshInstanced` from a small `InfrastructureMeshSet` asset: edge post, lamp post, pay machine, entrance sign, two shelters, bench, line sign, timetable, marker pole and plate, direction-sign post and board. No GameObject per instance, and no colliders.
 
+**Applied:** the marker pole and plate, the direction-sign post, boards and arrows and the bus-stop line plate stay code-built in Unity (`SlopeMarkerView.RimmedDiscMesh`, `SignBoardMesh`, `ArrowMesh`): their faces carry the digit layout of `Mogul/SlopeMarker` (uv 0-1 digits, uv -1 colour, uv -2 white rim and arrow), which the palette export cannot write. The Blender set is edge post, lamp post, pay machine, entrance sign and the two complete stop models (platform, shelter, bench, timetable, post).
+
 ### D2. Asphalt and concrete detail kinds
 
 Two new kinds go into cells the foundation reserves in the detail atlas source, so existing cells don't move:
@@ -66,6 +68,7 @@ Each bank is a loft along the road edge, one ring every 2 m:
 
 - **Profile:** 7 points at LOD0, 3 when the camera is farther than 250 m (the road mesh keeps both and switches by distance band, like today's mesh rebuild). It is 1.2 m wide and 0.35 m high, with a 0.5 m skirt sloping into the ground snow on the outer side.
 - **Dirty edge:** the road-side lower 15 cm takes the `road-bank-dirt` palette swatch, a grey-brown mid tone, never darker than `road-surface`, so it reads as dirt and not as an outline.
+- **Applied (task 2.2):** the palette atlas has no free cell (cell 63 holds the lift sign glyphs), so no `road-bank-dirt` swatch is added. The dirty edge uses the existing `stone` swatch (`#8f8780`, a grey-brown mid tone, lighter than `road-surface` `#3b4048`). The code-built road parts keep `SceneColours` as their colour source through the detail material's base colour: the surface material samples the white `snow` swatch times `road-surface`, the bank material samples its swatches (`snow`, `stone`) times white. Blender props use the nearest palette swatches (`road-post` as `lift-orange`).
 - **Height variation:** station heights vary ± 15 % from a hash of the road id and the station, so banks are uneven but deterministic.
 - **Gaps:** banks still stop near junctions and lot entries.
 
@@ -131,6 +134,8 @@ A new `SlopeSigns` simulation helper computes the signs from the slope network, 
 ### D9. Night
 
 Lamp heads, pools and shelter lights use #156's kind 2 and kind 3 data with the light class "accommodation entrance" (on with the first dusk switch, on all night, off at the morning switch), and a per-instance seed packed into the renderer user value of the instanced batch. Since these are instanced draws, the seed comes from the instance index through a small per-instance buffer, so there is still one draw call per batch and no material instance. Previews pass no night sun, so they stay dark, as everywhere. If #156 is not applied, the parts carry kind 0 and stay unlit. That is acceptable, and the tasks check #156 first.
+
+**Applied:** `RenderParams` has no renderer user value in Unity 6000.6, so `MogulPaletteDetail` gained an `_MogulUserValue` override that instanced draws set through their property block. Built lots pass the Accommodation class with the lot's seed; all stops share one value (their shelter lights switch together). Previews and thumbnails never set it and stay dark.
 
 ## Risks / Trade-offs
 

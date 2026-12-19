@@ -22,6 +22,10 @@ namespace Mogul.Editor.Maps
         public const string SettingsPath = Folder + "BaseMapSettings.asset";
         public const string DefinitionPath = Folder + "BaseMap.asset";
         public const string HeightsPath = Folder + "BaseHeights.bytes";
+        public const string SmallCoverPath = Folder + "SmallCover.bytes";
+
+        /// <summary>The small-cover prefabs in <see cref="SmallCoverKind"/> order (game-art-detail-nature 5.4).</summary>
+        public static readonly string[] SmallCoverPrefabs = { "Shrub_Pine", "Shrub_Juniper", "Shrub_Rose", "Log_A", "Log_B" };
         public const string SnowMaskPath = Folder + "SnowMask.png";
         public const string BackdropPath = Folder + "Backdrop.asset";
 
@@ -96,6 +100,7 @@ namespace Mogul.Editor.Maps
                 definition.Settings = settings;
                 definition.TerrainMaterial = terrainMaterial;
                 definition.Heights = AssetDatabase.LoadAssetAtPath<TextAsset>(HeightsPath);
+                WriteSmallCover(map, definition);
                 definition.SnowMask = AssetDatabase.LoadAssetAtPath<Texture2D>(SnowMaskPath);
                 definition.Backdrop = backdrop;
                 definition.BackdropMaterial = backdropMaterial;
@@ -204,6 +209,20 @@ namespace Mogul.Editor.Maps
         private static bool InTile(float2 p, int tx, int tz) =>
             math.clamp((int)(p.x / BaseMapDefinition.TileSize), 0, 1) == tx &&
             math.clamp((int)(p.y / BaseMapDefinition.TileSize), 0, 1) == tz;
+
+        /// <summary>
+        /// Writes the map's small cover to SmallCover.bytes and points the definition at it and at the small-cover
+        /// prefabs (game-art-detail-nature 5.4). The definition is saved by the caller.
+        /// </summary>
+        public static void WriteSmallCover(GeneratedMap map, BaseMapDefinition definition)
+        {
+            File.WriteAllBytes(SmallCoverPath, SmallCoverCodec.Write(map.SmallCover));
+            AssetDatabase.ImportAsset(SmallCoverPath, ImportAssetOptions.ForceUpdate);
+            definition.SmallCover = AssetDatabase.LoadAssetAtPath<TextAsset>(SmallCoverPath);
+            definition.SmallCoverPrefabs = Array.ConvertAll(SmallCoverPrefabs,
+                name => AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.NaturePrefabFolder + name + ".prefab"));
+            EditorUtility.SetDirty(definition);
+        }
 
         /// <summary>The variant of a kind is picked from a hash of the position, so variants mix evenly and never change.</summary>
         public static int PrototypeFor(PrototypeKind kind, float2 position)

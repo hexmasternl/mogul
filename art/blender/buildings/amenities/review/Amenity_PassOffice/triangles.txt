@@ -1,0 +1,7 @@
+Triangles of Amenity_PassOffice against the amenity budget (look-and-feel §5)
+  LOD0  Amenity_PassOffice_LOD0                     4,312
+  LOD0  Amenity_PassOffice_SnowCap_LOD0             1,524
+  LOD1  Amenity_PassOffice_LOD1                       698
+  LOD1  Amenity_PassOffice_SnowCap_LOD1                96
+LOD0 total 5,836 / 6,000  within budget (97 %)
+LOD1 total 794 / 1,800  within budget (44 %)

@@ -77,6 +77,25 @@ LOD heights stay (0.15 / 0.025 / 0.002 for trees); at 0.15 a 15 m tree is LOD0 o
 
 The highlight tint goes through `_BaseColor`, which the nature and rock materials keep, so pending clears still show amber on the new models; small cover bound to a highlighted host is tinted with it. Build thumbnails do not show nature.
 
+### 9. Implementation notes (decisions taken while applying)
+
+- **Atlas cells folded.** The foundation's atlas had only two free cells. Cell 14 `needles` holds three stripes: short needles, long pine needles and larch twigs (`mb.NEEDLE_STRIPES`). Each card stays `NEEDLE_INSET` inside its stripe, and the cell leaves transparent gutter rows at every stripe edge so mips do not bleed between stripes. Cell 15 `strata` also serves as bark (turned along the trunk). `lichen` is not a cell; it uses the existing palette swatch.
+- **No new swatches.** The palette atlas has no free cells, so `lichen-green` / `lichen-yellow` were not added. The existing `lichen`, `bark`, `bark-red`, `larch-twig` and `pine*` swatches are used, and `lichen-yellow` is dropped.
+- **Lichen at 10–15 %** of the side faces (not 25 %), ranked by noise. Brighter shares read as paint.
+- **`Mogul/SnowLitDetail` instead of `Mogul/PaletteDetail`.** The snow-collecting detail shader gained the `_MOGUL_ALPHA_CLIP` keyword, `_Cull`, the clip in every pass, and the shrub sink. Rocks share `MogulRockDetail` on the same shader with no standing snow.
+- **LOD1 keeps simple snow strips** rather than painting snow into the card's upper half, so the snow reads the same at the hand-over.
+- **Small-cover host stored by position**, not by index. The generator's tree order differs from `BaseMapDefinition.BuildCover`'s, so `SmallCoverVisibility` matches hosts within 0.25 m.
+- **Built ground via the cleared cover.** Every construction (slope, building, lift, flatten) and every loaded save already clears the trees and rocks under it, so small cover hides through its host or through a cleared tree or rock within 4 m. It does not test the outlines themselves.
+- **Performance (6.6).** Day views at 40 m broke the budget: 7.70 ms GPU-synced against 5.21 ms. Levers 1 (LOD0 0.15 → 0.2) and 2 (only LOD0 casts shadows) brought it to 6.07 ms, with the other views at or below the baseline. Lever 3 was not needed.
+- **Review scope trimmed (7.1).** One model per kind (Spruce_A, Pine_B, Larch_A, Boulder_A, Outcrop_B, Shrub_Pine, Log_A). There are no old/new pairs and no forest-edge or rock-field scene.
+- **Follow-ups from the design critic:**
+  - The spruce top reads as a thin spindle.
+  - Larch branches are V-shaped ribbons.
+  - Pine snow strips float as wide sheets.
+  - Lichen covers whole facets.
+  - Strata contrast is weak.
+  - The bare and Heavy review views are identical for nature, because its snow is in the body mesh rather than in `SnowCap` objects.
+
 ## Risks / Trade-offs
 
 - **Alpha-tested overdraw** in dense forest on integrated GPUs → measured explicitly; LOD0 distance and Low-tier LOD bias are the levers.

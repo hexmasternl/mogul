@@ -77,6 +77,8 @@ namespace Mogul.Presentation.Terrain
             CreateShacks();
             CreateBackdrop();
             Heights = _map.LoadHeightField();
+            // Small cover (game-art-detail-nature 5.5): shrubs sit 5 cm into the snow, logs on it.
+            Trees.SetSmallCover(_map.LoadSmallCover(), _map.SmallCoverPrefabs, p => WorldY(Heights.AltitudeAt(p.x, p.y)) - 0.05f);
             SnowGlobals.SetMask(_map.SnowMask, MapAltitude.MapSize);
             IsLoaded = true;
             LoadSeconds = (float)watch.Elapsed.TotalSeconds;
@@ -252,10 +254,31 @@ namespace Mogul.Presentation.Terrain
 
             if (removed > 0)
             {
+                Trees.SetRemovedCover(RemovedCoverPositions());
+            }
+
+            if (removed > 0)
+            {
                 Trees.Refresh();
             }
 
             return removed;
+        }
+
+        /// <summary>Map positions (x, z) of every removed tree and rock, for the small-cover visibility.</summary>
+        private List<Unity.Mathematics.float2> RemovedCoverPositions()
+        {
+            var positions = new List<Unity.Mathematics.float2>();
+            for (var tile = 0; tile < _removedTrees.Length; tile++)
+            {
+                foreach (var instance in _removedTrees[tile])
+                {
+                    var p = InstancePosition(tile, instance);
+                    positions.Add(new Unity.Mathematics.float2(p.x, p.z));
+                }
+            }
+
+            return positions;
         }
 
         private void EnsureTreeIndex()

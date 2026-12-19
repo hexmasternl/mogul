@@ -1,0 +1,63 @@
+Triangles of Spruce_A against the tree-spruce budget (look-and-feel §5)
+  LOD0  Spruce_A_LOD0                               1,982
+  LOD1  Spruce_A_LOD1                                 386
+  LOD2  Spruce_A_LOD2                                   4
+LOD0 total 1,982 / 2,500  within budget (79 %)
+LOD1 total 386 / 750  within budget (51 %)
+LOD2 total 4 (no budget)
+
+Triangles of Spruce_B against the tree-spruce budget (look-and-feel §5)
+  LOD0  Spruce_B_LOD0                               1,900
+  LOD1  Spruce_B_LOD1                                 346
+  LOD2  Spruce_B_LOD2                                   4
+LOD0 total 1,900 / 2,500  within budget (76 %)
+LOD1 total 346 / 750  within budget (46 %)
+LOD2 total 4 (no budget)
+
+Triangles of Spruce_C against the tree-spruce budget (look-and-feel §5)
+  LOD0  Spruce_C_LOD0                               2,076
+  LOD1  Spruce_C_LOD1                                 394
+  LOD2  Spruce_C_LOD2                                   4
+LOD0 total 2,076 / 2,500  within budget (83 %)
+LOD1 total 394 / 750  within budget (53 %)
+LOD2 total 4 (no budget)
+
+Triangles of Pine_A against the tree-pine budget (look-and-feel §5)
+  LOD0  Pine_A_LOD0                                 1,976
+  LOD1  Pine_A_LOD1                                   302
+  LOD2  Pine_A_LOD2                                     4
+LOD0 total 1,976 / 2,500  within budget (79 %)
+LOD1 total 302 / 750  within budget (40 %)
+LOD2 total 4 (no budget)
+
+Triangles of Pine_B against the tree-pine budget (look-and-feel §5)
+  LOD0  Pine_B_LOD0                                 2,084
+  LOD1  Pine_B_LOD1                                   320
+  LOD2  Pine_B_LOD2                                     4
+LOD0 total 2,084 / 2,500  within budget (83 %)
+LOD1 total 320 / 750  within budget (43 %)
+LOD2 total 4 (no budget)
+
+Triangles of Pine_C against the tree-pine budget (look-and-feel §5)
+  LOD0  Pine_C_LOD0                                 1,740
+  LOD1  Pine_C_LOD1                                   298
+  LOD2  Pine_C_LOD2                                     4
+LOD0 total 1,740 / 2,500  within budget (70 %)
+LOD1 total 298 / 750  within budget (40 %)
+LOD2 total 4 (no budget)
+
+Triangles of Larch_A against the tree-larch budget (look-and-feel §5)
+  LOD0  Larch_A_LOD0                                1,266
+  LOD1  Larch_A_LOD1                                  216
+  LOD2  Larch_A_LOD2                                    4
+LOD0 total 1,266 / 2,000  within budget (63 %)
+LOD1 total 216 / 600  within budget (36 %)
+LOD2 total 4 (no budget)
+
+Triangles of Larch_B against the tree-larch budget (look-and-feel §5)
+  LOD0  Larch_B_LOD0                                1,186
+  LOD1  Larch_B_LOD1                                  216
+  LOD2  Larch_B_LOD2                                    4
+LOD0 total 1,186 / 2,000  within budget (59 %)
+LOD1 total 216 / 600  within budget (36 %)
+LOD2 total 4 (no budget)

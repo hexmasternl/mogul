@@ -161,6 +161,166 @@ namespace Mogul.Simulation.Terrain.Generation
             map.Notes.Add($"Rocks: {boulders} boulders, {outcrops} outcrops");
         }
 
+        private const uint SmallCoverChannel = 0x5C0F;
+
+        /// <summary>Share of forest-edge trees that get small cover, and of boulders above the treeline that get shrubs.</summary>
+        public const float EdgeCoverShare = 0.4f;
+        public const float AlpineShrubShare = 0.5f;
+
+        /// <summary>Logs lie only below this altitude (design D5).</summary>
+        public const float LogMaxAltitude = 2000f;
+
+        /// <summary>Small cover keeps this far from shacks (design D5), besides the general shack clearance.</summary>
+        public const float SmallCoverShackClearance = 6f;
+
+        /// <summary>
+        /// Pass 14 (game-art-detail-nature design D5): shrubs and fallen logs at forest edges and in clearings, each bound
+        /// to a host tree within 1.5–5 m; dwarf pine and juniper among boulders above the treeline. Own RNG channel and
+        /// read-only on the trees and rocks, so they stay byte-identical. Never on the valley floor, the apron, roads,
+        /// paths or within 6 m of a shack; logs only below 2,000 m.
+        /// </summary>
+        public static void SmallCover(GeneratedMap map)
+        {
+            var s = map.Settings;
+            var field = map.Heights;
+            var rng = TerrainNoise.Rng(s.Seed, SmallCoverChannel);
+            var clear = new Clearance(map);
+            var trees = new PointGrid(4f);
+            var buckets = new Dictionary<int2, List<float2>>();
+            foreach (var tree in map.Trees)
+            {
+                trees.Add(tree.Position);
+                var key = (int2)math.floor(tree.Position / 12f);
+                if (!buckets.TryGetValue(key, out var list))
+                {
+                    buckets[key] = list = new List<float2>();
+                }
+
+                list.Add(tree.Position);
+            }
+
+            var shacks = new PointGrid(32f);
+            foreach (var shack in map.Shacks)
+            {
+                shacks.Add(shack.Position);
+            }
+
+            var items = map.Cover.SmallCover;
+            items.Clear();
+
+            bool Free(float2 p, float trunkClearance)
+            {
+                if (math.any(p < 0f) || math.any(p > s.MapSize) || clear.Excluded(p, 2f, 1.5f) || shacks.AnyWithin(p, SmallCoverShackClearance))
+                {
+                    return false;
+                }
+
+                return field.SteepnessAt(p.x, p.y) <= s.TreeMaxSteepness && !trees.AnyWithin(p, trunkClearance);
+            }
+
+            foreach (var tree in map.Trees)
+            {
+                var roll = rng.NextFloat();
+                var count = rng.NextInt(0, 4);
+                var spin = rng.NextFloat(0f, 2f * math.PI);
+                if (roll >= EdgeCoverShare || count == 0 || !AtForestEdge(buckets, tree.Position))
+                {
+                    continue;
+                }
+
+                var altitude = field.AltitudeAt(tree.Position.x, tree.Position.y);
+                for (var k = 0; k < count; k++)
+                {
+                    var angle = spin + k * 2.1f + rng.NextFloat(-0.5f, 0.5f);
+                    var p = tree.Position + new float2(math.cos(angle), math.sin(angle)) * rng.NextFloat(1.5f, 5f);
+                    var kindRoll = rng.NextFloat();
+                    var shape = rng.NextFloat2();
+                    var log = altitude < LogMaxAltitude && kindRoll < 0.22f;
+                    var kind = log ? (kindRoll < 0.11f ? SmallCoverKind.LogA : SmallCoverKind.LogB)
+                        : kindRoll < 0.5f ? SmallCoverKind.ShrubJuniper : kindRoll < 0.75f ? SmallCoverKind.ShrubRose : SmallCoverKind.ShrubPine;
+                    if (!Free(p, log ? 2.6f : 1.2f))
+                    {
+                        continue;
+                    }
+
+                    items.Add(new SmallCoverPlacement
+                    {
+                        Kind = kind,
+                        Position = p,
+                        Scale = math.lerp(0.75f, 1.2f, shape.x),
+                        RotationDegrees = shape.y * 360f,
+                        Host = tree.Position,
+                    });
+                }
+            }
+
+            foreach (var rock in map.Rocks)
+            {
+                var roll = rng.NextFloat();
+                var count = rng.NextInt(1, 3);
+                var spin = rng.NextFloat(0f, 2f * math.PI);
+                if (rock.Kind != RockKind.Boulder || roll >= AlpineShrubShare
+                    || field.AltitudeAt(rock.Position.x, rock.Position.y) < MapAltitude.Treeline - 100f)
+                {
+                    continue;
+                }
+
+                for (var k = 0; k < count; k++)
+                {
+                    var angle = spin + k * 2.6f;
+                    var p = rock.Position + new float2(math.cos(angle), math.sin(angle)) * rng.NextFloat(1.8f, 4f) * math.max(1f, rock.Scale);
+                    var shape = rng.NextFloat2();
+                    if (!Free(p, 1.2f))
+                    {
+                        continue;
+                    }
+
+                    items.Add(new SmallCoverPlacement
+                    {
+                        Kind = shape.x < 0.5f ? SmallCoverKind.ShrubPine : SmallCoverKind.ShrubJuniper,
+                        Position = p,
+                        Scale = math.lerp(0.6f, 1.0f, shape.x),
+                        RotationDegrees = shape.y * 360f,
+                        Host = rock.Position,
+                        HostIsRock = true,
+                    });
+                }
+            }
+
+            map.Notes.Add($"Small cover: {items.Count}");
+        }
+
+        /// <summary>A tree at a forest edge: fewer than 2 neighbours within 12 m on one side (of four).</summary>
+        private static bool AtForestEdge(Dictionary<int2, List<float2>> buckets, float2 p)
+        {
+            var counts = new int4(0);
+            var key = (int2)math.floor(p / 12f);
+            for (var y = -1; y <= 1; y++)
+            {
+                for (var x = -1; x <= 1; x++)
+                {
+                    if (!buckets.TryGetValue(key + new int2(x, y), out var list))
+                    {
+                        continue;
+                    }
+
+                    foreach (var q in list)
+                    {
+                        var d = q - p;
+                        var d2 = math.lengthsq(d);
+                        if (d2 < 1e-4f || d2 > 144f)
+                        {
+                            continue;
+                        }
+
+                        counts += new int4(d.x > 0f ? 1 : 0, d.x < 0f ? 1 : 0, d.y > 0f ? 1 : 0, d.y < 0f ? 1 : 0);
+                    }
+                }
+            }
+
+            return math.cmin(counts) < 2;
+        }
+
         private static bool NextToWall(GeneratedMap map, float2 p, float distance, float wallSteepness)
         {
             for (var k = 0; k < 8; k++)

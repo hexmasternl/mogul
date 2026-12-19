@@ -45,7 +45,12 @@ namespace Mogul.Editor.Import
             importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.textureShape = TextureImporterShape.Texture2DArray;
             importer.sRGBTexture = false;
-            importer.alphaSource = TextureImporterAlphaSource.None;
+            // The tint sheet's A is the alpha cutout of the `needles` slice (game-art-detail-nature D3); mips keep its
+            // coverage at the nature material's 0.5 cutoff so distant branch cards do not thin out.
+            importer.alphaSource = normal ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = false;
+            importer.mipMapsPreserveCoverage = !normal;
+            importer.alphaTestReferenceValue = 0.5f;
             importer.mipmapEnabled = true;
             importer.wrapMode = TextureWrapMode.Repeat;
             importer.filterMode = FilterMode.Trilinear;

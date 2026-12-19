@@ -22,14 +22,14 @@ namespace Mogul.Tests
 {
     /// <summary>
     /// Chair tasks 6.2 and 6.3 in ChairLiftSandbox.unity: the three lifts with stations, towers, cable and chairs;
-    /// the 2,000 m Quad within 90,000 triangles at full detail; the chairs of all three lifts within the 2 ms carrier
+    /// the 2,000 m Quad within 180,000 triangles at full detail (detailed models, game-art-detail-chair-lifts 6.2); the chairs of all three lifts within the 2 ms carrier
     /// budget; the dev panel driven by mouse and by touch. Writes the profile to art/blender/lifts/chair/
     /// sandbox_profile.txt and review renders from the game camera distances to art/blender/lifts/chair/sandbox_*.png.
     /// </summary>
     public sealed class ChairLiftSandboxReview : MogulUiFixture
     {
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Dev/ChairLiftSandbox.unity";
-        public const int QuadTriangleCap = 90000;
+        public const int QuadTriangleCap = 180000;   // game-art-detail-chair-lifts spec: detailed models
         public const float ChairBudgetMs = 2f;
         private const int Frames = 120;
 
@@ -242,6 +242,7 @@ namespace Mogul.Tests
             report.AppendLine($"  Quad at full detail: stations {stations:N0} + towers {towers:N0} + cable {cable:N0} + chairs {chairs:N0} = {quadTotal:N0} triangles (cap {QuadTriangleCap:N0})");
             report.AppendLine($"  chairs placed (Burst job) and submitted: {submitMs:0.000} ms; camera render with minus without chairs: {renderMs:0.000} ms");
             report.AppendLine($"  chair rendering total: {chairMs:0.000} ms (budget {ChairBudgetMs} ms); {drawCalls} instanced draw calls, {triangles:N0} chair triangles");
+            report.AppendLine($"  camera render of the line view with the chairs (frame proxy): {renderWith.Elapsed.TotalMilliseconds / Frames:0.000} ms");
             File.WriteAllText(Path.Combine(ArtFolder, "sandbox_profile.txt"), report.ToString());
             Debug.Log("[ChairSandbox] " + report);
             Assert.LessOrEqual(quadTotal, QuadTriangleCap, report.ToString());

@@ -53,6 +53,12 @@ namespace Mogul.Editor.Buildings
             _ => $"Vehicle_{kind}",
         };
 
+        /// <summary>Triangle budget of a building's detailed level, snow cap included (look-and-feel §5).</summary>
+        public static int TriangleBudget(ServiceBuildingKind kind) => ServiceBuildingModels.TriangleBudget(kind);
+
+        /// <summary>Triangle budget of the simplified level: 30% of the detailed level's.</summary>
+        public static int Lod1TriangleBudget(ServiceBuildingKind kind) => TriangleBudget(kind) * 3 / 10;
+
         public static string ModelPath(ServiceBuildingKind kind) => $"{BuildingModelFolder}{ModelName(kind)}.fbx";
 
         public static string ModelPath(ServiceVehicleKind kind) => $"{VehicleModelFolder}{ModelName(kind)}.fbx";
@@ -69,22 +75,6 @@ namespace Mogul.Editor.Buildings
         [MenuItem("Mogul/Services/Build vehicle prefabs")]
         public static void BuildVehiclePrefabs() => BuildVehicles();
 
-        /// <summary>Asset path of a winch groomer level's mesh.</summary>
-        public static string WinchMeshPath(string objectName) => $"{VehicleModelFolder}{objectName}.asset";
-
-        /// <summary>Gives a piste groomer level renderer the winch groomer mesh (saved as an asset) and the winch groomer's name.</summary>
-        private static void AddWinch(MeshRenderer renderer, string objectName, bool detailed)
-        {
-            var filter = renderer.GetComponent<MeshFilter>();
-            var mesh = WinchGroomerMesh.Build(filter.sharedMesh, detailed);
-            mesh.name = objectName;
-            var path = WinchMeshPath(objectName);
-            AssetDatabase.DeleteAsset(path);
-            AssetDatabase.CreateAsset(mesh, path);
-            filter.sharedMesh = mesh;
-            renderer.name = objectName;
-        }
-
         [MenuItem("Mogul/Services/Build prefabs")]
         public static void BuildAll()
         {
@@ -97,33 +87,46 @@ namespace Mogul.Editor.Buildings
         public static ServiceVehiclePrefabSet BuildVehicles()
         {
             Directory.CreateDirectory(VehiclePrefabFolder);
+            var detail = Import.ModelImport.EnsurePaletteDetailMaterial();
+            var lit = Import.ModelImport.EnsureVehicleLampMaterial();
             var entries = new List<ServiceVehiclePrefabSet.Entry>();
             foreach (var kind in ServiceVehicles.All)
             {
                 var name = ModelName(kind);
-                var winch = kind == ServiceVehicleKind.WinchGroomer; // the piste groomer model plus a winch built in code
-                var source = winch ? ModelName(ServiceVehicleKind.PisteGroomer) : name;
-                var instance = Instantiate(ModelPath(winch ? ServiceVehicleKind.PisteGroomer : kind));
+                var instance = Instantiate(ModelPath(kind));
                 var root = new GameObject(name);
                 try
                 {
+                    // game-art-detail-service-vehicles 3.1: every vehicle (the winch groomer too) is its own model with
+                    // a body and a lamp object per level and, on snowmobiles, the Seat / Hitch / Load markers.
                     var body = Child(root.transform, "Body");
-                    var lod0 = Take(instance, source + "_LOD0", body).GetComponent<MeshRenderer>();
-                    var lod1 = Take(instance, source + "_LOD1", body).GetComponent<MeshRenderer>();
-                    if (winch)
+                    var lod0 = Take(instance, name + "_LOD0", body).GetComponent<MeshRenderer>();
+                    var lod1 = Take(instance, name + "_LOD1", body).GetComponent<MeshRenderer>();
+                    var lamps0 = Take(instance, name + "_Lamps_LOD0", body).GetComponent<MeshRenderer>();
+                    var lamps1 = Take(instance, name + "_Lamps_LOD1", body).GetComponent<MeshRenderer>();
+                    foreach (var r in new[] { lod0, lod1 })
                     {
-                        AddWinch(lod0, name + "_LOD0", true);
-                        AddWinch(lod1, name + "_LOD1", false);
+                        r.sharedMaterials = Enumerable.Repeat(detail, r.sharedMaterials.Length).ToArray();
+                    }
+
+                    foreach (var r in new[] { lamps0, lamps1 })
+                    {
+                        r.sharedMaterial = detail; // unlit; ServiceVehicleView.SetLamps swaps to the lit VehicleLamp
+                        r.shadowCastingMode = ShadowCastingMode.Off;
                     }
 
                     // LOD1 is a few dozen pixels tall at most: its shadow is not worth a shadow pass.
                     lod1.shadowCastingMode = ShadowCastingMode.Off;
-                    root.AddComponent<ServiceVehicleView>().Configure(kind);
+                    var view = root.AddComponent<ServiceVehicleView>();
+                    view.Configure(kind);
+                    view.ConfigureParts(new Renderer[] { lamps0, lamps1 }, detail, lit,
+                        Marker(instance, name, "Seat", root.transform), Marker(instance, name, "Hitch", root.transform),
+                        Marker(instance, name, "Load", root.transform));
                     var group = root.AddComponent<LODGroup>();
                     group.SetLODs(new[]
                     {
-                        new LOD(VehicleLodHeights[0], new Renderer[] { lod0 }),
-                        new LOD(VehicleLodHeights[1], new Renderer[] { lod1 }),
+                        new LOD(VehicleLodHeights[0], new Renderer[] { lod0, lamps0 }),
+                        new LOD(VehicleLodHeights[1], new Renderer[] { lod1, lamps1 }),
                     });
                     group.RecalculateBounds();
                     var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(kind));
@@ -143,6 +146,27 @@ namespace Mogul.Editor.Buildings
             return set;
         }
 
+        /// <summary>
+        /// Moves the marker empty <c>&lt;name&gt;_&lt;marker&gt;</c> of a vehicle model under the prefab root as
+        /// <paramref name="marker"/>, keeping its position in the model; null when the model has none.
+        /// </summary>
+        private static Transform Marker(GameObject instance, string name, string marker, Transform root)
+        {
+            var t = instance.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == name + "_" + marker);
+            if (t == null)
+            {
+                return null;
+            }
+
+            var local = instance.transform.InverseTransformPoint(t.position);
+            t.SetParent(root, false);
+            t.localPosition = local;
+            t.localRotation = Quaternion.identity;
+            t.localScale = Vector3.one;
+            t.name = marker;
+            return t;
+        }
+
         // --- buildings ---------------------------------------------------------------------------------------------
 
         public static void BuildBuildings(ServiceVehiclePrefabSet vehicles)
@@ -151,14 +175,13 @@ namespace Mogul.Editor.Buildings
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false; // bake every snow level with its compiled variant
             Directory.CreateDirectory(BuildingPrefabFolder);
-            var roofs = BuildingContent.LoadRoofMaterials();
             var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
 
             var previous = SceneManager.GetActiveScene().path;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var atlas = BuildingImpostorBaker.NewAtlas(Columns, Rows, CellSize);
             var entries = new List<ServiceBuildingPrefabSet.Entry>();
-            var built = new List<(ServiceBuildingDesign Design, GameObject Root, Bounds Box)>();
+            var built = new List<(ServiceBuildingDesign Design, GameObject Root, Bounds Box, Material[] Roofs)>();
 
             try
             {
@@ -166,8 +189,8 @@ namespace Mogul.Editor.Buildings
                 for (var i = 0; i < ServiceBuildingCatalogue.All.Count; i++)
                 {
                     var design = ServiceBuildingCatalogue.All[i];
-                    var root = Assemble(design, roofs, palette, out var box);
-                    built.Add((design, root, box));
+                    var root = Assemble(design, palette, out var box, out var designRoofs);
+                    built.Add((design, root, box, designRoofs));
                     var view = root.GetComponent<ServiceBuildingView>();
                     var index = i;
                     BuildingImpostorBaker.Bake(root, view.Impostor.GetComponent<Renderer>(), view.SetSnowLevelOverride,
@@ -188,7 +211,7 @@ namespace Mogul.Editor.Buildings
                 var first = true;
                 for (var i = 0; i < built.Count; i++)
                 {
-                    var (design, root, box) = built[i];
+                    var (design, root, box, designRoofs) = built[i];
                     var meshes = new Mesh[4];
                     for (var level = 0; level < 4; level++)
                     {
@@ -208,7 +231,7 @@ namespace Mogul.Editor.Buildings
                     }
 
                     root.SetActive(true);
-                    FinishPrefab(design, root, roofs, impostorMaterial, meshes);
+                    FinishPrefab(design, root, designRoofs, impostorMaterial, meshes);
                     var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(design.Kind));
                     entries.Add(new ServiceBuildingPrefabSet.Entry { DesignId = design.Id, Prefab = prefab.GetComponent<ServiceBuildingView>() });
                 }
@@ -235,7 +258,7 @@ namespace Mogul.Editor.Buildings
         }
 
         /// <summary>Root with Body, SnowCap_Heavy, Plinth, Vehicles and Impostor; the view is configured without impostor meshes yet.</summary>
-        private static GameObject Assemble(ServiceBuildingDesign design, Material[] roofs, Material palette, out Bounds box)
+        private static GameObject Assemble(ServiceBuildingDesign design, Material palette, out Bounds box, out Material[] roofs)
         {
             var name = ModelName(design.Kind);
             var instance = Instantiate(ModelPath(design.Kind));
@@ -254,16 +277,25 @@ namespace Mogul.Editor.Buildings
 
             foreach (var r in new[] { cap0, cap1 })
             {
-                r.sharedMaterials = new[] { palette };
+                // Detailed model (game-art-detail-amenities-services 5.1): the cap keeps its imported detail material
+                // (snow kind in the AO colour); an unconverted model falls back to the palette.
+                if (!IsDetail(r.sharedMaterial))
+                {
+                    r.sharedMaterials = new[] { palette };
+                }
+
                 // A thin layer on the roof: its shadow is hidden under the roof's own (as hotels).
                 r.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof_"));
-            if (slot < 0)
+            // The roof slot: BuildingRoofDetail_* on the detailed models (roof slot first), BuildingRoof_* before.
+            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof"));
+            if (slot < 0 || System.Array.FindIndex(body1.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof")) != slot)
             {
-                throw new System.InvalidOperationException($"{name} has no BuildingRoof_* slot; check the FBX import remap.");
+                throw new System.InvalidOperationException($"{name} has no BuildingRoof* slot at the same index on both levels; check the FBX import remap.");
             }
+
+            roofs = BuildingContent.LoadRoofMaterialsFor(body0.sharedMaterials[slot]);
 
             box = body0.bounds;
             box.Encapsulate(cap0.bounds);
@@ -315,6 +347,8 @@ namespace Mogul.Editor.Buildings
 
             return (GameObject)Object.Instantiate(model);
         }
+
+        private static bool IsDetail(Material m) => m != null && m.shader != null && m.shader.name == Import.ModelImport.DetailShaderName;
 
         private static Transform Take(GameObject instance, string objectName, Transform parent)
         {

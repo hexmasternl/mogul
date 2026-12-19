@@ -1,0 +1,7 @@
+Triangles of Service_MaintenanceGarage against the garage budget (look-and-feel §5)
+  LOD0  Service_MaintenanceGarage_LOD0              5,708
+  LOD0  Service_MaintenanceGarage_SnowCap_LOD0      2,048
+  LOD1  Service_MaintenanceGarage_LOD1                690
+  LOD1  Service_MaintenanceGarage_SnowCap_LOD1         36
+LOD0 total 7,756 / 14,000  within budget (55 %)
+LOD1 total 726 / 4,200  within budget (17 %)

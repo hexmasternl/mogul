@@ -46,7 +46,7 @@ namespace Mogul.Tests
 
         private static IEnumerator OpenFromTheMenu(bool touch)
         {
-            Click(Menu.Pill, touch);
+            yield return TapTheResortPill(touch);
             yield return Settle();
             Assert.IsTrue(Menu.IsOpen, "the menu opened");
             Click(Menu.EntryButton(ResearchPanel.EntryId), touch);
@@ -85,7 +85,7 @@ namespace Mogul.Tests
             Assert.Greater(research, value, "Research comes after Resort value");
             Assert.AreEqual("Research", entries[research].Label);
             Assert.AreEqual(ResearchPanel.IconClass, entries[research].IconClass);
-            Click(Menu.Pill, touch);
+            yield return TapTheResortPill(touch);
             yield return Settle();
             Assert.GreaterOrEqual(Menu.EntryButton(ResearchPanel.EntryId).worldBound.height, 44f);
             Click(Menu.EntryButton(ResearchPanel.EntryId), touch);

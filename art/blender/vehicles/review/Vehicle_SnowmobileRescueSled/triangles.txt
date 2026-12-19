@@ -1,0 +1,7 @@
+Triangles of Vehicle_SnowmobileRescueSled against the rescue-sled budget (look-and-feel §5)
+  LOD0  Vehicle_SnowmobileRescueSled_LOD0           1,402
+  LOD0  Vehicle_SnowmobileRescueSled_Lamps_LOD0        24
+  LOD1  Vehicle_SnowmobileRescueSled_LOD1             360
+  LOD1  Vehicle_SnowmobileRescueSled_Lamps_LOD1        24
+LOD0 total 1,426 / 3,500  within budget (41 %)
+LOD1 total 384 / 1,050  within budget (37 %)

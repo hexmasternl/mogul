@@ -96,10 +96,42 @@ namespace Mogul.Presentation.Lifts.Chair
             var station = Instantiate(prefab, transform);
             station.name = name;
             station.transform.SetLocalPositionAndRotation(new Vector3(at.x, altitude, at.y), yaw);
-            wheel = Instantiate(_kit.Bullwheel, station.transform).transform;
+            NumberSign(station, Lift.Id);
+            wheel =Instantiate(_kit.Bullwheel, station.transform).transform;
             wheel.name = "Bullwheel";
             wheel.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             return station;
+        }
+
+        /// <summary>The sign meshes copied for this lift (destroyed with the view).</summary>
+        private readonly List<Mesh> _signMeshes = new List<Mesh>();
+
+        /// <summary>The number the stations' lift signs show: the lift's id, its place in the resort's build order.</summary>
+        public int SignNumber { get; private set; }
+
+        /// <summary>
+        /// Points the station's sign digits at the lift's number (as the tow lifts do): the sign mesh is copied once
+        /// and its two digit quads re-pointed in UV0; the shared material stays.
+        /// </summary>
+        private void NumberSign(GameObject station, int number)
+        {
+            foreach (var filter in station.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null || !filter.name.Contains("_Sign_"))
+                {
+                    continue;
+                }
+
+                var mesh = Instantiate(filter.sharedMesh);
+                mesh.name = filter.sharedMesh.name + $" #{number}";
+                var uv = new List<Vector2>(mesh.vertexCount);
+                mesh.GetUVs(0, uv);
+                LiftSignGlyphs.PointAt(uv, 0, uv.Count, number);
+                mesh.SetUVs(0, uv);
+                filter.sharedMesh = mesh;
+                _signMeshes.Add(mesh);
+                SignNumber = number;
+            }
         }
 
         /// <summary>Map position and ground altitude of tower <paramref name="i"/>.</summary>
@@ -133,9 +165,19 @@ namespace Mogul.Presentation.Lifts.Chair
                     var ground = TowerGround(i);
                     Add(combine, _info.TowerFoundation[lod], Matrix4x4.TRS(ground, yaw, Vector3.one));
                     var segments = towers[i].Height - ChairLiftModelInfo.HeadOffset;
+                    var ladder = lod == 0 && _info.TowerLadder != null && _info.TowerLadder.Length > 0 ? _info.TowerLadder[0] : null;
                     for (var k = 0; k < segments; k++)
                     {
-                        Add(combine, _info.TowerMastSegment[lod], Matrix4x4.TRS(ground + Vector3.up * k, yaw, Vector3.one));
+                        // Segment k tapers by MastTaper^k across the mast (Blender X/Y = Unity X/Z; its height stays
+                        // 1), so every joint matches; the ladder piece
+                        // stays unscaled at that segment's mast face, so its rungs keep their width and spacing.
+                        var t = ChairLiftModelInfo.MastScale(k);
+                        var at = ground + Vector3.up * k;
+                        Add(combine, _info.TowerMastSegment[lod], Matrix4x4.TRS(at, yaw, new Vector3(t, 1f, t)));
+                        if (ladder != null)
+                        {
+                            Add(combine, ladder, Matrix4x4.TRS(at + yaw * (Vector3.back * (ChairLiftModelInfo.MastFace * t)), yaw, Vector3.one));
+                        }
                     }
 
                     var head = towers[i].Head == ChairTowerHead.Compression ? _kit.HeadCompression[lod] : _kit.HeadSupport[lod];
@@ -232,6 +274,11 @@ namespace Mogul.Presentation.Lifts.Chair
             if (_cableMesh != null)
             {
                 Destroy(_cableMesh);
+            }
+
+            foreach (var mesh in _signMeshes)
+            {
+                Destroy(mesh);
             }
 
             DestroyChairs();

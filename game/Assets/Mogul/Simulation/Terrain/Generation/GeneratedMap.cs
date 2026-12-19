@@ -60,6 +60,8 @@ namespace Mogul.Simulation.Terrain.Generation
 
         public List<RockPlacement> Rocks => Cover.Rocks;
 
+        public List<SmallCoverPlacement> SmallCover => Cover.SmallCover;
+
         internal void SetSteepness(float[] steepness) => Steepness = steepness;
 
         internal void SetSplat(byte[] splat) => Splat = splat;

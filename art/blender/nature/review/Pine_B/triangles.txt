@@ -1,0 +1,5 @@
+Triangles of Pine_B against the tree-pine budget (look-and-feel §5)
+  LOD0  Pine_B_LOD0                                 2,084
+  LOD1  Pine_B_LOD1                                   320
+LOD0 total 2,084 / 2,500  within budget (83 %)
+LOD1 total 320 / 750  within budget (43 %)

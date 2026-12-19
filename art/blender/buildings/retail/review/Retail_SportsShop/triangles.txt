@@ -1,0 +1,7 @@
+Triangles of Retail_SportsShop against the retail-village budget (look-and-feel §5)
+  LOD0  Retail_SportsShop_LOD0                      7,514
+  LOD0  Retail_SportsShop_SnowCap_LOD0              2,272
+  LOD1  Retail_SportsShop_LOD1                        960
+  LOD1  Retail_SportsShop_SnowCap_LOD1                 56
+LOD0 total 9,786 / 10,000  within budget (98 %)
+LOD1 total 1,016 / 3,000  within budget (34 %)

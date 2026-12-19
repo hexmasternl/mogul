@@ -18,6 +18,7 @@ namespace Mogul.Simulation.Terrain.Generation
             Step(progress, "Painting the ground layers", 0.9f, () => SurfacePasses.Splat(map));
             Step(progress, "Planting the forest", 0.93f, () => ObjectPasses.Trees(map));
             Step(progress, "Scattering rocks", 0.97f, () => ObjectPasses.Rocks(map));
+            Step(progress, "Scattering small cover", 0.99f, () => ObjectPasses.SmallCover(map));
             progress?.Invoke("Done", 1f);
             return map;
         }

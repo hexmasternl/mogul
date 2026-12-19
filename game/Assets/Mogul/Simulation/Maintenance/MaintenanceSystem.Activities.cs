@@ -142,9 +142,9 @@ namespace Mogul.Simulation.Maintenance
             c.Status = LiftStatus.Running;
             if (wasStopped && _session.Inspections.MayRun(liftId))
             {
-                if (!_session.LiftWorks.HasWorks(liftId))
+                if (!_session.LiftWorks.HasWorks(liftId) && !_session.IsClosedByPlayer(liftId))
                 {
-                    c.Lift.Start(); // a lift under works stays stopped until its works reopen it
+                    c.Lift.Start(); // a lift under works stays stopped until its works reopen it, a closed one until opened
                 }
 
                 LiftBackInService?.Invoke(liftId);

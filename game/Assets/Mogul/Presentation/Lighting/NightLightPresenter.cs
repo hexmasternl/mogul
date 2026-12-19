@@ -62,11 +62,33 @@ namespace Mogul.Presentation.Lighting
 
         public void CycleOverride() => Override = NightLightDebug.Next(Override);
 
-        private void OnEnable() => NightLightDebug.Current = this;
+        /// <summary>The enabled presenter (the last one enabled), or null: the vehicle-light signal's source.</summary>
+        public static NightLightPresenter Active { get; private set; }
+
+        /// <summary>
+        /// The night-light "on" signal for vehicle lamps (game-art-detail-cars-buses D6): 0 by day, rising to 1 as the
+        /// sun sinks through the fade below the top of the switch-on band, so every car and bus fades in together with
+        /// the first building lights, not per vehicle.
+        /// </summary>
+        public float VehicleLightLevel => NightLightRules.Darkness(ActiveSettings.Tuning.BandTopDeg, SunElevationDeg, ActiveSettings.Tuning);
+
+        /// <summary>The vehicle-light level of the active presenter; 0 (lights off) when there is none.</summary>
+        public static float CurrentVehicleLightLevel => Active != null ? Active.VehicleLightLevel : 0f;
+
+        private void OnEnable()
+        {
+            NightLightDebug.Current = this;
+            Active = this;
+        }
 
         private void OnDisable()
         {
             NightLightGlobals.Clear();
+            if (ReferenceEquals(Active, this))
+            {
+                Active = null;
+            }
+
             if (ReferenceEquals(NightLightDebug.Current, this))
             {
                 NightLightDebug.Current = null;

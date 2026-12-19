@@ -66,8 +66,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -157,8 +157,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -233,10 +233,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.RetailModelView
   _designId: retail.ski-rental
   _roofMaterials:
-  - {fileID: 2100000, guid: 0579b47bbd4c6a344b9ec28377169d55, type: 2}
-  - {fileID: 2100000, guid: 19f82b7aac8bca945adb1d1f09ba2700, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
-  - {fileID: 2100000, guid: 50b6146ce5bd90a42b88e5c148407e02, type: 2}
+  - {fileID: 2100000, guid: 051c29cb07f23be448713f286c8e1d67, type: 2}
+  - {fileID: 2100000, guid: c9b7167642c1d9c429b1cd2ee7118029, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
+  - {fileID: 2100000, guid: 8dfa213dc07ecb945a6131704e91d1dc, type: 2}
   _roofRenderers:
   - {fileID: 6244242895151057415}
   - {fileID: 1244577778573179780}
@@ -245,9 +245,9 @@ MonoBehaviour:
   _impostor: {fileID: 2824686454954578433}
   _impostorMeshes:
   - {fileID: 4300000, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
-  - {fileID: 9196363410059990972, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
-  - {fileID: 3170287882618647689, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
-  - {fileID: 4861652871790534758, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
+  - {fileID: -9040652280208013977, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
+  - {fileID: 4405554814530302967, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
+  - {fileID: 6453823796388109822, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
   _plinth: {fileID: 3338707644639173332}
   _hasOverride: 0
   _override: 0
@@ -260,8 +260,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2707327823816695439}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 3.706117, z: 0.099999905}
-  m_Size: 16
+  m_LocalReferencePoint: {x: 0, y: 3.7061172, z: -0.12499952}
+  m_Size: 16.6
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -348,7 +348,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -504,7 +504,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -658,7 +658,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6789898052013407908}
-  m_Mesh: {fileID: 3170287882618647689, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
+  m_Mesh: {fileID: 4405554814530302967, guid: f0cfcb2602b55b4479e0053810c3734d, type: 2}
 --- !u!23 &9002419704958648603
 MeshRenderer:
   m_ObjectHideFlags: 0

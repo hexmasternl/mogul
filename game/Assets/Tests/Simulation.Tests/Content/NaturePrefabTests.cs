@@ -19,9 +19,9 @@ namespace Mogul.Tests.Content
 
         private static readonly Dictionary<string, (int Lod0, int Lod1)> Budgets = new Dictionary<string, (int, int)>
         {
-            ["Spruce"] = (1500, 500),
-            ["Pine"] = (1500, 500),
-            ["Larch"] = (1200, 400),
+            ["Spruce"] = (2500, 750),
+            ["Pine"] = (2500, 750),
+            ["Larch"] = (2000, 600),
         };
 
         [Test]
@@ -55,10 +55,22 @@ namespace Mogul.Tests.Content
             Assert.Less(Triangles(lods[1]), Triangles(lods[0]), "LOD1 is simpler than LOD0");
             Assert.AreEqual(4, Triangles(lods[2]), "the impostor is two crossed quads");
 
-            var palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            var nature = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.NatureMaterialPath);
             var impostor = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.ImpostorMaterialPath);
-            Assert.AreSame(palette, lods[0].renderers[0].sharedMaterial, "LOD0 uses the shared palette");
-            Assert.AreSame(palette, lods[1].renderers[0].sharedMaterial, "LOD1 uses the shared palette");
+            for (var l = 0; l < 2; l++)
+            {
+                var renderer = lods[l].renderers[0];
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    Assert.AreSame(nature, material, $"LOD{l} uses only the shared nature material (game-art-detail-nature D2)");
+                }
+
+                var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(1, mesh.subMeshCount, $"LOD{l} is one submesh: one instanced draw");
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), $"LOD{l} has the Detail UV");
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), $"LOD{l} has the AO colour");
+            }
+
             Assert.AreSame(impostor, lods[2].renderers[0].sharedMaterial, "LOD2 uses the impostor atlas");
 
             // Real size, standing on its pivot (Y up).
@@ -88,25 +100,16 @@ namespace Mogul.Tests.Content
             }
 
             var boulder = rock.StartsWith("Boulder");
-            Assert.LessOrEqual(Triangles(lods[0]), boulder ? 400 : 1500, "LOD0 triangles");
-            Assert.LessOrEqual(Triangles(lods[1]), boulder ? 120 : 400, "LOD1 triangles");
+            Assert.LessOrEqual(Triangles(lods[0]), boulder ? 800 : 2500, "LOD0 triangles (game-art-detail-nature D4)");
+            Assert.LessOrEqual(Triangles(lods[1]), boulder ? 240 : 750, "LOD1 triangles");
             Assert.Less(Triangles(lods[1]), Triangles(lods[0]), "LOD1 is simpler than LOD0");
 
-            // One SnowLit material per palette swatch (game-snow-cover-steep-ground task 2.1).
-            var rockMaterials = new System.Collections.Generic.HashSet<Material>();
-            foreach (var (_, name, _) in ModelImport.RockSwatches)
-            {
-                rockMaterials.Add(AssetDatabase.LoadAssetAtPath<Material>(ModelImport.RockMaterialPath(name)));
-            }
-
+            // One rock detail material (no standing snow) on one submesh per LOD (game-art-detail-nature task 2.3).
+            var rockMaterial = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.RockDetailMaterialPath);
             for (var i = 0; i < lods.Length; i++)
             {
-                var materials = lods[i].renderers[0].sharedMaterials;
-                Assert.That(materials.Length, Is.EqualTo(lods[i].renderers[0].GetComponent<MeshFilter>().sharedMesh.subMeshCount), $"LOD{i} one material per submesh");
-                foreach (var material in materials)
-                {
-                    Assert.That(rockMaterials.Contains(material), Is.True, $"LOD{i} uses a rock snow material, not {material?.name}");
-                }
+                Assert.AreEqual(1, lods[i].renderers[0].GetComponent<MeshFilter>().sharedMesh.subMeshCount, $"LOD{i} one submesh");
+                Assert.AreSame(rockMaterial, lods[i].renderers[0].sharedMaterial, $"LOD{i} uses MogulRockDetail");
             }
 
             // Real size, sunk into the ground so it sits on slopes (outcrops up to 38°) without a gap.
@@ -155,6 +158,44 @@ namespace Mogul.Tests.Content
             Assert.That(upward, Is.GreaterThan(0), "the rock has upward faces");
             Assert.That(steep, Is.GreaterThan(0), "the rock has steep sides");
         }
+
+        private static readonly string[] SmallCover = { "Shrub_Pine", "Shrub_Juniper", "Shrub_Rose", "Log_A", "Log_B" };
+
+        /// <summary>Small cover (game-art-detail-nature 5.1, 5.2, 6.1): two LODs on the nature material, culled at 0.01.</summary>
+        [TestCaseSource(nameof(SmallCover))]
+        public void SmallCoverPrefab_HasTwoLods_WithinBudget(string item)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.NaturePrefabFolder + item + ".prefab");
+            Assert.IsNotNull(prefab, item);
+            var lods = prefab.GetComponent<LODGroup>().GetLODs();
+            Assert.AreEqual(2, lods.Length, "LOD0 and LOD1, no impostor");
+            for (var i = 0; i < lods.Length; i++)
+            {
+                Assert.AreEqual(ModelImport.SmallCoverLodHeights[i], lods[i].screenRelativeTransitionHeight, 1e-4f, $"LOD{i} hand-over");
+            }
+
+            Assert.AreEqual(0.01f, lods[1].screenRelativeTransitionHeight, 1e-4f, "culled at a screen height of 0.01");
+            var shrub = item.StartsWith("Shrub");
+            Assert.LessOrEqual(Triangles(lods[0]), shrub ? 300 : 400, "LOD0 triangles");
+            Assert.LessOrEqual(Triangles(lods[1]), shrub ? 90 : 120, "LOD1 triangles");
+            var nature = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.NatureMaterialPath);
+            foreach (var lod in lods)
+            {
+                var mesh = lod.renderers[0].GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(1, mesh.subMeshCount, "one submesh");
+                Assert.AreSame(nature, lod.renderers[0].sharedMaterial, "the shared nature material");
+                var colours = mesh.colors;
+                Assert.That(colours.Length, Is.EqualTo(mesh.vertexCount), "AO colour");
+                foreach (var c in colours)
+                {
+                    Assert.AreEqual(shrub ? 1f : 0f, c.b, 0.01f, shrub ? "shrub vertices sink with new snow (B = 1)" : "logs never sink");
+                }
+            }
+
+            var bounds = lods[0].renderers[0].bounds;
+            Assert.That(bounds.size.y, Is.InRange(0.2f, 2f), "low cover");
+        }
+
 
         private static int Triangles(LOD lod)
         {

@@ -148,12 +148,25 @@ namespace Mogul.Editor.Import
         /// Screen-relative heights where each LOD hands over: full model up close, LOD1 in the middle
         /// distance, the crossed-quad impostor far away (a 15 m tree is about 0.02 of the screen at 400 m).
         /// </summary>
-        public static readonly float[] NatureLodHeights = { 0.15f, 0.025f, 0.002f };
+        public static readonly float[] NatureLodHeights = { 0.2f, 0.025f, 0.002f };
 
         /// <summary>
         /// Rocks have no impostor: LOD0 up close, then LOD1 until it is culled (a 2 m boulder at about 850 m).
         /// </summary>
         public static readonly float[] RockLodHeights = { 0.05f, 0.002f };
+
+        /// <summary>
+        /// Small cover (shrubs and logs, game-art-detail-nature D5): LOD0 up close, LOD1, culled at a screen height of
+        /// 0.01 (a 1.5 m shrub at about 250 m); no impostor.
+        /// </summary>
+        public static readonly float[] SmallCoverLodHeights = { 0.08f, 0.01f };
+
+        /// <summary>Shrubs and fallen logs (art/blender/nature/small_cover.py).</summary>
+        public static bool IsSmallCover(string path)
+        {
+            var name = System.IO.Path.GetFileNameWithoutExtension(path);
+            return name.StartsWith("Shrub_") || name.StartsWith("Log_");
+        }
 
         private void OnPreprocessModel()
         {
@@ -233,7 +246,10 @@ namespace Mogul.Editor.Import
             // Only converted models get these remaps, so unconverted models' import settings stay byte for byte.
             if (UsesDetailMaterials(assetPath))
             {
-                var detail = AssetDatabase.LoadAssetAtPath<Material>(DetailMaterialPath);
+                // Nature (game-art-detail-nature D2): trees, shrubs and logs take the one nature material (alpha
+                // clip, snow coverage, shrub sink), rocks the snow-collecting rock material with no standing snow.
+                var detail = AssetDatabase.LoadAssetAtPath<Material>(!assetPath.StartsWith(NatureFolder) ? DetailMaterialPath
+                    : IsRock(assetPath) ? RockDetailMaterialPath : NatureMaterialPath);
                 if (detail != null)
                 {
                     foreach (var kind in DetailKindNames())
@@ -272,13 +288,14 @@ namespace Mogul.Editor.Import
                 return;
             }
 
-            if (nature && IsRock(assetPath))
+            if (nature && UsesDetailMaterials(assetPath))
             {
-                SplitRockBySwatch(root);
+                MergeSubmeshesByMaterial(root);
             }
 
             var lods = group.GetLODs();
-            var heights = lifts ? LiftLodHeights : !nature ? BuildingLodHeights : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
+            var heights = lifts ? LiftLodHeights : !nature ? BuildingLodHeights : IsSmallCover(assetPath) ? SmallCoverLodHeights
+                : lods.Length == RockLodHeights.Length ? RockLodHeights : NatureLodHeights;
             for (var i = 0; i < lods.Length && i < heights.Length; i++)
             {
                 lods[i].screenRelativeTransitionHeight = heights[i];
@@ -363,6 +380,59 @@ namespace Mogul.Editor.Import
             return material;
         }
 
+        public const string NatureMaterialName = "MogulNatureDetail";
+        public const string NatureMaterialPath = MaterialsFolder + NatureMaterialName + ".mat";
+        public const string RockDetailMaterialName = "MogulRockDetail";
+        public const string RockDetailMaterialPath = MaterialsFolder + RockDetailMaterialName + ".mat";
+        public const string NatureShaderName = "Mogul/SnowLitDetail";
+        public const string AlphaClipKeyword = "_MOGUL_ALPHA_CLIP";
+
+        /// <summary>
+        /// The shared nature materials (game-art-detail-nature D2) on Mogul/SnowLitDetail (Mogul/PaletteDetail's surface
+        /// plus the shared snow coverage): MogulNatureDetail for trees, shrubs and logs (alpha clip at 0.5, both faces,
+        /// no standing snow beyond the modelled caps, the shrub sink) and MogulRockDetail for rocks (opaque, no standing
+        /// snow, upward faces fill with new snow). Both are instanced and keep _BaseColor for the clearing highlight.
+        /// </summary>
+        public static void EnsureNatureMaterials()
+        {
+            foreach (var (path, name, clip) in new[] { (NatureMaterialPath, NatureMaterialName, true), (RockDetailMaterialPath, RockDetailMaterialName, false) })
+            {
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                var created = material == null;
+                if (created)
+                {
+                    material = new Material(Shader.Find(NatureShaderName)) { name = name };
+                }
+
+                ApplyDetailTextures(material);
+                material.SetColor("_BaseColor", Color.white);
+                material.SetFloat("_BaseSnow", 0f);
+                material.SetFloat("_AlphaClip", clip ? 1f : 0f);
+                material.SetFloat("_Cutoff", 0.5f);
+                material.SetFloat("_Cull", clip ? (float)UnityEngine.Rendering.CullMode.Off : (float)UnityEngine.Rendering.CullMode.Back);
+                if (clip)
+                {
+                    material.EnableKeyword(AlphaClipKeyword);
+                }
+                else
+                {
+                    material.DisableKeyword(AlphaClipKeyword);
+                }
+
+                material.enableInstancing = true;
+                if (created)
+                {
+                    AssetDatabase.CreateAsset(material, path);
+                }
+                else
+                {
+                    EditorUtility.SetDirty(material);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>Re-imports the test fixtures in Models/Test (DetailSample, PaletteCube) under the current rules.</summary>
         [MenuItem("Mogul/Reimport test models")]
         public static void ReimportTestModels()
@@ -441,6 +511,33 @@ namespace Mogul.Editor.Import
         /// Creates the gondola cabin window material if it is missing: like the chair cover (URP Lit, alpha blended,
         /// no depth write, both faces, no shadows), tinted blue-grey so riders show through the windows.
         /// </summary>
+        public const string VehicleLampMaterialName = "VehicleLamp";
+        public const string VehicleLampMaterialPath = MaterialsFolder + VehicleLampMaterialName + ".mat";
+
+        /// <summary>
+        /// The one shared lit lamp material of the service vehicles (game-art-detail-service-vehicles design 5): the
+        /// palette texel of each lens drawn unlit at full strength (white heads and work lights, red tails, amber beacon),
+        /// instanced. <see cref="Mogul.Presentation.Buildings.Services.ServiceVehicleView.SetLamps"/> swaps a vehicle's
+        /// lamp objects between it and the shared detail material; it adds no real-time light.
+        /// </summary>
+        public static Material EnsureVehicleLampMaterial()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(VehicleLampMaterialPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = VehicleLampMaterialName };
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexturePath));
+            material.SetColor("_BaseColor", Color.white);
+            material.SetShaderPassEnabled("ShadowCaster", false);
+            material.enableInstancing = true;
+            AssetDatabase.CreateAsset(material, VehicleLampMaterialPath);
+            AssetDatabase.SaveAssets();
+            return material;
+        }
+
         public static Material EnsureCabinGlassMaterial()
         {
             var existing = AssetDatabase.LoadAssetAtPath<Material>(CabinGlassMaterialPath);
@@ -501,153 +598,84 @@ namespace Mogul.Editor.Import
         {
             EnsurePaletteMaterial();
             EnsurePaletteDetailMaterial();
+            EnsureNatureMaterials();
             EnsureImpostorMaterial();
             EnsureRoofMaterials();
             EnsureCoverMaterial();
-            EnsureRockMaterials();
+
             BuildPrefabs(NatureFolder, NaturePrefabFolder);
             BuildPrefabs(BuildingsFolder, BuildingPrefabFolder);
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>
-        /// The palette swatches the rock models use (art/blender/rocks.py), by palette index (row * 8 + col, row 0 at
-        /// v = 0), with their colour. Each gets a Mogul/SnowLit material with no standing snow
-        /// (game-snow-cover-steep-ground design §3), so boulders and outcrops collect new snow like roofs.
-        /// </summary>
-        public static readonly (int Index, string Name, string Hex)[] RockSwatches =
-        {
-            (0, "snow", "ffffff"),
-            (6, "rock", "6e6a68"),
-            (7, "rock-dark", "4a4746"),
-            (14, "lichen", "8e9a6a"),
-        };
-
         /// <summary>Palette cells per side (mogul_blender.CELLS).</summary>
         public const int PaletteCells = 8;
 
-        public static string RockMaterialPath(string swatch) => MaterialsFolder + "MogulRockSnow_" + swatch + ".mat";
-
+        /// <summary>Boulders and outcrops: two LODs, the rock detail material (game-art-detail-nature D4).</summary>
         public static bool IsRock(string path)
         {
             var name = System.IO.Path.GetFileNameWithoutExtension(path);
             return name.StartsWith("Boulder_") || name.StartsWith("Outcrop_");
         }
 
-        /// <summary>Creates the SnowLit rock materials (palette colour, no standing snow) if they are missing.</summary>
-        public static void EnsureRockMaterials()
-        {
-            foreach (var (_, name, hex) in RockSwatches)
-            {
-                if (AssetDatabase.LoadAssetAtPath<Material>(RockMaterialPath(name)) != null)
-                {
-                    continue;
-                }
-
-                ColorUtility.TryParseHtmlString("#" + hex, out var colour);
-                var material = new Material(Shader.Find("Mogul/SnowLit")) { name = "MogulRockSnow_" + name };
-                material.SetColor("_BaseColor", colour);
-                material.SetFloat("_BaseSnow", 0f);
-                material.enableInstancing = true;
-                AssetDatabase.CreateAsset(material, RockMaterialPath(name));
-            }
-
-            AssetDatabase.SaveAssets();
-        }
-
         /// <summary>
-        /// Batch mode: creates the rock materials and re-imports the boulder and outcrop models so they use them
-        /// (game-snow-cover-steep-ground task 2.1).
+        /// Nature models remap every detail kind to the one nature (or rock) material, so their per-kind submeshes
+        /// share it: merge them into one submesh per material, one instanced draw per LOD (game-art-detail-nature D7).
         /// </summary>
-        public static void ReimportRocks()
+        private static void MergeSubmeshesByMaterial(GameObject root)
         {
-            EnsureRockMaterials();
-            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { NatureFolder.TrimEnd('/') }))
-            {
-                var path = AssetDatabase.GUIDToAssetPath(guid);
-                if (IsRock(path))
-                {
-                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-                }
-            }
-
-            AssetDatabase.SaveAssets();
-        }
-
-        /// <summary>
-        /// Splits each rock mesh into one submesh per palette swatch (read from the triangle's UVs) and gives each
-        /// the swatch's SnowLit material. Mogul/SnowLit has a colour, not a texture, so this keeps the rock's
-        /// colours while every face collects snow. Skipped (palette look kept) while the materials are missing.
-        /// </summary>
-        private void SplitRockBySwatch(GameObject root)
-        {
-            var materials = new Material[RockSwatches.Length];
-            for (var s = 0; s < RockSwatches.Length; s++)
-            {
-                materials[s] = AssetDatabase.LoadAssetAtPath<Material>(RockMaterialPath(RockSwatches[s].Name));
-                if (materials[s] == null)
-                {
-                    return;
-                }
-            }
-
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 var mesh = filter.sharedMesh;
                 var renderer = filter.GetComponent<MeshRenderer>();
-                if (mesh == null || renderer == null)
+                if (mesh == null || renderer == null || mesh.subMeshCount < 2)
                 {
                     continue;
                 }
 
-                var uvs = mesh.uv;
-                var triangles = mesh.triangles;
-                var groups = new System.Collections.Generic.List<int>[RockSwatches.Length];
-                for (var s = 0; s < groups.Length; s++)
+                var materials = renderer.sharedMaterials;
+                var order = new System.Collections.Generic.List<Material>();
+                var groups = new System.Collections.Generic.Dictionary<Material, System.Collections.Generic.List<int>>();
+                for (var s = 0; s < mesh.subMeshCount && s < materials.Length; s++)
                 {
-                    groups[s] = new System.Collections.Generic.List<int>();
-                }
-
-                for (var t = 0; t < triangles.Length; t += 3)
-                {
-                    var uv = uvs.Length == 0 ? Vector2.zero : (uvs[triangles[t]] + uvs[triangles[t + 1]] + uvs[triangles[t + 2]]) / 3f;
-                    var index = Mathf.Clamp((int)(uv.y * PaletteCells), 0, PaletteCells - 1) * PaletteCells +
-                                Mathf.Clamp((int)(uv.x * PaletteCells), 0, PaletteCells - 1);
-                    var swatch = System.Array.FindIndex(RockSwatches, r => r.Index == index);
-                    if (swatch < 0)
+                    var key = materials[s];
+                    if (key == null)
                     {
-                        Debug.LogWarning($"{assetPath}: palette cell {index} is not a rock swatch; drawn as rock.");
-                        swatch = 1;
+                        return;
                     }
 
-                    groups[swatch].Add(triangles[t]);
-                    groups[swatch].Add(triangles[t + 1]);
-                    groups[swatch].Add(triangles[t + 2]);
-                }
-
-                var used = new System.Collections.Generic.List<int>();
-                for (var s = 0; s < groups.Length; s++)
-                {
-                    if (groups[s].Count > 0)
+                    if (!groups.TryGetValue(key, out var list))
                     {
-                        used.Add(s);
+                        groups[key] = list = new System.Collections.Generic.List<int>();
+                        order.Add(key);
                     }
+
+                    list.AddRange(mesh.GetTriangles(s));
                 }
 
-                mesh.subMeshCount = used.Count;
-                var shared = new Material[used.Count];
-                for (var k = 0; k < used.Count; k++)
+                if (order.Count == mesh.subMeshCount)
                 {
-                    mesh.SetTriangles(groups[used[k]], k, true);
-                    shared[k] = materials[used[k]];
+                    continue;
                 }
 
-                renderer.sharedMaterials = shared;
+                mesh.subMeshCount = order.Count;
+                for (var k = 0; k < order.Count; k++)
+                {
+                    mesh.SetTriangles(groups[order[k]], k, true);
+                }
+
+                renderer.sharedMaterials = order.ToArray();
             }
         }
 
-        /// <summary>Kept for the earlier batch command line; builds every model prefab.</summary>
-        public static void BuildNaturePrefabs() => BuildModelPrefabs();
+        /// <summary>Batch mode: the nature materials and the Nature prefabs only (trees, rocks, small cover; game-art-detail-nature 3.6).</summary>
+        public static void BuildNaturePrefabs()
+        {
+            EnsureNatureMaterials();
+            EnsureImpostorMaterial();
+            BuildPrefabs(NatureFolder, NaturePrefabFolder);
+            AssetDatabase.SaveAssets();
+        }
 
         private static void BuildPrefabs(string modelFolder, string prefabFolder)
         {

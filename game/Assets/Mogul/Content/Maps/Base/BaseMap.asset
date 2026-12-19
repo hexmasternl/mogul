@@ -23,6 +23,13 @@ MonoBehaviour:
   - {fileID: 15600000, guid: 2fef213ad5705da488fe2816605707c3, type: 2}
   TerrainMaterial: {fileID: 2100000, guid: 0759f0b685c1718479eda56ba00df02a, type: 2}
   Heights: {fileID: 4900000, guid: 7f514a817fac0804291eaf56353df488, type: 3}
+  SmallCover: {fileID: 4900000, guid: c3356799711b77446902a6214ba8187b, type: 3}
+  SmallCoverPrefabs:
+  - {fileID: 8726963717121353495, guid: f1d7c509a28bafa4090a81ac4cdd27b5, type: 3}
+  - {fileID: 7797549980765995549, guid: bdfc95de3fe18d643b342d56c586034a, type: 3}
+  - {fileID: 745779501598743749, guid: 0f5e1b3c1092a8e42b587566215911ff, type: 3}
+  - {fileID: 7298425765997557176, guid: b31bf9dc9940cec4fa4f8be9fe411502, type: 3}
+  - {fileID: 3803263839514932578, guid: ed641845bf90ffc43ae8c7205c279583, type: 3}
   SnowMask: {fileID: 2800000, guid: ca58ec06553b05e46a54d74ae7a694df, type: 3}
   Backdrop: {fileID: 4300000, guid: 9ca6e067844fd7e43ba1ca763e0d49ce, type: 2}
   BackdropMaterial: {fileID: 2100000, guid: fbb4345cb1443f749ad3019225673c24, type: 2}

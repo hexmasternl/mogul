@@ -1,0 +1,9 @@
+Shared lift-station kit (art/blender/lifts/lift_station_kit.py), LOD0 triangles incl. Heavy snow:
+  concrete_base     156
+  frame_member       56
+  housing            60
+  operator_hut     1368
+  ramp              616
+  maze              872
+  lift_sign         188
+  number_plate       48

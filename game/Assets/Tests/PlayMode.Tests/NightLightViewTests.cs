@@ -100,5 +100,98 @@ namespace Mogul.Tests
             Assert.That(again.NightLights, Is.EqualTo(expected));
             Assert.That(again.GetComponentsInChildren<MeshRenderer>(true).All(r => r.GetShaderUserValue() == expected));
         }
+        /// <summary>
+        /// Retail stays dark at night (game-art-detail-retail 5.2, building-night-lights): a Slope-side rental built at
+        /// 21:00 has no night-light class on any renderer, so its glass, display, signs and lantern never light.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RetailAt2100_HasNoNightLightClass()
+        {
+            yield return NewGame();
+            var daylight = Object.FindAnyObjectByType<DaylightPresenter>();
+            daylight.PinnedGameSeconds = NightLightPresenterTests.At(2026, 12, 21, 21, 0);
+            var design = Mogul.Simulation.Services.Retail.RetailCatalogue.Get(Mogul.Simulation.Services.Retail.RetailCatalogue.SlopeSideRentalId);
+            Unity.Mathematics.float2? spot = null;
+            for (var z = 150f; z < Mogul.Simulation.Terrain.MapAltitude.MapSize - 150f && spot == null; z += 23f)
+            {
+                for (var x = 150f; x < Mogul.Simulation.Terrain.MapAltitude.MapSize - 150f && spot == null; x += 23f)
+                {
+                    var p = new Unity.Mathematics.float2(x, z);
+                    if (Session.CheckRetail(design, p, 0f).IsValid)
+                    {
+                        spot = p;
+                    }
+                }
+            }
+
+            Assert.That(spot, Is.Not.Null, "a Slope-side rental spot");
+            Session.BalanceTaler = 10_000_000;
+            var built = new Mogul.Simulation.Services.Retail.BuildRetailCommand(design.Id, spot.Value, 0f).Execute(Session);
+            Assert.That(built.Built, Is.True);
+            yield return null;
+            yield return null;
+
+            var view = Object.FindAnyObjectByType<Mogul.Presentation.Buildings.Services.RetailPresenter>().ViewOf(built.Building.Id);
+            Assert.That(view, Is.Not.Null);
+            Assert.That(view.Model, Is.Not.Null, "the detailed model, not the placeholder");
+            var renderers = view.GetComponentsInChildren<MeshRenderer>(true);
+            Assert.That(renderers, Is.Not.Empty);
+            Assert.That(renderers.Where(r => r.GetShaderUserValue() != 0u).Select(r => r.name), Is.Empty, "every retail renderer has class None at 21:00");
+        }
+
+        /// <summary>
+        /// Lot lamps and shelter lights (game-art-detail-infrastructure 8.2, design D9): a built lot's lamps carry the
+        /// accommodation class and the lot's seed, so they are lit at 22:00 and dark at 12:00; a lot view on its own (a
+        /// build preview or a thumbnail) carries none and stays dark; the stops' shelter lights carry the same class.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LotLampsAndShelterLights_LitAt2200_DarkAtNoon_AndPreviewsStayDark()
+        {
+            yield return NewGame();
+            var daylight = Object.FindAnyObjectByType<DaylightPresenter>();
+            daylight.PinnedGameSeconds = NightLightPresenterTests.At(2026, 12, 21, 22, 0);
+            Session.BalanceTaler = 10_000_000;
+            Mogul.Simulation.Visitors.BuiltParkingLot lot = null;
+            for (var z = 150f; z < Mogul.Simulation.Terrain.MapAltitude.MapSize - 150f && lot == null; z += 37f)
+            {
+                for (var x = 150f; x < Mogul.Simulation.Terrain.MapAltitude.MapSize - 150f && lot == null; x += 37f)
+                {
+                    lot = new Mogul.Simulation.Visitors.BuildParkingLotCommand(new Unity.Mathematics.float2(x, z), 0f).Execute(Session).Lot;
+                }
+            }
+
+            Assert.That(lot, Is.Not.Null, "a parking lot spot");
+            yield return null;
+            yield return null;
+            var view = Object.FindObjectsByType<Mogul.Presentation.Buildings.Services.ParkingLotView>(FindObjectsInactive.Include)
+                .Single(v => v.LotId == lot.Id);
+            var expected = NightLightRenderers.ValueOf(NightLightClass.Accommodation, NightLightRenderers.ParkingLotFamily, lot.Id);
+            Assert.That(view.NightUserValue, Is.EqualTo(expected), "the built lot's lamps carry class and seed");
+            Assert.That(view.LampCount, Is.GreaterThanOrEqualTo(2));
+
+            var night = Shader.GetGlobalVector(NightLightGlobals.Sun);
+            Assert.That(NightLightRules.EntranceLevel(NightLightClass.Accommodation, NightLightRules.SeedOf(expected), night.x, night.y,
+                NightLightTuning.Default), Is.GreaterThan(0.5f), "lamps lit at 22:00");
+            var stop = Mogul.Presentation.Infrastructure.InfrastructurePresenter.StopNightValue;
+            Assert.That(NightLightRules.EntranceLevel((NightLightClass)(stop & 0xFFu), NightLightRules.SeedOf(stop), night.x, night.y,
+                NightLightTuning.Default), Is.GreaterThan(0.5f), "shelter lights lit at 22:00");
+
+            daylight.PinnedGameSeconds = NightLightPresenterTests.At(2026, 12, 21, 12, 0);
+            yield return null;
+            yield return null;
+            var noon = Shader.GetGlobalVector(NightLightGlobals.Sun);
+            Assert.That(NightLightRules.EntranceLevel(NightLightClass.Accommodation, NightLightRules.SeedOf(expected), noon.x, noon.y,
+                NightLightTuning.Default), Is.EqualTo(0f), "lamps dark at 12:00");
+
+            var preview = Mogul.Presentation.Buildings.Services.ParkingLotView.Create(null, "preview");
+            try
+            {
+                Assert.That(preview.NightUserValue, Is.EqualTo(0u), "a preview's lamps have class None");
+            }
+            finally
+            {
+                Object.Destroy(preview.gameObject);
+            }
+        }
     }
 }

@@ -1,0 +1,7 @@
+Triangles of Vehicle_PisteGroomer against the groomer budget (look-and-feel §5)
+  LOD0  Vehicle_PisteGroomer_LOD0                   3,544
+  LOD0  Vehicle_PisteGroomer_Lamps_LOD0               132
+  LOD1  Vehicle_PisteGroomer_LOD1                     312
+  LOD1  Vehicle_PisteGroomer_Lamps_LOD1               116
+LOD0 total 3,676 / 8,000  within budget (46 %)
+LOD1 total 428 / 2,400  within budget (18 %)

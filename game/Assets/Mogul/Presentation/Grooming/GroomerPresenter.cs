@@ -101,22 +101,52 @@ namespace Mogul.Presentation.Grooming
 
         private static void SetAway(Tracked t, bool away)
         {
-            t.Away = away;
-            if (away && t.Lights == null)
+            if (t.Away == away && (t.Lights != null || !away))
             {
-                t.Lights = CreateLights(t.View.transform, out t.Beacon);
+                return;
             }
 
-            if (t.Lights != null && t.Lights.activeSelf != away)
+            t.Away = away;
+            t.Lights = ShowLights(t.View, away);
+            if (t.Lights != null && t.Beacon == null)
             {
-                t.Lights.SetActive(away);
+                t.Beacon = t.Lights.transform.Find("Beacon")?.GetComponent<Light>();
             }
         }
 
-        /// <summary>Two headlights lighting the snow ahead and an amber beacon on the cab (groomer-visuals "Groomer lights").</summary>
-        private static GameObject CreateLights(Transform vehicle, out Light beacon)
+        /// <summary>The name of the light rig child <see cref="CreateLights"/> adds.</summary>
+        public const string LightsName = "Groomer lights";
+
+        /// <summary>
+        /// Switches a groomer's lights (groomer-visuals "Groomer lights"): the light rig (created on first use) and the
+        /// lamp lenses of its model, including a winch groomer model shown inside it, on or off together. Returns the
+        /// light rig, null when off and never created.
+        /// </summary>
+        public static GameObject ShowLights(ServiceVehicleView view, bool on)
         {
-            var root = new GameObject("Groomer lights");
+            var lights = view.transform.Find(LightsName)?.gameObject;
+            if (on && lights == null)
+            {
+                lights = CreateLights(view.transform, out _);
+            }
+
+            if (lights != null && lights.activeSelf != on)
+            {
+                lights.SetActive(on);
+            }
+
+            foreach (var v in view.GetComponentsInChildren<ServiceVehicleView>(true))
+            {
+                v.SetLamps(on);
+            }
+
+            return lights;
+        }
+
+        /// <summary>Two headlights lighting the snow ahead and an amber beacon on the cab (groomer-visuals "Groomer lights").</summary>
+        public static GameObject CreateLights(Transform vehicle, out Light beacon)
+        {
+            var root = new GameObject(LightsName);
             root.transform.SetParent(vehicle, false);
             foreach (var x in new[] { -1.4f, 1.4f })
             {
@@ -166,6 +196,7 @@ namespace Mogul.Presentation.Grooming
             winch.transform.localPosition = Vector3.zero;
             winch.transform.localRotation = Quaternion.identity;
             body.gameObject.SetActive(false);
+            winch.SetLamps(t.Away);
             t.Winch = winch.gameObject;
         }
     }

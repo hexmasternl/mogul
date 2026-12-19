@@ -1,0 +1,5 @@
+Triangles of Boulder_A against the rock-boulder budget (look-and-feel §5)
+  LOD0  Boulder_A_LOD0                                768
+  LOD1  Boulder_A_LOD1                                120
+LOD0 total 768 / 800  within budget (96 %)
+LOD1 total 120 / 240  within budget (50 %)

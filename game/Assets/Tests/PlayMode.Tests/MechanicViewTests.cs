@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Mogul.Presentation.Buildings.Services;
 using Mogul.Presentation.Maintenance;
 using Mogul.Presentation.Session;
@@ -111,6 +112,31 @@ namespace Mogul.Tests
             presenter.Sync(Session, 0f);
             yield return null;
             Assert.IsNull(presenter.ViewOf(mechanic.Id), "a dismissed mechanic's view goes");
+            Object.Destroy(presenter.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator RidingFigure_SitsAtTheSeatPoint_WithTheLampsLit_AndTheyGoOutWhileParkedAtTheStation()
+        {
+            // mechanic-visuals "Riding" (game-art-detail-service-vehicles 4.3).
+            yield return NewGame();
+            yield return null;
+            var (mechanic, _) = MechanicRidingToALift();
+            var presenter = NewPresenter();
+            presenter.Sync(Session, 0f);
+            var view = presenter.ViewOf(mechanic.Id);
+            var vehicle = view.Snowmobile.GetComponent<ServiceVehicleView>();
+            Assert.IsNotNull(vehicle, "the snowmobile model from the prefab set");
+            Assert.IsNotNull(vehicle.Seat, "the model's Seat point");
+            var expected = view.Snowmobile.TransformPoint(vehicle.Seat.localPosition - new Vector3(0f, MechanicView.ClipSeatHeight, 0f));
+            Assert.Less(Vector3.Distance(expected, view.Figure.position), 0.01f, "the figure's bench on the seat point");
+            Assert.IsTrue(view.LampsLit, "headlight and tail light lit while riding");
+            Assert.That(vehicle.Lamps.Select(r => r.sharedMaterial.name), Is.All.EqualTo("VehicleLamp"));
+
+            Session.Maintenance.AdvanceMechanics(mechanic.RemainingSeconds + MaintenanceSystem.StepOffSeconds + 1.0);
+            Assert.AreEqual(MechanicActivity.Working, mechanic.Activity);
+            presenter.Sync(Session, 0f);
+            Assert.IsFalse(view.LampsLit, "parked at the station: unlit");
             Object.Destroy(presenter.gameObject);
         }
 

@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace Mogul.Tests
 {
     /// <summary>
-    /// Boulders and outcrops collect snow through Mogul/SnowLit (game-snow-cover-steep-ground task 2.1): no standing
+    /// Boulders and outcrops collect snow through Mogul/SnowLitDetail (game-snow-cover-steep-ground task 2.1; one rock-detail material since game-art-detail-nature 2.3): no standing
     /// snow of their own, upward faces white at 5 cm of new snow, steep sides unchanged.
     /// </summary>
     public sealed class RockSnowTests
@@ -56,7 +56,7 @@ namespace Mogul.Tests
                     Assert.That(r.sharedMaterials.Length, Is.GreaterThan(0));
                     foreach (var material in r.sharedMaterials)
                     {
-                        Assert.That(material.shader.name, Is.EqualTo("Mogul/SnowLit"), $"{r.name}: {material.name}");
+                        Assert.That(material.shader.name, Is.EqualTo("Mogul/SnowLitDetail"), $"{r.name}: {material.name}");
                         Assert.That(material.GetFloat("_BaseSnow"), Is.EqualTo(0f), $"{material.name} has no standing snow");
                     }
                 }

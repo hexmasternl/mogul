@@ -167,9 +167,40 @@ namespace Mogul.Tests
             Assert.IsTrue(view.GetComponentsInChildren<MeshRenderer>().Single(r => r.enabled && r.name.StartsWith("Towers_")).name.EndsWith("LOD1"));
         }
 
+        [UnityTest]
+        public IEnumerator TallMast_Tapers_LadderKeepsItsWidth_AndSignsShowTheLiftNumber()
+        {
+            var towers = new[] { new ChairTower(300f, 20) };
+            var lift = ChairViewLines.Lift(ChairLiftCatalogue.QuadId, 600f, ChairViewLines.Slope(15f), towers);
+            var view = Track(ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
+            yield return null;
+
+            // The line runs north, so the ladder is on the mast's south (-Z) face: measure the mast on its north half.
+            var ground = view.TowerGround(0);
+            var vertices = view.TowerMeshes[0].vertices.Where(v => Mathf.Abs(v.z - ground.z) < 1f && v.y < ground.y + 18.5f).ToArray();
+            float Radius(float at) => vertices.Where(v => Mathf.Abs(v.y - ground.y - at) < 0.01f && v.z > ground.z && Mathf.Abs(v.x - ground.x) < 0.4f)
+                .Max(v => new Vector2(v.x - ground.x, v.z - ground.z).magnitude);
+            var foot = Radius(2f);
+            var top = Radius(18f);
+            Assert.AreEqual(0.34f * ChairLiftModelInfo.MastScale(2), foot, 0.01f, "mast radius at 2 m");
+            Assert.AreEqual(foot * Mathf.Pow(ChairLiftModelInfo.MastTaper, 16), top, 0.01f, "the mast narrows evenly");
+
+            // Ladder rails: the outermost vertices on the south face stay 0.45 m apart at the foot and at the top.
+            float LadderWidth(float at)
+            {
+                // The rails are 1 m quads (vertices only at the segment joints): take the joints at at ± 0.5 m.
+                var rails = vertices.Where(v => v.z < ground.z - 0.35f && Mathf.Abs(v.y - ground.y - at) < 0.55f).ToArray();
+                return rails.Max(v => v.x) - rails.Min(v => v.x);
+            }
+
+            Assert.AreEqual(0.45f, LadderWidth(2.5f), 0.01f, "ladder at the foot");
+            Assert.AreEqual(0.45f, LadderWidth(16.5f), 0.01f, "ladder at the top, unscaled");
+            Assert.AreEqual(lift.Id, view.SignNumber, "the lift signs show the lift's number");
+        }
+
 #if UNITY_EDITOR
         [UnityTest]
-        public IEnumerator StationRoofs_UseSnowLit_AndWhitenWithNewSnow()
+        public IEnumerator StationRoofs_UseSnowLit_AndWhitenWithTheBuildingSnowLevel()
         {
             var lift = ChairViewLines.Even(ChairLiftCatalogue.QuadId, 600f, ChairViewLines.Slope(15f));
             var view = Track(ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
@@ -182,8 +213,11 @@ namespace Mogul.Tests
 
             foreach (var station in new[] { view.BaseStation, view.TopStation })
             {
+                // The detailed stations carry the buildings' snow switch (game-art-detail-chair-lifts): the roofs follow the
+                // building snow level (BuildingRoofDetail_*), bare at None and white at Moderate.
+                var snowView = station.GetComponent<Mogul.Presentation.Lifts.LiftStationSnowView>();
                 var renderers = station.GetComponentsInChildren<MeshRenderer>().Where(r => r.name != "Bullwheel").ToArray();
-                Assert.IsTrue(renderers.SelectMany(r => r.sharedMaterials).Any(m => m.shader.name == "Mogul/SnowLit"), $"{station.name}: SnowLit roof slot");
+                Assert.IsTrue(renderers.SelectMany(r => r.sharedMaterials).Any(m => m.shader.name.StartsWith("Mogul/SnowLit")), $"{station.name}: SnowLit (detail) roof slot");
                 var bounds = renderers[0].bounds;
                 foreach (var r in renderers)
                 {
@@ -199,10 +233,10 @@ namespace Mogul.Tests
                 cam.farClipPlane = 200f;
                 cam.enabled = false;
 
-                Shader.SetGlobalFloat("_MogulNewSnowCm", 0f);
-                var clear = WhiteShare(Render(cam, $"chair-{station.name}-0cm.png"));
-                Shader.SetGlobalFloat("_MogulNewSnowCm", 5f);
-                var snowed = WhiteShare(Render(cam, $"chair-{station.name}-5cm.png"));
+                snowView.SetSnowLevelOverride(Mogul.Simulation.Snow.BuildingSnowLevel.None);
+                var clear = WhiteShare(Render(cam, $"chair-{station.name}-none.png"));
+                snowView.SetSnowLevelOverride(Mogul.Simulation.Snow.BuildingSnowLevel.Moderate);
+                var snowed = WhiteShare(Render(cam, $"chair-{station.name}-moderate.png"));
                 Assert.Greater(snowed, clear + 0.05f, $"{station.name}: the roofs collect snow ({clear:P0} → {snowed:P0})");
             }
         }

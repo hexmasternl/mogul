@@ -1,0 +1,5 @@
+Triangles of Larch_A against the tree-larch budget (look-and-feel §5)
+  LOD0  Larch_A_LOD0                                1,266
+  LOD1  Larch_A_LOD1                                  216
+LOD0 total 1,266 / 2,000  within budget (63 %)
+LOD1 total 216 / 600  within budget (36 %)

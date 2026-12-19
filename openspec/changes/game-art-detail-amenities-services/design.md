@@ -29,13 +29,14 @@
 5. **Garage forecourt shows bays, not groomers.** The bays are painted lines on the concrete, as today. Groomers parked there are the game's vehicles. The fuel pump and the parts stack stand along the hall's side walls, so groomers have a free path to the doors.
 6. **Dark at night by construction.** Windows on these buildings carry no window seed (or seed 0). The lamps (pass office canopy lamp, entrance lamps, garage floodlights, ambulance-bay lamp) are modelled with glass but get no night tag and no `light_pool`. The pass office's ticket windows keep today's warm interior swatch, which is a daytime colour and is not driven by the night-light switch. The tests check that no part on these prefabs carries a non-zero window seed or a light-part tag.
 7. **Snow follows §8.5, with clear doors.** The roof cap has the drooping lip (shallow roofs get a thinner cap, 0.3 m, so the lip still reads). Rolls go on the canopy edges, sills and railings, icicles under the eaves, and banks at the drip line. Banks have gaps in front of every door and the full width of each garage door and the ambulance bay. Walls and garage doors stay clear at every level, as today.
+9. **Marks are modelled, not atlas cells.** The shared sign atlas (palette cell 63, a 4 x 4 grid of 8 x 8 px lift sign glyphs) and the palette atlas have no free cells, and 8 px cells are too small for these marks anyway. As in game-art-detail-retail, the pass card, key, toilet pictograms, boot heater, price board, red cross and mountain-rescue emblem are modelled from palette colours on bevelled boards (1-2 cm proud). No atlas cell is added.
 8. **Budget trimming order** (§8.9): drop bevels on trim below 5 cm, coarsen the wall grid on back faces, thin the icicles, then cut props to the minimum three, before removing a must-have. The garage's large flat walls take the grid at about 1.5 m instead of 1 m if needed.
 
 ## Risks / Trade-offs
 
 - [The white Medical centre washes out against snow] → mid-grey plinth and dark window trim, checked in the 150 m review render. Look-and-feel §8.9 lesson.
 - [The static rescue snowmobile duplicates a future game vehicle] → kept as an open question. It is one prop, easy to drop when ski patrol and rescue lands.
-- [The sign atlas is not there yet] → this change adds its own cells, in the shared atlas layout the earlier conversions use.
+- [The sign atlas is full] → the marks are modelled palette geometry (Decision 9), as the retail conversion did.
 - [The open garage or the see-through openings break the impostor bake] → the impostors are re-baked from the new prefabs and compared in the review set.
 - [Foundation material is not ready] → the tasks start with that check.
 
