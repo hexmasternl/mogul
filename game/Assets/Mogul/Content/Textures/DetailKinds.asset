@@ -92,10 +92,10 @@ MonoBehaviour:
     Smoothness: 0.45
     Metallic: 0.3
   - Index: 13
-    Name: reserved13
+    Name: asphalt
     TileU: 2
     TileV: 2
-    Smoothness: 0.2
+    Smoothness: 0.15
     Metallic: 0
   - Index: 14
     Name: reserved14

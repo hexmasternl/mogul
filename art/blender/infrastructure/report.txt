@@ -1,0 +1,45 @@
+Triangles of Infra_EdgePost against the edge-post budget (look-and-feel §5)
+  LOD0  Infra_EdgePost_LOD0                            64
+  LOD1  Infra_EdgePost_LOD1                            13
+LOD0 total 64 / 80  within budget (80 %)
+LOD1 total 13 / 24  within budget (54 %)
+OK
+Triangles of Infra_LampPost against the lamp-post budget (look-and-feel §5)
+  LOD0  Infra_LampPost_LOD0                           276
+  LOD0  Infra_LampPost_SnowCap_LOD0                    52
+  LOD1  Infra_LampPost_LOD1                            80
+  LOD1  Infra_LampPost_SnowCap_LOD1                    20
+LOD0 total 328 / 500  within budget (66 %)
+LOD1 total 100 / 120  within budget (83 %)
+OK
+Triangles of Infra_PayMachine against the pay-machine budget (look-and-feel §5)
+  LOD0  Infra_PayMachine_LOD0                         296
+  LOD0  Infra_PayMachine_SnowCap_LOD0                  52
+  LOD1  Infra_PayMachine_LOD1                          72
+  LOD1  Infra_PayMachine_SnowCap_LOD1                  20
+LOD0 total 348 / 400  within budget (87 %)
+LOD1 total 92 / 100  within budget (92 %)
+OK
+Triangles of Infra_EntranceSign against the entrance-sign budget (look-and-feel §5)
+  LOD0  Infra_EntranceSign_LOD0                       172
+  LOD0  Infra_EntranceSign_SnowCap_LOD0                52
+  LOD1  Infra_EntranceSign_LOD1                        68
+LOD0 total 224 / 300  within budget (75 %)
+LOD1 total 68 / 80  within budget (85 %)
+OK
+Triangles of Infra_BusStop_Timber against the bus-stop budget (look-and-feel §5)
+  LOD0  Infra_BusStop_Timber_LOD0                   1,108
+  LOD0  Infra_BusStop_Timber_SnowCap_LOD0             116
+  LOD1  Infra_BusStop_Timber_LOD1                     284
+  LOD1  Infra_BusStop_Timber_SnowCap_LOD1              52
+LOD0 total 1,224 / 3,500  within budget (35 %)
+LOD1 total 336 / 900  within budget (37 %)
+OK
+Triangles of Infra_BusStop_Glass against the bus-stop budget (look-and-feel §5)
+  LOD0  Infra_BusStop_Glass_LOD0                    1,022
+  LOD0  Infra_BusStop_Glass_SnowCap_LOD0              148
+  LOD1  Infra_BusStop_Glass_LOD1                      318
+  LOD1  Infra_BusStop_Glass_SnowCap_LOD1               52
+LOD0 total 1,170 / 3,500  within budget (33 %)
+LOD1 total 370 / 900  within budget (41 %)
+OK

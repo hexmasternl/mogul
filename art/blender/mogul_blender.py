@@ -905,6 +905,9 @@ BUDGETS = {
     "cablecar-station": _b(24000), "cablecar-tower": _b(4500), "cablecar-cabin": _b(3500),
     "groomer": _b(8000), "groomer-winch": _b(9000), "snowmobile": _b(2500), "rescue-sled": _b(3500),
     "car": _b(2500), "bus": _b(4000),
+    # Infrastructure props (game-art-detail-infrastructure design D7)
+    "edge-post": _b(80, lod1=24), "lamp-post": _b(500, lod1=120), "pay-machine": _b(400, lod1=100),
+    "entrance-sign": _b(300, lod1=80), "bus-stop": _b(3500, lod1=900),
     "tree-spruce": _b(2500), "tree-pine": _b(2500), "tree-larch": _b(2000),
 }
 

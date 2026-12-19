@@ -10,13 +10,13 @@
 
 ## 3. Blender models
 
-- [ ] 3.1 Create `art/blender/infrastructure/build_infrastructure.py` on the shared kit with the edge post and the marker pole and plate (D4, slope-markers); render the review set at 40 / 150 m and check the reflector band and the plate rim read
-- [ ] 3.2 Lamp post with emissive lens and light pool disc, pay machine, parking entrance sign (D5)
-- [ ] 3.3 Timber and glass shelters with bench, ceiling light and pool, timetable board, line sign post and plate, Heavy snow caps (D6)
-- [ ] 3.4 Direction-sign post and layered board (D8), with the arrow and number faces mapped to the digit and sign atlas cells
-- [ ] 3.5 Skirts and contact strips on every model (§7.14), AO bake and weathering through the foundation pipeline, LOD1 for each model
-- [ ] 3.6 Run the triangle report against D7 and trim until every model is OK; render the full review set (close, game camera 40 / 150 / 350 m with true-pixel crop, bare and Heavy, night at 21:00)
-- [ ] 3.7 Export the FBX files to `game/Assets/Mogul/Content/Models/Infrastructure/` and confirm UV0, UV1, the night channels and the `AO` colour survive the import
+- [x] 3.1 Create `art/blender/infrastructure/build_infrastructure.py` on the shared kit with the edge post and the marker pole and plate (D4, slope-markers); render the review set at 40 / 150 m and check the reflector band and the plate rim read
+- [x] 3.2 Lamp post with emissive lens and light pool disc, pay machine, parking entrance sign (D5)
+- [x] 3.3 Timber and glass shelters with bench, ceiling light and pool, timetable board, line sign post and plate, Heavy snow caps (D6)
+- [x] 3.4 Direction-sign post and layered board (D8), with the arrow and number faces mapped to the digit and sign atlas cells
+- [x] 3.5 Skirts and contact strips on every model (§7.14), AO bake and weathering through the foundation pipeline, LOD1 for each model
+- [x] 3.6 Run the triangle report against D7 and trim until every model is OK; render the full review set (close, game camera 40 / 150 / 350 m with true-pixel crop, bare and Heavy, night at 21:00)
+- [x] 3.7 Export the FBX files to `game/Assets/Mogul/Content/Models/Infrastructure/` and confirm UV0, UV1, the night channels and the `AO` colour survive the import
 
 ## 4. Unity: roads
 
