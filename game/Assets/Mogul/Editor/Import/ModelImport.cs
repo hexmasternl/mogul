@@ -148,7 +148,7 @@ namespace Mogul.Editor.Import
         /// Screen-relative heights where each LOD hands over: full model up close, LOD1 in the middle
         /// distance, the crossed-quad impostor far away (a 15 m tree is about 0.02 of the screen at 400 m).
         /// </summary>
-        public static readonly float[] NatureLodHeights = { 0.15f, 0.025f, 0.002f };
+        public static readonly float[] NatureLodHeights = { 0.2f, 0.025f, 0.002f };
 
         /// <summary>
         /// Rocks have no impostor: LOD0 up close, then LOD1 until it is culled (a 2 m boulder at about 850 m).

@@ -360,7 +360,8 @@ namespace Mogul.Presentation.Terrain
                                 Material = materials[s],
                                 Local = local,
                                 Identity = local == Matrix4x4.identity,
-                                CastShadows = renderer.shadowCastingMode != ShadowCastingMode.Off && l < lods.Length - 1,
+                                // game-art-detail-nature D7 lever 2: only LOD0 casts (the card-built LOD1 doubled the shadow pass).
+                                CastShadows = renderer.shadowCastingMode != ShadowCastingMode.Off && l == 0,
                             });
                         }
                     }
