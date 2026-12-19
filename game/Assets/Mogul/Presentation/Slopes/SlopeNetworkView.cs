@@ -275,6 +275,7 @@ namespace Mogul.Presentation.Slopes
             {
                 if (other.Id != slope.Id)
                 {
+                    Markers.BindNetwork(_session.SlopeNetwork, _session.Field);
                     Markers.Set(other, SlopeMarkers.Place(_session.SlopeNetwork, other, _session.Field));
                 }
             }
@@ -336,6 +337,7 @@ namespace Mogul.Presentation.Slopes
             DrawZone(_session.SlopeNetwork.FindZone(slope.EndZoneId));
 
             // Marker poles: placed again on the current ground, in the slope's current colour (slope-markers).
+            Markers.BindNetwork(_session.SlopeNetwork, _session.Field);
             Markers.Set(slope, SlopeMarkers.Place(_session.SlopeNetwork, slope, _session.Field));
         }
 

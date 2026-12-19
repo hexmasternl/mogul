@@ -92,6 +92,7 @@ namespace Mogul.Tests
             }
 
             var markers = SlopeMarkerView.Create(root.transform);
+            markers.BindNetwork(network, field);
             foreach (var slope in network.Slopes)
             {
                 markers.Set(slope, SlopeMarkers.Place(network, slope, field));
