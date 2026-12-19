@@ -29,7 +29,7 @@
 
 - [x] 5.1 Wire `Tower_Ladder` into `ChairLiftModelInfo` and `ChairLiftPrefabBuilder`; swap station prefabs to the detail and snow-collecting detail materials
 - [x] 5.2 `ChairLiftView.BuildTowers`: scale mast segment k by t^k in X/Y, place the ladder pieces unscaled on the mast face, use the detail material on the merged tower mesh
-- [ ] 5.3 `ChairDrawer`: draw chairs with the palette detail material, keeping instancing and the four buckets
+- [x] 5.3 `ChairDrawer`: draw chairs with the palette detail material, keeping instancing and the four buckets
 - [ ] 5.4 Re-render the chair-lift build thumbnails with the editor command and check they show no lit part
 
 ## 6. Tests and measurement

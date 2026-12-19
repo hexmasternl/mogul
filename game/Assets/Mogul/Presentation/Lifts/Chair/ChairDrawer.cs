@@ -14,6 +14,9 @@ namespace Mogul.Presentation.Lifts.Chair
     /// Four buckets: bar pose (up/down) × LOD (150 m switch). Each chair sits at its grip on the cable, yawed to the
     /// horizontal travel direction and hanging plumb (no pitch on steep spans), then swung about its grip's right
     /// axis by the lift's pendulum angle. The matrices are filled by a Burst job from a copy of the cable samples.
+    /// The material is the model info's shared palette detail material (MogulPaletteDetail, instancing on): the
+    /// detailed chairs carry its Detail UV and baked AO colour, and one material keeps every bucket instanced
+    /// (game-art-detail-chair-lifts 5.3).
     /// </summary>
     public sealed class ChairDrawer : IDisposable
     {
