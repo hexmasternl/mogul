@@ -1,8 +1,8 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` is applied (`detail_kit.py`, finish step, AO bake, detail atlas with free cells, `Mogul/PaletteDetail` and the snow-collecting detail variant, review set, triangle report); stop if it is not
-- [ ] 1.2 Add a forest frame-time test on the full base map (default camera at 40, 150, 350 m and the overview, Medium tier, day and night) recording `TerrainTreeRenderer` CPU time (rebuild and draw), GPU frame time, draw calls and triangles; run it on the current models and write the baseline to `Builds/TestResults/`
-- [ ] 1.3 Check whether `game-play-forest-management` has landed; if it has, include planted saplings in the frame-time test
+- [x] 1.1 Check that `game-art-detail-foundation` is applied (`detail_kit.py`, finish step, AO bake, detail atlas with free cells, `Mogul/PaletteDetail` and the snow-collecting detail variant, review set, triangle report); stop if it is not
+- [x] 1.2 Add a forest frame-time test on the full base map (default camera at 40, 150, 350 m and the overview, Medium tier, day and night) recording `TerrainTreeRenderer` CPU time (rebuild and draw), GPU frame time, draw calls and triangles; run it on the current models and write the baseline to `Builds/TestResults/`
+- [x] 1.3 Check whether `game-play-forest-management` has landed; if it has, include planted saplings in the frame-time test
 
 ## 2. Atlas cells and nature material
 

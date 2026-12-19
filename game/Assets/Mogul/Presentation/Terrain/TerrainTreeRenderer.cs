@@ -80,6 +80,9 @@ namespace Mogul.Presentation.Terrain
 
         public double LastRebuildMilliseconds { get; private set; }
 
+        /// <summary>How long the last submission of the instanced draws took on the CPU (diagnostics, the forest measurement).</summary>
+        public double LastDrawMilliseconds { get; private set; }
+
         private readonly System.Diagnostics.Stopwatch _rebuildWatch = new System.Diagnostics.Stopwatch();
 
         /// <summary>Takes over drawing the trees of these terrains (which must share their tree prototypes).</summary>
@@ -181,7 +184,9 @@ namespace Mogul.Presentation.Terrain
                 RebuildDrawLists(camera);
             }
 
+            _rebuildWatch.Restart();
             Draw();
+            LastDrawMilliseconds = _rebuildWatch.Elapsed.TotalMilliseconds;
         }
 
         private void RebuildDrawLists(Camera camera)
