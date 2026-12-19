@@ -53,6 +53,12 @@ namespace Mogul.Editor.Buildings
             _ => $"Vehicle_{kind}",
         };
 
+        /// <summary>Triangle budget of a building's detailed level, snow cap included (look-and-feel §5).</summary>
+        public static int TriangleBudget(ServiceBuildingKind kind) => kind == ServiceBuildingKind.MaintenanceGarage ? 14000 : 10000;
+
+        /// <summary>Triangle budget of the simplified level: 30% of the detailed level's.</summary>
+        public static int Lod1TriangleBudget(ServiceBuildingKind kind) => TriangleBudget(kind) * 3 / 10;
+
         public static string ModelPath(ServiceBuildingKind kind) => $"{BuildingModelFolder}{ModelName(kind)}.fbx";
 
         public static string ModelPath(ServiceVehicleKind kind) => $"{VehicleModelFolder}{ModelName(kind)}.fbx";
@@ -169,14 +175,13 @@ namespace Mogul.Editor.Buildings
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false; // bake every snow level with its compiled variant
             Directory.CreateDirectory(BuildingPrefabFolder);
-            var roofs = BuildingContent.LoadRoofMaterials();
             var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
 
             var previous = SceneManager.GetActiveScene().path;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var atlas = BuildingImpostorBaker.NewAtlas(Columns, Rows, CellSize);
             var entries = new List<ServiceBuildingPrefabSet.Entry>();
-            var built = new List<(ServiceBuildingDesign Design, GameObject Root, Bounds Box)>();
+            var built = new List<(ServiceBuildingDesign Design, GameObject Root, Bounds Box, Material[] Roofs)>();
 
             try
             {
@@ -184,8 +189,8 @@ namespace Mogul.Editor.Buildings
                 for (var i = 0; i < ServiceBuildingCatalogue.All.Count; i++)
                 {
                     var design = ServiceBuildingCatalogue.All[i];
-                    var root = Assemble(design, roofs, palette, out var box);
-                    built.Add((design, root, box));
+                    var root = Assemble(design, palette, out var box, out var designRoofs);
+                    built.Add((design, root, box, designRoofs));
                     var view = root.GetComponent<ServiceBuildingView>();
                     var index = i;
                     BuildingImpostorBaker.Bake(root, view.Impostor.GetComponent<Renderer>(), view.SetSnowLevelOverride,
@@ -206,7 +211,7 @@ namespace Mogul.Editor.Buildings
                 var first = true;
                 for (var i = 0; i < built.Count; i++)
                 {
-                    var (design, root, box) = built[i];
+                    var (design, root, box, designRoofs) = built[i];
                     var meshes = new Mesh[4];
                     for (var level = 0; level < 4; level++)
                     {
@@ -226,7 +231,7 @@ namespace Mogul.Editor.Buildings
                     }
 
                     root.SetActive(true);
-                    FinishPrefab(design, root, roofs, impostorMaterial, meshes);
+                    FinishPrefab(design, root, designRoofs, impostorMaterial, meshes);
                     var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(design.Kind));
                     entries.Add(new ServiceBuildingPrefabSet.Entry { DesignId = design.Id, Prefab = prefab.GetComponent<ServiceBuildingView>() });
                 }
@@ -253,7 +258,7 @@ namespace Mogul.Editor.Buildings
         }
 
         /// <summary>Root with Body, SnowCap_Heavy, Plinth, Vehicles and Impostor; the view is configured without impostor meshes yet.</summary>
-        private static GameObject Assemble(ServiceBuildingDesign design, Material[] roofs, Material palette, out Bounds box)
+        private static GameObject Assemble(ServiceBuildingDesign design, Material palette, out Bounds box, out Material[] roofs)
         {
             var name = ModelName(design.Kind);
             var instance = Instantiate(ModelPath(design.Kind));
@@ -272,16 +277,25 @@ namespace Mogul.Editor.Buildings
 
             foreach (var r in new[] { cap0, cap1 })
             {
-                r.sharedMaterials = new[] { palette };
+                // Detailed model (game-art-detail-amenities-services 5.1): the cap keeps its imported detail material
+                // (snow kind in the AO colour); an unconverted model falls back to the palette.
+                if (!IsDetail(r.sharedMaterial))
+                {
+                    r.sharedMaterials = new[] { palette };
+                }
+
                 // A thin layer on the roof: its shadow is hidden under the roof's own (as hotels).
                 r.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof_"));
-            if (slot < 0)
+            // The roof slot: BuildingRoofDetail_* on the detailed models (roof slot first), BuildingRoof_* before.
+            var slot = System.Array.FindIndex(body0.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof"));
+            if (slot < 0 || System.Array.FindIndex(body1.sharedMaterials, m => m != null && m.name.StartsWith("BuildingRoof")) != slot)
             {
-                throw new System.InvalidOperationException($"{name} has no BuildingRoof_* slot; check the FBX import remap.");
+                throw new System.InvalidOperationException($"{name} has no BuildingRoof* slot at the same index on both levels; check the FBX import remap.");
             }
+
+            roofs = BuildingContent.LoadRoofMaterialsFor(body0.sharedMaterials[slot]);
 
             box = body0.bounds;
             box.Encapsulate(cap0.bounds);
@@ -333,6 +347,8 @@ namespace Mogul.Editor.Buildings
 
             return (GameObject)Object.Instantiate(model);
         }
+
+        private static bool IsDetail(Material m) => m != null && m.shader != null && m.shader.name == Import.ModelImport.DetailShaderName;
 
         private static Transform Take(GameObject instance, string objectName, Transform parent)
         {

@@ -66,8 +66,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -157,7 +157,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -297,10 +297,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.ServiceBuildingView
   _designId: service.maintenance-garage
   _roofMaterials:
-  - {fileID: 2100000, guid: 0579b47bbd4c6a344b9ec28377169d55, type: 2}
-  - {fileID: 2100000, guid: 19f82b7aac8bca945adb1d1f09ba2700, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
-  - {fileID: 2100000, guid: 50b6146ce5bd90a42b88e5c148407e02, type: 2}
+  - {fileID: 2100000, guid: 051c29cb07f23be448713f286c8e1d67, type: 2}
+  - {fileID: 2100000, guid: c9b7167642c1d9c429b1cd2ee7118029, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
+  - {fileID: 2100000, guid: 8dfa213dc07ecb945a6131704e91d1dc, type: 2}
   _roofRenderers:
   - {fileID: 7672737715136366415}
   - {fileID: 4039597803003571566}
@@ -309,9 +309,9 @@ MonoBehaviour:
   _impostor: {fileID: 5863337566411278729}
   _impostorMeshes:
   - {fileID: 4300000, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
-  - {fileID: 2461525987563765750, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
-  - {fileID: 6296099262757026089, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
-  - {fileID: 5273251777329291835, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  - {fileID: -1106861406497040605, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  - {fileID: -4829752513214623057, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  - {fileID: -6839729263754705961, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
   _plinth: {fileID: 7800191393419177604}
   _vehicleRoot: {fileID: 3153093115577842690}
   _hasOverride: 0
@@ -325,8 +325,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3609629536697813108}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 4.040512, z: 0.025000095}
-  m_Size: 25.95
+  m_LocalReferencePoint: {x: 0.01078701, y: 4.040512, z: 0.05000019}
+  m_Size: 25.900002
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -536,7 +536,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -626,8 +626,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -691,7 +691,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9212118673674540918}
-  m_Mesh: {fileID: 6296099262757026089, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  m_Mesh: {fileID: -4829752513214623057, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
 --- !u!23 &8698014124381488458
 MeshRenderer:
   m_ObjectHideFlags: 0

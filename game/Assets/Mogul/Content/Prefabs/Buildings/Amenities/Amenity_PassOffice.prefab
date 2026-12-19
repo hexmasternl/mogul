@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 245990129029521270}
-  m_Mesh: {fileID: -1557169030600689682, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
+  m_Mesh: {fileID: 8631994333532221437, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
 --- !u!23 &6057586039084114575
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -156,7 +156,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -246,7 +246,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -336,8 +336,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -427,8 +427,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -593,10 +593,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.AmenityModelView
   _designId: amenity.pass-office
   _roofMaterials:
-  - {fileID: 2100000, guid: 0579b47bbd4c6a344b9ec28377169d55, type: 2}
-  - {fileID: 2100000, guid: 19f82b7aac8bca945adb1d1f09ba2700, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
-  - {fileID: 2100000, guid: 50b6146ce5bd90a42b88e5c148407e02, type: 2}
+  - {fileID: 2100000, guid: 051c29cb07f23be448713f286c8e1d67, type: 2}
+  - {fileID: 2100000, guid: c9b7167642c1d9c429b1cd2ee7118029, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
+  - {fileID: 2100000, guid: 8dfa213dc07ecb945a6131704e91d1dc, type: 2}
   _roofRenderers:
   - {fileID: 112389182409995451}
   - {fileID: 5469436137592431829}
@@ -605,9 +605,9 @@ MonoBehaviour:
   _impostor: {fileID: 4195815821469570396}
   _impostorMeshes:
   - {fileID: 4300000, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
-  - {fileID: -211849707571371287, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
-  - {fileID: -1557169030600689682, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
-  - {fileID: -6370231124429611757, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
+  - {fileID: -1281907645549697742, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
+  - {fileID: 8631994333532221437, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
+  - {fileID: 2738812282438322919, guid: 32e100d8329c3f64aa14225cf79bdffb, type: 2}
   _plinth: {fileID: 3985335673354858149}
   _hasOverride: 0
   _override: 0
@@ -620,7 +620,7 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4312277595450088056}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 2.9229631, z: 0}
+  m_LocalReferencePoint: {x: 0, y: 2.9229631, z: 0.0029540062}
   m_Size: 10
   m_FadeMode: 0
   m_AnimateCrossFading: 0
