@@ -70,6 +70,51 @@ namespace Mogul.UI.Hud
             ApplyButton.clicked += Apply;
             CancelButton.clicked += Cancel;
             Scrim.RegisterCallback<PointerDownEvent>(evt => evt.StopPropagation());
+            _hud = root;
+            Scrim.RegisterCallback<GeometryChangedEvent>(_ => FitBelowTheTopArea());
+            root.Q("hud-top-area")?.RegisterCallback<GeometryChangedEvent>(_ => FitBelowTheTopArea());
+        }
+
+        /// <summary>The gap between the HUD and the panel: the space-2 token (8 px).</summary>
+        private const float Space2 = 8f;
+
+        private readonly VisualElement _hud;
+
+        /// <summary>The scrim's top padding from LiftPassesPanel.uss, read while no inline value overrides it.</summary>
+        private float _ussTopPadding = float.NaN;
+
+        /// <summary>
+        /// The scrim's USS padding keeps the panel clear of a one-row top bar; when the top area or the notification line
+        /// reaches lower (the top bar wraps onto a second row in narrow windows at large UI scales), the top padding grows
+        /// to clear it by space-2, so the panel never lies over the HUD.
+        /// </summary>
+        private void FitBelowTheTopArea()
+        {
+            var scrim = Scrim.worldBound;
+            if (float.IsNaN(scrim.height) || scrim.height <= 0f)
+            {
+                return;
+            }
+
+            if (Scrim.style.paddingTop.keyword == StyleKeyword.Null)
+            {
+                _ussTopPadding = Scrim.resolvedStyle.paddingTop;
+            }
+
+            var below = Mathf.Max(Bottom("hud-top-area"), Bottom("notification-line")) + Space2 - scrim.yMin;
+            var top = !float.IsNaN(_ussTopPadding) && below > _ussTopPadding + 0.5f
+                ? new StyleLength(Mathf.Ceil(below))
+                : new StyleLength(StyleKeyword.Null);
+            if (Scrim.style.paddingTop != top)
+            {
+                Scrim.style.paddingTop = top;
+            }
+        }
+
+        private float Bottom(string name)
+        {
+            var e = _hud.Q(name);
+            return e != null && e.worldBound.height > 0f && !float.IsNaN(e.worldBound.yMax) ? e.worldBound.yMax : float.MinValue;
         }
 
         public VisualElement Container { get; }
