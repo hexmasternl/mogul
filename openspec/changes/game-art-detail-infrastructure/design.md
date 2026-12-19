@@ -66,6 +66,7 @@ Each bank is a loft along the road edge, one ring every 2 m:
 
 - **Profile:** 7 points at LOD0, 3 when the camera is farther than 250 m (the road mesh keeps both and switches by distance band, like today's mesh rebuild). It is 1.2 m wide and 0.35 m high, with a 0.5 m skirt sloping into the ground snow on the outer side.
 - **Dirty edge:** the road-side lower 15 cm takes the `road-bank-dirt` palette swatch, a grey-brown mid tone, never darker than `road-surface`, so it reads as dirt and not as an outline.
+- **Applied (task 2.2):** the palette atlas has no free cell (cell 63 holds the lift sign glyphs), so no `road-bank-dirt` swatch is added. The dirty edge uses the existing `stone` swatch (`#8f8780`, a grey-brown mid tone, lighter than `road-surface` `#3b4048`). The code-built road parts keep `SceneColours` as their colour source through the detail material's base colour: the surface material samples the white `snow` swatch times `road-surface`, the bank material samples its swatches (`snow`, `stone`) times white. Blender props use the nearest palette swatches (`road-post` as `lift-orange`).
 - **Height variation:** station heights vary ± 15 % from a hash of the road id and the station, so banks are uneven but deterministic.
 - **Gaps:** banks still stop near junctions and lot entries.
 
