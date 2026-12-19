@@ -1,7 +1,7 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, sign atlas, Unity detail material variants, review set renderer); stop if it is not
-- [ ] 1.2 Add a retail village test (50 copies of each design, day and night) and record frame time, draw calls, batches and triangles on the current models to `Builds/TestResults/` as the baseline
+- [x] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, sign atlas, Unity detail material variants, review set renderer); stop if it is not
+- [x] 1.2 Add a retail village test (50 copies of each design, day and night) and record frame time, draw calls, batches and triangles on the current models to `Builds/TestResults/` as the baseline
 
 ## 2. Retail script on the shared kit
 
