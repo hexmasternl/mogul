@@ -54,6 +54,20 @@ namespace Mogul.Presentation.Infrastructure
         /// <summary>Buses drawn in the last frame (for tests).</summary>
         public int BusesDrawn { get; private set; }
 
+        /// <summary>The camera the vehicle LODs are chosen for; <c>Camera.main</c> when not set.</summary>
+        public Camera LodCamera { get; set; }
+
+        /// <summary>Triangles of the cars and buses drawn in the last frame (for the measurement).</summary>
+        public long TrianglesDrawn { get; private set; }
+
+        /// <summary>Cars drawn with lit lights in the last frame (for tests).</summary>
+        public int LitCarsDrawn { get; private set; }
+
+        /// <summary>Buses drawn with lit lights in the last frame (for tests).</summary>
+        public int LitBusesDrawn { get; private set; }
+
+        private static long TrianglesOf(Mesh mesh, int submesh) => (long)mesh.GetIndexCount(submesh) / 3;
+
         /// <summary>Snow bank strips in the road mesh (6 m each, both sides; none near junctions).</summary>
         public int BankSegments { get; private set; }
 
@@ -364,6 +378,7 @@ namespace Mogul.Presentation.Infrastructure
             }
 
             CarsDrawn = 0;
+            TrianglesDrawn = 0;
             ModelsDrawn.Clear();
             foreach (var car in _session.Cars.Cars)
             {
@@ -387,6 +402,7 @@ namespace Mogul.Presentation.Infrastructure
                 var mesh = CarMeshes.Of((CarModel)(i / InfrastructureTuning.CarPaletteSize));
                 Graphics.RenderMeshInstanced(new RenderParams(_carMaterials[i % InfrastructureTuning.CarPaletteSize]), mesh, 0, _carMatrices[i]);
                 Graphics.RenderMeshInstanced(new RenderParams(_carTrimMaterial), mesh, 1, _carMatrices[i]);
+                TrianglesDrawn += (TrianglesOf(mesh, 0) + TrianglesOf(mesh, 1)) * _carMatrices[i].Count;
             }
 
             _busMatrices.Clear();
@@ -395,6 +411,7 @@ namespace Mogul.Presentation.Infrastructure
             DrawStops();
             if (_busMatrices.Count > 0)
             {
+                TrianglesDrawn += TrianglesOf(_box, 0) * _busMatrices.Count;
                 Graphics.RenderMeshInstanced(new RenderParams(_busMaterial ??= Lit("Shuttle bus", new Color(0.95f, 0.55f, 0.10f), true)), _box, 0, _busMatrices);
             }
 

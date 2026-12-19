@@ -1,7 +1,7 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, Unity detail material, triangle report, review set renderer); stop if it is not
-- [ ] 1.2 Add the full-car-park measurement test (four full default Large lots, 40 cars on the road, a 4-bus line; game camera at 150 m and 350 m; 12:00 and 21:00) and record frame time (CPU and GPU), draw calls, batches and triangles on today's boxes to `Builds/TestResults/cars-and-buses.txt` as the baseline
+- [x] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, Unity detail material, triangle report, review set renderer); stop if it is not
+- [x] 1.2 Add the full-car-park measurement test (four full default Large lots, 40 cars on the road, a 4-bus line; game camera at 150 m and 350 m; 12:00 and 21:00) and record frame time (CPU and GPU), draw calls, batches and triangles on today's boxes to `Builds/TestResults/cars-and-buses.txt` as the baseline
 
 ## 2. Shader and material
 
