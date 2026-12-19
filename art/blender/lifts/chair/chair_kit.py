@@ -284,6 +284,9 @@ def top_station(gauge, lod=0):
     dk.gbox(bm, (r - 1.4, y0, -0.6), (r + 1.4, edge, 0.0), lsk.DECK, step=None if lod else dk.GRID_STEP, skip=("-z",))
     if lod == 0:
         dk.cbox(bm, (r - 1.4, edge - 0.06, 0.0), (r + 1.4, edge + 0.06, 0.012), LOAD_MARK, c=0.0)
+        # a concrete kerb ties the deck to the canopy footings (design review)
+        dk.cbox(bm, (r - 1.7, y0 - 0.2, -0.6), (r - 1.4, edge + 0.3, 0.08), CONCRETE, c=0.02)
+        dk.cbox(bm, (r - 1.4, y0 - 0.2, -0.6), (r + 1.4, y0, 0.08), CONCRETE, c=0.02)
     x0, x1 = r + 1.4, r + 6.4
     zr = -1.3
     dk.beam(bm, (x0, (y0 + edge) / 2, -0.04), (x1, (y0 + edge) / 2, zr - 0.04), edge - y0, 0.08, lsk.DECK,
@@ -336,7 +339,7 @@ def tower_head(gauge, compression, lod=0):
         rocker = llk.sheave_train(bm, x, compression, wheels=4, spacing=0.48, radius=0.19, lod=lod)
         dk.beam(bm, (x, 0, arm), (x, 0, rocker), 0.16, 0.16, PAINT, lod=lod)
     # work platform under the crossarm on the ladder side, at the mast's top
-    pz = -1.55 if not compression else -1.25
+    pz = -1.95 if not compression else -1.25         # support: clear of the crossarm, at the ladder's top
     if lod == 0:
         llk.work_platform(bm, -(r + 0.3), r + 0.3, -1.0, -0.3, pz, rail=PAINT, lod=lod)
         for x in (-(r * 0.6), r * 0.6):

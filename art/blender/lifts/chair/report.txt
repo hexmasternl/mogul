@@ -24,7 +24,7 @@ Double (gauge 4.0 m, 2 seats)
   ok   one sitting point per place
   ok   BaseStation: LOD0 6696 + wheel 952 = 7648 <= 12000 (incl. snow and sign)
   ok   BaseStation: LOD1 1082 (14%)
-  ok   TopStation: LOD0 5182 + wheel 952 = 6134 <= 12000 (incl. snow and sign)
+  ok   TopStation: LOD0 5270 + wheel 952 = 6222 <= 12000 (incl. snow and sign)
   ok   TopStation: LOD1 942 (15%)
   ok   TowerHead_Support: LOD0 616, LOD1 88 (14%)
   ok   TowerHead_Compression: LOD0 616, LOD1 88 (14%)
@@ -55,7 +55,7 @@ Triple (gauge 4.6 m, 3 seats)
   ok   one sitting point per place
   ok   BaseStation: LOD0 6696 + wheel 952 = 7648 <= 12000 (incl. snow and sign)
   ok   BaseStation: LOD1 1082 (14%)
-  ok   TopStation: LOD0 5182 + wheel 952 = 6134 <= 12000 (incl. snow and sign)
+  ok   TopStation: LOD0 5270 + wheel 952 = 6222 <= 12000 (incl. snow and sign)
   ok   TopStation: LOD1 942 (15%)
   ok   TowerHead_Support: LOD0 616, LOD1 88 (14%)
   ok   TowerHead_Compression: LOD0 616, LOD1 88 (14%)
@@ -86,7 +86,7 @@ Quad (gauge 5.2 m, 4 seats)
   ok   one sitting point per place
   ok   BaseStation: LOD0 6744 + wheel 952 = 7696 <= 12000 (incl. snow and sign)
   ok   BaseStation: LOD1 1082 (14%)
-  ok   TopStation: LOD0 5230 + wheel 952 = 6182 <= 12000 (incl. snow and sign)
+  ok   TopStation: LOD0 5318 + wheel 952 = 6270 <= 12000 (incl. snow and sign)
   ok   TopStation: LOD1 942 (15%)
   ok   TowerHead_Support: LOD0 628, LOD1 88 (14%)
   ok   TowerHead_Compression: LOD0 628, LOD1 88 (14%)
@@ -96,7 +96,7 @@ Quad (gauge 5.2 m, 4 seats)
   ok   Chair_BarDown: LOD1 48 (8%)
   ok   20 m tower (Support) 1330 <= 1400, LOD1 242 (18%)
   ok   20 m tower (Compression) 1330 <= 1400, LOD1 242 (18%)
-  ok   2,000 m Quad at full detail (every tower 20 m, every chair LOD0): 13878 + 15 x 1330 + 171 x 588 + 564 = 134940 <= 180000
+  ok   2,000 m Quad at full detail (every tower 20 m, every chair LOD0): 13966 + 15 x 1330 + 171 x 588 + 564 = 135028 <= 180000
   ok   materials MogulDetailRoof, MogulDetail_concrete, MogulDetail_fabric, MogulDetail_glass, MogulDetail_ice, MogulDetail_louvre, MogulDetail_metal, MogulDetail_plain, MogulDetail_planks_h, MogulDetail_planks_v, MogulDetail_snow
   ok   0 objects tagged for night lights (stations stay dark)
 

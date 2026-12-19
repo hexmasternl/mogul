@@ -1,0 +1,10 @@
+Triangles of ChairLift_Double_BaseStation against the chair-station budget (look-and-feel §5)
+  LOD0  ChairLift_Double_BaseStation_LOD0           5,476
+  LOD0  ChairLift_Double_BaseStation_Sign_LOD0          4
+  LOD0  ChairLift_Double_BaseStation_SnowCap_LOD0    1,216
+  LOD0  ChairLift_Double_Bullwheel_LOD0               952
+  LOD1  ChairLift_Double_BaseStation_LOD1             750
+  LOD1  ChairLift_Double_BaseStation_SnowCap_LOD1      228
+  LOD1  ChairLift_Double_Bullwheel_LOD1               104
+LOD0 total 7,648 / 12,000  within budget (64 %)
+LOD1 total 1,082 / 3,600  within budget (30 %)

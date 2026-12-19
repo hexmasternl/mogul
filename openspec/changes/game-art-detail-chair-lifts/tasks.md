@@ -22,7 +22,7 @@
 
 ## 4. Review and export
 
-- [ ] 4.1 Render the review set for all three types: close bare and Heavy, base and top, towers of 6 m and 20 m with both heads, chairs in both poses, game camera at 40 / 150 / 350 m with true-pixel crop, night at 21:00 with the stations dark, 512 thumbnails
+- [x] 4.1 Render the review set for all three types: close bare and Heavy, base and top, towers of 6 m and 20 m with both heads, chairs in both poses, game camera at 40 / 150 / 350 m with true-pixel crop, night at 21:00 with the stations dark, 512 thumbnails
 - [ ] 4.2 Export the FBX files over the existing ones and confirm both UV sets and the `AO` colour survive the import
 
 ## 5. Unity
