@@ -441,6 +441,33 @@ namespace Mogul.Editor.Import
         /// Creates the gondola cabin window material if it is missing: like the chair cover (URP Lit, alpha blended,
         /// no depth write, both faces, no shadows), tinted blue-grey so riders show through the windows.
         /// </summary>
+        public const string VehicleLampMaterialName = "VehicleLamp";
+        public const string VehicleLampMaterialPath = MaterialsFolder + VehicleLampMaterialName + ".mat";
+
+        /// <summary>
+        /// The one shared lit lamp material of the service vehicles (game-art-detail-service-vehicles design 5): the
+        /// palette texel of each lens drawn unlit at full strength (white heads and work lights, red tails, amber beacon),
+        /// instanced. <see cref="Mogul.Presentation.Buildings.Services.ServiceVehicleView.SetLamps"/> swaps a vehicle's
+        /// lamp objects between it and the shared detail material; it adds no real-time light.
+        /// </summary>
+        public static Material EnsureVehicleLampMaterial()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(VehicleLampMaterialPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = VehicleLampMaterialName };
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexturePath));
+            material.SetColor("_BaseColor", Color.white);
+            material.SetShaderPassEnabled("ShadowCaster", false);
+            material.enableInstancing = true;
+            AssetDatabase.CreateAsset(material, VehicleLampMaterialPath);
+            AssetDatabase.SaveAssets();
+            return material;
+        }
+
         public static Material EnsureCabinGlassMaterial()
         {
             var existing = AssetDatabase.LoadAssetAtPath<Material>(CabinGlassMaterialPath);

@@ -19,7 +19,7 @@
 
 ## 3. Unity
 
-- [ ] 3.1 `ServicePrefabBuilder`: build the four vehicle prefabs on the detail material, with the lamp children on LOD0 and LOD1 and the marker transforms; point `ServiceVehiclePrefabSet` at the new winch groomer prefab
+- [x] 3.1 `ServicePrefabBuilder`: build the four vehicle prefabs on the detail material, with the lamp children on LOD0 and LOD1 and the marker transforms; point `ServiceVehiclePrefabSet` at the new winch groomer prefab
 - [ ] 3.2 Remove the geometry building from `WinchGroomerMesh` (retire the class if nothing else uses it) and delete `Vehicle_WinchGroomer_LOD0.asset` and `Vehicle_WinchGroomer_LOD1.asset`
 - [ ] 3.3 Add the shared `VehicleLamp` emissive material and `ServiceVehicleView.SetLamps(bool)`, which swaps the lamp objects' shared material on both LODs and exposes the `Seat`, `Hitch` and `Load` transforms
 - [ ] 3.4 `GroomerPresenter`: call `SetLamps` together with the existing spot lights and beacon (on while away, off when parked)

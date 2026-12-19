@@ -69,22 +69,6 @@ namespace Mogul.Editor.Buildings
         [MenuItem("Mogul/Services/Build vehicle prefabs")]
         public static void BuildVehiclePrefabs() => BuildVehicles();
 
-        /// <summary>Asset path of a winch groomer level's mesh.</summary>
-        public static string WinchMeshPath(string objectName) => $"{VehicleModelFolder}{objectName}.asset";
-
-        /// <summary>Gives a piste groomer level renderer the winch groomer mesh (saved as an asset) and the winch groomer's name.</summary>
-        private static void AddWinch(MeshRenderer renderer, string objectName, bool detailed)
-        {
-            var filter = renderer.GetComponent<MeshFilter>();
-            var mesh = WinchGroomerMesh.Build(filter.sharedMesh, detailed);
-            mesh.name = objectName;
-            var path = WinchMeshPath(objectName);
-            AssetDatabase.DeleteAsset(path);
-            AssetDatabase.CreateAsset(mesh, path);
-            filter.sharedMesh = mesh;
-            renderer.name = objectName;
-        }
-
         [MenuItem("Mogul/Services/Build prefabs")]
         public static void BuildAll()
         {
@@ -97,33 +81,46 @@ namespace Mogul.Editor.Buildings
         public static ServiceVehiclePrefabSet BuildVehicles()
         {
             Directory.CreateDirectory(VehiclePrefabFolder);
+            var detail = Import.ModelImport.EnsurePaletteDetailMaterial();
+            var lit = Import.ModelImport.EnsureVehicleLampMaterial();
             var entries = new List<ServiceVehiclePrefabSet.Entry>();
             foreach (var kind in ServiceVehicles.All)
             {
                 var name = ModelName(kind);
-                var winch = kind == ServiceVehicleKind.WinchGroomer; // the piste groomer model plus a winch built in code
-                var source = winch ? ModelName(ServiceVehicleKind.PisteGroomer) : name;
-                var instance = Instantiate(ModelPath(winch ? ServiceVehicleKind.PisteGroomer : kind));
+                var instance = Instantiate(ModelPath(kind));
                 var root = new GameObject(name);
                 try
                 {
+                    // game-art-detail-service-vehicles 3.1: every vehicle (the winch groomer too) is its own model with
+                    // a body and a lamp object per level and, on snowmobiles, the Seat / Hitch / Load markers.
                     var body = Child(root.transform, "Body");
-                    var lod0 = Take(instance, source + "_LOD0", body).GetComponent<MeshRenderer>();
-                    var lod1 = Take(instance, source + "_LOD1", body).GetComponent<MeshRenderer>();
-                    if (winch)
+                    var lod0 = Take(instance, name + "_LOD0", body).GetComponent<MeshRenderer>();
+                    var lod1 = Take(instance, name + "_LOD1", body).GetComponent<MeshRenderer>();
+                    var lamps0 = Take(instance, name + "_Lamps_LOD0", body).GetComponent<MeshRenderer>();
+                    var lamps1 = Take(instance, name + "_Lamps_LOD1", body).GetComponent<MeshRenderer>();
+                    foreach (var r in new[] { lod0, lod1 })
                     {
-                        AddWinch(lod0, name + "_LOD0", true);
-                        AddWinch(lod1, name + "_LOD1", false);
+                        r.sharedMaterials = Enumerable.Repeat(detail, r.sharedMaterials.Length).ToArray();
+                    }
+
+                    foreach (var r in new[] { lamps0, lamps1 })
+                    {
+                        r.sharedMaterial = detail; // unlit; ServiceVehicleView.SetLamps swaps to the lit VehicleLamp
+                        r.shadowCastingMode = ShadowCastingMode.Off;
                     }
 
                     // LOD1 is a few dozen pixels tall at most: its shadow is not worth a shadow pass.
                     lod1.shadowCastingMode = ShadowCastingMode.Off;
-                    root.AddComponent<ServiceVehicleView>().Configure(kind);
+                    var view = root.AddComponent<ServiceVehicleView>();
+                    view.Configure(kind);
+                    view.ConfigureParts(new Renderer[] { lamps0, lamps1 }, detail, lit,
+                        Marker(instance, name, "Seat", root.transform), Marker(instance, name, "Hitch", root.transform),
+                        Marker(instance, name, "Load", root.transform));
                     var group = root.AddComponent<LODGroup>();
                     group.SetLODs(new[]
                     {
-                        new LOD(VehicleLodHeights[0], new Renderer[] { lod0 }),
-                        new LOD(VehicleLodHeights[1], new Renderer[] { lod1 }),
+                        new LOD(VehicleLodHeights[0], new Renderer[] { lod0, lamps0 }),
+                        new LOD(VehicleLodHeights[1], new Renderer[] { lod1, lamps1 }),
                     });
                     group.RecalculateBounds();
                     var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(kind));
@@ -141,6 +138,27 @@ namespace Mogul.Editor.Buildings
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             return set;
+        }
+
+        /// <summary>
+        /// Moves the marker empty <c>&lt;name&gt;_&lt;marker&gt;</c> of a vehicle model under the prefab root as
+        /// <paramref name="marker"/>, keeping its position in the model; null when the model has none.
+        /// </summary>
+        private static Transform Marker(GameObject instance, string name, string marker, Transform root)
+        {
+            var t = instance.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == name + "_" + marker);
+            if (t == null)
+            {
+                return null;
+            }
+
+            var local = instance.transform.InverseTransformPoint(t.position);
+            t.SetParent(root, false);
+            t.localPosition = local;
+            t.localRotation = Quaternion.identity;
+            t.localScale = Vector3.one;
+            t.name = marker;
+            return t;
         }
 
         // --- buildings ---------------------------------------------------------------------------------------------

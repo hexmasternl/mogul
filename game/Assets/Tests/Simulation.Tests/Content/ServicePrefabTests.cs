@@ -346,8 +346,10 @@ namespace Mogul.Tests.Content
             Assert.AreEqual(ServicePrefabBuilder.VehicleLodHeights[0], lods[0].screenRelativeTransitionHeight, 1e-4f);
             Assert.AreEqual(ServicePrefabBuilder.VehicleLodHeights[1], lods[1].screenRelativeTransitionHeight, 1e-4f);
             Assert.Greater(lods[1].screenRelativeTransitionHeight, 0f, "culled below a few pixels");
-            Assert.IsTrue(lods[0].renderers.Single().name.EndsWith("_LOD0"));
-            Assert.IsTrue(lods[1].renderers.Single().name.EndsWith("_LOD1"));
+            // The body and its lamp object per level (game-art-detail-service-vehicles 3.1).
+            var name = ServicePrefabBuilder.ModelName(kind);
+            CollectionAssert.AreEqual(new[] { name + "_LOD0", name + "_Lamps_LOD0" }, lods[0].renderers.Select(r => r.name).ToArray());
+            CollectionAssert.AreEqual(new[] { name + "_LOD1", name + "_Lamps_LOD1" }, lods[1].renderers.Select(r => r.name).ToArray());
         }
 
         [TestCaseSource(nameof(VehicleKinds))]
@@ -360,14 +362,15 @@ namespace Mogul.Tests.Content
         }
 
         [TestCaseSource(nameof(VehicleKinds))]
-        public void Vehicle_UsesOnlyThePalette(ServiceVehicleKind kind)
+        public void Vehicle_UsesOnlyTheSharedDetailMaterial(ServiceVehicleKind kind)
         {
+            // game-art-detail-service-vehicles: the shared detail material on every body and (unlit) lamp object.
             foreach (var r in Vehicle(kind).GetComponentsInChildren<Renderer>(true))
             {
                 foreach (var m in r.sharedMaterials)
                 {
                     Assert.IsNotNull(m, $"{r.name} has a missing material");
-                    Assert.AreEqual("MogulPalette", m.name, r.name);
+                    Assert.AreEqual(Mogul.Editor.Import.ModelImport.DetailMaterialName, m.name, r.name);
                 }
             }
         }

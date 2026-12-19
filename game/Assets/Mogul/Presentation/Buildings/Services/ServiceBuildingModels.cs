@@ -67,13 +67,13 @@ namespace Mogul.Presentation.Buildings.Services
         /// <summary>LOD0 triangle budget including the Heavy cap; LOD1 within 30% of it, the impostor within 12.</summary>
         public static int TriangleBudget(ServiceBuildingKind kind) => kind == ServiceBuildingKind.RescueStation ? 4000 : 6000;
 
-        /// <summary>LOD0 triangle budget of a vehicle (service-vehicle-models spec); LOD1 within 30% of it.</summary>
+        /// <summary>LOD0 triangle budget of a vehicle, lamp object included (service-vehicle-models spec, look-and-feel §5); LOD1 within 30% of it.</summary>
         public static int TriangleBudget(ServiceVehicleKind kind) => kind switch
         {
-            ServiceVehicleKind.PisteGroomer => 3000,
-            ServiceVehicleKind.WinchGroomer => 3500,
-            ServiceVehicleKind.Snowmobile => 1000,
-            _ => 1500,
+            ServiceVehicleKind.PisteGroomer => 8000,
+            ServiceVehicleKind.WinchGroomer => 9000,
+            ServiceVehicleKind.Snowmobile => 2500,
+            _ => 3500,
         };
     }
 }
