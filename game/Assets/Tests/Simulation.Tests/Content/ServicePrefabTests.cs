@@ -108,12 +108,12 @@ namespace Mogul.Tests.Content
             Assert.GreaterOrEqual(view.RoofSlot, 0);
             foreach (var r in view.RoofRenderers)
             {
-                Assert.AreEqual("BuildingRoof_Moderate", r.sharedMaterials[view.RoofSlot].name, r.name);
+                Assert.AreEqual("BuildingRoofDetail_Moderate", r.sharedMaterials[view.RoofSlot].name, r.name);
             }
 
             foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
             {
-                Assert.AreEqual($"BuildingRoof_{level}", view.RoofMaterial(level).name);
+                Assert.AreEqual($"BuildingRoofDetail_{level}", view.RoofMaterial(level).name);
             }
         }
 
@@ -135,19 +135,45 @@ namespace Mogul.Tests.Content
         }
 
         [TestCaseSource(nameof(BuildingIds))]
-        public void Building_UsesOnlyPaletteAndRoofMaterials(string id)
+        public void Building_UsesOnlySharedDetailPaletteAndRoofMaterials(string id)
         {
+            // game-art-detail-amenities-services 6.1: body and cap on the shared detail materials, the detail roof
+            // variants in the roof slot; the plinth keeps the palette, the impostor its own material.
             var allowed = new HashSet<string>(new[] { "MogulPalette", "ServiceImpostor" }
-                .Concat(System.Enum.GetNames(typeof(BuildingSnowLevel)).Select(l => "BuildingRoof_" + l)));
+                .Concat(System.Enum.GetNames(typeof(BuildingSnowLevel)).Select(l => "BuildingRoofDetail_" + l)));
             foreach (var r in Building(id).GetComponentsInChildren<Renderer>(true))
             {
                 foreach (var m in r.sharedMaterials)
                 {
                     Assert.IsNotNull(m, $"{r.name} has a missing material");
-                    Assert.IsTrue(allowed.Contains(m.name), $"{r.name} uses {m.name}");
+                    var detail = m.shader != null && m.shader.name == Mogul.Editor.Import.ModelImport.DetailShaderName;
+                    Assert.IsTrue(detail || allowed.Contains(m.name), $"{r.name} uses {m.name}");
+                    Assert.IsTrue(AssetDatabase.Contains(m), $"{r.name}: {m.name} is a shared asset, not an instance");
                 }
             }
         }
+
+        // --- the detailed models (game-art-detail-amenities-services 6.1) ---------------------------------------------
+
+        [TestCaseSource(nameof(BuildingIds))]
+        public void Building_KeepsBothUvSetsAndTheAoColour(string id) =>
+            DetailModelChecks.AssertUvSetsAndAo(ServicePrefabBuilder.ModelPath(ServiceBuildingCatalogue.Get(id).Kind));
+
+        /// <summary>Service buildings never light (building-night-lights): no window seed or light-part tag; the
+        /// floodlights and the canopy lamp are unlit glass.</summary>
+        [TestCaseSource(nameof(BuildingIds))]
+        public void Building_HasNoWindowSeed_AndNoLightPartTag(string id) =>
+            DetailModelChecks.AssertNoNightTag(ServicePrefabBuilder.ModelPath(ServiceBuildingCatalogue.Get(id).Kind),
+                Building(id).transform);
+
+        /// <summary>Props on LOD0 only: the rubbish bins (motor green) that LOD1 never shows.</summary>
+        [TestCaseSource(nameof(BuildingIds))]
+        public void Building_PropsOnlyOnLod0(string id) =>
+            DetailModelChecks.AssertSwatchOnLod0Only(Building(id).transform, DetailModelChecks.MotorGreen);
+
+        [TestCaseSource(nameof(BuildingIds))]
+        public void Building_IciclesAndBanksOnlyAtHeavy(string id) =>
+            DetailModelChecks.AssertIciclesAndBanksOnlyAtHeavy(Building(id).transform);
 
         [TestCaseSource(nameof(BuildingIds))]
         public void Building_FitsItsFootprint_WithAtMost1Point2mRoofOverhang(string id)
@@ -260,17 +286,26 @@ namespace Mogul.Tests.Content
         }
 
         [Test]
-        public void RescueStation_HasADoor_ThatTheSledCombinationFitsThrough()
+        public void RescueStation_HasAnOpenBay_ThatTheSledCombinationFitsThrough()
         {
+            // game-art-detail-amenities-services 3.4: the bay stands open, its door leaf raised under the lintel, with
+            // the static snowmobile and sled about 1 m inside.
             var view = Building(ServiceBuildingCatalogue.RescueStationId);
             var door = ServiceBuildingModels.Doors(ServiceBuildingKind.RescueStation).Single();
             var min = ServiceBuildingModels.MinDoor(ServiceBuildingKind.RescueStation);
             var sled = VehicleBounds(ServiceVehicleKind.SnowmobileWithRescueSled);
-            var panel = DoorPanel(Lod0(view, "Body"), door);
-            Assert.GreaterOrEqual(panel.x, min.x - 1e-3f, "width");
-            Assert.GreaterOrEqual(panel.y, min.y - 1e-3f, "height");
-            Assert.Less(sled.size.x, panel.x);
-            Assert.Less(sled.size.y, panel.y);
+            Assert.GreaterOrEqual(door.Width, min.x);
+            Assert.GreaterOrEqual(door.Height, min.y);
+            Assert.Less(sled.size.x, door.Width);
+            Assert.Less(sled.size.y, door.Height);
+            var v = Lod0(view, "Body").vertices;
+            bool InBay(Vector3 p, float depth) => Mathf.Abs(p.x - door.CentreX) < door.Width / 2f - 0.1f && p.z < door.WallZ - 0.2f
+                                                  && p.z > door.WallZ - depth;
+            Assert.IsFalse(v.Any(p => InBay(p, 3.5f) && p.y > 1.5f && p.y < min.y - 1e-3f),
+                "nothing hangs below the clearance height in the first 3.5 m (the raised leaf is above it)");
+            Assert.IsFalse(v.Any(p => Mathf.Abs(p.x - door.CentreX) < door.Width / 2f - 0.1f && p.y > 0.05f && p.y < min.y
+                                      && p.z <= door.WallZ - 0.02f && p.z > door.WallZ - 0.2f), "no leaf closes the opening");
+            Assert.Greater(v.Count(p => InBay(p, 6.5f) && p.y < 1.3f && p.y > 0.05f), 200, "the snowmobile and sled stand in the bay");
         }
 
         [TestCase(ServiceBuildingKind.MaintenanceGarage)]
@@ -293,7 +328,10 @@ namespace Mogul.Tests.Content
                 }
 
                 Assert.IsFalse(cap.vertices.Any(InOpening), $"Heavy snow cap in the door at x {door.CentreX}");
-                Assert.Greater(cap.bounds.min.y, door.Height, "the Heavy cap is above the door tops");
+                // The banks leave a gap across the full door width (game-art-detail-amenities-services 3.6).
+                Assert.IsFalse(cap.vertices.Any(p => Mathf.Abs(p.x - door.CentreX) < door.Width / 2f && p.y < door.Height
+                                                     && p.z > door.WallZ && p.z < door.WallZ + 3f),
+                    $"a Heavy bank in front of the door at x {door.CentreX}");
             }
         }
 

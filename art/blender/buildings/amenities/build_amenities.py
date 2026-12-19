@@ -269,7 +269,7 @@ def prop(b, name, kind, side, pos, a, d=0.15, **kw):
     record(b, name, kind.replace("_", " "), *k.P(side, pos, a, 0.0, d + 0.3).xy)
 
 
-def banks(b, footprint, x0, x1, y0, y1, height=0.4):
+def banks(b, footprint, x0, x1, y0, y1, height=0.4, min_room=0.81):
     """Heavy banks along the four walls inside the footprint where it can, leaving the recorded gaps (doors, openings,
     racks; pieces shorter than 1.6 m between gaps join the gap); into the body bmesh (snow faces: split into the cap).
     LOD0 only."""
@@ -279,7 +279,7 @@ def banks(b, footprint, x0, x1, y0, y1, height=0.4):
     lines = {}
     for side, wall, edge in (("front", y0, -fd / 2), ("back", y1, fd / 2), ("left", x0, -fw / 2), ("right", x1, fw / 2)):
         room = abs(edge - wall)
-        if room < 0.8:          # too close to the footprint edge (a gable side): no bank there
+        if room < min_room:     # too close to the footprint edge (a gable side): no bank there
             continue
         sg = 1 if edge > wall else -1
         off = max(0.35, min(0.8, room * 0.45))
@@ -340,10 +340,11 @@ def shell(b, name, front, doors, windows):
     return cy, ridge
 
 
-def finish_snow_lines(b, footprint, x0, x1, y0, y1):
-    """The recorded rolls and the Heavy banks round the walls x0..x1, y0..y1 (both into the body: split into the cap)."""
+def finish_snow_lines(b, footprint, x0, x1, y0, y1, min_room=0.81):
+    """The recorded rolls and the Heavy banks round the walls x0..x1, y0..y1 (both into the body: split into the cap);
+    no bank on a side with less than `min_room` m between the wall and the footprint edge."""
     k.snow(b, gable_banks=False, bank_sides=())          # rolls only
-    banks(b, footprint, x0, x1, y0, y1)
+    banks(b, footprint, x0, x1, y0, y1, min_room=min_room)
 
 
 def finish_snow(b, name):
@@ -636,6 +637,8 @@ def _boot_rack(b, name, side, pos, a):
 
 
 def _ski_rack_front(b, name, x0, x1, y, seed=0):
+    if not b.detail:            # props on LOD0 only
+        return
     s.mixed_rack(b, x0, x1, y, seed=seed)
     b.gap("front", x0 - 0.4, x1 + 0.4)
     record(b, name, "ski rack", (x0 + x1) / 2, y)
@@ -710,7 +713,7 @@ def toilets(lod):
                     ("galvanised", "metal"))
     b.roll((vx - 0.15, vy, top + 0.14), (vx + 0.15, vy, top + 0.14), 0.4, 0.1)
     prop(b, name, "ski_rack", "left", x0, cy, d=0.08, pairs=2, pole_pairs=1)
-    rubbish_bin(b, name, x1 + 0.3, y0 - 0.45)
+    rubbish_bin(b, name, x1 + 0.2, y0 - 0.5)
     prop(b, name, "bench", "back", body["y1"], 0.9, d=0.1, length=1.4)
     finish_snow(b, name)
     return b

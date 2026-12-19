@@ -186,10 +186,10 @@ MonoBehaviour:
   _heavyCap: {fileID: 56431541484051077}
   _impostor: {fileID: 6670560910756419988}
   _impostorMeshes:
-  - {fileID: -1374632997716546664, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
-  - {fileID: -1466559165336078755, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
-  - {fileID: 1276399741420367478, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
-  - {fileID: 4748715005061860408, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  - {fileID: -7334749487278459044, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  - {fileID: -4077386626994995576, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  - {fileID: 5400092261042797563, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  - {fileID: -7369858077818341668, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
   _plinth: {fileID: 4660462133969462475}
   _vehicleRoot: {fileID: 1613641295708033722}
   _hasOverride: 0
@@ -203,8 +203,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3529925460726591126}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 5.475, z: 0.020785809}
-  m_Size: 15.95843
+  m_LocalReferencePoint: {x: 0, y: 5.475, z: 0.004313946}
+  m_Size: 15.991374
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -569,7 +569,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7406820755690291023}
-  m_Mesh: {fileID: 1276399741420367478, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
+  m_Mesh: {fileID: 5400092261042797563, guid: 9070b288ba95a0b42abfce91fce02246, type: 2}
 --- !u!23 &5174594642551451065
 MeshRenderer:
   m_ObjectHideFlags: 0

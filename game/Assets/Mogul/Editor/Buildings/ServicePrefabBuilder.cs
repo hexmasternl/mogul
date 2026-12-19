@@ -54,7 +54,7 @@ namespace Mogul.Editor.Buildings
         };
 
         /// <summary>Triangle budget of a building's detailed level, snow cap included (look-and-feel §5).</summary>
-        public static int TriangleBudget(ServiceBuildingKind kind) => kind == ServiceBuildingKind.MaintenanceGarage ? 14000 : 10000;
+        public static int TriangleBudget(ServiceBuildingKind kind) => ServiceBuildingModels.TriangleBudget(kind);
 
         /// <summary>Triangle budget of the simplified level: 30% of the detailed level's.</summary>
         public static int Lod1TriangleBudget(ServiceBuildingKind kind) => TriangleBudget(kind) * 3 / 10;

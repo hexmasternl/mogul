@@ -235,10 +235,10 @@ def maintenance_garage(lod):
     fuel_pump(b, name, x1 + 0.45, 2.5)
     drums_and_parts(b, name, x0 - 0.4, 0.5, 6.0)
     am.rubbish_bin(b, name, x0 - 0.4, 9.0)
-    b.gap("front", -7.5, 7.5)       # the whole hall front: groomers drive in and out of both doors
+    b.gap("left", 0.0, 6.8)         # drums and parts stack
     b.gap("right", 1.6, 3.4)
     b.gap("right", 8.6, 11.3)
-    am.finish_snow_lines(b, FOOTPRINT[name], x0, x1, y0, y1)
+    am.finish_snow_lines(b, FOOTPRINT[name], x0, x1, y0, y1, min_room=0.6)
     return b
 
 
@@ -258,7 +258,7 @@ def rescue_emblem(b, side, pos, a, zc, size, d=0.0):
     am.mark(b, side, pos, a - arm / 2, a + arm / 2, zc - length / 2, zc + length / 2, d + 0.06, WHITE)
     if b.detail:
         for ang in (0.0, 60.0, 120.0):
-            am.wall_bar(bm, side, pos, a, zc, 0.22 * size, 0.06 * size, ang, d + 0.075, d + 0.085, ("snow-shade", "plain"))
+            am.wall_bar(bm, side, pos, a, zc, 0.22 * size, 0.06 * size, ang, d + 0.075, d + 0.085, ("plaster", "plain"))
         am.mark(b, side, pos, a - 0.035 * size, a + 0.035 * size, zc - 0.035 * size, zc + 0.035 * size, d + 0.085,
                 ("hay", "plain"))
 
@@ -348,7 +348,7 @@ def rescue_station(lod):
     name = RESCUE
     b = k.Build(lod)
     b.grid_step = 2.0
-    b.icicle_share = 0.25
+    b.icicle_share = 0.15
     x0, x1 = -5.4, 5.4
     W = x1 - x0
     fy0, fy1, beave = -1.6, 2.6, 4.6        # garage wing
@@ -362,7 +362,7 @@ def rescue_station(lod):
     # block: roughcast plinth, timber walls, windows; its front wall rises above the wing roof
     k.plinth_ring(b, x0, x1, by0, by1, 0.0, 0.6, tag=k.ROUGHCAST, sides=("back", "left", "right"))
     bcy = (by0 + by1) / 2
-    bopen = {"back": [(xx, 1.0, 1.4, 2.5) for xx in (-3.2, 3.2)] + [(xx, 1.0, 4.0, 5.1) for xx in (-3.2, 0.0, 3.2)],
+    bopen = {"back": [(xx, 1.0, 1.4, 2.5) for xx in (-3.2, 3.2)] + [(xx, 1.0, 4.0, 5.1) for xx in (-3.2, 3.2)],
              "left": [(bcy - 1.4, 1.0, 1.4, 2.5)], "right": [(bcy - 1.4, 1.0, 1.4, 2.5)],
              "front": [(xx, 1.0, 4.0 + 0.95, 4.0 + 1.65) for xx in (-3.2, 3.2)]}
     k.storey(b, x0, x1, by0, by1, 0.6, eave, bopen, k.PLANKS, sides=("back", "left", "right"))
@@ -417,7 +417,7 @@ def rescue_station(lod):
     am._ski_rack_front(b, name, -4.9, -2.9, fy0 - 0.7, seed=3)
     am.prop(b, name, "bench", "left", x0, 4.4, d=0.12, length=1.5)
     am.rubbish_bin(b, name, 4.7, fy0 - 0.5)
-    am.finish_snow_lines(b, FOOTPRINT[name], x0, x1, fy0, by1)
+    am.finish_snow_lines(b, FOOTPRINT[name], x0, x1, fy0, by1, min_room=0.7)
     return b
 
 
