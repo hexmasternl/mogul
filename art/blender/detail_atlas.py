@@ -276,7 +276,13 @@ def _needles(rng):
         ya = np.full_like(xa, h * (k + 0.5)) + rng.random(xa.size) - 0.5
         _stamp(tint, alpha, xa, ya, xa + 8, ya, np.full(xa.size, 0.45), w, tip_light=0.0, samples=12)
     tint = np.where(alpha > 0, tint, tint[alpha > 0].mean())   # transparent texels take the mean: mips keep the tone
-    return tint, blur(alpha, 1), None, alpha
+    soft = blur(alpha, 1)
+    gutter = int(round(mb.NEEDLE_INSET * n * 1.5))
+    for k in range(4):                      # transparent rows at every stripe edge (and the wrap at v = 0 / 1)
+        edge = int(round(k * h))
+        alpha[max(0, edge - gutter):min(n, edge + gutter), :] = 0.0
+        soft[max(0, edge - gutter):min(n, edge + gutter), :] = 0.0
+    return tint, soft, None, alpha
 
 
 def _strata(rng, u, v):

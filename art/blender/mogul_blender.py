@@ -160,6 +160,9 @@ DETAIL_SLICES = 16  # every slice holds a kind
 # The stripes of the `needles` cell, as (v0, v1) in tile fractions; a card maps its width into one stripe and its
 # length along u in metres (the nature exception to the planar Detail rule, design D3).
 NEEDLE_STRIPES = {"needles": (0.0, 1.0 / 3.0), "needles_long": (1.0 / 3.0, 2.0 / 3.0), "twigs": (2.0 / 3.0, 1.0)}
+# Share of the cell the cards stay clear of at each stripe edge, matched by the transparent gutter rows the atlas
+# leaves there, so filtering and mips never pull the neighbour stripe into a card (design critic, 7.1).
+NEEDLE_INSET = 0.025
 ALPHA_KINDS = ("needles",)                   # kinds with an alpha cutout (the nature material clips at 0.5)
 # Kinds that only exist in Blender: their faces are shaded `plain` in the game (index 0). `ice` keeps its palette
 # swatch (`snow-shade`), `lit` its lit-* palette swatch; the review materials give them gloss and emission.

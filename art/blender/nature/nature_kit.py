@@ -83,6 +83,7 @@ class Build:
             up = -up
         side = side * math.cos(roll) + up * math.sin(roll)
         v0, v1 = (s * NEEDLE_TILE for s in mb.NEEDLE_STRIPES[stripe])
+        v0, v1 = v0 + mb.NEEDLE_INSET * NEEDLE_TILE, v1 - mb.NEEDLE_INSET * NEEDLE_TILE
         scale = (v1 - v0) / max(width, 1e-3)          # metres of texture per metre of card (keeps the aspect)
         sections, pairs = [], []
         for i in range(segs + 1):
