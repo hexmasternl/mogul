@@ -36,10 +36,10 @@
 
 ## 6. Tests and measurement
 
-- [ ] 6.1 Model tests: every nature model and LOD within its budget, nature uses only the shared nature, rock-detail and impostor materials, impostor 4 triangles per tree
-- [ ] 6.2 Base-map tests: trees and rocks identical with and without the small-cover pass; small cover never on excluded ground; same small cover in two new games
+- [x] 6.1 Model tests: every nature model and LOD within its budget, nature uses only the shared nature, rock-detail and impostor materials, impostor 4 triangles per tree
+- [x] 6.2 Base-map tests: trees and rocks identical with and without the small-cover pass; small cover never on excluded ground; same small cover in two new games
 - [ ] 6.3 Small-cover tests: placement validity and quotes unchanged by small cover; after building a slope, a building, a lift and a flatten over small cover none shows inside them or next to a removed host, also after save and load
-- [ ] 6.4 Snow tests: tree branch tops gain coverage at 5 cm of new snow and return to standing snow on reset; shrubs hidden at 30 cm; logs and rocks collect snow on top
+- [x] 6.4 Snow tests: tree branch tops gain coverage at 5 cm of new snow and return to standing snow on reset; shrubs hidden at 30 cm; logs and rocks collect snow on top
 - [ ] 6.5 Check the clearing highlight still tints trees, rocks and their small cover in the terrain editor, lift and slope previews
 - [ ] 6.6 Run the forest frame-time test day and night, compare with the 1.2 baseline, and apply design Decision 7's levers in order if the 4 ms budget breaks; record the numbers
 
