@@ -34,9 +34,9 @@ static const float4 MogulDetailKinds[MOGUL_DETAIL_SLICES] =
     float4(1.0 / 2.6,  1.0 / 2.6,  0.92, 0.0), // 8  glass
     float4(1.0 / 5.0,  1.0 / 5.0,  0.45, 0.0), // 9  snow
     float4(1.0 / 0.5,  1.0 / 0.5,  0.15, 0.0), // 10 fabric
-    float4(1.0 / 2.0,  1.0 / 2.0,  0.2,  0.0), // 11 reserved
-    float4(1.0 / 2.0,  1.0 / 2.0,  0.2,  0.0), // 12 reserved
-    float4(1.0 / 2.0,  1.0 / 2.0,  0.2,  0.0), // 13 reserved
+    float4(1.0 / 2.0,  1.0 / 2.0,  0.1,  0.0), // 11 concrete
+    float4(1.0 / 0.4,  1.0 / 0.6,  0.45, 0.3), // 12 ladder
+    float4(1.0 / 2.0,  1.0 / 2.0,  0.15, 0.0), // 13 asphalt
     float4(1.0 / 2.0,  1.0 / 2.0,  0.2,  0.0), // 14 reserved
     float4(1.0 / 2.0,  1.0 / 2.0,  0.2,  0.0), // 15 reserved
 };

@@ -121,11 +121,11 @@
     },
     {
       "index": 13,
-      "name": "reserved13",
-      "pattern": "plain",
+      "name": "asphalt",
+      "pattern": "asphalt",
       "tileU": 2.0,
       "tileV": 2.0,
-      "smoothness": 0.2,
+      "smoothness": 0.15,
       "metallic": 0.0
     },
     {

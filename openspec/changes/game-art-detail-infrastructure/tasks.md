@@ -5,7 +5,7 @@
 
 ## 2. Detail kinds
 
-- [ ] 2.1 Add the `asphalt` and `concrete` kinds (D2) to the detail atlas source in reserved cells, re-bake the atlas, normal and smoothness maps, and check that no existing cell moved
+- [x] 2.1 Add the `asphalt` and `concrete` kinds (D2) to the detail atlas source in reserved cells, re-bake the atlas, normal and smoothness maps, and check that no existing cell moved
 - [ ] 2.2 Add the `road-bank-dirt` palette swatch (D3) to the palette source and re-write the palette atlas
 
 ## 3. Blender models

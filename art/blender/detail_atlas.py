@@ -10,7 +10,7 @@ Cell i (the kind with index i, the texture-array slice i) sits at column i % 4, 
 which is the slice order of Unity's 2D-array import of a 4 x 4 sheet. A cell covers one tile of its kind: a whole
 number of pattern periods (`tile` in DETAIL_KINDS, e.g. 12 boards of 16 cm = 1.92 m), its noise is periodic over
 the tile (value noise on a wrapping lattice, Voronoi on a wrapping point grid) and the normal is taken with wrapping
-differences, so each slice tiles without a seam. Cells 13-15 are reserved and hold `plain`.
+differences, so each slice tiles without a seam. Cells 14-15 are reserved and hold `plain`.
 
 Run headless:  blender --background --factory-startup --python art/blender/detail_atlas.py
 """
@@ -31,7 +31,7 @@ REVIEW = os.path.join(mb.REPO, "art", "blender", "review", "detail_atlas_tiled.p
 TINT_PNG, NORMAL_PNG, KINDS_JSON = "DetailAtlas.png", "DetailAtlasNormal.png", "DetailKinds.json"
 SEED = 20261218
 RELIEF = {"planks_h": 0.25, "planks_v": 0.25, "louvre": 0.5, "plaster": 0.18, "shingle": 0.45, "logends": 0.5,
-          "snow": 0.35, "fabric": 0.1, "concrete": 0.15, "ladder": 0.6}
+          "snow": 0.35, "fabric": 0.1, "concrete": 0.15, "ladder": 0.6, "asphalt": 0.1}
 NORMAL_GAIN = 4.0  # slope per unit of height change per pixel, times the kind's relief
 
 
@@ -180,6 +180,12 @@ def pattern(kind, rng):
         joint = (v * joints - np.floor(v * joints)) < 0.02
         tint = (0.94 + (n - 0.5) * 0.2) * np.where(joint, 0.8, 1.0) * np.where(pores, 0.88, 1.0)
         return tint, np.where(joint | pores, 0.0, 0.5 + 0.5 * n), np.where(joint, 1.1, 1.0)
+    if kind == "asphalt":
+        # fine aggregate (scale 40, tint 0.9 +- 0.1) with sparse light chips; slightly rougher on the chips
+        n = value_noise(rng, round(40 * tile_u), round(40 * tile_v), octaves=3)
+        chips = value_noise(rng, round(90 * tile_u), round(90 * tile_v)) > 0.8
+        tint = 0.9 + (n - 0.5) * 0.2 + np.where(chips, 0.12, 0.0)
+        return tint, np.where(chips, 1.0, 0.4 * n), np.where(chips, 1.05, 1.0)
     if kind == "ladder":
         # rails at u 0.25 / 0.75 of the tile (x = +-0.1 m on a mast), rungs between them every 30 cm along v
         rail = (np.abs(u - 0.25) < 0.04) | (np.abs(u - 0.75) < 0.04)

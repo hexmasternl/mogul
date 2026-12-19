@@ -147,8 +147,10 @@ DETAIL_KINDS = (
     # Lifts (game-art-detail-tow-lifts task 1.3)
     ("concrete", 11, 2.0, 2.0, 0.9, 0.0),    # cast concrete: fine pores, formwork joints every 50 cm along v
     ("ladder", 12, 0.4, 0.6, 0.55, 0.3),     # a mast ladder: rails at u 0.1 / 0.3 (x = +-0.1 m), rungs 30 cm apart
+    # Infrastructure (game-art-detail-infrastructure task 2.1, design D2); `concrete` (11) is shared with the lifts
+    ("asphalt", 13, 2.0, 2.0, 0.85, 0.0),    # fine aggregate noise (scale 40), sparse light chips
 )
-DETAIL_SLICES = 16  # slices 13-15 are reserved for later kinds and hold `plain`
+DETAIL_SLICES = 16  # slices 14-15 are reserved for later kinds and hold `plain`
 # Kinds that only exist in Blender: their faces are shaded `plain` in the game (index 0). `ice` keeps its palette
 # swatch (`snow-shade`), `lit` its lit-* palette swatch; the review materials give them gloss and emission.
 EXTRA_KINDS = ("ice", "lit")
@@ -632,6 +634,10 @@ def _pattern(nb, kind, uvw, u, v):
         n = nb.noise(uvw, 14.0, 6.0)
         tint = m("MULTIPLY", m("ADD", 0.94, m("MULTIPLY", m("SUBTRACT", n, 0.5), 0.2)), m("SUBTRACT", 1.0, m("MULTIPLY", joint, 0.2)))
         return tint, m("SUBTRACT", 1.0, joint)
+    if kind == "asphalt":
+        n = nb.noise(uvw, 40.0, 4.0)
+        chips = m("GREATER_THAN", nb.noise(uvw, 90.0, 2.0), 0.7)
+        return m("ADD", m("ADD", 0.9, m("MULTIPLY", m("SUBTRACT", n, 0.5), 0.2)), m("MULTIPLY", chips, 0.12)), n
     if kind == "ladder":
         fu = m("FRACT", m("DIVIDE", u, 0.4))
         rail = m("MAXIMUM", m("LESS_THAN", m("ABSOLUTE", m("SUBTRACT", fu, 0.25)), 0.04),
