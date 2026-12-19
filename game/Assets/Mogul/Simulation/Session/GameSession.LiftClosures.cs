@@ -68,6 +68,15 @@ namespace Mogul.Simulation.Session
                 return false;
             }
 
+            // The next gate step treats it as any able lift (design §4): a stopped one starts inside the hours (also one
+            // that stopped for a fault while closed), a still-running one keeps running and boards again; outside the
+            // hours the gate stops or empties it as usual. Its queue opens with the closure gone.
+            var lift = Maintenance.ConditionOf(liftId)?.Lift;
+            if (lift != null && !lift.IsDriveOn)
+            {
+                _stoppedForHours.Add(liftId);
+            }
+
             LiftClosureChanged?.Invoke(liftId);
             return true;
         }

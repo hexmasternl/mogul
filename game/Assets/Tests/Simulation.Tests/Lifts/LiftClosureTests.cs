@@ -234,5 +234,100 @@ namespace Mogul.Tests.Lifts
             session.Step();
             Assert.IsFalse(drive.IsDriveOn, "it stops once nobody is on any leg");
         }
+
+        // --- 1.4 Opening a lift, visitors avoid closed lifts ---------------------------------------------------------
+
+        [Test]
+        public void ReopenDuringTheDay_StartsSmoothly_AndItsQueueOpens()
+        {
+            var session = TBarAt(11.0, out var lift);
+            Assert.IsTrue(session.CloseLift(lift.Id));
+            LiftHoursOperationTests.RunUntil(session, At(Day, 11.1));
+            var drive = session.Maintenance.ConditionOf(lift.Id).Lift;
+            Assert.IsFalse(drive.IsCableMoving, "standing still");
+
+            Assert.IsTrue(session.OpenLift(lift.Id));
+            Assert.IsFalse(session.IsClosedByPlayer(lift.Id));
+            Assert.IsFalse(session.Visitors.IsLiftClosed(lift.Id), "its queue opens");
+            session.Step();
+            Assert.IsTrue(drive.IsDriveOn, "it starts");
+            Assert.AreEqual(LiftOperatingState.Open, session.OperatingStateOf(lift.Id));
+        }
+
+        [Test]
+        public void ReopenWhileWindingDown_KeepsRunning_AndBoardingResumes()
+        {
+            var session = BusyTBar(out var tow, riders: 6);
+            Assert.IsTrue(session.CloseLift(tow.Id));
+            session.Step();
+            Assert.Greater(session.RidersOn(tow.Id), 0, "still winding down");
+
+            Assert.IsTrue(session.OpenLift(tow.Id));
+            var drive = session.Maintenance.ConditionOf(tow.Id).Lift;
+            var boarded = false;
+            var riders = session.RidersOn(tow.Id);
+            for (var i = 0; i < 3000 && !boarded; i++)
+            {
+                session.Step();
+                Assert.IsTrue(drive.IsDriveOn, "it never stops");
+                boarded = session.RidersOn(tow.Id) > riders;
+                riders = session.RidersOn(tow.Id);
+            }
+
+            Assert.IsTrue(boarded, "boarding resumes");
+        }
+
+        [Test]
+        public void ReopenAtNight_StaysStoppedUntil0830()
+        {
+            var session = TBarAt(20.0, out var lift);
+            LiftHoursOperationTests.RunUntil(session, At(Day, 20.5));
+            Assert.IsTrue(session.CloseLift(lift.Id));
+            LiftHoursOperationTests.RunUntil(session, At(Day, 21.0));
+            Assert.IsTrue(session.OpenLift(lift.Id));
+            var drive = session.Maintenance.ConditionOf(lift.Id).Lift;
+
+            LiftHoursOperationTests.RunUntil(session, At(Day + 1, 8.49));
+            Assert.IsFalse(drive.IsDriveOn, "stopped through the night");
+            Assert.AreEqual(LiftOperatingState.ClosedForHours, session.OperatingStateOf(lift.Id));
+            LiftHoursOperationTests.RunUntil(session, At(Day + 1, 8.5) + 30);
+            Assert.IsTrue(drive.IsDriveOn, "it opens at 08:30");
+        }
+
+        [Test]
+        public void Visitors_AvoidAClosedLift_AndUseItAgainOnceOpened()
+        {
+            var session = BusyTBar(out var tow);
+            Assert.IsTrue(session.CloseLift(tow.Id));
+            var riders = session.RidersOn(tow.Id);
+            for (var i = 0; i < 1200; i++)
+            {
+                session.Step();
+                Assert.AreEqual(0, Queued(session, tow.Id), "nobody joins a closed lift's queue");
+                Assert.LessOrEqual(session.RidersOn(tow.Id), riders, "nobody boards it");
+                riders = session.RidersOn(tow.Id);
+            }
+
+            // Dropped at its base, visitors choose it again from their next decision once it is open.
+            Assert.IsTrue(session.OpenLift(tow.Id));
+            var world = session.VisitorWorld;
+            var group = session.Visitors.Spawn(world, VisitorKind.DayVisitor, world.ParkingLots[0], 4, 1, session.Calendar.GameSeconds);
+            foreach (var id in group.Members)
+            {
+                var v = session.Visitors.Registry.Find(id);
+                v.Skill = VisitorSkill.Intermediate;
+                v.PassUntilDay = VisitorSystem.DayOf(session.Calendar.GameSeconds);
+                session.Visitors.DropAt(world, id, world.Network.LiftBase(tow.Id), session.Calendar.GameSeconds);
+            }
+
+            var used = false;
+            for (var i = 0; i < 3000 && !used; i++)
+            {
+                session.Step();
+                used = Queued(session, tow.Id) > 0 || session.RidersOn(tow.Id) > 0;
+            }
+
+            Assert.IsTrue(used, "the opened lift is used again");
+        }
     }
 }
