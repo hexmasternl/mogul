@@ -179,6 +179,8 @@ Visitor cars (game-play-main-road-cars) get one of these colours at random when 
 | `car-yellow` | `#d9a92f` | `#d9a92f` | Car paint. |
 | `car-orange` | `#cf6526` | `#cf6526` | Car paint. |
 
+Shuttle bus paint: `brand`. The shuttle bus body is painted `brand` alpine blue through the same per-draw paint tint as the cars (game-art-detail-cars-buses), with a white band on `snow` below the windows and a `concrete` roof with a `brand` centre stripe, so it reads as the resort's bus and never as snow from above.
+
 ## Layout and touch
 
 - Panels are anchored to screen edges with a `space-6` inset, `radius-md` corners, `shadow-panel` and `space-4` padding, and they can collapse.

@@ -29,11 +29,11 @@
 ## 5. Unity
 
 - [x] 5.1 Change `CarMeshes` to return the imported meshes per model and LOD (keeping `SizeOf`), and remove the box-building code
-- [ ] 5.2 Change `InfrastructurePresenter` to draw cars per model, colour and LOD with the shared detail material and the palette colour as `_PaintTint` per draw, choosing each car's LOD by camera distance (80 m and 250 m, 5 m hysteresis)
-- [ ] 5.3 Split each list's light submesh into lit and unlit draws: lit for cars driving in, out or through, unlit for parked cars
-- [ ] 5.4 Draw roof boxes and ski racks on cars from `hash(car.Id) mod 10` (0–4 none, 5–7 box, 8–9 rack; Vans box or none) at LOD0 and LOD1
-- [ ] 5.5 Draw buses with the bus model at their LOD with `brand` as paint, standing on the road (drop the 1.6 m box offset), lights lit during service hours and unlit while waiting; keep bus picking working as before
-- [ ] 5.6 Remove the orange bus material; add a "Shuttle bus paint: `brand`" note to the Car palette section of `design-system/mogul-design.md`
+- [x] 5.2 Change `InfrastructurePresenter` to draw cars per model, colour and LOD with the shared detail material and the palette colour as `_PaintTint` per draw, choosing each car's LOD by camera distance (80 m and 250 m, 5 m hysteresis)
+- [x] 5.3 Split each list's light submesh into lit and unlit draws: lit for cars driving in, out or through, unlit for parked cars
+- [x] 5.4 Draw roof boxes and ski racks on cars from `hash(car.Id) mod 10` (0–4 none, 5–7 box, 8–9 rack; Vans box or none) at LOD0 and LOD1
+- [x] 5.5 Draw buses with the bus model at their LOD with `brand` as paint, standing on the road (drop the 1.6 m box offset), lights lit during service hours and unlit while waiting; keep bus picking working as before
+- [x] 5.6 Remove the orange bus material; add a "Shuttle bus paint: `brand`" note to the Car palette section of `design-system/mogul-design.md`
 
 ## 6. Tests and measurement
 

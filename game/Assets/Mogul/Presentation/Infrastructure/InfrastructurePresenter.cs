@@ -11,8 +11,8 @@ namespace Mogul.Presentation.Infrastructure
     /// <summary>
     /// Roads, cars, bus stops and buses (game-play-parking-roads-shuttle tasks 3.2 and 6.5, game-play-main-road-cars 4.1,
     /// 4.2): roads as 6 m dark surfaces with snow banks and edge posts
-    /// over the ground, cars and buses as instanced low-poly boxes in the design system's palette, stops as a
-    /// shelter. Placeholder shapes built from code; no art yet.
+    /// over the ground, cars and buses as the instanced detailed models of CarMeshSet (game-art-detail-cars-buses), stops as
+    /// the shelter models of InfrastructureMeshSet.
     /// </summary>
     public sealed class InfrastructurePresenter : MonoBehaviour
     {
@@ -21,17 +21,10 @@ namespace Mogul.Presentation.Infrastructure
 
         private static Material _roadMaterial;
         private static Material _bankMaterial;
-        private static Material _busMaterial;
-        private static Material[] _carMaterials;
-        private static Material _carTrimMaterial;
 
         private GameSession _session;
         private Mesh _roadMesh;
-        private Mesh _box;
         private bool _roadsDirty = true;
-        /// <summary>Instance lists per (model, colour): index model * palette size + colour.</summary>
-        private readonly List<Matrix4x4>[] _carMatrices = NewLists(3 * InfrastructureTuning.CarPaletteSize);
-        private readonly List<Matrix4x4> _busMatrices = new List<Matrix4x4>();
         private readonly List<Matrix4x4> _postMatrices = new List<Matrix4x4>();
 
         /// <summary>Cars drawn in the last frame (for tests).</summary>
@@ -53,6 +46,9 @@ namespace Mogul.Presentation.Infrastructure
 
         /// <summary>Buses drawn in the last frame (for tests).</summary>
         public int BusesDrawn { get; private set; }
+
+        /// <summary>The vehicle-light level to use instead of the night-light signal (tests and previews), or null.</summary>
+        public float? LightLevelOverride { get; set; }
 
         /// <summary>The camera the vehicle LODs are chosen for; <c>Camera.main</c> when not set.</summary>
         public Camera LodCamera { get; set; }
@@ -358,65 +354,195 @@ namespace Mogul.Presentation.Infrastructure
             }
         }
 
+        /// <summary>Paint per car colour (and one for the bus), each a property block with its <c>_PaintTint</c>.</summary>
+        private MaterialPropertyBlock[] _paint;
+        private MaterialPropertyBlock _busPaint;
+        private MaterialPropertyBlock _lampsLit;
+        private readonly Dictionary<long, int> _lods = new Dictionary<long, int>();
+        private readonly HashSet<long> _seen = new HashSet<long>();
+
+        /// <summary>Car body lists per (model, level, colour): index (model * Levels + lod) * palette + colour.</summary>
+        private readonly List<Matrix4x4>[] _carBodies = NewLists(3 * CarMeshes.Levels * InfrastructureTuning.CarPaletteSize);
+        /// <summary>Car lamp lists per (model, level), lit and unlit: index model * Levels + lod.</summary>
+        private readonly List<Matrix4x4>[] _carLampsLit = NewLists(3 * CarMeshes.Levels);
+        private readonly List<Matrix4x4>[] _carLampsUnlit = NewLists(3 * CarMeshes.Levels);
+        /// <summary>Roof loads per (load, level): index (load - 1) * 2 + lod.</summary>
+        private readonly List<Matrix4x4>[] _roofLoads = NewLists(4);
+        private readonly List<Matrix4x4>[] _busBodies = NewLists(CarMeshes.Levels);
+        private readonly List<Matrix4x4>[] _busLampsLit = NewLists(CarMeshes.Levels);
+        private readonly List<Matrix4x4>[] _busLampsUnlit = NewLists(CarMeshes.Levels);
+
+        /// <summary>The level each car and bus was drawn at in the last frame, by car id (buses: negative keys; for tests).</summary>
+        public IReadOnlyDictionary<long, int> Lods => _lods;
+
+        /// <summary>The roof loads drawn in the last frame, by car id (for tests).</summary>
+        public Dictionary<int, RoofLoad> RoofLoadsShown { get; } = new Dictionary<int, RoofLoad>();
+
+        /// <summary>Materials the cars and buses were drawn with in the last frame (for tests).</summary>
+        public HashSet<Material> VehicleMaterials { get; } = new HashSet<Material>();
+
+        /// <summary>The key of a bus in <see cref="Lods"/>: negative, from its line and its place in the line.</summary>
+        public static long BusKey(int lineId, int index) => -1L - (lineId * 64L + index);
+
+        /// <summary>Whether a car's lights are on (design D6): while it drives in, out, through or turns away, never parked.</summary>
+        public static bool IsCarLit(CarState state) => state != CarState.Parked;
+
+        private int LodOf(long key, Vector3 at, Vector3 eye, bool hasCamera)
+        {
+            _seen.Add(key);
+            if (!hasCamera)
+            {
+                return _lods[key] = 0;
+            }
+
+            var lod = CarMeshes.LodFor(Vector3.Distance(at, eye), _lods.TryGetValue(key, out var was) ? was : -1);
+            _lods[key] = lod;
+            return lod;
+        }
+
+        /// <summary>
+        /// Cars and buses (game-art-detail-cars-buses 5.2-5.5): the imported models of <see cref="CarMeshSet"/> on the
+        /// one shared detail material, instanced per model, colour and level (by camera distance, with hysteresis);
+        /// the car's palette colour or the bus's <c>brand</c> goes in as <c>_PaintTint</c> per draw. Light lenses are
+        /// drawn per model and level in a lit draw (driving cars, buses in service hours, while the night-light signal
+        /// is on) and an unlit one. Roof loads ride on the car's matrix at its roof height. No real-time lights.
+        /// </summary>
         private void DrawVehicles()
         {
-            _box ??= Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            if (_carMaterials == null)
-            {
-                _carMaterials = new Material[InfrastructureTuning.CarPaletteSize];
-                for (var i = 0; i < _carMaterials.Length; i++)
-                {
-                    _carMaterials[i] = Lit("Car " + i, SceneColours.Car(i), true);
-                }
-
-                _carTrimMaterial = Lit("Car trim", new Color(0.09f, 0.10f, 0.12f), true);
-            }
-
-            foreach (var list in _carMatrices)
-            {
-                list.Clear();
-            }
-
+            foreach (var list in _carBodies) list.Clear();
+            foreach (var list in _carLampsLit) list.Clear();
+            foreach (var list in _carLampsUnlit) list.Clear();
+            foreach (var list in _roofLoads) list.Clear();
+            foreach (var list in _busBodies) list.Clear();
+            foreach (var list in _busLampsLit) list.Clear();
+            foreach (var list in _busLampsUnlit) list.Clear();
             CarsDrawn = 0;
+            LitCarsDrawn = 0;
+            LitBusesDrawn = 0;
             TrianglesDrawn = 0;
             ModelsDrawn.Clear();
+            RoofLoadsShown.Clear();
+            VehicleMaterials.Clear();
+            _seen.Clear();
+
+            var cam = LodCamera != null ? LodCamera : Camera.main;
+            var eye = cam != null ? cam.transform.position : Vector3.zero;
+            var level = LightLevelOverride ?? Lighting.NightLightPresenter.CurrentVehicleLightLevel;
+            var palette = InfrastructureTuning.CarPaletteSize;
             foreach (var car in _session.Cars.Cars)
             {
                 var heading = car.Heading;
                 var rotation = Quaternion.LookRotation(new Vector3(heading.x, 0f, heading.y));
                 var at = CarPosition(car);
+                var matrix = Matrix4x4.TRS(at, rotation, Vector3.one);
                 var model = (int)car.Model;
-                var colour = math.clamp(car.Colour, 0, InfrastructureTuning.CarPaletteSize - 1);
-                _carMatrices[model * InfrastructureTuning.CarPaletteSize + colour].Add(Matrix4x4.TRS(at, rotation, Vector3.one));
+                var colour = math.clamp(car.Colour, 0, palette - 1);
+                var lod = LodOf(car.GroupId, at, eye, cam != null);
+                _carBodies[(model * CarMeshes.Levels + lod) * palette + colour].Add(matrix);
+                var lit = level > 0f && IsCarLit(car.State);
+                (lit ? _carLampsLit : _carLampsUnlit)[model * CarMeshes.Levels + lod].Add(matrix);
+                LitCarsDrawn += lit ? 1 : 0;
+                var load = CarMeshes.RoofLoadOf(car.GroupId, car.Model);
+                RoofLoadsShown[car.GroupId] = load;
+                if (load != RoofLoad.None && lod < 2)
+                {
+                    _roofLoads[((int)load - 1) * 2 + lod].Add(matrix * Matrix4x4.Translate(new Vector3(0f, CarMeshes.RoofHeightOf(car.Model), 0f)));
+                }
+
                 ModelsDrawn.Add(car.Model);
                 CarsDrawn++;
             }
 
-            for (var i = 0; i < _carMatrices.Length; i++)
+            CollectShuttle(eye, cam != null, level);
+            ForgetUnseen();
+            DrawStops();
+
+            var set = CarMeshSet.Load();
+            if (set == null || !set.IsComplete)
             {
-                if (_carMatrices[i].Count == 0)
+                return;
+            }
+
+            if (_paint == null)
+            {
+                _paint = new MaterialPropertyBlock[palette];
+                for (var i = 0; i < palette; i++)
                 {
-                    continue;
+                    _paint[i] = new MaterialPropertyBlock();
+                    _paint[i].SetColor(PaintTintId, SceneColours.Car(i));
                 }
 
-                var mesh = CarMeshes.Of((CarModel)(i / InfrastructureTuning.CarPaletteSize));
-                Graphics.RenderMeshInstanced(new RenderParams(_carMaterials[i % InfrastructureTuning.CarPaletteSize]), mesh, 0, _carMatrices[i]);
-                Graphics.RenderMeshInstanced(new RenderParams(_carTrimMaterial), mesh, 1, _carMatrices[i]);
-                TrianglesDrawn += (TrianglesOf(mesh, 0) + TrianglesOf(mesh, 1)) * _carMatrices[i].Count;
+                _busPaint = new MaterialPropertyBlock();
+                _busPaint.SetColor(PaintTintId, BusPaint);
+                _lampsLit = new MaterialPropertyBlock();
             }
 
-            _busMatrices.Clear();
-            CollectShuttle(_busMatrices);
-            BusesDrawn = _busMatrices.Count;
-            DrawStops();
-            if (_busMatrices.Count > 0)
+            _lampsLit.SetFloat(LampLitId, level);
+            for (var model = 0; model < 3; model++)
             {
-                TrianglesDrawn += TrianglesOf(_box, 0) * _busMatrices.Count;
-                Graphics.RenderMeshInstanced(new RenderParams(_busMaterial ??= Lit("Shuttle bus", new Color(0.95f, 0.55f, 0.10f), true)), _box, 0, _busMatrices);
+                var meshes = set.Car((CarModel)model);
+                for (var lod = 0; lod < CarMeshes.Levels; lod++)
+                {
+                    for (var colour = 0; colour < palette; colour++)
+                    {
+                        Draw(set.Detail, _paint[colour], meshes.Of(lod), _carBodies[(model * CarMeshes.Levels + lod) * palette + colour]);
+                    }
+
+                    Draw(set.Detail, _lampsLit, meshes.LampsOf(lod), _carLampsLit[model * CarMeshes.Levels + lod]);
+                    Draw(set.Detail, null, meshes.LampsOf(lod), _carLampsUnlit[model * CarMeshes.Levels + lod]);
+                }
             }
 
+            for (var i = 0; i < _roofLoads.Length; i++)
+            {
+                Draw(set.Detail, null, set.Load((RoofLoad)(i / 2 + 1)).Of(i % 2), _roofLoads[i]);
+            }
+
+            for (var lod = 0; lod < CarMeshes.Levels; lod++)
+            {
+                Draw(set.Detail, _busPaint, set.Bus.Of(lod), _busBodies[lod]);
+                Draw(set.Detail, _lampsLit, set.Bus.LampsOf(lod), _busLampsLit[lod]);
+                Draw(set.Detail, null, set.Bus.LampsOf(lod), _busLampsUnlit[lod]);
+            }
         }
 
+        private void Draw(Material material, MaterialPropertyBlock block, Mesh mesh, List<Matrix4x4> matrices)
+        {
+            if (mesh == null || matrices.Count == 0)
+            {
+                return;
+            }
+
+            var rp = new RenderParams(material) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, matProps = block };
+            Graphics.RenderMeshInstanced(rp, mesh, 0, matrices);
+            VehicleMaterials.Add(material);
+            TrianglesDrawn += TrianglesOf(mesh, 0) * matrices.Count;
+        }
+
+        private readonly List<long> _forget = new List<long>();
+
+        private void ForgetUnseen()
+        {
+            _forget.Clear();
+            foreach (var key in _lods.Keys)
+            {
+                if (!_seen.Contains(key))
+                {
+                    _forget.Add(key);
+                }
+            }
+
+            foreach (var key in _forget)
+            {
+                _lods.Remove(key);
+            }
+        }
+
+        private static readonly int PaintTintId = Shader.PropertyToID("_PaintTint");
+        private static readonly int LampLitId = Shader.PropertyToID("_LampLit");
+
+        /// <summary>The shuttle bus paint: the design system's <c>brand</c> alpine blue (#1f5fa8).</summary>
+        public static readonly Color BusPaint = new Color(0x1f / 255f, 0x5f / 255f, 0xa8 / 255f);
         /// <summary>The shelter design of a stop (design D6: <c>hash(stop.Id) &amp; 1</c>; 0 timber, 1 glass), stable over loads.</summary>
         public static int StopDesign(int stopId) => (int)(math.hash(new int2(stopId, 0x5709)) & 1u);
 
@@ -577,24 +703,34 @@ namespace Mogul.Presentation.Infrastructure
         }
 
         /// <summary>
-        /// Bus shapes (task 6.5; stops: <see cref="DrawStops"/>): a
-        /// bus is a 2.5 × 3 × 12 m orange box along the loop, facing its way.
+        /// Buses (game-art-detail-cars-buses 5.5, design D8): the bus model standing on the road along its loop, facing
+        /// its way, at the level for its distance; lit in service hours while the night-light signal is on (also at a
+        /// stop), unlit while waiting at the first stop outside service.
         /// </summary>
-        private void CollectShuttle(List<Matrix4x4> buses)
+        private void CollectShuttle(Vector3 eye, bool hasCamera, float level)
         {
             var shuttle = _session.Shuttle;
+            var inService = ShuttleSystem.InService((long)_session.Calendar.GameSeconds);
+            BusesDrawn = 0;
             foreach (var line in shuttle.Lines)
             {
-                foreach (var bus in line.Buses)
+                for (var i = 0; i < line.Buses.Count; i++)
                 {
+                    var bus = line.Buses[i];
                     var at = line.PointAt(bus.Along);
                     var ahead = line.PointAt(bus.Along + 2f) - at;
                     var rotation = math.lengthsq(ahead) > 1e-6f ? Quaternion.LookRotation(new Vector3(ahead.x, 0f, ahead.y)) : Quaternion.identity;
-                    buses.Add(Matrix4x4.TRS(Ground(at, 1.6f), rotation, new Vector3(2.5f, 3f, 12f)));
+                    var position = Ground(at, RoadLift);
+                    var matrix = Matrix4x4.TRS(position, rotation, Vector3.one);
+                    var lod = LodOf(BusKey(line.Id, i), position, eye, hasCamera);
+                    _busBodies[lod].Add(matrix);
+                    var lit = level > 0f && inService;
+                    (lit ? _busLampsLit : _busLampsUnlit)[lod].Add(matrix);
+                    LitBusesDrawn += lit ? 1 : 0;
+                    BusesDrawn++;
                 }
             }
         }
-
 
         /// <summary>Stop shapes drawn in the last frame (two per stop: the stop model and its line plate).</summary>
         public int StopShapesDrawn { get; private set; }
