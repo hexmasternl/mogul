@@ -100,5 +100,43 @@ namespace Mogul.Tests
             Assert.That(again.NightLights, Is.EqualTo(expected));
             Assert.That(again.GetComponentsInChildren<MeshRenderer>(true).All(r => r.GetShaderUserValue() == expected));
         }
+        /// <summary>
+        /// Retail stays dark at night (game-art-detail-retail 5.2, building-night-lights): a Slope-side rental built at
+        /// 21:00 has no night-light class on any renderer, so its glass, display, signs and lantern never light.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RetailAt2100_HasNoNightLightClass()
+        {
+            yield return NewGame();
+            var daylight = Object.FindAnyObjectByType<DaylightPresenter>();
+            daylight.PinnedGameSeconds = NightLightPresenterTests.At(2026, 12, 21, 21, 0);
+            var design = Mogul.Simulation.Services.Retail.RetailCatalogue.Get(Mogul.Simulation.Services.Retail.RetailCatalogue.SlopeSideRentalId);
+            Unity.Mathematics.float2? spot = null;
+            for (var z = 150f; z < Mogul.Simulation.Terrain.MapAltitude.MapSize - 150f && spot == null; z += 23f)
+            {
+                for (var x = 150f; x < Mogul.Simulation.Terrain.MapAltitude.MapSize - 150f && spot == null; x += 23f)
+                {
+                    var p = new Unity.Mathematics.float2(x, z);
+                    if (Session.CheckRetail(design, p, 0f).IsValid)
+                    {
+                        spot = p;
+                    }
+                }
+            }
+
+            Assert.That(spot, Is.Not.Null, "a Slope-side rental spot");
+            Session.BalanceTaler = 10_000_000;
+            var built = new Mogul.Simulation.Services.Retail.BuildRetailCommand(design.Id, spot.Value, 0f).Execute(Session);
+            Assert.That(built.Built, Is.True);
+            yield return null;
+            yield return null;
+
+            var view = Object.FindAnyObjectByType<Mogul.Presentation.Buildings.Services.RetailPresenter>().ViewOf(built.Building.Id);
+            Assert.That(view, Is.Not.Null);
+            Assert.That(view.Model, Is.Not.Null, "the detailed model, not the placeholder");
+            var renderers = view.GetComponentsInChildren<MeshRenderer>(true);
+            Assert.That(renderers, Is.Not.Empty);
+            Assert.That(renderers.Where(r => r.GetShaderUserValue() != 0u).Select(r => r.name), Is.Empty, "every retail renderer has class None at 21:00");
+        }
     }
 }
