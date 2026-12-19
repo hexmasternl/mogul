@@ -22,9 +22,9 @@
 
 ## 4. Rocks
 
-- [ ] 4.1 Rebuild the 4 boulders and 2 outcrops in `art/blender/rocks.py` with the same layouts and seeds, more cleavage cuts at LOD0 and 3–6 cm bevels on fracture edges
-- [ ] 4.2 Tag faces with `strata` along each rock's bedding plane, `lichen` patches on 10–25 % of side faces, keep the dark-rock patches; finish and bake AO with ground weathering
-- [ ] 4.3 Set budgets to 800 / 240 (boulder) and 2,500 / 750 (outcrop), trim to fit, export over the existing FBX files
+- [x] 4.1 Rebuild the 4 boulders and 2 outcrops in `art/blender/rocks.py` with the same layouts and seeds, more cleavage cuts at LOD0 and 3–6 cm bevels on fracture edges
+- [x] 4.2 Tag faces with `strata` along each rock's bedding plane, `lichen` patches on 10–25 % of side faces, keep the dark-rock patches; finish and bake AO with ground weathering
+- [x] 4.3 Set budgets to 800 / 240 (boulder) and 2,500 / 750 (outcrop), trim to fit, export over the existing FBX files
 
 ## 5. Small cover
 

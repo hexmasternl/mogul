@@ -956,6 +956,9 @@ BUDGETS = {
     "edge-post": _b(80, lod1=24), "lamp-post": _b(500, lod1=120), "pay-machine": _b(400, lod1=100),
     "entrance-sign": _b(300, lod1=80), "bus-stop": _b(3500, lod1=900),
     "tree-spruce": _b(2500), "tree-pine": _b(2500), "tree-larch": _b(2000),
+    # Rocks and small cover (game-art-detail-nature design D4, D5)
+    "rock-boulder": _b(800), "rock-outcrop": _b(2500),
+    "shrub": _b(300), "log": _b(400),
 }
 
 

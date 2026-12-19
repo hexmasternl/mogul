@@ -100,25 +100,16 @@ namespace Mogul.Tests.Content
             }
 
             var boulder = rock.StartsWith("Boulder");
-            Assert.LessOrEqual(Triangles(lods[0]), boulder ? 400 : 1500, "LOD0 triangles");
-            Assert.LessOrEqual(Triangles(lods[1]), boulder ? 120 : 400, "LOD1 triangles");
+            Assert.LessOrEqual(Triangles(lods[0]), boulder ? 800 : 2500, "LOD0 triangles (game-art-detail-nature D4)");
+            Assert.LessOrEqual(Triangles(lods[1]), boulder ? 240 : 750, "LOD1 triangles");
             Assert.Less(Triangles(lods[1]), Triangles(lods[0]), "LOD1 is simpler than LOD0");
 
-            // One SnowLit material per palette swatch (game-snow-cover-steep-ground task 2.1).
-            var rockMaterials = new System.Collections.Generic.HashSet<Material>();
-            foreach (var (_, name, _) in ModelImport.RockSwatches)
-            {
-                rockMaterials.Add(AssetDatabase.LoadAssetAtPath<Material>(ModelImport.RockMaterialPath(name)));
-            }
-
+            // One rock detail material (no standing snow) on one submesh per LOD (game-art-detail-nature task 2.3).
+            var rockMaterial = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.RockDetailMaterialPath);
             for (var i = 0; i < lods.Length; i++)
             {
-                var materials = lods[i].renderers[0].sharedMaterials;
-                Assert.That(materials.Length, Is.EqualTo(lods[i].renderers[0].GetComponent<MeshFilter>().sharedMesh.subMeshCount), $"LOD{i} one material per submesh");
-                foreach (var material in materials)
-                {
-                    Assert.That(rockMaterials.Contains(material), Is.True, $"LOD{i} uses a rock snow material, not {material?.name}");
-                }
+                Assert.AreEqual(1, lods[i].renderers[0].GetComponent<MeshFilter>().sharedMesh.subMeshCount, $"LOD{i} one submesh");
+                Assert.AreSame(rockMaterial, lods[i].renderers[0].sharedMaterial, $"LOD{i} uses MogulRockDetail");
             }
 
             // Real size, sunk into the ground so it sits on slopes (outcrops up to 38°) without a gap.
