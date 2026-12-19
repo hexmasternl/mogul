@@ -17,6 +17,10 @@ namespace Mogul.Presentation.Lighting
         public const int HotelFamily = 3;
         public const int VenueFamily = 4;
 
+        /// <summary>Parking-lot lamps and bus-stop shelter lights (game-art-detail-infrastructure design D9).</summary>
+        public const int ParkingLotFamily = 5;
+        public const int BusStopFamily = 6;
+
         /// <summary>The packed user value of a built building.</summary>
         public static uint ValueOf(NightLightClass lightClass, int family, long stableId) =>
             NightLightRules.Pack(lightClass, NightLightRules.BuildingSeed(family, stableId));

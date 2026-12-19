@@ -9,6 +9,7 @@ Shader "Mogul/PaletteDetail"
     {
         [MainTexture] _BaseMap ("Palette", 2D) = "white" {}
         [MainColor] _BaseColor ("Colour", Color) = (1, 1, 1, 1)
+        [HideInInspector] _MogulUserValue ("Night user value (instanced draws)", Integer) = 0
         [NoScaleOffset] _DetailMap ("Detail (tint R, smoothness G)", 2DArray) = "" {}
         [NoScaleOffset] _DetailNormalMap ("Detail normal", 2DArray) = "" {}
     }
@@ -23,7 +24,15 @@ Shader "Mogul/PaletteDetail"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
+            int _MogulUserValue;      // night-light user value for instanced draws (0: the renderer's own)
         CBUFFER_END
+
+        // Instanced draws have no renderer user value; their presenters pass the packed night class and seed in
+        // _MogulUserValue through the batch's property block (game-art-detail-infrastructure design D9).
+        uint MogulUserValue()
+        {
+            return _MogulUserValue != 0 ? asuint(_MogulUserValue) : unity_RendererUserValue;
+        }
 
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
@@ -53,7 +62,7 @@ Shader "Mogul/PaletteDetail"
             UNITY_TRANSFER_INSTANCE_ID(input, output);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
             output.positionCS = MogulNightPoolCollapse(TransformObjectToHClip(input.positionOS.xyz), input.night,
-                unity_RendererUserValue, TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
+                MogulUserValue(), TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
             output.normalWS = TransformObjectToWorldNormal(input.normalOS);
             return output;
         }
@@ -126,7 +135,7 @@ Shader "Mogul/PaletteDetail"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = MogulNightPoolCollapse(TransformWorldToHClip(output.positionWS), input.night,
-                    unity_RendererUserValue, TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
+                    MogulUserValue(), TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 float3 uAxis, vAxis;
                 MogulDetailAxes(input.normalOS, uAxis, vAxis);
@@ -153,7 +162,7 @@ Shader "Mogul/PaletteDetail"
                 float3 palette = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.xy).rgb * _BaseColor.rgb;
                 MogulDetailSurface s = MogulDetailSurfaceAt(palette, input.uv.zw, input.fogAo.y, input.seedKind.y,
                     input.normalWS, input.tangentWS, input.bitangentWS);
-                float3 emission = MogulNightPartEmission(unity_RendererUserValue, input.seedKind.xz, input.pane, s.albedo,
+                float3 emission = MogulNightPartEmission(MogulUserValue(), input.seedKind.xz, input.pane, s.albedo,
                     input.positionWS, true);
                 return MogulLitSurface(s.albedo, s.metallic, s.smoothness, emission, input.positionWS, input.positionCS,
                     s.normalWS, input.fogAo.x);
@@ -199,7 +208,7 @@ Shader "Mogul/PaletteDetail"
                 float3 lightDirectionWS = _LightDirection;
             #endif
                 output.positionCS = MogulNightPoolCollapse(ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS,
-                    lightDirectionWS))), input.night, unity_RendererUserValue, TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
+                    lightDirectionWS))), input.night, MogulUserValue(), TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
                 output.normalWS = normalWS;
                 return output;
             }

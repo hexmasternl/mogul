@@ -27,8 +27,8 @@
 
 ## 5. Unity: parking lots and bus stops
 
-- [ ] 5.1 Lot surface on the snow-collecting detail variant with the packed-snow cap and the lane mask, `concrete` kerb with contact strip, bay lines over snow (D5)
-- [ ] 5.2 Lamp posts (count and placement rule), pay machine and entrance sign drawn instanced, never in a bay or on the entry road, never catching input (D5)
+- [x] 5.1 Lot surface on the snow-collecting detail variant with the packed-snow cap and the lane mask, `concrete` kerb with contact strip, bay lines over snow (D5)
+- [x] 5.2 Lamp posts (count and placement rule), pay machine and entrance sign drawn instanced, never in a bay or on the entry road, never catching input (D5)
 - [ ] 5.3 Bus stops from the mesh set: platform, design from `hash(stop.Id)`, shelter on the far side from the road, line sign with up to three line ids, timetable board; keep `StopShapesDrawn` meaningful (D6)
 
 ## 6. Unity: slope markers and direction signs

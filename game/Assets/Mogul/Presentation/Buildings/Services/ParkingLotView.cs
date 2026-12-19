@@ -33,9 +33,6 @@ namespace Mogul.Presentation.Buildings.Services
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private static Material _surfaceMaterial;
-        private static Material _kerbMaterial;
-        private static Material _lineMaterial;
-        private static Material _signMaterial;
         private static Material _roadMaterial;
 
         private Mesh _surface;
@@ -44,7 +41,6 @@ namespace Mogul.Presentation.Buildings.Services
         private Mesh _ramp;
         private Mesh _road;
         private Renderer _roadRenderer;
-        private Transform _sign;
         private MaterialPropertyBlock _roadTint;
 
         public int LotId { get; set; } = -1;
@@ -95,17 +91,16 @@ namespace Mogul.Presentation.Buildings.Services
             _lines = new Mesh { name = "Parking lot bays", indexFormat = IndexFormat.UInt32 };
             _ramp = new Mesh { name = "Parking lot ramp" };
             _road = new Mesh { name = "Parking lot entry road" };
-            var surface = Part("Surface", _surface, SurfaceMaterial());
-            var kerb = Part("Kerb", _kerb, KerbMaterial());
-            var lines = Part("Bays", _lines, LineMaterial());
-            var ramp = Part("Ramp", _ramp, SurfaceMaterial());
+            _lanes = new Mesh { name = "Parking lot lanes", indexFormat = IndexFormat.UInt32 };
+            var detail = DetailMaterial();
+            var surface = Part("Surface", _surface, detail);
+            var kerb = Part("Kerb", _kerb, detail);
+            var lines = Part("Bays", _lines, detail);
+            var lanes = Part("Lanes", _lanes, detail);
+            var ramp = Part("Ramp", _ramp, detail);
             _roadRenderer = Part("Entry road", _road, RoadMaterial());
             _roadTint = new MaterialPropertyBlock();
-            _sign = new GameObject("Entrance sign").transform;
-            _sign.SetParent(transform, false);
-            var post = Cube(_sign, "Post", new Vector3(0f, 1.1f, 0f), new Vector3(0.15f, 2.2f, 0.15f));
-            var board = Cube(_sign, "Board", new Vector3(0f, 2.2f, 0f), new Vector3(1.4f, 0.9f, 0.1f));
-            Renderers = new[] { surface, kerb, lines, ramp, post, board };
+            Renderers = new[] { surface, kerb, lines, lanes, ramp };
         }
 
         /// <summary>Tints the entry road with <see cref="ConnectedColour"/> (placing, connected) or keeps the road look.</summary>
@@ -142,9 +137,7 @@ namespace Mogul.Presentation.Buildings.Services
             BuildKerb(surface);
             BuildLines(surface);
             BuildEntryRoad(surface);
-            var entrance = new float2(-RoadNetworkHalfWidth - 1.5f, size.y * 0.5f - 0.5f);
-            _sign.position = World(surface, entrance, surface.SurfaceAltitudeAtLocal(entrance));
-            _sign.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
+            BuildFurniture(surface);
         }
 
         private const float RoadNetworkHalfWidth = RoadNetwork.Width * 0.5f;
@@ -186,7 +179,7 @@ namespace Mogul.Presentation.Buildings.Services
                 }
             }
 
-            Fill(_surface, verts, tris);
+            Fill(_surface, verts, tris, RoadGeometry.SwatchSnow, RoadGeometry.KindSnow, _ => SurfaceAo);
         }
 
         /// <summary>A skirt along the four edges from the surface down to <see cref="KerbDepthM"/> below the ground.</summary>
@@ -222,7 +215,7 @@ namespace Mogul.Presentation.Buildings.Services
             Edge(s.CellsX, k => (k, s.CellsZ), false); // front
             Edge(s.CellsZ, k => (0, k), false); // left
             Edge(s.CellsZ, k => (s.CellsX, k), true); // right
-            Fill(_kerb, verts.ToArray(), tris.ToArray());
+            Fill(_kerb, verts.ToArray(), tris.ToArray(), SwatchConcrete, KindConcrete, i => i % 4 < 2 ? 1f : 0.45f);
         }
 
         /// <summary>One marked bay per space, in the rows <see cref="BuiltParkingLot.BayPosition"/> parks cars in.</summary>
@@ -262,7 +255,8 @@ namespace Mogul.Presentation.Buildings.Services
                 BayCount++;
             }
 
-            Fill(_lines, verts.ToArray(), tris.ToArray());
+            Fill(_lines, verts.ToArray(), tris.ToArray(), SwatchSlate, RoadGeometry.KindPlain, _ => 1f);
+            BuildLanes(s, layout);
         }
 
         /// <summary>The 8 m entry road: the outer 4 m on the ground in the road look, the inner 4 m a ramp up to the surface.</summary>
@@ -301,7 +295,7 @@ namespace Mogul.Presentation.Buildings.Services
                 tris.AddRange(new[] { a + 2, b + 2, a + 3, a + 3, b + 2, b + 3 });
             }
 
-            Fill(_ramp, verts.ToArray(), tris.ToArray());
+            Fill(_ramp, verts.ToArray(), tris.ToArray(), SwatchGraphite, RoadGeometry.KindAsphalt, i => i % 2 == 0 ? 0.95f : 0.5f);
 
             // The outer part in the road look, following the ground.
             const int RoadSteps = 4;
@@ -326,13 +320,39 @@ namespace Mogul.Presentation.Buildings.Services
             Fill(_road, verts.ToArray(), tris.ToArray());
         }
 
-        private static void Fill(Mesh mesh, Vector3[] verts, int[] tris)
+        /// <summary>
+        /// Writes a mesh; with a swatch it also gets the finish-step channels of the detail material (UV0 on the swatch,
+        /// UV1 in metres projected along the dominant normal axis, R = AO from <paramref name="ao"/>, G = kind).
+        /// </summary>
+        private static void Fill(Mesh mesh, Vector3[] verts, int[] tris, int swatch = -1, int kind = 0, System.Func<int, float> ao = null)
         {
             mesh.Clear();
             mesh.vertices = verts;
             mesh.triangles = tris;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
+            if (swatch < 0)
+            {
+                return;
+            }
+
+            var normals = mesh.normals;
+            var uv0 = new Vector2[verts.Length];
+            var uv1 = new Vector2[verts.Length];
+            var colours = new Color32[verts.Length];
+            var swatchUv = RoadGeometry.SwatchUv(swatch);
+            for (var i = 0; i < verts.Length; i++)
+            {
+                var n = normals[i];
+                var v = verts[i];
+                uv0[i] = swatchUv;
+                uv1[i] = Mathf.Abs(n.y) >= 0.7f ? new Vector2(v.x, v.z) : Mathf.Abs(n.x) > Mathf.Abs(n.z) ? new Vector2(v.z, v.y) : new Vector2(v.x, v.y);
+                colours[i] = RoadGeometry.Finish(ao?.Invoke(i) ?? 1f, kind);
+            }
+
+            mesh.uv = uv0;
+            mesh.SetUVs(1, uv1);
+            mesh.colors32 = colours;
         }
 
         private Renderer Part(string name, Mesh mesh, Material material)
@@ -346,34 +366,198 @@ namespace Mogul.Presentation.Buildings.Services
             return renderer;
         }
 
-        private static Renderer Cube(Transform parent, string name, Vector3 at, Vector3 size)
+        /// <summary>
+        /// The shared palette detail material of the mesh set (game-art-detail-infrastructure 5.1); a plain lit
+        /// fallback only when the set has not been built.
+        /// </summary>
+        private static Material DetailMaterial()
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            var collider = go.GetComponent<Collider>();
-            if (Application.isPlaying)
-            {
-                Destroy(collider);
-            }
-            else
-            {
-                DestroyImmediate(collider);
-            }
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = at;
-            go.transform.localScale = size;
-            var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = SignMaterial();
-            return renderer;
+            var set = InfrastructureMeshSet.Load();
+            return set != null && set.Detail != null ? set.Detail : _surfaceMaterial ??= Lit("Parking lot", new Color(0.86f, 0.88f, 0.92f));
         }
 
-        private static Material SurfaceMaterial() => _surfaceMaterial ??= Lit("Parking lot snow", new Color(0.86f, 0.88f, 0.92f));
+        /// <summary>
+        /// The lot's lamp posts, pay machine and entrance sign (game-art-detail-infrastructure 5.2, design D5), in the
+        /// lot's frame: lamps every perimeter / count along the front and back margins between the edge and the first
+        /// bay row (bays reach the side edges, so the sides carry none), never within 4 m of the entry road; the pay
+        /// machine 3 m right of the entry and the sign 2 m left of it, both on the front margin facing out.
+        /// </summary>
+        private void BuildFurniture(ParkingLotSurface s)
+        {
+            var size = s.SizeM;
+            var layout = ParkingLotDesign.LayoutOf(size);
+            var margin = (layout.CellZ - layout.BayDepth) * 0.5f;
+            var inset = math.min(0.3f, margin * 0.5f);
+            var count = LampCountOf(size);
+            _lampLocal.Clear();
+            // Even spacing along the two long edges together; the front skips the entry road and 4 m either side.
+            var keepOut = RoadNetworkHalfWidth + 4f;
+            var front = count - count / 2;
+            var back = count / 2;
+            PlaceRow(_lampLocal, size.x, size.y * 0.5f - inset, front, keepOut);
+            PlaceRow(_lampLocal, size.x, -size.y * 0.5f + inset, back, 0f);
+            _lampMatrices.Clear();
+            foreach (var (local, facing) in _lampLocal)
+            {
+                _lampMatrices.Add(Matrix(s, local, facing));
+            }
 
-        private static Material KerbMaterial() => _kerbMaterial ??= Lit("Parking lot kerb", new Color(0.78f, 0.80f, 0.84f));
+            PayMachineLocal = new float2(RoadNetworkHalfWidth + 3f, size.y * 0.5f - inset);
+            SignLocal = new float2(-RoadNetworkHalfWidth - 2f, size.y * 0.5f - inset);
+            _payMatrix = Matrix(s, PayMachineLocal, 180f);
+            _signMatrix = Matrix(s, SignLocal, 180f);
+        }
 
-        private static Material LineMaterial() => _lineMaterial ??= Lit("Parking lot bays", new Color(0.32f, 0.36f, 0.45f));
+        private static void PlaceRow(List<(float2, float)> into, float width, float z, int count, float keepOut)
+        {
+            if (count <= 0)
+            {
+                return;
+            }
 
-        private static Material SignMaterial() => _signMaterial ??= Lit("Parking lot sign", new Color(0.13f, 0.35f, 0.75f));
+            // Spread over the usable stretches: the whole edge, or the two parts beside the entry.
+            var usable = width - 2f * keepOut;
+            for (var k = 0; k < count; k++)
+            {
+                var t = (k + 0.5f) / count * usable - usable * 0.5f;
+                var x = keepOut > 0f ? t + math.sign(t == 0f ? 1f : t) * keepOut : t;
+                // Lamps on the front face into the lot (their arm over the lanes), on the back too.
+                into.Add((new float2(math.clamp(x, -width * 0.5f + 0.5f, width * 0.5f - 0.5f), z), z > 0f ? 90f : -90f));
+            }
+        }
+
+        /// <summary>Lamp posts of a lot of <paramref name="sizeM"/>: at least two and about one per 30 m of edge.</summary>
+        public static int LampCountOf(float2 sizeM) => math.max(2, (int)math.round((sizeM.x + sizeM.y) * 2f / 30f));
+
+        private Matrix4x4 Matrix(ParkingLotSurface s, float2 local, float yawInLot) =>
+            Matrix4x4.TRS(World(s, local, s.SurfaceAltitudeAtLocal(local)), Quaternion.Euler(0f, YawDegrees + yawInLot, 0f), Vector3.one);
+
+        private readonly List<(float2 Local, float Facing)> _lampLocal = new List<(float2, float)>();
+        private readonly List<Matrix4x4> _lampMatrices = new List<Matrix4x4>();
+        private readonly List<Matrix4x4> _one = new List<Matrix4x4> { Matrix4x4.identity };
+        private Matrix4x4 _payMatrix;
+        private Matrix4x4 _signMatrix;
+        private MaterialPropertyBlock _night;
+
+        /// <summary>The lamp posts' positions in the lot's frame (for tests).</summary>
+        public IEnumerable<float2> LampLocals
+        {
+            get
+            {
+                foreach (var (local, _) in _lampLocal)
+                {
+                    yield return local;
+                }
+            }
+        }
+
+        public int LampCount => _lampLocal.Count;
+
+        public float2 PayMachineLocal { get; private set; }
+
+        public float2 SignLocal { get; private set; }
+
+        /// <summary>The packed night-light value the lamps draw with; 0 (dark) until a built lot sets it.</summary>
+        public uint NightUserValue { get; private set; }
+
+        /// <summary>Lights the lamps at night (built lots only; previews and thumbnails never call this).</summary>
+        public void SetNightLight(uint userValue) => NightUserValue = userValue;
+
+        /// <summary>Furniture draws in the last frame (for tests).</summary>
+        public int FurnitureDraws { get; private set; }
+
+        private void LateUpdate() => DrawFurniture();
+
+        /// <summary>Draws the lamps, pay machine and sign instanced on the shared detail material, never catching input.</summary>
+        public void DrawFurniture()
+        {
+            FurnitureDraws = 0;
+            var set = InfrastructureMeshSet.Load();
+            if (set == null || set.Detail == null || !set.LampPost.IsComplete || _lampMatrices.Count == 0)
+            {
+                return;
+            }
+
+            var cam = Camera.main;
+            var distance = cam != null ? (cam.transform.position - (Vector3)_lampMatrices[0].GetColumn(3)).sqrMagnitude : 0f;
+            var lod = distance > 150f * 150f ? 1 : 0;
+            if (distance > 600f * 600f)
+            {
+                return; // LOD2: not drawn beyond 600 m (design D7)
+            }
+
+            _night ??= new MaterialPropertyBlock();
+            _night.Clear();
+            if (NightUserValue != 0)
+            {
+                _night.SetInteger(UserValueId, unchecked((int)NightUserValue));
+            }
+
+            var rp = new RenderParams(set.Detail) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, matProps = _night, layer = 2 };
+            Graphics.RenderMeshInstanced(rp, set.LampPost.Of(lod), 0, _lampMatrices);
+            _one[0] = _payMatrix;
+            Graphics.RenderMeshInstanced(rp, set.PayMachine.Of(lod), 0, _one);
+            _one[0] = _signMatrix;
+            Graphics.RenderMeshInstanced(rp, set.EntranceSign.Of(lod), 0, _one);
+            FurnitureDraws = 3;
+        }
+
+        private static readonly int UserValueId = Shader.PropertyToID("_MogulUserValue");
+
+        /// <summary>The driving lanes between the bay rows: asphalt strips 1 cm over the packed snow (design D5).</summary>
+        private void BuildLanes(ParkingLotSurface s, ParkingLotDesign.BayLayout layout)
+        {
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            var half = s.SizeM * 0.5f;
+            var edges = new List<float> { half.y };
+            for (var r = 0; r < layout.Rows; r++)
+            {
+                var cz = layout.RowFrontZ(r) - layout.CellZ * 0.5f;
+                edges.Add(cz + layout.BayDepth * 0.5f);
+                edges.Add(cz - layout.BayDepth * 0.5f);
+            }
+
+            edges.Add(-half.y);
+            for (var k = 0; k + 1 < edges.Count; k += 2)
+            {
+                var z0 = edges[k];
+                var z1 = edges[k + 1];
+                if (z0 - z1 < 0.4f)
+                {
+                    continue;
+                }
+
+                var cols = math.max(1, (int)math.ceil(s.SizeM.x / 5f));
+                var start = verts.Count;
+                for (var c = 0; c <= cols; c++)
+                {
+                    var x = -half.x + s.SizeM.x * c / cols;
+                    foreach (var z in new[] { z0 - 0.1f, z1 + 0.1f })
+                    {
+                        var p = new float2(x, z);
+                        verts.Add(World(s, p, s.SurfaceAltitudeAtLocal(p), 0.01f));
+                    }
+                }
+
+                for (var c = 0; c < cols; c++)
+                {
+                    var a = start + c * 2;
+                    tris.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 });
+                }
+            }
+
+            Fill(_lanes, verts.ToArray(), tris.ToArray(), SwatchGraphite, RoadGeometry.KindAsphalt, _ => 0.95f);
+        }
+
+        private const int SwatchConcrete = 26, SwatchSlate = 10, SwatchGraphite = 62, KindConcrete = 11;
+
+        /// <summary>Packed snow: the snow kind a little under full white.</summary>
+        private const float SurfaceAo = 0.9f;
+
+        private Mesh _lanes;
+
+        public Mesh LanesMesh => _lanes;
 
         private static Material RoadMaterial() => _roadMaterial ??= Lit("Parking lot entry road", SceneColours.RoadSurface);
 
@@ -387,7 +571,7 @@ namespace Mogul.Presentation.Buildings.Services
 
         private void OnDestroy()
         {
-            foreach (var mesh in new[] { _surface, _kerb, _lines, _ramp, _road })
+            foreach (var mesh in new[] { _surface, _kerb, _lines, _lanes, _ramp, _road })
             {
                 if (mesh != null)
                 {
