@@ -34,7 +34,7 @@
 ## 6. Unity: slope markers and direction signs
 
 - [x] 6.1 `SlopeMarkerView` draws the new pole and rimmed plate meshes, keeping the digit shader, colours, Ignore Raycast layer and batch size
-- [ ] 6.2 Add `SlopeSigns` (D8): grouping by start zone, post position outside every zone, boards sorted by number, at most six per post, arrow along the first leg quantised to 8 directions; with edit-mode tests
+- [x] 6.2 Add `SlopeSigns` (D8): grouping by start zone, post position outside every zone, boards sorted by number, at most six per post, arrow along the first leg quantised to 8 directions; with edit-mode tests
 - [ ] 6.3 Draw the direction signs instanced in `SlopeMarkerView`, with the same refresh triggers as the markers and nothing saved
 
 ## 7. Night
