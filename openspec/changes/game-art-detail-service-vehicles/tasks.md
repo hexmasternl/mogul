@@ -23,7 +23,7 @@
 - [x] 3.2 Remove the geometry building from `WinchGroomerMesh` (retire the class if nothing else uses it) and delete `Vehicle_WinchGroomer_LOD0.asset` and `Vehicle_WinchGroomer_LOD1.asset`
 - [x] 3.3 Add the shared `VehicleLamp` emissive material and `ServiceVehicleView.SetLamps(bool)`, which swaps the lamp objects' shared material on both LODs and exposes the `Seat`, `Hitch` and `Load` transforms
 - [x] 3.4 `GroomerPresenter`: call `SetLamps` together with the existing spot lights and beacon (on while away, off when parked)
-- [ ] 3.5 `MechanicView` / `MechanicPresenter`: place the seated figure at the `Seat` transform instead of `SeatHeight`, and light the lamps while riding and unlight them when parked; verify in a play-mode scene at the fastest speed and record a screenshot in the task notes
+- [x] 3.5 `MechanicView` / `MechanicPresenter`: place the seated figure at the `Seat` transform instead of `SeatHeight`, and light the lamps while riding and unlight them when parked; verify in a play-mode scene at the fastest speed and record a screenshot in the task notes
 
 ## 4. Tests and measurement
 

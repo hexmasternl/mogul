@@ -15,13 +15,16 @@ namespace Mogul.Presentation.Maintenance
         /// <summary>How far beside the parked snowmobile the figure stands, metres (to the station side).</summary>
         public const float StandAside = 1.2f;
 
+        /// <summary>The <i>resting sitting</i> clip's bench height: the figure's origin goes this far below the seat top.</summary>
+        public const float ClipSeatHeight = 0.45f;
+
         /// <summary>
-        /// Where the worker figure's origin goes on the snowmobile (its local frame, +Z the nose) so the <i>resting
-        /// sitting</i> clip (bench at 0.45 m) sits on the seat top (0.78 m), the feet on the running boards and the hands
-        /// just behind the grips: measured from the snowmobile model (art/blender/vehicles.py, review_staff.py
-        /// SEAT_OFFSET; game-art-detail-staff-uniforms 4.1).
+        /// Where the worker figure's origin goes on a snowmobile without a <c>Seat</c> marker (the plain stand-in of tests
+        /// without a prefab set), local frame, +Z the nose: the model's Seat point (0, 0.80, -0.15) minus
+        /// <see cref="ClipSeatHeight"/>. With the model, <see cref="SeatLocal"/> comes from its Seat marker
+        /// (game-art-detail-service-vehicles 3.5, decision 7; review_staff.py SEAT_OFFSET).
         /// </summary>
-        public static readonly Vector3 SeatOffset = new Vector3(0f, 0.33f, -0.15f);
+        public static readonly Vector3 SeatOffset = new Vector3(0f, 0.35f, -0.15f);
 
         /// <summary>The worker clips: seated on the snowmobile, standing at the station (design §5).</summary>
         public const string SittingClip = "Rest_Sit";
@@ -33,6 +36,14 @@ namespace Mogul.Presentation.Maintenance
         [SerializeField] private Transform _figure;
 
         private Mogul.Presentation.Staff.StaffFigure _staff;
+        private Mogul.Presentation.Buildings.Services.ServiceVehicleView _vehicle;
+        private Vector3 _seatLocal = SeatOffset;
+
+        /// <summary>The figure's origin on the snowmobile (local frame): the Seat marker minus the clip's bench height.</summary>
+        public Vector3 SeatLocal => _seatLocal;
+
+        /// <summary>Whether the snowmobile's headlight and tail light are lit (while it moves).</summary>
+        public bool LampsLit => _vehicle != null && _vehicle.LampsLit;
 
         public int MechanicId => _mechanicId;
 
@@ -48,6 +59,18 @@ namespace Mogul.Presentation.Maintenance
             _mechanicId = mechanicId;
             _snowmobile = snowmobile;
             _figure = figure;
+            _vehicle = snowmobile != null ? snowmobile.GetComponent<Mogul.Presentation.Buildings.Services.ServiceVehicleView>() : null;
+            _seatLocal = _vehicle != null && _vehicle.Seat != null
+                ? _vehicle.Seat.localPosition - new Vector3(0f, ClipSeatHeight, 0f)
+                : SeatOffset;
+        }
+
+        private void SetLamps(bool lit)
+        {
+            if (_vehicle != null && _vehicle.LampsLit != lit)
+            {
+                _vehicle.SetLamps(lit);
+            }
         }
 
         /// <summary>
@@ -76,7 +99,8 @@ namespace Mogul.Presentation.Maintenance
             _snowmobile.SetPositionAndRotation(position, rotation);
             Standing = StandingOf(mechanic);
             var upright = Quaternion.Euler(0f, heading, 0f);
-            var seat = (Vector3)position + rotation * SeatOffset;
+            var seat = (Vector3)position + rotation * _seatLocal;
+            SetLamps(mechanic.IsRiding); // lit while the snowmobile moves, dark while parked at the station
             var stand = (Vector3)position + upright * new Vector3(-StandAside, 0f, 0f);
             // Working: standing beside the snowmobile on the station side, facing the station (−X of the snowmobile).
             var facingStation = upright * Quaternion.Euler(0f, -90f, 0f);
@@ -125,7 +149,8 @@ namespace Mogul.Presentation.Maintenance
                 _figure.gameObject.SetActive(place.Riding); // parked: the driver is in the groomer
             }
 
-            _figure.SetPositionAndRotation(position + rotation * SeatOffset, rotation);
+            _figure.SetPositionAndRotation(position + rotation * _seatLocal, rotation);
+            SetLamps(place.Riding); // lit riding to or from another garage, dark parked beside the groomer's garage
             SetClip(SittingClip);
         }
 
