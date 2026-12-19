@@ -31,7 +31,7 @@
 ## 5. Unity
 
 - [x] 5.1 Update `AmenityPrefabBuilder` and `ServicePrefabBuilder` so the prefabs use the shared detail material variants. Keep the snow-collecting roof material and the snow-level switching.
-- [ ] 5.2 Re-bake `AmenityImpostors.asset` and `ServiceImpostors.asset` from the new prefabs, and compare them by day and by night (no glow).
+- [x] 5.2 Re-bake `AmenityImpostors.asset` and `ServiceImpostors.asset` from the new prefabs, and compare them by day and by night (no glow).
 - [ ] 5.3 Re-render the six build thumbnails with the editor command, and check that nothing in them is lit.
 
 ## 6. Tests
