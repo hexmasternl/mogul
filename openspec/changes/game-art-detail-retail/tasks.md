@@ -5,16 +5,16 @@
 
 ## 2. Retail script on the shared kit
 
-- [ ] 2.1 Move `build_retail.py` from the apartment kit onto `detail_kit` parts: plinth with drip board, plank walls (plaster ground floor on the village designs) with real openings and 18 cm reveals, corner boards, keeping `BODY`, `FOOTPRINT`, the object names and hierarchy
-- [ ] 2.2 Windows and entrance per look-and-feel §8.6 at each design's size (recessed glass 11 cm, frame, sill, trim; door with step and a lantern), with window seed 0 on every glass and lantern face
-- [ ] 2.3 Roof per §8.6: shingles, plank soffit, fascia and barge boards, ridge cap, rafter ends, steel gutters and downpipes
-- [ ] 2.4 Display windows on the village designs: recessed glass with mullions and sill, a back board 30–40 cm behind the glass with a non-emissive palette display (Sports shop: jackets on a rail and skis; Ski rental: skis and boards) and a display shelf
-- [ ] 2.5 Counter windows on the slope-side designs: opening at 0.95 m, 40 cm counter board, top-hinged shutter propped on two struts, a back wall with skis or jackets; a small display window beside the counter on the Slope-side shop
-- [ ] 2.6 Name boards, blade sign and boot-drying sign as bevelled boards with sign atlas cells (add missing cells to the shared atlas source without changing existing ones); lofted striped awning with steel arms and valance on the Sports shop and Slope-side shop
-- [ ] 2.7 Props from the shared kit on LOD0 per design (ski and board racks, boot rack, bench, A-frame sign board, sledge, bins; at least three per design, within 1.5 m of the walls)
-- [ ] 2.8 Heavy snow in the snow cap objects: roof cap with drooping uneven lip, rolls on sills, awning tops, counter boards and rack rails, icicles, banks with gaps at doors, counter windows and racks (§8.5); LOD1 cap as one loft with 3-point rolls
-- [ ] 2.9 LOD1: outline with recessed windows and sills, the counter opening, roof slab with fascia, a flat awning; no props, display items, bevels or grid
-- [ ] 2.10 Finish and AO bake for every design and LOD through the foundation's pipeline
+- [x] 2.1 Move `build_retail.py` from the apartment kit onto `detail_kit` parts: plinth with drip board, plank walls (plaster ground floor on the village designs) with real openings and 18 cm reveals, corner boards, keeping `BODY`, `FOOTPRINT`, the object names and hierarchy
+- [x] 2.2 Windows and entrance per look-and-feel §8.6 at each design's size (recessed glass 11 cm, frame, sill, trim; door with step and a lantern), with window seed 0 on every glass and lantern face
+- [x] 2.3 Roof per §8.6: shingles, plank soffit, fascia and barge boards, ridge cap, rafter ends, steel gutters and downpipes
+- [x] 2.4 Display windows on the village designs: recessed glass with mullions and sill, a back board 30–40 cm behind the glass with a non-emissive palette display (Sports shop: jackets on a rail and skis; Ski rental: skis and boards) and a display shelf
+- [x] 2.5 Counter windows on the slope-side designs: opening at 0.95 m, 40 cm counter board, top-hinged shutter propped on two struts, a back wall with skis or jackets; a small display window beside the counter on the Slope-side shop
+- [x] 2.6 Name boards, blade sign and boot-drying sign as bevelled boards with sign atlas cells (add missing cells to the shared atlas source without changing existing ones); lofted striped awning with steel arms and valance on the Sports shop and Slope-side shop
+- [x] 2.7 Props from the shared kit on LOD0 per design (ski and board racks, boot rack, bench, A-frame sign board, sledge, bins; at least three per design, within 1.5 m of the walls)
+- [x] 2.8 Heavy snow in the snow cap objects: roof cap with drooping uneven lip, rolls on sills, awning tops, counter boards and rack rails, icicles, banks with gaps at doors, counter windows and racks (§8.5); LOD1 cap as one loft with 3-point rolls
+- [x] 2.9 LOD1: outline with recessed windows and sills, the counter opening, roof slab with fascia, a flat awning; no props, display items, bevels or grid
+- [x] 2.10 Finish and AO bake for every design and LOD through the foundation's pipeline
 
 ## 3. Calibrate and convert
 

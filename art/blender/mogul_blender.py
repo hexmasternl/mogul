@@ -291,10 +291,11 @@ def _pane_axes(normal):
     return (0, 2) if ay >= ax else (1, 2)
 
 
-def tag_glazing(obj, lean=0.0):
+def tag_glazing(obj, lean=0.0, dark=False):
     """Writes the `NightLight` and `NightPane` UV sets of a mesh object; returns the number of lit faces. Kit parts
     get their pane from the extent of all faces sharing their (kind, seed) in their plane; models without `Detail`
-    (unconverted) get the pane centre (0.5, 0.5)."""
+    (unconverted) get the pane centre (0.5, 0.5). `dark` writes kind 0 and seed 0 on every face (glass and lanterns
+    included), for buildings that never light (retail, building-night-lights)."""
     mesh = obj.data
     if not mesh.uv_layers:
         return 0
@@ -310,9 +311,9 @@ def tag_glazing(obj, lean=0.0):
     glazing = [swatch_uv(name) for name in GLAZING_SWATCHES]
     groups = {}
     for poly in mesh.polygons:
-        kind = kinds.data[poly.index].value if kinds else 0
+        kind = kinds.data[poly.index].value if kinds and not dark else 0
         seed = seeds.data[poly.index].value if seeds and kind else 0.0
-        if not kind:
+        if not kind and not dark:
             u, v = base[poly.loop_indices[0]].uv
             if any(abs(u - gu) < 1e-3 and abs(v - gv) < 1e-3 for gu, gv in glazing):
                 kind, seed = NIGHT_WINDOW, window_seed(poly.center)
@@ -966,7 +967,7 @@ def untagged_report(obj):
     return untagged, unknown
 
 
-def export_fbx(root_name, subfolder, folder=None, night_lean=0.0):
+def export_fbx(root_name, subfolder, folder=None, night_lean=0.0, dark=False):
     """Exports the empty <root_name> and its children to Models/<subfolder>/<root_name>.fbx (or into `folder`).
 
     UV sets go out in order: 0 `UVMap`, 1 `Detail` on finished models, then the temporary `NightLight` and
@@ -988,7 +989,7 @@ def export_fbx(root_name, subfolder, folder=None, night_lean=0.0):
         if untagged or unknown:
             print(f"[mogul] WARNING {o.name}: {untagged} faces without a detail tag, {unknown} faces of an unknown "
                   f"kind (shaded plain)")
-    glazing = sum(tag_glazing(o, night_lean) for o in meshes)
+    glazing = sum(tag_glazing(o, night_lean, dark) for o in meshes)   # `dark`: no night light on any face
     print(f"[mogul] {root_name}: {glazing} faces tagged for night lights")
     try:
         _export(path)
