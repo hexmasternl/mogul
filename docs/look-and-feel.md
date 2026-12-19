@@ -141,6 +141,8 @@ Budgets (triangles at LOD0, including snow; LOD1 stays within 30 % of LOD0 unles
 | Piste groomer (winch) / snowmobile / rescue sled | 3,000 (3,500) / 1,000 / 1,500 | 8,000 (9,000) / 2,500 / 3,500 |
 | Car / bus | box, about 50 | 2,500 / 4,000 |
 | Tree (spruce, pine / larch) | 1,500 / 1,200 | 2,500 / 2,000, impostor unchanged |
+| Rock (boulder / outcrop) | 400 / 1,500 | 800 / 2,500 (LOD1 240 / 750) |
+| Small cover (shrub / log) | — | 300 / 400 (LOD1 90 / 120), no impostor |
 
 Whole-line totals (a 2,000 m Quad, a 5,000 m Gondola 10 and so on) grow in proportion and must be re-measured. The frame budgets in the specs do not change: 3,000 visitors in view still draw within 1.5 ms CPU and 1.5 ms GPU on the Medium tier. If a budget above breaks a frame budget, the LOD0 switch distance moves closer before the model gets simpler.
 
@@ -310,6 +312,8 @@ Orange is reserved for instructors and red for workers, so the two never get mix
 - **Conifers (spruce, pine) and larches:** layered branches with a needle detail texture and alpha-tested edges at LOD0 instead of solid cones, so the outline is irregular and the light filters through. Snow sits on the upper side of the branches. The impostor stays.
 - **Rocks:** boulders and outcrops with broken, faceted shapes, a rock detail texture with strata, and lichen in patches.
 - **Small cover:** shrubs and fallen logs at forest edges, poking through the snow when it is thin.
+
+As built (game-art-detail-nature): trees, shrubs and logs share the alpha-clipped `MogulNatureDetail` material and rocks the `MogulRockDetail` material, both on `Mogul/SnowLitDetail`, one draw per LOD. Needles, long pine needles and larch twigs are three stripes of the `needles` atlas cell (14); bark and rock faces use the `strata` cell (15); lichen is the palette's `lichen` swatch on at most 15 % of rock side faces. Small-cover kinds: dwarf pine, juniper and alpine rose shrubs (sinking into the snow, gone at 30 cm of new snow) and two fallen logs (below 2,000 m). Tree LOD0 hands over at a screen height of 0.2 and only LOD0 casts shadows.
 
 ### 7.13 Infrastructure and markings
 
