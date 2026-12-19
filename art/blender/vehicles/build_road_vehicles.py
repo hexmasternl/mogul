@@ -76,7 +76,7 @@ PROFILE = {
         (0.00, 0.34, 0.70, 0.70, 0.80, "nose"), (0.18, 0.30, 0.80, 0.84, 0.86, "bonnet"),
         (1.05, 0.30, 0.90, 0.96, 0.86, "screen"), (1.72, 0.30, 0.93, 1.47, 0.80, "cabin"),
         (2.30, 0.30, 0.94, 1.50, 0.80, "pillar"), (2.42, 0.30, 0.94, 1.50, 0.80, "cabin"),
-        (3.20, 0.30, 0.95, 1.46, 0.78, "rear"), (3.72, 0.32, 0.95, 1.08, 0.82, "tail"), (3.90, 0.38, 0.90, 0.95, 0.84, None)]),
+        (3.42, 0.30, 0.95, 1.47, 0.79, "rear"), (3.70, 0.32, 0.95, 1.02, 0.82, "tail"), (3.90, 0.38, 0.90, 0.95, 0.84, None)]),
     ESTATE: dict(r=0.32, tw=0.2, axles=(0.88, 3.72), keys=[
         (0.00, 0.34, 0.70, 0.70, 0.80, "nose"), (0.20, 0.30, 0.80, 0.84, 0.86, "bonnet"),
         (1.25, 0.30, 0.90, 0.96, 0.86, "screen"), (1.95, 0.30, 0.93, 1.47, 0.80, "cabin"),
@@ -306,7 +306,7 @@ BUS_FRONT, BUS_BACK = -5.86, 4.8   # the body box; the windscreen leans out to -
 def _bus_ring(z0):
     """(z, class) up the side: blue lower panel, white band, window band, blue upper panel, grey roof edge."""
     zs = [z0, z0 + 0.1]
-    for z in (1.0, 1.25, 2.35, 2.85):
+    for z in (1.15, 1.4, 2.4, 2.85):
         zs.append(max(z, zs[-1] + 0.02))
     return zs
 
@@ -320,15 +320,15 @@ def bus_body(bm, lod):
             ys.append(a + dy)
             arch[round(a + dy, 4)] = lift
     ys.sort()
-    classes = ["bottom", "sill", "side", "band", "window", "upper", "edge", "roof", "edge", "upper", "window", "band",
-               "side", "sill"]
+    classes = ["bottom", "sill", "side", "band", "window", "upper", "edge", "roof", "stripe", "roof", "edge", "upper",
+               "window", "band", "side", "sill"]
     tags = {"bottom": TRIM, "sill": TRIM, "side": PAINT, "band": WHITE, "window": GLASS, "upper": PAINT,
-            "edge": ROOF_GREY, "roof": ROOF_GREY}
+            "edge": PAINT, "roof": ROOF_GREY, "stripe": PAINT}   # blue roof edges and centre stripe: the bus stays blue from above
     vrings = []
     for y in ys:
         z0 = 0.35 + (2 * BUS_R + 0.08 - 0.35) * arch.get(round(y, 4), 0.0)
         zs = _bus_ring(z0)
-        right = [(hw - 0.06, zs[0])] + [(hw, z) for z in zs[1:]] + [(hw - 0.1, 2.95)]
+        right = [(hw - 0.06, zs[0])] + [(hw, z) for z in zs[1:]] + [(hw - 0.1, 2.95), (0.25, 2.95)]
         ring = [(-hw + 0.06, zs[0])] + right + [(-x, z) for x, z in reversed(right[1:])]
         vrings.append([bm.verts.new(Vector((x, y, z))) for x, z in ring])
     n = len(vrings[0])
@@ -351,7 +351,7 @@ def bus_body(bm, lod):
     dk.cbox(bm, (-hw + 0.02, -5.92, 2.5), (hw - 0.02, BUS_FRONT, 2.95), PAINT, c=c, lod=lod)
     # the air-conditioning hood (roof at 3.2 m) and the ski box at the back
     dk.cbox(bm, (-0.8, -1.2, 2.93), (0.8, 1.4, 3.2), ROOF_GREY, c=0.06 if lod == 0 else 0.0, lod=lod)
-    dk.cbox(bm, (-1.12, BUS_BACK, 0.55), (1.12, 6.0, 2.05), TRIM, c=0.04 if lod == 0 else 0.0, lod=lod)
+    dk.cbox(bm, (-1.12, BUS_BACK, 0.55), (1.12, 6.0, 1.6), TRIM, c=0.06 if lod == 0 else 0.0, lod=lod)
     # doors on the kerb side (-X): a two-leaf front door and a middle door, dark glass with recessed seams
     for y0, y1 in ((-5.6, -4.55), (-0.55, 0.6)):
         dk.cbox(bm, (-hw - 0.012, y0, 0.42), (-hw + 0.01, y1, 2.38), GLASS, c=0.0)
@@ -366,7 +366,7 @@ def bus_body(bm, lod):
                 if side < 0 and any(a - 0.1 <= y <= b + 0.1 for a, b in ((-5.6, -4.55), (-0.55, 0.6))):
                     continue
                 x0, x1 = side * (hw - 0.004), side * (hw + 0.008)
-                dk.cbox(bm, (min(x0, x1), y - 0.06, 1.25), (max(x0, x1), y + 0.06, 2.35), PAINT, c=0.0)
+                dk.cbox(bm, (min(x0, x1), y - 0.06, 1.4), (max(x0, x1), y + 0.06, 2.4), PAINT, c=0.0)
         # mirrors on arms at the front corners
         for side in (1, -1):
             dk.beam(bm, (side * hw, -5.75, 2.4), (side * (hw + 0.2), -5.95, 2.3), 0.04, 0.04, TRIM)
@@ -389,9 +389,9 @@ def bus_lamps(bm, lod):
 
 def bus_far(bm, lamps):
     hw = 1.25
-    dk.cbox(bm, (-hw, -6.0, 0.35), (hw, 6.0, 1.25), PAINT, c=0.0, skip=("-z",))
-    dk.cbox(bm, (-hw + 0.02, -6.0, 1.25), (hw - 0.02, BUS_BACK, 2.35), GLASS, c=0.0, skip=("-z", "+z"))
-    dk.cbox(bm, (-hw, -6.0, 2.35), (hw, BUS_BACK, 2.95), PAINT, c=0.0, skip=("-z", "+z"))
+    dk.cbox(bm, (-hw, -6.0, 0.35), (hw, 6.0, 1.4), PAINT, c=0.0, skip=("-z",))
+    dk.cbox(bm, (-hw + 0.02, -6.0, 1.4), (hw - 0.02, BUS_BACK, 2.4), GLASS, c=0.0, skip=("-z", "+z"))
+    dk.cbox(bm, (-hw, -6.0, 2.4), (hw, BUS_BACK, 2.95), PAINT, c=0.0, skip=("-z", "+z"))
     dk.cbox(bm, (-hw, -6.0, 2.95), (hw, BUS_BACK, 3.2), ROOF_GREY, c=0.0, skip=("-z",))
     for a in BUS_AXLES:
         for side in (1, -1):

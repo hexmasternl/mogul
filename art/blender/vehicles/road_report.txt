@@ -1,7 +1,7 @@
-Vehicle_Car_Hatchback        L 3.90 W 1.91 (body 1.75) H 1.50 z0 +0.000 centre y -0.00  tris LOD0 1632 / 2500 LOD1 488 / 750 LOD2 64 / 120 (roof load incl.: True)  lamps 48  painted faces 203  ok
+Vehicle_Car_Hatchback        L 3.90 W 1.91 (body 1.75) H 1.50 z0 +0.000 centre y -0.00  tris LOD0 1632 / 2500 LOD1 488 / 750 LOD2 64 / 120 (roof load incl.: True)  lamps 48  painted faces 202  ok
 Vehicle_Car_Estate           L 4.70 W 1.96 (body 1.8) H 1.50 z0 +0.000 centre y -0.00  tris LOD0 1632 / 2500 LOD1 488 / 750 LOD2 64 / 120 (roof load incl.: True)  lamps 48  painted faces 201  ok
 Vehicle_Car_Van              L 5.40 W 2.16 (body 2.0) H 2.40 z0 +0.000 centre y -0.00  tris LOD0 1668 / 2500 LOD1 488 / 750 LOD2 64 / 120 (roof load incl.: True)  lamps 48  painted faces 198  ok
 Vehicle_CarRoofBox           tris LOD0 92  LOD1 12  painted faces 0
 Vehicle_CarSkiRack           tris LOD0 264  LOD1 72  painted faces 0
-Vehicle_ShuttleBus           L 12.00 W 3.02 (body 2.5) H 3.20 z0 +0.000 centre y -0.00  tris LOD0 1680 / 4000 LOD1 600 / 1200 LOD2 72 / 150 (roof load incl.: False)  lamps 60  painted faces 184  ok
+Vehicle_ShuttleBus           L 12.00 W 3.02 (body 2.5) H 3.20 z0 +0.000 centre y -0.00  tris LOD0 1720 / 4000 LOD1 640 / 1200 LOD2 72 / 150 (roof load incl.: False)  lamps 60  painted faces 215  ok
 ALL OK
