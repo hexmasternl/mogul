@@ -16,12 +16,12 @@
 
 ## 3. Ski garden
 
-- [ ] 3.1 Netting with sag (4 segments per span, 10 cm top sag, 4 cm bottom), top rope, bevelled capped posts; LOD1 one sagging pair per span
-- [ ] 3.2 Magic carpet: side walls with capping rail, hoops every 2 m with ridge rail, solid canopy over the 4 m loading end, ramps, drive housing and stop sign, all cut at the 2 m conveyor sections; LOD1 simplified
-- [ ] 3.3 Boards without faces: replace Bear with the `Arch` board, remove eyes, noses and mouths from Sun, Snowman and Star; keep the 1.1 × 1.25 m holes
-- [ ] 3.4 Figures as `SkiGarden_Figure_<Name>_LOD0/_LOD1` with foot-centre pivots: six slalom gates (red and blue), two arches, one plastic tunnel, in the skiing area away from the conveyor and entrance
-- [ ] 3.5 Heavy snow on board and figure tops, hoop ridge and canopy; belt clear; rebuild `SkiGarden_LOD2`
-- [ ] 3.6 Finish and AO bake; budget 20,000 / 30 %; trim per design decision 9 until the report is OK
+- [x] 3.1 Netting with sag (4 segments per span, 10 cm top sag, 4 cm bottom), top rope, bevelled capped posts; LOD1 one sagging pair per span
+- [x] 3.2 Magic carpet: side walls with capping rail, hoops every 2 m with ridge rail, solid canopy over the 4 m loading end, ramps, drive housing and stop sign, all cut at the 2 m conveyor sections; LOD1 simplified
+- [x] 3.3 Boards without faces: replace Bear with the `Arch` board, remove eyes, noses and mouths from Sun, Snowman and Star; keep the 1.1 × 1.25 m holes
+- [x] 3.4 Figures as `SkiGarden_Figure_<Name>_LOD0/_LOD1` with foot-centre pivots: six slalom gates (red and blue), two arches, one plastic tunnel, in the skiing area away from the conveyor and entrance
+- [x] 3.5 Heavy snow on board and figure tops, hoop ridge and canopy; belt clear; rebuild `SkiGarden_LOD2`
+- [x] 3.6 Finish and AO bake; budget 20,000 / 30 %; trim per design decision 9 until the report is OK
 
 ## 4. Review and export
 
