@@ -32,7 +32,7 @@ namespace Mogul.Editor.Lifts
             "BaseStation", "TopStation", "Bullwheel", "TowerHead_Support", "TowerHead_Compression", "Chair_BarUp", "Chair_BarDown",
         };
 
-        public static readonly string[] SharedParts = { "Tower_Foundation", "Tower_MastSegment" };
+        public static readonly string[] SharedParts = { "Tower_Foundation", "Tower_MastSegment", "Tower_Ladder" };
 
         public static string Root(string kit, string part) => kit == null ? $"ChairLift_{part}" : $"ChairLift_{kit}_{part}";
 
@@ -72,6 +72,12 @@ namespace Mogul.Editor.Lifts
 
                     var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
                     instance.name = Root(kit, part);
+                    if (part is "BaseStation" or "TopStation")
+                    {
+                        // The buildings' snow switch: roofs follow the detail roof level, the Heavy caps only at Heavy.
+                        TowLiftPrefabBuilder.AddSnowSwitch(instance);
+                    }
+
                     prefabs[part] = PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath(kit, part));
                     Object.DestroyImmediate(instance);
                 }
@@ -102,8 +108,11 @@ namespace Mogul.Editor.Lifts
             info.Kits = kits.ToArray();
             info.TowerFoundation = Lods(null, "Tower_Foundation");
             info.TowerMastSegment = Lods(null, "Tower_MastSegment");
+            info.TowerLadder = Lods(null, "Tower_Ladder");
             info.GripToSeat = ChairLiftCatalogue.GripToSeat;
-            info.Palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            // The detailed models carry the Detail UV and the AO colour (game-art-detail-chair-lifts 5.1): the merged
+            // towers and the instanced chairs draw with the shared palette detail material.
+            info.Palette = ModelImport.EnsurePaletteDetailMaterial();
             info.Cable = TowLiftPrefabBuilder.EnsureCableMaterial();
             EditorUtility.SetDirty(info);
             AssetDatabase.SaveAssets();

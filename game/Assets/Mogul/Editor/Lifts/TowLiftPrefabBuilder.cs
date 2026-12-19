@@ -121,7 +121,7 @@ namespace Mogul.Editor.Lifts
         /// The buildings' snow-level switch on a station (design D6): the hut roof follows the detail roof level and
         /// the Heavy cap objects are active only at Heavy (off at the start of a game, Moderate).
         /// </summary>
-        private static void AddSnowSwitch(GameObject station)
+        internal static void AddSnowSwitch(GameObject station)
         {
             var renderers = station.GetComponentsInChildren<Renderer>(true);
             var caps = renderers.Where(r => r.name.Contains(SnowCapMarker)).ToArray();
