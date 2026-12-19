@@ -10,15 +10,15 @@
 
 ## 3. Chair-lift models
 
-- [ ] 3.1 Move `chair_kit.py` onto `detail_kit` and the shared lift parts, keeping the part names, pivots and the measures of `build_chair.py` (gauge, cable height, grip-to-seat, load line, unloading edge)
-- [ ] 3.2 Base station: shared concrete base, bevelled steel portal and canopy with panel seams, bullwheel with rim, spokes and hub, machine house with motor and gearbox, loading area with load line and railings, maze barriers, lift sign, operator hut with windows, door and unlit lamp
-- [ ] 3.3 Top station: the same base, portal, canopy, bullwheel and hut, counterweight tower with weight and guide, unloading ramp with railings, lift sign
-- [ ] 3.4 Tower heads (support and compression) with crossarm, work platform and sheave trains; export `Tower_Foundation`, `Tower_MastSegment` and the new `Tower_Ladder`
-- [ ] 3.5 Chairs per type in both bar poses: Double with slats, Triple and Quad padded per place, backrest, armrests, bar with footrest; sitting points unchanged
-- [ ] 3.6 Heavy snow caps (`_SnowCap_LODn`) on canopy, machine house, counterweight and hut roofs with the drooping lip, snow rolls on station railings
-- [ ] 3.7 LOD1 per look-and-feel §7.2: station shells, mast plus crossarm, chair as seat plus hanger and bar; no bevels, props or grid
-- [ ] 3.8 Finish and AO bake every part and LOD through the foundation pipeline; hut windows and lamp carry window seed 0
-- [ ] 3.9 Update the script's budget table (station 12,000, 20 m tower 1,400, chairs 450 / 520 / 600, LOD1 30 %) and the real-scale checks; trim in the design's order until the report shows every part OK
+- [x] 3.1 Move `chair_kit.py` onto `detail_kit` and the shared lift parts, keeping the part names, pivots and the measures of `build_chair.py` (gauge, cable height, grip-to-seat, load line, unloading edge)
+- [x] 3.2 Base station: shared concrete base, bevelled steel portal and canopy with panel seams, bullwheel with rim, spokes and hub, machine house with motor and gearbox, loading area with load line and railings, maze barriers, lift sign, operator hut with windows, door and unlit lamp
+- [x] 3.3 Top station: the same base, portal, canopy, bullwheel and hut, counterweight tower with weight and guide, unloading ramp with railings, lift sign
+- [x] 3.4 Tower heads (support and compression) with crossarm, work platform and sheave trains; export `Tower_Foundation`, `Tower_MastSegment` and the new `Tower_Ladder`
+- [x] 3.5 Chairs per type in both bar poses: Double with slats, Triple and Quad padded per place, backrest, armrests, bar with footrest; sitting points unchanged
+- [x] 3.6 Heavy snow caps (`_SnowCap_LODn`) on canopy, machine house, counterweight and hut roofs with the drooping lip, snow rolls on station railings
+- [x] 3.7 LOD1 per look-and-feel §7.2: station shells, mast plus crossarm, chair as seat plus hanger and bar; no bevels, props or grid
+- [x] 3.8 Finish and AO bake every part and LOD through the foundation pipeline; hut windows and lamp carry window seed 0
+- [x] 3.9 Update the script's budget table (station 12,000, 20 m tower 1,400, chairs 450 / 520 / 600, LOD1 30 %) and the real-scale checks; trim in the design's order until the report shows every part OK
 
 ## 4. Review and export
 
