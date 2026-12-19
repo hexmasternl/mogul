@@ -121,7 +121,7 @@ namespace Mogul.Presentation.Buildings.Services
             var minGround = _session.Field != null
                 ? SkiSchoolView.MinGroundAltitude(_session.Field, school.Centre, school.YawDegrees)
                 : school.FloorAltitude;
-            view.PlaceAt(school.Centre, school.YawDegrees, school.FloorAltitude, minGround);
+            view.PlaceAt(school.Centre, school.YawDegrees, school.FloorAltitude, minGround, _session.Field);
             // A pick box over the footprint, so a tap on the school opens its details (game-play-ski-school-lessons 5.1).
             var picks = Selection.SelectionColliders.Group(view.transform, "Picks", Simulation.Viewing.SelectionKind.SkiSchool, school.Id);
             var size = SkiSchoolCatalogue.SchoolItem.FootprintM;

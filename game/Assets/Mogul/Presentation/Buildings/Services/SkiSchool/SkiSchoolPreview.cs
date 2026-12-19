@@ -79,11 +79,11 @@ namespace Mogul.Presentation.Buildings.Services
         public void ShowGarden(in SkiGardenPlacementResult result, float2 centre, float yawDegrees, HeightField field) =>
             Show(result.Issue, centre, yawDegrees, () => Garden.PlaceOn(field, centre, yawDegrees));
 
-        public void ShowSchool(in SkiSchoolPlacementResult result, float2 centre, float yawDegrees)
+        public void ShowSchool(in SkiSchoolPlacementResult result, float2 centre, float yawDegrees, HeightField field = null)
         {
             var floor = result.FloorAltitude;
             var min = result.MinGroundAltitude;
-            Show(result.Issue, centre, yawDegrees, () => School.PlaceAt(centre, yawDegrees, floor, min));
+            Show(result.Issue, centre, yawDegrees, () => School.PlaceAt(centre, yawDegrees, floor, min, field));
         }
 
         private void Show(SkiPlacementIssue issue, float2 centre, float yawDegrees, System.Action place)

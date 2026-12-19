@@ -379,7 +379,7 @@ namespace Mogul.Tools.Services
                 var check = session.CheckSkiSchool(Centre, YawDegrees);
                 Issue = check.Issue;
                 TreesRemoved = check.IsValid && check.Trees != null ? check.Trees.Length : 0;
-                Preview.ShowSchool(check, Centre, YawDegrees);
+                Preview.ShowSchool(check, Centre, YawDegrees, session.Field);
             }
 
             _checkedCentre = Centre;
