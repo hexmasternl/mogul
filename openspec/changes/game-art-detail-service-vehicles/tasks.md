@@ -31,4 +31,4 @@
 - [x] 4.2 Update the groomer light tests: lenses lit while away and unlit when parked, together with the spot lights and beacon
 - [x] 4.3 Update the mechanic riding tests: figure at the seat point, lamps lit while riding and unlit while parked at a station
 - [x] 4.4 Re-run the 6-groomer / 6-snowmobile scene against the 1.2 baseline and record the result; move the LOD0 switch distance closer if a frame budget is at risk
-- [ ] 4.5 Run the grooming, winch grooming, maintenance and service building play tests and fix regressions
+- [x] 4.5 Run the grooming, winch grooming, maintenance and service building play tests and fix regressions
