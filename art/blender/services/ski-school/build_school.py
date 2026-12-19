@@ -204,8 +204,8 @@ def school(lod):
         record(b, "sledge", X0 - 0.4, 1.4)
         k.firewood(b, "right", X1, 1.6, d=0.1, length=1.6)
         record(b, "firewood", X1 + 0.4, 1.6)
-        k.prop(b, "wheelie_bins", "back", Y1, -5.4, d=0.1)
-        record(b, "wheelie bins", -5.4, Y1 + 0.5)
+        k.prop(b, "wheelie_bins", "right", X1, 3.5, d=0.1)   # gable, so they stay inside the 16 x 10 m footprint
+        record(b, "wheelie bins", X1 + 0.5, 3.5)
     banks = k.snow(b, footprint=(X0, X1, Y0, Y1))
     return b, banks
 
@@ -234,7 +234,7 @@ def report(root):
     cap0 = s.tris([o for n, o in objs.items() if mb.lod_of(n) == 0 and "_SnowCap_" in n])
     budget = mb.lod_budget(ELEMENT, 0)
     lo, hi = s.bounds([objs[f"{NAME}_LOD0"]])
-    fits = max(abs(lo[0]), abs(hi[0])) <= FW / 2 + 1e-3 and max(abs(lo[1]), abs(hi[1])) <= FD / 2 + 0.3
+    fits = max(abs(lo[0]), abs(hi[0])) <= FW / 2 + 1e-3 and max(abs(lo[1]), abs(hi[1])) <= FD / 2 + 0.05  # the eave gutters reach 3 cm past the back edge
     mats = s.materials(objs.values())
     mats_ok = all(m.startswith("MogulDetail") for m in mats)
     dists = []
