@@ -17,15 +17,10 @@ namespace Mogul.Presentation.Infrastructure
     public sealed class InfrastructurePresenter : MonoBehaviour
     {
         /// <summary>The road surface sits this high over the sampled ground: the terrain LOD draws a little above it.</summary>
-        private const float RoadLift = 0.4f;
-        private const float BankWidth = 1f;
-        private const float BankHeight = 0.35f;
-        private const float PostHeight = 1.6f;
-        private const float PostSpacing = 25f;
+        private const float RoadLift = RoadGeometry.Lift;
 
         private static Material _roadMaterial;
         private static Material _bankMaterial;
-        private static Material _postMaterial;
         private static Material _busMaterial;
         private static Material _stopMaterial;
         private static Material[] _carMaterials;
@@ -122,6 +117,7 @@ namespace Mogul.Presentation.Infrastructure
                 BuildRoads();
             }
 
+            DrawPosts();
             DrawVehicles();
         }
 
@@ -162,32 +158,36 @@ namespace Mogul.Presentation.Infrastructure
         }
 
         /// <summary>
-        /// Builds the road mesh (game-play-main-road-cars design D7): every road edge as a 6 m dark surface sampled every
-        /// 6 m so it follows the ground (submesh 0), a 1 m snow bank along each side (submesh 1), left out near junctions
-        /// so joining roads stay open, and orange edge posts every 25 m on both sides.
+        /// Builds the road meshes (game-art-detail-infrastructure 4.2-4.4, <see cref="RoadGeometry"/>): the asphalt
+        /// surface with its wheel tracks and centre line on the shared detail material, the rounded banks in two meshes
+        /// (7 profile points near, 3 beyond <see cref="BankLod1From"/>), left out near junctions so joining roads stay
+        /// open, and the edge-post matrices every 25 m on both sides.
         /// </summary>
         public void BuildRoads()
         {
             if (_roadMesh == null)
             {
                 _roadMesh = new Mesh { name = "Roads", indexFormat = IndexFormat.UInt32 };
-                var go = new GameObject("Roads");
-                go.transform.SetParent(transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = _roadMesh;
-                var renderer = go.AddComponent<MeshRenderer>();
-                _roadMaterial ??= Lit("Road surface", SceneColours.RoadSurface, false);
-                if (_bankMaterial == null)
+                _bankMesh0 = new Mesh { name = "Road banks LOD0", indexFormat = IndexFormat.UInt32 };
+                _bankMesh1 = new Mesh { name = "Road banks LOD1", indexFormat = IndexFormat.UInt32 };
+                var set = InfrastructureMeshSet.Load();
+                if (set != null && set.Detail != null)
                 {
-                    _bankMaterial = Lit("Road bank", SceneColours.RoadBank, false);
-                    _bankMaterial.SetFloat("_Cull", 0f); // both sides of the sloped strip
+                    _roadMaterial ??= RoadSurfaceMaterial(set.Detail);
+                    _bankMaterial ??= set.Detail;
                 }
-                renderer.sharedMaterials = new[] { _roadMaterial, _bankMaterial };
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                else
+                {
+                    _roadMaterial ??= Lit("Road surface", SceneColours.RoadSurface, false);
+                    _bankMaterial ??= Lit("Road bank", SceneColours.RoadBank, false);
+                }
+
+                Part("Roads", _roadMesh, new[] { _roadMaterial, _bankMaterial });
+                _banks0 = Part("Road banks LOD0", _bankMesh0, new[] { _bankMaterial });
+                _banks1 = Part("Road banks LOD1", _bankMesh1, new[] { _bankMaterial });
+                _banks1.enabled = false;
             }
 
-            var verts = new List<Vector3>();
-            var surface = new List<int>();
-            var banks = new List<int>();
             var roads = _session.Roads;
             var junctions = new List<float2>();
             foreach (var node in roads.Nodes)
@@ -202,7 +202,7 @@ namespace Mogul.Presentation.Infrastructure
             {
                 foreach (var j in junctions)
                 {
-                    if (math.distance(j, p) < RoadNetwork.Width + BankWidth)
+                    if (math.distance(j, p) < RoadNetwork.Width + RoadGeometry.BankWidth)
                     {
                         return true;
                     }
@@ -211,6 +211,10 @@ namespace Mogul.Presentation.Infrastructure
                 return false;
             }
 
+            _surface.Clear();
+            _lines.Clear();
+            _banksLod0.Clear();
+            _banksLod1.Clear();
             _postMatrices.Clear();
             RoadSegments = 0;
             BankSegments = 0;
@@ -219,84 +223,127 @@ namespace Mogul.Presentation.Infrastructure
             {
                 var a = roads.Nodes[e.A].Position;
                 var b = roads.Nodes[e.B].Position;
-                var dir = math.normalizesafe(b - a);
-                var normal = new float2(-dir.y, dir.x);
-                var half = RoadNetwork.Width * 0.5f;
-                var steps = math.max(1, (int)math.ceil(e.Length / 6f));
-                var start = verts.Count;
-                for (var s = 0; s <= steps; s++)
-                {
-                    var p = math.lerp(a, b, s / (float)steps);
-                    verts.Add(Ground(p - normal * half, RoadLift));
-                    verts.Add(Ground(p + normal * half, RoadLift));
-                }
-
-                for (var s = 0; s < steps; s++)
-                {
-                    var i = start + s * 2;
-                    surface.AddRange(new[] { i, i + 1, i + 2, i + 1, i + 3, i + 2 }); // clockwise seen from above
-                }
-
-                // Snow banks: a sloped strip from the road edge (0.35 m high) to 1 m out (at the ground), each side.
-                foreach (var sign in new[] { -1f, 1f })
-                {
-                    for (var s = 0; s < steps; s++)
-                    {
-                        var p0 = math.lerp(a, b, s / (float)steps);
-                        var p1 = math.lerp(a, b, (s + 1) / (float)steps);
-                        if (NearJunction(p0) || NearJunction(p1))
-                        {
-                            continue;
-                        }
-
-                        var inner = normal * sign * half;
-                        var outer = normal * sign * (half + BankWidth);
-                        var k = verts.Count;
-                        verts.Add(Ground(p0 + inner, RoadLift + BankHeight));
-                        verts.Add(Ground(p0 + outer, 0.05f));
-                        verts.Add(Ground(p1 + inner, RoadLift + BankHeight));
-                        verts.Add(Ground(p1 + outer, 0.05f));
-                        if (sign < 0f)
-                        {
-                            banks.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 });
-                        }
-                        else
-                        {
-                            banks.AddRange(new[] { k, k + 1, k + 2, k + 1, k + 3, k + 2 });
-                        }
-
-                        BankSegments++;
-                    }
-                }
-
-                // Edge posts every 25 m along the network, on both sides.
-                var along = postAlong;
-                while (along <= e.Length)
-                {
-                    var p = a + dir * along;
-                    if (!NearJunction(p))
-                    {
-                        foreach (var sign in new[] { -1f, 1f })
-                        {
-                            var at = p + normal * sign * (half + BankWidth + 0.2f);
-                            _postMatrices.Add(Matrix4x4.TRS(Ground(at, PostHeight * 0.5f), Quaternion.identity, new Vector3(0.25f, PostHeight, 0.25f)));
-                        }
-                    }
-
-                    along += PostSpacing;
-                }
-
-                postAlong = along - e.Length;
+                BankSegments += RoadGeometry.AddEdge(a, b, e.RoadId, Ground, NearJunction, _surface, _lines, _banksLod0, _banksLod1);
+                postAlong = RoadGeometry.AddPosts(a, b, postAlong, Ground, NearJunction, _postMatrices);
                 RoadSegments++;
             }
 
-            _roadMesh.Clear();
+            // Surface (submesh 0, the road material) and the centre line (submesh 1, the shared white detail material).
+            var lineStart = _surface.Vertices.Count;
+            _surface.Vertices.AddRange(_lines.Vertices);
+            _surface.Uv0.AddRange(_lines.Uv0);
+            _surface.Uv1.AddRange(_lines.Uv1);
+            _surface.Colours.AddRange(_lines.Colours);
+            _surface.WriteTo(_roadMesh);
             _roadMesh.subMeshCount = 2;
-            _roadMesh.SetVertices(verts);
-            _roadMesh.SetTriangles(surface, 0);
-            _roadMesh.SetTriangles(banks, 1);
-            _roadMesh.RecalculateNormals();
-            _roadMesh.RecalculateBounds();
+            var lineTriangles = new List<int>(_lines.Triangles.Count);
+            foreach (var t in _lines.Triangles)
+            {
+                lineTriangles.Add(t + lineStart);
+            }
+
+            _roadMesh.SetTriangles(lineTriangles, 1);
+            _banksLod0.WriteTo(_bankMesh0);
+            _banksLod1.WriteTo(_bankMesh1);
+            _postLodCamera = new Vector3(float.NaN, 0f, 0f);
+        }
+
+        /// <summary>Beyond this camera distance from the road network the banks switch to the 3-point profile (m).</summary>
+        public const float BankLod1From = 250f;
+
+        private readonly RoadGeometry.Streams _surface = new RoadGeometry.Streams();
+        private readonly RoadGeometry.Streams _lines = new RoadGeometry.Streams();
+        private readonly RoadGeometry.Streams _banksLod0 = new RoadGeometry.Streams();
+        private readonly RoadGeometry.Streams _banksLod1 = new RoadGeometry.Streams();
+        private Mesh _bankMesh0;
+        private Mesh _bankMesh1;
+        private MeshRenderer _banks0;
+        private MeshRenderer _banks1;
+        private readonly List<Matrix4x4> _postsNear = new List<Matrix4x4>();
+        private readonly List<Matrix4x4> _postsFar = new List<Matrix4x4>();
+        private Vector3 _postLodCamera;
+
+        /// <summary>The bank mesh shown now: 0 near, 1 far (for tests).</summary>
+        public int BankLod => _banks1 != null && _banks1.enabled ? 1 : 0;
+
+        /// <summary>The road meshes (surface with centre line, near banks, far banks) for tests.</summary>
+        public Mesh RoadMesh => _roadMesh;
+        public Mesh BankMesh(int lod) => lod == 0 ? _bankMesh0 : _bankMesh1;
+
+        /// <summary>The materials the road parts draw with (shared by every presenter; for tests).</summary>
+        public IEnumerable<Material> RoadMaterials
+        {
+            get
+            {
+                yield return _roadMaterial;
+                yield return _bankMaterial;
+            }
+        }
+
+        private MeshRenderer Part(string name, Mesh mesh, Material[] materials)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = materials;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return renderer;
+        }
+
+        /// <summary>The surface: the detail material's white swatch times the scene colour <c>road-surface</c>.</summary>
+        private static Material RoadSurfaceMaterial(Material detail)
+        {
+            var material = new Material(detail) { name = "Road surface (detail)" };
+            material.SetColor("_BaseColor", SceneColours.RoadSurface);
+            return material;
+        }
+
+        /// <summary>
+        /// Draws the edge posts from the mesh set, LOD1 beyond <see cref="InfrastructureMeshSet.Lod1From"/>; the split
+        /// is redone when the camera moved more than 5 m. Bank LOD follows the camera's distance to the road bounds.
+        /// </summary>
+        private void DrawPosts()
+        {
+            PostsDrawn = _postMatrices.Count;
+            var set = InfrastructureMeshSet.Load();
+            var cam = Camera.main;
+            var eye = cam != null ? cam.transform.position : Vector3.zero;
+            if (_banks0 != null && _bankMesh0 != null)
+            {
+                var far = cam != null && Mathf.Sqrt(_bankMesh0.bounds.SqrDistance(eye)) > BankLod1From;
+                _banks0.enabled = !far;
+                _banks1.enabled = far;
+            }
+
+            if (set == null || set.Detail == null || !set.EdgePost.IsComplete || _postMatrices.Count == 0)
+            {
+                return;
+            }
+
+            if (float.IsNaN(_postLodCamera.x) || (eye - _postLodCamera).sqrMagnitude > 25f)
+            {
+                _postLodCamera = eye;
+                _postsNear.Clear();
+                _postsFar.Clear();
+                var limit = InfrastructureMeshSet.Lod1From * InfrastructureMeshSet.Lod1From;
+                foreach (var m in _postMatrices)
+                {
+                    var at = new Vector3(m.m03, m.m13, m.m23);
+                    (cam == null || (at - eye).sqrMagnitude <= limit ? _postsNear : _postsFar).Add(m);
+                }
+            }
+
+            var rp = new RenderParams(set.Detail) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true };
+            if (_postsNear.Count > 0)
+            {
+                Graphics.RenderMeshInstanced(rp, set.EdgePost.Lod0, 0, _postsNear);
+            }
+
+            if (_postsFar.Count > 0)
+            {
+                Graphics.RenderMeshInstanced(rp, set.EdgePost.Lod1, 0, _postsFar);
+            }
         }
 
         private void DrawVehicles()
@@ -349,12 +396,6 @@ namespace Mogul.Presentation.Infrastructure
             CollectShuttle(_busMatrices, _stopMatrices);
             BusesDrawn = _busMatrices.Count;
             StopShapesDrawn = _stopMatrices.Count;
-            PostsDrawn = _postMatrices.Count;
-            if (_postMatrices.Count > 0)
-            {
-                Graphics.RenderMeshInstanced(new RenderParams(_postMaterial ??= Lit("Road edge post", SceneColours.RoadPost, true)), _box, 0, _postMatrices);
-            }
-
             if (_busMatrices.Count > 0)
             {
                 Graphics.RenderMeshInstanced(new RenderParams(_busMaterial ??= Lit("Shuttle bus", new Color(0.95f, 0.55f, 0.10f), true)), _box, 0, _busMatrices);
