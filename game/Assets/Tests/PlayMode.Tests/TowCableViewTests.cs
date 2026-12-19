@@ -157,6 +157,54 @@ namespace Mogul.Tests
 
             Assert.IsEmpty(gaps, $"columns without cable (see {review})");
         }
+
+        /// <summary>game-art-detail-tow-lifts 4.4: close up the ribbon reads as a round rope, not a flat band.</summary>
+        [UnityTest]
+        public IEnumerator Cable_ReadsAsARoundRope_CloseUp()
+        {
+            var view = View(TowLiftCatalogue.TBar, 300f);
+            view.Cable.gameObject.layer = CableLayer;
+            var sun = Track(new GameObject("Sun")).AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            yield return null;
+
+            const int width = 640, height = 480;
+            var plan = view.Plan;
+            var mid = Vector3.Lerp(view.transform.TransformPoint((Vector3)plan.BaseWheel), view.transform.TransformPoint((Vector3)plan.TopWheel), 0.31f);
+            var up = new Vector3(plan.Frame.Right.x, 0f, plan.Frame.Right.y);
+            var cable = view.Cable.GetComponent<MeshFilter>().sharedMesh.vertices
+                .Select(v => view.Cable.transform.TransformPoint(v)).OrderBy(v => (v - (mid + up * plan.Type.Gauge * 0.5f)).sqrMagnitude).First();
+            var cam = Track(new GameObject("Rope camera")).AddComponent<Camera>();
+            cam.enabled = false;
+            cam.fieldOfView = 20f;
+            cam.aspect = (float)width / height;
+            cam.nearClipPlane = 0.1f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.white;
+            cam.cullingMask = 1 << CableLayer;
+            cam.transform.position = cable + up * 1.5f + Vector3.up * 0.2f;
+            cam.transform.LookAt(cable);
+            var rt = Track(new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32));
+            cam.targetTexture = rt;
+            cam.Render();
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var texture = Track(new Texture2D(width, height, TextureFormat.RGBA32, false));
+            texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            texture.Apply();
+            RenderTexture.active = previous;
+            cam.targetTexture = null;
+            var review = Path.Combine(Application.dataPath, "..", "..", "art", "blender", "lifts", "tow", "unity_cable_close_rope.png");
+            File.WriteAllBytes(review, texture.EncodeToPNG());
+
+            // Down the middle column: the rope's pixels run from one edge to the other with clearly different shades
+            // (lit side, shaded side, darker core), not one flat colour.
+            var column = Enumerable.Range(0, height).Select(y => (Color)texture.GetPixel(width / 2, y))
+                .Where(c => c.r < 0.97f || c.g < 0.97f || c.b < 0.97f).Select(c => 0.3f * c.r + 0.59f * c.g + 0.11f * c.b).ToArray();
+            Assert.GreaterOrEqual(column.Length, 6, $"the rope is several pixels wide close up (see {review})");
+            Assert.Greater(column.Max() - column.Min(), 0.12f, $"shaded across its width (see {review})");
+        }
     }
 }
 #endif
