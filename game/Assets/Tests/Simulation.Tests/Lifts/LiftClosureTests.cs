@@ -329,5 +329,50 @@ namespace Mogul.Tests.Lifts
 
             Assert.IsTrue(used, "the opened lift is used again");
         }
+
+        // --- 1.5 No cost or wear while closed --------------------------------------------------------------------------
+
+        [Test]
+        public void AClosedHour_CostsNothing_AndDoesNotWear()
+        {
+            var session = TBarAt(11.0, out var lift);
+            Assert.IsTrue(session.CloseLift(lift.Id));
+            LiftHoursOperationTests.RunUntil(session, At(Day, 11.1)); // the smooth stop is over
+            var drive = session.Maintenance.ConditionOf(lift.Id).Lift;
+            Assert.IsFalse(drive.IsCableMoving);
+            var condition = session.Maintenance.ConditionOf(lift.Id).Percent;
+            var balance = session.Ledger.BalanceTaler;
+
+            LiftHoursOperationTests.RunUntil(session, At(Day, 12.1));
+
+            Assert.AreEqual(0.0, session.RunningCostPerHourTaler(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, lift.Id)), "no running cost");
+            Assert.AreEqual(condition, session.Maintenance.ConditionOf(lift.Id).Percent, "no wear");
+            Assert.AreEqual(balance, session.Ledger.BalanceTaler, "nothing was charged for it");
+        }
+
+        [Test]
+        public void AClosedLift_StillGetsItsYearlyInspection()
+        {
+            var session = InspectionTests.World(InspectionTests.At(2027, 3, 1, 10));
+            for (var i = 0; i < 6; i++)
+            {
+                MaintenanceTestWorld.Chair(session, new float2(300f + 250f * i, 300f), 400f);
+            }
+
+            var lift = InspectionTests.TBar(session, 1900f);
+            Assert.AreEqual(7, lift.Id);
+            Assert.IsTrue(session.CloseLift(lift.Id));
+            session.Maintenance.SetLastServiced(lift.Id, InspectionTests.At(2027, 10, 1));
+            session.Calendar.Set(InspectionTests.At(2027, 10, 8, 6, 59));
+            session.Inspections.StreamState = InspectionTests.PassSeed;
+            var c = session.Inspections.CertificateOf(lift.Id);
+
+            InspectionTests.RunTo(session, InspectionTests.At(2027, 10, 8, 9));
+
+            Assert.AreEqual(2, c.History.Count, "the yearly inspection falls due and is carried out");
+            Assert.IsTrue(c.History[1].Passed);
+            Assert.IsFalse(session.Maintenance.ConditionOf(lift.Id).Lift.IsDriveOn, "the pass does not start a closed lift");
+            Assert.IsTrue(session.IsClosedByPlayer(lift.Id));
+        }
     }
 }
