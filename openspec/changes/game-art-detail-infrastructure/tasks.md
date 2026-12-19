@@ -1,7 +1,7 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, detail atlas with reserved cells, Unity detail material variants, review set renderer); stop if it is not. Note whether `game-art-detail-night-look` is applied (D9).
-- [ ] 1.2 Add an infrastructure frame-time scene (10 km of road, 10 Large parking lots, 20 bus stops, 40 slopes with markers) and record frame time, draw calls, batches and triangles on the current look, day and night, to `Builds/TestResults/` as the baseline
+- [x] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, detail atlas with reserved cells, Unity detail material variants, review set renderer); stop if it is not. Note whether `game-art-detail-night-look` is applied (D9).
+- [x] 1.2 Add an infrastructure frame-time scene (10 km of road, 10 Large parking lots, 20 bus stops, 40 slopes with markers) and record frame time, draw calls, batches and triangles on the current look, day and night, to `Builds/TestResults/` as the baseline
 
 ## 2. Detail kinds
 

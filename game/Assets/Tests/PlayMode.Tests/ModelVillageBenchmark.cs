@@ -96,6 +96,10 @@ namespace Mogul.Tests
         public List<GameObject> Instances { get; } = new List<GameObject>();
         public List<Sample> Samples { get; } = new List<Sample>();
 
+        /// <summary>Called before every render of Measure: scenes drawn with Graphics.RenderMeshInstanced submit their
+        /// draws here, since the camera is rendered by hand (game-art-detail-infrastructure 1.2).</summary>
+        public Action BeforeRender { get; set; }
+
         public static string RepositoryRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         public string ReportPath => Path.Combine(RepositoryRoot, "Builds", "TestResults", $"{Name}-village.txt");
         public string ReviewFolder => Path.Combine(RepositoryRoot, "Builds", "Review", Name);
@@ -168,6 +172,8 @@ namespace Mogul.Tests
                 yield return null;
             }
 
+            BeforeRender?.Invoke();
+
             Camera.Render();
             yield return null; // the frame that drew the village ends: the render counters hold its numbers
             var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include).Length;
@@ -180,18 +186,22 @@ namespace Mogul.Tests
             for (var r = 0; r < TimedRenders; r++)
             {
                 var watch = Stopwatch.StartNew();
+                BeforeRender?.Invoke();
                 Camera.Render();
                 watch.Stop();
                 cpu.Add(watch.Elapsed.TotalMilliseconds);
                 yield return null;
                 ReadPixel(); // drain the GPU queue
                 watch.Restart();
+                BeforeRender?.Invoke();
                 Camera.Render();
                 ReadPixel(); // waits until the GPU finished this render
                 watch.Stop();
                 gpu.Add(watch.Elapsed.TotalMilliseconds);
                 yield return null;
             }
+
+            BeforeRender?.Invoke();
 
             Camera.Render();
             var rt = Camera.targetTexture;
