@@ -15,7 +15,7 @@
 - [x] 2.7 LOD1 for every vehicle per decision 11 (body, glass band, tracks as belts, blade and tiller; snowmobile body, windscreen, skis, track; sled tub and rails)
 - [x] 2.8 Finish and AO bake every part and LOD (with a ground plane, no snow cap); update the budget table to 8,000 / 9,000 / 2,500 / 3,500 at LOD0 and 30 % at LOD1, and trim per decision 11 until the report shows every vehicle OK within the size limits
 - [x] 2.9 Render the review set per look-and-feel §8.10 for each vehicle: game camera 40 / 150 / 350 m with the true-pixel crop, close views old and new, front and back, a worker figure seated on the snowmobile, the sled from above, and a 21:00 night render with the lamps lit and one with them off; check every `service-vehicle-models` requirement
-- [ ] 2.10 Export the four FBX files (the three existing ones over themselves, plus `Vehicle_WinchGroomer.fbx`) and confirm both UV sets, the `AO` colour, the lamp objects and the marker empties survive the import
+- [x] 2.10 Export the four FBX files (the three existing ones over themselves, plus `Vehicle_WinchGroomer.fbx`) and confirm both UV sets, the `AO` colour, the lamp objects and the marker empties survive the import
 
 ## 3. Unity
 
