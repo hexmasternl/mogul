@@ -22,7 +22,6 @@ namespace Mogul.Presentation.Infrastructure
         private static Material _roadMaterial;
         private static Material _bankMaterial;
         private static Material _busMaterial;
-        private static Material _stopMaterial;
         private static Material[] _carMaterials;
         private static Material _carTrimMaterial;
 
@@ -33,7 +32,6 @@ namespace Mogul.Presentation.Infrastructure
         /// <summary>Instance lists per (model, colour): index model * palette size + colour.</summary>
         private readonly List<Matrix4x4>[] _carMatrices = NewLists(3 * InfrastructureTuning.CarPaletteSize);
         private readonly List<Matrix4x4> _busMatrices = new List<Matrix4x4>();
-        private readonly List<Matrix4x4> _stopMatrices = new List<Matrix4x4>();
         private readonly List<Matrix4x4> _postMatrices = new List<Matrix4x4>();
 
         /// <summary>Cars drawn in the last frame (for tests).</summary>
@@ -392,45 +390,179 @@ namespace Mogul.Presentation.Infrastructure
             }
 
             _busMatrices.Clear();
-            _stopMatrices.Clear();
-            CollectShuttle(_busMatrices, _stopMatrices);
+            CollectShuttle(_busMatrices);
             BusesDrawn = _busMatrices.Count;
-            StopShapesDrawn = _stopMatrices.Count;
+            DrawStops();
             if (_busMatrices.Count > 0)
             {
                 Graphics.RenderMeshInstanced(new RenderParams(_busMaterial ??= Lit("Shuttle bus", new Color(0.95f, 0.55f, 0.10f), true)), _box, 0, _busMatrices);
             }
 
-            if (_stopMatrices.Count > 0)
+        }
+
+        /// <summary>The shelter design of a stop (design D6: <c>hash(stop.Id) &amp; 1</c>; 0 timber, 1 glass), stable over loads.</summary>
+        public static int StopDesign(int stopId) => (int)(math.hash(new int2(stopId, 0x5709)) & 1u);
+
+        /// <summary>
+        /// What a stop's line plate shows (shuttle-bus spec): the ids of the lines serving it, lowest first, up to three,
+        /// as one number when they are all single digits ("1", "12", "123"), else the lowest id; -1 (blank) on no line.
+        /// </summary>
+        public static int PlateNumber(IReadOnlyList<int> lineIds)
+        {
+            if (lineIds == null || lineIds.Count == 0)
             {
-                Graphics.RenderMeshInstanced(new RenderParams(_stopMaterial ??= Lit("Bus stop", new Color(0.13f, 0.35f, 0.75f), true)), _box, 0, _stopMatrices);
+                return -1;
             }
+
+            var ids = new List<int>(lineIds);
+            ids.Sort();
+            if (ids.Count > 3)
+            {
+                ids.RemoveRange(3, ids.Count - 3);
+            }
+
+            var n = 0;
+            foreach (var id in ids)
+            {
+                if (id < 0 || id > 9)
+                {
+                    return ids[0];
+                }
+
+                n = n * 10 + id;
+            }
+
+            return n;
+        }
+
+        /// <summary>The plate number of each stop drawn in the last frame, by stop id (for tests).</summary>
+        public Dictionary<int, int> PlatesShown { get; } = new Dictionary<int, int>();
+
+        /// <summary>The shelter design of each stop drawn in the last frame, by stop id (for tests).</summary>
+        public Dictionary<int, int> DesignsShown { get; } = new Dictionary<int, int>();
+
+        private readonly List<Matrix4x4>[] _stopsByDesign = { new List<Matrix4x4>(), new List<Matrix4x4>() };
+        private readonly List<Matrix4x4> _plateMatrices = new List<Matrix4x4>();
+        private readonly List<Vector4> _plateColours = new List<Vector4>();
+        private readonly List<float> _plateNumbers = new List<float>();
+        private MaterialPropertyBlock _stopNight;
+        private MaterialPropertyBlock _plateBlock;
+        private Material _plateMaterial;
+        private Mesh _plateMesh;
+
+        /// <summary>The colour of the line plates: the design system's `rental-blue`.</summary>
+        public static readonly Color PlateColour = new Color(0x1e / 255f, 0x78 / 255f, 0xc8 / 255f);
+
+        /// <summary>
+        /// Bus stops (game-art-detail-infrastructure 5.3, design D6): one instanced model per stop from the mesh set
+        /// (platform, shelter, bench, timetable and line-sign post), the design from the stop id, the shelter on the side
+        /// away from the road (the model's road side is −Z), the Heavy roof cap with Heavy snow, and the round line plate
+        /// on the post through the marker digit shader in white on rental-blue. Shelter lights are lit all night through
+        /// the night user value (one value for every stop: they switch together, like street lights on a timer).
+        /// </summary>
+        private void DrawStops()
+        {
+            PlatesShown.Clear();
+            DesignsShown.Clear();
+            StopShapesDrawn = 0;
+            var set = InfrastructureMeshSet.Load();
+            var stops = _session.Shuttle.Stops;
+            if (stops.Count == 0)
+            {
+                return;
+            }
+
+            _stopsByDesign[0].Clear();
+            _stopsByDesign[1].Clear();
+            _plateMatrices.Clear();
+            _plateColours.Clear();
+            _plateNumbers.Clear();
+            var plateColour = (Vector4)PlateColour.linear;
+            foreach (var stop in stops)
+            {
+                var toRoad = math.normalizesafe(stop.RoadPoint - stop.Centre, new float2(0f, -1f));
+                var rotation = Quaternion.LookRotation(new Vector3(-toRoad.x, 0f, -toRoad.y));
+                var model = Matrix4x4.TRS(Ground(stop.Centre, 0f), rotation, Vector3.one);
+                var design = StopDesign(stop.Id);
+                _stopsByDesign[design].Add(model);
+                DesignsShown[stop.Id] = design;
+                var ids = new List<int>();
+                foreach (var line in _session.Shuttle.LinesAt(stop.Id))
+                {
+                    ids.Add(line.Id);
+                }
+
+                var number = PlateNumber(ids);
+                PlatesShown[stop.Id] = number;
+                var top = set != null ? set.LineSignTop : new Vector3(5.4f, 3f, -1.55f);
+                var centre = model.MultiplyPoint3x4(top - new Vector3(0f, 0.22f, 0f));
+                // The plate faces along the road, so it reads to an approaching bus and to people on the platform.
+                _plateMatrices.Add(Matrix4x4.TRS(centre, rotation * Quaternion.Euler(0f, 90f, 0f), new Vector3(0.5f, 0.5f, 0.03f)));
+                _plateColours.Add(plateColour);
+                _plateNumbers.Add(number);
+                StopShapesDrawn += 2;
+            }
+
+            if (set == null || set.Detail == null || !set.StopTimber.IsComplete || !set.StopGlass.IsComplete)
+            {
+                return;
+            }
+
+            var cam = Camera.main;
+            var eye = cam != null ? cam.transform.position : Vector3.zero;
+            var heavy = BuildingSnowPresenterLevel() == Mogul.Simulation.Snow.BuildingSnowLevel.Heavy;
+            _stopNight ??= new MaterialPropertyBlock();
+            _stopNight.Clear();
+            _stopNight.SetInteger(UserValueId, unchecked((int)Lighting.NightLightRenderers.ValueOf(
+                Mogul.Simulation.Lighting.NightLightClass.Accommodation, Lighting.NightLightRenderers.BusStopFamily, 0)));
+            var rp = new RenderParams(set.Detail) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, matProps = _stopNight };
+            for (var d = 0; d < 2; d++)
+            {
+                var list = _stopsByDesign[d];
+                if (list.Count == 0)
+                {
+                    continue;
+                }
+
+                var far = cam != null && (list[0].GetColumn(3) - (Vector4)eye).sqrMagnitude > 150f * 150f;
+                var model = set.Stop(d);
+                Graphics.RenderMeshInstanced(rp, model.Of(far ? 1 : 0), 0, list);
+                if (heavy && model.SnowOf(far ? 1 : 0) != null)
+                {
+                    Graphics.RenderMeshInstanced(rp, model.SnowOf(far ? 1 : 0), 0, list);
+                }
+            }
+
+            _plateMaterial ??= Resources.Load<Material>(Mogul.Presentation.Slopes.SlopeMarkerDigits.MaterialResource);
+            if (_plateMaterial == null)
+            {
+                return;
+            }
+
+            _plateMesh ??= Mogul.Presentation.Slopes.SlopeMarkerView.RimmedDiscMesh();
+            _plateBlock ??= new MaterialPropertyBlock();
+            _plateBlock.Clear();
+            _plateBlock.SetTexture(Mogul.Presentation.Slopes.SlopeMarkerDigits.AtlasId, Mogul.Presentation.Slopes.SlopeMarkerDigits.Atlas);
+            _plateBlock.SetVectorArray(Mogul.Presentation.Slopes.SlopeMarkerDigits.ColourId, _plateColours);
+            _plateBlock.SetFloatArray(Mogul.Presentation.Slopes.SlopeMarkerDigits.NumberId, _plateNumbers);
+            Graphics.RenderMeshInstanced(new RenderParams(_plateMaterial) { matProps = _plateBlock, layer = 2 }, _plateMesh, 0, _plateMatrices);
+        }
+
+        private static readonly int UserValueId = Shader.PropertyToID("_MogulUserValue");
+
+        private static Mogul.Simulation.Snow.BuildingSnowLevel BuildingSnowPresenterLevel()
+        {
+            var snow = Mogul.Presentation.Buildings.BuildingSnowPresenter.Current;
+            return snow == null ? Mogul.Simulation.Snow.BuildingSnowLevel.None : snow.Override ?? snow.Level;
         }
 
         /// <summary>
-        /// Bus and stop shapes (task 6.5): a stop is a 12 × 4 m platform with a shelter and a sign post at the road end; a
+        /// Bus shapes (task 6.5; stops: <see cref="DrawStops"/>): a
         /// bus is a 2.5 × 3 × 12 m orange box along the loop, facing its way.
         /// </summary>
-        private void CollectShuttle(List<Matrix4x4> buses, List<Matrix4x4> stops)
+        private void CollectShuttle(List<Matrix4x4> buses)
         {
             var shuttle = _session.Shuttle;
-            foreach (var stop in shuttle.Stops)
-            {
-                var rotation = Quaternion.Euler(0f, stop.YawDegrees, 0f);
-                var size = InfrastructureTuning.StopSizeM;
-                stops.Add(Matrix4x4.TRS(Ground(stop.Centre, 0.15f), rotation, new Vector3(size.x, 0.3f, size.y)));
-                var back = Mogul.Simulation.Services.ServiceBuildingPlacement.ToWorld(stop.Centre, stop.YawDegrees, new float2(0f, size.y * 0.25f));
-                var toRoad = math.normalizesafe(stop.RoadPoint - stop.Centre);
-                if (math.dot(toRoad, back - stop.Centre) > 0f)
-                {
-                    back = stop.Centre * 2f - back; // the shelter stands on the side away from the road
-                }
-
-                stops.Add(Matrix4x4.TRS(Ground(back, 1.4f), rotation, new Vector3(4f, 2.5f, 1.2f)));
-                var post = stop.Centre + toRoad * (size.y * 0.5f - 0.3f) + Mogul.Simulation.Services.ServiceBuildingPlacement.ToWorld(float2.zero, stop.YawDegrees, new float2(size.x * 0.4f, 0f));
-                stops.Add(Matrix4x4.TRS(Ground(post, 1.5f), rotation, new Vector3(0.2f, 3f, 0.2f)));
-            }
-
             foreach (var line in shuttle.Lines)
             {
                 foreach (var bus in line.Buses)
@@ -444,7 +576,7 @@ namespace Mogul.Presentation.Infrastructure
         }
 
 
-        /// <summary>Stop shapes drawn in the last frame (three per stop: platform, shelter, sign post).</summary>
+        /// <summary>Stop shapes drawn in the last frame (two per stop: the stop model and its line plate).</summary>
         public int StopShapesDrawn { get; private set; }
 
         private static Material Lit(string name, Color colour, bool instanced)

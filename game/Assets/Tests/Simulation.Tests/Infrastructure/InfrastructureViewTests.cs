@@ -129,7 +129,9 @@ namespace Mogul.Tests.Infrastructure
                 presenter.Bind(session);
                 presenter.Refresh();
                 Assert.AreEqual(2, presenter.BusesDrawn);
-                Assert.AreEqual(6, presenter.StopShapesDrawn, "platform, shelter and sign post per stop");
+                Assert.AreEqual(4, presenter.StopShapesDrawn, "the stop model (platform, shelter, sign post) and the line plate per stop");
+                Assert.AreEqual(InfrastructurePresenter.PlateNumber(new[] { line.Id }), presenter.PlatesShown[a.Id], "the plate shows the line id");
+                Assert.AreEqual(InfrastructurePresenter.StopDesign(a.Id), presenter.DesignsShown[a.Id], "the design from the stop id");
             }
             finally
             {

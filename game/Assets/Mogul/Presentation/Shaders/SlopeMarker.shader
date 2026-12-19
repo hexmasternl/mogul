@@ -38,6 +38,16 @@ Shader "Mogul/SlopeMarker"
         // Mirrors SlopeMarkerDigits.CellAt: the glyph coverage (0–1) at a disc-face uv for a number of 1–3 digits.
         half MarkerFace(float2 uv, float number)
         {
+            if (uv.x < -1.5)
+            {
+                return 1.0; // the plate rim (uv -2): ink colour
+            }
+
+            if (number < -0.5)
+            {
+                return 0.0; // a blank plate (a bus stop on no line)
+            }
+
             if (uv.x < 0.0)
             {
                 return 0.0;

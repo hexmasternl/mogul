@@ -29,11 +29,11 @@
 
 - [x] 5.1 Lot surface on the snow-collecting detail variant with the packed-snow cap and the lane mask, `concrete` kerb with contact strip, bay lines over snow (D5)
 - [x] 5.2 Lamp posts (count and placement rule), pay machine and entrance sign drawn instanced, never in a bay or on the entry road, never catching input (D5)
-- [ ] 5.3 Bus stops from the mesh set: platform, design from `hash(stop.Id)`, shelter on the far side from the road, line sign with up to three line ids, timetable board; keep `StopShapesDrawn` meaningful (D6)
+- [x] 5.3 Bus stops from the mesh set: platform, design from `hash(stop.Id)`, shelter on the far side from the road, line sign with up to three line ids, timetable board; keep `StopShapesDrawn` meaningful (D6)
 
 ## 6. Unity: slope markers and direction signs
 
-- [ ] 6.1 `SlopeMarkerView` draws the new pole and rimmed plate meshes, keeping the digit shader, colours, Ignore Raycast layer and batch size
+- [x] 6.1 `SlopeMarkerView` draws the new pole and rimmed plate meshes, keeping the digit shader, colours, Ignore Raycast layer and batch size
 - [ ] 6.2 Add `SlopeSigns` (D8): grouping by start zone, post position outside every zone, boards sorted by number, at most six per post, arrow along the first leg quantised to 8 directions; with edit-mode tests
 - [ ] 6.3 Draw the direction signs instanced in `SlopeMarkerView`, with the same refresh triggers as the markers and nothing saved
 

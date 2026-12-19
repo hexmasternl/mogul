@@ -188,15 +188,30 @@ namespace Mogul.Presentation.Slopes
             }
 
             _pole ??= PoleMesh();
-            _disc ??= DiscMesh();
+            _disc ??= RimmedDiscMesh();
+            _pole1 ??= PoleMesh(4);
+            _disc1 ??= RimmedDiscMesh(8);
             _block ??= new MaterialPropertyBlock();
-            DrawAll(_pole, _poleMatrices);
-            DrawAll(_disc, _discMatrices);
+            var cam = Camera.main;
+            if (cam != null && (_partitioned || (cam.transform.position - _partitionEye).sqrMagnitude > 100f))
+            {
+                Partition(cam.transform.position);
+            }
+            else if (cam == null)
+            {
+                _nearCount = _poleMatrices.Count;
+            }
+
+            DrawAll(_pole, _poleMatrices, 0, _nearCount);
+            DrawAll(_disc, _discMatrices, 0, _nearCount);
+            DrawAll(_pole1, _poleMatrices, _nearCount, _poleMatrices.Count);
+            DrawAll(_disc1, _discMatrices, _nearCount, _poleMatrices.Count);
         }
 
         private void Rebuild()
         {
             _dirty = false;
+            _partitioned = true;
             _poleMatrices.Clear();
             _discMatrices.Clear();
             _colours.Clear();
@@ -213,8 +228,50 @@ namespace Mogul.Presentation.Slopes
             }
         }
 
-        private void DrawAll(Mesh mesh, List<Matrix4x4> matrices)
+        /// <summary>
+        /// Orders the markers near first: within <see cref="Lod1From"/> of the camera they draw the 16-sided plate and
+        /// 8-sided pole, beyond it the 8-sided plate and 4-sided pole (design D7). Redone when the camera moved 10 m.
+        /// </summary>
+        private void Partition(Vector3 eye)
         {
+            _partitioned = false;
+            _partitionEye = eye;
+            var limit = Lod1From * Lod1From;
+            var front = 0;
+            for (var i = 0; i < _poleMatrices.Count; i++)
+            {
+                var m = _discMatrices[i];
+                if ((new Vector3(m.m03, m.m13, m.m23) - eye).sqrMagnitude > limit)
+                {
+                    continue;
+                }
+
+                (_poleMatrices[front], _poleMatrices[i]) = (_poleMatrices[i], _poleMatrices[front]);
+                (_discMatrices[front], _discMatrices[i]) = (_discMatrices[i], _discMatrices[front]);
+                (_colours[front], _colours[i]) = (_colours[i], _colours[front]);
+                (_numbers[front], _numbers[i]) = (_numbers[i], _numbers[front]);
+                front++;
+            }
+
+            _nearCount = front;
+        }
+
+        /// <summary>Markers farther than this from the camera draw their LOD1 meshes (m).</summary>
+        public const float Lod1From = 120f;
+
+        private Mesh _pole1;
+        private Mesh _disc1;
+        private bool _partitioned = true;
+        private Vector3 _partitionEye;
+        private int _nearCount;
+
+        private void DrawAll(Mesh mesh, List<Matrix4x4> matrices, int from, int to)
+        {
+            if (to <= from)
+            {
+                return;
+            }
+
             var parameters = new RenderParams(_material)
             {
                 layer = IgnoreRaycastLayer,
@@ -224,9 +281,9 @@ namespace Mogul.Presentation.Slopes
                 worldBounds = new Bounds(Vector3.zero, Vector3.one * 100000f),
             };
 
-            for (var start = 0; start < matrices.Count; start += Batch)
+            for (var start = from; start < to; start += Batch)
             {
-                var count = Mathf.Min(Batch, matrices.Count - start);
+                var count = Mathf.Min(Batch, to - start);
                 matrices.CopyTo(start, _batchMatrices, 0, count);
                 _colours.CopyTo(start, _batchColours, 0, count);
                 _numbers.CopyTo(start, _batchNumbers, 0, count);
@@ -243,6 +300,8 @@ namespace Mogul.Presentation.Slopes
         {
             Destroy(_pole);
             Destroy(_disc);
+            Destroy(_pole1);
+            Destroy(_disc1);
         }
 
         /// <summary>A unit cylinder standing on its foot: radius 0.5, from y 0 to 1, no digits (uv −1).</summary>
@@ -277,6 +336,94 @@ namespace Mogul.Presentation.Slopes
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             mesh.uv = uvs;
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// The marker plate (game-art-detail-infrastructure 6.1, design D7): the unit disc of <see cref="DiscMesh"/> with
+        /// a white rim (uv −2, the shader's ink colour) standing a little proud of each face from radius 0.43 to 0.5,
+        /// and the coloured edge (uv −1). <paramref name="segments"/> 16 at LOD0 (128 triangles), 8 at LOD1.
+        /// </summary>
+        public static Mesh RimmedDiscMesh(int segments = 16)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var indices = new List<int>();
+            const float Inner = 0.43f;
+            const float Proud = 0.08f;
+            var rimUv = new Vector2(-2f, -2f);
+            foreach (var side in new[] { 1f, -1f })
+            {
+                var normal = new Vector3(0f, 0f, side);
+                var centre = vertices.Count;
+                vertices.Add(new Vector3(0f, 0f, 0.5f * side));
+                normals.Add(normal);
+                uvs.Add(new Vector2(0.5f, 0.5f));
+                for (var i = 0; i < segments; i++)
+                {
+                    var a = i / (float)segments * Mathf.PI * 2f;
+                    var p = new Vector3(Mathf.Cos(a) * Inner, Mathf.Sin(a) * Inner, 0.5f * side);
+                    vertices.Add(p);
+                    normals.Add(normal);
+                    uvs.Add(new Vector2(0.5f - p.x * side, 0.5f + p.y));
+                }
+
+                var rim = vertices.Count;
+                for (var i = 0; i < segments; i++)
+                {
+                    var a = i / (float)segments * Mathf.PI * 2f;
+                    var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                    vertices.Add(d * Inner + new Vector3(0f, 0f, (0.5f + Proud) * side));
+                    vertices.Add(d * 0.5f + new Vector3(0f, 0f, (0.5f + Proud) * side));
+                    normals.Add(normal);
+                    normals.Add(normal);
+                    uvs.Add(rimUv);
+                    uvs.Add(rimUv);
+                }
+
+                for (var i = 0; i < segments; i++)
+                {
+                    var a = centre + 1 + i;
+                    var b = centre + 1 + (i + 1) % segments;
+                    var r0 = rim + i * 2;
+                    var r1 = rim + (i + 1) % segments * 2;
+                    if (side > 0f)
+                    {
+                        indices.AddRange(new[] { centre, a, b, r0, r0 + 1, r1, r1, r0 + 1, r1 + 1 });
+                    }
+                    else
+                    {
+                        indices.AddRange(new[] { centre, b, a, r0, r1, r0 + 1, r1, r1 + 1, r0 + 1 });
+                    }
+                }
+            }
+
+            var edge = vertices.Count;
+            for (var i = 0; i <= segments; i++)
+            {
+                var a = i / (float)segments * Mathf.PI * 2f;
+                var n = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                vertices.Add(n * 0.5f + new Vector3(0f, 0f, 0.5f + Proud));
+                vertices.Add(n * 0.5f - new Vector3(0f, 0f, 0.5f + Proud));
+                normals.Add(n);
+                normals.Add(n);
+                uvs.Add(new Vector2(-1f, -1f));
+                uvs.Add(new Vector2(-1f, -1f));
+            }
+
+            for (var i = 0; i < segments; i++)
+            {
+                var b = edge + i * 2;
+                indices.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+            }
+
+            var mesh = new Mesh { name = "Slope marker plate (" + segments + ")" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateBounds();
             return mesh;
