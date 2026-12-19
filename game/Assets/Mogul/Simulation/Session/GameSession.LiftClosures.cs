@@ -60,6 +60,18 @@ namespace Mogul.Simulation.Session
                 || LiftWorks.HasWorks(liftId);
         }
 
+        /// <summary>
+        /// One gate step of a lift closed by the player and free of faults (design §3): it runs on while riders are on it
+        /// and stops with its normal smooth stop once they are off; the hours gate starts it again once it is opened.
+        /// </summary>
+        private void StepClosedLift(Mogul.Simulation.Maintenance.MaintainedLift lift, int liftId)
+        {
+            if (lift.IsDriveOn && RidersOn(liftId) == 0)
+            {
+                StopForHours(lift, liftId);
+            }
+        }
+
         /// <summary>The player-closure state of a closed lift: closing while its drive runs with riders on it, else closed.</summary>
         private Mogul.Simulation.Visitors.LiftOperatingState ClosureStateOf(int liftId)
         {

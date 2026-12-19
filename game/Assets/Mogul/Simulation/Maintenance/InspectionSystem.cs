@@ -473,7 +473,7 @@ namespace Mogul.Simulation.Maintenance
         private bool StartIfAllowed(LiftCondition condition)
         {
             if (condition.Status != LiftStatus.Running || !MayRun(condition.LiftId) || _session.LiftWorks.HasWorks(condition.LiftId)
-                || condition.Lift.IsDriveOn)
+                || _session.IsClosedByPlayer(condition.LiftId) || condition.Lift.IsDriveOn)
             {
                 return false;
             }

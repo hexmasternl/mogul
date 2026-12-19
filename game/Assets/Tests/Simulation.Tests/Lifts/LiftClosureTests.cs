@@ -113,5 +113,56 @@ namespace Mogul.Tests.Lifts
             Assert.IsFalse(session.CloseLift(lift.Id));
             Assert.IsFalse(session.IsClosedByPlayer(lift.Id));
         }
+
+        // --- 1.2 A closed lift stays closed ----------------------------------------------------------------------------
+
+        [Test]
+        public void ClosedAt1500_StaysStoppedNextMorning()
+        {
+            var session = TBarAt(15.0, out var lift);
+            Assert.IsTrue(session.CloseLift(lift.Id));
+            Assert.IsFalse(session.IsAbleToRun(lift.Id), "a closed lift is not able to run");
+            Assert.IsFalse(session.HasFault(lift.Id), "but it has no fault");
+            LiftHoursOperationTests.RunUntil(session, At(Day + 1, 8.5) + 60);
+            Assert.IsFalse(lift.State.Running, "stays stopped at the morning opening");
+            Assert.IsTrue(session.IsClosedByPlayer(lift.Id), "and closed");
+            Assert.AreEqual(LiftOperatingState.ClosedByPlayer, session.OperatingStateOf(lift.Id));
+        }
+
+        [Test]
+        public void ClosedByThePlayer_WorkingLift_StaysStoppedAtOpening()
+        {
+            var session = TBarAt(8.0, out var lift);
+            var other = MaintenanceTestWorld.Chair(session, new float2(1200f, 400f));
+            Assert.IsTrue(session.CloseLift(lift.Id));
+            LiftHoursOperationTests.RunUntil(session, At(Day, 8.5) + 2);
+            Assert.IsTrue(session.Maintenance.ConditionOf(other.Id).Lift.IsDriveOn, "the other lift opens");
+            Assert.IsFalse(session.Maintenance.ConditionOf(lift.Id).Lift.IsDriveOn, "the closed one stays stopped");
+        }
+
+        [Test]
+        public void RepairedWhileClosed_StaysStopped()
+        {
+            var session = LiftHoursOperationTests.SessionAt(10.0);
+            session.Maintenance.WearScale = 0;
+            var garage = MaintenanceTestWorld.Garage(session, MechanicHiringTests.GarageSpot).Id;
+            var lift = MaintenanceTestWorld.Chair(session, new float2(1200f, 400f));
+            session.Step();
+            var mechanic = new Mogul.Simulation.Maintenance.HireMechanicCommand(garage).Execute(session);
+            Assert.IsTrue(session.Maintenance.BreakDown(lift.Id));
+            Assert.IsTrue(session.CloseLift(lift.Id));
+            Assert.AreEqual(lift.Id, mechanic.ClaimedLiftId, "a mechanic still repairs a closed lift");
+            var c = session.Maintenance.ConditionOf(lift.Id);
+            for (var i = 0; i < 8 * 3600 && c.Status != Mogul.Simulation.Maintenance.LiftStatus.Running; i++)
+            {
+                session.Step();
+            }
+
+            Assert.AreEqual(Mogul.Simulation.Maintenance.LiftStatus.Running, c.Status, "repaired");
+            Assert.IsTrue(session.Calendar.GameSeconds < At(Day, 17.0), "within the lift hours");
+            session.Step();
+            Assert.IsFalse(c.Lift.IsDriveOn, "it stays stopped");
+            Assert.IsTrue(session.IsClosedByPlayer(lift.Id), "and closed");
+        }
     }
 }

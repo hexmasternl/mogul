@@ -28,14 +28,10 @@ namespace Mogul.Simulation.Session
 
         /// <summary>
         /// Whether lift <paramref name="liftId"/> is able to run: not broken down or closed for safety, allowed to run by
-        /// its certificate, and not under works (lift-opening-hours "Lifts open at opening time").
+        /// its certificate, not under works and not closed by the player (lift-opening-hours "Lifts open at opening time").
+        /// A test for faults alone is <see cref="HasFault"/>.
         /// </summary>
-        public bool IsAbleToRun(int liftId)
-        {
-            var c = Maintenance.ConditionOf(liftId);
-            return c != null && c.Status == Mogul.Simulation.Maintenance.LiftStatus.Running && Inspections.MayRun(liftId)
-                && !LiftWorks.HasWorks(liftId);
-        }
+        public bool IsAbleToRun(int liftId) => !HasFault(liftId) && !IsClosedByPlayer(liftId);
 
         /// <summary>Lift <paramref name="liftId"/>'s operating state now (design D2).</summary>
         public LiftOperatingState OperatingStateOf(int liftId)
@@ -91,7 +87,12 @@ namespace Mogul.Simulation.Session
                 var id = c.LiftId;
                 if (!IsAbleToRun(id))
                 {
-                    _emptyingLifts.Remove(id); // a fault or works stop takes over; a late restart decides again
+                    _emptyingLifts.Remove(id); // a fault, works or player stop takes over; a late restart decides again
+                    if (IsClosedByPlayer(id) && !HasFault(id))
+                    {
+                        StepClosedLift(c.Lift, id);
+                    }
+
                     continue;
                 }
 
