@@ -54,3 +54,14 @@ Re-export the FBX files over the existing ones (same names, same pivots), add `V
 - A visible groomer driver in the red suit (proposal).
 - Hide the sled's foot cover while a visitor is carried (proposal).
 - A distinct paint for patrollers' snowmobiles (proposal).
+
+## Measurement (tasks 1.2 and 4.4)
+
+`VehicleFleetBenchmarkTests` (6 groomers away with their light rig and lit lenses, 6 snowmobiles with lit lamps, 21:00 on 21 December, Medium tier, about 60 m away), run alone:
+
+| | GPU-synced ms | CPU render ms | draw calls | set-pass | lights |
+|---|---|---|---|---|---|
+| Baseline, old models | 1.17 | 0.76 | 31 | 9 | 19 |
+| Detailed models | 1.09 | 0.70 | 139 | 11 | 19 |
+
+Frame time does not rise and no light is added. Draw calls rise because a finished model keeps one sub-mesh per detail kind (all on the one shared `MogulPaletteDetail` material, as on every converted model) and the lit lamp object adds one; with a handful of vehicles on screen this stays far inside the frame budget, so the LOD0 switch distance is unchanged.
