@@ -1,7 +1,7 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, Unity detail material variants, review set renderer). Stop if it is not. Check how `game-art-detail-apartments` moved its script onto the kit, and follow the same pattern.
-- [ ] 1.2 Check whether the shared sign atlas exists. If it does not, or if it lacks the cells, add the pass mark, key mark, toilet pictograms, boot heater, price board, red cross and the mountain-rescue emblem.
+- [x] 1.1 Check that `game-art-detail-foundation` is applied (shared `art/blender/detail_kit.py`, finish step, AO bake, Unity detail material variants, review set renderer). Stop if it is not. Check how `game-art-detail-apartments` moved its script onto the kit, and follow the same pattern.
+- [x] 1.2 Check whether the shared sign atlas exists. If it does not, or if it lacks the cells, add the pass mark, key mark, toilet pictograms, boot heater, price board, red cross and the mountain-rescue emblem.
 
 ## 2. Guest amenities
 
