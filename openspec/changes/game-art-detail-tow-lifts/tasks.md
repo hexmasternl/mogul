@@ -32,6 +32,6 @@
 ## 5. Tests and measurement
 
 - [x] 5.1 Update the tow lift model tests: budgets per part and LOD, parts present (base, hut, ramps, maze, sign, tension weight, flange, plate, rubber edge), shared materials only, Heavy snow decoration only at Heavy, nothing lit at night
-- [ ] 5.2 Add a test that builds 4.5 m and 10 m poles and checks the rung spacing in UV1 against world height, and a test that the second built lift's sign and a five-pole line's plates show the right digits
+- [x] 5.2 Add a test that builds 4.5 m and 10 m poles and checks the rung spacing in UV1 against world height, and a test that the second built lift's sign and a five-pole line's plates show the right digits
 - [ ] 5.3 Update the line budget test to 95,000 for the 1,500 m T-bar and re-measure the sandbox lines against the baseline of 1.2; move the LOD0 switch distance closer if a frame budget is at risk
 - [ ] 5.4 Run the tow lift line, build tool, riding, levelling and first-lift tutorial tests and fix regressions
