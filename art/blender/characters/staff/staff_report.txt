@@ -1,0 +1,10 @@
+Staff figures (game-art-detail-staff-uniforms): triangles per LOD with the largest gear set, against 3000 / 900 / 250
+
+Staff_Female_Instructor  LOD0  2890 (2482 + gear 408)  LOD1   884 (724 + gear 160)  LOD2   124 (84 + gear 40)  regions [0, 1, 2, 3, 4, 5, 6, 7] gloss 0/0.25/0.5/1
+Staff_Male_Instructor    LOD0  2858 (2450 + gear 408)  LOD1   864 (704 + gear 160)  LOD2   124 (84 + gear 40)  regions [0, 1, 2, 3, 4, 5, 7] gloss 0/0.25/0.5/1
+Staff_Female_Worker      LOD0  2724 (2724 + gear 0)  LOD1   897 (897 + gear 0)  LOD2    96 (96 + gear 0)  regions [0, 1, 2, 3, 4, 5, 6, 7] gloss 0/0.25/0.5/1
+Staff_Male_Worker        LOD0  2692 (2692 + gear 0)  LOD1   877 (877 + gear 0)  LOD2    96 (96 + gear 0)  regions [0, 1, 2, 3, 4, 5, 6, 7] gloss 0/0.25/0.5/1
+Staff_Female_Medic       LOD0  2668 (2260 + gear 408)  LOD1   838 (678 + gear 160)  LOD2   124 (84 + gear 40)  regions [0, 1, 2, 3, 4, 5, 6, 7] gloss 0/0.25/0.5/1
+Staff_Male_Medic         LOD0  2636 (2228 + gear 408)  LOD1   818 (658 + gear 160)  LOD2   124 (84 + gear 40)  regions [0, 1, 2, 3, 4, 5, 7] gloss 0/0.25/0.5/1
+
+PASS

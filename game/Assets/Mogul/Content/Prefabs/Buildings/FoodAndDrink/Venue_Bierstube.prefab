@@ -66,8 +66,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -131,7 +131,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2949657200712430466}
-  m_Mesh: {fileID: 115571838773186389, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  m_Mesh: {fileID: 1597811610373692812, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
 --- !u!23 &3561863230419670309
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -247,8 +247,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -338,7 +338,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -407,13 +407,13 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6300573459997929453}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 4.903942, z: -0.46000028}
-  m_Size: 18.5
+  m_LocalReferencePoint: {x: 0, y: 4.8979416, z: -0.2166667}
+  m_Size: 19.966665
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0.25
+  - screenRelativeHeight: 0.144097
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 1342073896905718939}
@@ -443,10 +443,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.FoodAndDrink.VenueView
   _designId: venue.restaurant.bierstube
   _roofMaterials:
-  - {fileID: 2100000, guid: 0579b47bbd4c6a344b9ec28377169d55, type: 2}
-  - {fileID: 2100000, guid: 19f82b7aac8bca945adb1d1f09ba2700, type: 2}
-  - {fileID: 2100000, guid: cbc4e02faa8428147b09077345489a86, type: 2}
-  - {fileID: 2100000, guid: 50b6146ce5bd90a42b88e5c148407e02, type: 2}
+  - {fileID: 2100000, guid: 051c29cb07f23be448713f286c8e1d67, type: 2}
+  - {fileID: 2100000, guid: c9b7167642c1d9c429b1cd2ee7118029, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
+  - {fileID: 2100000, guid: 8dfa213dc07ecb945a6131704e91d1dc, type: 2}
   _roofRenderers:
   - {fileID: 1342073896905718939}
   - {fileID: 7261048522281461451}
@@ -454,10 +454,10 @@ MonoBehaviour:
   _heavyCap: {fileID: 8794870074165436930}
   _impostor: {fileID: 7823224627297954922}
   _impostorMeshes:
-  - {fileID: -3470114145991506672, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
-  - {fileID: -8586973845591396783, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
-  - {fileID: 115571838773186389, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
-  - {fileID: 5261266008561445245, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  - {fileID: -451454799173168576, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  - {fileID: -7840803569485622861, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  - {fileID: 1597811610373692812, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
+  - {fileID: -514840090250773132, guid: fcc7d72b54407f24e8686d2617c63705, type: 2}
   _plinth: {fileID: 413032365518417890}
   _poleMaterial: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
   _hasOverride: 0
@@ -657,7 +657,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  - {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

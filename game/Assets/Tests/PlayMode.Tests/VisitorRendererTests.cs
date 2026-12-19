@@ -90,7 +90,7 @@ namespace Mogul.Tests
                 }
             }
 
-            Assert.AreEqual(VisitorCharacterSet.LodCount, _renderer.DrawCalls, "only the character's own lists are drawn");
+            Assert.AreEqual(VisitorCharacterSet.LodCount + 1, _renderer.DrawCalls, "only the character's own lists and the shared card are drawn");
 
             // A run clip does draw its skis and poles.
             _source.Items = new[] { Visitor(1, "Run_Straight_Ski", 10f) };
@@ -107,15 +107,27 @@ namespace Mogul.Tests
             _source.Items = new[]
             {
                 Visitor(1, "Rest_Stand", 20f), Visitor(2, "Rest_Stand", 80f), Visitor(3, "Rest_Stand", 300f),
-                Visitor(4, "Rest_Stand", -20f), Visitor(5, "Rest_Stand", 30f),
+                Visitor(4, "Rest_Stand", -20f), Visitor(5, "Rest_Stand", 30f), Visitor(6, "Run_Straight_Ski", 800f),
             };
             _source.Items[4].Position = new Vector3(200f, 0f, 30f);
             _renderer.Draw(_camera, 1f);
             var counts = _renderer.ReadListCounts();
 
+            Assert.AreEqual(1u, counts[_renderer.CardList], $"the card beyond {VisitorRenderer.CardDistance} m");
+            Assert.AreEqual(0u, counts[_renderer.GearList(Set.GearIndexOf("Skis_OnFeet"), 2)], "a card draws no gear");
+
             Assert.AreEqual(1u, counts[_renderer.CharacterList(0, 0)], "LOD0 below 40 m");
             Assert.AreEqual(1u, counts[_renderer.CharacterList(0, 1)], "LOD1 below 120 m");
             Assert.AreEqual(1u, counts[_renderer.CharacterList(0, 2)], "LOD2 beyond; behind and beside the camera culled");
+        }
+
+        [Test]
+        public void Card_IsTwoTrianglesInTheJacketRegion()
+        {
+            var card = Set.Card;
+            Assert.AreEqual(6u, card.GetIndexCount(0), "two triangles");
+            Assert.IsTrue(card.colors.All(c => c.r == 0f && c.b == 0f), "jacket region, matte");
+            Assert.AreSame(card, Set.Card, "one shared mesh");
         }
 
         [Test]

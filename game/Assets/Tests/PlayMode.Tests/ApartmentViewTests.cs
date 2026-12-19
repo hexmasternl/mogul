@@ -129,5 +129,27 @@ namespace Mogul.Tests
                 Assert.LessOrEqual(foot.y, ground + 1e-3f, "the foot is at or below the terrain");
             }
         }
+
+        private static PoleSpec Pole(float x, float z, float floorAboveGround) =>
+            new PoleSpec(new float2(x, z), new float2(x, z), 0f, floorAboveGround + ApartmentPlacement.PoleEmbedM, false);
+
+        [Test]
+        public void BankVisible_HidesOnlyTheSideStandingOnTallPoles()
+        {
+            // An 8 x 10 m footprint on a slope falling to +Z: the front (+Z) poles hold the floor 1.2 m up, the back
+            // poles 0.3 m (game-art-detail-apartments task 4.2: banks go where the floor is more than 0.5 m up).
+            var footprint = new float2(8f, 10f);
+            var poles = new[]
+            {
+                Pole(-4f, 5f, 1.2f), Pole(4f, 5f, 1.2f), Pole(-4f, 0f, 0.7f), Pole(4f, 0f, 0.7f),
+                Pole(-4f, -5f, 0.3f), Pole(4f, -5f, 0.3f),
+            };
+
+            Assert.IsFalse(ApartmentView.BankVisible(new float2(0f, 5.4f), footprint, poles), "front bank over tall poles");
+            Assert.IsTrue(ApartmentView.BankVisible(new float2(0f, -5.4f), footprint, poles), "back bank on low poles");
+            Assert.IsFalse(ApartmentView.BankVisible(new float2(4.4f, 0f), footprint, poles), "side bank: its front end is on tall poles");
+            Assert.IsTrue(ApartmentView.BankVisible(new float2(0f, 5.4f), footprint, null), "on flat ground every bank stays");
+            Assert.IsTrue(ApartmentView.BankVisible(new float2(0f, 5.4f), footprint, new[] { Pole(-4f, 5f, 0.5f) }), "0.5 m is not above the limit");
+        }
     }
 }

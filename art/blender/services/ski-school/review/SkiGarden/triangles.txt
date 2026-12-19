@@ -1,0 +1,37 @@
+Triangles of SkiGarden against the ski-garden budget (look-and-feel §5)
+  LOD0  SkiGarden_Board_Arch_LOD0                     268
+  LOD0  SkiGarden_Board_Mountain_LOD0                 156
+  LOD0  SkiGarden_Board_Snowman_LOD0                  260
+  LOD0  SkiGarden_Board_Star_LOD0                     148
+  LOD0  SkiGarden_Board_Sun_LOD0                      200
+  LOD0  SkiGarden_Conveyor_LOD0                     1,868
+  LOD0  SkiGarden_Figure_Arch1_LOD0                   188
+  LOD0  SkiGarden_Figure_Arch2_LOD0                   188
+  LOD0  SkiGarden_Figure_Gate1_LOD0                   152
+  LOD0  SkiGarden_Figure_Gate2_LOD0                   152
+  LOD0  SkiGarden_Figure_Gate3_LOD0                   152
+  LOD0  SkiGarden_Figure_Gate4_LOD0                   152
+  LOD0  SkiGarden_Figure_Gate5_LOD0                   152
+  LOD0  SkiGarden_Figure_Gate6_LOD0                   152
+  LOD0  SkiGarden_Figure_Tunnel_LOD0                  252
+  LOD0  SkiGarden_Netting_LOD0                      4,028
+  LOD1  SkiGarden_Board_Arch_LOD1                      80
+  LOD1  SkiGarden_Board_Mountain_LOD1                  68
+  LOD1  SkiGarden_Board_Snowman_LOD1                   92
+  LOD1  SkiGarden_Board_Star_LOD1                      72
+  LOD1  SkiGarden_Board_Sun_LOD1                       76
+  LOD1  SkiGarden_Conveyor_LOD1                       626
+  LOD1  SkiGarden_Figure_Arch1_LOD1                    84
+  LOD1  SkiGarden_Figure_Arch2_LOD1                    84
+  LOD1  SkiGarden_Figure_Gate1_LOD1                    36
+  LOD1  SkiGarden_Figure_Gate2_LOD1                    36
+  LOD1  SkiGarden_Figure_Gate3_LOD1                    36
+  LOD1  SkiGarden_Figure_Gate4_LOD1                    36
+  LOD1  SkiGarden_Figure_Gate5_LOD1                    36
+  LOD1  SkiGarden_Figure_Gate6_LOD1                    36
+  LOD1  SkiGarden_Figure_Tunnel_LOD1                   52
+  LOD1  SkiGarden_Netting_LOD1                        532
+  LOD2  SkiGarden_LOD2                                 66
+LOD0 total 8,468 / 20,000  within budget (42 %)
+LOD1 total 1,982 / 6,000  within budget (33 %)
+LOD2 total 66 (no budget)

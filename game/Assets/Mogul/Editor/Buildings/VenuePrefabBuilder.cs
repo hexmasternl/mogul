@@ -15,7 +15,7 @@ namespace Mogul.Editor.Buildings
     /// <summary>
     /// Builds the 26 food and drink prefabs from the Blender exports in Models/Buildings/FoodAndDrink
     /// (assets-restaurants-and-bars design §5–6, tasks 4.3–4.4; game-play-food-drink-catalogue-expansion tasks 7.1, 7.2):
-    /// root with <see cref="VenueView"/> and a three-level LODGroup, children Body (LOD0, LOD1), SnowCap_Heavy (palette,
+    /// root with <see cref="VenueView"/> and a three-level LODGroup, children Body (LOD0, LOD1), SnowCap_Heavy (detail material,
     /// off at the start), Impostor (12-triangle box) and, for valley designs, Plinth. Every design is baked at every snow
     /// level into one atlas of <see cref="Columns"/> × <see cref="Rows"/> cells (VenueImpostors.png): design i sits in
     /// column i % Columns of band i / Columns, a band being four rows, one per snow level (see <see cref="Cell"/>),
@@ -33,6 +33,15 @@ namespace Mogul.Editor.Buildings
         public const string ImpostorMaterialPath = BuildingContent.MaterialsFolder + "VenueImpostor.mat";
         public const string PrefabSetPath = PrefabFolder + "VenuePrefabSet.asset";
         public const string PaletteMaterialPath = ApartmentPrefabBuilder.PaletteMaterialPath;
+
+        /// <summary>The shared detail material the converted venue bodies import with; the Heavy caps use it too.</summary>
+        public const string DetailMaterialPath = BuildingContent.MaterialsFolder + "MogulPaletteDetail.mat";
+
+        /// <summary>The child holding the PartyAnchor_* and PartyArea_* empties of the party venues (design 6).</summary>
+        public const string PartyAnchorsName = VenuePartyRig.AnchorsName;
+
+        /// <summary>Distance at which LOD0 hands over to LOD1, as the other converted buildings (look-and-feel §5).</summary>
+        public const float Lod0Distance = 120f;
         public const int CellSize = ApartmentPrefabBuilder.CellSize;
         /// <summary>Atlas columns; 8 × 256 px keeps the atlas within 2,048 × 4,096 for up to 32 designs.</summary>
         public const int Columns = 8;
@@ -114,7 +123,9 @@ namespace Mogul.Editor.Buildings
         {
             Directory.CreateDirectory(PrefabFolder);
             BuildingContent.EnsureRoofMaterials();
-            var roofs = BuildingContent.LoadRoofMaterials();
+            BuildingContent.EnsureRoofDetailMaterials();
+            var roofs = BuildingContent.LoadRoofMaterials(true);
+            var detail = AssetDatabase.LoadAssetAtPath<Material>(DetailMaterialPath);
             var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false; // bake every snow level with its compiled variant
@@ -127,7 +138,7 @@ namespace Mogul.Editor.Buildings
                 BuildingImpostorBaker.SetUpBakeLighting();
                 for (var i = 0; i < VenueCatalogue.All.Count; i++)
                 {
-                    var b = BuildOne(VenueCatalogue.All[i], roofs, palette);
+                    var b = BuildOne(VenueCatalogue.All[i], roofs, detail);
                     built.Add(b);
                     var index = i;
                     BuildingImpostorBaker.Bake(b.Root, b.Impostor.GetComponent<MeshRenderer>(), level => SetLevel(b, roofs, level),
@@ -219,7 +230,7 @@ namespace Mogul.Editor.Buildings
             }
         }
 
-        private static Built BuildOne(in VenueDesign design, Material[] roofs, Material palette)
+        private static Built BuildOne(in VenueDesign design, Material[] roofs, Material detail)
         {
             var name = ModelName(design.Id);
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(design.Id));
@@ -244,7 +255,7 @@ namespace Mogul.Editor.Buildings
             var cap1 = Take(instance, name + "_SnowCap_LOD1", cap);
             foreach (var r in new[] { cap0, cap1 })
             {
-                r.sharedMaterials = new[] { palette };
+                r.sharedMaterials = new[] { detail };
                 r.shadowCastingMode = ShadowCastingMode.Off;
             }
 
@@ -258,9 +269,10 @@ namespace Mogul.Editor.Buildings
             {
                 var p = Child(root.transform, "Plinth");
                 plinth = p.gameObject.AddComponent<MeshFilter>();
-                p.gameObject.AddComponent<MeshRenderer>().sharedMaterial = palette;
+                p.gameObject.AddComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
             }
 
+            TakePartyAnchors(instance, root.transform);
             var filter = impostor.gameObject.AddComponent<MeshFilter>();
             impostor.gameObject.AddComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             var box = body0.bounds;
@@ -297,6 +309,41 @@ namespace Mogul.Editor.Buildings
             var group = root.AddComponent<LODGroup>();
             group.SetLODs(Enumerable.Range(0, 3).Select(i => new LOD(LodHeights[i], renderers[i].ToArray())).ToArray());
             group.RecalculateBounds();
+            var heights = HeightsFor(group.size);
+            var lods = group.GetLODs();
+            for (var i = 0; i < lods.Length; i++)
+            {
+                lods[i].screenRelativeTransitionHeight = heights[i];
+            }
+
+            group.SetLODs(lods);
+        }
+
+        /// <summary>
+        /// LOD heights for a venue of LODGroup <paramref name="size"/> metres: LOD0 hands over at <see cref="Lod0Distance"/>
+        /// with the game camera's 60° vertical field of view; LOD1 and the impostor keep the shared heights below it.
+        /// </summary>
+        public static float[] HeightsFor(float size)
+        {
+            var lod0 = Mathf.Clamp(size / (2f * Lod0Distance * Mathf.Tan(30f * Mathf.Deg2Rad)), LodHeights[1] * 1.5f, 0.5f);
+            return new[] { lod0, Mathf.Min(LodHeights[1], lod0 * 0.6f), LodHeights[2] };
+        }
+
+        /// <summary>Moves the party anchors and areas (PartyAnchor_*, PartyArea_*) of the model under <paramref name="root"/>.</summary>
+        private static void TakePartyAnchors(GameObject instance, Transform root)
+        {
+            var found = instance.GetComponentsInChildren<Transform>(true)
+                .Where(t => t.name.StartsWith("PartyAnchor_") || t.name.StartsWith("PartyArea_") || t.name.StartsWith("PartyString_")).ToList();
+            if (found.Count == 0)
+            {
+                return;
+            }
+
+            var holder = Child(root, PartyAnchorsName);
+            foreach (var t in found)
+            {
+                t.SetParent(holder, true);
+            }
         }
 
         private static MeshRenderer Take(GameObject instance, string objectName, Transform parent)

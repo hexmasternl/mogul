@@ -32,27 +32,27 @@ namespace Mogul.Tests
             return (mechanic, lift);
         }
 
+        /// <summary>A simulated position (altitude) in the scene (world Y below the valley floor).</summary>
+        private static float3 World(float3 p) => new float3(p.x, Mogul.Simulation.Terrain.MapAltitude.ToWorldY(p.y), p.z);
+
         private static MechanicPresenter NewPresenter() => new GameObject("Test mechanics").AddComponent<MechanicPresenter>();
 
         [UnityTest]
-        public IEnumerator Figure_IsOrange_AndHasNoColliders()
+        public IEnumerator Figure_IsTheRedWorker_WithNoColliderOrRenderer()
         {
+            // The mechanic is the staff worker figure drawn on the visitor path (game-art-detail-staff-uniforms 4.2).
             yield return NewGame();
-            var root = new GameObject("Figure test").transform;
-            var figure = MechanicFigure.Create(root);
-            yield return null;
-            Color.RGBToHSV(MechanicFigure.SuitOrange, out var hue, out var saturation, out _);
-            Assert.That(hue * 360f, Is.InRange(15f, 40f), "the suit reads as orange");
-            Assert.Greater(saturation, 0.6f);
+            var (mechanic, _) = MechanicRidingToALift();
+            var presenter = NewPresenter();
+            presenter.Sync(Session, 0f);
+            var figure = presenter.ViewOf(mechanic.Id).Figure;
+            var staff = figure.GetComponent<Mogul.Presentation.Staff.StaffFigure>();
+            Assert.IsNotNull(staff);
+            Assert.AreEqual(Mogul.Presentation.Staff.StaffKind.Worker, staff.Kind);
+            Assert.AreEqual(Mogul.Simulation.Visitors.Appearance.VisitorPalettes.SignalRed, staff.Look.Jacket, "the red work suit");
             Assert.AreEqual(0, figure.GetComponentsInChildren<Collider>().Length, "never blocks a world pick");
-            var bounds = new Bounds(figure.position, Vector3.zero);
-            foreach (var r in figure.GetComponentsInChildren<Renderer>())
-            {
-                bounds.Encapsulate(r.bounds);
-            }
-
-            Assert.AreEqual(MechanicFigure.Height, bounds.max.y - figure.position.y, 0.1f, "a person's height");
-            Object.Destroy(root.gameObject);
+            Assert.AreEqual(0, figure.GetComponentsInChildren<Renderer>().Length, "drawn by the staff source, not a renderer");
+            Object.Destroy(presenter.gameObject);
         }
 
         [UnityTest]
@@ -68,12 +68,12 @@ namespace Mogul.Tests
                 presenter.Sync(session, 0f);
                 var view = presenter.ViewOf(mechanic.Id);
                 Assert.IsTrue(view.gameObject.activeSelf, "shown while riding");
-                Assert.AreEqual(0f, math.distance((float3)view.Snowmobile.position, mechanic.Position), 0.1f, $"step {step}, at the boundary");
+                Assert.AreEqual(0f, math.distance((float3)view.Snowmobile.position, World(mechanic.Position)), 0.1f, $"step {step}, at the boundary");
 
                 presenter.Sync(session, 1f); // the end of this step, interpolated...
                 var interpolated = (float3)view.Snowmobile.position;
                 session.Step(); // ...is where the next step puts the mechanic
-                Assert.AreEqual(0f, math.distance(interpolated, mechanic.Position), 0.1f, $"step {step}, interpolated to the next boundary");
+                Assert.AreEqual(0f, math.distance(interpolated, World(mechanic.Position)), 0.1f, $"step {step}, interpolated to the next boundary");
             }
 
             Object.Destroy(presenter.gameObject);

@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using Mogul.Presentation.Session;
+using Mogul.Presentation.Staff;
 using Mogul.Simulation.Services.SkiSchool;
 using Mogul.Simulation.Session;
 using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Visitors;
+using Mogul.Simulation.Visitors.Appearance;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -12,7 +14,9 @@ namespace Mogul.Presentation.Buildings.Services
     /// <summary>
     /// Shows the instructors of every ski school (assets-ski-school design §9): one figure per instructor, standing in
     /// a row near the bottom of the ski garden nearest to the school, facing downhill, in the fixed order male skis,
-    /// female board, female skis, male board, … (<see cref="SkiSchoolPrefabSet.InstructorAt"/>). Schools sharing a
+    /// female board, female skis, male board, … (<see cref="VariantAt"/>). Each figure is a renderer-less
+    /// <see cref="StaffFigure"/> anchor drawn on the visitor figure in the instructor uniform
+    /// (game-art-detail-staff-uniforms 3.1): <i>ready on snow</i> while standing, skiing or boarding while leading. Schools sharing a
     /// garden each get their own row, one behind the other. When a school's count changes, figures are added to or
     /// removed from the end of its row; a new garden re-assigns schools to their nearest garden. Instructors teaching a
     /// lesson (game-play-ski-school-lessons design §6) are drawn at their group's head each frame and return to their
@@ -32,7 +36,6 @@ namespace Mogul.Presentation.Buildings.Services
 
         public const float FigureStepM = 1.3f;
 
-        [SerializeField] private SkiSchoolPrefabSet _prefabs;
         [SerializeField] private SimulationRunner _runner;
 
         private readonly Dictionary<int, List<GameObject>> _figures = new Dictionary<int, List<GameObject>>();
@@ -42,12 +45,6 @@ namespace Mogul.Presentation.Buildings.Services
         private readonly HashSet<GameObject> _moved = new HashSet<GameObject>();
         private readonly HashSet<GameObject> _stillTeaching = new HashSet<GameObject>();
         private GameSession _session;
-
-        public SkiSchoolPrefabSet Prefabs
-        {
-            get => _prefabs;
-            set => _prefabs = value;
-        }
 
         public SimulationRunner Runner
         {
@@ -175,15 +172,12 @@ namespace Mogul.Presentation.Buildings.Services
 
                 while (list.Count < count)
                 {
-                    var prefab = _prefabs != null ? _prefabs.InstructorAt(list.Count) : null;
-                    if (prefab == null)
-                    {
-                        Debug.LogError("No instructor prefab to show a ski school's instructors.", this);
-                        break;
-                    }
-
-                    var figure = Instantiate(prefab, Row(school.Id));
-                    figure.name = $"Instructor {school.Id}.{list.Count + 1} ({prefab.name})";
+                    var (sex, board) = VariantAt(list.Count);
+                    var figure = new GameObject($"Instructor {school.Id}.{list.Count + 1} ({sex} {(board ? "Board" : "Skis")})");
+                    figure.transform.SetParent(Row(school.Id), false);
+                    // Drawn by the staff source on the visitor figure (game-art-detail-staff-uniforms 3.1); the id keeps the
+                    // look (skin, hair, height) the same after loading.
+                    StaffFigure.On(figure, StaffKind.Instructor, StaffId(school.Id, list.Count), StandingClip(board), sex);
                     list.Add(figure);
                 }
 
@@ -208,6 +202,27 @@ namespace Mogul.Presentation.Buildings.Services
                 }
             }
         }
+
+        /// <summary>
+        /// The figure of instructor <paramref name="index"/> (0-based) in the fixed order male skis, female board, female
+        /// skis, male board, … (the order of the first ski school release).
+        /// </summary>
+        public static (VisitorSex Sex, bool Board) VariantAt(int index) => (index % 4) switch
+        {
+            0 => (VisitorSex.Male, false),
+            1 => (VisitorSex.Female, true),
+            2 => (VisitorSex.Female, false),
+            _ => (VisitorSex.Male, true),
+        };
+
+        /// <summary>The staff id of a school's instructor: stable per school and place in the row.</summary>
+        public static int StaffId(int schoolId, int index) => schoolId * 100 + index;
+
+        /// <summary>Standing in the garden: <i>ready on snow</i> (design §5).</summary>
+        public static string StandingClip(bool board) => board ? "Ready_Board" : "Ready_Ski";
+
+        /// <summary>Leading a lesson group: skiing or boarding (design §5).</summary>
+        public static string LeadingClip(bool board) => board ? "Run_Straight_Board" : "Run_Straight_Ski";
 
         /// <summary>Where a figure stands when it is not teaching.</summary>
         public bool TryStandingPose(GameObject figure, out Pose pose) => _standing.TryGetValue(figure, out pose);
@@ -255,6 +270,7 @@ namespace Mogul.Presentation.Buildings.Services
                 step.y = 0f;
                 var rotation = step.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(step.normalized, Vector3.up) : figure.rotation;
                 figure.SetPositionAndRotation(target, rotation);
+                SetClip(list[t.Instructor], t.Instructor, leading: true);
                 stillTeaching.Add(list[t.Instructor]);
             }
 
@@ -263,11 +279,29 @@ namespace Mogul.Presentation.Buildings.Services
                 if (!stillTeaching.Contains(figure) && figure != null && _standing.TryGetValue(figure, out var pose))
                 {
                     figure.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                    SetClip(figure, -1, leading: false);
                 }
             }
 
             _moved.Clear();
             _moved.UnionWith(stillTeaching);
+        }
+
+        private static void SetClip(GameObject figure, int index, bool leading)
+        {
+            var staff = figure.GetComponent<StaffFigure>();
+            if (staff == null)
+            {
+                return;
+            }
+
+            var board = staff.Clip != null && staff.Clip.EndsWith("_Board");
+            if (index >= 0)
+            {
+                board = VariantAt(index).Board;
+            }
+
+            staff.Clip = leading ? LeadingClip(board) : StandingClip(board);
         }
 
         private Transform Row(int schoolId)

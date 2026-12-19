@@ -73,7 +73,7 @@ namespace Mogul.Presentation.Visitors
         public static readonly Vector3 TBarPointSki = new(-0.32f, TBarRidingHeight, 0.20f);
 
         /// <summary>The T-bar riding point from a snowboarder's origin (character space, left place): sideways, facing the stem.</summary>
-        public static readonly Vector3 TBarPointBoard = new(-0.62f, TBarRidingHeight, 0f);
+        public static readonly Vector3 TBarPointBoard = new(-0.675f, TBarRidingHeight, 0f);
 
         /// <summary>The button disc from the rider origin (character space).</summary>
         public static readonly Vector3 ButtonPoint = new(0f, 0.75f, 0.02f);

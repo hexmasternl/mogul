@@ -1,261 +1,285 @@
-"""The ski school building (assets-ski-school design §8, task 3.2): a two-storey timber chalet on a plastered ground
-floor, pitched roof, a "SKI SCHOOL" board, orange window shutters, a covered meeting point with a sign post at the
-entrance, and ski and board racks.
+"""The ski school building at the look-and-feel detail level (game-art-detail-ski-school; ski-school-models spec),
+built from the shared building parts (`building_parts`, as `k`) on the detail kit, with the report, the review set
+and the FBX export.
 
-Headless (regenerates school.blend, school_report.txt, the review renders and SkiSchool.fbx):
-    blender -b --factory-startup --python art/blender/services/ski-school/build_school.py [-- --no-export --no-render]
+Headless (regenerates school.blend, school_report.txt and SkiSchool.fbx):
+    blender -b --factory-startup --python art/blender/services/ski-school/build_school.py
+        [-- --no-export --no-bake --no-save --review]
 
-Frame (Blender), as the apartments and service buildings: X = width (16 m), Y = depth (10 m) with the FRONT at -Y,
-Z up, pivot at the footprint centre on the floor. The export turns the meshes 180° about Z so the entrance faces
-Unity +Z. Everything (walls, roof, canopy, racks) stays inside the 16 x 10 m footprint.
+Frame (Blender) while building, as the apartments and lodging: X = width (16 m), Y = depth (10 m) with the FRONT at
+-Y, Z up, pivot at the footprint centre on the floor. The finished bmesh is turned 180 deg about Z before
+`mb.finish`, so the entrance faces Unity +Z. Walls 13.6 x 6 m; the meeting point stands in front of them.
+
+Design 2 (§8.6 at the school's size): a grey roughcast plinth (0.6 m) with a drip board, a mid-grey roughcast
+ground floor, a planks_h upper floor with corner boards, vertical-board gables with gable windows, recessed windows
+with `instructor-orange` louvre shutters, a panelled door with a step, an unlit lantern and a mat, a roof with
+shingles, soffit, fascia, ridge cap, rafter ends, steel gutters and downpipes and a chimney. The meeting point is a
+canopy on four 18 cm posts with knee braces and an orange fascia, two benches, two mixed racks and the instructors'
+notice board under its small roof; the "SKI SCHOOL" board (orange letters, orange frame) sits above it.
 
 Children of the empty "SkiSchool":
-    SkiSchool_LOD0 / _LOD1                 body (palette + MogulBuildingRoof, remapped to BuildingRoof_{level})
-    SkiSchool_SnowCap_LOD0 / _LOD1         Heavy snow cap (palette "snow") on the roof and the meeting-point canopy
-The distant level is the 12-triangle impostor baked in Unity (task 3.5), as for the service buildings.
+    SkiSchool_LOD0 / _LOD1                 body (MogulDetail_* + MogulDetailRoof, roof slot first)
+    SkiSchool_SnowCap_LOD0 / _LOD1         Heavy snow (roof and canopy cap, rolls, icicles), split by mb.split_snow
+    SkiSchool_SnowCap_Bank<Side>_LOD0      snow banks along the walls, a gap in front of the entrance
+The distant level is the impostor baked in Unity. Night (design 10): nothing is registered for lights, so the
+window glass and the lantern stay dark; no light pool.
 """
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import bmesh  # noqa: E402
 import bpy  # noqa: E402
 
 import ski_kit as s  # noqa: E402
-from ski_kit import ROOF, SNOW, box, k  # noqa: E402
+import building_parts as k  # noqa: E402
+import detail_kit as dk  # noqa: E402
+import mogul_blender as mb  # noqa: E402
 
 HERE = s.HERE
 NAME = "SkiSchool"
+ELEMENT = "ski-school"
 BLEND = os.path.join(HERE, "school.blend")
-FW, FD = 16.0, 10.0                  # footprint (SkiSchoolCatalogue.SchoolWidthM x SchoolDepthM)
+FW, FD = 16.0, 10.0                    # footprint (SkiSchoolCatalogue.SchoolWidthM x SchoolDepthM)
 X0, X1, Y0, Y1 = -6.8, 6.8, -1.6, 4.4  # walls
 BASE, FLOOR2, EAVE = 0.6, 3.2, 5.8
-BUDGET = 6000
-ORANGE = "instructor-orange"
-
-# 3 x 5 block letters: rectangles (x0, z0, x1, z1) in letter units.
-GLYPHS = {
-    "S": [(0, 4, 3, 5), (0, 2, 1, 5), (0, 2, 3, 3), (2, 0, 3, 3), (0, 0, 3, 1)],
-    "K": [(0, 0, 1, 5), (1, 2, 2, 3), (2, 3, 3, 5), (2, 0, 3, 2)],
-    "I": [(1, 0, 2, 5), (0, 4, 3, 5), (0, 0, 3, 1)],
-    "C": [(0, 0, 1, 5), (0, 4, 3, 5), (0, 0, 3, 1)],
-    "H": [(0, 0, 1, 5), (2, 0, 3, 5), (1, 2, 2, 3)],
-    "O": [(0, 0, 1, 5), (2, 0, 3, 5), (1, 4, 2, 5), (1, 0, 2, 1)],
-    "L": [(0, 0, 1, 5), (1, 0, 3, 1)],
-}
+OVER = 0.5
+PITCH = 25.0
+LOD1_SHARE = 0.3
+BANK = "{}_SnowCap_Bank{}_LOD0"
+PLINTH = ("rock-dark", "plaster")      # grey roughcast plinth
+GROUND = k.ROUGHCAST                    # mid-grey roughcast ground floor (white plaster vanishes against snow)
+SHUTTER = ("instructor-orange", "louvre")
+CANOPY = dict(x0=-2.9, x1=2.9, y0=-4.75, z=3.0)
+PROPS = []
 
 
-def lettering(bm, tags, text, cx, z0, unit, wall_y, d0, d1, swatch):
-    adv = 4 * unit
-    width = len(text) * adv - unit
-    x = cx - width / 2
-    for ch in text:
-        for a0, b0, a1, b1 in GLYPHS.get(ch, []):
-            box(bm, tags, (x + a0 * unit, wall_y - d1, z0 + b0 * unit), (x + a1 * unit, wall_y - d0, z0 + b1 * unit),
-                swatch)
-        x += adv
+def window(b, side, pos, a, sill, w, h, shutters=True):
+    """k.window with the school's orange louvre shutters: dk.window, the sill's snow plate and its roll."""
+    p0, p1 = dk.window(b.bm, side, pos, a, sill, w=w, h=h, shutters=shutters, shutter=SHUTTER, lod=b.lod)
+    l, r, z = a - w / 2 - 0.12, a + w / 2 + 0.12, sill + 0.003
+    dk._poly(b.bm, [k.P(side, pos, l, z, -0.04), k.P(side, pos, r, z, -0.04), k.P(side, pos, r, z, 0.09),
+                    k.P(side, pos, l, z, 0.09)], k.DARK_TOP, k.UP)
+    b.roll(p0, p1, 0.16, 0.09)
+    if not b.detail:   # LOD1: the shutters as one orange slab each side, so the accent reads at distance
+        for sgn in (-1, 1):
+            c = a + sgn * (w / 2 + 0.1 + w / 4)
+            dk.wbox(b.bm, side, pos, c - w / 4, c + w / 4, sill, sill + h, 0.0, 0.04, SHUTTER)
 
 
-def shuttered(bm, tags, side, pos, along, zc, w, h, detail):
-    """A window with orange shutters (the school's accent) on both lods; LOD1: one orange slab under the glass."""
-    if not detail:
-        k.wall_slab(bm, tags, side, pos, along, w + 0.1, zc - h / 2, zc + h / 2, 0.0, 0.05, ORANGE)
-        k.wall_slab(bm, tags, side, pos, along, w / 2, zc - h / 2, zc + h / 2, 0.05, 0.07, "glass")
-        return
-    k.window(bm, tags, side, pos, along, zc, w, h, shutters=False, detail=detail)
-    for sgn in (-1, 1):
-        a = along + sgn * (w / 2 + 0.1 + w / 4)
-        k.wall_slab(bm, tags, side, pos, a, w / 4, zc - h / 2, zc + h / 2, 0.02, 0.07, ORANGE)
-        if detail:  # a timber-dark rail across each shutter
-            k.wall_slab(bm, tags, side, pos, a, w / 4 - 0.04, zc - 0.04, zc + 0.04, 0.07, 0.085, "timber-dark")
+def record(b, kind, x, y):
+    if b.detail:
+        PROPS.append((kind, x, y))
 
 
-def ski_rack(bm, tags, x0, x1, y, boards, detail):
-    """Two posts and a rail at 1.1 m with skis (pairs) or snowboards leaning on it."""
+def meeting_point(b):
+    """Canopy on four 18 cm posts with knee braces and an orange fascia, benches, racks, the instructors' board."""
+    bm, lod = b.bm, b.lod
+    c = CANOPY
+    x0, x1, y0, y1, z = c["x0"], c["x1"], c["y0"], Y0, c["z"]
+    # slab with a roof-slot top (snow levels), orange fascia round the three free sides
+    dk.cbox(bm, (x0, y0, z), (x1, y1, z + 0.2), ("timber", "planks_h"), c=0.01, lod=lod,
+            over={"+z": ("slate", "shingle", True)})
+    fz0, fz1 = z - 0.06, z + 0.26
+    dk.cbox(bm, (x0 - 0.04, y0 - 0.04, fz0), (x1 + 0.04, y0 + 0.02, fz1), ORANGE_F, c=0.008, lod=lod)
     for x in (x0, x1):
-        box(bm, tags, (x - 0.06, y - 0.06, 0.0), (x + 0.06, y + 0.06, 1.2), "timber-dark")
-    box(bm, tags, (x0, y - 0.05, 1.05), (x1, y + 0.05, 1.15), "timber-dark", top=ROOF)
-    colours = ["chair-steel", "signal-red", "lift-yellow", "rubber", ORANGE, "motor-green"]
-    if boards:
-        n = 5 if detail else 3
-        for i in range(n):
-            x = x0 + 0.35 + i * (x1 - x0 - 0.7) / (n - 1)
-            k.hexa(bm, tags, [(x - 0.13, y - 0.35, 0.0), (x + 0.13, y - 0.35, 0.0), (x + 0.13, y - 0.31, 0.0),
-                              (x - 0.13, y - 0.31, 0.0), (x - 0.13, y - 0.07, 1.45), (x + 0.13, y - 0.07, 1.45),
-                              (x + 0.13, y - 0.03, 1.45), (x - 0.13, y - 0.03, 1.45)], colours[i % len(colours)])
+        dk.cbox(bm, (x - 0.04 if x == x0 else x - 0.02, y0, fz0), (x + 0.02 if x == x0 else x + 0.04, y1, fz1),
+                ORANGE_F, c=0.008, lod=lod)
+    for x in (x0 + 0.25, x1 - 0.25):
+        for y in (y0 + 0.25, y1 - 0.35):
+            dk.cbox(bm, (x - 0.09, y - 0.09, 0.0), (x + 0.09, y + 0.09, z), s.DARK, c=0.015, lod=lod)
+            if b.detail:   # knee braces from post to slab, along X towards the middle
+                sx = 1 if x < 0 else -1
+                dk.beam(bm, (x, y, z - 0.6), (x + sx * 0.6, y, z), 0.08, 0.08, s.DARK)
+    # snow: cap over the slab, icicles under the front fascia (Heavy, into the cap)
+    dk.roof_cap(bm, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, z + 0.2, along="x", pitch=2.0, over_side=0.04,
+                over_gable=0.04, thick=0.06, cap=0.3, stations=8, seed=5, lod=lod)
+    dk.icicles(bm, (x0, y0 - 0.06, fz0), (x1, y0 - 0.06, fz0), seed=9, lod=lod)
+    b.gap("front", x0 - 0.4, x1 + 0.4)
+    if not b.detail:
+        return
+    # benches against the wall either side of the door, under the canopy
+    for x in (-1.75, 1.75):
+        k.prop(b, "bench", "front", Y0, x, d=0.05, length=1.4)
+        record(b, "bench", x, Y0 - 0.4)
+    notice_board(b, x0 + 0.9, y0 + 0.9)
+
+
+def notice_board(b, x, y):
+    """The instructors' board: 1.2 x 0.9 m on two legs under a small board roof, lesson cards as palette patches."""
+    bm = b.bm
+    for dx in (-0.55, 0.55):
+        dk.cbox(bm, (x + dx - 0.04, y - 0.04, 0.0), (x + dx + 0.04, y + 0.04, 2.05), s.DARK, c=0.01)
+    dk.cbox(bm, (x - 0.6, y - 0.02, 0.95), (x + 0.6, y + 0.03, 1.85), ("timber", "planks_v"), c=0.008)
+    cards = ["snow", "lift-yellow", "snow", "instructor-orange", "snow", "rental-blue"]
+    for i, col in enumerate(cards):
+        cx, cz = x - 0.38 + (i % 3) * 0.38, 1.12 + (i // 3) * 0.36
+        dk.gbox(bm, (cx - 0.13, y - 0.03, cz), (cx + 0.13, y - 0.02, cz + 0.26), (col, "plain"), step=None)
+    for sgn in (-1, 1):   # two board leaves on a ridge
+        dk.beam(bm, (x + sgn * 0.78, y, 1.93), (x, y, 2.2), 0.4, 0.03, k.DARK_TOP, up=(0, 0, 1))
+    b.roll((x - 0.7, y, 2.08), (x + 0.7, y, 2.08), 0.3, 0.08)
+    record(b, "notice board", x, y)
+
+
+ORANGE_F = ("instructor-orange", "plain")
+
+
+def sign_board(b):
+    """'SKI SCHOOL' in orange letters on a bevelled timber-dark board with a 4 cm orange frame, above the canopy."""
+    bm, lod = b.bm, b.lod
+    a0, a1, z0, z1 = -2.6, 2.6, 3.5, 4.6
+    dk.wbox(bm, "front", Y0, a0, a1, z0, z1, 0.0, 0.07, ("timber-dark", "planks_h"), c=0.015, lod=lod)
+    for (l, r, lo, hi) in ((a0, a1, z0, z0 + 0.04), (a0, a1, z1 - 0.04, z1), (a0, a0 + 0.04, z0, z1),
+                           (a1 - 0.04, a1, z0, z1)):
+        dk.wbox(bm, "front", Y0, l, r, lo, hi, 0.07, 0.09, ORANGE_F)
+    if b.detail:
+        s.lettering(bm, "front", Y0, "SKI SCHOOL", 0.0, 3.78, 0.11, 0.07, 0.1, ORANGE_F)
     else:
-        n = 8 if detail else 4
-        for i in range(n):
-            x = x0 + 0.25 + i * (x1 - x0 - 0.5) / (n - 1)
-            for dx in ((-0.05, 0.05) if detail else (0.0,)):
-                w = 0.04 if detail else 0.09
-                k.hexa(bm, tags, [(x + dx - w, y - 0.32, 0.0), (x + dx + w, y - 0.32, 0.0), (x + dx + w, y - 0.3, 0.0),
-                                  (x + dx - w, y - 0.3, 0.0), (x + dx - w, y - 0.07, 1.7), (x + dx + w, y - 0.07, 1.7),
-                                  (x + dx + w, y - 0.05, 1.7), (x + dx - w, y - 0.05, 1.7)],
-                       colours[i % len(colours)])
+        dk.wbox(bm, "front", Y0, -2.2, 2.2, 3.85, 4.25, 0.07, 0.08, ORANGE_F)
+    dk.wbox(bm, "front", Y0, a0, a1, z1, z1 + 0.003, 0.0, 0.09, k.DARK_TOP)
+    b.roll(k.P("front", Y0, a0 + 0.05, z1, 0.05), k.P("front", Y0, a1 - 0.05, z1, 0.05), 0.12, 0.1)
 
 
 def school(lod):
-    detail = lod == 0
-    bm, tags = bmesh.new(), {}
+    b = k.Build(lod)
+    b.icicle_share = 0.4
+    b.grid_step = 2.0
+    bm = b.bm
     W, D = X1 - X0, Y1 - Y0
     cy = (Y0 + Y1) / 2
-    # Forecourt / meeting point paving, plinth, plastered ground floor, timber upper floor.
-    box(bm, tags, (-FW / 2, -FD / 2, -0.25), (FW / 2, Y0, 0.0), "stone")
-    box(bm, tags, (X0 - 0.06, Y0 - 0.06, 0.0), (X1 + 0.06, Y1 + 0.06, BASE), "stone", top="rock-dark")
-    box(bm, tags, (X0, Y0, BASE), (X1, Y1, FLOOR2), "plaster")
-    box(bm, tags, (X0, Y0, FLOOR2), (X1, Y1, EAVE), "timber")
-    if detail:
-        box(bm, tags, (X0 - 0.08, Y0 - 0.08, FLOOR2 - 0.15), (X1 + 0.08, Y1 + 0.08, FLOOR2), "timber-dark")
-        for x in (X0, X1):  # corner posts of the timber floor
-            for y in (Y0, Y1):
-                box(bm, tags, (x - 0.1, y - 0.1, FLOOR2), (x + 0.1, y + 0.1, EAVE), "timber-dark")
-    roof = dict(cx=0.0, cy=cy, length=W, span=D, eave_z=EAVE, along="x", over_side=0.5, over_gable=0.5)
-    ridge = k.gable_roof(bm, tags, **roof, ridge_cap=detail)
-    for a in (X0, X1):
-        k.gable_wall(bm, tags, 0.0, cy, a, D, EAVE, ridge, "x", swatch="timber")
-    if detail:
-        k.rafter_ends(bm, tags, W, D, EAVE, "x", over_side=0.5, cx=0.0, cy=cy)
+    # forecourt paving in front of the walls (meeting point), its top in the roof slot (snow levels)
+    dk.gbox(bm, (-FW / 2, -FD / 2, -0.25), (FW / 2, Y0, 0.0), ("stone", "plain"), step=None,
+            over={"+z": ("stone", "shingle", True)}, skip=("-z", "+y"))
+    door_w = 1.3
+    k.plinth_ring(b, X0, X1, Y0, Y1, 0.0, BASE, tag=PLINTH, gaps={"front": [(-door_w / 2 - 0.1, door_w / 2 + 0.1)]})
 
-    # Entrance: double glass door under the meeting-point canopy.
-    k.wall_slab(bm, tags, "front", Y0, 0.0, 1.0, BASE, BASE + 2.3, 0.0, 0.05, "timber-dark")
-    k.wall_slab(bm, tags, "front", Y0, 0.0, 0.88, BASE, BASE + 2.2, 0.05, 0.08, "glass")
-    if detail:
-        k.wall_slab(bm, tags, "front", Y0, 0.0, 0.03, BASE, BASE + 2.2, 0.08, 0.1, "timber-dark")
-        box(bm, tags, (-1.4, Y0 - 1.2, 0.0), (1.4, Y0, BASE), "stone")       # steps up to the door
-        box(bm, tags, (-1.4, Y0 - 0.6, BASE), (1.4, Y0, BASE), "stone")
-    # Covered meeting point: canopy on four posts, its top in the roof slot.
-    cz, cy0, cy1 = 3.0, -4.7, Y0
-    box(bm, tags, (-2.8, cy0, cz), (2.8, cy1, cz + 0.22), "timber-dark", top=ROOF)
-    for x in (-2.55, 2.55):
-        box(bm, tags, (x - 0.12, cy0 + 0.15, 0.0), (x + 0.12, cy0 + 0.39, cz), "timber-dark")
-        if detail:
-            box(bm, tags, (x - 0.08, cy0 + 0.2, cz - 0.5), (x + 0.08, cy1, cz - 0.38), "timber-dark")  # braces
-    if detail:  # benches under the canopy
-        for x in (-1.9, 1.9):
-            box(bm, tags, (x - 0.6, -3.6, 0.42), (x + 0.6, -3.2, 0.48), "timber-light", top=ROOF)
-            for dx in (-0.5, 0.5):
-                box(bm, tags, (x + dx - 0.04, -3.55, 0.0), (x + dx + 0.04, -3.25, 0.42), "timber-dark")
-    # Sign post at the meeting point: orange board with a white stripe.
-    box(bm, tags, (-3.3, -4.75, 0.0), (-3.2, -4.65, 2.9), "steel")
-    box(bm, tags, (-3.8, -4.79, 2.1), (-2.7, -4.75, 2.85), ORANGE)
-    box(bm, tags, (-3.8, -4.81, 2.38), (-2.7, -4.79, 2.56), "snow")
-
-    # "SKI SCHOOL" board on the upper floor above the canopy: orange field, white letters.
-    k.wall_slab(bm, tags, "front", Y0, 0.0, 2.6, 3.55, 4.65, 0.0, 0.08, ORANGE)
-    if detail:
-        k.wall_slab(bm, tags, "front", Y0, 0.0, 2.7, 3.47, 3.55, 0.0, 0.1, "timber-dark")
-        k.wall_slab(bm, tags, "front", Y0, 0.0, 2.7, 4.65, 4.73, 0.0, 0.1, "timber-dark", top=ROOF)
-        lettering(bm, tags, "SKI SCHOOL", 0.0, 3.85, 0.1, Y0, 0.08, 0.1, "snow")
-    else:
-        k.wall_slab(bm, tags, "front", Y0, 0.0, 2.2, 3.95, 4.25, 0.08, 0.09, "snow")
-    # Windows with orange shutters: ground floor and upper floor, front, back and gables.
-    for x in (-5.2, -3.3, 3.3, 5.2):
-        shuttered(bm, tags, "front", Y0, x, 1.9, 1.0, 1.2, detail)
-    for x in (-5.0, -3.3, 3.3, 5.0):
-        shuttered(bm, tags, "front", Y0, x, 4.5, 0.9, 1.1, detail)
+    # windows: (side, pos, a, sill, w, h)
+    g_sill, u_sill = 1.35, 3.75
+    wins = []
+    for x in (-5.2, -3.6, 3.6, 5.2):
+        wins.append(("front", Y0, x, g_sill, 1.0, 1.2))
+    for x in (-5.3, -3.8, 3.8, 5.3):
+        wins.append(("front", Y0, x, u_sill, 0.9, 1.1))
     for x in (-4.5, -1.5, 1.5, 4.5):
-        shuttered(bm, tags, "back", Y1, x, 1.9, 1.0, 1.2, detail)
-        shuttered(bm, tags, "back", Y1, x, 4.5, 0.9, 1.1, detail)
+        wins += [("back", Y1, x, g_sill, 1.0, 1.2), ("back", Y1, x, u_sill, 0.9, 1.1)]
     for side, pos in (("left", X0), ("right", X1)):
         for y in (-0.2, 3.0):
-            shuttered(bm, tags, side, pos, y, 1.9, 1.0, 1.2, detail)
-        shuttered(bm, tags, side, pos, cy, 4.5, 0.9, 1.1, detail)
-    # Ski rack (left of the canopy) and board rack (right), in front of the building.
-    ski_rack(bm, tags, -7.6, -4.1, -3.0, False, detail)
-    ski_rack(bm, tags, 4.1, 7.6, -3.0, True, detail)
+            wins.append((side, pos, y, g_sill, 1.0, 1.2))
+    ground = {sd: [] for sd in k.SIDES}
+    upper = {sd: [] for sd in k.SIDES}
+    for side, pos, a, sill, w, h in wins:
+        (ground if sill < FLOOR2 else upper)[side].append((a, w, sill, sill + h))
+    ground["front"].append((0.0, door_w, BASE, BASE + 2.25))
+    k.storey(b, X0, X1, Y0, Y1, BASE, FLOOR2, ground, GROUND)
+    k.band(b, X0, X1, Y0, Y1, FLOOR2 - 0.08)
+    k.storey(b, X0, X1, Y0, Y1, FLOOR2, EAVE, upper, k.PLANKS)
+    k.corners(b, X0, X1, Y0, Y1, FLOOR2 + 0.08, EAVE)
+    for side, pos, a, sill, w, h in wins:
+        window(b, side, pos, a, sill, w, h, shutters=True)
 
-    cap, cap_tags = bmesh.new(), {}
-    k.roof_snow_cap(cap, cap_tags, lod=lod, **roof)
-    box(cap, cap_tags, (-2.75, cy0 + 0.05, cz + 0.22), (2.75, cy1 - 0.05, cz + 0.55), SNOW)
-    return bm, tags, cap, cap_tags
+    # entrance: panelled door with a glazed light, a two-tread step, the unlit lantern and the mat (no light pool)
+    k.door(b, "front", Y0, 0.0, BASE, w=door_w, h=2.25, ground=0.0, canopy=False, lamp=1, number=False,
+           step=True, step_tag=("stone", "plain"), pool=False)
+    dk.wbox(bm, "front", Y0, -door_w / 2 - 0.4, door_w / 2 + 0.4, 0.0, 0.2, 0.45, 0.85, ("stone", "plain"),
+            c=0.01, lod=lod, over={"+z": ("stone", "plain", True)})
+
+    # roof, gables with windows, chimney
+    ridge = k.roof(b, 0.0, cy, W, D, EAVE, along="x", pitch=PITCH, over_side=OVER, over_gable=OVER, seed=3)
+    for side, pos in (("left", X0), ("right", X1)):
+        k.gable(b, side, pos, Y0, Y1, EAVE, pitch=PITCH, window=(0.8, 0.8), sill=0.3, centre=cy)
+    t = math.tan(math.radians(PITCH))
+    k.chimney(b, 3.2, cy + 0.9, EAVE - 0.4, ridge - 0.9 * t)
+
+    meeting_point(b)
+    sign_board(b)
+    # racks either side of the meeting point, in front of the building
+    s.mixed_rack(b, -7.6, -4.1, -3.0, seed=0)
+    s.mixed_rack(b, 4.1, 7.6, -3.0, seed=3)
+    record(b, "ski rack", -5.85, -3.0)
+    record(b, "board rack", 5.85, -3.0)
+    # props within 1.5 m of the walls (LOD0): sledge, firewood stack, wheelie bins
+    if b.detail:
+        k.prop(b, "sledge", "left", X0, 1.4, d=0.1)
+        record(b, "sledge", X0 - 0.4, 1.4)
+        k.firewood(b, "right", X1, 1.6, d=0.1, length=1.6)
+        record(b, "firewood", X1 + 0.4, 1.6)
+        k.prop(b, "wheelie_bins", "right", X1, 3.5, d=0.1)   # gable, so they stay inside the 16 x 10 m footprint
+        record(b, "wheelie bins", X1 + 0.5, 3.5)
+    banks = k.snow(b, footprint=(X0, X1, Y0, Y1))
+    return b, banks
 
 
-def build():
-    col = s.collection("SkiSchool")
-    root = k.empty(NAME, col)
+def build(bake=True):
+    PROPS.clear()
+    col = s.collection(NAME)
+    root = s.empty(NAME, col)
     for lod in (0, 1):
-        bm, tags, cap, cap_tags = school(lod)
-        s.finish(f"{NAME}_LOD{lod}", bm, tags, root, col)
-        s.finish(f"{NAME}_SnowCap_LOD{lod}", cap, cap_tags, root, col)
+        b, banks = school(lod)
+        s.turn(b.bm)
+        s.finish_part(b.bm, f"{NAME}_LOD{lod}", root, col, bake=bake, split=True, samples=48)
+        for side, bm in banks.items():
+            s.turn(bm)
+            s.triangulate(bm)
+            mb.finish(dk.to_object(bm, BANK.format(NAME, side.capitalize()), root, col))
+    s.show(col, 0)
     return root, col
 
 
 def report(root):
-    b0 = bpy.data.objects[f"{NAME}_LOD0"]
-    l0, l1 = s.lod_objects(root, 0), s.lod_objects(root, 1)
-    t0, t1 = s.tris(l0), s.tris(l1)
-    lo, hi = s.bounds([b0])
-    fits = lo[0] >= -FW / 2 - 1e-3 and hi[0] <= FW / 2 + 1e-3 and lo[1] >= -FD / 2 - 1e-3 and hi[1] <= FD / 2 + 1e-3
-    clo, chi = s.bounds([bpy.data.objects[f"{NAME}_SnowCap_LOD0"]])
-    ok = fits and t0 <= BUDGET and t1 <= 0.3 * t0
+    """Footprint, budget per LOD, materials, props with their distance to the walls; Blender frame turned back."""
+    objs = {o.name: o for o in root.children if o.type == "MESH"}
+    t0 = s.tris([o for n, o in objs.items() if mb.lod_of(n) == 0])
+    t1 = s.tris([o for n, o in objs.items() if mb.lod_of(n) == 1])
+    cap0 = s.tris([o for n, o in objs.items() if mb.lod_of(n) == 0 and "_SnowCap_" in n])
+    budget = mb.lod_budget(ELEMENT, 0)
+    lo, hi = s.bounds([objs[f"{NAME}_LOD0"]])
+    fits = max(abs(lo[0]), abs(hi[0])) <= FW / 2 + 1e-3 and max(abs(lo[1]), abs(hi[1])) <= FD / 2 + 0.05  # the eave gutters reach 3 cm past the back edge
+    mats = s.materials(objs.values())
+    mats_ok = all(m.startswith("MogulDetail") for m in mats)
+    dists = []
+    for kind, x, y in PROPS:
+        dx = max(X0 - x, 0.0, x - X1)
+        dy = max(Y0 - y, 0.0, y - Y1)
+        dists.append((kind, math.hypot(dx, dy)))
+    extra = {kd for kd, d in dists if kd in ("sledge", "firewood", "wheelie bins") and d <= 1.5}
+    ok = fits and t0 <= budget and t1 <= LOD1_SHARE * t0 and mats_ok and len(extra) >= 3
     return "\n".join([
-        f"SkiSchool footprint {FW:.0f} x {FD:.0f} m  body x {lo[0]:+.2f}..{hi[0]:+.2f} y(front -) {lo[1]:+.2f}..{hi[1]:+.2f}"
-        f"  {'fits' if fits else 'OUTSIDE'}  walls {X1 - X0:.1f} x {Y1 - Y0:.1f} m  storeys 2 (plaster 0.6-3.2 m,"
-        f" timber 3.2-{EAVE:.1f} m)  top {hi[2]:.2f} m  cap x {clo[0]:+.2f}..{chi[0]:+.2f} y {clo[1]:+.2f}..{chi[1]:+.2f}",
-        f"tris LOD0 {t0} (cap {s.mb.triangles(bpy.data.objects[f'{NAME}_SnowCap_LOD0'])}) / {BUDGET}"
-        f"  LOD1 {t1} ({t1 / t0:.0%} of LOD0, max 30%)  distant: 12-triangle impostor baked in Unity"
-        f"  materials {s.materials(l0 + l1)}",
-        "ALL OK" if ok else "SOME OVER",
+        f"SkiSchool footprint {FW:.0f} x {FD:.0f} m  body x {lo[0]:+.2f}..{hi[0]:+.2f} y {lo[1]:+.2f}..{hi[1]:+.2f}"
+        f" (exported frame, front +Y)  {'fits' if fits else 'OUTSIDE'}  walls {X1 - X0:.1f} x {Y1 - Y0:.1f} m"
+        f"  plinth 0-{BASE} roughcast, ground floor roughcast {BASE}-{FLOOR2}, planks {FLOOR2}-{EAVE}  top {hi[2]:.2f} m",
+        f"tris LOD0 {t0} (snow {cap0}) / {budget}  LOD1 {t1} ({t1 / t0:.0%} of LOD0, max 30%)"
+        f"  distant: impostor baked in Unity  materials {'+'.join(mats)}",
+        "props: " + ", ".join(f"{kd} {d:.2f} m" for kd, d in dists),
+        "ALL OK" if ok else "SOME FAIL",
     ])
-
-
-def render_reviews(root, col):
-    """Front three-quarter, and next to a Regular Small apartment from the default game camera (pitch 42°, 60° FOV)."""
-    k.review_stage(size=400.0)
-    bpy.context.scene.eevee.taa_render_samples = 16
-    s.show(col, 0)
-    for o in col.objects:
-        if "_SnowCap_" in o.name:
-            o.hide_render = True
-    out = [k.render_review(os.path.join(HERE, "school_review.png"), (-14.0, -24.0, 9.0), (0.0, 0.0, 3.0), lens=32,
-                           resolution=(1800, 1100))]
-    # The Regular Small apartment for comparison, 14 m to the right of the school.
-    apt = os.path.join(s.ART, "buildings", "apartments", "apartments.blend")
-    with bpy.data.libraries.load(apt, link=False) as (src, dst):
-        dst.objects = [n for n in src.objects if n.startswith("Apartment_Small_Regular")]
-    ref = bpy.data.collections.new("Reference")
-    bpy.context.scene.collection.children.link(ref)
-    for o in dst.objects:
-        if o is None:
-            continue
-        ref.objects.link(o)
-        if o.parent is None:
-            o.location = (16.0, 0.0, 0.0)
-        o.hide_render = o.type == "MESH" and not o.name.endswith("_LOD0")
-    k.set_roof_look(True)
-    import math
-    pitch = math.radians(42)
-    lens = 18 / math.tan(math.radians(30))
-    c = (8.0, -2.0, 2.0)
-    dist = 150.0
-    eye = (c[0], c[1] - dist * math.cos(pitch), c[2] + dist * math.sin(pitch))
-    out.append(k.render_review(os.path.join(HERE, "school_game_camera_150m.png"), eye, c, lens=lens,
-                               resolution=(1920, 1080)))
-    out.append(k.render_review(os.path.join(HERE, "school_game_camera_close.png"), eye, c, lens=lens * 3.5,
-                               resolution=(1600, 900)))
-    k.roof_material()
-    for o in list(ref.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
-    bpy.data.collections.remove(ref)
-    return out
 
 
 def main():
     a = s.args()
     s.reset_scene()
-    root, col = build()
+    root, col = build(bake="--no-bake" not in a)
     rep = report(root)
     with open(os.path.join(HERE, "school_report.txt"), "w", newline="\n") as f:
         f.write(rep + "\n")
     print("REPORT\n" + rep)
-    if "--no-render" not in a:
-        print("RENDERS", render_reviews(root, col))
+    if "--review" in a:
+        import math
+        import review_kit
+        # The front back to -Y for the review cameras (as apartments and lodging), so the front, game and night
+        # views show the entrance, sign and meeting point; turned back before the export.
+        root.rotation_euler = (0.0, 0.0, math.pi)
+        try:
+            out = review_kit.review(root, ELEMENT, area=os.path.join("services", "ski-school"), model=NAME, glow=False)
+        finally:
+            root.rotation_euler = (0.0, 0.0, 0.0)
+        print("REVIEW", {k_: v for k_, v in out.items() if k_ != "triangles"})
+        print(out.get("triangles", ""))
     if "--no-export" not in a:
-        print("EXPORT", s.export(NAME, turn=True))
-    s.show(col, 0)
-    s.save(BLEND)
+        print("EXPORT", s.export(NAME))
+    if "--no-save" not in a:
+        s.show(col, 0)
+        s.save(BLEND)
 
 
 main()

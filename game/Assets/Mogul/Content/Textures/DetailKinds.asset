@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b13de1484300e9a45b635ef0500ff0cb, type: 3}
+  m_Name: DetailKinds
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Detail.DetailKinds
+  _entries:
+  - Index: 0
+    Name: plain
+    TileU: 2
+    TileV: 2
+    Smoothness: 0.2
+    Metallic: 0
+  - Index: 1
+    Name: planks_h
+    TileU: 1.92
+    TileV: 1.92
+    Smoothness: 0.25
+    Metallic: 0
+  - Index: 2
+    Name: planks_v
+    TileU: 2
+    TileV: 2
+    Smoothness: 0.25
+    Metallic: 0
+  - Index: 3
+    Name: louvre
+    TileU: 1.1
+    TileV: 1.1
+    Smoothness: 0.4
+    Metallic: 0
+  - Index: 4
+    Name: plaster
+    TileU: 1
+    TileV: 1
+    Smoothness: 0.08
+    Metallic: 0
+  - Index: 5
+    Name: shingle
+    TileU: 2
+    TileV: 2.08
+    Smoothness: 0.3
+    Metallic: 0
+  - Index: 6
+    Name: logends
+    TileU: 1
+    TileV: 1
+    Smoothness: 0.2
+    Metallic: 0
+  - Index: 7
+    Name: metal
+    TileU: 2
+    TileV: 2
+    Smoothness: 0.55
+    Metallic: 0.5
+  - Index: 8
+    Name: glass
+    TileU: 2.6
+    TileV: 2.6
+    Smoothness: 0.92
+    Metallic: 0
+  - Index: 9
+    Name: snow
+    TileU: 5
+    TileV: 5
+    Smoothness: 0.45
+    Metallic: 0
+  - Index: 10
+    Name: fabric
+    TileU: 0.5
+    TileV: 0.5
+    Smoothness: 0.15
+    Metallic: 0
+  - Index: 11
+    Name: reserved11
+    TileU: 2
+    TileV: 2
+    Smoothness: 0.2
+    Metallic: 0
+  - Index: 12
+    Name: reserved12
+    TileU: 2
+    TileV: 2
+    Smoothness: 0.2
+    Metallic: 0
+  - Index: 13
+    Name: reserved13
+    TileU: 2
+    TileV: 2
+    Smoothness: 0.2
+    Metallic: 0
+  - Index: 14
+    Name: reserved14
+    TileU: 2
+    TileV: 2
+    Smoothness: 0.2
+    Metallic: 0
+  - Index: 15
+    Name: reserved15
+    TileU: 2
+    TileV: 2
+    Smoothness: 0.2
+    Metallic: 0

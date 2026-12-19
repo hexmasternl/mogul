@@ -28,6 +28,8 @@ namespace Mogul.Presentation.Buildings
         [SerializeField] private MeshFilter _impostor;
         [Tooltip("Impostor box per snow level: None, Light, Moderate, Heavy (each maps to its atlas cell).")]
         [SerializeField] private Mesh[] _impostorMeshes = new Mesh[4];
+        [Tooltip("Heavy snow banks, one renderer per wall side (under the Heavy cap); hidden where the floor stands on poles.")]
+        [SerializeField] private Renderer[] _snowBanks = new Renderer[0];
 
         private BuildingSnowLevel _depthLevel = BuildingSnowLevel.Moderate;
         [Tooltip("A fixed level (gallery, previews) that ignores the snow depth.")]
@@ -57,6 +59,71 @@ namespace Mogul.Presentation.Buildings
         public int RoofSlot => _roofSlot;
 
         public MeshFilter Impostor => _impostor;
+
+        /// <summary>The Heavy snow banks, one per wall side (game-art-detail-apartments design 4).</summary>
+        public IReadOnlyList<Renderer> SnowBanks => _snowBanks;
+
+        /// <summary>A side's bank shows only where the floor stands at most this high above the terrain.</summary>
+        public const float BankMaxFloorHeightM = 0.5f;
+
+        /// <summary>Sets the bank renderers (prefab builder, tests); all shown until <see cref="FitBanks"/> runs.</summary>
+        public void ConfigureBanks(Renderer[] banks) => _snowBanks = banks ?? new Renderer[0];
+
+        /// <summary>
+        /// Shows or hides each Heavy snow bank for a placement (decided once, no per-frame work): a bank stays only
+        /// on a side where no pole holds the floor more than <see cref="BankMaxFloorHeightM"/> above the terrain, so
+        /// on the downhill side of an apartment on poles no bank floats in the air.
+        /// </summary>
+        public void FitBanks(PoleSpec[] poles)
+        {
+            if (_snowBanks == null || string.IsNullOrEmpty(_designId))
+            {
+                return;
+            }
+
+            var footprint = Design.FootprintM;
+            foreach (var bank in _snowBanks)
+            {
+                if (bank == null || !bank.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                var c = filter.sharedMesh.bounds.center;
+                var visible = BankVisible(new float2(c.x, c.z), footprint, poles);
+                if (bank.gameObject.activeSelf != visible)
+                {
+                    bank.gameObject.SetActive(visible);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether the bank whose centre lies at <paramref name="bankCentre"/> (apartment frame, X width, Z depth)
+        /// stays: its side is the footprint edge it lies beyond (the larger of x / width and z / depth); every pole
+        /// within 1 m of that edge must hold the floor at most <see cref="BankMaxFloorHeightM"/> above the ground.
+        /// </summary>
+        public static bool BankVisible(float2 bankCentre, float2 footprint, PoleSpec[] poles)
+        {
+            if (poles == null)
+            {
+                return true;
+            }
+
+            var alongX = math.abs(bankCentre.x) / footprint.x > math.abs(bankCentre.y) / footprint.y;
+            var axis = alongX ? 0 : 1;
+            var sign = math.sign(bankCentre[axis]);
+            var edge = footprint[axis] / 2f - 1f;
+            foreach (var pole in poles)
+            {
+                if (pole.LocalPosition[axis] * sign >= edge && pole.Length - ApartmentPlacement.PoleEmbedM > BankMaxFloorHeightM)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         public Material RoofMaterial(BuildingSnowLevel level) => _roofMaterials[(int)level];
 
@@ -123,6 +190,7 @@ namespace Mogul.Presentation.Buildings
                     new Vector3(centre.x, MapAltitude.ToWorldY(result.FloorAltitude), centre.y),
                     Quaternion.Euler(0f, yawDegrees, 0f));
                 BuildPoles(result.Poles);
+                FitBanks(result.Poles);
             }
 
             return result;
@@ -137,6 +205,7 @@ namespace Mogul.Presentation.Buildings
                 new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             BuildPoles(poles);
+            FitBanks(poles);
         }
 
         /// <summary>
@@ -183,6 +252,24 @@ namespace Mogul.Presentation.Buildings
             BuildingSnowViews.Unregister(this);
         }
 
+        /// <summary>
+        /// The roof slot of one renderer: the slot holding any of the level materials (the FBX importer may order a
+        /// converted model's submeshes differently per LOD), else the configured <see cref="RoofSlot"/>. Runs only
+        /// when the level changes.
+        /// </summary>
+        private int RoofSlotOf(Material[] materials)
+        {
+            for (var i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] != null && System.Array.IndexOf(_roofMaterials, materials[i]) >= 0)
+                {
+                    return i;
+                }
+            }
+
+            return _roofSlot;
+        }
+
         private void Apply()
         {
             var level = SnowLevel;
@@ -204,9 +291,10 @@ namespace Mogul.Presentation.Buildings
                     }
 
                     var materials = r.sharedMaterials; // a copy; assigning it back creates no instances
-                    if (_roofSlot < materials.Length && materials[_roofSlot] != material)
+                    var slot = RoofSlotOf(materials);
+                    if (slot < materials.Length && materials[slot] != material)
                     {
-                        materials[_roofSlot] = material;
+                        materials[slot] = material;
                         r.sharedMaterials = materials;
                     }
                 }

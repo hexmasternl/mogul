@@ -442,8 +442,8 @@ How to stay within it:
 - GPU instancing for skiers, carriers, trees and rocks; LODs and impostors in the distance.
 - One directional light with shadows; few other real-time lights (village lights and floodlights at night are emissive and baked where possible).
 - Particles only near the camera.
-- Few texture atlases, shared materials, and the palette texture for clothing.
-- The detail level of [look-and-feel.md](look-and-feel.md) is paid for close to the camera only: models carry their extra triangles, bevels and props in LOD0, colour still comes from the palette atlas, and surface detail from one shared detail atlas (second UV, real-world scale) multiplied in the same shared material, with ambient occlusion baked into vertex colour. Lit interiors at night are a lookup in a small shared interior atlas, not geometry or lights. If a model breaks a frame budget, its LOD0 switch distance moves closer before the model gets simpler.
+- Few texture atlases, shared materials, and the palette texture for clothing. Converted models add exactly one more pair: the detail atlas (a 16-slice texture array, colour and normal) behind the shared `MogulPaletteDetail` material (see [Detail material](#detail-material)).
+- The detail level of [look-and-feel.md](look-and-feel.md) is paid for close to the camera only: models carry their extra triangles, bevels and props in LOD0, colour still comes from the palette atlas, and surface detail from one shared detail atlas (UV set 1, real-world metres) multiplied in the same shared material, with ambient occlusion baked into vertex colour. Lit interiors at night are a lookup in a small shared interior atlas, not geometry or lights. If a model breaks a frame budget, its LOD0 switch distance moves closer before the model gets simpler.
 - Profile with the Unity Profiler, Profile Analyzer and Memory Profiler for every milestone. Use 6.6's **Build Analysis** window to keep build size in check.
 
 ### Performance overlay
@@ -473,17 +473,74 @@ Writing and syncing all four tiles in one frame cost 10–14 ms, which is over t
 
 ### Night lights
 
-Lit windows after dark (game-play-building-night-lights) are emissive: the shared `Mogul/Palette` shader adds `gold` on glazing tagged with a window seed in UV2, and `Mogul/BuildingImpostor` adds it on the impostor window masks. The building's light class and seed sit in the renderer user value, set once when it is spawned; `NightLightPresenter` sets three shader globals per frame (sun elevation, game hour, on). No real-time lights, no material instances, no per-building work per frame. `NightLightVillageTests` renders 200 lit apartments under the daylight and night-light presenters and writes the numbers to `Builds/TestResults/night-lights.txt` and the pictures to `Builds/Review/night-lights/`. Measured in the editor in batch mode, December 2026:
+Lit windows after dark (game-play-building-night-lights, with the look of game-art-detail-night-look) are emissive and decided per fragment in the shared shaders: `Mogul/Palette`, `Mogul/PaletteDetail` (both through `MogulNightLights.hlsl`) and `Mogul/BuildingImpostor` (the impostor window masks). The building's light class and seed sit in the renderer user value, set once when it is spawned; `NightLightPresenter` sets three shader globals per frame (sun elevation, game hour, on) and, only when the settings change, the look globals (`NightLightGlobals.PushLook`: warm and neutral window colours, the parts vector, the interior atlas). No real-time lights, no material instances, no property blocks, no extra pass, no per-building work per frame. Without the presenter (previews, thumbnails, the gallery, the editor) and on class None nothing lights.
 
-| Time | Sun | Real-time lights | Draw calls | Lit-window pixels (1280 × 720) |
-| --- | --- | --- | --- | --- |
-| 12:00, 21 December | 20.3° | 1 | 1287 | 0 |
-| 17:30, 21 December | −7.3° | 1 | 535 | 8916 |
-| 20:30, 1 November | −33.7° | 1 | 535 | 8916 |
-| 01:00, 2 November | −56.9° | 1 | 535 | 2508 |
-| 20:30 with the lights forced off | −33.7° | 1 | 535 | — |
+**Channels.** Every lit part of a model carries `NightLight` (x = the part's seed in (0, 1], y = kind + 0.5 + warmth lean) and `NightPane` (u, v across the pane or pool disc, 0.5, 0.5 at its centre). `mogul_blender.export_fbx` appends them after the existing UV sets, so:
 
-Night draws fewer calls than noon only because the sun stops casting shadows after dark; lit and unlit frames at 20:30 draw the same. The presenter update costs well under a microsecond with 0 or 200 lit buildings (`NightLightPresenterTests`). Over a night fast-forward each window only fades out, by at most 0.21 per 30-second step (`NightLightRulesTests`).
+| Model | `NightLight` | `NightPane` |
+| --- | --- | --- |
+| Converted (`Mogul/PaletteDetail`; UV1 is `Detail`) | UV2, `TEXCOORD2` | UV3, `TEXCOORD3` |
+| Unconverted (`Mogul/Palette`) | UV1, `TEXCOORD1` | UV2 (pane centre only) |
+
+Older unconverted exports carry `(seed, 0)` on their glazing; the shader reads that as a window with no lean, so they were not re-exported. The detail kit writes the night data as face attributes (`mogul_night`, `mogul_night_seed`): `dk.window` and `dk.door` tag their glass, `dk.lantern` its lit glass (every LOD, returns the seed), `dk.light_pool` adds the pool disc (LOD0) and `dk.night(bm, faces, kind, seed)` tags anything else. The export derives each part's pane from its extent and takes the model's lean (`export_fbx(..., night_lean=mb.NIGHT_LEAN[...])`).
+
+**Kinds** (`NightPartKind`, mirrored by `NightLightRules`; `NightLightShaderParityTests` compares the GPU):
+
+| Kind | Part | Level | Emission |
+| --- | --- | --- | --- |
+| 1 window | glazing | the window rule (switch band, accommodation share, venue closing) | warm-to-neutral colour (2,700–3,500 K, seeded, plus the model lean: −0.3 Luxurious and venues, +0.3 hostels) × brightness 80–100 % × pane falloff × interior cell (converted models; not on the Low tier) |
+| 2 entrance / facade | lanterns, canopy lamps, name boards, string lights | accommodation: on with its first window, all night; venues: until closing | warm colour at 100 %, `EntranceIntensity` |
+| 3 light pool | flat disc 2 cm above the ground snow, snow albedo, the lantern's seed | as its lantern | warm × `PoolStrength` × (1 − r²)², faded out between 40 m (the closest game camera) and 54 m, before the Small apartment's LOD0 → LOD1 switch at about 55 m; while unlit or beyond the band its vertices collapse in every pass, so the disc never shows by day or in previews |
+| 4 neon | neon strips | valley dancings only, as kind 2 | the part's own swatch colour |
+
+The impostor mask bake keeps kind 1 only. **Interior atlas:** `Content/Textures/InteriorAtlas.png`, 512 × 512, 4 × 2 cells of 128 × 256, generated by `art/blender/interior_atlas.py` (rooms in the top row: curtains, ceiling lamp over a table, picture, shelf with lamp; busy cells below: bar, silhouettes, crowded table, and the dance floor only on dancings), imported linear and clamped (`InteriorAtlasImport`), sampled with the mip capped at 4 so cells don't bleed, and referenced by `NightLightSettings`.
+
+`NightLightVillageTests` renders 200 lit converted apartments under the daylight and night-light presenters on the shared `ModelVillageBenchmark` harness and writes the numbers to `Builds/TestResults/night-lights-village.txt` and the pictures to `Builds/Review/night-lights/`. Measured in the editor in batch mode, December 2026 (RTX 1000 Ada laptop, Medium; GPU time is noisy):
+
+| Time | Sun | Real-time lights | Draw calls | Set-pass | GPU-synced ms | Lit pixels (1280 × 720) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12:00, 21 December | 20.3° | 1 | 1287 | 19 | 14.77 | 3 |
+| 17:30, 21 December | −7.3° | 1 | 535 | 15 | 8.26 | 5567 |
+| 20:30, 1 November | −33.7° | 1 | 535 | 15 | 5.65 | 5567 |
+| 01:00, 2 November | −56.9° | 1 | 535 | 15 | 7.30 | 1457 |
+| 20:30 with the lights forced off | −33.7° | 1 | 535 | 15 | 6.07 | 0 |
+
+Night draws fewer calls than noon only because the sun stops casting shadows after dark; lit and unlit frames at 20:30 draw the same calls, and the night look costs no measurable GPU time at 20:30. The presenter update costs well under a microsecond with 0 or 200 lit buildings (`NightLightPresenterTests`). Over a night fast-forward each window only fades out, by at most 0.21 per 30-second step (`NightLightRulesTests`). The night review renders of the converted apartments are `docs/look-and-feel/apartment_night_*.png` (`ApartmentNightReviewRenders`, Slow).
+
+### Detail material
+
+Models converted to the detail recipe of [look-and-feel.md](look-and-feel.md) §8 (game-art-detail-foundation) render with one shared material, `Content/Materials/MogulPaletteDetail.mat` on the shader `Mogul/PaletteDetail`; their roofs use `BuildingRoofDetail_<None|Light|Moderate|Heavy>.mat` on `Mogul/SnowLitDetail` (the snow-roof shader with the same detail surface under the snow). Unconverted models keep `Mogul/Palette` and the `BuildingRoof_<level>` materials until they are converted.
+
+Channel layout of a converted mesh (design D1):
+
+| Channel | Holds | Written by |
+| --- | --- | --- |
+| UV set 0 (`TEXCOORD0`, `UVMap`) | Palette swatch, as before | `finish` |
+| UV set 1 (`TEXCOORD1`, `Detail`) | Detail coordinates in metres, planar on the face's dominant axis | `finish` (`detail_uv`) |
+| UV set 2 (`TEXCOORD2`, `NightLight`) and UV set 3 (`TEXCOORD3`, `NightPane`) | Night data: `.x` the part seed (0 = never lit), `.y` kind + 0.5 + warmth lean; the pane (u, v) of windows and light pools ([Night lights](#night-lights)) | `tag_glazing` from the kit's night face attributes |
+| Vertex colour `AO`, R | Baked ambient occlusion, linear float (1 = open) | `bake_ao` |
+| Vertex colour `AO`, G | Detail kind, `kind / 255` (0 = plain, 9 = snow; 16 and up read as plain) | `finish` |
+
+All of these live in `art/blender/mogul_blender.py`; `art/blender/test/detail_sample.py` is the worked example of a converted model script (kit → `finish` → `split_snow` → `bake_ao` → `review_kit.review` → `export_fbx`).
+
+The detail atlas is a Texture2DArray of 16 slices, one per kind (`Content/Textures/DetailAtlas.png`: tint in R, smoothness in G; `DetailAtlasNormal.png`: tangent-space normal), both imported as 4 × 4 flipbooks with mipmaps. The tile size per kind lives in a constant table in `MogulDetail.hlsl`, kept equal to `DetailKinds.asset` by `DetailShaderTests`. The tangent frame for the normal map is built in the shader from the same planar rule as the Detail coordinates, so meshes import without tangents. Blender's axes map to Unity's mesh axes as (x, y, z) → (x, z, y); do not turn a mesh after `finish` or its Detail coordinates no longer match the frame.
+
+On import, `ModelImport` scans the FBX for the Blender material names `MogulDetail_<kind>` and `MogulDetailRoof`. Only models that use them get remapped (every `MogulDetail_<kind>` to `MogulPaletteDetail`, `MogulDetailRoof` to `BuildingRoofDetail_Moderate`) and import without tangents; every other model keeps its materials, tangents and `.meta` unchanged. Models in `Content/Models/Test/` import readable for the tests.
+
+The Low quality level sets the global keyword `_MOGUL_DETAIL_LOW` (`DetailQuality`, which follows the active level): the detail shaders then skip the normal and smoothness samples and keep palette, detail tint and AO. Medium and up sample everything.
+
+`DetailVillageBenchmarkTests` (category `Slow`) runs `ModelVillageBenchmark` on 200 copies of the test model `DetailSample` on `Mogul/PaletteDetail`, with the Low switch on, and with the same model swapped to `Mogul/Palette`, at noon and 20:30, interleaved over two rounds (the best round counts). It writes `Builds/TestResults/detail-sample-compare.txt`. Measured in the editor in batch mode on Medium, Direct3D 12, a laptop RTX 1000 Ada, 1280 × 720, December 2026 (GPU-synced: the render plus a one-pixel read-back after a drained queue, since GPU recorders report nothing in batch mode; under the SRP batcher the batch counter reads 0, so draw calls and set-pass calls are the numbers to compare):
+
+| Variant | Time | Draw calls | Set-pass calls | CPU render | GPU-synced frame |
+| --- | --- | --- | --- | --- | --- |
+| `Mogul/PaletteDetail` | 12:00 | 4406 | 23 | 1.82 ms | 2.36 ms |
+| `Mogul/PaletteDetail`, Low switch | 12:00 | 4406 | 23 | 1.84 ms | 2.38 ms |
+| `Mogul/Palette` | 12:00 | 4406 | 23 | 1.73 ms | 2.35 ms |
+| `Mogul/PaletteDetail` | 20:30 | 1815 | 17 | 1.24 ms | 1.73 ms |
+| `Mogul/PaletteDetail`, Low switch | 20:30 | 1815 | 17 | 1.22 ms | 1.70 ms |
+| `Mogul/Palette` | 20:30 | 1815 | 17 | 1.24 ms | 1.74 ms |
+
+The detail material adds no draw calls or set-pass calls, and its GPU cost is within the noise of the palette material, well inside the 4 ms budget for terrain, trees and buildings. The normal map therefore stays on for Medium; only Low drops it. Single runs swing (one first run read 7.9 ms for the detail village from GPU clock changes), which is why the test interleaves rounds. Every converted model reuses `ModelVillageBenchmark` with its own prefab.
 
 ### Saving
 

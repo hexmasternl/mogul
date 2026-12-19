@@ -19,6 +19,13 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
         public const string RigName = "Party rig";
         public const string GlowName = "Party glow";
 
+        /// <summary>The child holding the model's party empties (PartyAnchor_*, PartyArea_*, PartyString_*).</summary>
+        public const string AnchorsName = "PartyAnchors";
+        public const string AnchorPrefix = "PartyAnchor_";
+        public const string LampPrefix = "PartyAnchor_Lamp_";
+        public const string AreaPrefix = "PartyArea_";
+        public const string StringPrefix = "PartyString_";
+
         public static readonly int TimeProperty = Shader.PropertyToID("_MogulPartyTime");
 
         private const float Lamp = 0, Figure = 1, Static = 2;
@@ -38,7 +45,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
             var design = view.Design;
             var rig = new GameObject(RigName);
             rig.transform.SetParent(view.transform, false);
-            rig.AddComponent<MeshFilter>().sharedMesh = RigMesh(design);
+            rig.AddComponent<MeshFilter>().sharedMesh = RigMesh(design, AnchorsOf(view.transform));
             var rigRenderer = rig.AddComponent<MeshRenderer>();
             rigRenderer.sharedMaterial = LightsMaterial();
             rigRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -175,6 +182,62 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
             b.Box(centre - Vector3.one * (size * 0.5f), centre + Vector3.one * (size * 0.5f), Lamp, Color.white, phase);
 
         /// <summary>The rig of <paramref name="design"/>: tuned to the Party Alm stage and the Snow Lounge booth, generic otherwise.</summary>
+        /// <summary>
+        /// The rig built on the model's party anchors (game-art-detail-food-and-drink design 5, 6): a lamp on every
+        /// PartyAnchor_Lamp_*, the DJ on PartyAnchor_DJ, and a party bulb every 0.9 m along every PartyString_n run (to
+        /// PartyString_n_End, sagging by the start empty's X scale), so the slopeside string lights glow with the party
+        /// from 16:00 on the same global time value as the lamps. Falls back to <see cref="RigMesh(in VenueDesign)"/>
+        /// when the model has no anchors.
+        /// </summary>
+        public static Mesh RigMesh(in VenueDesign design, Transform anchors)
+        {
+            var dj = anchors != null ? anchors.Find(AnchorPrefix + "DJ") : null;
+            if (dj == null)
+            {
+                return RigMesh(design);
+            }
+
+            var b = new Builder();
+            var root = anchors.parent;
+            var phase = 0f;
+            foreach (Transform t in anchors)
+            {
+                if (t.name.StartsWith(LampPrefix))
+                {
+                    LampAt(b, Local(root, t), 0.5f, phase++);
+                }
+            }
+
+            for (var n = 0; ; n++)
+            {
+                var start = anchors.Find($"{StringPrefix}{n}");
+                var end = anchors.Find($"{StringPrefix}{n}_End");
+                if (start == null || end == null)
+                {
+                    break;
+                }
+
+                var p0 = Local(root, start);
+                var p1 = Local(root, end);
+                var sag = Mathf.Abs(start.localScale.x);
+                var count = Mathf.Max(2, Mathf.FloorToInt(Vector3.Distance(p0, p1) / 0.9f));
+                for (var i = 1; i < count; i++)
+                {
+                    var t = i / (float)count;
+                    var p = Vector3.Lerp(p0, p1, t) - Vector3.up * (4f * sag * t * (1f - t) + 0.08f);
+                    LampAt(b, p, 0.14f, phase + i * 0.37f);
+                }
+            }
+
+            Dj(b, Local(root, dj));
+            return b.Mesh("PartyRig " + design.Id);
+        }
+
+        /// <summary>The anchors child of a venue model (moved there by the prefab builder), or null.</summary>
+        public static Transform AnchorsOf(Transform venue) => venue != null ? venue.Find(AnchorsName) : null;
+
+        private static Vector3 Local(Transform root, Transform t) => root != null ? root.InverseTransformPoint(t.position) : t.localPosition;
+
         public static Mesh RigMesh(in VenueDesign design)
         {
             var b = new Builder();

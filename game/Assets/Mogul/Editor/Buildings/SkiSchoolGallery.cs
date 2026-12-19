@@ -33,6 +33,11 @@ namespace Mogul.Editor.Buildings
         public static readonly float2 GardenCentre = new float2(100f, 110f);
         public static readonly float2 SchoolCentre = new float2(122f, 72f);
 
+        /// <summary>Where the staff lineup starts (game-art-detail-staff-uniforms 2.3).</summary>
+        public static readonly float2 StaffLineupAt = new float2(70f, 92f);
+
+        private static Mogul.Presentation.Visitors.VisitorRenderer _staff;
+
         public static HeightField Field()
         {
             var field = new HeightField(Size, Size, 1f);
@@ -52,6 +57,7 @@ namespace Mogul.Editor.Buildings
         {
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false;
+            _staff = StaffGallery.CreateRenderer();
             try
             {
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -87,7 +93,6 @@ namespace Mogul.Editor.Buildings
                 presenter.Prefabs = set;
                 presenter.Attach(session);
                 var instructors = root.AddComponent<SkiInstructorPresenter>();
-                instructors.Prefabs = set;
                 instructors.Attach(session);
 
                 var garden = new BuildSkiGardenCommand(GardenCentre, 0f).Execute(session);
@@ -111,6 +116,9 @@ namespace Mogul.Editor.Buildings
                 new HireInstructorCommand(school.School.Id).Execute(session);
                 new HireInstructorCommand(school.School.Id).Execute(session);
 
+                // All six staff figures (game-art-detail-staff-uniforms 2.3) left of the garden, facing down the slope.
+                StaffGallery.AddLineup(field, StaffLineupAt, 180f, root.transform);
+
                 foreach (var level in new[] { BuildingSnowLevel.Moderate, BuildingSnowLevel.Heavy })
                 {
                     foreach (var view in presenter.Gardens)
@@ -129,10 +137,13 @@ namespace Mogul.Editor.Buildings
 
                 // Close on the instructors in the garden's bottom row.
                 Render(camera, field, SkiGardenPlacement.ToWorld(GardenCentre, 0f, new float2(-2f, -17f)), 16f, 25f, -10f, "ski_school_instructors_close.png");
+                Render(camera, field, StaffLineupAt + new float2(3.5f, 0f), 11f, 18f, 0f, "staff_lineup_close.png");
                 Debug.Log($"[SkiSchoolGallery] {instructors.FigureCount} instructors shown");
             }
             finally
             {
+                _staff?.Dispose();
+                _staff = null;
                 ShaderUtil.allowAsyncCompilation = async;
             }
         }
@@ -148,7 +159,9 @@ namespace Mogul.Editor.Buildings
             try
             {
                 camera.targetTexture = rt;
+                StaffGallery.Draw(_staff, camera); // staff anchors (instructors, the staff lineup) through the visitor renderer
                 camera.Render();
+                StaffGallery.Draw(_staff, camera);
                 camera.Render();
                 RenderTexture.active = rt;
                 var image = new Texture2D(width, height, TextureFormat.RGB24, false);

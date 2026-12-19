@@ -157,7 +157,6 @@ namespace Mogul.Tests
             var set = AssetDatabase.LoadAssetAtPath<SkiSchoolPrefabSet>(SkiSchoolPresentationTests.PrefabSetPath);
             Assert.AreSame(set, Mode.Prefabs);
             Assert.AreSame(set, Object.FindAnyObjectByType<SkiSchoolPresenter>().Prefabs);
-            Assert.AreSame(set, Object.FindAnyObjectByType<SkiInstructorPresenter>().Prefabs);
             Assert.AreSame(SimulationRunner.Current, Mode.Runner);
         }
 

@@ -11,9 +11,9 @@ import os
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = ("garden.blend", "school.blend", "instructors.blend")
-ROOTS = ("SkiGarden", "SkiSchool", "Instructor_Male", "Instructor_Female", "Instructor_Skis", "Instructor_Board")
-ALLOWED = {"MogulPalette", "MogulBuildingRoof"}
+FILES = ("garden.blend", "school.blend")   # instructors are staff figures now (game-art-detail-staff-uniforms 3.2)
+ROOTS = ("SkiGarden", "SkiSchool")
+ALLOWED = {"MogulDetailRoof"}  # plus every MogulDetail_<kind> (game-art-detail-ski-school)
 
 
 def tris(objs):
@@ -36,7 +36,7 @@ for blend in FILES:
         mats = sorted({m.name for level in lods for o in level for m in o.data.materials if m})
         share = t[1] / t[0]
         distant = f"{t[2]}" if lods[2] else ("impostor (Unity, 12)" if name == "SkiSchool" else "none (body quads)")
-        good = share <= 0.30 and set(mats) <= ALLOWED
+        good = share <= 0.30 and all(m in ALLOWED or m.startswith("MogulDetail_") for m in mats)
         ok &= good
         lines.append(f"{name:18s} LOD0 {t[0]:5d}  LOD1 {t[1]:4d} ({share:4.0%} of LOD0)  distant {distant:22s}"
                      f"  materials {', '.join(mats)}  {'ok' if good else 'CHECK'}")

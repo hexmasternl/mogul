@@ -30,6 +30,11 @@ namespace Mogul.Presentation.Selection
             for (var i = 0; i < instances.Length; i++)
             {
                 var item = instances[i];
+                if (item.Id <= 0)
+                {
+                    continue; // staff (game-art-detail-staff-uniforms) are not visitors
+                }
+
                 var p = camera.WorldToScreenPoint(item.Position + Vector3.up * (BodyCentreM * Mathf.Max(0.1f, item.HeightScale)));
                 if (p.z <= 0f)
                 {

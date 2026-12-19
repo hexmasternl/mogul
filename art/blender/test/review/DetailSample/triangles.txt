@@ -1,0 +1,7 @@
+Triangles of DetailSample against the apartment-small budget (look-and-feel §5)
+  LOD0  DetailSample_LOD0                           4,522
+  LOD0  DetailSample_SnowCap_LOD0                   1,328
+  LOD1  DetailSample_LOD1                             320
+  LOD1  DetailSample_SnowCap_LOD1                      88
+LOD0 total 5,850 / 10,000  within budget (58 %)
+LOD1 total 408 / 3,000  within budget (14 %)

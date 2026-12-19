@@ -329,13 +329,13 @@ Everything needed to rebuild the approved pilots and to bring the rest of the ca
 ### 8.1 Pipeline, in order
 
 1. **Build the mesh with the shared kit** (§8.2): every face carries a *tag* of two parts, a palette swatch (`mb.SWATCHES`, e.g. `timber-dark`) and a detail kind (§8.3, e.g. `planks_h`).
-2. **Finish** the mesh: write UV set 0 `UVMap` (every corner of a face on the centre of its swatch, `mb.swatch_uv`), UV set 1 `Detail` (planar, in metres, projected along the face normal's dominant axis: X–Y for floors and roofs, X–Z for front and back faces, Y–Z for side faces) and a corner colour attribute `AO` (byte colour, white to start). In the Blender pilot each detail kind was its own material; in the game the kind travels in the vertex colour and all kinds share one material (below).
+2. **Finish** the mesh: write UV set 0 `UVMap` (every corner of a face on the centre of its swatch, `mb.swatch_uv`), UV set 1 `Detail` (planar, in metres, projected along the face normal's dominant axis: X–Y for floors and roofs, X–Z for front and back faces, Y–Z for side faces) and a corner colour attribute `AO` (float colour, exported linear so the values arrive in Unity unchanged; R = 1 to start, G = the detail kind index / 255). `mb.finish` does all of this and gives every face a `MogulDetail_<kind>` material (`MogulDetailRoof` on roof faces); on import Unity maps all of them to the one shared `MogulPaletteDetail` material (roofs to `BuildingRoofDetail_<level>`), so the kind travels in the vertex colour and all kinds share one material. Do not rotate or mirror the mesh after finishing: the `Detail` coordinates and the shader's tangent frame are built from the same axes. Blender (x, y, z) arrives in Unity's mesh as (x, z, y).
 
-   **Channel layout in the game** (game-art-detail-foundation): UV0 palette swatch, UV1 `Detail` in metres, UV2 and up the night data (window seed, light-part kind and warmth, pane position; owned by game-art-detail-night-look), vertex colour R = baked AO and G = detail kind index. Today's night-light window seed moves from UV1 to UV2 when a model is converted.
+   **Channel layout in the game** (game-art-detail-foundation; table and measurements in [engine.md](engine.md#detail-material)): UV set 0 palette swatch, UV set 1 `Detail` in metres, UV set 2 and up the night data (`NightLight`, written by `mb.tag_glazing` at export: the window seed; light-part kind and warmth and pane position follow in game-art-detail-night-look), vertex colour `AO` R = baked AO and G = detail kind index. Today's night-light window seed moves from UV set 1 to UV set 2 when a model is converted. The detail atlas reaches the game as a texture array of 16 slices, one per kind (§8.3), colour and normal; the Low quality tier drops the normal and smoothness samples. `art/blender/test/detail_sample.py` (`DetailSample`) is the worked example of the whole pipeline.
 3. **Split the snow** into its own object (`<Name>_SnowCap_LODn` for buildings), so snow levels can switch it on and off.
 4. **Bake the ambient occlusion** into `AO` (§8.4), the body without the snow cap and the cap with the body under it.
 5. **Report** the triangles per object and LOD against §5, and **render the review set** (§8.10).
-6. **Export** to FBX in `game/Assets/Mogul/Content/Models/` as today (`mb.export_fbx`), with both UV sets and the `AO` colour.
+6. **Export** to FBX in `game/Assets/Mogul/Content/Models/` as today (`mb.export_fbx`), with the UV sets (`NightLight` added on export) and the `AO` colour.
 
 ### 8.2 The shared kit
 
@@ -436,7 +436,7 @@ Measures below are for the male figure in its T-pose (arms along ±X at shoulder
 | Legs | Centre x ±0.10 m. Rings (z: a, b): 0.98: 9.4, 9.4 cm · 0.88: 9.2, 9.5 · 0.76: 8.2, 8.8 · 0.64: 7.1, 7.8 · 0.55: 6.7, 7.5 (knee, shifted 1.2 cm forward) · 0.46: 6.4, 7.0 · 0.38: 6.6, 7.2 · 0.31: 7.3, 7.7 · hem 0.25: 7.8, 8.3. Looser by cut: two-piece +0.8 cm, baggy +2.8 cm with the hem at 0.20 (over the boot), one-piece +0. Women's hips 8 % wider above 0.80 m |
 | Pelvis | Trousers colour, 0.84–1.0 m, a 17.6 × 11.6 cm ellipse, under every two-piece jacket |
 | Jacket | Rings (z: a, b): hem 0.90 (quilted 0.89, one-piece 0.86): 19.2, 13.0 (a flared hem) · 0.98: 18.3, 12.2 · 1.06: 16.8, 11.5 (women's waist × 0.86) · 1.15: 17.2, 11.8 · 1.24: 18.3, 12.5 · 1.32: 19.7, 13.4 (women's chest 14.2, 1.5 cm forward) · 1.38: 20.7, 13.0 (shoulders) · 1.42: 20.5, 11.8 · 1.455: 15.0, 10.0 · 1.475: 9.5, 8.0. Baggy: longer and wider, hem at 0.78 m, 25 × 16.5 cm, +2 cm all round. **Quilted down**: the profile resampled every 7 cm with every second ring 1.4 / 1.2 cm proud, the chambers |
-| Jacket details | **Accent shoulder yoke** 1.37–1.445 m, 4 mm proud of the jacket, its vertices at the same angles as the jacket's (otherwise the band cuts through the facets). **Zip** a 12 mm dark strip down the front. **Hip pockets** 9 × 10 cm with an accent flap, on two-piece and quilted jackets. **Stand-up collar** 1.455–1.578 m. A stowed **hood roll** behind the collar when the hood is not worn |
+| Jacket details | **Accent shoulder yoke** 1.37–1.445 m, 4 mm proud of the jacket, its vertices at the same angles as the jacket's (otherwise the band cuts through the facets). **Zip** a 12 mm dark strip down the front. **Hip pockets** 9 × 10 cm with an accent flap, on two-piece and quilted jackets. **Stand-up collar** 1.455–1.56 m (lowered from 1.578 m so the jaw shows). A stowed **hood roll** behind the collar when the hood is not worn |
 | Arms | Rings along X (x: a, b): 0.13: 7.8, 8.2 · 0.20: 7.2, 7.4 · 0.30: 6.3, 6.4 · 0.40: 5.7, 5.7 · 0.47: 5.3, 5.5 (elbow) · 0.55: 5.0, 5.1 · 0.64: 4.8, 4.7 · cuff 0.695–0.715: 5.3–5.6. Quilted +1 cm on alternate rings, baggy +1.2 cm |
 | Mittens | Accent colour, a gauntlet cuff from 0.69 m over the sleeve, a flat hand (4.7 × 3.0 cm) to 0.885 m, and a three-ring **thumb** angled forward |
 | Boots | A foot lofted from heel (+7.5 cm) to toe (−19.5 cm), 12–14 cm wide; a cuff to 0.30 m for skiers, 0.24 m for snowboarders; a dark 2.2 cm sole; three steel **buckles** on the outer side of ski boots at 0.12, 0.19 and 0.26 m |
@@ -445,7 +445,7 @@ Measures below are for the male figure in its T-pose (arms along ±X at shoulder
 | Helmet | Shell 11.8 × 13.3 cm at the rim, crown at 1.846 m; the rim sits at 1.625 m at the back and the sides and rises 7 cm over the brow; three dark vents. **Goggles**: a curved dark lens (`cab-glass`) across ±72° at 1.638–1.705 m, 1.4 cm thick, an accent frame and an accent strap round the back |
 | Beanie | 1.68–1.842 m with a turn-up (1.68–1.725 m, 6 mm proud) and an accent bobble (r 3.5 cm) |
 | Cap | Crown to 1.836 m, a 20 cm curved peak, worn forward or backward |
-| Hood | An open shell 1.4 cm thick around the back and sides; the face opening is ±42–58° wide depending on height |
+| Hood | An open shell 1.4 cm thick around the back and sides; the face opening is ±36–42° wide up to 1.79 m (±58° at the crown) and edged with an 8 mm proud rim, so it does not read as long hair |
 | Eyewear | Sunglasses: a curved dark band across ±62° at 1.64–1.668 m. Goggles without a helmet: as on the helmet, tighter |
 | Backpack | Accent colour, 1.03–1.39 m on the back, with two shoulder straps |
 | Skis | 1.70 m (1.50–1.85 by person): tip 4.7 cm half-width at 17 cm, waist 3.6 cm, tail 4.3 cm; the tip rises 6.8 cm over its first 17 cm, the tail 1.4 cm; 1.6 cm thick; graphite toe and heel pieces on a steel plate |
@@ -463,7 +463,7 @@ Measured with gear: LOD0 2,490–3,080 triangles for the 20 designs and 2,660–
 | female.ski.03 | One-piece, helmet | — |
 | female.ski.04 | One-piece, beanie | Goggles |
 | female.ski.05 | Two-piece, cap | Sunglasses, backpack |
-| female.ski.06 | Quilted down, hood, long | Sunglasses |
+| female.ski.06 | Quilted down, hood, bob | Sunglasses |
 | female.ski.07 | One-piece, hood | — |
 | female.snowboard.01 | Baggy, beanie | Goggles |
 | female.snowboard.02 | Baggy, hood | Sunglasses, backpack |
@@ -488,13 +488,14 @@ Hair, beards and builds stay as in the current catalogue (`build_visitors.CHARAC
 | Staff | Body colours (region → swatch) | Marks |
 | --- | --- | --- |
 | Instructor | jacket and trousers `instructor-orange`, headwear `snow`, accent `rubber`, equipment `snow` | `snow` waist stripe 1.03–1.09 m all round; `snow` back panel 1.22–1.35 m across 148–212° |
-| Mechanic, worker | one-piece `signal-red`, collar and belt (trousers region) `rubber`, headwear `rubber`, accent `rubber`, equipment `concrete` | `galvanised` bands round the chest (1.20–1.235 m), upper arms (0.58–0.62 m along the arm) and shins (0.33–0.37 m); `rubber` tool belt 0.985–1.03 m and a pouch on the right hip |
+| Mechanic, worker | one-piece `signal-red`, collar and belt (trousers region) `rubber`, headwear `rubber`, accent `rubber`, equipment `concrete` | `galvanised` bands round the chest (1.20–1.235 m), upper arms (0.26–0.30 m along the arm, above the elbow) and shins (0.33–0.37 m); `rubber` tool belt 0.985–1.03 m and a pouch on the right hip |
 | Medical staff | jacket and trousers `snow`, headwear, accent and equipment `signal-red`; no shoulder yoke | `signal-red` cross on the back: upright 1.16–1.38 m across 168–192°, bar 1.24–1.30 m across 150–210° |
 
 ### 8.9 Lessons from the pilots
 
 - Bevels pay off on big edges (posts, beams, fascia, plinth), not on 3 cm trim: drop those first when a model is over budget.
 - Grid the big flat faces (about 1 m), otherwise the vertex AO has no points to darken.
+- On buildings with many windows (lodging: up to 130 on the Large hostel) the windows are the biggest cost: a full kit window with shutters and a flower box costs about 260 triangles. Keep the full window for the show front and use a lean one elsewhere (glass 11 cm in, the frame as one ring of front and inner faces, sill, head trim: about 50 triangles); from the game camera the difference does not show.
 - A white or light-grey part against snow (white plaster, galvanised gutters) disappears or turns into a bright line; use a mid grey or a darker metal.
 - Never let the snow's AO go dark where it meets other snow.
 - A band laid around a tube must use the tube's own vertex angles, or it z-fights with the facets.
@@ -516,7 +517,18 @@ Every converted model gets these renders and a report, made by its script:
 
 Two pilots tested the level before the rest of the catalogue follows. Both were approved as the target look: "realistic, but not hyper-realistic, and no cartoon elements".
 
-**Medium Regular apartment.** Built with §8.2–8.6 next to the current model and compared at 40, 150 and 350 m. Findings: the extra detail shows at 40 m and when tilting; at 150 m the difference is modest but the snow and roof read as real; Heavy snow profits most. 11,587 / 1,290 triangles against 2,332 / 372 today. The 200-copy frame-time test in Unity is still to do, with the conversion itself.
+**Medium Regular apartment.** Built with §8.2–8.6 next to the current model and compared at 40, 150 and 350 m. Findings: the extra detail shows at 40 m and when tilting; at 150 m the difference is modest but the snow and roof read as real; Heavy snow profits most. 11,587 / 1,290 triangles against 2,332 / 372 before.
+
+**Apartment conversion (measured 2026-12-18).** All 8 apartments are converted (game-art-detail-apartments), built from the shared parts in `art/blender/buildings/building_parts.py`. Triangles LOD0 / LOD1 in the game:
+
+| Design | Regular | Luxurious | Budget LOD0 |
+| --- | --- | --- | --- |
+| Small | 8,598 / 744 | 9,778 / 938 | 10,000 |
+| Medium | 10,284 / 974 | 11,986 / 1,200 | 12,000 |
+| Double | 13,870 / 1,476 | 15,792 / 1,770 | 16,000 |
+| Large | 21,634 / 2,410 | 21,974 / 2,610 | 22,000 |
+
+Before: 1,672–7,368 / 300–904. The 200-copy village (`NightLightVillageTests`, 1280 × 720, Medium, laptop RTX 1000 Ada) keeps the same draw and set-pass calls (1,287 / 19 at noon, 535 / 15 at night, one shared detail material); CPU render 1.20 → 1.12 ms at noon, GPU 1.70 → 2.16 ms at noon and 1.38 → 1.39 ms at 20:30. Far inside the frame budget, so the LOD0 switch distance is unchanged. (Measured on a quiet machine; repeats with other work running spread up to 2 ms CPU and 8.7 ms GPU, and the night runs, which draw the same impostors as before, rose as much, so that spread is machine load, not the models.)
 
 **Visitors and staff.** The 20 designs rebuilt with §8.8, posed with the game's own clips, each next to the current figure in the same colours, plus random looks, a crowd and the three staff uniforms. Findings: at 40 m the crowd reads as different people in real clothing, the separate yoke, collar, mittens, headwear and gear show at true pixel size, and instructors, workers and medics stand out at a glance.
 
@@ -537,5 +549,5 @@ Reference pictures in [look-and-feel/](look-and-feel/):
 - **Closer inspection zoom.** Should inspecting a building or a visitor allow the camera to come closer than 40 m (for example 20 m), so LOD0 detail is actually seen? Or should LOD0 budgets drop because the player never gets that close?
 - **Detail atlas size on tablets.** 2048 × 2048 with a normal map fits the Medium tier; the Low tier may drop the normal map and keep only the vertex-colour AO.
 - **Order of conversion.** Agreed start: the shared kit and the Unity detail material, then apartments and visitors with staff (the pilots). Suggested after that: the other buildings (accommodation, venues, services) → lift stations, towers and carriers → vehicles and cars → nature.
-- **Interior atlas content.** Which cells (curtains, lamps, people at a bar) and how many, and whether venues get their own sheet.
+- ~~**Interior atlas content.** Which cells (curtains, lamps, people at a bar) and how many, and whether venues get their own sheet.~~ Decided (game-art-detail-night-look): one shared 512 × 512 sheet of 8 cells in a 4 × 2 grid, generated by `art/blender/interior_atlas.py`. Rooms in the top row (curtains half drawn, a ceiling lamp over a table, a back wall with a picture, a shelf with a lamp) for accommodation; busy cells below (a bar counter, silhouettes, a crowded table, and a dance floor with coloured spots that only dancings use) for venues. No separate venue sheet; warmth and brightness per window add the variation. See `apartment_night_21h_close.png`.
 - **Medical staff in the game.** The uniform is ready, but medics and rescuers are not shown as figures yet; they come with injuries and rescues ([emergency-services.md](emergency-services.md)).

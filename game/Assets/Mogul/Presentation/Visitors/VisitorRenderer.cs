@@ -29,6 +29,9 @@ namespace Mogul.Presentation.Visitors
         public const float Lod0Distance = 40f;
         public const float Lod1Distance = 120f;
 
+        /// <summary>Beyond this a visitor is drawn as the shared card in its jacket colour (game-art-detail-visitors D5).</summary>
+        public const float CardDistance = 600f;
+
         /// <summary>Idle time offsets spread over this many seconds (longer than any clip).</summary>
         public const float TimeOffsetRange = 8f;
 
@@ -42,6 +45,8 @@ namespace Mogul.Presentation.Visitors
         private static readonly int CountId = Shader.PropertyToID("_Count");
         private static readonly int CapacityId = Shader.PropertyToID("_Capacity");
         private static readonly int CharacterCountId = Shader.PropertyToID("_CharacterCount");
+        private static readonly int CardListId = Shader.PropertyToID("_CardList");
+        private static readonly int CardId = Shader.PropertyToID("_VisitorCard");
 
         private readonly VisitorCharacterSet _set;
         private readonly Material _material;
@@ -81,7 +86,8 @@ namespace Mogul.Presentation.Visitors
             var bones = set.Bones;
             _characterCount = set.Characters.Length;
             _gearCount = set.Gear.Length;
-            ListCount = (_characterCount + _gearCount) * Lods;
+            CardList = (_characterCount + _gearCount) * Lods;
+            ListCount = CardList + 1;
             _listMeshes = new Mesh[ListCount];
             _listInfluences = new int[ListCount];
             _blocks = new MaterialPropertyBlock[ListCount];
@@ -90,10 +96,12 @@ namespace Mogul.Presentation.Visitors
             for (var l = 0; l < ListCount; l++)
             {
                 var lod = l % Lods;
-                var mesh = l < _characterCount * Lods ? set.Characters[l / Lods].Lods[lod] : set.Gear[l / Lods - _characterCount].Lods[lod];
+                var mesh = l == CardList ? set.Card
+                    : l < _characterCount * Lods ? set.Characters[l / Lods].Lods[lod] : set.Gear[l / Lods - _characterCount].Lods[lod];
                 _listMeshes[l] = mesh;
-                _listInfluences[l] = VisitorShaderIds.InfluencesFor(mesh, lod);
+                _listInfluences[l] = l == CardList ? 1 : VisitorShaderIds.InfluencesFor(mesh, lod);
                 _blocks[l] = new MaterialPropertyBlock();
+                _blocks[l].SetInteger(CardId, l == CardList ? 1 : 0);
                 _argsTemplate[l] = new GraphicsBuffer.IndirectDrawIndexedArgs
                 {
                     indexCountPerInstance = mesh.GetIndexCount(0),
@@ -142,11 +150,20 @@ namespace Mogul.Presentation.Visitors
             EnsureCapacity(64);
         }
 
+        /// <summary>LOD0 switch distance in use (<see cref="Lod0Distance"/>; the crowd benchmark compares others).</summary>
+        public float Lod0Switch { get; set; } = Lod0Distance;
+
+        /// <summary>LOD1 switch distance in use (<see cref="Lod1Distance"/>).</summary>
+        public float Lod1Switch { get; set; } = Lod1Distance;
+
         /// <summary>The visitors to draw; nothing is drawn while it is null.</summary>
         public IVisitorRenderSource Source { get; set; }
 
-        /// <summary>Character lists then gear lists, <see cref="VisitorCharacterSet.LodCount"/> per mesh.</summary>
+        /// <summary>Character lists then gear lists, <see cref="VisitorCharacterSet.LodCount"/> per mesh, then the card list.</summary>
         public int ListCount { get; }
+
+        /// <summary>List index of the shared card (the last list).</summary>
+        public int CardList { get; }
 
         /// <summary>The material every draw uses.</summary>
         public Material Material => _material;
@@ -255,6 +272,8 @@ namespace Mogul.Presentation.Visitors
                     _listReachable[CharacterList(input.Character, lod)] = true;
                 }
 
+                _listReachable[CardList] = true;
+
                 for (uint gear = _clipGear[clip], g = 0; gear != 0; gear >>= 1, g++)
                 {
                     if ((gear & 1u) != 0)
@@ -286,7 +305,8 @@ namespace Mogul.Presentation.Visitors
             _cull.SetBuffer(_kernel, ArgsId, _args);
             _cull.SetVectorArray(FrustumPlanesId, _planeVectors);
             _cull.SetVector(CameraPositionId, camera.transform.position);
-            _cull.SetVector(LodDistancesId, new Vector4(Lod0Distance, Lod1Distance));
+            _cull.SetVector(LodDistancesId, new Vector4(Lod0Switch, Lod1Switch, CardDistance));
+            _cull.SetInt(CardListId, CardList);
             _cull.SetInt(CountId, _count);
             _cull.SetInt(CapacityId, _capacity);
             _cull.SetInt(CharacterCountId, _characterCount);
@@ -311,7 +331,9 @@ namespace Mogul.Presentation.Visitors
                 {
                     matProps = block,
                     worldBounds = bounds,
-                    shadowCastingMode = ShadowCastingMode.On,
+                    // LOD2 and card visitors (beyond 120 m) cast no shadow: subpixel in the far cascades, and an indirect
+                    // draw cannot be culled per cascade, so it would be drawn into every one (game-art-detail-visitors 5.4).
+                    shadowCastingMode = l == CardList || l % Lods == Lods - 1 ? ShadowCastingMode.Off : ShadowCastingMode.On,
                     receiveShadows = true,
                 };
                 Graphics.RenderMeshIndirect(rp, _listMeshes[l], _args, 1, l);

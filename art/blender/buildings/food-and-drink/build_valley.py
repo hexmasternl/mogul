@@ -16,6 +16,7 @@ LOUNGE, APRES_BAR, DISCO, NIGHTCLUB = "Venue_LoungeBar", "Venue_ApresSkiBar", "V
 
 FRAMES = {SCHNITZEL: Frame(20, 14), REGULAR: Frame(16, 12), PUB: Frame(10, 8), LOUNGE: Frame(12, 10),
           APRES_BAR: Frame(14, 10), DISCO: Frame(18, 14), NIGHTCLUB: Frame(24, 18)}
+FRAMES[LOUNGE].y0 += 1.2  # set back 1.2 m for the bar props in front, inside the footprint (design 3)
 BUDGETS = {SCHNITZEL: 20000, REGULAR: 20000, PUB: 12000, LOUNGE: 12000, APRES_BAR: 12000, DISCO: 20000, NIGHTCLUB: 20000}
 
 

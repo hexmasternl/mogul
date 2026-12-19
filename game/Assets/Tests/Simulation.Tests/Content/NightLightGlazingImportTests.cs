@@ -46,7 +46,9 @@ namespace Mogul.Tests.Content
                 var uv = new System.Collections.Generic.List<Vector2>();
                 var uv2 = new System.Collections.Generic.List<Vector2>();
                 mesh.GetUVs(0, uv);
-                mesh.GetUVs(1, uv2);
+                // Converted models (game-art-detail-foundation D1) carry the AO colour and the Detail UV in set 1:
+                // their seed moves to set 2.
+                mesh.GetUVs(mesh.colors.Length > 0 ? 2 : 1, uv2);
                 if (uv2.Count == 0)
                 {
                     continue;
@@ -62,7 +64,11 @@ namespace Mogul.Tests.Content
                     }
                     else
                     {
-                        Assert.That(uv2[i].x, Is.EqualTo(0f), $"{mesh.name} non-glazing vertex {i}");
+                        // Off the glazing only lit kit parts (lantern glass, light pools: game-art-detail-night-look) carry
+                        // a seed, never as a window.
+                        var kind = Mogul.Simulation.Lighting.NightLightRules.Decode(uv2[i].x, uv2[i].y, out _);
+                        Assert.That(kind == Mogul.Simulation.Lighting.NightPartKind.None || kind == Mogul.Simulation.Lighting.NightPartKind.Entrance
+                            || kind == Mogul.Simulation.Lighting.NightPartKind.Pool, $"{mesh.name} non-glazing vertex {i}: {kind}");
                         untagged++;
                     }
                 }

@@ -18,6 +18,9 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         /// <summary>Kept clear of the building walls and the deck edge, in metres.</summary>
         private const float Margin = 0.6f;
 
+        /// <summary>Kept clear of the dance area's edges, in metres.</summary>
+        private const float AreaMargin = 0.4f;
+
         /// <summary>The terrace pose of visitor <paramref name="visitorId"/>.</summary>
         public static string PoseOf(int visitorId) => Random(visitorId, 17u).NextFloat() < DanceShare ? DancePose : DrinkPose;
 
@@ -25,6 +28,12 @@ namespace Mogul.Simulation.Services.FoodAndDrink
         public static float2 LocalSpot(in VenueDesign design, int visitorId)
         {
             var rng = Random(visitorId, 1u);
+            if (VenuePartyAreas.TryGet(design.Id, out var area)) // the open dance area of the model (game-art-detail-food-and-drink 5.3)
+            {
+                var m = AreaMargin;
+                return new float2(rng.NextFloat(area.x + m, area.z - m), rng.NextFloat(area.y + m, area.w - m));
+            }
+
             var full = design.FullFootprint * 0.5f - Margin;
             if (design.TerraceShape == VenueTerraceShape.WrapAround)
             {

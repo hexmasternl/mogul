@@ -1,5 +1,6 @@
 // Visitor culling and LOD pass (assets-visitor-characters design §6). One thread per instance: a bounding sphere
-// against the camera frustum, then LOD0 / LOD1 / LOD2 by distance. A visible instance's index is appended to its
+// against the camera frustum, then LOD0 / LOD1 / LOD2 by distance, and beyond the card distance the shared card
+// list (game-art-detail-visitors D5; no gear). A visible instance's index is appended to its
 // character's list for that LOD and to the list of every gear mesh its current clip shows. List L owns
 // _VisitorVisible[L * _Capacity ...] and its instance count is the second uint of indirect args command L.
 #pragma kernel Cull
@@ -12,7 +13,8 @@ RWStructuredBuffer<uint> _VisitorVisible;
 RWByteAddressBuffer _Args;                   // IndirectDrawIndexedArgs per list, 20 bytes each
 float4 _FrustumPlanes[6];                    // xyz normal (pointing inwards), w distance
 float3 _CameraPosition;
-float2 _LodDistances;                        // LOD0 below x, LOD1 below y, LOD2 beyond
+float3 _LodDistances;                        // LOD0 below x, LOD1 below y, LOD2 below z, the card beyond
+uint _CardList;                              // index of the card list (after the character and gear lists)
 uint _Count;
 uint _Capacity;
 uint _CharacterCount;
@@ -45,6 +47,12 @@ void Cull(uint3 id : SV_DispatchThreadID)
     }
 
     float distance = length(centre - _CameraPosition);
+    if (distance >= _LodDistances.z)
+    {
+        Append(_CardList, id.x);
+        return;
+    }
+
     uint lod = distance < _LodDistances.x ? 0u : (distance < _LodDistances.y ? 1u : 2u);
     Append(inst.character * LodCount + lod, id.x);
 

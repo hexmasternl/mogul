@@ -32,6 +32,7 @@ namespace Mogul.Presentation.Buildings.Services
         [SerializeField] private bool _hasOverride;
         [SerializeField] private BuildingSnowLevel _override;
         [SerializeField] private float _plinthDepth = -1f;
+        [SerializeField] private Renderer[] _snowBanks = new Renderer[0];
 
         private BuildingSnowLevel _depthLevel = BuildingSnowLevel.Moderate;
         private Mesh _plinthMesh;
@@ -61,6 +62,75 @@ namespace Mogul.Presentation.Buildings.Services
         public MeshFilter Plinth => _plinth;
 
         public float PlinthDepth => _plinthDepth;
+
+        /// <summary>The Heavy snow banks along the walls (<c>SkiSchool_SnowCap_Bank*</c>), under the Heavy cap, LOD0 only.</summary>
+        public IReadOnlyList<Renderer> SnowBanks => _snowBanks;
+
+        /// <summary>A side's bank stays only where the floor stands at most this far above the terrain (as apartments).</summary>
+        public const float BankMaxFloorHeightM = ApartmentView.BankMaxFloorHeightM;
+
+        /// <summary>Spacing of the ground samples along a bank.</summary>
+        public const float BankSampleStepM = 2f;
+
+        /// <summary>Sets the bank renderers (prefab builder, tests); all shown until <see cref="FitBanks"/> runs.</summary>
+        public void ConfigureBanks(Renderer[] banks) => _snowBanks = banks ?? new Renderer[0];
+
+        /// <summary>
+        /// Shows or hides each Heavy snow bank for the placement (game-art-detail-ski-school 5.3), decided once: a bank
+        /// stays only where the ground under it, sampled every <see cref="BankSampleStepM"/> along its length, lies at
+        /// most <see cref="BankMaxFloorHeightM"/> below the floor at <paramref name="floorAltitude"/>, so no bank hangs
+        /// in the air beside a tall plinth. Call after the school stands at its placement.
+        /// </summary>
+        public void FitBanks(HeightField field, float floorAltitude)
+        {
+            if (_snowBanks == null || field == null)
+            {
+                return;
+            }
+
+            foreach (var bank in _snowBanks)
+            {
+                if (bank == null || !bank.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                var t = filter.transform;
+                var visible = BankVisible(filter.sharedMesh.bounds, floorAltitude, local =>
+                {
+                    var world = t.TransformPoint(local);
+                    return field.AltitudeAt(world.x, world.z);
+                });
+                if (bank.gameObject.activeSelf != visible)
+                {
+                    bank.gameObject.SetActive(visible);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether a bank with mesh bounds <paramref name="bounds"/> stays: the ground altitude
+        /// (<paramref name="groundAt"/>, from a point in the bank's frame) along the bank's long axis, at its centre
+        /// line, is everywhere at most <see cref="BankMaxFloorHeightM"/> below <paramref name="floorAltitude"/>.
+        /// </summary>
+        public static bool BankVisible(Bounds bounds, float floorAltitude, System.Func<Vector3, float> groundAt)
+        {
+            var alongX = bounds.size.x >= bounds.size.z;
+            var length = alongX ? bounds.size.x : bounds.size.z;
+            var steps = Mathf.Max(1, Mathf.CeilToInt(length / BankSampleStepM));
+            for (var i = 0; i <= steps; i++)
+            {
+                var u = -0.5f + (float)i / steps;
+                var p = bounds.center + (alongX ? new Vector3(u * bounds.size.x, 0f, 0f) : new Vector3(0f, 0f, u * bounds.size.z));
+                p.y = 0f;
+                if (floorAltitude - groundAt(p) > BankMaxFloorHeightM)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         public Material RoofMaterial(BuildingSnowLevel level) => _roofMaterials[(int)level];
 
@@ -108,19 +178,23 @@ namespace Mogul.Presentation.Buildings.Services
             var result = SkiSchoolPlacement.Evaluate(field, centre, yawDegrees, null, null);
             if (result.Issue != SkiPlacementIssue.OutsideMap)
             {
-                PlaceAt(centre, yawDegrees, result.FloorAltitude, result.MinGroundAltitude);
+                PlaceAt(centre, yawDegrees, result.FloorAltitude, result.MinGroundAltitude, field);
             }
 
             return result;
         }
 
-        /// <summary>Floor at <paramref name="floorAltitude"/>, the plinth down to <see cref="PlinthBelowM"/> below <paramref name="minGroundAltitude"/>.</summary>
-        public void PlaceAt(float2 centre, float yawDegrees, float floorAltitude, float minGroundAltitude)
+        /// <summary>
+        /// Floor at <paramref name="floorAltitude"/>, the plinth down to <see cref="PlinthBelowM"/> below
+        /// <paramref name="minGroundAltitude"/>; with <paramref name="field"/> the Heavy banks are fitted to the ground.
+        /// </summary>
+        public void PlaceAt(float2 centre, float yawDegrees, float floorAltitude, float minGroundAltitude, HeightField field = null)
         {
             transform.SetPositionAndRotation(
                 new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             BuildPlinth(math.max(0f, floorAltitude - minGroundAltitude) + PlinthBelowM);
+            FitBanks(field, floorAltitude);
         }
 
         /// <summary>The lowest ground altitude under the footprint, sampled as the placement check does.</summary>
@@ -246,6 +320,21 @@ namespace Mogul.Presentation.Buildings.Services
             }
         }
 
+        /// <summary>The roof slot of one renderer: the slot holding a level material (the FBX importer may order a
+        /// converted model's submeshes differently per LOD), else the configured <see cref="RoofSlot"/>.</summary>
+        public int RoofSlotOf(Material[] materials)
+        {
+            for (var i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] != null && _roofMaterials != null && System.Array.IndexOf(_roofMaterials, materials[i]) >= 0)
+                {
+                    return i;
+                }
+            }
+
+            return _roofSlot;
+        }
+
         private void Apply()
         {
             var level = SnowLevel;
@@ -267,9 +356,10 @@ namespace Mogul.Presentation.Buildings.Services
                     }
 
                     var materials = r.sharedMaterials;
-                    if (_roofSlot >= 0 && _roofSlot < materials.Length && materials[_roofSlot] != material)
+                    var slot = RoofSlotOf(materials);
+                    if (slot >= 0 && slot < materials.Length && materials[slot] != material)
                     {
-                        materials[_roofSlot] = material;
+                        materials[slot] = material;
                         r.sharedMaterials = materials;
                     }
                 }

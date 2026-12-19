@@ -248,6 +248,10 @@ def apres_ski_dancing(lod):
             v.table_set(bm, tags, x, y, 5.6, d)
     # DJ booth on the right: stage, desk with a lit front, stacked speakers, a light truss.
     sx, sy = 8.0, -7.5
+    v.anchor("DJ", (sx, sy + 0.35, 0.4))  # party anchors (design 6): DJ behind the booth, spots on the truss
+    for i in range(6):
+        v.anchor(f"Lamp_{i}", (sx - 1.75 + i * 0.7, sy + 1.32, 3.35))
+    v.area(0, sx - 2.6, sy - 5.2, sx + 2.6, sy - 2.3)
     box(bm, tags, (sx - 2.6, sy - 2.0, 0.0), (sx + 2.6, sy + 2.0, 0.4), "rubber")
     box(bm, tags, (sx - 1.3, sy - 0.9, 0.4), (sx + 1.3, sy - 0.1, 1.4), "timber-dark", top="steel")
     box(bm, tags, (sx - 1.3, sy - 0.94, 0.6), (sx + 1.3, sy - 0.9, 1.2), "lit-magenta")

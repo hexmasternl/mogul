@@ -1,0 +1,11 @@
+Triangles of SkiSchool against the ski-school budget (look-and-feel §5)
+  LOD0  SkiSchool_LOD0                             10,644
+  LOD0  SkiSchool_SnowCap_BankBack_LOD0               300
+  LOD0  SkiSchool_SnowCap_BankFront_LOD0              184
+  LOD0  SkiSchool_SnowCap_BankLeft_LOD0               156
+  LOD0  SkiSchool_SnowCap_BankRight_LOD0              156
+  LOD0  SkiSchool_SnowCap_LOD0                      2,432
+  LOD1  SkiSchool_LOD1                              1,924
+  LOD1  SkiSchool_SnowCap_LOD1                         72
+LOD0 total 13,872 / 14,000  within budget (99 %)
+LOD1 total 1,996 / 4,200  within budget (48 %)

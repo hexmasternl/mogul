@@ -154,6 +154,48 @@ MonoBehaviour:
     - {fileID: -6802970843656330176, guid: fc76029945dee004a9c0896b767fd973, type: 3}
     - {fileID: 201600089755654432, guid: fc76029945dee004a9c0896b767fd973, type: 3}
     - {fileID: 6794034227725659016, guid: fc76029945dee004a9c0896b767fd973, type: 3}
+  - Id: staff.instructor.female
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: 6011555353490476279, guid: 82640f56a0b75654f9463f59a3b46bad, type: 3}
+    - {fileID: 1962854776327035680, guid: 82640f56a0b75654f9463f59a3b46bad, type: 3}
+    - {fileID: 4508501926429181657, guid: 82640f56a0b75654f9463f59a3b46bad, type: 3}
+  - Id: staff.instructor.male
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: -6568625149095886813, guid: c80b5859d2e0dbf489bc48842d33a2fd, type: 3}
+    - {fileID: -7539652376914800692, guid: c80b5859d2e0dbf489bc48842d33a2fd, type: 3}
+    - {fileID: 2941631895274768393, guid: c80b5859d2e0dbf489bc48842d33a2fd, type: 3}
+  - Id: staff.worker.female
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: -3331157782573296861, guid: 56358ffc2d8d94b4686e86cc950fabb1, type: 3}
+    - {fileID: -1903467863802536026, guid: 56358ffc2d8d94b4686e86cc950fabb1, type: 3}
+    - {fileID: 1457740253892598680, guid: 56358ffc2d8d94b4686e86cc950fabb1, type: 3}
+  - Id: staff.worker.male
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: 4144654361879417872, guid: 830fc1ae542cb1b4598a651757fed13c, type: 3}
+    - {fileID: 4356934930456663257, guid: 830fc1ae542cb1b4598a651757fed13c, type: 3}
+    - {fileID: -9120624471457199603, guid: 830fc1ae542cb1b4598a651757fed13c, type: 3}
+  - Id: staff.medic.female
+    Sex: 0
+    Sport: 0
+    Lods:
+    - {fileID: -4583577014842374678, guid: e619d7628715d194490bde5b4d274a18, type: 3}
+    - {fileID: 6366839619299626961, guid: e619d7628715d194490bde5b4d274a18, type: 3}
+    - {fileID: -1949142305084114514, guid: e619d7628715d194490bde5b4d274a18, type: 3}
+  - Id: staff.medic.male
+    Sex: 1
+    Sport: 0
+    Lods:
+    - {fileID: -3779275108348498383, guid: 080aed380b2799f45a99cb75a9d34a3a, type: 3}
+    - {fileID: 8725327689354968362, guid: 080aed380b2799f45a99cb75a9d34a3a, type: 3}
+    - {fileID: -6464503937376658266, guid: 080aed380b2799f45a99cb75a9d34a3a, type: 3}
   gear:
   - Name: Skis_OnFeet
     Lods:

@@ -32,6 +32,7 @@ FRAMES = {
     SCHNAPPS: Frame(6, 5), VINOTHEK: Frame(12, 8), IRISH: Frame(14, 10), IGLOO: Frame(12, 12), KARAOKE: Frame(12, 10),
     PARTY_ALM: WrapFrame(24, 16, 8), SNOW_LOUNGE: WrapFrame(20, 14, 6),
 }
+FRAMES[BURGER].y0 += 1.5  # set back 1.5 m for the front terrace inside the footprint (design 3)
 # As the venue model tests: restaurants 20,000, bars 12,000; slopeside 36,000 (design §7).
 BUDGETS = {PIZZERIA: 20000, BIERSTUBE: 20000, KAESESTUBE: 20000, BURGER: 20000, STEAKHOUSE: 20000, NOODLE: 20000,
            GOURMET: 20000, CREPERIE: 20000, SCHNAPPS: 12000, VINOTHEK: 12000, IRISH: 12000, IGLOO: 12000,
@@ -697,6 +698,15 @@ def party_alm(lod):
         speaker(bm, tags, x, sy0 + 1.0, 2.6 if d else 2.2, d)
     # The open dance floor between stage and building, light posts at the ring corners with string lights.
     dance_floor(bm, tags, -7.5, sy1 + 0.4, 7.5, f.by0 - 0.6, d)
+    # Party anchors (design 6): the DJ behind the booth, spots on both truss bars, lamps on the corner posts; the floor.
+    v.anchor("DJ", (0.0, sy1 - 1.7, 0.8))
+    for i, x in enumerate((-2.4, -1.2, 0.0, 1.2, 2.4)):
+        v.anchor(f"Lamp_{2 * i}", (x, sy0 + 0.33, 4.35))
+        v.anchor(f"Lamp_{2 * i + 1}", (x, sy1 - 0.33, 4.35))
+    for i, (x, y) in enumerate(((-f.W / 2 + 0.8, f.ty0 + 0.8), (f.W / 2 - 0.8, f.ty0 + 0.8), (-f.W / 2 + 0.8, f.ty1 - 0.8),
+                               (f.W / 2 - 0.8, f.ty1 - 0.8))):
+        v.anchor(f"Lamp_{10 + i}", (x, y, 5.7))
+    v.area(0, -7.5, sy1 + 0.4, 7.5, f.by0 - 0.6)
     corners = ((-f.W / 2 + 0.8, f.ty0 + 0.8), (f.W / 2 - 0.8, f.ty0 + 0.8), (-f.W / 2 + 0.8, f.ty1 - 0.8),
                (f.W / 2 - 0.8, f.ty1 - 0.8))
     for x, y in corners:
@@ -766,6 +776,15 @@ def snow_lounge(lod):
     for i, x in enumerate((-1.6, -0.5, 0.5, 1.6) if d else (0.0,)):
         box(bm, tags, (x - 0.18, fy0 + 0.55, 3.35), (x + 0.18, fy0 + 0.9, 3.75), ("lit-cyan", "lit-magenta")[i % 2])
     dance_floor(bm, tags, -6.0, fy0 + 2.6, 6.0, f.by0 - 0.8, d, colours=("lit-cyan", "snow-shade", "lit-magenta"))
+    # Party anchors (game-art-detail-food-and-drink design 6): the DJ behind the booth, the gantry spots and the light
+    # columns as lamps, the open dance area.
+    v.anchor("DJ", (0.0, fy0 + 0.55, 0.4))
+    for i, x in enumerate((-1.6, -0.5, 0.5, 1.6)):
+        v.anchor(f"Lamp_{i}", (x, fy0 + 0.72, 3.3))
+    for i, (x, y) in enumerate(((-f.W / 2 + 0.7, f.ty0 + 0.7), (f.W / 2 - 0.7, f.ty0 + 0.7), (-f.W / 2 + 0.7, f.ty1 - 0.7),
+                               (f.W / 2 - 0.7, f.ty1 - 0.7))):
+        v.anchor(f"Lamp_{4 + i}", (x, y, 2.65))
+    v.area(0, -6.0, fy0 + 2.6, 6.0, f.by0 - 0.8)
     # Lounge sofas and fire bowls on the side rings, cyan light columns at the ring corners and mid-sides.
     for s in (-1, 1):
         x = s * (f.W / 2 - 3.0)

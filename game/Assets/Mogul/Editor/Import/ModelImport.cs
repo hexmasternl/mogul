@@ -27,16 +27,82 @@ namespace Mogul.Editor.Import
         public const string HotelsFolder = BuildingsFolder + "Hotels/";
         public const string SkiSchoolFolder = ModelsFolder + "Services/SkiSchool/";
         public const string VisitorsFolder = ModelsFolder + "Characters/Visitors/";
+        public const string TestModelsFolder = ModelsFolder + "Test/";
         public const string VisitorGearPath = VisitorsFolder + "VisitorGear.fbx";
         public const string VisitorClipsPath = VisitorsFolder + "VisitorClips.fbx";
         public const string MaterialsFolder = "Assets/Mogul/Content/Materials/";
+
+        /// <summary>The shared body material of converted models (game-art-detail-foundation design D2, D4).</summary>
+        public const string DetailMaterialName = "MogulPaletteDetail";
+
+        public const string DetailMaterialPath = MaterialsFolder + DetailMaterialName + ".mat";
+        public const string DetailShaderName = "Mogul/PaletteDetail";
+
+        /// <summary>The Blender review materials of converted models: <c>MogulDetail_&lt;kind&gt;</c> (mogul_blender.detail_material).</summary>
+        public const string BlenderDetailMaterialPrefix = "MogulDetail_";
+
+        /// <summary>Kinds Blender knows that have no atlas slice of their own (mogul_blender.EXTRA_KINDS); rendered plain.</summary>
+        public static readonly string[] BlenderOnlyKinds = { "ice", "lit" };
+
+        /// <summary>Every kind whose <c>MogulDetail_&lt;kind&gt;</c> material remaps to the detail material.</summary>
+        public static string[] DetailKindNames()
+        {
+            var table = AssetDatabase.LoadAssetAtPath<Presentation.Detail.DetailKinds>(DetailAtlasImport.KindsAssetPath);
+            var names = new System.Collections.Generic.List<string>(BlenderOnlyKinds);
+            if (table != null)
+            {
+                foreach (var e in table.Entries)
+                {
+                    names.Add(e.Name);
+                }
+            }
+
+            return names.ToArray();
+        }
+
+        /// <summary>
+        /// True when the FBX file names a detail material (a converted model): the material names are stored as plain
+        /// text in the binary FBX, so this is known before the import starts.
+        /// </summary>
+        public static bool UsesDetailMaterials(string path)
+        {
+            if (!System.IO.File.Exists(path))
+            {
+                return false;
+            }
+
+            var bytes = System.IO.File.ReadAllBytes(path);
+            return Contains(bytes, BlenderDetailMaterialPrefix) || Contains(bytes, Buildings.BuildingContent.BlenderRoofDetailMaterial);
+        }
+
+        private static bool Contains(byte[] bytes, string text)
+        {
+            var pattern = System.Text.Encoding.ASCII.GetBytes(text);
+            for (var i = 0; i <= bytes.Length - pattern.Length; i++)
+            {
+                var j = 0;
+                while (j < pattern.Length && bytes[i + j] == pattern[j])
+                {
+                    j++;
+                }
+
+                if (j == pattern.Length)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// The model of a visitor character, named from its catalogue id: <c>visitor.female.ski.01</c> is
         /// <c>Visitor_female_ski_01.fbx</c> (rig plus the <c>_LOD0</c>, <c>_LOD1</c> and <c>_LOD2</c> skinned meshes).
         /// </summary>
         public static string VisitorModelPath(string characterId) =>
-            VisitorsFolder + "Visitor_" + characterId.Substring("visitor.".Length).Replace('.', '_') + ".fbx";
+            characterId.StartsWith("staff.")
+                ? VisitorsFolder + "Staff_" + characterId.Substring("staff.".Length).Replace('.', '_') + ".fbx" // staff.worker.male: Staff_worker_male.fbx
+                : VisitorsFolder + "Visitor_" + characterId.Substring("visitor.".Length).Replace('.', '_') + ".fbx";
 
         /// <summary>Roof materials on Mogul/SnowLit, by Blender material name, with their base colour (palette).</summary>
         public static readonly (string Name, string Hex)[] RoofMaterials =
@@ -105,7 +171,9 @@ namespace Mogul.Editor.Import
             model.importBlendShapes = false;
             // The lift view merges pole meshes, the hotel assembler merges kit pieces and the ski garden view drapes
             // its netting and conveyor over the terrain at run time.
-            model.isReadable = assetPath.StartsWith(LiftsFolder) || assetPath.StartsWith(HotelsFolder) || assetPath.StartsWith(SkiSchoolFolder);
+            // Test models are fixtures whose channels the tests read (game-art-detail-foundation 4.3).
+            model.isReadable = assetPath.StartsWith(LiftsFolder) || assetPath.StartsWith(HotelsFolder) || assetPath.StartsWith(SkiSchoolFolder) ||
+                               assetPath.StartsWith(TestModelsFolder);
             if (assetPath.StartsWith(VisitorsFolder))
             {
                 // Visitors are skinned to the 28-bone rig; the clips file carries the animation takes. The editor
@@ -157,6 +225,31 @@ namespace Mogul.Editor.Import
             if (cover != null)
             {
                 model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), CoverMaterialName), cover);
+            }
+
+            // Converted models (game-art-detail-foundation 3.4): every MogulDetail_<kind> review material is the one
+            // shared detail material, MogulDetailRoof the Moderate detail roof. The shader builds its tangent frame
+            // from the face normal, so such models import without tangents; UV sets and vertex colours are kept.
+            // Only converted models get these remaps, so unconverted models' import settings stay byte for byte.
+            if (UsesDetailMaterials(assetPath))
+            {
+                var detail = AssetDatabase.LoadAssetAtPath<Material>(DetailMaterialPath);
+                if (detail != null)
+                {
+                    foreach (var kind in DetailKindNames())
+                    {
+                        model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), BlenderDetailMaterialPrefix + kind), detail);
+                    }
+                }
+
+                var detailRoof = AssetDatabase.LoadAssetAtPath<Material>(
+                    Buildings.BuildingContent.RoofDetailMaterialPath(Simulation.Snow.BuildingSnowLevel.Moderate));
+                if (detailRoof != null)
+                {
+                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), Buildings.BuildingContent.BlenderRoofDetailMaterial), detailRoof);
+                }
+
+                model.importTangents = ModelImporterTangents.None;
             }
 
             // Apartment and hotel roofs import as the shared Moderate roof material; the building views swap the
@@ -238,6 +331,54 @@ namespace Mogul.Editor.Import
             AssetDatabase.CreateAsset(material, PaletteMaterialPath);
             AssetDatabase.SaveAssets();
             return material;
+        }
+
+        /// <summary>
+        /// Creates or refreshes the shared detail material of converted models (game-art-detail-foundation design D4):
+        /// Mogul/PaletteDetail over the palette and the two detail texture arrays, instanced.
+        /// </summary>
+        [MenuItem("Mogul/Create palette detail material")]
+        public static Material EnsurePaletteDetailMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(DetailMaterialPath);
+            var created = material == null;
+            if (created)
+            {
+                material = new Material(Shader.Find(DetailShaderName)) { name = DetailMaterialName };
+            }
+
+            ApplyDetailTextures(material);
+            material.SetColor("_BaseColor", Color.white);
+            material.enableInstancing = true;
+            if (created)
+            {
+                AssetDatabase.CreateAsset(material, DetailMaterialPath);
+            }
+            else
+            {
+                EditorUtility.SetDirty(material);
+            }
+
+            AssetDatabase.SaveAssets();
+            return material;
+        }
+
+        /// <summary>Re-imports the test fixtures in Models/Test (DetailSample, PaletteCube) under the current rules.</summary>
+        [MenuItem("Mogul/Reimport test models")]
+        public static void ReimportTestModels()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { TestModelsFolder.TrimEnd('/') }))
+            {
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
+            }
+        }
+
+        /// <summary>The palette and the two detail arrays, shared by the body and the roof detail materials.</summary>
+        public static void ApplyDetailTextures(Material material)
+        {
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexturePath));
+            material.SetTexture("_DetailMap", AssetDatabase.LoadAssetAtPath<Texture2DArray>(DetailAtlasImport.TintPath));
+            material.SetTexture("_DetailNormalMap", AssetDatabase.LoadAssetAtPath<Texture2DArray>(DetailAtlasImport.NormalPath));
         }
 
         /// <summary>Creates the tree impostor material (URP Unlit, alpha-clipped, both faces) if it is missing.</summary>
@@ -359,6 +500,7 @@ namespace Mogul.Editor.Import
         public static void BuildModelPrefabs()
         {
             EnsurePaletteMaterial();
+            EnsurePaletteDetailMaterial();
             EnsureImpostorMaterial();
             EnsureRoofMaterials();
             EnsureCoverMaterial();

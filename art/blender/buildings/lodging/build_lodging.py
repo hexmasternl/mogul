@@ -1,33 +1,30 @@
-"""The nine lodging designs (game-play-chalets-guesthouses-hostels design §7, tasks 3.1-3.3, lodging-models spec),
-built from the apartment kit and the lodging kit, with the report, review renders and the FBX export.
+"""The nine lodging designs at the look-and-feel detail level (game-art-detail-lodging; lodging-models spec), built
+from the shared building parts (`building_parts`, as `k`) and the lodging parts (`lodging_kit`, as `lk`) on the
+detail kit, with the report, the review renders and the FBX export.
 
-Headless (regenerates art/blender/buildings/lodging/lodging.blend, report.txt, the review PNGs and the FBX files in
-game/Assets/Mogul/Content/Models/Buildings/Lodging/):
-    blender -b --factory-startup --python art/blender/buildings/lodging/build_lodging.py [-- --no-export --no-render]
+Headless (rebuilds lodging.blend and report.txt; FBX into game/Assets/Mogul/Content/Models/Buildings/Lodging/):
+    blender -b --factory-startup --python art/blender/buildings/lodging/build_lodging.py
+        [-- --only Chalet_Medium,Hostel_Large --no-bake --no-export --no-save --render close,game,review]
 
-Frame (Blender), as the apartments: X = width, Y = depth with the FRONT (entrance, deck) at -Y, Z up; the pivot is
-the footprint centre on the floor. The floor slab fills the footprint (z -0.3..0); the poles under it come from the
-placement result in Unity (ApartmentPoles), so there is no plinth. The side and back walls stand 0.2 m inside the
-footprint so frames, sills and flower boxes stay inside it; the front wall stands further back behind the
-entrance zone (deck, rack, canopy), whose top collects snow. Each level is 3.0 m; roofs overhang the walls 1.0 m.
-The export turns the meshes 180 degrees about Z so the front faces Unity +Z.
+Frame while building (as the apartments): X = width, Y = depth with the FRONT (entrance, terrace) at -Y, Z up; the
+pivot is the footprint centre on the floor. The floor slab fills the footprint (z -0.3..0); the poles under it come
+from the placement result in Unity. The side and back walls stand 0.2 m inside the footprint, the front wall further
+back behind the entrance zone. Each level is 3.0 m; roofs overhang the walls 1.0 m. The finished bmesh is turned
+180 degrees about Z before `mb.finish`, so the front faces Unity +Z.
 
-Each design is an empty "Lodging_<Type>_<Size>" with four children:
-    Lodging_<Type>_<Size>_LOD0 / _LOD1                  body (palette + MogulBuildingRoof -> BuildingRoof_{level})
-    Lodging_<Type>_<Size>_SnowCap_LOD0 / _LOD1          Heavy snow cap (palette "snow")
+Each design is an empty "Lodging_<Type>_<Size>" with the children
+    Lodging_<Type>_<Size>_LOD0 / _LOD1                body (MogulDetail_* + MogulDetailRoof, roof slot first)
+    Lodging_<Type>_<Size>_SnowCap_LOD0 / _LOD1        Heavy snow (roof cap, rolls, icicles), split by mb.split_snow
+    Lodging_<Type>_<Size>_SnowCap_Bank<Side>_LOD0     snow banks along the walls with gaps at the entrances
 The impostor is baked in Unity (LodgingPrefabBuilder).
 
-How the types differ from outside (lodging-models spec):
-- Chalet: a single timber house on a stone base with a steep (40 deg) gable to the front, a full-width balcony on
-  the upper level (a second one in the Large gable), a railed outdoor deck with a table and benches in front, tall
-  dark-framed windows and a chimney.
-- Guesthouse: a cream plastered house with green painted shutters on every window, red/pink/yellow flower boxes
-  under the front and side windows, timber gables, and a green-and-brass sign (with a hanging blade sign) over
-  its single door with a canopy.
-- Hostel: a longer, plainer grey-clad block with a low 18 deg roof, rows of identical small windows on every
-  wall, a wide glass entrance under a flat canopy with a navy sign band, a ski and snowboard rack on one side and
-  a bike rack on the other.
-Sizes of a type are siblings: the same parts on the catalogue footprint and number of levels.
+The types (design §2): chalet = Luxurious timber house on a cut-stone plinth, 40 deg gable to the front with a big
+glazed gable, carved-board balcony over a railed terrace, stone chimney, copper gutters, a hot tub on Large;
+guesthouse = light plastered ground floor with painted surrounds over a roughcast plinth, timber above, green louvre
+shutters, flower boxes with fir sprigs, a hanging sign and a bench by the single door, 28 deg roof; hostel = longer
+plain plaster block with painted panels and steel joint bands, rows of identical small windows, metal balconies on
+the upper front floors, a 3.2 m double entrance under an orange canopy, bike and ski racks, a noticeboard and bins,
+18 deg roof.
 """
 import math
 import os
@@ -35,22 +32,22 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.dirname(os.path.dirname(HERE))
-for p in (ART, os.path.join(ART, "buildings", "apartments"), HERE):
+for p in (ART, os.path.join(ART, "buildings"), os.path.join(ART, "buildings", "apartments"), HERE):
     if p not in sys.path:
         sys.path.insert(0, p)
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
-from mathutils import Matrix  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
-import apartment_kit as k  # noqa: E402
+import building_parts as k  # noqa: E402
+import detail_kit as dk  # noqa: E402
 import lodging_kit as lk  # noqa: E402
 import mogul_blender as mb  # noqa: E402
 
-k.ROOF_MATERIAL = "MogulBuildingRoof"  # the shared snow-collecting building roof slot
-ROOF, SNOW = k.ROOF, k.SNOW
 COLLECTION = "Lodging"
 BLEND = os.path.join(HERE, "lodging.blend")
+SUBFOLDER = os.path.join("Buildings", "Lodging")
 
 TYPES = ("Chalet", "Guesthouse", "Hostel")
 SIZES = ("Small", "Medium", "Large")
@@ -61,13 +58,14 @@ TABLE = {
     ("Guesthouse", "Large"): (18.0, 12.0, 3),
     ("Hostel", "Small"): (14.0, 10.0, 2), ("Hostel", "Medium"): (18.0, 12.0, 3), ("Hostel", "Large"): (24.0, 12.0, 4),
 }
-BUDGET = {"Small": 4000, "Medium": 6000, "Large": 8000}  # LOD0 incl. Heavy snow (lodging-models spec)
+LOD1_SHARE = 0.3
 LEVEL_H = k.LEVEL_H  # 3.0 m
 WALL_IN = 0.2        # side and back walls inside the footprint
-OVER = 1.0           # roof overhang past the walls (spec: at most 1.2 m)
+OVER = 1.0           # roof overhang past the walls (spec: reach incl. the Heavy lip at most 1.2 m)
 FRONT_IN = {"Chalet": {"Small": 2.4, "Medium": 2.6, "Large": 2.8}, "Guesthouse": 1.3, "Hostel": 1.7}
 PITCH = {"Chalet": 40.0, "Guesthouse": 28.0, "Hostel": 18.0}
-SHUTTER = "motor-green"
+LEAN = {"Chalet": "warm", "Guesthouse": "default", "Hostel": "neutral"}   # night-look warmth per type (design §4)
+BANK = "{}_SnowCap_Bank{}_LOD0"
 
 
 def name_of(kind, size):
@@ -76,6 +74,10 @@ def name_of(kind, size):
 
 def design_id(kind, size):
     return f"{kind.lower()}.{size.lower()}"
+
+
+def element_of(size):
+    return f"lodging-{size.lower()}"
 
 
 NAMES = [name_of(t, s) for t in TYPES for s in SIZES]
@@ -96,258 +98,319 @@ def spread(a0, a1, step, margin=0.9):
     return [a0 + margin + i * (a1 - a0 - 2 * margin) / (n - 1) for i in range(n)]
 
 
-def roof_z(ridge, pitch, d):
-    """Top of the roof slab at distance d from the ridge line."""
-    return ridge + k.ROOF_T - d * math.tan(math.radians(pitch))
+def slab(b, W, D, top, yf):
+    """The floor slab over the whole footprint (z -0.3..0); its top is only drawn in front of the walls: the entrance
+    zone, which collects snow (the part under the building is never seen)."""
+    dk.gbox(b.bm, (-W / 2, -D / 2, -0.3), (W / 2, D / 2, 0.0), ("concrete", "plaster"), step=None, skip=("+z",))
+    dk._poly(b.bm, [(-W / 2, -D / 2, 0.0), (W / 2, -D / 2, 0.0), (W / 2, yf, 0.0), (-W / 2, yf, 0.0)], top, k.UP)
+
+
+def prop(b, kind, side, pos, a, d=0.15, z=0.0, **kw):
+    """A dk.props prop with its back on a wall (LOD0), recorded for the report."""
+    if not b.detail:
+        return
+    c = k.P(side, pos, a, 0.0, d + 0.3)
+    lk.record(b, kind.replace("_", " "), c.x, c.y)
+    if kind == "firewood":
+        k.firewood(b, side, pos, a, z=z, d=d, **kw)
+    else:
+        k.prop(b, kind, side, pos, a, z=z, d=d, **kw)
+
+
+def trimmed(b):
+    """The §8.9 trims on every lodging design (design §5): icicles on half the eave length, a 1.5 m wall grid."""
+    b.icicle_share, b.grid_step = 0.5, 1.5
+    return b
+
+
+def stone_chimney(b, x, y, z0, ridge):
+    """building_parts.chimney with a cut-stone stack (chalets, design §2)."""
+    saved = k.CHIMNEY
+    k.CHIMNEY = k.CUT_STONE
+    try:
+        k.chimney(b, x, y, z0, ridge)
+    finally:
+        k.CHIMNEY = saved
 
 
 # --- chalet ----------------------------------------------------------------------------------------------------
 
 
 def chalet(size, lod):
-    detail = lod == 0
     w = walls_of("Chalet", size)
     W, D, n, x0, x1, yf, yb, eave = (w[c] for c in ("W", "D", "n", "x0", "x1", "yf", "yb", "eave"))
-    bm, tags = bmesh.new(), {}
-    rails, feat = [], {"type": "chalet"}
+    b = trimmed(k.Build(lod))
+    b.carved_spacing = 0.28                       # wider carved boards (design §5 cut; still the diamond row)
+    if size == "Small":
+        b.carved_spacing = 0.32
     pitch = PITCH["Chalet"]
-
-    lk.floor_slab(bm, tags, W, D, yf, "stone", "deck-timber", detail)
-    # walls: stone base band, timber storeys with dark floor bands and corner posts
-    k.box(bm, tags, (x0, yf, 0.0), (x1, yb, eave), "timber")
-    k.box(bm, tags, (x0 - 0.04, yf - 0.04, 0.0), (x1 + 0.04, yb + 0.04, 0.8), "stone", top="rock-dark")
-    if detail:
-        for i in range(1, n):
-            k.box(bm, tags, (x0 - 0.06, yf - 0.06, i * LEVEL_H - 0.18), (x1 + 0.06, yb + 0.06, i * LEVEL_H), "timber-dark")
-        for x in (x0, x1):
-            for y in (yf, yb):
-                k.box(bm, tags, (x - 0.13, y - 0.13, 0.8), (x + 0.13, y + 0.13, eave), "timber-dark")
-
-    # steep gable to the front: ridge along Y
     span, length, cy = x1 - x0, yb - yf, (yf + yb) / 2
-    roof = dict(cx=0.0, cy=cy, length=length, span=span, eave_z=eave, along="y", pitch=pitch, over_side=OVER,
-                over_gable=OVER)
-    ridge = k.gable_roof(bm, tags, **roof, ridge_cap=detail)
-    for a, sw in ((-length / 2, "timber"), (length / 2, "timber")):
-        k.gable_wall(bm, tags, 0.0, cy, a, span, eave, ridge, "y", swatch=sw)
-    if detail:
-        k.PITCH = pitch
-        k.rafter_ends(bm, tags, length, span, eave, "y", over_side=OVER, cx=0.0, cy=cy)
-        k.PITCH = 25.0
-        # front gable: tie beam at the eave and a king post up to the ridge
-        k.box(bm, tags, (x0 - 0.1, yf - 0.25, eave - 0.1), (x1 + 0.1, yf - 0.05, eave + 0.15), "timber-dark")
-        k.box(bm, tags, (-0.1, yf - 0.25, eave + 0.15), (0.1, yf - 0.05, ridge - 0.1), "timber-dark")
-    # gable window(s) under the ridge
-    gz = eave + (ridge - eave) * 0.35
-    gw = min(2.2, span * 0.22)
-    for gx in ((-gw / 2 - 0.25, gw / 2 + 0.25) if detail else (0.0,)):
-        lk.chalet_window(bm, tags, "front", yf - 0.1, gx, gz, gw if detail else 2 * gw + 0.5, (ridge - eave) * 0.35, detail)
-        if not detail:
-            break
+    feat = {}
+    slab(b, W, D, k.DECK_TOP, yf)
+    da = x0 + 2.35                                # the door, right of the ski rack
+    zf = 0.3                                      # terrace and ground floor level
+    ph = 0.9                                      # cut-stone plinth
+    k.plinth_ring(b, x0, x1, yf, yb, 0.0, ph, tag=k.CUT_STONE, gaps={"front": [(da - 0.55, da + 0.55)]})
 
-    # deck in front, balcony above it over the full width (Large: a second balcony in level 3)
-    rails += lk.deck(bm, tags, W, -D / 2, yf, detail)
-    feat["deck m"] = round(yf + D / 2, 1)
-    depth = min(1.6, (yf + D / 2) - 0.6)
-    rails.append(k.balcony(bm, tags, "front", yf, 0.0, span / 2 - 0.05, LEVEL_H, depth=depth, detail=detail))
-    feat["balconies"] = 1
-    if n >= 3:
-        rails.append(k.balcony(bm, tags, "front", yf, 0.0, span / 2 - 1.4, 2 * LEVEL_H, depth=1.2, detail=detail))
-        feat["balconies"] = 2
-    feat["balcony m"] = f"{span - 0.1:.1f} x {depth:.1f}"
-
-    # front: door and windows on the ground floor, balcony doors above
-    k.door(bm, tags, "front", yf, -span / 4 - 0.3, 0.0, w=1.1, h=2.2, canopy=False, detail=detail)
-    for x in (0.6, span / 4 + 0.6) if size != "Small" else (span / 4 + 0.2,):
-        lk.chalet_window(bm, tags, "front", yf, x, 1.6, 1.3, 1.4, detail)
-    for i in range(1, n):
-        for x in spread(x0, x1, 2.6, 1.3):
-            lk.chalet_window(bm, tags, "front", yf, x, i * LEVEL_H + 1.25, 1.2, 2.2, detail)
-    # sides and back
+    ground = [0.6, span / 4 + 0.6] if size != "Small" else [span / 4 + 0.2]
+    sides_y = spread(yf, yb, 2.8, 1.2)
+    back_x = spread(x0, x1, 3.0, 1.4)
+    up_x = spread(x0, x1, 2.6, 1.3)
     for i in range(n):
-        zc = i * LEVEL_H + 1.6
+        z0, z1 = i * LEVEL_H, (i + 1) * LEVEL_H
+        ops = {"left": [], "right": [], "back": [], "front": []}
+        wins = []
+        if i == 0:
+            ops["front"].append((da, 1.1, zf + 0.15, zf + 2.35))
+            wins += [("front", yf, x, 1.0, 1.3, 1.4, False) for x in ground]
+        else:   # tall balcony windows on the upper front
+            wins += [("front", yf, x, z0 + 0.15, 1.2, 2.1, False) for x in up_x]
+        sill = max(z0 + 0.95, ph + 0.1)
         for side, pos in (("left", x0), ("right", x1)):
-            for y in spread(yf, yb, 2.8, 1.2):
-                lk.chalet_window(bm, tags, side, pos, y, zc, 1.1, 1.3, detail)
-        for x in spread(x0, x1, 3.0, 1.4):
-            lk.chalet_window(bm, tags, "back", yb, x, zc, 1.1, 1.3, detail)
-    # chimney through the right slope (the fireplace)
-    cxm, cym = span / 4, yb - 1.6
-    k.chimney(bm, tags, cxm, cym, eave - 0.5, roof_z(ridge, pitch, cxm) + 1.3, detail=detail)
-    feat["pitch deg"] = pitch
+            wins += [(side, pos, y, sill, 1.2, 1.5, False) for y in sides_y]
+        wins += [("back", yb, x, sill, 1.1, 1.4, False) for x in back_x]
+        for side, pos, a, s, ww, hh, sh in wins:
+            ops[side].append((a, ww, s, s + hh))
+        zw0 = ph if i == 0 else z0
+        k.storey(b, x0, x1, yf, yb, zw0, z1, ops, k.PLANKS)
+        k.corners(b, x0, x1, yf, yb, zw0, z1)
+        if i < n - 1:
+            k.band(b, x0, x1, yf, yb, z1 - 0.16)
+        for side, pos, a, s, ww, hh, sh in wins:
+            if side == "front":   # the show side gets the full kit window; sides and back the lean one (design §5)
+                k.window(b, side, pos, a, s, ww, hh, shutters=sh, roll_profile=1 if i else None)
+            else:
+                lk.small_window(b, side, pos, a, s, ww, hh, shutters=sh, mullion=True)
+    feat["windows"] = "gable glazing + tall upper windows"
 
-    cap, cap_tags = bmesh.new(), {}
-    k.roof_snow_cap(cap, cap_tags, lod=lod, **roof)
-    for seg in rails:
-        k.snow_roll(cap, cap_tags, seg, lod=lod)
-    return bm, tags, cap, cap_tags, roof, feat
+    # terrace, door, lanterns
+    lk.terrace(b, -W / 2 + 0.1, W / 2 - 0.1, -D / 2 + 0.05, yf, (da - 0.7, da + 0.7))
+    k.door(b, "front", yf, da, zf + 0.15, 1.1, 2.2, ground=zf, canopy=False, lamp=1, step=True, gap=False)
+    la = (ground[0] + 1.35) if size != "Small" else 0.6      # the extra terrace lantern between the windows
+    seed = dk.lantern(b.bm, "front", yf, la, z=zf + 1.85, lod=lod)
+    dk.light_pool(b.bm, k.P("front", yf, la, zf, 1.1), k.POOL_R, seed, lod=lod)
+    feat["lanterns"] = 2
+
+    # balcony over the terrace (carved boards), Large a second one in the gable level
+    depth = min(1.6, (yf + D / 2) - 0.6)
+    clear = [(da - 0.9, da + 0.9)] + [(x - 0.8, x + 0.8) for x in ground]
+    k.balcony(b, "front", yf, x0 + 0.3, x1 - 0.3, LEVEL_H, depth=depth, carved=True, clear=clear)
+    if n >= 3:
+        k.balcony(b, "front", yf, -span / 2 + 1.4, span / 2 - 1.4, 2 * LEVEL_H, depth=1.2, carved=True,
+                  clear=[(x - 0.8, x + 0.8) for x in up_x])
+    feat["balconies"] = 2 if n >= 3 else 1
+
+    # roof: steep gable to the front, copper gutters; glazed front gable, boarded back gable
+    ridge = k.roof(b, 0.0, cy, length, span, eave, along="y", pitch=pitch, over_side=OVER, over_gable=OVER, seed=1,
+                   metal=k.COPPER)
+    t = math.tan(math.radians(pitch))
+    gw = 1.1 * max(2, round(span * 0.45 / 1.1))
+    gz0 = eave + 0.3
+    gz1 = eave + (span / 2 - gw / 2) * t - 0.2
+    k.gable(b, "front", yf, x0, x1, eave, pitch=pitch, window=None, extra=[(0.0, gw, gz0, gz1)])
+    lk.glazed_gable(b, "front", yf, 0.0, gw, gz0, gz1)
+    k.gable(b, "back", yb, x0, x1, eave, pitch=pitch, window=(0.9, 1.0), sill=0.6)
+    stone_chimney(b, span / 4, yb - 1.6, eave - 0.5, ridge - (span / 4) * t)
+    feat["gable glazing m"] = f"{gw:.1f} x {gz1 - gz0:.1f}"
+
+    # props on the terrace: ski rack left of the door, firewood at the right end, sledge or (Large) the hot tub
+    prop(b, "ski_rack", "front", yf, x0 + 1.0, d=0.1, z=zf, seed=size == "Large")
+    prop(b, "firewood", "front", yf, x1 - 0.8, d=0.1, z=zf, length=1.2)
+    if size == "Large":
+        lk.hot_tub(b, 3.0, yf - 1.4, zf, r=0.95)
+    else:
+        prop(b, "sledge", "front", yf, da + 1.6, d=0.05, z=zf)
+    banks = k.snow(b, footprint=(x0, x1, yf, yb), bank_sides=("back", "left", "right"))
+    return b, banks, feat, dict(eave=eave, n=n)
 
 
 # --- guesthouse ------------------------------------------------------------------------------------------------
 
 
+RACK_A = {"Small": 2.6, "Medium": 4.2, "Large": 3.8}
+
+
 def guesthouse(size, lod):
-    detail = lod == 0
     w = walls_of("Guesthouse", size)
     W, D, n, x0, x1, yf, yb, eave = (w[c] for c in ("W", "D", "n", "x0", "x1", "yf", "yb", "eave"))
-    bm, tags = bmesh.new(), {}
-    feat = {"type": "guesthouse"}
+    b = trimmed(k.Build(lod))
     pitch = PITCH["Guesthouse"]
-
-    lk.floor_slab(bm, tags, W, D, yf, "stone", "stone", detail)
-    k.box(bm, tags, (x0, yf, 0.0), (x1, yb, eave), "plaster")
-    k.box(bm, tags, (x0 - 0.04, yf - 0.04, 0.0), (x1 + 0.04, yb + 0.04, 0.55), "stone", top="rock-dark")
-    if detail:  # corner quoins
-        for x, sx in ((x0, 1), (x1, -1)):
-            for y, sy in ((yf, 1), (yb, -1)):
-                for i in range(int((eave - 0.6) / 0.6)):
-                    z = 0.6 + i * 0.6
-                    lx = 0.55 if i % 2 == 0 else 0.3
-                    ly = 0.3 if i % 2 == 0 else 0.55
-                    k.box(bm, tags, (x - sx * 0.03, y - sy * 0.03, z), (x + sx * lx, y + sy * ly, z + 0.5), "stone")
-
     span, length, cy = yb - yf, x1 - x0, (yf + yb) / 2
-    roof = dict(cx=0.0, cy=cy, length=length, span=span, eave_z=eave, along="x", pitch=pitch, over_side=OVER,
-                over_gable=OVER)
-    ridge = k.gable_roof(bm, tags, **roof, ridge_cap=detail)
-    for a in (x0, x1):
-        k.gable_wall(bm, tags, 0.0, cy, a, span, eave, ridge, "x", swatch="timber")
-    if detail:
-        k.PITCH = pitch
-        k.rafter_ends(bm, tags, length, span, eave, "x", over_side=OVER, cx=0.0, cy=cy)
-        k.PITCH = 25.0
+    feat = {}
+    slab(b, W, D, ("stone", "plain", True), yf)
+    ph = 0.5
+    dw, dh, dz = 1.3, 2.3, k.FLOOR_Z
+    k.plinth_ring(b, x0, x1, yf, yb, 0.0, ph, gaps={"front": [(-dw / 2, dw / 2)]})
 
-    # single entrance in the middle: door with a canopy, the sign over it, a hanging blade sign beside it
-    k.door(bm, tags, "front", yf, 0.0, 0.0, w=1.3, h=2.3, canopy=detail, detail=detail)
-    if not detail:
-        k.wall_slab(bm, tags, "front", yf, 0.0, 1.1, 2.55, 2.7, 0.0, 1.0, "timber-dark", top=ROOF)
-    lk.guesthouse_sign(bm, tags, yf, 0.0, 3.12, 1.3, 0.28, detail, blade_x=1.75)
-    feat["sign"] = "over door + blade"
-    shutters = boxes = 0
     xs = spread(x0, x1, 2.4, 1.2)
+    back_x = spread(x0, x1, 3.6, 1.4)
+    side_y = spread(yf, yb, 3.6, 1.6)
+    boxes = shut = 0
     for i in range(n):
-        zc = i * LEVEL_H + 1.6
-        for x in xs:
-            if i == 0 and abs(x) < 1.6:
-                continue  # the door
-            lk.shutter_window(bm, tags, "front", yf, x, zc, 1.0, 1.3, SHUTTER, detail)
-            lk.flower_box(bm, tags, "front", yf, x, zc - 0.75, 1.3, detail, seed=int(x * 3) + i)
-            shutters += 1
-            boxes += 1
-        for x in spread(x0, x1, 3.0, 1.4):
-            lk.shutter_window(bm, tags, "back", yb, x, zc, 1.0, 1.3, SHUTTER, detail, lod1_shutters=False)
-            shutters += 1
-        for side, pos in (("left", x0), ("right", x1)):
-            for y in spread(yf, yb, 3.2, 1.4):
-                lk.shutter_window(bm, tags, side, pos, y, zc, 0.9, 1.2, SHUTTER, detail, lod1_shutters=False)
-                shutters += 1
-                if i == n - 1:
-                    lk.flower_box(bm, tags, side, pos, y, zc - 0.7, 1.15, detail, seed=i, depth=0.2)
-                    boxes += 1
-    # gable windows (timber gables)
-    for side, pos in (("left", x0), ("right", x1)):
-        lk.shutter_window(bm, tags, side, pos, cy, eave + (ridge - eave) * 0.4, 0.7, 0.9, SHUTTER, detail,
-                          lod1_shutters=False)
-    if detail:  # potted shrubs either side of the door and a bench
-        for x in (-1.25, 1.25):
-            k.box(bm, tags, (x - 0.25, yf - 0.7, 0.0), (x + 0.25, yf - 0.2, 0.45), "copper")
-            k.box(bm, tags, (x - 0.3, yf - 0.75, 0.45), (x + 0.3, yf - 0.15, 1.05), "pine-light", top=ROOF)
-        bx = -length / 4 - 1.0
-        k.box(bm, tags, (bx - 0.9, yf - 0.55, 0.42), (bx + 0.9, yf - 0.15, 0.48), "timber", top=ROOF)
-        for sx in (-1, 1):
-            k.box(bm, tags, (bx + sx * 0.75 - 0.05, yf - 0.5, 0.0), (bx + sx * 0.75 + 0.05, yf - 0.2, 0.42), "timber-dark")
-    feat["shuttered windows"] = shutters
+        z0, z1 = i * LEVEL_H, (i + 1) * LEVEL_H
+        sill = z0 + 0.95
+        wins = [("front", yf, x, 1.0, 1.3, True) for x in xs if not (i == 0 and abs(x) < 1.6)]
+        wins += [("back", yb, x, 1.0, 1.3, False) for x in back_x]
+        wins += [(s, p, y, 0.9, 1.2, True) for s, p in (("left", x0), ("right", x1)) for y in side_y]
+        ops = {}
+        for side, pos, a, ww, hh, fl in wins:
+            ops.setdefault(side, []).append((a, ww, sill, sill + hh))
+        if i == 0:
+            ops.setdefault("front", []).append((0.0, dw, dz, dz + dh))
+        zw0 = ph if i == 0 else z0
+        k.storey(b, x0, x1, yf, yb, zw0, z1, ops, k.PLASTER if i == 0 else k.PLANKS)
+        if i > 0:
+            k.corners(b, x0, x1, yf, yb, zw0, z1)
+        if i < n - 1:
+            k.band(b, x0, x1, yf, yb, z1 - 0.16)
+        for side, pos, a, ww, hh, sh in wins:
+            if side == "front":   # full kit window with flower box; sides and back lean (design §5)
+                flower = n < 3 or i < n - 1   # no boxes under the eave windows of the 3-level designs
+                k.window(b, side, pos, a, sill, ww, hh, shutters=True, flower=flower, seed=int(a * 3) + i,
+                         roll_profile=1 if i else None)
+                boxes += b.detail and flower
+            else:
+                lk.small_window(b, side, pos, a, sill, ww, hh, shutters=sh, mullion=True)
+            shut += sh
+            if i == 0 and side == "front":
+                lk.surround(b, side, pos, a, sill, ww, hh)
+    feat["shuttered windows"] = shut
     feat["flower boxes"] = boxes
 
-    cap, cap_tags = bmesh.new(), {}
-    k.roof_snow_cap(cap, cap_tags, lod=lod, **roof)
-    k.box(cap, cap_tags, (-1.05, yf - 0.95, 2.70), (1.05, yf - 0.05, 2.98), SNOW)  # canopy snow
-    return bm, tags, cap, cap_tags, roof, feat
+    k.door(b, "front", yf, 0.0, dz, dw, dh, ground=0.0, canopy=True, lamp=1)
+    lk.hanging_sign(b, "front", yf, 1.4, 2.75, out=0.95)
+    feat["sign"] = "hanging, with lamp"
+
+    ridge = k.roof(b, 0.0, cy, length, span, eave, along="x", pitch=pitch, over_side=OVER, over_gable=OVER, seed=2)
+    for side, pos in (("left", x0), ("right", x1)):
+        k.gable(b, side, pos, yf, yb, eave, pitch=pitch, window=(0.7, 0.9), sill=0.4, centre=cy)
+    t = math.tan(math.radians(pitch))
+    k.chimney(b, length / 4, cy + 1.3, eave - 0.5, ridge - 1.3 * t)
+
+    prop(b, "bench", "front", yf, -1.55, d=0.1, length=1.0)
+    prop(b, "ski_rack", "front", yf, RACK_A[size], d=0.1, seed=2, pairs=2)
+    lk.record(b, "flower boxes", 0.0, yf - 0.2)
+    b.gap("front", -2.2, -0.9)
+    b.gap("front", RACK_A[size] - 1.0, RACK_A[size] + 1.0)
+    banks = k.snow(b, footprint=(x0, x1, yf, yb))
+    return b, banks, feat, dict(eave=eave, n=n)
 
 
 # --- hostel ----------------------------------------------------------------------------------------------------
 
 
 def hostel(size, lod):
-    detail = lod == 0
     w = walls_of("Hostel", size)
     W, D, n, x0, x1, yf, yb, eave = (w[c] for c in ("W", "D", "n", "x0", "x1", "yf", "yb", "eave"))
-    bm, tags = bmesh.new(), {}
-    feat = {"type": "hostel"}
+    b = trimmed(k.Build(lod))
     pitch = PITCH["Hostel"]
-
-    lk.floor_slab(bm, tags, W, D, yf, "concrete", "concrete", detail)
-    k.box(bm, tags, (x0, yf, 0.0), (x1, yb, LEVEL_H), "concrete")
-    k.box(bm, tags, (x0, yf, LEVEL_H), (x1, yb, eave), "cladding")
-    if detail:
-        for i in range(1, n):
-            k.box(bm, tags, (x0 - 0.05, yf - 0.05, i * LEVEL_H - 0.12), (x1 + 0.05, yb + 0.05, i * LEVEL_H + 0.02),
-                  "detachable-steel")
-        k.box(bm, tags, (x0 - 0.05, yf - 0.05, eave - 0.3), (x1 + 0.05, yb + 0.05, eave), "detachable-steel")
-
     span, length, cy = yb - yf, x1 - x0, (yf + yb) / 2
-    roof = dict(cx=0.0, cy=cy, length=length, span=span, eave_z=eave, along="x", pitch=pitch, over_side=OVER,
-                over_gable=OVER)
-    ridge = k.gable_roof(bm, tags, **roof, ridge_cap=detail)
-    for a in (x0, x1):
-        k.gable_wall(bm, tags, 0.0, cy, a, span, eave, ridge, "x", swatch="cladding")
+    feat = {}
+    slab(b, W, D, ("stone", "plain", True), yf)
+    ph = 0.5
+    ew, ez = 3.2, 0.15
+    k.plinth_ring(b, x0, x1, yf, yb, 0.0, ph, gaps={"front": [(-ew / 2, ew / 2)]})
 
-    # wide entrance: glass double doors, flat canopy on two posts, the sign band above
-    ew = 3.2
-    k.wall_slab(bm, tags, "front", yf, 0.0, ew / 2 + 0.12, 0.0, 2.62, 0.0, 0.05, "detachable-steel")
-    k.wall_slab(bm, tags, "front", yf, 0.0, ew / 2, 0.0, 2.5, 0.05, 0.07, "glass")
-    if detail:
-        for x in (-ew / 4, 0.0, ew / 4):
-            k.wall_slab(bm, tags, "front", yf, x, 0.04, 0.0, 2.5, 0.07, 0.09, "detachable-steel")
+    rack_a = ew / 2 + 2.6                         # ski rack centre (1.6 m wide)
+    note_a = ew / 2 + 0.9                         # noticeboard centre (1.0 m wide)
+    bins_a = x0 + 0.8
+    bike0, bike1 = max(x0 + 1.9, -(ew / 2 + 0.7) - 5.0), -(ew / 2 + 0.7)
+    xs = spread(x0, x1, 1.9, 0.9)
+    side_y = spread(yf, yb, 1.9, 1.0)
+    count = 0
+    balconies = []
+    for i in range(n):
+        z0, z1 = i * LEVEL_H, (i + 1) * LEVEL_H
+        sill = z0 + 1.15
+        # balconies on the upper front floors (not over the canopy), each with a door in place of its first window
+        bays = [j for j in range(0, len(xs) - 1, 3 if size == "Small" else 4)
+                if i > 0 and not (i == 1 and xs[j] - 0.75 < ew / 2 + 1.0 and xs[j + 1] + 0.75 > -ew / 2 - 1.0)]
+        doors = {xs[j] for j in bays}
+        balconies += [(xs[j] - 0.75, xs[j + 1] + 0.75, z0) for j in bays]
+        wins = [("front", yf, x) for x in xs if x not in doors and
+                not (i == 0 and (abs(x) < ew / 2 + 0.6 or note_a - 0.6 < x < rack_a + 0.9 or x < bike1 + 0.5))]
+        wins += [("back", yb, x) for x in xs]
+        wins += [(s, p, y) for s, p in (("left", x0), ("right", x1)) for y in side_y]
+        ops = {}
+        for side, pos, a in wins:
+            ops.setdefault(side, []).append((a, 0.9, sill, sill + 1.0))
+        for a in doors:
+            ops.setdefault("front", []).append((a, 0.9, z0 + 0.15, z0 + 2.25))
+        if i == 0:
+            ops.setdefault("front", []).append((0.0, ew, ez, ez + 2.45))
+        zw0 = ph if i == 0 else z0
+        k.storey(b, x0, x1, yf, yb, zw0, z1, ops, k.PLASTER)
+        k.band(b, x0, x1, yf, yb, z1 - 0.12, h=0.12, tag=k.STEEL)    # steel joint bands between the floors
+        for side, pos, a in wins:
+            lk.small_window(b, side, pos, a, sill)
+            count += 1
+        for a in doors:
+            lk.balcony_door(b, "front", yf, a, z0 + 0.15)
+        if i > 0:   # painted panels on the piers between the front windows, two colours (flat, LOD0 and LOD1)
+            for j, (xa, xb) in enumerate(zip(xs, xs[1:])):
+                m = (xa + xb) / 2
+                tag = lk.PANEL if j % 2 == 0 else ("sand", "plaster")
+                dk._poly(b.bm, [k.P("front", yf, m - 0.4, z0 + 0.25, 0.015), k.P("front", yf, m + 0.4, z0 + 0.25, 0.015),
+                                k.P("front", yf, m + 0.4, z1 - 0.3, 0.015), k.P("front", yf, m - 0.4, z1 - 0.3, 0.015)],
+                         tag, dk.OUT["front"])
+    lk.corner_boards(b, x0, x1, yf, yb, ph, eave)
+    feat["small windows 0.9x1.0"] = count
+    for a0, a1, z in balconies:
+        lk.metal_balcony(b, "front", yf, a0, a1, z, depth=0.9)
+    feat["metal balconies"] = len(balconies)
+
+    # the wide double entrance: two glazed leaves, a step, an orange canopy on two posts, lanterns either side
+    for a in (-ew / 4, ew / 4):
+        dk.door(b.bm, "front", yf, a, ez, w=ew / 2, h=2.45, lod=lod)
+    dk.wbox(b.bm, "front", yf, -ew / 2 - 0.2, ew / 2 + 0.2, 0.0, ez, 0.0, 0.5, k.DECK, c=0.01, lod=lod,
+            over={"+z": k.DECK_TOP})
     cd = FRONT_IN["Hostel"] - 0.25
-    k.box(bm, tags, (-ew / 2 - 0.8, yf - cd, 2.85), (ew / 2 + 0.8, yf, 3.05), "lift-orange", top=ROOF)
-    for x in (-ew / 2 - 0.6, ew / 2 + 0.6):
-        k.box(bm, tags, (x - 0.07, yf - cd + 0.05, 0.0), (x + 0.07, yf - cd + 0.19, 2.85), "detachable-steel")
-    lk.hostel_sign(bm, tags, yf, 0.0, 3.5, ew / 2 + 0.9, 0.3, detail)
+    dk.wbox(b.bm, "front", yf, -ew / 2 - 0.8, ew / 2 + 0.8, 2.85, 3.05, 0.0, cd, ("lift-orange", "plain"), c=0.012,
+            lod=lod, over={"+z": k.SLATE_TOP})
+    for a in (-ew / 2 - 0.6, ew / 2 + 0.6):
+        p = k.P("front", yf, a, 0.0, cd - 0.15)
+        dk.gbox(b.bm, (p.x - 0.06, p.y - 0.06, 0.0), (p.x + 0.06, p.y + 0.06, 2.85), k.STEEL, step=None)
+    b.roll(k.P("front", yf, -ew / 2 - 0.7, 3.05, cd / 2), k.P("front", yf, ew / 2 + 0.7, 3.05, cd / 2), cd - 0.1, 0.18)
+    for a in (-ew / 2 - 0.3, ew / 2 + 0.3):
+        seed = dk.lantern(b.bm, "front", yf, a, z=2.1, lod=lod)
+        dk.light_pool(b.bm, k.P("front", yf, a, 0.0, 1.1), k.POOL_R, seed, lod=lod)
+    b.gap("front", -ew / 2 - 0.9, ew / 2 + 0.9)
+    # the name band over the canopy: navy board with light letters
+    dk.wbox(b.bm, "front", yf, -ew / 2 - 0.6, ew / 2 + 0.6, 3.15, 3.6, 0.0, 0.06, ("navy", "plain"), lod=lod)
+    if b.detail:
+        for j in range(6):
+            a = -ew / 2 + 0.1 + j * (ew - 0.2) / 5
+            dk.wbox(b.bm, "front", yf, a - 0.16, a + 0.16, 3.25, 3.5, 0.06, 0.08, ("snow", "plain"))
     feat["entrance m"] = ew
 
-    # ski and snowboard rack right of the entrance, bike rack left of it
-    rack0, rack1 = ew / 2 + 1.2, min(x1 - 0.4, ew / 2 + 1.2 + (3.4 if size == "Small" else 4.6))
-    lk.ski_rack(bm, tags, rack0, rack1, yf, detail)
-    bikes = 2 if size == "Small" else 3
-    bx = [-(ew / 2 + 1.9) - i * 1.85 for i in range(bikes)]
-    rail_y = yf - 0.55
-    k.box(bm, tags, (bx[-1] - 0.9, rail_y - 0.04, 0.55), (bx[0] + 0.9, rail_y + 0.04, 0.62), "detachable-steel")
-    for x in (bx[-1] - 0.9, bx[0] + 0.9):
-        k.box(bm, tags, (x - 0.04, rail_y - 0.04, 0.0), (x + 0.04, rail_y + 0.04, 0.62), "detachable-steel")
-    for i, x in enumerate(bx):
-        lk.bike(bm, tags, x, rail_y - 0.12, ("rental-blue", "signal-red", "lime")[i % 3], detail)
-    feat["rack"] = f"skis {rack1 - rack0:.1f} m + {bikes} bikes"
+    ridge = k.roof(b, 0.0, cy, length, span, eave, along="x", pitch=pitch, over_side=OVER, over_gable=OVER, seed=3)
+    for side, pos in (("left", x0), ("right", x1)):
+        k.gable(b, side, pos, yf, yb, eave, pitch=pitch, window=None)   # boarded timber gables
+    t = math.tan(math.radians(pitch))
+    k.chimney(b, length / 4, cy + 1.3, eave - 0.5, ridge - 1.3 * t)
 
-    # rows of identical small windows on every wall
-    count = 0
-    xs = spread(x0, x1, 1.9, 0.9)
-    for i in range(n):
-        zc = i * LEVEL_H + 1.65
-        for x in xs:
-            if i == 0 and (abs(x) < ew / 2 + 0.9 or rack0 - 0.5 < x < rack1 + 0.5 or bx[-1] - 1.0 < x < bx[0] + 1.0):
-                continue
-            lk.small_window(bm, tags, "front", yf, x, zc, 0.9, 1.0, detail)
-            count += 1
-        for x in xs:
-            lk.small_window(bm, tags, "back", yb, x, zc, 0.9, 1.0, detail)
-            count += 1
-        for side, pos in (("left", x0), ("right", x1)):
-            for y in spread(yf, yb, 1.9, 1.0):
-                lk.small_window(bm, tags, side, pos, y, zc, 0.9, 1.0, detail)
-                count += 1
-    feat["small windows 0.9x1.0"] = count
-
-    cap, cap_tags = bmesh.new(), {}
-    k.roof_snow_cap(cap, cap_tags, lod=lod, **roof)
-    k.box(cap, cap_tags, (-ew / 2 - 0.75, yf - cd + 0.05, 3.05), (ew / 2 + 0.75, yf - 0.05, 3.33), SNOW)
-    return bm, tags, cap, cap_tags, roof, feat
+    lk.noticeboard(b, "front", yf, note_a, z=0.95, w=1.0, h=0.8)
+    prop(b, "ski_rack", "front", yf, rack_a, d=0.1, seed=3)
+    lk.bike_rack(b, bike0, bike1, yf - 0.6)
+    prop(b, "wheelie_bins", "front", yf, bins_a, d=0.1, count=2)
+    b.gap("front", bike0 - 0.6, rack_a + 1.0)
+    b.gap("front", bins_a - 0.8, bins_a + 0.8)
+    banks = k.snow(b, footprint=(x0, x1, yf, yb))
+    return b, banks, feat, dict(eave=eave, n=n)
 
 
 MAKERS = {"Chalet": chalet, "Guesthouse": guesthouse, "Hostel": hostel}
 
 
-# --- scene -----------------------------------------------------------------------------------------------------
+# --- build -----------------------------------------------------------------------------------------------------
+
+TURN = Matrix.Rotation(math.pi, 3, "Z")
+
+
+def _turn(bm):
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=TURN)
+    for f in bm.faces:
+        f.normal_update()
 
 
 def collection(name=COLLECTION):
@@ -359,33 +422,94 @@ def collection(name=COLLECTION):
 
 
 def reset_scene():
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
-    for c in list(bpy.data.collections):
-        bpy.data.collections.remove(c)
-    for m in list(bpy.data.meshes):
-        if m.users == 0:
-            bpy.data.meshes.remove(m)
+    bpy.ops.wm.read_factory_settings(use_empty=True)   # a clean view layer for the AO bake
 
 
 GRID_X = {"Small": -26.0, "Medium": 0.0, "Large": 30.0}
 GRID_Y = {"Chalet": 0.0, "Guesthouse": 34.0, "Hostel": 68.0}
-FEATURES, ROOFS = {}, {}
+STATS = {}
 
 
-def build_all():
-    col = collection()
+def measure(b, W, D, eave):
+    """LOD0 checks on the building frame: every non-pool face below the eave zone inside the footprint (walls, props,
+    trim), night parts and the props with their distance to the walls."""
+    nk, ns = dk.night_layers(b.bm)
+    low = []
+    windows, lights, pools = set(), set(), set()
+    for f in b.bm.faces:
+        kind = f[nk]
+        if kind == mb.NIGHT_POOL:
+            pools.add(round(f[ns], 5))
+            continue
+        if kind == mb.NIGHT_WINDOW:
+            windows.add(round(f[ns], 5))
+        elif kind == mb.NIGHT_ENTRANCE:
+            lights.add(round(f[ns], 5))
+        tag = dk.get_tag(b.bm, f)
+        if tag and tag[1] in mb.SNOW_KINDS:
+            continue
+        low += [v.co.copy() for v in f.verts if v.co.z < eave - 1.2]
+    lo = [min(p[i] for p in low) for i in range(2)]
+    hi = [max(p[i] for p in low) for i in range(2)]
+    fits = lo[0] >= -W / 2 - 1e-3 and hi[0] <= W / 2 + 1e-3 and lo[1] >= -D / 2 - 1e-3 and hi[1] <= D / 2 + 1e-3
+    return dict(fits=fits, low=(lo, hi), windows=len(windows), lights=len(lights), pools=len(pools),
+                pools_lit=len(pools & lights), props=list(getattr(b, "props", [])))
+
+
+def build_design(kind, size, col, bake=True):
+    name = name_of(kind, size)
+    root = bpy.data.objects.new(name, None)
+    col.objects.link(root)
+    W, D, n = TABLE[(kind, size)]
+    for lod in (0, 1):
+        b, banks, feat, info = MAKERS[kind](size, lod)
+        if lod == 0:
+            STATS[name] = dict(feat=feat, info=info, m=measure(b, W, D, info["eave"]), untagged=len(dk.untagged_faces(b.bm)))
+        _turn(b.bm)
+        body = dk.to_object(b.bm, f"{name}_LOD{lod}", root, col)
+        rep = mb.finish(body)
+        if rep["untagged"] or rep["unknown"]:
+            print(f"[lodging] {body.name}: {rep['untagged']} untagged, {rep['unknown']} unknown faces")
+        cap = mb.split_snow(body)
+        roof_first(body)
+        if bake:
+            mb.bake_ao(body, cap)
+        for side, bm in banks.items():
+            _turn(bm)
+            mb.finish(dk.to_object(bm, BANK.format(name, side.capitalize()), root, col))
+    root.location = (GRID_X[size], GRID_Y[kind], 0.0)
+    return root
+
+
+def roof_first(obj):
+    """Moves the MogulDetailRoof slot to index 0, so LOD0 and LOD1 share the roof slot the game swaps."""
+    mesh = obj.data
+    names = [m.name if m else "" for m in mesh.materials]
+    if mb.DETAIL_ROOF_MATERIAL not in names or names.index(mb.DETAIL_ROOF_MATERIAL) == 0:
+        return
+    i = names.index(mb.DETAIL_ROOF_MATERIAL)
+    order = [i] + [j for j in range(len(names)) if j != i]
+    remap = {old: new for new, old in enumerate(order)}
+    mats = [mesh.materials[j] for j in order]
+    indices = [remap[p.material_index] for p in mesh.polygons]
+    mesh.materials.clear()
+    for m in mats:
+        mesh.materials.append(m)
+    for p, idx in zip(mesh.polygons, indices):
+        p.material_index = idx
+
+
+def designs(only=None):
     for kind in TYPES:
         for size in SIZES:
-            name = name_of(kind, size)
-            root = k.empty(name, col)
-            for lod in (0, 1):
-                bm, tags, cap, cap_tags, roof, feat = MAKERS[kind](size, lod)
-                if lod == 0:
-                    FEATURES[name], ROOFS[name] = feat, roof
-                k.finish(f"{name}_LOD{lod}", bm, tags, root, col)
-                k.finish(f"{name}_SnowCap_LOD{lod}", cap, cap_tags, root, col)
-            root.location = (GRID_X[size], GRID_Y[kind], 0.0)
+            if only is None or f"{kind}_{size}" in only:
+                yield kind, size
+
+
+def build_all(only=None, bake=True):
+    col = collection()
+    for kind, size in designs(only):
+        build_design(kind, size, col, bake)
     show(0, heavy=False)
 
 
@@ -393,88 +517,103 @@ def show(lod=0, heavy=False, only=None):
     for o in collection().objects:
         if o.type == "MESH":
             root = o.parent.name if o.parent else ""
-            visible = (o.name.endswith(f"_LOD{lod}") and (heavy or "_SnowCap_" not in o.name)
+            visible = (mb.lod_of(o.name) == lod and (heavy or "_SnowCap_" not in o.name)
                        and (only is None or root in only))
             o.hide_set(not visible)
             o.hide_render = not visible
 
 
-def _verts(obj, keep=None):
+def _world_verts(obj, keep=None):
     me = obj.data
     return [me.vertices[i].co for p in me.polygons if keep is None or keep(p) for i in p.vertices]
 
 
-def _box(pts):
-    return [min(v[i] for v in pts) for i in range(3)], [max(v[i] for v in pts) for i in range(3)]
-
-
-def report():
+def report(only=None):
+    """Per design: walls and props inside the footprint, roof reach past the footprint with the Heavy cap, level
+    heights, triangles per LOD against the budget, materials, night parts, props and their distance to the walls."""
     lines, ok = [], True
-    for kind in TYPES:
-        for size in SIZES:
-            name = name_of(kind, size)
-            W, D, n = TABLE[(kind, size)]
-            w = walls_of(kind, size)
-            body0, body1 = bpy.data.objects[f"{name}_LOD0"], bpy.data.objects[f"{name}_LOD1"]
-            cap0, cap1 = bpy.data.objects[f"{name}_SnowCap_LOD0"], bpy.data.objects[f"{name}_SnowCap_LOD1"]
-            t0 = mb.triangles(body0) + mb.triangles(cap0)
-            t1 = mb.triangles(body1) + mb.triangles(cap1)
-            budget = BUDGET[size]
-            roof = ROOFS[name]
-            slope = math.tan(math.radians(roof["pitch"]))
-
-            def main_roof(p):
-                return p.material_index == 1 and 0.3 < p.normal.z < 0.98 and p.area > 4.0
-
-            rlo, rhi = _box(_verts(body0, main_roof))
-            overhang = max(w["x0"] - rlo[0], rhi[0] - w["x1"], w["yf"] - rlo[1], rhi[1] - w["yb"])
-            side_over = OVER
-            eave = rlo[2] - k.ROOF_T + side_over * slope  # top of the slab at the edge, less its thickness, up to the wall
-            level_h = eave / n
-            pitch = math.degrees(math.acos(max(p.normal.z for p in body0.data.polygons if main_roof(p))))
-            # walls (and everything below the eave zone) inside the footprint; all geometry within footprint + 1.2
-            low = [v for o in (body0, body1) for v in _verts(o) if v.z < eave - 1.2]
-            llo, lhi = _box(low)
-            walls_fit = llo[0] >= -W / 2 - 1e-3 and lhi[0] <= W / 2 + 1e-3 and llo[1] >= -D / 2 - 1e-3 and lhi[1] <= D / 2 + 1e-3
-            alo, ahi = _box([v for o in (body0, body1, cap0, cap1) for v in _verts(o)])
-            reach = max(-W / 2 - alo[0], ahi[0] - W / 2, -D / 2 - alo[1], ahi[1] - D / 2)
-            mats = sorted({m.name for o in (body0, body1, cap0, cap1) for m in o.data.materials})
-            mats_ok = set(mats) <= {"MogulPalette", "MogulBuildingRoof"}
-            levels_ok = 2.8 - 1e-3 <= level_h <= 3.2 + 1e-3
-            good = (walls_fit and overhang <= 1.2 + 1e-3 and reach <= 1.2 + 1e-3 and levels_ok and t0 <= budget
-                    and t1 <= 0.3 * budget and mats_ok)
-            ok &= good
-            feat = ", ".join(f"{a} {b}" for a, b in FEATURES[name].items() if a != "type")
-            lines.append(
-                f"{name:24s} {design_id(kind, size):18s} footprint {W:.0f}x{D:.0f}  walls {w['x1'] - w['x0']:.1f}x"
-                f"{w['yb'] - w['yf']:.1f} (front wall {w['yf'] + D / 2:.1f} m back)  {'fit' if walls_fit else f"OUTSIDE {llo[0]:.2f}..{lhi[0]:.2f} {llo[1]:.2f}..{lhi[1]:.2f}"}"
-                f"  roof overhang {overhang:.2f} m  reach past footprint incl. Heavy cap {reach:.2f} m"
-                f"  levels {n} x {level_h:.2f} m  pitch {pitch:.0f} deg  ridge {ahi[2]:.2f} m"
-                f"  tris LOD0 {t0} (cap {mb.triangles(cap0)}) / {budget}  LOD1 {t1} / {int(0.3 * budget)}"
-                f" ({t1 / budget:.0%})  materials {'+'.join(mats)}  [{feat}]  {'ok' if good else 'FAIL'}")
+    for kind, size in designs(only):
+        name = name_of(kind, size)
+        W, D, n = TABLE[(kind, size)]
+        w = walls_of(kind, size)
+        st = STATS[name]
+        objs = {o.name: o for o in bpy.data.objects[name].children if o.type == "MESH"}
+        t0 = sum(mb.triangles(o) for nm, o in objs.items() if mb.lod_of(nm) == 0)
+        t1 = sum(mb.triangles(o) for nm, o in objs.items() if mb.lod_of(nm) == 1)
+        cap0 = sum(mb.triangles(o) for nm, o in objs.items() if mb.lod_of(nm) == 0 and "_SnowCap_" in nm)
+        budget = mb.lod_budget(element_of(size), 0)
+        body0, cap = objs[f"{name}_LOD0"], objs[f"{name}_SnowCap_LOD0"]
+        roof_idx = [i for i, m in enumerate(body0.data.materials) if m and m.name == mb.DETAIL_ROOF_MATERIAL]
+        pts = _world_verts(body0, lambda p: p.material_index in roof_idx and p.normal.z > 0.3 and p.area > 2.0)
+        pts += _world_verts(cap)
+        bare = _world_verts(body0, lambda p: p.material_index in roof_idx and p.normal.z > 0.3 and p.area > 2.0)
+        reach = max(max(abs(v.x) for v in pts) - W / 2, max(abs(v.y) for v in pts) - D / 2)
+        over = max(max(abs(v.x) for v in bare) - W / 2, max(abs(v.y) for v in bare) - D / 2)
+        mats = sorted({m.name for o in objs.values() for m in o.data.materials if m})
+        mats_ok = all(m.startswith("MogulDetail") for m in mats)
+        m = st["m"]
+        level_h = st["info"]["eave"] / n
+        props = m["props"]
+        dists = []
+        for pname, x, y in props:
+            dx = max(w["x0"] - x, 0.0, x - w["x1"])
+            dy = max(w["yf"] - y, 0.0, y - w["yb"])
+            dists.append((pname, math.hypot(dx, dy), abs(x) <= W / 2 and abs(y) <= D / 2))
+        props_ok = len({p for p, _, _ in dists}) >= 3 and all(d <= 1.5 and inside for _, d, inside in dists)
+        night_ok = m["lights"] >= 1 and m["pools"] >= 1 and m["pools_lit"] == m["pools"] and m["windows"] > 0
+        fails = []
+        if not m["fits"]:
+            fails.append(f"outside footprint {m['low']}")
+        if reach > 1.2 + 1e-3:
+            fails.append("roof reach")
+        if not 2.8 - 1e-3 <= level_h <= 3.2 + 1e-3:
+            fails.append("level height")
+        if t0 > budget:
+            fails.append("LOD0 over budget")
+        if t1 > LOD1_SHARE * budget:
+            fails.append("LOD1 over 30 %")
+        if not mats_ok:
+            fails.append("materials")
+        if not props_ok:
+            fails.append("props")
+        if not night_ok:
+            fails.append("night parts")
+        if st["untagged"]:
+            fails.append(f"{st['untagged']} untagged")
+        ok &= not fails
+        feat = ", ".join(f"{a} {b}" for a, b in st["feat"].items())
+        ptxt = ", ".join(f"{p} {d:.2f} m" for p, d, _ in dists)
+        lines.append(
+            f"{name:26s} {design_id(kind, size):18s} footprint {W:.0f}x{D:.0f}  walls {w['x1'] - w['x0']:.1f}x"
+            f"{w['yb'] - w['yf']:.1f} (front wall {w['yf'] + D / 2:.1f} m back) {'fit' if m['fits'] else 'OUTSIDE'}"
+            f"  roof past footprint {over:.2f} m, incl. Heavy cap {reach:.2f} m  levels {n} x {level_h:.2f} m"
+            f"  pitch {PITCH[kind]:.0f} deg  tris LOD0 {t0} (snow {cap0}) / {budget}  LOD1 {t1} / "
+            f"{int(LOD1_SHARE * budget)} ({t1 / t0:.0%} of LOD0)  materials {'+'.join(mats)}"
+            f"  night: windows {m['windows']}, entrance lights {m['lights']}, pools {m['pools']}"
+            f"  props: {ptxt}  [{feat}]  {'ok' if not fails else 'FAIL: ' + '; '.join(fails)}")
     lines.append("ALL OK" if ok else "SOME FAIL")
     return "\n".join(lines)
 
 
-def export_all():
-    turn = Matrix.Rotation(math.pi, 4, "Z")
+def export_all(only=None):
+    """FBX per design (root at the origin; the meshes are already in the exported frame)."""
+    import build_apartments as ba
     for o in collection().objects:
         o.hide_set(False)
         o.hide_render = False
     paths = []
-    for name in NAMES:
-        root = bpy.data.objects[name]
+    for kind, size in designs(only):
+        root = bpy.data.objects[name_of(kind, size)]
         saved = root.location.copy()
         root.location = (0.0, 0.0, 0.0)
-        meshes = [c.data for c in root.children]
-        for me in meshes:
-            me.transform(turn)
         bpy.context.view_layer.update()
+        meshes = [c for c in root.children if c.type == "MESH"]
+        saved_slots = [ba.merge_detail_slots(m) for m in meshes]
         try:
-            paths.append(mb.export_fbx(name, os.path.join("Buildings", "Lodging")))
+            paths.append(mb.export_fbx(root.name, SUBFOLDER, night_lean=mb.NIGHT_LEAN[LEAN[kind]]))
         finally:
-            for me in meshes:
-                me.transform(turn)
+            for m, s in zip(meshes, saved_slots):
+                ba.restore_slots(m, s)
             root.location = saved
     show(0, heavy=False)
     return paths
@@ -484,157 +623,147 @@ def export_all():
 
 
 def place(layout):
-    """Moves roots: {name: (x, y)}; unnamed roots go back to the grid."""
-    for kind in TYPES:
-        for size in SIZES:
-            name = name_of(kind, size)
-            x, y = layout.get(name, (GRID_X[size], GRID_Y[kind]))
-            bpy.data.objects[name].location = (x, y, 0.0)
+    """Moves roots: {name: (x, y)}; unnamed roots go back to the grid. Roots are turned back (front to -Y)."""
+    for kind, size in designs():
+        name = name_of(kind, size)
+        o = bpy.data.objects.get(name)
+        if o is None:
+            continue
+        x, y = layout.get(name, (GRID_X[size], GRID_Y[kind]))
+        o.location = (x, y, 0.0)
+        o.rotation_euler = (0.0, 0.0, math.pi)
 
 
-def row(names, gap=8.0, extra=()):
-    """x centres for buildings in a row along X with `gap` m between footprints, centred on 0; `extra` are widths
-    of further buildings after them (e.g. an apartment for comparison)."""
-    widths = [TABLE[tuple(n.split("_")[1:])][0] for n in names] + list(extra)
+def row(names, gap=8.0):
+    widths = [TABLE[tuple(n.split("_")[1:])][0] for n in names]
     total = sum(widths) + gap * (len(widths) - 1)
     xs, x = [], -total / 2
-    for w in widths:
-        xs.append(x + w / 2)
-        x += w + gap
+    for wd in widths:
+        xs.append(x + wd / 2)
+        x += wd + gap
     return xs
 
 
-def append_apartment(x, y):
-    path = os.path.join(ART, "buildings", "apartments", "apartments.blend")
-    root_name = "Apartment_Large_Regular"
-    if not os.path.exists(path):
-        return None
-    col = collection("LodgingReviewNeighbours")
-    with bpy.data.libraries.load(path, link=False) as (src, dst):
-        dst.objects = [o for o in src.objects if o == root_name or o.startswith(root_name + "_")]
-    for o in dst.objects:
-        if o is None:
-            continue
-        col.objects.link(o)
-        if o.name == root_name or o.parent is None:
-            o.location = (x, y, 0.0)
-        if o.type == "MESH":
-            o.hide_render = not o.name.endswith("_LOD0") or "_SnowCap_" in o.name
-            o.hide_set(o.hide_render)
-            for m in o.data.materials:
-                if m is not None and "Roof" in m.name:
-                    bsdf = next(nd for nd in m.node_tree.nodes if nd.type == "BSDF_PRINCIPLED")
-                    bsdf.inputs["Base Color"].default_value = (0.92, 0.95, 1.0, 1.0)
-    return col
-
-
-def remove_neighbours():
-    col = bpy.data.collections.get("LodgingReviewNeighbours")
-    if col is None:
-        return
-    for o in list(col.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
-    bpy.data.collections.remove(col)
-    for m in list(bpy.data.meshes):
-        if m.users == 0:
-            bpy.data.meshes.remove(m)
-
-
 def game_camera(path, c, distance=150.0, resolution=(1920, 1080), crop=(0.3, 0.7, 0.4, 0.62)):
-    """Default game camera: pitch 42 degrees, vertical FOV 60 degrees, looking along +Y at the fronts."""
+    """Default game camera: pitch 42 degrees, vertical FOV 60 degrees, looking along +Y at the fronts; plus the
+    true-pixel crop of the middle."""
+    import apartment_kit as ak
     pitch = math.radians(42)
+    scene = bpy.context.scene
     cam = bpy.data.objects.get("ReviewCamera")
-    if cam is None:
-        cam = bpy.data.objects.new("ReviewCamera", bpy.data.cameras.new("ReviewCamera"))
-        bpy.context.scene.collection.objects.link(cam)
-    cam.data.sensor_fit = "VERTICAL"
-    cam.data.sensor_height = 36.0
-    lens = 18 / math.tan(math.radians(30))  # 60 degrees vertical
+    lens = 18 / math.tan(math.radians(30))
     eye = (c[0], c[1] - distance * math.cos(pitch), c[2] + distance * math.sin(pitch))
-    scene = bpy.context.scene
-    try:
-        out = [k.render_review(path, eye, c, lens=lens, resolution=resolution)]
-        if crop:  # the same frame cut to the middle at native pixels: what a 1080p player sees, enlarged by nothing
-            x0, x1, y0, y1 = crop
-            scene.render.use_border, scene.render.use_crop_to_border = True, True
-            scene.render.border_min_x, scene.render.border_max_x = x0, x1
-            scene.render.border_min_y, scene.render.border_max_y = y0, y1
-            out.append(k.render_review(path.replace(".png", "_crop.png"), eye, c, lens=lens, resolution=resolution))
-        return out
-    finally:
-        cam.data.sensor_fit = "AUTO"
-        scene.render.use_border = scene.render.use_crop_to_border = False
-
-
-def render_reviews():
-    k.review_stage(size=600.0)
-    scene = bpy.context.scene
-    scene.eevee.taa_render_samples = 16
     cam = bpy.data.objects.get("ReviewCamera")
+    cam.data.sensor_fit, cam.data.sensor_height = "VERTICAL", 36.0
+    out = [ak.render_review(path, eye, c, lens=lens, resolution=resolution)]
+    x0, x1, y0, y1 = crop
+    scene.render.use_border, scene.render.use_crop_to_border = True, True
+    scene.render.border_min_x, scene.render.border_max_x = x0, x1
+    scene.render.border_min_y, scene.render.border_max_y = y0, y1
+    out.append(ak.render_review(path.replace(".png", "_crop.png"), eye, c, lens=lens, resolution=resolution))
+    scene.render.use_border = scene.render.use_crop_to_border = False
+    cam.data.sensor_fit = "AUTO"
+    return out
+
+
+def render_close(only=None, heavy_back=True):
+    """Close renders of each design (front-left, bare Moderate look and Heavy; back Heavy) into review/."""
+    import apartment_kit as ak
+    out_dir = os.path.join(HERE, "review")
+    os.makedirs(out_dir, exist_ok=True)
+    ak.review_stage(size=300.0)
+    bpy.context.scene.eevee.taa_render_samples = 16
     out = []
-    k.set_roof_look(True)  # Moderate look: white roofs
-    # one review per type: Small, Medium, Large side by side, angled front view, LOD0, Moderate
-    for kind in TYPES:
-        names = [name_of(kind, s) for s in SIZES]
-        xs = row(names, gap=10.0)
-        place({n: (x, 0.0) for n, x in zip(names, xs)})
-        span = xs[-1] - xs[0] + 20.0
-        show(0, heavy=False, only=names)
-        out.append(k.render_review(os.path.join(HERE, f"{kind.lower()}_review.png"), (-0.25 * span, -(0.95 * span), 0.4 * span), (0.0, 0.0, 4.0),
-                                   lens=30, resolution=(2000, 1000)))
-    # all nine with Heavy snow, grid seen from the front-left
+    for kind, size in designs(only):
+        name = name_of(kind, size)
+        W, D, n = TABLE[(kind, size)]
+        place({name: (0.0, 0.0)})
+        for nm in NAMES:
+            if nm != name and nm in bpy.data.objects:
+                bpy.data.objects[nm].location = (500.0, 500.0, 0.0)
+        r = max(W, D) * 1.25 + 4
+        for heavy in (False, True):
+            ak.set_roof_look(True)
+            show(0, heavy=heavy, only=[name])
+            tag = "heavy" if heavy else "bare"
+            out.append(ak.render_review(os.path.join(out_dir, f"{kind}_{size}_{tag}.png"), (-0.55 * r, -r, 0.55 * r),
+                                        (0.0, 0.0, n * 1.6), lens=35, resolution=(1200, 800)))
+            if heavy and heavy_back:
+                out.append(ak.render_review(os.path.join(out_dir, f"{kind}_{size}_heavy_back.png"),
+                                            (0.6 * r, r, 0.5 * r), (0.0, 0.0, n * 1.6), lens=35, resolution=(1200, 800)))
+        if size == "Medium" or kind == "Chalet":
+            show(0, heavy=False, only=[name])
+            out.append(ak.render_review(os.path.join(out_dir, f"{kind}_{size}_entrance.png"), (-2.5, -D / 2 - 7.0, 2.6),
+                                        (0.0, -D / 2 + 1.5, 1.6), lens=35, resolution=(1200, 800)))
+    ak.roof_material()
     place({})
-    show(0, heavy=True)
-    out.append(k.render_review(os.path.join(HERE, "lodging_heavy.png"), (-60.0, -70.0, 60.0), (0.0, 34.0, 3.0),
-                               lens=30, resolution=(2000, 1200)))
-    # all nine, back view, None look (slate roofs)
-    k.roof_material()
-    show(0, heavy=False)
-    out.append(k.render_review(os.path.join(HERE, "lodging_back_none.png"), (40.0, 140.0, 50.0), (0.0, 34.0, 3.0),
-                               lens=30, resolution=(2000, 1200)))
-    # LOD1 of all nine
-    k.set_roof_look(True)
-    show(1, heavy=False)
-    out.append(k.render_review(os.path.join(HERE, "lodging_lod1.png"), (-60.0, -70.0, 60.0), (0.0, 34.0, 3.0),
-                               lens=30, resolution=(2000, 1200)))
-    # side by side at the default game camera, 150 m: Medium chalet, guesthouse, hostel
+    show(0)
+    return out
+
+
+def render_game(path_dir=None):
+    """The three Medium designs side by side from the default game camera at 40, 150 and 350 m (Moderate look)."""
+    import apartment_kit as ak
+    path_dir = path_dir or os.path.join(HERE, "review")
+    os.makedirs(path_dir, exist_ok=True)
+    ak.review_stage(size=800.0)
+    ak.set_roof_look(True)
     mids = [name_of(t, "Medium") for t in TYPES]
-    xs = row(mids)
-    place({n: (x, 0.0) for n, x in zip(mids, xs)})
+    place({nm: (500.0, 500.0) for nm in NAMES})
+    place({**{nm: (500.0, 500.0) for nm in NAMES}, **dict(zip(mids, [(x, 0.0) for x in row(mids)]))})
     show(0, heavy=False, only=mids)
-    out += game_camera(os.path.join(HERE, "side_by_side_game_camera_150m.png"), (0.0, 0.0, 3.0))
-    # the same with a Large apartment block for comparison
-    xa = row(mids, extra=(15.0,))
-    place({n: (x, 0.0) for n, x in zip(mids, xa)})
-    append_apartment(xa[-1], 0.0)
-    out += game_camera(os.path.join(HERE, "side_by_side_with_apartment_150m.png"), (0.0, 0.0, 3.0))
-    place({n: (x, 0.0) for n, x in zip(mids, xs)})
-    remove_neighbours()
-    # the three Medium designs close up from the front
-    out.append(k.render_review(os.path.join(HERE, "side_by_side_front.png"), (0.0, -60.0, 8.0), (0.0, 0.0, 5.0),
-                               lens=30, resolution=(2000, 800)))
-    k.roof_material()
+    out = []
+    for dist in (40.0, 150.0, 350.0):
+        out += game_camera(os.path.join(path_dir, f"side_by_side_game_camera_{int(dist)}m.png"), (0.0, 0.0, 3.0), dist)
+    ak.roof_material()
     place({})
-    show(0, heavy=False)
+    show(0)
+    return out
+
+
+def review_set(only=None):
+    """The §8.10 review set per Medium design via review_kit (into review/<name>/, not committed)."""
+    import review_kit as rk
+    out = {}
+    for kind, size in designs(only):
+        if size != "Medium":
+            continue
+        name = name_of(kind, size)
+        root = bpy.data.objects[name]
+        saved = root.location.copy(), root.rotation_euler.copy()
+        root.location, root.rotation_euler = (0.0, 0.0, 0.0), (0.0, 0.0, math.pi)
+        bpy.context.view_layer.update()
+        try:
+            out[name] = rk.review(root, element_of(size), area=os.path.join("buildings", "lodging"), model=name)
+        finally:
+            root.location, root.rotation_euler = saved
+            bpy.context.view_layer.update()
     return out
 
 
 def main(args=None):
     if args is None:
         args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    only = set(args[args.index("--only") + 1].split(",")) if "--only" in args else None
+    renders = set(args[args.index("--render") + 1].split(",")) if "--render" in args else set()
     reset_scene()
-    build_all()
-    rep = report()
-    with open(os.path.join(HERE, "report.txt"), "w", newline="\n") as f:
-        f.write(rep + "\n")
+    build_all(only, bake="--no-bake" not in args)
+    rep = report(only)
+    if only is None:
+        with open(os.path.join(HERE, "report.txt"), "w", newline="\n") as f:
+            f.write(rep + "\n")
     print("REPORT\n" + rep)
-    if "--no-render" not in args:
-        print("RENDERS", render_reviews())
     if "--no-export" not in args:
-        print("EXPORTS", export_all())
-    if "--no-save" not in args:
+        print("EXPORTS", export_all(only))
+    if "--no-save" not in args and only is None:
         bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
         print("SAVED", BLEND)
+    if "review" in renders:
+        print("REVIEW", review_set(only))
+    if "close" in renders:
+        print("RENDERS", render_close(only))
+    if "game" in renders:
+        print("RENDERS", render_game())
 
 
 if __name__ == "__main__":

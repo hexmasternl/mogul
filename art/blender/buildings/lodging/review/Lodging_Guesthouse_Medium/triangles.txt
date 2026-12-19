@@ -1,0 +1,11 @@
+Triangles of Lodging_Guesthouse_Medium against the lodging-medium budget (look-and-feel §5)
+  LOD0  Lodging_Guesthouse_Medium_LOD0             10,694
+  LOD0  Lodging_Guesthouse_Medium_SnowCap_BankBack_LOD0      332
+  LOD0  Lodging_Guesthouse_Medium_SnowCap_BankFront_LOD0      228
+  LOD0  Lodging_Guesthouse_Medium_SnowCap_BankLeft_LOD0      220
+  LOD0  Lodging_Guesthouse_Medium_SnowCap_BankRight_LOD0      220
+  LOD0  Lodging_Guesthouse_Medium_SnowCap_LOD0      2,284
+  LOD1  Lodging_Guesthouse_Medium_LOD1              1,828
+  LOD1  Lodging_Guesthouse_Medium_SnowCap_LOD1         36
+LOD0 total 13,978 / 14,000  within budget (100 %)
+LOD1 total 1,864 / 4,200  within budget (44 %)

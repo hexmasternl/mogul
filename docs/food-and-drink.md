@@ -107,12 +107,32 @@ Bars and clubs make visitors stay longer and spend more before they go home. All
 
 From 16:00 to 19:00, while a slopeside venue has a party slope, its terrace becomes an outdoor disco:
 
-- **DJ and lights.** An animated DJ stands at the stage or booth, and the disco lamps cycle colour to the beat. The lamps are emissive meshes driven by one global shader time value, with no real-time lights and no per-venue work each frame.
-- **Partygoers.** Partygoers are drawn on the terrace deck, each on their own spot, dancing or with a drink, without skis or boards. Up to the terrace places are drawn; the rest are indoors.
+- **DJ and lights.** An animated DJ stands at the stage or booth, and the disco lamps cycle colour to the beat. The lamps are emissive meshes driven by one global shader time value, with no real-time lights and no per-venue work each frame. The DJ and lamps sit on the model's own anchors (`PartyAnchor_DJ`, `PartyAnchor_Lamp_<n>`), and the terrace string lights of the slopeside venues glow with the party from 16:00 (`PartyString_<n>` runs in the same rig).
+- **Partygoers.** Partygoers are drawn in the open dance area of the model (`PartyArea_0`, mirrored in `VenuePartyAreas`), each on their own spot, dancing or with a drink, without skis or boards, clear of furniture, the stage, the booth and the walls. Up to the terrace places are drawn; the rest are indoors.
 - **Far away.** From a distance, a coloured glow over the terrace pulses with the same beat.
 
-## 7. Open questions
+## 7. Look and models
 
+The venues are built at the look-and-feel detail level ([look-and-feel.md](look-and-feel.md) §7.6, §8) by `art/blender/buildings/food-and-drink/` (`build_food_and_drink.py`; `venue_kit.py` is the venue layer over the shared detail kit). Every venue has bevelled window frames with recessed glass and sills, fascias and gutters, a lantern with its light pool at the door, a hanging name board and at least three props that say what it is; colour comes from the palette, surface detail from the detail atlas, and ambient occlusion is baked into the vertex colour.
+
+| Group | Designs | Look | LOD0 budget (Heavy snow, poles excluded) |
+| --- | --- | --- | --- |
+| Valley restaurants | the 10 restaurants | large window front, a shallow front terrace with tables, chairs, heaters (parasols on deeper terraces) and a menu stand by the door | 32,000 |
+| Bars and pubs | Village Pub, Lounge Bar, Après-ski Bar, Schnapps Hütte, Vinothek, Irish Pub, Igloo Bar | hanging sign, barrels, crates and warm string lights; the Igloo Bar of snow blocks with an ice bar | 20,000 |
+| Night venues | Disco, Nightclub (32,000), Karaoke Bar (20,000) | dark facades, neon strips, a lit marquee and rope barriers | see left |
+| Mountain | Alpine hut, Panorama restaurant, Mountain lodge, Après-ski dancing | furnished terraces with parasols, deck chairs, a ski rack and a heater; terraces never take snow | 45,000 |
+| Slopeside | Mountain Party Alm, Snow Lounge | wrap-around terrace with standing tables, string lights, umbrellas, an open dance area and the stage under a truss or the DJ booth | 55,000 |
+
+The simplified level stays within 25 % of the budget and keeps the building, the terrace deck and the parasols; the distant level is a 12-triangle impostor. LOD0 hands over at about 120 m. Neon colours appear only on the three night venues and on the party lights. At Heavy snow the roofs get their snow lip and icicles, the sills snow rolls, and the valley venues snow banks on their back and side walls with gaps at the doors. The build report (`report.txt`, `--selftest`) checks every venue against these rules; the measured LOD0 counts run from 1.2k (Igloo Bar) to 30.9k (Party Alm).
+
+**Night.** Windows show the busy interior cells (the dance floor on the dancings) and switch with the venue's light class: valley venues close at 23:00, mountain venues at 19:00, dancings at 03:00. Name boards, menu stands, string lights, heaters, marquees and lanterns are facade lights with the building's seed; neon strips glow in their own colour on the night venues only. Previews and build cards stay dark. A village of 200 venues on the Medium tier renders in 2.6 ms at 12:00 and 1.5 ms at 21:00 (GPU-synced, within the 4 ms buildings budget), with the same draw calls lit and unlit.
+
+![Venues from the game camera at 150 m](look-and-feel/venues_game_camera_150m.png)
+
+## 8. Open questions
+
+- The valley venues fit their terraces inside today's footprint (the Burger Shack and Lounge Bar fronts are set back); whether the valley footprints should get a terrace strip is a gameplay question for its own change.
+- The mountain venues do not yet have the stone ground floors and darker weathered timber of §7.6, and the bars' windows are not frosted (the glass must keep the glass swatch to light up at night).
 - Night lights (#131) close valley venues later than 21:00; whether they should read the closing time from the venue hours is still open.
 - Whether valley venues should open at lift closing when the lifts run to 17:30 (#130).
 - Whether the valley Après-ski bar counts as loud for nearby accommodation ([accomodations.md](accomodations.md) §4).

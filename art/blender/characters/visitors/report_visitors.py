@@ -5,13 +5,21 @@ Standalone (prints and rewrites visitors_report.txt):
     blender -b art/blender/characters/visitors/visitors.blend --factory-startup --python art/blender/characters/visitors/report_visitors.py
 """
 import os
+import sys
 
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 REGIONS = ["Jacket", "Trousers", "Headwear", "Accent", "Equipment", "Skin", "Hair", "Fixed"]
 HEIGHT_RANGE = {"Female": (1.58, 1.78), "Male": (1.70, 1.92)}
-BUDGET = {0: 1500, 1: 500, 2: 150}
+BUDGET = {0: 3000, 1: 900, 2: 250}          # with the largest gear set (game-art-detail-visitors)
+# Regions every LOD keeps (look-and-feel §7.1): LOD0/1 head (skin), headwear, jacket, trousers and boots/gear
+# (equipment) as separate parts; LOD2 the jacket, trousers and headwear.
+KEEP = {0: {0, 1, 2, 3, 4, 5}, 1: {0, 1, 2, 4, 5}, 2: {0, 1, 2}}
+GLOSS_VALUES = (0.0, 0.25, 0.5, 1.0)
+FABRIC = (0, 1, 5, 6)                         # jacket, trousers, skin, hair: always matte
 GEAR_LEN = {"ski": (1.50, 1.85), "pole": (1.10, 1.30), "board": (1.45, 1.65)}
 SKI_GEAR = [["Skis_OnFeet", "Poles_InHands"], ["Skis_Carried"]]
 BOARD_GEAR = [["Board_OnFeet"], ["Board_Carried"]]
@@ -27,6 +35,23 @@ def tris(objs):
         o.data.calc_loop_triangles()
         n += len(o.data.loop_triangles)
     return n
+
+
+def gloss(o):
+    return [d.value for d in o.data.attributes["gloss"].data] if "gloss" in o.data.attributes else []
+
+
+def gloss_check(o):
+    """Gloss in vertex colour B: only the four levels, fabric, skin and hair matte, and B equal to the attribute."""
+    gs = gloss(o)
+    if not gs:
+        return False, "no gloss"
+    col = o.data.color_attributes.get("Region")
+    same = col is None or all(abs(c.color[2] - g) < 1e-4 for c, g in zip(col.data, gs))
+    levels = all(any(abs(g - x) < 1e-4 for x in GLOSS_VALUES) for g in gs)
+    matte = all(g == 0.0 for g, r in zip(gs, regions(o)) if r in FABRIC)
+    vals = "/".join(f"{x:g}" for x in GLOSS_VALUES if any(abs(g - x) < 1e-4 for g in gs))
+    return same and levels and matte, f"gloss {vals}{'' if matte else ' FABRIC-GLOSSY'}{'' if same else ' B-MISMATCH'}"
 
 
 def max_influences(o):
@@ -102,6 +127,16 @@ def report():
         ok &= same
         lines.append(f"{r.name:18s} bones {len(bones)} ({len(bones) - len(gear)} body + {len(gear)} gear)"
                      f"  hierarchy {'same' if same else 'DIFFERENT'}")
+    # Bone order and rest pose: the clips and the baked bone texture depend on both (task 4.2).
+    import visitor_kit
+    for r in sorted(rigs, key=lambda o: o.name):
+        order = sorted(b.name for b in r.data.bones) == sorted(visitor_kit.BONE_NAMES)
+        female = r.name.endswith("Female")
+        rest = max((r.data.bones[n].head_local - (visitor_kit.female_map(h) if female else visitor_kit.Vector(h))).length
+                   for n, h, _, _ in visitor_kit.BONES) if order else 1.0
+        ok &= order and rest < 1e-4
+        lines.append(f"{r.name:18s} bones {'as visitor_kit.BONES' if order else 'CHANGED'}, rest pose "
+                     f"{'unchanged' if rest < 1e-4 else 'MOVED'} ({rest:.1e} m)")
     # Meshes: regions and influences.
     meshes = [o for o in objs if o.type == "MESH" and "region" in o.data.attributes]
     all_r = [r for o in meshes for r in regions(o)]
@@ -125,6 +160,16 @@ def report():
             lines.append(f"Body_{sex}_LOD0  height {h:.3f} m ({lo}-{hi}) {'ok' if good else 'OUT'}  tris {tris([o])}"
                          f"  regions {[REGIONS[r] for r in present]}")
     # Gear.
+    for gname in ("Skis_OnFeet", "Skis_Carried", "Poles_InHands", "Board_OnFeet", "Board_Carried"):
+        row = []
+        for i in range(3):
+            o = objs.get(f"{gname}_LOD{i}")
+            if o:
+                gok, gtxt = gloss_check(o)
+                ok &= gok
+                row.append(f"LOD{i} {tris([o]):4d} {gtxt}")
+        if row:
+            lines.append(f"  {gname:14s} " + "  ".join(row))
     gl, gok = gear_lengths()
     if gl:
         lines.append("gear lengths:")
@@ -152,9 +197,11 @@ def report():
                 gear_t = max(gear_t, tris([g for g in gobjs if g]))
             t = tris([body]) + gear_t
             present = set(regions(body))
-            keeps = {0, 1, 2} <= present
-            good &= t <= BUDGET[i] and keeps
-            parts.append(f"LOD{i} {t:4d}/{BUDGET[i]} {''.join(str(r) for r in sorted(present))}")
+            keeps = KEEP[i] <= present
+            gok, gtxt = gloss_check(body)
+            good &= t <= BUDGET[i] and keeps and gok
+            parts.append(f"LOD{i} {t:4d}/{BUDGET[i]} {''.join(str(r) for r in sorted(present))}"
+                         f"{'' if keeps else ' MISSING'} {gtxt}")
         ok &= good
         lines.append(f"  {root.name:24s} {h:.3f} m  " + "  ".join(parts) + f"  {'ok' if good else 'FAIL'}")
     clip_ok, clip_lines = clips()

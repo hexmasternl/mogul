@@ -31,6 +31,15 @@ The shader has to know three things per fragment: which window or light it belon
 
 The exact Unity channels (TEXCOORD2/3) are agreed with `game-art-detail-foundation`. The Blender export keeps 2-component UV layers, so FBX carries them unchanged. A mesh without these layers reads kind 0 and never lights, as today.
 
+**Agreed channels (task 1.1, with the foundation's layout):** the export appends `NightLight` and then `NightPane` after the existing UV sets, so:
+
+| Model | UV0 | UV1 | UV2 | UV3 |
+|---|---|---|---|---|
+| Converted (`Mogul/PaletteDetail`) | `UVMap` | `Detail` (m) | `NightLight` (TEXCOORD2) | `NightPane` (TEXCOORD3) |
+| Unconverted (`Mogul/Palette`) | `UVMap` | `NightLight` (TEXCOORD1) | `NightPane` (TEXCOORD2) | – |
+
+`NightLight.y` packs the kind and the lean as `kind + 0.5 + lean` (lean in −0.3..+0.3): kind = floor(y), lean = frac(y) − 0.5. The detail shader never reads UV set 1 as night data. Unconverted models have no `Detail` set, so their `NightLight` stays in UV set 1; that keeps today's position and lets `Mogul/Palette` read the old exports as well: a seed above 0 with y = 0 (the old writer) decodes as a window (kind 1, lean 0). The kit writes the night data as face attributes (`mogul_night` kind, `mogul_night_seed`); `mogul_blender.export_fbx` turns them into the two UV sets, with the pane from each part's own extent in its plane.
+
 *Alternative considered:* derive the pane position from world position and the face normal. Rejected: it needs the pane's size and origin, which the shader does not have, and it breaks on hotel modules that are rotated.
 
 ### D2. Interior atlas

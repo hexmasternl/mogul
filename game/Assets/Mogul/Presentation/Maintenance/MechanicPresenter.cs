@@ -94,7 +94,7 @@ namespace Mogul.Presentation.Maintenance
                     var place = session.Grooming.DriverPlaceAt(mechanic.Id, session.Calendar.Interpolate(session.Clock.StepSeconds, alpha))
                         ?? new Mogul.Simulation.Grooming.DriverPlace(mechanic.Position.xz, mechanic.Heading, false, true);
                     var altitude = place.AtHome ? mechanic.Home.y : session.Field.AltitudeAt(place.Position.x, place.Position.y);
-                    view.ApplyDriver(place, altitude);
+                    view.ApplyDriver(place, Mogul.Simulation.Terrain.MapAltitude.ToWorldY(altitude));
                     ShowParked(session, mechanic, place.AtHome);
                     continue;
                 }
@@ -112,6 +112,9 @@ namespace Mogul.Presentation.Maintenance
                     }
                 }
 
+                // The simulation keeps altitudes; the scene is shifted down by the valley floor (MapAltitude.ToWorldY).
+                // Without this the mechanics rode 1,200 m above the slopes (found in game-art-detail-staff-uniforms 4.1).
+                position.y = Mogul.Simulation.Terrain.MapAltitude.ToWorldY(position.y);
                 view.Apply(mechanic, position, heading, pitch);
                 ShowParked(session, mechanic, mechanic.Activity == MechanicActivity.Idle);
             }
@@ -157,7 +160,11 @@ namespace Mogul.Presentation.Maintenance
             var go = new GameObject("Mechanic " + mechanicId);
             go.transform.SetParent(transform, false);
             var snowmobile = SpawnSnowmobile(go.transform);
-            var figure = MechanicFigure.Create(go.transform);
+            // The worker staff figure (game-art-detail-staff-uniforms 4.1): a renderer-less anchor drawn on the visitor
+            // figure in the red work suit; its look follows from the mechanic id.
+            var figure = new GameObject("Mechanic figure").transform;
+            figure.SetParent(go.transform, false);
+            Mogul.Presentation.Staff.StaffFigure.On(figure.gameObject, Mogul.Presentation.Staff.StaffKind.Worker, mechanicId, MechanicView.SittingClip);
             var view = go.AddComponent<MechanicView>();
             view.Configure(mechanicId, snowmobile, figure);
             _views[mechanicId] = view;

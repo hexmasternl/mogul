@@ -35,8 +35,11 @@ namespace Mogul.Tests.Content
             .Where(m => m != null)
             .Sum(m => Enumerable.Range(0, m.subMeshCount).Sum(s => (int)m.GetIndexCount(s)) / 3);
 
-        private static int Budget(in VenueDesign d) => d.PlacementClass == VenuePlacementClass.Mountain ? 30000
-            : d.Kind == VenueKind.Bar ? 12000 : 20000;
+        /// <summary>Design decision 7 of game-art-detail-food-and-drink: bar 20,000 (the Karaoke Bar too), valley restaurant or
+        /// dancing 32,000, mountain 45,000, slopeside 55,000.</summary>
+        private static int Budget(in VenueDesign d) => d.PlacementClass == VenuePlacementClass.Slopeside ? 55000
+            : d.PlacementClass == VenuePlacementClass.Mountain ? 45000
+            : d.Kind == VenueKind.Bar || d.Id == "venue.bar.karaoke" ? 20000 : 32000;
 
         [Test]
         public void Set_HasEveryCatalogueId_AndNothingElse()
@@ -103,6 +106,7 @@ namespace Mogul.Tests.Content
         public void OnlyPaletteAndRoofMaterials(string id)
         {
             var palette = AssetDatabase.LoadAssetAtPath<Material>(VenuePrefabBuilder.PaletteMaterialPath);
+            var detail = AssetDatabase.LoadAssetAtPath<Material>(VenuePrefabBuilder.DetailMaterialPath);
             var view = Prefab(id);
             var roofs = System.Enum.GetValues(typeof(BuildingSnowLevel)).Cast<BuildingSnowLevel>().Select(view.RoofMaterial).ToArray();
             foreach (var r in view.transform.Find("Body").GetComponentsInChildren<Renderer>(true)
@@ -110,13 +114,46 @@ namespace Mogul.Tests.Content
             {
                 foreach (var m in r.sharedMaterials)
                 {
-                    Assert.IsTrue(m == palette || roofs.Contains(m), $"{r.name} uses {(m != null ? m.name : "null")}");
+                    Assert.IsTrue(m == palette || m == detail || roofs.Contains(m), $"{r.name} uses {(m != null ? m.name : "null")}");
                 }
             }
 
             Assert.IsNotEmpty(view.RoofRenderers, "the roof slot is found");
         }
 
+
+        [TestCaseSource(nameof(Ids))]
+        public void Body_UsesTheSharedDetailMaterial_AndLod0HandsOverAt120m(string id)
+        {
+            var view = Prefab(id);
+            var detail = AssetDatabase.LoadAssetAtPath<Material>(VenuePrefabBuilder.DetailMaterialPath);
+            var body0 = view.transform.Find("Body").GetComponentsInChildren<MeshRenderer>(true).First(r => r.name.EndsWith("_LOD0"));
+            Assert.Contains(detail, body0.sharedMaterials, "converted body on MogulPaletteDetail");
+            var mesh = body0.GetComponent<MeshFilter>().sharedMesh;
+            var uv = new List<Vector2>();
+            mesh.GetUVs(1, uv);
+            Assert.AreEqual(mesh.vertexCount, uv.Count, "UV set Detail");
+            Assert.AreEqual(mesh.vertexCount, mesh.colors.Length, "AO colour");
+            var group = view.GetComponent<LODGroup>();
+            var lods = group.GetLODs();
+            var lod0 = VenuePrefabBuilder.HeightsFor(group.size)[0];
+            Assert.AreEqual(lod0, lods[0].screenRelativeTransitionHeight, 1e-4f);
+            var distance = group.size / (2f * lods[0].screenRelativeTransitionHeight * Mathf.Tan(30f * Mathf.Deg2Rad));
+            Assert.AreEqual(VenuePrefabBuilder.Lod0Distance, distance, 15f, "LOD0 switch at about 120 m (game camera, 60° FOV)");
+        }
+
+        [TestCase(VenueCatalogue.PartyAlmId, 14)]
+        [TestCase(VenueCatalogue.SnowLoungeId, 8)]
+        [TestCase(VenueCatalogue.LegacyApresSkiDancingId, 6)]
+        public void PartyVenue_CarriesItsAnchorsAndDanceArea(string id, int lamps)
+        {
+            var anchors = Prefab(id).transform.Find(VenuePrefabBuilder.PartyAnchorsName);
+            Assert.IsNotNull(anchors, "PartyAnchors");
+            var names = anchors.Cast<Transform>().Select(t => t.name).ToArray();
+            Assert.Contains("PartyAnchor_DJ", names);
+            Assert.AreEqual(lamps, names.Count(n => n.StartsWith("PartyAnchor_Lamp_")), "lamps");
+            Assert.Contains("PartyArea_0", names);
+        }
         [Test]
         public void Atlas_HasACellPerDesignAndSnowLevel()
         {

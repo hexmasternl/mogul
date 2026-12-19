@@ -1,0 +1,10 @@
+Triangles of Lodging_Chalet_Medium against the lodging-medium budget (look-and-feel §5)
+  LOD0  Lodging_Chalet_Medium_LOD0                  8,668
+  LOD0  Lodging_Chalet_Medium_SnowCap_BankBack_LOD0      268
+  LOD0  Lodging_Chalet_Medium_SnowCap_BankLeft_LOD0      172
+  LOD0  Lodging_Chalet_Medium_SnowCap_BankRight_LOD0      172
+  LOD0  Lodging_Chalet_Medium_SnowCap_LOD0          1,644
+  LOD1  Lodging_Chalet_Medium_LOD1                  1,354
+  LOD1  Lodging_Chalet_Medium_SnowCap_LOD1            176
+LOD0 total 10,924 / 14,000  within budget (78 %)
+LOD1 total 1,530 / 4,200  within budget (36 %)

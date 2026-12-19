@@ -11,12 +11,14 @@ namespace Mogul.Presentation.Buildings.Services
     /// distant level as meshes in the garden frame with their ground at Y 0; <see cref="PlaceOn"/> drapes every vertex of
     /// those meshes over the terrain (each vertex keeps its height above the ground under it), so posts stand on the
     /// ground, the panels follow it and the conveyor's 2 m sections follow the slope. Each board stands on the lowest
-    /// ground under its two legs. The snow level goes into the roof slot (board tops, skirt tops, post caps); the belt
-    /// is on the palette and never shows snow.
+    /// ground under its two legs, and so does each figure (gates, arches, tunnel; game-art-detail-ski-school 5.2). The snow
+    /// level goes into the roof slot (board and figure tops, post caps, capping rails, hoop ridge, canopy); the belt is
+    /// on the detail material and never shows snow.
     /// </summary>
     public sealed class SkiGardenView : MonoBehaviour, IBuildingSnowView
     {
-        public const string RoofMaterialPrefix = "BuildingRoof_";
+        /// <summary>Prefix of the shared roof materials, plain (<c>BuildingRoof_</c>) and detail (<c>BuildingRoofDetail_</c>).</summary>
+        public const string RoofMaterialPrefix = "BuildingRoof";
 
         /// <summary>Half the spread of a board's legs: the board stands on the lowest ground at its foot ± this along its X.</summary>
         public const float BoardLegHalfSpreadM = 0.6f;
@@ -28,6 +30,7 @@ namespace Mogul.Presentation.Buildings.Services
         [SerializeField] private Transform _netting;
         [SerializeField] private Transform _conveyor;
         [SerializeField] private Transform _boards;
+        [SerializeField] private Transform _figures;
         [SerializeField] private Transform _distant;
 
         [SerializeField] private bool _hasOverride;
@@ -53,6 +56,9 @@ namespace Mogul.Presentation.Buildings.Services
 
         public Transform Boards => _boards;
 
+        /// <summary>The slalom gates, arches and tunnel (<c>SkiGarden_Figure_*</c>), each standing on its own ground like a board.</summary>
+        public Transform Figures => _figures;
+
         public Transform Distant => _distant;
 
         /// <summary>The meshes draped by <see cref="PlaceOn"/>: each filter with its prefab mesh and its draped copy.</summary>
@@ -69,13 +75,15 @@ namespace Mogul.Presentation.Buildings.Services
         public Material RoofMaterial(BuildingSnowLevel level) => _roofMaterials[(int)level];
 
         /// <summary>Sets up a view in code (prefab builder, tests).</summary>
-        public void Configure(Material[] roofMaterials, Transform netting, Transform conveyor, Transform boards, Transform distant)
+        public void Configure(Material[] roofMaterials, Transform netting, Transform conveyor, Transform boards, Transform distant,
+            Transform figures = null)
         {
             _roofMaterials = roofMaterials;
             _netting = netting;
             _conveyor = conveyor;
             _boards = boards;
             _distant = distant;
+            _figures = figures;
             _applied = false;
             Apply();
         }
@@ -165,9 +173,15 @@ namespace Mogul.Presentation.Buildings.Services
                 }
             }
 
-            if (_boards != null)
+            // Boards and figures (gates, arches, tunnel) each stand on the lowest ground under their foot.
+            foreach (var group in new[] { _boards, _figures })
             {
-                foreach (var filter in _boards.GetComponentsInChildren<MeshFilter>(true))
+                if (group == null)
+                {
+                    continue;
+                }
+
+                foreach (var filter in group.GetComponentsInChildren<MeshFilter>(true))
                 {
                     _boardFeet.Add((filter.transform, filter.transform.localPosition));
                 }

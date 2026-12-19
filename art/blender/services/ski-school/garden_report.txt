@@ -1,11 +1,20 @@
-netted area 20.00 x 40.00 m between post centres (outer faces x -10.07..+10.07, y -20.07..+20.07)  posts 30  entrance 3.0 m at the bottom (-Y)
-conveyor belt 30.00 m at x -8.50 from y -15.00  with ramps y -16.20..+16.20  height 0.25 m
-board Bear     1.64 m wide, 1.82 m high, hole 1.10 x 1.25 m  tris 228 / LOD1 80  ok
-board Mountain 2.10 m wide, 1.80 m high, hole 1.10 x 1.25 m  tris 92 / LOD1 68  ok
-board Sun      1.55 m wide, 1.77 m high, hole 1.10 x 1.25 m  tris 140 / LOD1 76  ok
-board Snowman  1.60 m wide, 1.80 m high, hole 1.10 x 1.25 m  tris 216 / LOD1 92  ok
-board Star     1.48 m wide, 1.80 m high, hole 1.10 x 1.25 m  tris 96 / LOD1 72  ok
-Netting  tris LOD0 1416 LOD1 348
-Conveyor tris LOD0 984 LOD1 114
-SkiGarden tris LOD0 3172 / 12000  LOD1 850 (27% of LOD0, max 30%)  LOD2 66  materials ['MogulBuildingRoof', 'MogulPalette']  ok
+netting: posts 30, entrance 3.0 m at the bottom (-Y), top edge 1.20 m at the post, 1.09 m at mid-span (sag 0.11 m)
+conveyor belt 30.00 m at x -8.50, walls 0.5 m, hoops every 2 m to 2.3 m, canopy 4 m over the loading end
+board Arch     hole 1.10 x 1.35 m  tris 268 / LOD1 80  ok
+board Mountain hole 1.10 x 1.45 m  tris 156 / LOD1 68  ok
+board Sun      hole 1.10 x 1.30 m  tris 200 / LOD1 76  ok
+board Snowman  hole 1.10 x 1.27 m  tris 260 / LOD1 92  ok
+board Star     hole 1.10 x 1.30 m  tris 148 / LOD1 72  ok
+figure Gate1   at (+7.5, -13.0)  tris 152 / LOD1 36  ok
+figure Gate2   at (+6.0, -8.0)  tris 152 / LOD1 36  ok
+figure Gate3   at (+7.5, -3.0)  tris 152 / LOD1 36  ok
+figure Gate4   at (+6.5, +6.0)  tris 152 / LOD1 36  ok
+figure Gate5   at (+7.5, +10.5)  tris 152 / LOD1 36  ok
+figure Gate6   at (+7.0, +17.0)  tris 152 / LOD1 36  ok
+figure Arch1   at (-4.5, -10.0)  tris 188 / LOD1 84  ok
+figure Arch2   at (-4.0, +3.0)  tris 188 / LOD1 84  ok
+figure Tunnel  at (+0.0, -15.5)  tris 252 / LOD1 52  ok
+Netting  tris LOD0 4028 LOD1 532
+Conveyor tris LOD0 1868 LOD1 626
+SkiGarden tris LOD0 8468 / 20000  LOD1 1982 (23% of LOD0, max 30%)  LOD2 66  materials MogulDetailRoof+MogulDetail_fabric+MogulDetail_metal+MogulDetail_plain  ok
 ALL OK

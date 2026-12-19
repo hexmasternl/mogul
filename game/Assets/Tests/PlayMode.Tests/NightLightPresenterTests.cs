@@ -73,6 +73,11 @@ namespace Mogul.Tests
             Assert.That(sun.y, Is.EqualTo(8.5f).Within(0.01f), "20:30 is 8.5 hours since noon");
             Assert.That(sun.z, Is.EqualTo(1f));
             Assert.That(Shader.GetGlobalVector(NightLightGlobals.TuningA), Is.EqualTo(new Vector4(0f, -5f, 1f, 0.5f)));
+            // game-art-detail-night-look 2.2: the window look is bound globally, once, with the tuning.
+            Assert.That(Shader.GetGlobalColor(NightLightGlobals.Warm), Is.EqualTo(NightLightSettings.Warm.linear));
+            Assert.That(Shader.GetGlobalColor(NightLightGlobals.Neutral), Is.EqualTo(NightLightSettings.Neutral.linear));
+            Assert.That(Shader.GetGlobalVector(NightLightGlobals.Parts), Is.EqualTo(NightLightGlobals.PartsVector(null)));
+            Assert.That(Shader.GetGlobalTexture(NightLightGlobals.InteriorAtlas), Is.Not.Null, "an interior sheet (white without settings)");
 
             var night = At(2026, 11, 2, 1, 0);
             _daylight.PinnedGameSeconds = night + 0.5;
@@ -158,5 +163,20 @@ namespace Mogul.Tests
 
             return watch.Elapsed.TotalMilliseconds / runs;
         }
-    }
+
+        [UnityTest]
+        public IEnumerator InteriorAtlas_IsBoundFromTheSettings()
+        {
+            var settings = ScriptableObject.CreateInstance<NightLightSettings>();
+            _owned.Add(settings);
+            var atlas = new Texture2D(8, 8);
+            _owned.Add(atlas);
+            settings.InteriorAtlas = atlas;
+            settings.WarmColour = Color.red;
+            _presenter.Settings = settings;
+            yield return null;
+            yield return null;
+            Assert.That(Shader.GetGlobalTexture(NightLightGlobals.InteriorAtlas), Is.SameAs(atlas));
+            Assert.That(Shader.GetGlobalColor(NightLightGlobals.Warm), Is.EqualTo(Color.red.linear));
+        }    }
 }

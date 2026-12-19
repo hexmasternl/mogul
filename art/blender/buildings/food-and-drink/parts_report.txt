@@ -1,0 +1,18 @@
+name board             LOD0     92  LOD1     48
+table + 4 chairs       LOD0    376  LOD1      0
+long table + benches   LOD0    396  LOD1      0
+standing table         LOD0    144  LOD1      0
+deck chair             LOD0     72  LOD1      0
+parasol                LOD0    108  LOD1     24
+heater                 LOD0     96  LOD1      0
+string lights 6 m      LOD0    256  LOD1      0
+menu stand             LOD0     60  LOD1      0
+neon strip 3 m         LOD0     12  LOD1     12
+rope barrier           LOD0    340  LOD1      0
+barrel                 LOD0    100  LOD1      0
+crates                 LOD0    132  LOD1      0
+DJ booth               LOD0    160  LOD1     12
+truss 6 m              LOD0    212  LOD1     72
+speaker stack          LOD0    160  LOD1     12
+window 1.4 x 1.8       LOD0    344  LOD1     12
+lantern + pool         LOD0     92  LOD1     48

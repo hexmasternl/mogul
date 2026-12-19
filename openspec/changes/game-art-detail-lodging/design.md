@@ -10,6 +10,17 @@ The standard is [look-and-feel.md](../../../docs/look-and-feel.md): §7.4 (types
 - `game-art-detail-apartments` (#153): the building parts at full detail (plinth, cladding, windows, shutters, door, lantern, roof, chimney, veranda, props) used on the first converted building.
 - `game-art-detail-night-look` (#156): interior atlas, warmth per window, emissive entrance lights with their own seed, light pools on the snow.
 
+### What was merged (task 1.1)
+
+All three are applied (foundation, apartments, night look; food-and-drink too). Differences from look-and-feel §8 that this change follows:
+
+- The building parts live in `art/blender/buildings/building_parts.py` (imported as `k`), on `detail_kit` (`dk`): `Build(lod)`, `plinth_ring`, `storey` (walls with real openings), `corners`, `band`, `window` (glass 11 cm in, frame, mullion, transom, trim, head board, sill, louvre shutters, optional flower box), `door` (step, canopy, lantern with light pool, house number, mat, bank gap), `railing` / `balcony` (carved boards on Luxurious), `veranda`, `roof` (shingles, soffit, fascia, rafter and purlin ends, ridge cap, gutters, downpipes, Heavy cap, icicles, bank lines), `gable`, `chimney`, `prop`, `firewood`, `snow`. `apartment_kit.py` stays for the unconverted buildings.
+- Tags are `(swatch, kind[, roof])`; there is no `stone` detail kind: cut stone is `("stone", "shingle")` (coursed rows), roughcast `("concrete", "plaster")`. No standing-seam kind either: the hostel roof uses `slate` shingle.
+- Night parts come from the kit: `dk.window` / `dk.door` tag their glass as windows (kind 1), `dk.lantern` returns the entrance-light seed (kind 2), `dk.light_pool` lays the LOD0 pool; export lean per model via `mb.export_fbx(..., night_lean=mb.NIGHT_LEAN[...])` (chalets warm, guesthouses default, hostels neutral).
+- Budgets `lodging-small/medium/large` (10,000 / 14,000 / 20,000) are already in `mogul_blender.BUDGETS`.
+- The pipeline follows `build_apartments.py`: build with the front at -Y, turn 180° about Z, `mb.finish`, `mb.split_snow` (cap `<Name>_SnowCap_LODn`), `roof_first`, `mb.bake_ao`, banks as `<Name>_SnowCap_Bank<Side>_LOD0`; export merges the detail slots.
+- Today's `build_lodging.py` still runs and rewrites `report.txt` unchanged (all 9 designs ok on the old budgets).
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -76,3 +87,9 @@ Budgets: 10,000 / 14,000 / 20,000 at LOD0 including the Heavy cap; LOD1 within 3
 
 - Should booked options (hot tub on any chalet, sauna) show on the model? Proposed as a later change.
 - A closer inspection zoom (look-and-feel §10) would show the LOD0 detail better; not part of this change.
+
+## Results
+
+- Triangles (report.txt, LOD0 with the Heavy cap and banks / LOD1): Chalet 9,714 / 1,456, 10,924 / 1,530, 15,584 / 2,468; Guesthouse 9,798 / 1,188, 13,978 / 1,864, 17,918 / 2,364; Hostel 8,976 / 1,904, 13,454 / 3,498, 19,670 / 5,734 (budgets 10,000 / 14,000 / 20,000; LOD1 12-29 % of LOD0). Roof reach past the footprint 0.83-0.87 m bare, 1.14-1.16 m with the Heavy cap.
+- Cuts applied (§5): lean windows (frame ring, sill, head trim) on the backs and sides of chalets and guesthouses and on every hostel window; icicles on half the eave length and a 1.5 m wall grid on all designs; carved boards 0.28 m apart (0.32 m on the Small chalet); no flower boxes under the eave windows of the 3-level guesthouses; hostel balconies on every 3rd (Small) or 4th bay and none over the canopy.
+- Frame time (task 5.3, `LodgingVillageBenchmarkTests`, Slow; 200 mixed lodging buildings, Light snow, Medium tier, 1280 × 720, RTX 1000 Ada laptop): GPU-synced 2.00 ms at 12:00, 1.55 ms at 21:00 (1.52 ms with the lights off), draw calls 1,179 / 447 / 447, set-pass 23 / 19 / 19, no lights added: within the 4 ms buildings budget, and the night look adds no draw calls.

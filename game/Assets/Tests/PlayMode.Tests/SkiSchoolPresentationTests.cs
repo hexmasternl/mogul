@@ -46,6 +46,21 @@ namespace Mogul.Tests
             return f;
         }
 
+        /// <summary>Flat ground at <paramref name="altitude"/>, the size of <see cref="UnevenField"/>.</summary>
+        private static HeightField FlatField(float altitude)
+        {
+            var f = new HeightField(Size, Size, Spacing);
+            for (var z = 0; z < Size; z++)
+            {
+                for (var x = 0; x < Size; x++)
+                {
+                    f[x, z] = altitude;
+                }
+            }
+
+            return f;
+        }
+
         /// <summary>A spot near (300, 200) where a school at yaw 0 and 15° is valid on <see cref="UnevenField"/>.</summary>
         private static float2 FindSchoolSpot()
         {
@@ -150,7 +165,10 @@ namespace Mogul.Tests
 
             var boards = garden.Boards.GetComponentsInChildren<MeshFilter>(true);
             Assert.AreEqual(SkiSchoolCatalogue.GardenBoards * 2, boards.Length, "five boards at LOD0 and LOD1");
-            foreach (var board in boards)
+            // The figures (gates, arches, tunnel) stand on their own sampled ground like the boards (5.2).
+            var figures = garden.Figures.GetComponentsInChildren<MeshFilter>(true);
+            Assert.AreEqual(9 * 2, figures.Length, "nine figures at LOD0 and LOD1");
+            foreach (var board in boards.Concat(figures))
             {
                 var foot = board.transform.position;
                 var side = board.transform.right;
@@ -191,8 +209,32 @@ namespace Mogul.Tests
             var bounds = conveyor.GetComponent<Renderer>().bounds;
             var top = SkiGardenPlacement.ToWorld(GardenSpot, yaw, SkiSchoolCatalogue.ConveyorTopLocal);
             var bottomWorld = SkiGardenPlacement.ToWorld(GardenSpot, yaw, bottom);
+            // The hoops and the loading-end canopy stand up to about 2.4 m over the belt (game-art-detail-ski-school 3.2).
+            var height = garden.DrapedMeshes.First(d => d.Filter == conveyor).Source.bounds.max.y;
             Assert.AreEqual(SkiGardenView.GroundY(field, top.x, top.y) - SkiGardenView.GroundY(field, bottomWorld.x, bottomWorld.y),
-                bounds.size.y, 2f, "the conveyor climbs with the slope");
+                bounds.size.y - height, 2f, "the conveyor climbs with the slope");
+
+            // Hoops, ridge rail and canopy follow the belt on the slope (5.2): every hoop-height vertex stays at its
+            // prefab height above the ground under it, so none leans off the conveyor or sinks into the hill.
+            var (_, source, draped) = garden.DrapedMeshes.First(d => d.Filter == conveyor);
+            var before = source.vertices;
+            var after = draped.vertices;
+            var hoops = 0;
+            for (var i = 0; i < before.Length; i++)
+            {
+                if (before[i].y < 1f)
+                {
+                    continue;
+                }
+
+                hoops++;
+                var world = conveyor.transform.TransformPoint(after[i]);
+                var above = world.y - SkiGardenView.GroundY(field, world.x, world.z);
+                Assert.AreEqual(garden.transform.InverseTransformPoint(conveyor.transform.TransformPoint(before[i])).y, above, 2e-3f,
+                    $"hoop / canopy vertex {i}");
+            }
+
+            Assert.Greater(hoops, 100, "hoops, ridge rail and canopy above 1 m");
         }
 
         [Test]
@@ -201,14 +243,14 @@ namespace Mogul.Tests
             var garden = Make(Prefabs.Garden);
             var school = Make(Prefabs.School);
             garden.PlaceOn(UnevenField(), GardenSpot, 0f);
-            var palette = AssetDatabase.LoadAssetAtPath<Material>("Assets/Mogul/Content/Materials/MogulPalette.mat");
+            var palette = AssetDatabase.LoadAssetAtPath<Material>("Assets/Mogul/Content/Materials/MogulPaletteDetail.mat");
             foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
             {
                 garden.SetSnowLevelOverride(level);
                 school.SetSnowLevelOverride(level);
                 var roof = garden.RoofMaterial(level);
                 Assert.IsNotNull(roof);
-                foreach (var group in new[] { garden.Boards, garden.Conveyor })
+                foreach (var group in new[] { garden.Boards, garden.Conveyor, garden.Figures })
                 {
                     var lod0 = group.GetComponentsInChildren<Renderer>(true).Where(r => r.name.EndsWith("_LOD0")).ToArray();
                     Assert.IsNotEmpty(lod0);
@@ -220,7 +262,7 @@ namespace Mogul.Tests
                 }
 
                 var belt = garden.Conveyor.GetComponentsInChildren<Renderer>(true).First(r => r.name.EndsWith("_LOD0"));
-                Assert.AreSame(palette, belt.sharedMaterials[0], "the belt is on the palette, never snow");
+                CollectionAssert.Contains(belt.sharedMaterials, palette, "the belt is on the detail material, never snow");
 
                 foreach (var r in school.RoofRenderers)
                 {
@@ -242,6 +284,40 @@ namespace Mogul.Tests
             Assert.AreEqual(MapAltitude.ToWorldY(result.FloorAltitude), school.transform.position.y, 1e-3f);
             Assert.IsNotNull(school.Plinth.sharedMesh);
             Assert.AreEqual(result.FloorAltitude - result.MinGroundAltitude + SkiSchoolView.PlinthBelowM, school.PlinthDepth, 1e-4f);
+        }
+
+        /// <summary>
+        /// The Heavy banks (game-art-detail-ski-school 5.3): on uneven ground a side's bank is hidden where the floor
+        /// stands more than 0.5 m above the terrain under it and kept where it does not; on flat ground all four stay.
+        /// </summary>
+        [TestCase(15f)]
+        [TestCase(105f)]
+        public void School_HidesTheBank_OnSidesWhereTheFloorStandsHigh(float yaw)
+        {
+            var field = UnevenField();
+            var school = Make(Prefabs.School);
+            Assert.AreEqual(4, school.SnowBanks.Count, "a bank per wall side");
+            var result = school.Place(field, SchoolSpot, yaw);
+            Assert.AreNotEqual(SkiPlacementIssue.OutsideMap, result.Issue);
+            foreach (var bank in school.SnowBanks)
+            {
+                var filter = bank.GetComponent<MeshFilter>();
+                var expected = SkiSchoolView.BankVisible(filter.sharedMesh.bounds, result.FloorAltitude, local =>
+                {
+                    var world = filter.transform.TransformPoint(local);
+                    return field.AltitudeAt(world.x, world.z);
+                });
+                Assert.AreEqual(expected, bank.gameObject.activeSelf, $"{bank.name} at yaw {yaw}");
+            }
+
+            // The rule itself: a bank whose ground lies 0.4 m below the floor stays, 0.6 m below goes.
+            var b = new Bounds(new Vector3(0f, 0.2f, 5f), new Vector3(12f, 0.4f, 1f));
+            Assert.IsTrue(SkiSchoolView.BankVisible(b, 100f, _ => 99.6f));
+            Assert.IsFalse(SkiSchoolView.BankVisible(b, 100f, p => p.x > 5f ? 99.4f : 100f), "one low end is enough");
+
+            var flat = Make(Prefabs.School);
+            flat.PlaceAt(SchoolSpot, 0f, 100f, 100f, FlatField(100f));
+            Assert.IsTrue(flat.SnowBanks.All(r => r.gameObject.activeSelf), "all banks stay on flat ground");
         }
 
         // --- 4.2 presenters and previews ----------------------------------------------------------------------------
@@ -312,7 +388,6 @@ namespace Mogul.Tests
         {
             var session = Session();
             var presenter = NewObject<SkiInstructorPresenter>("Instructors");
-            presenter.Prefabs = Prefabs;
             presenter.Attach(session);
             var far = new BuildSkiGardenCommand(new float2(300f, 470f), 0f).Execute(session);
             var near = new BuildSkiGardenCommand(GardenSpot, 0f).Execute(session);
@@ -354,7 +429,6 @@ namespace Mogul.Tests
         {
             var session = Session();
             var presenter = NewObject<SkiInstructorPresenter>("Instructors");
-            presenter.Prefabs = Prefabs;
             presenter.Attach(session);
             Assert.IsTrue(new BuildSkiGardenCommand(GardenSpot, 0f).Execute(session).Built);
             var school = new BuildSkiSchoolCommand(SchoolSpot, 0f).Execute(session).School;
