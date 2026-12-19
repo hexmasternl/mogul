@@ -5,8 +5,8 @@
 
 ## 2. Shared tower and carrier parts
 
-- [ ] 2.1 Create `art/blender/lifts/lift_line_kit.py` with size-parameterised tower parts: foundation with base flange, tapered 1 m mast segment (top radius = bottom × t), separate 1 m ladder piece, work platform with railing, sheave train with individual wheels (outer 8-sided, inner 6-sided on LOD0, one block on LOD1)
-- [ ] 2.2 Add size-parameterised carrier parts to `lift_line_kit.py`: grip clamp, hanger arm, restraint bar with footrest (up and down poses)
+- [x] 2.1 Create `art/blender/lifts/lift_line_kit.py` with size-parameterised tower parts: foundation with base flange, tapered 1 m mast segment (top radius = bottom × t), separate 1 m ladder piece, work platform with railing, sheave train with individual wheels (outer 8-sided, inner 6-sided on LOD0, one block on LOD1)
+- [x] 2.2 Add size-parameterised carrier parts to `lift_line_kit.py`: grip clamp, hanger arm, restraint bar with footrest (up and down poses)
 
 ## 3. Chair-lift models
 
