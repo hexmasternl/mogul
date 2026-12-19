@@ -1,0 +1,29 @@
+Triangles of Shrub_Pine against the shrub budget (look-and-feel §5)
+  LOD0  Shrub_Pine_LOD0                               192
+  LOD1  Shrub_Pine_LOD1                                50
+LOD0 total 192 / 300  within budget (64 %)
+LOD1 total 50 / 90  within budget (56 %)
+
+Triangles of Shrub_Juniper against the shrub budget (look-and-feel §5)
+  LOD0  Shrub_Juniper_LOD0                            248
+  LOD1  Shrub_Juniper_LOD1                             48
+LOD0 total 248 / 300  within budget (83 %)
+LOD1 total 48 / 90  within budget (53 %)
+
+Triangles of Shrub_Rose against the shrub budget (look-and-feel §5)
+  LOD0  Shrub_Rose_LOD0                               208
+  LOD1  Shrub_Rose_LOD1                                36
+LOD0 total 208 / 300  within budget (69 %)
+LOD1 total 36 / 90  within budget (40 %)
+
+Triangles of Log_A against the log budget (look-and-feel §5)
+  LOD0  Log_A_LOD0                                    122
+  LOD1  Log_A_LOD1                                     20
+LOD0 total 122 / 400  within budget (30 %)
+LOD1 total 20 / 120  within budget (17 %)
+
+Triangles of Log_B against the log budget (look-and-feel §5)
+  LOD0  Log_B_LOD0                                    109
+  LOD1  Log_B_LOD1                                     20
+LOD0 total 109 / 400  within budget (27 %)
+LOD1 total 20 / 120  within budget (17 %)
