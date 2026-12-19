@@ -27,6 +27,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MogulDetail_asphalt
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MogulDetail_concrete
     second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   - first:
@@ -72,6 +77,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MogulDetail_needles
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MogulDetail_plain
     second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   - first:
@@ -113,6 +123,11 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: MogulDetail_snow
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_strata
     second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   - first:
       type: UnityEngine:Material
