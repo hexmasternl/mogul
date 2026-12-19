@@ -40,4 +40,4 @@
 - [x] 6.1 Update `InfrastructureViewTests`: each model's size, origin and facing, all models drawn, buses drawn and selectable
 - [x] 6.2 Add tests: triangle budgets per model and LOD, LOD chosen by distance, one shared material for all cars and buses, roof loads stable for a car id and never a rack on a Van, lights lit only for driving cars and in-service buses at night, nothing lit by day
 - [x] 6.3 Run the full-car-park measurement day and night, record it next to the baseline of 1.2, and move the LOD distances closer if the 1.0 ms CPU / 1.0 ms GPU budget is at risk
-- [ ] 6.4 Run the car, parking lot, shuttle, save and night-light tests and fix regressions
+- [x] 6.4 Run the car, parking lot, shuttle, save and night-light tests and fix regressions

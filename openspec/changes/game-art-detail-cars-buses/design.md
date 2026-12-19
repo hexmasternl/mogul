@@ -35,6 +35,15 @@
 10. **Budgets** in the script's `BUDGET` table and the report (foundation): Hatchback, Estate and Van 2,500 at LOD0 including the heavier roof load (the rack), LOD1 750, LOD2 120; bus 4,000 / 1,200 / 150. Trimming order (§8.9): bevels on small parts, rim spokes, mirror detail, then the number of body sections, before any must-have.
 11. **Measure with full car parks.** A play-mode test builds four default Large parking lots (240 bays each) filled with parked cars plus 40 cars on the road and a 4-bus line, frames them from the game camera at 150 m and 350 m, at 12:00 and 21:00, and records frame time (CPU and GPU), draw calls, batches and triangles to `Builds/TestResults/cars-and-buses.txt`, first on today's boxes as a baseline. Budget: cars and buses together within 1.0 ms CPU and 1.0 ms GPU on the Medium tier. If it is broken, the LOD distances move closer before the models get simpler.
 
+## Decisions taken while applying
+
+- **Paint swatch and mask**: paint faces are tagged (`snow`, `metal`) and `paint_mask` sets vertex colour B = 1 on exactly those faces after the AO bake (which writes R only). The palette and sign atlases have no free cells, so no new swatches: plates in `cladding`, tail lights in `signal-red`, head lights and the destination board in `lit-warm`, skis in `rental-blue` / `signal-red` / `lemon` / `graphite`.
+- **Lamps as their own mesh**: the light lenses are a `<Name>_Lamps_LODn` mesh per level (as the service vehicles' lamp objects) instead of a submesh; it is the same one extra instanced draw per list. The lit draw sets `_LampLit` (0..1) on the shared material: the lens swatch is added as emission, faded by `NightLightPresenter.VehicleLightLevel` (darkness at the top of the switch-on band).
+- **Car id**: `Car` has no id field; its `GroupId` (one car per group, saved) is the id for the roof load and the per-car LOD memory.
+- **Bus picking**: buses were never selectable by tap (a line opens from its stops), so there is nothing to keep; the bus is drawn on the road with the model.
+- **Bus shape**: the city-style shuttle of Decision 8 (front and middle door) is kept rather than a coach front; after the design review the roof edges and a centre stripe are `brand` so the bus stays blue from above, the window band sits higher and the ski box is lower.
+- **Shadows and LOD2**: only LOD0 car bodies and LOD0/LOD1 bus bodies cast shadows; LOD2 starts at 200 m instead of 250 m after the full-car-park measurement (6.3).
+
 ## Risks / Trade-offs
 
 - [Paint tint changes the shared material] → default tint white and mask 0 on every other model, so nothing else changes; a test renders a non-vehicle model before and after.
