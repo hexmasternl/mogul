@@ -26,7 +26,7 @@
 ## 4. Review and export
 
 - [x] 4.1 Render the review set for all six (close bare and Heavy, front and back, game camera at 40 / 150 / 350 m with the true-pixel crop, night at 21:00, 512 thumbnail). Check every must-have, and check that the six can be named side by side, with a slope-side rental beside them.
-- [ ] 4.2 Export the six FBX files over the existing ones, and confirm that both UV sets and the `AO` colour survive the import.
+- [x] 4.2 Export the six FBX files over the existing ones, and confirm that both UV sets and the `AO` colour survive the import.
 
 ## 5. Unity
 
