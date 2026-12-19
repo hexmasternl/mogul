@@ -1,0 +1,79 @@
+Chairlift kit report (assets-chair-lift-elements 4.1-4.5)
+
+  ok   Tower_Foundation: LOD0 40, LOD1 12 (30%)
+  ok   Tower_MastSegment: LOD0 30, LOD1 8 (27%)
+Double (gauge 4.0 m, 2 seats)
+  ok   bullwheel diameter 4.000 m
+  ok   head sheaves at x = +-2.000 m
+  ok   seat width 1.16 m (spec 1.1-1.3)
+  ok   seat 0.490 m above the loading area
+  ok   grip to seat 2.700 m
+  ok   passing chairs 2.84 m apart
+  ok   2 sitting points
+  ok   BaseStation: LOD0 922 + wheel = 1286 <= 5500
+  ok   BaseStation: LOD1 238 (26% of LOD0)
+  ok   TopStation: LOD0 778 + wheel = 1142 <= 5500
+  ok   TopStation: LOD1 194 (25% of LOD0)
+  --   Bullwheel: LOD0 364
+  ok   Bullwheel: LOD1 104 (29% of LOD0)
+  --   TowerHead_Support: LOD0 260
+  ok   TowerHead_Support: LOD1 68 (26% of LOD0)
+  --   TowerHead_Compression: LOD0 272
+  ok   TowerHead_Compression: LOD1 68 (25% of LOD0)
+  ok   Chair_BarUp: LOD0 180 <= 200
+  ok   Chair_BarUp: LOD1 48 (27% of LOD0)
+  ok   Chair_BarDown: LOD0 180 <= 200
+  ok   Chair_BarDown: LOD1 48 (27% of LOD0)
+  ok   20 m tower 840 <= 850 (LOD1 224)
+  --   stations together 2428
+Triple (gauge 4.6 m, 3 seats)
+  ok   bullwheel diameter 4.600 m
+  ok   head sheaves at x = +-2.300 m
+  ok   seat width 1.71 m (spec 1.6-1.9)
+  ok   seat 0.490 m above the loading area
+  ok   grip to seat 2.700 m
+  ok   passing chairs 2.89 m apart
+  ok   3 sitting points
+  ok   BaseStation: LOD0 922 + wheel = 1286 <= 5500
+  ok   BaseStation: LOD1 238 (26% of LOD0)
+  ok   TopStation: LOD0 778 + wheel = 1142 <= 5500
+  ok   TopStation: LOD1 194 (25% of LOD0)
+  --   Bullwheel: LOD0 364
+  ok   Bullwheel: LOD1 104 (29% of LOD0)
+  --   TowerHead_Support: LOD0 260
+  ok   TowerHead_Support: LOD1 68 (26% of LOD0)
+  --   TowerHead_Compression: LOD0 272
+  ok   TowerHead_Compression: LOD1 68 (25% of LOD0)
+  ok   Chair_BarUp: LOD0 204 <= 240
+  ok   Chair_BarUp: LOD1 48 (24% of LOD0)
+  ok   Chair_BarDown: LOD0 204 <= 240
+  ok   Chair_BarDown: LOD1 48 (24% of LOD0)
+  ok   20 m tower 840 <= 850 (LOD1 224)
+  --   stations together 2428
+Quad (gauge 5.2 m, 4 seats)
+  ok   bullwheel diameter 5.200 m
+  ok   head sheaves at x = +-2.600 m
+  ok   seat width 2.26 m (spec 2.1-2.5)
+  ok   seat 0.490 m above the loading area
+  ok   grip to seat 2.700 m
+  ok   passing chairs 2.94 m apart
+  ok   4 sitting points
+  ok   BaseStation: LOD0 922 + wheel = 1286 <= 5500
+  ok   BaseStation: LOD1 238 (26% of LOD0)
+  ok   TopStation: LOD0 778 + wheel = 1142 <= 5500
+  ok   TopStation: LOD1 194 (25% of LOD0)
+  --   Bullwheel: LOD0 364
+  ok   Bullwheel: LOD1 104 (29% of LOD0)
+  --   TowerHead_Support: LOD0 260
+  ok   TowerHead_Support: LOD1 68 (26% of LOD0)
+  --   TowerHead_Compression: LOD0 272
+  ok   TowerHead_Compression: LOD1 68 (25% of LOD0)
+  ok   Chair_BarUp: LOD0 228 <= 280
+  ok   Chair_BarUp: LOD1 48 (21% of LOD0)
+  ok   Chair_BarDown: LOD0 228 <= 280
+  ok   Chair_BarDown: LOD1 48 (21% of LOD0)
+  ok   20 m tower 840 <= 850 (LOD1 224)
+  --   stations together 2428
+  ok   materials ['MogulPalette', 'MogulRoofSlate']
+
+ALL OK
