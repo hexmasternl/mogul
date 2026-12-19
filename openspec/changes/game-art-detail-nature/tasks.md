@@ -6,7 +6,7 @@
 
 ## 2. Atlas cells and nature material
 
-- [ ] 2.1 Add the `needles`, `twigs`, `bark`, `strata` and `lichen` cells to `art/blender/detail_atlas.py` in the foundation's free cells, with alpha cutouts for needles and twigs and their real-world tile sizes in the atlas table (fold `lichen` into `strata` if the free cells run out)
+- [x] 2.1 Add the `needles`, `twigs`, `bark`, `strata` and `lichen` cells to `art/blender/detail_atlas.py` in the foundation's free cells, with alpha cutouts for needles and twigs and their real-world tile sizes in the atlas table (fold `lichen` into `strata` if the free cells run out)
 - [ ] 2.2 Add an alpha-clip keyword to `Mogul/PaletteDetail` (cutoff 0.5, both faces, alpha clip in the shadow pass) and the shared snow coverage from `MogulSnow.hlsl` on upward faces, plus the shrub sink offset driven by vertex colour B and `_MogulNewSnowCm`
 - [ ] 2.3 Create the `MogulNatureDetail` material (instanced, `_BaseColor` kept) in `ModelImport` and remap nature models to it; move rocks to the foundation's snow-collecting detail variant with no standing snow and remove `SplitRockBySwatch` and the `MogulRockSnow_*` materials once nothing uses them
 - [ ] 2.4 Add palette swatches the nature models need (for example `lichen-green`, `lichen-yellow`, `bark-red`) without moving existing swatches

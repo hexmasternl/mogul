@@ -130,20 +130,20 @@
     },
     {
       "index": 14,
-      "name": "reserved14",
-      "pattern": "plain",
-      "tileU": 2.0,
-      "tileV": 2.0,
-      "smoothness": 0.2,
+      "name": "needles",
+      "pattern": "needles",
+      "tileU": 0.6,
+      "tileV": 0.6,
+      "smoothness": 0.25,
       "metallic": 0.0
     },
     {
       "index": 15,
-      "name": "reserved15",
-      "pattern": "plain",
+      "name": "strata",
+      "pattern": "strata",
       "tileU": 2.0,
       "tileV": 2.0,
-      "smoothness": 0.2,
+      "smoothness": 0.15,
       "metallic": 0.0
     }
   ]

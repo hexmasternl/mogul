@@ -149,8 +149,18 @@ DETAIL_KINDS = (
     ("ladder", 12, 0.4, 0.6, 0.55, 0.3),     # a mast ladder: rails at u 0.1 / 0.3 (x = +-0.1 m), rungs 30 cm apart
     # Infrastructure (game-art-detail-infrastructure task 2.1, design D2); `concrete` (11) is shared with the lifts
     ("asphalt", 13, 2.0, 2.0, 0.85, 0.0),    # fine aggregate noise (scale 40), sparse light chips
+    # Nature (game-art-detail-nature task 2.1, design D3). Only cells 14 and 15 were free, so the five planned cells
+    # fold into two: `needles` holds three stripes across v (short spruce needles, long pine needles, bare twigs), each
+    # periodic along u with an alpha cutout; `strata` holds the rock bedding and, mapped turned and at half scale,
+    # the bark plates of the trunks and logs. Lichen is the palette's `lichen` swatch on rock faces, not a cell.
+    ("needles", 14, 0.6, 0.6, 0.75, 0.0),    # 3 stripes of 0.2 m: needles, long needles, twigs; alpha cutout
+    ("strata", 15, 2.0, 2.0, 0.85, 0.0),     # wavy bedding bands with cracks and joints, fine grain
 )
-DETAIL_SLICES = 16  # slices 14-15 are reserved for later kinds and hold `plain`
+DETAIL_SLICES = 16  # every slice holds a kind
+# The stripes of the `needles` cell, as (v0, v1) in tile fractions; a card maps its width into one stripe and its
+# length along u in metres (the nature exception to the planar Detail rule, design D3).
+NEEDLE_STRIPES = {"needles": (0.0, 1.0 / 3.0), "needles_long": (1.0 / 3.0, 2.0 / 3.0), "twigs": (2.0 / 3.0, 1.0)}
+ALPHA_KINDS = ("needles",)                   # kinds with an alpha cutout (the nature material clips at 0.5)
 # Kinds that only exist in Blender: their faces are shaded `plain` in the game (index 0). `ice` keeps its palette
 # swatch (`snow-shade`), `lit` its lit-* palette swatch; the review materials give them gloss and emission.
 EXTRA_KINDS = ("ice", "lit")
@@ -692,7 +702,17 @@ def detail_material(kind, roof=False):
         tex = nb.new("ShaderNodeTexImage", interpolation="Closest")
         tex.image = bpy.data.images.load(PALETTE_PNG, check_existing=True)
         nb.link(uv0.outputs["UV"], tex.inputs["Vector"])
-        tint, height = _pattern(nb, kind, uvd.outputs["UV"], sep.outputs[0], sep.outputs[1])
+        if kind in ATLAS_REVIEW_KINDS and row:
+            tint, alpha = _atlas_cell(nb, uvd.outputs["UV"], row)
+            height = None
+            nb.link(alpha, bsdf.inputs["Alpha"])
+            try:
+                mat.surface_render_method = "DITHERED"
+            except (AttributeError, TypeError):
+                mat.blend_method = "CLIP"
+            mat.use_backface_culling = False
+        else:
+            tint, height = _pattern(nb, kind, uvd.outputs["UV"], sep.outputs[0], sep.outputs[1])
         base = nb.mix("MULTIPLY", tex.outputs["Color"], _grey(nb, tint))
         if kind != "lit":
             base = nb.mix("MULTIPLY", base, _grey(nb, ao))
@@ -707,6 +727,33 @@ def detail_material(kind, roof=False):
         nb.link(height, bump.inputs["Height"])
         nb.link(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
+
+
+# Kinds whose review look samples the baked atlas cell itself (tint R and the alpha cutout), as the game does.
+ATLAS_REVIEW_KINDS = ("needles", "strata")
+DETAIL_ATLAS_PNG = os.path.join(REPO, "game", "Assets", "Mogul", "Content", "Textures", "DetailAtlas.png")
+
+
+def _atlas_cell(nb, uv, row):
+    """(tint, alpha) sockets of the kind's cell of DetailAtlas.png at the Detail UV (metres / tile, wrapped)."""
+    index, tile_u, tile_v = row[1], row[2], row[3]
+    scale = nb.new("ShaderNodeVectorMath", operation="MULTIPLY")
+    nb.link(uv, scale.inputs[0])
+    scale.inputs[1].default_value = (1.0 / tile_u, 1.0 / tile_v, 1.0)
+    frac = nb.new("ShaderNodeVectorMath", operation="FRACTION")
+    nb.link(scale.outputs[0], frac.inputs[0])
+    place = nb.new("ShaderNodeVectorMath", operation="MULTIPLY_ADD")
+    nb.link(frac.outputs[0], place.inputs[0])
+    place.inputs[1].default_value = (0.25, 0.25, 1.0)
+    place.inputs[2].default_value = ((index % 4) / 4.0, (3 - index // 4) / 4.0, 0.0)
+    tex = nb.new("ShaderNodeTexImage", interpolation="Linear")
+    tex.image = bpy.data.images.load(DETAIL_ATLAS_PNG, check_existing=True)
+    tex.image.colorspace_settings.name = "Non-Color"
+    tex.image.alpha_mode = "CHANNEL_PACKED"
+    nb.link(place.outputs[0], tex.inputs["Vector"])
+    rgb = nb.new("ShaderNodeSeparateColor")
+    nb.link(tex.outputs["Color"], rgb.inputs[0])
+    return rgb.outputs[0], tex.outputs["Alpha"]
 
 
 def _grey(nb, value):

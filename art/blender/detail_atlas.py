@@ -2,7 +2,7 @@
 
 Bakes the detail kinds of mogul_blender.DETAIL_KINDS into two 2048 x 2048 sheets of 4 x 4 cells of 512 px:
 
-    DetailAtlas.png         R = greyscale tint (multiplied with the palette colour), G = smoothness, B = 0, A = 1
+    DetailAtlas.png         R = greyscale tint (multiplied with the palette colour), G = smoothness, B = 0, A = alpha
     DetailAtlasNormal.png   tangent-space normal from the kind's height (OpenGL: +X along u, +Y along v)
     DetailKinds.json        the kind table: index, name, tile size (u, v) in metres, smoothness, metallic
 
@@ -10,7 +10,8 @@ Cell i (the kind with index i, the texture-array slice i) sits at column i % 4, 
 which is the slice order of Unity's 2D-array import of a 4 x 4 sheet. A cell covers one tile of its kind: a whole
 number of pattern periods (`tile` in DETAIL_KINDS, e.g. 12 boards of 16 cm = 1.92 m), its noise is periodic over
 the tile (value noise on a wrapping lattice, Voronoi on a wrapping point grid) and the normal is taken with wrapping
-differences, so each slice tiles without a seam. Cells 14-15 are reserved and hold `plain`.
+differences, so each slice tiles without a seam. Cell 14 (`needles`) carries an alpha cutout in A; every other
+cell is opaque (A = 1).
 
 Run headless:  blender --background --factory-startup --python art/blender/detail_atlas.py
 """
@@ -31,7 +32,7 @@ REVIEW = os.path.join(mb.REPO, "art", "blender", "review", "detail_atlas_tiled.p
 TINT_PNG, NORMAL_PNG, KINDS_JSON = "DetailAtlas.png", "DetailAtlasNormal.png", "DetailKinds.json"
 SEED = 20261218
 RELIEF = {"planks_h": 0.25, "planks_v": 0.25, "louvre": 0.5, "plaster": 0.18, "shingle": 0.45, "logends": 0.5,
-          "snow": 0.35, "fabric": 0.1, "concrete": 0.15, "ladder": 0.6, "asphalt": 0.1}
+          "snow": 0.35, "fabric": 0.1, "concrete": 0.15, "ladder": 0.6, "asphalt": 0.1, "needles": 0.3, "strata": 0.35}
 NORMAL_GAIN = 4.0  # slope per unit of height change per pixel, times the kind's relief
 
 
@@ -195,8 +196,107 @@ def pattern(kind, rng):
         bar = rail | rung
         return np.where(bar, 0.45, 1.0) * (0.98 + 0.04 * value_noise(rng, 4, 6)), blur(np.where(bar, 1.0, 0.0), 1), \
             np.where(bar, 0.9, 1.0)
+    if kind == "needles":
+        return _needles(rng)
+    if kind == "strata":
+        return _strata(rng, u, v)
     n = value_noise(rng, round(10 * tile_u), round(10 * tile_v), octaves=2)   # plain
     return 0.96 + (n - 0.5) * 0.16, None, None
+
+
+# --- nature (game-art-detail-nature task 2.1, design D3) ----------------------------------------------------------
+
+
+def _stamp(tint, alpha, x0, y0, x1, y1, shade, width, tip_light=0.3, samples=48):
+    """Draws straight strokes (arrays, pixel units, row = v) into tint and alpha; x wraps (the cell repeats along
+    u), y is clipped. Each stroke lightens by `tip_light` towards its tip."""
+    n = tint.shape[0]
+    t = np.linspace(0.0, 1.0, samples)[None, :]
+    xs = x0[:, None] + (x1 - x0)[:, None] * t
+    ys = y0[:, None] + (y1 - y0)[:, None] * t
+    value = shade[:, None] * (1.0 - tip_light + tip_light * t)
+    for dx in range(width):
+        for dy in range(width):
+            ix = np.round(xs + dx - width / 2).astype(int) % n
+            iy = np.clip(np.round(ys + dy - width / 2).astype(int), 0, n - 1)
+            tint[iy, ix] = value
+            alpha[iy, ix] = 1.0
+
+
+def _needles(rng):
+    """Three stripes across v (mb.NEEDLE_STRIPES): short spruce needles, long pine needles in tufts and bare larch
+    twigs. Each stripe is a branch seen from above: an axis along u at the stripe's middle, strokes slanting forward
+    (towards +u, the card's tip) to both sides, a ragged envelope, alpha 0 at the stripe edges and in the gaps."""
+    n = CELL
+    tint = np.zeros((n, n))
+    alpha = np.zeros((n, n))
+    h = n / 3.0
+    # 1. short needles: dense, 50-75 degrees off the axis, envelope 40-50 % of the stripe to each side
+    yc = h * 0.5
+    env = 0.4 + 0.1 * value_noise(rng, 6, 1)[0]
+    count = 2600
+    x0 = rng.random(count) * n
+    keep = env[x0.astype(int) % n] > 0.43 - 0.12 * rng.random(count)   # thinner where the envelope dips: gaps
+    x0 = x0[keep]
+    side = np.where(rng.random(x0.size) < 0.5, -1.0, 1.0)
+    a = np.radians(50 + 25 * rng.random(x0.size))
+    length = h * env[x0.astype(int) % n] * (0.75 + 0.25 * rng.random(x0.size))
+    _stamp(tint, alpha, x0, np.full_like(x0, yc), x0 + length * np.cos(a), yc + side * length * np.sin(a),
+           0.62 + 0.4 * rng.random(x0.size), 2)
+    # 2. long needles: tufts every ~45 px, 20-45 degrees, up to 46 % of the stripe to each side
+    yc = h * 1.5
+    centres = np.arange(0, n, 46) + rng.random(len(range(0, n, 46))) * 10
+    x0 = np.repeat(centres, 60) + rng.random(centres.size * 60) * 16
+    side = np.where(rng.random(x0.size) < 0.5, -1.0, 1.0)
+    a = np.radians(20 + 25 * rng.random(x0.size))
+    length = h * 0.46 * (0.6 + 0.4 * rng.random(x0.size))
+    _stamp(tint, alpha, x0, np.full_like(x0, yc), x0 + length * np.cos(a), yc + side * length * np.sin(a),
+           0.6 + 0.45 * rng.random(x0.size), 2)
+    # 3. twigs: side shoots every 24-48 px at 35-60 degrees, each with 2 short sub-twigs; knobby tips
+    yc = h * 2.5
+    xs, ys, xe, ye = [], [], [], []
+    x = 0.0
+    while x < n:
+        s = 1.0 if rng.random() < 0.5 else -1.0
+        a = np.radians(35 + 25 * rng.random())
+        length = h * (0.28 + 0.16 * rng.random())
+        ex, ey = x + length * np.cos(a), yc + s * length * np.sin(a)
+        xs.append(x); ys.append(yc); xe.append(ex); ye.append(ey)
+        for f in (0.45, 0.75):
+            bx, by = x + (ex - x) * f, yc + (ey - yc) * f
+            b = a + np.radians(30 + 20 * rng.random()) * (1 if rng.random() < 0.5 else -1)
+            sl = length * (0.3 + 0.15 * rng.random())
+            xs.append(bx); ys.append(by); xe.append(bx + sl * np.cos(b)); ye.append(by + s * sl * abs(np.sin(b)))
+        x += 24 + 24 * rng.random()
+    xs, ys, xe, ye = (np.array(q) for q in (xs, ys, xe, ye))
+    _stamp(tint, alpha, xs, ys, xe, ye, 0.6 + 0.25 * rng.random(xs.size), 3, tip_light=0.15)
+    # the branch axes over everything: a darker line through each stripe
+    for k, w in ((0, 4), (1, 4), (2, 5)):
+        xa = np.arange(0, n, 8, dtype=float)
+        ya = np.full_like(xa, h * (k + 0.5)) + rng.random(xa.size) - 0.5
+        _stamp(tint, alpha, xa, ya, xa + 8, ya, np.full(xa.size, 0.45), w, tip_light=0.0, samples=12)
+    tint = np.where(alpha > 0, tint, tint[alpha > 0].mean())   # transparent texels take the mean: mips keep the tone
+    return tint, blur(alpha, 1), None, alpha
+
+
+def _strata(rng, u, v):
+    """Bedding bands along v (8-11 per tile, 0.78-1.06 bright each, waving gently along u), dark cracks on about
+    half of the band boundaries, sparse joints across the bands and a fine grain; periodic in u and v."""
+    bands = int(rng.integers(8, 12))
+    widths = rng.random(bands) * 0.8 + 0.4
+    edges = np.concatenate([[0.0], np.cumsum(widths / widths.sum())])
+    wave = 0.035 * np.sin(2 * np.pi * u) + 0.04 * (value_noise(rng, 3, 2) - 0.5)
+    vv = (v + wave) % 1.0
+    band = np.clip(np.searchsorted(edges, vv, side="right") - 1, 0, bands - 1)
+    frac = (vv - edges[band]) / (edges[band + 1] - edges[band])
+    shade = 0.78 + 0.28 * rng.random(bands)
+    cracked = rng.random(bands) < 0.55
+    crack = cracked[band] & (frac < 0.035)
+    joints = (voronoi_edge(rng, 5) < 0.012) & (rng.random(bands) < 0.6)[band]
+    grain = value_noise(rng, 64, 64, octaves=2)
+    tint = shade[band] * (0.94 + 0.12 * grain) * np.where(crack | joints, 0.55, 1.0)
+    height = np.where(crack | joints, 0.0, 0.6 + 0.4 * np.sin(np.pi * frac)) + 0.1 * grain
+    return tint, blur(height, 1), np.where(crack | joints, 1.1, 1.0)
 
 
 def kind_table():
@@ -216,11 +316,13 @@ def bake_cells():
     cells = {}
     for entry in kind_table():
         rng = np.random.default_rng(SEED + entry["index"] if entry["pattern"] != "plain" else SEED)
-        tint, height, rough = pattern(entry["pattern"], rng)
+        result = pattern(entry["pattern"], rng)
+        tint, height, rough = result[:3]
+        alpha = result[3] if len(result) > 3 else np.ones_like(tint)   # the cutout of mb.ALPHA_KINDS, else opaque
         smooth = np.full_like(tint, entry["smoothness"])
         if rough is not None:
             smooth = np.clip(1.0 - (1.0 - smooth) * rough, 0.0, 1.0)
-        rgba = np.stack([np.clip(tint, 0, 1), smooth, np.zeros_like(tint), np.ones_like(tint)], axis=-1)
+        rgba = np.stack([np.clip(tint, 0, 1), smooth, np.zeros_like(tint), alpha], axis=-1)
         if height is None:
             nrm = np.zeros(tint.shape + (3,))
             nrm[...] = (0.5, 0.5, 1.0)
@@ -285,7 +387,7 @@ def review_image(cells, path=REVIEW):
     for i, (rgba, nrm) in cells.items():
         n = nrm[..., :3] * 2.0 - 1.0
         shade = np.clip(n @ light, 0, 1) / light[2]
-        grey = np.clip(rgba[..., 0] * (0.35 + 0.65 * shade), 0, 1)
+        grey = np.clip(rgba[..., 0] * (0.35 + 0.65 * shade), 0, 1) * rgba[..., 3] + (1.0 - rgba[..., 3])
         tiled = np.tile(grey, (3, 3))[CELL // 2:CELL // 2 + 2 * CELL, CELL // 2:CELL // 2 + 2 * CELL]
         half = tiled.reshape(CELL, 2, CELL, 2).mean(axis=(1, 3))
         r, c = i // GRID, i % GRID

@@ -19,8 +19,8 @@ SAMPLER(sampler_DetailNormalMap);
 #define MOGUL_DETAIL_KIND_SNOW 9
 
 // The kind table (DetailKinds.json / DetailKinds.asset): x = 1 / tile u (m), y = 1 / tile v (m), z = smoothness,
-// w = metallic. Keep in step with the table; DetailShaderParityTests compares the two. Kinds 11-15 are reserved and
-// hold `plain`.
+// w = metallic. Keep in step with the table; DetailShaderParityTests compares the two. Every slice holds a kind;
+// slice 14 (`needles`) carries an alpha cutout in the tint map's A (game-art-detail-nature D3).
 static const float4 MogulDetailKinds[MOGUL_DETAIL_SLICES] =
 {
     float4(1.0 / 2.0,  1.0 / 2.0,  0.2,  0.0), // 0  plain
@@ -37,8 +37,8 @@ static const float4 MogulDetailKinds[MOGUL_DETAIL_SLICES] =
     float4(1.0 / 2.0,  1.0 / 2.0,  0.1,  0.0), // 11 concrete
     float4(1.0 / 0.4,  1.0 / 0.6,  0.45, 0.3), // 12 ladder
     float4(1.0 / 2.0,  1.0 / 2.0,  0.15, 0.0), // 13 asphalt
-    float4(1.0 / 2.0,  1.0 / 2.0,  0.2,  0.0), // 14 reserved
-    float4(1.0 / 2.0,  1.0 / 2.0,  0.2,  0.0), // 15 reserved
+    float4(1.0 / 0.6,  1.0 / 0.6,  0.25, 0.0), // 14 needles
+    float4(1.0 / 2.0,  1.0 / 2.0,  0.15, 0.0), // 15 strata
 };
 
 // Snow by AO (design D5, look-and-feel §8.3): linear shade blue in the folds to snow white on top, by AO^1.6.

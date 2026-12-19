@@ -98,14 +98,14 @@ MonoBehaviour:
     Smoothness: 0.15
     Metallic: 0
   - Index: 14
-    Name: reserved14
-    TileU: 2
-    TileV: 2
-    Smoothness: 0.2
+    Name: needles
+    TileU: 0.6
+    TileV: 0.6
+    Smoothness: 0.25
     Metallic: 0
   - Index: 15
-    Name: reserved15
+    Name: strata
     TileU: 2
     TileV: 2
-    Smoothness: 0.2
+    Smoothness: 0.15
     Metallic: 0
