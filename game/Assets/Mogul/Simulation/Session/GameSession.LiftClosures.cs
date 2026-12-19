@@ -33,9 +33,32 @@ namespace Mogul.Simulation.Session
                 return false;
             }
 
+            // The queue closes at once on every leg (lift-closures "Closing clears the queue"): its visitors choose again.
+            _emptyingLifts.Remove(liftId);
+            var now = Calendar.GameSeconds;
+            foreach (var id in NetworkLiftIds(liftId))
+            {
+                Visitors.CloseQueue(VisitorWorld, id, now);
+            }
+
+            // Nobody on it: it stops at once with its normal smooth stop ("A closing lift winds down"); else the gate
+            // stops it once the last rider is off.
+            if (!HasFault(liftId))
+            {
+                var lift = Maintenance.ConditionOf(liftId)?.Lift;
+                if (lift != null)
+                {
+                    StepClosedLift(lift, liftId);
+                }
+            }
+
             LiftClosureChanged?.Invoke(liftId);
             return true;
         }
+
+        /// <summary>Whether the visitors' lift <paramref name="networkLiftId"/> has its queue closed for works or by the player.</summary>
+        private bool IsQueueClosed(int networkLiftId) =>
+            IsQueueClosedForWorks(networkLiftId) || _closedByPlayer.Count > 0 && _closedByPlayer.Contains(LiftOfNetworkId(networkLiftId));
 
         /// <summary>Opens lift <paramref name="liftId"/> the player closed (lift-closures "Opening a lift"): false when it was not closed.</summary>
         public bool OpenLift(int liftId)

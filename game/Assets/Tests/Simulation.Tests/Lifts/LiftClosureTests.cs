@@ -164,5 +164,75 @@ namespace Mogul.Tests.Lifts
             Assert.IsFalse(c.Lift.IsDriveOn, "it stays stopped");
             Assert.IsTrue(session.IsClosedByPlayer(lift.Id), "and closed");
         }
+
+        // --- 1.3 Closing clears the queue, a closing lift winds down -------------------------------------------------
+
+        [Test]
+        public void Closing_ClearsTheQueue_RidersFinish_ThenTheTBarStops()
+        {
+            var session = BusyTBar(out var tow);
+            var queued = Queued(session, tow.Id);
+            Assert.IsTrue(session.CloseLift(tow.Id));
+
+            Assert.AreEqual(0, Queued(session, tow.Id), $"the {queued} queued visitors leave at once");
+            Assert.IsTrue(session.Visitors.IsLiftClosed(tow.Id), "its queue is closed");
+            Assert.IsTrue(tow.State.Running, "it runs on for its riders");
+            var riders = session.RidersOn(tow.Id);
+            var steps = 0;
+            while (session.RidersOn(tow.Id) > 0 && steps++ < 20000)
+            {
+                Assert.LessOrEqual(session.RidersOn(tow.Id), riders, "nobody boards");
+                riders = session.RidersOn(tow.Id);
+                Assert.AreEqual(0, Queued(session, tow.Id), "nobody joins the queue");
+                Assert.AreEqual(LiftOperatingState.ClosingByPlayer, session.OperatingStateOf(tow.Id));
+                session.Step();
+            }
+
+            Assert.AreEqual(0, session.RidersOn(tow.Id), "every rider got off at the top");
+            session.Step();
+            Assert.IsFalse(session.Maintenance.ConditionOf(tow.Id).Lift.IsDriveOn, "then it stops");
+            Assert.AreEqual(LiftOperatingState.ClosedByPlayer, session.OperatingStateOf(tow.Id));
+        }
+
+        [Test]
+        public void EmptyChairlift_ClosedWhilePaused_StopsAtOnce()
+        {
+            var session = LiftHoursOperationTests.SessionAt(10.0);
+            var lift = MaintenanceTestWorld.Chair(session, new float2(1200f, 400f));
+            session.Step();
+            var drive = session.Maintenance.ConditionOf(lift.Id).Lift;
+            Assert.IsTrue(drive.IsDriveOn);
+            Assert.IsTrue(session.Speed.IsPaused, "the game is paused");
+
+            Assert.IsTrue(session.CloseLift(lift.Id));
+            Assert.IsTrue(session.IsClosedByPlayer(lift.Id), "closed before the game is resumed");
+            Assert.IsFalse(drive.IsDriveOn, "nobody on it: it stops at once");
+            Assert.IsTrue(drive.IsCableMoving, "with its normal smooth stop");
+        }
+
+        [Test]
+        public void Gondola_WithARiderOnTheDownLeg_RunsOnUntilTheyAreOff()
+        {
+            var session = LiftHoursOperationTests.SessionAt(10.0);
+            var gondola = GondolaMaintenanceTests.Gondola(session, new float2(1200f, 400f));
+            session.Step();
+            var drive = session.Maintenance.ConditionOf(gondola.Id).Lift;
+            var group = session.Visitors.Registry.AddGroup(new VisitorGroup { Kind = VisitorKind.DayVisitor });
+            var rider = session.Visitors.Registry.AddMember(group, new Visitor());
+            rider.State = VisitorState.Riding;
+            rider.LiftId = Mogul.Simulation.Lifts.Gondola.GondolaLegs.Id(gondola.Id, 1, 0); // top to base
+
+            Assert.IsTrue(session.CloseLift(gondola.Id));
+            Assert.IsTrue(drive.IsDriveOn, "a rider on the down leg keeps it running");
+            Assert.AreEqual(LiftOperatingState.ClosingByPlayer, session.OperatingStateOf(gondola.Id));
+            foreach (var leg in Mogul.Simulation.Lifts.Gondola.GondolaLegs.IdsOf(gondola))
+            {
+                Assert.IsTrue(session.Visitors.IsLiftClosed(leg), "every leg's queue is closed");
+            }
+
+            session.Visitors.Registry.RemoveGroup(group.Id);
+            session.Step();
+            Assert.IsFalse(drive.IsDriveOn, "it stops once nobody is on any leg");
+        }
     }
 }
