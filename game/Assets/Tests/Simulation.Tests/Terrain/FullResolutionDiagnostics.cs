@@ -61,6 +61,7 @@ namespace Mogul.Tests.Terrain
             sb.AppendLine(string.Join("\n", map.Notes));
             sb.AppendLine(string.Join("\n", map.Warnings));
             var path = Path.Combine(ProjectPaths.Repository, "Builds", "TestResults", "fullres-diagnostics.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)); // a test-shard mirror has no Builds folder
             File.WriteAllText(path, sb.ToString());
         }
 
