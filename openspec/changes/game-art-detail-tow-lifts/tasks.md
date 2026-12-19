@@ -6,7 +6,7 @@
 
 ## 2. Shared lift-station kit
 
-- [ ] 2.1 Create `art/blender/lifts/lift_station_kit.py` on `detail_kit`: `concrete_base` (plinth, steps), `frame_member` (bevelled steel with panel seams), `operator_hut` (plank walls with real openings, recessed windows, door, lamp, pitched roof with fascia and snow-collecting top), `ramp` with railings, `maze` (posts and rails), `lift_sign` (pictogram and two digit quads as a separate object), `number_plate`; window and lamp glass with window seed 0
+- [x] 2.1 Create `art/blender/lifts/lift_station_kit.py` on `detail_kit`: `concrete_base` (plinth, steps), `frame_member` (bevelled steel with panel seams), `operator_hut` (plank walls with real openings, recessed windows, door, lamp, pitched roof with fascia and snow-collecting top), `ramp` with railings, `maze` (posts and rails), `lift_sign` (pictogram and two digit quads as a separate object), `number_plate`; window and lamp glass with window seed 0
 - [ ] 2.2 Render a parts sheet of the kit and report triangles per part, so #164 chair lifts can reuse it as is
 
 ## 3. Tow lift models
