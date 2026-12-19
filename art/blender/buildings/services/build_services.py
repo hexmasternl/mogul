@@ -1,26 +1,38 @@
-"""The three service buildings (game-play-build-service-buildings design §1, §10, task 3.3), built from the apartment
-kit parts, with the report, review renders and the FBX export.
+"""The three service buildings at the look-and-feel detail level (game-art-detail-amenities-services; service building
+models of game-play-build-service-buildings), built from the shared building parts (`building_parts`, as `k`) on the
+detail kit like the amenities, with the report, the review set and the FBX export. The layout (FOOTPRINT, NAMES,
+door positions and clearances, forecourts, object names) is the one of game-play-build-service-buildings; the
+building-specific parts (sectional doors, floodlights, fuel pump, parts stack and drums, ambulance canopy, sled rack,
+antenna mast, signs) are built here from kit primitives. Shared helpers (boards, lettering, canopy, banks, report,
+export, review) come from ../amenities/build_amenities.py.
 
-Headless (regenerates art/blender/buildings/services/services.blend):
-    blender -b --factory-startup --python art/blender/buildings/services/build_services.py [-- --no-export --no-render]
+Headless (regenerates services.blend, report.txt, the review set and the three FBX files):
+    blender -b --factory-startup --python art/blender/buildings/services/build_services.py
+        [-- --no-export --no-bake --no-save --review --only <Name>]
 
-Frame (Blender), as the apartments: X = width, Y = depth with the FRONT (forecourt) at -Y, Z up; the pivot is the
-footprint centre at floor level. Catalogue local z (Unity, front +Z) is Blender -y; the export turns the meshes 180°
-about Z so the forecourt faces Unity +Z.
+Frame (Blender) while building: X = width, Y = depth with the FRONT (forecourt, doors) at -Y, Z up, pivot at the
+footprint centre on the floor; the finished bmesh is turned 180 deg about Z so the forecourt faces Unity +Z.
 
 Each building is an empty "Service_<Kind>" with four children:
-    Service_<Kind>_LOD0 / _LOD1                 body (palette + MogulBuildingRoof, remapped to BuildingRoof_{level})
-    Service_<Kind>_SnowCap_LOD0 / _LOD1         Heavy snow cap (palette "snow")
-The impostor is baked in Unity through the apartment impostor path (task 4.1).
+    Service_<Kind>_LOD0 / _LOD1              body (MogulDetail_* + MogulDetailRoof, roof slot first)
+    Service_<Kind>_SnowCap_LOD0 / _LOD1      Heavy snow (roof cap, rolls, icicles and on LOD0 the banks)
+The distant level is the impostor baked in Unity (ServicePrefabBuilder).
 
-Layout per building (ServiceBuildingCatalogue.cs):
-- Maintenance garage 16 x 26 m: timber hall 14.6 x 13.2 m on a 1.2 m concrete base (Blender y -0.8 ... 12.4), front
-  gable, two 5.8 x 5.0 m sectional doors centred at x = +-4, 12 m concrete forecourt with two marked groomer bays.
-- Rescue station 12 x 16 m: one-storey garage wing in front (one 4.0 x 3.0 m orange door, orange band, mountain-rescue
-  emblem: a white cross with an edelweiss star on an orange field), two-storey block behind it with emblems on the
-  gables and a radio mast; 6 m forecourt.
-- Medical centre 20 x 16 m: white plastered two-storey clinic on a stone base, red cross on a white field over the
-  entrance canopy and on both gables, no garage door; 4 m drop-off strip.
+Designs (ServiceBuildingCatalogue.cs; footprint width x depth, forecourt included):
+- Maintenance garage 16 x 26: a steel-clad hall 14.6 x 13.2 m on a 1.2 m concrete plinth, front gable with two
+  5.8 x 5.0 m sectional doors (panel-line grooves, a window row) at x = +-4, wall floodlights (glass, never lit), a
+  fuel pump and a stack of spare parts and drums along the side walls, a 12 m concrete forecourt with two marked
+  groomer bays.
+- Rescue station 12 x 16: a timber garage wing in front with a red-and-white RESCUE sign band and the mountain-rescue
+  emblem, an open 4.0 x 3.0 m garage (door leaf raised under the lintel) with a back wall, a floor and a static
+  snowmobile with rescue sled built from vehicles.py, rescue sleds on a wall rack; a two-storey timber block behind
+  with the emblem on its gables and an antenna mast.
+- Medical centre 20 x 16: white plaster above a mid-grey roughcast plinth, large windows with dark trim, the red cross
+  on a white field over the entrance and on both gables, glass doors and an ambulance bay under a canopy with an
+  unlit lamp; no garage door.
+
+Service buildings never light (building-night-lights): every glass and lamp face carries window seed 0
+(`mb.export_fbx(dark=True)`), no `lit` kind is used and no light pool is drawn.
 """
 import math
 import os
@@ -28,434 +40,497 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.dirname(os.path.dirname(HERE))
-for p in (ART, os.path.join(ART, "buildings", "apartments")):
+for p in (ART, os.path.join(ART, "buildings"), os.path.join(ART, "buildings", "apartments"),
+          os.path.join(ART, "buildings", "amenities"), os.path.join(ART, "services", "ski-school")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-import bmesh  # noqa: E402
-import bpy  # noqa: E402
-from mathutils import Matrix  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
-import apartment_kit as k  # noqa: E402
+import build_amenities as am  # noqa: E402
+import building_parts as k  # noqa: E402
+import detail_kit as dk  # noqa: E402
 import mogul_blender as mb  # noqa: E402
+import ski_kit as s  # noqa: E402
 import vehicles as veh  # noqa: E402
-
-# Service buildings use the shared building roof slot (like hotels), not the apartments' older name.
-k.ROOF_MATERIAL = "MogulBuildingRoof"
-ROOF = k.ROOF
-SNOW = k.SNOW
 
 COLLECTION = "Services"
 BLEND = os.path.join(HERE, "services.blend")
+EXPORT_FOLDER = os.path.join("Buildings", "Services")
 GARAGE, RESCUE, MEDICAL = "Service_MaintenanceGarage", "Service_RescueStation", "Service_MedicalCentre"
 NAMES = (GARAGE, RESCUE, MEDICAL)
 FOOTPRINT = {GARAGE: (16.0, 26.0), RESCUE: (12.0, 16.0), MEDICAL: (20.0, 16.0)}  # width x depth, forecourt included
-BUDGET = {GARAGE: 6000, RESCUE: 4000, MEDICAL: 6000}   # LOD0 incl. Heavy cap; LOD1 within 30%
+ELEMENT = {GARAGE: "garage", RESCUE: "medical-rescue", MEDICAL: "medical-rescue"}
+BUDGET = {n: mb.lod_budget(e, 0) for n, e in ELEMENT.items()}   # 14,000 / 10,000 / 10,000 LOD0 incl. Heavy snow
 DOORS = {GARAGE: [(-4.0, 5.8, 5.0), (4.0, 5.8, 5.0)], RESCUE: [(0.0, 4.0, 3.0)], MEDICAL: []}  # (x, width, height)
 DOOR_MIN = {GARAGE: (5.5, 4.5), RESCUE: (3.5, 2.8)}
-# Wall rectangles (x0, y0, x1, y1) for the overhang check.
-WALLS = {GARAGE: [(-7.3, -0.8, 7.3, 12.4)], RESCUE: [(-5.4, -1.6, 5.4, 7.4)], MEDICAL: [(-9.3, -3.5, 9.3, 7.4)]}
-REVIEW_X = {GARAGE: -22.0, RESCUE: 0.0, MEDICAL: 22.0}
+WALLS = {GARAGE: [(-7.3, -0.8, 7.3, 12.4)], RESCUE: [(-5.4, -1.6, 5.4, 7.2)], MEDICAL: [(-9.3, -3.5, 9.3, 7.2)]}
+REVIEW_X = {GARAGE: -24.0, RESCUE: 0.0, MEDICAL: 22.0}
+
+WHITE, DARK, STEEL, GLASS = am.WHITE, k.DARK, k.STEEL, am.GLASS
+CLAD = ("steel", "metal")                  # mid-grey steel cladding (light grey vanishes against snow, §8.9)
+DOOR_LEAF = ("galvanised", "metal")
+CONCRETE = ("concrete", "plain")
+YELLOW = ("lift-yellow", "plain")
+RED = ("signal-red", "plain")
+ORANGE = ("rescue-orange", "plain")
+FLOOD_GLASS = ("glass", "glass")
+WHITE_PLASTER = ("snow", "plaster")       # the clinic's clean white render (look-and-feel §7.9)           # floodlight lenses: glass, seed 0 (never lit)
 
 
-# --- small parts -----------------------------------------------------------------------------------------------
+def sectional_door(b, side, pos, a, w, h, leaf=DOOR_LEAF, window_row=True):
+    """A sectional door in an opening `storey` cut from the ground: a dark back plane 20 cm in, the leaf as sections
+    (about 0.6 m) 12-18 cm in with 3 cm panel-line grooves between them, a row of glass lights in the second section
+    from the top, a steel frame and a concrete lintel band; LOD1 one leaf plane."""
+    bm, l, r = b.bm, a - w / 2, a + w / 2
+    out = dk.OUT[side]
+    if not b.detail:
+        am._quad(bm, side, pos, [(l, 0.0, -0.15), (r, 0.0, -0.15), (r, h, -0.15), (l, h, -0.15)], leaf, out)
+        b.gap(side, l - 0.3, r + 0.3)
+        return
+    am._quad(bm, side, pos, [(l, 0.0, -0.2), (r, 0.0, -0.2), (r, h, -0.2), (l, h, -0.2)], ("graphite", "plain"), out)
+    n = max(4, round(h / 0.6))
+    sh = h / n
+    for i in range(n):
+        z0, z1 = i * sh + (0.015 if i else 0.0), (i + 1) * sh - 0.015
+        if window_row and i == n - 2:
+            lights = 4
+            lw = w / lights
+            for j in range(lights):
+                l0 = l + j * lw
+                dk.wbox(bm, side, pos, l0, l0 + 0.18, z0, z1, -0.18, -0.12, leaf)
+                dk.wbox(bm, side, pos, l0 + lw - 0.18, l0 + lw, z0, z1, -0.18, -0.12, leaf)
+                am._quad(bm, side, pos, [(l0 + 0.18, z0, -0.16), (l0 + lw - 0.18, z0, -0.16), (l0 + lw - 0.18, z1, -0.16),
+                                         (l0 + 0.18, z1, -0.16)], GLASS, out)
+            continue
+        dk.wbox(bm, side, pos, l, r, z0, z1, -0.18, -0.12, leaf, over={"-z": leaf, "+z": leaf})
+    for a0, a1 in ((l - 0.12, l), (r, r + 0.12)):
+        dk.wbox(bm, side, pos, a0, a1, 0.0, h, -0.2, 0.02, STEEL)
+    dk.wbox(bm, side, pos, l - 0.12, r + 0.12, h, h + 0.12, -0.2, 0.02, STEEL)
+    b.gap(side, l - 0.3, r + 0.3)
 
 
-def wall_bar(bm, tags, side, wall_pos, ca, cz, length, width, angle, d0, d1, swatch):
-    """A flat bar on a wall, rotated by `angle` degrees in the wall plane (for crosses and the edelweiss star)."""
-    c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-    quad = [(-length / 2, -width / 2), (length / 2, -width / 2), (length / 2, width / 2), (-length / 2, width / 2)]
-    pts = [(ca + u * c - w * s, cz + u * s + w * c) for u, w in quad]
-    out = k.OUT[side]
-    corners = []
-    for d in (d0, d1):
-        for a, z in pts:
-            if side in ("front", "back"):
-                corners.append((a, wall_pos + out.y * d, z))
-            else:
-                corners.append((wall_pos + out.x * d, a, z))
-    return k.hexa(bm, tags, corners, swatch)
+def floodlight(b, side, pos, a, z):
+    """A wall floodlight: a bracket, a graphite housing tilted down and a glass lens (never lit; no night tag)."""
+    if not b.detail:
+        return
+    bm = b.bm
+    dk.beam(bm, k.P(side, pos, a, z, 0.0), k.P(side, pos, a, z, 0.3), 0.06, 0.06, ("graphite", "metal"))
+    out = dk.OUT[side]
+    al = dk.along_vec(side)
+    down = (out * 0.5 - k.UP).normalized()
+    c = k.P(side, pos, a, z - 0.08, 0.38)
+    dk._obox(bm, c, (al, down.cross(al).normalized(), down), (0.22, 0.14, 0.08), ("graphite", "metal"), c=0.01)
+    dk._obox(bm, c + down * 0.081, (al, down.cross(al).normalized(), down), (0.19, 0.11, 0.002), FLOOD_GLASS)
 
 
-def red_cross(bm, tags, side, wall_pos, ca, cz, size, detail):
-    """Red cross on a white field: field `size` square, arms 0.27 x size wide and 0.78 x size long."""
-    k.wall_slab(bm, tags, side, wall_pos, ca, size / 2 + 0.08, cz - size / 2 - 0.08, cz + size / 2 + 0.08, 0.0, 0.04,
-                "timber-dark" if detail else "snow")
-    k.wall_slab(bm, tags, side, wall_pos, ca, size / 2, cz - size / 2, cz + size / 2, 0.04, 0.07, "snow")
-    arm, length = 0.27 * size, 0.78 * size
-    k.wall_slab(bm, tags, side, wall_pos, ca, length / 2, cz - arm / 2, cz + arm / 2, 0.07, 0.09, "signal-red")
-    k.wall_slab(bm, tags, side, wall_pos, ca, arm / 2, cz - length / 2, cz + length / 2, 0.07, 0.09, "signal-red")
+def fuel_pump(b, name, x, y):
+    """A fuel pump on a concrete island: a red cabinet with a dark display, a hose on a holster and a roof cap."""
+    if not b.detail:
+        return
+    bm = b.bm
+    dk.cbox(bm, (x - 0.3, y - 0.7, 0.0), (x + 0.22, y + 0.7, 0.15), CONCRETE, c=0.02,
+            over={"+z": ("concrete", "plain", True)})
+    dk.cbox(bm, (x - 0.25, y - 0.4, 0.15), (x + 0.15, y + 0.4, 1.85), ("signal-red", "metal"), c=0.03)
+    dk.cbox(bm, (x - 0.26, y - 0.25, 1.3), (x - 0.24, y + 0.25, 1.6), ("cab-glass", "plain"), c=0)
+    dk.cbox(bm, (x - 0.3, y - 0.45, 1.85), (x + 0.2, y + 0.45, 1.92), WHITE, c=0.01, over={"+z": ("snow", "plain", True)})
+    dk.tube(bm, [(x - 0.26, y + 0.3, 1.2), (x - 0.45, y + 0.35, 0.6), (x - 0.3, y + 0.45, 0.3),
+                 (x - 0.26, y + 0.42, 1.0)], 0.025, ("graphite", "plain"), sides=5)
+    b.roll((x - 0.05, y - 0.4, 1.92), (x - 0.05, y + 0.4, 1.92), 0.4, 0.1)
+    am.record(b, name, "fuel pump", x, y)
 
 
-def rescue_emblem(bm, tags, side, wall_pos, ca, cz, size, detail):
-    """Mountain-rescue emblem: orange field, white cross, a small edelweiss star at the centre (never red)."""
-    k.wall_slab(bm, tags, side, wall_pos, ca, size / 2, cz - size / 2, cz + size / 2, 0.0, 0.05, "rescue-orange")
-    arm, length = 0.22 * size, 0.8 * size
-    k.wall_slab(bm, tags, side, wall_pos, ca, length / 2, cz - arm / 2, cz + arm / 2, 0.05, 0.07, "snow")
-    k.wall_slab(bm, tags, side, wall_pos, ca, arm / 2, cz - length / 2, cz + length / 2, 0.05, 0.07, "snow")
-    if detail:
-        for ang in (0, 60, 120):  # six petals
-            wall_bar(bm, tags, side, wall_pos, ca, cz, 0.42 * size, 0.07 * size, ang, 0.07, 0.085, "plaster")
-        k.wall_slab(bm, tags, side, wall_pos, ca, 0.05 * size, cz - 0.05 * size, cz + 0.05 * size, 0.085, 0.1, "hay")
-
-
-def sectional_door(bm, tags, x, wall_y, w, h, panel, detail, frame="concrete", windows=True):
-    """Garage door on the front wall: frame, panel, horizontal section lines and a window strip."""
-    k.wall_slab(bm, tags, "front", wall_y, x, w / 2 + 0.2, 0.0, h + 0.2, 0.0, 0.06, frame)
-    k.wall_slab(bm, tags, "front", wall_y, x, w / 2, 0.0, h, 0.06, 0.1, panel)
-    if detail:
-        n = max(4, int(round(h / 0.6)))
-        for i in range(1, n):
-            z = i * h / n
-            if windows and i == n - 2:
-                for j in range(4):
-                    a = x - w / 2 + (j + 0.5) * w / 4
-                    k.wall_slab(bm, tags, "front", wall_y, a, w / 8 - 0.12, z + 0.08, z + h / n - 0.08, 0.1, 0.11, "glass")
-            k.wall_slab(bm, tags, "front", wall_y, x, w / 2 - 0.02, z - 0.02, z + 0.02, 0.1, 0.12, "steel")
-    elif windows:
-        k.wall_slab(bm, tags, "front", wall_y, x, w / 2 - 0.2, h * 0.62, h * 0.74, 0.1, 0.11, "glass")
-
-
-def forecourt(bm, tags, x0, x1, y0, y1):
-    k.box(bm, tags, (x0, y0, -0.25), (x1, y1, 0.0), "concrete")
-
-
-def battens(bm, tags, side, wall_pos, a0, a1, z0, z1, step):
-    n = int((a1 - a0) / step)
-    for i in range(1, n):
-        k.wall_slab(bm, tags, side, wall_pos, a0 + i * (a1 - a0) / n, 0.05, z0, z1, 0.0, 0.04, "timber-dark")
-
-
-# --- buildings -------------------------------------------------------------------------------------------------
+def drums_and_parts(b, name, x, y0, y1):
+    """Along a side wall: a pallet stack of spare parts (crates, a spare blade edge, a track plate) and a row of
+    blue and red drums."""
+    if not b.detail:
+        return
+    bm = b.bm
+    yc = y0 + 1.0
+    dk.cbox(bm, (x - 0.3, yc - 0.6, 0.0), (x + 0.3, yc + 0.6, 0.14), ("timber", "planks_h"), c=0.01)
+    dk.cbox(bm, (x - 0.28, yc - 0.55, 0.14), (x + 0.28, yc + 0.05, 0.7), ("timber-light", "planks_h"), c=0.015)
+    dk.cbox(bm, (x - 0.26, yc + 0.1, 0.14), (x + 0.26, yc + 0.55, 0.5), ("lift-orange", "metal"), c=0.015)
+    dk.cbox(bm, (x - 0.24, yc - 0.5, 0.7), (x + 0.24, yc + 0.5, 0.78), ("graphite", "metal"), c=0.01,
+            over={"+z": ("graphite", "metal", True)})
+    b.roll((x, yc - 0.45, 0.78), (x, yc + 0.45, 0.78), 0.6, 0.1)
+    am.record(b, name, "parts stack", x, yc)
+    yy = yc + 1.1
+    cols = (("chair-steel", "metal"), ("signal-red", "metal"), ("chair-steel", "metal"))
+    while yy < y1 - 0.3:
+        col = cols[int(yy * 7) % 3]
+        dk.tube(bm, [(x, yy, 0.0), (x, yy, 0.88)], 0.29, col, sides=8)
+        dk.tube(bm, [(x, yy, 0.3), (x, yy, 0.33)], 0.3, col, sides=8, caps=False)
+        b.roll((x, yy - 0.15, 0.88), (x, yy + 0.15, 0.88), 0.4, 0.08)
+        yy += 0.64
+    am.record(b, name, "drums", x, (yc + 1.1 + y1) / 2)
 
 
 def maintenance_garage(lod):
-    detail = lod == 0
-    bm, tags = bmesh.new(), {}
-    x0, x1, y0, y1 = -7.3, 7.3, -0.8, 12.4
-    W, D, eave, base = x1 - x0, y1 - y0, 5.4, 1.2
+    name = GARAGE
+    b = k.Build(lod)
+    b.grid_step = 1.5
+    b.icicle_share = 0.35
+    x0, y0, x1, y1 = WALLS[name][0]
+    eave, base = 5.4, 1.2
+    W, D = x1 - x0, y1 - y0
     cy = (y0 + y1) / 2
-    forecourt(bm, tags, -8.0, 8.0, -13.0, y0)
-    if detail:  # bay markings and a bollard at the centre pier
-        for x in (-6.9, -1.1, 1.1, 6.9):
-            k.box(bm, tags, (x - 0.06, -12.2, 0.0), (x + 0.06, y0 - 0.4, 0.01), "lift-yellow")
-        k.box(bm, tags, (-0.15, y0 - 0.45, 0.0), (0.15, y0 - 0.15, 1.0), "lift-yellow")
-    k.box(bm, tags, (x0 - 0.05, y0 - 0.05, 0.0), (x1 + 0.05, y1 + 0.05, base), "concrete", top="rock-dark")
-    k.box(bm, tags, (x0, y0, base), (x1, y1, eave), "timber")
-    roof = dict(cx=0.0, cy=cy, length=D, span=W, eave_z=eave, along="y", pitch=17.0, over_side=0.45, over_gable=0.5)
-    ridge = k.gable_roof(bm, tags, **roof, ridge_cap=detail)
-    for a in (y0 - cy, y1 - cy):
-        k.gable_wall(bm, tags, 0.0, cy, a, W, eave, ridge, "y", swatch="timber")
-    for x, w, h in DOORS[GARAGE]:
-        sectional_door(bm, tags, x, y0, w, h, "galvanised", detail)
-    # Name board on the front gable and a louvre above it.
-    k.wall_slab(bm, tags, "front", y0 - 0.1, 0.0, 2.4, 5.55, 6.15, 0.0, 0.08, "slate")
-    if detail:
-        k.wall_slab(bm, tags, "front", y0 - 0.1, 0.0, 2.2, 5.7, 6.0, 0.08, 0.1, "lift-yellow")
-        k.wall_slab(bm, tags, "front", y0 - 0.1, 0.0, 0.5, 6.4, 7.0, 0.0, 0.06, "timber-dark")
-        battens(bm, tags, "left", x0, y0, y1, base, eave, 1.6)
-        battens(bm, tags, "right", x1, y0, y1, base, eave, 1.6)
-        battens(bm, tags, "back", y1, x0, x1, base, eave, 1.6)
-    # High windows along both sides, a side door, two windows at the back.
+    bm = b.bm
+    fw, fd = FOOTPRINT[name]
+    # concrete forecourt with the groomer bays (its top in the roof slot: snow levels)
+    dk.gbox(bm, (-fw / 2, -fd / 2, -0.25), (fw / 2, y0, 0.0), CONCRETE, step=None,
+            over={"+z": ("concrete", "plain", True)}, skip=("-z", "+y"))
+    for x in (-6.9, -1.1, 1.1, 6.9):
+        dk.cbox(bm, (x - 0.06, -12.2, 0.0), (x + 0.06, y0 - 0.4, 0.008), YELLOW, c=0, skip=("-z",))
+    for x in (-4.0, 4.0):
+        dk.cbox(bm, (x - 2.9, -12.32, 0.0), (x + 2.9, -12.2, 0.008), YELLOW, c=0, skip=("-z",))
+    dk.cbox(bm, (-0.15, y0 - 0.45, 0.0), (0.15, y0 - 0.15, 1.0), YELLOW, c=0.02, lod=lod)          # bollard
+    b.roll((-0.1, y0 - 0.3, 1.0), (0.1, y0 - 0.3, 1.0), 0.3, 0.08)
+    doors = DOORS[name]
+    gaps = {"front": [(x - w / 2 - 0.15, x + w / 2 + 0.15) for x, w, _ in doors], "right": [(9.8, 11.2)]}
+    k.plinth_ring(b, x0, x1, y0, y1, 0.0, base, tag=CONCRETE, gaps=gaps)
+    openings = {"front": [(x, w, 0.0, h) for x, w, h in doors], "back": [], "left": [], "right": []}
+    wins = []
     for side, pos in (("left", x0), ("right", x1)):
         for y in (1.8, 5.0, 8.2, 11.0):
-            if side == "right" and y == 1.8:
+            if side == "right" and y == 11.0:
                 continue
-            k.window(bm, tags, side, pos, y, 3.9, 1.4, 0.9, shutters=False, detail=detail)
-    k.door(bm, tags, "right", x1, 1.8, 0.0, w=1.0, canopy=False, detail=detail)  # a canopy would leave the footprint
+            wins.append((side, pos, y))
+    for side, pos, y in wins:
+        openings[side].append((y, 1.4, 3.9, 4.8))
     for x in (-3.5, 3.5):
-        k.window(bm, tags, "back", y1, x, 3.9, 1.4, 0.9, shutters=False, detail=detail)
-    cap, cap_tags = bmesh.new(), {}
-    k.roof_snow_cap(cap, cap_tags, lod=lod, **roof)
-    return bm, tags, cap, cap_tags
+        openings["back"].append((x, 1.4, 3.9, 4.8))
+    openings["right"].append((10.5, 1.0, base, base + 2.1))
+    k.storey(b, x0, x1, y0, y1, base, eave, openings, CLAD)
+    k.corners(b, x0, x1, y0, y1, base + 0.07, eave)
+    for side, pos, y in wins:
+        k.window(b, side, pos, y, 3.9, w=1.4, h=0.9, shutters=False)
+    for x in (-3.5, 3.5):
+        k.window(b, "back", y1, x, 3.9, w=1.4, h=0.9, shutters=False)
+    k.door(b, "right", x1, 10.5, base, w=1.0, h=2.1, ground=0.0, canopy=False, lamp=0, number=False, step=False,
+           pool=False)
+    if b.detail:   # steel landing and stair to the side door, running along the wall (the side strip is 0.7 m)
+        dk.cbox(bm, (x1 + 0.1, 9.9, base - 0.06), (x1 + 0.65, 11.1, base - 0.02), STEEL, c=0,
+                over={"+z": ("steel", "metal", True)})
+        for i in range(4):
+            z = base - (i + 1) * base / 5
+            dk.cbox(bm, (x1 + 0.1, 9.9 - (i + 1) * 0.28, z - 0.04), (x1 + 0.65, 9.9 - i * 0.28, z), STEEL, c=0,
+                    over={"+z": ("steel", "metal", True)})
+    for x, w, h in doors:
+        sectional_door(b, "front", y0, x, w, h)
+    ridge = k.roof(b, 0.0, cy, D, W, eave, along="y", pitch=17.0, over_side=0.35, over_gable=0.5,
+                   seed=7, banks=False, rafter_step=2.0)
+    for side, pos in (("front", y0), ("back", y1)):
+        k.gable(b, side, pos, x0, x1, eave, pitch=17.0, window=None, tag=CLAD)
+    # name board on the front gable: GARAGE in yellow on graphite, a louvre above it
+    am.board(b, "front", y0, 0.0, 5.65, 6.35, 2.3, ("graphite", "plain"), frame=YELLOW)
+    if b.detail:
+        am.lettering(bm, "front", y0, "GARAGE", 0.0, 5.75, 0.1, 0.085, 0.1, YELLOW)
+        dk.wbox(bm, "front", y0, -0.5, 0.5, 6.55, 7.05, 0.0, 0.06, ("graphite", "louvre"), c=0.01)
+    else:
+        dk.wbox(bm, "front", y0, -1.6, 1.6, 5.85, 6.15, 0.07, 0.09, YELLOW)
+    for x in (-7.0, 0.0, 7.0):
+        floodlight(b, "front", y0, x, 5.2)
+    floodlight(b, "left", x0, 6.5, 4.95)
+    floodlight(b, "right", x1, 3.0, 4.95)
+    fuel_pump(b, name, x1 + 0.45, 2.5)
+    drums_and_parts(b, name, x0 - 0.4, 0.5, 6.0)
+    am.rubbish_bin(b, name, x0 - 0.4, 9.0)
+    b.gap("front", -7.5, 7.5)       # the whole hall front: groomers drive in and out of both doors
+    b.gap("right", 1.6, 3.4)
+    b.gap("right", 8.6, 11.3)
+    am.finish_snow_lines(b, FOOTPRINT[name], x0, x1, y0, y1)
+    return b
+
+
+# --- rescue station -------------------------------------------------------------------------------------------------
+
+
+def rescue_emblem(b, side, pos, a, zc, size, d=0.0):
+    """The mountain-rescue emblem: a white disc-like square field, an orange cross and a white edelweiss star at its
+    centre (orange, never the medical red)."""
+    bm = b.bm
+    dk.wbox(bm, side, pos, a - size / 2, a + size / 2, zc - size / 2, zc + size / 2, d, d + 0.05, WHITE, c=0.01,
+            lod=b.lod)
+    dk.wbox(bm, side, pos, a - size / 2 + 0.05, a + size / 2 - 0.05, zc - size / 2 + 0.05, zc + size / 2 - 0.05,
+            d + 0.05, d + 0.06, RED)
+    arm, length = 0.26 * size, 0.78 * size
+    am.mark(b, side, pos, a - length / 2, a + length / 2, zc - arm / 2, zc + arm / 2, d + 0.06, WHITE)
+    am.mark(b, side, pos, a - arm / 2, a + arm / 2, zc - length / 2, zc + length / 2, d + 0.06, WHITE)
+    if b.detail:
+        for ang in (0.0, 60.0, 120.0):
+            am.wall_bar(bm, side, pos, a, zc, 0.22 * size, 0.06 * size, ang, d + 0.075, d + 0.085, ("snow-shade", "plain"))
+        am.mark(b, side, pos, a - 0.035 * size, a + 0.035 * size, zc - 0.035 * size, zc + 0.035 * size, d + 0.085,
+                ("hay", "plain"))
+
+
+def sign_band(b, y0, l, r, z0, z1):
+    """The red-and-white sign band across the garage wing: a red board with white top and bottom stripes, the emblem
+    at the left end and RESCUE in white block letters."""
+    am.board(b, "front", y0, (l + r) / 2, z0, z1, (r - l) / 2, RED, frame=WHITE)
+    h = z1 - z0
+    if b.detail:
+        for zz in (z0 + 0.06, z1 - 0.1):
+            am.mark(b, "front", y0, l + 0.05, r - 0.05, zz, zz + 0.04, 0.085)
+    rescue_emblem(b, "front", y0, l + h * 0.6, (z0 + z1) / 2, h * 0.9, d=0.07)
+    unit = h * 0.5 / 5
+    a = (l + r) / 2 + h * 0.4
+    if b.detail:
+        am.lettering(b.bm, "front", y0, "RESCUE", a, (z0 + z1) / 2 - 2.5 * unit, unit, 0.085, 0.1)
+    else:
+        am.mark(b, "front", y0, a - 11.5 * unit, a + 11.5 * unit, (z0 + z1) / 2 - 1.5 * unit, (z0 + z1) / 2 + 1.5 * unit)
+
+
+def akja(bm, x, y, z0, length=2.4, width=0.7, tag=ORANGE):
+    """A rescue akja standing upright against a wall on its tail (a shallow boat-shaped tub, open face to the wall)."""
+    def ring(z, w, d):
+        return [(x - w / 2, y, z), (x - w * 0.4, y - d * 0.7, z), (x, y - d, z), (x + w * 0.4, y - d * 0.7, z),
+                (x + w / 2, y, z)]
+    rings = [ring(z0, width * 0.55, 0.12), ring(z0 + 0.3, width * 0.95, 0.2), ring(z0 + length - 0.4, width, 0.22),
+             ring(z0 + length, width * 0.5, 0.12)]
+    dk.loft(bm, rings, tag, caps=True)
+
+
+def sled_rack(b, name, side, pos, a):
+    """A wall rack with two rescue akjas standing upright on a timber shelf, held by a steel rail."""
+    if not b.detail:
+        return
+    bm = b.bm
+    for i, da in enumerate((-0.45, 0.45)):
+        p = k.P(side, pos, a + da, 0.0, 0.25)
+        if side in ("left", "right"):
+            # build in front-wall terms then map: akja faces out of the wall
+            sgn = 1 if side == "right" else -1
+            rings = []
+            for z, w, dd in ((0.12, 0.38, 0.12), (0.42, 0.66, 0.2), (2.12, 0.7, 0.22), (2.52, 0.35, 0.12)):
+                rings.append([(pos + sgn * 0.08, p.y - w / 2, z), (pos + sgn * (0.08 + dd * 0.7), p.y - w * 0.4, z),
+                              (pos + sgn * (0.08 + dd), p.y, z), (pos + sgn * (0.08 + dd * 0.7), p.y + w * 0.4, z),
+                              (pos + sgn * 0.08, p.y + w / 2, z)])
+            dk.loft(bm, rings, ORANGE, caps=True)
+        else:
+            akja(bm, p.x, pos - 0.08, 0.12)
+    dk.cbox(bm, k.P(side, pos, a - 0.95, 0.0, 0.0), k.P(side, pos, a + 0.95, 0.12, 0.4), ("timber", "planks_h"), c=0.01)
+    dk.cbox(bm, k.P(side, pos, a - 0.95, 1.6, 0.0), k.P(side, pos, a + 0.95, 1.65, 0.35), STEEL, c=0)
+    b.roll(k.P(side, pos, a - 0.8, 2.52, 0.18), k.P(side, pos, a + 0.8, 2.52, 0.18), 0.25, 0.06)
+    am.record(b, name, "rescue sled rack", *k.P(side, pos, a, 0.0, 0.3).xy)
+
+
+def parked_snowmobile(b, y_nose):
+    """The static rescue snowmobile with its akja inside the open bay, from vehicles.py (LOD0 parts at LOD0, the LOD1
+    parts on LOD1), its nose at `y_nose`."""
+    bm = b.bm
+    n0 = len(bm.verts)
+    veh.snowmobile(bm, b.lod, dy=veh.SLED_SHIFT)
+    veh.rescue_sled(bm, b.lod, dy=veh.SLED_SHIFT)
+    bm.verts.ensure_lookup_table()
+    shift = y_nose - (-1.55 + veh.SLED_SHIFT)
+    for i in range(n0, len(bm.verts)):
+        v = bm.verts[i]
+        v.co.y += shift
+        v.co.z = max(v.co.z, 0.0)
+
+
+def antenna_mast(b, x, y, z0, top):
+    """A steel antenna mast: a tube, two dipole cross bars, a whip and a small dish on a bracket."""
+    bm = b.bm
+    dk.tube(bm, [(x, y, z0), (x, y, top)], 0.05, STEEL, sides=6 if b.detail else 4)
+    if not b.detail:
+        return
+    for z in (top - 1.4, top - 0.6):
+        dk.beam(bm, (x - 0.5, y, z), (x + 0.5, y, z), 0.03, 0.03, STEEL)
+        for sx in (-0.45, 0.45):
+            dk.tube(bm, [(x + sx, y, z - 0.35), (x + sx, y, z + 0.35)], 0.012, STEEL, sides=4)
+    dk.tube(bm, [(x, y, top), (x, y, top + 1.2)], 0.012, STEEL, sides=4)
+    dk.beam(bm, (x, y, top - 2.2), (x, y - 0.3, top - 2.2), 0.04, 0.04, STEEL)
+    dk.tube(bm, [(x, y - 0.3, top - 2.2), (x, y - 0.38, top - 2.2)], 0.22, WHITE, sides=8)
 
 
 def rescue_station(lod):
-    detail = lod == 0
-    bm, tags = bmesh.new(), {}
+    name = RESCUE
+    b = k.Build(lod)
+    b.grid_step = 2.0
+    b.icicle_share = 0.25
     x0, x1 = -5.4, 5.4
     W = x1 - x0
-    fy0, fy1, beave = -1.6, 2.6, 3.9        # garage wing
-    by0, by1, eave = 2.6, 7.4, 6.0          # two-storey block
-    forecourt(bm, tags, -6.0, 6.0, -8.0, fy0)
-    # Block: concrete base, plaster ground floor, timber upper floor.
-    k.box(bm, tags, (x0 - 0.05, by0, 0.0), (x1 + 0.05, by1 + 0.05, 0.9), "concrete", top="rock-dark")
-    k.box(bm, tags, (x0, by0, 0.9), (x1, by1, 3.0), "plaster")
-    k.box(bm, tags, (x0, by0, 3.0), (x1, by1, eave), "timber")
-    if detail:
-        k.box(bm, tags, (x0 - 0.06, by0 - 0.06, 2.85), (x1 + 0.06, by1 + 0.06, 3.0), "timber-dark")
+    fy0, fy1, beave = -1.6, 2.6, 4.6        # garage wing
+    by0, by1, eave = 2.6, 7.2, 6.0          # two-storey block
+    bm = b.bm
+    fw, fd = FOOTPRINT[name]
+    dk.gbox(bm, (-fw / 2, -fd / 2, -0.25), (fw / 2, fy0, 0.0), CONCRETE, step=None,
+            over={"+z": ("concrete", "plain", True)}, skip=("-z", "+y"))
+    bx, bw, bh = DOORS[name][0]
+    base = 0.3
+    # block: roughcast plinth, timber walls, windows; its front wall rises above the wing roof
+    k.plinth_ring(b, x0, x1, by0, by1, 0.0, 0.6, tag=k.ROUGHCAST, sides=("back", "left", "right"))
     bcy = (by0 + by1) / 2
-    broof = dict(cx=0.0, cy=bcy, length=W, span=by1 - by0, eave_z=eave, along="x", over_side=0.5, over_gable=0.5)
-    bridge = k.gable_roof(bm, tags, **broof, ridge_cap=detail)
-    for a in (x0, x1):
-        k.gable_wall(bm, tags, 0.0, bcy, a, by1 - by0, eave, bridge, "x", swatch="timber")
-    # Garage wing: concrete base, white plaster, orange band under the eave.
-    k.box(bm, tags, (x0 - 0.05, fy0 - 0.05, 0.0), (x1 + 0.05, fy1, 0.6), "concrete", top="rock-dark")
-    k.box(bm, tags, (x0, fy0, 0.6), (x1, fy1, beave), "plaster")
-    k.box(bm, tags, (x0 - 0.04, fy0 - 0.04, 3.3), (x1 + 0.04, fy1, 3.7), "rescue-orange")
-    fcy = (fy0 + fy1) / 2
-    froof = dict(cx=0.0, cy=fcy, length=W, span=fy1 - fy0, eave_z=beave, along="x", over_side=0.5, over_gable=0.5)
-    fridge = k.gable_roof(bm, tags, **froof, ridge_cap=detail)
-    for a in (x0, x1):
-        k.gable_wall(bm, tags, 0.0, fcy, a, fy1 - fy0, beave, fridge, "x", swatch="plaster")
-    x, w, h = DOORS[RESCUE][0]
-    sectional_door(bm, tags, x, fy0, w, h, "rescue-orange", detail, windows=False)
-    if detail:  # white stripes across the orange door
-        for z in (0.9, 2.1):
-            k.wall_slab(bm, tags, "front", fy0, x, w / 2 - 0.02, z, z + 0.18, 0.12, 0.13, "snow")
-    # Emblems: front of the wing beside the door, and both gables of the block.
-    rescue_emblem(bm, tags, "front", fy0, -3.8, 1.9, 1.5, detail)
+    bopen = {"back": [(xx, 1.0, 1.4, 2.5) for xx in (-3.2, 3.2)] + [(xx, 1.0, 4.0, 5.1) for xx in (-3.2, 0.0, 3.2)],
+             "left": [(bcy - 1.4, 1.0, 1.4, 2.5)], "right": [(bcy - 1.4, 1.0, 1.4, 2.5)],
+             "front": [(xx, 1.0, 4.0 + 0.95, 4.0 + 1.65) for xx in (-3.2, 3.2)]}
+    k.storey(b, x0, x1, by0, by1, 0.6, eave, bopen, k.PLANKS, sides=("back", "left", "right"))
+    k.storey(b, x0, x1, by0, by1, 5.0, eave, {"front": bopen["front"]}, k.PLANKS, sides=("front",))
+    k.band(b, x0, x1, by0, by1, 3.2)
+    k.corners(b, x0, x1, by0, by1, 0.67, eave)
+    for side, pos in (("back", by1), ("left", x0), ("right", x1), ("front", by0)):
+        for a, w, z0, z1 in bopen[side]:
+            k.window(b, side, pos, a, z0, w=w, h=z1 - z0, shutters=side == "back" and z0 > 3)
+    k.roof(b, 0.0, bcy, W, by1 - by0, eave, along="x", pitch=25.0, over_side=0.4, over_gable=0.4, seed=11, banks=False,
+           rafter_step=2.0)
     for side, pos in (("left", x0), ("right", x1)):
-        rescue_emblem(bm, tags, side, pos, bcy, 4.5, 1.6, detail)
-        k.window(bm, tags, side, pos, 0.5, 1.9, 1.0, 1.1, shutters=False, detail=detail)
-        k.window(bm, tags, side, pos, bcy, 1.9, 1.0, 1.1, shutters=False, detail=detail)
-    k.window(bm, tags, "front", fy0, 3.8, 1.9, 1.1, 1.1, shutters=False, detail=detail)
-    for xx in (-3.2, 0.0, 3.2):
-        k.window(bm, tags, "front", by0, xx, 4.6, 1.0, 1.0, shutters=False, detail=detail)
-        k.window(bm, tags, "back", by1, xx, 4.5, 1.0, 1.1, shutters=True, detail=detail)
-        k.window(bm, tags, "back", by1, xx, 1.9, 1.0, 1.1, shutters=False, detail=detail)
-    # Radio mast on the block roof.
-    k.box(bm, tags, (3.9, bcy + 0.6, bridge - 0.6), (4.0, bcy + 0.7, 9.4), "steel")
-    if detail:
-        k.box(bm, tags, (3.7, bcy + 0.55, 8.6), (4.2, bcy + 0.75, 8.65), "steel")
-    cap, cap_tags = bmesh.new(), {}
-    k.roof_snow_cap(cap, cap_tags, lod=lod, **broof)
-    k.roof_snow_cap(cap, cap_tags, lod=lod, **froof)
-    return bm, tags, cap, cap_tags
+        k.gable(b, side, pos, by0, by1, eave, window=None, centre=bcy)
+        rescue_emblem(b, side, pos, bcy, eave + 0.55, 0.9)
+    # garage wing: roughcast plinth, timber walls, the open bay and a side door
+    gaps = {"front": [(bx - bw / 2 - 0.1, bx + bw / 2 + 0.1), (3.4 - 0.6, 3.4 + 0.6)]}
+    k.plinth_ring(b, x0, x1, fy0, fy1, 0.0, base, tag=k.ROUGHCAST, gaps=gaps, sides=("front", "left", "right"))
+    wopen = {"front": [(bx, bw, 0.0, bh), (3.6, 0.9, base, base + 2.1), (-3.9, 1.0, 1.3, 2.4)],
+}
+
+    k.storey(b, x0, x1, fy0, fy1, base, beave, wopen, k.PLANKS, sides=("front", "left", "right"))
+    k.corners(b, x0, x1, fy0, fy1, base + 0.07, beave)
+    k.window(b, "front", fy0, -3.9, 1.3, w=1.0, h=1.1, shutters=False)
+    k.door(b, "front", fy0, 3.6, base, w=0.9, h=2.1, ground=0.0, canopy=False, lamp=0, number=False, step=True,
+           step_tag=("stone", "plain"), pool=False)
+    k.roof(b, 0.0, (fy0 + fy1) / 2, W, fy1 - fy0, beave, along="x", pitch=25.0, over_side=0.4, over_gable=0.4,
+           seed=12, banks=False, rafter_step=2.0, gutters=True, downpipes=True)
+    for side, pos in (("left", x0), ("right", x1)):
+        k.gable(b, side, pos, fy0, fy1, beave, window=None, centre=(fy0 + fy1) / 2)
+    # the open bay: room 7.6 m deep (under the block), door leaf raised under the lintel, floor, back wall
+    depth = 7.6
+    am.opening_box(b, "front", fy0, bx - bw / 2, bx + bw / 2, 0.0, bh, depth, ("plaster", "plain"), ("plaster", "plain"))
+    l, r = bx - bw / 2, bx + bw / 2
+    if b.detail:
+        am._quad(bm, "front", fy0, [(l, 0.005, -0.2), (r, 0.005, -0.2), (r, 0.005, -depth), (l, 0.005, -depth)],
+                 CONCRETE, k.UP)
+        dk.wbox(bm, "front", fy0, l + 0.05, r - 0.05, bh - 0.12, bh - 0.04, -0.3, -3.3, ORANGE)    # raised leaf
+        for a0 in (l + 0.02, r - 0.08):
+            dk.wbox(bm, "front", fy0, a0, a0 + 0.06, 0.0, bh, -0.2, -0.26, STEEL)                 # guide rails
+        # a tool wall and a stretcher on the back wall
+        dk.wbox(bm, "front", fy0, l + 0.3, r - 0.3, 1.0, 2.2, -depth, -depth + 0.03, ("timber-light", "planks_h"))
+        dk.wbox(bm, "front", fy0, l + 0.5, l + 1.1, 1.2, 1.9, -depth + 0.03, -depth + 0.2, ORANGE)
+    for a0, a1 in ((l - 0.12, l), (r, r + 0.12)):
+        dk.wbox(bm, "front", fy0, a0, a1, 0.0, bh, -0.18, 0.03, ORANGE, lod=lod)
+    dk.wbox(bm, "front", fy0, l - 0.12, r + 0.12, bh, bh + 0.15, -0.18, 0.03, ORANGE, lod=lod)
+    parked_snowmobile(b, fy0 + 1.0)
+    b.gap("front", l - 0.4, r + 0.4)
+    # the red-and-white sign band above the bay, under the Heavy lip's shadow line
+    sign_band(b, fy0, -4.6, 2.6, bh + 0.25, bh + 0.95)
+    antenna_mast(b, 4.0, bcy + 0.9, eave + 0.5, 10.0)
+    sled_rack(b, name, "right", x1, -0.4)
+    am._ski_rack_front(b, name, -4.9, -2.9, fy0 - 0.7, seed=3)
+    am.prop(b, name, "bench", "left", x0, 4.4, d=0.12, length=1.5)
+    am.rubbish_bin(b, name, 4.7, fy0 - 0.5)
+    am.finish_snow_lines(b, FOOTPRINT[name], x0, x1, fy0, by1)
+    return b
+
+
+# --- medical centre -------------------------------------------------------------------------------------------------
+
+
+def red_cross(b, side, pos, a, zc, size):
+    """The red cross on a white field (arms 0.27 x and 0.78 x the field) in a dark frame."""
+    dk.wbox(b.bm, side, pos, a - size / 2 - 0.08, a + size / 2 + 0.08, zc - size / 2 - 0.08, zc + size / 2 + 0.08,
+            0.0, 0.04, DARK, c=0.01, lod=b.lod)
+    dk.wbox(b.bm, side, pos, a - size / 2, a + size / 2, zc - size / 2, zc + size / 2, 0.04, 0.07, WHITE)
+    arm, length = 0.27 * size, 0.78 * size
+    am.mark(b, side, pos, a - length / 2, a + length / 2, zc - arm / 2, zc + arm / 2, 0.07, RED)
+    am.mark(b, side, pos, a - arm / 2, a + arm / 2, zc - length / 2, zc + length / 2, 0.07, RED)
+    b.roll(k.P(side, pos, a - size / 2, zc + size / 2 + 0.08, 0.03), k.P(side, pos, a + size / 2, zc + size / 2 + 0.08, 0.03),
+           0.1, 0.07)
 
 
 def medical_centre(lod):
-    detail = lod == 0
-    bm, tags = bmesh.new(), {}
-    x0, x1, y0, y1 = -9.3, 9.3, -3.5, 7.4
-    W, D, eave = x1 - x0, y1 - y0, 6.4
+    name = MEDICAL
+    b = k.Build(lod)
+    b.grid_step = 2.0
+    b.icicle_share = 0.3
+    x0, y0, x1, y1 = WALLS[name][0]
+    eave, base, floor2 = 6.4, 0.8, 3.3
+    W, D = x1 - x0, y1 - y0
     cy = (y0 + y1) / 2
-    forecourt(bm, tags, -10.0, 10.0, -8.0, y0)
-    if detail:  # kerb along the drop-off strip
-        k.box(bm, tags, (-10.0, -7.9, 0.0), (10.0, -7.7, 0.12), "stone")
-    k.box(bm, tags, (x0 - 0.06, y0 - 0.06, 0.0), (x1 + 0.06, y1 + 0.06, 0.8), "stone", top="rock-dark")
-    k.box(bm, tags, (x0, y0, 0.8), (x1, y1, eave), "plaster")
-    if detail:
-        k.box(bm, tags, (x0 - 0.06, y0 - 0.06, 3.3), (x1 + 0.06, y1 + 0.06, 3.45), "timber-dark")
-    roof = dict(cx=0.0, cy=cy, length=W, span=D, eave_z=eave, along="x", over_side=0.45, over_gable=0.45)
-    ridge = k.gable_roof(bm, tags, **roof, ridge_cap=detail)
-    for a in (x0, x1):
-        k.gable_wall(bm, tags, 0.0, cy, a, D, eave, ridge, "x", swatch="timber")
-    if detail:
-        k.rafter_ends(bm, tags, W, D, eave, "x", over_side=0.45, cx=0.0, cy=cy)
-    # Entrance: glass doors under a flat canopy on posts (its top collects snow), no garage door.
-    k.wall_slab(bm, tags, "front", y0, 0.0, 1.4, 0.0, 2.7, 0.0, 0.05, "timber-dark")
-    k.wall_slab(bm, tags, "front", y0, 0.0, 1.25, 0.0, 2.55, 0.05, 0.08, "glass")
-    if detail:
-        k.wall_slab(bm, tags, "front", y0, 0.0, 0.03, 0.0, 2.55, 0.08, 0.1, "timber-dark")
-    k.box(bm, tags, (-2.7, y0 - 2.8, 3.0), (2.7, y0, 3.25), "timber-dark", top=ROOF)
-    for s in (-1, 1):
-        k.box(bm, tags, (s * 2.45 - 0.12, y0 - 2.65, 0.0), (s * 2.45 + 0.12, y0 - 2.41, 3.0), "timber-dark")
-    # Red cross on a white field over the canopy and on both gable ends.
-    red_cross(bm, tags, "front", y0, 0.0, 4.85, 2.4, detail)
-    for side, pos in (("left", x0), ("right", x1)):
-        red_cross(bm, tags, side, pos, 2.0, 4.85, 2.0, detail)
-    # Windows: two floors front and back, sides around the crosses.
-    for xx in (-7.5, -5.0, 5.0, 7.5):
-        k.window(bm, tags, "front", y0, xx, 1.95, 1.2, 1.3, shutters=False, detail=detail)
-    for xx in (-7.5, -5.0, -2.9, 2.9, 5.0, 7.5):
-        k.window(bm, tags, "front", y0, xx, 4.85, 1.1, 1.3, shutters=False, detail=detail)
-    for xx in (-7.5, -5.0, -2.5, 0.0, 2.5, 5.0, 7.5):
-        k.window(bm, tags, "back", y1, xx, 1.95, 1.1, 1.3, shutters=False, detail=detail)
-        k.window(bm, tags, "back", y1, xx, 4.85, 1.1, 1.3, shutters=False, detail=detail)
-    for side, pos in (("left", x0), ("right", x1)):
-        for yy in (-0.5, 4.5):
-            k.window(bm, tags, side, pos, yy, 1.95, 1.1, 1.3, shutters=False, detail=detail)
-        for yy in (-1.5, 5.5):
-            k.window(bm, tags, side, pos, yy, 4.85, 1.0, 1.3, shutters=False, detail=detail)
-    cap, cap_tags = bmesh.new(), {}
-    k.roof_snow_cap(cap, cap_tags, lod=lod, **roof)
-    k.box(cap, cap_tags, (-2.65, y0 - 2.75, 3.25), (2.65, y0 - 0.05, 3.6), SNOW)   # canopy snow
-    return bm, tags, cap, cap_tags
+    bm = b.bm
+    fw, fd = FOOTPRINT[name]
+    dk.gbox(bm, (-fw / 2, -fd / 2, -0.25), (fw / 2, y0, 0.0), CONCRETE, step=None,
+            over={"+z": ("concrete", "plain", True)}, skip=("-z", "+y"))
+    # ambulance bay markings and a kerb along the drop-off strip
+    for x in (-2.9, 2.9):
+        dk.cbox(bm, (x - 0.06, -7.6, 0.0), (x + 0.06, y0 - 0.5, 0.008), YELLOW, c=0, skip=("-z",))
+    if b.detail:
+        dk.cbox(bm, (-10.0, -7.95, 0.0), (10.0, -7.75, 0.12), ("stone", "plain"), c=0.01,
+                over={"+z": ("stone", "plain", True)})
+        for x in (-1.2, 1.2):
+            dk.cbox(bm, (x - 0.9, -7.4, 0.0), (x + 0.9, -7.25, 0.008), YELLOW, c=0, skip=("-z",))
+    door_w = 2.4
+    gaps = {"front": [(-door_w / 2 - 0.1, door_w / 2 + 0.1)]}
+    k.plinth_ring(b, x0, x1, y0, y1, 0.0, base, tag=("rock", "plaster"), gaps=gaps)
+    ground = {sd: [] for sd in k.SIDES}
+    upper = {sd: [] for sd in k.SIDES}
+    pos = {"front": y0, "back": y1, "left": x0, "right": x1}
+    wins = []
+    for xx in (-7.4, -4.8, 4.8, 7.4):
+        wins.append(("front", xx, 1.4, 2.0, 1.5))     # large ground-floor windows beside the ambulance bay
+    for xx in (-7.4, -4.8, 4.8, 7.4):
+        wins.append(("front", xx, 4.3, 1.3, 1.3))
+    for xx in (-6.0, -2.0, 2.0, 6.0):
+        wins.append(("back", xx, 1.5, 1.4, 1.4))
+        wins.append(("back", xx, 4.3, 1.3, 1.3))
+    for side in ("left", "right"):
+        wins.append((side, 4.6, 1.5, 1.3, 1.4))
+        wins.append((side, -1.4, 1.5, 1.3, 1.4))
+    for side, a, sl, w, h in wins:
+        (ground if sl < floor2 else upper)[side].append((a, w, sl, sl + h))
+    ground["front"].append((0.0, door_w, base, base + 2.4))
+    k.storey(b, x0, x1, y0, y1, base, floor2, ground, WHITE_PLASTER)
+    k.band(b, x0, x1, y0, y1, floor2 - 0.08)
+    k.storey(b, x0, x1, y0, y1, floor2, eave, upper, WHITE_PLASTER)
+    k.corners(b, x0, x1, y0, y1, base + 0.07, eave)
+    for side, a, sl, w, h in wins:
+        k.window(b, side, pos[side], a, sl, w=w, h=h, shutters=False)
+    # glass entrance doors (double) and the step
+    for a in (-door_w / 4, door_w / 4):
+        am.glass_door(b, "front", y0, a, base, w=door_w / 2, h=2.4)
+    dk.wbox(bm, "front", y0, -door_w / 2 - 0.4, door_w / 2 + 0.4, 0.0, base - 0.02, 0.0, 0.6, ("stone", "plain"),
+            c=0.01, lod=lod, over={"+z": ("stone", "plain", True)})
+    if b.detail:   # a ramp step down to the bay
+        dk.wbox(bm, "front", y0, -door_w / 2 - 0.4, door_w / 2 + 0.4, 0.0, base * 0.5, 0.6, 1.1, ("stone", "plain"),
+                c=0.01, over={"+z": ("stone", "plain", True)})
+    # the ambulance bay canopy: 6.4 x 3.4 m at 3.4 m on two posts, an unlit lamp under it
+    am.canopy(b, "front", y0, -3.2, 3.2, 3.4, 3.4, posts=(-3.05, 3.05), icicle_seed=9)
+    am.pendant_lamp(b, "front", y0, 0.0, 3.4, 1.9)
+    b.gap("front", -4.0, 4.0)
+    ridge = k.roof(b, 0.0, cy, W, D, eave, along="x", pitch=25.0, over_side=0.4, over_gable=0.45, seed=13,
+                   banks=False, rafter_step=1.6)
+    for side, p in (("left", x0), ("right", x1)):
+        k.gable(b, side, p, y0, y1, eave, window=None, centre=cy, tag=WHITE_PLASTER)
+        red_cross(b, side, p, cy, eave + 0.9, 1.6)
+    red_cross(b, "front", y0, 0.0, 4.85, 1.5)
+    # props: bench, rubbish bin, a wheelchair-ramp rail and a ski rack for the patients' skis
+    am.prop(b, name, "bench", "front", y0, -6.1, d=0.12, length=1.6)
+    am.rubbish_bin(b, name, -3.8, y0 - 0.5)
+    am._ski_rack_front(b, name, 5.2, 7.0, y0 - 0.7, seed=5)
+    am.finish_snow_lines(b, FOOTPRINT[name], x0, x1, y0, y1)
+    return b
 
 
 MAKERS = {GARAGE: maintenance_garage, RESCUE: rescue_station, MEDICAL: medical_centre}
 
 
-# --- scene -----------------------------------------------------------------------------------------------------
+def door_report(name):
+    """The garage door clearances (DOOR_MIN): every modelled opening at least the minimum."""
+    if name not in DOOR_MIN:
+        return True, ""
+    mw, mh = DOOR_MIN[name]
+    good = all(w >= mw and h >= mh for _, w, h in DOORS[name])
+    return good, "  doors " + ", ".join(f"{w:.1f}x{h:.1f}" for _, w, h in DOORS[name]) + f" (min {mw}x{mh})"
 
 
-def collection(name=COLLECTION):
-    col = bpy.data.collections.get(name)
-    if col is None:
-        col = bpy.data.collections.new(name)
-        bpy.context.scene.collection.children.link(col)
-    return col
-
-
-def reset_scene():
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
-    for c in list(bpy.data.collections):
-        bpy.data.collections.remove(c)
-    for m in list(bpy.data.meshes):
-        if m.users == 0:
-            bpy.data.meshes.remove(m)
-
-
-def build_all():
-    col = collection()
-    for name in NAMES:
-        root = k.empty(name, col)
-        for lod in (0, 1):
-            bm, tags, cap, cap_tags = MAKERS[name](lod)
-            k.finish(f"{name}_LOD{lod}", bm, tags, root, col)
-            k.finish(f"{name}_SnowCap_LOD{lod}", cap, cap_tags, root, col)
-        root.location = (REVIEW_X[name], 0.0, 0.0)
-    show(0, heavy=False)
-
-
-def show(lod=0, heavy=False):
-    for o in collection().objects:
-        if o.type == "MESH":
-            visible = o.name.endswith(f"_LOD{lod}") and (heavy or "_SnowCap_" not in o.name)
-            o.hide_set(not visible)
-            o.hide_render = not visible
-
-
-def _bounds(obj, keep=None):
-    me = obj.data
-    pts = [me.vertices[i].co for p in me.polygons if keep is None or keep(p) for i in p.vertices]
-    return [min(v[i] for v in pts) for i in range(3)], [max(v[i] for v in pts) for i in range(3)]
-
-
-def report():
-    lines, ok = [], True
-    for name in NAMES:
-        body0, body1 = bpy.data.objects[f"{name}_LOD0"], bpy.data.objects[f"{name}_LOD1"]
-        cap0, cap1 = bpy.data.objects[f"{name}_SnowCap_LOD0"], bpy.data.objects[f"{name}_SnowCap_LOD1"]
-        t0 = mb.triangles(body0) + mb.triangles(cap0)
-        t1 = mb.triangles(body1) + mb.triangles(cap1)
-        fw, fd = FOOTPRINT[name]
-        budget = BUDGET[name]
-        lo, hi = _bounds(body0)
-        fits = lo[0] >= -fw / 2 - 1e-3 and hi[0] <= fw / 2 + 1e-3 and lo[1] >= -fd / 2 - 1e-3 and hi[1] <= fd / 2 + 1e-3
-        # Pitched roof slabs only (the medical centre's flat entrance canopy is not a roof overhang).
-        rlo, rhi = _bounds(body0, lambda p: p.material_index == 1 and 0.3 < p.normal.z < 0.98 and p.area > 4.0)
-        walls = WALLS[name][0]
-        overhang = max(walls[0] - rlo[0], rhi[0] - walls[2], walls[1] - rlo[1], rhi[1] - walls[3])
-        clo, chi = _bounds(cap0)
-        doors = ""
-        door_ok = True
-        for x, w, h in DOORS[name]:
-            mw, mh = DOOR_MIN[name]
-            door_ok &= w >= mw and h >= mh
-            doors += f" door {w:.1f}x{h:.1f} m at x {x:+.1f}"
-        if name == MEDICAL:
-            doors = " no garage door"
-        good = fits and overhang <= 1.2 + 1e-3 and door_ok and t0 <= budget and t1 <= 0.3 * budget and abs(lo[2] + 0.25) < 1e-3
-        ok &= good
-        lines.append(
-            f"{name:26s} footprint {fw:.0f}x{fd:.0f}  body x {lo[0]:+.2f}..{hi[0]:+.2f} y(front -) {lo[1]:+.2f}..{hi[1]:+.2f}"
-            f"  {'fits' if fits else 'OUTSIDE'}  roof overhang {overhang:.2f} m  top {hi[2]:.2f} m"
-            f"  cap x {clo[0]:+.2f}..{chi[0]:+.2f}{doors}"
-            f"  tris LOD0 {t0} (cap {mb.triangles(cap0)}) / {budget}  LOD1 {t1} / {int(0.3 * budget)} ({t1 / budget:.0%})"
-            f"  {'ok' if good else 'OVER'}")
-    lines.append("ALL OK" if ok else "SOME OVER")
-    return "\n".join(lines)
-
-
-def export_all():
-    turn = Matrix.Rotation(math.pi, 4, "Z")
-    for o in collection().objects:
-        o.hide_set(False)
-        o.hide_render = False
-    paths = []
-    for name in NAMES:
-        root = bpy.data.objects[name]
-        saved = root.location.copy()
-        root.location = (0.0, 0.0, 0.0)
-        meshes = [c.data for c in root.children]
-        for me in meshes:
-            me.transform(turn)
-        bpy.context.view_layer.update()
-        try:
-            paths.append(mb.export_fbx(name, os.path.join("Buildings", "Services")))
-        finally:
-            for me in meshes:
-                me.transform(turn)
-            root.location = saved
-    show(0, heavy=False)
-    return paths
-
-
-# --- review ----------------------------------------------------------------------------------------------------
-
-
-SPOTS = {  # catalogue parking spots (Unity local x, z, yaw) -> Blender (x, -z), nose turned by yaw
-    GARAGE: [(veh.GROOMER, -4.0, 7.0, 0.0), (veh.GROOMER, 4.0, 7.0, 0.0)],
-    RESCUE: [(veh.SNOWMOBILE, 0.0, 3.6, 90.0), (veh.SLED, 0.0, 6.2, 90.0)],
-}
-
-
-def place_vehicles():
-    col = collection("ServiceReviewVehicles")
-    for o in list(col.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
-    for building, spots in SPOTS.items():
-        for i, (kind, x, z, yaw) in enumerate(spots):
-            root = veh.build(kind, col, (REVIEW_X[building] + x, -z, 0.0), suffix=f"_review_{building[8:]}_{i}")
-            root.rotation_euler = (0.0, 0.0, math.radians(yaw))
-    for o in col.objects:
-        if o.type == "MESH":
-            o.hide_render = not o.name.endswith("_LOD0")
-            o.hide_set(o.hide_render)
-    return col
-
-
-def render_reviews():
-    k.review_stage(size=500.0)
-    scene = bpy.context.scene
-    scene.eevee.taa_render_samples = 16
-    place_vehicles()
-    out = []
-    # Front three-quarter, Moderate look (white roofs) with the Heavy caps, vehicles at their spots.
-    show(0, heavy=True)
-    k.set_roof_look(True)
-    out.append(k.render_review(os.path.join(HERE, "services_review.png"), (-30.0, -62.0, 26.0), (0.0, 0.0, 3.0),
-                               lens=30, resolution=(2000, 1000)))
-    # Bare roofs (None), straight on, to check the doors and the groomers in front of them.
-    k.roof_material()  # resets the slate colour
-    show(0, heavy=False)
-    out.append(k.render_review(os.path.join(HERE, "services_front.png"), (0.0, -58.0, 6.0), (0.0, 0.0, 3.5),
-                               lens=32, resolution=(2000, 800)))
-    # Default game camera (pitch 42°, vertical FOV 60°) at 150 m, Moderate look, LOD0.
-    k.set_roof_look(True)
-    pitch = math.radians(42)
-    lens = 18 / math.tan(math.radians(30))
-    c = (0.0, -4.0, 2.0)
-    eye = (c[0], c[1] - 150 * math.cos(pitch), c[2] + 150 * math.sin(pitch))
-    out.append(k.render_review(os.path.join(HERE, "services_game_camera_150m.png"), eye, c, lens=lens,
-                               resolution=(1920, 1080)))
-    k.roof_material()
-    # Remove the review objects so the .blend keeps the sources only (vehicles live in vehicles.blend).
-    col = bpy.data.collections["ServiceReviewVehicles"]
-    for o in list(col.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
-    bpy.data.collections.remove(col)
-    show(0, heavy=False)
-    return out
+NEIGHBOURS = (  # a slope-side rental and the pass office beside the three
+    (os.path.join(ART, "buildings", "retail", "retail.blend"), "Retail_SlopeSideRental", 40.0, math.pi),
+    (os.path.join(ART, "buildings", "amenities", "amenities.blend"), "Amenity_PassOffice", 53.0, math.pi),
+)
 
 
 def main():
-    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    reset_scene()
-    build_all()
-    rep = report()
-    with open(os.path.join(HERE, "report.txt"), "w", newline="\n") as f:
-        f.write(rep + "\n")
-    print("REPORT\n" + rep)
-    if "--no-render" not in args:
-        print("RENDERS", render_reviews())
-    if "--no-export" not in args:
-        print("EXPORTS", export_all())
-    bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
-    print("SAVED", BLEND)
+    am.run(NAMES, MAKERS, REVIEW_X, COLLECTION, FOOTPRINT, BUDGET, WALLS, ELEMENT, os.path.join("buildings", "services"),
+           EXPORT_FOLDER, BLEND, HERE, NEIGHBOURS, (14.0, 0.0, 2.0), extra=door_report)
 
 
-main()
+if __name__ == "__main__":
+    main()

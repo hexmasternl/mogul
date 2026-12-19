@@ -1,0 +1,7 @@
+Triangles of Amenity_Toilets against the amenity budget (look-and-feel §5)
+  LOD0  Amenity_Toilets_LOD0                        3,546
+  LOD0  Amenity_Toilets_SnowCap_LOD0                1,184
+  LOD1  Amenity_Toilets_LOD1                          644
+  LOD1  Amenity_Toilets_SnowCap_LOD1                   36
+LOD0 total 4,730 / 6,000  within budget (79 %)
+LOD1 total 680 / 1,800  within budget (38 %)
