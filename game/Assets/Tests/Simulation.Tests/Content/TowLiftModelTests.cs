@@ -3,7 +3,10 @@ using System.IO;
 using System.Linq;
 using Mogul.Editor.Import;
 using Mogul.Editor.Lifts;
+using Mogul.Editor.Buildings;
+using Mogul.Presentation.Lifts;
 using Mogul.Presentation.Lifts.Tow;
+using Mogul.Simulation.Snow;
 using Mogul.Simulation.Lifts.Tow;
 using NUnit.Framework;
 using UnityEditor;
@@ -11,7 +14,10 @@ using UnityEngine;
 
 namespace Mogul.Tests.Content
 {
-    /// <summary>The exported tow lift kits and their prefabs (tow lifts task 4.5, spec tow-lift-models).</summary>
+    /// <summary>
+    /// The exported tow lift kits and their prefabs (tow lifts task 4.5, spec tow-lift-models; detail level
+    /// game-art-detail-tow-lifts 5.1): budgets with the snow caps, parts, shared materials, Heavy snow, nothing lit.
+    /// </summary>
     public sealed class TowLiftModelTests
     {
         public static IEnumerable<string> Kits => TowLiftPrefabBuilder.Types.Select(t => t.Kit);
@@ -27,7 +33,16 @@ namespace Mogul.Tests.Content
 
         private static int Triangles(Mesh mesh) => Enumerable.Range(0, mesh.subMeshCount).Sum(s => (int)mesh.GetIndexCount(s)) / 3;
 
-        private static int Triangles(string kit, int lod, params string[] parts) => parts.Sum(p => Triangles(Mesh(kit, p, lod)));
+        /// <summary>Every mesh of a part at a LOD: the body plus, on stations, the snow cap and the sign.</summary>
+        private static Mesh[] Meshes(string kit, string part, int lod) =>
+            AssetDatabase.LoadAllAssetsAtPath(TowLiftPrefabBuilder.ModelPath(kit, part)).OfType<Mesh>()
+                .Where(m => m.name.EndsWith($"_LOD{lod}")).ToArray();
+
+        private static int Triangles(string kit, int lod, params string[] parts) => parts.Sum(p => Meshes(kit, p, lod).Sum(Triangles));
+
+        private static Vector2 SwatchUv(int index) => new Vector2((index % 8 + 0.5f) / 8f, (index / 8 + 0.5f) / 8f);
+
+        private const int Rubber = 27; // mogul_blender.SWATCHES "rubber"
 
         [TestCaseSource(nameof(Kits))]
         public void EveryPart_HasLod0AndLod1_AndAPrefab(string kit)
@@ -89,14 +104,14 @@ namespace Mogul.Tests.Content
         {
             foreach (var station in new[] { "BaseStation", "TopStation" })
             {
-                AssertBudget(station, Triangles(kit, 0, station, "Bullwheel"), Triangles(kit, 1, station, "Bullwheel"), 4000);
+                AssertBudget(station, Triangles(kit, 0, station, "Bullwheel"), Triangles(kit, 1, station, "Bullwheel"), 8000);
             }
 
             var pole = new[] { "PoleFoundation", "PoleMast", "PoleHead" };
-            AssertBudget("pole", Triangles(kit, 0, pole), Triangles(kit, 1, pole), 600);
+            AssertBudget("pole", Triangles(kit, 0, pole), Triangles(kit, 1, pole), 900);
             foreach (var carrier in new[] { "CarrierEmpty", "CarrierRidden" })
             {
-                AssertBudget(carrier, Triangles(kit, 0, carrier), Triangles(kit, 1, carrier), 150);
+                AssertBudget(carrier, Triangles(kit, 0, carrier), Triangles(kit, 1, carrier), 200);
             }
 
             static void AssertBudget(string what, int lod0, int lod1, int cap)
@@ -107,7 +122,7 @@ namespace Mogul.Tests.Content
         }
 
         [Test]
-        public void LongestTBar_StaysWithin60000Triangles()
+        public void LongestTBar_StaysWithin95000Triangles()
         {
             const string kit = "TBar";
             var stations = Triangles(kit, 0, "BaseStation", "TopStation", "Bullwheel", "Bullwheel");
@@ -116,7 +131,7 @@ namespace Mogul.Tests.Content
             const int poles = 49 + TowLineSolver.MaxInserts;
             const int carriers = 150;
             const int cable = 2000;
-            Assert.LessOrEqual(stations + poles * pole + carriers * carrier + cable, 60000);
+            Assert.LessOrEqual(stations + poles * pole + carriers * carrier + cable, 95000);
         }
 
         [TestCaseSource(nameof(Kits))]
@@ -140,9 +155,10 @@ namespace Mogul.Tests.Content
         }
 
         [TestCaseSource(nameof(Kits))]
-        public void OnlyThePaletteAndTheSnowRoofMaterials(string kit)
+        public void OnlyTheSharedDetailAndSnowRoofMaterials(string kit)
         {
-            var allowed = new[] { ModelImport.PaletteMaterialPath, ModelImport.RoofMaterialPath("MogulRoofSlate") };
+            var allowed = new[] { ModelImport.DetailMaterialPath }
+                .Concat(((BuildingSnowLevel[])System.Enum.GetValues(typeof(BuildingSnowLevel))).Select(BuildingContent.RoofDetailMaterialPath)).ToArray();
             foreach (var part in TowLiftPrefabBuilder.Parts)
             {
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(TowLiftPrefabBuilder.ModelPath(kit, part));
@@ -155,10 +171,83 @@ namespace Mogul.Tests.Content
                 }
             }
 
-            var roof = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.RoofMaterialPath("MogulRoofSlate"));
-            Assert.AreEqual("Mogul/SnowLit", roof.shader.name, "hut roofs collect snow");
-            var station = AssetDatabase.LoadAssetAtPath<GameObject>(TowLiftPrefabBuilder.ModelPath(kit, "BaseStation"));
-            Assert.IsTrue(station.GetComponentsInChildren<Renderer>().Any(r => r.sharedMaterials.Contains(roof)), "the hut roof uses it");
+            var roof = AssetDatabase.LoadAssetAtPath<Material>(BuildingContent.RoofDetailMaterialPath(BuildingSnowLevel.Moderate));
+            Assert.AreEqual(BuildingContent.RoofDetailShader, roof.shader.name, "hut roofs collect snow");
+            foreach (var station in new[] { "BaseStation", "TopStation" })
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(TowLiftPrefabBuilder.ModelPath(kit, station));
+                Assert.IsTrue(model.GetComponentsInChildren<Renderer>().Any(r => r.sharedMaterials.Contains(roof)), $"{station}: the hut roof uses it");
+            }
+        }
+
+        [TestCaseSource(nameof(Kits))]
+        public void EveryMesh_KeepsBothUvSetsTheAoColour_AndNothingIsLit(string kit)
+        {
+            foreach (var part in TowLiftPrefabBuilder.Parts)
+            {
+                foreach (var mesh in Meshes(kit, part, 0).Concat(Meshes(kit, part, 1)))
+                {
+                    Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), $"{mesh.name}: Detail UV");
+                    Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), $"{mesh.name}: AO colour");
+                    var night = new List<Vector2>();
+                    mesh.GetUVs(2, night);
+                    Assert.IsTrue(night.All(n => n.x == 0f), $"{mesh.name}: no lit window, lamp or light pool (seed 0)");
+                }
+            }
+
+            foreach (var station in new[] { "BaseStation", "TopStation" })
+            {
+                var body = Mesh(kit, station, 0);
+                Assert.IsTrue(body.colors32.Any(c => c.r < 250), $"{station}: the AO is baked");
+            }
+        }
+
+        [TestCaseSource(nameof(Kits))]
+        public void Parts_ConcreteBaseLadderNumbersAndRubberEdge(string kit)
+        {
+            static bool HasKind(Mesh mesh, int kind) => mesh.colors32.Any(c => c.g == kind);
+            const int concrete = 11, ladder = 12;
+            Assert.IsTrue(HasKind(Mesh(kit, "BaseStation", 0), concrete), "station: concrete base");
+            Assert.IsTrue(HasKind(Mesh(kit, "TopStation", 0), concrete), "top station: concrete base");
+            Assert.IsTrue(HasKind(Mesh(kit, "PoleFoundation", 0), concrete), "pole: concrete foundation");
+            Assert.IsTrue(HasKind(Mesh(kit, "PoleMast", 0), ladder), "pole: the ladder strip");
+
+            var sign = Meshes(kit, "BaseStation", 0).Single(m => m.name.Contains(TowLiftPrefabBuilder.SignMarker));
+            var glyphs = sign.uv.Select(LiftSignGlyphs.GlyphAt).Distinct().OrderBy(g => g).ToArray();
+            CollectionAssert.AreEqual(new[] { LiftSignGlyphs.TensSlot, LiftSignGlyphs.OnesSlot, LiftSignGlyphs.Pictogram }, glyphs, "sign: pictogram and two digits");
+            var head = Mesh(kit, "PoleHead", 0);
+            var plate = head.uv.Select(LiftSignGlyphs.GlyphAt).Where(g => g >= 0).Distinct().OrderBy(g => g).ToArray();
+            CollectionAssert.AreEqual(new[] { LiftSignGlyphs.TensSlot, LiftSignGlyphs.OnesSlot }, plate, "pole: number plate digits");
+
+            var rubber = SwatchUv(Rubber);
+            Assert.IsTrue(Mesh(kit, "CarrierEnd", 0).uv.Any(uv => (uv - rubber).sqrMagnitude < 1e-6f), "carrier: rubber edge");
+        }
+
+        [TestCaseSource(nameof(Kits))]
+        public void Stations_ShowTheHeavySnowDecorationOnlyAtHeavy(string kit)
+        {
+            foreach (var station in new[] { "BaseStation", "TopStation" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TowLiftPrefabBuilder.PrefabPath(kit, station));
+                var instance = Object.Instantiate(prefab);
+                try
+                {
+                    var view = instance.GetComponent<LiftStationSnowView>();
+                    Assert.IsNotNull(view, station);
+                    Assert.AreEqual(2, view.HeavyCaps.Length, $"{station}: a cap per LOD");
+                    Assert.IsTrue(view.HeavyCaps.All(c => !c.activeSelf), $"{station}: no cap at Moderate");
+                    view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
+                    Assert.IsTrue(view.HeavyCaps.All(c => c.activeSelf), $"{station}: the cap at Heavy");
+                    var heavyRoof = AssetDatabase.LoadAssetAtPath<Material>(BuildingContent.RoofDetailMaterialPath(BuildingSnowLevel.Heavy));
+                    Assert.IsTrue(view.RoofRenderers.Any(r => r.sharedMaterials.Contains(heavyRoof)), $"{station}: the roof at Heavy");
+                    view.SetSnowLevelOverride(BuildingSnowLevel.Light);
+                    Assert.IsTrue(view.HeavyCaps.All(c => !c.activeSelf), $"{station}: no cap at Light");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(instance);
+                }
+            }
         }
 
         [Test]
