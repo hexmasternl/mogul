@@ -351,10 +351,13 @@ def _set_visible(objects, show_caps, lod=0):
         o.hide_render = mb.lod_of(o.name) != lod or (SNOW_CAP in o.name and not show_caps)
 
 
-def review(root, element, old=None, area="test", model=None, folder=None, night=True, report=True):
+def review(root, element, old=None, area="test", model=None, folder=None, night=True, report=True,
+           glow=True):
     """Renders the review set of the model under `root` (an object or its name) into
     art/blender/<area>/review/<model>/ (or `folder`); `old` is the old model's root for the close views. Returns
-    {name: path} and, with `report`, the triangle report text under "triangles". Restores the scene afterwards."""
+    {name: path} and, with `report`, the triangle report text under "triangles". Restores the scene afterwards.
+    `glow=False` keeps the glazing dark in the night renders too, for buildings that are never lit at night (the ski
+    school, building-night-lights)."""
     root = bpy.data.objects[root] if isinstance(root, str) else root
     old = bpy.data.objects[old] if isinstance(old, str) else old
     model = model or root.name
@@ -438,7 +441,7 @@ def review(root, element, old=None, area="test", model=None, folder=None, night=
             _glow(saved, False)
             _aim(cam, thumb_eye, centre, thumb_fov, (THUMBNAIL, THUMBNAIL))
             out["night_thumbnail"] = _render(os.path.join(folder, "night_thumbnail.png"))
-            _glow(saved, True)
+            _glow(saved, glow)
             _set_visible(new_objs, show_caps=True)
             _aim(cam, _orbit(centre, 150, game_pitch(150, limits), GAME_YAW), centre, GAME_FOV, GAME_FRAME)
             out["night_150m"] = _render(os.path.join(folder, "night_150m.png"))

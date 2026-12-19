@@ -265,7 +265,7 @@ def main():
     print("REPORT\n" + rep)
     if "--review" in a:
         import review_kit
-        out = review_kit.review(root, ELEMENT, area=os.path.join("services", "ski-school"), model=NAME)
+        out = review_kit.review(root, ELEMENT, area=os.path.join("services", "ski-school"), model=NAME, glow=False)
         print("REVIEW", {k_: v for k_, v in out.items() if k_ != "triangles"})
         print(out.get("triangles", ""))
     if "--no-export" not in a:

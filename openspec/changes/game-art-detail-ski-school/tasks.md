@@ -25,7 +25,7 @@
 
 ## 4. Review and export
 
-- [ ] 4.1 Render the review set for both models (close bare and Heavy, front and back, game camera 40 / 150 / 350 m with true-pixel crop, night at 21:00 with nothing lit, 512 thumbnail) and check every ski-school-models requirement
+- [x] 4.1 Render the review set for both models (close bare and Heavy, front and back, game camera 40 / 150 / 350 m with true-pixel crop, night at 21:00 with nothing lit, 512 thumbnail) and check every ski-school-models requirement
 - [ ] 4.2 Export `SkiSchool.fbx` and `SkiGarden.fbx` over the existing ones and confirm both UV sets and the `AO` colour survive the import
 
 ## 5. Unity
