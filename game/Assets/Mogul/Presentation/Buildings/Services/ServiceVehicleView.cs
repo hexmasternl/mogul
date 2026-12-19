@@ -34,5 +34,66 @@ namespace Mogul.Presentation.Buildings.Services
             _vehicleId = vehicleId;
             _parkingSpot = parkingSpot;
         }
+
+        [Tooltip("The lamp lens objects of every level (<Name>_Lamps_LODn), game-art-detail-service-vehicles design 5.")]
+        [SerializeField] private Renderer[] _lamps = System.Array.Empty<Renderer>();
+        [Tooltip("The lamps' unlit material: the shared detail material.")]
+        [SerializeField] private Material _lampsOff;
+        [Tooltip("The lamps' lit material: the shared VehicleLamp material.")]
+        [SerializeField] private Material _lampsOn;
+        [SerializeField] private Transform _seat;
+        [SerializeField] private Transform _hitch;
+        [SerializeField] private Transform _load;
+
+        private bool _lampsLit;
+
+        /// <summary>The lamp lens renderers on both levels of detail.</summary>
+        public Renderer[] Lamps => _lamps;
+
+        /// <summary>Whether the lamp lenses glow (<see cref="SetLamps"/>).</summary>
+        public bool LampsLit => _lampsLit;
+
+        /// <summary>The top centre of the (front) seat, where a seated rider's bench goes; null on groomers.</summary>
+        public Transform Seat => _seat;
+
+        /// <summary>The snowmobile's rear hitch; null on groomers.</summary>
+        public Transform Hitch => _hitch;
+
+        /// <summary>The floor of the rescue sled's tub at its open head end, where a carried visitor lies; null without a sled.</summary>
+        public Transform Load => _load;
+
+        /// <summary>Sets up the lamp objects, their two shared materials and the marker points (prefab builder, tests).</summary>
+        public void ConfigureParts(Renderer[] lamps, Material off, Material on, Transform seat, Transform hitch, Transform load)
+        {
+            _lamps = lamps ?? System.Array.Empty<Renderer>();
+            _lampsOff = off;
+            _lampsOn = on;
+            _seat = seat;
+            _hitch = hitch;
+            _load = load;
+        }
+
+        /// <summary>
+        /// Lights or unlights the lamp lenses (service-vehicle-models "Lamps on the vehicle models"): swaps the lamp
+        /// objects' shared material between the shared detail material and the shared VehicleLamp material on every
+        /// level, so all vehicles keep sharing materials. Adds no real-time light.
+        /// </summary>
+        public void SetLamps(bool lit)
+        {
+            _lampsLit = lit;
+            var material = lit ? _lampsOn : _lampsOff;
+            if (material == null)
+            {
+                return;
+            }
+
+            foreach (var lamp in _lamps)
+            {
+                if (lamp != null && lamp.sharedMaterial != material)
+                {
+                    lamp.sharedMaterial = material;
+                }
+            }
+        }
     }
 }

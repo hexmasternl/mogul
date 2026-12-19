@@ -1,7 +1,7 @@
 ## 1. Preparation
 
 - [x] 1.1 Check that `game-art-detail-foundation` is applied (`art/blender/detail_kit.py`, finish step, AO bake, detail atlas, `Mogul/PaletteDetail`, review set renderer); stop if it is not
-- [ ] 1.2 Record today's numbers as the baseline: the `build_vehicles.py` report and a play-mode scene with 6 groomers away at 21:00 and 6 snowmobiles riding (frame time, draw calls, triangles) to `Builds/TestResults/`
+- [x] 1.2 Record today's numbers as the baseline: the `build_vehicles.py` report and a play-mode scene with 6 groomers away at 21:00 and 6 snowmobiles riding (frame time, draw calls, triangles) to `Builds/TestResults/`
 - [ ] 1.3 Check whether `game-art-detail-staff-uniforms` is applied and note which `MechanicView` seat placement is in use (decision 7)
 
 ## 2. Vehicle models in Blender
