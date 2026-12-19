@@ -46,5 +46,5 @@
 
 - [x] 8.1 Update road presenter tests (bank segments, posts drawn, shared materials only), parking-lot tests (surface height ≥ 0.5 m still holds, lamp count on a Large lot ≥ 10, nothing in a bay, tap-through), shuttle tests (design stable after load, line ids on the plate) and slope-marker tests (signs per start zone, board order, removal, tap-through)
 - [x] 8.2 Add night-light view cases for lot lamps and shelter lights (lit at 22:00, dark at 12:00, dark in previews)
-- [ ] 8.3 Run the frame-time scene day and night, record the numbers next to the 1.2 baseline, and move LOD switch distances closer if the frame budget is at risk
+- [x] 8.3 Run the frame-time scene day and night, record the numbers next to the 1.2 baseline, and move LOD switch distances closer if the frame budget is at risk
 - [ ] 8.4 Run the road, parking-lot, bus-stop and slope build-mode play tests and the save/load tests, and fix regressions
