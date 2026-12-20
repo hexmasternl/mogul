@@ -19,7 +19,10 @@ The issue reports visitors stuck mid-slope and inside a lift's zone. Reading the
 - A skier whose slope changes mid-run goes on from where they are.
 - Stuck stays the rule for real dead ends, with the same notification.
 
-**Non-Goals:** "ski it anyway", ski patrol help, the network validator's preview warnings, changing slope merging in the slope tool, connecting lift entrances just outside a zone, recalculating the table on closures (closures stay checked at decision time, as today).
+- A visitor never rides a lift whose top only leads, directly or further on, to slopes too difficult for them.
+- A visitor who still ends up on a too-difficult slope skis on slowly and complains, instead of stopping.
+
+**Non-Goals:** falls, side-slipping and slowing other skiers on a too-difficult slope, ski patrol help, the network validator's preview warnings, changing slope merging in the slope tool, connecting lift entrances just outside a zone, recalculating the table on closures (closures stay checked at decision time, as today).
 
 ## Decisions
 
@@ -69,9 +72,23 @@ On a network rebuild, a skier whose slope edge is gone:
 
 The skier's `Node` stays the end of the edge they ski (as `Travel` sets it now); every place that sets a skier down mid-slope (rebuild, mountain-stop return) uses the rule above, so `Decide` never runs for a node far from the visitor.
 
-### 5. Stuck stays as it is, with the new ways on
+When every slope under them is above their skill, they ski on along the easiest one (lowest current colour below their point) as in decision 6, instead of walking to a zone.
 
-`NoWay`, the 30 s retry, `StuckWaitSeconds`, the per-place notification and `StuckPlaceName` don't change. With decisions 1 to 4 a visitor reaches `NoWay` only when no allowed slope, usable lift or way home exists from their node. The retry after a network change (already in place) picks up new ways on at once.
+### 5. Stuck only when no slope leads on at all
+
+`NoWay`, the 30 s retry, `StuckWaitSeconds`, the per-place notification and `StuckPlaceName` don't change. With decisions 1 to 4 and 6 a visitor reaches `NoWay` only when no open slope of any colour, usable lift or way home exists from their node. The retry after a network change (already in place) picks up new ways on at once.
+
+### 6. Skiing on when a slope is too difficult, and complaining
+
+Route planning still never picks a slope above the visitor's skill while another way exists, and a lift is judged by the whole way on from its top (decision 1, so a lift whose green top slope only leads into a red-only zone is not ridden by beginners). A visitor can still end up on a too-difficult slope: moguls make the slope harder under them, the player reshapes or removes slopes mid-run (decision 4), or a closure leaves only a harder slope from where they stand.
+
+- **At a place:** `ChooseOnMountain` keeps its order (allowed slope, usable lift, way home). Before `NoWay`, it takes the open slope from the node with the lowest current colour above the visitor's skill, preferring one whose end has a way on at that colour's level (any slope otherwise). No waiting first: the issue asks visitors to go on.
+- **On a slope:** a skier whose slope's current colour rises above their skill while they ski it keeps their edge.
+- **Pace:** while on a slope whose current colour is above their skill, `Tuning.SkiSpeed(PaceOf(v))` is multiplied by `Tuning.TooDifficultPace` (0.5).
+- **Complaint:** a new `ThoughtKind.TooDifficult`, appended at the end of the enum because thoughts are saved by name. It is negative, about the slope, mapped to the Pistes review topic in `VisitorRatings`. Its thought text is "<slope> is too difficult for me." and its feed summary is "<slope> is too difficult". It is written once when the visitor starts (or, for moguls, finds themselves) on the too-difficult slope, with mood −`Tuning.TooDifficultMood` (8, against `DullRunMood` 1 and `StuckMood` 15). The 60-minute same-kind-same-place rule of `visitor-mood` stops repeat complaints. A visitor flagged as on a too-difficult run gets no `GoodRun`/`HardRun`/`EasyRun` thought when that run ends.
+- **Falls, side-slipping and slowing other skiers** (`docs/simulator.md` §8 step 3) stay out of scope; the half pace is the only visible change besides the thought.
+
+*Alternative:* keep the visitor stuck and let ski patrol fetch them. Rejected: the issue asks visitors to keep going, and getting stuck is the worse outcome for player and visitor. Ski patrol stays the last resort for places with no slope at all.
 
 ## Risks / Trade-offs
 
@@ -87,4 +104,5 @@ No save changes: the network is rebuilt from saved slopes and lifts on load. Vis
 ## Open Questions
 
 - Should a lift entrance a few metres outside a zone still connect? Not done here.
-- Should a trapped visitor "ski it anyway" on a slope one level too hard (`docs/simulator.md` §8 step 3)? Later change.
+- Should a visitor on a too-difficult slope also fall or slow others down (`docs/simulator.md` §8 step 3)? Later change.
+- Should a visitor who had to ski a too-difficult slope avoid it, or leave the resort early, for the rest of the day? Not done here.

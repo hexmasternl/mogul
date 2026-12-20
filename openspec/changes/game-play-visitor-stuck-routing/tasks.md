@@ -23,10 +23,16 @@
 - [ ] 5.1 Change the skier remapping on a network rebuild in `VisitorSystem.Agents.cs` (and the mountain-stop return in `VisitorSystem.MountainStops.cs`) to design §4: continue on a slope whose strip holds the visitor at a colour within their skill, otherwise go to the nearest zone or lift base with a way on at their skill, and only then to the nearest node. Verify with the demolished-slope test from 1.1, the spec scenario "Slope removed under a skier", and the existing `MountainStopTests` and `VisitorAgentTests`.
 - [ ] 5.2 Add the spec scenario "Not stuck in a lift's zone" as a test and check that the stuck notification still names the place for a real dead end (`player-notifications` message with the zone or lift station name). Verify with `StuckRoutingTests`: every test in the class passes.
 
-## 6. Integration
+## 6. Skiing on when a slope is too difficult
 
-- [ ] 6.1 Run `tools/unity/compile.ps1` and the full simulation and play-mode suites with `tools/unity/test.ps1 -Shards 4`. Verify all pass.
-- [ ] 6.2 Play a resort in the Game scene with the issue's layout (a lift with a slope down, a second slope ending partway down the first, a slope ending in a zone overlapping another lift's zone) for a game day at the fastest speed. Verify that no "Stuck near …" notification appears and that visitors ski on and queue at both places.
+- [ ] 6.1 Add `ThoughtKind.TooDifficult` at the end of the enum in `VisitorMood.cs` with thought text "<slope> is too difficult for me." and feed summary "<slope> is too difficult", map it to the Pistes topic in `VisitorRatings`, and add `TooDifficultPace` (0.5) and `TooDifficultMood` (8) to `VisitorTuning`. Verify with an edit-mode test that the thought renders both texts and counts under Pistes, that a save with the thought round-trips, and that `compile.ps1` succeeds.
+- [ ] 6.2 In `VisitorSystem.Agents.cs`, before `NoWay` in `ChooseOnMountain`, take the open slope with the lowest current colour above the visitor's skill (preferring one whose end has a way on at that level), with no wait first (design §6). Ski a slope above skill at `TooDifficultPace`, write the `TooDifficult` thought once with mood −`TooDifficultMood` when the visitor starts on it or its colour rises under them, and skip the end-of-run thought for that run. Extend the rebuild remapping of 5.1 to ski on along the easiest too-difficult slope under the visitor when no slope within skill is under them. Verify with `StuckRoutingTests` for the spec scenarios "Only a too-difficult way on", "Moguls under a skier", "Never chosen when there is another way", "Only a too-difficult slope under the skier" and the mood scenario "Too difficult"; the "Dead-end slope" test still ends stuck.
+- [ ] 6.3 Add the spec scenario "Too difficult further down" (a lift whose green top slope leads only to a red-only zone is not chosen by a beginner) as a `LiftChoiceTests` case. Verify it passes along with the existing `LiftChoiceTests` and `VisitorMoodTests`.
+
+## 7. Integration
+
+- [ ] 7.1 Run `tools/unity/compile.ps1` and the full simulation and play-mode suites with `tools/unity/test.ps1 -Shards 4`. Verify all pass.
+- [ ] 7.2 Play a resort in the Game scene with the issue's layout (a lift with a slope down, a second slope ending partway down the first, a slope ending in a zone overlapping another lift's zone) for a game day at the fastest speed. Verify that no "Stuck near …" notification appears and that visitors ski on and queue at both places. Close the green slope below a lift top while beginners are up there and check that they ski the harder slope down slowly and that "is too difficult" appears in the visitor feed.
 
 ## Workflow follow-up
 
