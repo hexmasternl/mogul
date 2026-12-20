@@ -113,6 +113,20 @@ namespace Mogul.Simulation.Economy
             }, trees, 0);
 
         /// <summary>
+        /// A hotel (game-play-hotel-build-tool design D4): the design's build cost times
+        /// <see cref="Mogul.Simulation.Accommodation.Hotels.HotelPricing.Factor(in Mogul.Simulation.Accommodation.Hotels.HotelLayout)"/>
+        /// (rounded to whole Taler) and the trees removed under it, then the price rounding rule.
+        /// </summary>
+        public Quote QuoteHotel(in Mogul.Simulation.Accommodation.Hotels.HotelLayout layout, int trees) =>
+            Prices.Rounding.RoundQuote(new[]
+            {
+                new QuotePart(QuotePartKind.Building,
+                    (long)Math.Round(Prices.Building(layout.DesignId).BuildTaler * Mogul.Simulation.Accommodation.Hotels.HotelPricing.Factor(layout),
+                        MidpointRounding.AwayFromZero)),
+                new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),
+            }, trees, 0);
+
+        /// <summary>
         /// A flatten: earth moved (cut plus fill, whole m³ rounded up), ground reshaped (the square and its band,
         /// whole m² rounded up) and the trees and rocks it clears.
         /// </summary>

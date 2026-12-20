@@ -163,7 +163,8 @@ namespace Mogul.Simulation.Session
             var hotels = Hotels.All;
             for (var i = 0; i < hotels.Count; i++)
             {
-                AddBuildingRate(into, Mogul.Simulation.Structures.StructureKind.Hotel, hotels[i].Id, hotels[i].DesignId, prices);
+                AddBuildingRate(into, Mogul.Simulation.Structures.StructureKind.Hotel, hotels[i].Id, hotels[i].DesignId, prices,
+                    Mogul.Simulation.Accommodation.Hotels.HotelPricing.Factor(hotels[i].Design, hotels[i].Rooms));
             }
 
             var retail = Retail.All;
@@ -207,10 +208,11 @@ namespace Mogul.Simulation.Session
             AddRate(into, new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Lift, liftId), perHour);
 
         /// <summary>A building's price-list running cost plus its enabled accommodation options, as one entry.</summary>
-        private void AddBuildingRate(List<RunningCostRate> into, Mogul.Simulation.Structures.StructureKind kind, int id, string designId, PriceList prices)
+        private void AddBuildingRate(List<RunningCostRate> into, Mogul.Simulation.Structures.StructureKind kind, int id, string designId, PriceList prices,
+            double factor = 1.0)
         {
             var structure = new Mogul.Simulation.Structures.StructureRef(kind, id);
-            double perHour = prices.TryGetBuilding(designId, out var p) ? p.RunningPerHourTaler : 0;
+            double perHour = prices.TryGetBuilding(designId, out var p) ? p.RunningPerHourTaler * factor : 0; // a hotel scales by its rooms (design D4)
             perHour += AccommodationOptions.RunningCostPerHourTaler(structure);
             AddRate(into, structure, perHour);
         }

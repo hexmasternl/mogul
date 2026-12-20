@@ -179,7 +179,8 @@ namespace Mogul.Simulation.Session
                     return apartment == null ? 0 : BuildingRunningCost(apartment.DesignId, prices) + OptionsRunningCost(structure);
                 case StructureKind.Hotel:
                     var hotel = Hotels.Find(structure.Id);
-                    return hotel == null ? 0 : BuildingRunningCost(hotel.DesignId, prices) + OptionsRunningCost(structure);
+                    return hotel == null ? 0
+                        : BuildingRunningCost(hotel.DesignId, prices) * HotelPricing.Factor(hotel.Design, hotel.Rooms) + OptionsRunningCost(structure);
                 case StructureKind.Lodging:
                     var lodging = Lodging.Find(structure.Id);
                     return lodging == null ? 0 : BuildingRunningCost(lodging.DesignId, prices) + OptionsRunningCost(structure);
