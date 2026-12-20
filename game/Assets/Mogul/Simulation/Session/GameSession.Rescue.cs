@@ -11,6 +11,16 @@ namespace Mogul.Simulation.Session
         /// <summary>Patrollers, rescues and the medical centres' day statistics.</summary>
         public RescueSystem Rescue => _rescue ??= CreateRescue();
 
+        /// <summary>
+        /// "Injure a visitor" (debug, game-play-ski-patrol-rescue 5.2): a moderate injury for a random visitor skiing now, where they
+        /// are, and the alarm. False, changing nothing, when nobody skis.
+        /// </summary>
+        public bool InjureRandomSkier()
+        {
+            _ = Rescue; // the alarm needs the patrol wired
+            return Visitors.InjureRandomSkier(Calendar.GameSeconds);
+        }
+
         /// <summary>The rescue system, wired to the visitors' alarms and treatments and to the night's reputation update.</summary>
         private RescueSystem CreateRescue()
         {

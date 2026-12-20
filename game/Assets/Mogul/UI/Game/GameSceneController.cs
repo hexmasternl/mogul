@@ -314,7 +314,8 @@ namespace Mogul.UI.Game
             PerformanceOverlay.IsVisible = CameraDebug.IsOpen;
             CameraDebug.OpenChanged += open => PerformanceOverlay.IsVisible = open;
             SnowDebug = SnowDebugPanel.Attach(stack);
-            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night(), () => _game?.SpawnTestVisitors());
+            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night(), () => _game?.SpawnTestVisitors(),
+                () => _game?.InjureRandomSkier());
 #endif
         }
 
