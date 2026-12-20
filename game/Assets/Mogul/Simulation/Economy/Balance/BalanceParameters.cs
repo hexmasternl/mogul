@@ -276,13 +276,14 @@ namespace Mogul.Simulation.Economy
             IDictionary<string, long> areaLandTaler, ResearchMoney research, StaffMoney staff, VisitorMoney visitors, PlayerPrices playerPrices, IDictionary<string, long> inspectionFeeTaler,
             SeasonPassBalance seasonPasses, NightlyValueTables nightlyValues, Banking.BankTuning bank = null, InfrastructurePrices infrastructure = null,
             ParkingBalance parking = null, DemolitionBalance demolition = null, SnowBalance snow = null,
-            IDictionary<string, long> venueSpendPerVisitTaler = null)
+            IDictionary<string, long> venueSpendPerVisitTaler = null, RescueBalance rescue = null)
         {
             _venueSpend = new Dictionary<string, long>(venueSpendPerVisitTaler ?? new Dictionary<string, long>(), StringComparer.Ordinal);
             Infrastructure = infrastructure ?? InfrastructurePrices.Default;
             _parking = parking;
             _demolition = demolition;
             Snow = snow ?? SnowBalance.Default;
+            Rescue = rescue ?? RescueBalance.Default;
             Bank = bank ?? Banking.BankTuning.Default;
             _inspections = new Dictionary<string, long>(inspectionFeeTaler ?? throw new ArgumentNullException(nameof(inspectionFeeTaler)), StringComparer.Ordinal);
             Version = version;
@@ -314,6 +315,9 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>The snow depth melt and settling rates (section <c>snow</c>; <see cref="SnowBalance.Default"/> when absent).</summary>
         public SnowBalance Snow { get; }
+
+        /// <summary>The ski patrol wage and treatment fees (section <c>rescue</c>; <see cref="RescueBalance.Default"/> when absent).</summary>
+        public RescueBalance Rescue { get; }
 
         public BalanceStart Start { get; }
 

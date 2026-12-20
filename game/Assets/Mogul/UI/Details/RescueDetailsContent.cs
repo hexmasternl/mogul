@@ -34,7 +34,7 @@ namespace Mogul.UI.Details
             Actions = new StructureActionsBlock(Root, session, structure, true);
             Facts = new StructureFactsBlock(Root, structure);
             WageLabel = DetailsRows.Row(Root, "Wage", "rescue-wage");
-            WageLabel.text = HudFormat.Taler(RescueSystem.WagePerDayTaler) + " per patroller per day";
+            WageLabel.text = HudFormat.Taler(session()?.Rescue.WagePerDayTaler ?? RescueSystem.WageTalerPerDay) + " per patroller per day";
             DetailsRows.Section(Root, "Patrollers");
             _list = new VisualElement { name = "rescue-patrollers" };
             Root.Add(_list);

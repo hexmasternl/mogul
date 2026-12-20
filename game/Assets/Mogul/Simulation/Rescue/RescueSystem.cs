@@ -21,8 +21,11 @@ namespace Mogul.Simulation.Rescue
         /// <summary>The most patrollers one rescue station holds.</summary>
         public const int MaxPatrollersPerStation = 2;
 
-        /// <summary>Wage per patroller per game day (Taler).</summary>
-        public const long WagePerDayTaler = 200;
+        /// <summary>Wage per patroller per game day (Taler) in the shipped balance file; a session pays <see cref="WagePerDayTaler"/>.</summary>
+        public static long WageTalerPerDay => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Rescue.PatrollerWagePerDayTaler;
+
+        /// <summary>Wage per patroller per game day (Taler) from the session's balance file.</summary>
+        public long WagePerDayTaler => _session.Balance.Rescue.PatrollerWagePerDayTaler;
 
         /// <summary>Snowmobile speed along the ground: 30 km/h in m per game second (as the mechanics).</summary>
         public const double RideSpeed = MaintenanceSystem.RideSpeed;

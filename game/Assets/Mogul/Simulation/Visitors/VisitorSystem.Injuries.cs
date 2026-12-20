@@ -40,9 +40,13 @@ namespace Mogul.Simulation.Visitors
         public const long MinorTreatmentSeconds = 30 * 60;
 
         /// <summary>The insurance fee booked when a treatment ends (medical-treatment "Insurance fee").</summary>
-        public const long ModerateFeeTaler = 400;
+        public static long ModerateFeeTaler => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Rescue.ModerateTreatmentFeeTaler;
 
-        public const long MinorFeeTaler = 80;
+        public static long MinorFeeTaler => Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Rescue.MinorTreatmentFeeTaler;
+
+        /// <summary>The fees this run books (the session's balance file; the shipped numbers by default).</summary>
+        [field: Mogul.Simulation.Saving.NotSaved("Set by the session from its balance file; not state.")]
+        public Mogul.Simulation.Economy.RescueBalance TreatmentFees { get; set; } = Mogul.Simulation.Economy.RescueBalance.Default;
 
         private const byte ToClinic = 12;
 
@@ -345,7 +349,7 @@ namespace Mogul.Simulation.Visitors
             {
                 var clinic = v.ClinicId;
                 var severity = v.Injury == InjurySeverity.Moderate ? InjurySeverity.Moderate : InjurySeverity.Minor;
-                var fee = severity == InjurySeverity.Moderate ? ModerateFeeTaler : MinorFeeTaler;
+                var fee = severity == InjurySeverity.Moderate ? TreatmentFees.ModerateTreatmentFeeTaler : TreatmentFees.MinorTreatmentFeeTaler;
                 world.Receive(fee, Mogul.Simulation.Economy.Finance.FinanceCategory.OtherIncome); // "Medical care" once the finance panel has it
                 v.ClinicId = -1;
                 v.DayEndedDay = DayOf(now);

@@ -28,6 +28,7 @@ namespace Mogul.Simulation.Session
             Visitors.ModerateInjury += rescue.Alarm;
             Visitors.TreatmentFinished += rescue.OnTreatmentFinished;
             Visitors.RescueAttached = true;
+            Visitors.TreatmentFees = Balance.Rescue;
             Visitors.InjuryConditions = new SessionInjuryConditions(this);
             ResortValue.NightPenalty = rescue.TakeNightPenalty; // after the nightly move (design §6)
             return rescue;

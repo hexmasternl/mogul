@@ -148,7 +148,19 @@ namespace Mogul.Simulation.Economy
                     Double(infra, "roadRunningPerMetrePerHourTaler", "infrastructure"),
                     Long(infra, "busStopTaler", "infrastructure"),
                     Double(infra, "busStopRunningPerHourTaler", "infrastructure"), Long(infra, "busTaler", "infrastructure"),
-                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root), Demolition(root), Snow(root), Venues(root));
+                    Double(infra, "busRunningPerHourTaler", "infrastructure")), Parking(root), Demolition(root), Snow(root), Venues(root), Rescue(root));
+        }
+
+        /// <summary>The optional <c>rescue</c> section (game-play-ski-patrol-rescue): the patroller wage and treatment fees; null when absent.</summary>
+        private static RescueBalance Rescue(JObject root)
+        {
+            if (!(root["rescue"] is JObject section))
+            {
+                return null;
+            }
+
+            return new RescueBalance(Long(section, "patrollerWagePerDayTaler", "rescue"), Long(section, "moderateTreatmentFeeTaler", "rescue"),
+                Long(section, "minorTreatmentFeeTaler", "rescue"));
         }
 
         /// <summary>The optional <c>snow</c> section (game-ui-hud-updates design §2): the snow depth melt and settling rates; null when absent.</summary>
