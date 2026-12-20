@@ -26,8 +26,14 @@ namespace Mogul.Simulation.Visitors
 
                 case VisitorState.Skiing:
                     return "Skiing " + SubjectName(ThoughtSubjectKind.Slope, _network.Edge(v.Edge)?.RefId ?? -1);
+                case VisitorState.Injured:
+                    return "Injured on " + SubjectName(ThoughtSubjectKind.Slope, v.InjurySlopeId) + ", waiting for the ski patrol";
+                case VisitorState.Carried:
+                    return "Taken down by the ski patrol";
+                case VisitorState.InTreatment:
+                    return "In treatment at the medical centre";
                 case VisitorState.Stuck:
-                    return "Stuck near " + SubjectName(ThoughtSubjectKind.StuckPlace, KeyOf(_network.Node(v.Node)));
+                    return "Stuck near "+ SubjectName(ThoughtSubjectKind.StuckPlace, KeyOf(_network.Node(v.Node)));
                 case VisitorState.Walking:
                     return v.WalkPurpose == Glide ? (_network.Node(v.Node) is { Kind: NetworkNodeKind.LiftBase } toLift ? "Gliding to " + toLift.Name : "Gliding onto the piste")
                         : v.WalkPurpose == ToHome ? "Walking to " + HomeName(v)
@@ -35,6 +41,7 @@ namespace Mogul.Simulation.Visitors
                         : v.WalkPurpose == ToRetail ? "Walking to a shop"
                         : v.WalkPurpose == ToSales ? "Walking to buy a lift pass"
                         : v.WalkPurpose == ToToilet ? "Walking to a toilet"
+                        : v.WalkPurpose == ToClinic ? "Walking to the medical centre"
                         : _network.Node(v.Node) is { } node && !string.IsNullOrEmpty(node.Name) ? "Walking to " + node.Name : "Walking";
                 case VisitorState.InVenue when v.SalesPhase == 2:
                     return "Waiting in the lift pass line";

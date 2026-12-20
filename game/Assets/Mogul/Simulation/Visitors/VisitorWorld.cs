@@ -141,8 +141,13 @@ namespace Mogul.Simulation.Visitors
     }
 
     /// <summary>A world built from plain lists, for tests and tools.</summary>
-    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld, ISeasonPassWorld
+    public sealed class FixedVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld, ISeasonPassWorld, IClinicWorld
     {
+        /// <summary>The built medical centres (game-play-ski-patrol-rescue); none by default.</summary>
+        public List<VisitorClinic> ClinicList { get; } = new List<VisitorClinic>();
+
+        public IReadOnlyList<VisitorClinic> MedicalCentres => ClinicList;
+
         /// <summary>The built amenities (game-play-guest-amenities).</summary>
         public List<VisitorAmenity> AmenityList { get; } = new List<VisitorAmenity>();
 

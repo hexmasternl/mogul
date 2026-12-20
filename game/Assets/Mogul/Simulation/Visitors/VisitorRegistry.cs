@@ -234,6 +234,24 @@ namespace Mogul.Simulation.Visitors
         /// <summary>The visit rating so far: the mean of <see cref="DayRatings"/> (0 without any).</summary>
         public double VisitRating => VisitorRatings.VisitRating(DayRatings);
 
+        /// <summary>The visitor's injury (game-play-ski-patrol-rescue design §3); a minor one lasts the day, a moderate one the stay.</summary>
+        public InjurySeverity Injury;
+
+        /// <summary>The injury rolled for the current run, not yet reached; None when the run is safe.</summary>
+        public InjurySeverity PendingInjury;
+
+        /// <summary>Where along the current run the pending injury happens (m along the slope); −1: none.</summary>
+        public float InjuryAt = -1f;
+
+        /// <summary>The slope a moderately injured visitor lies on; −1: none.</summary>
+        public int InjurySlopeId = -1;
+
+        /// <summary>The medical centre the visitor walks to or is treated in; −1: none.</summary>
+        public int ClinicId = -1;
+
+        /// <summary>The calendar game second the treatment ends (InTreatment).</summary>
+        public double TreatmentUntil;
+
         /// <summary>The display name, such as "Lena K." (from sex and appearance seed).</summary>
         public string Name => VisitorNames.NameOf(Sex, AppearanceSeed);
 
@@ -289,6 +307,9 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>The last day index the group's morning plan was drawn for.</summary>
         public long MorningPlannedDay = -1;
+
+        /// <summary>A member was moderately injured: the stay ends early, the next morning (medical-treatment "Going home after treatment").</summary>
+        public bool EndsStayEarly;
 
         /// <summary>The day index the stay ends on (the departure morning).</summary>
         public long DepartureDay => StayStartDay + StayDays;

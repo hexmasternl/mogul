@@ -381,7 +381,7 @@ namespace Mogul.Simulation.Visitors
                 v.SalesPhase = 0;
                 v.ToiletPhase = 0;
                 v.LockerRoom = -1;
-                if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation)
+                if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation && !KeepOutAtNight(v))
                 {
                     SendHome(world, v);
                 }
@@ -775,6 +775,10 @@ namespace Mogul.Simulation.Visitors
                     {
                         ArriveAtVenue(world, v, t);
                     }
+                    else if (v.WalkPurpose == ToClinic)
+                    {
+                        Admit(v, v.ClinicId, v.Position, t); // a minor walk-in (medical-treatment "Treatment time")
+                    }
                     else if (v.Node >= 0 && _network.Nodes[v.Node].Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot
                              && v.Node == HomeNode(v))
                     {
@@ -820,8 +824,18 @@ namespace Mogul.Simulation.Visitors
                         ComplainTooDifficult(v, e.RefId, t);
                     }
 
+                    if (v.Injury == InjurySeverity.Minor)
+                    {
+                        speed *= InjuryTuning.MinorPace; // the rest of the run at half speed (visitor-injuries "Minor injury")
+                    }
+
                     v.Along += speed * dt;
-                    if (TryMountainStop(world, v, slope, alongBefore, t))
+                    if (v.PendingInjury != InjurySeverity.None && v.Along >= v.InjuryAt && ReachInjury(v, slope, e.RefId, t))
+                    {
+                        break; // a moderate injury: they lie here
+                    }
+
+                    if (v.Injury == InjurySeverity.None && TryMountainStop(world, v, slope, alongBefore, t))
                     {
                         break; // a lunch stop or a party (game-play-food-drink-catalogue-expansion design §4, §6)
                     }
@@ -833,6 +847,12 @@ namespace Mogul.Simulation.Visitors
                         v.Edge = -1;
                         v.Node = e.To;
                         v.Position = slope.OfficialEndPoint;
+                        if (v.Injury == InjurySeverity.Minor)
+                        {
+                            LeaveSlopeInjured(world, v, t);
+                            break;
+                        }
+
                         Decide(world, v, t);
                     }
                     else
@@ -1398,6 +1418,7 @@ namespace Mogul.Simulation.Visitors
             v.Node = e.To;
             // From a junction zone the skier joins the host partway down (game-play-slope-merging design D4).
             v.Along = e.StartAlong >= 0f ? e.StartAlong : _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
+            RollInjury(v, e); // one injury roll per run (game-play-ski-patrol-rescue design §3)
         }
 
         /// <summary>
@@ -1604,6 +1625,12 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Node = home;
+            if (v.Injury == InjurySeverity.Moderate)
+            {
+                v.Node = -1;
+                return; // a moderate injury ends the skiing for the rest of the stay
+            }
+
             if (_world != null && SellsAtSalesPoints(_world) && WithoutPassToday(v, DayOf((long)t)))
             {
                 v.Node = -1;
