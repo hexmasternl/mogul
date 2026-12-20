@@ -37,5 +37,5 @@
 
 ## 7. Docs and integration
 
-- [ ] 7.1 Add a "What is built" note to `docs/emergency-services.md` §2 with the numbers chosen here (chance and factors, severities, 2 patrollers per station, Tl 200, timings, fees, valley rescue, reputation penalty). Verify that the text matches the specs and the links resolve.
+- [x] 7.1 Add a "What is built" note to `docs/emergency-services.md` §2 with the numbers chosen here (chance and factors, severities, 2 patrollers per station, Tl 200, timings, fees, valley rescue, reputation penalty). Verify that the text matches the specs and the links resolve.
 - [ ] 7.2 In a play-mode scenario, build a slope loop, a rescue station with one patroller and a medical centre, spawn visitors and use "Injure a visitor" twice in quick succession. Verify: two Info notifications with Show me; the patroller rescues the first, then the second without returning; the second raises the waiting Warning if it waits 20 minutes; both patients are treated and fees booked; the station panel shows 2 rescues and their average; the next night's reputation reflects slow rescues.
