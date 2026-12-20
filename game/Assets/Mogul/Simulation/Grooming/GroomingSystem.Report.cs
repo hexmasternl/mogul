@@ -21,6 +21,9 @@ namespace Mogul.Simulation.Grooming
             }
         }
 
+        /// <summary>Restores the last run report (loading a save, or a test setting one up); null for none.</summary>
+        public void RestoreReport(GroomingRunReport report) => _lastRunReport = report;
+
         /// <summary>Whether tonight's run is under way (from 19:00 until 08:00).</summary>
         public bool RunInProgress => CurrentRun != null;
 

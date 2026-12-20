@@ -144,6 +144,51 @@
     margin: var(--space-2) 0 0 0;
 }
 
+/* A link-style button inside a row (a slope name that moves the camera, grooming-run-report): `brand` text, no fill,
+   left-aligned, at least the 48 px hit target, the 3px brand focus ring of every button. */
+.details-panel__link {
+    min-height: 48px;
+    min-width: 48px;
+    margin: 0;
+    padding: 0 var(--space-2);
+    border-width: 0;
+    background-color: initial; /* transparent: no colour literal */
+    color: var(--color-brand);
+    -unity-text-align: middle-left;
+    flex-shrink: 1;
+}
+
+.details-panel__link:hover,
+.details-panel__link:active {
+    background-color: var(--color-surface-300);
+}
+
+.details-panel__link:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+/* A toggle button whose content below is open (a Failed result showing its reason): selected look, surface-300 fill
+   with a brand border, as the pill states. */
+.details-panel__toggle--open {
+    background-color: var(--color-surface-300);
+    border-color: var(--color-brand);
+}
+
+/* A short explanation under a row (a skipped slope's fix): caption in ink-muted, wrapping. */
+.details-panel__note {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+/* A piste sign in a row: the shape in its piste colour token, never colour alone (the shape tells them apart). */
+.details-panel__piste--green { color: var(--color-piste-green); }
+.details-panel__piste--blue { color: var(--color-piste-blue); }
+.details-panel__piste--red { color: var(--color-piste-red); }
+.details-panel__piste--black { color: var(--color-piste-black); }
+
 /* Section headers: `h3` in heading, space-4 above (the gap between groups). */
 .details-panel__section {
     margin: var(--space-4) 0 var(--space-1) 0;

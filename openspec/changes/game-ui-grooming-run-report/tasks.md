@@ -15,7 +15,7 @@
 
 ## 4. Garage panel section
 
-- [ ] 4.1 Add a Last grooming run block to `GarageDetailsContent` after Groomers (design D6): rows with the piste sign, a name button that focuses the camera on the slope, and Completed or a Failed toggle button with the inline reason and fix. Show "No grooming run yet" without a report and "Tonight's run is under way" during a run. Keep open toggles across refreshes. All targets at least 44 reference pixels. Verify with UI tests for *Same report in every garage*, *Reason on tap*, *Focus a slope*, *No run yet*, *Run in progress* and *Keyboard*, and the existing garage panel tests still passing.
+- [x] 4.1 Add a Last grooming run block to `GarageDetailsContent` after Groomers (design D6): rows with the piste sign, a name button that focuses the camera on the slope, and Completed or a Failed toggle button with the inline reason and fix. Show "No grooming run yet" without a report and "Tonight's run is under way" during a run. Keep open toggles across refreshes. All targets at least 44 reference pixels. Verify with UI tests for *Same report in every garage*, *Reason on tap*, *Focus a slope*, *No run yet*, *Run in progress* and *Keyboard*, and the existing garage panel tests still passing.
 - [ ] 4.2 Check the section in the sandbox at 1920×1080 and at a mobile-scale resolution with touch simulation. A black slope without a winch groomer shows Failed, its reason opens on tap, the slope name focuses the camera, and the panel scrolls by dragging. Verify: a screenshot of the open reason at both resolutions.
 
 ## 5. Saving
