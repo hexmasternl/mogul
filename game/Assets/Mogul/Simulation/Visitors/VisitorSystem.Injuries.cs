@@ -72,10 +72,10 @@ namespace Mogul.Simulation.Visitors
         public double InjuryChanceTotal { get; private set; }
 
         /// <summary>Today's minor injuries, from lift opening (visitor-injuries "Injury statistics").</summary>
-        public int MinorInjuriesToday { get; internal set; }
+        public int MinorInjuriesToday { get; set; }
 
         /// <summary>Today's moderate injuries, from lift opening.</summary>
-        public int ModerateInjuriesToday { get; internal set; }
+        public int ModerateInjuriesToday { get; set; }
 
         /// <summary>Raised with (visitor, slope id, time) when a visitor is moderately injured: the alarm.</summary>
         public event Action<Visitor, int, long> ModerateInjury;
