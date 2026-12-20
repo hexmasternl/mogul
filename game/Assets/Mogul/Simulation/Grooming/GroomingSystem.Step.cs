@@ -36,7 +36,9 @@ namespace Mogul.Simulation.Grooming
                 StartDriving(drivers, Fleet().Count);
                 CurrentRun = PlanRun(day, drivers);
                 RecordNightResults(CurrentRun);
-                StartReport(Candidates());
+                var candidates = Candidates();
+                StartReport(candidates);
+                RaiseFirstFailures(CurrentRun, candidates);
                 RunStarted?.Invoke(CurrentRun);
             }
 

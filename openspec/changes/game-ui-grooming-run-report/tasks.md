@@ -7,7 +7,7 @@
 
 ## 2. First-failure event
 
-- [ ] 2.1 After `RecordNightResults`, find first failures (NeedsWinch, NoDriver or NoTimeLeft, with the slope and reason pair not yet notified), record the pairs in `NotifiedFailures`, and raise one `FirstGroomingFailure` per reason with the first slope, the count of the others, the location and `WinchInvented` (design D3, D4). Drop a demolished slope's pairs. Verify with EditMode tests for *First time short of a driver*, *Not twice*, *New reason for the same slope*, *Several slopes, one reason* and *No garage*, run at two different step sizes with the same result.
+- [x] 2.1 After `RecordNightResults`, find first failures (NeedsWinch, NoDriver or NoTimeLeft, with the slope and reason pair not yet notified), record the pairs in `NotifiedFailures`, and raise one `FirstGroomingFailure` per reason with the first slope, the count of the others, the location and `WinchInvented` (design D3, D4). Drop a demolished slope's pairs. Verify with EditMode tests for *First time short of a driver*, *Not twice*, *New reason for the same slope*, *Several slopes, one reason* and *No garage*, run at two different step sizes with the same result.
 
 ## 3. Notification
 
