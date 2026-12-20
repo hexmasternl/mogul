@@ -12,6 +12,7 @@ namespace Mogul.Tools.Buildings
     /// </summary>
     public sealed partial class ApartmentBuildTool
     {
+        public const string ShapeText = "Shape";
         public const string StraightText = "Straight";
         public const string AngledText = "Angled";
         public const string LeftWingText = "Left wing";
@@ -70,8 +71,14 @@ namespace Mogul.Tools.Buildings
 
             var shape = new VisualElement { name = "step-bar-hotel-shape" };
             shape.AddToClassList("step-bar__layout-group");
+            shape.AddToClassList("segmented");
+            var shapeTitle = new Label(ShapeText) { name = "step-bar-hotel-shape-title" };
+            shapeTitle.AddToClassList("step-bar__layout-title");
+            shape.Add(shapeTitle);
             StraightButton = LayoutButton("step-bar-hotel-straight", StraightText, () => SetShape(HotelShape.Straight), "step-bar__layout-shape");
             AngledButton = LayoutButton("step-bar-hotel-angled", AngledText, () => SetShape(HotelShape.Angled), "step-bar__layout-shape");
+            StraightButton.AddToClassList("segment");
+            AngledButton.AddToClassList("segment");
             shape.Add(StraightButton);
             shape.Add(AngledButton);
             LayoutRow.Add(shape);
@@ -141,7 +148,9 @@ namespace Mogul.Tools.Buildings
             var max = layout.Design.MaxSectionsPerWing;
             var straight = layout.Shape == HotelShape.Straight;
             StraightButton.EnableInClassList("step-bar__layout-shape--selected", straight);
+            StraightButton.EnableInClassList("segment--selected", straight);
             AngledButton.EnableInClassList("step-bar__layout-shape--selected", !straight);
+            AngledButton.EnableInClassList("segment--selected", !straight);
             LeftCountLabel.text = layout.LeftSections.ToString();
             RightCountLabel.text = layout.RightSections.ToString();
             LeftRemoveButton.SetEnabled(layout.LeftSections > 0);

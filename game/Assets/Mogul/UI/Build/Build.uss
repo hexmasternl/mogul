@@ -286,13 +286,15 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
-    margin-top: var(--space-2);
+    margin-top: 0;
 }
 
+/* Each group carries its own space-2 above, so wrapped lines keep space-2 between their tap targets. */
 .step-bar__layout-group {
     flex-direction: row;
     align-items: center;
     margin-left: var(--space-4);
+    margin-top: var(--space-2);
 }
 
 .step-bar__layout-title {
@@ -306,24 +308,15 @@
     margin: 0;
 }
 
-.step-bar__layout-shape {
-    min-width: 96px;
-    margin-left: var(--space-2);
+/* The Shape control is the shared segmented choice (mogul-base: .segmented / .segment / .segment--selected: brand fill,
+   on-brand text, an ink focus ring on the selected segment); here the segments sit space-2 apart in the row, and the
+   chosen shape is also bold so it never reads by colour alone. */
+.step-bar__layout .segment {
+    margin: 0 0 0 var(--space-2);
 }
 
-/* The chosen shape: a surface-300 fill with a brand border (design system "HUD": selected), in bold so it never reads by
-   colour alone. The 3px brand focus ring still shows on top when the button has focus. */
-.step-bar__layout-shape--selected,
-.step-bar__layout-shape--selected:hover,
-.step-bar__layout-shape--selected:active {
-    background-color: var(--color-surface-300);
-    border-width: 2px;
-    border-color: var(--color-brand);
+.step-bar__layout-shape--selected {
     -unity-font-style: bold;
-}
-
-.step-bar__layout-shape--selected:focus {
-    border-width: 3px;
 }
 
 .step-bar__layout-count {
