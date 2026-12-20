@@ -81,9 +81,18 @@ namespace Mogul.Tools.Buildings
                 return false;
             }
 
-            var floor = Check.IsValid || Check.Issue != Simulation.Accommodation.Apartments.PlacementIssue.OutsideMap
-                ? Check.FloorAltitude
-                : Session.Field.AltitudeAt(Centre.x, Centre.y);
+            if (Design.IsHotel && IsOnHotel(screen))
+            {
+                return true;
+            }
+
+            var floor = Design.IsHotel
+                ? HotelCheck.IsValid || HotelCheck.Issue != Simulation.Accommodation.Hotels.HotelPlacementIssue.OutsideMap
+                    ? HotelCheck.FloorAltitude
+                    : Session.Field.AltitudeAt(Centre.x, Centre.y)
+                : Check.IsValid || Check.Issue != Simulation.Accommodation.Apartments.PlacementIssue.OutsideMap
+                    ? Check.FloorAltitude
+                    : Session.Field.AltitudeAt(Centre.x, Centre.y);
             var world = new Vector3(Centre.x, MapAltitude.ToWorldY(floor) + 2f, Centre.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
@@ -91,7 +100,8 @@ namespace Mogul.Tools.Buildings
                 return false;
             }
 
-            var reach = Mathf.Max(GrabRadiusMetres, math.length(Design.FootprintM) * 0.5f);
+            // A hotel is grabbed on any of its modules (IsOnHotel above); around its entrance block the usual radius applies.
+            var reach = Mathf.Max(GrabRadiusMetres, Design.IsHotel ? 8f : math.length(Design.FootprintM) * 0.5f);
             var edge = camera.WorldToScreenPoint(world + camera.transform.right * reach);
             var radius = Mathf.Max(GrabRadiusPixels * UiScale, Vector2.Distance(centre, edge));
             return Vector2.Distance(centre, screen) <= radius;

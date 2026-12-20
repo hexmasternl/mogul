@@ -61,6 +61,28 @@ namespace Mogul.Tools.Buildings
         /// </summary>
         private string HotelFigures(int treesRemoved) => ApartmentIssueText.HotelFigures(Design, Layout, treesRemoved);
 
+        /// <summary>
+        /// Whether a press at this screen point lands on the hotel preview: on the terrain under any of its modules (the
+        /// hotel's real footprint, wings included), so a touch drag on a wide hotel moves it rather than the camera.
+        /// </summary>
+        private bool IsOnHotel(UnityEngine.Vector2 screen)
+        {
+            if (!ScreenToMap(screen, out var hit))
+            {
+                return false;
+            }
+
+            foreach (var rect in HotelFootprint.For(Layout, Centre, YawDegrees))
+            {
+                if (rect.Contains(hit))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         partial void AddLayoutControls();
 
         partial void ClearLayoutControls();
