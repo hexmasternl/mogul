@@ -216,7 +216,7 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>
         /// After a lunch or party stop: back on the slope they left, at the stop, skiing on. Without that slope a partygoer
-        /// walks down to their home and a luncher walks to the nearest network node.
+        /// walks down to their home and a luncher skis on along a slope under them or walks to the nearest place with a way on.
         /// </summary>
         private void LeaveMountainVenue(IVisitorWorld world, Visitor v, long now)
         {
@@ -244,7 +244,14 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
-            var node = NearestNode(v.Position);
+            // The slope is gone: ski on along one under them, else to the nearest place with a way on (stuck-routing design §4).
+            v.Route.Clear();
+            if (SkiOnFromHere(v))
+            {
+                return;
+            }
+
+            var node = NearestWayOn(v);
             if (node < 0)
             {
                 WalkHome(world, v);

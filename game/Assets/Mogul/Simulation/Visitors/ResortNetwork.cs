@@ -382,6 +382,23 @@ namespace Mogul.Simulation.Visitors
 
         public bool HasSkiLoop { get; internal set; }
 
+        /// <summary>The slope source the network was built from (null for an empty network).</summary>
+        internal ISlopeSource Source { get; set; }
+
+        /// <summary>
+        /// The current colour of slope <paramref name="slopeId"/> below <paramref name="along"/> m along its centre line
+        /// (game-play-visitor-stuck-routing design §4): what a skier set down there judges it by.
+        /// </summary>
+        public PisteColour RunColourBelow(int slopeId, float along)
+        {
+            if (!Slopes.TryGetValue(slopeId, out var slope))
+            {
+                return PisteColour.Green;
+            }
+
+            return Source != null ? Source.RunColourBelow(slopeId, math.max(0f, along - slope.OfficialStart)) : slope.Colour;
+        }
+
         private readonly Dictionary<(NetworkNodeKind, int), int> _byRef = new Dictionary<(NetworkNodeKind, int), int>();
         private readonly Dictionary<(NetworkPlaceKind, int), int> _places = new Dictionary<(NetworkPlaceKind, int), int>();
 
@@ -494,7 +511,7 @@ namespace Mogul.Simulation.Visitors
             IReadOnlyList<NetworkBusEdge> buses = null)
         {
             tuning ??= VisitorTuning.CreateDefault();
-            var net = new ResortNetwork { WalkSpeed = math.max(0.1f, tuning.WalkSpeed) };
+            var net = new ResortNetwork { WalkSpeed = math.max(0.1f, tuning.WalkSpeed), Source = slopes };
             var walkable = new List<int>();
             foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
             {

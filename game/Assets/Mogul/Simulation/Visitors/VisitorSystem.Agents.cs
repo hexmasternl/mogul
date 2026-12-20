@@ -445,7 +445,13 @@ namespace Mogul.Simulation.Visitors
                             }
 
                             v.Edge = -1;
-                            v.Node = NearestNode(v.Position);
+                            var skier = v.State == VisitorState.Skiing;
+                            if (skier && SkiOnFromHere(v))
+                            {
+                                break; // their slope is gone: they ski on along a slope under them (stuck-routing design §4)
+                            }
+
+                            v.Node = skier ? NearestWayOn(v) : NearestNode(v.Position);
                             v.State = VisitorState.Walking;
                             v.WalkPurpose = ToNearest; // put down, not chosen: a lift base compares its neighbours on arrival
                             v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
@@ -542,6 +548,69 @@ namespace Mogul.Simulation.Visitors
             }
 
             return -1;
+        }
+
+        /// <summary>
+        /// A visitor set down mid-slope (game-play-visitor-stuck-routing design §4) skis on along an open slope whose strip
+        /// holds them, from the nearest point of its run: one whose current colour below that point is within their
+        /// skill, the nearest first. True when they do.
+        /// </summary>
+        private bool SkiOnFromHere(Visitor v)
+        {
+            NetworkEdge best = null;
+            var bestAlong = 0f;
+            var bestDistance = float.MaxValue;
+            foreach (var e in _network.Edges)
+            {
+                if (e.Kind != NetworkEdgeKind.Slope || e.StartAlong >= 0f || !_network.Slopes.TryGetValue(e.RefId, out var slope)
+                    || _network.Nodes[e.From].RefId != slope.StartZoneId || IsSlopeClosed(e.RefId))
+                {
+                    continue; // a slope's own edge only, from its start zone
+                }
+
+                var (along, distance) = Nearest(slope, v.Position);
+                if (distance > slope.HalfWidth || along < slope.OfficialStart || along >= slope.OfficialEnd || distance >= bestDistance
+                    || !VisitorSkills.CanSki(v.Skill, _network.RunColourBelow(slope.Id, along)))
+                {
+                    continue;
+                }
+
+                best = e;
+                bestAlong = along;
+                bestDistance = distance;
+            }
+
+            if (best == null)
+            {
+                return false;
+            }
+
+            StartRun(v, best);
+            v.Along = bestAlong;
+            return true;
+        }
+
+        /// <summary>The nearest zone or lift base with a way on at the visitor's skill; else the nearest node (design §4).</summary>
+        private int NearestWayOn(Visitor v)
+        {
+            var best = -1;
+            var bestD = float.MaxValue;
+            foreach (var n in _network.Nodes)
+            {
+                if (n.Kind is not (NetworkNodeKind.Zone or NetworkNodeKind.LiftBase) || !_network.CanGetDown(n.Index, v.Skill))
+                {
+                    continue;
+                }
+
+                var d = math.distancesq(v.Position, n.Position);
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = n.Index;
+                }
+            }
+
+            return best >= 0 ? best : NearestNode(v.Position);
         }
 
         private int NearestNode(float2 p)
