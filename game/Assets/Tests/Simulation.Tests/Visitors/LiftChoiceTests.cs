@@ -57,6 +57,29 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
+        public void TooDifficultFurtherDown_TheLiftIsNotChosenByABeginner()
+        {
+            // Lift A's top (zone 1) has one green slope to mountain zone 3, whose only way on is red slope 2; lift B's top
+            // (zone 4) has a green slope back to the valley zone (game-play-visitor-stuck-routing 6.3).
+            var lifts = new[] { VisitorTestWorld.Lift(1, 1000f, 280f, 900f, 600f), VisitorTestWorld.Lift(2, 1150f, 300f, 900f, 600f) };
+            var slopes = new FakeSlopes().Zone(1, 1000f, 908f).Zone(2, 1000f, 290f).Zone(3, 1000f, 600f).Zone(4, 1150f, 908f)
+                .Slope(1, PisteColour.Green, 1, 3).Slope(2, PisteColour.Red, 3, 2).Slope(3, PisteColour.Green, 4, 2);
+            var network = ResortNetworkBuilder.Build(lifts, slopes, new[] { VisitorTestWorld.Hotel(1, 1000f, 200f) }, VisitorTestWorld.InValley);
+            Assert.IsFalse(network.LiftAllowed(1, VisitorSkill.Beginner), "green at the top, red further down");
+            Assert.IsTrue(network.LiftAllowed(2, VisitorSkill.Beginner));
+
+            var (system, world) = VisitorSim.HotelWorld(200, network);
+            system.Tuning.ArrivalShare = 0f;
+            system.Tuning.Catchment = 0f;
+            var now = VisitorSystem.At(Day, 10.0);
+            var g = system.Spawn(world, VisitorKind.StayGuest, world.AccommodationList[0], 1, 3, now);
+            var v = system.Registry.Find(g.Members[0]);
+            v.Skill = VisitorSkill.Beginner;
+            system.DropAt(world, v.Id, Zone2(world), now);
+            Assert.AreEqual(world.Network.LiftBase(2), v.Node, "the beginner heads for lift B, although lift A is nearer");
+        }
+
+        [Test]
         public void EqualWaits_TakeTheNearerLift()
         {
             var (system, world) = TwoLifts();
