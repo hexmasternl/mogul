@@ -32,7 +32,7 @@
 ## 7. Integration
 
 - [ ] 7.1 Run `tools/unity/compile.ps1` and the full simulation and play-mode suites with `tools/unity/test.ps1 -Shards 4`. Verify all pass.
-- [ ] 7.2 Play a resort in the Game scene with the issue's layout (a lift with a slope down, a second slope ending partway down the first, a slope ending in a zone overlapping another lift's zone) for a game day at the fastest speed. Verify that no "Stuck near …" notification appears and that visitors ski on and queue at both places. Close the green slope below a lift top while beginners are up there and check that they ski the harder slope down slowly and that "is too difficult" appears in the visitor feed.
+- [x] 7.2 Play a resort in the Game scene with the issue's layout (a lift with a slope down, a second slope ending partway down the first, a slope ending in a zone overlapping another lift's zone) for a game day at the fastest speed. Verify that no "Stuck near …" notification appears and that visitors ski on and queue at both places. Close the green slope below a lift top while beginners are up there and check that they ski the harder slope down slowly and that "is too difficult" appears in the visitor feed.
 
 ## Workflow follow-up
 
