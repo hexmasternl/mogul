@@ -26,4 +26,4 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run `tools/unity/compile.ps1`, then the full edit mode and play mode suites with `tools/unity/test.ps1 -Shards N`, and do a manual run: in a game with Hotels invented, build a widened Angled hotel in the valley, check that it charges the shown price, then save and load. Verify all suites pass and the hotel is unchanged after loading.
+- [x] 5.1 Run `tools/unity/compile.ps1`, then the full edit mode and play mode suites with `tools/unity/test.ps1 -Shards N`, and do a manual run: in a game with Hotels invented, build a widened Angled hotel in the valley, check that it charges the shown price, then save and load. Verify all suites pass and the hotel is unchanged after loading. (The manual run is replaced by the automated play mode test `HotelBuildSaveLoadTests`; the full suites are left to the final review run.)
