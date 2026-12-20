@@ -121,15 +121,40 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
-        public IEnumerator RescueStationPanel_ShowsItsVehicles_AndNoHireControls()
+        public IEnumerator RescueStationPanel_ShowsItsVehicles_TheWage_AndHirePatroller_At1280x720WithTouch()
         {
-            yield return NewGame();
+            yield return NewGame(true);
+            var texture = UseClearedScreenSize(1280, 720);
             var station = Build(ServiceBuildingCatalogue.RescueStationId);
             Select(SelectionKind.ServiceBuilding, station.Id);
             yield return null;
             Assert.AreEqual("Rescue station", Details.Title.text);
-            var content = (ServiceBuildingDetailsContent)Details.Content;
-            CollectionAssert.AreEqual(new[] { "Snowmobile", "Snowmobile with rescue sled" }, content.VehicleNames.ToArray());
+            var content = (RescueStationDetailsContent)Details.Content;
+            CollectionAssert.AreEqual(new[] { "Snowmobile", "Snowmobile with rescue sled" }, content.Vehicles.Names.ToArray());
+            Assert.IsNotNull(Details.Container.Q<Button>("rescue-hire"), "Hire patroller (game-play-ski-patrol-rescue)");
+            content.Hire();
+            content.Hire();
+            yield return Frames(3);
+            Capture(texture, "rescue-station-5.1-1280x720-touch");
+            var screen = Details.Container.panel.visualTree.worldBound;
+            Assert.IsTrue(screen.Contains(Details.Container.worldBound.min) && screen.Contains(Details.Container.worldBound.max - new UnityEngine.Vector2(0.5f, 0.5f)), $"the panel fits on screen: {Details.Container.worldBound} in {screen}");
+            foreach (var button in Details.Container.Query<Button>().Where(IsShown).ToList())
+            {
+                Assert.GreaterOrEqual(button.layout.width + 0.5f, 44f, $"{button.name} width {button.layout}");
+                Assert.GreaterOrEqual(button.layout.height + 0.5f, 44f, $"{button.name} height {button.layout}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator MedicalCentrePanel_ShowsTreatmentFigures_AndNoHireControls()
+        {
+            yield return NewGame();
+            var clinic = Build(ServiceBuildingCatalogue.MedicalCentreId);
+            Select(SelectionKind.ServiceBuilding, clinic.Id);
+            yield return null;
+            Assert.AreEqual("Medical centre", Details.Title.text);
+            Assert.IsInstanceOf<MedicalCentreDetailsContent>(Details.Content);
+            Assert.IsNull(Details.Container.Q<Button>("rescue-hire"));
             Assert.IsNull(Details.Container.Q<Button>("garage-hire"));
         }
 

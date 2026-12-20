@@ -28,7 +28,7 @@
 
 ## 5. UI and debug control
 
-- [ ] 5.1 Add `RescueStationDetailsContent` (patrollers with activity texts and Dismiss with Confirm / Cancel, Hire patroller disabled at 2, wage, waiting rescues, today's injuries, rescues and average response or a dash) and `MedicalCentreDetailsContent` (patients in treatment, today's patients and fees), refreshed while open (design §9). Verify with edit-mode UI tests matching the `object-details-panel` scenarios; every control is at least 44×44 reference pixels and the panel fits at 1280×720 without overlapping the HUD.
+- [x] 5.1 Add `RescueStationDetailsContent` (patrollers with activity texts and Dismiss with Confirm / Cancel, Hire patroller disabled at 2, wage, waiting rescues, today's injuries, rescues and average response or a dash) and `MedicalCentreDetailsContent` (patients in treatment, today's patients and fees), refreshed while open (design §9). Verify with edit-mode UI tests matching the `object-details-panel` scenarios; every control is at least 44×44 reference pixels and the panel fits at 1280×720 without overlapping the HUD.
 - [ ] 5.2 Add the "Injure a visitor" Debug control for development builds and the editor. Verify with tests: it injures one skiing visitor where they are and raises the alarm; it does nothing with no one skiing; it is stripped from release builds (checked like the snowfall debug controls).
 
 ## 6. Saving

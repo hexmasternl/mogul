@@ -127,7 +127,7 @@ namespace Mogul.Tests
         {
             yield return NewGame();
             var texture = UseClearedScreenSize(1280, 720);
-            var station = Build(ServiceBuildingCatalogue.RescueStationId);
+            var station = Build(ServiceBuildingCatalogue.MedicalCentreId); // few facts (the rescue station gained its patrol rows in game-play-ski-patrol-rescue)
             var lift = WorldSelectionTests.ChairInView();
             foreach (var scale in GameSettings.AllowedUiScales)
             {
@@ -135,9 +135,9 @@ namespace Mogul.Tests
                 Assert.IsTrue(WorldSelectionHub.Select(new SelectionTarget(SelectionKind.ServiceBuilding, station.Id)));
                 yield return Frames(4);
                 var where = $"1280×720 at {scale}%";
-                AssertWithinTheFreeSpace(where + ", rescue station");
+                AssertWithinTheFreeSpace(where + ", medical centre");
                 var shortHeight = Height;
-                Assert.Less(shortHeight, Details.MaxHeight - 0.5f, $"{where}: the rescue station's panel does not fill the free space");
+                Assert.Less(shortHeight, Details.MaxHeight - 0.5f, $"{where}: the medical centre's panel does not fill the free space");
 
                 Assert.IsTrue(WorldSelectionHub.Select(new SelectionTarget(SelectionKind.Lift, lift)));
                 yield return Frames(4);

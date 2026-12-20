@@ -627,18 +627,20 @@ namespace Mogul.Simulation.Rescue
             return route.PointAt(route.Length - left * RideSpeed);
         }
 
-        /// <summary>The text of a patroller's activity for the station panel.</summary>
+        /// <summary>"At the station", "Riding to &lt;slope&gt;", "Treating a skier on &lt;slope&gt;", "Bringing a skier to &lt;medical centre&gt;", "Handing over" or "Returning" (object-details-panel).</summary>
         public string ActivityText(Patroller p)
         {
-            var slope = State.FindRescue(p.RescueId) is { } r ? _session.Visitors.SlopeName(r.SlopeId) : null;
+            var slope = State.FindRescue(p.RescueId) is { } r ? _session.Visitors.SlopeName(r.SlopeId) : "a slope";
+            var to = p.DestinationId != 0 ? _session.ServiceBuildings.Find(p.DestinationId)?.Design.Name ?? "the medical centre" : "the station";
             return p.Activity switch
             {
                 PatrollerActivity.Idle => "At the station",
-                PatrollerActivity.RidingToVictim => "Riding to an injured skier" + (slope != null ? " on " + slope : string.Empty),
-                PatrollerActivity.SteppingOff or PatrollerActivity.Treating or PatrollerActivity.SteppingOn => "Treating an injured skier",
-                PatrollerActivity.RidingDown => p.DestinationId != 0 ? "Taking a patient to the medical centre" : "Taking a patient to the valley ambulance",
-                PatrollerActivity.HandingOver => "Handing over a patient",
-                _ => "Returning to the station",
+                PatrollerActivity.RidingToVictim => "Riding to " + slope,
+                PatrollerActivity.SteppingOff or PatrollerActivity.Treating => "Treating a skier on " + slope,
+                PatrollerActivity.SteppingOn when p.PatientVisitorId >= 0 => "Treating a skier on " + slope,
+                PatrollerActivity.RidingDown => "Bringing a skier to " + to,
+                PatrollerActivity.HandingOver => "Handing over",
+                _ => "Returning",
             };
         }
 
