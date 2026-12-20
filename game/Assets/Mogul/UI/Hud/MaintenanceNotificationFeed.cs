@@ -39,6 +39,7 @@ namespace Mogul.UI.Hud
                 _session.Inspections.MajorIncident += OnMajorIncident;
                 _session.Inspections.ReminderDue += OnReminder;
                 _session.Grooming.MogulWarningRaised += OnMoguls;
+                _session.Grooming.FirstGroomingFailureRaised += OnFirstGroomingFailure;
             }
         }
 
@@ -65,6 +66,7 @@ namespace Mogul.UI.Hud
                 _session.Inspections.MajorIncident -= OnMajorIncident;
                 _session.Inspections.ReminderDue -= OnReminder;
                 _session.Grooming.MogulWarningRaised -= OnMoguls;
+                _session.Grooming.FirstGroomingFailureRaised -= OnFirstGroomingFailure;
             }
         }
 
@@ -112,6 +114,27 @@ namespace Mogul.UI.Hud
         private void OnMoguls(Mogul.Simulation.Grooming.MogulWarning w) =>
             Raised?.Invoke(new Notification(_nextId++, NotificationSeverity.Warning, w.Title, w.Message, _gameTime?.Invoke() ?? 0d, w.Location,
                 w.OffersOpenStaff ? Mogul.Simulation.Grooming.MogulWarning.OpenStaffLabel : null, w.OffersOpenStaff ? NotificationActions.OpenStaff : null));
+
+        /// <summary>
+        /// The first-failure warning at 19:00 (grooming-run-report "First-failure notification"): Show me goes to the
+        /// first slope; Open Research while the winch groomer is not invented, Open Staff when no mechanic could drive.
+        /// </summary>
+        private void OnFirstGroomingFailure(Mogul.Simulation.Grooming.FirstGroomingFailure f)
+        {
+            string label = null, action = null;
+            if (f.OffersOpenResearch)
+            {
+                label = Mogul.Simulation.Research.ResearchSystem.OpenResearchLabel;
+                action = NotificationActions.OpenResearch;
+            }
+            else if (f.OffersOpenStaff)
+            {
+                label = Mogul.Simulation.Grooming.MogulWarning.OpenStaffLabel;
+                action = NotificationActions.OpenStaff;
+            }
+
+            Raised?.Invoke(new Notification(_nextId++, NotificationSeverity.Warning, f.Title, f.Message, _gameTime?.Invoke() ?? 0d, f.Location, label, action));
+        }
 
         private void OnReminder() =>
             Raise(NotificationSeverity.Info, ReminderTitle, "A lift that fails its inspection is closed until it passes.");

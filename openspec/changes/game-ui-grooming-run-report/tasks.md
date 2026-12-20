@@ -11,7 +11,7 @@
 
 ## 3. Notification
 
-- [ ] 3.1 Add shared reason and fix texts, and make `MaintenanceNotificationFeed` turn `FirstGroomingFailure` into a Warning with the title, message, Show me location and action from design D5 (Open Research only while the winch groomer is not invented, Open Staff for no mechanic). Verify with feed tests for *First time short of a driver*, *Several slopes, one reason* and *Winch groomer not yet invented*, and that the existing mogul warning tests still pass.
+- [x] 3.1 Add shared reason and fix texts, and make `MaintenanceNotificationFeed` turn `FirstGroomingFailure` into a Warning with the title, message, Show me location and action from design D5 (Open Research only while the winch groomer is not invented, Open Staff for no mechanic). Verify with feed tests for *First time short of a driver*, *Several slopes, one reason* and *Winch groomer not yet invented*, and that the existing mogul warning tests still pass.
 
 ## 4. Garage panel section
 

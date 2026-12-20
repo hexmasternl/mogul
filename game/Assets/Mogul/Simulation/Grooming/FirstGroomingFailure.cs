@@ -30,5 +30,27 @@ namespace Mogul.Simulation.Grooming
 
         /// <summary>Whether the winch groomer research is invented (no Open Research once it is).</summary>
         public bool WinchInvented { get; }
+
+        /// <summary>Whether the notification carries Open Research (a winch groomer is needed and not yet invented).</summary>
+        public bool OffersOpenResearch => Reason == GroomingNightResult.NeedsWinch && !WinchInvented;
+
+        /// <summary>Whether the notification carries Open Staff (no mechanic to drive).</summary>
+        public bool OffersOpenStaff => Reason == GroomingNightResult.NoDriver;
+
+        /// <summary>"Slope 5 wasn't groomed: no mechanic to drive" or "Slope 3 and 2 other slopes weren't groomed: …".</summary>
+        public string Title
+        {
+            get
+            {
+                var reason = GroomingRunTexts.Reason(Reason) ?? string.Empty;
+                reason = reason.Length > 0 ? char.ToLowerInvariant(reason[0]) + reason.Substring(1) : reason;
+                var first = "Slope " + FirstSlopeId;
+                return OtherCount <= 0 ? first + " wasn't groomed: " + reason
+                    : first + " and " + OtherCount + (OtherCount == 1 ? " other slope" : " other slopes") + " weren't groomed: " + reason;
+            }
+        }
+
+        /// <summary>The reason and its fix, e.g. "No mechanic to drive. Hire more mechanics in the Staff panel."</summary>
+        public string Message => GroomingRunTexts.Reason(Reason) + ". " + GroomingRunTexts.Fix(Reason, WinchInvented);
     }
 }
