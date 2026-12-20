@@ -14,7 +14,7 @@ namespace Mogul.Tests.Rescue
         private static readonly float2 StationAt = new float2(1200f, 150f);
         private static readonly float2 ClinicAt = new float2(1000f, 120f);
 
-        private static ConfirmDialog Dialog()
+        internal static ConfirmDialog Dialog()
         {
             var root = new VisualElement();
             root.Add(new Label { name = "details-confirm-message" });
