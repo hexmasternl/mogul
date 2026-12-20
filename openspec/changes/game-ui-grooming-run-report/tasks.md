@@ -24,4 +24,4 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Run the full Simulation and PlayMode test suites, and confirm in the sandbox over 3 nights that the report updates each morning and each failing slope and reason pair is notified exactly once. Verify: all tests green.
+- [x] 6.1 Run the full Simulation and PlayMode test suites, and confirm in the sandbox over 3 nights that the report updates each morning and each failing slope and reason pair is notified exactly once. Verify: all tests green.
