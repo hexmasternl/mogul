@@ -56,6 +56,7 @@ namespace Mogul.Simulation.Visitors
                 case ThoughtKind.EasyRun:
                 case ThoughtKind.HardRun:
                 case ThoughtKind.Stuck:
+                case ThoughtKind.TooDifficult:
                     topic = ReviewTopic.Pistes;
                     return true;
                 case ThoughtKind.Venue:
