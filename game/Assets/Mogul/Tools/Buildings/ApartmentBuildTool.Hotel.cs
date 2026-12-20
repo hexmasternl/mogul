@@ -55,8 +55,11 @@ namespace Mogul.Tools.Buildings
             UpdateLayoutControls();
         }
 
-        /// <summary>The step bar's figures line for a hotel: its name and the trees placing removes.</summary>
-        private string HotelFigures(int treesRemoved) => ApartmentIssueText.Figures(Design, treesRemoved);
+        /// <summary>
+        /// The step bar's figures line for a hotel: its name, the layout's rooms and guests (live as the layout changes)
+        /// and the trees placing removes, e.g. "Small Regular hotel · 42 rooms · 84 guests · 3 trees removed".
+        /// </summary>
+        private string HotelFigures(int treesRemoved) => ApartmentIssueText.HotelFigures(Design, Layout, treesRemoved);
 
         partial void AddLayoutControls();
 

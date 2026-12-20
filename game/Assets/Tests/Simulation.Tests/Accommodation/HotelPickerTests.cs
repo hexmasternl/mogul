@@ -35,7 +35,7 @@ namespace Mogul.Tests.Accommodation
         }
 
         /// <summary>Runs a button's click handlers (no panel in edit mode to dispatch a pointer or submit event).</summary>
-        private static void Press(Button button)
+        internal static void Press(Button button)
         {
             var field = typeof(Clickable).GetField("clicked", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Assert.IsNotNull(field, "Clickable keeps its clicked handlers in a field");

@@ -278,6 +278,61 @@
     margin-left: var(--space-2);
 }
 
+/* Hotel layout row (game-play-hotel-build-tool 4.4): a second row above the buttons with the Shape control and − / +
+   per wing; it wraps rather than crowd the bar at 1280 × 720. */
+
+.step-bar__layout {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: var(--space-2);
+}
+
+.step-bar__layout-group {
+    flex-direction: row;
+    align-items: center;
+    margin-left: var(--space-4);
+}
+
+.step-bar__layout-title {
+    margin-right: var(--space-2);
+    -unity-font-style: bold;
+}
+
+.step-bar__layout-button {
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin: 0;
+}
+
+.step-bar__layout-shape {
+    min-width: 96px;
+    margin-left: var(--space-2);
+}
+
+/* The chosen shape: a surface-300 fill with a brand border (design system "HUD": selected), in bold so it never reads by
+   colour alone. The 3px brand focus ring still shows on top when the button has focus. */
+.step-bar__layout-shape--selected,
+.step-bar__layout-shape--selected:hover,
+.step-bar__layout-shape--selected:active {
+    background-color: var(--color-surface-300);
+    border-width: 2px;
+    border-color: var(--color-brand);
+    -unity-font-style: bold;
+}
+
+.step-bar__layout-shape--selected:focus {
+    border-width: 3px;
+}
+
+.step-bar__layout-count {
+    min-width: var(--size-hit-target);
+    margin: 0 var(--space-2);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+
 /* Build cards (game-ui-build-cards design §1–§3, §7; spec build-cards): one fixed 200 × 280 card in every build picker,
    with the name header, a square picture with the facts overlay, and the price row. */
 

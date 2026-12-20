@@ -69,5 +69,17 @@ namespace Mogul.UI.Build.Apartment
             treesRemoved <= 0
                 ? ApartmentDesignPicker.NameOf(design)
                 : $"{ApartmentDesignPicker.NameOf(design)} · {treesRemoved} {(treesRemoved == 1 ? "tree" : "trees")} removed";
+
+        /// <summary>
+        /// The step bar's figures line for a hotel being placed: its name, the layout's rooms and guests, and the trees
+        /// placing removes (hotel-build-tool "Editing the layout during placement").
+        /// </summary>
+        public static string HotelFigures(in AccommodationDesign design, in Mogul.Simulation.Accommodation.Hotels.HotelLayout layout, int treesRemoved)
+        {
+            var rooms = Mogul.Simulation.Accommodation.Hotels.HotelCapacity.Rooms(layout);
+            var guests = Mogul.Simulation.Accommodation.Hotels.HotelCapacity.Guests(layout);
+            var text = $"{ApartmentDesignPicker.NameOf(design)} · {rooms} rooms · {guests} guests";
+            return treesRemoved <= 0 ? text : $"{text} · {treesRemoved} {(treesRemoved == 1 ? "tree" : "trees")} removed";
+        }
     }
 }
