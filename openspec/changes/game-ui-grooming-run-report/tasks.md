@@ -20,7 +20,7 @@
 
 ## 5. Saving
 
-- [ ] 5.1 Save the report, tonight's pending candidate list and the notified pairs, raise `SaveFormat.Current` by one, migrate older saves to empty values, and add the fields to the save-coverage checks (design D7). Verify with EditMode tests for *Round trip* and *Older save* (`grooming-run-report`), plus loading a save of the previous format made mid-run.
+- [x] 5.1 Save the report, tonight's pending candidate list and the notified pairs, raise `SaveFormat.Current` by one, migrate older saves to empty values, and add the fields to the save-coverage checks (design D7). Verify with EditMode tests for *Round trip* and *Older save* (`grooming-run-report`), plus loading a save of the previous format made mid-run.
 
 ## 6. Integration
 

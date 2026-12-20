@@ -109,9 +109,11 @@ namespace Mogul.Simulation.Saving
         /// lanes of a shared slope in the night run (game-play-grooming-order; an older save loads with no result, except slopes
         /// missed for lack of a driver, which get "no driver", and every leg on its own). 43: adds each slope zone's host slope and
         /// distance along its run for junction zones (game-play-slope-merging; an older save loads with no junction zones).
-        /// 44: adds the lifts closed by the player (game-play-close-lift; an older save loads with no lift closed).
+        /// 44: adds the lifts closed by the player (game-play-close-lift; an older save loads with no lift closed). 45: adds the
+        /// last grooming run report, the night run's candidate order and the slope and reason pairs notified for a first grooming
+        /// failure (game-ui-grooming-run-report; an older save loads with no report and nothing notified).
         /// </summary>
-        public const int Current = 44;
+        public const int Current = 45;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -494,7 +496,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36, V36ToV37, V37ToV38, V38ToV39, V39ToV40, V40ToV41, V41ToV42, V42ToV43, V43ToV44 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36, V36ToV37, V37ToV38, V38ToV39, V39ToV40, V40ToV41, V41ToV42, V42ToV43, V43ToV44, V44ToV45 };
 
         public static int Count => Steps.Length;
 
@@ -1060,5 +1062,12 @@ namespace Mogul.Simulation.Saving
         /// closed, done on restore, so the step changes nothing.
         /// </summary>
         private static JObject V43ToV44(JObject body) => body;
+
+        /// <summary>
+        /// Version 45 saves the last grooming run report, the night run's candidate order and the notified first-failure
+        /// pairs (game-ui-grooming-run-report task 5.1). Missing fields load as no report, no candidates (a run in progress
+        /// then closes without a report) and nothing notified, done on restore, so the step changes nothing.
+        /// </summary>
+        private static JObject V44ToV45(JObject body) => body;
     }
 }

@@ -19,15 +19,17 @@ namespace Mogul.Tests.Grooming
         /// <summary>Where the hill turns from 12° (standard groomers can groom it) to 32° (black) along x (m).</summary>
         private const float SteepFrom = 960f;
 
+        /// <summary>The valley, then a hill at 12° west of <see cref="SteepFrom"/> and 32° east of it.</summary>
+        public static Mogul.Simulation.Terrain.HeightField Field() => ChairLiftTestLines.Field((x, z) =>
+            1400f + math.max(0f, z - MaintenanceTestWorld.SlopeFrom) * math.tan(math.radians(x >= SteepFrom ? 32f : 12f)));
+
         /// <summary>
         /// A valley with a garage and <paramref name="mechanics"/> mechanics, <paramref name="gentle"/> 900 m × 60 m slopes on
         /// the 12° part of the hill and <paramref name="black"/> black slopes on the 32° part; clock at 3 December 18:00.
         /// </summary>
         public static GameSession Resort(int gentle, int black, out List<Slope> built, bool garage = true, int mechanics = 2)
         {
-            var field = ChairLiftTestLines.Field((x, z) =>
-                1400f + math.max(0f, z - MaintenanceTestWorld.SlopeFrom) * math.tan(math.radians(x >= SteepFrom ? 32f : 12f)));
-            var session = GameSession.FromMap(field, new MapCover());
+            var session = GameSession.FromMap(Field(), new MapCover());
             session.InPlayArea = _ => true;
             session.Calendar.Set(At(11, 28, 10));
             built = new List<Slope>();

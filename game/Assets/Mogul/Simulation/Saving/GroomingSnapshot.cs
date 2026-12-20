@@ -22,6 +22,29 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Groomers that had a driver at the last 19:00; 0 in older saves.</summary>
         public int DriversLastNight;
+
+        /// <summary>
+        /// The last grooming run report in the run's candidate order (format 45, game-ui-grooming-run-report design D7);
+        /// null when no run has ended yet, and in older saves.
+        /// </summary>
+        public List<GroomingRunReportEntrySnapshot> LastRunReport;
+
+        /// <summary>The slope and skip reason pairs that raised a first-failure notification (format 45); empty in older saves.</summary>
+        public List<NotifiedFailureSnapshot> NotifiedFailures = new List<NotifiedFailureSnapshot>();
+    }
+
+    /// <summary>One slope of the last grooming run report: its id and its night result by name ("Groomed", "NeedsWinch" …).</summary>
+    public sealed class GroomingRunReportEntrySnapshot
+    {
+        public int SlopeId;
+        public string Result;
+    }
+
+    /// <summary>A slope notified once for a skip reason (by name, e.g. "NoDriver").</summary>
+    public sealed class NotifiedFailureSnapshot
+    {
+        public int SlopeId;
+        public string Reason;
     }
 
     public sealed class SlopeGroomingSnapshot
@@ -63,6 +86,12 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Tonight's groomer drivers (game-play-mechanic-pool); empty in older saves: no drivers until the next 19:00.</summary>
         public List<GroomerDriverSnapshot> Drivers = new List<GroomerDriverSnapshot>();
+
+        /// <summary>
+        /// Tonight's candidate slope ids in the run's order, for the report at 08:00 (format 45, game-ui-grooming-run-report
+        /// design D7); null in older saves: the run then closes without a report and the next night makes one.
+        /// </summary>
+        public List<int> Candidates;
     }
 
     public sealed class GroomerRouteSnapshot

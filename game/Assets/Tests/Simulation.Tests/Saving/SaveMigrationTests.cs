@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(44, SaveFormat.Current);
+            Assert.AreEqual(45, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -329,6 +329,13 @@ namespace Mogul.Tests.Saving
 
             // format 44: a lift closed by the player (game-play-close-lift)
             snapshot.ClosedLifts = new System.Collections.Generic.List<int> { session.Lifts.ChairLifts[0].Id };
+
+            // format 45: the last grooming run report and a notified first failure (game-ui-grooming-run-report)
+            snapshot.Grooming.LastRunReport = new System.Collections.Generic.List<GroomingRunReportEntrySnapshot>
+            {
+                new GroomingRunReportEntrySnapshot { SlopeId = snapshot.Grooming.Slopes[0].SlopeId, Result = "NoTimeLeft" },
+            };
+            snapshot.Grooming.NotifiedFailures.Add(new NotifiedFailureSnapshot { SlopeId = snapshot.Grooming.Slopes[0].SlopeId, Reason = "NoTimeLeft" });
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);
