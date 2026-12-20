@@ -23,6 +23,33 @@ namespace Mogul.Simulation.Grooming
         /// <summary>Whether tonight's run is under way (from 19:00 until 08:00).</summary>
         public bool RunInProgress => CurrentRun != null;
 
+        /// <summary>
+        /// Drops slopes that are no longer built (not in <paramref name="built"/>) from the report and tonight's pending
+        /// list, the same way the grooming records follow the slopes by id; the report becomes a new object.
+        /// </summary>
+        private void DropFromReport(HashSet<int> built)
+        {
+            _pendingReport?.RemoveAll(id => !built.Contains(id));
+            if (_lastRunReport == null)
+            {
+                return;
+            }
+
+            var kept = new List<GroomingRunReportEntry>(_lastRunReport.Entries.Count);
+            foreach (var e in _lastRunReport.Entries)
+            {
+                if (built.Contains(e.SlopeId))
+                {
+                    kept.Add(e);
+                }
+            }
+
+            if (kept.Count != _lastRunReport.Entries.Count)
+            {
+                _lastRunReport = new GroomingRunReport(kept);
+            }
+        }
+
         /// <summary>Keeps tonight's candidates in the run's order as the run is planned, for the report at 08:00.</summary>
         private void StartReport(List<GroomingCandidate> candidates)
         {

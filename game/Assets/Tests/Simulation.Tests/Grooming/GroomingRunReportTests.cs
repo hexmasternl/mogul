@@ -115,6 +115,30 @@ namespace Mogul.Tests.Grooming
         }
 
         [Test]
+        public void DemolishedSlope_LeavesTheReport()
+        {
+            var session = Resort(1, 1, out var slopes);
+            GroomerDriverTests.Step(session, At(12, 4, 8, 1));
+            Assert.That(Entries(session), Does.Contain((slopes[1].Id, GroomingNightResult.NeedsWinch)));
+
+            var demolished = session.Demolish(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Slope, slopes[1].Id));
+            Assert.That(demolished, Is.EqualTo(Mogul.Simulation.Demolition.DemolitionOutcome.Removed));
+            Assert.That(session.Grooming.LastRunReport.Entries.Select(e => e.SlopeId), Is.EqualTo(new[] { slopes[0].Id }));
+        }
+
+        [Test]
+        public void DemolishedDuringTheRun_LeftOutOfTheMorningReport()
+        {
+            var session = NightRunStepTests.Resort(3, out var slopes);
+            GroomerDriverTests.Step(session, At(12, 3, 19, 1));
+            session.Demolish(new Mogul.Simulation.Structures.StructureRef(Mogul.Simulation.Structures.StructureKind.Slope, slopes[2].Id));
+            GroomerDriverTests.Step(session, At(12, 4, 8, 1));
+
+            Assert.That(session.Grooming.LastRunReport.Entries.Select(e => e.SlopeId), Has.No.Member(slopes[2].Id));
+            Assert.That(session.Grooming.LastRunReport.Entries.Count, Is.EqualTo(2));
+        }
+
+        [Test]
         public void NewGame_NoReport()
         {
             var session = NightRunStepTests.Resort(2, out _);
