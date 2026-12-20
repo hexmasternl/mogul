@@ -99,6 +99,25 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
+        public void SlopeSource_ReadsTheColourOfAnyRunBelowAPoint()
+        {
+            // Blue (16°) above z = 750, red (24°) below: the lower part of the run is red.
+            var blueOverRed = Mogul.Tests.Slopes.SlopeJunctionColourTests.TwoPitches(750f, 16f, 24f);
+            var network = Mogul.Tests.Slopes.SlopeJunctionTests.Host(blueOverRed, out var host);
+            Assert.AreEqual(PisteColour.Red, new SlopeNetworkSource(network).RunColourBelow(host.Id, 400f), "red below a point in the lower part");
+
+            // Red (24°) above z = 700, blue (16°) below: blue below a point in the lower part, red from the start.
+            var redOverBlue = Mogul.Tests.Slopes.SlopeJunctionColourTests.TwoPitches(700f, 24f, 16f);
+            network = Mogul.Tests.Slopes.SlopeJunctionTests.Host(redOverBlue, out host);
+            var source = new SlopeNetworkSource(network);
+            Assert.AreEqual(PisteColour.Red, source.RunColourBelow(host.Id, 0f));
+            Assert.AreEqual(PisteColour.Blue, source.RunColourBelow(host.Id, 400f));
+
+            var moguls = new SlopeNetworkSource(network, null, (id, colour) => Mogul.Simulation.Grooming.GroomingRules.CurrentColour(colour, 1));
+            Assert.AreEqual(PisteColour.Red, moguls.RunColourBelow(host.Id, 400f), "moguls make the blue part ski as red");
+        }
+
+        [Test]
         public void ConnectEdges_RunToAndFromTheOfficialPoints()
         {
             // Lift exit at (1000, 908), the 60 m top zone's centre; entrance at (1000, 290), the bottom zone's centre.

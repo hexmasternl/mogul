@@ -15,6 +15,13 @@ namespace Mogul.Tests.Visitors
 
         public IReadOnlyList<SourceSlope> Slopes => _slopes;
 
+        /// <summary>The slope's own colour: a fake slope is one colour along its whole run.</summary>
+        public PisteColour RunColourBelow(int slopeId, float runDistance)
+        {
+            var slope = _slopes.Find(s => s.Id == slopeId);
+            return slope != null ? slope.Colour : PisteColour.Green;
+        }
+
         public FakeSlopes Zone(int id, float x, float z, float diameter = 60f)
         {
             _zones.Add(new SourceZone(id, new float2(x, z), diameter * 0.5f));

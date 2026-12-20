@@ -245,6 +245,13 @@ namespace Mogul.Simulation.Visitors
         IReadOnlyList<SourceZone> Zones { get; }
 
         IReadOnlyList<SourceSlope> Slopes { get; }
+
+        /// <summary>
+        /// The current colour (moguls included) of slope <paramref name="slopeId"/>'s run from <paramref name="runDistance"/>
+        /// m along it down to its official end point: the colour visitors judge a way on along it from there by
+        /// (game-play-visitor-stuck-routing design §2).
+        /// </summary>
+        PisteColour RunColourBelow(int slopeId, float runDistance);
     }
 
     /// <summary>Reads the game's <see cref="SlopeNetwork"/> as an <see cref="ISlopeSource"/>.</summary>
@@ -258,6 +265,8 @@ namespace Mogul.Simulation.Visitors
         public SlopeNetworkSource(SlopeNetwork network, System.Func<Slope, PisteColour> colourOf = null,
             System.Func<int, PisteColour, PisteColour> currentOf = null)
         {
+            _network = network;
+            _currentOf = currentOf;
             var zones = new List<SourceZone>();
             var slopes = new List<SourceSlope>();
             if (network != null)
@@ -285,9 +294,24 @@ namespace Mogul.Simulation.Visitors
             Slopes = slopes;
         }
 
+        private readonly SlopeNetwork _network;
+        private readonly System.Func<int, PisteColour, PisteColour> _currentOf;
+
         public IReadOnlyList<SourceZone> Zones { get; }
 
         public IReadOnlyList<SourceSlope> Slopes { get; }
+
+        public PisteColour RunColourBelow(int slopeId, float runDistance)
+        {
+            var slope = _network?.FindSlope(slopeId);
+            if (slope == null)
+            {
+                return PisteColour.Green;
+            }
+
+            var below = _network.RunColourBelow(slope, math.max(0f, runDistance));
+            return _currentOf?.Invoke(slopeId, below) ?? below;
+        }
     }
 
     public sealed class NetworkNode
