@@ -6,7 +6,7 @@ using Unity.Mathematics;
 
 namespace Mogul.Simulation.Accommodation
 {
-    /// <summary>The catalogues the accommodation build tool offers (hotels have no build tool yet).</summary>
+    /// <summary>The catalogues the accommodation build tool offers (apartments, lodging and hotels).</summary>
     public enum AccommodationFamily
     {
         Apartment,

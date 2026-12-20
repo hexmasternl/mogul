@@ -156,7 +156,11 @@ namespace Mogul.Simulation.Session
                 case StructureKind.SkiSchool when SkiSchools.Find(s.Id) is { } k: footprint = k.Footprint; floor = k.FloorAltitude; return true;
                 case StructureKind.SkiGarden when SkiGardens.Find(s.Id) is { } g: footprint = g.Footprint; return true;
                 case StructureKind.ParkingLot when ParkingLots.Find(s.Id) is { } p: footprint = p.Footprint; return true;
-                case StructureKind.Hotel when Hotels.Find(s.Id) is { } h: footprint = new BuildingFootprint(h.Position ?? float2.zero, 0f, float2.zero); return true;
+                case StructureKind.Hotel when Hotels.Find(s.Id) is { Position: not null } h:
+                    // The entrance and rotation: a hotel turns and moves around its entrance block (hotel-build-tool).
+                    footprint = new BuildingFootprint(h.Position.Value, h.YawDegrees, float2.zero);
+                    floor = h.FloorAltitude;
+                    return true;
                 case StructureKind.Venue when Venues.Find(s.Id) is { Position: not null } v:
                     footprint = new BuildingFootprint(v.Position ?? float2.zero, v.YawDegrees, v.Position.HasValue ? v.Design.FullFootprint : float2.zero);
                     floor = v.FloorHeight;
@@ -177,7 +181,7 @@ namespace Mogul.Simulation.Session
                 case StructureKind.SkiSchool: SkiSchools.Relocate(s.Id, centre, yaw, floor); break;
                 case StructureKind.SkiGarden: SkiGardens.Relocate(s.Id, centre, yaw, floor); break;
                 case StructureKind.ParkingLot: ParkingLots.Relocate(s.Id, centre, yaw, floor); break;
-                case StructureKind.Hotel when Hotels.Find(s.Id) is { } h: h.Position = centre; Hotels.RebuildFootprints(); break;
+                case StructureKind.Hotel: Hotels.Relocate(s.Id, centre, yaw, floor); break;
                 case StructureKind.Venue: Venues.Relocate(s.Id, centre, yaw, floor); break;
             }
         }
@@ -228,12 +232,16 @@ namespace Mogul.Simulation.Session
                     var pp = CheckParkingLot(c, yaw, lot.SizeM, lot.TypeId);
                     Fill(pp, pp.IsValid, pp.Issue.ToString(), pp.FloorAltitude, pp.Trees);
                     break;
+                case StructureKind.Hotel:
+                    var hp = CheckHotel(Hotels.Find(s.Id).Layout, c, yaw);
+                    Fill(hp, hp.IsValid, hp.Issue.ToString(), hp.FloorAltitude, hp.Trees);
+                    break;
                 case StructureKind.Venue:
                     var vp = CheckVenue(Venues.Find(s.Id).Design, c, yaw);
                     Fill(vp, vp.IsValid, vp.Issue.ToString(), vp.FloorAltitude, vp.Trees);
                     break;
                 default:
-                    Fill(null, true, null, 0f, null); // hotels have no build tool or placement rules yet
+                    Fill(null, false, "Unknown", 0f, null); // every movable kind has a case above
                     break;
             }
         }

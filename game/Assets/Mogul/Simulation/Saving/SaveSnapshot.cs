@@ -99,7 +99,7 @@ namespace Mogul.Simulation.Saving
         /// <summary>When each structure was built (format 8; older saves: none, shown as "Before records").</summary>
         public List<BuildDateSnapshot> BuildDates = new List<BuildDateSnapshot>();
 
-        /// <summary>Hotels (format 8; there is no hotel build tool yet).</summary>
+        /// <summary>Hotels (format 8; layout and rotation from format 47).</summary>
         public List<HotelSnapshot> Hotels = new List<HotelSnapshot>();
 
         /// <summary>Restaurants, bars and dancings (format 8; there is no venue build tool yet).</summary>
