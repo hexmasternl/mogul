@@ -548,6 +548,8 @@ namespace Mogul.Simulation.Visitors
                     net.Edges[edge].StartAlong = startAlong;
                 }
 
+                AddWaysOnAlongRuns(net, slopes);
+
                 foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
                 {
                     foreach (var zone in slopes.Zones)
@@ -640,6 +642,128 @@ namespace Mogul.Simulation.Visitors
             ComputeEasiestWayDown(net);
             net.HasSkiLoop = ComputeLoop(net);
             return net;
+        }
+
+        /// <summary>A zone on another slope's run stops this far above that slope's official end point to count as on it (m).</summary>
+        private const float AboveOfficialEnd = 10f;
+
+        /// <summary>Whether two zones' circles overlap (game-play-visitor-stuck-routing design §3).</summary>
+        internal static bool Overlap(SourceZone a, SourceZone b) => math.distance(a.Centre, b.Centre) < a.Radius + b.Radius;
+
+        /// <summary>
+        /// A zone on another slope's run (game-play-visitor-stuck-routing design §2): an ordinary zone that slope S's centre
+        /// line passes through between S's official start and 10 m above its official end, where S neither starts nor
+        /// ends and S's start zone doesn't overlap it, gets a slope edge on along S from where the line leaves the zone,
+        /// judged by S's current colour below that point, like a junction zone's way on.
+        /// </summary>
+        private static void AddWaysOnAlongRuns(ResortNetwork net, ISlopeSource source)
+        {
+            foreach (var zone in source.Zones)
+            {
+                if (zone.HostSlopeId != 0)
+                {
+                    continue; // a junction keeps its own way on
+                }
+
+                var from = net.Zone(zone.Id);
+                foreach (var slope in source.Slopes)
+                {
+                    if (!net.Slopes.ContainsKey(slope.Id) || slope.StartZoneId == zone.Id || slope.EndZoneId == zone.Id
+                        || !net.Zones.TryGetValue(slope.StartZoneId, out var start) || Overlap(start, zone)
+                        || !LeavesZone(slope, zone, slope.OfficialStart, slope.OfficialEnd - AboveOfficialEnd, out var exit))
+                    {
+                        continue;
+                    }
+
+                    var to = net.Zone(slope.EndZoneId);
+                    if (from < 0 || to < 0 || from == to)
+                    {
+                        continue;
+                    }
+
+                    var startAlong = math.clamp(exit, slope.OfficialStart, slope.OfficialEnd);
+                    var colour = source.RunColourBelow(slope.Id, startAlong - slope.OfficialStart);
+                    var edge = net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, colour, math.max(0f, slope.OfficialEnd - startAlong));
+                    net.Edges[edge].StartAlong = startAlong;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="slope"/>'s centre line is inside <paramref name="zone"/> somewhere between
+        /// <paramref name="from"/> and <paramref name="to"/> m along it; <paramref name="exit"/> is where it leaves the zone after that.
+        /// </summary>
+        internal static bool LeavesZone(SourceSlope slope, SourceZone zone, float from, float to, out float exit)
+        {
+            exit = 0f;
+            var line = slope.CentreLine;
+            var r2 = zone.Radius * zone.Radius;
+            var inside = false;
+            var inFrom = 0f;
+            var inTo = 0f;
+            for (var i = 0; i + 1 < line.Count; i++)
+            {
+                var a = line[i] - zone.Centre;
+                var ab = line[i + 1] - line[i];
+                var qa = math.lengthsq(ab);
+                var qb = 2f * math.dot(a, ab);
+                var qc = math.lengthsq(a) - r2;
+                float t0, t1;
+                if (qa < 1e-8f)
+                {
+                    if (qc > 0f)
+                    {
+                        continue;
+                    }
+
+                    t0 = 0f;
+                    t1 = 1f;
+                }
+                else
+                {
+                    var disc = qb * qb - 4f * qa * qc;
+                    if (disc < 0f)
+                    {
+                        continue;
+                    }
+
+                    var root = math.sqrt(disc);
+                    t0 = math.max(0f, (-qb - root) / (2f * qa));
+                    t1 = math.min(1f, (-qb + root) / (2f * qa));
+                    if (t0 > t1)
+                    {
+                        continue;
+                    }
+                }
+
+                var d0 = slope.Distances[i];
+                var span = slope.Distances[i + 1] - d0;
+                var enter = d0 + t0 * span;
+                var leave = d0 + t1 * span;
+                if (inside && enter <= inTo + 1e-3f)
+                {
+                    inTo = leave; // the same pass through the zone goes on
+                    continue;
+                }
+
+                if (inside && inFrom <= to && inTo >= from)
+                {
+                    exit = inTo;
+                    return true;
+                }
+
+                inside = true;
+                inFrom = enter;
+                inTo = leave;
+            }
+
+            if (inside && inFrom <= to && inTo >= from)
+            {
+                exit = inTo;
+                return true;
+            }
+
+            return false;
         }
 
         private static bool InAnyZone(ISlopeSource slopes, float2 p)

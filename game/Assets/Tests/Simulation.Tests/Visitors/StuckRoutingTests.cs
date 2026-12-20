@@ -90,6 +90,18 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(world.Network.Zone(2), v.Node, "down to slope 3's end zone");
         }
 
+        [Test]
+        public void TooHardBelow_BeginnersDoNotTakeTheSlopeIntoTheZone()
+        {
+            var (system, world) = World(SlopeEndingOnARun(PisteColour.Red));
+            Assert.IsFalse(world.Network.CanGetDown(world.Network.Zone(4), VisitorSkill.Beginner), "slope 3 is red below zone 4");
+            for (var i = 0; i < 10; i++)
+            {
+                var v = Drop(system, world, VisitorSkill.Beginner, world.Network.Zone(1), At(10.0));
+                Assert.IsFalse(v.State == VisitorState.Skiing && world.Network.Edges[v.Edge].RefId == 5, "green slope 5 leads only to red");
+            }
+        }
+
         // --- cause 3: overlapping zones -----------------------------------------------------------------------------
 
         /// <summary>

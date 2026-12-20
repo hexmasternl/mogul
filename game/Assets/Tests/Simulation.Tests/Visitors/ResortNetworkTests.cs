@@ -73,6 +73,34 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
+        public void AZoneOnAnotherSlopesRun_GetsAWayOnAlongIt()
+        {
+            var net = StuckRoutingTests.SlopeEndingOnARun();
+            var way = System.Linq.Enumerable.Single(System.Linq.Enumerable.Select(net.Nodes[net.Zone(4)].Out, i => net.Edges[i]),
+                e => e.Kind == NetworkEdgeKind.Slope);
+            Assert.AreEqual(3, way.RefId, "on along slope 3");
+            Assert.AreEqual(net.Zone(2), way.To, "down to slope 3's end zone");
+            Assert.AreEqual(908f - 598f, way.StartAlong, 0.01f, "entered where slope 3's centre line leaves zone 4");
+            Assert.AreEqual(net.Slopes[3].OfficialEnd - way.StartAlong, way.Length, 0.01f);
+            Assert.AreEqual(PisteColour.Blue, way.Colour, "judged by slope 3's colour below that point");
+            Assert.AreEqual((int)PisteColour.Red, StuckRoutingTests.SlopeEndingOnARun(PisteColour.Red).EasiestWayDown[net.Zone(4)]);
+        }
+
+        [Test]
+        public void AZoneAtTheBottomOfARun_OrAJunction_GetsNoExtraWayOn()
+        {
+            // Zone 9 lies on slope 1's centre line, but below 10 m above its official end point.
+            var bottom = ResortNetworkBuilder.Build(new[] { Lift(1, 1000f, 300f, 900f) },
+                LoopZones().Zone(9, 1000f, 300f, 20f).Slope(1, PisteColour.Blue, 1, 2), null, InValley);
+            CollectionAssert.IsEmpty(System.Linq.Enumerable.Where(bottom.Nodes[bottom.Zone(9)].Out, i => bottom.Edges[i].Kind == NetworkEdgeKind.Slope));
+
+            var junction = ResortNetworkBuilder.Build(new[] { Lift(1, 1000f, 300f, 900f) },
+                LoopZones().Junction(4, 1000f, 628f, 1, 250f, PisteColour.Blue).Slope(1, PisteColour.Blue, 1, 2), null, InValley);
+            Assert.AreEqual(1, System.Linq.Enumerable.Count(junction.Nodes[junction.Zone(4)].Out, i => junction.Edges[i].Kind == NetworkEdgeKind.Slope),
+                "the junction keeps its own way on only");
+        }
+
+        [Test]
         public void Walks_JoinValleyPlaces_ButNotTheMountain()
         {
             var net = Loop(PisteColour.Blue, Hotel(1, 1100f, 200f));
