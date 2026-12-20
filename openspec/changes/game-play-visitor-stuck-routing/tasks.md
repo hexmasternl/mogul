@@ -2,7 +2,7 @@
 
 ## 1. Reproduce the stuck cases
 
-- [ ] 1.1 Add `StuckRoutingTests` under `game/Assets/Tests/Simulation.Tests/Visitors/`, built on `VisitorTestWorld`, with one failing test per cause in the proposal: a green slope into a zone whose only lift has a red-only top (beginner); a slope whose end zone lies on another slope's run in a different zone; a slope end zone overlapping the zone holding a T-bar's entrance; a skier whose slope is demolished mid-run on another slope's strip. Mark the tests that fail on `development` and keep a passing regression test for the existing dead-end case (**Stuck visitors**, "Dead-end slope"). Verify with `tools/unity/test.ps1` filtered to `StuckRoutingTests`: the four cause tests fail, the dead-end test passes.
+- [x] 1.1 Add `StuckRoutingTests` under `game/Assets/Tests/Simulation.Tests/Visitors/`, built on `VisitorTestWorld`, with one failing test per cause in the proposal: a green slope into a zone whose only lift has a red-only top (beginner); a slope whose end zone lies on another slope's run in a different zone; a slope end zone overlapping the zone holding a T-bar's entrance; a skier whose slope is demolished mid-run on another slope's strip. Mark the tests that fail on `development` and keep a passing regression test for the existing dead-end case (**Stuck visitors**, "Dead-end slope"). Verify with `tools/unity/test.ps1` filtered to `StuckRoutingTests`: the four cause tests fail, the dead-end test passes.
 
 ## 2. Way-on table per skill level
 
