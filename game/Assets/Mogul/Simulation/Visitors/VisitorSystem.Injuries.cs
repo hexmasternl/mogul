@@ -282,7 +282,7 @@ namespace Mogul.Simulation.Visitors
         /// Visitor <paramref name="v"/> enters medical centre <paramref name="clinicId"/> at <paramref name="at"/>: treated for
         /// 2 h (moderate) or 30 min (minor), not drawn (medical-treatment "Treatment time").
         /// </summary>
-        internal void Admit(Visitor v, int clinicId, float2 at, long now)
+        public void Admit(Visitor v, int clinicId, float2 at, long now)
         {
             if (v == null)
             {
@@ -411,8 +411,8 @@ namespace Mogul.Simulation.Visitors
             ModerateInjuriesToday = 0;
         }
 
-        /// <summary>The night: a minor injury is healed; treatments go on; without a ski patrol, anyone still lying out is put home.</summary>
-        private bool KeepOutAtNight(Visitor v)
+        /// <summary>The night: a minor injury is healed, a pending one forgotten.</summary>
+        private static void HealOvernight(Visitor v)
         {
             if (v.Injury == InjurySeverity.Minor && v.State != VisitorState.InTreatment)
             {
@@ -421,7 +421,10 @@ namespace Mogul.Simulation.Visitors
 
             v.PendingInjury = InjurySeverity.None;
             v.InjuryAt = -1f;
-            return v.State == VisitorState.InTreatment || (RescueAttached && (v.State == VisitorState.Injured || v.State == VisitorState.Carried));
         }
+
+        /// <summary>Treatments go on at night and the patrol finishes its rescues; without a ski patrol, anyone still lying out is put home.</summary>
+        private bool KeepOutAtNight(Visitor v) =>
+            v.State == VisitorState.InTreatment || (RescueAttached && (v.State == VisitorState.Injured || v.State == VisitorState.Carried));
     }
 }

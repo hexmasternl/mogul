@@ -381,6 +381,7 @@ namespace Mogul.Simulation.Visitors
                 v.SalesPhase = 0;
                 v.ToiletPhase = 0;
                 v.LockerRoom = -1;
+                HealOvernight(v);
                 if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation && !KeepOutAtNight(v))
                 {
                     SendHome(world, v);
