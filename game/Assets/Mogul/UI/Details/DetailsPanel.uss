@@ -151,7 +151,8 @@
     min-width: 48px;
     margin: 0;
     padding: 0 var(--space-2);
-    border-width: 0;
+    border-width: 3px; /* constant, so the focus ring only changes colour and the text never shifts */
+    border-color: initial; /* transparent: no colour literal */
     background-color: initial; /* transparent: no colour literal */
     color: var(--color-brand);
     -unity-text-align: middle-left;
@@ -164,7 +165,6 @@
 }
 
 .details-panel__link:focus {
-    border-width: 3px;
     border-color: var(--color-brand);
 }
 
@@ -183,11 +183,44 @@
     white-space: normal;
 }
 
-/* A piste sign in a row: the shape in its piste colour token, never colour alone (the shape tells them apart). */
-.details-panel__piste--green { color: var(--color-piste-green); }
-.details-panel__piste--blue { color: var(--color-piste-blue); }
-.details-panel__piste--red { color: var(--color-piste-red); }
-.details-panel__piste--black { color: var(--color-piste-black); }
+/* A piste sign in a row: an 18px swatch in the piste colour with a 2px snow outline, always followed by the
+   difficulty name (design system: piste difficulty), so colour is never the only signal. */
+.details-panel__piste-swatch {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin: 0 var(--space-1);
+    border-width: 2px;
+    border-color: var(--color-snow);
+}
+
+.details-panel__piste--green { background-color: var(--color-piste-green); }
+.details-panel__piste--blue { background-color: var(--color-piste-blue); }
+.details-panel__piste--red { background-color: var(--color-piste-red); }
+.details-panel__piste--black { background-color: var(--color-piste-black); }
+
+.details-panel__piste-name {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+/* A status line: 24px icon + space-2 + text; check in valid, cross in invalid (design system: status line). */
+.details-panel__status {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.details-panel__status-icon {
+    width: 24px;
+    height: 24px;
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.details-panel__status-icon--valid { color: var(--color-valid); }
+.details-panel__status-icon--invalid { color: var(--color-invalid); }
 
 /* Section headers: `h3` in heading, space-4 above (the gap between groups). */
 .details-panel__section {

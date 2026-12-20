@@ -137,7 +137,7 @@ namespace Mogul.UI.Details
                 var slope = session.SlopeNetwork.FindSlope(r.SlopeId);
                 if (slope != null)
                 {
-                    SetSign(r.Sign, slope.Colour);
+                    SetSign(r.Sign, r.Difficulty, slope.Colour);
                 }
 
                 if (r.Fix != null)
@@ -148,12 +148,21 @@ namespace Mogul.UI.Details
         }
 
         private const string FailedOpenClass = "details-panel__toggle--open";
+        private const string SwatchClass = "details-panel__piste-swatch";
+        private const string DifficultyClass = "details-panel__piste-name";
+        private const string StatusClass = "details-panel__status";
+        private const string StatusIconClass = "details-panel__status-icon";
+        private const string StatusValidClass = "details-panel__status-icon--valid";
+        private const string StatusInvalidClass = "details-panel__status-icon--invalid";
+        private const string CheckIcon = "\u2713";
+        private const string CrossIcon = "\u2715";
 
         private sealed class Row
         {
             public int SlopeId;
             public GroomingNightResult Result;
-            public Label Sign;
+            public VisualElement Sign;
+            public Label Difficulty;
             public Button Name;
             public Label Completed;
             public Button Failed;
@@ -215,21 +224,31 @@ namespace Mogul.UI.Details
             left.style.flexDirection = FlexDirection.Row;
             left.style.alignItems = Align.Center;
             left.style.flexShrink = 1;
-            r.Sign = new Label { name = "grooming-report-sign-" + id, pickingMode = PickingMode.Ignore };
-            r.Sign.AddToClassList("body");
-            r.Sign.AddToClassList("details-panel__icon");
+            // The piste sign: an 18px swatch in the piste colour with a 2px snow outline, always with its name
+            // (design system, details panel: piste difficulty), so colour is never the only signal.
+            r.Sign = new VisualElement { name = "grooming-report-sign-" + id, pickingMode = PickingMode.Ignore };
+            r.Sign.AddToClassList(SwatchClass);
+            r.Difficulty = new Label { name = "grooming-report-difficulty-" + id, pickingMode = PickingMode.Ignore };
+            r.Difficulty.AddToClassList("caption");
+            r.Difficulty.AddToClassList("details-panel__note");
+            r.Difficulty.AddToClassList(DifficultyClass);
             r.Name = new Button(() => FocusSlope(id)) { text = "Slope " + id, name = "grooming-report-name-" + id };
             r.Name.AddToClassList("body");
             r.Name.AddToClassList(LinkClass);
             left.Add(r.Sign);
             left.Add(r.Name);
+            left.Add(r.Difficulty);
             line.Add(left);
             if (e.Completed)
             {
+                var result = new VisualElement { pickingMode = PickingMode.Ignore };
+                result.AddToClassList(StatusClass);
+                result.Add(StatusIcon(CheckIcon, StatusValidClass));
                 r.Completed = new Label(CompletedText) { name = "grooming-report-result-" + id, pickingMode = PickingMode.Ignore };
                 r.Completed.AddToClassList("body");
                 r.Completed.AddToClassList("details-panel__value");
-                line.Add(r.Completed);
+                result.Add(r.Completed);
+                line.Add(result);
             }
             else
             {
@@ -237,7 +256,11 @@ namespace Mogul.UI.Details
                 r.Failed.AddToClassList("mogul-button");
                 r.Failed.AddToClassList("details-panel__button");
                 r.Failed.AddToClassList("details-panel__control");
-                line.Add(r.Failed);
+                var result = new VisualElement { pickingMode = PickingMode.Ignore };
+                result.AddToClassList(StatusClass);
+                result.Add(StatusIcon(CrossIcon, StatusInvalidClass));
+                result.Add(r.Failed);
+                line.Add(result);
             }
 
             item.Add(line);
@@ -260,9 +283,18 @@ namespace Mogul.UI.Details
             return r;
         }
 
-        private static void SetSign(Label sign, PisteColour colour)
+        private static Label StatusIcon(string glyph, string colourClass)
         {
-            sign.text = SlopeDetailsContent.IconOf(colour);
+            var icon = new Label(glyph) { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("body");
+            icon.AddToClassList(StatusIconClass);
+            icon.AddToClassList(colourClass);
+            return icon;
+        }
+
+        private static void SetSign(VisualElement sign, Label difficulty, PisteColour colour)
+        {
+            difficulty.text = colour.ToString();
             foreach (PisteColour c in Enum.GetValues(typeof(PisteColour)))
             {
                 sign.EnableInClassList(PisteClassPrefix + c.ToString().ToLowerInvariant(), c == colour);
