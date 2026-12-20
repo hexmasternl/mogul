@@ -16,7 +16,7 @@
 
 ## 4. Overlapping zones
 
-- [ ] 4.1 In `ResortNetworkBuilder.Build`, link overlapping zones as in design §3: connections to the lifts whose entrance lies in the other zone, and slope edges for the slopes starting in it, entered with a glide to the official start point; built only from each zone's own slopes and lifts. Make `GlideTarget` / `Travel` glide to the queue entrance and to the official start point for these edges. Verify with `ResortNetworkTests` (the links exist; no link to a third zone through a chain) and with the overlapping-lift-zone test from 1.1 and the spec scenarios "Slope end overlapping a lift's zone" and "No chain of zones"; the glide is drawn as gliding (`GlideLegTests` still pass).
+- [x] 4.1 In `ResortNetworkBuilder.Build`, link overlapping zones as in design §3: connections to the lifts whose entrance lies in the other zone, and slope edges for the slopes starting in it, entered with a glide to the official start point; built only from each zone's own slopes and lifts. Make `GlideTarget` / `Travel` glide to the queue entrance and to the official start point for these edges. Verify with `ResortNetworkTests` (the links exist; no link to a third zone through a chain) and with the overlapping-lift-zone test from 1.1 and the spec scenarios "Slope end overlapping a lift's zone" and "No chain of zones"; the glide is drawn as gliding (`GlideLegTests` still pass).
 
 ## 5. Going on from where the visitor is
 

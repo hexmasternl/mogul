@@ -124,6 +124,24 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(world.Network.Lifts[2].Entrance, v.WalkTarget, "to its queue entrance");
         }
 
+        [Test]
+        public void ASlopeFromAnOverlappingZone_IsGlidedOntoThenSkied()
+        {
+            var (system, world) = World(ResortNetworkTests.ZoneChain());
+            var net = world.Network;
+            var v = Drop(system, world, VisitorSkill.Intermediate, net.Zone(10), At(10.0));
+            Assert.IsTrue(VisitorSystem.IsGliding(v), "glides over to slope 5 in zone B");
+            Assert.AreEqual(net.Slopes[5].OfficialStartPoint, v.WalkTarget, "to its official start point");
+
+            for (var t = At(10.0); t < At(10.0) + 600 && VisitorSystem.IsGliding(v); t++)
+            {
+                system.Step(world, t, t + 1);
+            }
+
+            Assert.AreEqual(VisitorState.Skiing, v.State, "the glide ends on the slope");
+            Assert.AreEqual(5, net.Edges[v.Edge].RefId, "then skis slope 5");
+        }
+
         // --- cause 4: a slope removed under a skier -----------------------------------------------------------------
 
         /// <summary>Blue slope 2 straight down the loop; blue slope 4 from the same top through (1010, 600) on slope 2's strip.</summary>

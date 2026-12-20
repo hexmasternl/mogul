@@ -566,6 +566,8 @@ namespace Mogul.Simulation.Visitors
                         }
                     }
                 }
+
+                LinkOverlappingZones(net, lifts, slopes);
             }
 
             // A gondola station that lies in no zone: riders who get off there can board again at once, in either
@@ -687,6 +689,60 @@ namespace Mogul.Simulation.Visitors
                     net.Edges[edge].StartAlong = startAlong;
                 }
             }
+        }
+
+        /// <summary>
+        /// Overlapping zones are one place (game-play-visitor-stuck-routing design §3): zone A gets a connection to every
+        /// lift whose entrance lies in an overlapping zone B, and a slope edge (glided to its official start first) for
+        /// every slope that starts in B. Built from B's own slopes and lifts only, so zones don't chain.
+        /// </summary>
+        private static void LinkOverlappingZones(ResortNetwork net, IReadOnlyList<NetworkLift> lifts, ISlopeSource source)
+        {
+            foreach (var a in source.Zones)
+            {
+                var from = net.Zone(a.Id);
+                foreach (var b in source.Zones)
+                {
+                    if (b.Id == a.Id || !Overlap(a, b))
+                    {
+                        continue;
+                    }
+
+                    foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
+                    {
+                        var to = net.LiftBase(lift.Id);
+                        if (b.Contains(lift.Entrance) && !HasEdge(net, from, to))
+                        {
+                            net.AddEdge(NetworkEdgeKind.Connect, from, to, -1, PisteColour.Green, GlideToEntrance(net, a, lift.Entrance));
+                        }
+                    }
+
+                    foreach (var slope in source.Slopes)
+                    {
+                        var to = net.Zone(slope.EndZoneId);
+                        if (slope.StartZoneId != b.Id || !net.Slopes.ContainsKey(slope.Id) || slope.EndZoneId == a.Id || to < 0
+                            || HasSlopeEdge(net, from, slope.Id))
+                        {
+                            continue;
+                        }
+
+                        net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, slope.Colour, slope.Run);
+                    }
+                }
+            }
+        }
+
+        private static bool HasSlopeEdge(ResortNetwork net, int from, int slopeId)
+        {
+            foreach (var e in net.Nodes[from].Out)
+            {
+                if (net.Edges[e].Kind == NetworkEdgeKind.Slope && net.Edges[e].RefId == slopeId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

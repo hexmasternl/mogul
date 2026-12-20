@@ -100,6 +100,37 @@ namespace Mogul.Tests.Visitors
                 "the junction keeps its own way on only");
         }
 
+        /// <summary>
+        /// The loop plus mountain zones A (10), B (11) and C (12) in a row, each overlapping the next but A not C; lift 2's
+        /// entrance lies in C only; slope 4 runs from C and slope 5 from B down to valley zone 13.
+        /// </summary>
+        internal static ResortNetwork ZoneChain() =>
+            ResortNetworkBuilder.Build(new[] { Lift(1, 1000f, 300f, 900f), Lift(2, 1310f, 610f, 900f) },
+                LoopZones().Zone(10, 1200f, 600f).Zone(11, 1250f, 600f).Zone(12, 1300f, 600f).Zone(13, 1300f, 300f)
+                    .Slope(1, PisteColour.Blue, 1, 2).Slope(4, PisteColour.Blue, 12, 13).Slope(5, PisteColour.Blue, 11, 13),
+                new[] { Hotel(1, 1000f, 200f) }, InValley);
+
+        private static System.Collections.Generic.List<NetworkEdge> OutOf(ResortNetwork net, int node) =>
+            System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(net.Nodes[node].Out, i => net.Edges[i]));
+
+        [Test]
+        public void OverlappingZones_ShareTheirSlopesAndLifts_OneStepOnly()
+        {
+            var net = ZoneChain();
+            var a = OutOf(net, net.Zone(10));
+            var b = OutOf(net, net.Zone(11));
+            Assert.IsTrue(a.Exists(e => e.Kind == NetworkEdgeKind.Slope && e.RefId == 5 && e.To == net.Zone(13) && e.StartAlong < 0f),
+                "A takes slope 5, which starts in overlapping B");
+            Assert.IsFalse(a.Exists(e => e.Kind == NetworkEdgeKind.Slope && e.RefId == 4), "not slope 4 of C through B");
+            Assert.IsFalse(a.Exists(e => e.To == net.LiftBase(2)), "nor lift 2, whose entrance lies in C");
+            Assert.IsTrue(b.Exists(e => e.Kind == NetworkEdgeKind.Connect && e.To == net.LiftBase(2)), "B reaches lift 2 in overlapping C");
+            Assert.IsTrue(b.Exists(e => e.Kind == NetworkEdgeKind.Slope && e.RefId == 4), "and slope 4");
+
+            var lift = StuckRoutingTests.OverlappingLiftZone();
+            Assert.IsTrue(OutOf(lift, lift.Zone(6)).Exists(e => e.Kind == NetworkEdgeKind.Connect && e.To == lift.LiftBase(2)),
+                "a slope end zone overlapping the T-bar's zone connects to the T-bar");
+        }
+
         [Test]
         public void Walks_JoinValleyPlaces_ButNotTheMountain()
         {

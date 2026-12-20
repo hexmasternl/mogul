@@ -653,6 +653,12 @@ namespace Mogul.Simulation.Visitors
                     }
 
                     v.Position = v.WalkTarget;
+                    if (v.WalkPurpose == Glide && _network.Edge(v.Edge) is { Kind: NetworkEdgeKind.Slope } onto && onto.From == v.Node)
+                    {
+                        StartRun(v, onto); // glided over from an overlapping zone: the run starts here
+                        break;
+                    }
+
                     v.Edge = -1;
                     if (v.WalkPurpose == ToHome)
                     {
@@ -1193,11 +1199,17 @@ namespace Mogul.Simulation.Visitors
             v.Edge = e.Index;
             v.Along = 0f;
             v.Node = e.To;
-            if (e.Kind == NetworkEdgeKind.Slope)
+            if (e.Kind == NetworkEdgeKind.Slope && GlidesOnto(e, out var start))
             {
-                v.State = VisitorState.Skiing;
-                // From a junction zone the skier joins the host partway down (game-play-slope-merging design D4).
-                v.Along = e.StartAlong >= 0f ? e.StartAlong : _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
+                // A slope starting in an overlapping zone: glide to its official start point first (stuck-routing design §3).
+                v.Node = e.From;
+                v.State = VisitorState.Walking;
+                v.WalkPurpose = Glide;
+                v.WalkTarget = start;
+            }
+            else if (e.Kind == NetworkEdgeKind.Slope)
+            {
+                StartRun(v, e);
             }
             else if (e.Kind == NetworkEdgeKind.Ride)
             {
@@ -1215,6 +1227,34 @@ namespace Mogul.Simulation.Visitors
                 v.WalkPurpose = ToNode;
                 v.WalkTarget = _network.Nodes[e.To].Position;
             }
+        }
+
+        /// <summary>Starts skiing slope edge <paramref name="e"/>: from its official start, or partway down for a junction-style way on.</summary>
+        private void StartRun(Visitor v, NetworkEdge e)
+        {
+            v.State = VisitorState.Skiing;
+            v.Edge = e.Index;
+            v.Node = e.To;
+            // From a junction zone the skier joins the host partway down (game-play-slope-merging design D4).
+            v.Along = e.StartAlong >= 0f ? e.StartAlong : _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
+        }
+
+        /// <summary>
+        /// Whether slope edge <paramref name="e"/> leaves from a zone that only overlaps the slope's start zone, so the
+        /// skier glides to its official start point <paramref name="start"/> first (game-play-visitor-stuck-routing design §3).
+        /// </summary>
+        private bool GlidesOnto(NetworkEdge e, out float2 start)
+        {
+            start = default;
+            var from = _network.Nodes[e.From];
+            if (e.StartAlong >= 0f || from.Kind != NetworkNodeKind.Zone || !_network.Slopes.TryGetValue(e.RefId, out var slope)
+                || slope.StartZoneId == from.RefId)
+            {
+                return false;
+            }
+
+            start = slope.OfficialStartPoint;
+            return true;
         }
 
         /// <summary>
