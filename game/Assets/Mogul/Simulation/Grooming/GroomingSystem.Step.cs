@@ -36,6 +36,7 @@ namespace Mogul.Simulation.Grooming
                 StartDriving(drivers, Fleet().Count);
                 CurrentRun = PlanRun(day, drivers);
                 RecordNightResults(CurrentRun);
+                StartReport(Candidates());
                 RunStarted?.Invoke(CurrentRun);
             }
 
@@ -44,6 +45,7 @@ namespace Mogul.Simulation.Grooming
                 ApplyFinished(toGameSeconds);
                 if (toGameSeconds >= CurrentRun.EndSeconds)
                 {
+                    CloseReport();
                     CurrentRun = null;
                     StopDriving();
                 }

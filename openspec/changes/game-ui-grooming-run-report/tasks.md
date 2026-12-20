@@ -2,7 +2,7 @@
 
 ## 1. Run report in the simulation
 
-- [ ] 1.1 Keep tonight's candidate slope ids in planning order when the run is planned, and when the run closes at 08:00 build `LastRunReport` from them: Completed for a Groomed result, else Failed with the night result (design D1, D2). Expose `LastRunReport` (null before the first run) and `RunInProgress`. Verify with EditMode tests in `game/Assets/Tests/Simulation.Tests/Grooming/` for *Report after a night*, *Black slope without a winch groomer*, *During the next run* and *New game* (`grooming-run-report`).
+- [x] 1.1 Keep tonight's candidate slope ids in planning order when the run is planned, and when the run closes at 08:00 build `LastRunReport` from them: Completed for a Groomed result, else Failed with the night result (design D1, D2). Expose `LastRunReport` (null before the first run) and `RunInProgress`. Verify with EditMode tests in `game/Assets/Tests/Simulation.Tests/Grooming/` for *Report after a night*, *Black slope without a winch groomer*, *During the next run* and *New game* (`grooming-run-report`).
 - [ ] 1.2 Drop demolished slopes from the report and the pending list in `Sync()`, the same way grooming records follow slopes by id. Verify with an EditMode test for *Demolished slope*, plus the existing *Demolish one, build one* test still passing.
 
 ## 2. First-failure event
