@@ -9,7 +9,7 @@
 ## 2. Built hotels in the session and in saves
 
 - [x] 2.1 Extend `BuiltHotel` and `HotelRegistry` with shape, sections per wing, yaw and footprint, and add `GameSession.CheckHotel`, `QuoteHotel` and `BuildHotelCommand` (re-check, charge, remove trees, record build date and value, scaled running cost). Route the old `AddHotel(designId, rooms, position)` through a derived layout (design D2). Verify with edit mode tests: building a valid Angled Medium Luxurious hotel with 1 and 3 sections gives 154 rooms and charges the quote, an invalid spot or too little money changes nothing, and running costs book the scaled cost per hour.
-- [ ] 2.2 Add shape, sections and yaw to `HotelSnapshot`, bump `SaveFormat`, and migrate older records with the derived layout (design D6). Verify with edit mode tests: save, load and save again gives identical content, and an old Small Regular record with 42 rooms loads as Straight with 1 and 1 sections and 42 rooms.
+- [x] 2.2 Add shape, sections and yaw to `HotelSnapshot`, bump `SaveFormat`, and migrate older records with the derived layout (design D6). Verify with edit mode tests: save, load and save again gives identical content, and an old Small Regular record with 42 rooms loads as Straight with 1 and 1 sections and 42 rooms.
 - [ ] 2.3 Use the real hotel footprint in `GameSession.Move` and in demolition, and remove the "hotels have no build tool" fallbacks and comments. Verify with the existing building relocation and structure demolition tests, plus a test that moving a hotel onto an apartment is refused with "space taken".
 
 ## 3. World view

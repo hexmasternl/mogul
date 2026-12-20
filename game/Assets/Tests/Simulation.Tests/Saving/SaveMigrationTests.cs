@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(46, SaveFormat.Current);
+            Assert.AreEqual(47, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -341,6 +341,14 @@ namespace Mogul.Tests.Saving
             snapshot.Rescue = new RescueSnapshot { RescuesToday = 1, ResponseSecondsToday = 600, StatsDay = 0, NextRescueId = 2 };
             snapshot.Rescue.Pending.Add(new PendingRescueSnapshot { Minutes = 25 });
             snapshot.Visitors.MinorInjuriesToday = 1;
+
+            // format 47: a hotel with its layout and rotation (game-play-hotel-build-tool)
+            var savedHotel = snapshot.Hotels[0];
+            savedHotel.Shape = "Angled";
+            savedHotel.LeftSections = 1;
+            savedHotel.RightSections = 2;
+            savedHotel.Rooms = 54;
+            savedHotel.YawDegrees = 45f;
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

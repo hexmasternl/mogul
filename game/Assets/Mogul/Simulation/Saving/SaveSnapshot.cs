@@ -640,6 +640,19 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>The entrance on the map (format 10; null: no position).</summary>
         public Vec2 Position;
+
+        /// <summary>Straight or Angled (format 47; null in an older save: the layout is derived from the rooms).</summary>
+        public string Shape;
+
+        /// <summary>Sections on the left and the right wing (format 47).</summary>
+        public int LeftSections;
+        public int RightSections;
+
+        /// <summary>Rotation around the entrance block, clockwise from above (format 47; 0 in an older save).</summary>
+        public float YawDegrees;
+
+        /// <summary>The ground floor's altitude (format 47; 0 in an older save: the presenter places it again).</summary>
+        public float FloorAltitude;
     }
 
     public sealed class VenueSnapshot
