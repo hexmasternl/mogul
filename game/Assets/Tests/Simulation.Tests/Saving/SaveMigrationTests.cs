@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(45, SaveFormat.Current);
+            Assert.AreEqual(46, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -336,6 +336,11 @@ namespace Mogul.Tests.Saving
                 new GroomingRunReportEntrySnapshot { SlopeId = snapshot.Grooming.Slopes[0].SlopeId, Result = "NoTimeLeft" },
             };
             snapshot.Grooming.NotifiedFailures.Add(new NotifiedFailureSnapshot { SlopeId = snapshot.Grooming.Slopes[0].SlopeId, Reason = "NoTimeLeft" });
+
+            // format 46: a pending rescue penalty, today's rescue statistics and injury counts (game-play-ski-patrol-rescue)
+            snapshot.Rescue = new RescueSnapshot { RescuesToday = 1, ResponseSecondsToday = 600, StatsDay = 0, NextRescueId = 2 };
+            snapshot.Rescue.Pending.Add(new PendingRescueSnapshot { Minutes = 25 });
+            snapshot.Visitors.MinorInjuriesToday = 1;
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

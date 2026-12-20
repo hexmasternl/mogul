@@ -132,6 +132,9 @@ namespace Mogul.Simulation.Saving
         /// <summary>Slope grooming, groomer kinds and the night run (format 32, game-play-piste-grooming; older saves: null, migrated on restore).</summary>
         public GroomingSnapshot Grooming;
 
+        /// <summary>The ski patrol, its rescues and the medical centres' day (format 46, game-play-ski-patrol-rescue; older saves: null, no patrol).</summary>
+        public RescueSnapshot Rescue;
+
         /// <summary>Loans, debt state and collateral (format 34, game-play-bank-loans; older saves: null, migrated on restore).</summary>
         public BankSnapshot Bank;
 

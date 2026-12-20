@@ -33,7 +33,7 @@
 
 ## 6. Saving
 
-- [ ] 6.1 Add `RescueSnapshot` and the visitor injury fields and states to the save, bump `SaveFormat.Current` to the next free version, and load older saves with no patrollers, rescues or injuries (design §10). Verify with tests: a patroller riding down with a patient continues to the same medical centre after save and load; an injured visitor still lies at the same point with the alarm open; a patient with 40 minutes left finishes 40 minutes later with one fee; an older-format save loads empty; the `[NotSaved]` reflection test passes.
+- [x] 6.1 Add `RescueSnapshot` and the visitor injury fields and states to the save, bump `SaveFormat.Current` to the next free version, and load older saves with no patrollers, rescues or injuries (design §10). Verify with tests: a patroller riding down with a patient continues to the same medical centre after save and load; an injured visitor still lies at the same point with the alarm open; a patient with 40 minutes left finishes 40 minutes later with one fee; an older-format save loads empty; the `[NotSaved]` reflection test passes.
 
 ## 7. Docs and integration
 

@@ -41,6 +41,10 @@ namespace Mogul.Simulation.Saving
         /// <summary>The guest reviews in write order, oldest first (format 28, game-play-guest-reviews); empty in an older save.</summary>
         public List<ReviewSnapshot> Reviews = new List<ReviewSnapshot>();
         public int StuckToday;
+
+        /// <summary>Today's minor and moderate injuries (format 46, game-play-ski-patrol-rescue); 0 in an older save.</summary>
+        public int MinorInjuriesToday;
+        public int ModerateInjuriesToday;
         public long StatsDay = -1;
 
         /// <summary>Day visitors turned away today (cars that found no bay; format 36, game-play-main-road-cars).</summary>
@@ -125,6 +129,9 @@ namespace Mogul.Simulation.Saving
         public float Tolerance;
         public bool HasArrived;
         public long EveningPlannedDay;
+
+        /// <summary>A member was moderately injured: the stay ends early (format 46).</summary>
+        public bool EndsStayEarly;
 
         /// <summary>The last day a day group decided about a venue stop (format 40); −1 when none.</summary>
         public long VenueStopDay = -1;
@@ -215,6 +222,14 @@ namespace Mogul.Simulation.Saving
         public int ToiletPhase;
         public double ToiletSince;
         public long DayEndedDay = -1;
+
+        /// <summary>The injury, the pending one and its point, the slope lain on, the medical centre and the treatment end (format 46).</summary>
+        public string Injury = "";
+        public string PendingInjury = "";
+        public float InjuryAt = -1f;
+        public int InjurySlopeId = -1;
+        public int ClinicId = -1;
+        public double TreatmentUntil;
         public int LockerRoom = -1;
         public long LockerDay = -1;
 

@@ -14,19 +14,25 @@ namespace Mogul.Simulation.Visitors
         public const string GeneratorStreamName = "visitor-generator";
         public const string AgentStreamName = "visitor-agents";
 
+        /// <summary>The injury rolls' stream (format 46, game-play-ski-patrol-rescue); an older save starts it from its seed.</summary>
+        public const string InjuryStreamName = "visitor-injuries";
+
+        private static InjurySeverity ParseInjury(string s) => Enum.TryParse<InjurySeverity>(s, out var v) ? v : InjurySeverity.None;
+
         public void CaptureInto(SaveSnapshot s)
         {
             s.Random.Streams[GeneratorStreamName] = GeneratorState;
             s.Random.Streams[AgentStreamName] = AgentState;
+            s.Random.Streams[InjuryStreamName] = _injuryRandom.state;
             var v = new VisitorsSnapshot { NextNotificationId = _nextNotificationId, StuckToday = StuckToday, StatsDay = StatsDay, MotionSeconds = MotionSeconds,
-                TurnedAwayToday = TurnedAwayToday, TurnedAwayDay = TurnedAwayDay };
+                TurnedAwayToday = TurnedAwayToday, TurnedAwayDay = TurnedAwayDay, MinorInjuriesToday = MinorInjuriesToday, ModerateInjuriesToday = ModerateInjuriesToday };
             foreach (var g in Registry.Groups)
             {
                 v.Groups.Add(new VisitorGroupSnapshot
                 {
                     Id = g.Id, Kind = g.Kind.ToString(), HomeKind = g.HomeKind.ToString(), HomeId = g.HomeId, StayStartDay = g.StayStartDay,
                     StayDays = g.StayDays, ArriveAt = g.ArriveAt, GoOutAt = g.GoOutAt, LeaveAt = g.LeaveAt, NightlyPriceTaler = g.NightlyPriceTaler,
-                    Budget = g.Budget.HasValue ? g.Budget.Value.ToString() : "", Tolerance = g.Tolerance, HasArrived = g.HasArrived, EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay,
+                    Budget = g.Budget.HasValue ? g.Budget.Value.ToString() : "", Tolerance = g.Tolerance, HasArrived = g.HasArrived, EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay, EndsStayEarly = g.EndsStayEarly,
                     VenueStopDay = g.VenueStopDay,
                 });
             }
@@ -49,6 +55,8 @@ namespace Mogul.Simulation.Visitors
                     SalesPhase = x.SalesPhase, SalesSince = x.SalesSince, Comfort = x.Comfort, ComfortDropPerHour = x.ComfortDropPerHour,
                     ToiletKind = x.ToiletAt.Kind.ToString(), ToiletId = x.ToiletAt.Id, ToiletPhase = x.ToiletPhase, ToiletSince = x.ToiletSince,
                     DayEndedDay = x.DayEndedDay, LockerRoom = x.LockerRoom, LockerDay = x.LockerDay,
+                    Injury = x.Injury.ToString(), PendingInjury = x.PendingInjury.ToString(), InjuryAt = x.InjuryAt, InjurySlopeId = x.InjurySlopeId,
+                    ClinicId = x.ClinicId, TreatmentUntil = x.TreatmentUntil,
                     DayRatings = new List<float>(x.DayRatings), LastRatedDay = x.LastRatedDay, Tally = CaptureTally(x.Tally),
                 });
             }
@@ -169,6 +177,11 @@ namespace Mogul.Simulation.Visitors
                 {
                     AgentState = (uint)a;
                 }
+
+                if (s.Random.Streams.TryGetValue(InjuryStreamName, out var injuries) && injuries != 0)
+                {
+                    _injuryRandom.state = (uint)injuries;
+                }
             }
 
             var v = s.Visitors;
@@ -188,6 +201,8 @@ namespace Mogul.Simulation.Visitors
             TurnedAwayToday = v.TurnedAwayToday;
             TurnedAwayDay = v.TurnedAwayDay;
             MotionSeconds = v.MotionSeconds;
+            MinorInjuriesToday = v.MinorInjuriesToday;
+            ModerateInjuriesToday = v.ModerateInjuriesToday;
             var groups = new Dictionary<int, VisitorGroup>();
             foreach (var g in v.Groups ?? new List<VisitorGroupSnapshot>())
             {
@@ -199,7 +214,7 @@ namespace Mogul.Simulation.Visitors
                     Budget = System.Enum.TryParse<Mogul.Simulation.Economy.ResortValue.VisitorBudget>(g.Budget, out var budget)
                         ? budget
                         : (Mogul.Simulation.Economy.ResortValue.VisitorBudget?)null,
-                    EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay, VenueStopDay = g.VenueStopDay,
+                    EveningPlannedDay = g.EveningPlannedDay, MorningPlannedDay = g.MorningPlannedDay, VenueStopDay = g.VenueStopDay, EndsStayEarly = g.EndsStayEarly,
                 };
                 Registry.RestoreGroup(group, g.Id);
                 groups[g.Id] = group;
@@ -234,6 +249,8 @@ namespace Mogul.Simulation.Visitors
                     Comfort = x.Comfort >= 0f ? System.Math.Min(100f, x.Comfort) : 100f, ComfortDropPerHour = x.ComfortDropPerHour,
                     ToiletAt = Ref(x.ToiletKind, x.ToiletId), ToiletPhase = (byte)x.ToiletPhase, ToiletSince = x.ToiletSince,
                     DayEndedDay = x.DayEndedDay, LockerRoom = x.LockerRoom, LockerDay = x.LockerDay,
+                    Injury = ParseInjury(x.Injury), PendingInjury = ParseInjury(x.PendingInjury), InjuryAt = x.InjuryAt, InjurySlopeId = x.InjurySlopeId,
+                    ClinicId = x.ClinicId, TreatmentUntil = x.TreatmentUntil,
                     DayRatings = new List<float>(x.DayRatings ?? new List<float>()), LastRatedDay = x.LastRatedDay,
                 };
                 // Skill points (format 26); an older save puts each visitor in the middle of their level's band.
