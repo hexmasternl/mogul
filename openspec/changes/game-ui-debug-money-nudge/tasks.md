@@ -2,7 +2,7 @@
 
 ## 1. Nudge amount
 
-- [ ] 1.1 Change `HudDebugPanel.Nudge` from `5_000` to `500_000` in `game/Assets/Mogul/UI/Game/HudDebugPanel.cs` and update its doc comment if needed (design D1). Verify: `tools/unity/compile.ps1` passes.
+- [x] 1.1 Change `HudDebugPanel.Nudge` from `5_000` to `500_000` in `game/Assets/Mogul/UI/Game/HudDebugPanel.cs` and update its doc comment if needed (design D1). Verify: `tools/unity/compile.ps1` passes.
 
 ## 2. Tests
 

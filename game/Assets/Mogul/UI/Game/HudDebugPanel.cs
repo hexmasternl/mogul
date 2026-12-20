@@ -26,8 +26,8 @@ namespace Mogul.UI.Game
         public const string SpawnVisitorsName = "hud-debug-spawn-visitors";
         public const string PreviewText = "Preview data";
 
-        /// <summary>How much one nudge changes the balance (Taler).</summary>
-        public const long Nudge = 5_000;
+        /// <summary>How much one nudge changes the balance (Taler): large enough to afford a lift or a hotel in a few taps.</summary>
+        public const long Nudge = 500_000;
 
         private static readonly (string Title, string Message)[] InfoSamples =
         {
