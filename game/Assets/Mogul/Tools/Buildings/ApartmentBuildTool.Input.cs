@@ -66,7 +66,7 @@ namespace Mogul.Tools.Buildings
             }
 
             MoveTo(map, true);
-            if (Check.IsValid)
+            if (SpotIsValid)
             {
                 Place();
             }
