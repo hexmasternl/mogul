@@ -143,11 +143,20 @@ namespace Mogul.Simulation.Economy.ResortValue
         /// The night (resort-value.md §6): recomputes everything, updates the reputation from the value and the day's
         /// ratings, counts the low-appeal nights, then raises <see cref="Changed"/>.
         /// </summary>
+        /// <summary>The reputation points to take off after each night's move (the ski patrol's slow rescues); none when null.</summary>
+        [field: Mogul.Simulation.Saving.NotSaved("Wired by the session; the pending rescues are saved with the rescue system.")]
+        public Func<double> NightPenalty { get; set; }
+
         public void Night()
         {
             var result = Recompute(false);
             var mean = _ratedVisitors > 0 ? _ratingSum / _ratedVisitors : 0.0;
             _reputation.Night(result.Value, mean, _ratedVisitors);
+            if (NightPenalty != null)
+            {
+                _reputation.ApplyPenalty(NightPenalty()); // slow rescues, after the nightly move (game-play-ski-patrol-rescue design §6)
+            }
+
             _earlyLeave.RecordNight(result);
             _ratingSum = 0;
             _ratedVisitors = 0;
