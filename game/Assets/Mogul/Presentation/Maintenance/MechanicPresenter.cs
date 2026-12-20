@@ -49,6 +49,11 @@ namespace Mogul.Presentation.Maintenance
             {
                 gameObject.AddComponent<Mogul.Presentation.Grooming.GroomerPresenter>(); // the groomers' night runs (game-play-piste-grooming)
             }
+
+            if (!TryGetComponent<Mogul.Presentation.Rescue.PatrollerPresenter>(out _))
+            {
+                gameObject.AddComponent<Mogul.Presentation.Rescue.PatrollerPresenter>(); // the ski patrol (game-play-ski-patrol-rescue)
+            }
         }
 
         private void LateUpdate()
