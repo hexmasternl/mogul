@@ -389,6 +389,16 @@ namespace Mogul.Editor.Scenes
             lodging.Prefabs = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Lodging.LodgingPrefabSet>(Buildings.LodgingPrefabBuilder.SetPath);
             EditorUtility.SetDirty(lodging);
 
+            // Built hotels (game-play-hotel-build-tool design D5).
+            if (!buildings.TryGetComponent<Presentation.Buildings.Hotels.HotelPresenter>(out var hotels))
+            {
+                hotels = buildings.AddComponent<Presentation.Buildings.Hotels.HotelPresenter>();
+            }
+
+            hotels.Runner = runner;
+            hotels.Kit = AssetDatabase.LoadAssetAtPath<Presentation.Buildings.Hotels.HotelKitSet>(Buildings.HotelContent.KitSetPath);
+            EditorUtility.SetDirty(hotels);
+
             if (!buildings.TryGetComponent<Tools.Buildings.ApartmentBuildTool>(out var tool))
             {
                 tool = buildings.AddComponent<Tools.Buildings.ApartmentBuildTool>();
@@ -397,6 +407,7 @@ namespace Mogul.Editor.Scenes
             tool.Runner = runner;
             tool.Prefabs = presenter.Prefabs;
             tool.LodgingPrefabs = lodging.Prefabs;
+            tool.HotelKit = hotels.Kit;
             tool.Marker = AssetDatabase.LoadAssetAtPath<Presentation.Lifts.Tow.TowLiftPrefabSet>(Lifts.TowLiftPrefabBuilder.SetPath).Marker;
             tool.PickerAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(ApartmentPickerPath);
             tool.StepBarAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(BuildStepBarPath);

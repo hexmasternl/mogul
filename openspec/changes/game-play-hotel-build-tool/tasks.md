@@ -14,7 +14,7 @@
 
 ## 3. World view
 
-- [ ] 3.1 Add `HotelPresenter`, which spawns, re-places and removes a `HotelView` for every built hotel on build, load, move and demolish, with floor height and plinth from `HotelPlacement` (design D5). Wire it in `GameSceneSetup`. Verify with a play mode test: a built Angled hotel appears with its layout and rotation, it is still there after save and load, and it is gone after demolition. Also verify that snow and night lights still apply to it.
+- [x] 3.1 Add `HotelPresenter`, which spawns, re-places and removes a `HotelView` for every built hotel on build, load, move and demolish, with floor height and plinth from `HotelPlacement` (design D5). Wire it in `GameSceneSetup`. Verify with a play mode test: a built Angled hotel appears with its layout and rotation, it is still there after save and load, and it is gone after demolition. Also verify that snow and night lights still apply to it.
 
 ## 4. Picker and build tool
 

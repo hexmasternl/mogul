@@ -247,7 +247,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b23b3156605e2a541843cdc69651db8f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Services.SkiInstructorPresenter
-  _prefabs: {fileID: 11400000, guid: b5ef57f7c0aafaf4391a77bff9fd20e8, type: 2}
   _runner: {fileID: 2088036624}
 --- !u!114 &172900611
 MonoBehaviour:
@@ -973,6 +972,7 @@ GameObject:
   - component: {fileID: 985864560}
   - component: {fileID: 985864559}
   - component: {fileID: 985864561}
+  - component: {fileID: 985864562}
   m_Layer: 0
   m_Name: Buildings
   m_TagString: Untagged
@@ -1011,6 +1011,7 @@ MonoBehaviour:
   _stepBarAsset: {fileID: 9197481963319205126, guid: a13274249110d1d4b97c39fdfd86a499, type: 3}
   _prefabs: {fileID: 11400000, guid: beeb60a61bbbd174492043ded381c243, type: 2}
   _lodgingPrefabs: {fileID: 11400000, guid: b7ff285abc7b4a941a3152baa4cae230, type: 2}
+  _hotelKit: {fileID: 11400000, guid: 29fa68d77e1d9104d840e1f976e88d4a, type: 2}
   _marker: {fileID: 2100000, guid: af9c4a9a3c13890479b357520e6ea809, type: 2}
   _runner: {fileID: 2088036624}
   _camera: {fileID: 0}
@@ -1041,6 +1042,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Lodging.LodgingPresenter
   _prefabs: {fileID: 11400000, guid: b7ff285abc7b4a941a3152baa4cae230, type: 2}
+  _runner: {fileID: 2088036624}
+--- !u!114 &985864562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985864557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec0ee7cebfe54c94da02733f7235eff4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Buildings.Hotels.HotelPresenter
+  _kit: {fileID: 11400000, guid: 29fa68d77e1d9104d840e1f976e88d4a, type: 2}
   _runner: {fileID: 2088036624}
 --- !u!1 &1410109020
 GameObject:

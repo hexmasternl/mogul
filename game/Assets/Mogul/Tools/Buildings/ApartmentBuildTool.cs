@@ -46,6 +46,7 @@ namespace Mogul.Tools.Buildings
         [SerializeField] private VisualTreeAsset _stepBarAsset;
         [SerializeField] private ApartmentPrefabSet _prefabs;
         [SerializeField] private Mogul.Presentation.Buildings.Lodging.LodgingPrefabSet _lodgingPrefabs;
+        [SerializeField] private Mogul.Presentation.Buildings.Hotels.HotelKitSet _hotelKit;
         [Tooltip("Unlit colour material for the rings on trees the build removes.")]
         [SerializeField] private Material _marker;
         [SerializeField] private SimulationRunner _runner;
@@ -120,6 +121,13 @@ namespace Mogul.Tools.Buildings
         {
             get => _lodgingPrefabs;
             set => _lodgingPrefabs = value;
+        }
+
+        /// <summary>The hotel kit the hotel preview is assembled from (game-play-hotel-build-tool design D5).</summary>
+        public Mogul.Presentation.Buildings.Hotels.HotelKitSet HotelKit
+        {
+            get => _hotelKit;
+            set => _hotelKit = value;
         }
 
         public Material Marker

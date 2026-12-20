@@ -73,7 +73,8 @@ namespace Mogul.Simulation.Session
             {
                 if (Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.TryGet(h.DesignId, out _))
                 {
-                    Hotels.Restore(h.Id, RestoredLayout(h), h.Rooms, Pos(h.Position), h.YawDegrees, h.FloorAltitude);
+                    var hotel = Hotels.Restore(h.Id, RestoredLayout(h), h.Rooms, Pos(h.Position), h.YawDegrees, h.FloorAltitude);
+                    HotelBuilt?.Invoke(hotel); // the views draw it (no build date, no trees cleared)
                 }
             }
 
