@@ -235,7 +235,7 @@ namespace Mogul.Tests.Accommodation
             tool.Back();
             Assert.AreEqual(ApartmentToolState.ChooseDesign, tool.State);
             Assert.IsNull(tool.Preview);
-            Assert.AreEqual(17, tool.Picker.AllCards.Count);
+            Assert.AreEqual(23, tool.Picker.AllCards.Count);
             tool.CancelAction(); // Cancel in the choice (the button is clicked in the play-mode tests)
             Assert.IsFalse(tool.IsActive);
             Assert.AreEqual(0, layer.childCount, "nothing left on screen");

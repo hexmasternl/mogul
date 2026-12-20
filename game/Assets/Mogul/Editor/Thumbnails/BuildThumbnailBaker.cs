@@ -253,6 +253,21 @@ namespace Mogul.Editor.Thumbnails
                 return instance;
             }
 
+            if (Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.TryGet(id, out var hotel))
+            {
+                // A hotel has no prefab: it is assembled from the kit set, in its smallest layout (game-play-hotel-build-tool D7).
+                var kit = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Buildings.Hotels.HotelKitSet>(Buildings.HotelContent.KitSetPath);
+                if (kit == null)
+                {
+                    return null;
+                }
+
+                var go = new GameObject(id);
+                go.AddComponent<Mogul.Presentation.Buildings.Hotels.HotelView>().Configure(kit,
+                    new Mogul.Simulation.Accommodation.Hotels.HotelLayout(hotel, Mogul.Simulation.Accommodation.Hotels.HotelShape.Straight));
+                return go;
+            }
+
             var lotType = ParkingLotTypes.Find(id);
             if (lotType != null)
             {

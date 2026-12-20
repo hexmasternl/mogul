@@ -27,16 +27,16 @@ namespace Mogul.Tests.Accommodation
         private static string[] Texts(VisualElement card) => card.Query<Label>().ToList().Select(l => l.text).ToArray();
 
         [Test]
-        public void AllDesignsOffered_SeventeenCards_InFourSections()
+        public void AllDesignsOffered_TwentyThreeCards_InFiveSections()
         {
             var picker = Picker();
-            Assert.AreEqual(17, picker.AllCards.Count);
+            Assert.AreEqual(23, picker.AllCards.Count);
             var sections = picker.Cards.Children().ToList();
-            CollectionAssert.AreEqual(new[] { "Apartments", "Chalets", "Guesthouses", "Hostels" },
+            CollectionAssert.AreEqual(new[] { "Apartments", "Chalets", "Guesthouses", "Hostels", "Hotels" },
                 sections.Select(s => s.Q<Label>(className: "apartment-picker__heading").text));
-            CollectionAssert.AreEqual(new[] { 8, 3, 3, 3 }, sections.Select(s => s.Q(className: "build-card-row").childCount));
+            CollectionAssert.AreEqual(new[] { 8, 3, 3, 3, 6 }, sections.Select(s => s.Q(className: "build-card-row").childCount));
 
-            var expected = ApartmentCatalogue.All.Select(d => (AccommodationDesign)d).Concat(LodgingCatalogue.All.Select(d => (AccommodationDesign)d)).ToList();
+            var expected = AccommodationDesign.All.ToList();
             for (var i = 0; i < expected.Count; i++)
             {
                 Assert.AreSame(picker.CardOf(expected[i]), picker.AllCards[i], expected[i].Id);

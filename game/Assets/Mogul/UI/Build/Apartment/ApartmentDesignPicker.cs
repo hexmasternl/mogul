@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Mogul.Simulation.Accommodation;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Hotels;
 using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Economy;
 using UnityEngine.UIElements;
@@ -23,6 +24,9 @@ namespace Mogul.UI.Build.Apartment
         public const string ValleyAndMountainText = "Valley and mountain";
         public const string ElementPrefix = "apartment-card-";
         public const string NoServicesText = "No extra services";
+
+        /// <summary>A hotel's services row: its add-ons are chosen in the details panel after building (accommodation-options).</summary>
+        public const string HotelAddOnsText = "Add-ons after building";
 
         private static readonly CultureInfo Figures = CultureInfo.GetCultureInfo("en-GB");
 
@@ -72,8 +76,8 @@ namespace Mogul.UI.Build.Apartment
                 {
                     new BuildCardFact("guests", GuestsText(design)),
                     new BuildCardFact("size", SizeText(design)),
-                    new BuildCardFact("services", ServiceItems(design), NoServicesText),
-                }, prices.TryBuilding(design.Id));
+                    new BuildCardFact("services", ServiceItems(design), design.IsHotel ? HotelAddOnsText : NoServicesText),
+                }, PriceOf(design, prices));
                 var card = new BuildCard(data, () => Choose(chosen));
                 SectionCards(design.Type).Add(card.Root);
                 _cards.Add(card.Root);
@@ -128,6 +132,16 @@ namespace Mogul.UI.Build.Apartment
             }
 
             card.SetLocked(Mogul.UI.Build.TowLift.TowLiftTypePicker.RequiresText(projectName), () => OpenResearchRequested?.Invoke());
+        }
+
+        /// <summary>Clears <paramref name="design"/>'s lock in place (research-locks "Pickers update on invention").</summary>
+        public void SetUnlocked(in AccommodationDesign design)
+        {
+            var card = BuildCardOf(design);
+            if (card != null && card.IsLocked)
+            {
+                card.SetUnlocked();
+            }
         }
 
         /// <summary>Marks the cards the player can't afford with <paramref name="balanceTaler"/> (build-cards "Affordability").</summary>
@@ -185,8 +199,25 @@ namespace Mogul.UI.Build.Apartment
 
         // --- card texts -------------------------------------------------------------------------------------------
 
-        /// <summary>Element-name key: "small-regular", "large-luxurious" for apartments; "chalet-small", "hostel-large" for lodging.</summary>
-        public static string KeyOf(in AccommodationDesign design) => design.IsApartment ? KeyOf(design.Apartment) : KeyOf(design.Lodging);
+        /// <summary>
+        /// The card price: the design's build cost; for a hotel the smallest layout's, shown as "from Tl …"
+        /// (hotel-build-tool "Hotel cards in the accommodation choice").
+        /// </summary>
+        public static CardPrice? PriceOf(in AccommodationDesign design, BuildCardPrices prices)
+        {
+            var price = prices.TryBuilding(design.Id);
+            return design.IsHotel && price.HasValue ? new CardPrice(price.Value.Taler, true) : price;
+        }
+
+        /// <summary>
+        /// Element-name key: "small-regular", "large-luxurious" for apartments; "chalet-small", "hostel-large" for lodging;
+        /// "hotel-small-regular" for hotels.
+        /// </summary>
+        public static string KeyOf(in AccommodationDesign design) =>
+            design.IsApartment ? KeyOf(design.Apartment) : design.IsHotel ? KeyOf(design.Hotel) : KeyOf(design.Lodging);
+
+        public static string KeyOf(in HotelDesign design) =>
+            $"hotel-{design.Size.ToString().ToLowerInvariant()}-{design.Variant.ToString().ToLowerInvariant()}";
 
         public static string KeyOf(in ApartmentDesign design) =>
             $"{design.Size.ToString().ToLowerInvariant()}-{design.Variant.ToString().ToLowerInvariant()}";
@@ -195,18 +226,23 @@ namespace Mogul.UI.Build.Apartment
             $"{design.Type.ToString().ToLowerInvariant()}-{design.Size.ToString().ToLowerInvariant()}";
 
         /// <summary>"Regular Small", "Luxurious Large" for apartments; "Small chalet", "Medium hostel" for lodging.</summary>
-        public static string NameOf(in AccommodationDesign design) => design.IsApartment ? NameOf(design.Apartment) : NameOf(design.Lodging);
+        public static string NameOf(in AccommodationDesign design) =>
+            design.IsApartment ? NameOf(design.Apartment) : design.IsHotel ? NameOf(design.Hotel) : NameOf(design.Lodging);
+
+        /// <summary>"Small Regular hotel", "Large Luxurious hotel".</summary>
+        public static string NameOf(in HotelDesign design) => $"{design.Size} {design.Variant} hotel";
 
         public static string NameOf(in ApartmentDesign design) => $"{design.Variant} {design.Size}";
 
         public static string NameOf(in LodgingDesign design) => $"{design.Size} {design.Type.ToString().ToLowerInvariant()}";
 
-        public static string GuestsText(in AccommodationDesign design) => Guests(design.MaxGuests);
+        /// <summary>"6 guests"; a hotel's smallest layout as a starting value, "from 36 guests".</summary>
+        public static string GuestsText(in AccommodationDesign design) => (design.IsHotel ? "from " : string.Empty) + Guests(design.MaxGuests);
 
         public static string GuestsText(in ApartmentDesign design) => Guests(design.MaxGuests);
 
         /// <summary>Every level, the Luxurious apartment garage included.</summary>
-        public static string LevelsText(in AccommodationDesign design) => Levels(design.Levels);
+        public static string LevelsText(in AccommodationDesign design) => design.IsHotel ? Stories(design.Levels) : Levels(design.Levels);
 
         public static string LevelsText(in ApartmentDesign design) => Levels(design.TotalLevels);
 
@@ -218,10 +254,13 @@ namespace Mogul.UI.Build.Apartment
         public static string SizeText(in AccommodationDesign design)
         {
             var text = LevelsText(design) + " · " + FootprintText(design);
-            return design.IsLodging ? text + " · " + RegionText(design.Lodging) : text;
+            return design.IsLodging ? text + " · " + RegionText(design.Lodging)
+                : design.IsHotel ? text + " · " + ValleyOnlyText // hotels stand in the valley (hotel-placement)
+                : text;
         }
 
-        public static string ServicesText(in AccommodationDesign design) => design.IsApartment ? ServicesText(design.Apartment) : ServicesText(design.Lodging);
+        public static string ServicesText(in AccommodationDesign design) =>
+            design.IsApartment ? ServicesText(design.Apartment) : design.IsHotel ? HotelAddOnsText : ServicesText(design.Lodging);
 
         /// <summary>The included services in a fixed order, e.g. "Sauna, extra bathroom, breakfast".</summary>
         public static string ServicesText(in ApartmentDesign design) => Sentence(ServiceItems(design));
@@ -231,7 +270,7 @@ namespace Mogul.UI.Build.Apartment
 
         /// <summary>The included service names in their fixed order, lower case ("sauna", "extra bathroom").</summary>
         public static IReadOnlyList<string> ServiceItems(in AccommodationDesign design) =>
-            design.IsApartment ? ServiceItems(design.Apartment) : ServiceItems(design.Lodging);
+            design.IsApartment ? ServiceItems(design.Apartment) : design.IsHotel ? Array.Empty<string>() : ServiceItems(design.Lodging);
 
         public static IReadOnlyList<string> ServiceItems(in ApartmentDesign design)
         {
@@ -276,6 +315,8 @@ namespace Mogul.UI.Build.Apartment
         private static string Guests(int guests) => guests == 1 ? "1 guest" : $"{guests} guests";
 
         private static string Levels(int levels) => levels == 1 ? "1 level" : $"{levels} levels";
+
+        private static string Stories(int stories) => stories == 1 ? "1 story" : $"{stories} stories";
 
         private static string Footprint(float x, float z) => $"{x.ToString("0.#", Figures)} × {z.ToString("0.#", Figures)} m";
 

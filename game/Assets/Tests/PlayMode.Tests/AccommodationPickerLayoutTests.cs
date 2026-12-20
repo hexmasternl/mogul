@@ -61,7 +61,7 @@ namespace Mogul.Tests
             var picker = Tool.Picker;
             Assert.IsNotNull(picker, "the accommodation choice is open");
             var scroll = picker.Root.Q<ScrollView>("apartment-picker-scroll");
-            Assert.Greater(scroll.contentContainer.layout.height, scroll.contentViewport.layout.height + 1f, "17 cards don't fit 720 px, so the choice scrolls");
+            Assert.Greater(scroll.contentContainer.layout.height, scroll.contentViewport.layout.height + 1f, "23 cards don't fit 720 px, so the choice scrolls");
             var screen = picker.Root.panel.visualTree.worldBound;
             Assert.LessOrEqual(picker.Root.Q("apartment-picker").worldBound.yMax, screen.yMax + 0.5f, "the panel stays on screen");
             Assert.LessOrEqual(picker.CancelButton.worldBound.yMax, screen.yMax + 0.5f, "Cancel stays reachable");

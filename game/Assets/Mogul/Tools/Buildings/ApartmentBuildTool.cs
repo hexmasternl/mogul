@@ -177,6 +177,7 @@ namespace Mogul.Tools.Buildings
         private void OnDestroy()
         {
             BuildToolRegistry.Ready -= Register;
+            StopListeningForInventions();
             DisposePreview();
             if (IsActive)
             {
@@ -208,6 +209,7 @@ namespace Mogul.Tools.Buildings
             }
 
             DisposePreview();
+            StopListeningForInventions();
             Picker?.Root.RemoveFromHierarchy();
             StepBar?.Root.RemoveFromHierarchy();
             Picker = null;
@@ -229,21 +231,56 @@ namespace Mogul.Tools.Buildings
             Picker.Cancelled += End;
             Picker.OpenResearchRequested += OpenResearch;
             var session = Session;
+            ApplyLocks();
             if (session != null)
             {
-                foreach (var design in AccommodationDesign.All)
-                {
-                    var project = session.Research.LockingProject(design.Id);
-                    if (project != null)
-                    {
-                        Picker.SetLocked(design, project.Name); // the Luxurious apartments need research (game-research-tree)
-                    }
-                }
+                StopListeningForInventions();
+                _research = session.Research;
+                _research.InventedProject += OnInvented;
             }
 
             Mogul.UI.Build.BuildCardBalance.Watch(Picker.Root, session?.Ledger, Picker.ApplyBalance);
             _layer?.Add(Picker.Root);
             Picker.Focus();
+        }
+
+        private Mogul.Simulation.Research.ResearchSystem _research;
+
+        /// <summary>
+        /// Locks the cards whose research is not invented (the Luxurious apartments, the hotels: game-research-tree) and
+        /// clears the others' locks, so an invention while the choice is open unlocks its cards in place.
+        /// </summary>
+        private void ApplyLocks()
+        {
+            var session = Session;
+            if (session == null || Picker == null)
+            {
+                return;
+            }
+
+            foreach (var design in AccommodationDesign.All)
+            {
+                var project = session.Research.LockingProject(design.Id);
+                if (project != null)
+                {
+                    Picker.SetLocked(design, project.Name);
+                }
+                else
+                {
+                    Picker.SetUnlocked(design);
+                }
+            }
+        }
+
+        private void OnInvented(Mogul.Simulation.Research.ResearchProject project) => ApplyLocks();
+
+        private void StopListeningForInventions()
+        {
+            if (_research != null)
+            {
+                _research.InventedProject -= OnInvented;
+                _research = null;
+            }
         }
 
         /// <summary>Open Research on a locked card: the tool ends (as Cancel) and the Research panel opens.</summary>
