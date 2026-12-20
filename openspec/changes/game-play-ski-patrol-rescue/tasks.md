@@ -19,7 +19,7 @@
 ## 3. Medical treatment
 
 - [x] 3.1 Add patients at the medical centre (`VisitorState.Carried`, `InTreatment`, treatment 2 h / 30 min, no capacity limit), the fee booking (Tl 400 / Tl 80) and the per-centre day statistics (design §4). Verify with edit-mode tests: a hand-over at 11:20 ends at 13:20; one moderate and two minor patients book Tl 560; statistics read 2 patients and Tl 480 for one moderate and one minor.
-- [ ] 3.2 Send treated visitors home and end the stay early for moderate injuries (also for valley rescues and station hand-overs). Verify with edit-mode tests: a stay guest with 3 more nights leaves with their group the next morning and their beds become free; a minor walk-in skis again the next day; a day visitor's group leaves the same day.
+- [x] 3.2 Send treated visitors home and end the stay early for moderate injuries (also for valley rescues and station hand-overs). Verify with edit-mode tests: a stay guest with 3 more nights leaves with their group the next morning and their beds become free; a minor walk-in skis again the next day; a day visitor's group leaves the same day.
 
 ## 4. Visuals
 
