@@ -206,6 +206,7 @@ namespace Mogul.Editor.Buildings
         {
             HotelPlacementIssue.OutsideMap => "outside the map",
             HotelPlacementIssue.OutsideValley => "outside the valley",
+            HotelPlacementIssue.SpaceTaken => "space taken",
             HotelPlacementIssue.TooSteep => "too steep",
             HotelPlacementIssue.TooUneven => "ground too uneven",
             _ => "ok",

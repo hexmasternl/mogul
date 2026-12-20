@@ -3,7 +3,7 @@
 ## 1. Footprint, overlap and price
 
 - [x] 1.1 Add `HotelFootprint`: one `BuildingFootprint` per module from `HotelGeometry`, in world space for an entrance position and yaw (design D3). Verify with edit mode tests: a Straight hotel with no sections gives 3 rectangles on one line, an Angled hotel with 2 sections per wing gives rectangles whose wing directions differ by 30°, and the same inputs give the same rectangles.
-- [ ] 1.2 Add the "space taken" check to `HotelPlacement` against the standing building footprints, with the reason priority from the `hotel-placement` delta, and make every other building check read standing hotel footprints. Verify with edit mode tests for the delta scenarios (a wing over a chalet, an apartment beside an Angled hotel, buildings right next to each other) plus the existing hotel, apartment, lodging, venue and service placement tests.
+- [x] 1.2 Add the "space taken" check to `HotelPlacement` against the standing building footprints, with the reason priority from the `hotel-placement` delta, and make every other building check read standing hotel footprints. Verify with edit mode tests for the delta scenarios (a wing over a chalet, an apartment beside an Angled hotel, buildings right next to each other) plus the existing hotel, apartment, lodging, venue and service placement tests.
 - [ ] 1.3 Add `HotelPricing` (factor = rooms ÷ smallest layout rooms) and a hotel quote (design D4). Verify with edit mode tests for the `build-costs` delta scenarios (smallest hotel at the design cost, 54-room Small at 3 times plus trees, running cost scaled 3 times) and the existing price list completeness check.
 
 ## 2. Built hotels in the session and in saves

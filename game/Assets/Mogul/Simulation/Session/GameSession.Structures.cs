@@ -86,6 +86,7 @@ namespace Mogul.Simulation.Session
         {
             var hotel = Hotels.Add(designId, rooms);
             hotel.Position = position;
+            Hotels.RebuildFootprints();
             RecordBuilt(StructureKind.Hotel, hotel.Id);
             HotelBuilt?.Invoke(hotel);
             return hotel;

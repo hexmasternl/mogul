@@ -177,7 +177,7 @@ namespace Mogul.Simulation.Session
                 case StructureKind.SkiSchool: SkiSchools.Relocate(s.Id, centre, yaw, floor); break;
                 case StructureKind.SkiGarden: SkiGardens.Relocate(s.Id, centre, yaw, floor); break;
                 case StructureKind.ParkingLot: ParkingLots.Relocate(s.Id, centre, yaw, floor); break;
-                case StructureKind.Hotel when Hotels.Find(s.Id) is { } h: h.Position = centre; break;
+                case StructureKind.Hotel when Hotels.Find(s.Id) is { } h: h.Position = centre; Hotels.RebuildFootprints(); break;
                 case StructureKind.Venue: Venues.Relocate(s.Id, centre, yaw, floor); break;
             }
         }

@@ -54,6 +54,7 @@ namespace Mogul.Simulation.Session
                 if (Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.TryGet(h.DesignId, out _))
                 {
                     Hotels.Restore(h.Id, h.DesignId, h.Rooms).Position = Pos(h.Position);
+                    Hotels.RebuildFootprints();
                 }
             }
 
