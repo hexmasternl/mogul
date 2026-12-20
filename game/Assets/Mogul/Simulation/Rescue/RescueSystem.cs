@@ -437,7 +437,32 @@ namespace Mogul.Simulation.Rescue
         {
             r.ClaimedBy = p.Id;
             p.RescueId = r.Id;
-            StartRide(p, r.Point, PatrollerActivity.RidingToVictim);
+            StartRide(p, StopNear(p.Position.xz, r.Point), PatrollerActivity.RidingToVictim);
+        }
+
+        /// <summary>How far short of the injured visitor the snowmobile stops (m), so the patient lies clear of it.</summary>
+        public const float StopShort = 2.5f;
+
+        /// <summary>How far to the left of its line the snowmobile stops (m): the patient lies ahead on its right.</summary>
+        public const float StopLeft = 1.5f;
+
+        /// <summary>
+        /// Where a patroller riding from <paramref name="from"/> stops for a patient at <paramref name="point"/>:
+        /// <see cref="StopShort"/> before and <see cref="StopLeft"/> to the left, so the medic steps off between the
+        /// snowmobile and the patient (design review); right at the point for a ride shorter than that.
+        /// </summary>
+        public static float2 StopNear(float2 from, float2 point)
+        {
+            var delta = point - from;
+            var length = math.length(delta);
+            if (length < StopShort + 1f)
+            {
+                return point;
+            }
+
+            var forward = delta / length;
+            var left = new float2(-forward.y, forward.x);
+            return point - forward * StopShort + left * StopLeft;
         }
 
         // --- the round -----------------------------------------------------------------------------------------------

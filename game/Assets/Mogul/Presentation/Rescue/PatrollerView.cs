@@ -85,9 +85,13 @@ namespace Mogul.Presentation.Rescue
             Standing = StandingOf(patroller);
             var upright = Quaternion.Euler(0f, heading, 0f);
             var seat = (Vector3)position + rotation * _seatLocal;
-            var stand = (Vector3)position + upright * new Vector3(StandAside, 0f, 0f);
-            // Treating: standing on the snowmobile's right, facing the patient (+X), leaning in to the work.
-            var facing = upright * Quaternion.Euler(TreatLean * Standing, 90f, 0f);
+            // Treating: the snowmobile stops short and to the left of the patient (RescueSystem.StopNear), so the
+            // patient lies ahead on its right; the medic stands between the two, facing the patient, leaning in.
+            var standLocal = new Vector3(StandAside, 0f, RescueSystem.StopShort * 0.45f);
+            var stand = (Vector3)position + upright * standLocal;
+            var toPatient = new Vector3(RescueSystem.StopLeft, 0f, RescueSystem.StopShort) - standLocal;
+            var yaw = Mathf.Atan2(toPatient.x, toPatient.z) * Mathf.Rad2Deg;
+            var facing = upright * Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(TreatLean * Standing, 0f, 0f);
             _figure.SetPositionAndRotation(Vector3.Lerp(seat, stand, Standing), Quaternion.Slerp(upright, facing, Standing));
             if (_vehicle != null && _vehicle.LampsLit != patroller.IsRiding)
             {

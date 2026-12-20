@@ -325,3 +325,8 @@
 .details-panel__swatch-check--on-dark {
     color: var(--color-snow);
 }
+
+/* A row of tappable controls stacked under another (patrollers with Dismiss): space-2 between neighbouring targets. */
+.details-panel__row--spaced {
+    margin-bottom: var(--space-2);
+}

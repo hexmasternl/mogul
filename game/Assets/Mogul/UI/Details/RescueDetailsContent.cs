@@ -19,6 +19,12 @@ namespace Mogul.UI.Details
         public const string HireText = "Hire patroller";
         public const string NoResponseText = "–";
 
+        /// <summary>Why Hire patroller is disabled at a full station (design review: never a greyed button without a reason).</summary>
+        public static readonly string FullText = "Full: " + RescueSystem.MaxPatrollersPerStation + " patrollers per station";
+
+        /// <summary>The reason line under Hire patroller, shown only while the station is full.</summary>
+        public Label FullLabel { get; }
+
         private readonly Func<GameSession> _session;
         private readonly ConfirmDialog _confirm;
         private readonly VisualElement _list;
@@ -44,6 +50,11 @@ namespace Mogul.UI.Details
             _list.Add(EmptyLabel);
             HireButton = DetailsRows.WideButton(Root, HireText, "rescue-hire", Hire);
             HireButton.AddToClassList("details-panel__control");
+            FullLabel = new Label(FullText) { name = "rescue-full", pickingMode = PickingMode.Ignore };
+            FullLabel.AddToClassList("caption");
+            FullLabel.AddToClassList("details-panel__note");
+            FullLabel.style.display = DisplayStyle.None;
+            Root.Add(FullLabel);
             DetailsRows.Section(Root, "Today");
             WaitingLabel = DetailsRows.Row(Root, "Waiting for a patroller", "rescue-waiting");
             InjuriesLabel = DetailsRows.Row(Root, "Injuries", "rescue-injuries");
@@ -108,7 +119,9 @@ namespace Mogul.UI.Details
                 }
             }
 
-            HireButton.SetEnabled(rescue.CanHire(StationId));
+            var canHire = rescue.CanHire(StationId);
+            HireButton.SetEnabled(canHire);
+            FullLabel.style.display = canHire ? DisplayStyle.None : DisplayStyle.Flex;
             WaitingLabel.text = rescue.WaitingRescues.ToString();
             InjuriesLabel.text = (session.Visitors.MinorInjuriesToday + session.Visitors.ModerateInjuriesToday).ToString();
             RescuesLabel.text = rescue.RescuesToday.ToString();
@@ -171,6 +184,7 @@ namespace Mogul.UI.Details
             foreach (var id in ids)
             {
                 var row = DetailsRows.ControlRow(new VisualElement { name = "patroller-" + id, pickingMode = PickingMode.Ignore });
+                row.AddToClassList("details-panel__row--spaced");
                 var text = new VisualElement { pickingMode = PickingMode.Ignore };
                 text.style.flexShrink = 1;
                 var name = new Label("Patroller " + id) { pickingMode = PickingMode.Ignore };

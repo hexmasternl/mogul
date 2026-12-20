@@ -42,6 +42,7 @@ namespace Mogul.Tests.Rescue
             StringAssert.Contains("200 per patroller per day", content.WageLabel.text);
             Assert.AreEqual(RescueStationDetailsContent.HireText, content.HireButton.text);
             Assert.IsTrue(content.HireButton.enabledSelf);
+            Assert.AreEqual(DisplayStyle.None, content.FullLabel.style.display.value, "no reason line while a patroller can be hired");
             CollectionAssert.AreEqual(new[] { "Snowmobile", "Snowmobile with rescue sled" }, content.Vehicles.Names);
         }
 
@@ -53,6 +54,8 @@ namespace Mogul.Tests.Rescue
             content.Hire();
             Assert.AreEqual(2, s.Rescue.PatrollersAt(id));
             Assert.IsFalse(content.HireButton.enabledSelf, "a full station");
+            Assert.AreEqual(DisplayStyle.Flex, content.FullLabel.style.display.value, "the reason is shown");
+            Assert.AreEqual("Full: 2 patrollers per station", content.FullLabel.text);
         }
 
         [Test]
