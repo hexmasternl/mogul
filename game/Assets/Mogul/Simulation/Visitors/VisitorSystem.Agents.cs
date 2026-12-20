@@ -1049,7 +1049,7 @@ namespace Mogul.Simulation.Visitors
 
         private bool SlopeAllowed(Visitor v, NetworkEdge e) =>
             !IsSlopeClosed(e.RefId) &&
-            VisitorSkills.CanSki(v.Skill, e.Colour) && (_network.CanGetDown(e.To, v.Skill) || _network.EasiestWayDown[e.To] == -1);
+            VisitorSkills.CanSki(v.Skill, e.Colour) && _network.CanGetDown(e.To, v.Skill);
 
         /// <summary>
         /// At a lift exit or zone: a slope the visitor can ski (enjoyed colours weigh more), else the nearest allowed

@@ -350,7 +350,10 @@ namespace Mogul.Simulation.Visitors
 
         public Dictionary<int, SourceZone> Zones { get; } = new Dictionary<int, SourceZone>();
 
-        /// <summary>Per node: −1 nothing to ski, a <see cref="PisteColour"/> value, or <see cref="NoWayDown"/>.</summary>
+        /// <summary>
+        /// Per node, the lowest level with a way on (game-play-visitor-stuck-routing design §1): −1 without skiing, a
+        /// <see cref="PisteColour"/> value, or <see cref="NoWayDown"/>. A lift counts only at the levels its top has a way on.
+        /// </summary>
         public int[] EasiestWayDown { get; internal set; } = Array.Empty<int>();
 
         public bool HasSkiLoop { get; internal set; }
@@ -647,21 +650,65 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>
-        /// Reverse bottleneck search: a zone that connects to a lift base or walks to a place is the bottom (−1); a node
-        /// gets the smallest "hardest colour" over its slope and connection edges (simulator.md §7).
+        /// The way-on table (game-play-visitor-stuck-routing design §1): for each level (no slope, then green to black)
+        /// which nodes have a way on, and per node the lowest such level (−1 without a slope, a colour, or
+        /// <see cref="ResortNetwork.NoWayDown"/>). Places and bus stops have a way on; lift bases start with one and lose
+        /// it when their ride's exit has none at that level and they walk nowhere that has one, so a lift whose top only
+        /// leads to harder slopes is no way on, while loops on the mountain stay usable (simulator.md §7).
         /// </summary>
         private static void ComputeEasiestWayDown(ResortNetwork net)
         {
-            var value = new int[net.Nodes.Count];
-            for (var i = 0; i < value.Length; i++)
+            var n = net.Nodes.Count;
+            var value = new int[n];
+            for (var i = 0; i < n; i++)
             {
                 value[i] = ResortNetwork.NoWayDown;
-                var node = net.Nodes[i];
-                if (node.Kind == NetworkNodeKind.LiftBase || node.Kind == NetworkNodeKind.Building || node.Kind == NetworkNodeKind.ParkingLot
-                    || node.Kind == NetworkNodeKind.BusStop)
+            }
+
+            var has = new bool[n];
+            var alive = new bool[n];
+            for (var level = -1; level <= (int)PisteColour.Black; level++)
+            {
+                for (var i = 0; i < n; i++)
                 {
-                    value[i] = -1;
+                    alive[i] = net.Nodes[i].Kind == NetworkNodeKind.LiftBase;
                 }
+
+                for (var removed = true; removed;)
+                {
+                    Spread(net, level, alive, has);
+                    removed = false;
+                    foreach (var node in net.Nodes)
+                    {
+                        if (alive[node.Index] && !LeadsOn(net, node, level, has))
+                        {
+                            alive[node.Index] = false;
+                            removed = true;
+                        }
+                    }
+                }
+
+                for (var i = 0; i < n; i++)
+                {
+                    if (has[i] && value[i] == ResortNetwork.NoWayDown)
+                    {
+                        value[i] = level;
+                    }
+                }
+            }
+
+            net.EasiestWayDown = value;
+        }
+
+        /// <summary>Whether a slope edge of <paramref name="e"/>'s colour may be skied at <paramref name="level"/> (−1: none).</summary>
+        private static bool Within(NetworkEdge e, int level) => e.Kind != NetworkEdgeKind.Slope || (int)e.Colour <= level;
+
+        /// <summary>Spreads "has a way on" backwards from the places, bus stops and the lift bases still alive.</summary>
+        private static void Spread(ResortNetwork net, int level, bool[] alive, bool[] has)
+        {
+            foreach (var node in net.Nodes)
+            {
+                has[node.Index] = node.Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot or NetworkNodeKind.BusStop || alive[node.Index];
             }
 
             for (var changed = true; changed;)
@@ -669,7 +716,7 @@ namespace Mogul.Simulation.Visitors
                 changed = false;
                 foreach (var node in net.Nodes)
                 {
-                    if (node.Kind != NetworkNodeKind.Zone && node.Kind != NetworkNodeKind.LiftExit)
+                    if (has[node.Index] || (node.Kind != NetworkNodeKind.Zone && node.Kind != NetworkNodeKind.LiftExit))
                     {
                         continue;
                     }
@@ -677,22 +724,29 @@ namespace Mogul.Simulation.Visitors
                     foreach (var ei in node.Out)
                     {
                         var e = net.Edges[ei];
-                        if (e.Kind == NetworkEdgeKind.Ride || value[e.To] == ResortNetwork.NoWayDown)
+                        if (e.Kind != NetworkEdgeKind.Ride && Within(e, level) && has[e.To])
                         {
-                            continue;
-                        }
-
-                        var through = e.Kind == NetworkEdgeKind.Slope ? math.max((int)e.Colour, value[e.To]) : value[e.To];
-                        if (through < value[node.Index])
-                        {
-                            value[node.Index] = through;
-                            changed = true;
+                            has[node.Index] = changed = true;
+                            break;
                         }
                     }
                 }
             }
+        }
 
-            net.EasiestWayDown = value;
+        /// <summary>A lift base leads on when its ride's exit, or a node it walks or connects to, has a way on.</summary>
+        private static bool LeadsOn(ResortNetwork net, NetworkNode node, int level, bool[] has)
+        {
+            foreach (var ei in node.Out)
+            {
+                var e = net.Edges[ei];
+                if (e.To != node.Index && Within(e, level) && has[e.To])
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Some lift exit connects to a zone, and some slope's end zone connects to a lift base (design §2).</summary>

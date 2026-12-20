@@ -6,7 +6,7 @@
 
 ## 2. Way-on table per skill level
 
-- [ ] 2.1 Replace `ComputeEasiestWayDown` in `ResortNetwork.cs` with the per-level fixpoint of design §1 (optimistic lift bases, backwards spread, removal of lift bases whose exit has no way on, repeat), keeping `EasiestWayDown`, `CanGetDown` and `LiftAllowed` with the same signatures and meaning, and drop the `== -1` shortcut in `SlopeAllowed`. Verify with new `ResortNetworkTests` cases: a zone whose only lift has a red-only top has `EasiestWayDown` red; a tow-lift loop stays allowed for beginners; the gondola ride-down cases still pass; the green-slope-into-red-lift test from 1.1 passes; `tools/unity/compile.ps1` succeeds.
+- [x] 2.1 Replace `ComputeEasiestWayDown` in `ResortNetwork.cs` with the per-level fixpoint of design §1 (optimistic lift bases, backwards spread, removal of lift bases whose exit has no way on, repeat), keeping `EasiestWayDown`, `CanGetDown` and `LiftAllowed` with the same signatures and meaning, and drop the `== -1` shortcut in `SlopeAllowed`. Verify with new `ResortNetworkTests` cases: a zone whose only lift has a red-only top has `EasiestWayDown` red; a tow-lift loop stays allowed for beginners; the gondola ride-down cases still pass; the green-slope-into-red-lift test from 1.1 passes; `tools/unity/compile.ps1` succeeds.
 - [ ] 2.2 Run the existing visitor, merged-slope, gondola, cable car, mogul and lift-choice test classes (`ResortNetworkTests`, `MergedSlopeVisitorTests`, `MergedSlopeScenarioTests`, `GondolaVisitorTests`, `CableCarVisitorTests`, `MogulVisitorTests`, `LiftChoiceTests`, `VisitorAgentTests`, `VisitorDayScenarioTests`) and fix any regressions in the new table. Verify they pass with `tools/unity/test.ps1`.
 
 ## 3. Way on from a zone on another slope's run

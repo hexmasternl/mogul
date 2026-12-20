@@ -55,6 +55,24 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
+        public void AZoneWhoseOnlyLiftHasARedOnlyTop_NeedsRed()
+        {
+            var net = StuckRoutingTests.GreenIntoRedLift();
+            Assert.AreEqual((int)PisteColour.Red, net.EasiestWayDown[net.Zone(3)], "lift B is a way on only at red");
+            Assert.IsFalse(net.CanGetDown(net.Zone(3), VisitorSkill.Beginner));
+            Assert.IsTrue(net.CanGetDown(net.Zone(3), VisitorSkill.Intermediate));
+            Assert.AreEqual((int)PisteColour.Green, net.EasiestWayDown[net.LiftExit(1)], "lift A's top still leads down slope 1");
+        }
+
+        [Test]
+        public void ATowLiftLoop_StaysAllowedForBeginners()
+        {
+            var net = Loop(PisteColour.Green);
+            Assert.IsTrue(net.LiftAllowed(1, VisitorSkill.Beginner), "the green slope back to its own base counts");
+            Assert.AreEqual((int)PisteColour.Green, net.EasiestWayDown[net.Zone(2)], "its base zone leads on through the loop");
+        }
+
+        [Test]
         public void Walks_JoinValleyPlaces_ButNotTheMountain()
         {
             var net = Loop(PisteColour.Blue, Hotel(1, 1100f, 200f));
