@@ -182,6 +182,103 @@ namespace Mogul.Tests.Visitors
             Assert.AreEqual(world.Network.Zone(2), v.Node);
         }
 
+        // --- skiing on when a slope is too difficult -----------------------------------------------------------------
+
+        /// <summary>The one-lift loop with green slope 1 and red slope 2 from the top zone to the base zone.</summary>
+        private static ResortNetwork GreenAndRed() =>
+            Build(new FakeSlopes().Zone(1, 1000f, 908f).Zone(2, 1000f, 290f).Slope(1, PisteColour.Green, 1, 2).Slope(2, PisteColour.Red, 1, 2),
+                VisitorTestWorld.Lift(1, 1000f, 300f, 900f));
+
+        /// <summary>One step of one motion second; returns how far along the visitor moved.</summary>
+        private static float StepOnce(VisitorSystem system, FixedVisitorWorld world, Visitor v, ref long t)
+        {
+            var before = v.Along;
+            system.Step(world, t, t + 1, 1.0);
+            t++;
+            return v.Along - before;
+        }
+
+        private static void AssertComplainedAbout(Visitor v, int slopeId)
+        {
+            var latest = v.Thoughts.NewestFirst().First();
+            Assert.AreEqual(ThoughtKind.TooDifficult, latest.Kind, "they complain it is too difficult");
+            Assert.AreEqual(ThoughtSubjectKind.Slope, latest.SubjectKind);
+            Assert.AreEqual(slopeId, latest.SubjectId);
+            Assert.IsFalse(latest.Positive);
+        }
+
+        [Test]
+        public void OnlyATooDifficultWayOn_IsSkiedSlowly_WithAComplaint()
+        {
+            var (system, world) = World(GreenAndRed());
+            system.SlopeClosed = id => id == 1; // the green slope closed
+            var t = At(10.0);
+            var v = Drop(system, world, VisitorSkill.Beginner, world.Network.Zone(1), t);
+            Assert.AreEqual(VisitorState.Skiing, v.State, "skis on at once, without waiting");
+            Assert.AreEqual(2, world.Network.Edges[v.Edge].RefId, "down the red slope");
+
+            var mood = v.Mood;
+            var moved = StepOnce(system, world, v, ref t);
+            Assert.AreEqual(system.Tuning.SkiSpeed(VisitorSkill.Beginner) * system.Tuning.TooDifficultPace, moved, 1e-3f, "at half their pace");
+            Assert.AreEqual(mood - system.Tuning.TooDifficultMood, v.Mood, 1e-3f, "their mood falls by the too-difficult amount");
+            AssertComplainedAbout(v, 2);
+
+            StepOnce(system, world, v, ref t);
+            Assert.AreEqual(mood - system.Tuning.TooDifficultMood, v.Mood, 1e-3f, "once");
+
+            for (var i = 0; i < 2000 && v.State == VisitorState.Skiing; i++)
+            {
+                StepOnce(system, world, v, ref t);
+            }
+
+            Assert.AreNotEqual(VisitorState.Stuck, v.State);
+            Assert.IsFalse(v.Thoughts.Items.Any(x => x.Kind == ThoughtKind.HardRun), "finishing the run writes no 'a bit hard' thought");
+        }
+
+        [Test]
+        public void ATooDifficultSlope_IsNeverChosen_WhenThereIsAnotherWay()
+        {
+            var (system, world) = World(GreenAndRed());
+            for (var i = 0; i < 20; i++)
+            {
+                var v = Drop(system, world, VisitorSkill.Beginner, world.Network.Zone(1), At(10.0));
+                Assert.AreEqual(1, world.Network.Edges[v.Edge].RefId, "the green slope");
+            }
+        }
+
+        [Test]
+        public void MogulsUnderASkier_SlowThemDown_AndTheyComplain()
+        {
+            var places = Places();
+            var (system, world) = World(VisitorTestWorld.Loop(PisteColour.Blue, places));
+            var t = At(10.0);
+            var v = Drop(system, world, VisitorSkill.Novice, world.Network.Zone(1), t);
+            Assert.AreEqual(VisitorState.Skiing, v.State);
+            StepOnce(system, world, v, ref t);
+            var mood = v.Mood;
+
+            world.Network = VisitorTestWorld.Loop(PisteColour.Red, places); // mogul level 1: the blue slope skis as red
+            var moved = StepOnce(system, world, v, ref t);
+            Assert.AreEqual(VisitorState.Skiing, v.State, "skis on");
+            Assert.AreEqual(1, world.Network.Edges[v.Edge].RefId);
+            Assert.AreEqual(system.Tuning.SkiSpeed(VisitorSkill.Novice) * system.Tuning.TooDifficultPace, moved, 1e-3f, "at half their pace");
+            Assert.AreEqual(mood - system.Tuning.TooDifficultMood, v.Mood, 1e-3f);
+            AssertComplainedAbout(v, 1);
+        }
+
+        [Test]
+        public void OnlyATooDifficultSlopeUnderTheSkier_IsSkiedOnSlowly()
+        {
+            var (system, world) = World(Build(TwoSlopes(true), VisitorTestWorld.Lift(1, 1000f, 300f, 900f)));
+            var v = DemolishUnder(system, world, VisitorSkill.Novice, PisteColour.Red);
+            Assert.AreEqual(VisitorState.Skiing, v.State, "skis on along the red slope");
+            Assert.AreEqual(2, world.Network.Edges[v.Edge].RefId);
+            var t = At(10.0) + 1;
+            var moved = StepOnce(system, world, v, ref t);
+            Assert.AreEqual(system.Tuning.SkiSpeed(VisitorSkill.Novice) * system.Tuning.TooDifficultPace, moved, 1e-3f, "at half their pace");
+            AssertComplainedAbout(v, 2);
+        }
+
         // --- the real dead end ----------------------------------------------------------------------------------------
 
         [Test]

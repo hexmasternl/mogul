@@ -553,13 +553,14 @@ namespace Mogul.Simulation.Visitors
         /// <summary>
         /// A visitor set down mid-slope (game-play-visitor-stuck-routing design §4) skis on along an open slope whose strip
         /// holds them, from the nearest point of its run: one whose current colour below that point is within their
-        /// skill, the nearest first. True when they do.
+        /// skill, the nearest first; when every slope under them is above it, the easiest of those (design §6). True when they do.
         /// </summary>
         private bool SkiOnFromHere(Visitor v)
         {
             NetworkEdge best = null;
             var bestAlong = 0f;
             var bestDistance = float.MaxValue;
+            var bestColour = int.MaxValue;
             foreach (var e in _network.Edges)
             {
                 if (e.Kind != NetworkEdgeKind.Slope || e.StartAlong >= 0f || !_network.Slopes.TryGetValue(e.RefId, out var slope)
@@ -569,8 +570,15 @@ namespace Mogul.Simulation.Visitors
                 }
 
                 var (along, distance) = Nearest(slope, v.Position);
-                if (distance > slope.HalfWidth || along < slope.OfficialStart || along >= slope.OfficialEnd || distance >= bestDistance
-                    || !VisitorSkills.CanSki(v.Skill, _network.RunColourBelow(slope.Id, along)))
+                if (distance > slope.HalfWidth || along < slope.OfficialStart || along >= slope.OfficialEnd)
+                {
+                    continue;
+                }
+
+                // Within skill counts as the easiest colour; above it the lower colour wins, then the nearer strip.
+                var below = (int)_network.RunColourBelow(slope.Id, along);
+                var colour = below <= (int)VisitorSkills.Hardest(v.Skill) ? -1 : below;
+                if (colour > bestColour || (colour == bestColour && distance >= bestDistance))
                 {
                     continue;
                 }
@@ -578,6 +586,7 @@ namespace Mogul.Simulation.Visitors
                 best = e;
                 bestAlong = along;
                 bestDistance = distance;
+                bestColour = colour;
             }
 
             if (best == null)
@@ -803,7 +812,15 @@ namespace Mogul.Simulation.Visitors
                     }
 
                     var alongBefore = v.Along;
-                    v.Along += Tuning.SkiSpeed(PaceOf(v)) * dt;
+                    var speed = Tuning.SkiSpeed(PaceOf(v));
+                    if (!VisitorSkills.CanSki(v.Skill, e.Colour))
+                    {
+                        // Above their skill: on down slowly, and say so once (game-play-visitor-stuck-routing design §6).
+                        speed *= Tuning.TooDifficultPace;
+                        ComplainTooDifficult(v, e.RefId, t);
+                    }
+
+                    v.Along += speed * dt;
                     if (TryMountainStop(world, v, slope, alongBefore, t))
                     {
                         break; // a lunch stop or a party (game-play-food-drink-catalogue-expansion design §4, §6)
@@ -868,7 +885,11 @@ namespace Mogul.Simulation.Visitors
 
                 if (v.Route.Count == 0 && !PlanHome(v))
                 {
-                    NoWay(v, t);
+                    if (!SkiTooDifficult(v, node))
+                    {
+                        NoWay(v, t);
+                    }
+
                     return;
                 }
 
@@ -971,7 +992,77 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
+            if (SkiTooDifficult(v, node))
+            {
+                return;
+            }
+
             NoWay(v, t);
+        }
+
+        /// <summary>
+        /// The last resort before getting stuck (game-play-visitor-stuck-routing design §6): with no slope within skill, no
+        /// lift and no way home, the visitor skis the easiest open slope from here, at once. True when they do.
+        /// </summary>
+        private bool SkiTooDifficult(Visitor v, NetworkNode node)
+        {
+            var choice = TooDifficultSlope(v, node);
+            if (choice < 0)
+            {
+                return false;
+            }
+
+            Travel(v, _network.Edges[choice]);
+            Way(v);
+            return true;
+        }
+
+        /// <summary>
+        /// From a zone: the open slope above the visitor's skill whose end has a way on at its colour, the lowest colour
+        /// first, else the lowest-coloured open slope. From a lift exit: the glide into a zone that has such a slope.
+        /// </summary>
+        private int TooDifficultSlope(Visitor v, NetworkNode node)
+        {
+            if (node.Kind == NetworkNodeKind.LiftExit)
+            {
+                foreach (var ei in node.Out)
+                {
+                    var e = _network.Edges[ei];
+                    if (e.Kind == NetworkEdgeKind.Connect && _network.Nodes[e.To].Kind == NetworkNodeKind.Zone && TooDifficultSlope(v, _network.Nodes[e.To]) >= 0)
+                    {
+                        return ei;
+                    }
+                }
+
+                return -1;
+            }
+
+            if (node.Kind != NetworkNodeKind.Zone)
+            {
+                return -1;
+            }
+
+            var best = -1;
+            var bestColour = int.MaxValue;
+            var bestWayOn = false;
+            foreach (var ei in node.Out)
+            {
+                var e = _network.Edges[ei];
+                if (e.Kind != NetworkEdgeKind.Slope || IsSlopeClosed(e.RefId) || VisitorSkills.CanSki(v.Skill, e.Colour))
+                {
+                    continue;
+                }
+
+                var wayOn = _network.EasiestWayDown[e.To] <= (int)e.Colour;
+                if ((wayOn && !bestWayOn) || (wayOn == bestWayOn && (int)e.Colour < bestColour))
+                {
+                    best = ei;
+                    bestColour = (int)e.Colour;
+                    bestWayOn = wayOn;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>From a building or lot: the nearest allowed lift base or zone with a slope at the visitor's level.</summary>
@@ -1228,7 +1319,8 @@ namespace Mogul.Simulation.Visitors
                 foreach (var ei in _network.Nodes[u].Out)
                 {
                     var e = _network.Edges[ei];
-                    if ((e.Kind == NetworkEdgeKind.Ride && !IsDownLeg(e.RefId)) || (e.Kind == NetworkEdgeKind.Slope && !VisitorSkills.CanSki(v.Skill, e.Colour)))
+                    if ((e.Kind == NetworkEdgeKind.Ride && !IsDownLeg(e.RefId))
+                        || (e.Kind == NetworkEdgeKind.Slope && (!VisitorSkills.CanSki(v.Skill, e.Colour) || IsSlopeClosed(e.RefId))))
                     {
                         continue;
                     }
