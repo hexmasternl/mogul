@@ -190,10 +190,35 @@ namespace Mogul.Tests.Visitors
             var net = Build(new FakeSlopes().Zone(1, 1000f, 908f).Zone(3, 1000f, 700f).Slope(1, PisteColour.Green, 1, 3),
                 VisitorTestWorld.Lift(1, 1000f, 300f, 900f));
             var (system, world) = World(net);
+            var raised = new System.Collections.Generic.List<Mogul.Simulation.Views.Notification>();
+            system.Raised += raised.Add;
             var v = Drop(system, world, VisitorSkill.Intermediate, net.Zone(3), At(10.0));
             VisitorSim.Run(system, world, At(10.0), At(10.0) + 6 * 60, 5);
             Assert.AreEqual(VisitorState.Stuck, v.State, "no lift, slope or building from the end zone");
             Assert.AreEqual(1, system.Stuck.Places.Count);
+            var stuck = raised.Where(n => n.Severity == Mogul.Simulation.Views.NotificationSeverity.Urgent).ToList();
+            Assert.AreEqual(1, stuck.Count, "one Urgent stuck notification");
+            StringAssert.Contains("Zone 3", stuck[0].Message, "naming the place");
+        }
+
+        [Test]
+        public void NotStuckInALiftsZone()
+        {
+            // The slope's end zone 3 holds T-bar 2's entrance; the T-bar's top has a green slope back down.
+            var net = Build(new FakeSlopes().Zone(1, 1000f, 908f).Zone(2, 1000f, 290f).Zone(3, 1400f, 600f).Zone(4, 1400f, 1008f)
+                    .Slope(1, PisteColour.Green, 1, 2).Slope(2, PisteColour.Green, 1, 3).Slope(3, PisteColour.Green, 4, 3),
+                VisitorTestWorld.Lift(1, 1000f, 300f, 900f), VisitorTestWorld.Lift(2, 1400f, 610f, 1000f));
+            var (system, world) = World(net);
+            var v = Drop(system, world, VisitorSkill.Beginner, net.Zone(3), At(10.0));
+            var joined = false;
+            VisitorSim.Run(system, world, At(10.0), At(10.0) + 6 * 60, 5, _ =>
+            {
+                joined |= system.Queues.TryGetValue(2, out var queue) && queue.Contains(v.Id) || v.State == VisitorState.Riding;
+                Assert.AreNotEqual(VisitorState.Stuck, v.State);
+            });
+
+            Assert.IsTrue(joined, "the visitor joined the T-bar's queue");
+            Assert.AreEqual(0, system.Stuck.Places.Count);
         }
     }
 }

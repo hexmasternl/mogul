@@ -21,7 +21,7 @@
 ## 5. Going on from where the visitor is
 
 - [x] 5.1 Change the skier remapping on a network rebuild in `VisitorSystem.Agents.cs` (and the mountain-stop return in `VisitorSystem.MountainStops.cs`) to design §4: continue on a slope whose strip holds the visitor at a colour within their skill, otherwise go to the nearest zone or lift base with a way on at their skill, and only then to the nearest node. Verify with the demolished-slope test from 1.1, the spec scenario "Slope removed under a skier", and the existing `MountainStopTests` and `VisitorAgentTests`.
-- [ ] 5.2 Add the spec scenario "Not stuck in a lift's zone" as a test and check that the stuck notification still names the place for a real dead end (`player-notifications` message with the zone or lift station name). Verify with `StuckRoutingTests`: every test in the class passes.
+- [x] 5.2 Add the spec scenario "Not stuck in a lift's zone" as a test and check that the stuck notification still names the place for a real dead end (`player-notifications` message with the zone or lift station name). Verify with `StuckRoutingTests`: every test in the class passes.
 
 ## 6. Skiing on when a slope is too difficult
 
