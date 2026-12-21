@@ -87,6 +87,13 @@ namespace Mogul.Editor.Thumbnails
         public static void RenderDetachableLifts() =>
             Render(false, id => System.Linq.Enumerable.Any(Mogul.Simulation.Lifts.Detachable.DetachableLiftCatalogue.All, d => d.Id == id));
 
+        /// <summary>
+        /// Re-renders only the gondola build pictures (game-art-detail-gondolas 4.2), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderGondolas</c>.
+        /// </summary>
+        public static void RenderGondolas() =>
+            Render(false, id => id == GondolaLiftCatalogue.Gondola8Id || id == GondolaLiftCatalogue.Gondola10Id);
+
         private static void Render(bool missingOnly, System.Func<string, bool> only = null)
         {
             var async = ShaderUtil.allowAsyncCompilation;
@@ -201,6 +208,16 @@ namespace Mogul.Editor.Thumbnails
                 {
                     // The detachable bullwheel is its own part too (game-art-detail-detachable-lifts 4.3).
                     var wheel = (GameObject)PrefabUtility.InstantiatePrefab(detachableKit.Bullwheel);
+                    wheel.transform.SetParent(model.transform, false);
+                }
+
+                var gondolaInfo = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Lifts.Gondola.GondolaLiftModelInfo>(
+                    Prefabs + "Lifts/Gondola/GondolaLiftModelInfo.asset");
+                var gondolaKit = gondolaInfo != null && gondolaInfo.Kits != null ? gondolaInfo.Get(id) : null;
+                if (gondolaKit != null && gondolaKit.Bullwheel != null)
+                {
+                    // The gondola bullwheel is its own part too, at the station's origin (game-art-detail-gondolas 4.2).
+                    var wheel = (GameObject)PrefabUtility.InstantiatePrefab(gondolaKit.Bullwheel);
                     wheel.transform.SetParent(model.transform, false);
                 }
 
