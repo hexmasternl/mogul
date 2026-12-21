@@ -74,7 +74,13 @@ namespace Mogul.Editor.Thumbnails
         /// </summary>
         public static void RenderMissing() => Render(true);
 
-        private static void Render(bool missingOnly)
+        /// <summary>
+        /// Re-renders only the hotel build pictures (game-art-detail-hotels 3.2), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderHotels</c>.
+        /// </summary>
+        public static void RenderHotels() => Render(false, id => id.StartsWith("hotel."));
+
+        private static void Render(bool missingOnly, System.Func<string, bool> only = null)
         {
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false; // a variant still compiling would render with the wrong material
@@ -94,7 +100,7 @@ namespace Mogul.Editor.Thumbnails
                     var element = elements[i];
                     EditorUtility.DisplayProgressBar("Render build thumbnails", element.Name, i / (float)elements.Count);
                     var path = ThumbnailFolder + FileNameOf(element.Id);
-                    if (missingOnly && File.Exists(path))
+                    if ((missingOnly && File.Exists(path)) || (only != null && !only(element.Id)))
                     {
                         continue;
                     }
