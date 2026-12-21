@@ -32,7 +32,7 @@ Prerequisites: `game-art-detail-foundation` (#152) and `game-art-detail-tow-lift
 ## 6. Review and measurement
 
 - [x] 6.1 Produce the §8.10 review set from `build_cablecar.py` (game camera 40 / 150 / 350 m with true-pixel crops, old vs. new close views bare and Heavy, front and back, 512 × 512 thumbnails, night) and verify the LOD1 silhouette at 350 m shows stations, tower heads and cabin window bands.
-- [ ] 6.2 Re-render the three cable car build thumbnails with the editor command and verify they show the new models.
+- [x] 6.2 Re-render the three cable car build thumbnails with the editor command and verify they show the new models.
 - [ ] 6.3 Re-measure the 3,500 m line in the cable car sandbox (triangles and frame time, day and night); verify ≤ 80,000 triangles and no frame-budget regression, write the measured cap into the spec if lower, and move the LOD1 switches closer first if needed.
 
 ## Workflow follow-up

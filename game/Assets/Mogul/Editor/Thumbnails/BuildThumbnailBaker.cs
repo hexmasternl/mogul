@@ -94,6 +94,13 @@ namespace Mogul.Editor.Thumbnails
         public static void RenderGondolas() =>
             Render(false, id => id == GondolaLiftCatalogue.Gondola8Id || id == GondolaLiftCatalogue.Gondola10Id);
 
+        /// <summary>
+        /// Re-renders only the cable car build pictures (game-art-detail-cable-cars 6.2), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderCableCars</c>.
+        /// </summary>
+        public static void RenderCableCars() =>
+            Render(false, id => System.Linq.Enumerable.Any(CableCarCatalogue.All, c => c.Id == id));
+
         private static void Render(bool missingOnly, System.Func<string, bool> only = null)
         {
             var async = ShaderUtil.allowAsyncCompilation;
@@ -226,6 +233,14 @@ namespace Mogul.Editor.Thumbnails
                     AddGondolaCabin(model, gondolaInfo, gondolaKit, id);
                 }
 
+                var cableCarInfo = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Lifts.CableCar.CableCarModelInfo>(
+                    Prefabs + "Lifts/CableCar/CableCarModelInfo.asset");
+                var cableCarKit = cableCarInfo != null && cableCarInfo.Kits != null ? cableCarInfo.Get(id) : null;
+                if (cableCarKit != null)
+                {
+                    AddCableCarParts(model, cableCarInfo, cableCarKit);
+                }
+
                 SceneManager.MoveGameObjectToScene(model, scene);
                 PrepareModel(model);
                 var bounds = BoundsOf(model);
@@ -274,6 +289,33 @@ namespace Mogul.Editor.Thumbnails
             finally
             {
                 EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        /// <summary>
+        /// The cable car base station's own parts, placed as CableCarView places them (game-art-detail-cable-cars 6.2):
+        /// the bullwheel at its pivot and the type's cabin, doors closed, on the first track leaving the portal, so the
+        /// 80, 100 and 150 pictures tell apart by the cabin's size.
+        /// </summary>
+        private static void AddCableCarParts(GameObject model, Mogul.Presentation.Lifts.CableCar.CableCarModelInfo info,
+            Mogul.Presentation.Lifts.CableCar.CableCarModelInfo.Kit kit)
+        {
+            if (info.Bullwheel != null)
+            {
+                var wheel = (GameObject)PrefabUtility.InstantiatePrefab(info.Bullwheel);
+                wheel.transform.SetParent(model.transform, false);
+                wheel.transform.SetLocalPositionAndRotation(kit.Base.BullwheelPivot, Quaternion.identity);
+            }
+
+            if (kit.CabinDoorsClosed != null && kit.Base.StopPoints.Length > 0)
+            {
+                var cabin = (GameObject)PrefabUtility.InstantiatePrefab(kit.CabinDoorsClosed);
+                cabin.transform.SetParent(model.transform, false);
+                // Half out of the portal (the line's front at BaseAhead), as if leaving: docked inside, the smaller
+                // cabins hide behind the portal wall.
+                var stop = kit.Base.StopPoints[0];
+                cabin.transform.SetLocalPositionAndRotation(new Vector3(stop.x, stop.y, Mogul.Presentation.Lifts.CableCar.CableCarModelInfo.BaseAhead),
+                    Quaternion.identity);
             }
         }
 
