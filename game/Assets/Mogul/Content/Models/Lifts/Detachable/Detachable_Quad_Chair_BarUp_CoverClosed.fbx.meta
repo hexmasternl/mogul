@@ -22,6 +22,101 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MogulDetailRoof
+    second: {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_asphalt
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_concrete
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_fabric
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_glass
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_ice
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_ladder
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_lit
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_logends
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_louvre
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_metal
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_needles
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_plain
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_planks_h
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_planks_v
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_plaster
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_shingle
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_snow
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MogulDetail_strata
+    second: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MogulImpostor
     second: {fileID: 2100000, guid: 4dee4a41ae720a748a51bdc48623b762, type: 2}
   - first:
@@ -115,7 +210,7 @@ ModelImporter:
   tangentSpace:
     normalSmoothAngle: 60
     normalImportMode: 0
-    tangentImportMode: 3
+    tangentImportMode: 2
     normalCalculationMode: 4
     legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
     blendShapeNormalImportMode: 1

@@ -20,7 +20,7 @@
 - [x] 3.1 Update the script's caps to terminal 18,000, tower 1,800, chairs 600 / 700 / 800 open and 800 / 900 / 1,000 covered, LOD1 30 %; trim in the design's order until the report is OK for every type
 - [x] 3.2 Darken `MogulCoverGlass` to a smoked tint (Blender stand-in and Unity material) and check riders stay visible through a closed cover
 - [x] 3.3 Render the review set per type (close old and new, bare and Heavy, front and back, towers at 6 and 25 m, every chair pose, game camera 40 / 150 / 350 m with true-pixel crop, night at 21:00, 512 thumbnail) and check every detachable-lift-models must-have
-- [ ] 3.4 Export all detachable FBX files over the existing ones and confirm both UV sets, the `AO` colour and the cover submesh survive the import
+- [x] 3.4 Export all detachable FBX files over the existing ones and confirm both UV sets, the `AO` colour and the cover submesh survive the import
 
 ## 4. Unity
 
