@@ -505,8 +505,8 @@ def entrance_front(bm, wall, variant, st, lod):
         seed = dk.lantern(bm, wall.side, wall.pos, wall.A(a), z=2.5)
         dk.light_pool(bm, wall.p(a, 0.0, 1.1), bp.POOL_R, seed)
     # Ski rack and bench against the wall, clear of the windows' lower edge.
-    props.ski_rack(bm, loc=wall.p(1.9, 0.0, 0.0), rot=math.pi, seed=frame_seed(wall))
-    props.bench(bm, loc=wall.p(10.6, 0.0, 0.0), rot=math.pi, length=1.4)
+    props.ski_rack(bm, loc=wall.p(1.9, 0.003, 0.0), rot=math.pi, seed=frame_seed(wall))   # 3 mm up: the leaning skis dip below 0
+    props.bench(bm, loc=wall.p(10.6, 0.003, 0.0), rot=math.pi, length=1.4)
 
 
 def frame_seed(wall):
