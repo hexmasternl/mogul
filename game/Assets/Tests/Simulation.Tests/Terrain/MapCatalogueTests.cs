@@ -23,6 +23,30 @@ namespace Mogul.Tests.Terrain
         }
 
         [Test]
+        public void LowAndHighRanges()
+        {
+            // Spec map-catalogue "Low and high ranges" and "Catalogue contents" (game-play-map-selection 3.3).
+            Assert.That(Catalogue.Maps.Count, Is.GreaterThanOrEqualTo(3), "at least three maps");
+            var baseProfile = Catalogue.Find(MapCatalogue.BaseId).Profile;
+            Assert.That(baseProfile.SameAs(Mogul.Simulation.Terrain.MapProfile.Base), Is.True, "the base map keeps the base profile");
+            var low = Catalogue.Maps.Where(m => m.Profile.ValleyFloor <= 900f && m.Profile.Summit < 2200f).ToList();
+            var high = Catalogue.Maps.Where(m => m.Profile.ValleyFloor >= 1500f && m.Profile.Summit > 3200f).ToList();
+            Assert.That(low, Is.Not.Empty, "a map with a valley floor at or below 900 m and a summit below 2,200 m");
+            Assert.That(high, Is.Not.Empty, "a map with a valley floor at or above 1,500 m and a summit above 3,200 m");
+            Assert.That(low.All(m => m.Profile.ValleyFloor <= baseProfile.ValleyFloor - 300f), Is.True, "the low range's valley is 300 m or more below the base map's");
+            Assert.That(high.All(m => m.Profile.ValleyFloor >= baseProfile.ValleyFloor + 300f), Is.True, "the high range's valley is 300 m or more above the base map's");
+            Assert.That(Catalogue.Find("low-range").Difficulty, Is.EqualTo(MapDifficulty.Easy));
+            Assert.That(Catalogue.Find("glacier-range").Difficulty, Is.EqualTo(MapDifficulty.Hard));
+            foreach (var entry in Catalogue.Maps)
+            {
+                var p = entry.Profile;
+                Assert.That(p.ValleyFloor < p.Treeline && p.Treeline < p.SummitBand && p.SummitBand < p.Summit, Is.True, $"{entry.Id}: valley < treeline < summit band < summit");
+                Assert.That(p.StoredMin < p.ValleyFloor && p.StoredMax > p.Summit, Is.True, $"{entry.Id}: the stored range holds the map");
+                Assert.That(p.WeatherVillage, Is.EqualTo(p.ValleyFloor), $"{entry.Id}: the weather's village is the valley floor");
+            }
+        }
+
+        [Test]
         public void IdsAreUnique()
         {
             var ids = Catalogue.Maps.Select(m => m.Id).ToList();
