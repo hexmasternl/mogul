@@ -150,6 +150,36 @@ namespace Mogul.Tests
         }
 
         [UnityTest]
+        public IEnumerator Layout_FitsTheScreen_AndEveryCardScrollsIntoView(
+            [Values("1280x720", "3840x2160", "720x1280")] string size)
+        {
+            var parts = size.Split('x');
+            var (width, height) = (int.Parse(parts[0]), int.Parse(parts[1]));
+            Boot();
+            var texture = UseScreenSize(width, height);
+            yield return OpenTheScreen();
+            yield return Frames(2);
+
+            var screen = Menu.Root.panel.visualTree.worldBound;
+            AssertInside(screen, Screen.Frame.worldBound, $"the panel at {size}", 1f);
+            AssertInside(Screen.Frame.worldBound, Screen.BackButton.worldBound, "Back", 1f);
+            AssertInside(Screen.Frame.worldBound, Screen.StartButton.worldBound, "Start", 1f);
+            var list = Screen.Maps.List;
+            Assert.AreEqual(list.resolvedStyle.width < MapCardList.NarrowWidth, Screen.Maps.IsVertical,
+                $"a vertical list only on a narrow panel (list {list.resolvedStyle.width:0} px)");
+            foreach (var card in Screen.Maps.Cards)
+            {
+                Assert.GreaterOrEqual(card.Root.layout.width + 0.5f, 44f, card.Map.Id);
+                Assert.GreaterOrEqual(card.Root.layout.height + 0.5f, 44f, card.Map.Id);
+                list.ScrollTo(card.Root);
+                yield return Frames(2);
+                AssertInside(list.contentViewport.worldBound, card.Root.worldBound, $"{card.Map.Id} scrolled into view at {size}", 1f);
+            }
+
+            Object.Destroy(texture);
+        }
+
+        [UnityTest]
         public IEnumerator KeyboardOnly_RightThenEnter_StartsOnTheNextCard()
         {
             Boot();
