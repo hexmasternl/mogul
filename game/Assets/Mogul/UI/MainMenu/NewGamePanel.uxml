@@ -32,7 +32,10 @@
                         <ui:VisualElement name="new-game-name-section" class="new-game__section">
                             <ui:Label name="new-game-name-heading" text="Resort name" class="h3 new-game__section-title" picking-mode="Ignore" />
                             <ui:TextField name="new-game-name" max-length="60" class="new-game__name" />
-                            <ui:Label name="new-game-name-issue" class="caption new-game__issue" picking-mode="Ignore" />
+                            <ui:VisualElement name="new-game-name-issue-row" class="new-game__issue-row" picking-mode="Ignore">
+                                <ui:VisualElement name="new-game-name-issue-icon" class="new-game__issue-icon" picking-mode="Ignore" />
+                                <ui:Label name="new-game-name-issue" class="caption new-game__issue" picking-mode="Ignore" />
+                            </ui:VisualElement>
                             <ui:Label name="new-game-save-file" class="caption new-game__save-file" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:VisualElement name="new-game-difficulty-section" class="new-game__section">

@@ -471,6 +471,7 @@ namespace Mogul.UI.MainMenu
             var issue = NameIssueText;
             NameIssue.text = issue;
             Show(NameIssue, issue.Length > 0);
+            Show(NameIssue.parent, issue.Length > 0); // the row with the cross icon
             SaveFile.text = issue.Length > 0 ? string.Empty : $"Save file: {Slug}.mgl";
             Show(SaveFile, issue.Length == 0);
             StartButton.SetEnabled(CanStart);

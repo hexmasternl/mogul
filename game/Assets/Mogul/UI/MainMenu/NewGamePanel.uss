@@ -144,9 +144,26 @@
     max-width: 480px;
 }
 
-/* The reason a name cannot be used: caption in the invalid colour, bold, so it is not colour alone. */
-.new-game__issue {
+/* The reason a name cannot be used: a cross icon in invalid and the short reason (design system: invalid always
+   comes with an icon and a reason), caption in the invalid colour, bold. */
+.new-game__issue-row {
+    flex-direction: row;
+    align-items: center;
     margin: var(--space-2) 0 0 0;
+}
+
+.new-game__issue-icon {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    flex-shrink: 0;
+    margin: 0 var(--space-2) 0 0;
+    background-image: url("../../Content/UI/Icons/cross.svg");
+    -unity-background-image-tint-color: var(--color-invalid);
+}
+
+.new-game__issue {
+    flex-shrink: 1;
+    margin: 0;
     padding: 0;
     color: var(--color-invalid);
     -unity-font-style: bold;
@@ -171,7 +188,7 @@
     align-items: center;
     justify-content: space-between;
     margin: 0 0 var(--space-1) 0;
-    min-height: 32px;
+    min-height: var(--space-8);
 }
 
 .difficulty-row__text {
@@ -400,4 +417,14 @@
     background-color: var(--color-surface-200);
     border-color: var(--color-line);
     color: var(--color-ink-muted);
+}
+
+
+/* Scenario cards stack in a column: room for the 3px ring, no row margin on the right. */
+.scenario-cards {
+    padding: var(--space-1);
+}
+
+.scenario-cards .mode-card {
+    margin-right: 0;
 }
