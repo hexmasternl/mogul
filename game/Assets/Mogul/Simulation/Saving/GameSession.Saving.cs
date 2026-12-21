@@ -221,6 +221,7 @@ namespace Mogul.Simulation.Session
             s.Research = Research.Capture();
             s.Progression = CaptureProgression();
             s.Milestones = CaptureMilestones(); // format 31 (game-play-milestones)
+            s.Achievements = CaptureAchievements(); // format 48 (game-play-achievements)
             s.Grooming = Grooming.Capture(); // format 32 (game-play-piste-grooming)
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
@@ -437,6 +438,7 @@ namespace Mogul.Simulation.Session
                 MigrateBank(snapshot); // format 34: an older save gets no loans and collateral from today's price list
             }
             RestoreMilestones(snapshot.Milestones); // after the visitors, which reset the daily visitor count
+            RestoreAchievements(snapshot.Achievements); // format 48; an older save is eligible with zero counts
             Milestones.Suspended = false;
             if (snapshot.Milestones?.States == null || snapshot.Milestones.States.Count == 0)
             {

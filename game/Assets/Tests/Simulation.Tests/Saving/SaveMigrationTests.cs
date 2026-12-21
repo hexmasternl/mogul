@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(47, SaveFormat.Current);
+            Assert.AreEqual(48, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -349,6 +349,9 @@ namespace Mogul.Tests.Saving
             savedHotel.RightSections = 2;
             savedHotel.Rooms = 54;
             savedHotel.YawDegrees = 45f;
+
+            // format 48: the game's achievement state (game-play-achievements): an ineligible game with counts
+            snapshot.Achievements = new AchievementsSnapshot { Enabled = false, SeasonBreakdowns = 2, LoansRepaid = 1, Rescues = 7 };
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

@@ -68,6 +68,37 @@ namespace Mogul.Simulation.Session
         private void EvaluateAchievements() => _achievements.Evaluate();
 
         /// <summary>
+        /// Whether this game can unlock achievements (game-play-achievements design §6): on by default, off for good once
+        /// <see cref="DisableAchievements"/> ran. Saved with the game.
+        /// </summary>
+        public bool AchievementsEnabled => _achievements.Enabled;
+
+        /// <summary>
+        /// Makes this game ineligible for achievements, for good: the new-game setup calls it at the start of a sandbox
+        /// game (game-play-new-game-setup), and the developer debug cheats call it the first time they change the game.
+        /// Nothing unlocks and no best progress rises afterwards, also after saving and loading.
+        /// </summary>
+        public void DisableAchievements() => _achievements.Disable();
+
+        private Mogul.Simulation.Saving.AchievementsSnapshot CaptureAchievements() => new Mogul.Simulation.Saving.AchievementsSnapshot
+        {
+            Enabled = _achievements.Enabled,
+            SeasonBreakdowns = AchievementCounters.SeasonBreakdowns,
+            LoansRepaid = AchievementCounters.LoansRepaid,
+            Rescues = AchievementCounters.Rescues,
+        };
+
+        /// <summary>Puts back the eligibility and the counters (an older save: eligible, zero counts).</summary>
+        private void RestoreAchievements(Mogul.Simulation.Saving.AchievementsSnapshot snapshot)
+        {
+            snapshot ??= new Mogul.Simulation.Saving.AchievementsSnapshot();
+            _achievements.RestoreEnabled(snapshot.Enabled);
+            AchievementCounters.SeasonBreakdowns = snapshot.SeasonBreakdowns;
+            AchievementCounters.LoansRepaid = snapshot.LoansRepaid;
+            AchievementCounters.Rescues = snapshot.Rescues;
+        }
+
+        /// <summary>
         /// The facts of the season year that started on 1 November <paramref name="endedStartYear"/> (design §2), read
         /// after the statistics and finance records rolled it over: the lifts that operated in it, its breakdowns, its
         /// profit and the season before's profit. Starts the next season's breakdown count.

@@ -15,7 +15,7 @@
 ## 3. Evaluation, eligibility and notifications
 
 - [x] 3.1 Add `AchievementSystem` on `GameSession`, evaluated nightly after the milestones, after lift, slope and building builds, at season end, and once after a save is restored (design §4). Verify with edit-mode tests: unlock on a build while paused; no evaluation during restore; one evaluation after restore; deterministic order.
-- [ ] 3.2 Add `GameSession.AchievementsEnabled`, save it, bump `SaveFormat.Current` by one, and load older saves as eligible (design §6). Verify with tests: round trip of an ineligible game; an older save loads eligible; the `[NotSaved]` reflection test passes.
+- [x] 3.2 Add `GameSession.AchievementsEnabled`, save it, bump `SaveFormat.Current` by one, and load older saves as eligible (design §6). Verify with tests: round trip of an ineligible game; an older save loads eligible; the `[NotSaved]` reflection test passes.
 - [ ] 3.3 Turn eligibility off when a debug cheat changes the game (the HUD debug money buttons) and expose a call for the new-game setup (#81) to start a game ineligible in sandbox mode. Verify with edit-mode tests: a debug money tap makes the game ineligible and nothing unlocks afterwards; an ineligible game raises no best progress.
 - [ ] 3.4 Raise the "Achievement unlocked: <name>" Info notification, or one "<N> achievements unlocked" notification for more than 3 unlocks in an evaluation (design §7). Verify with edit-mode tests on the notification history.
 

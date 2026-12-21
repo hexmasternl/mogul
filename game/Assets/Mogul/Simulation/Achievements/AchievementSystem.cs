@@ -36,6 +36,19 @@ namespace Mogul.Simulation.Achievements
         [Mogul.Simulation.Saving.NotSaved("The player profile is an app-wide service, attached by the scene.")]
         public AchievementProfile Profile { get; private set; }
 
+        /// <summary>
+        /// Whether achievements can unlock in this game (design §6): true by default, false for a sandbox game and after the
+        /// first debug cheat. Once false it never becomes true again for this game; an ineligible game unlocks nothing and
+        /// raises no progress. Saved (format 48).
+        /// </summary>
+        public bool Enabled { get; private set; } = true;
+
+        /// <summary>Makes this game ineligible for good (sandbox mode at the start, or a debug cheat).</summary>
+        public void Disable() => Enabled = false;
+
+        /// <summary>Puts back the saved eligibility (a restore only; an older save is eligible).</summary>
+        public void RestoreEnabled(bool enabled) => Enabled = enabled;
+
         /// <summary>While true, <see cref="Evaluate"/> does nothing (a save being restored rebuilds its lifts through the build path).</summary>
         [Mogul.Simulation.Saving.NotSaved("Only set while a save is restored.")]
         public bool Suspended { get; set; }
@@ -71,7 +84,7 @@ namespace Mogul.Simulation.Achievements
         public IReadOnlyList<AchievementDefinition> Evaluate(SeasonEndFacts? endedSeason = null)
         {
             var profile = Profile;
-            if (Suspended || profile == null)
+            if (Suspended || profile == null || !Enabled)
             {
                 return Array.Empty<AchievementDefinition>();
             }
