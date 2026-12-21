@@ -23,7 +23,7 @@ Start only after `game-art-detail-foundation` (#152) and `game-art-detail-apartm
 
 ## 3. Night, thumbnails and review
 
-- [ ] 3.1 Check lit windows on every floor with the per-placement seed shift and the entrance lantern, lamp and name board parts with their light pools (lit once #156 is applied), and that placement previews show nothing lit. Verify `NightLightRenderTests` for hotels pass and add a hotel preview-unlit case if missing.
+- [x] 3.1 Check lit windows on every floor with the per-placement seed shift and the entrance lantern, lamp and name board parts with their light pools (lit once #156 is applied), and that placement previews show nothing lit. Verify `NightLightRenderTests` for hotels pass and add a hotel preview-unlit case if missing.
 - [ ] 3.2 Re-render the hotel build thumbnails from the new models. Verify the build-thumbnails test finds a picture for every hotel and none shows a lit part.
 - [ ] 3.3 Render the §8.10 review set from `build_hotels.py`: game camera at 40, 150 and 350 m with the true-pixel crop, close views old and new, bare and Heavy, front and back, Straight and Angled, Regular and Luxurious, and the night render at 21:00. Verify the renders exist and the 150 m render shows no visibly repeating balcony pattern.
 - [ ] 3.4 Add a frame-time PlayMode test of a hotel street (10 widest Medium and 2 widest Large hotels, both variants), day and night, against today's hotel numbers and the Medium-tier frame budget. Verify it passes and record the numbers in the task notes.
