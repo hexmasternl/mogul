@@ -16,7 +16,7 @@
 
 ## 3. New maps
 
-- [ ] 3.1 Create the low range: settings asset with its profile (valley about 800 m, summit below 2,200 m), seed, climate preset (about +1.5 °C / 1.15), play areas with a start area holding the valley and apron, start view, preview, name, description and hint Easy; generate and commit it (LFS); verify `MapAudit` passes for it and regenerating gives the same heights.
+- [x] 3.1 Create the low range: settings asset with its profile (valley about 800 m, summit below 2,200 m), seed, climate preset (about +1.5 °C / 1.15), play areas with a start area holding the valley and apron, start view, preview, name, description and hint Easy; generate and commit it (LFS); verify `MapAudit` passes for it and regenerating gives the same heights.
 - [ ] 3.2 Create the glacier range the same way (valley at or above 1,500 m, summit above 3,200 m, about −2 °C / 1.1, hint Hard); verify `MapAudit` passes and regeneration is stable.
 - [ ] 3.3 Add a catalogue test for spec "Low and high ranges" and a weather test for "A lower village is warmer" (200 seasons on base vs low range).
 - [ ] 3.4 Profile each new map's start view on the reference laptop at 1080p Medium and record GPU time and load time next to the base map's in `docs/engine.md` §10; verify terrain and objects take ≤ 4 ms GPU and load time is within 25% of the base map's, tuning tree density or backdrop resolution if not. Record the repository size added by the new maps.

@@ -28,3 +28,18 @@ MonoBehaviour:
       Heading: 0
       Pitch: 25
       Distance: 450
+  - Id: low-range
+    Name: Pinewood Hills
+    Description: A low, wooded range with a mild and wet climate. Gentle slopes everywhere, but snow is never certain.
+    Preview: {fileID: 2800000, guid: 11e8f0e4aac56c9479c3fa2795b7559e, type: 3}
+    Difficulty: 0
+    Map: {fileID: 11400000, guid: 6f10f71282d284841ae1e7089d7cd6d9, type: 2}
+    Settings: {fileID: 11400000, guid: 4b2c20ffc49c41c19eabfb26e236998f, type: 2}
+    PlayAreas: {fileID: 11400000, guid: c4b639f902e746f1aa900b345de0f200, type: 2}
+    StartView:
+      Focus:
+        x: 1980
+        y: 1000
+      Heading: 0
+      Pitch: 25
+      Distance: 450

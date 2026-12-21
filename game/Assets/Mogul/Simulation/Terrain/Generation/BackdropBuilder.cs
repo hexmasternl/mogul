@@ -35,7 +35,9 @@ namespace Mogul.Simulation.Terrain.Generation
                 var north = 0.5f + 0.5f * dir.y;
                 var circle = new float2(math.cos(angle), math.sin(angle)) * 2.2f + offset;
                 var peaks = TerrainNoise.Ridged(circle, 3) * 0.8f + 0.25f * noise.snoise(circle * 1.6f);
-                var crest = 700f + 1300f * north + 900f * peaks;
+                // Scaled with the map's relief (game-play-map-selection 3.1): exactly 1 on the base map, lower hills
+                // around a low range, higher peaks around a glacier range.
+                var crest = (700f + 1300f * north + 900f * peaks) * (settings.Profile.Rise / MapProfile.Base.Rise);
 
                 // The inner ring: on the map's square edge, just inside it and just under the terrain.
                 var edge = centre + dir * ((half - EdgeTuck) / math.cmax(math.abs(dir)));
