@@ -102,6 +102,12 @@ namespace Mogul.Simulation.Setup
             new[] { DifficultyLevel.Normal, DifficultyLevel.Normal, DifficultyLevel.Normal, DifficultyLevel.Normal, DifficultyLevel.Normal },
             1.0, 1.0, 1.0, WeatherHarshness.Normal, 1.0);
 
+        /// <summary>Easy, Normal or Hard from the shipped difficulty table.</summary>
+        public static DifficultyValues FromPreset(DifficultyPreset preset) => DifficultyTable.Shipped.Preset(preset);
+
+        /// <summary>A Custom difficulty with these five levels (in <see cref="Settings"/> order), from the shipped difficulty table.</summary>
+        public static DifficultyValues Custom(IReadOnlyList<DifficultyLevel> levels) => DifficultyTable.Shipped.Resolve(DifficultyPreset.Custom, levels);
+
         public override string ToString() =>
             $"{Preset}: money {LevelOf(DifficultySetting.StartingMoney)} × {StartingMoney}, prices {LevelOf(DifficultySetting.ConstructionPrices)} × {ConstructionPrices}, " +
             $"demand {LevelOf(DifficultySetting.VisitorDemand)} × {VisitorDemand}, weather {LevelOf(DifficultySetting.WeatherHarshness)} ({Weather}), " +

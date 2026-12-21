@@ -1,0 +1,12 @@
+{
+  "comment": "Difficulty table (game-play-new-game-setup design §2, game-difficulty spec): the three levels of the five difficulty values, applied as multipliers on top of balance.json and the existing rules. Normal must stay the identity (every factor 1, every offset 0).",
+  "startingMoney": { "easy": 1.5, "normal": 1.0, "hard": 0.6 },
+  "constructionPrices": { "easy": 0.8, "normal": 1.0, "hard": 1.25 },
+  "visitorDemand": { "easy": 1.2, "normal": 1.0, "hard": 0.85 },
+  "weatherHarshness": {
+    "easy": { "precipitationFactor": 1.15, "temperatureOffset": -0.5, "windFactor": 0.85 },
+    "normal": { "precipitationFactor": 1.0, "temperatureOffset": 0.0, "windFactor": 1.0 },
+    "hard": { "precipitationFactor": 0.85, "temperatureOffset": 1.0, "windFactor": 1.2 }
+  },
+  "breakdownRate": { "easy": 0.5, "normal": 1.0, "hard": 1.5 }
+}
