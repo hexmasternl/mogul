@@ -60,7 +60,8 @@ CONCRETE = lsk.CONCRETE
 TYRE = ("tyre", "plain")
 PADDING = ("seat-padding", "fabric")
 CLADDING = ("cladding", "metal")
-ROOF = ("cladding", "metal", True)
+ROOF = ("slate", "metal", True)          # dark like the chair lifts' canopy, so snow reads on it
+ROOF_SLAB = ("slate", "metal")
 DOOR = ("graphite", "metal")
 MOTOR = ("motor-green", "metal")
 LOAD_MARK = ("lift-yellow", "plain")
@@ -200,7 +201,7 @@ def _curved_roof(bm, c, y0, y1, lod):
     ring = [(s, z0 + z + t) for s, z in arc] + [(s, z0 + z) for s, z in reversed(arc)]
     steps = max(2, round((y1 - y0 + 2 * over) / 2.0)) if lod == 0 else 1
     ys = [y0 - over + (y1 - y0 + 2 * over) * i / steps for i in range(steps + 1)]
-    for f in profile_loft(bm, [ring] * len(ys), ys, CLADDING):
+    for f in profile_loft(bm, [ring] * len(ys), ys, ROOF_SLAB):
         f.normal_update()
         if f.normal.z > 0.3 and f.calc_center_median().z > z0 + 0.25:
             dk.set_tag(bm, f, ROOF)
