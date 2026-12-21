@@ -218,10 +218,12 @@ namespace Mogul.Editor.Import
 
             if (assetPath.StartsWith(GondolaFolder))
             {
-                // The cabin body is its own submesh on the palette; the windows take the shared cabin glass.
-                if (palette != null)
+                // The cabin body is its own submesh on the palette (the palette detail material once the kit is
+                // converted, game-art-detail-gondolas 3.1); the windows take the shared cabin glass.
+                var body = UsesDetailMaterials(assetPath) ? AssetDatabase.LoadAssetAtPath<Material>(DetailMaterialPath) : palette;
+                if (body != null)
                 {
-                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), CabinBodyMaterialName), palette);
+                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), CabinBodyMaterialName), body);
                 }
 
                 var cabinGlass = AssetDatabase.LoadAssetAtPath<Material>(CabinGlassMaterialPath);

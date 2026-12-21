@@ -13,11 +13,11 @@ Start only after `game-art-detail-foundation` (#152), `game-art-detail-chair-lif
 
 - [x] 2.1 Rebuild `TowerHead_Support` and `TowerHead_Compression` per type: box-girder crossarm with walkway and railing, sheave trains with individual outer wheels, rope catchers, number plate; towers assembled from the shared foundation and wide mast segment (design D7). Verify `report()`: sheaves on the cable point for both heads, 40 m tower ≤ 2,400 LOD0, 8 m and 40 m towers share the head.
 - [x] 2.2 Rebuild the cabins for both types and both door poses: rounded corners, window frames, door leaves with seam and rubber edge, hanger arm, roof cap on the snow-collecting roof material, ski racks with skis (design D5). Verify `report()`: width, height at the door, passing distance, sitting points, ≥ 0.9 m door opening, ≤ 1,400 LOD0, LOD1 ≤ 30 %, submeshes unchanged.
-- [ ] 2.3 Bake AO for every piece as in the foundation (body without snow, cap with body) and export the FBX files to `game/Assets/Mogul/Content/Models/Lifts/Gondola/`. Verify the import test finds both UV sets and the `AO` colour on every gondola mesh.
+- [x] 2.3 Bake AO for every piece as in the foundation (body without snow, cap with body) and export the FBX files to `game/Assets/Mogul/Content/Models/Lifts/Gondola/`. Verify the import test finds both UV sets and the `AO` colour on every gondola mesh.
 
 ## 3. Unity
 
-- [ ] 3.1 Update `ModelImport` gondola remaps and `GondolaLiftModelInfo` to the foundation's detail materials, keeping `MogulCabinBody` on the palette (detail) material and the cabin glass. Verify the gondola EditMode content tests pass.
+- [x] 3.1 Update `ModelImport` gondola remaps and `GondolaLiftModelInfo` to the foundation's detail materials, keeping `MogulCabinBody` on the palette (detail) material and the cabin glass. Verify the gondola EditMode content tests pass.
 - [ ] 3.2 Update `GondolaLiftView` (stations, merged towers per LOD) and `GondolaCabinDrawer` (instanced cabins, four draws per bucket, colour offset on UV0 only) to carry the detail UV and AO colour (design D4). Verify the existing cabin drawer tests (material count, drawn colour, door poses, LOD buckets) pass, plus a new test that a colour change leaves the material count unchanged on the detail material.
 - [ ] 3.3 Update the budget test to the new figures and add a PlayMode line test: a 5,000 m Gondola 10 with mid-station ≤ 340,000 triangles at full detail, and the Medium-tier frame time with the line in view against the lift specs' frame budgets. Verify both pass; if the frame budget fails, move the cabin (150 m) or tower (400 m) LOD switch closer and record the numbers in the spec and task notes.
 

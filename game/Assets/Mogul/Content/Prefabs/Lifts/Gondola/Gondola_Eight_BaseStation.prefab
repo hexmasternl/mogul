@@ -48,12 +48,79 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -6208550846347833091, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2557305877807548989, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2075977990591339578, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
       propertyPath: m_Name
       value: Gondola_Eight_BaseStation
       objectReference: {fileID: 0}
+    - target: {fileID: 8976644917583422882, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4405021176000484198}
   m_SourcePrefab: {fileID: 100100000, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+--- !u!1 &2252034049892076 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8976644917583422882, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+  m_PrefabInstance: {fileID: 8978896487743290190}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &4734657133737754016 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 4408904581002938094, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+  m_PrefabInstance: {fileID: 8978896487743290190}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &6146772676930988979 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -6208550846347833091, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+  m_PrefabInstance: {fileID: 8978896487743290190}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &7614329264929460504 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1526996075876690518, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+  m_PrefabInstance: {fileID: 8978896487743290190}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8095813076202145311 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 22d9f1f484855754a92698190a0b12ab, type: 3}
+  m_PrefabInstance: {fileID: 8978896487743290190}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4405021176000484198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8095813076202145311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38bf96eb629944e41a38e249277b4b1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Lifts.LiftStationSnowView
+  _roofMaterials:
+  - {fileID: 2100000, guid: 051c29cb07f23be448713f286c8e1d67, type: 2}
+  - {fileID: 2100000, guid: c9b7167642c1d9c429b1cd2ee7118029, type: 2}
+  - {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}
+  - {fileID: 2100000, guid: 8dfa213dc07ecb945a6131704e91d1dc, type: 2}
+  _roofRenderers:
+  - {fileID: 4734657133737754016}
+  - {fileID: 7614329264929460504}
+  _heavyCaps:
+  - {fileID: 2252034049892076}
+  - {fileID: 6146772676930988979}

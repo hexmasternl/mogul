@@ -681,13 +681,13 @@ def tower_head(gauge, compression, lod=0):
         rocker = dtk._train(bm, x, compression, SHEAVES, lod=lod)
         dk.beam(bm, (inboard, 0, ARM_Z), (inboard, 0, rocker), 0.2, 0.2, FRAME, lod=lod)
         dk.beam(bm, (inboard, 0, rocker), (x, 0, rocker), 0.16, 0.16, FRAME, lod=lod)
-        if lod == 0:                     # rope catchers: an L outboard of the train at both ends, under/over the cable
-            half = (SHEAVES - 1) * 0.46 / 2 + 0.2
+        if lod == 0:                     # rope catchers: a post outboard of the train at both ends, past the cable line,
+            half = (SHEAVES - 1) * 0.46 / 2 + 0.2      # with its horn bent outwards (never over or under the cable)
             s = 1 if compression else -1
             for y in (-half, half):
                 xo = x + side * 0.2
                 dk.beam(bm, (xo, y, rocker), (xo, y, -s * 0.12), 0.05, 0.05, GALV)
-                dk.beam(bm, (xo, y, -s * 0.12), (x - side * 0.04, y, -s * 0.12), 0.05, 0.05, GALV)
+                dk.beam(bm, (xo, y, -s * 0.12), (xo + side * 0.12, y, -s * 0.2), 0.05, 0.05, GALV)
     if lod == 0:
         llk.work_platform(bm, -(r + 0.6), r + 0.6, -0.95, -0.25, ARM_Z - 0.25, rail=GALV, rails=("-y",), lod=lod)
         dk.beam(bm, (0, 0, ARM_Z + 0.25), (0, 0, ARM_Z + 1.6), 0.14, 0.14, FRAME)
@@ -759,16 +759,32 @@ def cabin(spec, doors_open, lod=0):
     ring = _rounded(hw, hd, CORNER, nseg)
     door = nseg if lod == 0 else None
 
-    # body: floor, the band up to the sill, the band under the roof, the door side's panels beside the opening
-    n0 = len(bm.faces)
-    dk._poly(bm, [(x, y, f - 0.12) for x, y in ring], BODY_TAG, Vector((0, 0, -1)))
-    _band(bm, ring, f - 0.12, sill, BODY_TAG, skip=door)
-    _band(bm, ring, top - 0.12, top, BODY_TAG)
-    if door is not None:
-        for s in (-1, 1):
-            y0, y1 = sorted((s * DOOR_HALF, s * (hd - CORNER)))
-            dk._poly(bm, [(hw, y0, f - 0.12), (hw, y1, f - 0.12), (hw, y1, sill), (hw, y0, sill)], BODY_TAG, Vector((1, 0, 0)))
-    flag(bm, n0, BODY_LAYER)
+    roof_top = top + (0.27 if lod == 0 else 0.22)
+
+    # Faces are added in submesh order (Unity orders a mesh's submeshes by the first face of each material): a palette
+    # face first (the grip or the hanger), then the roof, the windows and the body, so every cabin imports as palette 0,
+    # roof 1, windows 2, body 3 in both poses and LODs.
+    if lod > 0:
+        dk.beam(bm, (0, 0, 0.1), (0, 0, roof_top), 0.12, 0.12, STEEL)
+    else:
+        # grip on the cable with two running wheels on a carriage, the hanger arm and its yoke on the roof cap
+        llk.grip(bm, length=0.5)
+        dk.cbox(bm, (-0.06, -0.3, 0.1), (0.06, 0.3, 0.17), GALV, c=0.0)
+        for y in (-0.22, 0.22):
+            dk.tube(bm, [(-0.06, y, 0.25), (0.06, y, 0.25)], 0.12, TYRE, sides=6)
+        llk.hanger(bm, [(0, 0, -0.3), (0, 0, roof_top + 0.3)], r=0.06, tag=STEEL)
+        dk.tube(bm, [(-0.5, 0, roof_top - 0.06), (-0.32, 0, roof_top + 0.3), (0.32, 0, roof_top + 0.3), (0.5, 0, roof_top - 0.06)],
+                0.045, STEEL, sides=6, caps=False)
+
+    # roof cap: a rounded shell over the body that collects snow
+    rr = _rounded(hw + 0.04, hd + 0.04, CORNER + 0.04, nseg)
+    if lod == 0:
+        rings = [[(x, y, top) for x, y in rr], [(x, y, top + 0.1) for x, y in rr],
+                 [(x * 0.9, y * 0.9, top + 0.2) for x, y in rr], [(x * 0.62, y * 0.62, roof_top) for x, y in rr]]
+    else:
+        rings = [[(x, y, top) for x, y in rr], [(x * 0.8, y * 0.8, roof_top) for x, y in rr]]
+    dk.loft(bm, rings, ("slate", "metal", True), caps=True)
+
     # windows
     n0 = len(bm.faces)
     _band(bm, ring, sill, top - 0.12, GLASS_TAG, skip=door)
@@ -778,18 +794,18 @@ def cabin(spec, doors_open, lod=0):
             dk._poly(bm, [(hw, y0, sill), (hw, y1, sill), (hw, y1, top - 0.12), (hw, y0, top - 0.12)], GLASS_TAG, Vector((1, 0, 0)))
     flag(bm, n0, WINDOW_LAYER)
 
-    # roof cap: a rounded shell over the body that collects snow
-    rr = _rounded(hw + 0.04, hd + 0.04, CORNER + 0.04, nseg)
-    if lod == 0:
-        rings = [[(x, y, top) for x, y in rr], [(x, y, top + 0.1) for x, y in rr],
-                 [(x * 0.9, y * 0.9, top + 0.2) for x, y in rr], [(x * 0.62, y * 0.62, top + 0.27) for x, y in rr]]
-    else:
-        rings = [[(x, y, top) for x, y in rr], [(x * 0.8, y * 0.8, top + 0.22) for x, y in rr]]
-    dk.loft(bm, rings, ("slate", "metal", True), caps=True)
-    roof_top = top + (0.27 if lod == 0 else 0.22)
+    # body: the band up to the sill, the band under the roof, the door side's panels beside the opening, the floor
+    n0 = len(bm.faces)
+    _band(bm, ring, f - 0.12, sill, BODY_TAG, skip=door)
+    _band(bm, ring, top - 0.12, top, BODY_TAG)
+    if door is not None:
+        for s in (-1, 1):
+            y0, y1 = sorted((s * DOOR_HALF, s * (hd - CORNER)))
+            dk._poly(bm, [(hw, y0, f - 0.12), (hw, y1, f - 0.12), (hw, y1, sill), (hw, y0, sill)], BODY_TAG, Vector((1, 0, 0)))
+    dk._poly(bm, [(x, y, f - 0.12) for x, y in ring], BODY_TAG, Vector((0, 0, -1)))
+    flag(bm, n0, BODY_LAYER)
 
     if lod > 0:
-        dk.beam(bm, (0, 0, 0.1), (0, 0, roof_top), 0.12, 0.12, STEEL)
         if doors_open:
             for s in (-1, 1):
                 n0 = len(bm.faces)
@@ -811,14 +827,6 @@ def cabin(spec, doors_open, lod=0):
     for x, y in posts:
         dk.beam(bm, (x, y, sill), (x, y, head), 0.05, 0.05, WFRAME)
 
-    # grip on the cable with two running wheels on a carriage, the hanger arm and its yoke on the roof cap
-    llk.grip(bm, length=0.5)
-    dk.cbox(bm, (-0.06, -0.3, 0.1), (0.06, 0.3, 0.17), GALV, c=0.0)
-    for y in (-0.22, 0.22):
-        dk.tube(bm, [(-0.06, y, 0.25), (0.06, y, 0.25)], 0.12, TYRE, sides=6)
-    llk.hanger(bm, [(0, 0, -0.3), (0, 0, roof_top + 0.3)], r=0.06, tag=STEEL)
-    dk.tube(bm, [(-0.5, 0, roof_top - 0.06), (-0.32, 0, roof_top + 0.3), (0.32, 0, roof_top + 0.3), (0.5, 0, roof_top - 0.06)],
-            0.045, STEEL, sides=6, caps=False)
 
     # benches across the cabin at both ends, facing each other, with backrests against the end walls
     for s in (-1, 1):
