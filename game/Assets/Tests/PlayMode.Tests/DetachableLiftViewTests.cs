@@ -157,7 +157,7 @@ namespace Mogul.Tests
 
 #if UNITY_EDITOR
         [UnityTest]
-        public IEnumerator TerminalRoofs_UseSnowLit_AndWhitenWithNewSnow()
+        public IEnumerator TerminalRoofs_UseSnowLit_AndWhitenWithTheBuildingSnowLevel_AndSignsShowTheLiftNumber()
         {
             var lift = DetachableViewLines.Even(DetachableLiftCatalogue.EightId, 1000f, ChairViewLines.Slope(15f));
             var view = View(lift);
@@ -168,10 +168,15 @@ namespace Mogul.Tests
             light.transform.rotation = Quaternion.Euler(75f, 30f, 0f);
             yield return null;
 
+            Assert.AreEqual(lift.Id, view.SignNumber, "the terminals' lift signs show the lift's number");
             foreach (var terminal in new[] { view.BaseTerminal, view.TopTerminal })
             {
+                // The detailed terminals carry the buildings' snow switch (game-art-detail-detachable-lifts 4.1): the
+                // curved roof follows the building snow level (BuildingRoofDetail_*), bare at None, white at Moderate.
+                var snowView = terminal.GetComponent<Mogul.Presentation.Lifts.LiftStationSnowView>();
+                Assert.IsNotNull(snowView, $"{terminal.name}: snow switch");
                 var renderers = terminal.GetComponentsInChildren<MeshRenderer>().Where(r => !r.transform.IsChildOf(terminal.transform.Find("Bullwheel"))).ToArray();
-                Assert.IsTrue(renderers.SelectMany(r => r.sharedMaterials).Any(m => m.shader.name == "Mogul/SnowLit"), $"{terminal.name}: SnowLit roof slot");
+                Assert.IsTrue(renderers.SelectMany(r => r.sharedMaterials).Any(m => m.shader.name.StartsWith("Mogul/SnowLit")), $"{terminal.name}: SnowLit (detail) roof slot");
                 var bounds = renderers[0].bounds;
                 foreach (var r in renderers)
                 {
@@ -186,10 +191,10 @@ namespace Mogul.Tests
                 cam.backgroundColor = Color.magenta;
                 cam.farClipPlane = 200f;
                 cam.enabled = false;
-                Shader.SetGlobalFloat("_MogulNewSnowCm", 0f);
-                var clear = WhiteShare(Render(cam, Pixels, Pixels, $"detachable-{terminal.name}-0cm.png"));
-                Shader.SetGlobalFloat("_MogulNewSnowCm", 5f);
-                var snowed = WhiteShare(Render(cam, Pixels, Pixels, $"detachable-{terminal.name}-5cm.png"));
+                snowView.SetSnowLevelOverride(Mogul.Simulation.Snow.BuildingSnowLevel.None);
+                var clear = WhiteShare(Render(cam, Pixels, Pixels, $"detachable-{terminal.name}-none.png"));
+                snowView.SetSnowLevelOverride(Mogul.Simulation.Snow.BuildingSnowLevel.Moderate);
+                var snowed = WhiteShare(Render(cam, Pixels, Pixels, $"detachable-{terminal.name}-moderate.png"));
                 Assert.Greater(snowed, clear + 0.05f, $"{terminal.name}: the roof collects snow ({clear:P0} → {snowed:P0})");
             }
         }

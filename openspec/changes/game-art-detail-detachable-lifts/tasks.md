@@ -31,6 +31,6 @@
 ## 5. Tests and measurement
 
 - [x] 5.1 Update `DetachableLiftKitTests`: new caps per part and LOD, allowed materials (detail variants, cable, cover), gauge, rail meeting the cable, seat widths and sitting points unchanged
-- [ ] 5.2 Update `DetachableLiftViewTests` where needed (roof snow with cap, poses with the framed cover still one draw call per bucket and submesh) and run them
+- [x] 5.2 Update `DetachableLiftViewTests` where needed (roof snow with cap, poses with the framed cover still one draw call per bucket and submesh) and run them
 - [ ] 5.3 Run the sandbox measurement on the new models, record it next to the 1.2 baseline, confirm the 3,000 m covered Eight is within 260,000 triangles, and move the chair LOD0 switch distance closer if the frame budget is at risk
 - [ ] 5.4 Run the detachable build-tool, operation and thumbnail tests and fix regressions
