@@ -19,6 +19,10 @@ The milestones are a code-side table, `MilestoneCatalogue.All`, like the hotel c
 | Slopes | Built slopes. |
 | Highest top station | The highest top-station ground altitude (m, rounded down) of the built lifts, optionally of one kind: tow lift, or chairlift (fixed-grip and detachable both count). 0 when there is none. |
 | Resort value stars | The current star rating of the resort value ([resort-value.md](resort-value.md)). |
+| Balance | The ledger balance in Taler (negative in debt). Scenario goals only. |
+| Reputation | The reputation, rounded down to whole points (0 to 100). Scenario goals only. |
+
+**Scenario goals** ([game-plan.md](game-plan.md) §13) use these metrics with a target and "at least" or "at most". They are evaluated at the same moments as milestones (below), after the bank's day change, but they are not latched: a scenario is won only when every goal is met at the same evaluation, on or before its deadline (the nightly evaluation judges the day that just ended), and lost at the day change after the deadline or in administration. The outcome is latched and saved with the goals' last values. In a scenario the Goals panel shows the scenario's name, deadline and days left, and each goal as a bar and text ("1,240 / 5,000", "−Tl 40,000 / Tl 0") above the milestones; milestones keep working.
 
 The panel shows progress as `min(value, target) / target`, as a bar and as text such as "412 / 1,000".
 
