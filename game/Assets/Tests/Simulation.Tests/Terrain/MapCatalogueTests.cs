@@ -85,6 +85,14 @@ namespace Mogul.Tests.Terrain
         }
 
         [Test]
+        public void SavesFromBeforeTheCatalogueNameTheBaseMap()
+        {
+            Assert.That(MapCatalogue.SameId("BaseMap", "base"), Is.True, "the definition's asset name, as saves stored it");
+            Assert.That(MapCatalogue.SameId("base", "base"), Is.True);
+            Assert.That(MapCatalogue.SameId("low-range", "base"), Is.False);
+        }
+
+        [Test]
         public void TheBaseMapsClimateIsNeutral()
         {
             Assert.That(Catalogue.Find(MapCatalogue.BaseId).Climate.IsNeutral, Is.True);

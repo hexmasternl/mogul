@@ -77,7 +77,7 @@ namespace Mogul.Presentation.Saving
             {
                 var (_, decoded) = SaveFormat.Decode(File.ReadAllBytes(path));
                 var map = MapReference();
-                if (decoded.Map == null || decoded.Map.Id != map.Id || decoded.Map.HeightsCrc != map.HeightsCrc)
+                if (decoded.Map == null || !Mogul.Presentation.Terrain.MapCatalogue.SameId(decoded.Map.Id, map.Id) || decoded.Map.HeightsCrc != map.HeightsCrc)
                 {
                     error = "it was made for a different map";
                     return false;
