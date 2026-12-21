@@ -83,7 +83,7 @@
     flex-shrink: 0;
     width: 280px;
     margin: 0 var(--space-4) 0 0;
-    padding: 0;
+    padding: 2px; /* + 1px border = the 3px ring's room, so selecting a card does not shift its content */
     border-width: 1px;
     border-radius: var(--radius-md);
     border-color: var(--color-line);
@@ -109,6 +109,7 @@
 .map-card--selected:active,
 .map-card:focus {
     border-width: 3px;
+    padding: 0;
     border-color: var(--color-brand);
 }
 
@@ -174,7 +175,7 @@
 /* Chips: surface-300 well, radius-sm, `label` text in ink. */
 .map-card__chip {
     margin: 0 var(--space-2) var(--space-1) 0;
-    padding: 2px var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
     background-color: var(--color-surface-300);
     color: var(--color-ink);
