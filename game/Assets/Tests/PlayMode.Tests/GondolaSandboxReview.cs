@@ -28,13 +28,13 @@ namespace Mogul.Tests
     /// closed loop through the mid-station on both sides; cabins leave the cable, slow to station speed with their
     /// doors open and hang plumb on the rail in all three stations; a colour change shows on every cabin at once with
     /// the same materials; station and cabin roofs use the snow-collecting material; a 5,000 m Gondola 10 with a
-    /// mid-station stays within 200,000 triangles at full detail; the dev panel works by mouse and touch. Writes the
+    /// mid-station stays within 340,000 triangles at full detail (game-art-detail-gondolas design D3); the dev panel works by mouse and touch. Writes the
     /// figures to art/blender/lifts/gondola/sandbox_profile.txt and review renders to art/blender/lifts/gondola/sandbox_*.png.
     /// </summary>
     public sealed class GondolaSandboxReview : MogulUiFixture
     {
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Dev/GondolaSandbox.unity";
-        public const int LongestTriangleCap = 200000;
+        public const int LongestTriangleCap = 340000;
 
         private static readonly string ArtFolder = Path.Combine(Application.dataPath, "..", "..", "art", "blender", "lifts", "gondola");
 
@@ -236,8 +236,8 @@ namespace Mogul.Tests
                 Assert.AreEqual(drawCalls, selectedView.Cabins.DrawCalls, "the same draws");
             }
 
-            // Roofs collect snow: stations and cabin roofs use the shared SnowLit roof material.
-            Assert.AreEqual("Mogul/SnowLit", sandbox.Info.Roof.shader.name);
+            // Roofs collect snow: stations and cabin roofs use the shared detail roof material.
+            Assert.AreEqual("Mogul/SnowLitDetail", sandbox.Info.Roof.shader.name);
             foreach (var view in sandbox.Views)
             {
                 foreach (var station in new[] { view.BaseStation, view.TopStation, view.MidStation }.Where(s => s != null))

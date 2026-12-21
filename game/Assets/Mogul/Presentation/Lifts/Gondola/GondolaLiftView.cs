@@ -16,7 +16,9 @@ namespace Mogul.Presentation.Lifts.Gondola
     /// into one mesh per LOD (foundation + stacked 1 m mast segments + head at the cable point), the cable as one
     /// closed loop round both wheels, over every tower and through the mid-station, and the cabins instanced by
     /// <see cref="GondolaCabinDrawer"/> with their swing, doors and the lift's cabin colour. The root sits at
-    /// Y = -ValleyFloor so children are placed by altitude.
+    /// Y = -ValleyFloor so children are placed by altitude. The merged towers keep the parts' Detail UV and AO colour
+    /// and draw with the palette detail material; the stations' lift signs show the lift's number
+    /// (game-art-detail-gondolas 3.2).
     /// </summary>
     public sealed class GondolaLiftView : MonoBehaviour
     {
@@ -96,7 +98,40 @@ namespace Mogul.Presentation.Lifts.Gondola
             var station = Instantiate(prefab, transform);
             station.name = name;
             station.transform.SetLocalPositionAndRotation(new Vector3(at.x, altitude, at.y), yaw);
+            NumberSign(station, Lift.Id);
             return station;
+        }
+
+        /// <summary>The sign meshes copied for this lift (destroyed with the view).</summary>
+        private readonly List<Mesh> _signMeshes = new List<Mesh>();
+
+        /// <summary>The number the stations' lift signs show: the lift's id, its place in the resort's build order.</summary>
+        public int SignNumber { get; private set; }
+
+        /// <summary>
+        /// Points the station's sign digits (the <c>_Sign_</c> child, game-art-detail-gondolas 1.3) at the lift's number,
+        /// as the other lifts do: the sign mesh is copied once and its two digit quads re-pointed in UV0; the shared
+        /// material stays.
+        /// </summary>
+        private void NumberSign(GameObject station, int number)
+        {
+            foreach (var filter in station.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null || !filter.name.Contains("_Sign_"))
+                {
+                    continue;
+                }
+
+                var mesh = Instantiate(filter.sharedMesh);
+                mesh.name = filter.sharedMesh.name + $" #{number}";
+                var uv = new List<Vector2>(mesh.vertexCount);
+                mesh.GetUVs(0, uv);
+                LiftSignGlyphs.PointAt(uv, 0, uv.Count, number);
+                mesh.SetUVs(0, uv);
+                filter.sharedMesh = mesh;
+                _signMeshes.Add(mesh);
+                SignNumber = number;
+            }
         }
 
         private Transform Wheel(GameObject station)
@@ -297,6 +332,11 @@ namespace Mogul.Presentation.Lifts.Gondola
             if (_cableMesh != null)
             {
                 Destroy(_cableMesh);
+            }
+
+            foreach (var mesh in _signMeshes)
+            {
+                Destroy(mesh);
             }
         }
     }
