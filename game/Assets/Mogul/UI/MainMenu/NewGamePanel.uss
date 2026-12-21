@@ -125,6 +125,18 @@
     white-space: normal;
 }
 
+/* Scenario cards reuse the mode card; the description sits above a facts line (map, difficulty, deadline, goals). */
+.scenario-card .mode-card__description {
+    padding-bottom: var(--space-2);
+}
+
+.scenario-card__facts {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-4) var(--space-4);
+    white-space: normal;
+    color: var(--color-ink-muted);
+}
+
 /* ---------- Resort name ---------- */
 
 .new-game__name {

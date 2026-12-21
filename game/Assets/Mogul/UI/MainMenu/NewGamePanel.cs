@@ -95,8 +95,12 @@ namespace Mogul.UI.MainMenu
             Panel.RegisterCallback<NavigationSubmitEvent>(OnSubmit, TrickleDown.TrickleDown);
             Panel.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
             Container.style.display = DisplayStyle.None;
+            Scenarios = new ScenarioCards(this); // fills the scenario step from the scenario catalogue (4.3)
             ShowStep(NewGameStep.Mode);
         }
+
+        /// <summary>The scenario step's cards.</summary>
+        public ScenarioCards Scenarios { get; }
 
         public VisualElement Container { get; }
 

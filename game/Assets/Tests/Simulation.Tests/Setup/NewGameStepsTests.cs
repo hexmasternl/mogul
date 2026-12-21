@@ -110,7 +110,7 @@ namespace Mogul.Tests.Setup
         }
 
         [Test]
-        public void ScenarioStep_IsEmptyUntilTheScenarioCodeFillsIt_AndStartWaitsForAChoice()
+        public void ScenarioList_ShowsEveryScenarioWithItsFacts_FirstSelected_ArrowsAndClicksSelect()
         {
             var panel = Open();
             var shown = 0;
@@ -119,10 +119,34 @@ namespace Mogul.Tests.Setup
             panel.Next();
             Assert.AreEqual(NewGameStep.Scenario, panel.Step);
             Assert.AreEqual(1, shown, "the scenario code is told to fill the list");
-            Assert.IsTrue(Shown(panel.ScenarioSection) && Shown(panel.NameSection) && Shown(panel.ScenarioEmptyNote));
+            Assert.IsTrue(Shown(panel.ScenarioSection) && Shown(panel.NameSection));
+            Assert.IsFalse(Shown(panel.ScenarioEmptyNote), "the catalogue has scenarios");
             Assert.IsFalse(Shown(panel.MapSection) || Shown(panel.DifficultySection));
-            Assert.IsFalse(panel.CanStart, "no scenario chosen");
 
+            var cards = panel.Scenarios.Cards;
+            Assert.AreEqual(ScenarioCatalogue.Shipped.Entries.Count, cards.Count);
+            Assert.AreEqual(cards.Count, panel.ScenarioList.childCount);
+            var rescue = cards.First(c => c.Entry.Id == "rescue-a-failing-resort");
+            Assert.AreEqual("Rescue a failing resort", rescue.Name.text);
+            StringAssert.Contains(panel.Maps.CardOf("base").Map.Name, rescue.Facts.text);
+            StringAssert.Contains("Normal", rescue.Facts.text);
+            StringAssert.Contains("30 April 2028", rescue.Facts.text);
+            Assert.IsTrue(cards[0].IsSelected, "the first scenario is selected");
+            Assert.IsTrue(panel.CanStart);
+            Assert.AreEqual(cards[0].Entry.Id, panel.Game.Scenario.ScenarioId);
+
+            Assert.IsTrue(panel.Scenarios.Select("five-thousand-skiers"));
+            Assert.AreEqual("five-thousand-skiers", panel.Game.Scenario.ScenarioId);
+            Assert.AreEqual(new System.DateTime(2029, 4, 30), panel.Game.Scenario.Deadline);
+            Assert.AreEqual("base", panel.Setup.MapId);
+        }
+
+        [Test]
+        public void ScenarioStep_StartsTheChosenScenarioSetup()
+        {
+            var panel = Open();
+            panel.SelectMode(GameMode.Scenario);
+            panel.Next();
             var scenario = new GameSetup(GameMode.Scenario, DifficultyValues.FromPreset(DifficultyPreset.Hard), new ScenarioState("test"));
             panel.SetScenario(scenario, "low-range");
             Assert.IsTrue(panel.CanStart);

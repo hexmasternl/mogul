@@ -28,6 +28,7 @@ namespace Mogul.Presentation.Saving
             var path = SaveHub.PendingLoad;
             if (string.IsNullOrEmpty(path))
             {
+                LoadScenarioStart();
                 return;
             }
 
@@ -67,6 +68,50 @@ namespace Mogul.Presentation.Saving
             ApplyPresentation(snapshot);
             LoadedFrom = path;
             Debug.Log($"[Save] Loaded {session.Resort.Name} from {path}");
+        }
+
+        /// <summary>
+        /// A new scenario game with a prebuilt start (game-play-new-game-setup design §4): the start save is decoded and
+        /// restored through the normal load path, then the player's setup (mode, difficulty, fresh scenario state) and
+        /// resort identity (already given to the new session by the Game scene) replace the save's. The start save keeps
+        /// its own balance. A start save on another map version is refused like any save, back to the main menu.
+        /// </summary>
+        private void LoadScenarioStart()
+        {
+            var session = Session;
+            var setup = session?.Setup;
+            var entry = session?.ScenarioEntry;
+            if (setup?.Scenario == null || entry == null || !entry.HasStartSave || session.Clock.Steps > 0)
+            {
+                return;
+            }
+
+            var bytes = Mogul.Simulation.Setup.ScenarioCatalogue.LoadStartSave(entry);
+            var problem = Mogul.Simulation.Setup.ScenarioCatalogue.StartSaveProblem(entry, bytes, MapReference().HeightsCrc);
+            if (problem != null)
+            {
+                FailLoad("the scenario cannot start: " + problem);
+                return;
+            }
+
+            var identity = session.Resort;
+            var weatherSeed = session.Weather.Seed;
+            try
+            {
+                var (_, snapshot) = SaveFormat.Decode(bytes);
+                session.RestoreFrom(snapshot);
+                session.UseScenarioStart(setup);
+                session.SetResort(identity); // the player's resort name, not the start save's
+                session.UseWeatherSeed(weatherSeed); // this game's own weather, like any new game
+                ApplyPresentation(snapshot);
+            }
+            catch (Exception e)
+            {
+                FailLoad("the scenario's start save is damaged (" + e.Message + ")");
+                return;
+            }
+
+            Debug.Log($"[Save] Started scenario {entry.Id} as {session.Resort.Name}");
         }
 
         /// <summary>Why a save whose map id is not in the map catalogue is refused (spec continue-game "Unknown map").</summary>
