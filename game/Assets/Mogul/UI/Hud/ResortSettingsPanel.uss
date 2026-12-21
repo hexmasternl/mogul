@@ -141,3 +141,44 @@
 .resort-settings__footer {
     margin-top: var(--space-4);
 }
+
+/* The game's difficulty (game-play-new-game-setup design §2): read-only facts like the details panel's fact list,
+   a 1px line above as a group divider, text only (no hit target), space-1 between rows. */
+.resort-difficulty {
+    margin: var(--space-4) 0 0 0;
+    padding: var(--space-2) 0 0 0;
+    border-top-width: 1px;
+    border-color: var(--color-line);
+}
+
+.resort-difficulty__row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+}
+
+/* Keys: `label` (14/20) in ink-muted. */
+.resort-difficulty__key {
+    margin: 0 var(--space-4) 0 0;
+    padding: 0;
+    flex-shrink: 0;
+    color: var(--color-ink-muted);
+}
+
+/* Values: Barlow 600 16/24 in ink, right-aligned. */
+.resort-difficulty__value {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("../../Content/Fonts/Barlow-SemiBold.asset");
+    -unity-text-align: middle-right;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.resort-difficulty__note {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    white-space: normal;
+}

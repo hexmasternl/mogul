@@ -66,7 +66,13 @@ namespace Mogul.UI.MainMenu
         public event Action<NewGameSetup> StartRequested;
 
         /// <summary>What Start would begin now.</summary>
-        public NewGameSetup Setup => new NewGameSetup(Maps.SelectedId);
+        public NewGameSetup Setup => new NewGameSetup(Maps.SelectedId, Game);
+
+        /// <summary>
+        /// The mode and difficulty Start begins the game with (game-play-new-game-setup design §1); null for Career,
+        /// Normal. The mode and difficulty steps of the screen set it.
+        /// </summary>
+        public Mogul.Simulation.Setup.GameSetup Game { get; set; }
 
         /// <summary>Opens the screen with the default map selected and focused.</summary>
         public void Open()

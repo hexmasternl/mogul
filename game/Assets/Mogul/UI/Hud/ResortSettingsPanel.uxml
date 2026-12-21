@@ -20,6 +20,16 @@
                         <ui:Toggle name="resort-open-switch" class="resort-open-switch" />
                     </ui:VisualElement>
                     <ui:Label name="resort-not-ready" text="No guests will come until the resort has a ski loop and an apartment, hotel or parking lot." class="caption resort-settings__not-ready hud--hidden" picking-mode="Ignore" />
+                    <!-- The game's difficulty (game-play-new-game-setup design §2, game-difficulty "Shown in settings"): read-only
+                         fact rows, text only, no controls; the five value rows are filled by ResortSettingsPanel. -->
+                    <ui:VisualElement name="resort-difficulty" class="resort-difficulty" picking-mode="Ignore">
+                        <ui:VisualElement class="resort-difficulty__row" picking-mode="Ignore">
+                            <ui:Label text="Difficulty" class="label resort-difficulty__key" picking-mode="Ignore" />
+                            <ui:Label name="resort-difficulty-preset" text="Normal" class="body resort-difficulty__value" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="resort-difficulty-values" class="resort-difficulty__values" picking-mode="Ignore" />
+                        <ui:Label name="resort-difficulty-note" text="Set when the game started. It cannot be changed." class="caption resort-difficulty__note" picking-mode="Ignore" />
+                    </ui:VisualElement>
                     <ui:VisualElement class="resort-settings__footer" picking-mode="Ignore">
                         <ui:Button name="resort-settings-cancel" text="Cancel" class="mogul-button resort-settings__button" />
                         <ui:Button name="resort-settings-apply" text="Apply" class="mogul-button resort-settings__button resort-settings__apply" />
