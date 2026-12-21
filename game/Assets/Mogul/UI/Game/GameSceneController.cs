@@ -435,6 +435,9 @@ namespace Mogul.UI.Game
                 game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
                 game.UseWeatherSeed(Mogul.Simulation.Weather.WeatherService.NewSeed()); // a new game's own weather (game-play-weather design §2)
             }
+
+            // The player's achievements: one evaluation now unlocks what a continued game already meets (game-play-achievements design §4).
+            game.Achievements.Attach(_app?.Achievements);
         }
 
         /// <summary>

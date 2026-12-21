@@ -36,10 +36,36 @@ namespace Mogul.Simulation.Session
         /// <summary>A loan was paid off in full, by its last payment or an early repayment (wired in <c>InitAchievements</c>).</summary>
         private void CountLoanRepaid(Mogul.Simulation.Economy.Banking.Loan loan) => AchievementCounters.LoansRepaid++;
 
+        private AchievementSystem _achievements;
+
+        /// <summary>The achievements of this game: evaluation and unlocking into the attached player profile.</summary>
+        public AchievementSystem Achievements => _achievements;
+
+        /// <summary>
+        /// Creates the achievement system and evaluates it straight after every lift, slope and building build (also
+        /// while paused, as builds raise their events at once).
+        /// </summary>
         private void InitAchievements()
         {
             Bank.LoanRepaid += CountLoanRepaid;
+            _achievements = new AchievementSystem(AchievementCatalogue.All, AchievementContext);
+            TowLiftBuilt += _ => EvaluateAchievements();
+            ChairLiftBuilt += _ => EvaluateAchievements(); // fixed-grip and detachable chairlifts
+            GondolaLiftBuilt += _ => EvaluateAchievements();
+            CableCarBuilt += _ => EvaluateAchievements();
+            SlopeBuilt += _ => EvaluateAchievements();
+            HotelBuilt += _ => EvaluateAchievements();
+            ApartmentBuilt += _ => EvaluateAchievements();
+            VenueBuilt += _ => EvaluateAchievements();
+            LodgingBuilt += _ => EvaluateAchievements();
+            RetailBuilt += _ => EvaluateAchievements();
+            AmenityBuilt += _ => EvaluateAchievements();
+            ServiceBuildingBuilt += _ => EvaluateAchievements();
+            SkiSchoolBuilt += _ => EvaluateAchievements();
+            SkiGardenBuilt += _ => EvaluateAchievements();
         }
+
+        private void EvaluateAchievements() => _achievements.Evaluate();
 
         /// <summary>
         /// The facts of the season year that started on 1 November <paramref name="endedStartYear"/> (design §2), read
@@ -63,8 +89,8 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>
-        /// The achievement step, after the milestones: at the night that ends a season year (31 October to 1 November)
-        /// the season's facts are made for the season-end checks.
+        /// The achievement step, after the milestones: the nightly evaluation, which at the night that ends a season year
+        /// (31 October to 1 November) also runs the season-end checks on the season's facts.
         /// </summary>
         private void StepAchievements(long before, long now)
         {
@@ -74,10 +100,14 @@ namespace Mogul.Simulation.Session
             }
 
             var ended = ResortStatistics.SeasonYearOf(GameCalendar.LocalDateTimeAt(before).Date);
+            SeasonEndFacts? facts = null;
             if (ended != ResortStatistics.SeasonYearOf(GameCalendar.LocalDateTimeAt(now).Date))
             {
-                LastSeasonEnd = CloseAchievementSeason(ended);
+                facts = CloseAchievementSeason(ended);
+                LastSeasonEnd = facts;
             }
+
+            _achievements.Evaluate(facts);
         }
     }
 }

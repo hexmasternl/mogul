@@ -278,6 +278,7 @@ namespace Mogul.Simulation.Session
             // design §9); no unlock notice or level change while the rest is restored.
             Unlocks.Suspended = true;
             Milestones.Suspended = true; // lifts and slopes come back through the build path: no evaluation until the end
+            Achievements.Suspended = true; // the same for the achievements (game-play-achievements design §4)
             RestoreProgression(snapshot.Progression);
             RestoreTerrain(snapshot.Terrain);
             RestoreLiftUpgrades(snapshot); // before the lifts, so each is built with its upgrades (design §7)
@@ -443,6 +444,9 @@ namespace Mogul.Simulation.Session
             }
 
             DemolitionSaving.Restore(this, snapshot.Demolition); // format 39, after every structure list; older saves: none
+
+            Achievements.Suspended = false;
+            Achievements.Evaluate(); // once after the restore (without a profile yet, attaching one evaluates instead)
 
             Unlocks.Suspended = false;
             Unlocks.Refresh();
