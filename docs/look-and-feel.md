@@ -253,6 +253,8 @@ Orange is reserved for instructors and red for workers, so the two never get mix
 
 **LOD1** keeps module shapes, balconies and windows; **LOD2** is one box per module with a baked facade.
 
+As built (game-art-detail-hotels): the widest Large hotel measures 172,700–176,100 triangles at LOD0 with Heavy snow (budget 200,000), LOD1 6 %. The facade variation comes from three `Guest` piece variants that differ only in balcony props; the name board carries brass letter blocks rather than sign-atlas letters (the sign cell's 8 × 8 px glyphs cannot hold a word). LOD2's baked facade is window columns on the shared glass cell, one storey per pattern period, since the detail atlas has no free cell for a facade.
+
 ### 7.6 Restaurants and bars
 
 **Look.** Each venue has its own character, but all are built with the same materials and rules as the rest of the village. Their identity comes from shape, signage, terrace and lights.

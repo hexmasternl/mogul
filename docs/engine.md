@@ -542,6 +542,10 @@ The Low quality level sets the global keyword `_MOGUL_DETAIL_LOW` (`DetailQualit
 
 The detail material adds no draw calls or set-pass calls, and its GPU cost is within the noise of the palette material, well inside the 4 ms budget for terrain, trees and buildings. The normal map therefore stays on for Medium; only Low drops it. Single runs swing (one first run read 7.9 ms for the detail village from GPU clock changes), which is why the test interleaves rounds. Every converted model reuses `ModelVillageBenchmark` with its own prefab.
 
+### Hotel assembly
+
+Hotels are not prefabs: `HotelAssembler` merges the kit pieces of `HotelKitSet` (`Content/Prefabs/Buildings/Hotels/HotelKitSet.asset`, built by `Mogul > Hotels > Build kit set` or `-executeMethod Mogul.Editor.Buildings.HotelContent.BuildKitSetBatch`) into one body mesh per LOD (submesh 0 `MogulPaletteDetail`, submesh 1 the `BuildingRoofDetail_<level>` roof the view swaps per snow level, 32-bit indices) and one Heavy snow mesh per LOD (`SnowCap` on the roof plus `SnowBank` at the foot of the walls). It carries every channel of the table above and shifts each piece's night seed by its placement, so repeated floors light differently. The `Guest` piece per module and floor is `Guest`, `GuestB` or `GuestC`, picked by `HotelAssembler.GuestVariants` from `FacadeSeed` (the layout and the stored position), never the same on two neighbouring floors; above LOD0 `HotelKitSet` maps B and C to `Guest`. LOD2 is generated per module (walls box, roof prism and window columns on the glass cell, at most 64 triangles). `HotelStreetBenchmarkTests` (category `Slow`) measures a street of 10 widest Medium and 2 widest Large hotels: 3.71 ms at 12:00 and 2.01 ms at 21:00 GPU-synced on the Medium tier, within the 4 ms buildings budget.
+
 ### Saving
 
 A save takes its snapshot on the main thread and does everything else on a worker (game-save-game design §6). `SaveProfilingTests` builds an MVP-size resort on the base map (6 tow lifts, 3 flattens, 2 minutes of play) and writes the numbers to `Builds/TestResults/save-profile.txt`. Measured in the editor in batch mode, December 2026:

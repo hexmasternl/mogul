@@ -30,7 +30,7 @@ Start only after `game-art-detail-foundation` (#152) and `game-art-detail-apartm
 
 ## 4. Documentation
 
-- [ ] 4.1 Update `docs/accomodations.md` "Hotel assets" (look per variant, the 200,000 budget) and the hotels row of `docs/look-and-feel.md` §5 / §7.5 if measured values differ; note the `SnowBank` piece and `Guest` variants in `docs/engine.md` where hotels are described. Verify the links and figures match the report from 1.7.
+- [x] 4.1 Update `docs/accomodations.md` "Hotel assets" (look per variant, the 200,000 budget) and the hotels row of `docs/look-and-feel.md` §5 / §7.5 if measured values differ; note the `SnowBank` piece and `Guest` variants in `docs/engine.md` where hotels are described. Verify the links and figures match the report from 1.7.
 
 ## 5. Integration
 
